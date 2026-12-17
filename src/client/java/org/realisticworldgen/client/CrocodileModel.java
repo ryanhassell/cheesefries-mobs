@@ -7,11 +7,9 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
-import java.util.HashMap;
 
 public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
     public static final int ADULT_W=128,ADULT_H=64,HATCHLING_W=64,HATCHLING_H=32;
@@ -25,27 +23,6 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
     public static final float SLIDE_TICKS=8F,GAPE_TICKS=60F,SWIM_TICKS=40F,SUBMERGE_TICKS=60F,EAT_TICKS=30F;
     /** The pick's lunge phase at the end of the tell (frame 12 of 24: half the loop) and at the end of the recovery. */
     public static final float TELL_END=.5F,LUNGE_END=.9F;
-
-    /** name, parent, box centre x, bottom height, top height, front z, back z, width, pivot (x, height, z): CrocodileCandidates.P, verbatim. */
-    private record P(String name,String parent,float cx,float h0,float h1,float z0,float z1,int w,float px,float ph,float pz) {}
-
-    private static P p(String n,String par,float cx,float h0,float h1,float z0,float z1,int w,float px,float ph,float pz) {
-        return new P(n,par,cx,h0,h1,z0,z1,w,px,ph,pz);
-    }
-
-    // ---- Hatchling B, texture 64x32 ----
-    private static final P[] B_YOUNG = {
-        p("torso","",0,1,3,6,12,4, 0,2,9),
-        p("tail_1","torso",0,.9F,2.9F,11.5F,15.5F,3, 0,1.9F,11.5F),
-        p("tail_2","tail_1",0,1.4F,2.4F,15,18,2, 0,1.9F,15),
-        p("head","torso",0,1.25F,3.25F,3.5F,6.5F,3, 0,2.25F,6),
-        p("snout","head",0,1.5F,2.5F,0,4,2, 0,2,3.75F),
-        p("jaw","head",0,.5F,1.5F,.5F,6.5F,2, 0,1.5F,6.5F),
-        p("tail_3","tail_2",0,1.35F,2.35F,17.5F,21.5F,1, 0,1.85F,17.5F),
-        p("fl","torso",2.5F,0,2,7,8,1, 2.5F,2,7.5F),
-        p("fr","torso",-2.5F,0,2,7,8,1, -2.5F,2,7.5F),
-        p("hl","torso",2.5F,0,2,10,11,1, 2.5F,2,10.5F),
-        p("hr","torso",-2.5F,0,2,10,11,1, -2.5F,2,10.5F)};
 
     /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition adult() {
@@ -80,41 +57,41 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
                 .texOffs(20,51).addBox(-0.55F,-0.4F,-3F,4F,4F,6F),PartPose.offset(4.3F,1.1F,5F));
         return LayerDefinition.create(mesh,128,64);
     }
-    /** The picked look B, hatchling, at its own size. */
-    public static LayerDefinition hatchling() {return layer(B_YOUNG,HATCHLING_W,HATCHLING_H,10.75F);}
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
+    public static LayerDefinition hatchling() {
+        var mesh=new MeshDefinition();
+        var torso=mesh.getRoot().addOrReplaceChild("torso",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-2F,-1F,-3.35F,4F,2F,7F),PartPose.offset(0F,22F,-1.75F));
+        var tail_1=torso.addOrReplaceChild("tail_1",CubeListBuilder.create()
+                .texOffs(40,0).addBox(-1.5F,-0.99F,-0.5F,3F,2F,5F),PartPose.offset(0F,0.1F,2.5F));
+        var tail_2=tail_1.addOrReplaceChild("tail_2",CubeListBuilder.create()
+                .texOffs(30,9).addBox(-1F,-0.29F,-0.25F,2F,1F,4F),PartPose.offset(0F,0F,3.5F));
+        var head=torso.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(0,9).addBox(-1.89F,-1.03F,-2.95F,4F,2F,4F),PartPose.offset(0F,-0.25F,-3F));
+        head.addOrReplaceChild("snout",CubeListBuilder.create()
+                .texOffs(16,9).addBox(-1.5F,-0.51F,-3.75F,3F,1F,4F),PartPose.offset(0F,0.25F,-2.25F));
+        head.addOrReplaceChild("jaw",CubeListBuilder.create()
+                .texOffs(22,0).addBox(-1.5F,-0.01F,-6.3F,3F,1F,6F),PartPose.offset(0F,0.75F,0.5F));
+        tail_2.addOrReplaceChild("tail_3",CubeListBuilder.create()
+                .texOffs(42,9).addBox(-0.5F,-0.21F,-0.1F,1F,1F,4F),PartPose.offset(0F,0.05F,2.5F));
+        torso.addOrReplaceChild("fl",CubeListBuilder.create()
+                .texOffs(52,9).addBox(-1F,0F,-1F,2F,2F,2F),PartPose.offset(2.5F,0F,-1.5F));
+        torso.addOrReplaceChild("fr",CubeListBuilder.create()
+                .texOffs(0,15).addBox(-1F,0F,-1F,2F,2F,2F),PartPose.offset(-2.5F,0F,-1.5F));
+        torso.addOrReplaceChild("hl",CubeListBuilder.create()
+                .texOffs(8,15).addBox(-1F,0F,-1F,2F,2F,2F),PartPose.offset(2.5F,0F,1.5F));
+        torso.addOrReplaceChild("hr",CubeListBuilder.create()
+                .texOffs(16,15).addBox(-1F,0F,-1F,2F,2F,2F),PartPose.offset(-2.5F,0F,1.5F));
+        return LayerDefinition.create(mesh,64,32);
+    }
     public static LayerDefinition createBodyLayer() {return adult();}
     public static LayerDefinition createHatchlingLayer() {return hatchling();}
-
-    /** The pick's {@code layer}, verbatim: boxes laid on shelves in the order of the rows (the order the skin was typed on). */
-    private static LayerDefinition layer(P[] rows,int tw,int th,float zoff) {
-        var mesh=new MeshDefinition();
-        var defs=new HashMap<String,PartDefinition>();
-        var byName=new HashMap<String,P>();
-        defs.put("",mesh.getRoot());
-        int u=0,v=0,shelf=0;
-        for(P r:rows) {
-            byName.put(r.name(),r);
-            int h=Math.round(r.h1()-r.h0()),d=Math.round(r.z1()-r.z0());
-            int fw=2*(d+r.w()),fh=d+h;
-            if(u+fw>tw) {u=0;v+=shelf;shelf=0;}
-            float x0=r.cx()-r.w()/2F-r.px();
-            var cubes=CubeListBuilder.create().texOffs(u,v).addBox(x0,r.ph()-r.h1(),r.z0()-r.pz(),r.w(),h,d);
-            u+=fw;shelf=Math.max(shelf,fh);
-            PartPose pose;
-            if(r.parent().isEmpty()) pose=PartPose.offset(r.px(),24F-r.ph(),r.pz()-zoff);
-            else {
-                P q=byName.get(r.parent());
-                pose=PartPose.offset(r.px()-q.px(),q.ph()-r.ph(),r.pz()-q.pz());
-            }
-            defs.put(r.name(),defs.get(r.parent()).addOrReplaceChild(r.name(),cubes,pose));
-        }
-        return LayerDefinition.create(mesh,tw,th);
-    }
 
     // ---------------------------------------------------------------------------------------------------- the rig
     private final ModelPart trunk,pelvis,rear,head,jaw,fl,fr,hl,hr,t1,t2,t3,t4;
     private final ModelPart[] all;
     private final float[][] rest;
+    private final ModelPart[] hatchlingFeet;
     private final boolean young;
     /** The jaw box (model units about its pivot): min x, max x, min y, max y, min z, max z. */
     private final float[] jawBox;
@@ -127,6 +104,7 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
         young=pelvis==null;
         head=trunk.getChild("head");jaw=head.getChild("jaw");
         fl=trunk.getChild("fl");fr=trunk.getChild("fr");hl=rear.getChild("hl");hr=rear.getChild("hr");
+        hatchlingFeet=young?new ModelPart[]{fl,fr,hl,hr}:null;
         t1=rear.getChild("tail_1");t2=t1.getChild("tail_2");t3=t2.getChild("tail_3");t4=t3.hasChild("tail_4")?t3.getChild("tail_4"):null;
         all=new ModelPart[]{trunk,pelvis,head,jaw,fl,fr,hl,hr,t1,t2,t3,t4};
         rest=new float[all.length][];
@@ -201,6 +179,16 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
             float base=Math.max(0F,sink-1.75F),second=Math.max(0F,sink-1.5F);
             float third=Math.max(0F,sink-1.2F),tip=Math.max(0F,sink-1F);
             t1.y-=base;t2.y-=second-base;t3.y-=third-second;t4.y-=tip-third;
+        }
+        if(young&&state.pose!=CrocodileRenderState.Pose.SUBMERGE&&state.pose!=CrocodileRenderState.Pose.SWIM) {
+            // Each foot is centred on its own pivot, two units square.
+            for(var leg:hatchlingFeet) {
+                double low=2*Math.cos(leg.xRot)+Math.abs(Math.sin(leg.xRot));
+                leg.y=(float)(24F-trunk.y-low*Math.cos(leg.zRot)-Math.abs(Math.sin(leg.zRot)));
+            }
+            float lift=Math.max(0F,trunk.y-22.89F);
+            t1.y-=lift;
+            t2.y+=lift;
         }
         liftJawOffFloor();
     }

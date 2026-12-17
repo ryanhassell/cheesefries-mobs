@@ -1,0 +1,9 @@
+PASS
+JUDGE: hatch_round2 (OpenAI)
+SHEETS: hatch-r02-1-scale.png, hatch-r02-1-scale-2.png, hatch-r02-1-scale-3.png, hatch-r02-2-views.png, hatch-r02-3-join.png, hatch-r02-4-poses.png, hatch-r02-5-skin.png, hatch-r02-6-old-new.png, art:5c441557
+JOIN: On 3-join the skull meets the shoulders across its full width at rest and stays firmly attached through the turn and open-mouth pose. On 4-poses the lower jaw pivots cleanly at the throat and the tail bends continuously from the trunk.
+TEXTURE: On 2-views and 6-old-new, olive brow ridges and lighter cheeks frame the black painted eyes. The softer nostril recesses sit on either side of a raised-looking bridge. Broken dark patches let the light scales run along the spine into the tail. The shaded feet, cream jaw and recessed mouth carry the same attention to form as the two accepted animal examples.
+READ AT SIZE: On both game-scale pages the long muzzle, low stance and tapering tail remain distinct beside the block and in silhouette. The eyes hold the strongest contrast on the face, with two small ivory corners visible against the dark ground.
+BROKEN: On 2-views the centred jaw closes flush along both sides, eliminating the exposed red strip. The mouth opens cleanly on 4-poses. All faces have skin coverage on 5-skin. The round comparison confirms that every frozen grid, pivot and pose is unchanged. The only geometry change is the jaw’s horizontal position. The art contains typed grids and the work folder contains no generation scripts.
+SOURCE: Compared with adult.png and prior.png on 1-scale, the 21.4-unit hatchling keeps the juvenile’s slender outline and brings the adult’s olive markings, cream jaw and dark feet into a lighter palette. The broad little feet and paired teeth are clear in the large three-quarter view on 2-views.
+FROZEN: All round 2 grids, palette entries, box dimensions and origins, pivots, UV assignments and poses.
