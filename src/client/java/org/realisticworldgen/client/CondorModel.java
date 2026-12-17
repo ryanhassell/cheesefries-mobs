@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
@@ -54,29 +55,40 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
         }
     }
 
-    /** THE PICK'S LOOK A, line for line (AndeanCondorCandidates {@code layer(false)}, lines 34-81). */
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition createBodyLayer() {
-        var mesh=new MeshDefinition();var root=mesh.getRoot();
-        var shape=BirdBody.slab(0,0,8,-3.5F,7,-4.5F,9);
-        var body=root.addOrReplaceChild("body",shape,PartPose.offset(0,BODY_Y,0));
-        body.addOrReplaceChild("ruff",CubeListBuilder.create().texOffs(100,16).addBox(-4.5F,-4.5F,-6.5F,9,4,4),PartPose.ZERO);
-        body.addOrReplaceChild("tail0",ModelShapes.plane(108,0,ModelShapes.Axis.Y,-3,0,0,6,4),PartPose.offset(0,0,3.5F));
-        var links=BirdBody.neck(body,74,29,0,-1,-3.5F,new BirdBody.Link(6,3,0));
-        var lastNeck=links[0];
-        var head=BirdBody.skull(lastNeck,40,29,-6,0,0,3,3,3,1,1);
-        head.addOrReplaceChild("snout",CubeListBuilder.create().texOffs(0,44).addBox(-1,-1,-1,2,2,1),PartPose.offset(0,0,-2));
-        head.addOrReplaceChild("bill_upper",CubeListBuilder.create().texOffs(56,29).addBox(-1,-1,-1,2,1,1)
-                .texOffs(10,44).addBox(-.5F,-1,-2,1,2,1),PartPose.offset(0,0,-3));
-        head.addOrReplaceChild("bill_lower",CubeListBuilder.create().texOffs(66,29).addBox(-1,0,-1,2,1,1),PartPose.offset(0,0,-3));
-        BirdBody.lids(head,106,29,1.59F,-.5F,-.5F,1);
-        BirdBody.wing(body,1,4.5F,-2.5F,-5F,WING,36,0,0,16,60,16);
-        BirdBody.wing(body,-1,-4.5F,-2.5F,-5F,WING,72,0,30,16,0,29);
-        for(int s=0;s<2;s++) {
-            String n=s==0?"right":"left";
-            var thigh=body.addOrReplaceChild("thigh_"+n,CubeListBuilder.create(),PartPose.offset(s==0?2.5F:-2.5F,2.07F,0));
-            var shank=thigh.addOrReplaceChild("shank_"+n,CubeListBuilder.create(),PartPose.ZERO);
-            shank.addOrReplaceChild("foot_"+n,CubeListBuilder.create().texOffs(86+10*s,29).addBox(-1,0,-2,2,6,3),PartPose.ZERO);
-        }
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-4F,-3.5F,-4.5F,8F,7F,10F)
+                .texOffs(48,0).addBox(-3F,-2.9F,-6F,6F,6F,4F),PartPose.offsetAndRotation(0F,16F,0F,-0.261799F,0F,0F));
+        body.addOrReplaceChild("ruff",CubeListBuilder.create()
+                .texOffs(68,0).addBox(-4.5F,-3F,-2.7F,9F,4F,4F)
+                .texOffs(56,17).addBox(-3.5F,0F,-3F,7F,2F,2F),PartPose.offset(0F,-1F,-4F));
+        var neck0=body.addOrReplaceChild("neck0",CubeListBuilder.create()
+                .texOffs(36,0).addBox(-1.5F,-7F,-1.5F,3F,8F,3F),PartPose.offsetAndRotation(0F,-1F,-3.5F,1.309F,0F,0F));
+        var head=neck0.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(94,0).addBox(-2F,-2.5F,-2.5F,4F,4F,4F),PartPose.offsetAndRotation(0F,-6F,0F,-1.0472F,0F,0F));
+        head.addOrReplaceChild("bill_upper",CubeListBuilder.create()
+                .texOffs(74,17).addBox(-1.5F,-1F,-2.5F,3F,1F,3F)
+                .texOffs(96,17).addBox(-1F,-0.96F,-3.46F,2F,2F,1F,new CubeDeformation(0.09F)),PartPose.offsetAndRotation(0F,0F,-2F,0.15708F,0F,0F));
+        head.addOrReplaceChild("bill_lower",CubeListBuilder.create()
+                .texOffs(86,17).addBox(-1F,0F,-2.2F,2F,1F,3F),PartPose.offset(0F,0F,-2F));
+        var thigh_right=body.addOrReplaceChild("thigh_right",CubeListBuilder.create()
+                .texOffs(110,0).addBox(-1.68F,-1.07F,-1.6F,3F,4F,3F),PartPose.offsetAndRotation(2.5F,2.07F,0F,0.261799F,0F,0F));
+        var shank_right=thigh_right.addOrReplaceChild("shank_right",CubeListBuilder.create()
+                .texOffs(40,17).addBox(-1F,2.23F,-1F,2F,3F,2F),PartPose.offset(0F,0F,0F));
+        shank_right.addOrReplaceChild("foot_right",CubeListBuilder.create()
+                .texOffs(12,17).addBox(-1.5F,5F,-2.5F,3F,1F,4F),PartPose.offset(0F,0F,0F));
+        var thigh_left=body.addOrReplaceChild("thigh_left",CubeListBuilder.create()
+                .texOffs(0,17).addBox(-1.32F,-1.07F,-1.6F,3F,4F,3F),PartPose.offsetAndRotation(-2.5F,2.07F,0F,0.261799F,0F,0F));
+        var shank_left=thigh_left.addOrReplaceChild("shank_left",CubeListBuilder.create()
+                .texOffs(48,17).addBox(-1F,2.23F,-1F,2F,3F,2F),PartPose.offset(0F,0F,0F));
+        shank_left.addOrReplaceChild("foot_left",CubeListBuilder.create()
+                .texOffs(26,17).addBox(-1.5F,5F,-2.5F,3F,1F,4F),PartPose.offset(0F,0F,0F));
+        body.addOrReplaceChild("tail0",ModelShapes.plane(108,22,ModelShapes.Axis.Y,-3,0,0,6,4),PartPose.offset(0,0,3.5F));
+        BirdBody.lids(head,106,51,2F,-1F,-1F,1);
+        BirdBody.wing(body,1,4.5F,-2.5F,-5F,WING,36,22,0,38,60,38);
+        BirdBody.wing(body,-1,-4.5F,-2.5F,-5F,WING,72,22,30,38,0,51);
         return LayerDefinition.create(mesh,TEX_W,TEX_H);
     }
 
