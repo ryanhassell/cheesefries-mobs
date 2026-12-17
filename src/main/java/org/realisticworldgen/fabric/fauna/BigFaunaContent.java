@@ -49,6 +49,7 @@ public final class BigFaunaContent {
 
         // LF2-B3: the wildebeest.
         WildebeestContent.register();
+        LionContent.register();
 
         // LF2-B5: the ostrich (a runner; stock row only, no spawn-list entry).
         OstrichContent.register();
@@ -86,6 +87,7 @@ public final class BigFaunaContent {
 
         // LF2-B3: the wildebeest's attributes (no biome list: the stock row only).
         WildebeestContent.registerAttributes();
+        LionContent.registerAttributes();
 
         // LF2-B5: the ostrich's attributes (no biome list: it has no spawn-list entry).
         OstrichContent.registerAttributes();

@@ -278,6 +278,10 @@ public final class LandStock {
     private static List<Row> largeFauna2() {
         var rows=new ArrayList<Row>();
 
+        // LF2-B4: lion pride, HEAVY, active at dusk and resting by day.
+        rows.add(row("lion",()->org.realisticworldgen.fabric.fauna.LionContent.LION,org.realisticworldgen.fabric.fauna.LionContent::prideColumn,
+                5,5,3,5,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
         // SLOT giraffe (LF2-B1): 5 / 5 / 3-5 / FLOCK / FAR, HEAVY, ANY, the hot savanna column (LF2-G0's hotSavannaColumn, giraffe.md 4).
         rows.add(row("giraffe",()->org.realisticworldgen.fabric.fauna.GiraffeContent.GIRAFFE,org.realisticworldgen.fabric.fauna.GiraffeContent::giraffeColumn,
                 5,5,3,5,FLOCK_SPREAD,FAR_MIN,FAR_MAX));

@@ -219,6 +219,30 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             server.runCommand("fill "+(x-6)+" "+(y-2)+" "+(z-15)+" "+(x+5)+" "+(y-1)+" "+(z+15)+" minecraft:stone");
             server.runCommand("fill "+(x-20)+" "+(y-1)+" "+(z-20)+" "+(x+20)+" "+(y-1)+" "+(z+20)+" minecraft:grass_block");
 
+            server.runCommand("time set 12100");
+            var pride=server.computeOnServer(s->new org.realisticworldgen.fabric.fauna.LionProbe(s.overworld(),x,y,z));
+            var forms=new java.util.HashSet<String>();
+            while(!server.computeOnServer(s->pride.observe())) {
+                context.waitTicks(2);
+                context.runOnClient(client->{
+                    for(var e:client.level.entitiesForRendering()) if(e instanceof org.realisticworldgen.fabric.fauna.Lion animal) {
+                        var renderer=client.getEntityRenderDispatcher().getRenderer(animal);
+                        var state=(org.realisticworldgen.client.LionRenderState)renderer.createRenderState(animal,.5F);
+                        forms.add(org.realisticworldgen.client.LionRenderer.skin(state.isBaby,state.male).getPath());
+                    }
+                });
+            }
+            if(forms.size()!=3)throw new AssertionError("lion skins "+forms);
+            System.out.println("LIVE_LIONS "+forms);
+            server.runCommand("tp @a "+(x+.5)+" "+y+" "+(z+.5));
+            server.runCommand("gamemode survival @a");
+            var guard=server.computeOnServer(s->new org.realisticworldgen.fabric.fauna.LionProbe.Guard(
+                    s.overworld(),world.getConnection().getServerPlayer(),x,y,z));
+            while(!server.computeOnServer(s->guard.observe()))context.waitTicks(1);
+            server.runCommand("gamemode spectator @a");
+            server.runCommand("tp @a "+(x+.5)+" "+(y+5)+" "+(z-4.5)+" 0 39");
+            server.runCommand("time set noon");
+
             // Keep both animals in reach after knockback, without disabling the leopard's AI.
             server.runCommand("fill "+(x-1)+" "+(y-1)+" "+z+" "+(x+2)+" "+(y+3)+" "+(z+2)+" minecraft:glass hollow");
             var probe=new Probe();
@@ -524,7 +548,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             System.out.println("LIVE_RESULT roster="+roster.size()+" seen="+observed.size()+" missing="+missing+" calls="+seenCalls+" settled="+quiet+" poses="+poses);
             if(observed.getOrDefault("anglerfish",0)<20||observed.getOrDefault("sturgeon",0)<20)
                 throw new AssertionError("Fish did not stay tracked through a scan interval");
-            if(roster.size()!=121||!missing.isEmpty()||seenCalls.size()!=2||quiet.size()!=2||
+            if(roster.size()!=122||!missing.isEmpty()||seenCalls.size()!=2||quiet.size()!=2||
                !poses.contains("HISS")||poses.indexOf("SWIPE")<=poses.indexOf("HISS")||!swiped)throw new AssertionError("See LIVE_RESULT");
         }
     }

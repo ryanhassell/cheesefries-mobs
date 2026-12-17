@@ -48,6 +48,7 @@ public final class BigFaunaClient {
         RhinocerosRenderer.register();
         // SLOT LF2-B3: the wildebeest's accepted look (both model layers and the renderer).
         WildebeestRenderer.register();
+        LionRenderer.register();
         // SLOT LF2-B5: the ostrich's accepted look A (cock, hen and chick; both model layers and the renderer).
         OstrichRenderer.register();
     }

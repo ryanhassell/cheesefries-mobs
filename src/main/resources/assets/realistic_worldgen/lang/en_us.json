@@ -1,4 +1,9 @@
 {
+  "subtitles.realistic_worldgen.mob.lion.roar": "Lion roars",
+  "subtitles.realistic_worldgen.mob.lion.growl": "Lion growls",
+  "subtitles.realistic_worldgen.mob.lion.huff": "Lion huffs",
+  "subtitles.realistic_worldgen.mob.lion.cub.mew": "Lion cub mews",
+  "subtitles.realistic_worldgen.mob.lion.purr_breath": "Lion purrs",
   "block.realistic_worldgen.hollow_birch_log": "Hollow Birch Log",
   "block.realistic_worldgen.hollow_jungle_log": "Hollow Jungle Log",
   "block.realistic_worldgen.hollow_oak_log": "Hollow Oak Log",
@@ -57,6 +62,8 @@
   "item.realistic_worldgen.grey_seal_spawn_egg": "Grey Seal Spawn Egg",
   "entity.realistic_worldgen.saiga": "Saiga",
   "item.realistic_worldgen.saiga_spawn_egg": "Saiga Spawn Egg",
+  "entity.realistic_worldgen.lion": "Lion",
+  "item.realistic_worldgen.lion_spawn_egg": "Lion Spawn Egg",
   "entity.realistic_worldgen.wildebeest": "Wildebeest",
   "item.realistic_worldgen.wildebeest_spawn_egg": "Wildebeest Spawn Egg",
   "entity.realistic_worldgen.crocodile": "Crocodile",

@@ -4,6 +4,14 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Lion prides in 0.9.0
+
+Look for groups of three to five lions in hot savannas. By day they rest together. At dusk the male roars and hungry lionesses spread out around wildebeest, ostriches or giraffe calves. After a kill the pride shares the meal, with the male eating first. Cubs follow a lioness and play together.
+
+Lions never hunt players. A growl near a cub or a kill gives you time to back away. Move more than eight blocks away to end the warning. If you stay close, one adult can pounce. A lion you hit can swipe back.
+
+[See the lioness, male and cub](art/0.9.0/family.png). The five lion calls use Minecraft sound events with adjusted pitch and volume.
+
 ## Wildebeest river crossings in 0.8.0
 
 Watch a migrating herd at a river. Animals spread along the bank and mill for five to fifteen seconds. One plunges in, the others follow in a staggered wave, and the herd runs clear of the far bank. Crocodiles can ambush swimmers where their habitats meet.
@@ -20,15 +28,15 @@ In sable habitat, one in six fallen trunks on average has an open core. Look for
 
 A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. It curls up at the entrance and moves on if the opening is blocked. Shallow snow can cover the doorstep.
 
-**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 and 0.8.0 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
+**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.9.0 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
 
 [See the sable in its den](art/0.7.0/coverage.md#sable-den).
 
 ## Animated field guide
 
-[Download the offline field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.7.0/Cheesefries-field-guide-0.7.0.zip). Extract the entire ZIP, then open `index.html`. Search by mob or action and select a movement. Pause and drag the slider to inspect a pose.
+[Download the field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.9.0/Cheesefries-field-guide-0.9.0.zip). Extract the whole ZIP and open `index.html` in a browser. Search by name or action, then pick a movement to play or scrub.
 
-All 117 modeled mobs, four animated sprites and 90 additional views have playable clips. The guide includes both full-size sheets. Entry 118 shows the wildebeest plunge in slow motion. The in-game leap is quicker. [See coverage and checks](art/0.7.0/coverage.md).
+The guide includes 118 modeled mobs, four animated sprites and 92 extra views. The snow leopard is 105. Look for the lioness at 122, the male at V91 and the cub at V92. [See both sheets and the clip list](art/0.9.0/coverage.md).
 
 ## Bear dens in 0.6.0
 
@@ -74,11 +82,13 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.8.0
+## Install 0.9.0
 
-Download [`cheesefries-mobs-0.8.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.8.0/cheesefries-mobs-0.8.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.0).
+Generation 238 worlds can continue with the same selection of mods. Update World Generator and any installed Biomes and Mobs jars together on the client and server. Keep Core at 0.2.0. Use a separate installation for generation 237 worlds.
 
-Requires Core 0.2.0 and World Generator 0.2.0. Biomes 0.2.0 is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Download [`cheesefries-mobs-0.9.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.9.0/cheesefries-mobs-0.9.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.1).
+
+Requires Core 0.2.0 and World Generator 0.2.1. Biomes 0.2.1 is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Use the same versions and mod selection on the client and dedicated server. Remove the old combined Realistic Worldgen jar. Keep the mod selection fixed for each world.
 
@@ -100,6 +110,6 @@ On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or
 
 ## Related mods
 
-[Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) · [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.0) · [Biomes](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.0)
+[Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) · [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.1) · [Biomes](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.1)
 
 Released under the [MIT license](LICENSE).

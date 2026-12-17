@@ -76,7 +76,7 @@ public final class StockBudget {
      *  {@link #CELL_READS_MAX} each, one per look at most). */
     public static final double COLUMN_READS_PER_SECOND=24;
 
-    public static final int CELL_READS_MAX=210;
+    public static final int CELL_READS_MAX=215;
 
     /** Vanilla's despawn rule for a body that is not persistent ({@code Mob.checkDespawn}): gone at once beyond the
      *  category's far distance, and beyond {@link #NEAR_DISTANCE} after {@link #IDLE_TICKS} idle ticks at 1 in

@@ -43,15 +43,19 @@ public final class StalkGoal extends Goal {
         if(!mind.wants(Mind.Need.HUNGER)) return false;
         if(--look>0) return false;
         look=40;
+        quarry=pick(mob,reach,prey);
+        return quarry!=null;
+    }
+
+    /** Shared target selection. Only a pride's caller asks for prey. */
+    public static LivingEntity pick(PathfinderMob mob,double reach,Predicate<LivingEntity> prey) {
         LivingEntity best=null;double bestScore=0;
         for(var e:mob.level().getEntitiesOfClass(LivingEntity.class,mob.getBoundingBox().inflate(reach),e->e!=mob&&e.isAlive()&&prey.test(e))) {
             double d=e.distanceTo(mob);
             double score=Senses.weakness(e)*2+(1-d/reach)+(Mind.of(e) instanceof Mind m&&m.fear()>.8F?-.6:0);
             if(score>bestScore) {bestScore=score;best=e;}
         }
-        if(best==null) return false;
-        quarry=best;
-        return true;
+        return best;
     }
     @Override public boolean canContinueToUse() {
         if(stage==Stage.EAT) return eating<200&&mind.fear()<.6F;

@@ -1,4 +1,49 @@
 {
+  "mob.lion.roar": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.lion.roar"
+  },
+  "mob.lion.growl": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.polar_bear.warning",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.lion.growl"
+  },
+  "mob.lion.huff": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.lion.huff"
+  },
+  "mob.lion.cub.mew": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cat.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.lion.cub.mew"
+  },
+  "mob.lion.purr_breath": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cat.purr",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.lion.purr_breath"
+  },
   "entity.smoldered.ambient": {
     "sounds": [
       {
