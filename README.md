@@ -4,6 +4,12 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Adélie penguins in 0.12.1
+
+The adult and chick each have one continuous body and a pair of flat flippers. The white bib and grey down are painted onto the body. Watch an adult carry a stone, swim or raise its bill to call. The chicks still beg and shelter. The emperor penguins keep their previous appearance.
+
+[See the comparison](https://github.com/ryanhassell/cheesefries-mobs/tree/v0.12.1/art/0.12.1) or [download the updated field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.12.1/Cheesefries-field-guide-0.12.1.zip).
+
 ## Wildlife calls in 0.12.0
 
 Listen for bison rolling in dust, the splash of a feeding moose and a marine iguana sneezing salt. Hippos can answer each other across the water. A snow leopard may yowl at dusk, while a bull moose croaks in the local autumn.
@@ -62,7 +68,7 @@ In sable habitat, one in six fallen trunks on average has an open core. Look for
 
 A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. It curls up at the entrance and moves on if the opening is blocked. Shallow snow can cover the doorstep.
 
-**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.12.0 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
+**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.12.1 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
 
 [See the sable in its den](art/0.7.0/coverage.md#sable-den).
 
@@ -116,11 +122,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.12.0
+## Install 0.12.1
 
 Generation 238 worlds can continue with the same selection of mods. Update World Generator and any installed Biomes and Mobs jars together on the client and server. Keep Core at 0.2.0. Use a separate installation for generation 237 worlds.
 
-Download [`cheesefries-mobs-0.12.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.12.0/cheesefries-mobs-0.12.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.1).
+Download [`cheesefries-mobs-0.12.1.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.12.1/cheesefries-mobs-0.12.1.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.1).
 
 Requires Core 0.2.0 and World Generator 0.2.1. Biomes 0.2.1 is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
