@@ -8,13 +8,12 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
-import org.realisticworldgen.client.mob.ModelShapes;
 import org.realisticworldgen.fabric.Narwhal;
 
 /** R364, R334. The narwhal. THREE THINGS MAKE THE SILHOUETTE and two of them are absences:
  *  <ul>
  *  <li>NO DORSAL FIN. A narwhal has none -- only a low ridge of knuckles along the back, which is drawn here as a
- *      shallow plane and not a fin. Every other whale shape a player has ever seen has a fin on top, so leaving it
+ *      shallow strip and not a fin. Every other whale shape a player has ever seen has a fin on top, so leaving it
  *      off is the single loudest thing this model does, and putting one on would make it a small beluga-shaped
  *      dolphin with a spike.</li>
  *  <li>NO BEAK. The head is a blunt melon that runs straight into the body, so there is no neck and no snout: the
@@ -67,58 +66,42 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         for(int i=0;i<TUSK_LINKS;i++) {at=at.getChild("tusk"+i);tusk[i]=at;}
     }
 
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition createBodyLayer() {
-        var mesh=new MeshDefinition();var root=mesh.getRoot();
-        // THE SPINDLE. Thickest a third back from the head and tapering both ways, with the back line lifting a
-        // little towards the tail stock -- a whale is not a cylinder and the "up" offsets are what say so.
-        var body=root.addOrReplaceChild("body",ModelShapes.run(ModelShapes.Axis.Z,-12,
-                new ModelShapes.Section(0,0,0,12,11,0,0),
-                new ModelShapes.Section(0,25,12,13,12,0,.5F)),PartPose.offset(0,SWIM_Y,0));
-        // Hinged twice behind the middle, so the drive is a WAVE running back and not a hinge in one place.
-        var mid=body.addOrReplaceChild("mid",ModelShapes.run(ModelShapes.Axis.Z,0,
-                new ModelShapes.Section(0,51,9,10,9,0,.5F),
-                new ModelShapes.Section(0,71,17,6,6,0,1F)),PartPose.offset(0,0,12));
-        // THE RIDGE, not a fin: a low line of knuckles along the back, drawn as one shallow upright plane. The
-        // absence of a dorsal fin is the animal's loudest feature and this is what stands in its place.
-        mid.addOrReplaceChild("ridge",ModelShapes.plane(44,99,ModelShapes.Axis.X,0,-2,0,2,12),
-                PartPose.offset(0,-4.6F,0));
-        var stock=mid.addOrReplaceChild("stock",CubeListBuilder.create().texOffs(0,87).addBox(-2,-2,0,4,4,6),
-                PartPose.offset(0,1F,17));
-        // THE FLUKES ARE HORIZONTAL. A plane lying flat, wide, and drawn as two halves that are NOT the same width
-        // -- nothing on this animal is left mirror-symmetric.
-        stock.addOrReplaceChild("flukes",
-                CubeListBuilder.create().texOffs(0,99).addBox(0,0,0,11,0,10)
-                        .texOffs(0,111).addBox(-10,0,-.5F,10,0,10),
-                PartPose.offsetAndRotation(0,0,6,.04F,0,.03F));
-        // THE HEAD IS A DOME with no neck and no beak: the front of a narwhal is a melon and then it is the body.
-        var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(52,0).addBox(-6,-5.5F,-8,12,11,8),
-                PartPose.offset(0,0,-12));
-        var melon=head.addOrReplaceChild("melon",CubeListBuilder.create().texOffs(52,21).addBox(-4.5F,-4,-6,9,8,6),
-                PartPose.offset(0,.5F,-8));
-        head.addOrReplaceChild("blowhole",ModelShapes.plane(52,37,ModelShapes.Axis.Y,-1.5F,0,-2,3,4),
-                PartPose.offset(0,-5.6F,-3F));
-        // FR-0: the root link tips UP a little (-xRot lifts the -z end): pointing forward and drooping, the tip of a 2-block tusk
-        // dipped 2.4 units under the box floor in the stun head-shake and failed the studio sink check.
-        // FR-0: THE HEAD FACES -Z, so every link is built from -length to 0 and the next link sits a link's length further
-        // towards -z; built the other way (+z) the whole tusk lay backward inside the melon and no view ever showed it.
-        // THE TUSK, out of the LEFT side of the upper jaw, five narrowing links each turned further about its own
-        // axis than the last, so the SPIRAL is geometry rather than a painted stripe.
-        var at=melon;
-        float length=8,thick=4;
-        int v=0;
-        for(int i=0;i<TUSK_LINKS;i++) {
-            at=at.addOrReplaceChild("tusk"+i,
-                    CubeListBuilder.create().texOffs(94,v).addBox(-thick/2,-thick/2,-Math.round(length),Math.round(thick),Math.round(thick),Math.round(length)),
-                    i==0?PartPose.offsetAndRotation(2.2F,1.6F,-6,-.08F,-.06F,0)
-                        :PartPose.offsetAndRotation(0,0,-length/.82F,ModelShapes.jitter(i,1)*.02F,ModelShapes.jitter(i,2)*.02F,TWIST));
-            v+=Math.round(thick)+Math.round(length)+1;
-            length*=.82F;thick=Math.max(2,thick*.85F);
-        }
-        // THE PECTORALS: small planes low on the flanks, banked differently on the two sides.
-        body.addOrReplaceChild("fin_left",ModelShapes.plane(52,43,ModelShapes.Axis.Y,0,0,-3,7,6),
-                PartPose.offsetAndRotation(5.5F,3.5F,-4,.16F,.22F,.28F));
-        body.addOrReplaceChild("fin_right",ModelShapes.plane(52,51,ModelShapes.Axis.Y,-7,0,-3,7,6),
-                PartPose.offsetAndRotation(-5.5F,3.5F,-4,.14F,-.26F,-.32F));
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-6F,-6F,-12F,12F,12F,19F),PartPose.offset(0F,15F,0F));
+        var mid=body.addOrReplaceChild("mid",CubeListBuilder.create()
+                .texOffs(62,0).addBox(-5F,-5F,-1F,10F,10F,13F),PartPose.offset(0F,0F,5F));
+        mid.addOrReplaceChild("ridge",CubeListBuilder.create()
+                .texOffs(24,54).addBox(-1F,-1.75F,-1.7F,2F,2F,8F),PartPose.offset(0F,-4F,4F));
+        var stock=mid.addOrReplaceChild("stock",CubeListBuilder.create()
+                .texOffs(46,31).addBox(-3F,-3F,-1F,6F,6F,11F)
+                .texOffs(44,54).addBox(-2F,-2F,9F,4F,4F,6F),PartPose.offset(0F,0F,10F));
+        stock.addOrReplaceChild("flukes",CubeListBuilder.create()
+                .texOffs(0,66).addBox(-8F,-1F,-1F,16F,2F,5F)
+                .texOffs(42,66).addBox(-11F,-0.5F,1F,8F,1F,6F)
+                .texOffs(70,66).addBox(3F,-0.5F,1F,8F,1F,6F),PartPose.offset(0F,0F,14F));
+        var head=body.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(0,31).addBox(-5.5F,-5.6F,-10F,11F,11F,12F),PartPose.offset(0F,0F,-10F));
+        head.addOrReplaceChild("blowhole",CubeListBuilder.create()
+                .texOffs(54,73).addBox(-1.5F,-0.4F,-1F,3F,1F,2F),PartPose.offset(0F,-5.4F,-5F));
+        var melon=head.addOrReplaceChild("melon",CubeListBuilder.create()
+                .texOffs(80,31).addBox(-4.5F,-5F,-6F,9F,9F,7F),PartPose.offset(0F,0F,-8F));
+        var tusk0=melon.addOrReplaceChild("tusk0",CubeListBuilder.create()
+                .texOffs(0,54).addBox(-1.5F,-1.5F,-8F,3F,3F,9F),PartPose.offsetAndRotation(1.5F,0.2F,-5F,-0.0799361F,-0.0600393F,0F));
+        var tusk1=tusk0.addOrReplaceChild("tusk1",CubeListBuilder.create()
+                .texOffs(64,54).addBox(-1.5F,-1.5F,-6.5F,3F,3F,7F),PartPose.offsetAndRotation(0F,0F,-7.5F,0F,0F,0.418879F));
+        var tusk2=tusk1.addOrReplaceChild("tusk2",CubeListBuilder.create()
+                .texOffs(84,54).addBox(-1F,-1F,-5.5F,2F,2F,6F),PartPose.offsetAndRotation(0F,0F,-6F,0F,0F,0.418879F));
+        var tusk3=tusk2.addOrReplaceChild("tusk3",CubeListBuilder.create()
+                .texOffs(28,73).addBox(-1F,-1F,-4.5F,2F,2F,5F),PartPose.offsetAndRotation(0F,0F,-5F,0F,0F,0.418879F));
+        tusk3.addOrReplaceChild("tusk4",CubeListBuilder.create()
+                .texOffs(42,73).addBox(-0.5F,-0.5F,-4.5F,1F,1F,5F),PartPose.offsetAndRotation(0F,0F,-4F,0F,0F,0.418879F));
+        body.addOrReplaceChild("fin_left",CubeListBuilder.create()
+                .texOffs(98,66).addBox(-1F,-1F,-2F,9F,2F,5F),PartPose.offsetAndRotation(5F,3F,-7F,0.15708F,-0.453786F,0.296706F));
+        body.addOrReplaceChild("fin_right",CubeListBuilder.create()
+                .texOffs(0,73).addBox(-8F,-1F,-2F,9F,2F,5F),PartPose.offsetAndRotation(-5F,3F,-7F,0.139626F,0.436332F,-0.314159F));
         return LayerDefinition.create(mesh,128,128);
     }
 
@@ -164,7 +147,7 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
                 +rise*.09F*Mth.sin(MobAnimations.lag(t,6)*.05F+own);
         flukes.zRot=.03F+(1-rise)*.06F*wellBehind;
         // The ridge is skin over knuckles: it flexes with the back it is on, a beat behind it, which is the only
-        // reason a flat plane on a back does not read as a sticker.
+        // reason a ridge on a back does not read as a sticker.
         ridge.xRot=(1-rise)*.05F*wellBehind;
         ridge.yScale=1+.05F*breath;
 
@@ -178,7 +161,7 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         melon.yScale=1+.05F*breath;
         // The blowhole OPENS at the surface, and it is two texels: it is drawn by being scaled, which is the only
         // honest way to open a hole that small without a second part.
-        blowhole.yScale=1+rise*1.8F*Math.max(0,Mth.sin(t*.16F+own));
+        blowhole.xScale=1+rise*.3F*Math.max(0,Mth.sin(t*.16F+own));
         blowhole.zScale=1+rise*.5F;
 
         // ---- THE TUSK ----
@@ -201,7 +184,7 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         finRight.xRot=.14F+(1-rise)*.19F*Mth.sin(t*.085F+own+1.4F)+rise*.52F;
         finLeft.zRot=.28F+(1-rise)*.10F*Mth.sin(t*.07F+own+.6F)-rise*.20F;
         finRight.zRot=-.32F-(1-rise)*.11F*Mth.sin(t*.075F+own+1.9F)+rise*.20F;
-        finLeft.yRot=.22F+swing*.18F*Mth.sin(t*.55F+own);
-        finRight.yRot=-.26F-swing*.16F*Mth.sin(t*.55F+own);
+        finLeft.yRot=-.45F+swing*.18F*Mth.sin(t*.55F+own);
+        finRight.yRot=.44F-swing*.16F*Mth.sin(t*.55F+own);
     }
 }

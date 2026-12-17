@@ -1,0 +1,237 @@
+{
+ "name": "floe",
+ "texture": {
+  "width": 128,
+  "height": 128
+ },
+ "units_per_block": 16,
+ "reference": "person",
+ "budget": 18,
+ "join_focus": [
+  "body",
+  "head",
+  "melon"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 9, 0],
+   "boxes": [
+    {
+     "from": [-6, 3, -12],
+     "size": [12, 12, 19],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "mid",
+   "parent": "body",
+   "pivot": [0, 9, 5],
+   "boxes": [
+    {
+     "from": [-5, 4, 4],
+     "size": [10, 10, 13],
+     "uv": [62, 0]
+    }
+   ]
+  },
+  {
+   "name": "ridge",
+   "parent": "mid",
+   "pivot": [0, 13, 9],
+   "boxes": [
+    {
+     "from": [-1, 12.75, 7.3],
+     "size": [2, 2, 8],
+     "uv": [24, 54]
+    }
+   ]
+  },
+  {
+   "name": "stock",
+   "parent": "mid",
+   "pivot": [0, 9, 15],
+   "boxes": [
+    {
+     "from": [-3, 6, 14],
+     "size": [6, 6, 11],
+     "uv": [46, 31]
+    },
+    {
+     "from": [-2, 7, 24],
+     "size": [4, 4, 6],
+     "uv": [44, 54]
+    }
+   ]
+  },
+  {
+   "name": "flukes",
+   "parent": "stock",
+   "pivot": [0, 9, 29],
+   "boxes": [
+    {
+     "from": [-8, 8, 28],
+     "size": [16, 2, 5],
+     "uv": [0, 66]
+    },
+    {
+     "from": [3, 8.5, 30],
+     "size": [8, 1, 6],
+     "uv": [42, 66]
+    },
+    {
+     "from": [-11, 8.5, 30],
+     "size": [8, 1, 6],
+     "uv": [70, 66]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [0, 9, -10],
+   "boxes": [
+    {
+     "from": [-5.5, 3.6, -20],
+     "size": [11, 11, 12],
+     "uv": [0, 31]
+    }
+   ]
+  },
+  {
+   "name": "blowhole",
+   "parent": "head",
+   "pivot": [0, 14.4, -15],
+   "boxes": [
+    {
+     "from": [-1.5, 13.8, -16],
+     "size": [3, 1, 2],
+     "uv": [54, 73]
+    }
+   ]
+  },
+  {
+   "name": "melon",
+   "parent": "head",
+   "pivot": [0, 9, -18],
+   "boxes": [
+    {
+     "from": [-4.5, 5, -24],
+     "size": [9, 9, 7],
+     "uv": [80, 31]
+    }
+   ]
+  },
+  {
+   "name": "tusk0",
+   "parent": "melon",
+   "pivot": [-1.5, 8.8, -23],
+   "rotation": [4.58, 3.44, 0],
+   "boxes": [
+    {
+     "from": [-3, 7.3, -31],
+     "size": [3, 3, 9],
+     "uv": [0, 54]
+    }
+   ]
+  },
+  {
+   "name": "tusk1",
+   "parent": "tusk0",
+   "pivot": [-1.5, 8.8, -30.5],
+   "rotation": [0, 0, 24],
+   "boxes": [
+    {
+     "from": [-3, 7.3, -37],
+     "size": [3, 3, 7],
+     "uv": [64, 54]
+    }
+   ]
+  },
+  {
+   "name": "tusk2",
+   "parent": "tusk1",
+   "pivot": [-1.5, 8.8, -36.5],
+   "rotation": [0, 0, 24],
+   "boxes": [
+    {
+     "from": [-2.5, 7.8, -42],
+     "size": [2, 2, 6],
+     "uv": [84, 54]
+    }
+   ]
+  },
+  {
+   "name": "tusk3",
+   "parent": "tusk2",
+   "pivot": [-1.5, 8.8, -41.5],
+   "rotation": [0, 0, 24],
+   "boxes": [
+    {
+     "from": [-2.5, 7.8, -46],
+     "size": [2, 2, 5],
+     "uv": [28, 73]
+    }
+   ]
+  },
+  {
+   "name": "tusk4",
+   "parent": "tusk3",
+   "pivot": [-1.5, 8.8, -45.5],
+   "rotation": [0, 0, 24],
+   "boxes": [
+    {
+     "from": [-2, 8.3, -50],
+     "size": [1, 1, 5],
+     "uv": [42, 73]
+    }
+   ]
+  },
+  {
+   "name": "fin_left",
+   "parent": "body",
+   "pivot": [-5, 6, -7],
+   "rotation": [-9, 26, 17],
+   "boxes": [
+    {
+     "from": [-13, 5, -9],
+     "size": [9, 2, 5],
+     "uv": [98, 66]
+    }
+   ]
+  },
+  {
+   "name": "fin_right",
+   "parent": "body",
+   "pivot": [5, 6, -7],
+   "rotation": [-8, -25, -18],
+   "boxes": [
+    {
+     "from": [4, 5, -9],
+     "size": [9, 2, 5],
+     "uv": [0, 73]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "sweep": {
+   "head": {
+    "rotation": [0, 36, 7]
+   }
+  },
+  "swim": {
+   "mid": {
+    "rotation": [6, 0, 0]
+   },
+   "stock": {
+    "rotation": [9, 0, 0]
+   },
+   "flukes": {
+    "rotation": [-12, 0, 0]
+   }
+  }
+ }
+}
