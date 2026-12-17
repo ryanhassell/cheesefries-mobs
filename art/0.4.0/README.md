@@ -1,6 +1,6 @@
-# Mobs 0.4.0 preview 2
+# Mobs 0.4.0
 
-This preview updates 14 adult skins, the proportions of nine adult models
+This release updates 14 adult skins, the proportions of nine adult models
 and flipper timing for both adult penguins. The snow leopard keeps its
 rosettes and large paws with a shorter muzzle and smaller ears.
 
@@ -30,11 +30,15 @@ lighting, particles or sound.
 
 ## Testing
 
-Preview 2 includes the anglerfish, sturgeon and snow leopard fixes from
-0.3.2. The Gradle build passed 43 tests. A four-mod Fabric client test
-created and reopened a planet with all 121 entries tracked during the run.
-The anglerfish completed two scans, both penguin species displayed and
-returned to rest, and the provoked adult snow leopard hissed and swiped
-once. The previous ten adult and young comparisons still apply. All 373
-entity textures and 601 client classes matched the first preview byte for
-byte. Studio poses do not guarantee that every AI action fires in a world.
+The Mobs build passed 46 tests. A Fabric client tracked all 121 entries,
+observed both penguin species call and settle, and saw a provoked snow
+leopard hiss and swipe. A shallow pool test also tracked ducks, herons
+and flamingos as they visited feeding areas. The client saved and reopened
+the planet. The 373 entity textures and 601 client classes match the
+review build byte for byte.
+
+## Using the guide
+
+Download and extract [the field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.4.0/Cheesefries-field-guide-0.4.0.zip).
+Open `index.html` locally to browse the animations. The two PNG sheets
+show all 121 entries and 90 extra views, including 36 young animals.

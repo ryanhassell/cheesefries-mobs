@@ -37,6 +37,7 @@ import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.bird.BirdFlight;
 import org.realisticworldgen.fabric.bird.BirdLife;
+import org.realisticworldgen.fabric.bird.ForageTrips;
 import org.realisticworldgen.fabric.bird.BirdMotion;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.BirdRoutine;
@@ -113,6 +114,8 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
     private final BirdFlight wings=new BirdFlight(this,CRUISE_HEIGHT,CRUISE_SPEED,CLIMB);
     private Mind mind;
     private NestingGoal nesting;
+    private ForageTrips.TripGoal trips;
+    public ForageTrips.TripGoal forageTrip() {return trips;}
     private BlockPos nestAt;
     private boolean stocked;
     private Brood.Pin pin;
@@ -203,6 +206,12 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         goalSelector.addGoal(3,new MarchGoal());
         goalSelector.addGoal(4,new RestGoal());
         goalSelector.addGoal(5,new FeedGoal());
+        trips=new ForageTrips.TripGoal(this,this,pos->FlamingoRules.wadeCell(shore(),pos),
+                ()->!nestBusy()&&mind().fear()<.2F&&runFrom==null,
+                ()->feedIn<=0&&(work()==Work.STAND||work()==Work.WADE),
+                this::feeding,
+                ()->{life.stopWalk(this);life.releaseClaim(this);});
+        goalSelector.addGoal(6,trips);
         goalSelector.addGoal(6,new LooseFlock.FlockGoal(this,this::flocking,2.0));
         goalSelector.addGoal(7,new WadeGoal());
         goalSelector.addGoal(8,new BirdRoutine.RoutineGoal(this,this,()->work()==Work.STAND&&mind().fear()<.2F));
@@ -280,6 +289,7 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
     /** Head down and inverted, the bill sweeping: at a swarm within reach (taking 2 to 4 shrimp, once per 200 ticks), else now and then for show. */
     public final class FeedGoal extends Goal {
         private BrineShrimpSwarm swarm;
+        private BlockPos claimedPrey;
         private BlockPos cell;
         private Spots.Approach walk;
         private int sweepFor,timeout,look,boutLen;
@@ -303,12 +313,17 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
                         var env=new Spots.LevelEnv(level());
                         cell=FlamingoRules.feedCell(env,shore(),swarm.blockPosition(),random);
                         if(cell!=null&&claims.claim(swarm.blockPosition(),org.realisticworldgen.fabric.mob.LooseSpots.PREY,getUUID(),
-                                org.realisticworldgen.fabric.mob.LooseSpots.PREY_CAPACITY,now)) {cosmetic=false;return true;}
+                                org.realisticworldgen.fabric.mob.LooseSpots.PREY_CAPACITY,now)) {
+                            claimedPrey=swarm.blockPosition();
+                            if(trips!=null) trips.yieldToFeed();
+                            cosmetic=false;
+                            return true;
+                        }
                         swarm=null;cell=null;
                     }
                 }
             }
-            if(--boutIn<=0&&inShallows()) {boutIn=FlamingoRules.boutWait(random);cosmetic=true;swarm=null;return true;}
+            if((trips==null||!trips.active())&&--boutIn<=0&&inShallows()) {boutIn=FlamingoRules.boutWait(random);cosmetic=true;swarm=null;return true;}
             return false;
         }
         @Override public boolean canContinueToUse() {
@@ -334,7 +349,9 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
                 entityData.set(SWEEP,(byte)Math.min(100,sweepFor*100/FlamingoRules.SWEEP_TICKS));
                 if(++sweepFor>=FlamingoRules.SWEEP_TICKS) {
                     if(swarm.takeableBy(Flamingo.this)) {
+                        int before=swarm.count();
                         swarm.taken(Flamingo.this);
+                        if(trips!=null&&swarm.count()<before)trips.fed();
                         playSound(SoundEvents.GENERIC_SPLASH,.2F,1.6F);
                     }
                     feedIn=FlamingoRules.FEED_EVERY;swarm=null;
@@ -344,7 +361,8 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
             if(walk!=null) walk.tick();
         }
         @Override public void stop() {
-            if(swarm!=null) Spots.Claims.of(level()).release(swarm.blockPosition(),org.realisticworldgen.fabric.mob.LooseSpots.PREY,getUUID());
+            if(claimedPrey!=null) Spots.Claims.of(level()).release(claimedPrey,org.realisticworldgen.fabric.mob.LooseSpots.PREY,getUUID());
+            claimedPrey=null;
             swarm=null;cell=null;walk=null;sweepFor=0;
             entityData.set(SWEEP,(byte)0);
             if(work()==Work.FEED) setWork(Work.STAND);
@@ -505,6 +523,7 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         BirdMotion.send(entityData,FLIGHT,wings);
         if(wings.flying()) {setWork(Work.FLY);return;}
         if(work()==Work.FLY) setWork(Work.STAND);
+        if(trips!=null&&trips.active())setWork(trips.travelling()?Work.WADE:Work.STAND);
         if(feedIn>0) feedIn--;
         mind().tick(this);
         if(mind().drowning()) {runFrom=position().add(1,0,0);return;}

@@ -25,6 +25,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdLife;
+import org.realisticworldgen.fabric.bird.ForageTrips;
 import org.realisticworldgen.fabric.bird.BirdRoutine;
 import org.realisticworldgen.fabric.bird.Brood;
 import org.realisticworldgen.fabric.bird.Courtship;
@@ -101,6 +102,8 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
     private int crouchTicks;
     private boolean rafted,mothered;
     private NestingGoal nesting;
+    private ForageTrips.TripGoal trips;
+    public ForageTrips.TripGoal forageTrip() {return trips;}
     private final BirdFlight wings=new BirdFlight(this,CRUISE_HEIGHT,CRUISE_SPEED,CLIMB);
     /** Client only, eased: how far it is tipped up, how far into flight, the wingbeat, and how far down on the nest. */
     public float tip,tipO,flight,flightO,beat,beatO,brood,broodO;
@@ -144,6 +147,12 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         // drift as a loose raft round a leader; the drake courts a hen.
         goalSelector.addGoal(3,new Brood.FollowGoal(this,false));
         goalSelector.addGoal(4,new Courtship.CourtshipGoal(this,this));
+        trips=new ForageTrips.TripGoal(this,this,this::feedingCell,
+                ()->!nestBusy()&&mind().fear()<.2F,
+                ()->mind().wants(Mind.Need.HUNGER)&&!forage.busy(),
+                ()->working()==Work.FORAGE||working()==Work.DABBLE,
+                ()->{life.stopWalk(this);life.releaseClaim(this);});
+        goalSelector.addGoal(5,trips);
         goalSelector.addGoal(5,new LooseFlock.FlockGoal(this,this::rafting,2.2));
         goalSelector.addGoal(6,new BirdRoutine.RoutineGoal(this,this,()->working()==Work.LOAF&&mind().fear()<.2F));
     }
@@ -196,6 +205,18 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         mind().tick(this);
         if(BirdBehaviour.startled(this,mind())) {flush();return;}
         if(mind().fear()>=.45F&&(working()==Work.DABBLE||working()==Work.FORAGE)) {forage.abandon(level().getGameTime(),false);setWork(Work.PADDLE);}
+        if(trips!=null&&trips.active()&&(working()==Work.LOAF||working()==Work.PADDLE)) {
+            if(trips.atFood()) {
+                if(onPond()) {
+                    setWork(Work.DABBLE);
+                    playSound(AtmosphereContent.voice("duck","dabble"),.5F,.9F+random.nextFloat()*.2F);
+                } else {
+                    if(working()!=Work.LOAF)setWork(Work.LOAF);
+                    if(++timer%GroundForage.LOOK_EVERY==0)startOnLand();
+                }
+            } else if(working()!=Work.PADDLE)setWork(Work.PADDLE);
+            return;
+        }
         timer++;
         switch(working()) {
             case PADDLE->paddling();
@@ -211,6 +232,28 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         var phase=nesting.phase();
         return phase!=NestingGoal.Phase.NONE&&phase!=NestingGoal.Phase.SITE;
     }
+    // The surface lift can carry the feet clear of the fluid for a tick mid-dip.
+    // Only a thin layer above actual water counts. A bank ends the dip immediately.
+    private boolean onPond() {
+        if(isInWater())return true;
+        var pos=blockPosition();
+        // The fluid surface lies just below the top of its block.
+        if(level().getFluidState(pos).is(FluidTags.WATER))return true;
+        return getY()-pos.getY()<.35&&level().getBlockState(pos).isAir()
+                &&level().getFluidState(pos.below()).is(FluidTags.WATER);
+    }
+
+    private boolean feedingCell(BlockPos pos) {
+        if(!level().getBlockState(pos.above()).isAir())return false;
+        if(level().getFluidState(pos).is(FluidTags.WATER))return true;
+        if(!level().getBlockState(pos).isAir()||!level().getBlockState(pos.below()).isSolid())return false;
+        for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var beside=pos.relative(dir);
+            if(level().hasChunkAt(beside)&&level().getFluidState(beside.below()).is(FluidTags.WATER))return true;
+        }
+        return false;
+    }
+
     private void paddling() {
         // Wary: across the pond from it, not about the pond at random.
         if(mind().fear()>=.45F&&mind().threatAt()!=null&&(!life.walking()&&getNavigation().isDone()||random.nextInt(20)==0)) {
@@ -247,7 +290,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         entityData.set(PHASE,(byte)Mth.clamp(timer*100/Math.max(1,span),0,100));
         // SF-2b: halfway through the dip, a prey afloat within a bill's reach is taken (two pecks). One look per dabble.
         if(timer==span/2&&startAtHand()) return;
-        if(!isInWater()||timer>=span) setWork(Work.PADDLE);
+        if(!onPond()||timer>=span) setWork(Work.PADDLE);
     }
     /** On the shore. When it is done it walks back into the water, which is where it lives. */
     private void loafing() {
@@ -326,7 +369,10 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
             }
             case TAKE->{
                 getNavigation().stop();
+                float share=held.worth();
                 held.taken(this);
+                mind().ate(blockPosition(),share);
+                if(trips!=null)trips.fed();
                 playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT.value(),.4F,1.2F+random.nextFloat()*.2F);
                 setWork(isInWater()?Work.PADDLE:Work.LOAF);
             }

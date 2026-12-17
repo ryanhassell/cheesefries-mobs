@@ -4,6 +4,14 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Wildlife in 0.4.0
+
+The adult snow leopard has a shorter muzzle and softer ears, with its rosettes and large paws intact. This release updates nine adult models and 14 coats. Watch for the different flipper movements when Adélie and emperor penguins walk and call.
+
+Ducks, herons and flamingos can remember up to three feeding areas. Ducks tip up to dabble, herons wait to strike and flamingos sweep for shrimp. Successful meals encourage a return visit. Neighbors pick separate spots, and nesting parents take shorter trips.
+
+[Download the animated field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.4.0/Cheesefries-field-guide-0.4.0.zip) and open `index.html` after extracting it. The guide includes all 117 models, four animated sprite animals and 90 extra views. [See how movement was checked](art/0.4.0/README.md).
+
 ## Wildlife fixes in 0.3.2
 
 Anglerfish and sturgeon now share their behavior state with their own AI goals from the first server tick. This fixes two crashes when the fish become active. A provoked adult snow leopard can hiss and swipe once before fleeing. Back away during its warning to avoid the swipe.
@@ -24,9 +32,9 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.3.2
+## Install 0.4.0
 
-Download [`cheesefries-mobs-0.3.2.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.3.2/cheesefries-mobs-0.3.2.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.0) at **0.1.0**. Biomes 0.1.0 remains optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Download [`cheesefries-mobs-0.4.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.4.0/cheesefries-mobs-0.4.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.0) at **0.1.0**. Biomes 0.1.0 remains optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Use the same versions and mod selection on the client and dedicated server. Remove the old combined Realistic Worldgen jar. Start a new world and keep its mod selection fixed. Back up any old saves before testing. Migration from development builds is unverified.
 

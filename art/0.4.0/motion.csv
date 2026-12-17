@@ -1,5 +1,5 @@
 Registration,Name,Renderer,Example,Milliseconds,Frames,Unique images,Moving studio states,Transform delta SHA256
-adelie_penguin,Adélie Penguin,PenguinRenderer,carry,6000,16,16,stand | waddle | waddle-side | hurry | carry | call | huddle | preen | toboggan | swim | porpoise | dive | hop | brooding,6aa4a4cabaf9b5d5756aea0345e1cd0d973541b3558a6c6d2784f147476e560d
+adelie_penguin,AdÃ©lie Penguin,PenguinRenderer,carry,6000,16,16,stand | waddle | waddle-side | hurry | carry | call | huddle | preen | toboggan | swim | porpoise | dive | hop | brooding,6aa4a4cabaf9b5d5756aea0345e1cd0d973541b3558a6c6d2784f147476e560d
 andean_condor,Andean Condor,CondorRenderer,soar_bank,4000,16,10,perch | walk | soar | soar-below | take_off | idle | hop | flap | glide | soar_bank | soar_bank_front | land | feed | preen | idle_side | hop_3q | flap_3q | glide_3q | land_3q | feed_side | preen_side | soar_3q | take_off_3q,45e1447c050b17f7e106b4b407ad10da3b6b2d96d8cd34053cc603ab3bbbcc9f
 anglerfish,Anglerfish,AnglerfishRenderer,gulp,300,16,16,hover | drift | tempt | gulp | swallow | sated | dark | flop | tempt-gulp | night-hover | night-tempt | night-swallow | night-dark,e5a6696a33b60ddcd717574c64dca5080e02cbb13c769720d25aac9349f411f0
 archerfish,Archerfish,ArcherfishRenderer,spit,2513,16,16,hover | swim | aim | spit | flee,6f015144267c18edfbdbb7c755dacfeab34b8b25bf994b7f40873ee74b716dd9

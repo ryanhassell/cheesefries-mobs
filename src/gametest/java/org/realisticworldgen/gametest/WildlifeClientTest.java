@@ -73,7 +73,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             var probe=new Probe();
             server.computeOnServer(s->{probe.start(s.overworld(),x,y,z);return true;});
             // Retaliation follows a real hit. Observe colony displays as their own AI initiates them.
-            for(int tick=0;tick<500;tick++) {
+            for(int tick=0;tick<1200;tick++) {
                 if(tick==12) server.computeOnServer(s->{probe.hit(s.overworld());return true;});
                 context.waitTicks(1);
                 context.runOnClient(client->probe.observe(client));

@@ -33,6 +33,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdLife;
+import org.realisticworldgen.fabric.bird.ForageTrips;
 import org.realisticworldgen.fabric.bird.BirdRoutine;
 import org.realisticworldgen.fabric.bird.Brood;
 import org.realisticworldgen.fabric.bird.Courtship;
@@ -156,6 +157,8 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     /** Whether the fish it just swallowed is for a chick rather than for itself. */
     private boolean carrying;
     private NestingGoal nesting;
+    private ForageTrips.TripGoal trips;
+    public ForageTrips.TripGoal forageTrip() {return trips;}
     /** BN-12. The pair, the sex, the act and the loose walk ({@link BirdLife}); a nestling's pin on its platform. */
     private final BirdLife life=new BirdLife(getUUID());
     private Brood.Pin pin;
@@ -205,6 +208,12 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         // the routine runs only while it STANDS (the hunt is its own state machine).
         goalSelector.addGoal(3,new Territory.ChaseGoal(this,this));
         goalSelector.addGoal(4,new Courtship.CourtshipGoal(this,this));
+        trips=new ForageTrips.TripGoal(this,this,this::fishingCell,
+                ()->!nestBusy()&&mind().fear()<.2F&&pin==null&&!carrying&&working()!=Work.FREEZE&&working()!=Work.ROOST,
+                ()->fed==0&&(working()==Work.STAND||working()==Work.WADE)&&level().isBrightOutside(),
+                ()->working()==Work.STRIKE||feeding(),
+                ()->{life.stopWalk(this);life.releaseClaim(this);});
+        goalSelector.addGoal(5,trips);
         goalSelector.addGoal(6,new BirdRoutine.RoutineGoal(this,this,()->working()==Work.STAND&&!feeding()&&pin==null&&mind().fear()<.2F));
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
@@ -270,6 +279,13 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
                 if(d<FLUSH*FLUSH&&working()!=Work.FLY) {flush();return;}
                 if(working()!=Work.FREEZE&&working()!=Work.FLY&&!feeding()) {freeze();return;}
             } else if(mind().fear()>=.45F&&working()!=Work.FREEZE&&working()!=Work.FLY&&!feeding()) {freeze();return;}
+        }
+        if(trips!=null&&trips.active()&&(working()==Work.WADE||working()==Work.STAND)) {
+            if(!trips.atFood()) {
+                if(working()!=Work.WADE)setWork(Work.WADE);
+                return;
+            }
+            if(working()!=Work.STAND)setWork(Work.STAND);
         }
         switch(working()) {
             case WADE->wading();
@@ -370,6 +386,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
                     getLookControl().setLookAt(nest.getX()+.5,nest.getY()+.5,nest.getZ()+.5);
                     playSound(AtmosphereContent.voice("heron","bill"),.35F,1.1F);
                     fed=FED/2+random.nextInt(FED_SPREAD);
+                    if(trips!=null)trips.fed();
                     return;
                 }
             }
@@ -482,6 +499,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
             playSound(SoundEvents.GENERIC_EAT.value(),.6F,.9F);
             prey.stopRiding();
             FoodWeb.ate(this,prey);
+            if(trips!=null)trips.fed();
             prey.discard();
             prey=null;
             setWork(Work.SWALLOW);
@@ -703,6 +721,14 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         if(!level().getBlockState(under).isSolid()&&!level().getFluidState(under).is(FluidTags.WATER)) return false;
         return level().getFluidState(blockPosition()).is(FluidTags.WATER)
                 ||level().getFluidState(blockPosition().below()).is(FluidTags.WATER);
+    }
+    private boolean fishingCell(BlockPos pos) {
+        if(!level().getBlockState(pos.below()).isSolid()||!level().getFluidState(pos).is(FluidTags.WATER))return false;
+        for(int i=1;i<=WADEABLE;i++) {
+            var p=pos.above(i);
+            if(!level().getFluidState(p).is(FluidTags.WATER))return level().getBlockState(p).isAir()&&level().getBlockState(p.above()).isAir();
+        }
+        return false;
     }
     /** A place to stand in the shallows: a column of water no deeper than {@link #WADEABLE}, within a short walk. */
     private BlockPos findShallows() {
