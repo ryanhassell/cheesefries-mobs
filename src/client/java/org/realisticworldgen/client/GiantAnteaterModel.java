@@ -12,28 +12,14 @@ import net.minecraft.util.Mth;
 import java.util.HashMap;
 
 public final class GiantAnteaterModel extends EntityModel<GiantAnteaterRenderState> {
-    public static final int TEX_W=128,ADULT_TEX_H=40,PUP_TEX_H=16;
+    public static final int TEX_W=128,ADULT_TEX_H=64,PUP_TEX_H=16;
     /** Walk position (the game's walkAnimationPos) for one full cycle of the legs. */
     public static final float STRIDE=12.6F;
     /** The legs' swing at full speed, the rear's pitch and the sip's, radians. */
-    public static final float SWING=.38F,REAR_PITCH=.8727F,SIP_PITCH=.5236F;
+    public static final float SWING=.38F,REAR_PITCH=.8727F,SIP_PITCH=.342F;
 
     /** name, parent, texture origin, box (x,y,z,w,h,d) relative to the pivot, pivot offset from the parent pivot, rotation degrees. */
     private record P(String name,String parent,int u,int v,float x,float y,float z,int w,int h,int d,float px,float py,float pz,float rx,float ry,float rz) {}
-    private static final P[] ADULT={
-        new P("body","",0,0, -4F,-4.5F,-7F,8,9,14, 0F,13.5F,0F, 0F,0F,0F),
-        new P("neck","body",82,0, -3F,-3F,-5F,6,6,5, 0F,-0.5F,-6F, 8F,0F,0F),
-        new P("head","neck",44,23, -2.5F,-2.5F,-4F,5,5,4, 0F,0F,-4F, 0F,0F,0F),
-        new P("snout","head",62,23, -1.5F,-1.5F,-6F,3,3,6, 0F,0F,-3F, 0F,0F,0F),
-        new P("tongue","snout",80,23, -0.5F,-0.5F,-6.0F,1,1,6, 0F,0.75F,0.5F, 0F,0F,0F),
-        new P("ear_l","head",94,23, -1.0F,-2F,-0.5F,2,2,1, 1.25F,-2F,-1.5F, 0F,0F,-10F),
-        new P("ear_r","head",100,23, -1.0F,-2F,-0.5F,2,2,1, -1.25F,-2F,-1.5F, 0F,0F,6F),
-        new P("tail_1","body",44,0, -1.5F,-4F,-1F,3,8,7, 0F,0.5F,7F, -6F,0F,0F),
-        new P("tail_2","tail_1",64,0, -1F,-3.5F,0F,2,7,7, 0F,0F,5F, -16F,0F,0F),
-        new P("fore_l","body",104,0, -2.0F,0F,-2F,4,7,4, 2.25F,3.5F,-4F, 0F,0F,0F),
-        new P("fore_r","body",0,23, -2.0F,0F,-2F,4,7,4, -2.25F,3.5F,-4F, 0F,0F,0F),
-        new P("hind_l","",16,23, -1.5F,0F,-2.0F,3,7,4, 2.75F,17F,3.5F, 0F,0F,0F),
-        new P("hind_r","",30,23, -1.5F,0F,-2.0F,3,7,4, -2.75F,17F,3.5F, 0F,0F,0F)};
     private static final P[] PUP={
         new P("body","",0,0, -2.5F,-2.5F,-4F,5,5,8, 0F,18.5F,0F, 0F,0F,0F),
         new P("head","body",26,0, -2F,-2.0F,-4F,4,4,4, 0F,-0.25F,-3F, 8F,0F,0F),
@@ -47,7 +33,40 @@ public final class GiantAnteaterModel extends EntityModel<GiantAnteaterRenderSta
         new P("hind_l","",90,0, -1.0F,0F,-1.0F,2,4,2, 1.75F,20F,2.75F, 0F,0F,0F),
         new P("hind_r","",98,0, -1.0F,0F,-1.0F,2,4,2, -1.75F,20F,2.75F, 0F,0F,0F)};
 
-    public static LayerDefinition createBodyLayer() {return layer(ADULT,ADULT_TEX_H);}
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
+    public static LayerDefinition createBodyLayer() {
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-4F,-4.5F,-7F,8F,9F,14F),PartPose.offset(0F,13.5F,0F));
+        var neck=body.addOrReplaceChild("neck",CubeListBuilder.create()
+                .texOffs(96,0).addBox(-3F,-3F,-6F,6F,6F,7F),PartPose.offsetAndRotation(0F,-0.5F,-5.5F,0.15708F,0F,0F));
+        var head=neck.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(0,23).addBox(-2.5F,-2.5F,-5F,5F,5F,6F),PartPose.offset(0F,0F,-4.5F));
+        var snout=head.addOrReplaceChild("snout",CubeListBuilder.create()
+                .texOffs(82,23).addBox(-1.5F,-1F,-5.5F,3F,3F,6F)
+                .texOffs(0,34).addBox(-1F,-0.2F,-8.5F,2F,2F,4F),PartPose.offset(0F,0F,-3.5F));
+        snout.addOrReplaceChild("tongue",CubeListBuilder.create()
+                .texOffs(112,23).addBox(-0.5F,-0.5F,-6.7F,1F,1F,6F),PartPose.offset(0F,1F,-1.5F));
+        head.addOrReplaceChild("ear_l",CubeListBuilder.create()
+                .texOffs(12,34).addBox(-1F,-1.5F,-1F,2F,2F,1F),PartPose.offsetAndRotation(2F,-2F,-1.75F,0F,0F,-0.244346F));
+        head.addOrReplaceChild("ear_r",CubeListBuilder.create()
+                .texOffs(18,34).addBox(-1F,-1.5F,-1F,2F,2F,1F),PartPose.offsetAndRotation(-2F,-2F,-1.75F,0F,0F,0.174533F));
+        var tail_1=body.addOrReplaceChild("tail_1",CubeListBuilder.create()
+                .texOffs(70,0).addBox(-2.5F,-4F,-0.5F,5F,8F,8F),PartPose.offsetAndRotation(0F,0.5F,5.5F,-0.10472F,0F,0F));
+        tail_1.addOrReplaceChild("tail_2",CubeListBuilder.create()
+                .texOffs(44,0).addBox(-2F,-4F,-1F,4F,9F,9F)
+                .texOffs(100,23).addBox(-1.5F,-1.5F,7F,3F,6F,3F),PartPose.offsetAndRotation(0F,0F,5.5F,-0.20944F,0F,0F));
+        body.addOrReplaceChild("fore_l",CubeListBuilder.create()
+                .texOffs(22,23).addBox(-2F,0F,-2F,4F,7F,4F),PartPose.offset(2.25F,3.5F,-4F));
+        body.addOrReplaceChild("fore_r",CubeListBuilder.create()
+                .texOffs(38,23).addBox(-2F,0F,-2F,4F,7F,4F),PartPose.offset(-2.25F,3.5F,-4F));
+        mesh.getRoot().addOrReplaceChild("hind_l",CubeListBuilder.create()
+                .texOffs(54,23).addBox(-1.5F,0F,-2F,3F,7F,4F),PartPose.offset(2.75F,17F,3.5F));
+        mesh.getRoot().addOrReplaceChild("hind_r",CubeListBuilder.create()
+                .texOffs(68,23).addBox(-1.5F,0F,-2F,3F,7F,4F),PartPose.offset(-2.75F,17F,3.5F));
+        return LayerDefinition.create(mesh,128,64);
+    }
+
     public static LayerDefinition createPupLayer() {return layer(PUP,PUP_TEX_H);}
     private static LayerDefinition layer(P[] rows,int texH) {
         var mesh=new MeshDefinition();
@@ -124,7 +143,8 @@ public final class GiantAnteaterModel extends EntityModel<GiantAnteaterRenderSta
         float headRx=(.06F+Mth.sin(w+.8F)*.07F)*go+Mth.sin(t*.07F+own)*.025F*still*(1-rest)+.35F*rear+.2F*rest-.18F*alarm*(1-sip);
         float headRy=Mth.sin(w)*.09F*go+rest*1.0F;
         float neckRy=rest*.3F;
-        float down=SIP_PITCH*sip;
+        float down=(neck==null?.5236F:SIP_PITCH)*sip;
+        if(neck!=null) headRx*=1-sip;
         if(neck!=null) {
             put(neck,rNeck,0,0,0,down*.5F+headRx*.5F,neckRy,0);
             put(head,rHead,0,0,0,down*.5F+headRx*.5F,headRy,0);
