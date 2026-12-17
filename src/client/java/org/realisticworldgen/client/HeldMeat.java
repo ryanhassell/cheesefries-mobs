@@ -60,7 +60,7 @@ public final class HeldMeat {
      *  sheets (MeatStudioMain) draw the piece from these too: a picture made from other numbers would prove nothing
      *  about what the game draws. The chains are named as paths from the model's root so the studio, which has a baked
      *  root and no model object, can walk the same ones. */
-    public static final Mouth WOLF=new Mouth(0,3F,-3.6F,.58F),BEAR=new Mouth(0,4F,-10F,.8F),BEAR_CUB=new Mouth(0,3F,-7.5F,.8F),
+    public static final Mouth WOLF=new Mouth(0,3F,-3.6F,.58F),BEAR=new Mouth(0,2.75F,-4.5F,.8F),BEAR_CUB=new Mouth(0,3F,-7.5F,.8F),
     /** OT-5. The river otter's: the centre of the muzzle box (x -1.5..1.5, y -1..1, z -2..0) pushed to its tip, which is
      *  where the old fish prop was drawn. The pup is the same point (the layer scales a baby by .6). It carries its own
      *  turn, {@link #otterTurn}. */

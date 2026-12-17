@@ -26,6 +26,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"brown_bear"),"main");
     public static final ModelLayerLocation CUB_LAYER=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"brown_bear"),"cub");
+    static final Identifier SLEEPING=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/brown_bear_sleep.png");
     static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/brown_bear.png"),
             CUB_TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/brown_bear_cub.png");
 
@@ -36,7 +37,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         addLayer(new HeldMeat.Layer<>(this,BrownBearModel::toMouth,HeldMeat.BEAR,HeldMeat.BEAR_CUB));
     }
     /** The cub has a skin of its own, laid on its own sheet: the cub's model is its own build, drawn at scale 1. */
-    @Override public Identifier getTextureLocation(BrownBearRenderState state) {return state.isBaby?CUB_TEXTURE:TEXTURE;}
+    @Override public Identifier getTextureLocation(BrownBearRenderState state) {return state.isBaby?CUB_TEXTURE:state.sleep>.82F?SLEEPING:TEXTURE;}
     /** The head clears the collision box when rearing. The folded paws and nose
      *  also extend past the sides when the bear sleeps or steps into a charge. */
     static AABB visibleBounds(boolean cub,double x,double y,double z) {

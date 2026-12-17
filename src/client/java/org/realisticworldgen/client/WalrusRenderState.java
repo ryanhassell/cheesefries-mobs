@@ -9,6 +9,8 @@ public final class WalrusRenderState extends LivingEntityRenderState {
     public Walrus.Work work=Walrus.Work.SWIM;
     /** 0 to 1 through whatever that is, taken from the server so a heave lands on the same tick on both sides. */
     public float phase;
+    public float dive,root,threat;
+    public boolean bull;
     /** How far it is out of the water and settled, eased over about a second: coming ashore is a haul, not a snap. */
     public float hauled;
     /** How far it is into one heave of the tusks, 1 at the moment the front end goes up. */

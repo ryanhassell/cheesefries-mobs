@@ -44,30 +44,38 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
     // ------------------------------------------------------------------------------------------------ geometry
     private static final float AD_BY=11,AD_HX=5,AD_FZ=-7,AD_HZ=7,AD_LEG=13;
     private static final float CU_BY=17,CU_HX=3.5F,CU_FZ=-3.5F,CU_HZ=3.5F,CU_LEG=7;
-    /** The adult's snout depth (the cub's muzzle scaled up). */
-    private static final int SNOUT=4;
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
+    public static LayerDefinition createBodyLayer() {
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-7F,-6F,-11F,14F,12F,21F)
+                .texOffs(0,55).addBox(-6.5F,-8F,-12F,13F,6F,11F),PartPose.offset(0F,11F,0F));
+        var head=body.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(48,33).addBox(-5F,-5F,-8F,10F,9F,10F),PartPose.offset(0F,0F,-9F));
+        head.addOrReplaceChild("snout",CubeListBuilder.create()
+                .texOffs(48,55).addBox(-2.5F,-1.5F,-6F,5F,4F,6F),PartPose.offset(0F,1F,-6F));
+        head.addOrReplaceChild("earL",CubeListBuilder.create()
+                .texOffs(84,55).addBox(-1.3F,-2.6F,-1F,3F,3F,2F),PartPose.offset(3.8F,-4.8F,-5.5F));
+        head.addOrReplaceChild("earR",CubeListBuilder.create()
+                .texOffs(94,55).addBox(-1.7F,-2.6F,-1F,3F,3F,2F),PartPose.offset(-3.8F,-4.8F,-5.5F));
+        body.addOrReplaceChild("tail",CubeListBuilder.create()
+                .texOffs(70,55).addBox(-1.5F,-1.5F,-1F,3F,3F,4F),PartPose.offset(0F,-2F,9F));
+        body.addOrReplaceChild("leg0",CubeListBuilder.create()
+                .texOffs(70,0).addBox(-3F,-3F,-3F,6F,16F,6F),PartPose.offset(5F,0F,-7F));
+        body.addOrReplaceChild("leg1",CubeListBuilder.create()
+                .texOffs(94,0).addBox(-3F,-3F,-3F,6F,16F,6F),PartPose.offset(-5F,0F,-7F));
+        body.addOrReplaceChild("leg2",CubeListBuilder.create()
+                .texOffs(0,33).addBox(-3F,-3F,-2.8F,6F,16F,6F),PartPose.offset(5F,0F,7F));
+        body.addOrReplaceChild("leg3",CubeListBuilder.create()
+                .texOffs(24,33).addBox(-3F,-3F,-2.8F,6F,16F,6F),PartPose.offset(-5F,0F,7F));
+        head.addOrReplaceChild("salmon",CubeListBuilder.create().texOffs(0,116).addBox(-1,-1.5F,-4.5F,2,3,9),
+                PartPose.offset(0,3.5F,-11));
+        return LayerDefinition.create(mesh,128,128);
+    }
 
-    public static LayerDefinition createBodyLayer() {return layer(false);}
-    public static LayerDefinition createCubLayer() {return layer(true);}
-
-    private static LayerDefinition layer(boolean cub) {
+    public static LayerDefinition createCubLayer() {
         var mesh=new MeshDefinition();
         var root=mesh.getRoot();
-        if(!cub) {
-            var body=root.addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0).addBox(-7,-5,-11,14,11,22),PartPose.offset(0,AD_BY,0));
-            body.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(112,6).addBox(-2,0,0,4,3,2),PartPose.offset(0,-3,11));
-            var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(72,0).addBox(-6,-5,-8,12,10,8),PartPose.offset(0,1,-9));
-            head.addOrReplaceChild("snout",CubeListBuilder.create().texOffs(72,18).addBox(-2.5F,0,-8-SNOUT,5,4,SNOUT),PartPose.ZERO);
-            head.addOrReplaceChild("earL",CubeListBuilder.create().texOffs(112,0).addBox(0,-3,-1,4,3,2),PartPose.offset(3,-5,-3));
-            head.addOrReplaceChild("earR",CubeListBuilder.create().texOffs(112,0).mirror().addBox(-4,-3,-1,4,3,2),PartPose.offset(-3,-5,-3));
-            head.addOrReplaceChild("salmon",CubeListBuilder.create().texOffs(0,58).addBox(-1,-1.5F,-4.5F,2,3,9),PartPose.offset(0,3.5F,-8-SNOUT));
-            for(int i=0;i<4;i++) {
-                var b=CubeListBuilder.create().texOffs(i<2?0:24,36);
-                if(i%2==1) b.mirror();
-                body.addOrReplaceChild("leg"+i,b.addBox(-3,-3,-3,6,16,6),PartPose.offset(i%2==0?AD_HX:-AD_HX,0,i<2?AD_FZ:AD_HZ));
-            }
-            return LayerDefinition.create(mesh,TEX_W,ADULT_TEX_H);
-        }
         var body=root.addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0).addBox(-4,-3,-6,8,6,12),PartPose.offset(0,CU_BY,0));
         body.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(68,10).addBox(-1,0,0,2,2,1),PartPose.offset(0,-2,6));
         var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(40,0).addBox(-4,-3,-6,8,7,6),PartPose.offset(0,0,-5));
@@ -106,7 +114,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         super(root,RenderTypes::entityCutout);
         this.cub=cub;
         by=cub?CU_BY:AD_BY;hx=cub?CU_HX:AD_HX;fz=cub?CU_FZ:AD_FZ;hz=cub?CU_HZ:AD_HZ;leg=cub?CU_LEG:AD_LEG;
-        thick=cub?4:6;bottom=cub?3:6;scale=cub?.6F:1F;headDefault=cub?.10F:.14F;
+        thick=cub?4:6;bottom=cub?3:6;scale=cub?.6F:1F;headDefault=cub?.10F:.08F;
         body=root.getChild("body");
         tail=body.getChild("tail");head=body.getChild("head");
         snout=head.getChild("snout");earL=head.getChild("earL");earR=head.getChild("earR");salmon=head.getChild("salmon");
@@ -167,29 +175,30 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         f[TAILY]=.05F*Mth.sin(t);
     }
 
-    /** Both rear legs fold forward. The near hind paw meets the nose under the cheek.
-     *  A cub burrows into its forepaws twice, then settles into the faster cub breath. */
+    /** Den rest. Lower the chin between two splayed paws. The rear feet fold beside the hips.
+     * The cub presses its muzzle forward twice before the breathing loop settles. */
     private void curl(float[] f,float phase) {
         begin(f);
-        float t=phase*Mth.TWO_PI, breath=Mth.sin(t);
+        float breath=Mth.sin(phase*Mth.TWO_PI);
         float burrow=cub?flick(phase,.08F,.19F)+.57F*flick(phase,.31F,.13F):0;
-        f[DY]=Gait.GROUND-by-bottom-(cub?.15F:.16F)-.21F*breath;
-        f[ROLL]=.02F+.014F*breath;
-        f[HEADY]=(cub?1.98F:2.14F)+.018F*breath+.14F*burrow;
-        f[HEADX]=-.04F+.018F*breath+.06F*burrow;
-        f[HEADZ]=-.14F;
-        f[HXO]=(cub?-3.35F:-5.4F)-.33F*burrow;
-        f[HEAD_DZ]=(cub?-1.1F:-2.0F)+.26F*burrow;
-        f[HEAD_DY]=(cub?-1.70F:-2.3F)+.20F*burrow;
-        f[EARL]=.37F;f[EARR]=-.41F-.28F*burrow;f[TAILY]=.74F;
+        f[DY]=Gait.GROUND-by-bottom-.12F-.08F*breath;
+        f[ROLL]=.008F*breath;
+        f[HEADY]=(cub?.065F:.10F)+.012F*breath-.055F*burrow;
+        f[HEADX]=.035F+.006F*breath+.02F*burrow;
+        f[HEADZ]=-.024F;
+        f[HXO]=(cub?.12F:.30F)-.35F*burrow;
+        f[HEAD_DZ]=(cub?-.65F:-1.30F)-.28F*burrow;
+        f[HEAD_DY]=(cub?-1.42F:1.36F)+.075F*breath-.06F*burrow;
+        f[EARL]=.20F;f[EARR]=-.27F-.20F*burrow;f[TAILY]=.44F;
         for(int i=0;i<4;i++) {
             boolean fore=i<2;
+            float side=(i%2==0?1:-1);
             f[FW+i]=1;
-            f[FX+i]=fore?-1.48F:-1.39F;
-            f[PAW_YAW+i]=switch(i) {case 0->.87F;case 1->1.20F;case 2->.34F;default->.74F;};
-            f[LY+i]=bottom-leg*Mth.cos(f[FX+i])-thick*.49F;
-            f[LZ+i]=fore?3.1F*scale:0;
-            f[LX+i]=(i==1?2.7F:i==0?.85F:i==2?-1.5F:0)*scale;
+            f[FX+i]=fore?-1.51F:-1.42F;
+            f[PAW_YAW+i]=-side*(fore?.38F:.17F);
+            f[LY+i]=bottom-leg*Mth.cos(f[FX+i])-thick*.5F;
+            f[LZ+i]=(fore?4.9F:2.9F)*scale;
+            f[LX+i]=side*(fore?1.85F:1.10F)*scale;
         }
     }
 
@@ -454,7 +463,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
 
     private void apply(float[] f) {
         body.y=by+f[DY];body.z=f[DZ];body.xRot=f[PITCH];body.zRot=f[ROLL];body.yRot=f[YAW];
-        head.y=(cub?0:1)+f[HEAD_DY];head.z=(cub?-5:-9)+f[HEAD_DZ];
+        head.y=f[HEAD_DY];head.z=(cub?-5:-9)+f[HEAD_DZ];
         head.x=f[HXO];head.xRot=f[HEADX];head.yRot=f[HEADY];head.zRot=f[HEADZ];snout.xRot=f[SNOUTX];
         earL.zRot=f[EARL];earR.zRot=f[EARR];tail.yRot=f[TAILY];tail.xRot=f[TAILX];
         for(int i=0;i<4;i++) {

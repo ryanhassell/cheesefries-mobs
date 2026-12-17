@@ -56,6 +56,29 @@ class BearDenMotionTests {
         }
     }
 
+    @Test void sleepingMuzzleClearsTheChestAndForelegsAcrossTheBreath() {
+        for(boolean cub:new boolean[]{false,true}){
+            var r=new Rig(cub);
+            for(int i=0;i<=144;i++){
+                r.s.sleep=1;
+                r.s.fat=i/144F;
+                r.pose(i);
+                float[] back={-100},front={100};
+                r.root.visit(new PoseStack(),(pose,path,index,cube)->{
+                    boolean nose=path.endsWith("/snout");
+                    if(!nose&&!path.equals("/body")&&!path.matches(".*/leg[01]"))return;
+                    for(var face:cube.polygons)for(var v:face.vertices()){
+                        float z=pose.pose().transformPosition(v.worldX(),v.worldY(),v.worldZ(),new org.joml.Vector3f()).z*16;
+                        if(nose)back[0]=Math.max(back[0],z);
+                        else front[0]=Math.min(front[0],z);
+                    }
+                });
+                assertTrue(back[0]>-99&&front[0]<99);
+                assertTrue(back[0]<front[0],"snout behind paws or chest "+back[0]+" vs "+front[0]+" cub="+cub);
+            }
+        }
+    }
+
     @Test void sleepingFamilyStaysGroundedAndIgnoresLookTargets() {
         for(boolean cub:new boolean[]{false,true}){
             var r=new Rig(cub);
@@ -68,7 +91,7 @@ class BearDenMotionTests {
                 r.s.yRot+=60;r.s.xRot-=15;
                 r.pose(i);
                 assertEquals(yaw,r.head.yRot);
-                assertTrue(yaw>1.9F);
+                assertTrue(Math.abs(yaw)<.15F,"nose between forepaws");
                 assertTrue(Math.abs(r.floorDepth())<.30F,"floor at "+i+" cub="+cub);
                 lo=Math.min(lo,r.head.x);hi=Math.max(hi,r.head.x);
             }

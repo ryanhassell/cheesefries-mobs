@@ -385,7 +385,19 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         if(shoveFor>0) {shoveFor--;setWork(Work.SHOVE,shoveFor/10F);return;}
         setWork(Work.HAUL,heap!=null&&heap.heaped()?1:0);
     }
+    public float divePose,divePoseO,rootPose,rootPoseO,threatPose,threatPoseO;
+
+    private static float approach(float old,boolean active,float rate) {
+        return Mth.clamp(old+(active?rate:-rate),0,1);
+    }
+
     private void ease() {
+        divePoseO=divePose;
+        rootPoseO=rootPose;
+        threatPoseO=threatPose;
+        divePose=approach(divePose,working()==Work.DIVE,.07F);
+        rootPose=approach(rootPose,working()==Work.ROOT,.07F);
+        threatPose=approach(threatPose,working()==Work.THREAT,.09F);
         hauledO=hauled;leverO=lever;shoveO=shove;bellowO=bellow;sparO=spar;
         var w=working();
         boolean dry=!isInWater();

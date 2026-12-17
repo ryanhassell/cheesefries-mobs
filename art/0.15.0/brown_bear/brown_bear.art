@@ -1,0 +1,743 @@
+@art 1
+@name brown_bear
+@kind model
+@size 128x128
+@model brown_bear.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = 301f1f  fur.deep
+b = 432a25  fur.dark
+c = 543528  fur.shade
+d = 663e2c  fur.base
+e = 794d33  fur.warm
+f = 8a5a3a  fur.gold
+g = 9e6e49  fur.sun
+h = b78257  fur.tip
+i = c8996b  snout.light
+j = e2b888  snout.high
+k = 140e11  eye
+l = 201719  eye.lid
+n = 271b19  nose.base
+o = 392828  nose.light
+p = 1b1416  nose.dark
+s = 795543  pad
+
+[palette sleep : base]
+k = 794d33  eye
+l = 34211f  eye.lid
+
+
+[body.0.top 14x21 @ 21,0]
+deeeffeeffeeed
+eeffggfeeffefe
+efggfgffeffgff
+effgffggfefgfe
+feeefggfffgfee
+ffeefgffgffefd
+efggfefgfeefee
+effggfffeefffe
+eeffffefgffefe
+ddeeefefgfefed
+eddeefeffedded
+efdeeedeeeddee
+eedddddddeeeed
+ddccddedddcdde
+dccddddddcccdd
+bccddcccddcccb
+bcccccccdcccbb
+ccddcccddcccbb
+cdddddccdcdccb
+dedeeddcdddcdc
+eeffeeddddefee
+
+[body.0.bottom 14x21 @ 35,0]
+abbbccbbccbbba
+aabbbbbcbbbbaa
+bbccbbbbbbbbaa
+bcddcccbbccbbb
+bccddcccbbbccb
+bcccccbccccccb
+bbbcbbbbbccdbb
+aabbbcbbbcccca
+abccccccbbbcba
+bccccdcccbbbba
+bbccddccbbbccb
+bcccdccbbbcccb
+bbbcccccbbcccb
+abbbcccccccbba
+aabbbccccbbbba
+aabcbcbbbbbbaa
+bbccccccbbbbba
+bccdccccccbcbb
+bbcccdcccccccb
+abbbccbbbbccba
+aaabbbbbbbbaaa
+
+[body.0.right 21x12 @ 0,21]
+eeffeffggffedefedeeff
+eeffggfgfeefefggffeef
+eeffgffeeffeffeeefefe
+deffeefdeffeeeddedefe
+dedefedddeffefeddddee
+ddeeeedddeefedcccddde
+cedddcdccdeeedcdcdded
+ddccdcdccddeddcdcdedd
+cccbbccdcccdcbbccdddc
+bbbcbbccdccccbbcccdcb
+bbbbabbbccbbabbcccbba
+aaaabbbabbbbaabbbbbaa
+
+[body.0.front 14x12 @ 21,21]
+edddccccccddde
+ddcccbbbbccddd
+dccbbbbbbbbccd
+ccbbbaaaabbbcc
+cccbbaaaabbccc
+dddccbbbcccddd
+edddddccddddde
+deeddcdccdeeed
+cddccdddcedddc
+ccbcddeddcdccc
+bbcccdccbccbbb
+abbbbccbbbbaaa
+
+[body.0.left 21x12 @ 35,21]
+feefedeefggfffefffeee
+efeffeefefggfgfefgfee
+eefffefeeffefeeffgfee
+defeefedeeffedeeeefed
+eeddeedcddefedeefeded
+edddccdcddeeedddeeedd
+dedddccddeedccdcdedcc
+ddedccdddeeddccdcddcc
+cddccbbccdddccbcdcccb
+bdcccbbcccccdccbbccbb
+abbcccbbabbbccbabbbba
+aabbbbbaabbbbbbabbaaa
+
+[body.0.back 14x12 @ 56,21]
+deeeffeeffeeed
+eeffgffefgffee
+defgfffeefffed
+defefeeffeeeee
+decdeedeeedced
+edcdddddecddec
+dddeecdddcdeed
+ccdddcccddddcc
+bccddcbbcccdcb
+bccccbbabcccbb
+bbbbcbbabbccbb
+aaabbbbbbbbbaa
+
+[body.1.top 13x11 @ 11,55]
+eefeffggfffed
+effgffgghgffe
+fggffgffggfef
+gfefggfefgffg
+fffeffggffggf
+efgfefggffgfe
+eeffggffggfee
+efggfffgffefe
+feffefggfefgf
+effeefffeeffe
+deddeeeeddded
+
+[body.1.bottom 13x11 @ 24,55]
+bbccbbbbcccbb
+bccdccbbccdcb
+bbcccdccccccb
+abbbccccccbbb
+aabccdbbcccba
+abbbccbbbbbba
+bbcccccbbccbb
+bcddccccccccb
+ccdccccccdccc
+dccbbbbaabbcc
+edcbbbaaabbcd
+
+[body.1.right 11x6 @ 0,66]
+eefffgfgfee
+efgfgghffef
+feeffgfgeef
+eeefefedfed
+ddedeeeeced
+cdccddcdcdc
+
+[body.1.front 13x6 @ 11,66]
+eedeeffeeedee
+feddeeeedddef
+eedccddcccdde
+ddccbccccbccd
+dccbbbabbbccd
+cbbbaaabaabcc
+
+[body.1.left 11x6 @ 24,66]
+efefggfeeee
+ffgfhggfffe
+efeefffegff
+deffedfeeed
+deddeeededd
+ccdcddcdccd
+
+[body.1.back 13x6 @ 35,66]
+eeffefgfffeee
+efgfefgffgffe
+fefffeefegfee
+ddefeddfeefed
+ccddecdddedcc
+bbccdbcccccbb
+
+[head.0.top 10x10 @ 58,33]
+dddefeeddd
+deeffffeee
+efgfgfggfe
+efggggfffe
+defffggfed
+ddefgffedd
+deefgffeed
+effggffgfe
+efgffeffge
+feeffffeee
+
+[head.0.bottom 10x10 @ 68,33]
+bbaaaabbba
+bbbbaaabbb
+cbbbbbbbcc
+ccbbbabbcc
+bcccbbbccb
+bbbbcccbbb
+aaabbccbba
+abccccccba
+bbcddeedcb
+bbcddeedcb
+
+[head.0.right 10x9 @ 48,43]
+ddeeffffee
+cdeffgfeef
+ccdeffeeff
+cdeeeeddcb
+cddfedccdl
+bddedccdee
+bccdcbdedc
+bbccbbdccc
+abbbbccbba
+
+[head.0.front 10x9 @ 58,43]
+feeffffeee
+efgfeefgfe
+ffedffdeff
+bkceggdckc
+lldghhgdll
+eedfhgfdee
+cdddeedddc
+ccbddddbcc
+abbccccbba
+
+[head.0.left 10x9 @ 68,43]
+eeeffffedd
+ffefggfedc
+ffeeffedcc
+bcdddefedc
+ldccdefddc
+eedccdeddb
+cdedbccdcb
+cccdccbcbb
+abbccbbbba
+
+[head.0.back 10x9 @ 78,43]
+ddeeffeedd
+eeffffffed
+deeffeeedd
+cddddeddcc
+cccddecccb
+bcccdccbcb
+bbcbcccbbc
+aabbcccbba
+aaabbbbbaa
+
+[snout.0.top 5x6 @ 54,55]
+efgfe
+fgghf
+ghihg
+hiijh
+hooon
+nooon
+
+[snout.0.bottom 5x6 @ 59,55]
+ccddc
+ddeed
+defed
+eedfe
+ffcff
+ggcgg
+
+[snout.0.right 6x4 @ 48,61]
+fgghhn
+ghijip
+eghhii
+dfgghg
+
+[snout.0.front 5x4 @ 54,61]
+nooon
+ppnpp
+hipih
+ggbgg
+
+[snout.0.left 6x4 @ 59,61]
+nhihgf
+piijhg
+ihhhge
+ghggfd
+
+[snout.0.back 5x4 @ 65,61]
+fgghg
+edffe
+ddedd
+cccdd
+
+[earL.0.top 3x2 @ 86,55]
+gff
+hgg
+
+[earL.0.bottom 3x2 @ 89,55]
+ccd
+bcd
+
+[earL.0.right 2x3 @ 84,57]
+gf
+de
+cd
+
+[earL.0.front 3x3 @ 86,57]
+efg
+cae
+bbd
+
+[earL.0.left 2x3 @ 89,57]
+gg
+ef
+dc
+
+[earL.0.back 3x3 @ 91,57]
+gfe
+efd
+cdc
+
+[earR.0.top 3x2 @ 96,55]
+fgg
+ghh
+
+[earR.0.bottom 3x2 @ 99,55]
+ccc
+bbc
+
+[earR.0.right 2x3 @ 94,57]
+fg
+ff
+dc
+
+[earR.0.front 3x3 @ 96,57]
+ggf
+eab
+dcb
+
+[earR.0.left 2x3 @ 99,57]
+gg
+de
+cc
+
+[earR.0.back 3x3 @ 101,57]
+ggf
+fee
+dcd
+
+[tail.0.top 3x4 @ 74,55]
+eee
+eff
+fgg
+eef
+
+[tail.0.bottom 3x4 @ 77,55]
+cbb
+ccb
+ccc
+bbc
+
+[tail.0.right 4x3 @ 70,59]
+feed
+ddec
+bccb
+
+[tail.0.front 3x3 @ 74,59]
+edd
+ddc
+bcb
+
+[tail.0.left 4x3 @ 77,59]
+deef
+ccde
+bccb
+
+[tail.0.back 3x3 @ 81,59]
+eff
+ded
+ccd
+
+[leg0.0.top 6x6 @ 76,0]
+deeeed
+eefffe
+efggfe
+efggff
+effeef
+deefee
+
+[leg0.0.bottom 6x6 @ 82,0]
+boooob
+osssso
+osssso
+boooob
+osboso
+bbabba
+
+[leg0.0.right 6x16 @ 70,6]
+ddeeec
+eeefed
+efeeed
+eeedde
+ddddce
+cdccdd
+cccdcd
+bcccdc
+bbcbbc
+abcbbb
+bbbbba
+bbbaab
+aabbab
+aabbbb
+aabbcd
+aaabba
+
+[leg0.0.front 6x16 @ 76,6]
+eeffee
+efgffe
+ffgefg
+effeeg
+edefef
+dedeef
+ddceee
+cdcdde
+ccbddd
+ccbccd
+bcbccc
+bbabcb
+bbbabb
+aabbba
+cdbcdc
+baabaa
+
+[leg0.0.left 6x16 @ 82,6]
+efeffe
+ffggfe
+efgffe
+eeffef
+dedffe
+edddef
+deedee
+cddeed
+ccddcd
+bbcdcc
+bcbccb
+bbbccb
+babbbb
+bbabba
+dcbbba
+baaabb
+
+[leg0.0.back 6x16 @ 88,6]
+defeed
+dfeefd
+eeefee
+ddefed
+cddeed
+ccdeed
+bbcded
+bbcdcd
+cccdcc
+bcccbb
+bbccbb
+babbbb
+baabba
+aabbbb
+abbbaa
+baaaaa
+
+[leg1.0.top 6x6 @ 100,0]
+@mirror leg0.0.top
+====ee
+====fe
+====ef
+====ee
+===fee
+===efe
+
+[leg1.0.bottom 6x6 @ 106,0]
+bbooob
+bossso
+osssso
+oosoob
+ososbo
+baabba
+
+[leg1.0.right 6x16 @ 94,6]
+effefe
+efggff
+ffefge
+efffee
+eedfed
+fedede
+efeded
+deeddc
+dcdccc
+ccdcbb
+bccbcb
+bccbbb
+bbbbab
+abbabb
+abbbcd
+bbaaab
+
+[leg1.0.front 6x16 @ 100,6]
+eefeee
+ffgeef
+ggfefe
+feeefe
+fefede
+feeded
+eedced
+ddcdcd
+dddccb
+dcccbb
+cccbcb
+bcbabb
+bbabbb
+abbbba
+cddbdc
+aabaab
+
+[leg1.0.left 6x16 @ 106,6]
+ceeeed
+defeee
+deefde
+edeeee
+ecdddd
+ddccdc
+dcdccc
+cdcccb
+cbbcbb
+bbbcba
+abbbbb
+baabbb
+babbaa
+bbbbaa
+dcbbaa
+abbaaa
+
+[leg1.0.back 6x16 @ 112,6]
+dfeeed
+dfeefd
+eefeef
+defedd
+ceeddd
+deedcc
+dddccb
+dcdcbb
+cccdcc
+bbcccb
+bbccbb
+bbbbab
+abbaab
+bbbbaa
+aabbba
+aaaaab
+
+[leg2.0.top 6x6 @ 6,33]
+eeefee
+effffe
+ffgefe
+effgfe
+effgff
+deefee
+
+[leg2.0.bottom 6x6 @ 12,33]
+bbooob
+bossso
+osssso
+booobb
+obsoso
+aabbab
+
+[leg2.0.right 6x16 @ 0,39]
+ddeeec
+efeeed
+eeefee
+edeeed
+ddeddd
+ddccdc
+dccccc
+ccbccb
+bcccbb
+bccbbb
+bbbcbb
+abbbab
+aabbbb
+baaabb
+aaabbc
+baaaab
+
+[leg2.0.front 6x16 @ 6,39]
+dddeef
+eeefef
+efeeff
+efedge
+eeedee
+deddee
+cdccde
+cccddd
+bbcdcc
+bbcccb
+bbbccb
+abbbbc
+bbabbc
+baabbb
+ccbcdc
+aabaab
+
+[leg2.0.left 6x16 @ 12,39]
+efeeed
+ffgfee
+fggffe
+effeff
+feeeff
+ededef
+eeedef
+cdddee
+cddedd
+bcdddc
+bccdcb
+bcccbb
+bbbbba
+baaabb
+dbabbb
+baabba
+
+[leg2.0.back 6x16 @ 18,39]
+ffeedd
+egffee
+effefe
+feeeff
+ddeffe
+edeefe
+edddee
+dddcdc
+ccddcc
+cccbbc
+bcbbbc
+bbcbbb
+bbaabb
+bbabbb
+aabbaa
+aaabba
+
+[leg3.0.top 6x6 @ 30,33]
+eefeef
+efgffe
+ffgfee
+efefee
+fggfee
+efeedd
+
+[leg3.0.bottom 6x6 @ 36,33]
+boooob
+osssob
+osssso
+bboobb
+ososbo
+babaab
+
+[leg3.0.right 6x16 @ 24,39]
+deeeef
+efegff
+effggf
+ffeefe
+ffeefe
+fedede
+fedeee
+eedddc
+dddedc
+cdddcb
+bcdccb
+bbcccb
+aabbbb
+bbaaab
+bbbabd
+abbaab
+
+[leg3.0.front 6x16 @ 30,39]
+ffeddd
+fefeee
+ffeefe
+efdeee
+eedeee
+eedded
+edccdc
+dddccc
+ccdcbb
+bcccbb
+bccbbb
+cbbbba
+cbcabb
+bbbaab
+cdcbcc
+baabaa
+
+[leg3.0.left 6x16 @ 36,39]
+ceeedd
+deeefe
+eefeee
+deeede
+dddedd
+cdccdd
+cccccd
+bccbcc
+bbcccb
+bbbccb
+bbcbbb
+babbba
+bbbbaa
+bbaaab
+cbbaaa
+baaaab
+
+[leg3.0.back 6x16 @ 42,39]
+ddeeff
+eeffge
+efefee
+ffeefe
+eeffed
+efeded
+eeddde
+cdccdd
+ccddcc
+cbbccc
+cbbbcb
+bbbcbb
+bbaabb
+bbbabb
+aabbaa
+abbaaa
