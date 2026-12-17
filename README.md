@@ -4,6 +4,12 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Weather compatibility in 0.21.1
+
+This update pairs all 124 mobs with Core 0.5.0 and World Generator 0.5.1 for a gradual start to storm rain. Models, animations, calls and behaviour are unchanged.
+
+The [offline field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.21.0/Cheesefries-field-guide-0.21.0.zip) still matches this release. It includes both new owls and a comparison of 17 flying birds.
+
 ## Barn owls and snowy owls in 0.21.0
 
 Look for barn owls over meadows from dusk through the night. Their heads tilt as they listen, and their wings scoop low over the grass. Snowy owls patrol the same cold open country as ptarmigans. They favour rocks, stretch their barred wings and take longer glides between strokes.
@@ -238,13 +244,13 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.21.0
+## Install 0.21.1
 
 Generation 238 worlds can continue with the same selection of mods. Replace all installed Cheesefries jars together on the client and server. Keep a separate installation with the original versions for generation 237 worlds.
 
-Download [`cheesefries-mobs-0.21.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.21.0/cheesefries-mobs-0.21.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.21.1.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.21.1/cheesefries-mobs-0.21.1.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
-Requires [Core 0.4.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.4.0) and [World Generator 0.5.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.5.0). [Biomes 0.2.10](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.10) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Requires [Core 0.5.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.5.0) and [World Generator 0.5.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.5.1). [Biomes 0.2.11](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.11) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
 
@@ -264,6 +270,6 @@ On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or
 
 ## Related mods
 
-[Core 0.4.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.4.0) · [World Generator 0.5.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.5.0) · [Biomes 0.2.10](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.10)
+[Core 0.5.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.5.0) · [World Generator 0.5.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.5.1) · [Biomes 0.2.11](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.11)
 
 Released under the [MIT license](LICENSE).
