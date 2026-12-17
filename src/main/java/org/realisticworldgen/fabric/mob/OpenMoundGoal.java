@@ -202,7 +202,7 @@ public final class OpenMoundGoal extends Goal {
             // Do not wait indefinitely on cold tiles when the first known mound
             // is outside the loaded world. Feeding still preempts the walk.
             approach.offer(result.pick()==null
-                    ?DryApproach.choose(level,source,mob.getX(),mob.getZ(),avoid,skip):null);
+                    ?DryApproach.choose(level,source,mob.getX(),mob.getZ(),avoid,skip,this::hasWall):null);
         }
         if(result.pick()==null) return false;
         plan=result.pick();walking=0;leg=0;approachTicks=0;reachedWall=null;
@@ -233,6 +233,22 @@ public final class OpenMoundGoal extends Goal {
         release();plan=null;at=null;
     }
 
+    /** Terrain proposals can be lost during decoration or removed in play.
+     * A loaded empty site must not repeatedly attract an animal. */
+    private boolean hasWall(TermiteMounds.Mound m) {
+        var p=BlockPos.containing(m.x(),m.base(),m.z());
+        var level=mob.level();
+        int radius=Math.min(AT_MOUND,(int)Math.ceil(m.reach())+1);
+        if(!level.hasChunkAt(p.offset(-radius,0,-radius))||!level.hasChunkAt(p.offset(radius,0,radius))
+                ||!level.hasChunkAt(p.offset(-radius,0,radius))||!level.hasChunkAt(p.offset(radius,0,-radius)))return true;
+        for(var pos:BlockPos.betweenClosed(p.offset(-radius,-1,-radius),p.offset(radius,FLANK_HIGH+1,radius))) {
+            var state=level.getBlockState(pos);
+            if((wall.test(state)||scar.test(state))&&Math.hypot(pos.getX()+.5-m.x(),pos.getZ()+.5-m.z())<=m.reach()+1.5)
+                return true;
+        }
+        return false;
+    }
+
     /** What a mound looks like now, read from its flank in loaded chunks: {@link #leastRepair}. */
     private MoundFinder.Reader reader(ServerLevel level) {
         var grid=org.realisticworldgen.fabric.TermiteScarBlock.grid(level);
@@ -242,7 +258,10 @@ public final class OpenMoundGoal extends Goal {
             if(!level.hasChunkAt(new BlockPos(x0,m.base(),z0))||!level.hasChunkAt(new BlockPos(x1,m.base(),z0))
                     ||!level.hasChunkAt(new BlockPos(x0,m.base(),z1))||!level.hasChunkAt(new BlockPos(x1,m.base(),z1)))
                 return MoundFinder.State.UNLOADED;
-            if(approach!=null&&!DryApproach.clear(level,mob.getX(),mob.getZ(),m.x(),m.z()))return MoundFinder.State.UNLOADED;
+            if(approach!=null) {
+                if(!DryApproach.clear(level,mob.getX(),mob.getZ(),m.x(),m.z()))return MoundFinder.State.UNLOADED;
+                if(!hasWall(m))return MoundFinder.State.WORKED;
+            }
             return MoundFinder.classify(leastRepair(grid,m,scar,repairOf));
         };
     }

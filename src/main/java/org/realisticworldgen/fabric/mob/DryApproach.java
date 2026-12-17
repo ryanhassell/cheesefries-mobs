@@ -14,7 +14,8 @@ import java.util.function.BiPredicate;
 record DryApproach(double x,double z) {
     private static final int RADIUS=208;
 
-    static DryApproach choose(ServerLevel level,MoundFinder.Source source,double x,double z,long avoid,long skip) {
+    static DryApproach choose(ServerLevel level,MoundFinder.Source source,double x,double z,long avoid,long skip,
+                              java.util.function.Predicate<TermiteMounds.Mound> hasWall) {
         var colony=ColonyRoute.nearest(source,x,z,avoid);
         var sites=new ArrayList<TermiteMounds.Mound>();
         int tile=TermiteMounds.TILE_SIZE;
@@ -31,7 +32,7 @@ record DryApproach(double x,double z) {
         sites.sort(Comparator.comparingDouble(m->Math.hypot(m.x()-x,m.z()-z)+(m.colony()==avoid?2*RADIUS:0)));
         for(int i=0;i<Math.min(6,sites.size());i++) {
             var m=sites.get(i);
-            if(clear(level,x,z,m.x(),m.z()))return new DryApproach(m.x(),m.z());
+            if(clear(level,x,z,m.x(),m.z())&&hasWall.test(m))return new DryApproach(m.x(),m.z());
         }
         if(colony==null||!clear(level,x,z,colony.x(),colony.z()))return null;
         return new DryApproach(colony.x(),colony.z());
