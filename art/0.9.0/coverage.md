@@ -31,6 +31,6 @@ sound can differ in the game.
 
 ## Sheets
 
-[Every mob](all-mobs.png) · [Young and alternate forms](variants.png) · [Lion family](family.png)
+[Every mob](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.9.0/all-mobs.png) · [Young and alternate forms](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.9.0/variants.png) · [Lion family](family.png)
 
 The browser check loaded the frames for every movement, decoded one image per clip and exercised the movement picker, pause, scrub and portrait controls. There are 23,674 frames in the guide. The CSV files list each registered mob’s featured movement and the full set of clips.
