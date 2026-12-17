@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 
 /** R306. What the squirrel model needs of one animal this frame. */
 public final class SquirrelRenderState extends LivingEntityRenderState {
@@ -8,7 +9,7 @@ public final class SquirrelRenderState extends LivingEntityRenderState {
     public float bark;
     /** How far it is head DOWN on the trunk, which it is whenever it comes down one. */
     public float headDown;
-    /** How far it is SAT UP on its haunches: stopped and looking, eating, stripping a cone. */
+    /** A pause to look around, eat or strip a cone. Only chewing lifts the forepaws. */
     public float sit;
     /** The TAIL FLICK: a jerk up and a slow settle. */
     public float flick;
@@ -26,6 +27,7 @@ public final class SquirrelRenderState extends LivingEntityRenderState {
     public float climb;
     /** What it carries: 0 nothing, 1 an acorn, 2 a cone. */
     public int carry;
+    final ItemStackRenderState seed=new ItemStackRenderState();
     /** A number of its own, 0 to 1, so two squirrels on one tree never move alike. */
     public float individual;
 }

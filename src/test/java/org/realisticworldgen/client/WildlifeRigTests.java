@@ -76,6 +76,54 @@ class WildlifeRigTests {
         }
     }
 
+    @Test void squirrelReturnsToAllFoursAfterEatingClimbingAndDenning() {
+        var root = SquirrelModel.createBodyLayer().bakeRoot();
+        var model = new SquirrelModel(root);
+        var body = root.getChild("body");
+        var tail = body.getChild("rump").getChild("tail");
+        var arm = body.getChild("arm_l");
+        float adult = root.yScale;
+        assertSame(body.getChild("head").getChild("muzzle"), model.mouth()[3]);
+
+        for (boolean kit : new boolean[]{true, false}) {
+            var state = new SquirrelRenderState();
+            state.isBaby = kit;
+            state.sit = 1;
+            model.setupAnim(state);
+            assertEquals(adult * (kit ? .66F : 1F), root.yScale, .001);
+            assertEquals(24, root.y + 24 * root.yScale, .02);
+            assertEquals(kit ? 1.12F : 1F, body.getChild("head").xScale, .001);
+            assertTrue(Math.abs(body.xRot) < .1F);
+            float pitch = tail.xRot;
+            float y = arm.y;
+            float ear = body.getChild("head").getChild("ear_l").xRot;
+            state.chew = 1;
+            model.setupAnim(state);
+            assertTrue(body.xRot < -.6F);
+            assertTrue(arm.xRot < -.3F && arm.xRot > -.7F);
+            state.sit = state.chew = 0;
+            state.climb = state.bark = 1;
+            for (int i = 0; i <= 10; i++) {
+                state.headDown = i / 10F;
+                state.ageInTicks = i;
+                model.setupAnim(state);
+                finite(root);
+                assertTrue(arm.zRot > 0);
+            }
+            state.bark = state.climb = state.headDown = 0;
+            state.den = 1;
+            model.setupAnim(state);
+            assertFalse(tail.visible || arm.visible);
+            state.den = state.ageInTicks = 0;
+            state.sit = 1;
+            model.setupAnim(state);
+            assertTrue(tail.visible && arm.visible);
+            assertEquals(pitch, tail.xRot, .001);
+            assertEquals(y, arm.y, .001);
+            assertEquals(ear, body.getChild("head").getChild("ear_l").xRot, .001);
+        }
+    }
+
     private static void finite(ModelPart root) {
         for (var p : root.getAllParts()) {
             assertTrue(Float.isFinite(p.x + p.y + p.z + p.xRot + p.yRot + p.zRot));
@@ -83,6 +131,8 @@ class WildlifeRigTests {
     }
 
     @Test void eachAgeUsesItsOwnTextureLayout() throws IOException {
+        skin("squirrel", SquirrelModel.TEX_W, SquirrelModel.TEX_H);
+        skin("squirrel_baby", SquirrelModel.TEX_W, SquirrelModel.TEX_H);
         skin("badger/badger", BadgerModel.TEX_W, BadgerModel.TEX_H);
         skin("badger/badger_cub", BadgerModel.CUB_TEX_W, BadgerModel.CUB_TEX_H);
         skin("raccoon/raccoon", RaccoonModel.TEX_W, RaccoonModel.TEX_H);

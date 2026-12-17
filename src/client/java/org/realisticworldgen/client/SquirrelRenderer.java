@@ -1,6 +1,13 @@
 package org.realisticworldgen.client;
 
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
+import org.realisticworldgen.fabric.wood.WoodlandContent;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
@@ -15,10 +22,26 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"squirrel"),"main");
     static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/squirrel.png");
 
+    static final Identifier KIT=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/squirrel_baby.png");
+
     public SquirrelRenderer(EntityRendererProvider.Context context) {
         super(context,new SquirrelModel(context.bakeLayer(LAYER)),.22F);
+        addLayer(new RenderLayer<SquirrelRenderState,SquirrelModel>(this) {
+            @Override public void submit(com.mojang.blaze3d.vertex.PoseStack pose,SubmitNodeCollector collector,
+                    int light,SquirrelRenderState state,float yaw,float pitch) {
+                if(state.carry==0||state.seed.isEmpty()) return;
+                pose.pushPose();
+                for(var part:getParentModel().mouth()) part.translateAndRotate(pose);
+                pose.translate(0,2.15F/16F,-2.28F/16F);
+                pose.rotateDegrees(Axis.ZP,180);
+                pose.rotateDegrees(Axis.YP,32+state.chew*14*Mth.sin(state.ageInTicks*.6F));
+                pose.scale(.31F,.31F,.31F);
+                state.seed.submit(pose,collector,light,OverlayTexture.NO_OVERLAY,state.outlineColor);
+                pose.popPose();
+            }
+        });
     }
-    @Override public Identifier getTextureLocation(SquirrelRenderState state) {return TEXTURE;}
+    @Override public Identifier getTextureLocation(SquirrelRenderState state) {return state.isBaby?KIT:TEXTURE;}
     @Override public SquirrelRenderState createRenderState() {return new SquirrelRenderState();}
     @Override public void extractRenderState(Squirrel entity,SquirrelRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
@@ -35,6 +58,11 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
         state.climb=entity.working()==Squirrel.Work.CLIMB?1:0;
         var carried=entity.carrying();
         state.carry=carried==null?0:carried==org.realisticworldgen.fabric.wood.Wood.Nut.ACORN?1:2;
+        if(carried!=null) {
+            var item=state.carry==1?WoodlandContent.ACORN:WoodlandContent.SPRUCE_CONE;
+            Minecraft.getInstance().getItemModelResolver().updateForLiving(state.seed,item.getDefaultInstance(),
+                    ItemDisplayContext.FIXED,entity);
+        }
         state.individual=MobAnimations.individual(entity.getUUID());
         if(state.bark>.5F||state.den>.5F) state.shadowRadius=0;
     }

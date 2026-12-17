@@ -1,0 +1,602 @@
+@art 1
+@name squirrel
+@kind model
+@size 128x32
+@model squirrel.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+H = dc955d coat.sun
+L = cc8050 coat.light
+O = bb6940 coat.copper
+R = aa5735 coat.red
+S = 92462c coat.shade
+A = 773323 coat.deep
+D = 59291e coat.dark
+W = f4e3c2 bib.lit
+C = e6cda9 bib.cream
+B = d5ae83 bib.shade
+T = ba865f bib.deep
+P = d78761 ear.inside
+N = 4c2e29 nose.walnut
+E = 171416 eye.black
+
+[palette kit : base]
+H = e3a771 coat.sun
+L = d49360 coat.light
+O = c47c50 coat.copper
+R = b56a43 coat.red
+S = 9f5538 coat.shade
+A = 82402d coat.deep
+D = 67352a coat.dark
+C = f1d8b0 bib.cream
+B = e2bd91 bib.shade
+T = c79570 bib.deep
+
+
+[body.0.top 6x12 @ 12,0]
+SSRRRS
+RRROOR
+ORROOR
+OOLOOO
+OOLLOR
+ROORRR
+RROORR
+ORLOOO
+OLLLLO
+LLOOLL
+ORRRRO
+RRSSSR
+
+[body.0.bottom 6x12 @ 18,0]
+ASSSSA
+ASSSTA
+SSTTTS
+STBBTT
+TTBBBT
+TBBBCC
+BBCCCC
+BCCCBB
+TTBCBT
+STBBTS
+SSTTSS
+STBBTS
+
+[body.0.right 12x6 @ 0,12]
+RROORRROLLOO
+RROOOOOLLLOO
+SRRROOOORRRO
+SRSRRRSSSRTT
+SSSRTTBBBTTB
+ASSSTBBCCCBB
+
+[body.0.front 6x6 @ 12,12]
+RSSSSR
+SAAAAS
+SSTTSS
+RTBBTR
+TCCCCT
+BCWWCB
+
+[body.0.left 12x6 @ 18,12]
+OOLLOOORRROR
+OOLLOOOOOORR
+ROOORROOORRS
+TTRSSSRRRRSS
+BTTBBBTTRRSS
+BBCCCCBTTSSA
+
+[body.0.back 6x6 @ 30,12]
+RROOOR
+RRRORR
+SRRRRS
+SASSSS
+AAASSS
+AASSSA
+
+[rump.0.top 7x7 @ 73,0]
+RSAAASR
+RSSASSR
+OORRSRO
+OOLLORO
+LOOLLOO
+LLOOLLO
+OOORROO
+
+[rump.0.bottom 7x7 @ 80,0]
+AASSAAA
+ASSAASS
+SSSTTSS
+SSTTTTS
+ASTBBTS
+ATTBBTS
+SSTTTSS
+
+[rump.0.right 7x7 @ 66,7]
+RROOLLO
+ROOLLLO
+ROLOOOO
+SROORRR
+SSRRRSS
+ASSSSRS
+AASSASS
+
+[rump.0.front 7x7 @ 73,7]
+OOORROO
+ROOOOOR
+SRRROOR
+SSRRSRS
+ASSSSSS
+AASSTTS
+AASTTSS
+
+[rump.0.left 7x7 @ 80,7]
+OOLLOOR
+LLLOOOR
+OLOOORR
+ROOORRS
+SRRRRSS
+SSRSSAA
+ASSSSAA
+
+[rump.0.back 7x7 @ 87,7]
+ORRSSRO
+RRSSSRR
+RSSAASR
+SSAAASS
+SAADDAS
+ASSAAAS
+AASSSAA
+
+[head.0.top 7x6 @ 100,0]
+ROOORRR
+RSOLOSR
+RSOLLSR
+OOOLLOO
+LLLOOLL
+LHHLLOO
+
+[head.0.bottom 7x6 @ 107,0]
+SRRSSSR
+SSTTTSS
+TTTBBTT
+TBBCCBB
+BCCWWCC
+CCWWWCC
+
+[head.0.right 6x6 @ 94,6]
+ROOOLL
+RROOLL
+SROOLH
+SROOOE
+SRRTBB
+STBBCC
+
+[head.0.front 7x6 @ 100,6]
+LHHLLOO
+OOLLLOO
+HLOOOLL
+ELOOOLE
+BBCWCCB
+CCWWWCC
+
+[head.0.left 6x6 @ 107,6]
+OOLLOO
+OLLOOR
+LHLORR
+EOORRS
+BBTRRS
+CCBBTS
+
+[head.0.back 7x6 @ 113,6]
+RROOORR
+RROLOOR
+SRROOOR
+SSRRRRS
+ASSSRSS
+AASSSAA
+
+[muzzle.0.top 3x2 @ 118,18]
+LLL
+BNB
+
+[muzzle.0.bottom 3x2 @ 121,18]
+BCB
+CCC
+
+[muzzle.0.right 2x2 @ 116,20]
+BC
+CW
+
+[muzzle.0.front 3x2 @ 118,20]
+CNC
+WTW
+
+[muzzle.0.left 2x2 @ 121,20]
+CB
+WC
+
+[muzzle.0.back 3x2 @ 123,20]
+BCB
+BCB
+
+[ear_l.0.top 2x2 @ 102,18]
+AS
+SR
+
+[ear_l.0.bottom 2x2 @ 104,18]
+RR
+RO
+
+[ear_l.0.right 2x3 @ 100,20]
+AS
+SR
+RO
+
+[ear_l.0.front 2x3 @ 102,20]
+SR
+OP
+OO
+
+[ear_l.0.left 2x3 @ 104,20]
+SA
+PR
+PO
+
+[ear_l.0.back 2x3 @ 106,20]
+AA
+SS
+RO
+
+[ear_r.0.top 2x2 @ 110,18]
+SA
+RS
+
+[ear_r.0.bottom 2x2 @ 112,18]
+SR
+OO
+
+[ear_r.0.right 2x3 @ 108,20]
+AS
+RP
+RO
+
+[ear_r.0.front 2x3 @ 110,20]
+RS
+PR
+PO
+
+[ear_r.0.left 2x3 @ 112,20]
+SA
+RS
+OO
+
+[ear_r.0.back 2x3 @ 114,20]
+AA
+SR
+RR
+
+[arm_l.0.top 2x3 @ 83,18]
+OR
+RR
+RS
+
+[arm_l.0.bottom 2x3 @ 85,18]
+AA
+AD
+DA
+
+[arm_l.0.right 3x5 @ 80,21]
+ROO
+ROO
+SRO
+SSR
+DAS
+
+[arm_l.0.front 2x5 @ 83,21]
+OR
+OR
+RR
+SS
+AN
+
+[arm_l.0.left 3x5 @ 85,21]
+RSS
+RRS
+SSS
+SAA
+ADD
+
+[arm_l.0.back 2x5 @ 88,21]
+SR
+SR
+SS
+AS
+DA
+
+[arm_r.0.top 2x3 @ 93,18]
+RR
+RO
+SO
+
+[arm_r.0.bottom 2x3 @ 95,18]
+AD
+AA
+DD
+
+[arm_r.0.right 3x5 @ 90,21]
+SSR
+SSR
+RSS
+AAS
+DDA
+
+[arm_r.0.front 2x5 @ 93,21]
+RO
+OO
+RR
+SR
+NA
+
+[arm_r.0.left 3x5 @ 95,21]
+OOR
+OOR
+RRS
+RSS
+SAD
+
+[arm_r.0.back 2x5 @ 98,21]
+RS
+RS
+RS
+SA
+AD
+
+[leg_l.0.top 3x5 @ 53,18]
+ORS
+ORR
+LOR
+LOR
+OOR
+
+[leg_l.0.bottom 3x5 @ 56,18]
+DAA
+DDA
+AAD
+SAA
+AAN
+
+[leg_l.0.right 5x7 @ 48,23]
+ROOLO
+ROOLL
+RROLO
+SRROO
+SSRRR
+AASSR
+DDASS
+
+[leg_l.0.front 3x7 @ 53,23]
+OOR
+OOR
+ORS
+RRS
+RST
+SSS
+AAN
+
+[leg_l.0.left 5x7 @ 56,23]
+RRSSR
+SRRSS
+SSSAA
+TTSAA
+BTTSA
+ASSSA
+AADDN
+
+[leg_l.0.back 3x7 @ 61,23]
+SRR
+SRR
+SSR
+ASS
+AAS
+DAA
+DDA
+
+[leg_r.0.top 3x5 @ 69,18]
+SRO
+RRO
+OOL
+ROL
+ROO
+
+[leg_r.0.bottom 3x5 @ 72,18]
+AAD
+ADD
+DAA
+AAA
+NAS
+
+[leg_r.0.right 5x7 @ 64,23]
+SSSRR
+SSRRR
+AASSS
+AASST
+ASTTB
+ASSSA
+NDDDA
+
+[leg_r.0.front 3x7 @ 69,23]
+ROO
+ROO
+SRO
+TRR
+TSR
+SSS
+NAA
+
+[leg_r.0.left 5x7 @ 72,23]
+OOLOR
+OLLOO
+OOORR
+OORRS
+RRRSS
+RSSAA
+SSADD
+
+[leg_r.0.back 3x7 @ 77,23]
+RRS
+RSS
+RSS
+SSA
+SAA
+AAA
+ADD
+
+[tail.0.top 4x8 @ 8,18]
+RRSS
+SRRS
+SSRR
+RRRO
+OROO
+OOOR
+RROO
+SRRO
+
+[tail.0.bottom 4x8 @ 12,18]
+OORR
+OORR
+ROOR
+RROO
+SRRO
+SSRR
+ASSR
+AASS
+
+[tail.0.right 8x4 @ 0,26]
+SSRRROOR
+RRROOOOR
+OORRORRS
+OORRRSSA
+
+[tail.0.front 4x4 @ 8,26]
+SRRO
+SSRR
+AASS
+AAAS
+
+[tail.0.left 8x4 @ 12,26]
+ROORRSSS
+ROOORRRR
+SRROOORR
+ASSRRROO
+
+[tail.0.back 4x4 @ 20,26]
+RRSS
+RRRS
+ROOR
+OORR
+
+[brush.0.top 6x9 @ 45,0]
+SRRSSS
+RSSAAS
+RRSAAS
+RSSSSA
+SSSAAA
+SAAASS
+SAASSR
+SSSRRR
+SRRRSR
+
+[brush.0.bottom 6x9 @ 51,0]
+LLLHHH
+OLLLHH
+OOLLLO
+LOOLLL
+LLOOOL
+LLLOOO
+OLLOOR
+OOORRR
+ROORRR
+
+[brush.0.right 9x6 @ 36,9]
+RSSSAASSR
+RRRSSSSSR
+ORRRROORR
+OOOORROOO
+LLOOOLLOO
+LLHHLLOOR
+
+[brush.0.front 6x6 @ 45,9]
+RSSSSR
+SRRSSS
+SSRRRS
+RRROOR
+OOORRO
+ROOOOR
+
+[brush.0.left 9x6 @ 51,9]
+RSSAASSSR
+RRSASSSRR
+ORRROORRO
+OOORROOOO
+ROLLOOOLL
+ROOLLHHHL
+
+[brush.0.back 6x6 @ 60,9]
+SSRRRS
+RRROSS
+ROOORR
+OOLLOR
+OOLLLO
+LLHHHL
+
+[tip.0.top 5x7 @ 31,18]
+ORRRO
+RSSRR
+RSSSS
+SSASS
+SSAAS
+RSSSS
+RRRSS
+
+[tip.0.bottom 5x7 @ 36,18]
+LLHHL
+LHHLL
+HHLLO
+LLLOO
+OLLLL
+OOLLH
+LLHHH
+
+[tip.0.right 7x5 @ 24,25]
+ORRSSSR
+OORRRRS
+LLOOORR
+LLLLOOO
+LHHLLLO
+
+[tip.0.front 5x5 @ 31,25]
+RSSSS
+RRSSR
+ROOOR
+OLOOL
+OLLHL
+
+[tip.0.left 7x5 @ 36,25]
+RSSSRRO
+RSRRROO
+RROOOLL
+OOOLLLL
+LLLHHLL
+
+[tip.0.back 5x5 @ 43,25]
+ORRRO
+OORRO
+LLOOO
+LLLLO
+LLHHL
