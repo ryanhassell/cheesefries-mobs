@@ -64,7 +64,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
     }
 
     private final Rig rig;
-    private final boolean young;
+    private final boolean young,adelie;
     private final ModelPart body,head,bill,billLower,pebble,lidRight,lidLeft,tail,egg;
     private final BirdBody.Feathers[] flippers=new BirdBody.Feathers[2];
     private final ModelPart[] thighs=new ModelPart[2],shanks=new ModelPart[2],feet=new ModelPart[2];
@@ -74,6 +74,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         super(root);
         rig=rig(design);
         young=design.chick;
+        adelie=design==Design.ADELIE;
         body=root.getChild("body");
         head=body.getChild("head");
         bill=head.getChild("bill_upper");
@@ -285,7 +286,8 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         float cp=state.callPhase-Mth.floor(state.callPhase);
         float sky=call*MobAnimations.ease(Math.min(cp/.22F,1))*MobAnimations.ease(Math.min((1-cp)/.18F,1));
         float bray=sky*Math.max(0,Mth.sin(cp*Mth.TWO_PI*6));
-        float wave=call*Mth.sin(cp*Mth.TWO_PI*3+own);
+        // Adults fan the flippers in four quick beats or two long sweeps per display.
+        float wave=call*Mth.sin(cp*Mth.TWO_PI*(young?3:adelie?4:2)+own);
 
         // ---- THE HOP OUT: nose up out of the water, stood on end by the leap, feet first onto the ice ----
         float leap=hop>0&&hop<1?1:0;
@@ -367,7 +369,9 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         for(int s=0;s<2;s++) {
             int side=s==0?1:-1;
             var f=flippers[s];
-            float balance=-side*roll*.9F;
+            // A small counter-swing on the short bird. The emperor holds its blades closer in.
+            // Both fade out with the legs so the swim, brood and chick poses stay intact.
+            float balance=-side*roll*(young?.9F:adelie?1.20F:.68F);
             var held=new BirdAnimations.Beat(-.05F+balance*up-.10F*hurry*drive+.30F*wave,0,0,1,0,0);
             BirdAnimations.wing(f,side,BirdBody.Fold.flipper(rig.flipperFlex()),open,held,held,0,0);
             // Splayed off the flank at the shoulder and straightened at the wrist: the blade lies ON the belly.
@@ -376,6 +380,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
             f.hand().zRot+=side*rig.splay()*lying*tight;
             // Tipped back a little standing, and swept back in a hurry and in the leap.
             f.root().xRot=.10F*lying*up;
+            if(adelie) f.root().xRot+=side*roll*.15F*(1-stone)*(1-brood);
             f.root().yRot+=side*(.30F*hurry*drive+.40F*rise*(1-land));
             // IN THE WATER THEY BEAT: a wingbeat, not a paddle. Laid flat, the column's long axis is y, so the stroke is
             // a turn about y -- and the blade feathers through it.

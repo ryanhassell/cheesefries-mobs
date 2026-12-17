@@ -194,6 +194,14 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
             // a weight shift: never mirror-symmetric
             fr.xRot+=sin(tau(age,IDLE_PERIODS[3],own+.2F))*.015F;hl.xRot-=sin(tau(age,IDLE_PERIODS[1],own))*.012F;
         }
+        if(!lamb) {
+            head.xScale=1.06F; head.zScale=1.07F;
+            nose.xScale=.63F; nose.yScale=.93F; nose.zScale=1.03F;
+            nose.y+=.12F; nose.z+=.25F; nose.xRot-=.14F;
+            hornL.yScale=hornR.yScale=1.12F;
+            hornL.xRot-=.14F; hornR.xRot-=.14F; hornL.zRot+=.11F; hornR.zRot-=.11F;
+            neck.xScale=1.07F; neck.yScale=1.13F; neck.zScale=1.08F;
+        }
     }
 
     /** The diagonal walk: the left fore and the right hind together, the right fore and the left hind against them. */

@@ -161,6 +161,25 @@ public final class OstrichModel extends EntityModel<OstrichRenderState> {
         String name=state.replaceAll("_(side|front|3q|above)$","");
         if(chick) poseChick(name,phase);
         else poseAdult(name,phase);
+        if(!chick) {
+            body.xScale=1.19F; body.zScale=1.14F;
+            crop.xScale=1.1F; crop.zScale*=.98F;
+            wl.xScale=wr.xScale=1.72F; wl.yScale=wr.yScale=1.27F; wl.zScale=wr.zScale=1.12F;
+            wl.xRot-=rad(6); wr.xRot-=rad(6);
+            tail.xScale=1.15F; tail.yScale=.86F; tail.zScale=1.13F; tail.xRot-=rad(7);
+            // Preserve the tip of the beak at the feeding contact and the tucked sleeping pose.
+            boolean upright=!name.equals("peck") && !name.equals("sleep") && !name.equals("dust_roll");
+            nl.xScale=.72F; nl.zScale=.77F;
+            if(upright){
+                nl.yScale=1.16F; nl.xRot+=rad(19);
+                nu.yScale=1.11F; nu.xRot-=rad(34);
+                head.xRot+=rad(18);
+            }
+            head.xScale=1.25F; head.yScale=.88F; head.zScale=1.09F;
+            if(name.equals("idle")) head.yRot*=.28F;
+            var bill=head.getChild("bill");
+            bill.xScale=1.18F; bill.yScale=.81F; bill.zScale=.96F; bill.xRot+=rad(2);
+        }
     }
 
     private void poseChick(String name,float phase) {

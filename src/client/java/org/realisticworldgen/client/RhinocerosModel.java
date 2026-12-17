@@ -205,5 +205,22 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
                 legs[i].y=hip-dip-lift+bob;
             }
         }
+        if(!calf) {
+            var hump=rig.getChild("hump");
+            hump.xScale=1.055F; hump.yScale=1.2F; hump.zScale=.98F;
+            hump.xRot-=13*DEG; hump.y+=2.7F;
+            neck.xScale=1.12F; neck.yScale=1.06F;
+            head.xScale=.96F; head.zScale=.97F; head.xRot+=DEG;
+            // Keep the lip close to the face with its rear edge under the cheek.
+            var lip=head.getChild("muzzle");
+            lip.xScale=.891F; lip.yScale=.65F; lip.zScale=1.63F;
+            lip.y=2.54F; lip.z=11.28F;
+            var horn=head.getChild("horn_front");
+            horn.xScale=.81F; horn.yScale=1.32F; horn.zScale=.94F; horn.xRot+=7*DEG;
+            var rear=head.getChild("horn_rear");
+            rear.xScale=.94F; rear.yScale=1.18F; rear.zScale=.88F;
+            earL.xScale=earR.xScale=1.18F; earL.yScale=earR.yScale=1.22F;
+            earL.zRot+=.23F; earR.zRot-=.23F;
+        }
     }
 }

@@ -234,6 +234,15 @@ public final class GiraffeModel extends EntityModel<GiraffeRenderState> {
         if(s.work==Giraffe.Work.SLEEP) {earR.zRot=earR0+.25F;earL.zRot=earL0-.25F;}
         float lag=s.work==Giraffe.Work.NECK?sin(t+1.2F)*.12F:0F;
         ossR.xRot=oR0+lag;ossL.xRot=oL0+lag;
+        if(!calf) {
+            base.xScale=.88F; base.zScale=.92F;
+            if(!stoop && s.work!=Giraffe.Work.DRINK_SPLAY && s.work!=Giraffe.Work.SLEEP) {
+                top.xRot-=rad(8); head.xRot+=rad(4);
+            }
+            head.xScale=1.04F; head.zScale=1.13F;
+            earL.xScale=earR.xScale=1.24F; earL.yScale=earR.yScale=1.06F;
+            tail.yScale=1.22F; tail.xRot-=rad(2);
+        }
     }
 
     /** The four legs of a gait at this walk position, blended with standing by how fast the animal is walking. */

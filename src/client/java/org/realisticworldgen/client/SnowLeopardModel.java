@@ -198,6 +198,14 @@ public final class SnowLeopardModel extends EntityModel<SnowLeopardRenderState> 
         }
         if(!flat) {earL.zRot+=flick;earR.zRot-=flick*.6F;}
         if(s.pose==SnowLeopardRenderState.Pose.SLEEP) {earL.zRot+=.18F;earR.zRot-=.18F;}
+        if(!cub) {
+            head.xScale=1.08F; head.yScale=1.01F; head.zScale=1.26F;
+            earL.yScale=earR.yScale=.96F; earL.x+=.31F; earR.x-=.31F;
+            var nose=head.getChild("muzzle");
+            nose.xScale=1.16F; nose.yScale=.98F; nose.zScale=.84F;
+            fl.xScale=fr.xScale=.91F; fl.zScale=fr.zScale=.95F;
+            hl.xScale=hr.xScale=.93F; hl.zScale=hr.zScale=.94F;
+        }
     }
 
     private void diagonal(float w) {fl.xRot+=w;hr.xRot+=w;fr.xRot-=w;hl.xRot-=w;}
