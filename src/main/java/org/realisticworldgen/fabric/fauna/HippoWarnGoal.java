@@ -130,8 +130,9 @@ public final class HippoWarnGoal extends Goal {
         }
         // The yawn: a player near a hippo in the water.
         if(yawnCooldown==0&&hippo.isInWater()) {
-            var player=level.getNearestPlayer(hippo,WARN);
-            if(player!=null&&counts(player.isSpectator(),player.isCreative())&&warns(true,hippo.distanceTo(player))) {
+            var player=level.getNearestPlayer(hippo.getX(),hippo.getY(),hippo.getZ(),WARN,
+                    e->e instanceof Player p&&p.isAlive()&&counts(p.isSpectator(),p.isCreative()));
+            if(player!=null&&warns(true,hippo.distanceTo(player))) {
                 target=player;
                 round=new Round(false);
                 return true;
@@ -159,6 +160,10 @@ public final class HippoWarnGoal extends Goal {
     }
     @Override public void tick() {
         if(round==null||target==null) return;
+        if(target instanceof Player player&&!counts(player.isSpectator(),player.isCreative())) {
+            stop();
+            return;
+        }
         double fromStart=Math.hypot(hippo.getX()-startX,hippo.getZ()-startZ);
         double reach=hippo.getBbWidth()*.5+target.getBbWidth()*.5+1.2;
         boolean warranted=round.isCharge()?revenge(hippo.tickCount-hippo.getLastHurtByMobTimestamp(),hippo.distanceTo(target))

@@ -152,6 +152,18 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             server.runCommand("fill "+(x-20)+" "+(y-1)+" "+(z-20)+" "+(x+20)+" "+(y-1)+" "+(z+20)+" minecraft:grass_block");
             server.runCommand("tp @a "+(x+.5)+" "+(y+5)+" "+(z-4.5)+" 0 39");
             context.waitTicks(10);
+            server.runCommand("tp @a "+(x+.5)+" "+y+" "+(z-3.5)+" 0 0");
+            server.runCommand("gamemode survival @a");
+            context.waitTicks(5);
+            var warnings=server.computeOnServer(s->new org.realisticworldgen.fabric.fauna.WarningProbe(
+                    s.overworld(),world.getConnection().getServerPlayer(),new BlockPos(x,y,z)));
+            for(int n=0;!server.computeOnServer(s->warnings.observe());n++) {
+                if(n>450)throw new AssertionError("Warning probe timeout");
+                context.waitTicks(1);
+            }
+            server.runCommand("gamemode spectator @a");
+            server.runCommand("tp @a "+(x+.5)+" "+(y+5)+" "+(z-4.5)+" 0 39");
+            context.waitTicks(10);
             server.runCommand("time set midnight");
             var home=new BlockPos(x+6,y,z-10);
             var sable=server.computeOnServer(s->{
@@ -195,6 +207,9 @@ public final class WildlifeClientTest implements FabricClientGameTest {
                 if(home.equals(sable.kept()))throw new AssertionError("kept blocked hollow");
                 System.out.println("LIVE_SABLE left blocked home");
                 sable.discard();
+                // This den sits on the far bank of the next test. Restore the flat landing.
+                s.overworld().setBlockAndUpdate(home.west(6).north(),Blocks.AIR.defaultBlockState());
+                for(int i=-1;i<=3;i++)s.overworld().setBlockAndUpdate(home.east(i),Blocks.AIR.defaultBlockState());
                 return true;
             });
             server.runCommand("time set noon");
@@ -397,7 +412,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
                     return true;
                 });
             }
-            if(!settled)throw new AssertionError("Cub never settled at its motherâ€™s den");
+            if(!settled)throw new AssertionError("Cub never settled at its mother's den");
             if(!walk.contains(cubId))throw new AssertionError("Cub did not walk into the den");
             context.waitTicks(55);
             var sleeping=new HashSet<UUID>();

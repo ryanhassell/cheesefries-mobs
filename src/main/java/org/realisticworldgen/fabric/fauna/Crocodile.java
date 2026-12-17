@@ -197,10 +197,12 @@ public final class Crocodile extends Animal implements Mind.Holder,MobBehaviour.
         @Override public boolean canUse() {
             if(isBaby()||level().getGameTime()<nextCheck)return false;
             nextCheck=level().getGameTime()+10;
-            var player=level().getNearestPlayer(Crocodile.this,6);
-            if(player==null||player.isCreative()||player.isSpectator()||!hasLineOfSight(player))return false;
             for(var c:level().getEntitiesOfClass(Crocodile.class,getBoundingBox().inflate(6),
-                    e->e.isAlive()&&e.isBaby()&&distanceToSqr(e)<=36&&e.distanceToSqr(player)<=36)) {
+                    e->e.isAlive()&&e.isBaby()&&distanceToSqr(e)<=36)) {
+                var player=level().getNearestPlayer(getX(),getY(),getZ(),6,
+                        e->e instanceof net.minecraft.world.entity.player.Player p&&p.isAlive()
+                                &&!p.isCreative()&&!p.isSpectator()&&c.distanceToSqr(p)<=36&&hasLineOfSight(p));
+                if(player==null)continue;
                 young=c;
                 visitor=player;
                 return true;
