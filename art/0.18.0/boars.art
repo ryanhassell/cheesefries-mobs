@@ -1,0 +1,556 @@
+@art 1
+@name boars
+@kind flat
+@size 64x160
+@palette-limit 15-26
+[palette base]
+e = 120f11 eye
+k = 251c1b hoof
+d = 372923 crest.shade
+s = 493730 crest.base
+g = 5c4539 bristle.shadow
+h = 735342 bristle.mid
+u = 906f56 bristle.light
+l = ab8967 bristle.tip
+a = 83766a muzzle.base
+m = a4947e muzzle.light
+f = 675c52 muzzle.shade
+n = aa7970 nose.light
+p = 825850 nose.mid
+y = cfbfa1 ivory.root
+t = f4e5c8 ivory.tip
+b = 925635 juvenile.dark
+c = b67440 juvenile.mid
+r = cd9151 juvenile.sun
+w = f4c47c juvenile.stripe
+z = 6d402c juvenile.shadow
+
+[male.mane 7x9 @ 9,0]
+hgssghh
+hhgssgh
+uhgdsgh
+uhgddgh
+hhgddsu
+hugddgh
+uhsdsgg
+hgsdshh
+hgssghu
+[male.belly 7x9 @ 16,0]
+sgghggs
+ssghhgs
+dsggghs
+dssgggs
+dssggss
+sggggss
+sghggsd
+sghggsd
+ssggssd
+[male.flankW 9x8 @ 0,9]
+ghhuhhuuh
+ghhuuuluh
+sghhuulhh
+ssgghhuug
+gssgghuhg
+hgssggghh
+ghgssggsg
+sggsssssd
+[male.chest 7x8 @ 9,9]
+hgssghh
+uhgssgh
+hggsggh
+gsdsssg
+hgsdsgg
+ghggghh
+sghhggs
+dssgssd
+[male.flankE 9x8 @ 16,9]
+huuhhhuhg
+hulluuhhg
+ghluuhggs
+ghuuhhggs
+hhuuhggss
+hggggsshg
+gsggssghg
+dsssssghs
+[male.back 7x8 @ 25,9]
+hggsghh
+hgggghh
+gssgghg
+gssgghg
+ggssggs
+sggsssg
+ssggggs
+dssggss
+[male.rump 6x8 @ 40,0]
+hggghh
+uhgggh
+hhgghu
+hhssgh
+hgssgh
+ugssgh
+hgssgh
+hhgggh
+[male.hipBottom 6x8 @ 46,0]
+ssggss
+sghggs
+sgghgs
+dsgggs
+dsggss
+ssgggs
+sgghgs
+sgggss
+[male.hipW 8x6 @ 32,8]
+hhhhghhg
+huuhhhgh
+ghuuhhgg
+sgghuhhg
+gssghhgg
+ggssggss
+[male.hipF 6x6 @ 40,8]
+hgssgh
+hggsgg
+ggghgh
+gghggg
+ggggss
+sgggss
+[male.hipE 8x6 @ 46,8]
+ghhhghhu
+hghhuuuh
+gghhhuhg
+ghhuhggs
+ggghhgss
+sssgggsg
+[male.hipB 6x6 @ 54,8]
+hggsgh
+uhgghh
+hhgguh
+ghhhhg
+ssgggs
+dsggss
+[male.foreL 6x3 @ 3,17]
+gggkkk
+ggskkk
+gsskkd
+[male.foreR 6x3 @ 15,17]
+@same male.foreL
+[male.hindL 4x3 @ 27,17]
+ghkk
+ggkk
+ssdk
+[male.hindR 4x3 @ 37,17]
+@same male.hindL
+[male.legFL 12x7 @ 0,20]
+ggshhhuhhgsg
+gssghhuhhggs
+gssghhhhggsg
+sssgghgggsss
+sdssgggssdds
+dddsdssssddd
+kkkdkdkkkkkk
+[male.legFR 12x7 @ 12,20]
+hhgghhsggggh
+huhhhgssgggg
+hhuhgggssggg
+ghhggsssssgg
+sgsgssdssdss
+ddssssdddddd
+kkkdkdkkkkkk
+[male.legHL 10x7 @ 24,20]
+ggshhuuhhg
+gssghhhghh
+ggsgghhggg
+sssgggsggg
+sdssssssgs
+ddsdsddssd
+kkkddkkkkk
+[male.legHR 10x7 @ 34,20]
+hhuhhggsgh
+uhhhgssghh
+hhgggsssgg
+gggggsssgg
+gssssdddss
+sdssdddsdd
+kkkddkkkkk
+[male.poll 6x4 @ 48,17]
+hgsdgh
+hgsdgh
+ughsgu
+uhghhu
+[male.chin 6x4 @ 54,17]
+sgghgs
+ggffgg
+hfaafg
+gaaaah
+[male.cheekW 4x6 @ 44,21]
+hggh
+huul
+gseh
+ghua
+huam
+gffa
+[male.face 6x6 @ 48,21]
+hhgghu
+ughsgu
+hgssgh
+uaffaa
+ahgfha
+ffggff
+[male.cheekE 4x6 @ 54,21]
+hggu
+luhh
+hesg
+auhh
+maah
+affg
+[male.neck 6x6 @ 58,21]
+hgssgh
+ghsggh
+hggggh
+ggssgh
+hggsgg
+sgghgs
+[male.nose 8x4 @ 4,27]
+ahhaffgf
+mahafffa
+mmmaaffa
+ammmfaaa
+[male.snout 16x3 @ 0,31]
+aammnnnnmmaaahha
+faamkppkmmmaaffh
+ffaappppaafffffg
+[male.tailbase 2x1 @ 17,27]
+gd
+[male.tail 4x4 @ 16,28]
+hhgg
+ghgs
+sgsd
+dkdk
+[male.tuskRoot 2x1 @ 21,27]
+ty
+[male.tuskRootR 2x1 @ 25,27]
+ty
+[male.tusks 8x3 @ 20,28]
+tttttttt
+ttyyytty
+yyyyyyyy
+[male.earBase 4x1 @ 29,27]
+dsgg
+[male.earBaseR 4x1 @ 35,27]
+sdgg
+[male.ears 12x2 @ 28,28]
+dpdssgsdpsgs
+shghggghgshg
+[sow.mane 7x9 @ 9,64]
+hhggghh
+huhsghu
+hhgssgh
+uhgssgu
+luhgshu
+uhhgggh
+huggsgu
+huhgghh
+uhggghu
+[sow.belly 7x9 @ 16,64]
+@same male.belly
+[sow.flankW 9x8 @ 0,73]
+hhgghhhuh
+hggghuuuh
+ghhhuuluh
+ghhuulluh
+gghhuuhgg
+sgghhhhgg
+gggssghhg
+sggsssghg
+[sow.chest 7x8 @ 9,73]
+uhggghu
+huggghh
+hhhhhgh
+hgggghh
+ggssggh
+ghgghhg
+sghhhgs
+ssgggss
+[sow.flankE 9x8 @ 16,73]
+huhhhgghh
+huuuhgggh
+huluuhhhh
+hhulluhhg
+ghhuuuhgg
+gghhgggss
+ghhgssggg
+gggssssgg
+[sow.back 7x8 @ 25,73]
+@same male.back
+[sow.rump 6x8 @ 40,64]
+huhghh
+hhgghu
+uhgghh
+hugggh
+uhgsgh
+hhgghu
+hugggh
+uhhggh
+[sow.hipBottom 6x8 @ 46,64]
+@same male.hipBottom
+[sow.hipW 8x6 @ 32,72]
+huuhhhgh
+huuuhhhh
+ghhuuhhh
+ggghhuhg
+sgghhhgg
+ggssgggs
+[sow.hipF 6x6 @ 40,72]
+@same male.hipF
+[sow.hipE 8x6 @ 46,72]
+hghhhuhh
+hhghhuuh
+hhhuuuhg
+ghuhhhgg
+gghhhggs
+sgggssgg
+[sow.hipB 6x6 @ 54,72]
+uhgghh
+hhgghu
+ghhhhu
+gghhhg
+sggggs
+ssghgs
+[sow.foreL 6x3 @ 3,81]
+@same male.foreL
+[sow.foreR 6x3 @ 15,81]
+@same male.foreR
+[sow.hindL 4x3 @ 27,81]
+@same male.hindL
+[sow.hindR 4x3 @ 37,81]
+@same male.hindR
+[sow.legFL 12x7 @ 0,84]
+@same male.legFL
+[sow.legFR 12x7 @ 12,84]
+@same male.legFR
+[sow.legHL 10x7 @ 24,84]
+@same male.legHL
+[sow.legHR 10x7 @ 34,84]
+@same male.legHR
+[sow.poll 6x4 @ 48,81]
+uhgghh
+hhgsgh
+uhgghu
+uuhhhu
+[sow.chin 6x4 @ 54,81]
+ggghgg
+gghhhg
+huuhhg
+huluhh
+[sow.cheekW 4x6 @ 44,85]
+ghhh
+huul
+ggeh
+ghul
+huul
+ghhh
+[sow.face 6x6 @ 48,85]
+uhgggh
+luhghu
+hgssgh
+uhhhhu
+lhggul
+hghhgh
+[sow.cheekE 4x6 @ 54,85]
+hhgh
+luuh
+hesg
+lluh
+luuh
+hghg
+[sow.neck 6x6 @ 58,85]
+@same male.neck
+[sow.nose 8x4 @ 4,91]
+uhhuhggh
+uuhughgg
+luuuhhgh
+ulluuhhh
+[sow.snout 16x3 @ 0,95]
+huulnnnnluuhghhg
+ghhukppkuuhghghg
+gghhpppphhggsggs
+[sow.tailbase 2x1 @ 17,91]
+@same male.tailbase
+[sow.tail 4x4 @ 16,92]
+@same male.tail
+[sow.tuskRoot 2x1 @ 21,91]
+ty
+[sow.tuskRootR 2x1 @ 25,91]
+ty
+[sow.tusks 8x3 @ 20,92]
+@same male.tusks
+[sow.earBase 4x1 @ 29,91]
+@same male.earBase
+[sow.earBaseR 4x1 @ 35,91]
+@same male.earBaseR
+[sow.ears 12x2 @ 28,92]
+@same male.ears
+[piglet.mane 5x6 @ 6,128]
+rbzbr
+wbzbw
+wbzbc
+rbzbw
+cbzbr
+rczbc
+[piglet.belly 5x6 @ 11,128]
+brccb
+bcrrb
+bcrcb
+zcccb
+bbccb
+bbczb
+[piglet.sideW 6x5 @ 0,134]
+ccbbcc
+wwrwwr
+bbzzbc
+rrwwrc
+ccbbbz
+[piglet.chest 5x5 @ 6,134]
+cbzbc
+rbbcr
+bcbcb
+rcccr
+zbbzz
+[piglet.sideE 6x5 @ 11,134]
+ccbbbc
+rwwwrw
+cbzzbb
+crwwrr
+zbbbcc
+[piglet.back 5x5 @ 17,134]
+rczbr
+rrbcr
+bbbbb
+crrcc
+bbcbb
+[piglet.rump 4x5 @ 27,128]
+rbbc
+wbzr
+wzzw
+rzzw
+rbbr
+[piglet.rumpUnder 4x5 @ 31,128]
+bccb
+brrc
+bcrc
+bbcb
+bzbb
+[piglet.hipW 5x4 @ 22,133]
+ccbbc
+rwwrw
+cbbzb
+crwrr
+[piglet.hipF 4x4 @ 27,133]
+cbbc
+rrbr
+bbbc
+crrr
+[piglet.hipE 5x4 @ 31,133]
+cbbcc
+wrwwr
+bzbbc
+rrwwc
+[piglet.hipB 4x4 @ 36,133]
+cbbc
+wrrw
+bzzb
+rccr
+[piglet.poll 5x4 @ 44,128]
+rczbc
+rcbbc
+crbrc
+brcrb
+[piglet.chin 5x4 @ 49,128]
+bcbcb
+bcccb
+crrcc
+rrcrr
+[piglet.cheekW 4x5 @ 40,132]
+cbbc
+brrc
+cbec
+bcrr
+zbcc
+[piglet.face 5x5 @ 44,132]
+brrcb
+rrccb
+cbbbc
+ccbcr
+ccrrc
+[piglet.cheekE 4x5 @ 49,132]
+cbbc
+crrb
+cebc
+rrcc
+ccbz
+[piglet.skullBack 5x5 @ 53,132]
+cbzbc
+crcrc
+cbcbc
+bbccb
+bccbz
+[piglet.collar 8x3 @ 3,139]
+rbbcbccb
+wbbrrccb
+rbbcrrrc
+[piglet.neck 14x5 @ 0,142]
+ccccbbcccbccbc
+rrwrrccwrrrccr
+bbccbbccbbbcbb
+wrcrrrccrwrccr
+bcbbccbcbzbccb
+[piglet.nose 6x3 @ 17,139]
+cbccbb
+ccrccb
+rrrccc
+[piglet.snout 12x3 @ 14,142]
+ccrpnprcccbc
+bcrkpkrcbccc
+bbczpzcbbbbb
+[piglet.foreL 4x2 @ 28,139]
+bbdk
+bzkk
+[piglet.foreR 4x2 @ 36,139]
+bbkd
+zbkk
+[piglet.hindL 4x2 @ 44,139]
+bckk
+bbkd
+[piglet.hindR 4x2 @ 52,139]
+cbkk
+bbdk
+[piglet.legFL 8x3 @ 26,141]
+bbccccbb
+zzbbbzbz
+dddkdddk
+[piglet.legFR 8x3 @ 34,141]
+ccbcbbbc
+bbzzzzbb
+dkdddkdd
+[piglet.legHL 8x3 @ 42,141]
+bbcbbccb
+zbbbzzzz
+dddkddkd
+[piglet.legHR 8x3 @ 50,141]
+cbccbbbc
+bbzbzzzb
+dkddkddd
+[piglet.earBase 4x1 @ 59,139]
+zbcc
+[piglet.earL 6x2 @ 58,140]
+znpzbb
+bpbccb
+[piglet.earBaseR 4x1 @ 1,147]
+bzcc
+[piglet.earR 6x2 @ 0,148]
+zpnbbz
+cbpbcc
+[piglet.base 2x1 @ 7,147]
+bz
+[piglet.tail 4x2 @ 6,148]
+cbbc
+bzzb

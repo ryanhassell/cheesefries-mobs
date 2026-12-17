@@ -1,0 +1,1028 @@
+@art 1
+@name owlets
+@kind flat
+@size 64x128
+@palette-limit 12-24
+[palette base]
+a = 946039 mantle.base
+b = 70452f mantle.shade
+c = b68650 mantle.edge
+d = 503329 mantle.deep
+e = f3deaf spot
+f = fff6db brow
+g = e5c789 breast.sun
+h = c2975a breast.shade
+i = ffce27 iris
+j = 17100e pupil
+k = e1bd77 beak
+l = c2ac87 foot
+m = 907357 claw
+n = 382921 talon
+o = cea369 bar
+p = d9be90 down.ochre
+q = b59369 down.shadow
+r = f3e4c1 down.tip
+s = 2b1b14 chickeye
+t = a3774c bill
+u = bda486 youngleg
+v = 88765f youngclaw
+
+[adult.body.top 4x4 @ 4,0]
+caba
+acbc
+bbca
+cabc
+
+[adult.body.bottom 4x4 @ 8,0]
+ghgg
+gggh
+hggg
+gghg
+
+[adult.body.west 4x3 @ 0,4]
+baae
+acba
+hecg
+
+[adult.body.front 4x3 @ 4,4]
+effe
+ahha
+geeg
+
+[adult.body.east 4x3 @ 8,4]
+eabb
+abca
+gceh
+
+[adult.body.back 4x3 @ 12,4]
+ceab
+abba
+baec
+
+[adult.body1.top 3x4 @ 20,0]
+aca
+aab
+baa
+aca
+
+[adult.body1.bottom 3x4 @ 23,0]
+ghg
+ggh
+hgg
+ggg
+
+[adult.body1.west 4x2 @ 16,4]
+ghcg
+ehge
+
+[adult.body1.front 3x2 @ 20,4]
+chc
+geg
+
+[adult.body1.east 4x2 @ 23,4]
+gchg
+eghe
+
+[adult.body1.back 3x2 @ 27,4]
+aea
+ooo
+
+[adult.neck0.top 3x3 @ 3,8]
+aca
+aab
+baa
+
+[adult.neck0.bottom 3x3 @ 6,8]
+ghg
+ggh
+hgg
+
+[adult.neck0.west 3x2 @ 0,11]
+aaa
+aaa
+
+[adult.neck0.front 3x2 @ 3,11]
+eff
+gee
+
+[adult.neck0.east 3x2 @ 6,11]
+aaa
+aaa
+
+[adult.neck0.back 3x2 @ 9,11]
+aaa
+aaa
+
+[adult.head.top 6x4 @ 4,14]
+acbbaa
+ceabec
+baacab
+abccaa
+
+[adult.head.bottom 6x4 @ 10,14]
+gghggg
+hggggh
+gffffg
+ffffff
+
+[adult.head.west 4x4 @ 0,18]
+aace
+bcad
+eaab
+cgge
+
+[adult.head.front 6x4 @ 4,18]
+eghhge
+ijegji
+iihhii
+beffeb
+
+[adult.head.east 4x4 @ 10,18]
+ecaa
+dbcb
+baec
+egga
+
+[adult.head.back 6x4 @ 14,18]
+bcaaab
+ceaace
+abbcaa
+accaab
+
+[adult.bill_lower.top 1x1 @ 31,8]
+e
+
+[adult.bill_lower.bottom 1x1 @ 32,8]
+e
+
+[adult.bill_lower.west 1x1 @ 30,9]
+e
+
+[adult.bill_lower.front 1x1 @ 31,9]
+e
+
+[adult.bill_lower.east 1x1 @ 32,9]
+e
+
+[adult.bill_lower.back 1x1 @ 33,9]
+e
+
+[adult.bill_upper.top 1x1 @ 25,8]
+k
+
+[adult.bill_upper.bottom 1x1 @ 26,8]
+k
+
+[adult.bill_upper.west 1x1 @ 24,9]
+k
+
+[adult.bill_upper.front 1x1 @ 25,9]
+k
+
+[adult.bill_upper.east 1x1 @ 26,9]
+k
+
+[adult.bill_upper.back 1x1 @ 27,9]
+k
+
+[adult.brow.top 6x1 @ 37,8]
+eeccee
+
+[adult.brow.bottom 6x1 @ 43,8]
+bbddbb
+
+[adult.brow.west 1x1 @ 36,9]
+f
+
+[adult.brow.front 6x1 @ 37,9]
+ffceff
+
+[adult.brow.east 1x1 @ 43,9]
+f
+
+[adult.brow.back 6x1 @ 44,9]
+hhhhhh
+
+[adult.lid_left.front 2x2 @ 56,10]
+cb
+eg
+
+[adult.lid_left.back 2x2 @ 58,10]
+hh
+hh
+
+[adult.lid_right.front 2x2 @ 52,10]
+bc
+ge
+
+[adult.lid_right.back 2x2 @ 54,10]
+hh
+hh
+
+[adult.tail0.top 3x2 @ 34,0]
+ooo
+hhh
+
+[adult.tail0.bottom 3x2 @ 37,0]
+ooo
+hhh
+
+[adult.tail1.top 3x2 @ 34,3]
+ooo
+hhh
+
+[adult.tail1.bottom 3x2 @ 37,3]
+ooo
+hhh
+
+[adult.tail2.top 3x2 @ 34,6]
+ooo
+hhh
+
+[adult.tail2.bottom 3x2 @ 37,6]
+ooo
+hhh
+
+[adult.thigh_left.top 1x1 @ 27,34]
+g
+
+[adult.thigh_left.bottom 1x1 @ 28,34]
+g
+
+[adult.thigh_left.west 1x1 @ 26,35]
+g
+
+[adult.thigh_left.front 1x1 @ 27,35]
+g
+
+[adult.thigh_left.east 1x1 @ 28,35]
+h
+
+[adult.thigh_left.back 1x1 @ 29,35]
+g
+
+[adult.shank_left.top 1x1 @ 33,34]
+l
+
+[adult.shank_left.bottom 1x1 @ 34,34]
+m
+
+[adult.shank_left.west 1x2 @ 32,35]
+m
+l
+
+[adult.shank_left.front 1x2 @ 33,35]
+l
+l
+
+[adult.shank_left.east 1x2 @ 34,35]
+m
+m
+
+[adult.shank_left.back 1x2 @ 35,35]
+m
+l
+
+[adult.foot_left.top 1x1 @ 39,34]
+l
+
+[adult.foot_left.bottom 1x1 @ 40,34]
+m
+
+[adult.foot_left.west 1x1 @ 38,35]
+m
+
+[adult.foot_left.front 1x1 @ 39,35]
+l
+
+[adult.foot_left.east 1x1 @ 40,35]
+m
+
+[adult.foot_left.back 1x1 @ 41,35]
+m
+
+[adult.hallux_left.top 1x1 @ 45,43]
+n
+
+[adult.hallux_left.bottom 1x1 @ 46,43]
+n
+
+[adult.toe_left0.top 1x2 @ 46,34]
+l
+n
+
+[adult.toe_left0.bottom 1x2 @ 47,34]
+l
+n
+
+[adult.toe_left1.top 1x2 @ 46,37]
+l
+n
+
+[adult.toe_left1.bottom 1x2 @ 47,37]
+l
+n
+
+[adult.toe_left2.top 1x2 @ 46,40]
+l
+n
+
+[adult.toe_left2.bottom 1x2 @ 47,40]
+l
+n
+
+[adult.thigh_right.top 1x1 @ 1,34]
+g
+
+[adult.thigh_right.bottom 1x1 @ 2,34]
+g
+
+[adult.thigh_right.west 1x1 @ 0,35]
+h
+
+[adult.thigh_right.front 1x1 @ 1,35]
+g
+
+[adult.thigh_right.east 1x1 @ 2,35]
+g
+
+[adult.thigh_right.back 1x1 @ 3,35]
+g
+
+[adult.shank_right.top 1x1 @ 7,34]
+l
+
+[adult.shank_right.bottom 1x1 @ 8,34]
+m
+
+[adult.shank_right.west 1x2 @ 6,35]
+m
+m
+
+[adult.shank_right.front 1x2 @ 7,35]
+l
+l
+
+[adult.shank_right.east 1x2 @ 8,35]
+m
+l
+
+[adult.shank_right.back 1x2 @ 9,35]
+m
+m
+
+[adult.foot_right.top 1x1 @ 13,34]
+l
+
+[adult.foot_right.bottom 1x1 @ 14,34]
+m
+
+[adult.foot_right.west 1x1 @ 12,35]
+m
+
+[adult.foot_right.front 1x1 @ 13,35]
+l
+
+[adult.foot_right.east 1x1 @ 14,35]
+m
+
+[adult.foot_right.back 1x1 @ 15,35]
+m
+
+[adult.hallux_right.top 1x1 @ 19,43]
+n
+
+[adult.hallux_right.bottom 1x1 @ 20,43]
+n
+
+[adult.toe_right0.top 1x2 @ 20,34]
+l
+n
+
+[adult.toe_right0.bottom 1x2 @ 21,34]
+l
+n
+
+[adult.toe_right1.top 1x2 @ 20,37]
+l
+n
+
+[adult.toe_right1.bottom 1x2 @ 21,37]
+l
+n
+
+[adult.toe_right2.top 1x2 @ 20,40]
+l
+n
+
+[adult.toe_right2.bottom 1x2 @ 21,40]
+l
+n
+
+[adult.arm_left.top 5x3 @ 3,29]
+bbcee
+bbaec
+ddbba
+
+[adult.arm_left.bottom 5x3 @ 8,29]
+bhggg
+bchhg
+dbbah
+
+[adult.arm_left.west 3x1 @ 0,32]
+bbd
+
+[adult.arm_left.front 5x1 @ 3,32]
+bbaec
+
+[adult.arm_left.east 3x1 @ 8,32]
+eca
+
+[adult.arm_left.back 5x1 @ 11,32]
+ddbaa
+
+[adult.hand_left.top 3x3 @ 19,29]
+bcc
+dee
+ddb
+
+[adult.hand_left.bottom 3x3 @ 22,29]
+chh
+bba
+ddb
+
+[adult.hand_left.west 3x1 @ 16,32]
+bdd
+
+[adult.hand_left.front 3x1 @ 19,32]
+bca
+
+[adult.hand_left.east 3x1 @ 22,32]
+ceb
+
+[adult.hand_left.back 3x1 @ 25,32]
+ddb
+
+[adult.tip_left.top 1x3 @ 35,29]
+d
+d
+d
+
+[adult.tip_left.bottom 1x3 @ 36,29]
+d
+d
+d
+
+[adult.arm_right.top 5x3 @ 3,24]
+cceab
+aeebb
+aabbd
+
+[adult.arm_right.bottom 5x3 @ 8,24]
+ggchb
+ehhca
+hhabb
+
+[adult.arm_right.west 3x1 @ 0,27]
+aaa
+
+[adult.arm_right.front 5x1 @ 3,27]
+caacb
+
+[adult.arm_right.east 3x1 @ 8,27]
+bbb
+
+[adult.arm_right.back 5x1 @ 11,27]
+bcbdb
+
+[adult.hand_right.top 3x3 @ 19,24]
+bca
+eeb
+bdd
+
+[adult.hand_right.bottom 3x3 @ 22,24]
+hhc
+acb
+bdd
+
+[adult.hand_right.west 3x1 @ 16,27]
+bbb
+
+[adult.hand_right.front 3x1 @ 19,27]
+abd
+
+[adult.hand_right.east 3x1 @ 22,27]
+bbb
+
+[adult.hand_right.back 3x1 @ 25,27]
+cbd
+
+[adult.tip_right.top 1x3 @ 35,24]
+d
+d
+d
+
+[adult.tip_right.bottom 1x3 @ 36,24]
+d
+d
+d
+
+[chick.body.top 4x4 @ 4,64]
+pppp
+ppqp
+pppp
+pppp
+
+[chick.body.bottom 4x4 @ 8,64]
+pqqp
+ppqp
+rppp
+rrpp
+
+[chick.body.west 4x3 @ 0,68]
+qqpq
+qppr
+pprr
+
+[chick.body.front 4x3 @ 4,68]
+prrp
+qpqq
+rppr
+
+[chick.body.east 4x3 @ 8,68]
+qpqq
+rppq
+rrpp
+
+[chick.body.back 4x3 @ 12,68]
+qqpp
+pqqp
+pprr
+
+[chick.body1.top 3x4 @ 20,64]
+ppp
+ppp
+ppp
+ppp
+
+[chick.body1.bottom 3x4 @ 23,64]
+pqq
+ppq
+rpp
+rrp
+
+[chick.body1.west 4x2 @ 16,68]
+qppr
+pprr
+
+[chick.body1.front 3x2 @ 20,68]
+pqp
+rrp
+
+[chick.body1.east 4x2 @ 23,68]
+rrpp
+rppq
+
+[chick.body1.back 3x2 @ 27,68]
+ppp
+ppp
+
+[chick.neck0.top 3x3 @ 3,72]
+ppp
+ppp
+ppp
+
+[chick.neck0.bottom 3x3 @ 6,72]
+rrr
+rrr
+rrr
+
+[chick.neck0.west 3x2 @ 0,75]
+ppp
+ppp
+
+[chick.neck0.front 3x2 @ 3,75]
+rrr
+rrr
+
+[chick.neck0.east 3x2 @ 6,75]
+ppp
+ppp
+
+[chick.neck0.back 3x2 @ 9,75]
+ppp
+ppp
+
+[chick.head.top 6x4 @ 4,78]
+pqpqpp
+pprprp
+rppppr
+pprrpp
+
+[chick.head.bottom 6x4 @ 10,78]
+pqqqpp
+ppqqpr
+rppprr
+rrrrrp
+
+[chick.head.west 4x4 @ 0,82]
+pprp
+rpqt
+pqqt
+qppr
+
+[chick.head.front 6x4 @ 4,82]
+rppppr
+ssqqss
+ssppss
+qrrrrq
+
+[chick.head.east 4x4 @ 10,82]
+prpp
+tqpp
+tqqr
+rppq
+
+[chick.head.back 6x4 @ 14,82]
+pqppqp
+ppqqpr
+rpppqp
+pprrpp
+
+[chick.bill_lower.top 1x1 @ 31,72]
+t
+
+[chick.bill_lower.bottom 1x1 @ 32,72]
+t
+
+[chick.bill_lower.west 1x1 @ 30,73]
+t
+
+[chick.bill_lower.front 1x1 @ 31,73]
+t
+
+[chick.bill_lower.east 1x1 @ 32,73]
+t
+
+[chick.bill_lower.back 1x1 @ 33,73]
+t
+
+[chick.bill_upper.top 1x1 @ 25,72]
+t
+
+[chick.bill_upper.bottom 1x1 @ 26,72]
+t
+
+[chick.bill_upper.west 1x1 @ 24,73]
+t
+
+[chick.bill_upper.front 1x1 @ 25,73]
+t
+
+[chick.bill_upper.east 1x1 @ 26,73]
+t
+
+[chick.bill_upper.back 1x1 @ 27,73]
+t
+
+[chick.brow.top 6x1 @ 37,72]
+pppppp
+
+[chick.brow.bottom 6x1 @ 43,72]
+qqqqqq
+
+[chick.brow.west 1x1 @ 36,73]
+p
+
+[chick.brow.front 6x1 @ 37,73]
+rrpprr
+
+[chick.brow.east 1x1 @ 43,73]
+p
+
+[chick.brow.back 6x1 @ 44,73]
+qqqqqq
+
+[chick.lid_left.front 2x2 @ 56,74]
+pp
+qt
+
+[chick.lid_left.back 2x2 @ 58,74]
+qq
+qq
+
+[chick.lid_right.front 2x2 @ 52,74]
+rp
+tq
+
+[chick.lid_right.back 2x2 @ 54,74]
+qq
+qq
+
+[chick.tail0.top 3x2 @ 34,64]
+ppp
+ppp
+
+[chick.tail0.bottom 3x2 @ 37,64]
+rrr
+rrr
+
+[chick.tail1.top 3x2 @ 34,67]
+ppp
+ppp
+
+[chick.tail1.bottom 3x2 @ 37,67]
+rrr
+rrr
+
+[chick.tail2.top 3x2 @ 34,70]
+ppp
+ppp
+
+[chick.tail2.bottom 3x2 @ 37,70]
+rrr
+rrr
+
+[chick.thigh_left.top 1x1 @ 27,98]
+r
+
+[chick.thigh_left.bottom 1x1 @ 28,98]
+r
+
+[chick.thigh_left.west 1x1 @ 26,99]
+r
+
+[chick.thigh_left.front 1x1 @ 27,99]
+r
+
+[chick.thigh_left.east 1x1 @ 28,99]
+p
+
+[chick.thigh_left.back 1x1 @ 29,99]
+r
+
+[chick.shank_left.top 1x1 @ 33,98]
+u
+
+[chick.shank_left.bottom 1x1 @ 34,98]
+v
+
+[chick.shank_left.west 1x2 @ 32,99]
+v
+u
+
+[chick.shank_left.front 1x2 @ 33,99]
+u
+u
+
+[chick.shank_left.east 1x2 @ 34,99]
+v
+v
+
+[chick.shank_left.back 1x2 @ 35,99]
+v
+u
+
+[chick.foot_left.top 1x1 @ 39,98]
+u
+
+[chick.foot_left.bottom 1x1 @ 40,98]
+v
+
+[chick.foot_left.west 1x1 @ 38,99]
+v
+
+[chick.foot_left.front 1x1 @ 39,99]
+u
+
+[chick.foot_left.east 1x1 @ 40,99]
+v
+
+[chick.foot_left.back 1x1 @ 41,99]
+v
+
+[chick.hallux_left.top 1x1 @ 45,107]
+v
+
+[chick.hallux_left.bottom 1x1 @ 46,107]
+v
+
+[chick.toe_left0.top 1x2 @ 46,98]
+u
+v
+
+[chick.toe_left0.bottom 1x2 @ 47,98]
+u
+v
+
+[chick.toe_left1.top 1x2 @ 46,101]
+u
+v
+
+[chick.toe_left1.bottom 1x2 @ 47,101]
+u
+v
+
+[chick.toe_left2.top 1x2 @ 46,104]
+u
+v
+
+[chick.toe_left2.bottom 1x2 @ 47,104]
+u
+v
+
+[chick.thigh_right.top 1x1 @ 1,98]
+r
+
+[chick.thigh_right.bottom 1x1 @ 2,98]
+r
+
+[chick.thigh_right.west 1x1 @ 0,99]
+p
+
+[chick.thigh_right.front 1x1 @ 1,99]
+r
+
+[chick.thigh_right.east 1x1 @ 2,99]
+r
+
+[chick.thigh_right.back 1x1 @ 3,99]
+r
+
+[chick.shank_right.top 1x1 @ 7,98]
+u
+
+[chick.shank_right.bottom 1x1 @ 8,98]
+v
+
+[chick.shank_right.west 1x2 @ 6,99]
+v
+v
+
+[chick.shank_right.front 1x2 @ 7,99]
+u
+u
+
+[chick.shank_right.east 1x2 @ 8,99]
+v
+u
+
+[chick.shank_right.back 1x2 @ 9,99]
+v
+v
+
+[chick.foot_right.top 1x1 @ 13,98]
+u
+
+[chick.foot_right.bottom 1x1 @ 14,98]
+v
+
+[chick.foot_right.west 1x1 @ 12,99]
+v
+
+[chick.foot_right.front 1x1 @ 13,99]
+u
+
+[chick.foot_right.east 1x1 @ 14,99]
+v
+
+[chick.foot_right.back 1x1 @ 15,99]
+v
+
+[chick.hallux_right.top 1x1 @ 19,107]
+v
+
+[chick.hallux_right.bottom 1x1 @ 20,107]
+v
+
+[chick.toe_right0.top 1x2 @ 20,98]
+u
+v
+
+[chick.toe_right0.bottom 1x2 @ 21,98]
+u
+v
+
+[chick.toe_right1.top 1x2 @ 20,101]
+u
+v
+
+[chick.toe_right1.bottom 1x2 @ 21,101]
+u
+v
+
+[chick.toe_right2.top 1x2 @ 20,104]
+u
+v
+
+[chick.toe_right2.bottom 1x2 @ 21,104]
+u
+v
+
+[chick.arm_left.top 5x3 @ 3,93]
+qqprr
+qpppr
+ttqpp
+
+[chick.arm_left.bottom 5x3 @ 8,93]
+tqqpp
+ttqqp
+tttqq
+
+[chick.arm_left.west 3x1 @ 0,96]
+qqt
+
+[chick.arm_left.front 5x1 @ 3,96]
+qqprr
+
+[chick.arm_left.east 3x1 @ 8,96]
+rrp
+
+[chick.arm_left.back 5x1 @ 11,96]
+tttqp
+
+[chick.hand_left.top 3x3 @ 19,93]
+tqp
+tqq
+att
+
+[chick.hand_left.bottom 3x3 @ 22,93]
+tqq
+att
+aat
+
+[chick.hand_left.west 3x1 @ 16,96]
+tta
+
+[chick.hand_left.front 3x1 @ 19,96]
+tqp
+
+[chick.hand_left.east 3x1 @ 22,96]
+pqt
+
+[chick.hand_left.back 3x1 @ 25,96]
+att
+
+[chick.tip_left.top 1x3 @ 35,93]
+q
+q
+q
+
+[chick.tip_left.bottom 1x3 @ 36,93]
+q
+q
+q
+
+[chick.arm_right.top 5x3 @ 3,88]
+rrppq
+prpqq
+ppqtt
+
+[chick.arm_right.bottom 5x3 @ 8,88]
+ppqqq
+pqqtt
+qqqtt
+
+[chick.arm_right.west 3x1 @ 0,91]
+rpp
+
+[chick.arm_right.front 5x1 @ 3,91]
+rrppq
+
+[chick.arm_right.east 3x1 @ 8,91]
+qqt
+
+[chick.arm_right.back 5x1 @ 11,91]
+pqqtt
+
+[chick.hand_right.top 3x3 @ 19,88]
+pqq
+qtt
+tta
+
+[chick.hand_right.bottom 3x3 @ 22,88]
+qqt
+ttt
+taa
+
+[chick.hand_right.west 3x1 @ 16,91]
+pqt
+
+[chick.hand_right.front 3x1 @ 19,91]
+pqq
+
+[chick.hand_right.east 3x1 @ 22,91]
+qta
+
+[chick.hand_right.back 3x1 @ 25,91]
+tta
+
+[chick.tip_right.top 1x3 @ 35,88]
+q
+q
+q
+
+[chick.tip_right.bottom 1x3 @ 36,88]
+q
+q
+q

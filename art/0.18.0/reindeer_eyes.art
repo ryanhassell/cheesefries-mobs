@@ -1,0 +1,31 @@
+@art 1
+@name reindeer_eyes
+@size 18x7
+@kind flat
+@palette-limit 6-14
+[palette base]
+d = b4a68e cheek.light
+s = c2b59d ruff
+j = 9c8a70 cheek.shadow
+t = 826d57 fur.tip
+l = 705c48 fur.light
+c = 5d4b3a fur.mid
+k = 4b3c2f fur.dark
+x = 3b2f25 fur.deep
+e = 14100d eye
+[west 9x7 @ 0,0]
+llcltttlc
+clccklkkc
+cctckxxck
+jtcckeeck
+djtlttkkk
+sdjcckkkx
+dsjckkkxx
+[east 9x7 @ 9,0]
+clttlcllc
+ckklkcclc
+kckxkctcc
+kceekcctj
+kkttlltjd
+xkkkccjds
+xxkkkcjsd

@@ -1,0 +1,1171 @@
+@art 1
+@name vicunas
+@kind flat
+@size 64x160
+@palette-limit 10-18
+[palette base]
+w = fff6df fleece.white
+v = eadbc0 fleece.cream
+g = cbb89d fleece.shade
+p = f1c991 wool.tips
+l = e6ab68 wool.honey
+c = d48a49 wool.amber
+s = bd6c38 wool.cinnamon
+d = 995330 wool.umber
+f = b4825b clip.lit
+h = a16e4b clip.mid
+j = 885339 clip.shade
+b = dfb17c calf.gold
+a = c8945d calf.tan
+t = 69402f ear
+k = 392820 hoof
+e = 181315 eye
+
+[adult.bib.top 4x1 @ 43,20]
+wwww
+
+[adult.bib.bottom 4x1 @ 47,20]
+wwww
+
+[adult.bib.west 1x7 @ 42,21]
+w
+w
+w
+w
+w
+w
+.
+
+[adult.bib.front 4x7 @ 43,21]
+pvvv
+vwwv
+vwwv
+wwvw
+wvww
+vwvw
+.wwv
+
+[adult.bib.east 1x7 @ 47,21]
+w
+w
+w
+w
+w
+w
+w
+
+[adult.bib.back 4x7 @ 48,21]
+wwww
+wvww
+wwwv
+wwvw
+wvww
+vwww
+www.
+
+[adult.body.top 6x14 @ 14,0]
+lccscc
+ccsssc
+cssdsc
+cscdsc
+lcsssc
+clcscc
+ccsssc
+cssdsc
+lcsscc
+ccsccs
+ssscsc
+csdssc
+cssscc
+lccccs
+
+[adult.body.bottom 6x14 @ 20,0]
+wwwwww
+wwvwww
+wwwwww
+wwggww
+wggggw
+wwgvww
+wwggvw
+wwggww
+wggggw
+wvggww
+wvggww
+wwwvww
+wwwwww
+wvwwww
+
+[adult.body.west 14x6 @ 0,14]
+cclcclccclcccc
+scllcccllllccs
+scclllcccllccl
+clppplllcllppv
+pvwvvpplppvvww
+vvwwwwvvvwwwww
+
+[adult.body.front 6x6 @ 14,14]
+clpppc
+lpvvpl
+pvvvvp
+vwwwwv
+wwvvww
+wwwwww
+
+[adult.body.east 14x6 @ 20,14]
+ccclcccccllclc
+scllllcccllccs
+llccllccccllcs
+vvpllcllllpppl
+wwvvpplppvvvwp
+wwwvwwvvwwwwvv
+
+[adult.body.back 6x6 @ 34,14]
+ccsscc
+lccscl
+llccll
+plvvlp
+pvwwvp
+vvwwvv
+
+[adult.fore_l.top 2x2 @ 2,32]
+cc
+cl
+
+[adult.fore_l.bottom 2x2 @ 4,32]
+kk
+kk
+
+[adult.fore_l.west 2x9 @ 0,34]
+wv
+vw
+ww
+wv
+vw
+ww
+ww
+ww
+kk
+
+[adult.fore_l.front 2x9 @ 2,34]
+vc
+wl
+wc
+vl
+wc
+wc
+wp
+wp
+ek
+
+[adult.fore_l.east 2x9 @ 4,34]
+ss
+sc
+cc
+cl
+cl
+ll
+lp
+pp
+kk
+
+[adult.fore_l.back 2x9 @ 6,34]
+cv
+lw
+cw
+lv
+cw
+cw
+pw
+pw
+kk
+
+[adult.fore_r.top 2x2 @ 10,32]
+cc
+cl
+
+[adult.fore_r.bottom 2x2 @ 12,32]
+kk
+kk
+
+[adult.fore_r.west 2x9 @ 8,34]
+cs
+cs
+cc
+lc
+ll
+lc
+pc
+pp
+kk
+
+[adult.fore_r.front 2x9 @ 10,34]
+cv
+lw
+cw
+lv
+cw
+pw
+pw
+pw
+ke
+
+[adult.fore_r.east 2x9 @ 12,34]
+wv
+vw
+ww
+wv
+vw
+ww
+ww
+ww
+kk
+
+[adult.fore_r.back 2x9 @ 14,34]
+vc
+wl
+wc
+vl
+wc
+wc
+wp
+wp
+kk
+
+[adult.hind_l.top 2x2 @ 18,32]
+cc
+cl
+
+[adult.hind_l.bottom 2x2 @ 20,32]
+kk
+kk
+
+[adult.hind_l.west 2x9 @ 16,34]
+wv
+vw
+ww
+wv
+vw
+ww
+ww
+ww
+kk
+
+[adult.hind_l.front 2x9 @ 18,34]
+vc
+wl
+wc
+vl
+wc
+wc
+wp
+wp
+ek
+
+[adult.hind_l.east 2x9 @ 20,34]
+sc
+ss
+sc
+cc
+cc
+cl
+ll
+pp
+kk
+
+[adult.hind_l.back 2x9 @ 22,34]
+cv
+lw
+cw
+lv
+cw
+cw
+pw
+pw
+kk
+
+[adult.hind_r.top 2x2 @ 26,32]
+cc
+cl
+
+[adult.hind_r.bottom 2x2 @ 28,32]
+kk
+kk
+
+[adult.hind_r.west 2x9 @ 24,34]
+cs
+ss
+cs
+cc
+lc
+ll
+pl
+pp
+kk
+
+[adult.hind_r.front 2x9 @ 26,34]
+cv
+lw
+cw
+lv
+cw
+cw
+pw
+pw
+ke
+
+[adult.hind_r.east 2x9 @ 28,34]
+wv
+vw
+ww
+wv
+vw
+ww
+ww
+ww
+kk
+
+[adult.hind_r.back 2x9 @ 30,34]
+vc
+wl
+wc
+vl
+wc
+wc
+wp
+wp
+kk
+
+[adult.neck.top 3x3 @ 23,20]
+ccc
+ccc
+ccc
+
+[adult.neck.bottom 3x3 @ 26,20]
+www
+www
+www
+
+[adult.neck.west 3x8 @ 20,23]
+scl
+ccl
+scl
+scp
+clp
+clv
+lpv
+pvv
+
+[adult.neck.front 3x8 @ 23,23]
+lpl
+ppp
+pvp
+vvv
+vwv
+wwv
+vww
+www
+
+[adult.neck.east 3x8 @ 26,23]
+lcc
+lcs
+lcs
+pcc
+pls
+vlc
+vpl
+vvp
+
+[adult.neck.back 3x8 @ 29,23]
+css
+ssc
+scs
+css
+ccs
+scc
+ssc
+css
+
+[adult.head.top 4x6 @ 6,20]
+cssc
+lccc
+cllc
+cllc
+lppc
+pppp
+
+[adult.head.bottom 4x6 @ 10,20]
+wwww
+wvww
+wvvw
+wwwv
+wwvw
+wwww
+
+[adult.head.west 6x4 @ 0,26]
+ccllcc
+csdecp
+cllpvv
+ppvvww
+
+[adult.head.front 4x4 @ 6,26]
+lppc
+vkkv
+vvvp
+wggw
+
+[adult.head.east 6x4 @ 10,26]
+ccllcc
+pceddc
+vvpplc
+wwwvpp
+
+[adult.head.back 4x4 @ 16,26]
+cssc
+cccs
+cllc
+lppc
+
+[adult.ears.top 4x1 @ 33,20]
+c..c
+
+[adult.ears.bottom 4x1 @ 37,20]
+cccc
+
+[adult.ears.west 1x3 @ 32,21]
+c
+c
+c
+
+[adult.ears.front 4x3 @ 33,21]
+d..d
+t..t
+cscc
+
+[adult.ears.east 1x3 @ 37,21]
+c
+c
+c
+
+[adult.ears.back 4x3 @ 38,21]
+c..c
+c..c
+cccc
+
+[adult.tail.top 2x1 @ 53,20]
+cc
+
+[adult.tail.bottom 2x1 @ 55,20]
+ll
+
+[adult.tail.west 1x3 @ 52,21]
+c
+c
+l
+
+[adult.tail.front 2x3 @ 53,21]
+ww
+ww
+ww
+
+[adult.tail.east 1x3 @ 55,21]
+c
+c
+l
+
+[adult.tail.back 2x3 @ 56,21]
+ss
+cl
+pv
+
+[shorn.bib.top 4x1 @ 43,84]
+wwww
+
+[shorn.bib.bottom 4x1 @ 47,84]
+wwww
+
+[shorn.bib.west 1x7 @ 42,85]
+w
+w
+w
+w
+w
+w
+.
+
+[shorn.bib.front 4x7 @ 43,85]
+@same adult.bib.front
+
+[shorn.bib.east 1x7 @ 47,85]
+w
+w
+w
+w
+w
+w
+w
+
+[shorn.bib.back 4x7 @ 48,85]
+wwww
+wvww
+wwwv
+wwvw
+wvww
+vwww
+www.
+
+[shorn.body.top 6x14 @ 14,64]
+lccscc
+cssssc
+chjjhs
+shhhhs
+chhhhc
+cfhhfc
+cfhffc
+cfhhfc
+chhhfc
+shhhhs
+shjjhs
+csjjhc
+scsccc
+ccsclc
+
+[shorn.body.bottom 6x14 @ 20,64]
+wwwwww
+wwvwww
+wwwwww
+wwggww
+wggggw
+wwgvww
+wwggvw
+wwggww
+wggggw
+wvggww
+wvggww
+wwwvww
+wwwwww
+wvwwww
+
+[shorn.body.west 14x6 @ 0,78]
+ccssssccsscccl
+schhhffhhjjscs
+schhffffhhjhcl
+clfffbffhhfclp
+pvppllpplppvvw
+vvwwwvvvwwwwww
+
+[shorn.body.front 6x6 @ 14,78]
+@same adult.body.front
+
+[shorn.body.east 14x6 @ 20,78]
+lcccsscssssccc
+scshjjhhffhhcs
+lchhhjffffffcs
+plchfffbfffflc
+wvvpplppllppvp
+wwwwwvvvwwwvvv
+
+[shorn.body.back 6x6 @ 34,78]
+@same adult.body.back
+
+[shorn.fore_l.top 2x2 @ 2,96]
+cc
+cl
+
+[shorn.fore_l.bottom 2x2 @ 4,96]
+kk
+kk
+
+[shorn.fore_l.west 2x9 @ 0,98]
+wv
+vw
+ww
+wv
+vw
+ww
+ww
+ww
+kk
+
+[shorn.fore_l.front 2x9 @ 2,98]
+vc
+wl
+wc
+vl
+wc
+wc
+wp
+wp
+ek
+
+[shorn.fore_l.east 2x9 @ 4,98]
+@same adult.fore_l.east
+
+[shorn.fore_l.back 2x9 @ 6,98]
+cv
+lw
+cw
+lv
+cw
+cw
+pw
+pw
+kk
+
+[shorn.fore_r.top 2x2 @ 10,96]
+cc
+cl
+
+[shorn.fore_r.bottom 2x2 @ 12,96]
+kk
+kk
+
+[shorn.fore_r.west 2x9 @ 8,98]
+@same adult.fore_r.west
+
+[shorn.fore_r.front 2x9 @ 10,98]
+cv
+lw
+cw
+lv
+cw
+pw
+pw
+pw
+ke
+
+[shorn.fore_r.east 2x9 @ 12,98]
+wv
+vw
+ww
+wv
+vw
+ww
+ww
+ww
+kk
+
+[shorn.fore_r.back 2x9 @ 14,98]
+vc
+wl
+wc
+vl
+wc
+wc
+wp
+wp
+kk
+
+[shorn.hind_l.top 2x2 @ 18,96]
+cc
+cl
+
+[shorn.hind_l.bottom 2x2 @ 20,96]
+kk
+kk
+
+[shorn.hind_l.west 2x9 @ 16,98]
+wv
+vw
+ww
+wv
+vw
+ww
+ww
+ww
+kk
+
+[shorn.hind_l.front 2x9 @ 18,98]
+vc
+wl
+wc
+vl
+wc
+wc
+wp
+wp
+ek
+
+[shorn.hind_l.east 2x9 @ 20,98]
+@same adult.hind_l.east
+
+[shorn.hind_l.back 2x9 @ 22,98]
+cv
+lw
+cw
+lv
+cw
+cw
+pw
+pw
+kk
+
+[shorn.hind_r.top 2x2 @ 26,96]
+cc
+cl
+
+[shorn.hind_r.bottom 2x2 @ 28,96]
+kk
+kk
+
+[shorn.hind_r.west 2x9 @ 24,98]
+@same adult.hind_r.west
+
+[shorn.hind_r.front 2x9 @ 26,98]
+cv
+lw
+cw
+lv
+cw
+cw
+pw
+pw
+ke
+
+[shorn.hind_r.east 2x9 @ 28,98]
+wv
+vw
+ww
+wv
+vw
+ww
+ww
+ww
+kk
+
+[shorn.hind_r.back 2x9 @ 30,98]
+vc
+wl
+wc
+vl
+wc
+wc
+wp
+wp
+kk
+
+[shorn.neck.top 3x3 @ 23,84]
+ccc
+ccc
+ccc
+
+[shorn.neck.bottom 3x3 @ 26,84]
+www
+www
+www
+
+[shorn.neck.west 3x8 @ 20,87]
+@same adult.neck.west
+
+[shorn.neck.front 3x8 @ 23,87]
+@same adult.neck.front
+
+[shorn.neck.east 3x8 @ 26,87]
+@same adult.neck.east
+
+[shorn.neck.back 3x8 @ 29,87]
+@same adult.neck.back
+
+[shorn.head.top 4x6 @ 6,84]
+@same adult.head.top
+
+[shorn.head.bottom 4x6 @ 10,84]
+wwww
+wvww
+wvvw
+wwwv
+wwvw
+wwww
+
+[shorn.head.west 6x4 @ 0,90]
+@same adult.head.west
+
+[shorn.head.front 4x4 @ 6,90]
+@same adult.head.front
+
+[shorn.head.east 6x4 @ 10,90]
+@same adult.head.east
+
+[shorn.head.back 4x4 @ 16,90]
+@same adult.head.back
+
+[shorn.ears.top 4x1 @ 33,84]
+c..c
+
+[shorn.ears.bottom 4x1 @ 37,84]
+cccc
+
+[shorn.ears.west 1x3 @ 32,85]
+c
+c
+c
+
+[shorn.ears.front 4x3 @ 33,85]
+@same adult.ears.front
+
+[shorn.ears.east 1x3 @ 37,85]
+c
+c
+c
+
+[shorn.ears.back 4x3 @ 38,85]
+c..c
+c..c
+cccc
+
+[shorn.tail.top 2x1 @ 53,84]
+cc
+
+[shorn.tail.bottom 2x1 @ 55,84]
+ll
+
+[shorn.tail.west 1x3 @ 52,85]
+c
+c
+l
+
+[shorn.tail.front 2x3 @ 53,85]
+ww
+ww
+ww
+
+[shorn.tail.east 1x3 @ 55,85]
+c
+c
+l
+
+[shorn.tail.back 2x3 @ 56,85]
+@same adult.tail.back
+
+[cria.bib.top 2x1 @ 51,128]
+ww
+
+[cria.bib.bottom 2x1 @ 53,128]
+ww
+
+[cria.bib.west 1x3 @ 50,129]
+w
+w
+.
+
+[cria.bib.front 2x3 @ 51,129]
+ww
+vw
+.w
+
+[cria.bib.east 1x3 @ 53,129]
+w
+w
+w
+
+[cria.bib.back 2x3 @ 54,129]
+ww
+wv
+w.
+
+[cria.body.top 4x6 @ 6,128]
+baab
+abbb
+bbab
+baab
+baab
+bbbp
+
+[cria.body.bottom 4x6 @ 10,128]
+wwww
+wvww
+wwww
+wwvw
+wvww
+wwww
+
+[cria.body.west 6x3 @ 0,134]
+abbpbb
+bpppbv
+pvvwww
+
+[cria.body.front 4x3 @ 6,134]
+bppb
+pvvv
+wwwv
+
+[cria.body.east 6x3 @ 10,134]
+bbbpba
+vbpppb
+wwwwvp
+
+[cria.body.back 4x3 @ 16,134]
+abab
+bppb
+pwwp
+
+[cria.fore_l.top 2x2 @ 2,137]
+cc
+cl
+
+[cria.fore_l.bottom 2x2 @ 4,137]
+kk
+kk
+
+[cria.fore_l.west 2x6 @ 0,139]
+wv
+vw
+ww
+wv
+ww
+kk
+
+[cria.fore_l.front 2x6 @ 2,139]
+vv
+wv
+wb
+wb
+wp
+ek
+
+[cria.fore_l.east 2x6 @ 4,139]
+bb
+ab
+bb
+bp
+pb
+kk
+
+[cria.fore_l.back 2x6 @ 6,139]
+av
+bw
+bw
+pv
+pw
+kk
+
+[cria.fore_r.top 2x2 @ 10,137]
+cc
+cl
+
+[cria.fore_r.bottom 2x2 @ 12,137]
+kk
+kk
+
+[cria.fore_r.west 2x6 @ 8,139]
+ba
+ba
+bb
+pp
+pb
+kk
+
+[cria.fore_r.front 2x6 @ 10,139]
+vv
+bv
+bw
+pw
+pw
+ke
+
+[cria.fore_r.east 2x6 @ 12,139]
+wv
+vw
+ww
+wv
+ww
+kk
+
+[cria.fore_r.back 2x6 @ 14,139]
+va
+va
+wb
+wb
+wp
+kk
+
+[cria.hind_l.top 2x2 @ 18,137]
+cc
+cl
+
+[cria.hind_l.bottom 2x2 @ 20,137]
+kk
+kk
+
+[cria.hind_l.west 2x6 @ 16,139]
+wv
+vw
+ww
+wv
+ww
+kk
+
+[cria.hind_l.front 2x6 @ 18,139]
+vb
+wa
+vb
+wp
+wp
+ek
+
+[cria.hind_l.east 2x6 @ 20,139]
+ab
+ba
+ba
+bb
+pb
+kk
+
+[cria.hind_l.back 2x6 @ 22,139]
+bv
+bv
+aw
+bw
+pw
+kk
+
+[cria.hind_r.top 2x2 @ 26,137]
+cc
+cl
+
+[cria.hind_r.bottom 2x2 @ 28,137]
+kk
+kk
+
+[cria.hind_r.west 2x6 @ 24,139]
+aa
+ab
+bb
+bp
+pp
+kk
+
+[cria.hind_r.front 2x6 @ 26,139]
+av
+aw
+bw
+bw
+pw
+ke
+
+[cria.hind_r.east 2x6 @ 28,139]
+wv
+vw
+ww
+wv
+ww
+kk
+
+[cria.hind_r.back 2x6 @ 30,139]
+vb
+wa
+wa
+wb
+wp
+kk
+
+[cria.neck.top 2x2 @ 36,128]
+cc
+cc
+
+[cria.neck.bottom 2x2 @ 38,128]
+ww
+ww
+
+[cria.neck.west 2x4 @ 34,130]
+ab
+bp
+bp
+pv
+
+[cria.neck.front 2x4 @ 36,130]
+bp
+pp
+vv
+ww
+
+[cria.neck.east 2x4 @ 38,130]
+ba
+pb
+pb
+vp
+
+[cria.neck.back 2x4 @ 40,130]
+cl
+sc
+cc
+lc
+
+[cria.head.top 3x4 @ 24,128]
+bab
+bbp
+pbp
+ppp
+
+[cria.head.bottom 3x4 @ 27,128]
+vvv
+vwv
+vvv
+wvv
+
+[cria.head.west 4x3 @ 20,132]
+bbpb
+baep
+pvww
+
+[cria.head.front 3x3 @ 24,132]
+ppb
+vtv
+wgg
+
+[cria.head.east 4x3 @ 27,132]
+bbab
+peab
+wwwp
+
+[cria.head.back 3x3 @ 31,132]
+abb
+bba
+bpp
+
+[cria.ears.top 3x1 @ 43,128]
+c.c
+
+[cria.ears.bottom 3x1 @ 46,128]
+ccc
+
+[cria.ears.west 1x3 @ 42,129]
+a
+b
+b
+
+[cria.ears.front 3x3 @ 43,129]
+a.a
+d.d
+bbb
+
+[cria.ears.east 1x3 @ 46,129]
+a
+b
+b
+
+[cria.ears.back 3x3 @ 47,129]
+c.c
+c.c
+ccc
+
+[cria.tail.top 1x1 @ 57,128]
+c
+
+[cria.tail.bottom 1x1 @ 58,128]
+l
+
+[cria.tail.west 1x2 @ 56,129]
+a
+p
+
+[cria.tail.front 1x2 @ 57,129]
+w
+w
+
+[cria.tail.east 1x2 @ 58,129]
+a
+p
+
+[cria.tail.back 1x2 @ 59,129]
+b
+p

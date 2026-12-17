@@ -1,0 +1,538 @@
+@art 1
+@name marmots
+@kind flat
+@size 64x64
+@palette-limit 10-16
+[palette base]
+l = f6deb0 whisker
+w = eaca8c bib.lit
+p = d6ac68 bib.mid
+t = deb371 guard.tip
+c = bd874a guard.sun
+d = a37040 guard.base
+r = 885939 guard.shade
+m = 70452d guard.deep
+k = 513628 cap
+n = 37251f nose
+e = 171212 eye
+v = eacd9e down.cream
+b = ca995e down.tan
+a = b18051 down.warm
+
+[adult.body.top 5x6 @ 6,0]
+crrrd
+cdmrd
+tdrrc
+ccddc
+tcrdt
+cdrrc
+
+[adult.body.bottom 5x6 @ 11,0]
+ppppp
+pwpwp
+wwwww
+wwpww
+wwwww
+wwwpw
+
+[adult.body.west 6x4 @ 0,6]
+dcctcc
+rddctc
+rdccpp
+cpwppw
+
+[adult.body.front 5x4 @ 6,6]
+cdrrc
+tcdcc
+ptcpt
+wppww
+
+[adult.body.east 6x4 @ 11,6]
+cctcdc
+tccddr
+ppcddr
+wppwpc
+
+[adult.body.back 5x4 @ 17,6]
+drrrd
+drmrc
+crrdc
+pcdcp
+
+[adult.belly.top 6x4 @ 26,0]
+ccdrdc
+tcddcc
+ccddct
+ptcddc
+
+[adult.belly.bottom 6x4 @ 32,0]
+ppwppp
+wwwwww
+wpwwwp
+wwwwww
+
+[adult.belly.west 4x4 @ 22,4]
+dctc
+dcct
+cppw
+pwww
+
+[adult.belly.front 6x4 @ 26,4]
+cctccd
+tcppct
+ppwppp
+wwwwpw
+
+[adult.belly.east 4x4 @ 32,4]
+ctcc
+tccd
+wppc
+wwpp
+
+[adult.belly.back 6x4 @ 36,4]
+dcrrdc
+cdrdcc
+pcdccp
+ppwppw
+
+[adult.head.top 4x3 @ 45,0]
+rmmd
+mkkm
+kmmk
+
+[adult.head.bottom 4x3 @ 49,0]
+wwpw
+wppw
+wwww
+
+[adult.head.west 3x4 @ 42,3]
+mmr
+rec
+dpl
+pww
+
+[adult.head.front 4x4 @ 45,3]
+mmmr
+tdct
+pllp
+wppw
+
+[adult.head.east 3x4 @ 49,3]
+rmm
+ced
+lpp
+wwp
+
+[adult.head.back 4x4 @ 52,3]
+rmmr
+drmd
+ccdc
+pcct
+
+[adult.ear_l.top 1x1 @ 13,10]
+d
+
+[adult.ear_l.bottom 1x1 @ 14,10]
+m
+
+[adult.ear_l.west 1x1 @ 12,11]
+m
+
+[adult.ear_l.front 1x1 @ 13,11]
+c
+
+[adult.ear_l.east 1x1 @ 14,11]
+m
+
+[adult.ear_l.back 1x1 @ 15,11]
+m
+
+[adult.ear_r.top 1x1 @ 9,10]
+d
+
+[adult.ear_r.bottom 1x1 @ 10,10]
+m
+
+[adult.ear_r.west 1x1 @ 8,11]
+m
+
+[adult.ear_r.front 1x1 @ 9,11]
+c
+
+[adult.ear_r.east 1x1 @ 10,11]
+m
+
+[adult.ear_r.back 1x1 @ 11,11]
+m
+
+[adult.muzzle.top 2x2 @ 2,10]
+pl
+nn
+
+[adult.muzzle.bottom 2x2 @ 4,10]
+ww
+ww
+
+[adult.muzzle.west 2x2 @ 0,12]
+pl
+wl
+
+[adult.muzzle.front 2x2 @ 2,12]
+nn
+ll
+
+[adult.muzzle.east 2x2 @ 4,12]
+lp
+lw
+
+[adult.muzzle.back 2x2 @ 6,12]
+ll
+ll
+
+[adult.leg_fl.top 2x2 @ 10,15]
+cc
+cc
+
+[adult.leg_fl.bottom 2x2 @ 12,15]
+nn
+nn
+
+[adult.leg_fl.west 2x3 @ 8,17]
+ww
+cw
+mm
+
+[adult.leg_fl.front 2x3 @ 10,17]
+cp
+dr
+mk
+
+[adult.leg_fl.east 2x3 @ 12,17]
+cc
+cc
+mm
+
+[adult.leg_fl.back 2x3 @ 14,17]
+cc
+cc
+mm
+
+[adult.leg_fr.top 2x2 @ 2,15]
+cc
+cc
+
+[adult.leg_fr.bottom 2x2 @ 4,15]
+nn
+nn
+
+[adult.leg_fr.west 2x3 @ 0,17]
+cc
+dc
+mm
+
+[adult.leg_fr.front 2x3 @ 2,17]
+pc
+rd
+km
+
+[adult.leg_fr.east 2x3 @ 4,17]
+ww
+wc
+mm
+
+[adult.leg_fr.back 2x3 @ 6,17]
+cc
+cc
+mm
+
+[adult.tail.top 2x3 @ 19,10]
+kk
+rd
+dc
+
+[adult.tail.bottom 2x3 @ 21,10]
+kk
+cd
+cc
+
+[adult.tail.west 3x2 @ 16,13]
+krc
+kmd
+
+[adult.tail.front 2x2 @ 19,13]
+cc
+cc
+
+[adult.tail.east 3x2 @ 21,13]
+crk
+dmk
+
+[adult.tail.back 2x2 @ 24,13]
+kk
+kk
+
+[adult.leg_hl.top 2x2 @ 26,15]
+cc
+cc
+
+[adult.leg_hl.bottom 2x2 @ 28,15]
+nn
+nn
+
+[adult.leg_hl.west 2x3 @ 24,17]
+dc
+rd
+km
+
+[adult.leg_hl.front 2x3 @ 26,17]
+cc
+cc
+mm
+
+[adult.leg_hl.east 2x3 @ 28,17]
+cc
+dc
+mm
+
+[adult.leg_hl.back 2x3 @ 30,17]
+cc
+cc
+mm
+
+[adult.leg_hr.top 2x2 @ 18,15]
+cc
+cc
+
+[adult.leg_hr.bottom 2x2 @ 20,15]
+nn
+nn
+
+[adult.leg_hr.west 2x3 @ 16,17]
+cc
+dc
+mm
+
+[adult.leg_hr.front 2x3 @ 18,17]
+cc
+cc
+mm
+
+[adult.leg_hr.east 2x3 @ 20,17]
+cd
+dr
+mk
+
+[adult.leg_hr.back 2x3 @ 22,17]
+cc
+dc
+mm
+
+[pup.body.top 4x3 @ 3,32]
+brrb
+baac
+taab
+
+[pup.body.bottom 4x3 @ 7,32]
+pwpp
+wwww
+wpww
+
+[pup.body.west 3x3 @ 0,35]
+abc
+acp
+pwv
+
+[pup.body.front 4x3 @ 3,35]
+baab
+tbbt
+wppw
+
+[pup.body.east 3x3 @ 7,35]
+cba
+pba
+vwp
+
+[pup.body.back 4x3 @ 10,35]
+aara
+baab
+ppwp
+
+[pup.belly.top 5x2 @ 16,32]
+cctcc
+ctccc
+
+[pup.belly.bottom 5x2 @ 21,32]
+pwppp
+wwpww
+
+[pup.belly.west 2x2 @ 14,34]
+ab
+pw
+
+[pup.belly.front 5x2 @ 16,34]
+btbbt
+vwpwv
+
+[pup.belly.east 2x2 @ 21,34]
+ba
+wp
+
+[pup.belly.back 5x2 @ 23,34]
+cdccd
+pwppp
+
+[pup.head.top 3x3 @ 31,32]
+ara
+rrm
+rdr
+
+[pup.head.bottom 3x3 @ 34,32]
+www
+wpw
+www
+
+[pup.head.west 3x3 @ 28,35]
+rrb
+aeb
+pvv
+
+[pup.head.front 3x3 @ 31,35]
+ara
+tbb
+vlv
+
+[pup.head.east 3x3 @ 34,35]
+aar
+bea
+lvp
+
+[pup.head.back 3x3 @ 37,35]
+ara
+bda
+bpt
+
+[pup.muzzle.top 1x1 @ 41,32]
+n
+
+[pup.muzzle.bottom 1x1 @ 42,32]
+w
+
+[pup.muzzle.west 1x1 @ 40,33]
+w
+
+[pup.muzzle.front 1x1 @ 41,33]
+n
+
+[pup.muzzle.east 1x1 @ 42,33]
+w
+
+[pup.muzzle.back 1x1 @ 43,33]
+w
+
+[pup.leg_fl.top 1x1 @ 55,32]
+c
+
+[pup.leg_fl.bottom 1x1 @ 56,32]
+n
+
+[pup.leg_fl.west 1x2 @ 54,33]
+w
+m
+
+[pup.leg_fl.front 1x2 @ 55,33]
+c
+m
+
+[pup.leg_fl.east 1x2 @ 56,33]
+c
+m
+
+[pup.leg_fl.back 1x2 @ 57,33]
+c
+m
+
+[pup.leg_fr.top 1x1 @ 51,32]
+c
+
+[pup.leg_fr.bottom 1x1 @ 52,32]
+n
+
+[pup.leg_fr.west 1x2 @ 50,33]
+c
+m
+
+[pup.leg_fr.front 1x2 @ 51,33]
+c
+m
+
+[pup.leg_fr.east 1x2 @ 52,33]
+c
+m
+
+[pup.leg_fr.back 1x2 @ 53,33]
+c
+m
+
+[pup.tail.top 1x2 @ 46,32]
+k
+a
+
+[pup.tail.bottom 1x2 @ 47,32]
+c
+c
+
+[pup.tail.west 2x1 @ 44,34]
+ka
+
+[pup.tail.front 1x1 @ 46,34]
+c
+
+[pup.tail.east 2x1 @ 47,34]
+ak
+
+[pup.tail.back 1x1 @ 49,34]
+m
+
+[pup.leg_hl.top 1x1 @ 1,38]
+c
+
+[pup.leg_hl.bottom 1x1 @ 2,38]
+n
+
+[pup.leg_hl.west 1x2 @ 0,39]
+c
+m
+
+[pup.leg_hl.front 1x2 @ 1,39]
+c
+m
+
+[pup.leg_hl.east 1x2 @ 2,39]
+c
+m
+
+[pup.leg_hl.back 1x2 @ 3,39]
+c
+m
+
+[pup.leg_hr.top 1x1 @ 59,32]
+c
+
+[pup.leg_hr.bottom 1x1 @ 60,32]
+n
+
+[pup.leg_hr.west 1x2 @ 58,33]
+c
+m
+
+[pup.leg_hr.front 1x2 @ 59,33]
+c
+m
+
+[pup.leg_hr.east 1x2 @ 60,33]
+c
+m
+
+[pup.leg_hr.back 1x2 @ 61,33]
+c
+m
