@@ -1,0 +1,315 @@
+@art 1
+@name pothole
+@kind model
+@size 64x64
+@model pothole.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+L = 409276 head.1
+G = 23785b head.2
+M = 155841 head.3
+D = 123e35 head.4
+K = 101418 eye
+E = 382f27 nail
+W = f9f3de pearl.1
+P = d6d4c8 pearl.2
+S = b2b2ab pearl.3
+H = 888985 pearl.4
+T = b6633c breast.1
+R = 934529 breast.2
+B = 663024 breast.3
+Y = fcd859 bill.1
+A = eaae31 bill.2
+O = c88326 bill.3
+
+[palette hen : base]
+L = eac48c head.1
+G = c89b63 head.2
+M = a47243 head.3
+D = 633f27 head.4
+W = f7dbac pearl.1
+P = dcb682 pearl.2
+S = b48051 pearl.3
+H = 805534 pearl.4
+T = e2ba7a breast.1
+R = b27c4b breast.2
+B = 774828 breast.3
+Y = f1ac60 bill.1
+A = d67a37 bill.2
+O = a95928 bill.3
+
+[body.0.top 6x11 @ 11,0]
+EHHHHE
+HSSSSH
+SHHSSS
+SSHPPS
+PPSHSS
+PSPPHS
+SSPPHH
+SSSSHB
+HHRRRR
+BBRTTR
+RRTTTR
+
+[body.0.bottom 6x11 @ 17,0]
+HHSSHH
+SSPPSS
+SPPPSH
+SPPPPP
+PPWWPP
+PWWWWP
+PWWPPP
+PPWPPB
+SPPRRB
+HSRRRB
+HBBRRB
+
+[body.0.right 11x5 @ 0,11]
+EHHSSSSSHRR
+HSPPSPPHRTT
+SPPSSPPSRTR
+PPSPPPPBRRR
+SSPPPSHBBBR
+
+[body.0.front 6x5 @ 11,11]
+RTTTTR
+TRRRTT
+RRTTRR
+BRRRRB
+BBRRBB
+
+[body.0.left 11x5 @ 17,11]
+RRHHSSSSSHE
+TRTSPPSPPSH
+TTRSSPPPSPS
+RRRBPPPPSSP
+RBBBHSSPPSS
+
+[body.0.back 6x5 @ 28,11]
+EEHHEE
+SHHHHS
+PSSSSP
+PPSPPP
+HSSSSH
+
+[body.1.top 5x5 @ 39,0]
+BBRRB
+RRTTR
+RTTTR
+TRRTT
+BRTTR
+
+[body.1.bottom 5x5 @ 44,0]
+SSHBB
+SHBRR
+HBRRB
+BBRRB
+HBBBH
+
+[body.1.right 5x5 @ 34,5]
+HRTTR
+RRTTT
+SBRRT
+SBBRR
+SHBBB
+
+[body.1.front 5x5 @ 39,5]
+RTTTR
+TTRRT
+RTTRR
+BRRTT
+BBBBB
+
+[body.1.left 5x5 @ 44,5]
+RTTRR
+TTTRB
+TRRHS
+RRBBP
+BBHSS
+
+[body.1.back 5x5 @ 49,5]
+BRRRB
+RRTTR
+BTRRB
+HBBBH
+SPPSS
+
+[body.2.top 4x3 @ 19,16]
+EEHE
+EHHH
+HHSH
+
+[body.2.bottom 4x3 @ 23,16]
+HSSH
+SPPP
+SPPS
+
+[body.2.right 3x3 @ 16,19]
+EHH
+HSS
+SPP
+
+[body.2.front 4x3 @ 19,19]
+HHSH
+SSSP
+PPSP
+
+[body.2.left 3x3 @ 23,19]
+HHE
+SHH
+PPS
+
+[body.2.back 4x3 @ 26,19]
+EEEE
+SHHS
+PPPP
+
+[neck0.0.top 3x3 @ 33,16]
+MMG
+MGG
+MGM
+
+[neck0.0.bottom 3x3 @ 36,16]
+BRR
+RRR
+RRB
+
+[neck0.0.right 3x3 @ 30,19]
+WWW
+TRR
+RBB
+
+[neck0.0.front 3x3 @ 33,19]
+WWW
+RTT
+BRR
+
+[neck0.0.left 3x3 @ 36,19]
+WWW
+RRT
+BBR
+
+[neck0.0.back 3x3 @ 39,19]
+WPW
+RRB
+RBB
+
+[neck1.0.top 3x3 @ 45,16]
+MGG
+GLG
+MGG
+
+[neck1.0.bottom 3x3 @ 48,16]
+WWW
+WPW
+WWW
+
+[neck1.0.right 3x3 @ 42,19]
+MGG
+DMM
+WWW
+
+[neck1.0.front 3x3 @ 45,19]
+GLG
+GGM
+WWW
+
+[neck1.0.left 3x3 @ 48,19]
+GGM
+MMD
+WWW
+
+[neck1.0.back 3x3 @ 51,19]
+MMG
+DDM
+WPW
+
+[head.0.top 4x4 @ 4,16]
+MGGM
+GLLG
+GLLL
+LGGL
+
+[head.0.bottom 4x4 @ 8,16]
+DDMD
+DMMM
+MMGG
+DMMG
+
+[head.0.right 4x4 @ 0,20]
+GLLG
+MDKG
+MGGL
+DMMG
+
+[head.0.front 4x4 @ 4,20]
+LGGL
+GMMG
+GLLG
+MGGM
+
+[head.0.left 4x4 @ 8,20]
+GLGG
+GKDM
+LGGM
+GMMM
+
+[head.0.back 4x4 @ 12,20]
+MGGG
+DMMM
+MMGG
+DMMM
+
+[bill_upper.0.top 3x4 @ 4,24]
+AAA
+AYY
+YYA
+YEA
+
+[bill_upper.0.bottom 3x4 @ 7,24]
+OOO
+AAA
+AAA
+AEA
+
+[bill_upper.0.right 4x1 @ 0,28]
+AAYA
+
+[bill_upper.0.front 3x1 @ 4,28]
+AEA
+
+[bill_upper.0.left 4x1 @ 7,28]
+AYYA
+
+[bill_upper.0.back 3x1 @ 11,28]
+AAA
+
+[bill_lower.0.top 3x4 @ 18,24]
+OOO
+OAO
+AAA
+OAO
+
+[bill_lower.0.bottom 3x4 @ 21,24]
+OOO
+OOA
+AAO
+OOO
+
+[bill_lower.0.right 4x1 @ 14,28]
+OOAA
+
+[bill_lower.0.front 3x1 @ 18,28]
+OAO
+
+[bill_lower.0.left 4x1 @ 21,28]
+AAOO
+
+[bill_lower.0.back 3x1 @ 25,28]
+OOO

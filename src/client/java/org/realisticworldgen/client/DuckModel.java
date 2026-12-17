@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
@@ -72,25 +73,29 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
         }
     }
 
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition createBodyLayer() {
-        var mesh=new MeshDefinition();var root=mesh.getRoot();
-        // THE HULL: a long low core, a full round breast carried forward and below it, and a stern that rises.
-        var shape=BirdBody.slab(0,0,6,-2.5F,5,-5,10);
-        BirdBody.slab(shape,32,0,5,-1.5F,5,-6,6);
-        BirdBody.slab(shape,32,11,4,-2,3,3,4);
-        var body=root.addOrReplaceChild("body",shape,PartPose.offset(0,STAND_Y,0));
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-3F,-2.5F,-5F,6F,5F,11F)
+                .texOffs(34,0).addBox(-2.5F,-2.1F,-6F,5F,5F,5F)
+                .texOffs(16,16).addBox(-2F,-1.8F,5F,4F,3F,3F),PartPose.offset(0F,17F,0F));
+        var neck0=body.addOrReplaceChild("neck0",CubeListBuilder.create()
+                .texOffs(30,16).addBox(-1.5F,-2.1F,-1.5F,3F,3F,3F),PartPose.offset(0F,-1.8F,-4.2F));
+        var neck1=neck0.addOrReplaceChild("neck1",CubeListBuilder.create()
+                .texOffs(42,52).addBox(-1.5F,-2.2F,-1.5F,3F,3F,3F,new CubeDeformation(0.1F)),PartPose.offset(0F,-2F,0F));
+        var head=neck1.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(0,16).addBox(-2F,-2.7F,-3F,4F,4F,4F),PartPose.offset(0F,-2F,0F));
+        head.addOrReplaceChild("bill_upper",CubeListBuilder.create()
+                .texOffs(0,52).addBox(-1.5F,-1F,-3.3F,3F,1F,4F),PartPose.offset(0F,0.1F,-2.5F));
+        head.addOrReplaceChild("bill_lower",CubeListBuilder.create()
+                .texOffs(14,52).addBox(-1.5F,0F,-3F,3F,1F,4F),PartPose.offset(0F,0.1F,-2.5F));
         // A short pointed tail, and over it the drake's CURL: two black feathers turned up and forward. The hen has
         // the same part and her skin draws it as the ordinary brown of her tail coverts.
         BirdBody.tail(body,50,16,0,-1.6F,6.6F,TAIL,3,3,.35F);
         body.addOrReplaceChild("curl",CubeListBuilder.create().texOffs(56,11).addBox(0,-2,0,0,2,2),
                 PartPose.offsetAndRotation(0,-1.8F,5.4F,-.5F,0,0));
-        // THE NECK, short and thick, straight up off the front of the hull.
-        var links=BirdBody.neck(body,0,16,0,-1.8F,-4.2F,NECK_LINKS);
-        // THE HEAD: round, and the FLAT SPATULATE BILL, broad and nearly as long as the head, with its nail.
-        var head=BirdBody.skull(links[NECK-1],12,16,-2,0,0,3,3,4,1,1);
-        BirdBody.mandible(head,"bill_upper",true,0,52,0,-3,3,1,2,2,1,2);
-        BirdBody.mandible(head,"bill_lower",false,12,52,0,-3,2,1,3,0,0,0);
-        BirdBody.lids(head,48,11,1.5F,-.5F,-1.5F,1);
+        BirdBody.lids(head,48,11,2F,-1.2F,-1.5F,1);
         BirdBody.wing(body,1,3.55F,-2.3F,-3,WING,0,28,22,28,40,28);
         BirdBody.wing(body,-1,-3.55F,-2.3F,-3,WING,0,34,22,34,40,34);
         BirdBody.leg(body,1,LEG_X[0],HIP_Y,LEG_Z[0],UPPER,LOWER,TOE,1,0,40,4,40,8,40,12,40);
@@ -151,7 +156,8 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
             neck[i].yRot=look*.15F+preening*preen[1]*.30F;
             if(i>0) neck[i].y=-NECK_LINKS[i-1].length()*(1-.4F*brood);
         }
-        float pitchWorld=Mth.lerp(air,.05F,1.45F)+tip*.4F+.5F*preening*preen[0]+swim*.03F*Mth.sin(t*.21F+own);
+        // Neck lean already points the head forward. Keep the bill level in flight.
+        float pitchWorld=Mth.lerp(air,.05F,.02F)+tip*.4F+.5F*preening*preen[0]+swim*.03F*Mth.sin(t*.21F+own);
         head.xRot=pitchWorld-column;
         head.yRot=look*.7F+(1-air)*(1-tip)*(1-preening)*.45F*Mth.sin(t*.013F+own*2.3F)*Mth.clamp(Mth.sin(t*.005F+own)*3,0,1)
                 +preening*preen[1]*1.1F;

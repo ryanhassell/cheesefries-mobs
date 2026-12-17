@@ -1,0 +1,9 @@
+PASS
+JUDGE: pothole2 (OpenAI)
+SHEETS: pothole-r02-1-scale.png, pothole-r02-1-scale-2.png, pothole-r02-1-scale-3.png, pothole-r02-2-views.png, pothole-r02-2-views-2.png, pothole-r02-3-join.png, pothole-r02-4-poses.png, pothole-r02-5-skin.png, pothole-r02-6-old-new.png art:8694bedf
+JOIN: On 3-join and 4-poses the neck stays broad and continuous from crown to breast in all four views of rest, preen and dabble. The white ring follows the bend of the neck, and both halves of the bill remain seated in the head.
+TEXTURE: On 2-views and 2-views-2 the teal crown catches light above the single black eye, the golden bill darkens beneath its tip, and uneven pearl feather shapes follow the flank. The shading holds up beside both accepted animal sheets. The hen on 5-skin carries the same depth in warm, dappled browns. On 6-old-new the two grey corners of the breast are gone, leaving a continuous deep rust shadow.
+READ AT SIZE: On 1-scale-2 and 1-scale-3 the head, white ring, golden bill and rust breast stand out beside the block on both backgrounds. The projecting bill and low body carry the 16-pixel silhouette. The breast reads cleanly on the dark ground.
+BROKEN: On 3-join, 4-poses and 5-skin the scoped parts show complete coverage without visible gaps or clipping. Comparison with round 1 confirms that only body.1.front row 4, columns 0 and 4 changed. All frozen grids, palettes, model parts and poses are byte-identical.
+SOURCE: Beside prior.png on 1-scale, the duck keeps the high green head, dark eye, flat bill with a dark nail, narrow white ring and rust-to-pearl division. The new crown and breast shading give those forms more depth. The separate live attachments are outside the brief’s review scope.
+FROZEN: All round 2 grids, including body.1.front row 4 `BBBBB`, both palettes, all model parts and all poses.

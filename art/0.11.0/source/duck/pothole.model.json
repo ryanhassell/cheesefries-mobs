@@ -1,0 +1,121 @@
+{
+ "name": "pothole",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "block",
+ "budget": 9,
+ "join_focus": [
+  "neck0",
+  "neck1",
+  "head"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 7, 0],
+   "boxes": [
+    {
+     "from": [-3, 4.5, -5],
+     "size": [6, 5, 11],
+     "uv": [0, 0]
+    },
+    {
+     "from": [-2.5, 4.1, -6],
+     "size": [5, 5, 5],
+     "uv": [34, 0]
+    },
+    {
+     "from": [-2, 5.8, 5],
+     "size": [4, 3, 3],
+     "uv": [16, 16]
+    }
+   ]
+  },
+  {
+   "name": "neck0",
+   "parent": "body",
+   "pivot": [0, 8.8, -4.2],
+   "boxes": [
+    {
+     "from": [-1.5, 7.9, -5.7],
+     "size": [3, 3, 3],
+     "uv": [30, 16]
+    }
+   ]
+  },
+  {
+   "name": "neck1",
+   "parent": "neck0",
+   "pivot": [0, 10.8, -4.2],
+   "boxes": [
+    {
+     "from": [-1.5, 10, -5.7],
+     "size": [3, 3, 3],
+     "inflate": 0.1,
+     "uv": [42, 16]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck1",
+   "pivot": [0, 12.8, -4.2],
+   "boxes": [
+    {
+     "from": [-2, 11.5, -7.2],
+     "size": [4, 4, 4],
+     "uv": [0, 16]
+    }
+   ]
+  },
+  {
+   "name": "bill_upper",
+   "parent": "head",
+   "pivot": [0, 12.7, -6.7],
+   "boxes": [
+    {
+     "from": [-1.5, 12.7, -10],
+     "size": [3, 1, 4],
+     "uv": [0, 24]
+    }
+   ]
+  },
+  {
+   "name": "bill_lower",
+   "parent": "head",
+   "pivot": [0, 12.7, -6.7],
+   "boxes": [
+    {
+     "from": [-1.5, 11.7, -9.7],
+     "size": [3, 1, 4],
+     "uv": [14, 24]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "preen": {
+   "neck0": {
+    "rotation": [12, 0, 0]
+   },
+   "head": {
+    "rotation": [-24, 52, 10]
+   }
+  },
+  "dabble": {
+   "neck0": {
+    "rotation": [-48, 0, 0]
+   },
+   "neck1": {
+    "rotation": [-25, 0, 0]
+   },
+   "bill_lower": {
+    "rotation": [-14, 0, 0]
+   }
+  }
+ }
+}
