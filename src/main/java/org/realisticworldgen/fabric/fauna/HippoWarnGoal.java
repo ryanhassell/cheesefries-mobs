@@ -12,7 +12,7 @@ import java.util.EnumSet;
 /** BIG FAUNA BF-B7 (1.8). THE YAWN, AND THE CHARGE THAT FOLLOWS A HIT. A hippo never attacks out of nothing:
  *  <ul>
  *  <li><b>The yawn is the warning.</b> A player (survival) within {@link #WARN} blocks of a hippo that is in the water gets a
- *      {@link Tell#STANDARD}-tick yawn (the synced tell; the model opens the jaw for it), then the hippo is quiet for
+ *      {@link #YAWN_TICKS}-tick yawn (the synced tell; the model opens the jaw for it), then the hippo is quiet for
  *      {@link #YAWN_COOLDOWN} ticks. It hurts nobody.</li>
  *  <li><b>It attacks only if hit.</b> The one thing that makes it charge is damage from a living thing within
  *      {@link #REVENGE_REACH}, taken in the last {@link #REVENGE_TICKS}: a {@link Tell#STANDARD}-tick tell, then one short charge
@@ -28,6 +28,7 @@ public final class HippoWarnGoal extends Goal {
     public static final double REVENGE_REACH=14;
     /** The charge never carries the hippo farther than this from where the tell began, and times out. */
     public static final double CHARGE_MAX=8;
+    public static final int YAWN_TICKS=40;
     public static final int RUSH_TICKS=60,CHARGE_COOLDOWN=600,YAWN_COOLDOWN=400;
     /** The strike's damage (the attack attribute is set to it): four, two hearts. */
     public static final float DAMAGE=4F;
@@ -49,13 +50,16 @@ public final class HippoWarnGoal extends Goal {
 
     /** One round, a yawn or a charge. */
     public static final class Round {
-        private final Tell tell=new Tell(Tell.STANDARD);
+        private final Tell tell;
         private final boolean charge;
         private boolean rushing,done;
         private int rush;
 
         /** @param charge false for a yawn (no strike, ever), true for the answer to a hit. */
-        public Round(boolean charge) {this.charge=charge;}
+        public Round(boolean charge) {
+            this.charge=charge;
+            tell=new Tell(charge?Tell.STANDARD:YAWN_TICKS);
+        }
         public Tell tell() {return tell;}
         public boolean rushing() {return rushing&&!done;}
         public boolean done() {return done;}

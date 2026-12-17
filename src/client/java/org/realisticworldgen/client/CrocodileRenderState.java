@@ -16,7 +16,7 @@ import org.realisticworldgen.fabric.mob.Tell;
  *  renderer fills it each frame. */
 public final class CrocodileRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
-    public enum Pose {IDLE,CRAWL,HIGH_WALK,SWIM,SUBMERGE,BASK,GAPE,SLIDE,STALK,LUNGE,EAT}
+    public enum Pose {IDLE,CRAWL,HIGH_WALK,SWIM,SUBMERGE,BASK,GAPE,SLIDE,STALK,LUNGE,EAT,STAND}
     /** Every sound the crocodile makes (BF-V gives each an event). */
     public enum Voice {HISS,GRUNT,BELLOW,CHIRP}
 
@@ -55,7 +55,7 @@ public final class CrocodileRenderState extends LivingEntityRenderState {
     public static Pose poseOf(Crocodile.Work work,float walkSpeed) {
         return switch(work) {
             case SWIM->Pose.SWIM;case SUBMERGE->Pose.SUBMERGE;case BASK->Pose.BASK;case GAPE->Pose.GAPE;case SLIDE->Pose.SLIDE;
-            case STALK->Pose.STALK;case LUNGE->Pose.LUNGE;case EAT->Pose.EAT;
+            case STAND->Pose.STAND;case STALK->Pose.STALK;case LUNGE->Pose.LUNGE;case EAT->Pose.EAT;
             case IDLE->walkSpeed>HIGH_AT?Pose.HIGH_WALK:walkSpeed>MOVING_AT?Pose.CRAWL:Pose.IDLE;
         };
     }

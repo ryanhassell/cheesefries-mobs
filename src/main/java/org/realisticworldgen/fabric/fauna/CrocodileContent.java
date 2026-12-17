@@ -126,11 +126,16 @@ public final class CrocodileContent {
 
     // ---------------------------------------------------------------- registration
 
+    public static final net.minecraft.sounds.SoundEvent HISS=
+            net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id("mob.crocodile.hiss"));
+
     /** Called from {@link BigFaunaContent#register()}. */
     static void register() {
+        // Register the hiss alongside the mob so the optional wildlife module owns its sound.
         // Idempotent: a test that boots the registries and then calls BigFaunaContent.register() again must not hit the frozen registry.
         if(BuiltInRegistries.ENTITY_TYPE.containsKey(id("crocodile"))) return;
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("crocodile"),CROCODILE);
+        Registry.register(BuiltInRegistries.SOUND_EVENT,HISS.location(),HISS);
         Registry.register(BuiltInRegistries.ITEM,id("crocodile_spawn_egg"),CROCODILE_SPAWN_EGG);
         SpawnPlacements.register(CROCODILE,SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,Crocodile::checkSpawnRules);
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries->entries.accept(CROCODILE_SPAWN_EGG));

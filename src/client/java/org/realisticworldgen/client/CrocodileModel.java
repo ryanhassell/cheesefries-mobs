@@ -33,23 +33,6 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
         return new P(n,par,cx,h0,h1,z0,z1,w,px,ph,pz);
     }
 
-    // ---- Look B, texture 128x64 ----
-    private static final P[] B = {
-        p("torso","",0,2,11,13,25,14, 0,6.5F,19),
-        p("pelvis","torso",0,2.25F,10.25F,24,30,10, 0,6.25F,25),
-        p("tail_1","pelvis",0,2.5F,9.5F,29,39,7, 0,6,30),
-        p("tail_2","tail_1",0,2.75F,7.75F,38,47,5, 0,5.25F,39),
-        p("head","torso",0,5,9,8,14,10, 0,7,13.5F),
-        p("snout","head",0,5.25F,7.25F,3,9,6, 0,6.25F,8.5F),
-        p("snout_tip","snout",0,5.5F,7.5F,0,4,4, 0,6.5F,3.5F),
-        p("jaw","head",0,3.25F,5.25F,1,14,4, 0,4.25F,13),
-        p("tail_3","tail_2",0,3,6,46,53,3, 0,4.5F,47),
-        p("tail_4","tail_3",0,3.25F,5.25F,52,58,2, 0,4.25F,53),
-        p("fl","torso",7.5F,0,5,15,19,3, 7.5F,5,17),
-        p("fr","torso",-7.5F,0,5,15,19,3, -7.5F,5,17),
-        p("hl","pelvis",6,0,6,24.5F,29.5F,4, 6,6,27),
-        p("hr","pelvis",-6,0,6,24.5F,29.5F,4, -6,6,27)};
-
     // ---- Hatchling B, texture 64x32 ----
     private static final P[] B_YOUNG = {
         p("torso","",0,1,3,6,12,4, 0,2,9),
@@ -64,8 +47,39 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
         p("hl","torso",2.5F,0,2,10,11,1, 2.5F,2,10.5F),
         p("hr","torso",-2.5F,0,2,10,11,1, -2.5F,2,10.5F)};
 
-    /** The picked look B, adult. */
-    public static LayerDefinition adult() {return layer(B,ADULT_W,ADULT_H,29F);}
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
+    public static LayerDefinition adult() {
+        var mesh=new MeshDefinition();
+        var torso=mesh.getRoot().addOrReplaceChild("torso",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-6F,-3F,-9F,12F,6F,17F),PartPose.offset(0F,19F,-4F));
+        var pelvis=torso.addOrReplaceChild("pelvis",CubeListBuilder.create()
+                .texOffs(0,23).addBox(-5F,-2.55F,-1F,10F,5F,10F),PartPose.offset(0F,0.3F,6F));
+        var tail_1=pelvis.addOrReplaceChild("tail_1",CubeListBuilder.create()
+                .texOffs(80,23).addBox(-4F,-2.25F,-1F,8F,5F,9F),PartPose.offset(0F,0.2F,7F));
+        var tail_2=tail_1.addOrReplaceChild("tail_2",CubeListBuilder.create()
+                .texOffs(0,38).addBox(-3F,-1.9F,-0.5F,6F,4F,9F),PartPose.offset(0F,0.9F,6.5F));
+        var tail_3=tail_2.addOrReplaceChild("tail_3",CubeListBuilder.create()
+                .texOffs(88,38).addBox(-2F,-1.2F,-0.5F,4F,3F,8F),PartPose.offset(0F,0.6F,7F));
+        tail_3.addOrReplaceChild("tail_4",CubeListBuilder.create()
+                .texOffs(30,38).addBox(-1F,-0.5F,-0.5F,2F,2F,10F),PartPose.offset(0F,0.5F,6F));
+        var head=torso.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(40,23).addBox(-5F,-2.5F,-8F,10F,4F,10F),PartPose.offset(0F,-1F,-7F));
+        var snout=head.addOrReplaceChild("snout",CubeListBuilder.create()
+                .texOffs(54,38).addBox(-4F,-0.25F,-15F,8F,2F,9F),PartPose.ZERO);
+        snout.addOrReplaceChild("snout_tip",CubeListBuilder.create()
+                .texOffs(76,51).addBox(-3F,-1.5F,-17F,6F,3F,4F),PartPose.ZERO);
+        head.addOrReplaceChild("jaw",CubeListBuilder.create()
+                .texOffs(58,0).addBox(-3F,-0.5F,-14.7F,6F,2F,16F),PartPose.offset(0F,2F,-2F));
+        torso.addOrReplaceChild("fl",CubeListBuilder.create()
+                .texOffs(40,51).addBox(-3.75F,-0.4F,-3F,4F,4F,5F),PartPose.offset(-5F,1.4F,-4F));
+        torso.addOrReplaceChild("fr",CubeListBuilder.create()
+                .texOffs(58,51).addBox(-0.25F,-0.4F,-3F,4F,4F,5F),PartPose.offset(5F,1.4F,-4F));
+        pelvis.addOrReplaceChild("hl",CubeListBuilder.create()
+                .texOffs(0,51).addBox(-3.45F,-0.4F,-3F,4F,4F,6F),PartPose.offset(-4.3F,1.1F,5F));
+        pelvis.addOrReplaceChild("hr",CubeListBuilder.create()
+                .texOffs(20,51).addBox(-0.55F,-0.4F,-3F,4F,4F,6F),PartPose.offset(4.3F,1.1F,5F));
+        return LayerDefinition.create(mesh,128,64);
+    }
     /** The picked look B, hatchling, at its own size. */
     public static LayerDefinition hatchling() {return layer(B_YOUNG,HATCHLING_W,HATCHLING_H,10.75F);}
     public static LayerDefinition createBodyLayer() {return adult();}
@@ -160,13 +174,44 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
             // ---- NEW poses (the pick drew idle, high_walk, lunge and bask only): each starts from the pick's own channels and adds
             case CRAWL->{pick("high_walk",pos*CRAWL_RATE,0F);crawl(.55F);}
             case SLIDE->{pick("high_walk",loop(age,SLIDE_TICKS,ind),0F);crawl(1F);}
+            case STAND->{
+                // A defensive display on planted feet, head raised with a slow exhale.
+                float breath=sin(loop(age,40F,ind));
+                pick("idle",loop(age,40F,ind),0F);
+                head.xRot=-.46F-.035F*breath;
+                jaw.xRot=.59F+.09F*breath;
+                head.yRot*=.35F;
+            }
             case GAPE->{pick("bask",0F,0F);jaw.xRot=.4F+.3F*(.5F+.5F*sin(loop(age,GAPE_TICKS,ind)));}
             case SWIM->{pick("idle",0F,0F);swim(loop(age,SWIM_TICKS,ind),1F);}
             case SUBMERGE->{pick("idle",0F,0F);swim(loop(age,SUBMERGE_TICKS,ind),.45F);}
             case EAT->eat(loop(age,EAT_TICKS,ind),loop(age,IDLE_TICKS,ind));
             default->pick("idle",loop(age,IDLE_TICKS,ind),0F);
         }
+        if(!young&&state.pose!=CrocodileRenderState.Pose.SUBMERGE&&state.pose!=CrocodileRenderState.Pose.SWIM) {
+            // Roll the sole over its lowest corner during a stride. Hip and
+            // shoulder boxes have different depths and pivot positions.
+            plant(fl,3.6F,3F,2F);
+            plant(fr,3.6F,3F,2F);
+            plant(hl,3.6F,3F,3F);
+            plant(hr,3.6F,3F,3F);
+            // The lower tip reaches the bank first. As the belly settles,
+            // keep each successive link on the ground once it touches.
+            float sink=trunk.y-19F;
+            float base=Math.max(0F,sink-1.75F),second=Math.max(0F,sink-1.5F);
+            float third=Math.max(0F,sink-1.2F),tip=Math.max(0F,sink-1F);
+            t1.y-=base;t2.y-=second-base;t3.y-=third-second;t4.y-=tip-third;
+        }
         liftJawOffFloor();
+    }
+
+    private void plant(ModelPart leg,float sole,float toe,float heel) {
+        float slope=Mth.sin(leg.xRot);
+        float low=sole*Mth.cos(leg.xRot)+(slope>0?toe:-heel)*slope;
+        float inset=leg==fl||leg==fr?.25F:.55F;
+        float out=leg==fl||leg==hl?inset:-inset;
+        float height=low*Mth.cos(leg.zRot)+out*Mth.sin(leg.zRot);
+        leg.y+=sole-height-(trunk.y-19F);
     }
 
     /** THE PICK'S POSER, term for term ({@code CrocodileCandidates.poser}): {@code t} is its {@code phase * 2 pi} (idle and high_walk), {@code phase} its phase (lunge). Every
@@ -174,7 +219,7 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
     private void pick(String state,float t,float phase) {
         float y0=trunk.y,z0=trunk.z;
         float scale=.3F;
-        float belly=y0>20F?1F:2F; // the belly height over the ground, which bask lowers to the ground
+        float belly=young?1F:2F; // the belly height over the ground, which bask lowers to the ground
         float drop=0F,fwd=0F,swing=0F,roll=0F,trunkYaw=0F,headX=0F,headY=0F,gape=0F;
         float c1=0F,c2=0F,c3=0F,c4=0F;
         switch(state) {
@@ -202,6 +247,7 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
         trunk.y=y0+drop;trunk.z=z0+fwd;trunk.yRot=trunkYaw;
         head.xRot=headX;head.yRot=headY;jaw.xRot=gape;
         fl.xRot=swing;hr.xRot=swing;fr.xRot=-swing;hl.xRot=-swing;
+        if(!young)roll=-roll;
         fl.zRot=-roll;hl.zRot=-roll;fr.zRot=roll;hr.zRot=roll;
         t1.yRot=c1;t2.yRot=c2;t3.yRot=c3;if(t4!=null) t4.yRot=c4;
     }
@@ -213,6 +259,7 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
         float roll=.45F+.35F*amount;
         float[] swing={fl.xRot,fr.xRot,hl.xRot,hr.xRot};
         fl.xRot=fr.xRot=hl.xRot=hr.xRot=0F;
+        if(!young)roll=-roll;
         fl.zRot=-roll;hl.zRot=-roll;fr.zRot=roll;hr.zRot=roll;
         trunk.y+=lowestLeg();
         fl.xRot=swing[0]*.7F;fr.xRot=swing[1]*.7F;hl.xRot=swing[2]*.7F;hr.xRot=swing[3]*.7F;
@@ -220,7 +267,24 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
     }
 
     /** The height (model units) of the lowest corner of the four leg boxes in the pose now set: what a body must be lowered by to stand on the floor. */
+    // Lowest point in the pitched and rolled foot, measured in body space.
+    private float lowestAdultLeg() {
+        float low=Float.POSITIVE_INFINITY;
+        for(var leg:new ModelPart[]{fl,fr,hl,hr}) {
+            boolean back=leg==hl||leg==hr;
+            float y=trunk.y+leg.y+(back?pelvis.y:0);
+            float outer=back?.55F:.25F;
+            float roll=Math.abs(leg.zRot);
+            float pitch=leg.xRot;
+            float end=pitch>0?3F:back?-3F:-2F;
+            float bottom=3.6F*Mth.cos(pitch)+end*Mth.sin(pitch);
+            low=Math.min(low,24F-y-bottom*Mth.cos(roll)-outer*Mth.sin(roll));
+        }
+        return low;
+    }
+
     float lowestLeg() {
+        if(!young)return lowestAdultLeg();
         float low=1e9F;
         for(ModelPart leg:new ModelPart[]{fl,fr,hl,hr}) {
             var ps=new PoseStack();

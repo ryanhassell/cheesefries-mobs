@@ -51,7 +51,7 @@ import java.util.UUID;
  *      ({@link HippoDay#budget}), its tank is sized for it, and it breathes fast at the top.</li>
  *  <li>WEARS TRAILS ({@link TrailWear}): the grass it walks to graze turns to {@code dirt_path} at the third outing and back to grass
  *      five days after the last walk; never near a built block, never past 24 path blocks to a pod.</li>
- *  <li>YAWNS, AND CHARGES ONLY IF HIT ({@link HippoWarnGoal}): a 20-tick yawn for a player within 6 of it in the water; a hit
+ *  <li>YAWNS, AND CHARGES ONLY IF HIT ({@link HippoWarnGoal}): a 40-tick yawn for a player within 6 of it in the water; a hit
  *      earns one tell and one short charge of {@link HippoWarnGoal#DAMAGE}, never on Peaceful.</li>
  *  <li>A CALF RIDES ITS MOTHER in the water ({@link RideParentGoal}).</li>
  *  </ul>
@@ -59,7 +59,7 @@ import java.util.UUID;
  *  them in {@code HippoRenderState}. */
 public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy,BreathGoal.Diver,RideParentGoal.Carrier,RideParentGoal.Young {
     /** Every state the model draws that the server decides (walk and trot are read from the speed on the client). */
-    public enum Work {IDLE,SUBMERGE,SURFACE,BED_WALK,GRAZE,YAWN,CHARGE,SLEEP}
+    public enum Work {IDLE,SUBMERGE,SURFACE,BED_WALK,GRAZE,YAWN,CHARGE,SLEEP,CHARGE_TELL}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Hippo.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> WATERLINE=SynchedEntityData.defineId(Hippo.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> TELL=SynchedEntityData.defineId(Hippo.class,EntityDataSerializers.INT);
@@ -81,7 +81,7 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
     private BreathGoal breath;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
-    private boolean diving,breathing,charging;
+    private boolean diving,breathing,charging,chargeTell;
     private int underSince,diveBudget;
     private BlockPos pool;
     private UUID parent;
@@ -144,7 +144,10 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
 
     // ---------------------------------------------------------------- behaviour seams
 
-    public void setTell(Tell tell) {entityData.set(TELL,tell==null?0:tell.sync());}
+    public void setTell(Tell tell) {
+        chargeTell=tell!=null&&tell.required()==Tell.STANDARD;
+        entityData.set(TELL,tell==null?0:tell.sync());
+    }
     public void setCharging(boolean on) {charging=on;}
     @Override public void setDoing(MobBehaviour.Doing doing) {this.doing=doing;}
     @Override public MobBehaviour.Doing doing() {return doing;}
@@ -197,7 +200,7 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
     /** The state the model draws, decided in one place so two can never both be true. */
     private Work decide(WadeControl.Buoyancy buoyancy) {
         if(charging) return Work.CHARGE;
-        if(Tell.winding(entityData.get(TELL))) return Work.YAWN;
+        if(Tell.winding(entityData.get(TELL))) return chargeTell?Work.CHARGE_TELL:Work.YAWN;
         if(isInWater()) {
             if(breath!=null&&breath.active()) return Work.SURFACE;
             boolean moving=getDeltaMovement().horizontalDistanceSqr()>2.5e-3;

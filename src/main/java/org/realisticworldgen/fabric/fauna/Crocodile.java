@@ -65,7 +65,7 @@ import java.util.UUID;
  *  {@code CrocodileRenderState}. */
 public final class Crocodile extends Animal implements Mind.Holder,MobBehaviour.Busy,BreathGoal.Diver,AmbushGoal.Ambusher,CrocodileBankGoal.Basker {
     /** Every state the server decides (the crawl, the high walk and the swim stroke are read from the speed and the water on the client). */
-    public enum Work {IDLE,SWIM,SUBMERGE,BASK,GAPE,SLIDE,STALK,LUNGE,EAT}
+    public enum Work {IDLE,SWIM,SUBMERGE,BASK,GAPE,SLIDE,STALK,LUNGE,EAT,STAND}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Crocodile.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> TELL=SynchedEntityData.defineId(Crocodile.class,EntityDataSerializers.INT);
 
@@ -122,7 +122,8 @@ public final class Crocodile extends Animal implements Mind.Holder,MobBehaviour.
         goalSelector.addGoal(0,new BreathGoal(this,this,1.0));
         Minds.wire(this,mind(),goalSelector);
         ambush=new AmbushGoal(this,this,Crocodile::takes);
-        goalSelector.addGoal(1,ambush);
+        goalSelector.addGoal(1,new GuardHatchlings());
+        goalSelector.addGoal(2,ambush);
         goalSelector.addGoal(2,new ScavengeGoal(this,1.0,32,false,
                 ()->!isBaby()&&!sated(level().getGameTime()),()->{lastMeal=level().getGameTime();mind().ate(blockPosition(),.4F);}));
         bank=new CrocodileBankGoal(this,this,.9);
@@ -183,6 +184,65 @@ public final class Crocodile extends Animal implements Mind.Holder,MobBehaviour.
 
     // ---------------------------------------------------------------- the Ambusher and Basker seams
 
+    private boolean guarding;
+
+    /** There is no parent or sex record for this species. Adults protect the
+     * nearby brood by holding ground, without acquiring an attack target. */
+    private final class GuardHatchlings extends Goal {
+        private Crocodile young;
+        private net.minecraft.world.entity.player.Player visitor;
+        private long nextCheck;
+        GuardHatchlings() {setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
+
+        @Override public boolean canUse() {
+            if(isBaby()||level().getGameTime()<nextCheck)return false;
+            nextCheck=level().getGameTime()+10;
+            var player=level().getNearestPlayer(Crocodile.this,6);
+            if(player==null||player.isCreative()||player.isSpectator()||!hasLineOfSight(player))return false;
+            for(var c:level().getEntitiesOfClass(Crocodile.class,getBoundingBox().inflate(6),
+                    e->e.isAlive()&&e.isBaby()&&distanceToSqr(e)<=36&&e.distanceToSqr(player)<=36)) {
+                young=c;
+                visitor=player;
+                return true;
+            }
+            return false;
+        }
+        @Override public boolean canContinueToUse() {
+            return !isBaby()&&young.isAlive()&&young.isBaby()&&visitor.isAlive()
+                    &&!visitor.isSpectator()&&!visitor.isCreative()&&distanceToSqr(young)<=49
+                    &&distanceToSqr(visitor)<=49&&young.distanceToSqr(visitor)<=49&&hasLineOfSight(visitor);
+        }
+        @Override public void start() {
+            getNavigation().stop();
+            guarding=true;
+            slide=0;
+            hiss();
+        }
+        @Override public void tick() {
+            getLookControl().setLookAt(visitor,30,30);
+            turnTo(visitor);
+        }
+        @Override public void stop() {guarding=false;young=null;visitor=null;}
+    }
+
+    private void turnTo(LivingEntity target) {
+        double dx=target.getX()-getX(),dz=target.getZ()-getZ();
+        float yaw=(float)Math.toDegrees(Math.atan2(-dx,dz));
+        setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(),yaw,20));
+        setYBodyRot(getYRot());
+    }
+    private long nextHiss;
+    private void hiss() {
+        long now=level().getGameTime();
+        if(now<nextHiss)return;
+        nextHiss=now+20;
+        playSound(CrocodileContent.HISS,1F,.97F+random.nextFloat()*.06F);
+    }
+    @Override public void warning(LivingEntity target,boolean start) {
+        if(start)hiss();
+        turnTo(target);
+    }
+
     @Override public void tellNow(Tell tell) {entityData.set(TELL,tell==null?0:tell.sync());}
     @Override public void lunging(boolean on) {lunging=on;}
     @Override public void missed() {deep=DEEP_AFTER_MISS;}
@@ -233,6 +293,7 @@ public final class Crocodile extends Animal implements Mind.Holder,MobBehaviour.
     }
     /** The state the model draws, decided in one place so two can never both be true. */
     private Work decide() {
+        if(guarding)return Work.STAND;
         if(Tell.winding(entityData.get(TELL))) return Work.STALK;
         if(lunging) return Work.LUNGE;
         if(slide>0) return Work.SLIDE;

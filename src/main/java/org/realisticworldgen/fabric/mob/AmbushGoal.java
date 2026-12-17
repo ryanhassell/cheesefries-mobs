@@ -44,6 +44,7 @@ public final class AmbushGoal extends Goal {
     public interface Ambusher {
         /** The tell as it stands (null when none): the body writes it to its synced data and sinks to eyes-only. */
         void tellNow(Tell tell);
+        default void warning(LivingEntity target,boolean start) {}
         /** The lunge has begun or ended. */
         void lunging(boolean on);
         /** The lunge missed: the body goes deep. */
@@ -122,6 +123,7 @@ public final class AmbushGoal extends Goal {
     private boolean staggered,hit,lunged;
     private LivingEntity target;
     private double speed;
+    private Vec3 launch;
     private int scans,checkIn;
 
     /** {@code fits}: whether an animal is a size the hunter takes (a player is never asked). */
@@ -174,7 +176,8 @@ public final class AmbushGoal extends Goal {
         // The cheap clauses every tick; the water reads every fourth tick (the tell is 20 ticks).
         if(peaceful()||body.sated(now)||body.hatchling()||aboard(target.getVehicle(),anyVehicle)) return false;
         if(mob.distanceToSqr(target)>(BOX_W+1)*(BOX_W+1)) return false;
-        if(--checkIn>0) return true;
+        // Recheck the bank edge on every bite frame, including launch.
+        if(core.phase()!=Core.Phase.LUNGE&&core.tell().ticks()<TELL_TICKS-1&&--checkIn>0) return true;
         checkIn=4;
         return fair(false,false,false,subject(target),playerEdge);
     }
@@ -210,6 +213,7 @@ public final class AmbushGoal extends Goal {
         hit=false;lunged=false;checkIn=0;
         mob.getNavigation().stop();
         core.begin();
+        body.warning(target,true);
         body.tellNow(core.tell());
     }
     @Override public void stop() {
@@ -219,7 +223,8 @@ public final class AmbushGoal extends Goal {
         if(lunged&&!hit) body.missed();
         // Pacing: the cooldown after a lunge, a short wait after a tell that was dropped.
         cooldownUntil=mob.level().getGameTime()+(lunged?rollCooldown(mob.getRandom()):SCAN_EVERY*3);
-        target=null;speed=0;hit=false;lunged=false;
+        if(lunged)stopRush();
+        launch=null;target=null;speed=0;hit=false;lunged=false;
     }
 
     @Override public void tick() {
@@ -228,12 +233,15 @@ public final class AmbushGoal extends Goal {
         var event=core.tick(stillFair());
         switch(event) {
             case TELLING->{
+                body.warning(target,false);
                 mob.getNavigation().stop();
                 body.tellNow(core.tell());
                 if(core.tell().ticks()%3==0) wake();
             }
+            case CANCELLED->{if(lunged)stopRush();}
             case LUNGE_BEGIN->{
                 var d=target.position().subtract(mob.position());
+                launch=mob.position();
                 speed=lungeSpeed(Math.sqrt(d.x*d.x+d.z*d.z));
                 lunged=true;
                 body.lunging(true);
@@ -246,32 +254,58 @@ public final class AmbushGoal extends Goal {
             }
             case LUNGE_END->{
                 connect();
+                stopRush();
                 body.lunging(false);
             }
             default->{}
         }
     }
 
-    private void push(Vec3 to) {
-        double len=Math.sqrt(to.x*to.x+to.z*to.z);
-        if(len<1.0E-4||speed<=0) return;
-        mob.setDeltaMovement(to.x/len*speed,mob.getDeltaMovement().y,to.z/len*speed);
+    private void stopRush() {
+        mob.setDeltaMovement(0,mob.getDeltaMovement().y,0);
     }
+    private void push(Vec3 to) {
+        double len=Math.hypot(to.x,to.z);
+        double remaining=REACH-launch.subtract(mob.position()).horizontalDistance();
+        double step=Math.min(Math.min(len,speed),remaining);
+        if(len<1.0E-4||step<=0) {stopRush();return;}
+        mob.setDeltaMovement(to.x/len*step,mob.getDeltaMovement().y,to.z/len*step);
+    }
+
+    /** Count the target from take-off, even if it backs away during the rush. */
+    public static boolean withinReach(Vec3 start,Vec3 target) {
+        return target.subtract(start).horizontalDistanceSqr()<=REACH*REACH;
+    }
+
     private void connect() {
-        if(hit||target==null||!target.isAlive()) return;
-        if(mob.getBoundingBox().inflate(CONTACT).intersects(target.getBoundingBox())&&mob.level() instanceof ServerLevel server) {
+        if(hit||target==null||!target.isAlive()||!withinReach(launch,target.position()))return;
+        if(mob.getBoundingBox().inflate(CONTACT).intersects(target.getBoundingBox())
+                &&mob.hasLineOfSight(target)&&mob.level() instanceof ServerLevel server) {
             hit=true;
             mob.doHurtTarget(server,target);
         }
     }
-    /** The V of bubbles that runs at the target: three points on the line, one tick in three. Server particles, no entity. */
+
+    /** A moving tip with two arms trailing behind it. All points stay
+     * between the crocodile and its target, at the surface of the water. */
+    public static Vec3 wakePoint(Vec3 from,Vec3 to,double progress,int row,int side) {
+        var d=to.subtract(from);
+        double length=Math.hypot(d.x,d.z);
+        if(length<1.0E-4)return from;
+        double tip=Math.min(REACH,length)*Math.clamp(progress,0,1);
+        double back=Math.min(.32,tip*.4)*row;
+        double spread=side*back*.62;
+        return from.add((d.x*(tip-back)-d.z*spread)/length,0,(d.z*(tip-back)+d.x*spread)/length);
+    }
+
     private void wake() {
-        if(!(mob.level() instanceof ServerLevel server)) return;
+        if(!(mob.level() instanceof ServerLevel server))return;
         var from=mob.position().add(0,mob.getBbHeight()*.8,0);
-        var to=target.position();
-        for(int i=1;i<=3;i++) {
-            double f=i/4.0;
-            server.sendParticles(ParticleTypes.BUBBLE,from.x+(to.x-from.x)*f,from.y,from.z+(to.z-from.z)*f,2,.15,.02,.15,0);
+        for(int row=0;row<=2;row++)for(int side=-1;side<=1;side+=2) {
+            if(row==0&&side==1)continue;
+            var p=wakePoint(from,target.position(),core.tell().ticks()/(double)TELL_TICKS,row,side);
+            if(server.getFluidState(net.minecraft.core.BlockPos.containing(p)).is(net.minecraft.tags.FluidTags.WATER))
+                server.sendParticles(ParticleTypes.BUBBLE,p.x,p.y,p.z,2,.025,.01,.025,0);
         }
     }
 }

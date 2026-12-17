@@ -33,8 +33,14 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
     private final BirdBody.Feathers[] wings=new BirdBody.Feathers[2];
     private final ModelPart[] thighs=new ModelPart[2];
 
+    // Scratch space for the brief overlap of touchdown with the first stride.
+    private final ModelPart[] joints;
+    private final float[] landing;
+
     public CondorModel(ModelPart root) {
         super(root);
+        joints=root.getAllParts().toArray(ModelPart[]::new);
+        landing=new float[joints.length*6];
         body=root.getChild("body");
         ruff=body.getChild("ruff");
         tail=body.getChild("tail0");
@@ -88,10 +94,37 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
     }
 
     @Override public void setupAnim(CondorRenderState state) {
+        var pose=state.pose;
+        boolean moving=pose==CondorRenderState.Pose.WALK||pose==CondorRenderState.Pose.HOP;
+        if(!moving||state.aloft||state.ground>=1F) {
+            draw(state,pose);
+            return;
+        }
+        // Use the same latched approach as a stationary landing. The landing
+        // already eases toward perch, so only blend the new gait on top.
+        draw(state,CondorRenderState.Pose.LAND);
+        int i=0;
+        for(var p:joints) {
+            landing[i++]=p.x;landing[i++]=p.y;landing[i++]=p.z;
+            landing[i++]=p.xRot;landing[i++]=p.yRot;landing[i++]=p.zRot;
+        }
+        draw(state,pose);
+        float gait=smooth(state.ground,0,1);
+        i=0;
+        for(var p:joints) {
+            p.x=Mth.lerp(gait,landing[i++],p.x);
+            p.y=Mth.lerp(gait,landing[i++],p.y);
+            p.z=Mth.lerp(gait,landing[i++],p.z);
+            p.xRot=Mth.lerp(gait,landing[i++],p.xRot);
+            p.yRot=Mth.lerp(gait,landing[i++],p.yRot);
+            p.zRot=Mth.lerp(gait,landing[i++],p.zRot);
+        }
+    }
+
+    private void draw(CondorRenderState state,CondorRenderState.Pose pose) {
         super.setupAnim(state);
         float tau=Mth.TWO_PI,age=state.ageInTicks;
         float own=(state.individual-REF_INDIVIDUAL)*tau;
-        var pose=state.pose;
         // The pick's channels (poser lines 97-159): world leans l0 and l1 of the neck (A has one link, l1 = l0), the body's pitch and height, the wings' openness.
         float pitch=PERCH_PITCH,height=PERCH_HEIGHT,l0=rad(60),l1=l0;
         float open=0,legSwing=0,legBack=0,bob=0,yaw=0;

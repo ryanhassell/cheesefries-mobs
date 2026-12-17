@@ -169,5 +169,14 @@
       }
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.cave_woodrat.drum"
+  },
+  "mob.crocodile.hiss": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_crocodile_hiss",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.crocodile.hiss"
   }
 }
