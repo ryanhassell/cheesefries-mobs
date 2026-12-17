@@ -41,8 +41,17 @@ public final class MooseRenderState extends LivingEntityRenderState {
         feed=moose.feedPhase();
         tell=Tell.progress(moose.tellSync(),Tell.STANDARD);
         float speed=Math.min(1F,walkAnimationSpeed);
-        gait=speed>=GALLOP_FROM?2:speed>=TROT_FROM?1:0;
-        pose=switch(moose.work()) {
+        gait=gaitAt(speed);
+        pose=poseOf(moose.work(),speed);
+    }
+
+    private static int gaitAt(float speed) {
+        return speed>=GALLOP_FROM?2:speed>=TROT_FROM?1:0;
+    }
+
+    static Pose poseOf(Moose.Work work,float speed) {
+        int gait=gaitAt(speed);
+        return switch(work) {
             case IDLE->speed<.04F?Pose.IDLE:gait==2?Pose.GALLOP:gait==1?Pose.TROT:Pose.WALK;
             case SWIM->Pose.SWIM;
             case WADE->Pose.WADE;

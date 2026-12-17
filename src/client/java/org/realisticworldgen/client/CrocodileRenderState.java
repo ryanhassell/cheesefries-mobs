@@ -49,7 +49,8 @@ public final class CrocodileRenderState extends LivingEntityRenderState {
     }
 
     /** The animation speed (0..1) above which a crocodile that is doing nothing else crawls at all, and the one above which it high-walks. */
-    public static final float MOVING_AT=.02F,HIGH_AT=.5F;
+    // The 24-tick high walk occurs at a walk speed of about .327.
+    public static final float MOVING_AT=.02F,HIGH_AT=.32F;
 
     /** The pose of a server work state at a walk speed: IDLE becomes CRAWL or HIGH_WALK from the speed; every other state keeps its own pose. */
     public static Pose poseOf(Crocodile.Work work,float walkSpeed) {

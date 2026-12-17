@@ -26,10 +26,14 @@ public final class GreySealRenderState extends LivingEntityRenderState {
         male=seal.male();
         individual=seal.individual();
         var work=seal.work();
-        pose=switch(work) {
+        pose=poseOf(work,moving,seal.isInWater());
+    }
+
+    static Pose poseOf(GreySeal.Work work,boolean moving,boolean wet) {
+        return switch(work) {
             case HAUL->Pose.HAUL;case SWIM->Pose.SWIM;case DIVE->Pose.DIVE;case BOTTLE->Pose.BOTTLE;case CATCH->Pose.CATCH;
-            case FLEE->moving&&!seal.isInWater()?Pose.GALUMPH:Pose.FLEE;case SLEEP->Pose.SLEEP;case NURSE->Pose.NURSE;
-            default->moving&&!seal.isInWater()?Pose.GALUMPH:Pose.IDLE;
+            case FLEE->moving&&!wet?Pose.GALUMPH:Pose.FLEE;case SLEEP->Pose.SLEEP;case NURSE->Pose.NURSE;
+            default->moving&&!wet?Pose.GALUMPH:Pose.IDLE;
         };
     }
 

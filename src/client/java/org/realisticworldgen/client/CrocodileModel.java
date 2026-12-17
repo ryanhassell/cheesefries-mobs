@@ -18,7 +18,7 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
     /** The pick's loops in ticks (its studio states' tick counts): idle 80, bask 80, high_walk 24, lunge 40 (tell frames 0 to 11 = the first 20). */
     public static final float IDLE_TICKS=80F,BASK_TICKS=80F,WALK_TICKS=24F,LUNGE_TICKS=40F;
     /** Radians of high_walk cycle per unit of walk position, and of the belly crawl (a shorter, quicker stride). */
-    public static final float WALK_RATE=1F,CRAWL_RATE=1.4F;
+    public static final float WALK_RATE=.8F,CRAWL_RATE=1.4F;
     /** The loops of the new poses, in ticks. */
     public static final float SLIDE_TICKS=8F,GAPE_TICKS=60F,SWIM_TICKS=40F,SUBMERGE_TICKS=60F,EAT_TICKS=30F;
     /** The pick's lunge phase at the end of the tell (frame 12 of 24: half the loop) and at the end of the recovery. */

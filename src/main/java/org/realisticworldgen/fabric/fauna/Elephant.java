@@ -239,6 +239,9 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
 
     // ---------------------------------------------------------------- the tick
 
+    // At the adult's 34-tick stride about .019 blocks/tick remain after ground friction.
+    private static final double WALK_FROM=.018;
+
     /** Pure: the state to show, in the order of what beats what. {@code speed} is blocks per tick on the ground. */
     public static Work workFor(boolean mockCharge,boolean ringing,boolean digging,boolean pushing,MobBehaviour.Doing doing,double speed) {
         if(mockCharge) return Work.MOCK_CHARGE;
@@ -246,7 +249,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         if(digging) return Work.DIG;
         if(pushing) return Work.PUSH;
         if(speed>.075) return Work.AMBLE;
-        if(speed>.02) return Work.WALK;
+        if(speed>WALK_FROM) return Work.WALK;
         if(doing==MobBehaviour.Doing.SLEEP) return Work.SLEEP;
         if(doing==MobBehaviour.Doing.BROWSE) return Work.DRINK;
         if(doing==MobBehaviour.Doing.GRAZE) return Work.BROWSE;
@@ -265,7 +268,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         if(alarm>0) alarm--;
         if(--leadIn<=0) {leadIn=LEAD_EVERY;lookForLead();}
         double speed=getDeltaMovement().horizontalDistance();
-        if(speed>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
+        if(speed>WALK_FROM&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
         setWork(workFor(charging||Tell.winding(entityData.get(TELL)),ringing,digTick()>=0,pushTick()>=0,doing,speed));
     }
 
