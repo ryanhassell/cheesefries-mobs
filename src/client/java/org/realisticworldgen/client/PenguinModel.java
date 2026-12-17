@@ -18,7 +18,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
     /** THE FOUR BIRDS: two species, grown and young. */
     public enum Design {
         /** THE ADELIE: black hood and back, a crisp white front from the throat down, the small white ring round the
-         *  eye, a short stubby bill, pink feet. Three tapering body sections and a continuous hood. */
+         *  eye, a short stubby bill, pink feet. Single breast and continuous hood. */
         ADELIE("adelie_penguin",false),
         /** THE EMPEROR: taller and sleek, a slate-grey back under a black head, the orange-yellow ear patch running down
          *  into a pale yellow blush on the upper chest, a long bill with its orange stripe, black feet. */
@@ -57,9 +57,9 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
     record Rig(float neckY,float neckZ,float headUp,float splay,float bellyFront,float flipperFlex,int width,int height) {}
     static Rig rig(Design d) {
         return switch(d) {
-            case ADELIE->new Rig(-3F,-.5F,4F,.25F,5F,.10F,64,64);
+            case ADELIE->new Rig(-3.25F,-.75F,4F,.045F,4.5F,.10F,64,64);
             case EMPEROR->new Rig(-8F,-1F,4F,.17F,5.05F,.12F,128,64);
-            case ADELIE_CHICK->new Rig(-3.5F,-.5F,3F,.25F,5F,.08F,128,64);
+            case ADELIE_CHICK->new Rig(-1.25F,-.75F,3F,.06F,4F,.08F,64,64);
             case EMPEROR_CHICK->new Rig(-4.5F,-.5F,3.5F,.25F,5.5F,.08F,128,64);
         };
     }
@@ -141,7 +141,50 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
 
     // ================================================================ the four birds
 
+    /** One breast, one hood, two halves of the bill, two paddles and two
+     * webbed feet. The existing rig still drives the shoulder and ankle. */
+    private static LayerDefinition adelieLayer(boolean chick) {
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0)
+                .addBox(-4,chick?-1.85F:-3.85F,chick?-4F:-4.5F,8,chick?7:9,8),PartPose.offset(0,STAND_Y,0));
+        var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(32,0)
+                .addBox(-3,chick?-4.8F:-5.8F,chick?-2.75F:-3.25F,6,chick?5:6,chick?5:6),
+                PartPose.offset(0,chick?-1.25F:-3.25F,-.75F));
+        int uv=chick?15:17;
+        var hinge=PartPose.offset(0,-1.8F,chick?-2.65F:-3.15F);
+        var upper=head.addOrReplaceChild("bill_upper",CubeListBuilder.create().texOffs(36,uv)
+                .addBox(-1,-1.04F,chick?-1.6F:-1.95F,2,1,2,new CubeDeformation(.04F)),hinge);
+        head.addOrReplaceChild("bill_lower",CubeListBuilder.create().texOffs(44,uv)
+                .addBox(-1,chick?-.52F:-.39F,chick?-1.32F:-1.67F,2,1,2),hinge);
+        upper.addOrReplaceChild("pebble",CubeListBuilder.create().texOffs(0,29).addBox(-1,0,-1,2,2,2),
+                PartPose.offset(0,.2F,-2F));
+        BirdBody.lids(head,8,29,3,chick?-2.3F:-3.3F,chick?-2.25F:-2.75F,1);
+        body.addOrReplaceChild("tail",CubeListBuilder.create(),PartPose.ZERO);
+        for(int i=0;i<2;i++) {
+            int side=i==0?1:-1;
+            String suffix=side==1?"right":"left";
+            var wing=body.addOrReplaceChild("wing_"+suffix,CubeListBuilder.create(),
+                    PartPose.offset(side*4.4F,chick?-.65F:-2.65F,-.5F));
+            var arm=wing.addOrReplaceChild("arm_"+suffix,CubeListBuilder.create(),PartPose.ZERO);
+            // Undo the 90 degree fold at rest because the painted blade
+            // already points down. The wrist and tip carry no geometry.
+            arm.addOrReplaceChild("blade_"+suffix,CubeListBuilder.create()
+                    .texOffs(side==1?0:chick?54:56,side==1?uv:0)
+                    .addBox(-.5F,chick?-.3F:-.33F,-1.5F,1,chick?4:6,3),
+                    PartPose.offsetAndRotation(0,0,0,0,0,-side*(float)(Math.PI/2)));
+            var wrist=arm.addOrReplaceChild("hand_"+suffix,CubeListBuilder.create(),PartPose.ZERO);
+            wrist.addOrReplaceChild("tip_"+suffix,CubeListBuilder.create(),PartPose.ZERO);
+            var thigh=body.addOrReplaceChild("thigh_"+suffix,CubeListBuilder.create(),
+                    PartPose.offset(LEG_X[i],HIP_Y,LEG_Z[i]));
+            var ankle=thigh.addOrReplaceChild("shank_"+suffix,CubeListBuilder.create(),PartPose.offset(0,UPPER,0));
+            ankle.addOrReplaceChild("foot_"+suffix,CubeListBuilder.create().texOffs(side==1?22:8,uv)
+                    .addBox(-1.5F,0,-4.85F-LEG_Z[i],3,1,4),PartPose.offset(0,LOWER,0));
+        }
+        return LayerDefinition.create(mesh,64,64);
+    }
+
     public static LayerDefinition createBodyLayer(Design design) {
+        if(design==Design.ADELIE||design==Design.ADELIE_CHICK)return adelieLayer(design.chick);
         var rig=rig(design);
         var sheet=new Sheet(rig.width(),rig.height());
         var mesh=new MeshDefinition();var root=mesh.getRoot();
@@ -152,24 +195,6 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         int tailW,tailL;
         BirdBody.Wing wing;
         switch(design) {
-            case ADELIE->{
-                body=root.addOrReplaceChild("body",CubeListBuilder.create()
-                        .texOffs(0,0).addBox(-4F,-1.65F,-5F,8F,6F,8F)
-                        .texOffs(0,14).addBox(-3F,-3.65F,-3.75F,6F,4F,6F,new CubeDeformation(0.03F))
-                        .texOffs(28,14).addBox(-3F,3F,-4F,6F,2F,6F),PartPose.offset(0F,18F,0F));
-                head=body.addOrReplaceChild("head",CubeListBuilder.create()
-                        .texOffs(32,0).addBox(-3F,-5.75F,-3.25F,6F,6F,6F),PartPose.offset(0F,-3F,-0.5F));
-                head.addOrReplaceChild("bill_upper",CubeListBuilder.create()
-                        .texOffs(52,14).addBox(-1F,-1F,-2.55F,2F,1F,3F),PartPose.offset(0F,-1.95F,-2.85F));
-                head.addOrReplaceChild("bill_lower",CubeListBuilder.create()
-                        .texOffs(0,25).addBox(-1F,0F,-2.3F,2F,1F,3F),PartPose.offset(0F,-1.95F,-2.85F));
-                // Keep the accessory UVs fixed for the two separate adult atlases.
-                sheet.u=54;sheet.v=19;sheet.shelf=10;
-                eyeY=-3.25F;eyeZ=-2.75F;halfHead=3;
-                wing=new BirdBody.Wing(2,3,2,2,2,2);
-                wingX=4F;wingY=-2F;wingZ=-2F;
-                back=2.7F;tailW=4;tailL=2;
-            }
             case EMPEROR->{
                 body=root.addOrReplaceChild("body",CubeListBuilder.create()
                         .texOffs(0,0).addBox(-4.5F,-1.65F,-5.05F,9F,6F,9F)
@@ -195,25 +220,6 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
                 int[] e=sheet.box(2,2,2);
                 root.addOrReplaceChild("egg",CubeListBuilder.create().texOffs(e[0],e[1]).addBox(-1,21.0F,-5.85F,2,2,2),
                         PartPose.ZERO);
-            }
-            case ADELIE_CHICK->{
-                // THE ADELIE CHICK: a pear of down twice as wide for its height as its parent, a small head sat down in
-                // it with no shoulders to speak of, flippers that are stubs, and a stub of a bill.
-                sheet.slab(shape,10,5,9,-1,-5);                     // THE BALL OF DOWN
-                sheet.slab(shape,8,4,11,-.5F,-6);                   // crossed, so it bulges fore and aft and is round
-                sheet.slab(shape,9,2,8,-3,-4.5F);                   // its top
-                sheet.slab(shape,7,1,6,-4,-3.5F);                   // where the head sits down into it
-                sheet.slab(shape,7,1,6,4,-3.5F);                    // rounding under to the feet
-                body=root.addOrReplaceChild("body",shape,PartPose.offset(0,STAND_Y,0));
-                sheet.slab(skull,5,4,5,-4,-3);
-                head=body.addOrReplaceChild("head",skull,PartPose.offset(0,rig.neckY(),rig.neckZ()));
-                billY=-1.5F;billZ=-3F;
-                mandible(sheet,head,"bill_upper",true,billY,billZ,1,1,1,0,0,0);
-                mandible(sheet,head,"bill_lower",false,billY,billZ,1,1,1,0,0,0);
-                eyeY=-2.5F;eyeZ=-2.5F;halfHead=2.5F;
-                wing=new BirdBody.Wing(2,2,1,2,1,2);
-                wingX=5F;wingY=-2.5F;wingZ=-1.5F;
-                back=3.6F;tailW=3;tailL=1;
             }
             default->{
                 // THE EMPEROR CHICK: bigger and rounder again, the down silver-grey and thick, the head black with the

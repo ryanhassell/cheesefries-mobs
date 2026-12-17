@@ -1,0 +1,260 @@
+{
+  "name": "chick",
+  "texture": {
+    "width": 64,
+    "height": 64
+  },
+  "units_per_block": 16,
+  "reference": "person",
+  "budget": 8,
+  "join_focus": [
+    "head",
+    "body"
+  ],
+  "parts": [
+    {
+      "name": "body",
+      "parent": null,
+      "pivot": [
+        0,
+        6,
+        0
+      ],
+      "boxes": [
+        {
+          "size": [
+            8,
+            7,
+            8
+          ],
+          "uv": [
+            0,
+            0
+          ],
+          "from": [
+            -4,
+            0.85,
+            -4
+          ]
+        }
+      ]
+    },
+    {
+      "name": "head",
+      "parent": "body",
+      "pivot": [
+        0,
+        7.25,
+        -0.75
+      ],
+      "boxes": [
+        {
+          "size": [
+            6,
+            5,
+            5
+          ],
+          "uv": [
+            32,
+            0
+          ],
+          "from": [
+            -3,
+            7.05,
+            -3.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bill_upper",
+      "parent": "head",
+      "pivot": [
+        0,
+        9.05,
+        -3.4
+      ],
+      "boxes": [
+        {
+          "size": [
+            2,
+            1,
+            2
+          ],
+          "uv": [
+            36,
+            15
+          ],
+          "from": [
+            -1,
+            9.09,
+            -5.0
+          ],
+          "inflate": 0.04
+        }
+      ]
+    },
+    {
+      "name": "bill_lower",
+      "parent": "head",
+      "pivot": [
+        0,
+        9.05,
+        -3.4
+      ],
+      "boxes": [
+        {
+          "size": [
+            2,
+            1,
+            2
+          ],
+          "uv": [
+            44,
+            15
+          ],
+          "from": [
+            -1,
+            8.57,
+            -4.72
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paddle_right",
+      "parent": "body",
+      "pivot": [
+        4.4,
+        6.65,
+        -0.5
+      ],
+      "boxes": [
+        {
+          "size": [
+            1,
+            4,
+            3
+          ],
+          "uv": [
+            54,
+            0
+          ],
+          "from": [
+            3.9,
+            2.95,
+            -2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paddle_left",
+      "parent": "body",
+      "pivot": [
+        -4.4,
+        6.65,
+        -0.5
+      ],
+      "boxes": [
+        {
+          "size": [
+            1,
+            4,
+            3
+          ],
+          "uv": [
+            0,
+            15
+          ],
+          "from": [
+            -4.9,
+            2.95,
+            -2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "foot_right",
+      "parent": "body",
+      "pivot": [
+        1.95,
+        1,
+        0
+      ],
+      "boxes": [
+        {
+          "size": [
+            3,
+            1,
+            4
+          ],
+          "uv": [
+            8,
+            15
+          ],
+          "from": [
+            0.45,
+            0,
+            -4.85
+          ]
+        }
+      ]
+    },
+    {
+      "name": "foot_left",
+      "parent": "body",
+      "pivot": [
+        -1.9500000000000002,
+        1,
+        0
+      ],
+      "boxes": [
+        {
+          "size": [
+            3,
+            1,
+            4
+          ],
+          "uv": [
+            22,
+            15
+          ],
+          "from": [
+            -3.45,
+            0,
+            -4.85
+          ]
+        }
+      ]
+    }
+  ],
+  "poses": {
+    "turn": {
+      "head": {
+        "rotation": [
+          3,
+          27,
+          -3
+        ]
+      }
+    },
+    "call": {
+      "head": {
+        "rotation": [
+          26,
+          0,
+          0
+        ]
+      },
+      "bill_lower": {
+        "rotation": [
+          -30,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

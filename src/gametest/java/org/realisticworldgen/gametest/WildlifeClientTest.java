@@ -314,10 +314,13 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             for(int tick=0;tick<1300;tick++) {
                 // A bird can leave sight mid-call. Observe another flock unless we
                 // have seen the same bird both display and settle for each species.
-                if(tick==600&&probe.quiet.size()<2)server.computeOnServer(s->{
-                    probe.colonies(s.overworld(),x,y,z,true);
-                    return true;
-                });
+                if(tick>0&&tick%300==0&&probe.quiet.size()<2) {
+                    int flock=tick/300;
+                    server.computeOnServer(s->{
+                        probe.colonies(s.overworld(),x,y,z,flock);
+                        return true;
+                    });
+                }
                 if(tick==12) server.computeOnServer(s->{probe.hit(s.overworld());return true;});
                 context.waitTicks(1);
                 context.runOnClient(client->probe.observe(client));
@@ -544,14 +547,15 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             attacker=(LivingEntity)spawn(level,"minecraft:cow",x+1.5,y,z+1.5);
             ((Mob)attacker).setNoAi(true);
             health=attacker.getHealth();
-            colonies(level,x,y,z,false);
+            colonies(level,x,y,z,0);
         }
-        void colonies(ServerLevel level,int x,int y,int z,boolean second){
+        void colonies(ServerLevel level,int x,int y,int z,int flock){
+            int offset=switch(flock) {case 1 -> -9; case 2 -> 11; case 3 -> -16; default -> 3;};
             for(int j=0;j<2;j++)for(int i=0;i<12;i++){
                 String species=j==0?"adelie_penguin":"emperor_penguin";
-                if(second&&quiet.contains(species))continue;
-                var bird=spawn(level,species,x+(j==0?-10:6)+(i%4)*1.5,y,z+(second?-9:3)+(i/4)*1.6);
-                bird.getRandom().setSeed((second?8697L:400L)+i*347+j*924);
+                if(flock>0&&quiet.contains(species))continue;
+                var bird=spawn(level,species,x+(j==0?-10:6)+(i%4)*1.5,y,z+offset+(i/4)*1.6);
+                bird.getRandom().setSeed(400L+flock*8297L+i*347+j*924);
             }
         }
         void hit(ServerLevel level){
