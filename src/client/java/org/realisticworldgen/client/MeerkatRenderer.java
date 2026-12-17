@@ -14,14 +14,14 @@ import org.realisticworldgen.client.mob.Gait;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** MORE FAUNA MF-I8 (design/more-fauna/meerkat.md 9). Draws a meerkat with the picked look ({@link MeerkatModel}, look B) in its typed
+/** MORE FAUNA MF-I8 (design/more-fauna/meerkat.md 9). Draws a meerkat with the picked look ({@link MeerkatModel}, gold pass remodel) in its typed
  *  skins: {@code textures/entity/meerkat/meerkat.png} for the adult and {@code meerkat_pup.png} for the pup, which has its own model
- *  (10 boxes at scale .5, the render contract's {@code isBaby}). An {@link AgeableMobRenderer} for that reason.
+ *  (11 parts at scale .3, the render contract's {@code isBaby}). An {@link AgeableMobRenderer} for that reason.
  *
  *  <p>What it adds to the entity's contract ({@link MeerkatRenderState}): the client's WALK and RUN from the walk speed (the server
  *  decides every other state); the pose mix, eased over {@link #EASE_TICKS} ticks so SENTRY rises over 8 ticks instead of snapping
  *  ({@link MeerkatModel#POSE}); and the burrow: the whole drawing is lowered by {@code sink} times {@link MeerkatModel#SINK_UNITS}
- *  units (half that for a pup), which the ground hides (nothing is dug, no block is written). */
+ *  units (.6 of that for a pup), which the ground hides (nothing is dug, no block is written). */
 public final class MeerkatRenderer extends AgeableMobRenderer<Meerkat,MeerkatRenderState,MeerkatModel> {
     public static final ModelLayerLocation LAYER=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"meerkat"),"main");
@@ -49,9 +49,9 @@ public final class MeerkatRenderer extends AgeableMobRenderer<Meerkat,MeerkatRen
     }
 
     /** How far the drawing is lowered, in blocks, for a burrow amount: {@code sink} 1 hides the whole body, PEEK's .6 leaves the head and
-     *  shoulders out. A pup is drawn at half scale and sinks half as far. Pure. */
+     *  shoulders out. A pup is drawn at .3 against the adult's .4 and sinks .6 as far. Pure. */
     public static float sinkBlocks(float sink,boolean baby) {
-        return Mth.clamp(sink,0F,1F)*MeerkatModel.SINK_UNITS*(baby?.5F:1F)/16F;
+        return Mth.clamp(sink,0F,1F)*MeerkatModel.SINK_UNITS*(baby?.6F:1F)/16F;
     }
 
     /** One step of the ease: every weight moves toward its target by {@code ticks / EASE_TICKS} at most. Pure. */

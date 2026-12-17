@@ -6,79 +6,62 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
-import org.realisticworldgen.client.mob.ModelShapes;
 
-/** R298, R334. The musk ox.
+/** R298, R334, GOLD PASS (harness design/gold-pass/musk_ox-detail.md, REMODEL). The musk ox.
  *
- *  THE SILHOUETTE FIRST, because R334 says so and because this animal is nothing but silhouette. Three things make a
- *  musk ox at thirty-two pixels and the model is built to them before any skin exists:
+ *  THREE THINGS MAKE A MUSK OX and the model is built to them: the hump is at the FRONT and the back falls away to the
+ *  rump; the hair hangs to the GROUND and hides the legs; the head is carried LOW, under the line of the back, with the
+ *  pale boss across the brow and a horn that drops beside each cheek and hooks forward and up.
  *
- *  <ol>
- *  <li>THE HUMP IS AT THE FRONT. The highest point of the animal is over its shoulders and it falls away to the rump,
- *      which is what tells a musk ox from a cow from across a valley. The body is a
- *      {@link ModelShapes#run} of three sections that begins tall and narrow, swells, and drops -- a profile, not a
- *      stack of equal boxes.</li>
- *  <li>THE SKIRT REACHES THE GROUND. R298 asks for "shaggy fur as flat planes", and the reason it is planes rather
- *      than a fatter body is that the fur is what the LEGS ARE HIDDEN BY: eight planes hang off the flanks to within a
- *      unit of the ground, so the animal reads as a block on stubby posts and not as a cow with long hair. They are
- *      placed by {@link ModelShapes#pairedLimbs}, so no two of the eight hang at the same angle or the same length.</li>
- *  <li>THE HEAD IS BELOW THE SHOULDER. It is carried low and forward on a short thick neck, and the boss and horns sit
- *      on the front of it. An animal with its head up is a cow; the head has to be under the line of the back.</li>
- *  </ol>
+ *  THE GOLD PASS REBUILD. The first build carried those ideas on planes and rotated chains: eight zero-thickness skirt
+ *  planes that read as loose boards and vanished from above, a head box on an angled neck that read as a separate
+ *  block, tapered horn chains that left the head like raised arms. Every shape is now a SOLID, AXIS-ALIGNED box, like
+ *  the vanilla cow and the mod's bison: a body of three boxes (barrel, hump, rump), four skirt slabs hinged inside the
+ *  barrel's sides, two bib curtains, a neck with five units buried behind its own pivot (so its rear stays inside the
+ *  hump and the barrel from the charge to the bottom of the graze), a head sunk into the neck's larger front face, a
+ *  boss across the brow and each horn three boxes: root out, drop beside the cheek, hook forward and up.
  *
- *  THE HORNS ARE CURVED BOXES, which is R298's own phrase. Each is a {@link ModelShapes#chain} of three links with a
- *  rest bend in every one, so the horn comes off the boss sideways, drops beside the face and hooks up and out -- a
- *  curve built out of boxes rather than one box pretending. The two are given different bends, because nothing on this
- *  model is left square to its own midline: the legs stand at different stations, the skirt planes hang at eight
- *  different angles, the ears sit at different heights and the horns are not a matched pair. */
+ *  THE CALF IS ITS OWN MESH ({@link #createCalfLayer}, {@link #CALF}): a woolly box on short legs with no horns and a
+ *  short skirt, the same part names so one {@link #setupAnim} poses both. It was the adult drawn at .55. */
 public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
-    /** Links in one horn: three, which is the fewest that makes a curve rather than a bend. */
+    /** Boxes in one horn: root, drop, hook. */
     public static final int HORN=3;
-    /** Planes of fur down each flank. */
-    public static final int SKIRT=4;
-    /** THE TWO GAITS. A musk ox PLODS, and a plod is a thing with a definition: four separate beats in lateral
-     *  sequence, three feet on the ground at every moment, and a stride no longer than the short legs under all that
-     *  hair can honestly reach. That is the gait it grazes and rings and drifts in, and it is the one a player watches
-     *  for minutes at a time.
-     *
-     *  It also has to be able to move, and it cannot plod at the speed its own movement attribute carries it: eleven
-     *  units a cycle at full pace would be nearly six strides a second, which is a blur and not a heavy animal. So the
-     *  second gait is a HEAVY TROT -- diagonal pairs, a shorter duty, half again the stride -- and the animal changes
-     *  up into it as it gets going, exactly as the real one does. Two gaits, not one cycle at two rates.
-     *
-     *  Both are declared as the GROUND THEY COVER in one cycle, in model units; {@link Gait} turns that into the walk
-     *  position divisor and into the distance a planted hoof has to travel, and the feet cannot then skate. */
+    /** Solid slabs of hair down each flank (was four planes). */
+    public static final int SKIRT=2;
+    /** THE TWO GAITS: the plod (four beats, three feet down) and the heavy trot it changes up into. Both are declared as
+     *  the GROUND THEY COVER in one cycle, in model units; {@link Gait} turns that into the walk position divisor and
+     *  the distance a planted hoof travels, so the feet cannot skate. */
     public static final Gait.Cycle PLOD=new Gait.Cycle(Gait.Pattern.WALK,Gait.PLOD_DUTY,11),
             HEAVY=new Gait.Cycle(Gait.Pattern.TROT,.46F,18);
+    /** The calf's two gaits: the same patterns over the ground its short legs can reach. */
+    public static final Gait.Cycle CALF_PLOD=new Gait.Cycle(Gait.Pattern.WALK,Gait.PLOD_DUTY,6),
+            CALF_HEAVY=new Gait.Cycle(Gait.Pattern.TROT,.46F,10);
     /** The walk-position divisor at its cruising gait, for the studio. The model asks the gait it is actually in. */
     public static final float STRIDE=18/Gait.UNITS_PER_POS;
-    /** THE LEG. Hip to knee, knee to ankle, and the hoof under the ankle.
-     *
-     *  The hip was at 5.4 and the animal's four hooves were consequently FIVE AND A HALF TEXELS INSIDE THE BLOCK it
-     *  was standing on -- the check pass measures it, and nothing else would have, because the skirt hangs to the
-     *  ground and hides the whole leg and a large render frames the model and leaves the collision box out of the
-     *  picture. The legs are thirteen units long and the belly is nine off the ground, so the only fix that keeps the
-     *  silhouette is to hang them from HIGHER UP INSIDE THE BARREL: the thigh is now buried, the knee sits just inside
-     *  the belly, and what shows below the hair is the short stout shank a musk ox actually walks on. */
+    /** THE LEG (adult, frozen by the gold pass plan): hip to knee, knee to ankle, and the hoof under the ankle. The thigh
+     *  is buried in the barrel and the knee sits just inside the belly. */
     static final float HIP_Y=2.2F,UPPER=4.6F,LOWER=6.6F,HOOF=2F;
-    /** How high the body rides, and how far a hoof lifts clear through a swing -- barely, because a plodding animal
-     *  scuffs the ground rather than picking its feet up. */
+    /** How high the body rides, and how far a hoof lifts clear through a swing. */
     static final float STAND_Y=10F,CLEAR=1.9F;
     /** Where the four hips are, counted fore-right, fore-left, hind-right, hind-left. */
     static final float[] LEG_X={4.6F,-4.9F,5.0F,-4.5F},LEG_Z={-9.4F,-9.9F,8.8F,9.4F};
 
-    private final Gait.Foot foot=new Gait.Foot();
+    /** The numbers the animation reads off the mesh, one set per layer: the leg, the body's height, the hips, the two
+     *  gaits, and {@code k}, the size of the small stance offsets against the adult's. */
+    public record Dims(float hipY,float upper,float lower,float hoof,float standY,float clear,float[] legX,float[] legZ,
+                       Gait.Cycle plod,Gait.Cycle heavy,float k) {}
+    public static final Dims ADULT=new Dims(HIP_Y,UPPER,LOWER,HOOF,STAND_Y,CLEAR,LEG_X,LEG_Z,PLOD,HEAVY,1F),
+            CALF=new Dims(1.0F,2.4F,3.6F,1F,16.5F,1.0F,new float[]{2.8F,-3.0F,3.0F,-2.7F},new float[]{-4.6F,-4.9F,3.4F,3.7F},
+                    CALF_PLOD,CALF_HEAVY,.5F);
 
-    /** How far the head drops between standing and the ring. A ringing musk ox does not just stop -- it puts its head
-     *  DOWN, which is what turns a row of standing animals into a wall of horns. */
-    /** ...and how far it drops to graze. GRAZE was 1.16 and the two hinges together carried the head PAST vertical --
-     *  a hundred and five degrees, so the muzzle drove back into the animal's own chest curtain and the whole head
-     *  disappeared inside it. A musk ox's neck is short and its head is already low; .85 puts the nose on the ground
-     *  in FRONT of the brisket, which is where it has to be to be eating anything. */
+    private final Gait.Foot foot=new Gait.Foot();
+    private final Dims dims;
+
+    /** How far the head drops between standing and the ring, and how far to graze (.70 puts the nose on the ground in
+     *  FRONT of the brisket). */
     static final float RING_HEAD=.30F,GRAZE_HEAD=.70F;
 
     private final ModelPart body,neck,head,muzzle,boss,tail;
@@ -88,8 +71,10 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
     private final ModelPart[] thighs=new ModelPart[4],shanks=new ModelPart[4],hooves=new ModelPart[4];
     private final ModelPart chestCurtain,rumpCurtain;
 
-    public MuskOxModel(ModelPart root) {
+    public MuskOxModel(ModelPart root) {this(root,false);}
+    public MuskOxModel(ModelPart root,boolean calf) {
         super(root);
+        dims=calf?CALF:ADULT;
         body=root.getChild("body");
         tail=body.getChild("tail");
         chestCurtain=body.getChild("chest_curtain");
@@ -111,110 +96,132 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         }
     }
 
+    /** THE ADULT: 32 parts, 34 solid boxes, 128 x 128 at one texel a unit. */
     public static LayerDefinition createBodyLayer() {
         var mesh=new MeshDefinition();var root=mesh.getRoot();
-        // THE BODY, as a profile down its own length: a tall narrow shoulder that is the hump, a wider deeper barrel,
-        // and a rump that narrows and DROPS (its `up` pushes it down the sheet), so the back line falls away to the
-        // tail. The first build made the three sections the same height and the animal read as a hay bale.
-        var body=root.addOrReplaceChild("body",ModelShapes.run(ModelShapes.Axis.Z,-13,
-                        new ModelShapes.Section(0,0,-6,16,18,0,-2.2F),
-                        new ModelShapes.Section(48,0,4,17,15,.5F,.9F),
-                        new ModelShapes.Section(0,26,13,13,11,-.5F,2.9F)),
-                PartPose.offset(0,10,0));
-        body.addOrReplaceChild("tail",ModelShapes.plane(94,48,ModelShapes.Axis.X,0,-1,0,5,4),
-                PartPose.offsetAndRotation(.6F,2.2F,12.6F,-.30F,.12F,0));
+        // THE BODY, one part of three boxes: the barrel everything grows from; the hump 3 proud of its front half and 1
+        // proud of its front face; the rump 1 sunk in its rear, so the back line steps 24, 21, 20 and falls to the tail.
+        var body=root.addOrReplaceChild("body",CubeListBuilder.create()
+                        .texOffs(0,0).addBox(-8,-7,-12,16,12,26)
+                        .texOffs(0,38).addBox(-7,-10,-13,14,5,13)
+                        .texOffs(54,38).addBox(-7,-6,13,14,10,4),
+                PartPose.offset(0,STAND_Y,0));
+        // The tail is a small box lying on the rump's rear face, above the curtain.
+        body.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(112,0).addBox(-1,0,0,2,4,1),
+                PartPose.offsetAndRotation(0,-3,17,.10F,0,0));
+        // THE SKIRT: four solid slabs, two a side, 1 inside the barrel's side and 1 proud, hinged 2 above the barrel's
+        // bottom edge so a swing never opens the top. The hind slab overlaps the fore one by 1 and sits .2 inboard.
+        for(int s=0;s<2;s++) {
+            float side=s==0?1:-1;String name=s==0?"skirt_right":"skirt_left";
+            body.addOrReplaceChild(name+0,CubeListBuilder.create().texOffs(s==0?0:32,56).addBox(-1,0,-7,2,7,14),
+                    PartPose.offset(side*7.3F,3,-5F));
+            body.addOrReplaceChild(name+1,CubeListBuilder.create().texOffs(s==0?64:96,56).addBox(-1,0,-7,2,7,14),
+                    PartPose.offset(side*7.2F,3,7F));
+        }
+        // The chest and the rump carry their own bib of hair, 2 thick, 1 inside the body.
+        body.addOrReplaceChild("chest_curtain",CubeListBuilder.create().texOffs(90,38).addBox(-7,0,-1,14,8,2),
+                PartPose.offsetAndRotation(0,2,-12.5F,.06F,0,0));
+        body.addOrReplaceChild("rump_curtain",CubeListBuilder.create().texOffs(84,0).addBox(-6,0,-1,12,7,2),
+                PartPose.offsetAndRotation(0,3,15.8F,-.06F,0,0));
 
-        // THE SKIRT. Eight planes of hanging fur, four a side, every one at its own fan, droop and bank because
-        // pairedLimbs gives them one from the jitter sequence and an author cannot forget. They hang from the flank to
-        // within a unit of the ground, which is where the legs go.
-        ModelShapes.pairedLimbs(body,"skirt",SKIRT,8.8F,-3.4F,-9.5F,8.5F,
-                .04F,-.03F,.12F,.07F,.45F,
-                (side,index)->ModelShapes.plane(52+index*18,72,ModelShapes.Axis.X,0,0,-4,
-                        15.5F-index*.8F,8));
-        // The chest and the rump carry their own curtain, because a musk ox seen head on is a curtain of hair with two
-        // horns over it and nothing else. Planes across the animal rather than along it, so they read from the front
-        // where the flank planes vanish edge on.
-        body.addOrReplaceChild("chest_curtain",
-                ModelShapes.plane(42,48,ModelShapes.Axis.Z,-6,0,0,12,11),
-                PartPose.offsetAndRotation(0,0.0F,-12.8F,.10F,0,.05F));
-        body.addOrReplaceChild("rump_curtain",
-                ModelShapes.plane(68,48,ModelShapes.Axis.Z,-6,0,0,12,9),
-                PartPose.offsetAndRotation(.4F,1.0F,12.8F,-.08F,0,-.06F));
+        // THE NECK: 12 x 12 and 11 long with FIVE units behind its own pivot. That buried end is the flesh: at every
+        // pitch from the charge to the bottom of the graze its rear stays inside the hump and the barrel.
+        var neck=body.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(0,79).addBox(-6,-6,-6,12,12,11),
+                PartPose.offsetAndRotation(0,-3,-11,.42F,0,0));
+        // THE HEAD: 10 x 10 sunk into the neck's 12 x 12 front, so there is flesh all round it in every pose.
+        var head=neck.addOrReplaceChild("head",CubeListBuilder.create().texOffs(46,79).addBox(-5,-5,-8,10,10,10),
+                PartPose.offsetAndRotation(0,1,-5,.16F,0,0));
+        head.addOrReplaceChild("muzzle",CubeListBuilder.create().texOffs(86,79).addBox(-3,0,-4,6,5,5),
+                PartPose.offsetAndRotation(0,0,-7,.10F,0,0));
+        // THE BOSS: the horn bases meeting across the brow in one pale helmet, 1 proud on top and 1 past each side.
+        var boss=head.addOrReplaceChild("boss",CubeListBuilder.create().texOffs(84,10).addBox(-6,-1.5F,-3,12,3,5),
+                PartPose.offsetAndRotation(0,-4.5F,-5.5F,-.12F,0,0));
+        // THE HORNS: root straight out of the boss's end, drop 6 beside the cheek (1.5 clear of it, leaning .08 toward
+        // it), hook forward and up over the drop's bottom three rows: a J whose tip ends level with the eye.
+        var rootR=boss.addOrReplaceChild("horn_right0",CubeListBuilder.create().texOffs(84,18).addBox(0,-1.5F,-2,2,3,4),
+                PartPose.offset(6,0,.5F));
+        var dropR=rootR.addOrReplaceChild("horn_right1",CubeListBuilder.create().texOffs(108,18).addBox(0,0,-1,2,6,2),
+                PartPose.offsetAndRotation(.5F,.5F,2.5F,0,0,.08F));
+        dropR.addOrReplaceChild("horn_right2",CubeListBuilder.create().texOffs(84,26).addBox(0,-5,-2,2,5,2),
+                PartPose.offsetAndRotation(.25F,6,0,.78F,0,0));
+        var rootL=boss.addOrReplaceChild("horn_left0",CubeListBuilder.create().texOffs(96,18).addBox(-2,-1.5F,-2,2,3,4),
+                PartPose.offset(-6,0,.5F));
+        var dropL=rootL.addOrReplaceChild("horn_left1",CubeListBuilder.create().texOffs(118,18).addBox(-2,0,-1,2,6,2),
+                PartPose.offsetAndRotation(-.5F,.5F,2.5F,0,0,-.08F));
+        dropL.addOrReplaceChild("horn_left2",CubeListBuilder.create().texOffs(94,26).addBox(-2,-5,-2,2,5,2),
+                PartPose.offsetAndRotation(-.25F,6,0,.78F,0,0));
+        // The ears are stubs on the head's side, behind the drop and under the root: mostly lost in hair, as on the animal.
+        head.addOrReplaceChild("ear_right",CubeListBuilder.create().texOffs(104,28).addBox(0,-1,-.5F,2,2,1),
+                PartPose.offset(5,-1,-2));
+        head.addOrReplaceChild("ear_left",CubeListBuilder.create().texOffs(110,28).addBox(-2,-1,-.5F,2,2,1),
+                PartPose.offset(-5,-1,-2));
+        // THE EYES ARE PAINTED on the head's front corners, wrapping one texel onto its sides, under the boss's rim.
 
-        // THE NECK is short, thick and angled DOWN: the head has to finish under the line of the back.
-        var neck=body.addOrReplaceChild("neck",
-                CubeListBuilder.create().texOffs(46,26).addBox(-5,-5,-6,10,10,6),
-                PartPose.offsetAndRotation(0,-3.0F,-12.6F,.38F,0,0));
-        var head=neck.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(80,26).addBox(-4.5F,-4.5F,-7,9,9,8),
-                PartPose.offsetAndRotation(0,1.5F,-5.4F,.16F,0,.03F));
-        head.addOrReplaceChild("muzzle",
-                CubeListBuilder.create().texOffs(18,48).addBox(-3,-3,-5,6,6,5),
-                PartPose.offsetAndRotation(0,1.7F,-6.8F,.10F,-.04F,0));
-        // THE BOSS: the horn bases meeting across the brow in one pale helmet, which is the mark on this animal a
-        // player sees first and the thing a pair of separate horns loses entirely.
-        var boss=head.addOrReplaceChild("boss",
-                CubeListBuilder.create().texOffs(18,60).addBox(-5,-2.5F,-3,10,5,6),
-                PartPose.offsetAndRotation(0,-3.6F,-4.8F,-.12F,0,0));
-        horn(boss,0,.10F,-.09F);
-        horn(boss,1,.04F,.12F);
-        head.addOrReplaceChild("ear_right",ModelShapes.plane(104,48,ModelShapes.Axis.Y,0,0,-2,4,4),
-                PartPose.offsetAndRotation(4.4F,-1.6F,-1.6F,.10F,-.42F,-.55F));
-        head.addOrReplaceChild("ear_left",ModelShapes.plane(104,54,ModelShapes.Axis.Y,-4,0,-2,4,4),
-                PartPose.offsetAndRotation(-4.4F,-1.1F,-2.2F,-.06F,.38F,.61F));
-        // THE EYES ARE PAINTED on the skull (see tools/author-herd-skins.py): reported from play, "musk ox is good needs
-        // more apparent eys", and then, of a first fix that stood them proud as beads, "the eyes should be a texture on
-        // the head". They sit under the boss's rim, forward under the horn's drop and low enough to clear its hook.
-
-        // THE LEGS. Short, thick, and set at four different stations, because an animal whose four feet are at two x
-        // values and two z values stands like a table. Counted front-right, front-left, back-right, back-left.
-        leg(body,0,0,-.06F);
-        leg(body,1,22,.05F);
-        leg(body,2,44,.04F);
-        leg(body,3,66,-.07F);
+        // THE LEGS. Short, thick, at four different stations. Counted front-right, front-left, back-right, back-left.
+        float[] lean={-.06F,.05F,.04F,-.07F};
+        for(int i=0;i<4;i++) {
+            var thigh=body.addOrReplaceChild("thigh"+i,CubeListBuilder.create().texOffs(i*20,102).addBox(-2.5F,0,-2.5F,5,5,5),
+                    PartPose.offsetAndRotation(LEG_X[i],HIP_Y,LEG_Z[i],0,lean[i]*.5F,lean[i]*.6F));
+            var shank=thigh.addOrReplaceChild("shank",CubeListBuilder.create().texOffs(i*16,112).addBox(-2,0,-2,4,7,4),
+                    PartPose.offset(0,UPPER,0));
+            shank.addOrReplaceChild("hoof",CubeListBuilder.create().texOffs(86+(i%2)*20,90+(i/2)*7).addBox(-2.5F,0,-2.5F,5,2,5),
+                    PartPose.offsetAndRotation(0,LOWER,0,0,0,lean[i]*.8F));
+        }
         return LayerDefinition.create(mesh,128,128);
     }
 
-    /** ONE HORN, and the shape is the whole of why {@link ModelShapes#curve} exists.
-     *
-     *  A musk ox's horn does three different things in three hand-spans: it comes OUT across the top of the skull as
-     *  part of the boss, it drops DOWN hard beside the cheek, and then it hooks UP and a little forward, finishing
-     *  about level with the eye and well outside the face. That is three different bends, not one repeated, and the
-     *  first build used {@link ModelShapes#chain} -- one rest bend down every link -- and produced three boxes leaning
-     *  further and further outward, which is a longhorn steer. From the front, which is the angle the ring is seen
-     *  from and therefore the angle that matters most on this animal, it read as two spikes and the animal read as a
-     *  wall of hair with antennae.
-     *
-     *  The two sides are given different drops and different hooks. They are horn, not machinery. */
-    private static void horn(PartDefinition boss,int side,float drop,float hook) {
-        float sign=side==0?1:-1;
-        ModelShapes.curve(boss,side==0?"horn_right":"horn_left",side==0?106:0,side==0?0:48,
-                sign*4.2F,-.6F,-1.4F,5F,5F,.76F,
-                // OUT across the skull, all but square to the animal. A link's box runs along its own +z, so this
-                // first yaw is what points the whole horn sideways and every bend after it is read in that frame.
-                new ModelShapes.Bend(3.5F,.06F,sign*(Mth.HALF_PI-.26F),0),
-                // DOWN beside the cheek, the hard turn -- and this is ABOUT X, not about z. Model y runs DOWNWARD, so
-                // a negative pitch drops the link and a positive one lifts it. The first build bent this link about z
-                // instead, which is a ROLL about the horn's own length: it spun the box without moving the tip an
-                // inch, and both horns went up and out at forty-five degrees like a pair of raised arms.
-                new ModelShapes.Bend(4.5F,-(1.02F+drop),sign*.12F,0),
-                // UP and a shade further out: the hook, which finishes about level with the eye and is the thing a
-                // player recognises from directly in front -- which is the angle the ring is watched from.
-                new ModelShapes.Bend(3.5F,1.16F+hook,sign*.34F,0));
-    }
-    /** One leg at its own station, left STRAIGHT at rest: the legs are solved from where their feet must be every
-     *  frame now, so a rest bend here would be added on top of a solution that has already accounted for it. The
-     *  {@code lean} survives only as the sideways splay and yaw that stop the four being four copies. */
-    private static void leg(PartDefinition body,int index,int u,float lean) {
-        var thigh=body.addOrReplaceChild("thigh"+index,
-                CubeListBuilder.create().texOffs(u,96).addBox(-2.5F,0,-2.5F,5,5,5),
-                PartPose.offsetAndRotation(LEG_X[index],HIP_Y,LEG_Z[index],0,lean*.5F,lean*.6F));
-        var shank=thigh.addOrReplaceChild("shank",
-                CubeListBuilder.create().texOffs(u,107).addBox(-2,0,-2,4,7,4),
-                PartPose.offsetAndRotation(0,UPPER,0,0,0,0));
-        shank.addOrReplaceChild("hoof",
-                CubeListBuilder.create().texOffs(u,119).addBox(-2.2F,0,-2.6F,4,2,5),
-                PartPose.offsetAndRotation(0,LOWER,0,0,0,lean*.8F));
+    /** THE CALF: its own mesh under the same part names (the horn parts carry no cube), 22 boxes, 128 x 64 at one texel a
+     *  unit. A woolly box on short legs: no horns, no saddle, a short skirt that leaves the legs showing, a bud of a hump
+     *  and a slightly bigger head for its body. 13 units tall and 10 wide in a .82 x .74 hit box. */
+    public static LayerDefinition createCalfLayer() {
+        var mesh=new MeshDefinition();var root=mesh.getRoot();var d=CALF;
+        var body=root.addOrReplaceChild("body",CubeListBuilder.create()
+                        .texOffs(0,0).addBox(-4.5F,-4.5F,-7,9,7,14)
+                        .texOffs(46,0).addBox(-3.5F,-5.5F,-7.5F,7,2,6),
+                PartPose.offset(0,d.standY(),0));
+        body.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(96,11).addBox(-.5F,0,0,1,2,1),
+                PartPose.offsetAndRotation(0,-2,7,.10F,0,0));
+        int[][] skirtAt={{72,0},{90,0},{108,0},{46,8}};
+        for(int s=0;s<2;s++) {
+            float side=s==0?1:-1;String name=s==0?"skirt_right":"skirt_left";
+            body.addOrReplaceChild(name+0,CubeListBuilder.create().texOffs(skirtAt[s][0],skirtAt[s][1]).addBox(-.5F,0,-4,1,3,8),
+                    PartPose.offset(side*4.12F,1.5F,-3));
+            body.addOrReplaceChild(name+1,CubeListBuilder.create().texOffs(skirtAt[2+s][0],skirtAt[2+s][1]).addBox(-.5F,0,-4,1,3,8),
+                    PartPose.offset(side*4.05F,1.5F,3F));
+        }
+        body.addOrReplaceChild("chest_curtain",CubeListBuilder.create().texOffs(64,11).addBox(-3.5F,0,-.5F,7,3,1),
+                PartPose.offsetAndRotation(0,1.5F,-6.6F,.06F,0,0));
+        body.addOrReplaceChild("rump_curtain",CubeListBuilder.create().texOffs(80,11).addBox(-3.5F,0,-.5F,7,3,1),
+                PartPose.offsetAndRotation(0,1.5F,6.6F,-.06F,0,0));
+        var neck=body.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(0,21).addBox(-3.5F,-3.5F,-3,7,7,6),
+                PartPose.offsetAndRotation(0,-2.5F,-6.5F,.42F,0,0));
+        var head=neck.addOrReplaceChild("head",CubeListBuilder.create().texOffs(26,21).addBox(-3,-3,-5,6,6,6),
+                PartPose.offsetAndRotation(0,.5F,-2.5F,.16F,0,0));
+        head.addOrReplaceChild("muzzle",CubeListBuilder.create().texOffs(50,21).addBox(-2,0,-2,4,3,3),
+                PartPose.offsetAndRotation(0,0,-4,.10F,0,0));
+        // The poll: a woolly cap where the boss will grow, in hair tones.
+        var boss=head.addOrReplaceChild("boss",CubeListBuilder.create().texOffs(100,11).addBox(-3,-.5F,-1.5F,6,1,3),
+                PartPose.offsetAndRotation(0,-3,-3,-.12F,0,0));
+        for(int s=0;s<2;s++) {
+            float side=s==0?1:-1;String name=s==0?"horn_right":"horn_left";
+            boss.addOrReplaceChild(name+0,CubeListBuilder.create(),PartPose.offset(side*3,0,.25F))
+                    .addOrReplaceChild(name+1,CubeListBuilder.create(),PartPose.offset(side*.25F,.25F,0))
+                    .addOrReplaceChild(name+2,CubeListBuilder.create(),PartPose.offset(0,3,-.75F));
+        }
+        head.addOrReplaceChild("ear_right",CubeListBuilder.create().texOffs(118,11).addBox(0,-1,-.5F,1,2,1),
+                PartPose.offset(3,-1,-1));
+        head.addOrReplaceChild("ear_left",CubeListBuilder.create().texOffs(122,11).addBox(-1,-1,-.5F,1,2,1),
+                PartPose.offset(-3,-1,-1));
+        float[] lean={-.06F,.05F,.04F,-.07F};
+        for(int i=0;i<4;i++) {
+            var thigh=body.addOrReplaceChild("thigh"+i,CubeListBuilder.create().texOffs(64+i*12,15).addBox(-1.5F,0,-1.5F,3,3,3),
+                    PartPose.offsetAndRotation(d.legX()[i],d.hipY(),d.legZ()[i],0,lean[i]*.5F,lean[i]*.6F));
+            var shank=thigh.addOrReplaceChild("shank",CubeListBuilder.create().texOffs(64+i*12,21).addBox(-1.5F,0,-1.5F,3,4,3),
+                    PartPose.offset(0,d.upper(),0));
+            shank.addOrReplaceChild("hoof",CubeListBuilder.create().texOffs(64+i*12,28).addBox(-1.5F,0,-1.5F,3,1,3),
+                    PartPose.offsetAndRotation(0,d.lower(),0,0,0,lean[i]*.8F));
+        }
+        return LayerDefinition.create(mesh,128,64);
     }
 
     @Override public void setupAnim(MuskOxRenderState state) {
@@ -227,34 +234,38 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         // moves the pattern, the duty and the stride together, so changing up lengthens the stride rather than
         // spinning the same one faster.
         float up=Math.max(charge,Mth.clamp((speed-.40F)/.34F,0,1));
-        var cycle=Gait.Cycle.between(up,PLOD,HEAVY);
-        float pos=state.walkAnimationPos;
+        var cycle=Gait.Cycle.between(up,dims.plod(),dims.heavy());
+        float pos=BabyWalk.pos(state.walkAnimationPos,state.isBaby);   // vanilla hands a baby 3x the position; the calf's gait is declared for the true one
         // A RINGED OX DOES NOT MOVE ITS FEET. R298's ring is held, and a ring whose animals shuffle reads as a crowd,
         // so the ring scales the whole gait away and the legs settle onto their stations.
         float drive=Math.max(Gait.settle(speed),charge)*(1-ring*.97F);
-        float sink=Gait.sink(cycle,pos,4,UPPER+LOWER)*drive;
+        float sink=Gait.sink(cycle,pos,4,dims.upper()+dims.lower())*drive;
         float lean=Gait.roll(cycle,pos,4)*drive;
-        float nose=Gait.pitch(cycle,pos,4,UPPER+LOWER)*drive;
+        float nose=Gait.pitch(cycle,pos,4,dims.upper()+dims.lower())*drive;
         float gait=pos/cycle.stride();
         // IDLE IS NOT OPTIONAL. A musk ox at rest is a very still animal, so what it has is a slow deep breath through
         // a big chest, an ear, a tail, and a weight shift that is never on the beat -- and the SKIRT, which keeps
         // moving after everything else has stopped, because hair does.
         float breath=MobAnimations.breathe(t,.042F,own);
+        // THE CALF GRAZES WITH ITS WHOLE FRONT (gold pass v2 round 2): its neck and head together are shorter than its
+        // shoulder is high, so the head-drop alone left the nose a texel and a half off the grass. It dips its forehand
+        // and sinks a little on all four, as a real calf does; the legs are solved to the ground and fold to suit.
+        float young=dims.k()<1F?graze:0F;
 
         // ---- THE BODY ----
         // The heave of a heavy animal is READ OFF the feet rather than keyed: with three of the four down at every
         // moment of a plod, the back rises and falls four times a stride by a little, and rolls from side to side by
         // rather more, which is what a ton of animal on short legs actually does.
-        body.y=STAND_Y+.35F*breath+sink*1.0F-.10F*charge+.20F*ring;
+        body.y=dims.standY()+(.35F*breath-.10F*charge+.20F*ring)*dims.k()+sink*1.0F+young*.8F;
         // Ringing, the whole animal squares up and drops its front; charging, it pitches forward off its hocks. The
         // charge's pitch is kept to a sixth of a radian: a body pitching about its middle carries its feet fore and
         // aft by the whole depth of the leg, and more than this asks them for reach they have not got.
-        body.xRot=.055F*breath+nose*.05F+.06F*ring+.07F*charge-.05F*graze;
+        body.xRot=.055F*breath+nose*.05F+.06F*ring+.07F*charge-.05F*graze+young*.20F;
         body.zRot=lean*.075F+still*.012F*Mth.sin(t*.023F+own*1.7F);
         body.yRot=still*.030F*Mth.sin(t*.019F+own*2.3F)+lean*.025F;
         // The chest swells rather than the whole animal scaling: a leaf part, so nothing cascades.
         body.zScale=1+.012F*breath;
-        tail.xRot+=-.30F+.22F*Mth.sin(t*.10F+own)*(1-ring*.6F)+.35F*ring;
+        tail.xRot+=.10F+.12F*Mth.sin(t*.10F+own)*(1-ring*.6F)+.35F*ring;
         tail.zRot+=.16F*Mth.sin(t*.073F+own*1.4F);
 
         // ---- THE SKIRT: the thing that makes the animal shaggy ----
@@ -263,30 +274,30 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
             // Every plane reads the body's own curve a BEAT LATE, and later the further back it hangs: that lag is the
             // whole difference between hair carried by an animal and hair welded to one. The first build drove them
             // off the same tick as the body and the skirt read as a painted flank.
-            float late=MobAnimations.lag(t,2.5F+i*1.7F);
+            float late=MobAnimations.lag(t,2.5F+i*3.4F);
             float sway=MobAnimations.breathe(late,.042F,own+s*1.9F);
             // Heavy hair, not cloth: the first walk swung these at a quarter radian and eight planes flapped like a
             // coat on a line. A musk ox's skirt SWAYS; the animal under it is what moves.
-            float swing=speed*.15F*Mth.sin((gait-i*.13F-s*.08F)*Mth.TWO_PI);
+            float swing=speed*.15F*Mth.sin((gait-i*.26F-s*.08F)*Mth.TWO_PI);
             // Under a charge the skirt is thrown back; in the ring it hangs dead, which is what makes a ring read as
             // held rather than as frightened.
             // The skirt hangs by gravity too: most of the body's pitch comes back out of it, which is why a CHARGING
             // ox's hair is thrown back off a pitched barrel instead of being driven through the sand in front of it.
-            skirt[s][i].xRot+=swing+still*.018F*sway-charge*.42F-body.xRot*.85F;
-            skirt[s][i].zRot+=side*(.05F*sway+speed*.065F*Mth.cos((gait-i*.17F)*Mth.TWO_PI))*(1-ring*.7F);
-            skirt[s][i].yRot+=side*.05F*Mth.sin(late*.031F+i*1.1F)*(1-ring*.8F);
+            skirt[s][i].xRot+=swing+still*.018F*sway-charge*.22F-body.xRot*.85F;
+            skirt[s][i].zRot+=side*(.05F*sway+speed*.065F*Mth.cos((gait-i*.34F)*Mth.TWO_PI))*(1-ring*.7F);
+            skirt[s][i].yRot+=side*.02F*Mth.sin(late*.031F+i*1.1F)*(1-ring*.8F);
         }
         // HAIR HANGS BY GRAVITY, so the curtains take most of the body's own pitch back out of themselves rather than
         // swinging with the barrel: a chest curtain welded to a charging animal's pitch goes straight into the ground.
-        chestCurtain.xRot+=.10F*breath*.4F+drive*.16F*Mth.sin(gait*Mth.TWO_PI-1.0F)-charge*.30F-body.xRot*.8F;
-        chestCurtain.zRot+=.07F*Mth.sin(MobAnimations.lag(t,3F)*.04F+own);
+        chestCurtain.xRot+=.10F*breath*.4F+drive*.16F*Mth.sin(gait*Mth.TWO_PI-1.0F)-charge*.18F-body.xRot*.8F;
+        chestCurtain.zRot+=.04F*Mth.sin(MobAnimations.lag(t,3F)*.04F+own);
         rumpCurtain.xRot+=-.06F*breath*.4F+drive*.13F*Mth.sin((gait-.25F)*Mth.TWO_PI)-body.xRot*.8F;
-        rumpCurtain.zRot+=-.06F*Mth.sin(MobAnimations.lag(t,4.5F)*.035F+own*1.3F);
+        rumpCurtain.zRot+=-.04F*Mth.sin(MobAnimations.lag(t,4.5F)*.035F+own*1.3F);
 
         // ---- THE NECK, THE HEAD AND THE HORNS ----
         // THE RING IS A HEAD-DROP. Standing, grazing and ringing are three depths of one movement, and the horns come
         // with the head because they are on it.
-        float down=graze*GRAZE_HEAD+ring*RING_HEAD+charge*.10F;
+        float down=graze*GRAZE_HEAD+ring*RING_HEAD+charge*.10F+young*.15F;
         // THE HEAD SWINGS LOW WITH EACH STEP, and on a plodding animal that swing IS the gait seen from a distance --
         // an ox's head is a counterweight and it nods once per beat of the forehand. It is a beat behind the step and
         // it is big: a fifth of a radian, against the reindeer's twentieth, because this animal is carrying its head
@@ -301,7 +312,7 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         // at the thing in front of it rather than at the ground. It is also the only version that keeps the muzzle out
         // of the block the animal is standing in: dropping neck and skull together put the nose two and a half texels
         // under the floor of its own collision box, which the check pass measures and no side view would show.
-        head.xRot=.16F+down*.46F-graze*.06F-ring*.52F-charge*.46F+.02F*breath
+        head.xRot=.06F+down*.46F-graze*.06F-ring*.52F-charge*.46F+.02F*breath
                 // Held nerve: a ringing animal is not still, it trembles. Small and fast on top of a held pose.
                 +ring*.035F*MobAnimations.tremble(t,.55F);
         head.yRot=still*(1-ring)*.16F*Mth.sin(t*.0135F+own*2.7F)+ring*.07F*MobAnimations.tremble(t,.41F);
@@ -328,19 +339,19 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
 
         // ---- THE LEGS, SOLVED FROM WHERE THE FEET MUST BE ----
         for(int leg=0;leg<4;leg++) {
-            float stand=Gait.toGround(body.y,LEG_X[leg],HIP_Y,LEG_Z[leg],body.xRot,body.zRot,HOOF);
-            Gait.path(foot,cycle.phase(pos,leg,4),cycle.duty(),cycle.reach()*drive,stand,CLEAR*drive);
+            float stand=Gait.toGround(body.y,dims.legX()[leg],dims.hipY(),dims.legZ()[leg],body.xRot,body.zRot,dims.hoof());
+            Gait.path(foot,cycle.phase(pos,leg,4),cycle.duty(),cycle.reach()*drive,stand,dims.clear()*drive);
             // RINGING, the animal squares up: the fore feet go forward under the shoulders and the hind ones brace
             // back, which is a stance and not a step, and is why the gait had to be scaled away first.
-            foot.back+=(leg<2?-.6F:1.4F)+ring*(leg<2?-1.6F:1.8F)
-                    -Gait.carriedBack(HIP_Y+stand+HOOF,LEG_Z[leg],body.xRot);
-            Gait.solve(foot,UPPER,LOWER,false);
+            foot.back+=((leg<2?-.6F:1.4F)+ring*(leg<2?-1.6F:1.8F))*dims.k()
+                    -Gait.carriedBack(dims.hipY()+stand+dims.hoof(),dims.legZ()[leg],body.xRot);
+            Gait.solve(foot,dims.upper(),dims.lower(),false);
             thighs[leg].xRot+=foot.upper;
             shanks[leg].xRot+=foot.lower;
             hooves[leg].xRot+=foot.ankle-body.xRot-foot.clearance*.12F;
             hooves[leg].zRot-=body.zRot;
-            thighs[leg].zRot+=Gait.againstRoll(body.zRot,HIP_Y,UPPER+LOWER);
-            thighs[leg].yRot+=(leg%2==0?1:-1)*(.03F+.05F*foot.clearance/Math.max(.1F,CLEAR));
+            thighs[leg].zRot+=Gait.againstRoll(body.zRot,dims.hipY(),dims.upper()+dims.lower());
+            thighs[leg].yRot+=(leg%2==0?1:-1)*(.03F+.05F*foot.clearance/Math.max(.1F,dims.clear()));
             // The weight shift, off the beat and different on every leg: nearly the only thing a standing musk ox
             // does, and without it the animal is furniture.
             float shift=still*.030F*Mth.sin(t*.0125F+own*3.1F+leg*1.9F);

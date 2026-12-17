@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Fennec;
 import org.realisticworldgen.fabric.fauna.FennecContent;
@@ -30,7 +31,10 @@ import org.realisticworldgen.fabric.fauna.FennecContent;
 public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,FennecModel> {
     public static final ModelLayerLocation LAYER=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"fennec"),"main");
-    public static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/fennec_fox/fennec_fox.png");
+    /** GOLD PASS (2026-11-10): the remodel wears the typed 128 x 128 skins; a kit has its own (lowest contrast). The old 64 x 32 skin is
+     *  kept in the harness (art/gold-pass/fennec/old/). */
+    public static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/fennec_fox/fennec_fox.png"),
+            KIT_TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/fennec_fox/fennec_fox_kit.png");
     public static final float SHADOW=.25F,BABY_SCALE=.55F;
     /** The walk animation speed (0..1) above which it trots. */
     public static final float TROT_SPEED=.8F;
@@ -69,7 +73,11 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
     /** The render offset: 0, or -{@link Fennec#SINK} blocks while asleep at the den. */
     public static float sinkFor(boolean atDen) {return atDen?(float)-Fennec.SINK:0F;}
 
-    @Override public Identifier getTextureLocation(FennecRenderState state) {return TEXTURE;}
+    /** Which skin: pure, so a test can read it. */
+    public static final class Pick {
+        public Identifier of(boolean baby) {return baby?KIT_TEXTURE:TEXTURE;}
+    }
+    @Override public Identifier getTextureLocation(FennecRenderState state) {return new Pick().of(state.isBaby);}
     @Override public FennecRenderState createRenderState() {return new FennecRenderState();}
     @Override public void extractRenderState(Fennec fennec,FennecRenderState state,float partialTicks) {
         super.extractRenderState(fennec,state,partialTicks);
@@ -81,6 +89,14 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
     @Override protected void setupRotations(FennecRenderState state,PoseStack poseStack,float bodyRot,float scale) {
         super.setupRotations(state,poseStack,bodyRot,scale);
         poseStack.translate(0F,sinkFor(state.atDen),0F);
+    }
+    /** How far the ear tips stand over the hitbox, in blocks. The hitbox is .5 high and vanilla culls on it grown by .5, so 1.0; the
+     *  ears of the gold pass round 3 are 6.5 units over a head whose top is 11.7 units up: 1.15 blocks standing, more when it sits up. */
+    public static final double EAR_RISE=.45;
+    /** The culling box, pure: the hitbox carried up over the ear tips. */
+    public static AABB cullingBox(AABB hitbox) {return hitbox.expandTowards(0,EAR_RISE,0);}
+    @Override protected AABB getBoundingBoxForCulling(Fennec fennec,float partialTicks) {
+        return cullingBox(super.getBoundingBoxForCulling(fennec,partialTicks));
     }
     @Override protected void scale(FennecRenderState state,PoseStack poseStack) {
         if(state.isBaby) poseStack.scale(BABY_SCALE,BABY_SCALE,BABY_SCALE);

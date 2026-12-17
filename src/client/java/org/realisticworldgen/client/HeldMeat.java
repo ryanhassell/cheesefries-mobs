@@ -69,7 +69,10 @@ public final class HeldMeat {
      *  walks; the kit's muzzle is the same point (the layer scales a baby by .6). */
             RACCOON=new Mouth(0,1F,-3F,.42F),
     /** MF-I4. The raccoon's hands (DOUSE and EAT): the left fore leg's paw end moved to the midline between the two paws. */
-            RACCOON_HANDS=new Mouth(-1.25F,3F,-1.5F,.42F);
+            RACCOON_HANDS=new Mouth(-1.25F,3F,-1.5F,.42F),
+    /** Kit anchors include the half-scale root, so the item size here is in double-density units. */
+            RACCOON_KIT=new Mouth(0,.75F,-2F,.84F),
+            RACCOON_KIT_HANDS=new Mouth(-2.5F,4F,-1F,.84F);
     public static final String WOLF_CHAIN="head/real_head",BEAR_CHAIN="body/head/snout",
             OTTER_CHAIN="body/neck/head/muzzle",RACCOON_CHAIN="head/muzzle",RACCOON_HANDS_CHAIN="fore_l";
 

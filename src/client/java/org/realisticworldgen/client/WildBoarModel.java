@@ -18,14 +18,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** MORE FAUNA MF-I2 (design/more-fauna/wild_boar.md 9, 10). THE WILD BOAR, installed from the PICKED look: B ("old grey-face"), 13 boxes,
- *  and the redo's piglet (B young, 11 boxes). Every box, pivot and rest pose below is the candidate's
- *  ({@code clienttools/mf/WildBoarCandidates}, mf/l2 5f2c2c47b): nothing was redesigned.
- *
+/** The grey-faced adult and the striped piglet have separate rigs and UV layouts.
  *  <pre>
  *  adult (SH 13.8, HBL 22): forebody 7x8x9 and hindquarter 6x6x8 laid over one another, skull 6x6x4 pitched 18 deg nose down, snout 4x3x4
  *    (a child of the skull, the wedge), tusk x2 1x3x1 (children of the snout; HIDDEN on the sow), ear x2 2x2x1, leg x4, tail 1x4x1.
- *  piglet (SH 7): forebody 5x5x5, hindquarter 4x4x4, skull 5x5x4, snout 3x3x2, ear x2 2x1x1, leg x4 2x3x2, tail 1x2x1.
+ *  piglet (SH 7): forebody 5x5x6, hindquarter 4x4x5, neck 4x5x3, skull 5x5x4, snout 3x3x3, ear x2 2x2x1, leg x4 2x3x2, tail 1x2x1.
  *  </pre>
  *  Zero-thick boxes: none (every box is at least 1 unit in each direction), so there is no flat part to z-fight.
  *
@@ -72,17 +69,18 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
         new P("tail","",1,4,1, -.5F,0F,-.5F, 0F,12.5F,8F, 15F,0F)};
 
     static final P[] PIGLET={
-        new P("forebody","",5,5,5, -2.5F,-2.5F,-2.5F, 0F,19.5F,-1.5F, 0F,0F),
-        new P("hindquarter","",4,4,4, -2F,-2F,-2F, 0F,19.5F,2F, 0F,0F),
-        new P("skull","",5,5,4, -2.5F,-2.5F,-4F, 0F,18F,-4F, 8F,0F),
-        new P("snout","skull",3,3,2, -1.5F,-.5F,-6F, 0F,0F,0F, 0F,0F),
-        new P("ear_l","skull",2,1,1, -1F,-1F,-.5F, 1.4F,-2.3F,-.5F, -8F,12F),
-        new P("ear_r","skull",2,1,1, -1F,-1F,-.5F, -1.4F,-2.3F,-.5F, -8F,-12F),
-        new P("leg_fl","",2,3,2, -1F,0F,-1F, 1F,21F,-2.5F, 0F,0F),
-        new P("leg_fr","",2,3,2, -1F,0F,-1F, -1F,21F,-2.5F, 0F,0F),
-        new P("leg_hl","",2,3,2, -1F,0F,-1F, 1F,21F,2.5F, 0F,0F),
-        new P("leg_hr","",2,3,2, -1F,0F,-1F, -1F,21F,2.5F, 0F,0F),
-        new P("tail","",1,2,1, -.5F,0F,-.5F, 0F,17.5F,4F, 15F,0F)};
+        new P("forebody","",5,5,6, -2.5F,-2.5F,-3F, 0F,19.5F,-1.5F, 0F,0F),
+        new P("hindquarter","",4,4,5, -2F,-2F,-2.5F, 0F,19.5F,2.5F, 0F,0F),
+        new P("neck","forebody",4,5,3, -2F,-3F,-5.5F, 0F,0F,0F, 0F,0F),
+        new P("skull","",5,5,4, -2.5F,-2.5F,-3.5F, 0F,18F,-5.5F, 8F,0F),
+        new P("snout","skull",3,3,3, -1.5F,-.5F,-6F, 0F,0F,0F, 0F,0F),
+        new P("ear_l","skull",2,2,1, -1F,-1.5F,-.5F, 1.6F,-2.2F,-1.2F, -20F,18F),
+        new P("ear_r","skull",2,2,1, -1F,-1.5F,-.5F, -1.6F,-2.2F,-1.2F, -20F,-18F),
+        new P("leg_fl","",2,3,2, -1F,0F,-1F, 1.25F,21F,-3F, 0F,0F),
+        new P("leg_fr","",2,3,2, -1F,0F,-1F, -1.25F,21F,-3F, 0F,0F),
+        new P("leg_hl","",2,3,2, -1F,0F,-1F, .9F,21F,3.5F, 0F,0F),
+        new P("leg_hr","",2,3,2, -1F,0F,-1F, -.9F,21F,3.5F, 0F,0F),
+        new P("tail","",1,2,1, -.5F,0F,-.5F, 0F,18.5F,5F, 15F,0F)};
 
     /** Shelf-packs the boxes' nets (2*(d+w) by d+h) into the texture, tallest first: the layout the picked skins were typed against. */
     static Map<String,int[]> pack(P[] rows,int tw,int th) {

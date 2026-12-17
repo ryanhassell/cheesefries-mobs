@@ -10,7 +10,7 @@ import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Hedgehog;
 
 /** SMALL FAUNA 2.5 (SF2-50). Draws a hedgehog with the picked look A ({@link HedgehogModel}) in its one skin,
- *  {@code textures/entity/hedgehog/hedgehog.png} (64 x 32), at scale 1.0, shadow .15. The renderer copies the animal's render contract
+ *  {@code textures/entity/hedgehog/hedgehog.png} (64 x 64), at scale 1.0, shadow .15. The renderer copies the animal's render contract
  *  ({@link Hedgehog#ball()}, {@link Hedgehog#snout()}, the inherited walk position) into a {@link HedgehogRenderState} and nothing
  *  else; the pure part is {@link #fill}. The PEEK (the head pushed out of the ball) is the hold at ball {@link Hedgehog#PEEK}: a
  *  narrow window round it, so a roll that only passes through it shows the head for a tick at most. */

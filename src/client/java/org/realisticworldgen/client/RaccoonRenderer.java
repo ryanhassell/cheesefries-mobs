@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.WeakHashMap;
 
 /** MORE FAUNA MF-I4. Draws a raccoon with its picked look ({@link RaccoonModel}, look B) and its two skins,
- *  {@code textures/entity/raccoon/raccoon.png} (64 x 32) and {@code raccoon_kit.png} (32 x 16).
+ *  {@code textures/entity/raccoon/raccoon.png} (64 x 32) and {@code raccoon_kit.png} (64 x 32).
  *
  *  An {@link AgeableMobRenderer} on the kit: a kit has a rig and a skin of its own (the pick). The entity gives a kit the scale
  *  attribute .5 ({@code Raccoon.setKit}); the picked kit is already drawn at the size it was picked at (about two thirds of the adult's
@@ -40,8 +40,8 @@ public final class RaccoonRenderer extends AgeableMobRenderer<Raccoon,RaccoonRen
 
     public RaccoonRenderer(EntityRendererProvider.Context context) {
         super(context,new RaccoonModel(context.bakeLayer(LAYER)),new RaccoonModel(context.bakeLayer(KIT_LAYER)),SHADOW);
-        addLayer(new Gate(this,new HeldMeat.Layer<>(this,RaccoonModel::toMouth,HeldMeat.RACCOON),false));
-        addLayer(new Gate(this,new HeldMeat.Layer<>(this,RaccoonModel::toHands,HeldMeat.RACCOON_HANDS),true));
+        addLayer(new Gate(this,new HeldMeat.Layer<>(this,RaccoonModel::toMouth,HeldMeat.RACCOON,HeldMeat.RACCOON_KIT),false));
+        addLayer(new Gate(this,new HeldMeat.Layer<>(this,RaccoonModel::toHands,HeldMeat.RACCOON_HANDS,HeldMeat.RACCOON_KIT_HANDS),true));
     }
 
     /** Shows the wrapped layer only while the item is (not) carried in the hands. */

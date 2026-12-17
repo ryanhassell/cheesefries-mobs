@@ -18,7 +18,7 @@ import org.realisticworldgen.fabric.Ibex;
  *  counterweight.
  *
  *  <h2>The horns</h2>
- *  Three links each through {@link ModelShapes#curve}, and the three bends are three different numbers on purpose --
+ *  Four links each (GOLD PASS rebuild), and the bends are different numbers on purpose --
  *  the musk ox paid for that lesson, where one bend repeated down the links gave a longhorn steer's spike. An ibex's
  *  horn goes UP and slightly out, then BACK over the shoulders in a long shallow arc, then out again at the tip. It
  *  is drawn a little deeper than it is wide in every link, so the KNOBS -- the ridges along the front face, which
@@ -47,21 +47,28 @@ import org.realisticworldgen.fabric.Ibex;
 public final class IbexModel extends EntityModel<IbexRenderState> {
     /** One full stride of walkAnimationPos: the game drives the gait off distance covered, not off the clock. */
     public static final float STRIDE=Mth.TWO_PI;
-    /** Where the body hangs: the floor of the collision box is model y 24, the legs are 12 units long, so the body
-     *  sits at 12 and the hooves land exactly on the floor. */
-    static final float BODY_Y=12F;
+    /** Where the body hangs (GOLD PASS rebuild, harness design/gold-pass/ibex-detail.md): the body part's pivot is 14 units
+     *  over the ground; fore legs are 6 + 3 + 2 from a hinge at height 11 and hind legs 7 + 4 + 2 from one at 13, which puts
+     *  every sole on the floor of the collision box (model y 24). */
+    static final float BODY_Y=10F;
+    /** GOLD PASS r2: the kid's size beside the adult (its box is .4 x .7 against .62 x 1.15). */
+    public static final float KID_SIZE=.60F;
     /** How far the animal rears, in radians, and how far it pitches onto its horns in the charge. */
     static final float REAR=.85F,PITCH=.26F;
+    /** Links in one horn. */
+    static final int LINKS=4;
+    /** The brisket's fixed lean. */
+    static final float COLLAR=.30F;
 
     private final ModelPart body,rump,neck,head,muzzle,beard,earLeft,earRight,tail,tongue;
     private final ModelPart[] hornLeft,hornRight;
     private final ModelPart[] upper=new ModelPart[4],lower=new ModelPart[4],hoof=new ModelPart[4];
 
-    /** The three links of one horn, parent first. */
+    /** The links of one horn, parent first. */
     private static ModelPart[] chain(ModelPart head,String name) {
-        var links=new ModelPart[3];
+        var links=new ModelPart[LINKS];
         var at=head;
-        for(int i=0;i<3;i++) {at=at.getChild(name+i);links[i]=at;}
+        for(int i=0;i<LINKS;i++) {at=at.getChild(name+i);links[i]=at;}
         return links;
     }
 
@@ -88,94 +95,85 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
 
     public static LayerDefinition createBodyLayer() {
         var mesh=new MeshDefinition();var root=mesh.getRoot();
-        // THE CHEST IS FORWARD AND DEEP and the back falls away behind it, which is the counterweight the horns
-        // need and is the whole difference from a sheep's even barrel.
-        var body=root.addOrReplaceChild("body",ModelShapes.run(ModelShapes.Axis.Z,-10,
-                new ModelShapes.Section(0,0,-2,9,10,0,-.5F),
-                new ModelShapes.Section(0,20,7,8,9,0,.5F)),PartPose.offset(0,BODY_Y,0));
-        var rump=body.addOrReplaceChild("rump",CubeListBuilder.create().texOffs(0,40).addBox(-3.5F,-4,0,7,8,6),
-                PartPose.offsetAndRotation(0,.5F,7,.06F,0,0));
-        rump.addOrReplaceChild("tail",ModelShapes.plane(28,40,ModelShapes.Axis.X,0,0,0,4,3),
-                PartPose.offsetAndRotation(.4F,-3F,5.6F,.55F,.12F,0));
-        // THE NECK IS HEAVY and carried UP: a goat's is level and an ibex's is a crest.
-        var neck=body.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(40,0).addBox(-3,-3.5F,-8,6,7,8),
-                PartPose.offsetAndRotation(0,-3,-9,-.42F,0,0));
-        var head=neck.addOrReplaceChild("head",CubeListBuilder.create().texOffs(40,17).addBox(-2.5F,-3,-5,5,6,5),
-                PartPose.offsetAndRotation(0,-1,-6.5F,.36F,0,0));
-        var muzzle=head.addOrReplaceChild("muzzle",CubeListBuilder.create().texOffs(40,30).addBox(-1.5F,-2,-4,3,4,4),
-                PartPose.offset(0,1.4F,-4.6F));
-        // The tongue, two texels of it, out only at the salt. R331 spends a clause on the licking, so the licking
-        // gets something a player can actually see it with.
-        muzzle.addOrReplaceChild("tongue",ModelShapes.plane(40,40,ModelShapes.Axis.Y,-1,0,-3,2,3),
-                PartPose.offsetAndRotation(0,2F,-3.6F,.30F,0,0));
-        // THE BEARD: a plane under the chin, and the animal's secondary motion.
-        head.addOrReplaceChild("beard",ModelShapes.plane(40,45,ModelShapes.Axis.X,0,0,-1,7,4),
-                PartPose.offsetAndRotation(.2F,2.2F,-3.2F,.18F,.06F,0));
-        head.addOrReplaceChild("ear_left",ModelShapes.plane(52,45,ModelShapes.Axis.Y,0,0,-1.5F,4,3),
-                PartPose.offsetAndRotation(2.2F,-1.2F,-1.0F,.20F,.52F,.55F));
-        head.addOrReplaceChild("ear_right",ModelShapes.plane(52,50,ModelShapes.Axis.Y,-4,0,-1.5F,4,3),
-                PartPose.offsetAndRotation(-2.2F,-1.2F,-1.0F,.16F,-.56F,-.50F));
-        // THE HORNS. Three bends, three different numbers: UP and out, BACK over the shoulders, and out again at
-        // the tip. Deeper than wide in every link, so the knobs -- the ridges along the front face, which are what
-        // tells an ibex's horn from a goat's at any distance -- have a face of their own in the skin.
-        //
-        // Built here rather than through ModelShapes.curve for ONE reason and it is a UV reason: curve packs each
-        // link's texels directly under the last at a stride of (width + height), which is short by the link's
-        // LENGTH, so links two and three are cut from the same texels as link one. Every link is given its own
-        // rectangle instead.
-        // A SCIMITAR AND NOT A PAIR OF WINGS. The first pass turned each link a sixth of a radian OUT as well as
-        // back, and the horns came off the skull sideways like a longhorn's -- which is the musk ox's mistake in a
-        // different direction. An ibex's horns stay within a hand's width of the midline the whole way: the yaw is
-        // a tenth of a radian and the arc is all in the pitch.
-        horn(head,"horn_left",1.7F,-2.8F,-1F,72,
-                new ModelShapes.Bend(7,-.95F,.13F,.06F),
-                new ModelShapes.Bend(8,.50F,.06F,.04F),
-                new ModelShapes.Bend(6,.45F,-.05F,-.06F));
-        horn(head,"horn_right",-1.7F,-2.8F,-1F,96,
-                new ModelShapes.Bend(7,-.92F,-.16F,-.08F),
-                new ModelShapes.Bend(7,.55F,-.04F,-.03F),
-                new ModelShapes.Bend(6,.40F,.07F,.07F));
-        // FOUR LEGS, three parts each, and every one of them given its own angle by the fixed jitter -- a loop that
-        // placed them by index alone would produce the mirror-symmetric animal R334 names as the first fault.
-        //
-        // The lengths are not free: five, four and two is eleven texels from a hinge at model y 13, which puts the
-        // soles exactly on 24, the floor of the collision box. An ibex that stood in the rock would be a poor joke
-        // on a requirement about ledges.
-        leg(body,0,3.2F,-6.5F,60);
-        leg(body,1,-3.2F,-6.8F,70);
-        leg(body,2,3.0F,6.0F,80);
-        leg(body,3,-3.0F,6.3F,90);
+        // THE BODY IS THREE CUBES: a deep chest well forward, a barrel one unit lower on top and one higher below (the
+        // tuck), and the withers hump that carries the mane and the dorsal stripe. The shoulder stands over the croup.
+        var body=root.addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-5,-5,-9,10,11,10)
+                .texOffs(0,21).addBox(-4.5F,-4,0,9,9,8)
+                .texOffs(62,21).addBox(-3,-6,-9,6,2,8),PartPose.offset(0,BODY_Y,0));
+        // THE BRISKET: a fixed collar that fills the angle under the neck, so the neck never leaves the chest as a bar.
+        body.addOrReplaceChild("collar",CubeListBuilder.create().texOffs(90,21).addBox(-4,-4,-3,8,8,4),
+                PartPose.offsetAndRotation(0,0,-8,COLLAR,0,0));
+        var rump=body.addOrReplaceChild("rump",CubeListBuilder.create().texOffs(34,21).addBox(-4,-.5F,-1,8,9,6),
+                PartPose.offsetAndRotation(0,-3,8,.06F,0,0));
+        rump.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(114,0).addBox(-1,0,-.5F,2,4,2),
+                PartPose.offsetAndRotation(0,.5F,5,.55F,0,0));
+        // THE NECK IS HEAVY and carried UP; its pivot is three units inside the chest's front and its rear face is at the
+        // pivot, so it crosses the chest's front plane in every pose.
+        var neck=body.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(40,0).addBox(-3.5F,-4.5F,-9,7,9,9),
+                PartPose.offsetAndRotation(0,-1.5F,-6,-.60F,0,0));
+        // The head's rear face is three units inside the neck, and it is half a unit narrower each side: a flesh ring.
+        var head=neck.addOrReplaceChild("head",CubeListBuilder.create().texOffs(72,0).addBox(-3,-4,-5.5F,6,7,7),
+                PartPose.offsetAndRotation(0,-1,-7.5F,.55F,0,0));
+        var muzzle=head.addOrReplaceChild("muzzle",CubeListBuilder.create().texOffs(98,0).addBox(-2,-2,-4,4,4,4),
+                PartPose.offset(0,.5F,-4.5F));
+        // The tongue, out only at the salt.
+        muzzle.addOrReplaceChild("tongue",ModelShapes.plane(104,12,ModelShapes.Axis.Y,-1,0,-3,2,3),
+                PartPose.offsetAndRotation(0,1.9F,-3.4F,.30F,0,0));
+        // THE BEARD: a short plane under the chin, the male's only, and the animal's secondary motion.
+        head.addOrReplaceChild("beard",ModelShapes.plane(98,12,ModelShapes.Axis.X,0,0,-1.5F,5,3),
+                PartPose.offsetAndRotation(.2F,2F,-4F,.18F,.06F,0));
+        head.addOrReplaceChild("ear_left",CubeListBuilder.create().texOffs(98,8).addBox(0,-1,-.5F,3,2,1),
+                PartPose.offsetAndRotation(2.5F,-2.5F,0F,.20F,.42F,.34F));
+        head.addOrReplaceChild("ear_right",CubeListBuilder.create().texOffs(106,8).addBox(-3,-1,-.5F,3,2,1),
+                PartPose.offsetAndRotation(-2.5F,-2.5F,0F,.16F,-.46F,-.30F));
+        // THE HORNS: four links each, every one an integer box with its own rectangle of skin. A +z box is LIFTED by a
+        // positive pitch, so the first link stands up off the crown, the next two turn it back over the withers and the
+        // last curls the tip down: cumulative pitch 1.15, .65, .10, -.40. They stay near the midline (a scimitar, not a
+        // longhorn's wings); the two sides differ a little in every yaw.
+        horn(head,"horn_left",1.5F,0,38,.13F,.06F,0F,-.05F);
+        horn(head,"horn_right",-1.5F,0,48,-.16F,-.04F,0F,.07F);
+        // FOUR LEGS, three parts each: an upper buried in the body, a shin that sits one unit up inside it so the knee
+        // never opens, and a hoof wider than the shin. The hind upper is a real thigh, half a unit proud of the barrel.
+        leg(body,0,2.5F,-6F,true,0,58);
+        leg(body,1,-2.5F,-6F,true,16,58);
+        leg(body,2,3F,8F,false,66,38);
+        leg(body,3,-3F,8F,false,86,38);
         return LayerDefinition.create(mesh,128,128);
     }
-    /** One horn: three links, each with its OWN bend and its OWN rectangle of skin. */
-    private static void horn(PartDefinition head,String name,float x,float y,float z,int u,ModelShapes.Bend... bends) {
+    /** One horn: four links, each with its own pitch and yaw and its own rectangle of skin. */
+    private static void horn(PartDefinition head,String name,float x,int u,int v,float... yaw) {
+        float[] pitch={1.15F,-.50F,-.55F,-.50F};
+        int[][] box={{3,4,6},{3,4,6},{2,3,6},{2,2,5}};
+        int[] us={u,u+18,u+36,u+52};
         var attach=head;
-        float w=3,h=4;
-        int[] rows={0,13,26};
-        for(int i=0;i<bends.length;i++) {
-            var bend=bends[i];
-            var box=CubeListBuilder.create().texOffs(u,rows[i])
-                    .addBox(-w/2,-h/2,0,Math.round(w),Math.round(h),Math.round(bend.length()));
-            attach=attach.addOrReplaceChild(name+i,box,i==0
-                    ?PartPose.offsetAndRotation(x,y,z,bend.x(),bend.y(),bend.z())
-                    :PartPose.offsetAndRotation(0,0,bends[i-1].length(),bend.x(),bend.y(),bend.z()));
-            w=Math.max(2,w*.84F);h=Math.max(2,h*.84F);
+        for(int i=0;i<LINKS;i++) {
+            int w=box[i][0],h=box[i][1],d=box[i][2];
+            // Links two and three sit on the parent's TOP edge (y -2), so the knob face runs on unbroken.
+            var cube=CubeListBuilder.create().texOffs(us[i],v).addBox(-w/2F,-2,0,w,h,d);
+            attach=attach.addOrReplaceChild(name+i,cube,i==0
+                    ?PartPose.offsetAndRotation(x,-3F,0F,pitch[i],yaw[i],0)
+                    :PartPose.offsetAndRotation(0,0,5,pitch[i],yaw[i],0));
         }
     }
-    private static void leg(PartDefinition body,int index,float x,float z,int row) {
-        var top=body.addOrReplaceChild("leg"+index,CubeListBuilder.create().texOffs(0,row).addBox(-1.5F,0,-1.5F,3,5,3),
-                PartPose.offsetAndRotation(x,1F,z,ModelShapes.jitter(index,1)*.06F,ModelShapes.jitter(index,2)*.10F,
+    private static void leg(PartDefinition body,int index,float x,float z,boolean fore,int u,int v) {
+        var upperBox=fore?CubeListBuilder.create().texOffs(u,v).addBox(-2,0,-2,4,7,4)
+                :CubeListBuilder.create().texOffs(u,v).addBox(-2,0,-3,4,8,6);
+        var top=body.addOrReplaceChild("leg"+index,upperBox,
+                PartPose.offsetAndRotation(x,fore?3F:1F,z,ModelShapes.jitter(index,1)*.06F,ModelShapes.jitter(index,2)*.10F,
                         ModelShapes.jitter(index,3)*.05F));
-        var shin=top.addOrReplaceChild("shin"+index,CubeListBuilder.create().texOffs(14,row).addBox(-1,0,-1,2,4,2),
-                PartPose.offsetAndRotation(0,5,0,ModelShapes.jitter(index,4)*.08F,0,0));
-        shin.addOrReplaceChild("hoof"+index,CubeListBuilder.create().texOffs(24,row).addBox(-1.5F,0,-2,3,2,3),
-                PartPose.offsetAndRotation(0,4,0,0,ModelShapes.jitter(index,5)*.08F,0));
+        int su=fore?32+12*index:106,sv=fore?58:38+9*(index-2);
+        var shinBox=CubeListBuilder.create().texOffs(su,sv).addBox(-1.5F,-1,-1.5F,3,fore?5:6,3);
+        var shin=top.addOrReplaceChild("shin"+index,shinBox,
+                PartPose.offsetAndRotation(0,fore?6:7,fore?0:1,ModelShapes.jitter(index,4)*.08F,0,0));
+        shin.addOrReplaceChild("hoof"+index,CubeListBuilder.create().texOffs(56+16*index,58).addBox(-2,0,-2.4F,4,2,4),
+                PartPose.offsetAndRotation(0,fore?3:4,0,0,ModelShapes.jitter(index,5)*.08F,0));
     }
 
     @Override public void setupAnim(IbexRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float speed=Math.min(1,state.walkAnimationSpeed),gait=state.walkAnimationPos/STRIDE;
+        float speed=Math.min(1,state.walkAnimationSpeed),gait=BabyWalk.pos(state.walkAnimationPos,state.kid)/STRIDE;
         float down=Mth.clamp(state.lick,0,1),up=Mth.clamp(state.rear,0,1),hit=Mth.clamp(state.struck,0,1);
         boolean climb=state.work==Ibex.Work.CLIMB;
         boolean charge=state.work==Ibex.Work.CHARGE;
@@ -187,15 +185,24 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         // Rearing lifts the whole animal onto its hocks and stands it up; charging pitches it forward onto the
         // horns; a hit rocks it back. All three are the SAME axis and they are written in one place so they add
         // rather than fight.
-        body.y=BODY_Y-up*4.4F-(charge?1.2F:0)-hit*1.4F-(climb?.8F:0)-down*1.2F;
-        body.xRot=-up*REAR+(charge?PITCH:0)+hit*-.20F+down*.08F+(climb?-.18F:0)
+        // GOLD PASS r2, THE KID IS SMALL IN THE MODEL: the game's renderer does not shrink a baby (LivingEntityRenderer scales
+        // by the scale attribute only), so the kid was being drawn at the adult's size inside a .4 x .7 box. The whole
+        // animal hangs off the body, so the size is set once here; its legs are a fifth longer for its size (the hind a
+        // touch less, so all four soles meet the ground: 3+11*1.2127 = 1+13*1.18 = 16.34 units under the body's pivot).
+        float size=state.kid?KID_SIZE:1F,drop=state.kid?16.34F:24F-BODY_Y;
+        // AT THE SALT the forequarters go down a little and the hind hooves STAY PLANTED: the body pitches about the hind
+        // pivots (z 8, so it sinks by 8 sin) instead of being lifted, which is what left the hind hooves a unit in the air.
+        float bow=down*.05F;
+        body.y=24F-size*(drop+up*5.4F+(charge?1.2F:0)+hit*1.4F+(climb?1.4F:0)-8F*Mth.sin(bow));
+        body.xScale=body.zScale=size;
+        body.xRot=-up*REAR+(charge?PITCH:0)+hit*-.20F+bow+(climb?-.18F:0)
                 +.02F*breath+still*.02F*Mth.sin(t*.05F+own);
         body.zRot=still*.02F*Mth.sin(t*.031F+own*1.7F)+hit*.09F*Mth.sin(t*1.9F)
                 // A walking quadruped rolls a little over the planted diagonal, which is what keeps a walk from
                 // reading as a toy on wheels.
                 +speed*.05F*Mth.sin(gait*Mth.TWO_PI);
         body.yRot=still*.03F*Mth.sin(t*.024F+own*2.3F);
-        body.yScale=1+.018F*breath;
+        body.yScale=size*(1+.018F*breath);
         // The rump follows the body a beat late, which is the whole difference between a spine and a plank.
         rump.xRot=.06F-up*.30F+speed*.07F*Mth.sin(MobAnimations.lag(t,2)*.2F+gait*Mth.TWO_PI)
                 +hit*-.14F;
@@ -206,11 +213,11 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         // ---- THE NECK AND HEAD ----
         // At the salt the head goes right DOWN and stays down -- it is the pose R331 makes the animal reachable in,
         // so it has to read from across a valley. Rearing throws it back; a hit snaps it back further and faster.
-        neck.xRot=-.42F+down*1.30F-up*.55F+(charge?.30F:0)+hit*-.55F+(climb?-.26F:0)
+        neck.xRot=-.60F+down*1.30F-up*.30F+(charge?.30F:0)+hit*-.35F+(climb?-.26F:0)
                 +still*.05F*Mth.sin(t*.04F+own)+.02F*breath;
         neck.yRot=still*.14F*Mth.sin(t*.021F+own*2.1F)+speed*.05F*Mth.sin(gait*Mth.TWO_PI+2.1F);
         neck.zRot=still*.04F*Mth.sin(t*.017F+own*3.1F)+hit*.12F*Mth.sin(t*2.1F);
-        head.xRot=.36F+down*.62F-up*.40F+(charge?.22F:0)+hit*-.40F
+        head.xRot=.55F+down*.62F-up*.20F+(charge?.22F:0)+hit*-.25F
                 +still*.06F*Mth.sin(lagged*.04F+own)+speed*.06F*Mth.sin(gait*Mth.TWO_PI+.4F);
         head.yRot=still*.18F*Mth.sin(lagged*.021F+own*2.1F);
         head.zRot=still*.05F*Mth.sin(lagged*.017F+own*3.1F)+hit*.16F*Mth.sin(t*2.3F);
@@ -234,21 +241,24 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         // dying away, which is the frame the crack lands on made visible.
         float ring=hit*Mth.sin(t*2.6F)*.09F;
         boolean grown=state.male&&!state.kid;
-        for(int i=0;i<3;i++) {
-            float along=i/2F;
+        beard.visible=grown;
+        for(int i=0;i<LINKS;i++) {
+            float along=i/3F;
             hornLeft[i].zRot+=ring*(.4F+along);
             hornRight[i].zRot-=ring*(.35F+along);
             hornLeft[i].xRot+=ring*.5F*along;
             hornRight[i].xRot+=ring*.45F*along;
-            // A female's horns are a third the length and the kid's are almost nothing: the same parts, scaled, so
-            // one model carries all three and a player reads the difference at distance.
-            float size=state.kid?.25F:grown?1F:.42F;
-            hornLeft[i].xScale=hornLeft[i].yScale=hornLeft[i].zScale=size;
-            hornRight[i].xScale=hornRight[i].yScale=hornRight[i].zScale=size;
+            hornLeft[i].visible=hornRight[i].visible=!state.kid||i==0;
         }
+        // A part's scale carries on to its children, so the size is set ONCE, on the first link: a male's is full; a
+        // female's is a short curved pair, the same arc at six tenths; a kid's is a nub of the first link alone.
+        float wide=grown?1F:.6F,longways=state.kid?.4F:grown?1F:.6F;
+        hornLeft[0].xScale=hornLeft[0].yScale=hornRight[0].xScale=hornRight[0].yScale=wide;
+        hornLeft[0].zScale=hornRight[0].zScale=longways;
         // A kid is not a small ibex: shorter in the face and rounder in the skull.
         muzzle.zScale=1-.30F*(state.kid?1:0);
-        head.xScale=head.yScale=1+.10F*(state.kid?1:0);
+        head.xScale=head.yScale=state.kid?1.30F:1F;
+        head.zScale=state.kid?1.20F:1F;
 
         // ---- THE LEGS ----
         // Diagonal pairs, on stance and lift rather than on a sine, so the hoof turns at a constant rate while it
@@ -263,7 +273,11 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
             // REARING folds the forelegs up under the chest and straightens the hind ones; CHARGING drives them all
             // back; a hit braces all four.
             float tuck=front?up*1.45F:up*.10F;
-            upper[i].xRot=drive*step*reach+tuck+(charge?(front?-.22F:.14F):0)+hit*(front?-.12F:.08F)
+            // At the salt the fore knees give (knee forward, cannon back) by exactly what the bow lowers the shoulder:
+            // 9 cos a + 2 = 11 - 14 sin(bow), so the fore hooves stay on the ground too.
+            float kneel=front?.40F*down:0F;
+            upper[i].yScale=state.kid?(front?1.2127F:1.18F):1F;
+            upper[i].xRot=drive*step*reach+tuck-kneel+(charge?(front?-.22F:.14F):0)+hit*(front?-.12F:.08F)
                     +(1-drive)*.02F*Mth.sin(t*.05F+own+i)
                     // The whole body is pitching; the feet stay on the ground, so they take its pitch back out of
                     // themselves. Without this every degree of rear drives the hooves through the rock.
@@ -273,7 +287,7 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
                     -body.xRot*(front?1-up:1);
             upper[i].yRot=ModelShapes.jitter(i,2)*.10F+drive*.04F*Mth.sin(phase*Mth.TWO_PI);
             // The knee. It folds on the swing and straightens on the stance, and it folds far more on a climb.
-            lower[i].xRot=drive*lift*knee+(front?up*1.30F:up*.20F)+ModelShapes.jitter(i,4)*.08F
+            lower[i].xRot=drive*lift*knee+2F*kneel+(front?up*1.30F:up*.20F)+ModelShapes.jitter(i,4)*.08F
                     +(charge?.18F:0);
             // Toes up on the recovery and never down: a hoof rolled the other way goes through the ground, which is
             // the same sign error the otter's flippers cost us.
@@ -281,6 +295,9 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
             // negative turn here drives its toe straight into the rock -- the same sign error, on the same axis,
             // that the sea otter's hind flippers cost us.
             hoof[i].xRot=drive*lift*(climb?.60F:.35F)-up*(front?.9F:0);
+            // GOLD PASS: the hoof is four units long now, so a planted one is held LEVEL: it takes the leg's and the body's
+            // pitch back out of itself while it is down (not on the swing, and not on the forelegs of a reared animal).
+            hoof[i].xRot-=(body.xRot+upper[i].xRot+lower[i].xRot)*(1-Math.min(1,drive*lift))*(front?1-up:1);
             hoof[i].yRot=ModelShapes.jitter(i,5)*.08F;
         }
     }

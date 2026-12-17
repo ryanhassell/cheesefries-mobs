@@ -3,7 +3,7 @@ plugins {
 }
 
 repositories { mavenCentral() }
-def requiredMods = ['cheesefries-core', 'cheesefries-worldgen']
+def requiredMods = ['cheesefries-core': core_version, 'cheesefries-worldgen': worldgen_version]
 repositories {
     exclusiveContent {
         forRepository {
@@ -35,11 +35,11 @@ dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    requiredMods.each { mod ->
+    requiredMods.each { mod, revision ->
         if (project.hasProperty('localMods')) {
-            implementation files("${project.property('localMods')}/${mod}-${project.version}.jar")
+            implementation files("${project.property('localMods')}/${mod}-${revision}.jar")
         } else {
-            implementation "org.cheesefries:${mod}:${project.version}"
+            implementation "org.cheesefries:${mod}:${revision}"
         }
     }
 }
@@ -49,10 +49,15 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
 }
+sourceSets.test {
+    compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+    runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+}
 test { useJUnitPlatform() }
 processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') { expand version: project.version }
+    def versions = [version: project.version, core_version: core_version, worldgen_version: worldgen_version]
+    inputs.properties versions
+    filesMatching('fabric.mod.json') { expand versions }
 }
 jar {
     from 'LICENSE'
@@ -70,6 +75,9 @@ tasks.register('verifyMod') {
             def meta = json('fabric.mod.json')
             assert meta.id == 'cheesefries_mobs'
             assert meta.version == project.version.toString()
+            requiredMods.each { mod, revision ->
+                assert meta.depends[mod.replace('-', '_')] == "=${revision}"
+            }
             assert zip.getEntry('LICENSE') != null
             def checkClass = { type -> assert zip.getEntry(type.replace('.', '/') + '.class') != null }
             meta.entrypoints?.values()?.flatten()?.each(checkClass)

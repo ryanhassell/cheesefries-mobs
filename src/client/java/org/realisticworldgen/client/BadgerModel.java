@@ -12,42 +12,28 @@ import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 
-/** MORE FAUNA MF-I3 (design/more-fauna/badger.md). THE EUROPEAN BADGER, the PICKED LOOK B ("autumn buff", first version, {@code mf/l3}
- *  241df5b73) copied box for box from the studio candidate, adult and cub. Thirteen boxes (the fox, the vanilla neighbour, has ten):
- *  <pre>
- *   body (an empty pivot at the core's height, the only part that is not in the pick) >
- *     core 4x3x5, hips 6x4x5 (the wedge: one unit higher and one wider each side), skull 4x4x2 pitched 8 degrees nose-down
- *       (snout 2x2x1, ear_r / ear_l 2x2x1, round tops cut in the skin by alpha, never set alike),
- *     leg_fr / leg_fl 2x2x2 (foot_r / foot_l 2x1x3: the digging forepaws, claws painted on the front), leg_hr / leg_hl 2x2x2,
- *     tail 2x1x3 pitched 20 degrees down
- *  </pre>
- *  The pivot only lets the rigid body move as one (every other pose, offset and box equals the candidate's; {@code BadgerInstallTests}
- *  pins each). The cub is the candidate's own build (its own boxes: head 5x4x3, hips 6x4x4, no forefeet, ears 2x2x1, legs 2x2x2) drawn through
- *  {@link MeshTransformer#scaling} at {@link #CUB_SCALE}, so the renderer draws it at scale 1. The transformer scales the ROOT only, so every offset in the
- *  rig (and every unit in {@link #setupAnim}) is an AUTHORED unit and only the walk position's ground per cycle needs the scale ({@code k}).
- *
- *  <p>Every state of {@link BadgerRenderState.State}: the three gaits ({@link Gait}: WALK .65, TROT .48, RUN as a GALLOP .33, never a
- *  bound), the idle life (a breath, an ear, the tail, a glance: four periods whose least common multiple is {@link #idleLcm()}),
- *  SNIFF (nose up, twitching), SNUFFLE (nose within half a unit of the ground, the chew), DIG (the forepaws alternate at the bank,
- *  each stroke held {@link #DIG_HOLD} ticks, the nose against the bank), GROOM (sat back, the hind leg scratching), ENTER and EMERGE
- *  (head first into the hole, head first out of it), DISPLAY (the growl: stiff, head low, ears back, tail up), BITE (the lunge) and
- *  PLAY (the cub's bow and hop). HIDDEN draws nothing (the renderer). Eyes are painted on the head; there is no eye part. */
+/** A compact adult with a broad, unbroken blaze. The cub has a separate neck pivot and denser skin. */
 public final class BadgerModel extends EntityModel<BadgerRenderState> {
-    public static final int TEX_W=64,TEX_H=32;
+    public static final int TEX_W=64,TEX_H=32,CUB_TEX_W=64,CUB_TEX_H=64;
+    /** The adult uses one model unit per texture pixel. */
+    public static final float ADULT_SCALE=1F;
     /** The cub is the cub rig drawn at this scale. */
-    public static final float CUB_SCALE=.5F;
+    public static final float CUB_SCALE=.375F;
     /** The walk position of a young animal runs three times as fast (vanilla's positionScale), so the cub's cycles are this much longer. */
     public static final float CUB_CYCLE=1.5F;
 
-    /** Ground per cycle in model units (FAUNA-STANDARD 7 A3 over a hip height of 2.5: walk 1.3, trot 2.4, gallop 3.6). */
-    public static final Gait.Cycle WALK=new Gait.Cycle(Gait.Pattern.WALK,Gait.WALK_DUTY,3.5F),
-            TROT=new Gait.Cycle(Gait.Pattern.TROT,Gait.TROT_DUTY,6F),
-            RUN=new Gait.Cycle(Gait.Pattern.GALLOP,Gait.GALLOP_DUTY,9F);
+    /** Ground per cycle in model units (FAUNA-STANDARD 7 A3 over a hip height of 3.5). */
+    public static final Gait.Cycle WALK=new Gait.Cycle(Gait.Pattern.WALK,Gait.WALK_DUTY,4.9F),
+            TROT=new Gait.Cycle(Gait.Pattern.TROT,Gait.TROT_DUTY,8.4F),
+            RUN=new Gait.Cycle(Gait.Pattern.GALLOP,Gait.GALLOP_DUTY,12.6F);
 
     /** The four idle periods in ticks (a breath, an ear flick, a tail drift, a glance) and the dig's stroke clock. */
     public static final int BREATH=48,EAR=130,TAIL=90,GLANCE=170,DIG_PERIOD=40,DIG_HOLD=8;
-    /** How far under the ground the body sinks at burrowed 1.0, authored units (the ear tips are 5.5 high), and the pitch of the dive. */
-    public static final float SINK=8.5F,DIVE=.62F;
+    /** How far under the ground the body sinks at burrowed 1.0, authored units, and the pitch of the dive. */
+    public static final float SINK=8.5F,CUB_SINK=17F,DIVE=.62F;
+    /** The head's own share of a pitch or a yaw never passes these (radians): inside the no-gap limits of the join. */
+    public static final float HEAD_MAX_PITCH=.7F,HEAD_MAX_YAW=.6F,NECK_SHARE=.4F;
+    public static float sink(boolean cub) {return cub?CUB_SINK:SINK;}
 
     /** One box of the pick: name, parent, texture u and v, the pivot's x, HEIGHT above the ground, and z, the box's origin from the pivot
      *  (model axes, y down), its size, and the pivot's pitch. */
@@ -73,17 +59,18 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
         r("tail","",40,16, 0,4.5F,5.5F, -1,-.5F,0, 2,1,3, TAIL_PITCH)};
 
     static final Row[] CUB={
-        r("core","",0,0, 0,2.5F,.5F, -2,-1.5F,-2.5F, 4,3,5, 0),
-        r("hips","",24,0, 0,3,4, -3,-2,-2, 6,4,4, 0),
-        r("skull","",0,10, 0,2.5F,-3.5F, -2.5F,-2,-1.5F, 5,4,3, HEAD_PITCH),
-        r("snout","skull",20,10, 0,1.5F,-5.5F, -1.5F,-1,-.5F, 3,2,1, 0),
-        r("ear_r","skull",30,10, -2,3.5F,-2.5F, -1,-2,-.5F, 2,2,1, -.14F),
-        r("ear_l","skull",38,10, 2,3.5F,-2.5F, -1,-2,-.5F, 2,2,1, 0),
-        r("leg_fr","",0,18, -1.5F,2,-.5F, -1,0,-1, 2,2,2, 0),
-        r("leg_fl","",10,18, 1.5F,2,-.5F, -1,0,-1, 2,2,2, 0),
-        r("leg_hr","",20,18, -2,2,4, -1,0,-1, 2,2,2, 0),
-        r("leg_hl","",30,18, 2,2,4, -1,0,-1, 2,2,2, 0),
-        r("tail","",40,18, 0,4,5.5F, -1,-.5F,0, 2,1,2, TAIL_PITCH)};
+        r("chest","",0,17, 0,6.5F,0, -4.5F,-3.5F,-7, 9,7,8, 0),
+        r("hips","",0,0, 0,6.5F,0, -5.5F,-4.5F,0, 11,8,9, 0),
+        r("neck","chest",0,32, 0,6.5F,-6, -4,-3,-5, 8,6,6, 0),
+        r("head","neck",34,17, 0,7.5F,-10, -4,-3.5F,-5, 8,7,7, HEAD_PITCH),
+        r("snout","head",40,8, 0,6.5F,-14, -2,-1.5F,-3, 4,3,3, 0),
+        r("ear_r","head",0,46, -2.5F,11,-10.5F, -1.5F,-2,-1, 3,3,2, -.14F),
+        r("ear_l","head",12,46, 2.5F,11,-10.5F, -1.5F,-2,-1, 3,3,2, 0),
+        r("leg_fr","",28,32, -2.5F,4,-3.5F, -1.5F,0,-1.5F, 3,4,3, 0),
+        r("leg_fl","",40,32, 2.5F,4,-3.5F, -1.5F,0,-1.5F, 3,4,3, 0),
+        r("leg_hr","",52,32, -3.5F,4,5.5F, -1.5F,0,-1.5F, 3,4,3, 0),
+        r("leg_hl","",28,39, 3.5F,4,5.5F, -1.5F,0,-1.5F, 3,4,3, 0),
+        r("tail","",48,0, 0,8.5F,9, -2,-1.5F,-1, 4,3,4, TAIL_PITCH)};
 
     /** The pick's rows, for the tests: the adult's and the cub's. */
     static Row[] rows(boolean cub) {return cub?CUB:ADULT;}
@@ -102,21 +89,23 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
         at.put("",new Row("body","",0,0,0,bodyPh,0,0,0,0,0,0,0,0));
         for(Row row:rows) {
             Row par=at.get(row.parent());
-            float ox=par.name().equals("body")?row.px():row.px()-par.px();
+            float ox=row.px()-par.px();
             float oy=par.ph()-row.ph();
-            float oz=par.name().equals("body")?row.pz():row.pz()-par.pz();
-            var cubes=CubeListBuilder.create().texOffs(row.u(),row.v()).addBox(row.bx(),row.by(),row.bz(),row.w(),row.h(),row.d());
+            float oz=row.pz()-par.pz();
+            var cubes=CubeListBuilder.create().texOffs(row.u(),row.v()).addBox(row.bx(),row.by(),row.bz(),row.w(),row.h(),row.d(),
+                    // the cub's head is as wide as its neck: the neck is drawn a hair in, so no two faces are coplanar
+                    cub&&row.name().equals("neck")?new net.minecraft.client.model.geom.builders.CubeDeformation(-.1F):net.minecraft.client.model.geom.builders.CubeDeformation.NONE);
             defs.put(row.name(),defs.get(row.parent()).addOrReplaceChild(row.name(),cubes,PartPose.offsetAndRotation(ox,oy,oz,row.rx(),0F,0F)));
             at.put(row.name(),row);
         }
-        var def=LayerDefinition.create(mesh,TEX_W,TEX_H);
-        return cub?def.apply(MeshTransformer.scaling(CUB_SCALE)):def;
+        var def=cub?LayerDefinition.create(mesh,CUB_TEX_W,CUB_TEX_H):LayerDefinition.create(mesh,TEX_W,TEX_H);
+        return def.apply(MeshTransformer.scaling(cub?CUB_SCALE:ADULT_SCALE));
     }
 
     private final boolean cub;
-    private final float k,bodyH,restBodyY;
-    private final ModelPart body,core,hips,skull,snout,tail;
-    private final ModelPart[] ear=new ModelPart[2],leg=new ModelPart[4],foot=new ModelPart[2];
+    private final float k,a,bodyH,restBodyY;
+    private final ModelPart body,chest,hips,neck,head,snout,tail;
+    private final ModelPart[] ear=new ModelPart[2],leg=new ModelPart[4],foot=new ModelPart[4];
     /** Hip x, y (down from the body pivot) and z of the legs 0 fore-left, 1 fore-right, 2 hind-left, 3 hind-right. */
     private final float[] hipX=new float[4],hipY=new float[4],hipZ=new float[4];
     private final Gait.Foot solved=new Gait.Foot();
@@ -125,13 +114,17 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
     public BadgerModel(ModelPart root,boolean cub) {
         super(root);
         this.cub=cub;
-        k=cub?CUB_SCALE:1F;
+        k=cub?CUB_SCALE:ADULT_SCALE;
+        a=cub?4F/3F:1F;
         bodyH=bodyHeight(cub);
         body=root.getChild("body");
         restBodyY=body.y;
-        core=body.getChild("core");hips=body.getChild("hips");skull=body.getChild("skull");
-        snout=skull.getChild("snout");tail=body.getChild("tail");
-        ear[0]=skull.getChild("ear_l");ear[1]=skull.getChild("ear_r");
+        chest=body.getChild(cub?"chest":"core");
+        hips=body.getChild("hips");
+        neck=cub?chest.getChild("neck"):null;
+        head=cub?neck.getChild("head"):body.getChild("skull");
+        snout=head.getChild("snout");tail=body.getChild("tail");
+        ear[0]=head.getChild("ear_l");ear[1]=head.getChild("ear_r");
         leg[0]=body.getChild("leg_fl");leg[1]=body.getChild("leg_fr");leg[2]=body.getChild("leg_hl");leg[3]=body.getChild("leg_hr");
         if(!cub) {foot[0]=leg[0].getChild("foot_l");foot[1]=leg[1].getChild("foot_r");}
         for(int i=0;i<4;i++) {hipX[i]=leg[i].x;hipY[i]=leg[i].y;hipZ[i]=leg[i].z;}
@@ -139,21 +132,36 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
     public BadgerModel(ModelPart root) {this(root,false);}
 
     // ---------------------------------------------------------------------------------------------------- the nose
+    private static Row row(boolean cub,String name) {
+        for(var row:rows(cub)) if(row.name().equals(name)) return row;
+        throw new IllegalArgumentException(name);
+    }
+    /** THE JOIN. A whole head pitch (the rest pitch included) as the neck's share and the head's own (relative to the neck). */
+    static float[] splitPitch(float whole) {
+        float extra=whole-HEAD_PITCH;
+        return new float[] {Mth.clamp(NECK_SHARE*extra,-.45F,.45F),Mth.clamp(HEAD_PITCH+(1F-NECK_SHARE)*extra,-HEAD_MAX_PITCH,HEAD_MAX_PITCH)};
+    }
+    /** A whole head yaw as the neck's share and the head's own. */
+    static float[] splitYaw(float whole) {
+        return new float[] {Mth.clamp(NECK_SHARE*whole,-.45F,.45F),Mth.clamp((1F-NECK_SHARE)*whole,-HEAD_MAX_YAW,HEAD_MAX_YAW)};
+    }
     /** The nose tip, authored units: z (negative forward of the body pivot) and the HEIGHT above the ground, for a body lifted by {@code dy}
-     *  (up) and pitched by {@code pitch} (nose-down positive) with the skull pitched {@code skullPitch}. Pure: the tests use it too. */
+     *  (up) and pitched by {@code pitch} (nose-down positive) with the WHOLE head pitch {@code skullPitch}, split over the neck and the head
+     *  by {@link #splitPitch}. Pure: the tests use it too. */
     static float[] nose(boolean cub,float dy,float pitch,float skullPitch) {
-        var rows=rows(cub);
-        Row skullRow=null,snoutRow=null;
-        for(var row:rows) {if(row.name().equals("skull")) skullRow=row;if(row.name().equals("snout")) snoutRow=row;}
-        float bodyPh=rows[0].ph();
-        float sy=bodyPh-skullRow.ph(),sz=skullRow.pz();                    // the skull pivot from the body pivot (y down)
-        float ty=(skullRow.ph()-snoutRow.ph())+snoutRow.by()+snoutRow.h(),  // the snout's lowest front corner from the skull pivot
-                tz=(snoutRow.pz()-skullRow.pz())+snoutRow.bz();
-        float cs=Mth.cos(skullPitch),ss=Mth.sin(skullPitch);
-        float y=sy+ty*cs-tz*ss,z=sz+ty*ss+tz*cs;
-        float cp=Mth.cos(pitch),sp=Mth.sin(pitch);
-        float y2=y*cp-z*sp,z2=y*sp+z*cp;
-        return new float[] {z2,bodyPh+dy-y2};
+        Row headRow=row(cub,cub?"head":"skull"),snoutRow=row(cub,"snout");
+        Row neckRow=cub?row(true,"neck"):headRow;
+        float bodyPh=rows(cub)[0].ph();
+        float[] sp=cub?splitPitch(skullPitch):new float[]{0,skullPitch};
+        float y=(headRow.ph()-snoutRow.ph())+snoutRow.by()+snoutRow.h(),   // the snout's lowest front corner from the head pivot (y down)
+                z=(snoutRow.pz()-headRow.pz())+snoutRow.bz();
+        float c=Mth.cos(sp[1]),sn=Mth.sin(sp[1]);
+        float y1=y*c-z*sn+(neckRow.ph()-headRow.ph()),z1=y*sn+z*c+(headRow.pz()-neckRow.pz());   // from the neck pivot
+        c=Mth.cos(sp[0]);sn=Mth.sin(sp[0]);
+        float y2=y1*c-z1*sn+(bodyPh-neckRow.ph()),z2=y1*sn+z1*c+neckRow.pz();                    // from the body pivot
+        c=Mth.cos(pitch);sn=Mth.sin(pitch);
+        float y3=y2*c-z2*sn,z3=y2*sn+z2*c;
+        return new float[] {z3,bodyPh+dy-y3};
     }
     /** The skull pitch that puts the nose tip this high above the ground (bisection: the tip falls as the skull pitches down). */
     static float skullPitchFor(boolean cub,float height,float dy,float pitch) {
@@ -225,34 +233,37 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
         float tailPitch=TAIL_PITCH,tailYaw=0;
         float[] pose=new float[4];          // a leg's own angle where the state places it
         float[] free=new float[4];          // how much of it (0 follows the gait, 1 is placed)
-        float[] footBend=new float[2];
+        float[] footBend=new float[4];
         float lowTail=0;
         float lookScale=1F;
 
         switch(st) {
             case IDLE -> {
-                dy=.10F*breath;pitch=.012F*breath;
+                dy=.10F*a*breath;pitch=.012F*breath;
                 headYaw=.30F*glance;headPitch+=.04F*breath;
                 tailPitch+=.05F*tailDrift;tailYaw=.14F*tailDrift;
             }
             case WALK,TROT,RUN -> {
-                float sink=Gait.sink(cyc,pos,4,2F)*drive/(cub?CUB_CYCLE:1F);
+                float au=1F/(k*(cub?3F:1F)),legLen=cub?4F:2F;        // the cycle in authored units
+                float sink=Gait.sink(cyc.scaled(au),pos*au,4,legLen)*drive;
                 dy=-sink;
                 roll=Gait.roll(cyc,pos,4)*(st==BadgerRenderState.State.TROT?.075F:.05F)*drive;
-                pitch=Gait.pitch(cyc,pos,4,2F)*drive/(cub?CUB_CYCLE:1F)*.09F;
+                pitch=Gait.pitch(cyc.scaled(au),pos*au,4,legLen)*drive*.09F/a;
                 // the rolling trot: the hips swing one way as the shoulders swing the other, the spine between them
                 float roller=st==BadgerRenderState.State.RUN?.05F:.09F;
                 hipYaw=Mth.sin(wp)*roller*drive;
                 coreYaw=-Mth.sin(wp-.5F)*roller*.7F*drive;
-                headPitch+=.07F+.05F*Mth.sin(wp*2-.9F)*drive;       // carried low, nodding twice a cycle behind the shoulders
+                headPitch+=.03F+.04F*Mth.sin(wp*2-.9F)*drive;       // carried low, nodding twice a cycle behind the shoulders
                 headYaw=-Mth.sin(wp-.9F)*.07F*drive+.1F*glance*(1-drive);
                 tailPitch+=.18F*drive+.06F*Mth.sin(wp*2-1.3F)*drive;
                 tailYaw=Mth.sin(wp-1.0F)*.16F*drive+.1F*tailDrift*(1-drive);  // the tail follows the hips a beat late
-                dy+=.08F*breath*(1-drive);
-                if(st==BadgerRenderState.State.RUN) {pitch+=.06F;headPitch+=.06F;}
+                dy+=.08F*a*breath*(1-drive);
+                if(st==BadgerRenderState.State.RUN) {pitch+=.06F;headPitch+=.03F;}
+                // the long snout is carried clear of the ground at every beat
+                headPitch=Math.min(headPitch,skullPitchFor(cub,(st==BadgerRenderState.State.RUN?2F:1.1F)*a,dy,pitch));
             }
             case SNIFF -> {
-                dy=.08F*breath;
+                dy=.08F*a*breath;
                 headPitch=-.42F+.07F*Mth.sin(t*.9F+own);
                 headYaw=.38F*Mth.sin(t*TAU/60F+own);
                 snoutPitch=.10F*Mth.sin(t*1.9F+own);
@@ -261,9 +272,9 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
             }
             case SNUFFLE -> {
                 // the nose to the ground line, the head sweeping slowly, the snout working
-                dy=-.35F;pitch=.07F;
+                dy=-.35F*a;pitch=.07F;
                 float chew=Mth.sin(t*.8F+own);
-                headPitch=skullPitchFor(cub,.22F+.14F*chew,dy,pitch);
+                headPitch=skullPitchFor(cub,(.22F+.14F*chew)*a,dy,pitch);
                 headYaw=.34F*Mth.sin(t*TAU/52F+own);
                 snoutPitch=.09F*Mth.sin(t*1.7F+own);
                 tailPitch+=.10F+.05F*tailDrift;tailYaw=.12F*tailDrift;
@@ -275,8 +286,8 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
                 float turn=t/DIG_PERIOD+ind;
                 float envelope=Math.min(1F,Math.min(c(s.phase)*8F+.35F,c(1F-s.phase)*8F+.35F));
                 float sL=stroke(turn)*envelope,sR=stroke(turn+.5F)*envelope;
-                dy=-.45F+.06F*breath;pitch=.14F;
-                headPitch=skullPitchFor(cub,1.35F,dy,pitch)+.05F*Mth.sin(t*TAU/DIG_PERIOD*2F+own);
+                dy=(-.45F+.06F*breath)*a;pitch=.14F;
+                headPitch=skullPitchFor(cub,1.35F*a,dy,pitch)+.05F*Mth.sin(t*TAU/DIG_PERIOD*2F+own);
                 headYaw=.07F*(sL-sR);
                 float side=sL-sR;
                 roll=.035F*side;hipYaw=.05F*side;coreYaw=-.03F*side;
@@ -293,14 +304,14 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
                 headPitch=HEAD_PITCH+.28F;headYaw=-.55F+.1F*Mth.sin(t*.3F+own);headRoll=.18F;
                 pose[3]=-.45F-.75F*Math.max(0F,scratch);free[3]=1F;
                 pose[0]=.2F;pose[1]=.1F;free[0]=free[1]=.5F;
-                tailPitch+=-.1F;tailYaw=.3F;
+                tailPitch+=-.1F;tailYaw=.3F;footBend[3]=.4F;
                 roll=.05F;
             }
             case ENTER,EMERGE -> {
                 boolean in=st==BadgerRenderState.State.ENTER;
                 // head first into the hole (nose-down, the tail last) or head first out of it (nose-up, the hindquarters last)
                 float arc=Mth.sin(b*Mth.PI);
-                dy=-b*SINK;
+                dy=-b*sink(cub);
                 pitch=(in?DIVE:-DIVE)*arc;
                 headPitch=HEAD_PITCH+(in?.25F:-.25F)*arc;
                 float scrabble=t*TAU/20F;
@@ -310,13 +321,13 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
                 tailPitch+=.2F*arc;tailYaw=.15F*tailDrift;
                 lookScale=0F;
             }
-            case HIDDEN -> {dy=-SINK;}
+            case HIDDEN -> {dy=-sink(cub);}
             case DISPLAY -> {
                 // the growl: stiff-legged and a little tall, the head low and swinging, the ears flat, the tail up, the weight shifting
                 float sway=Mth.sin(t*TAU/34F+own);
-                dy=.30F+.05F*breath;pitch=.05F;
+                dy=(.30F+.05F*breath)*a;pitch=.05F;
                 roll=.03F*sway;
-                headPitch=HEAD_PITCH+.34F+.04F*Mth.sin(t*.7F);headYaw=.30F*sway;
+                headPitch=Math.min(HEAD_PITCH+.34F+.04F*Mth.sin(t*.7F),skullPitchFor(cub,.6F*a,dy,pitch));headYaw=.30F*sway;
                 tailPitch+=.55F;tailYaw=.10F*sway;
                 hipYaw=-.05F*sway;
                 pose[0]=-.12F;pose[1]=.12F;free[0]=free[1]=.4F;
@@ -328,7 +339,7 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
                 // nose off the ground
                 pitch=.12F;
                 dy=levelHind(pitch);
-                headPitch=Math.min(HEAD_PITCH+.05F+.10F*snap,skullPitchFor(cub,.6F,dy,pitch));headYaw=.07F*snap;
+                headPitch=Math.min(HEAD_PITCH+.05F+.10F*snap,skullPitchFor(cub,.6F*a,dy,pitch));headYaw=.07F*snap;
                 pose[0]=-.55F;pose[1]=-.40F;free[0]=free[1]=1F;
                                 tailPitch+=.3F;
             }
@@ -336,7 +347,7 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
                 // the cub's bow and pounce: a hop, the forebody down, the head shaking, the tail whipping
                 float hop=Math.abs(Mth.sin(t*.28F+own));
                 float bow=Mth.sin(t*.14F+own)*.5F+.5F;
-                dy=1.6F*hop;pitch=.28F*bow-.10F*(1F-bow);
+                dy=1.6F*a*hop;pitch=.28F*bow-.10F*(1F-bow);
                 headPitch=HEAD_PITCH+.22F*bow;headYaw=.35F*Mth.sin(t*.55F+own);headRoll=.15F*Mth.sin(t*.37F);
                 tailPitch+=.3F;tailYaw=.5F*Mth.sin(t*.75F+own);
                 float air=c((hop-.55F)/.35F);
@@ -349,14 +360,14 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
         // ---- apply the body ----
         body.y=restBodyY-dy;
         body.xRot=pitch;body.zRot=roll;body.yRot=yaw;
-        hips.yRot=hipYaw;core.yRot=coreYaw;
+        hips.yRot=hipYaw;chest.yRot=coreYaw;
 
         // ---- the legs: planted by the solver while it walks, placed where a state says ----
         for(int i=0;i<4;i++) {
             boolean hind=i>=2;
-            float length=2F,ankle=(!cub&&!hind)?1F:0F;
+            float length=cub?4F:2F,ankle=cub||hind?0F:1F;
             float stand=Gait.toGround(Gait.GROUND-(bodyH+dy),hipX[i],hipY[i],hipZ[i],pitch,roll,0F);
-            Gait.path(solved,cyc.phase(pos,i,4),cyc.duty(),reach*drive,stand,(cub?.7F:1F)*(st==BadgerRenderState.State.RUN?1.5F:1F)*drive);
+            Gait.path(solved,cyc.phase(pos,i,4),cyc.duty(),reach*drive,stand,(cub?.7F:1F)*a*(st==BadgerRenderState.State.RUN?1.5F:1F)*drive);
             Gait.intoBody(solved,pitch);
             Gait.solveOne(solved,length,ankle);
             float gaitAngle=solved.upper,gy=hipY[i]+solved.slideY,gz=hipZ[i]+solved.slideZ;
@@ -365,14 +376,16 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
             leg[i].xRot=angle;
             leg[i].y=Mth.lerp(f,gy,hipY[i]);
             leg[i].z=Mth.lerp(f,gz,hipZ[i]);
-            if(!hind&&foot[i]!=null) {
-                // the forepaw stays flat to the ground on the gait, and bends over the claws when it works
+            // a leg grows out of the body: it never slides further out than the part of it that is buried (a hop lifts the foot instead)
+            leg[i].y=Math.min(leg[i].y,hipY[i]+(cub?.75F:1F));
+            if(foot[i]!=null) {
+                // a foot stays flat to the ground on the gait, and bends over the claws when it works
                 float flat=-(angle+pitch);
                 foot[i].xRot=Mth.lerp(f,flat,footBend[i]);
             }
             // a placed leg never goes through the floor: lift it by what it sinks (the sole is the ankle's depth below the hip)
             if(f>0&&b<=0F) {
-                float soleDepth=length*Mth.cos(angle+pitch)+((!cub&&!hind)?1F:0F)+Math.abs(Mth.sin(angle+pitch))*.6F;
+                float soleDepth=length*Mth.cos(angle+pitch)+ankle+Math.abs(Mth.sin(angle+pitch))*.6F*a;
                 float hipHeight=(bodyH+dy)-(leg[i].y)*Mth.cos(pitch)*Mth.cos(roll)+leg[i].z*Mth.sin(pitch)-hipX[i]*Mth.sin(roll);
                 float under=soleDepth-hipHeight;
                 if(under>0) leg[i].y-=f*under;
@@ -380,9 +393,16 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
         }
 
         // ---- the head, the ears, the snout and the tail ----
-        skull.xRot=headPitch+Mth.clamp(s.xRot,-35F,35F)*Mth.DEG_TO_RAD*lookScale*.6F*(st==BadgerRenderState.State.IDLE||walks?1F:.25F);
-        skull.yRot=headYaw+Mth.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD*lookScale*(st==BadgerRenderState.State.IDLE||walks?1F:.3F);
-        skull.zRot=headRoll;
+        boolean looks=st==BadgerRenderState.State.IDLE||walks;
+        headPitch+=Mth.clamp(s.xRot,-35F,35F)*Mth.DEG_TO_RAD*lookScale*.6F*(looks?1F:.25F);
+        headYaw+=Mth.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD*lookScale*(looks?1F:.3F);
+        if(cub) {
+            float[] sp=splitPitch(headPitch),sy=splitYaw(headYaw);
+            neck.xRot=sp[0];neck.yRot=sy[0];
+            headPitch=sp[1];headYaw=sy[1];
+        }
+        head.xRot=headPitch;head.yRot=headYaw;
+        head.zRot=headRoll;
         snout.xRot=snoutPitch;
         boolean flat=st==BadgerRenderState.State.DISPLAY||st==BadgerRenderState.State.BITE;
         for(int e=0;e<2;e++) {

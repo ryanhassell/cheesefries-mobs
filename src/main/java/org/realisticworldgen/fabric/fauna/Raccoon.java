@@ -367,8 +367,8 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
     }
     /** MF-V1: a kit twitters, a mother churrs when a kit is near. */
     @Override protected SoundEvent getAmbientSound() {
-        if(isBaby()) return voice("kit.twitter",null);
-        boolean kitNear=!level().getEntitiesOfClass(Raccoon.class,getBoundingBox().inflate(8),r->r!=this&&r.isBaby()).isEmpty();
+        if(isKit()) return voice("kit.twitter",null);
+        boolean kitNear=!level().getEntitiesOfClass(Raccoon.class,getBoundingBox().inflate(8),r->r!=this&&r.isKit()).isEmpty();
         return kitNear?voice("churr",null):null;
     }
     @Override protected SoundEvent getHurtSound(DamageSource source) {return voice("hurt",SoundEvents.FOX_HURT);}
