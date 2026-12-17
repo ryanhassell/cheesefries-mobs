@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
@@ -17,7 +18,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
     /** THE FOUR BIRDS: two species, grown and young. */
     public enum Design {
         /** THE ADELIE: black hood and back, a crisp white front from the throat down, the small white ring round the
-         *  eye, a short stubby bill, pink feet. Four tapering body sections and a crowned head. */
+         *  eye, a short stubby bill, pink feet. Three tapering body sections and a continuous hood. */
         ADELIE("adelie_penguin",false),
         /** THE EMPEROR: taller and sleek, a slate-grey back under a black head, the orange-yellow ear patch running down
          *  into a pale yellow blush on the upper chest, a long bill with its orange stripe, black feet. */
@@ -57,7 +58,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
     static Rig rig(Design d) {
         return switch(d) {
             case ADELIE->new Rig(-3F,-.5F,4F,.25F,5F,.10F,64,64);
-            case EMPEROR->new Rig(-8F,-1F,4F,.17F,5.5F,.12F,128,64);
+            case EMPEROR->new Rig(-8F,-1F,4F,.17F,5.05F,.12F,128,64);
             case ADELIE_CHICK->new Rig(-3.5F,-.5F,3F,.25F,5F,.08F,128,64);
             case EMPEROR_CHICK->new Rig(-4.5F,-.5F,3.5F,.25F,5.5F,.08F,128,64);
         };
@@ -152,43 +153,38 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         BirdBody.Wing wing;
         switch(design) {
             case ADELIE->{
-                // THE ADELIE: 15 units, head to toe, a third of it head. Seen from the front the outline runs 6, 7, 8,
-                // 9 and in to 7 -- a skittle -- and from the side the back is one line from the nape to the tail while
-                // the belly is carried forward of it.
-                sheet.slab(shape,9,4,8,0,-5);                       // THE BELLY, the widest, carried forward
-                sheet.slab(shape,8,2,7,-2,-4.5F);                   // the chest
-                sheet.slab(shape,7,1,6,-3,-3.5F);                   // the shoulders, the root of the head
-                sheet.slab(shape,7,1,6,4,-3.5F);                    // rounding under to the feet
-                body=root.addOrReplaceChild("body",shape,PartPose.offset(0,STAND_Y,0));
-                // THE HEAD: a round black hood -- a skull with its FRONT CORNERS whole, because the eyes sit on them,
-                // and a crown rounding the top.
-                sheet.slab(skull,6,5,5,-5,-3);
-                sheet.slab(skull,4,1,4,-6,-2.5F);
-                head=body.addOrReplaceChild("head",skull,PartPose.offset(0,rig.neckY(),rig.neckZ()));
-                billY=-1.5F;billZ=-3F;
-                mandible(sheet,head,"bill_upper",true,billY,billZ,2,1,2,1,1,1);
-                mandible(sheet,head,"bill_lower",false,billY,billZ,2,1,2,0,0,0);
-                eyeY=-3.5F;eyeZ=-2.5F;halfHead=3;
+                body=root.addOrReplaceChild("body",CubeListBuilder.create()
+                        .texOffs(0,0).addBox(-4F,-1.65F,-5F,8F,6F,8F)
+                        .texOffs(0,14).addBox(-3F,-3.65F,-3.75F,6F,4F,6F,new CubeDeformation(0.03F))
+                        .texOffs(28,14).addBox(-3F,3F,-4F,6F,2F,6F),PartPose.offset(0F,18F,0F));
+                head=body.addOrReplaceChild("head",CubeListBuilder.create()
+                        .texOffs(32,0).addBox(-3F,-5.75F,-3.25F,6F,6F,6F),PartPose.offset(0F,-3F,-0.5F));
+                head.addOrReplaceChild("bill_upper",CubeListBuilder.create()
+                        .texOffs(52,14).addBox(-1F,-1F,-2.55F,2F,1F,3F),PartPose.offset(0F,-1.95F,-2.85F));
+                head.addOrReplaceChild("bill_lower",CubeListBuilder.create()
+                        .texOffs(0,25).addBox(-1F,0F,-2.3F,2F,1F,3F),PartPose.offset(0F,-1.95F,-2.85F));
+                // Keep the accessory UVs fixed for the two separate adult atlases.
+                sheet.u=54;sheet.v=19;sheet.shelf=10;
+                eyeY=-3.25F;eyeZ=-2.75F;halfHead=3;
                 wing=new BirdBody.Wing(2,3,2,2,2,2);
-                wingX=4.5F;wingY=-2F;wingZ=-2F;
+                wingX=4F;wingY=-2F;wingZ=-2F;
                 back=2.7F;tailW=4;tailL=2;
             }
             case EMPEROR->{
-                // THE EMPEROR: 19 units, a bottle -- 9 wide at the belly, 8, 7 at the neck and a small sleek head of 6
-                // on it, under half as wide as it is tall; slate grey behind, the black head, the long bill.
-                sheet.slab(shape,9,6,9,-2,-5.5F);                   // THE BELLY
-                sheet.slab(shape,8,4,8,-6,-5);                      // the chest
-                sheet.slab(shape,7,2,7,-8,-4.5F);                   // the neck
-                sheet.slab(shape,7,1,7,4,-4);                       // rounding under
-                body=root.addOrReplaceChild("body",shape,PartPose.offset(0,STAND_Y,0));
-                sheet.slab(skull,6,4,6,-4,-3.5F);
-                sheet.slab(skull,4,1,5,-5,-3F);
-                head=body.addOrReplaceChild("head",skull,PartPose.offset(0,rig.neckY(),rig.neckZ()));
-                billY=-1.5F;billZ=-3.5F;
-                // A LONG BILL, a little down-curved at its tip.
-                mandible(sheet,head,"bill_upper",true,billY,billZ,2,1,3,1,1,2);
-                mandible(sheet,head,"bill_lower",false,billY,billZ,2,1,3,1,1,1);
-                eyeY=-2.5F;eyeZ=-3F;halfHead=3;
+                body=root.addOrReplaceChild("body",CubeListBuilder.create()
+                        .texOffs(0,0).addBox(-4.5F,-1.65F,-5.05F,9F,6F,9F)
+                        .texOffs(36,0).addBox(-4F,-6.25F,-4.95F,8F,6F,8F)
+                        .texOffs(68,0).addBox(-3F,-9F,-4.85F,6F,4F,7F,new CubeDeformation(0.03F))
+                        .texOffs(0,15).addBox(-3.5F,3F,-4.6F,7F,2F,7F),PartPose.offset(0F,18F,0F));
+                head=body.addOrReplaceChild("head",CubeListBuilder.create()
+                        .texOffs(96,0).addBox(-3F,-4.8F,-3.55F,6F,5F,6F),PartPose.offset(0F,-8F,-1F));
+                head.addOrReplaceChild("bill_upper",CubeListBuilder.create()
+                        .texOffs(28,15).addBox(-1F,-1F,-5.05F,2F,1F,5F),PartPose.offset(0F,-1.65F,-3.1F));
+                head.addOrReplaceChild("bill_lower",CubeListBuilder.create()
+                        .texOffs(42,15).addBox(-1F,0F,-4.85F,2F,1F,5F),PartPose.offset(0F,-1.65F,-3.1F));
+                // Keep the accessory UVs fixed for the two separate adult atlases.
+                sheet.u=62;sheet.v=15;sheet.shelf=10;
+                eyeY=-2.30F;eyeZ=-3.05F;halfHead=3;
                 wing=new BirdBody.Wing(3,3,3,2,2,2);
                 wingX=4.5F;wingY=-6F;wingZ=-2.5F;
                 back=3.2F;tailW=4;tailL=2;
@@ -197,7 +193,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
                 // between the toes under the belly. Hung off the ROOT, not the body, so it stays on the feet while the
                 // bird leans back over it; drawn only while the bird is carrying one.
                 int[] e=sheet.box(2,2,2);
-                root.addOrReplaceChild("egg",CubeListBuilder.create().texOffs(e[0],e[1]).addBox(-1,21.6F,-4.6F,2,2,2),
+                root.addOrReplaceChild("egg",CubeListBuilder.create().texOffs(e[0],e[1]).addBox(-1,21.0F,-5.85F,2,2,2),
                         PartPose.ZERO);
             }
             case ADELIE_CHICK->{
@@ -403,6 +399,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
             float leanIn=Gait.againstRoll(body.zRot,HIP_Y,UPPER+LOWER);
             float stand=Gait.toGround(body.y,LEG_X[s],HIP_Y,LEG_Z[s],body.xRot,body.zRot,SOLE);
             Gait.path(foot,cycle.phase(pos,s,2),cycle.duty(),cycle.reach()*drive,stand,CLEAR*drive);
+            foot.back-=1.75F*pouch;
             Gait.intoBody(foot,body.xRot);
             Gait.solve(foot,UPPER,LOWER,false);
             float kick=MobAnimations.stroke(MobAnimations.lagPhase(beat,.25F+s*.5F),.30F);

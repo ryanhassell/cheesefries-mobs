@@ -1,0 +1,9 @@
+PASS
+JUDGE: adelie2 (OpenAI)
+SHEETS: adelie-r02-1-scale.png, adelie-r02-1-scale-2.png, adelie-r02-1-scale-3.png, adelie-r02-1-scale-4.png, adelie-r02-2-views.png, adelie-r02-2-views-2.png, adelie-r02-3-join.png, adelie-r02-4-poses.png, adelie-r02-5-skin.png, adelie-r02-6-old-new.png art:d65f99fc
+JOIN: On 6-old-new the shoulder now follows the hood’s footprint and the projecting collar is gone. The bib rises into the dark throat without an isolated stripe. On 3-join and 4-poses the head stays joined across a broad neck at rest, through the turn and with the bill raised.
+TEXTURE: On 2-views and 2-views-2, offset blue highlights shape the crown and back, the dark flank tapers toward the belly, and cool shadows curve around a warm white breast. The shading holds its own beside the person and both accepted animal sheets. The restored one-texel arcs wrap around each corner above and below the painted dark eyes.
+READ AT SIZE: The eye rings, short bill and white bib remain distinct against the hood in both lighting setups on 1-scale-2 and 1-scale-3. Both arcs still frame the near eye at 17 pixels on 1-scale-4.
+BROKEN: On 4-poses the bill meets cleanly at rest and opens at the hinge for the call. The views and skin on 2-views and 5-skin show complete faces without holes or visible overlaps. Every previously frozen grid is byte-identical, and the eye positions, head geometry, bill boxes and hinges are unchanged.
+SOURCE: Compared with prior.png on 1-scale, the adult retains the blue-black hood, pale eye rings, compact reddish-black bill and broad white breast. The new crown and flank shading give the plumage more form. The individual face grids in adelie.art show distinct work, and the work folder contains no scripts.
+FROZEN: All grids of body.0, body.1, body.2, head.0, bill_upper.0 and bill_lower.0, the palette, all box dimensions and positions, pivots and poses.

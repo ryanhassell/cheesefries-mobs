@@ -1,0 +1,307 @@
+@art 1
+@name emperor
+@kind model
+@size 128x64
+@model emperor.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 08070a eye
+N = 141620 hood.deep
+D = 202431 hood.shade
+B = 2d3341 mantle.base
+M = 3c4554 mantle.lit
+L = 515d6d mantle.tip
+P = fcf8ea breast.high
+W = f2f1ed breast.white
+C = e2e5e8 breast.cool
+A = c9d1d9 breast.shade
+U = 98a4b1 breast.deep
+Y = ffe9a5 bib.pale
+G = fcc456 bib.gold
+O = e7952c bib.orange
+R = e97042 bill.coral
+V = 9d4030 bill.shadow
+
+[body.0.top 9x9 @ 9,0]
+BMMBLMMBB
+BBMMMMBMB
+DBBBBBBBD
+DDBDBDBDD
+NDDDDDDNN
+NNUAAUUNN
+UAACCCAAU
+UCCWWWWCU
+AACCWCCAA
+
+[body.0.bottom 9x9 @ 18,0]
+DDDDBDDDD
+NDDDNNDDN
+NNNDNDNNN
+NNNUUUNNN
+NUUAAAUUN
+UUAAACCAU
+AAACCCCAA
+ACCCWWCCA
+AACCCCACA
+
+[body.0.right 9x6 @ 0,9]
+MBBDDNACC
+BMMDDNUCW
+BMBBDNAWC
+MDBBNUACC
+BBDBNUACC
+DDDNUAAAC
+
+[body.0.front 9x6 @ 9,9]
+CWWWPPWWC
+WPPWWPWPW
+WPWWPPPWW
+CWWPPWWWC
+CCWWPWWCC
+ACCWWWWCA
+
+[body.0.left 9x6 @ 18,9]
+CCANDDBBM
+WCAUNDBMB
+CWANDBBMM
+CCANDBMBB
+CAAUNBBDB
+CAAUNDDBD
+
+[body.0.back 9x6 @ 27,9]
+BMMBBMMBB
+MBMLMMBMB
+BMMMMBMBB
+DBMBBMMBD
+DBBBBBBDD
+DDDBBDDDD
+
+[body.1.top 8x8 @ 44,0]
+BMMBBMMB
+BBBMMBBD
+DBBBBBDD
+DBNNNNBD
+NNDDDDNN
+ONUYYUNO
+OGYYYYGO
+OGGYYGGO
+
+[body.1.bottom 8x8 @ 52,0]
+DBBBBBDD
+DDBBBBDD
+NDDDDDNN
+NNNDDNNN
+UUAAAUAU
+ACCCCCAA
+ACWWWWCA
+CWWPPWWC
+
+[body.1.right 8x6 @ 36,8]
+MBBDDNOG
+BMBDDNUG
+BBBBDNAG
+BMMDDNAC
+MBBBDUCC
+DBDDNAWC
+
+[body.1.front 8x6 @ 44,8]
+OGYYYYGO
+GYYPPYYG
+YPPPWPYY
+PWPWPPPW
+CWPWWPPW
+CWWWPPWW
+
+[body.1.left 8x6 @ 52,8]
+GONDDBMB
+GUNDDMBB
+YANDBBMM
+CANDBBBM
+CCUNDDBM
+WCANDDBD
+
+[body.1.back 8x6 @ 60,8]
+BBMMBMBB
+MMBMMBMB
+BMMLMMBB
+DBMMBBMB
+DBBMMBBB
+BBMBBBMB
+
+[body.2.top 6x7 @ 75,0]
+DBBBBD
+DDBBBD
+NDDDDN
+NNNNNN
+ONDNNO
+GDDDDG
+OGNNGO
+
+[body.2.bottom 6x7 @ 81,0]
+DBBBDD
+DBBBBD
+NDDDDN
+NNDDNN
+NGGGON
+OGYYYG
+GYYYYG
+
+[body.2.right 7x4 @ 68,7]
+BDDNOOO
+DDDNOOG
+DDDNOGG
+BDDNGGY
+
+[body.2.front 6x4 @ 75,7]
+DNNNND
+ONDDNO
+OGNNGO
+GGYYOG
+
+[body.2.left 7x4 @ 81,7]
+OGONDBB
+GGOONDD
+YGONNDB
+YGGNDDB
+
+[body.2.back 6x4 @ 88,7]
+DDBBBD
+DBBMBD
+BMBMMB
+BMMBMB
+
+[body.3.top 7x7 @ 7,15]
+DBBBBDD
+DDDDDDN
+NNNDDNN
+NNUUUNN
+UACCCAU
+ACCWCCA
+CWWWCCC
+
+[body.3.bottom 7x7 @ 14,15]
+NDDDDDN
+NNNNDNN
+NNUUUNN
+UUAAAUU
+AAAAAAA
+AACCCCA
+ACCCCCA
+
+[body.3.right 7x2 @ 0,22]
+DNNUACC
+NNUAACC
+
+[body.3.front 7x2 @ 7,22]
+CWWWWWC
+ACCWCCA
+
+[body.3.left 7x2 @ 14,22]
+CCAUNND
+CCAAUND
+
+[body.3.back 7x2 @ 21,22]
+DBBBBBD
+NDDDDNN
+
+[head.0.top 6x6 @ 102,0]
+DBBBDD
+DBMBBB
+BBMMBD
+DBBBBD
+DDBBDD
+NDDDDN
+
+[head.0.bottom 6x6 @ 108,0]
+NNDDNN
+DNNNND
+NDNNNN
+NNNNNN
+NNNNNN
+NNNNNN
+
+[head.0.right 6x5 @ 96,6]
+BBDBBD
+DBBBMM
+BDOBLK
+NOGGMD
+NGGYON
+
+[head.0.front 6x5 @ 102,6]
+DDBBDD
+MBBDBM
+KBNNBK
+BNNNNB
+DDNNDD
+
+[head.0.left 6x5 @ 108,6]
+DBBBDD
+MMBBDD
+KLBOOD
+DMGGGD
+NOGGND
+
+[head.0.back 6x5 @ 114,6]
+DBBBBD
+DBBBBD
+DDBDDD
+DDNNDD
+NNDNNN
+
+[bill_upper.0.top 2x5 @ 33,15]
+DD
+DB
+BD
+DD
+NN
+
+[bill_upper.0.bottom 2x5 @ 35,15]
+VV
+VR
+RR
+VV
+NN
+
+[bill_upper.0.right 5x1 @ 28,20]
+DDDBN
+
+[bill_upper.0.front 2x1 @ 33,20]
+NN
+
+[bill_upper.0.left 5x1 @ 35,20]
+NDBDD
+
+[bill_upper.0.back 2x1 @ 40,20]
+ND
+
+[bill_lower.0.top 2x5 @ 47,15]
+VV
+RR
+RR
+RV
+VN
+
+[bill_lower.0.bottom 2x5 @ 49,15]
+DN
+NN
+ND
+NN
+NN
+
+[bill_lower.0.right 5x1 @ 42,20]
+VRRRD
+
+[bill_lower.0.front 2x1 @ 47,20]
+DN
+
+[bill_lower.0.left 5x1 @ 49,20]
+NRRRV
+
+[bill_lower.0.back 2x1 @ 54,20]
+VV

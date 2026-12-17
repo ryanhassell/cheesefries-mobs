@@ -1,0 +1,244 @@
+@art 1
+@name adelie
+@kind model
+@size 64x64
+@model adelie.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 08070a eye
+N = 141620 hood.deep
+D = 202431 hood.shade
+B = 2d3341 mantle.base
+M = 3c4554 mantle.lit
+L = 515d6d mantle.tip
+P = fcf8ea breast.high
+W = f2f1ed breast.white
+C = e2e5e8 breast.cool
+A = c9d1d9 breast.shade
+U = 98a4b1 breast.deep
+R = b56754 horn.tip
+V = 89493d horn.lit
+S = 562f30 horn.base
+T = 311f27 horn.shade
+
+[body.0.top 8x8 @ 8,0]
+BBMBBMBB
+DBMBBBBD
+DDBBDBDD
+NNDDDDNN
+NNDAADNN
+DUACCAUD
+UUAACAAU
+UAAACAAU
+
+[body.0.bottom 8x8 @ 16,0]
+NDDNNDDN
+DDNDDNDD
+NNNDDNNN
+NNUAAUNN
+UUAAACUU
+ACCCCCAA
+CCCWWCCC
+ACWWWWCA
+
+[body.0.right 8x6 @ 0,8]
+BBDDNUCC
+BBDDNAWC
+MBDDNACC
+BBDNUCWC
+DDDNAACC
+DDNUAACC
+
+[body.0.front 8x6 @ 8,8]
+CWWPPWWC
+WPPWWWPP
+WPWWPPPW
+CWPPWPWW
+CCWWPWWC
+ACCWWWCC
+
+[body.0.left 8x6 @ 16,8]
+CCUNDDDB
+CWANDBBM
+CCANDDBB
+WCAUNDBB
+CCAUNDBD
+CAAUNNDD
+
+[body.0.back 8x6 @ 24,8]
+BMBBBBMB
+DBBMMBBB
+DDBMBBBD
+DBBBBDBD
+DDDBBDDD
+NDDDDDDN
+
+[body.1.top 6x6 @ 6,14]
+BDDBBB
+DBBBDD
+NDDDBN
+NNDDNN
+DNNNND
+NDDDDN
+
+[body.1.bottom 6x6 @ 12,14]
+NDDBDN
+NDDDDN
+NNNDNN
+NUAANN
+UACCAU
+ACWWCA
+
+[body.1.right 6x4 @ 0,20]
+BBDBND
+BDDDNW
+BBDNUA
+DBNUAC
+
+[body.1.front 6x4 @ 6,20]
+NDDNDN
+DNCCND
+UAWWCA
+CWPWWC
+
+[body.1.left 6x4 @ 12,20]
+DNNDBB
+UNNDDB
+AUNDDB
+CAUNBD
+
+[body.1.back 6x4 @ 18,20]
+BDMMBB
+BBMBBB
+BDBBBD
+DDBBBD
+
+[body.2.top 6x6 @ 34,14]
+DDBBBD
+NDDDNN
+NUAAUN
+UACCAU
+ACCWCA
+CWWWWC
+
+[body.2.bottom 6x6 @ 40,14]
+DDNDDD
+NNNNDN
+NUUUUN
+UAAAAU
+ACCCCA
+ACCWCA
+
+[body.2.right 6x2 @ 28,20]
+DNNUAC
+NNUAAC
+
+[body.2.front 6x2 @ 34,20]
+CWWWWC
+ACCCCA
+
+[body.2.left 6x2 @ 40,20]
+CAUNND
+CAUUND
+
+[body.2.back 6x2 @ 46,20]
+DBDDBD
+NDDDDN
+
+[head.0.top 6x6 @ 38,0]
+DBBBBD
+DBMMBB
+BMMLMB
+BMLMBB
+DBBMBD
+DDBBDD
+
+[head.0.bottom 6x6 @ 44,0]
+NDDDDN
+NNDDNN
+NNNDDN
+NDNNNN
+NNNNDN
+DNNNND
+
+[head.0.right 6x6 @ 32,6]
+BBMMBD
+DBBDBC
+DBBDAK
+BDDDNA
+DDNDDN
+NNDNNN
+
+[head.0.front 6x6 @ 38,6]
+DDBBBD
+CDBBDC
+KBDDBK
+ADNNDA
+DNDDND
+NNDNNN
+
+[head.0.left 6x6 @ 44,6]
+DBMMBB
+CDBBBD
+KADBBD
+ANDDDB
+NDDNDD
+NNNDDN
+
+[head.0.back 6x6 @ 50,6]
+BBMMBB
+DBBMBD
+DDBBBD
+DDBDDD
+NDDNDN
+NNNNDN
+
+[bill_upper.0.top 2x3 @ 55,14]
+ST
+TT
+TD
+
+[bill_upper.0.bottom 2x3 @ 57,14]
+SS
+VV
+SS
+
+[bill_upper.0.right 3x1 @ 52,17]
+STT
+
+[bill_upper.0.front 2x1 @ 55,17]
+TT
+
+[bill_upper.0.left 3x1 @ 57,17]
+TTS
+
+[bill_upper.0.back 2x1 @ 60,17]
+SS
+
+[bill_lower.0.top 2x3 @ 3,25]
+SS
+RV
+VV
+
+[bill_lower.0.bottom 2x3 @ 5,25]
+TT
+ST
+TS
+
+[bill_lower.0.right 3x1 @ 0,28]
+SVT
+
+[bill_lower.0.front 2x1 @ 3,28]
+SS
+
+[bill_lower.0.left 3x1 @ 5,28]
+TVS
+
+[bill_lower.0.back 2x1 @ 8,28]
+ST
