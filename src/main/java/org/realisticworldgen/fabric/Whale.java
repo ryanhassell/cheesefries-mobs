@@ -235,6 +235,7 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
             if(!level().getFluidState(blockPosition().above(4)).isEmpty()
                     &&level().getFluidState(blockPosition().above(7)).isEmpty()) {
                 breachFor=BREACH_TICKS;
+                inviteRoll();
                 setDeltaMovement(getDeltaMovement().add(getLookAngle().x*.35,BREACH_LIFT,getLookAngle().z*.35));
                 playSound(AtmosphereContent.voice("whale","breach"),3F,.9F+random.nextFloat()*.2F);
                 return;
@@ -246,6 +247,22 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
             return;
         }
         setWork(Work.CRUISE,(float)Math.min(1,getDeltaMovement().length()*5));
+    }
+
+    /** One cruising neighbour can answer a breach with a delayed pectoral display.
+     * This advances the existing roll timer. Feeding, breathing and escape take priority.
+     * A roll never calls back, even in a tightly packed pod. */
+    private void inviteRoll() {
+        Whale nearest=null;
+        double range=48*48;
+        for(var other:level().getEntitiesOfClass(Whale.class,getBoundingBox().inflate(48))) {
+            if(other==this||!other.isAlive()||!other.isInWater()||other.isNoAi()
+                    ||other.working()!=Work.CRUISE||other.getTarget()!=null
+                    ||other.rollFor>0||other.breachFor>0||other.rollIn<=BREACH_TICKS) continue;
+            double d=distanceToSqr(other);
+            if(d<range) {nearest=other;range=d;}
+        }
+        if(nearest!=null) nearest.rollIn=32+random.nextInt(24);
     }
 
     /** THE SPOUT, on the tick a breath is taken. R319: "a visible spout that can be seen from far off."
@@ -260,6 +277,14 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
         entityData.set(BREATHS,(byte)(entityData.get(BREATHS)+1));
     }
 
+    private Work previousAction;
+    private float previousPhase,currentPhase;
+
+    /** Interpolate within one activity. Each activity owns its own clock. */
+    public float visualPhase(float partialTick) {
+        return previousAction==working()?Mth.lerp(partialTick,previousPhase,currentPhase):phase();
+    }
+
     private void ease() {
         motion.tick(this);
         upO=up;rollO=roll;leapO=leap;lungingO=lunging;gulpO=gulp;
@@ -268,6 +293,9 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
         // the swallow and empties over several seconds, which is a rorqual straining the water back out.
         boolean lungingNow=work==Work.LUNGE;
         float p=phase();
+        previousPhase=previousAction==work?currentPhase:p;
+        currentPhase=p;
+        previousAction=work;
         lunging=Mth.clamp(lunging+Mth.clamp((lungingNow&&p<.85F?1:0)-lunging,-.035F,.14F),0,1);
         gulp=Mth.clamp(gulp+Mth.clamp((lungingNow&&p>=.5F?1:0)-gulp,-.012F,.2F),0,1);
         float rising=work==Work.BLOW?1:work==Work.RISE?.6F:0;

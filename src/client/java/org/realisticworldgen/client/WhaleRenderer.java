@@ -28,11 +28,16 @@ public final class WhaleRenderer extends MobRenderer<Whale,WhaleRenderState,Whal
         super(context,new WhaleModel(context.bakeLayer(LAYER)),2.6F);
     }
     @Override public Identifier getTextureLocation(WhaleRenderState state) {return TEXTURE;}
+    // The tail can be visible after the centre and the collision box leave the view.
+    @Override protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(Whale whale,float partialTicks) {
+        return super.getBoundingBoxForCulling(whale,partialTicks).inflate(8);
+    }
+
     @Override public WhaleRenderState createRenderState() {return new WhaleRenderState();}
     @Override public void extractRenderState(Whale entity,WhaleRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         state.work=entity.working();
-        state.phase=entity.phase();
+        state.phase=entity.visualPhase(partialTicks);
         state.up=Mth.lerp(partialTicks,entity.upO,entity.up);
         state.roll=Mth.lerp(partialTicks,entity.rollO,entity.roll);
         state.leap=Mth.lerp(partialTicks,entity.leapO,entity.leap);
