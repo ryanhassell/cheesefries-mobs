@@ -4,6 +4,10 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Weather compatibility in 0.14.6
+
+This build matches Core 0.3.0 and World Generator 0.4.2 for the low-cloud correction. All 122 mobs keep their existing models, behavior and sounds, including the quiet Adélie and emperor penguin calls.
+
 ## World Generator compatibility in 0.14.5
 
 Use this build with World Generator 0.4.1 for daylight cloud shadows and improved cloud transitions. All 122 mobs keep their existing models, behavior and sounds, including the quiet Adélie and emperor penguin calls.
@@ -176,13 +180,13 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.14.5
+## Install 0.14.6
 
 Generation 238 worlds can continue with the same selection of mods. Replace all installed Cheesefries jars together on the client and server. Keep a separate installation with the original versions for generation 237 worlds.
 
-Download [`cheesefries-mobs-0.14.5.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.14.5/cheesefries-mobs-0.14.5.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.14.6.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.14.6/cheesefries-mobs-0.14.6.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
-Requires [Core 0.2.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.1) and [World Generator 0.4.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.4.1). [Biomes 0.2.8](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.8) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Requires [Core 0.3.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.3.0) and [World Generator 0.4.2](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.4.2). [Biomes 0.2.9](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.9) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
 
@@ -202,6 +206,6 @@ On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or
 
 ## Related mods
 
-[Core 0.2.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.1) · [World Generator 0.4.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.4.1) · [Biomes 0.2.8](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.8)
+[Core 0.3.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.3.0) · [World Generator 0.4.2](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.4.2) · [Biomes 0.2.9](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.9)
 
 Released under the [MIT license](LICENSE).
