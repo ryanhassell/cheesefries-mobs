@@ -12,7 +12,7 @@ All flying birds using the shared approach animation can now keep flapping until
 
 Both owls have their own spawn eggs. They share quiet calls with the burrowing owl and do not breed or lay eggs. This release includes the [grey heron and flight updates](https://github.com/ryanhassell/cheesefries-mobs/releases/tag/v0.20.0).
 
-[Watch the two owls](art/0.21.0)
+[Watch the two owls](art/0.21.0) · [All 124 mobs](art/0.21.0/all-mobs.png) · [Animated field guide](#animated-field-guide)
 
 ## Grey herons and bird flight in 0.20.0
 
@@ -188,9 +188,11 @@ A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. 
 
 ## Animated field guide
 
-[Download the field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.11.0/Cheesefries-field-guide-0.11.0.zip). Extract the whole ZIP and open `index.html` in a browser. Search by name or action, then pick a movement to play or scrub.
+[Download the 0.21.0 field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.21.0/Cheesefries-field-guide-0.21.0.zip) (186 MiB). Extract the whole ZIP and open `index.html` in a browser. Search for a name or an action, choose a movement and use the slider to inspect a frame. Everything includes young animals and alternate forms. Birds in flight compares the wingbeats of 17 birds.
 
-The guide includes 118 modeled mobs, four animated sprites and 92 extra views. The elephant is 035. The snow leopard is 105. Look for the lioness at 122, the male at V91 and the cub at V92. [See both sheets and the clip list](art/0.11.0/coverage.md).
+The guide includes 120 modeled mobs, four animated sprites and 93 extra views. Watch the elephant dig at 035, the barn owl listen at 123 and the snowy owl fly at 124. The bull walrus is V93.
+
+[All mobs](art/0.21.0/all-mobs.png) · [Young and alternate forms](art/0.21.0/variants.png) · [All 1,512 clips](art/0.21.0/clips.csv) · [Coverage](art/0.21.0/coverage.md)
 
 ## Bear dens in 0.6.0
 

@@ -20,3 +20,7 @@ Use the spawn eggs or summon either owl with commands enabled.
 ~~~
 
 The Blockbench files, geometry, skin grids and two spawn egg icons are included here. Photo references guided the [barn owl’s facial disc](https://inaturalist-open-data.s3.amazonaws.com/photos/19668161/large.jpg) and [snowy owl’s markings](https://live.staticflickr.com/3829/12440777823_635d283954_b.jpg).
+
+## Field guide
+
+[Download the offline guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.21.0/Cheesefries-field-guide-0.21.0.zip) and extract it before opening `index.html`. The [main sheet](all-mobs.png) includes all 124 mobs. The [second sheet](variants.png) shows young animals, alternate coats and other views. See [coverage](coverage.md), [featured motions](motion.csv) and [all clips](clips.csv).
