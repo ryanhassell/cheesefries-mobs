@@ -1,0 +1,532 @@
+@art 1
+@name bramble
+@kind model
+@size 64x64
+@model bramble.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+T = e1c89c quill.tip
+H = c3a375 quill.pale
+L = a07f55 quill.lit
+M = 826142 quill.brown
+B = 66492f quill.base
+D = 493323 quill.shade
+S = 32241e quill.dark
+P = fbe3b6 fur.high
+C = edcf9f fur.light
+A = d7b386 fur.base
+R = b89169 fur.warm
+U = 916c4b fur.shade
+V = 6c503d fur.deep
+W = cb8672 ear
+K = 1a1313 black
+
+[body.0.top 9x12 @ 12,17]
+UUUURUUUV
+VUUURRUUU
+UUVVUUURU
+UUUVUUVVU
+VUUUUUURR
+VUUVUVUUR
+UUVVUUUUV
+UUUVVUUUU
+UURUUUVVU
+URRUUUVVU
+UURRRUUUU
+VURUUURUV
+
+[body.0.bottom 9x12 @ 21,17]
+UUURRRUUU
+UURRARRUU
+UURAARRRU
+URRAAARRU
+RRRAAAARR
+RAACAARRR
+RRAACCAAR
+RAAACCARR
+URRAAAARR
+URRRRAARU
+UURAAARRU
+URRRURRUU
+
+[body.0.right 12x4 @ 0,29]
+VVUUVVUVUVVU
+VUUURRRUUUUU
+URRAAARAAAAR
+RAARRAAARACC
+
+[body.0.front 9x4 @ 12,29]
+UUURRUUUV
+URRAARRUU
+RAACCCAAR
+AACCCCAAA
+
+[body.0.left 12x4 @ 21,29]
+UVUUVVUVUVVV
+UUURRRUUURUU
+RAAARRAAAARR
+CCARAAARRAAR
+
+[body.0.back 9x4 @ 33,29]
+VVUURUUUV
+VUUURRUUU
+UUURRARRU
+RUURRRAAR
+
+[collar.0.top 7x3 @ 29,45]
+UURRRUU
+URRAARR
+RAAAARR
+
+[collar.0.bottom 7x3 @ 36,45]
+UURRRUU
+URRAARR
+RRAARRR
+
+[collar.0.right 3x5 @ 26,48]
+VUU
+URR
+URA
+RAA
+AAC
+
+[collar.0.front 7x5 @ 29,48]
+UUURRUU
+URRAARR
+RAAAARR
+AACCCAA
+ACCPPCA
+
+[collar.0.left 3x5 @ 36,48]
+UUV
+RRU
+ARU
+AAR
+CAA
+
+[collar.0.back 7x5 @ 39,48]
+UUVURUU
+UURRRUU
+URRAARU
+RUURRRA
+RURRAAR
+
+[spine.0.top 11x10 @ 10,0]
+BBMLLMBBLMB
+MMLHMBMLLMM
+MLTHMLLHHML
+LMMBMLLHMLL
+MBBLHHMMBLM
+LHHLMMBMLLM
+LHLBMMLLHHL
+BMLLLHLLMML
+MLLHMLLLTHL
+BMMBLLMMBLM
+
+[spine.0.bottom 11x10 @ 21,0]
+DDSDDBDSSDD
+DBSDBDDSDDB
+BDDSSBDDDDS
+DBBSDBBSDBD
+DDSSDDDDBBD
+SDBBDSSDBDS
+DBDDDDSDBBS
+BDDSBBDDSDD
+SDBDDDSDDBB
+DDBBDSDBDSD
+
+[spine.0.right 10x7 @ 0,10]
+MLBMMHLBML
+MLHLLMBBLH
+BHLLBMLHMM
+BBMMLHLBML
+MDBLHMBLLM
+DBMBBDBMBB
+SSDDDSSDBD
+
+[spine.0.front 11x7 @ 10,10]
+MLMBMLHLBMM
+LLHBLHMBMHL
+MMMLLBBLLHM
+BBMHBLHLMBB
+BMBDBLMMBBD
+DBDDBBDDBBD
+DSDDDSDDSSD
+
+[spine.0.left 10x7 @ 21,10]
+MLHMBLMMLB
+LHMMLLBLHM
+HMBLLLMLMM
+MMHLBBMLHL
+BLLMMMLMMB
+DBBMMBBDDB
+DSDDSSDDSS
+
+[spine.0.back 11x7 @ 31,10]
+MMLBLHMLMLB
+LHMBMLBMHLM
+MBLHLMMLHMB
+MHLMBHMLBML
+BLMLBMLMBBM
+DBBDDBBBDDB
+SDDSSDDDSDD
+
+[rump.0.top 10x3 @ 3,45]
+MLLHMBHLMM
+LHBMLLMBLH
+BMMLHLBLMB
+
+[rump.0.bottom 10x3 @ 13,45]
+DSSDDSSDBD
+DDSBDDDSSB
+DBSDBDDDSD
+
+[rump.0.right 3x5 @ 0,48]
+MLB
+HLM
+MLB
+BDB
+DSD
+
+[rump.0.front 10x5 @ 3,48]
+MLLMHBLMLB
+LHMBLLMLHL
+BLHMMBBLLB
+BDDBBMDBBD
+SDDSDDDSDD
+
+[rump.0.left 3x5 @ 13,48]
+MLM
+BLH
+LML
+BMB
+DSD
+
+[rump.0.back 10x5 @ 16,48]
+MLBLHMMLHL
+LHLBMLHLMB
+BMLHMLLLBM
+MBLLBMBDBD
+DDBDDDSDDS
+
+[hood.0.top 10x4 @ 32,33]
+MMLHBLHLBM
+LHLMMLMLLH
+LMBLTHLLMM
+BLHMLLBBLH
+
+[hood.0.bottom 10x4 @ 42,33]
+BDDBBDSDDB
+DDSSDDDSDD
+DSSDDDDDSS
+DDBDSSDBBD
+
+[hood.0.right 4x5 @ 28,37]
+MMLH
+LHMM
+BMLB
+MDBB
+SDDS
+
+[hood.0.front 10x5 @ 32,37]
+MLHBLHMMHL
+LHMMLLLHLM
+BMLHMBHLMB
+MDBMDLMBBD
+DSSDDBDSSD
+
+[hood.0.left 4x5 @ 42,37]
+HLMB
+MLHL
+BMLM
+DDMB
+SDDS
+
+[hood.0.back 10x5 @ 46,37]
+MMHLMMLHMB
+LHMBLHLLMB
+MBLMDBBLHM
+BBDDBBMMBD
+DDDSSDDDSD
+
+[head.0.top 8x6 @ 6,33]
+URAACARU
+RAACCAAR
+AACCPCAR
+ACCPPCCA
+ACPCCPCA
+CCAPCACC
+
+[head.0.bottom 8x6 @ 14,33]
+UUURRUUU
+URRAARRU
+RAAAACAR
+AACCCCAA
+ACCPPCCA
+CCPPPPCC
+
+[head.0.right 6x6 @ 0,39]
+URAACC
+UARCAA
+VAARAK
+URRRAK
+ARACPC
+RACCCC
+
+[head.0.front 8x6 @ 6,39]
+ACCPPCCA
+RAACCCAR
+KRACCAAK
+KAARAARK
+ACCPPCAA
+ACPPPPCA
+
+[head.0.left 6x6 @ 14,39]
+CCAARU
+AACRAU
+KARAAV
+KARRRU
+CPCARA
+CCCAAR
+
+[head.0.back 8x6 @ 20,39]
+URAACARU
+VURAARRU
+UURAAARU
+UURRARRU
+RRRAAARR
+ARRAAARA
+
+[snout.0.top 4x3 @ 49,45]
+AACC
+ACCA
+CPPC
+
+[snout.0.bottom 4x3 @ 53,45]
+RRAR
+AACA
+CCCC
+
+[snout.0.right 3x2 @ 46,48]
+RAC
+ACC
+
+[snout.0.front 4x2 @ 49,48]
+CKKC
+CKKC
+
+[snout.0.left 3x2 @ 53,48]
+CAR
+CCA
+
+[snout.0.back 4x2 @ 56,48]
+RAAR
+ARRA
+
+[snout.1.top 2x1 @ 41,53]
+SS
+
+[snout.1.bottom 2x1 @ 43,53]
+SS
+
+[snout.1.right 1x2 @ 40,54]
+K
+S
+
+[snout.1.front 2x2 @ 41,54]
+KK
+SS
+
+[snout.1.left 1x2 @ 43,54]
+K
+S
+
+[snout.1.back 2x2 @ 44,54]
+KK
+SS
+
+[ear_r.0.top 2x1 @ 47,53]
+AR
+
+[ear_r.0.bottom 2x1 @ 49,53]
+UV
+
+[ear_r.0.right 1x2 @ 46,54]
+U
+R
+
+[ear_r.0.front 2x2 @ 47,54]
+UW
+WV
+
+[ear_r.0.left 1x2 @ 49,54]
+R
+U
+
+[ear_r.0.back 2x2 @ 50,54]
+RU
+VU
+
+[ear_l.0.top 2x1 @ 53,53]
+UA
+
+[ear_l.0.bottom 2x1 @ 55,53]
+VU
+
+[ear_l.0.right 1x2 @ 52,54]
+R
+V
+
+[ear_l.0.front 2x2 @ 53,54]
+WU
+VW
+
+[ear_l.0.left 1x2 @ 55,54]
+U
+R
+
+[ear_l.0.back 2x2 @ 56,54]
+UR
+UV
+
+[leg0.0.top 2x2 @ 2,53]
+UR
+RU
+
+[leg0.0.bottom 2x2 @ 4,53]
+SD
+SS
+
+[leg0.0.right 2x3 @ 0,55]
+UR
+VV
+DS
+
+[leg0.0.front 2x3 @ 2,55]
+RA
+UV
+DS
+
+[leg0.0.left 2x3 @ 4,55]
+RU
+VU
+SD
+
+[leg0.0.back 2x3 @ 6,55]
+UU
+VV
+DD
+
+[leg1.0.top 2x2 @ 10,53]
+RU
+UU
+
+[leg1.0.bottom 2x2 @ 12,53]
+DS
+SS
+
+[leg1.0.right 2x3 @ 8,55]
+RU
+UV
+DS
+
+[leg1.0.front 2x3 @ 10,55]
+AR
+VU
+SD
+
+[leg1.0.left 2x3 @ 12,55]
+RU
+VV
+SD
+
+[leg1.0.back 2x3 @ 14,55]
+RU
+VU
+DD
+
+[leg2.0.top 2x2 @ 18,53]
+UU
+UR
+
+[leg2.0.bottom 2x2 @ 20,53]
+SD
+SS
+
+[leg2.0.right 2x3 @ 16,55]
+UU
+UV
+DS
+
+[leg2.0.front 2x3 @ 18,55]
+RU
+UV
+SD
+
+[leg2.0.left 2x3 @ 20,55]
+UR
+VV
+DS
+
+[leg2.0.back 2x3 @ 22,55]
+UU
+VV
+DD
+
+[leg3.0.top 2x2 @ 26,53]
+UR
+UU
+
+[leg3.0.bottom 2x2 @ 28,53]
+DS
+SS
+
+[leg3.0.right 2x3 @ 24,55]
+RU
+VV
+SD
+
+[leg3.0.front 2x3 @ 26,55]
+UR
+VU
+DS
+
+[leg3.0.left 2x3 @ 28,55]
+UU
+UV
+DS
+
+[leg3.0.back 2x3 @ 30,55]
+UR
+VV
+DD
+
+[tail.0.top 2x2 @ 34,53]
+RR
+UR
+
+[tail.0.bottom 2x2 @ 36,53]
+UU
+UV
+
+[tail.0.right 2x2 @ 32,55]
+UR
+UU
+
+[tail.0.front 2x2 @ 34,55]
+RR
+UU
+
+[tail.0.left 2x2 @ 36,55]
+RU
+UV
+
+[tail.0.back 2x2 @ 38,55]
+RA
+UR

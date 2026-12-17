@@ -1,0 +1,9 @@
+PASS
+JUDGE: bramble_button (OpenAI)
+SHEETS: bramble-r02-1-scale.png, bramble-r02-1-scale-2.png, bramble-r02-1-scale-3.png, bramble-r02-2-views.png, bramble-r02-2-views-2.png, bramble-r02-3-join.png, bramble-r02-4-poses.png, bramble-r02-5-skin.png, bramble-r02-6-old-new.png, art:c2a40e49
+JOIN: The cheeks meet the shoulders across a broad span in all twelve views on 3-join. The chin stays connected as the head dips and lifts on 4-poses. All four feet emerge from the shaded belly on 2-views.
+TEXTURE: The front comparison on 6-old-new resolves the previous blocker. Each solid black eye now occupies one front column and wraps the corner. Warm brow and cheek shadows frame the eyes, leaving the wider two-tone nose distinct. On 2-views and 2-views-2 the broken quill highlights gather across the crown and fade into deep shade along the flanks. The cap, face, belly and paws carry form shading comparable to both accepted animal sheets.
+READ AT SIZE: The low stepped back, pale projecting muzzle and small dark feet hold together beside the block on 1-scale-2 and 1-scale-3. The eyes remain distinct from the nose in both grayscale views.
+BROKEN: All nine sheets carry the correct round and hash. The views and poses show complete surfaces with no holes or detached parts. The eyes are painted into the head grids on 5-skin. The work folder contains no generator scripts. The model and every frozen grid and row are byte-identical to round 1.
+SOURCE: The small warm ears, dark quill cap, short legs and prominent nose preserve the proportions and markings of prior.png on 1-scale. The new face on 6-old-new restores the source’s small eyes while the lighter forehead gives the muzzle clearer definition.
+FROZEN: All grids including head.0.front rows 0–5, the palette, all model parts, pivots and poses.

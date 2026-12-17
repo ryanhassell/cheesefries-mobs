@@ -6,49 +6,24 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.ModelShapes;
 
-/** GOLD STANDARD PASS (2026-11-10), the hedgehog remodel of harness design/gold-pass/hedgehog-detail.md, installed over SMALL FAUNA 2.5's
- *  look A (SF2-50). The judge passed it as the studio candidate {@code HedgehogGoldModel}; this class is that model, unchanged, under the
- *  installed name, reading the installed {@link HedgehogRenderState} (the entity's render contract did not change).
- *
- *  A low teardrop mound at DOUBLE texel density: every number below is in TEXELS (half an old model unit) under a root scaled .5 (as
- *  the v2 pocket gopher and the vanilla rabbit), on a 64 x 64 skin. 21 long, 13 tall, 12 wide (10.5 x 6.5 x 6 units). 14 ModelParts
- *  under the root, 16 boxes; the spines are typed texture on four boxes, never spike boxes.
- *
- *  <pre>
- *   r           the .5 root (ground at y 24 inside it, so {@link Gait#toGround} speaks texels)
- *    body       10 x 4 x 12 fur skirt and belly
- *     collar    the cheek collar 8 x 6 x 2 the head turns inside; rigid when open, folded flat against the chest in the ball
- *     spine     the group hinged at the dome centre: dome 12 x 7 x 10, crown 8 x 1 x 6
- *      rump      11 x 4 x 1 behind the dome; rigid when open, in the ball it stands up to the dome height
- *      hood     11 x 5 x 3 over the brow; rigid when open, in the ball it stands up to the dome height and draws back onto it
- *     head      6 x 5 x 5, inside the collar and under the hood
- *      snout    4 x 3 x 3 + the rigid nose 2 x 2 x 1 (the face tapers 8, 6, 4, 2)
- *      ear_r, ear_l   1 x 2 x 2, lying on the sides of the head
- *     leg0..3   2 x 3 x 2, uneven hips
- *     tail      2 x 2 x 2 under the rump
- *  </pre>
- *  Every installed animation is kept (lengths doubled, angles and scales as installed): the breath, the trot bob and roll, the
- *  snuffle, the nose sweep, the planted gait, the ROLL-UP (the spine group swells, tips and sinks until its lowest corner is on the
- *  ground, the head slides back and shrinks into it, the legs shorten, the spines tremble) and the PEEK. New: an ear flick, a tail
- *  that lifts with the breath and tucks in the ball, and the hood lifting a little over the pushed-out face on the peek. The skin is
- *  {@code textures/entity/hedgehog/hedgehog.png} (64 x 64, typed). */
+/** The half-scale root keeps the floor at y=24 in local units.
+ * Three textured sections cover the body as the hedgehog curls up.
+ * The forward section draws back to let the face out when peeking. */
 public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
     /** Ground covered a cycle, in WORLD model units (the walk position of the game): as installed. */
     public static final Gait.Cycle WALK=new Gait.Cycle(Gait.Pattern.WALK,.66F,3.6F);
     public static final int TEX=64;
     /** Texels. The body pivot is 4 above the ground (24 in the frame of the root). */
-    static final float BODY_Y=20F,HIP_Y=1F,CLEAR=1.4F,LEG=3F,SPINE_Y=-4.5F;
+    static final float BODY_Y=20F,HIP_Y=1F,CLEAR=1.4F,LEG=3F,SPINE_Y=-3.6F;
     /** Hips relative to the body: fore-right, fore-left, hind-right, hind-left. Never a mirrored pair. */
     static final float[] HIP_X={2.8F,-3.0F,3.0F,-2.8F},HIP_Z={-3.8F,-4.2F,3.9F,4.3F};
-    /** The lowest corners of the spine group about its hinge (x half-width, z), all 3.5 under it: dome, hood, rump. */
-    private static final float[][] RIM={{6,-5},{6,5},{5.5F,-8},{5.5F,6}};
-
+    /** The lowest corners of the spine group about its hinge (x half-width, z), relative to the dome, hood and rump. */
+    private static final float[][] RIM={{5.5F,-5},{5.5F,5},{5,-7.5F},{5,6.6F}};
     private final ModelPart body,collar,spine,hood,rump,head,snout,earR,earL,tail;
     private final ModelPart[] legs=new ModelPart[4];
     private final Gait.Foot foot=new Gait.Foot();
@@ -68,28 +43,41 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         for(int i=0;i<4;i++) legs[i]=body.getChild("leg"+i);
     }
 
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition createBodyLayer() {
         var mesh=new MeshDefinition();
-        PartDefinition r=mesh.getRoot().addOrReplaceChild("r",CubeListBuilder.create(),PartPose.offset(0,12,0).withScale(.5F));
-        PartDefinition body=r.addOrReplaceChild("body",CubeListBuilder.create()
-                .texOffs(0,32).addBox(-5,-2,-6,10,4,12),PartPose.offset(0,BODY_Y,1));
-        body.addOrReplaceChild("collar",CubeListBuilder.create().texOffs(0,48).addBox(-4,-3,-2,8,6,2),PartPose.offset(0,-1,-6));
+        var r=mesh.getRoot().addOrReplaceChild("r",CubeListBuilder.create(),
+                PartPose.offset(0,12,0).withScale(.5F));
+        var body=r.addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,17).addBox(-4.5F,-1.75F,-6.2F,9F,4F,12F),PartPose.offset(0F,20F,1F));
+        body.addOrReplaceChild("collar",CubeListBuilder.create()
+                .texOffs(26,45).addBox(-3.5F,-2.4F,-1.3F,7F,5F,3F),PartPose.offset(0F,-1F,-6F));
         var spine=body.addOrReplaceChild("spine",CubeListBuilder.create()
-                .texOffs(0,0).addBox(-6,-3.5F,-5,12,7,10)
-                .texOffs(0,17).addBox(-4,-4.5F,-3,8,1,6),PartPose.offset(0,SPINE_Y,1));
-        spine.addOrReplaceChild("rump",CubeListBuilder.create().texOffs(28,17).addBox(-5.5F,-4,0,11,4,1),PartPose.offset(0,3.5F,5));
-        spine.addOrReplaceChild("hood",CubeListBuilder.create().texOffs(0,24).addBox(-5.5F,-5,-3,11,5,3),PartPose.offset(0,3.5F,-5));
-        var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(20,48).addBox(-3,-3,-4,6,5,5),PartPose.offset(0,-1,-7));
+                .texOffs(0,0).addBox(-5.5F,-3.5F,-5F,11F,7F,10F),PartPose.offset(0F,-3.6F,1F));
+        spine.addOrReplaceChild("rump",CubeListBuilder.create()
+                .texOffs(0,45).addBox(-5F,-4.85F,-0.75F,10F,5F,3F),PartPose.offset(0F,3.5F,4.35F));
+        spine.addOrReplaceChild("hood",CubeListBuilder.create()
+                .texOffs(28,33).addBox(-5F,-5.1F,-3.25F,10F,5F,4F),PartPose.offset(0F,3.5F,-4.25F));
+        var head=body.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(0,33).addBox(-4F,-3F,-4F,8F,6F,6F),PartPose.offset(0F,-1F,-6F));
         head.addOrReplaceChild("snout",CubeListBuilder.create()
-                .texOffs(42,48).addBox(-2,-1.5F,-2,4,3,3)
-                .texOffs(56,48).addBox(-1,-1.5F,-3,2,2,1),PartPose.offset(0,.5F,-4));
-        head.addOrReplaceChild("ear_r",CubeListBuilder.create().texOffs(44,0).addBox(0,-2,-2,1,2,2),PartPose.offset(3,-1,-1));
-        head.addOrReplaceChild("ear_l",CubeListBuilder.create().texOffs(50,0).addBox(-1,-2,-2,1,2,2),PartPose.offset(-3,-1,-1));
-        for(int i=0;i<4;i++)
-            body.addOrReplaceChild("leg"+i,CubeListBuilder.create().texOffs(44+8*(i%2),4+5*(i/2)).addBox(-1,0,-1,2,3,2),
-                    PartPose.offset(HIP_X[i],HIP_Y,HIP_Z[i]));
-        body.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(52,14).addBox(-1,-1,-1,2,2,2),PartPose.offset(0,0,6));
-        return LayerDefinition.create(mesh,TEX,TEX);
+                .texOffs(46,45).addBox(-2F,-0.75F,-2.55F,4F,2F,3F)
+                .texOffs(40,53).addBox(-1F,-0.98F,-3.25F,2F,2F,1F),PartPose.offset(0F,1F,-3.55F));
+        head.addOrReplaceChild("ear_r",CubeListBuilder.create()
+                .texOffs(46,53).addBox(-1F,-1.6F,-0.6F,2F,2F,1F),PartPose.offsetAndRotation(3.55F,-2F,-2F,-0.139626F,-0.314159F,0.261799F));
+        head.addOrReplaceChild("ear_l",CubeListBuilder.create()
+                .texOffs(52,53).addBox(-1F,-1.6F,-0.6F,2F,2F,1F),PartPose.offsetAndRotation(-3.55F,-2F,-2F,-0.174533F,0.349066F,-0.226893F));
+        body.addOrReplaceChild("leg0",CubeListBuilder.create()
+                .texOffs(0,53).addBox(-1F,0F,-1.3F,2F,3F,2F),PartPose.offset(2.8F,1F,-3.8F));
+        body.addOrReplaceChild("leg1",CubeListBuilder.create()
+                .texOffs(8,53).addBox(-0.85F,0F,-1.3F,2F,3F,2F),PartPose.offset(-3F,1F,-4.2F));
+        body.addOrReplaceChild("leg2",CubeListBuilder.create()
+                .texOffs(16,53).addBox(-1F,0F,-1.25F,2F,3F,2F),PartPose.offset(3F,1F,3.9F));
+        body.addOrReplaceChild("leg3",CubeListBuilder.create()
+                .texOffs(24,53).addBox(-1F,0F,-1.25F,2F,3F,2F),PartPose.offset(-2.8F,1F,4.3F));
+        body.addOrReplaceChild("tail",CubeListBuilder.create()
+                .texOffs(32,53).addBox(-1F,-1F,-0.5F,2F,2F,2F),PartPose.offset(0F,0.5F,5.5F));
+        return LayerDefinition.create(mesh,64,64);
     }
 
     @Override public void setupAnim(HedgehogRenderState st) {
@@ -120,21 +108,22 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         spine.z=1F-.7F*tuck;
         // THE BALL CLOSES: the hood stands up to the height of the dome and draws back onto its front (a plate, not a bench), and the
         // cheek collar folds flat against the chest, so the ball is as long as it is wide
-        hood.yScale=1+.37F*tuck;   // a hair under the dome's top, or the two lids fight
-        hood.z=-5F+1.5F*tuck;
+        hood.yScale=1+.35F*tuck;   // a hair under the dome's top, or the two lids fight
+        hood.z=-4.25F+1.05F*tuck;
         // the rump step stands up to the height of the dome (it grows from its rim, which stays on the ground), so the ball's rear is
         // one plate from the lid to the ground and has no notch; it still covers the fur body behind the dome
-        rump.yScale=1+.75F*tuck;
+        rump.yScale=1+.37F*tuck;
         collar.zScale=1-.9F*tuck;
         collar.xScale=collar.yScale=1-.15F*tuck;
-        // The ball sits on the floor by its lowest corner, whatever the tilt and the swell. The group is four boxes, so the corner is
-        // looked for among the rims of the dome, the hood and the rump (all 3.5 under the hinge): scaled, pitched, then rolled.
+        // The ball sits on the floor by its lowest corner, whatever the tilt and the swell. The group is three boxes, so the corner is
+        // looked for among the rims of the dome, the hood and the rump (including the lower lip of the rump): scaled, pitched, then rolled.
         float cx=Mth.cos(spine.xRot),sx=Mth.sin(spine.xRot),cz=Mth.cos(spine.zRot),sz=Mth.sin(spine.zRot);
         float depth=0;
         for(int k=0;k<RIM.length;k++) {
             float[] c=RIM[k];
-            float rz=k==2?c[1]+1.5F*tuck:c[1];
-            float y1=3.5F*spine.yScale*cx-rz*spine.zScale*sx;
+            float rz=k==2?c[1]+1.05F*tuck:c[1];
+            float rim=3.5F+(k==2?-.1F*hood.yScale:k==3?.15F*rump.yScale:0);
+            float y1=rim*spine.yScale*cx-rz*spine.zScale*sx;
             depth=Math.max(depth,y1*cz+c[0]*spine.xScale*Math.abs(sz));
         }
         spine.y=Mth.lerp(tuck,SPINE_Y,24F-depth-body.y);
@@ -144,7 +133,7 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         head.yRot=sweep*(.4F+.6F*sn)*open+.06F*Mth.sin(t*.9F)*peek;
         head.xRot=(.17F*sn+.025F*breath+.02F*Mth.sin(t*.37F+own*2))*open+.30F*tuck*(1-peek);
         float out=tuck*(1-.9F*peek);
-        head.z=-7F+5.6F*out+1F*peek*tuck;   // the ball is shorter than the installed one: the peek only has to clear its front plate
+        head.z=-6F+5.4F*out+.6F*peek*tuck;   // the ball is shorter than the installed one: the peek only has to clear its front plate
         head.y=-1F+.2F*tuck;
         float hs=1-.3F*tuck*(1-.6F*peek);
         head.xScale=head.yScale=head.zScale=hs;
@@ -153,10 +142,10 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
 
         // ---- THE EARS: a slow uneven flick, one a little out of step; nothing in the ball ----
         float flick=Math.max(0,Mth.sin(t*.17F+own*2)),flick2=Math.max(0,Mth.sin(t*.17F+own*2-.9F));
-        earR.zRot=.15F*flick*flick*open;
-        earL.zRot=-.15F*flick2*flick2*open;
-        earR.yRot=.10F*flick*open;
-        earL.yRot=-.10F*flick2*open;
+        earR.zRot=.26F+.15F*flick*flick*open;
+        earL.zRot=-.23F-.15F*flick2*flick2*open;
+        earR.yRot=-.31F+.10F*flick*open;
+        earL.yRot=.35F-.10F*flick2*open;
 
         // ---- THE TAIL: lifts with the breath, tucks in the ball ----
         tail.xRot=.3F+.08F*breath*open;
