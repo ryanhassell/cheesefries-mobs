@@ -225,6 +225,18 @@ public final class HippoModel extends EntityModel<HippoRenderState> {
                 legs[0].z-=.5F*k;legs[3].z+=.5F*k;}
             default->{}
         }
+        if(!calf) {
+            barrel.xScale=1.07F;
+            if(pose!=HippoRenderState.Pose.SLEEP) barrel.yScale=1.1F;
+            slab.xScale=1.18F; slab.yScale=1.23F; slab.zScale=1.02F; slab.xRot-=.07F;
+            head.xScale=1.05F; head.yScale=1.07F; head.zScale=1.07F; head.xRot-=.017F;
+            var brow=head.getChild("brow");
+            brow.xScale=1.025F; brow.yScale=1.19F; brow.zScale=1.21F;
+            var lip=head.getChild("muzzle");
+            lip.zScale=1.06F; lip.z=.67F;
+            jaw.xScale=1.03F; jaw.zScale=1.025F;
+            earL.yScale=earR.yScale=1.23F; earL.zScale=earR.zScale=1.16F;
+        }
     }
 
     /** Pitches the barrel by {@code d} (the pose adds to nothing the barrel does in the pick's three). */
