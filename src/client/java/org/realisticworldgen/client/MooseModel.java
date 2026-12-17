@@ -216,6 +216,14 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
 
         if(swim) swimming(t,own);
         if(sleep) lying(t,own,breath);
+        if(!calf) {
+            muzzle.xScale=.97F; muzzle.yScale=.94F; muzzle.xRot-=.035F;
+            if(palmL!=null) {
+                palmL.zScale=palmR.zScale=1.09F;
+                palmL.xRot-=.052F; palmR.xRot-=.052F;
+                palmL.y=palmR.y=.05F;
+            }
+        }
     }
 
     /** SWIM (new): the legs hang and paddle in diagonal pairs under a body carried a little high, the head up. */

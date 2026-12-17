@@ -265,5 +265,30 @@ public final class WildebeestModel extends EntityModel<WildebeestRenderState> {
             tuft.xRot=wag?sin(t*2F-1F)*.3F:tuftX;
             tuft.y=wag?0F:tuftY;tuft.z=wag?0F:tuftZ;
         }
+        if(!calf) {
+            fore.xScale=1.08F; fore.yScale=1.06F; fore.zScale=1.01F; fore.xRot+=.070F;
+            hind.xScale=1.08F; hind.yScale=1.10F; hind.zScale=.88F; hind.xRot+=.052F;
+            hl.z=hr.z=12.75F;
+            var hump=fore.getChild("hump");
+            hump.xScale=1.07F; hump.yScale=1.11F; hump.zScale=1.01F;
+            hump.xRot+=.052F; hump.y+=.5F;
+            neck.xScale=1.14F; neck.yScale=1.13F; neck.zScale=1.05F;
+            neck.xRot-=.262F;
+            head.xScale=1.02F; head.zScale=.99F; head.xRot+=.192F;
+            var nose=head.getChild("muzzle");
+            nose.xScale=.88F; nose.yScale=.8F;
+            var beard=head.getChild("beard");
+            beard.xScale=1.55F; beard.yScale=1.19F; beard.zScale=.9F; beard.xRot-=.105F;
+            var boss=head.getChild("boss");
+            boss.xScale=1.18F; boss.yScale=.76F; boss.zScale=1.38F; boss.y-=.8F;
+            var left=boss.getChild("horn_l");
+            var right=boss.getChild("horn_r");
+            left.xScale=right.xScale=.77F; left.yScale=right.yScale=1.41F;
+            left.zScale=right.zScale=.74F; left.xRot+=.384F; right.xRot+=.384F;
+            left.zRot=-.34F; right.zRot=.34F;
+            var mane=neck.getChild("mane");
+            mane.yScale=1.1F; mane.zScale=1.16F; mane.xRot-=.017F; mane.zRot=.32F;
+            tail.xScale=.77F; tail.yScale=1.14F; tail.zScale=.79F; tail.xRot+=.157F;
+        }
     }
 }

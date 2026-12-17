@@ -166,6 +166,21 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
             }
         }
         if(rise!=null) {rise.y=ypos(rise)+(body.y-ypos(body));rise.xRot=body.xRot-rx(body);}
+        if(!calf) {
+            rise.xScale=1.02F; rise.yScale=1.42F; rise.zScale=.95F; rise.xRot-=.035F;
+            head.xScale=1.05F; head.yScale=1.03F; head.zScale=1.04F; head.xRot-=.035F;
+            earL.yScale=earR.yScale=1.06F; earL.zScale=earR.zScale=1.12F;
+            earL.yRot+=.12F; earR.yRot-=.12F;
+            tr1.xScale=1.06F;
+            tr3.xScale=.93F; tr3.yScale=.98F; tr3.zScale=.96F;
+            if(pose==ElephantRenderState.Pose.IDLE||pose==ElephantRenderState.Pose.WALK||pose==ElephantRenderState.Pose.AMBLE) {
+                tr1.xRot+=.140F; tr2.xRot+=.070F; tr3.xRot-=.593F;
+            }
+            var left=head.getChild("tusk_l");
+            var right=head.getChild("tusk_r");
+            left.xScale=right.xScale=left.yScale=right.yScale=1.08F;
+            left.zScale=right.zScale=1.19F; left.xRot-=.157F; right.xRot-=.157F;
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------- the pick's poser, term for term
