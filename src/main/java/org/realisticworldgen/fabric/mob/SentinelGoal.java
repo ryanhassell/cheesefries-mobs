@@ -211,7 +211,7 @@ public class SentinelGoal extends Goal {
             var target=Vec3.atBottomCenterOf(post);
             if(mob.position().distanceToSqr(target)>1.2) {
                 walked++;
-                if(--repath<=0||mob.getNavigation().isDone()) {repath=10;mob.getNavigation().moveTo(target.x,target.y,target.z,speed);}
+                if(--repath<=0||mob.getNavigation().isDone()) {repath=10;Spots.Mover.of(mob).pathTo(post,speed);}
             } else {walked=GIVE_UP;mob.getNavigation().stop();}
         }
         if(!scan.due()) return;

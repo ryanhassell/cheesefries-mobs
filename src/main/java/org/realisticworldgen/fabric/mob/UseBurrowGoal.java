@@ -37,6 +37,7 @@ public final class UseBurrowGoal extends Goal {
     private TortoiseBurrow.Reason reason;
     private TortoiseBurrow.Layout layout;
     private BlockPos held;
+    private Spots.Approach approach;
     private int think,renew,walked;
     private long lastAdopt=Long.MIN_VALUE;
     private boolean settled,done;
@@ -89,7 +90,7 @@ public final class UseBurrowGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void start() {
-        done=false;settled=false;walked=0;renew=0;held=null;
+        approach=null;done=false;settled=false;walked=0;renew=0;held=null;
         if(layout!=null) {
             var level=(ServerLevel)mob.level();
             var claims=Spots.Claims.of(level);
@@ -128,7 +129,10 @@ public final class UseBurrowGoal extends Goal {
             if(dx*dx+dz*dz>.09||Math.abs(stand.getY()-mob.getY())>1.2) {
                 busy.setDoing(MobBehaviour.Doing.IDLE);
                 if(++walked>GIVE_UP) {done=true;return;}
-                if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(x,stand.getY(),z,speed);
+                // A change of reason can move the destination from the pallet to the burrow mouth.
+                var target=net.minecraft.world.phys.Vec3.atBottomCenterOf(stand);
+                if(approach==null||!approach.target().equals(target)) approach=Spots.approach(mob,target,speed);
+                if(approach.tick()==Spots.State.GAVE_UP) done=true;
                 return;
             }
             settled=true;

@@ -212,7 +212,7 @@ public final class DigSeepGoal extends Goal {
             walked++;
             double dx=at.getX()+.5-mob.getX(),dz=at.getZ()+.5-mob.getZ();
             if(dx*dx+dz*dz>1.8) {
-                if(mob.getNavigation().isDone()||walked%20==0) mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,speed);
+                if(mob.getNavigation().isDone()||walked%20==0) Spots.Mover.of(mob).pathTo(at,speed);
                 return;
             }
             digging=true;tick=0;

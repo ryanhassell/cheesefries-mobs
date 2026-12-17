@@ -226,7 +226,7 @@ public final class OpenMoundGoal extends Goal {
         }
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY()+.5,at.getZ()+.5);
         if(!mob.blockPosition().closerThan(at,REACH)) {
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,speed);
+            if(mob.getNavigation().isDone()) Spots.Mover.of(mob).pathTo(at,speed);
             return;
         }
         mob.getNavigation().stop();
@@ -305,7 +305,7 @@ public final class OpenMoundGoal extends Goal {
         var spot=BlockPos.containing(lx,mob.getY(),lz);
         if(!level.hasChunkAt(spot)) {dropPlan();return;}
         int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,spot.getX(),spot.getZ());
-        mob.getNavigation().moveTo(lx,Math.abs(y-mob.getY())<=6?y:mob.getY(),lz,speed);
+        Spots.Mover.of(mob).pathTo(Math.abs(y-mob.getY())<=6?spot.atY(y):spot,speed);
     }
 
     /** Whether a tear at this cell is a REAL hole: the style allows it and {@link TermiteLife#inside} is already true of the cell

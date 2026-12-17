@@ -192,7 +192,7 @@ public final class WallowGoal extends Goal {
             double dx=spot.getX()+.5-mob.getX(),dz=spot.getZ()+.5-mob.getZ();
             if(dx*dx+dz*dz>1.8) {
                 if(mob.getNavigation().isDone()||walked%20==0)
-                    mob.getNavigation().moveTo(spot.getX()+.5,spot.getY(),spot.getZ()+.5,speed);
+                    Spots.Mover.of(mob).pathTo(spot,speed);
                 return;
             }
             rolling=true;tick=0;

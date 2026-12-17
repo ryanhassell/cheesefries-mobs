@@ -85,7 +85,7 @@ public final class GrazeGoal extends Goal {
         if(dx*dx+dz*dz>reach*reach) {
             walked++;
             // Between patches the head stays down and the pace is a drift: that is grazing, not walking somewhere.
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,grazing?speed*.6:speed);
+            if(mob.getNavigation().isDone()) Spots.Mover.of(mob).pathTo(at,grazing?speed*.6:speed);
             busy.setDoing(grazing?MobBehaviour.Doing.GRAZE:MobBehaviour.Doing.IDLE);
             return;
         }

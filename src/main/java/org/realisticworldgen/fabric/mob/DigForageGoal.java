@@ -131,7 +131,7 @@ public final class DigForageGoal extends Goal {
         if(mob.tickCount%20==0) Spots.Claims.of(level).refresh(at,LooseSpots.ROOT,mob.getUUID(),level.getGameTime());
         if(!mob.blockPosition().closerThan(at,REACH)) {
             walking++;
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,speed);
+            if(mob.getNavigation().isDone()) Spots.Mover.of(mob).pathTo(at,speed);
             return;
         }
         mob.getNavigation().stop();

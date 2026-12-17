@@ -132,7 +132,7 @@ public class MigrateRouteGoal extends Goal {
                     mob.getRandom(),c->standable(level,c),level.getGameTime());
             if(cell!=null) {releaseHeld();held=cell;goX=cell.getX();goY=cell.getY();goZ=cell.getZ();}
         }
-        mob.getNavigation().moveTo(goX+.5,goY,goZ+.5,speed);
+        Spots.Mover.of(mob).pathTo(new BlockPos(goX,goY,goZ),speed);
         pause=PAUSE_MIN+mob.getRandom().nextInt(PAUSE_MAX-PAUSE_MIN);
     }
     @Override public void stop() {mob.getNavigation().stop();releaseHeld();}
