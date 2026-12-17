@@ -199,6 +199,26 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             });
             server.runCommand("time set noon");
 
+            // LIVE_CROSSING. Keep the channel apart from the later encounter tests.
+            server.runCommand("fill "+(x-23)+" "+(y-3)+" "+(z-17)+" "+(x+32)+" "+(y-1)+" "+(z+17)+" minecraft:stone");
+            server.runCommand("fill "+(x-6)+" "+(y-2)+" "+(z-15)+" "+(x+5)+" "+(y-1)+" "+(z+15)+" minecraft:water");
+            var crossing=server.computeOnServer(s->new org.realisticworldgen.fabric.fauna.CrossingProbe(s.overworld(),x,y,z));
+            var leap=new java.util.HashSet<java.util.UUID>();
+            while(!server.computeOnServer(s->crossing.observe())) {
+                context.waitTicks(2);
+                context.runOnClient(client->{
+                    for(var e:client.level.entitiesForRendering()) if(e instanceof org.realisticworldgen.fabric.fauna.Wildebeest animal) {
+                        var renderer=client.getEntityRenderDispatcher().getRenderer(animal);
+                        var state=(org.realisticworldgen.client.WildebeestRenderState)renderer.createRenderState(animal,.5F);
+                        if(state.plungePhase>=.35F&&state.plungePhase<.7F&&leap.add(animal.getUUID()))
+                            System.out.println("LIVE_LEAP phase="+state.plungePhase);
+                    }
+                });
+            }
+            if(leap.size()!=5) throw new AssertionError("rendered leaps "+leap.size());
+            server.runCommand("fill "+(x-6)+" "+(y-2)+" "+(z-15)+" "+(x+5)+" "+(y-1)+" "+(z+15)+" minecraft:stone");
+            server.runCommand("fill "+(x-20)+" "+(y-1)+" "+(z-20)+" "+(x+20)+" "+(y-1)+" "+(z+20)+" minecraft:grass_block");
+
             // Keep both animals in reach after knockback, without disabling the leopard's AI.
             server.runCommand("fill "+(x-1)+" "+(y-1)+" "+z+" "+(x+2)+" "+(y+3)+" "+(z+2)+" minecraft:glass hollow");
             var probe=new Probe();
@@ -318,14 +338,18 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             });
             server.runCommand("tp @a "+(x+.5)+" "+(y+4)+" "+(z-14.5)+" 0 24");
             context.waitTicks(8);
-            // Start a cub outside. It must select its mother's bed, walk in and settle there.
+            // The UUID selects opposite side beds on the two runs. Slot 2
+            // reproduces the approach that used to stall just outside the den.
             server.runCommand("summon realistic_worldgen:brown_bear "+(x+1.5)+" "+y+" "+(z-6.5)+
-                " {Mother:\"" +denIds.get(1)+"\",Age:-24000,PersistenceRequired:1b}");
+                " {UUID:[I;847,0,847,"+(biomes?1:2)+"],Mother:\"" +denIds.get(1)+"\",Age:-24000,PersistenceRequired:1b}");
             UUID cubId=server.computeOnServer(s->s.overworld().getEntitiesOfClass(BrownBear.class,
                 new net.minecraft.world.phys.AABB(x-2,y-1,z-10,x+5,y+2,z-3),BrownBear::isBaby).getFirst().getUUID());
             denIds.add(cubId);
             var walk=new HashSet<UUID>();
-            for(int i=0;i<200;i++){
+            // The walk and its final steering phase precede the client sleep blend.
+            // Use the AI's own time limit, then test the full pose before triggering a wake.
+            boolean settled=false;
+            for(int i=0;i<org.realisticworldgen.fabric.mob.DenGoal.WALK_LIMIT;i++){
                 context.waitTicks(1);
                 context.runOnClient(client->{
                     for(var e:client.level.entitiesForRendering())if(e.getUUID().equals(cubId)&&e instanceof BrownBear bear){
@@ -336,8 +360,20 @@ public final class WildlifeClientTest implements FabricClientGameTest {
                     }
                 });
                 if(walk.contains(cubId)&&i%5==0&&server.computeOnServer(s->
-                        s.overworld().getEntity(cubId) instanceof BrownBear cub&&cub.asleep()))break;
+                        s.overworld().getEntity(cubId) instanceof BrownBear cub&&cub.asleep())) {
+                    settled=true;
+                    System.out.println("LIVE_DEN settled after "+i+" client ticks");
+                    break;
+                }
+                if(i%100==99) server.computeOnServer(s->{
+                    var cub=(BrownBear)s.overworld().getEntity(cubId);
+                    var mom=(BrownBear)s.overworld().getEntity(denIds.get(1));
+                    System.out.println("LIVE_DEN approaching "+cub.position()+" doing="+cub.doing()+" mother="+mom.position()
+                            +" bed="+mom.den()+" cub slot="+Math.floorMod(cubId.hashCode(),3));
+                    return true;
+                });
             }
+            if(!settled)throw new AssertionError("Cub never settled at its motherâ€™s den");
             if(!walk.contains(cubId))throw new AssertionError("Cub did not walk into the den");
             context.waitTicks(55);
             var sleeping=new HashSet<UUID>();

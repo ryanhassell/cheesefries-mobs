@@ -18,7 +18,6 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
@@ -53,8 +52,8 @@ import java.util.UUID;
  *  NATURAL {@code finalizeSpawn} ({@link #calfAge}); a calf follows its mother ({@link FollowMotherGoal}) and runs on its own legs within minutes.</li>
  *  <li><b>The bolt.</b> {@code Mind.Style.BUNCH} ({@link Minds#WILDEBEEST}): a person who comes close finds the herd closed up, then gone as one.
  *  A wolf or a lion meets {@link Herd.Answer#SCATTER} ({@link ScatterGoal}): the herd comes apart as it runs. Hurt, an animal bolts.</li>
- *  <li><b>The crossing is NOT here</b> (LF2-B3b). {@link Work#MILL} and {@link Work#PLUNGE} are drawn by the model and set by the crossing's
- *  hooks ({@link #setMilling}, {@link #setPlunging}); nothing in this card sets them.</li>
+ *  <li><b>The crossing.</b> A migration hop meeting a river gathers the herd on separate bank cells, then the
+ *  animals plunge together, swim for the far shore and bolt clear.</li>
  * </ul>
  *  Ten goals at most (counted in {@code WildebeestBehaviourTests}); the wildebeest changes no block and attacks nothing (no ATTACK_DAMAGE).
  *
@@ -89,13 +88,14 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     public static final int CALF_PERCENT=30;
     /** The age a calf is spawned at: vanilla's baby age. */
     public static final int CALF_AGE=-24000;
-    /** The length of the plunge in ticks (the look's 90-tick plunge). */
-    public static final int PLUNGE_TICKS=90;
+    /** The live leap and water entry span just over a second. */
+    public static final int PLUNGE_TICKS=24;
 
     private Mind mind;
     private ScatterGoal scatter;
     private FollowLeaderGoal follow;
     private MigrateRouteGoal route;
+    WildebeestCrossingGoal crossing;
     private int alarm,plungeTicks;
     private boolean milling,plunging;
     private UUID mother;
@@ -118,19 +118,22 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     /** The goal count the test pins (at most ten). */
     public static final int GOALS=10;
     /** Ten goals: float, the scatter (a wolf or a lion), the mind's wary (a person: the bunch, then the bolt), a calf's mother, drink, graze, rest, the
-     *  string behind a leader, the route, a look. */
+     *  string behind a leader, the route, the river crossing. */
     @Override protected void registerGoals() {
         scatter=new ScatterGoal(this,1.75,FRIGHTENED,RUNS_ON,Wildebeest::predatorAfraid);
         follow=new FollowLeaderGoal(this,1.05,FOLLOW,KEEP_BEHIND,220).steady();
-        route=new MigrateRouteGoal(this,.95,MigrateRouteGoal.Route.SAVANNA).spreading(HOP_CLAIM,HOP_CAPACITY);
+        crossing=new WildebeestCrossingGoal(this);
+        route=new MigrateRouteGoal(this,.95,MigrateRouteGoal.Route.SAVANNA) {
+            @Override protected boolean interceptHop(ServerLevel level,int x,int z) {return crossing.intercept(level,x,z);}
+        }.spreading(HOP_CLAIM,HOP_CAPACITY);
         goalSelector.addGoal(0,new FloatGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(2,RUN,null);
         goalSelector.addGoal(1,scatter);
-        goalSelector.addGoal(3,new FollowMotherGoal(this,this::motherOf,7,3.5,1.0,1.4));
-        wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).rest(6);
-        goalSelector.addGoal(7,follow);
-        goalSelector.addGoal(8,route);
-        goalSelector.addGoal(9,new LookAtPlayerGoal(this,Player.class,8));
+        goalSelector.addGoal(3,crossing);
+        goalSelector.addGoal(4,new FollowMotherGoal(this,this::motherOf,7,3.5,1.0,1.4));
+        wiring.drink(5,WALK).forage(6,WALK,Minds.GRAZE).rest(7);
+        goalSelector.addGoal(8,follow);
+        goalSelector.addGoal(9,route);
     }
     /** What starts the scatter: a wolf that is not somebody's, or a lion (by its registry id: the lion's own class is another card's). */
     public static boolean predatorAfraid(Entity entity) {
@@ -216,7 +219,7 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
         double speed=getDeltaMovement().horizontalDistance();
         if(speed>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
         boolean bolting=scatter!=null&&scatter.running()||alarm>0&&speed>.1;
-        setWork(workFor(plunging,isInWater()&&!plunging,milling,bolting,doing,speed));
+        setWork(workFor(plunging,(isInWater()||crossing.swimming())&&!plunging,milling,bolting,doing,speed));
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

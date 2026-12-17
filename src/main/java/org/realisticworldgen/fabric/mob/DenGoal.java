@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -199,14 +200,25 @@ public final class DenGoal extends Goal {
         mob.getNavigation().stop();
     }
 
+    /** Navigation can finish a block short of its destination. A cub has a
+     * dedicated cell, so keep the final steering target inside that cell. */
+    static boolean finishApproach(Vec3 position,BlockPos bed,boolean following,boolean pathDone) {
+        return following&&pathDone&&Math.abs(position.y-bed.getY())<.5
+                &&Spots.arrived(position,Vec3.atBottomCenterOf(bed),2.75);
+    }
+
     @Override public void tick() {
         if(den==null) return;
         if(!asleep) {
-            if(approach==null) approach=Spots.approach(mob,Spots.jitter(new Spots.LevelEnv(mob.level()),den,mob.getRandom(),.8),speed);
+            boolean cub=companion!=null&&companion.follows();
+            if(approach==null) approach=Spots.approach(mob,cub?Vec3.atBottomCenterOf(den)
+                    :Spots.jitter(new Spots.LevelEnv(mob.level()),den,mob.getRandom(),.8),speed);
             if(!mob.blockPosition().closerThan(den,IN)||approach.state()==Spots.State.MOVING&&!Spots.arrived(mob,approach.target(),.9)) {
                 walking+=2;
                 busy.setDoing(MobBehaviour.Doing.DEN);
-                if(approach.tick()==Spots.State.GAVE_UP&&!mob.blockPosition().closerThan(den,IN)) approach=null;   // stuck short: a fresh point
+                if(finishApproach(mob.position(),den,cub,mob.getNavigation().isDone())) {
+                    Spots.Mover.of(mob).steerTo(Vec3.atBottomCenterOf(den),speed);
+                } else if(approach.tick()!=Spots.State.MOVING&&!mob.blockPosition().closerThan(den,IN)) approach=null;
                 return;
             }
             // In. Everything stops.

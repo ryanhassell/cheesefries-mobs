@@ -108,6 +108,9 @@ public class MigrateRouteGoal extends Goal {
     @Override public boolean canContinueToUse() {return !mob.getNavigation().isDone();}
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
+    /** A species can handle a river before the ordinary dry hop picks its endpoint. */
+    protected boolean interceptHop(ServerLevel level,int x,int z) {return false;}
+
     @Override public void start() {
         if(!(mob.level() instanceof ServerLevel level)) return;
         int toX=outbound?bX:aX,toZ=outbound?bZ:aZ;
@@ -126,6 +129,7 @@ public class MigrateRouteGoal extends Goal {
         double wander=(mob.getRandom().nextDouble()-.5)*shape.hop()*.7;
         int goX=Mth.floor(mob.getX()+dx/away*step+acrossX*wander);
         int goZ=Mth.floor(mob.getZ()+dz/away*step+acrossZ*wander);
+        if(interceptHop(level,goX,goZ)) return;
         int goY=org.realisticworldgen.fabric.Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,goX,goZ);
         if(spreadKind!=0) {
             var cell=hopCell(new Spots.LevelEnv(level),Spots.Claims.of(level),spreadKind,spreadCapacity,mob.getUUID(),new BlockPos(goX,goY,goZ),
@@ -155,7 +159,7 @@ public class MigrateRouteGoal extends Goal {
         return null;
     }
     /** A cell to stand on: dry solid ground under it and room for the body above. */
-    static boolean standable(ServerLevel level,BlockPos cell) {
+    public static boolean standable(ServerLevel level,BlockPos cell) {
         var under=level.getBlockState(cell.below());
         if(!under.isSolid()||under.getFluidState().is(FluidTags.WATER)) return false;
         return level.getBlockState(cell).getCollisionShape(level,cell).isEmpty()

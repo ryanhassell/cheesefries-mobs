@@ -4,13 +4,23 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Wildebeest river crossings in 0.8.0
+
+Watch a migrating herd at a river. Animals spread along the bank and mill for five to fifteen seconds. One plunges in, the others follow in a staggered wave, and the herd runs clear of the far bank. Crocodiles can ambush swimmers where their habitats meet.
+
+[Replay a five-animal crossing](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.8.0/Wildebeest-crossing-0.8.0.html). Open the downloaded HTML file in a browser to scrub through the test with studio renders and recorded timing.
+
+Brown bear cubs could stop just short of a sleeping spot beside their mother. Cubs now walk the last few steps to their own spot when the path ends early.
+
+This update keeps generation 238. You can continue a 0.7.0 world with the same Core, World Generator and optional Biomes versions. Update Mobs on the client and server.
+
 ## Hollow logs and sable dens in 0.7.0
 
 In sable habitat, one in six fallen trunks on average has an open core. Look for the ring of end grain on spruce, birch, oak, jungle or poplar logs. You can collect them and place them along any axis.
 
 A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. It curls up at the entrance and moves on if the opening is blocked. Shallow snow can cover the doorstep.
 
-**Start a new planet with this release.** It uses generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
+**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 and 0.8.0 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
 
 [See the sable in its den](art/0.7.0/coverage.md#sable-den).
 
@@ -18,7 +28,7 @@ A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. 
 
 [Download the offline field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.7.0/Cheesefries-field-guide-0.7.0.zip). Extract the entire ZIP, then open `index.html`. Search by mob or action and select a movement. Pause and drag the slider to inspect a pose.
 
-All 117 modeled mobs, four animated sprites and 90 additional views have playable clips. The guide includes both full-size sheets. [See coverage and checks](art/0.7.0/coverage.md).
+All 117 modeled mobs, four animated sprites and 90 additional views have playable clips. The guide includes both full-size sheets. Entry 118 shows the wildebeest plunge in slow motion. The in-game leap is quicker. [See coverage and checks](art/0.7.0/coverage.md).
 
 ## Bear dens in 0.6.0
 
@@ -64,9 +74,9 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.7.0
+## Install 0.8.0
 
-Download [`cheesefries-mobs-0.7.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.7.0/cheesefries-mobs-0.7.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.0).
+Download [`cheesefries-mobs-0.8.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.8.0/cheesefries-mobs-0.8.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.0).
 
 Requires Core 0.2.0 and World Generator 0.2.0. Biomes 0.2.0 is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
