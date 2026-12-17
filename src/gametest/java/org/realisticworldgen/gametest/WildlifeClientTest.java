@@ -132,6 +132,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             context.waitTicks(75);
             fingerprint=world.getServer().computeOnServer(server->{
                 var level=server.overworld();
+                org.realisticworldgen.fabric.PenguinVoiceProbe.check(level);
                 var gen=(PlanetChunkGenerator) level.getChunkSource().getGenerator();
                 if(level.getWorldBorder().getSize()!=16384) throw new AssertionError("missing border");
                 if(((PlanetBiomeSource)gen.getBiomeSource()).hasKelpForests()!=biomes) throw new AssertionError("biome pack selection");

@@ -457,7 +457,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         // Only the layer passes the egg, and only once the pair has courted: then it goes onto its mate's feet.
         if(courted>=COURT&&getUUID().compareTo(mate)<0&&partner.courted>=COURT) {
             partner.takeEgg();
-            playSound(AtmosphereContent.voice("penguin","bray"),.8F,getVoicePitch());
+            playSound(displaySound(),.8F,getVoicePitch());
         }
     }
     /** AN EMPEROR'S SMALL CHICK OFF ITS FEET -- washed off them, or left after it begged from the other parent -- is
@@ -528,7 +528,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         chick.fedAt=chick.tickCount;
         gaveFood();
         playSound(SoundEvents.GENERIC_EAT.value(),.4F,1.5F);
-        chick.playSound(AtmosphereContent.voice("penguin","bray"),.4F,1.9F);
+        chick.playSound(chick.peepSound(),.4F,chick.peepPitch());
         return true;
     }
     /** When it was last fed, for a report to read. */
@@ -964,7 +964,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
             if(state.is(BirdContent.BIRD_NEST)&&!errand.equals(nestAt)) {
                 if(!LandStock.stocked(this)&&BirdNestBlock.unbuild(server,errand,state)) { // AB-2b: a stocked penguin never robs a real nest
                     setCarrying(true);
-                    playSound(AtmosphereContent.voice("penguin","bray"),.7F,1.3F);
+                    playSound(displaySound(),.7F,1.3F);
                 }
             } else if(loosePebble(server,errand)) {
                 setCarrying(true);
@@ -1128,8 +1128,8 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
         if(hurt&&isAlive()) {
-            // R398. A bray is a two-second display and a frightened bird has not got two seconds: it BARKS.
-            playSound(AtmosphereContent.voice("penguin","alarm"),1F,(.96F+random.nextFloat()*.16F)*pitchOf());
+            // Interrupt the display with the species' short warning.
+            playSound(alarmSound(),1F,(.96F+random.nextFloat()*.16F)*pitchOf());
             frighten(160);
             PenguinGoals.alarm(this,120);
         }
@@ -1167,22 +1167,39 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         setWork(Work.STAND);
     }
     /** An emperor is a bigger bird with a deeper voice, and a chick is a thin piping version of its parent. */
+    // Keep the original Adélie event IDs so existing resource packs still work.
+    SoundEvent displaySound() {
+        return emperor()?AtmosphereContent.voice("emperor_penguin","trumpet"):AtmosphereContent.voice("penguin","bray");
+    }
+    SoundEvent alarmSound() {
+        return emperor()?AtmosphereContent.voice("emperor_penguin","alarm"):AtmosphereContent.voice("penguin","alarm");
+    }
+    SoundEvent peepSound() {
+        return emperor()?AtmosphereContent.voice("emperor_penguin","chick.peep"):AtmosphereContent.voice("penguin","chick.peep");
+    }
+    float peepPitch() {return .94F+random.nextFloat()*.12F;}
+
     private float pitchOf() {return (emperor()?.72F:1F)*(isBaby()?1.5F:1F);}
     @Override protected SoundEvent getAmbientSound() {
-        return work==Work.HUDDLE||work==Work.SHELTER?null:AtmosphereContent.voice("penguin","bray");
+        if(work==Work.HUDDLE||work==Work.SHELTER) return null;
+        return isBaby()?peepSound():displaySound();
     }
     @Override public int getAmbientSoundInterval() {return 240;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return AtmosphereContent.voice("penguin","hurt");}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {
+        return emperor()?AtmosphereContent.voice("emperor_penguin","hurt"):AtmosphereContent.voice("penguin","hurt");
+    }
     /** R398. Flat-footed on rock and ice: a whole foot down at once, which is a slap and not a tap. */
     @Override protected void playStepSound(BlockPos pos,BlockState state) {
         playSound(AtmosphereContent.voice("penguin","step"),.20F,(.92F+random.nextFloat()*.2F)*pitchOf());
     }
-    @Override protected SoundEvent getDeathSound() {return AtmosphereContent.voice("penguin","death");}
+    @Override protected SoundEvent getDeathSound() {
+        return emperor()?AtmosphereContent.voice("emperor_penguin","death"):AtmosphereContent.voice("penguin","death");
+    }
     @Override protected float getSoundVolume() {return .5F;}
     /** A colony is a wall of noise because no two of them are in tune -- and an emperor's is a note lower. */
     @Override public float getVoicePitch() {
         var s=species();
-        return (s.voiceLow+random.nextFloat()*s.voiceSpread)*(isBaby()?1.5F:1F);
+        return isBaby()?peepPitch():s.voiceLow+random.nextFloat()*s.voiceSpread;
     }
     @Override protected Entity.MovementEmission getMovementEmission() {return Entity.MovementEmission.EVENTS;}
 }

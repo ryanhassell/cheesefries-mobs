@@ -179,7 +179,7 @@ final class PenguinGoals {
             ticks++;
             penguin.setPhase(ticks,LENGTH);
             if(partner!=null&&partner.isAlive()) penguin.getLookControl().setLookAt(partner,30,30);
-            if(ticks==12||ticks==30) penguin.playSound(AtmosphereContent.voice("penguin","bray"),.9F,penguin.getVoicePitch());
+            if(ticks==12||ticks==30) penguin.playSound(penguin.displaySound(),.9F,penguin.getVoicePitch());
         }
         @Override public void stop() {
             if(penguin.working()==Penguin.Work.CALL) penguin.setWork(Penguin.Work.STAND);
@@ -288,7 +288,7 @@ final class PenguinGoals {
             parent.begged(chick);
             chick.setWork(Penguin.Work.BEG);
             chick.setPhase(begged,BEG_FOR);
-            if(begged%12==0) chick.playSound(AtmosphereContent.voice("penguin","bray"),.35F,1.8F+chick.getRandom().nextFloat()*.3F);
+            if(begged%12==0) chick.playSound(chick.peepSound(),.35F,chick.peepPitch());
             if(++begged>=BEG_FOR) {
                 parent.feed(chick);
                 begged=0;mode=Mode.FOLLOW;think=THINK;

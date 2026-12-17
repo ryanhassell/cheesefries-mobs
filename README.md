@@ -4,9 +4,13 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
-## World Generator compatibility in 0.13.3
+## Penguin calls in 0.14.0
 
-This build pairs the wildlife roster with the new storm and volcano sounds in World Generator 0.3.0. Animal models, animations, calls and behavior are unchanged from Mobs 0.13.2.
+Adélie penguins give a short, raspy bray. Emperor penguins answer with a lower two-tone trumpet. Adélie chicks peep twice and emperor chicks whistle when they beg or receive food. Each species also has its own alarm and distress calls. Both share the new snow steps and belly slides.
+
+The 32 clips include three takes of each vocalization. Adult displays average about 9 dB below the previous bray. Huddling adults and sheltered chicks stay quiet. Penguin models and the other birds are unchanged.
+
+[Download the offline listening page](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.14.0/Cheesefries-penguins-0.14.0.html) and open it in a browser with Ogg Vorbis support. Switch game pitch on to compare Adélies and emperors.
 
 ## Termite mound searches in 0.13.2
 
@@ -98,7 +102,7 @@ In sable habitat, one in six fallen trunks on average has an open core. Look for
 
 A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. It curls up at the entrance and moves on if the opening is blocked. Shallow snow can cover the doorstep.
 
-**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.13.3 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
+**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.14.0 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
 
 [See the sable in its den](art/0.7.0/coverage.md#sable-den).
 
@@ -152,11 +156,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.13.3
+## Install 0.14.0
 
 Generation 238 worlds can continue with the same selection of mods. Replace all installed Cheesefries jars together on the client and server. Keep a separate installation with the original versions for generation 237 worlds.
 
-Download [`cheesefries-mobs-0.13.3.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.13.3/cheesefries-mobs-0.13.3.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.14.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.14.0/cheesefries-mobs-0.14.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.2.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.1) and [World Generator 0.3.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.3.0). [Biomes 0.2.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
