@@ -1,0 +1,594 @@
+@art 1
+@name sea_otter
+@kind model
+@size 128x64
+@model sea_otter.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+W = f8edda face.light
+C = e9dac3 face.cream
+B = d9c4a8 face.biscuit
+T = c0aa90 face.tan
+G = a18a76 face.grey
+F = 856d5c face.buff
+H = 725a4a coat.sun
+L = 634c40 coat.light
+O = 553e34 coat.cocoa
+S = 49362f coat.shade
+D = 392c29 coat.deep
+A = 2a2222 coat.dark
+P = 4b4140 nose.light
+N = 241e20 nose.deep
+E = 130f12 eye.black
+
+[palette pup : base]
+W = f3d9ae face.light
+C = e2c292 face.cream
+B = c9a479 face.biscuit
+T = b18c66 face.tan
+G = 947356 face.grey
+F = 846147 face.buff
+H = b68c65 coat.sun
+L = a47a55 coat.light
+O = 946948 coat.cocoa
+S = 80593e coat.shade
+D = 694831 coat.deep
+A = 4d3629 coat.dark
+
+[body.0.top 8x10 @ 10,0]
+SOOOLLLO
+OOOLLOOO
+OLLLOOOL
+LLHLOOLL
+OLLOOLHL
+OOOLLLLO
+LOOLLLOO
+LLLOOOOL
+LLLOOLLL
+HLLLHHLL
+
+[body.0.bottom 8x10 @ 18,0]
+DDSDDDSS
+DSSSSSSD
+DSSOSSSD
+DSOOOOSD
+DSSOOOSD
+DSSOOSSD
+DSOLLSSD
+SOOLLOOS
+SOHFFHOS
+OLFGGFLO
+
+[body.0.right 10x7 @ 0,10]
+OOOLLLOLLH
+OLLLLOOLLH
+LLOOOOOLLH
+OOOOSSOLLF
+SSOOSSSOHF
+DSSSSSSOOH
+DDSSDDDSSO
+
+[body.0.front 8x7 @ 10,10]
+HHLHHLLH
+LOLLHHLH
+LLOOOLLH
+SOOLLLLO
+SSOHFFLO
+SOLFGGHO
+OLFGGFLO
+
+[body.0.left 10x7 @ 18,10]
+HLLLOOLLLL
+HLLOOLLHLO
+FLLLOOOOLL
+FLOOSSOOOO
+HLOSSSOOSS
+HOSDSSSSSD
+OSDDDDSSDD
+
+[body.0.back 8x7 @ 28,10]
+SOOOLLLO
+SOOOLOOO
+SSOOOOSS
+DSSOOSSD
+DDSSSSDD
+ADSDSDDA
+DDSDDDSS
+
+[hips.0.top 7x9 @ 45,0]
+SSOOOSS
+OOLOOOS
+OLLLLOO
+LLHLLLO
+OLLOOLL
+OOOOOLL
+SOOLOOO
+SSSOOOS
+DSSSSSD
+
+[hips.0.bottom 7x9 @ 52,0]
+DDSSSDD
+DSSSSSD
+DSSOSSD
+DSOOOSD
+DSSOOSD
+DDSOSDD
+DDSSSDD
+ADDDDDD
+AADDDAA
+
+[hips.0.right 9x6 @ 36,9]
+SOOLLLOSS
+OOLLLLOOS
+OLOOOOOSD
+SOOOSSSSD
+SSSSDSDDD
+DDDSDDDAA
+
+[hips.0.front 7x6 @ 45,9]
+SSSOOSS
+SSOOOSS
+DDSOSSD
+DDSSSDD
+ADDDDDD
+AADDDAA
+
+[hips.0.left 9x6 @ 52,9]
+SSOLLLOOS
+SOOLLLLOO
+DSOOLLOOO
+DSSSSOOOS
+DDDDSSSSS
+AADDDDDSD
+
+[hips.0.back 7x6 @ 61,9]
+SOOOOOS
+SOOLLOS
+SOOOOOS
+DSSSSSD
+DDSSSDD
+ADDDDDA
+
+[head.0.top 9x7 @ 75,0]
+FGGGTTGGF
+GTTTTTBTG
+TTBBTBBBT
+TBBBBCCBT
+BCBCCCBBC
+BCCBBCCCB
+BCCCCCCBB
+
+[head.0.bottom 9x7 @ 84,0]
+OSSSSSSSO
+HOOOSSLOH
+FHHOOHHFF
+GFFHHFFGG
+TGFFFFGGT
+BTGGGGTTB
+TBBTTTBBT
+
+[head.0.right 7x7 @ 68,7]
+FGTBBBB
+HGTBBBT
+FGTBGGB
+HFTTTBC
+OGTBBCC
+OHGTBBB
+SOHFGTT
+
+[head.0.front 9x7 @ 75,7]
+BBCCBCCBB
+TGTCCCBGT
+GETBCBTEG
+BCCWWWWCB
+CCWCWWCCC
+BCWWCWWCB
+TBTGGGTBT
+
+[head.0.left 7x7 @ 84,7]
+BBCCBTG
+TBBBTGG
+BTGTBGF
+CBTTTFF
+CCBBTGL
+BBTTGHO
+TTGFFOS
+
+[head.0.back 9x7 @ 91,7]
+FGTTTTGGF
+FGGGGTGFF
+HFFFGGFFH
+LHFFFFFHL
+OLHHHHHLO
+SOOLLLLOS
+SSOOOOSSS
+
+[muzzle.0.top 5x3 @ 91,17]
+BCCCW
+CWCCW
+WPNPW
+
+[muzzle.0.bottom 5x3 @ 96,17]
+TGGGT
+TBTBT
+BBGBB
+
+[muzzle.0.right 3x3 @ 88,20]
+BCC
+CWW
+TBB
+
+[muzzle.0.front 5x3 @ 91,20]
+WPNPW
+WWNWW
+CBTBC
+
+[muzzle.0.left 3x3 @ 96,20]
+CCB
+WWC
+CCB
+
+[muzzle.0.back 5x3 @ 99,20]
+CCBBC
+BCBTC
+TTGTT
+
+[ear_l.0.top 1x2 @ 26,25]
+G
+T
+
+[ear_l.0.bottom 1x2 @ 27,25]
+O
+L
+
+[ear_l.0.right 2x2 @ 24,27]
+FT
+OH
+
+[ear_l.0.front 1x2 @ 26,27]
+G
+H
+
+[ear_l.0.left 2x2 @ 27,27]
+TG
+LO
+
+[ear_l.0.back 1x2 @ 29,27]
+F
+L
+
+[ear_r.0.top 1x2 @ 32,25]
+F
+T
+
+[ear_r.0.bottom 1x2 @ 33,25]
+L
+O
+
+[ear_r.0.right 2x2 @ 30,27]
+GT
+OL
+
+[ear_r.0.front 1x2 @ 32,27]
+T
+H
+
+[ear_r.0.left 2x2 @ 33,27]
+TG
+HL
+
+[ear_r.0.back 1x2 @ 35,27]
+F
+O
+
+[arm_l.0.top 3x3 @ 31,17]
+SOL
+OLL
+OOL
+
+[arm_l.0.bottom 3x3 @ 34,17]
+ADD
+DSS
+DDD
+
+[arm_l.0.right 3x4 @ 28,20]
+DSO
+SSO
+DSS
+ADD
+
+[arm_l.0.front 3x4 @ 31,20]
+OLL
+SOO
+SSO
+DDS
+
+[arm_l.0.left 3x4 @ 34,20]
+LLO
+OLO
+SOS
+SDD
+
+[arm_l.0.back 3x4 @ 37,20]
+LOS
+OOS
+SSD
+DDA
+
+[arm_r.0.top 3x3 @ 43,17]
+LOO
+LLO
+OLS
+
+[arm_r.0.bottom 3x3 @ 46,17]
+DDA
+SSD
+DDD
+
+[arm_r.0.right 3x4 @ 40,20]
+OLL
+LOO
+SSO
+DDS
+
+[arm_r.0.front 3x4 @ 43,20]
+LLO
+LOO
+OSS
+SDD
+
+[arm_r.0.left 3x4 @ 46,20]
+OSD
+OSS
+SSD
+DDA
+
+[arm_r.0.back 3x4 @ 49,20]
+SOL
+SSO
+DSS
+ADD
+
+[paw_l.0.top 3x3 @ 3,25]
+DDS
+DSS
+SDS
+
+[paw_l.0.bottom 3x3 @ 6,25]
+AAA
+ADA
+DAD
+
+[paw_l.0.right 3x2 @ 0,28]
+DDS
+AAD
+
+[paw_l.0.front 3x2 @ 3,28]
+DSO
+AAD
+
+[paw_l.0.left 3x2 @ 6,28]
+OSD
+DSA
+
+[paw_l.0.back 3x2 @ 9,28]
+SDD
+AAA
+
+[paw_r.0.top 3x3 @ 15,25]
+SDD
+SSD
+SDS
+
+[paw_r.0.bottom 3x3 @ 18,25]
+AAA
+DDA
+DAD
+
+[paw_r.0.right 3x2 @ 12,28]
+DSO
+ADS
+
+[paw_r.0.front 3x2 @ 15,28]
+OSD
+SAA
+
+[paw_r.0.left 3x2 @ 18,28]
+SDD
+DAA
+
+[paw_r.0.back 3x2 @ 21,28]
+DDS
+AAA
+
+[leg_l.0.top 3x4 @ 4,17]
+SOL
+OLL
+SSL
+DSO
+
+[leg_l.0.bottom 3x4 @ 7,17]
+ADD
+DSD
+DDD
+ADA
+
+[leg_l.0.right 4x4 @ 0,21]
+SSSD
+SOOS
+DSSD
+ADDD
+
+[leg_l.0.front 3x4 @ 4,21]
+DSL
+SSO
+DSO
+DDS
+
+[leg_l.0.left 4x4 @ 7,21]
+OLLL
+OLLO
+SOOS
+DDSD
+
+[leg_l.0.back 3x4 @ 11,21]
+LOS
+OOS
+OSD
+DDA
+
+[leg_r.0.top 3x4 @ 18,17]
+LOO
+LLO
+LOS
+OSD
+
+[leg_r.0.bottom 3x4 @ 21,17]
+DDA
+DSD
+DSD
+ADA
+
+[leg_r.0.right 4x4 @ 14,21]
+LLLO
+LLOO
+SOOS
+DSDD
+
+[leg_r.0.front 3x4 @ 18,21]
+LOD
+OSS
+OSD
+SDD
+
+[leg_r.0.left 4x4 @ 21,21]
+DSSS
+SOOS
+DSSD
+DDDA
+
+[leg_r.0.back 3x4 @ 25,21]
+SOL
+SOO
+DSO
+ADD
+
+[web_l.0.top 4x5 @ 57,17]
+DDSD
+DSSO
+SSOL
+DSOL
+DSOO
+
+[web_l.0.bottom 4x5 @ 61,17]
+ADDA
+DDDD
+DSSD
+ADDS
+AADD
+
+[web_l.0.right 5x1 @ 52,22]
+DDDDA
+
+[web_l.0.front 4x1 @ 57,22]
+DADD
+
+[web_l.0.left 5x1 @ 61,22]
+DDSSD
+
+[web_l.0.back 4x1 @ 66,22]
+SDDD
+
+[web_r.0.top 4x5 @ 75,17]
+DSDD
+OSSD
+LOSS
+OOSD
+OOSD
+
+[web_r.0.bottom 4x5 @ 79,17]
+ADDA
+DDDD
+SDDD
+SSDA
+DDAA
+
+[web_r.0.right 5x1 @ 70,22]
+DSSDD
+
+[web_r.0.front 4x1 @ 75,22]
+DDAD
+
+[web_r.0.left 5x1 @ 79,22]
+ADDDD
+
+[web_r.0.back 4x1 @ 84,22]
+DDDS
+
+[tail.0.top 4x5 @ 105,0]
+SOOS
+OLOO
+OLLO
+OOLL
+SOOS
+
+[tail.0.bottom 4x5 @ 109,0]
+ADDA
+DDDD
+DSSD
+DDDS
+ADDA
+
+[tail.0.right 5x3 @ 100,5]
+SOOOS
+SSOOS
+DDSSD
+
+[tail.0.front 4x3 @ 105,5]
+SSOS
+DSSD
+ADDA
+
+[tail.0.left 5x3 @ 109,5]
+SOLOO
+SSOOS
+DDSDD
+
+[tail.0.back 4x3 @ 114,5]
+SOOS
+SSSS
+ADDA
+
+[tip.0.top 3x4 @ 108,17]
+DSS
+SOO
+OLO
+SSO
+
+[tip.0.bottom 3x4 @ 111,17]
+ADA
+DDD
+DSD
+ADD
+
+[tip.0.right 4x2 @ 104,21]
+SSOS
+ADDD
+
+[tip.0.front 3x2 @ 108,21]
+SSO
+DDD
+
+[tip.0.left 4x2 @ 111,21]
+SOOS
+DDDA
+
+[tip.0.back 3x2 @ 115,21]
+SSD
+ADA

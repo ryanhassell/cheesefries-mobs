@@ -4,15 +4,21 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Sea otters
+
+Sea otters float on their backs and hold prey between their forepaws.
+Look for a pale face against a dark coat, broad hind flippers and golden pups.
+The [editable model and both skins](art/sea_otter) are included with the source.
+
 ## Woodland squirrels
 
 Squirrels pause on all fours, flick their curled tails and lift their forepaws to eat.
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.2.1
+## Install 0.3.0
 
-Download [`cheesefries-mobs-0.2.1.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.2.1/cheesefries-mobs-0.2.1.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.0) at **0.1.0**. Biomes 0.1.0 remains optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Download [`cheesefries-mobs-0.3.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.3.0/cheesefries-mobs-0.3.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.0) at **0.1.0**. Biomes 0.1.0 remains optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Use the same versions and mod selection on the client and dedicated server. Remove the old combined Realistic Worldgen jar. Start a new world and keep its mod selection fixed. Back up any old saves before testing. Migration from development builds is unverified.
 

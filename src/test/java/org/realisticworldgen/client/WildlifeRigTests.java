@@ -124,6 +124,72 @@ class WildlifeRigTests {
         }
     }
 
+    @Test void otterHeadStaysInContactThroughoutTheRoll() {
+        for (boolean pup : new boolean[]{false, true}) {
+            var root = (pup ? SeaOtterModel.createPupLayer() : SeaOtterModel.createBodyLayer()).bakeRoot();
+            var model = new SeaOtterModel(root);
+            var head = root.getChild("body").getChild("head");
+            var s = new SeaOtterRenderState();
+            s.isBaby = pup;
+            for (int pose = 0; pose < 6; pose++) {
+                s.sleep = pose == 1 ? 1 : 0;
+                s.eat = pose == 2 ? 1 : 0;
+                s.crack = s.strike = pose == 3 ? 1 : 0;
+                s.groom = pose == 4 ? 1 : 0;
+                s.alarm = pose == 5 ? 1 : 0;
+                for (int frame = 0; frame <= 40; frame++) {
+                    s.back = s.groomPhase = frame / 40F;
+                    s.ageInTicks = frame * 5;
+                    model.setupAnim(s);
+                    finite(root);
+                    assertTrue(overlap(head), "pose " + pose + " frame " + frame + " pup " + pup);
+                }
+            }
+        }
+    }
+
+    // Sample the chest just inside its front surface, in the head's local coordinates.
+    private static boolean overlap(ModelPart head) {
+        var inverse = new org.joml.Quaternionf().rotationZYX(head.zRot, head.yRot, head.xRot).conjugate();
+        var point = new org.joml.Vector3f();
+        for (float z = -7.9F; z < -3; z += .25F) {
+            for (float y = -3.4F; y < 3.5F; y += .25F) {
+                point.set(-head.x, y - head.y, z - head.z).rotate(inverse)
+                        .div(head.xScale, head.yScale, head.zScale);
+                if (Math.abs(point.x) < 4.5F && point.y > -4.7F && point.y < 2.3F
+                        && point.z > -6.75F && point.z < .25F) return true;
+            }
+        }
+        return false;
+    }
+
+    @Test void otterPupAndPreyStayInTheirOwnPoses() {
+        var root = SeaOtterModel.createBodyLayer().bakeRoot();
+        var model = new SeaOtterModel(root);
+        var s = new SeaOtterRenderState();
+        var body = root.getChild("body");
+        var held = body.getChild("held");
+        String[] prey = {"clam", "urchin", "crab"};
+        for (int i = 1; i <= 3; i++) {
+            s.prey = i;
+            s.eat = s.back = 1;
+            model.setupAnim(s);
+            assertTrue(held.visible);
+            for (int j = 0; j < prey.length; j++)
+                assertEquals(i == j + 1, held.getChild(prey[j]).visible);
+        }
+        s.prey = 0;
+        s.eat = 0;
+        s.isBaby = s.riding = true;
+        model.setupAnim(s);
+        assertFalse(held.visible);
+        assertEquals(0, body.zRot, .001);
+        assertTrue(body.yRot > 1);
+        model.setupAnim(new SeaOtterRenderState());
+        assertEquals(0, body.z, .001);
+        assertEquals(1, body.getChild("head").xScale, .001);
+    }
+
     private static void finite(ModelPart root) {
         for (var p : root.getAllParts()) {
             assertTrue(Float.isFinite(p.x + p.y + p.z + p.xRot + p.yRot + p.zRot));
@@ -131,6 +197,8 @@ class WildlifeRigTests {
     }
 
     @Test void eachAgeUsesItsOwnTextureLayout() throws IOException {
+        skin("sea_otter", 128, 64);
+        skin("sea_otter_pup", 128, 64);
         skin("squirrel", SquirrelModel.TEX_W, SquirrelModel.TEX_H);
         skin("squirrel_baby", SquirrelModel.TEX_W, SquirrelModel.TEX_H);
         skin("badger/badger", BadgerModel.TEX_W, BadgerModel.TEX_H);
