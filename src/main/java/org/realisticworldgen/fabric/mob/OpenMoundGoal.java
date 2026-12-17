@@ -233,18 +233,28 @@ public final class OpenMoundGoal extends Goal {
         release();plan=null;at=null;
     }
 
-    /** Terrain proposals can be lost during decoration or removed in play.
-     * A loaded empty site must not repeatedly attract an animal. */
+    // The route planner must see a wall that the animal can actually open.
+    // Many short mounds are surrounded by soil on all four sides.
     private boolean hasWall(TermiteMounds.Mound m) {
         var p=BlockPos.containing(m.x(),m.base(),m.z());
-        var level=mob.level();
-        int radius=Math.min(AT_MOUND,(int)Math.ceil(m.reach())+1);
+        var level=(ServerLevel)mob.level();
+        int radius=Math.min(AT_MOUND,(int)Math.ceil(m.reach())+1)+1;
+        // Include the air check just outside the search box. A distant colony
+        // may still be approached before its terrain is available to inspect.
         if(!level.hasChunkAt(p.offset(-radius,0,-radius))||!level.hasChunkAt(p.offset(radius,0,radius))
                 ||!level.hasChunkAt(p.offset(-radius,0,radius))||!level.hasChunkAt(p.offset(radius,0,-radius)))return true;
-        for(var pos:BlockPos.betweenClosed(p.offset(-radius,-1,-radius),p.offset(radius,FLANK_HIGH+1,radius))) {
-            var state=level.getBlockState(pos);
-            if((wall.test(state)||scar.test(state))&&Math.hypot(pos.getX()+.5-m.x(),pos.getZ()+.5-m.z())<=m.reach()+1.5)
-                return true;
+        return exposedWall(org.realisticworldgen.fabric.TermiteScarBlock.grid(level),m,wall,scar,repairOf);
+    }
+
+    static boolean exposedWall(TermiteLife.Grid grid,TermiteMounds.Mound m,Predicate<BlockState> wall,
+                               Predicate<BlockState> scar,ToIntFunction<BlockState> repair) {
+        var p=BlockPos.containing(m.x(),m.base(),m.z());
+        int radius=Math.min(AT_MOUND,(int)Math.ceil(m.reach())+1);
+        for(var cell:BlockPos.betweenClosed(p.offset(-radius,-1,-radius),p.offset(radius,FLANK_HIGH+1,radius))) {
+            int x=cell.getX(),y=cell.getY(),z=cell.getZ();
+            var state=grid.get(x,y,z);
+            if(!wall.test(state)&&!(scar.test(state)&&reopen(repair,state))) continue;
+            if(Math.hypot(x+.5-m.x(),z+.5-m.z())<=m.reach()+1.5&&airBeside(grid,x,y,z))return true;
         }
         return false;
     }
@@ -253,7 +263,7 @@ public final class OpenMoundGoal extends Goal {
     private MoundFinder.Reader reader(ServerLevel level) {
         var grid=org.realisticworldgen.fabric.TermiteScarBlock.grid(level);
         return m->{
-            int r=(int)Math.ceil(m.reach())+1;
+            int r=(int)Math.ceil(m.reach())+(approach==null?1:2);
             int x0=(int)Math.floor(m.x())-r,x1=(int)Math.floor(m.x())+r,z0=(int)Math.floor(m.z())-r,z1=(int)Math.floor(m.z())+r;
             if(!level.hasChunkAt(new BlockPos(x0,m.base(),z0))||!level.hasChunkAt(new BlockPos(x1,m.base(),z0))
                     ||!level.hasChunkAt(new BlockPos(x0,m.base(),z1))||!level.hasChunkAt(new BlockPos(x1,m.base(),z1)))
