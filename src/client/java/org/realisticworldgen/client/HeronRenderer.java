@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import org.realisticworldgen.client.mob.BirdAnimations;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.Heron;
 import org.realisticworldgen.fabric.RealisticWorldgen;
@@ -44,7 +45,7 @@ public final class HeronRenderer extends MobRenderer<Heron,HeronRenderState,Hero
         // the bird finishes swallowing rather than a moment after.
         state.swallow=entity.working()==Heron.Work.SWALLOW?entity.phase():0;
         // The wingbeat's phase wraps, so lerping it across the wrap would flick the wings backwards once a beat.
-        state.beat=Math.abs(entity.beat-entity.beatO)>.5F?entity.beat:Mth.lerp(partialTicks,entity.beatO,entity.beat);
+        state.beat=BirdAnimations.phase(entity.beatO,entity.beat,partialTicks);
         state.individual=MobAnimations.individual(entity.getUUID());
     }
 

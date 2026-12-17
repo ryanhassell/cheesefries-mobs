@@ -29,7 +29,7 @@ import org.realisticworldgen.client.mob.MobAnimations;
  *
  *  POSES are look A's own numbers (HummingbirdLooks.pose), blended by the render state: PERCH (upright, nose to the sky, the head
  *  snapping round, the tail flicking), FLASH (chin up to the viewer), TORPOR (fluffed round, bill to the sky), HOVER and SIP (the body
- *  steep and bobbing, the bill dipping, the tail pumping, the wings a BLUR: two poses swapped every tick, no alpha), DART (level, the
+ *  steep and bobbing, the bill dipping, the tail pumping, the wings a fast figure eight), DART (level, the
  *  wings swept and short) and the chase weave. The chick is the same bird at the baby scale with a bigger head and stub wings. */
 public final class HummingbirdModel extends EntityModel<HummingbirdRenderState> {
     public static final int TEX_W=32,TEX_H=32;
@@ -139,20 +139,20 @@ public final class HummingbirdModel extends EntityModel<HummingbirdRenderState> 
         bill.xRot=-.30F*beg;
         head.xScale=head.yScale=head.zScale=1+.35F*chick;
 
-        // ---- THE WINGS: put away on the flank (swept back and rolled up, a wing only as deep as its stacked primaries), or a BLUR:
-        // two poses swapped every tick, so at twenty ticks a second there is no pose to see, only the smear of the two ----
-        boolean even=(Mth.floor(t)&1)==0;
+        // Sweep fore and aft while the wrist turns over. A second harmonic crosses the two arcs in hover.
+        float phase=t*2.33F+own;
+        float sweepPhase=Mth.sin(phase),turnover=Mth.cos(phase);
         float open=Mth.clamp(fly+spring,0F,1F);
         float fold=1-open*(1-.25F*(1-hover));
         float mean=-.5F*(1-hover);
-        float sweep=Mth.lerp(hover,.40F,.82F)-.04F*sip,twist=Mth.lerp(hover,.35F,.45F),flap=Mth.lerp(hover,.15F,.62F)-.04F*sip;
-        float st=even?1F:-1F;
+        float sweep=Mth.lerp(hover,.40F,.82F)-.04F*sip,twist=Mth.lerp(hover,.35F,.45F),flap=Mth.lerp(hover,.76F,.70F)-.04F*sip;
+        float lift=.63F*sweepPhase+.12F+hover*.32F*Mth.sin(2*phase);
         for(int s=0;s<2;s++) {
             float side=s==0?1F:-1F;
             float amp=s==0?1F:.9F;                                    // never mirror-symmetric
-            arms[s].yRot=side*Mth.lerp(fold,mean+st*sweep*amp,FOLD_YAW);
-            arms[s].xRot=Mth.lerp(fold,st*twist,FOLD_ROLL);
-            arms[s].zRot=-side*Mth.lerp(fold,even?flap:-flap*.4F,0F);
+            arms[s].yRot=side*Mth.lerp(fold,mean+sweepPhase*sweep*amp,FOLD_YAW);
+            arms[s].xRot=Mth.lerp(fold,turnover*twist,FOLD_ROLL);
+            arms[s].zRot=-side*Mth.lerp(fold,lift*flap,0F);
             arms[s].zScale=Mth.lerp(fold,1F,.55F);
             shoulders[s].x+=side*.1F*Mth.clamp((fold-.8F)/.2F,0F,1F);   // a folded wing stands off the flank a hair
             shoulders[s].xScale=shoulders[s].yScale=shoulders[s].zScale=1-.55F*chick;

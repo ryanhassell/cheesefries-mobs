@@ -182,8 +182,8 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
         float w=Mth.TWO_PI*phase;
         p.bodyPitch=-.04F;p.headWorld=-.02F;p.tailWorld=.05F;p.bodyY=-4F;
         float beat=Mth.sin(w);
-        p.wingOpen=1.05F+.55F*beat;p.wingOpenL=1.05F+.5F*Mth.sin(w+.2F);
-        p.wingBeat=-.25F*beat;p.wingYaw=.2F;
+        p.wingOpen=p.wingOpenL=Mth.HALF_PI+.12F+.82F*beat;
+        p.wingBeat=-.23F*Mth.cos(w);p.wingYaw=.14F+.78F*p.wingBeat;
         p.legR=1.25F;p.legL=1.3F;p.legScale=.7F;
         p.bodyY+=.3F*Mth.sin(w+1.6F);
         return p;
@@ -243,7 +243,9 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
         if(tail!=null) {tail.xRot=p.tailWorld-p.bodyPitch;tail.yRot=p.tailYaw;}
         float fold=young?.05F:.12F;
         wingR.zRot=-p.wingOpen+fold;wingR.xRot=p.wingBeat;wingR.yRot=p.wingYaw;
-        wingL.zRot=p.wingOpenL-fold;wingL.xRot=-p.wingBeat*.9F;wingL.yRot=-p.wingYaw;
+        float flight=young?0:Mth.clamp(s.fly,0,1);
+        wingL.zRot=p.wingOpenL-fold;wingL.xRot=Mth.lerp(flight,-.9F,1)*p.wingBeat;wingL.yRot=-p.wingYaw;
+        wingL.yScale=wingR.yScale=1+flight*(1+.55F*p.wingBeat);
         legR.xRot=-p.bodyPitch+p.legR;legL.xRot=-p.bodyPitch+p.legL;
         legR.yScale=legL.yScale=p.legScale;
     }

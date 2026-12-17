@@ -178,9 +178,12 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
         // ---- THE WINGS: flat against the flank, flicked on a hitch, and in the air a BURST AND A SHUT ----
         float b=state.beat-Mth.floor(state.beat);
         boolean bursting=b<BURST;
-        float open=Mth.clamp(fly*(bursting?1:0)+cling*.25F*kick+crouch+spring,0,1);
-        var beat=bursting?BirdAnimations.beat((b/BURST)*BEATS,BEAT_SWING,BEAT_FOLD):BirdAnimations.Beat.HELD;
-        var handBeat=bursting?BirdAnimations.beat((b/BURST)*BEATS-.06F,BEAT_SWING,BEAT_FOLD):BirdAnimations.Beat.HELD;
+        float folded=Math.max(0,Math.min(b-BURST,1-b));
+        float spread=1-MobAnimations.ease(Mth.clamp(folded/.14F,0,1));
+        float open=Mth.clamp(fly*spread+cling*.25F*kick+crouch+spring,0,1);
+        float phase=bursting?(b/BURST)*BEATS:0;
+        var beat=BirdAnimations.beat(phase,BEAT_SWING,BEAT_FOLD);
+        var handBeat=BirdAnimations.beat(phase-.06F,BEAT_SWING,BEAT_FOLD);
         float settle=still*(1-fly)*BirdAnimations.ruffle(t*.0061F+own*2.4F);
         for(int s=0;s<2;s++) {
             int side=s==0?1:-1;

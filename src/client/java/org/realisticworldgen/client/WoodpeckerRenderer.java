@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import org.realisticworldgen.client.mob.BirdAnimations;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.Woodpecker;
@@ -30,7 +31,7 @@ public final class WoodpeckerRenderer extends MobRenderer<Woodpecker,WoodpeckerR
         state.hop=Mth.lerp(partialTicks,entity.hopO,entity.hop);
         state.grub=Mth.lerp(partialTicks,entity.grubO,entity.grub);
         // The cycles wrap, so lerping across the wrap would flick the wings or the head backwards once a cycle.
-        state.beat=Math.abs(entity.beat-entity.beatO)>.5F?entity.beat:Mth.lerp(partialTicks,entity.beatO,entity.beat);
+        state.beat=BirdAnimations.phase(entity.beatO,entity.beat,partialTicks);
         state.strike=Math.abs(entity.strike-entity.strikeO)>.5F?entity.strike:Mth.lerp(partialTicks,entity.strikeO,entity.strike);
         state.chick=entity.isBaby()?1:0;
         state.beg=entity.isBaby()&&entity.working()==Woodpecker.Work.HOLE?entity.phase():0;

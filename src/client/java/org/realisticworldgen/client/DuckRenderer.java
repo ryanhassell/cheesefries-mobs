@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import org.realisticworldgen.client.mob.BirdAnimations;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.Duck;
 import org.realisticworldgen.fabric.RealisticWorldgen;
@@ -28,7 +29,7 @@ public final class DuckRenderer extends MobRenderer<Duck,DuckRenderState,DuckMod
         state.tip=Mth.lerp(partialTicks,entity.tipO,entity.tip);
         state.fly=Mth.lerp(partialTicks,entity.flightO,entity.flight);
         state.brood=Mth.lerp(partialTicks,entity.broodO,entity.brood);
-        state.beat=Math.abs(entity.beat-entity.beatO)>.5F?entity.beat:Mth.lerp(partialTicks,entity.beatO,entity.beat);
+        state.beat=BirdAnimations.phase(entity.beatO,entity.beat,partialTicks);
         state.floating=entity.isInWater()?1:0;
         state.individual=MobAnimations.individual(entity.getUUID());
         state.drake=(entity.getUUID().getLeastSignificantBits()&1L)==0;

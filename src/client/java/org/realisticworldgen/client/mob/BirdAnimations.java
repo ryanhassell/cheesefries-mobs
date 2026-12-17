@@ -21,6 +21,11 @@ import net.minecraft.util.Mth;
 public final class BirdAnimations {
     private BirdAnimations() {}
 
+    /** Interpolate a forward phase clock, including the fractional frame straddling 1 -> 0. */
+    public static float phase(float before,float after,float partial) {
+        return Mth.frac(Mth.lerp(partial,before,after<before?after+1:after));
+    }
+
     // ================================================================ the wingbeat
 
     /** ONE INSTANT OF A WINGBEAT.
@@ -75,9 +80,9 @@ public final class BirdAnimations {
         float at=beating(cycle,share);
         var held=glide(ticks,own);
         if(at<0) {
-            // The first sixth of the glide is the wing coming to rest from the end of the last upstroke.
+            // Ease into the glide and raise the arm again before the first power stroke.
             float c=cycle-Mth.floor(cycle);
-            float into=Mth.clamp((c-share)/Math.max(.02F,(1-share)*.18F),0,1);
+            float into=Mth.clamp(Math.min(c-share,1-c)/Math.max(.02F,(1-share)*.24F),0,1);
             return mix(beat(0,swing,foldAt),held,MobAnimations.ease(into));
         }
         return beat(at*beats,swing,foldAt);

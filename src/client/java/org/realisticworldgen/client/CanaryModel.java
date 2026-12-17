@@ -138,10 +138,10 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
         var beat=BirdAnimations.flapGlide(cyc,.80F,4,1.1F,.8F,t,own);
         var hand=BirdAnimations.flapGlide(cyc-.03F,.80F,4,1.1F,.8F,t,own);
         float shrug=BirdAnimations.ruffle(t*.0061F+own*2.4F)*perch+.5F*sing*Math.max(0,Mth.sin(cyc*Mth.TWO_PI*3F));
-        boolean air=fly>.5F;
+
         for(int s=0;s<2;s++) {
             int sd=s==0?1:-1;
-            BirdAnimations.wing(wings[s],sd,FOLD,air?1:0,air?beat:BirdAnimations.Beat.HELD,air?hand:BirdAnimations.Beat.HELD,0,shrug);
+            BirdAnimations.wing(wings[s],sd,FOLD,fly,beat,hand,0,shrug);
         }
         // ---- legs: pegs counter-rotated to stand straight (a hop swings them a little); tucked back in flight
         for(int s=0;s<2;s++) {

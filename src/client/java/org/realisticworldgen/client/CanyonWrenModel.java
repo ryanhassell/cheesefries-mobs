@@ -275,9 +275,10 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
         p.bodyPitch=FLY_PITCH;p.bodyY=FLY_Y+.35F*beat;
         p.headPitch=.1F;
         p.tailPitch=.45F+.08F*beat;
-        float open=Mth.clamp(.8F+.5F*beat,.1F,1.2F);
+        // A folded slab points down. Bring it through horizontal and above the back.
+        float open=(Mth.HALF_PI+.14F+.94F*beat)/.9F;
         p.wingOpenL=open;p.wingOpenR=open;
-        p.wingBeat=beat*.8F;
+        p.wingBeat=Mth.cos(st.beat*Mth.TWO_PI);
         p.legScale=.5F;p.legL=1.05F;p.legR=1.0F;
         return p;
     }
@@ -306,9 +307,18 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
         // Wings: hinged at the shoulder; open = out from the flank on z and the tip swept up on x. A chick's are stubs.
         float stub=1-.55F*st.chick;
         // wing_right is the +x wing: look A's wing_l.
-        wings[0].zRot=-(p.wingOpenL*.9F)+.13F;wings[0].xRot=.16F+p.wingBeat*.3F;wings[0].yRot=p.wingOpenL*.5F;
-        wings[1].zRot=p.wingOpenR*.9F-.15F;wings[1].xRot=.18F-p.wingBeat*.35F;wings[1].yRot=-p.wingOpenR*.5F;
-        for(var w:wings) w.xScale=w.yScale=w.zScale=stub;
+        float air=Mth.clamp(st.fly,0,1)*(1-st.chick);
+        float sweep=.12F-.19F*p.wingBeat;
+        wings[0].zRot=-p.wingOpenL*.9F+.13F;
+        wings[1].zRot=p.wingOpenR*.9F-.15F;
+        wings[0].xRot=.16F+p.wingBeat*.3F;
+        wings[1].xRot=.18F+Mth.lerp(air,-.35F,.3F)*p.wingBeat;
+        wings[0].yRot=Mth.lerp(air,p.wingOpenL*.5F,sweep);
+        wings[1].yRot=-Mth.lerp(air,p.wingOpenR*.5F,sweep);
+        for(var w:wings) {
+            w.xScale=w.zScale=stub;
+            w.yScale=stub*(1+air*(.52F-.12F*p.wingBeat));
+        }
         legs[0].yScale=legs[1].yScale=p.legScale;
         legs[0].xRot=p.legL;legs[1].xRot=p.legR;
     }

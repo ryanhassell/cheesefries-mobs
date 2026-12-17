@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import org.realisticworldgen.client.mob.BirdAnimations;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.Penguin;
 import org.realisticworldgen.fabric.RealisticWorldgen;
@@ -59,7 +60,7 @@ public final class PenguinRenderer extends AgeableMobRenderer<Penguin,PenguinRen
         state.shelter=Mth.lerp(partialTicks,entity.shelterO,entity.sheltering);
         state.growth=entity.growth();
         // The stroke's phase wraps, so lerping across the wrap would flick the flippers backwards once a beat.
-        state.beat=Math.abs(entity.beat-entity.beatO)>.5F?entity.beat:Mth.lerp(partialTicks,entity.beatO,entity.beat);
+        state.beat=BirdAnimations.phase(entity.beatO,entity.beat,partialTicks);
         state.individual=MobAnimations.individual(entity.getUUID());
     }
     /** A chick's size, from a hatchling to a chick ready to go. Applied here, where the pose stack's origin is the

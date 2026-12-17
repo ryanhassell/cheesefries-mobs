@@ -3,6 +3,7 @@ package org.realisticworldgen.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -12,72 +13,33 @@ import org.realisticworldgen.client.mob.BirdBody;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 
-/** R314, R430. THE GREY HERON, rebuilt a second time on the second {@link BirdBody}.
- *
- *  What was wrong with the first rebuild, from its own angle sheets beside the beaver and the hermit crab: a level CRATE
- *  of a body in four steps, a folded wing standing off the shoulder as a dark slab with three primaries fanned out of
- *  the back of it, a neck of five cubes each at its own angle, a head of black-and-white checks with a yellow fork for a
- *  bill, and in the air a jumble of sticks. None of which is a heron.
- *
- *  A heron standing in the shallows is a pale grey BODY TILTED UP at the breast on two long legs, the folded wing lying
- *  flat along its side with the black flight feathers along the bottom of it and the tips over the tail, a long neck in
- *  an S that is white in front, a white face with a black stripe from the eye running back into two long plumes, and a
- *  yellow dagger. In the air it is two broad, bowed wings -- grey above with black flight feathers -- beating slowly,
- *  with the neck drawn back so the head sits on the shoulders and the legs trailing straight out past the tail.
- *
- *  THE NECK is five short links, and every pose of it is written as the angle each link makes with the VERTICAL in the
- *  world, so a pose means the same thing whatever the body is doing and the head can be held level by arithmetic. It
- *  RETRACTS as well as bends: roosting, sitting and flying, each link slides down inside the one below it, which is how
- *  a heron's neck vanishes into its shoulders and the one thing five boxes at angles could never do. */
+/** A fishing heron. Four neck joints hold world-space angles so the bill stays level
+ *  through the power stroke. The neck retracts into the shoulders in flight. */
 public final class HeronModel extends EntityModel<HeronRenderState> {
-    /** Links in the neck, and their measurements: base first. */
-    static final BirdBody.Link[] NECK_LINKS={new BirdBody.Link(3,3,0),new BirdBody.Link(3,2,0),
-            new BirdBody.Link(2,2,0),new BirdBody.Link(2,2,0),new BirdBody.Link(2,2,0)};
-    public static final int NECK=5;
-    /** THE STALK: a duty of .72 so both feet are down through the middle of every step, fourteen units a cycle, and the
-     *  foot brought RIGHT UP out of the water. Unchanged; it was measured and it is right. */
+    static final int[] LENGTH={4,3,3,3};
+    public static final int NECK=LENGTH.length;
     public static final Gait.Cycle STALK=new Gait.Cycle(Gait.Pattern.WALK,Gait.STALK_DUTY,14);
     public static final float STRIDE=14/Gait.UNITS_PER_POS;
-    /** The leg: hip to the backward ankle, ankle to foot, the toes. */
-    static final float HIP_Y=2.4F,UPPER=4.3F,LOWER=8.8F,TOE=3.2F,CLEAR=4.5F,SOLE=1F;
-    static final float STAND_Y=9F;
-    static final float[] LEG_X={1.5F,-1.5F},LEG_Z={.9F,.5F};
-    /** A heron stands with its body TILTED UP at the breast. Level, the first rebuild was a crate on stilts. */
-    static final float STAND_PITCH=-.42F;
-
-    /** THE WING: a deep broad arm, a hand longer again, and a round-ended tip -- twenty-two units a side spread, which
-     *  is a heron's span against its height. Folded, the arm hangs five units down the flank (its elbow folded to five
-     *  eighths) and covers it from the shoulder to the rump, the hand lies under it a unit below the back line, and
-     *  the tip runs on out over the tail. */
-    static final BirdBody.Wing WING=new BirdBody.Wing(8,7,9,5,5,5);
-    static final BirdBody.Fold FOLD=new BirdBody.Fold(Mth.HALF_PI,Mth.HALF_PI+.07F,.34F,5/8F);
-    /** Swing and wrist fold of a beat: a broad slow wing folds little. Cruising it beats for three quarters of each
-     *  cycle and holds the rest; climbing, all of it. */
-    static final float SWING=1.05F,FOLD_AT=.55F,CRUISE_SHARE=.72F;
-
-    /** THE NECK'S POSES, as each link's lean off the vertical in the world, positive toward the bill.
-     *  STAND is the S it holds over the water; TALL is the same neck drawn up straight and high, for a bird that is
-     *  watching something or has a fish; SPEAR is the strike, all of it forward and down; TUCK is the retracted neck of a
-     *  roosting, sitting or flying heron, which RETRACT slides together as well. BEG is a nestling's, straight up. */
-    static final float[] STAND={1.05F,.30F,-.30F,-.40F,.45F},TALL={.62F,.20F,.02F,-.05F,.18F},
-            SPEAR={1.62F,1.72F,1.82F,1.90F,1.96F},TUCK={.15F,.95F,-.85F,.55F,1.25F},BEG={.10F,.04F,-.02F,-.04F,0F};
-    /** How far a retracted link slides down into the one below. */
-    static final float RETRACT=.72F;
-    /** How far behind the link under it each link unfolds in a strike. */
-    static final float LAG=.12F;
-    static final float LUMP_WIDTH=1.15F,LUMP_SWELL=.9F;
+    static final float HIP_Y=2.4F,UPPER=4F,LOWER=9F,CLEAR=4.5F,SOLE=0F;
+    static final float STAND_Y=9F,STAND_PITCH=-.47124F;
+    static final float[] LEG_X={1.5F,-1.5F},LEG_Z={.75F,.25F};
+    static final BirdBody.Fold FOLD=new BirdBody.Fold(1.55334F,1.44862F,.38397F,1,1,.9F);
+    static final float SWING=1.68F,FOLD_AT=.64F,CRUISE_SHARE=.78F;
+    static final float[] STAND={.733F,.122F,-.367F,.419F},TALL={.53F,.17F,-.08F,.24F},
+            SPEAR={1.344F,1.553F,1.728F,1.885F},TUCK={1.082F,-.524F,.402F,1.117F},BEG={.1F,.04F,-.02F,0};
+    static final float[] RETRACT={0,1.99F,1.55F,1.75F};
+    static final float LAG=.12F,LUMP_WIDTH=1.15F,LUMP_SWELL=1.22F;
 
     private final Gait.Foot foot=new Gait.Foot();
-    private final ModelPart body,head,billUpper,billLower,crest,lidRight,lidLeft;
-    private final ModelPart[] neck=new ModelPart[NECK],lumps=new ModelPart[NECK],tail=new ModelPart[TAIL];
+    private final ModelPart body,head,billUpper,billLower,crest,lidRight,lidLeft,tail;
+    private final ModelPart[] neck=new ModelPart[NECK],lumps=new ModelPart[NECK];
     private final BirdBody.Feathers[] wings=new BirdBody.Feathers[2];
     private final ModelPart[] thighs=new ModelPart[2],shanks=new ModelPart[2],feet=new ModelPart[2];
-    public static final int TAIL=3;
 
     public HeronModel(ModelPart root) {
         super(root);
         body=root.getChild("body");
-        for(int i=0;i<TAIL;i++) tail[i]=body.getChild("tail"+i);
+        tail=body.getChild("tail");
         var at=body;
         for(int i=0;i<NECK;i++) {neck[i]=at.getChild("neck"+i);lumps[i]=neck[i].getChild("lump");at=neck[i];}
         head=neck[NECK-1].getChild("head");
@@ -94,39 +56,65 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
         }
     }
 
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition createBodyLayer() {
-        var mesh=new MeshDefinition();var root=mesh.getRoot();
-        // THE BODY: a core that carries the back line unbroken, a deep breast hung below and in front of it, and a
-        // narrower rump running on behind to the tail. Laid OVER one another, never end to end.
-        var shape=BirdBody.slab(0,0,5,-2.5F,5,-5,10);
-        BirdBody.slab(shape,32,0,4,-1.5F,5,-6,6);
-        BirdBody.slab(shape,54,0,3,-.5F,3,3,5);
-        var body=root.addOrReplaceChild("body",shape,PartPose.offsetAndRotation(0,STAND_Y,0,STAND_PITCH,0,0));
-        // THE TAIL: short and square, three feathers that shut into one and fan on a landing.
-        BirdBody.tail(body,80,48,0,0F,7.5F,TAIL,3,3,.05F);
-        // THE NECK, out of the top of the breast. Posed by setupAnim.
-        var links=BirdBody.neck(body,0,16,0,-1F,-4.5F,NECK_LINKS);
-        for(var link:links)
-            // THE LUMP of a swallowed fish, one on every link and never more than one shown. All five share one block
-            // of texels, which is how a thing that repeats is drawn.
-            link.addOrReplaceChild("lump",CubeListBuilder.create().texOffs(16,16).addBox(-1.5F,-1,-1.5F,3,2,3),
-                    PartPose.ZERO);
-        // THE HEAD: a small skull on the neck's tip, a six-unit dagger in two mandibles, and the eyes painted on it
-        // under lids that blink.
-        var head=BirdBody.skull(links[NECK-1],72,0,-2,0,0,3,3,4,1,1);
-        BirdBody.mandible(head,"bill_upper",true,88,0,0,-3,2,1,2,1,1,4);
-        BirdBody.mandible(head,"bill_lower",false,100,0,0,-3,2,1,2,1,1,2);
-        BirdBody.lids(head,112,0,1.5F,-.5F,-1.5F,1);
-        // THE PLUMES: two long black feathers off the back of the crown, as one plane trailing down the nape.
-        head.addOrReplaceChild("crest",CubeListBuilder.create().texOffs(112,4).addBox(0,-.5F,0,0,1,4),
-                PartPose.offsetAndRotation(.3F,-1.2F,.8F,-.55F,.10F,0));
-        // THE WINGS, folded against the flanks.
-        BirdBody.wing(body,1,3.05F,-2.3F,-3.5F,WING,0,48,32,48,60,48);
-        BirdBody.wing(body,-1,-3.05F,-2.3F,-3.5F,WING,0,56,32,56,60,56);
-        // THE LEGS, with the knee buried and the backward ankle a wader has.
-        BirdBody.leg(body,1,LEG_X[0],HIP_Y,LEG_Z[0],UPPER,LOWER,TOE,1,1F,false,20,80,30,80,36,80,46,80);
-        BirdBody.leg(body,-1,LEG_X[1],HIP_Y,LEG_Z[1],UPPER,LOWER,TOE,1,1F,false,58,80,68,80,74,80,84,80);
-        return LayerDefinition.create(mesh,128,128);
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-3F,-2.5F,-5.5F,6F,5F,11F)
+                .texOffs(34,0).addBox(-2.5F,-2.22F,-6.65F,5F,6F,7F)
+                .texOffs(38,26).addBox(-2F,-1.96F,3.5F,4F,4F,4F),PartPose.offsetAndRotation(0F,9F,0F,-0.471239F,0F,0F));
+        body.addOrReplaceChild("tail",CubeListBuilder.create()
+                .texOffs(16,36).addBox(-2.5F,-0.12F,-0.25F,5F,2F,5F),PartPose.offsetAndRotation(0F,0F,6F,-0.122173F,0F,0F));
+        var neck0=body.addOrReplaceChild("neck0",CubeListBuilder.create()
+                .texOffs(0,26).addBox(-1.5F,-4.84F,-1.5F,3F,7F,3F,new CubeDeformation(0.04F)),PartPose.offsetAndRotation(0F,-1.3F,-4.85F,1.20428F,0F,0F));
+        var neck1=neck0.addOrReplaceChild("neck1",CubeListBuilder.create()
+                .texOffs(52,36).addBox(-1.5F,-3.15F,-1.5F,3F,4F,3F),PartPose.offsetAndRotation(0F,-4F,0F,-0.610865F,0F,0F));
+        var neck2=neck1.addOrReplaceChild("neck2",CubeListBuilder.create()
+                .texOffs(10,44).addBox(-1F,-3.62F,-1.09F,2F,4F,2F,new CubeDeformation(0.447F)),PartPose.offsetAndRotation(0F,-3F,0F,-0.488692F,0F,0F));
+        var neck3=neck2.addOrReplaceChild("neck3",CubeListBuilder.create()
+                .texOffs(18,44).addBox(-1F,-3.28F,-1F,2F,4F,2F,new CubeDeformation(0.135F)),PartPose.offsetAndRotation(0F,-3F,0F,0.785398F,0F,0F));
+        var head=neck3.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(0,36).addBox(-1.5F,-1.45F,-3.2F,3F,3F,5F),PartPose.offsetAndRotation(0F,-3F,0F,-0.418879F,0F,0F));
+        head.addOrReplaceChild("bill_upper",CubeListBuilder.create()
+                .texOffs(20,26).addBox(-0.5F,-0.45F,-7.35F,1F,1F,8F),PartPose.offset(0F,-0.05F,-2.4F));
+        head.addOrReplaceChild("bill_lower",CubeListBuilder.create()
+                .texOffs(36,36).addBox(-0.5F,0.12F,-6.55F,1F,0F,7F),PartPose.offset(0F,0.6F,-2.4F));
+        head.addOrReplaceChild("crest",CubeListBuilder.create()
+                .texOffs(0,44).addBox(0F,-0.58F,-0.4F,0F,1F,5F),PartPose.offsetAndRotation(0F,-1.04F,0.95F,-0.296706F,0F,0F));
+        var wing_right=body.addOrReplaceChild("wing_right",CubeListBuilder.create(),PartPose.offset(3.24F,-2.15F,-4.5F));
+        var arm_right=wing_right.addOrReplaceChild("arm_right",CubeListBuilder.create()
+                .texOffs(0,16).addBox(0F,-0.5F,0F,6F,1F,9F,new CubeDeformation(0.16F)),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,1.55334F));
+        var hand_right=arm_right.addOrReplaceChild("hand_right",CubeListBuilder.create()
+                .texOffs(34,44).addBox(0F,-0.5F,0.22F,10F,1F,4F),PartPose.offsetAndRotation(6F,0.9F,0F,0F,-1.44862F,0F));
+        hand_right.addOrReplaceChild("tip_right",CubeListBuilder.create()
+                .texOffs(0,55).addBox(0F,0F,0.22F,5F,0F,4F),PartPose.offsetAndRotation(10F,0F,0F,0F,0F,0.383972F));
+        var wing_left=body.addOrReplaceChild("wing_left",CubeListBuilder.create(),PartPose.offset(-3.24F,-2.15F,-4.5F));
+        var arm_left=wing_left.addOrReplaceChild("arm_left",CubeListBuilder.create()
+                .texOffs(30,16).addBox(-6F,-0.5F,0F,6F,1F,9F,new CubeDeformation(0.16F)),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,-1.55334F));
+        var hand_left=arm_left.addOrReplaceChild("hand_left",CubeListBuilder.create()
+                .texOffs(0,50).addBox(-10F,-0.5F,0.22F,10F,1F,4F),PartPose.offsetAndRotation(-6F,0.9F,0F,0F,1.44862F,0F));
+        hand_left.addOrReplaceChild("tip_left",CubeListBuilder.create()
+                .texOffs(18,55).addBox(-5F,0F,0.22F,5F,0F,4F),PartPose.offsetAndRotation(-10F,0F,0F,0F,0F,-0.383972F));
+        var thigh_right=body.addOrReplaceChild("thigh_right",CubeListBuilder.create()
+                .texOffs(26,44).addBox(-0.5F,-0.8F,-0.5F,1F,5F,1F,new CubeDeformation(0.17F)),PartPose.offsetAndRotation(1.5F,2.4F,0.75F,1.0821F,0F,0F));
+        var shank_right=thigh_right.addOrReplaceChild("shank_right",CubeListBuilder.create()
+                .texOffs(12,26).addBox(-0.5F,0F,-0.5F,1F,9F,1F),PartPose.offsetAndRotation(0F,4F,0F,-0.907571F,0F,0F));
+        shank_right.addOrReplaceChild("foot_right",CubeListBuilder.create()
+                .texOffs(28,50).addBox(-1.5F,-0.04F,-3.5F,3F,0F,5F),PartPose.offsetAndRotation(0F,9F,0F,0.296706F,0F,0F));
+        var thigh_left=body.addOrReplaceChild("thigh_left",CubeListBuilder.create()
+                .texOffs(30,44).addBox(-0.5F,-0.8F,-0.5F,1F,5F,1F,new CubeDeformation(0.17F)),PartPose.offsetAndRotation(-1.5F,2.4F,0.25F,1.02974F,0F,0F));
+        var shank_left=thigh_left.addOrReplaceChild("shank_left",CubeListBuilder.create()
+                .texOffs(16,26).addBox(-0.5F,0F,-0.5F,1F,9F,1F),PartPose.offsetAndRotation(0F,4F,0F,-0.837758F,0F,0F));
+        shank_left.addOrReplaceChild("foot_left",CubeListBuilder.create()
+                .texOffs(44,50).addBox(-1.5F,-0.04F,-3.5F,3F,0F,5F),PartPose.offsetAndRotation(0F,9F,0F,0.279253F,0F,0F));
+        // Blink and swallow overlays reuse the cheek and throat on the atlas.
+        for(var link:new net.minecraft.client.model.geom.builders.PartDefinition[]{neck0,neck1,neck2,neck3})
+            link.addOrReplaceChild("lump",CubeListBuilder.create().texOffs(0,26).addBox(-1.5F,-1,-1.5F,3,2,3),PartPose.ZERO);
+        head.addOrReplaceChild("lid_right",CubeListBuilder.create().texOffs(0,42).addBox(0,0,-.5F,0,1,1),
+                PartPose.offset(1.52F,-.45F,-.70F));
+        head.addOrReplaceChild("lid_left",CubeListBuilder.create().texOffs(0,42).addBox(0,0,-.5F,0,1,1),
+                PartPose.offset(-1.52F,-.45F,-.70F));
+        return LayerDefinition.create(mesh,64,64);
     }
 
     @Override public void setupAnim(HeronRenderState state) {
@@ -151,25 +139,30 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
         float[] preen=BirdAnimations.preen(BirdAnimations.bout(t*.0031F+own*.7F,.25F));
         preening*=preen[0]>0?1:0;
 
+        // Two deep strokes, then a short coast. Shift the wrist by a fraction of one stroke.
+        float share=Mth.lerp(state.climb,CRUISE_SHARE,1F);
+        var armBeat=BirdAnimations.flapGlide(state.beat,share,2,SWING,FOLD_AT,t,own);
+        var handBeat=BirdAnimations.flapGlide(state.beat-.044F,share,2,SWING,FOLD_AT,t,own);
+        float heave=cruising*(1-flare[0])*armBeat.elevation();
+
         // ---- THE BODY ----
         float sink=Gait.sink(STALK,pos,2,UPPER+LOWER)*drive;
         // Crouching for the spring it SINKS on its legs and tips forward; springing it goes up and comes level; in the
         // air it flies level; landing it rears nose-up to brake.
-        body.y=STAND_Y+sink+2.4F*crouch-2.2F*spring*(1-settled)-1.0F*cruising-3.2F*flare[1]*fly+.25F*strike*(1-air)+4.6F*brood-.6F*roost;
-        body.xRot=Mth.lerp(air,STAND_PITCH,.06F)+.28F*crouch-.35F*spring*(1-stroke)
+        body.y=STAND_Y+sink-.66F*heave+2.4F*crouch-2.2F*spring*(1-settled)-1.0F*cruising-3.2F*flare[1]*fly+.25F*strike*(1-air)+4.6F*brood-.6F*roost;
+        body.xRot=Mth.lerp(air,STAND_PITCH,.070F)-.04F*heave+.28F*crouch-.35F*spring*(1-stroke)
                 +.34F*strike*(1-air)-.36F*flare[1]*fly+.10F*state.climb*fly
                 +.12F*roost+.22F*brood-.10F*alert+.02F*breath+.10F*preening*preen[0];
         body.zRot=Gait.roll(STALK,pos,2)*drive*.07F+.015F*breath+still*.012F*BirdAnimations.shift(t,own);
         body.yRot=still*.03F*Mth.sin(t*.031F+own*1.7F);
 
+        // Compensate for the body lift while the neck is folded.
+        neck[0].y+=.37F*heave;
+
         // ---- THE TAIL ----
         float fan=Mth.clamp(.08F+.85F*flare[1]*fly+.30F*air+.25F*strike,0,1);
-        for(int i=0;i<TAIL;i++) {
-            float side=i==0?0:i==1?1:-1;
-            tail[i].yRot=side*fan*.36F;
-            tail[i].xRot=.10F-.10F*air-.55F*flare[1]*fly+.18F*crouch+.05F*Mth.sin(t*.06F+own+i*.6F)*still;
-            tail[i].zRot=side*(.04F+.10F*fan);
-        }
+        tail.xScale=1+.28F*fan;
+        tail.xRot=-.122F+.12F*air-.55F*flare[1]*fly+.18F*crouch+.05F*Mth.sin(t*.06F+own)*still;
 
         // ---- THE NECK ----
         // Out of the fold toward TALL by how far the server has it reaching; into the strike by the strike; back into
@@ -177,7 +170,6 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
         float out=Mth.clamp(state.neck+alert*.8F,0,1);
         float tuck=Mth.clamp(roost*.9F+brood+Mth.lerp(settled,.35F*air,air)-strike,0,1);
         float extend=Mth.clamp(strike*1.1F,0,1);
-        float retract=tuck*RETRACT;
         float prev=body.xRot,column=0;
         // A TURN STARTS AT THE BILL: the game's head yaw, carried mostly by the head and the rest down the neck.
         float look=BirdAnimations.look(state.yRot,75)*(1-brood);
@@ -199,7 +191,7 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
                     +preening*preen[1]*.22F+look*.07F;
             neck[i].zRot=state.work*.14F*Mth.sin(t*.47F+i*1.3F)+preening*preen[1]*.10F;
             // RETRACTED, each link slides down into the one below: the neck vanishes into the shoulders.
-            if(i>0) neck[i].y=-NECK_LINKS[i-1].length()*(1-retract);
+            if(i>0) neck[i].y=-LENGTH[i-1]+tuck*RETRACT[i];
             // A chick has almost no neck.
             if(chick>0&&i>0) neck[i].y*=1-chick*.5F;
             // THE LUMP travels DOWN, swelling only the link it is passing through.
@@ -208,14 +200,14 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
             lumps[i].visible=lump>.04F;
             lumps[i].xScale=lumps[i].zScale=lump;
             lumps[i].yScale=.6F+.4F*lump;
-            lumps[i].y=-NECK_LINKS[i].length()*Mth.clamp(at-i+.5F,0,1);
+            lumps[i].y=-LENGTH[i]*Mth.clamp(at-i+.5F,0,1);
         }
 
         // ---- THE HEAD ----
         // Held LEVEL in the world whatever the neck is doing, and pointed down into the water on a strike.
         float throwIt=state.swallow>0&&state.swallow<1?Mth.sin(state.swallow*Mth.PI):0;
         float pitch=.05F+1.15F*BirdAnimations.foldNeck(extend,NECK-1,NECK,LAG)-.20F*throwIt-.10F*alert
-                +.30F*roost+.15F*cruising-.45F*chick+.55F*preening*preen[0]+.02F*Mth.sin(t*.047F+own)*still;
+                +.30F*roost+.024F*cruising-.45F*chick+.55F*preening*preen[0]+.02F*Mth.sin(t*.047F+own)*still;
         head.xRot=pitch-column;
         head.yRot=look*.65F+state.work*.50F*Mth.sin(t*.42F)
                 +still*(1-alert*.9F)*(1-preening)*BirdAnimations.headTurn(t*.0043F+own,.45F)
@@ -231,7 +223,7 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
         lidRight.yScale=lidLeft.yScale=blink*(1-alert);
         lidRight.zScale=lidLeft.zScale=blink>0?1:0;
         crest.xScale=crest.yScale=crest.zScale=1-chick;
-        crest.xRot=-.55F+.10F*Mth.sin(t*.085F+own)*still+.45F*air-.20F*alert;
+        crest.xRot=-.297F+.10F*Mth.sin(t*.085F+own)*still+.30F*air-.20F*alert;
         crest.zRot=.08F*Mth.sin(t*.063F+own+1.4F)*still;
 
         // ---- THE WINGS ----
@@ -239,9 +231,6 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
         // half-opens them for balance; sitting, they are lifted a little over the eggs.
         float open=Math.max(air,Math.max(.25F*strike*(1-air),.12F*brood));
         open=Math.max(open,crouch);
-        float share=Mth.lerp(state.climb,CRUISE_SHARE,1F);
-        var armBeat=BirdAnimations.flapGlide(state.beat,share,2,SWING,FOLD_AT,t,own);
-        var handBeat=BirdAnimations.flapGlide(state.beat-.035F,share,2,SWING,FOLD_AT,t,own);
         // Landing, the flight settles into a held glide under the cup; the legs do the rest.
         armBeat=BirdAnimations.mix(armBeat,BirdAnimations.glide(t,own),flare[0]*.85F);
         handBeat=BirdAnimations.mix(handBeat,BirdAnimations.glide(t,own),flare[0]*.85F);

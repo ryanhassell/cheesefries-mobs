@@ -128,7 +128,7 @@ public final class SwiftletMember {
                 float flick=Mth.sin(tau*2F);
                 p.bodyX=.5F+.04F*flick;p.bodyRoll=Mth.sin(tau+o)*.1F;
                 p.whipL=p.whipR=.1F*flick;
-                wings(p,.04F+.2F*flick,.04F+.2F*Mth.sin(tau*2F-.3F),1.3F,1.35F,0F,0F);
+                wings(p,.04F+.38F*flick,.04F+.38F*Mth.sin(tau*2F-.18F),1.22F,1.27F,0F,0F);
                 p.tailPitch=.1F;p.tailSpread=.7F;
                 p.headPitch=-.2F;
             }
