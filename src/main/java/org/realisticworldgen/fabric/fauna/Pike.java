@@ -261,7 +261,6 @@ public final class Pike extends AbstractFish implements Mind.Holder,SmallFauna,C
 
     // ---------------------------------------------------------------- bucket, sounds
 
-    @Override public boolean canBePickedUpWithBucket(ItemStack bucket) {return true;}
     /** The bucket remembers the size, so a poured-out pike is as big as the one picked up. */
     @Override public void saveToBucketTag(ItemStack stack) {
         super.saveToBucketTag(stack);

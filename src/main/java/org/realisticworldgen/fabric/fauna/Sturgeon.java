@@ -216,7 +216,9 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
 
     // ---------------------------------------------------------------- bucket, loot, save
 
-    @Override public boolean canBePickedUpWithBucket(ItemStack bucket) {return SturgeonRules.bucketable(getScale());}
+    @Override public boolean canBePickedUpWithBucket(ItemStack bucket) {
+        return super.canBePickedUpWithBucket(bucket)&&SturgeonRules.bucketable(getScale());
+    }
     @Override protected InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!SturgeonRules.bucketable(getScale())) return InteractionResult.PASS;
         return super.mobInteract(player,hand);

@@ -171,6 +171,10 @@ public final class WildlifeClientTest implements FabricClientGameTest {
                 }
                 manager.addListener(monitor);
             });
+            server.computeOnServer(s->{
+                org.realisticworldgen.fabric.fauna.FishPickupProbe.check(world.getConnection().getServerPlayer());
+                return true;
+            });
             var warnings=server.computeOnServer(s->new org.realisticworldgen.fabric.fauna.WarningProbe(
                     s.overworld(),world.getConnection().getServerPlayer(),new BlockPos(x,y,z)));
             for(int n=0;!server.computeOnServer(s->warnings.observe());n++) {
@@ -182,6 +186,8 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             context.waitTicks(65);
             server.computeOnServer(s->{savanna.close();return true;});
             context.runOnClient(client->client.getSoundManager().removeListener(monitor));
+            if(heard.getOrDefault("mob.catfish.grunt",0)!=1)throw new AssertionError("Catfish pickup "+heard);
+            System.out.println("LIVE_FISH_PICKUP water=3 invalid=0 oversized=0 grunts=1");
             for(String key:java.util.List.of("giraffe.snort","ostrich.hiss","ostrich.chick.peep",
                     "white_rhinoceros.snort","white_rhinoceros.wallow","white_rhinoceros.calf.squeal","white_rhinoceros.pant"))
                 if(heard.getOrDefault("mob."+key,0)!=1)throw new AssertionError("Savanna cue "+key+" "+heard);

@@ -164,7 +164,9 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     // ---------------------------------------------------------------- bucket, loot
 
     /** A bucket takes only a catfish under scale 1.4, and a giant is left alone. */
-    @Override public boolean canBePickedUpWithBucket(ItemStack bucket) {return CatfishRules.bucketable(getScale());}
+    @Override public boolean canBePickedUpWithBucket(ItemStack bucket) {
+        return super.canBePickedUpWithBucket(bucket)&&CatfishRules.bucketable(getScale());
+    }
     @Override protected InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!CatfishRules.bucketable(getScale())) return InteractionResult.PASS;
         return super.mobInteract(player,hand);
@@ -191,7 +193,8 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     @Override protected SoundEvent getFlopSound() {return SoundEvents.COD_FLOP;}
     @Override protected SoundEvent getSwimSound() {return SoundEvents.FISH_SWIM;}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    /** Hook: a low stridulating grunt on hurt ({@code catfish.grunt}). */
+    /** The bucket interaction plays this only on successful capture. */
+    @Override public SoundEvent getPickupSound() {return gruntSound();}
     protected SoundEvent gruntSound() {return org.realisticworldgen.fabric.AtmosphereContent.voice("catfish","grunt");}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return gruntSound();}
     @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
