@@ -1,0 +1,128 @@
+{
+  "entity.smoldered.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.entity.smoldered.ambient"
+  },
+  "entity.smoldered.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.hurt",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.entity.smoldered.hurt"
+  },
+  "entity.smoldered.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.death",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.entity.smoldered.death"
+  },
+  "entity.smoldered.step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.step",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.entity.smoldered.step"
+  },
+  "entity.embered.ambient": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.ambient",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.entity.embered.ambient"
+  },
+  "entity.embered.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.hurt",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.entity.embered.hurt"
+  },
+  "entity.embered.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.death",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.entity.embered.death"
+  },
+  "entity.embered.step": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.step",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.entity.embered.step"
+  },
+  "mob.squat_lobster.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.tropical_fish.hurt",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.squat_lobster.hurt"
+  },
+  "mob.squat_lobster.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.tropical_fish.death",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.squat_lobster.death"
+  },
+  "mob.squat_lobster.flick": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.fish.swim",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.squat_lobster.flick"
+  },
+  "mob.cave_woodrat.hurt": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.rabbit.hurt",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.cave_woodrat.hurt"
+  },
+  "mob.cave_woodrat.death": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.rabbit.death",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.cave_woodrat.death"
+  },
+  "mob.cave_woodrat.drum": {
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.hit",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.cave_woodrat.drum"
+  }
+}

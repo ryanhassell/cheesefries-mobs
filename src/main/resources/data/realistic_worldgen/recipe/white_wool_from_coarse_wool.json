@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "wool",
+  "pattern": [
+    "CC",
+    "CC"
+  ],
+  "key": {
+    "C": "realistic_worldgen:coarse_wool"
+  },
+  "result": {
+    "id": "minecraft:white_wool",
+    "count": 1
+  }
+}

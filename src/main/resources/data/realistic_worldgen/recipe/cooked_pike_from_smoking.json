@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_pike",
+  "result": {
+    "id": "realistic_worldgen:cooked_pike"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

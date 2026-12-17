@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "gnaw=1": {
+      "model": "realistic_worldgen:block/gnawed_stump_1"
+    },
+    "gnaw=2": {
+      "model": "realistic_worldgen:block/gnawed_stump_2"
+    },
+    "gnaw=3": {
+      "model": "realistic_worldgen:block/gnawed_stump_3"
+    },
+    "gnaw=4": {
+      "model": "realistic_worldgen:block/gnawed_stump_4"
+    }
+  }
+}

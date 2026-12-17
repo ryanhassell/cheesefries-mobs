@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "realistic_worldgen:cooked_flounder",
+    "realistic_worldgen:salt"
+  ],
+  "result": {
+    "id": "realistic_worldgen:salted_cooked_flounder",
+    "count": 1
+  }
+}

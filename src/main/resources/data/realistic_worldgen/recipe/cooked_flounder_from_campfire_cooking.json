@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_flounder",
+  "result": { "id": "realistic_worldgen:cooked_flounder" },
+  "experience": 0.35,
+  "cookingtime": 600
+}

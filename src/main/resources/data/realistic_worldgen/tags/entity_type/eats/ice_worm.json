@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "realistic_worldgen:snow_bunting", "required": false},
+    {"id": "realistic_worldgen:bunting_flock", "required": false}
+  ]
+}

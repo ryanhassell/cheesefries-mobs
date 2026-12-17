@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "realistic_worldgen:duck",
+    "realistic_worldgen:brook_trout",
+    "realistic_worldgen:yellow_perch",
+    "realistic_worldgen:bluegill",
+    "realistic_worldgen:catfish",
+    "realistic_worldgen:eel",
+    "realistic_worldgen:sculpin",
+    "realistic_worldgen:flounder",
+    "realistic_worldgen:archerfish",
+    "realistic_worldgen:newt",
+    "realistic_worldgen:painted_turtle",
+    "realistic_worldgen:sturgeon"
+  ]
+}

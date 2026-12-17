@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_eel",
+  "result": {
+    "id": "realistic_worldgen:cooked_eel"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

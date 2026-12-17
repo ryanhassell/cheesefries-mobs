@@ -1,0 +1,209 @@
+package org.realisticworldgen.client;
+
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.util.Mth;
+import org.realisticworldgen.client.mob.MobAnimations;
+import org.realisticworldgen.client.mob.UvPack;
+import org.realisticworldgen.fabric.fauna.WhiteRhinoceros.Work;
+
+public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
+    public static final int ADULT_W=128,ADULT_H=128,YOUNG_W=64,YOUNG_H=64;
+    static final float DEG=Mth.PI/180F;
+
+    /** The rig height, the body half height and half width, the leg (length, half depth, hip height, x), how far the legs slide into the body when it lies,
+     *  the neck and head pitches (degrees): rest, lying, asleep, and the size scale the bob uses. The candidate's own table. */
+    record Dims(float rigY,float halfH,float halfW,float legL,float legHd,float hipY,float legX,float tuck,
+                float neck,float head,float lieNeck,float lieHead,float sleepNeck,float sleepHead,float sc) {}
+    static final Dims ADULT=new Dims(6.5F,7.5F,11F,12F,3.5F,12F,6.5F,1.5F,15,10,0,5,5,10,1F);
+    static final Dims YOUNG=new Dims(17F,4F,4F,6F,1.5F,18F,2F,0F,10,8,0,5,3,5,.45F);
+
+    private static PartPose at(Dims d,float x,float y,float z,float rx,float ry,float rz) {return PartPose.offsetAndRotation(x,y-d.rigY(),z,rx,ry,rz);}
+    private static PartPose at(Dims d,float x,float y,float z) {return PartPose.offset(x,y-d.rigY(),z);}
+    private static CubeListBuilder none() {return CubeListBuilder.create();}
+
+    // ---------------------------------------------------------------- the layers (WhiteRhinocerosDetail.adult() and young())
+
+    public static LayerDefinition createBodyLayer() {
+        var pack=new UvPack(128,128);
+        var mesh=new MeshDefinition();
+        Dims d=ADULT;
+        var rig=mesh.getRoot().addOrReplaceChild("rig",none(),PartPose.offset(0,d.rigY(),0));
+        // packed in shelves so the sheet stays 128 x 128: body | head, neck, horn tip | hump, muzzle, horn root, ear | legs, tail;
+        // the rear horn and the other ear sit in the blank corner of the head net (0,56 to 19,75)
+        var bodyBox=pack.box(-11,-1,-19,22,15,40);
+        var headBox=pack.box(-6,-6,-16,12,11,19);
+        var neckBox=pack.box(-7,-7,-10,14,13,13);
+        var tipBox=pack.box(-1,-5,-1,2,5,2);
+        var humpBox=pack.box(-9,-3,-20,18,4,13);
+        var muzzleBox=pack.box(-7,1,-17,14,5,4);
+        var rootBox=pack.box(-3,-3,-3,6,3,6);
+        var earLBox=CubeListBuilder.create().texOffs(8,63).addBox(-1,-4,-1,2,4,2);
+        var legBoxes=new CubeListBuilder[4];
+        for(int i=0;i<4;i++) legBoxes[i]=pack.box(-3.5F,0,-3.5F,7,12,7);
+        var tailBox=pack.box(-1,0,-.5F,2,9,2);
+        var rearBox=CubeListBuilder.create().texOffs(0,56).addBox(-1.5F,-3,-1.5F,3,3,3);
+        var earRBox=CubeListBuilder.create().texOffs(0,63).addBox(-1,-4,-1,2,4,2);
+        // the horn tapers in three steps (6, 4, 2 wide: a thick base, round 3) and sweeps back; its net sits in the other blank corner of the head net
+        var midBox=CubeListBuilder.create().texOffs(44,56).addBox(-2,-4,-2,4,4,4);
+        rig.addOrReplaceChild("body",bodyBox,at(d,0,0,0));
+        rig.addOrReplaceChild("hump",humpBox,at(d,0,0,0));
+        var neck=rig.addOrReplaceChild("neck",neckBox,at(d,0,5,-15,d.neck()*DEG,0,0));
+        var head=neck.addOrReplaceChild("head",headBox,PartPose.offsetAndRotation(0,0,-7,d.head()*DEG,0,0));
+        head.addOrReplaceChild("muzzle",muzzleBox,PartPose.ZERO);
+        var horn=head.addOrReplaceChild("horn_front",rootBox,PartPose.offsetAndRotation(0,-5,-12,-20*DEG,0,0));
+        var mid=horn.addOrReplaceChild("horn_mid",midBox,PartPose.offsetAndRotation(0,-2.5F,.5F,-10*DEG,0,0));
+        mid.addOrReplaceChild("horn_tip",tipBox,PartPose.offsetAndRotation(0,-3.5F,.5F,-10*DEG,0,0));
+        head.addOrReplaceChild("horn_rear",rearBox,PartPose.offsetAndRotation(0,-5,-6.5F,-20*DEG,0,0));
+        head.addOrReplaceChild("ear_l",earLBox,PartPose.offsetAndRotation(4.5F,-5,-5,-20*DEG,0,20*DEG));
+        head.addOrReplaceChild("ear_r",earRBox,PartPose.offsetAndRotation(-4.5F,-5,-5,-20*DEG,0,-20*DEG));
+        float[] lx={6.5F,-6.5F,6.5F,-6.5F},lz={-13.5F,-13.5F,16.5F,16.5F};
+        String[] nm={"leg_fl","leg_fr","leg_hl","leg_hr"};
+        for(int i=0;i<4;i++) rig.addOrReplaceChild(nm[i],legBoxes[i],at(d,lx[i],d.hipY(),lz[i]));
+        rig.addOrReplaceChild("tail",tailBox,at(d,0,1,20.5F,10*DEG,0,0));
+        return LayerDefinition.create(mesh,ADULT_W,ADULT_H);
+    }
+
+    public static LayerDefinition createCalfLayer() {
+        var pack=new UvPack(64,64);
+        var mesh=new MeshDefinition();
+        Dims d=YOUNG;
+        var rig=mesh.getRoot().addOrReplaceChild("rig",none(),PartPose.offset(0,d.rigY(),0));
+        var bodyBox=pack.box(-4,13,-7.5F,8,8,15);
+        var tailBox=pack.box(-.5F,0,0,1,4,1);
+        var earLBox=pack.box(-.5F,-2,-.5F,1,2,1);
+        var earRBox=pack.box(-.5F,-2,-.5F,1,2,1);
+        var headBox=pack.box(-3,-3,-7.5F,6,6,9);
+        var neckBox=pack.box(-3.5F,-3.5F,-3,7,7,4);
+        var legBoxes=new CubeListBuilder[4];
+        for(int i=0;i<4;i++) legBoxes[i]=pack.box(-1.5F,0,-1.5F,3,6,3);
+        rig.addOrReplaceChild("body",bodyBox,at(d,0,0,0));
+        var neck=rig.addOrReplaceChild("neck",neckBox,at(d,0,16.8F,-6,d.neck()*DEG,0,0));
+        var head=neck.addOrReplaceChild("head",headBox,PartPose.offsetAndRotation(0,0,-1.5F,d.head()*DEG,0,0));
+        head.addOrReplaceChild("ear_l",earLBox,PartPose.offsetAndRotation(2.5F,-2,-2.5F,-20*DEG,0,20*DEG));
+        head.addOrReplaceChild("ear_r",earRBox,PartPose.offsetAndRotation(-2.5F,-2,-2.5F,-20*DEG,0,-20*DEG));
+        float[] lx={2,-2,2,-2},lz={-5,-5,5,5};
+        String[] nm={"leg_fl","leg_fr","leg_hl","leg_hr"};
+        for(int i=0;i<4;i++) rig.addOrReplaceChild(nm[i],legBoxes[i],at(d,lx[i],d.hipY(),lz[i]));
+        rig.addOrReplaceChild("tail",tailBox,at(d,0,14,7F,10*DEG,0,0));
+        return LayerDefinition.create(mesh,YOUNG_W,YOUNG_H);
+    }
+
+    // ---------------------------------------------------------------- the rig
+
+    private final boolean calf;
+    private final Dims d;
+    private final ModelPart rig,neck,head,earL,earR,tail;
+    private final ModelPart[] legs;
+    private final float eLx,eRx,eLz,eRz,tail0,hip;
+    private static final float[] PHASE_OF={0,Mth.PI,Mth.PI,0};
+
+    public RhinocerosModel(ModelPart root,boolean calf) {
+        super(root);
+        this.calf=calf;
+        d=calf?YOUNG:ADULT;
+        rig=root.getChild("rig");
+        neck=rig.getChild("neck");
+        head=neck.getChild("head");
+        earL=head.getChild("ear_l");
+        earR=head.getChild("ear_r");
+        tail=rig.getChild("tail");
+        legs=new ModelPart[]{rig.getChild("leg_fl"),rig.getChild("leg_fr"),rig.getChild("leg_hl"),rig.getChild("leg_hr")};
+        eLx=earL.xRot;eRx=earR.xRot;eLz=earL.zRot;eRz=earR.zRot;tail0=tail.xRot;
+        hip=d.hipY()-d.rigY();
+    }
+
+    public ModelPart rig() {return rig;}
+    public boolean isCalf() {return calf;}
+
+    // ---------------------------------------------------------------- the animation
+
+    /** The idle channels' period in ticks (the candidate's loops: idle and sleep 80, graze 70, lost 60); the individual stretches each by up to a tenth. */
+    public static final int IDLE_TICKS=80,GRAZE_TICKS=70,LOST_TICKS=60,TELL_TICKS=20;
+    /** Radians of gait cycle a unit of walk position carries, per gait: the walk's loop is 26 ticks, the trot's 14, the charge's 10 at the speeds vanilla's
+     *  walk animation holds for them (the candidate's loop lengths). */
+    public static final float WALK_K=.525F,TROT_K=.93F,CHARGE_K=.63F;
+
+    @Override public void setupAnim(RhinocerosRenderState s) {
+        super.setupAnim(s);
+        root().getAllParts().forEach(ModelPart::resetPose);
+        Work w=s.work;
+        boolean walk=w==Work.WALK,trot=w==Work.TROT,charge=w==Work.CHARGE,graze=w==Work.GRAZE,tell=w==Work.TELL,lost=w==Work.LOST,
+                wallow=w==Work.WALLOW,sleep=w==Work.SLEEP;
+        boolean gait=walk||trot||charge;
+        float ind=s.individual,t=s.ageInTicks,own=ind*Mth.TWO_PI,sc=d.sc();
+        float stretch=1F+.1F*ind;
+        float pos=BabyWalk.pos(s.walkAnimationPos,s.isBaby);
+        float sp=gait?Math.min(1F,s.walkAnimationSpeed*1.6F):1F;
+        float cyc;
+        if(walk) cyc=pos*WALK_K;
+        else if(trot) cyc=pos*TROT_K;
+        else if(charge) cyc=pos*CHARGE_K;
+        else if(graze) cyc=t*Mth.TWO_PI/(GRAZE_TICKS*stretch);
+        else if(tell) cyc=Mth.clamp(s.tell,0F,TELL_TICKS)/TELL_TICKS*Mth.TWO_PI;
+        else if(lost) cyc=t*Mth.TWO_PI/(LOST_TICKS*stretch);
+        else cyc=t*Mth.TWO_PI/(IDLE_TICKS*stretch);
+        float breath=MobAnimations.breathe(t,sleep?.07F:.11F,own);
+        float bob=walk?Mth.abs(Mth.sin(cyc))*.3F*sc*sp:gait?Mth.abs(Mth.sin(cyc))*.8F*sc*sp:0;
+        float amp=(walk?25:trot?35:40)*DEG*sp;
+        // lying: 1 when the animal is down on its folded legs; the roll rocks 22, 8, 22, 8, 22 degrees (the plan caps it at 40)
+        float lie=sleep?1:0,roll=0,rock=0,phase=Mth.clamp(s.wallow,0F,1F);
+        if(wallow) {
+            lie=Mth.clamp(Math.min(phase/.2F,(1-phase)/.2F),0,1);lie=lie*lie*(3-2*lie);
+            float in=Mth.clamp((phase-.2F)/.1F,0,1)*Mth.clamp((.8F-phase)/.1F,0,1);
+            rock=in;
+            roll=in*(15F+7F*Mth.cos((phase-.2F)/.6F*4*Mth.PI))*DEG;
+        }
+        float fold=80*DEG*lie;
+        // the low side is the RIGHT (-x, the camera side), so the back turns to the camera and the belly away from it
+        rig.zRot=-roll;
+        float legLow=hip-d.tuck()*lie+d.legL()*Mth.cos(fold)+d.legHd()*Mth.sin(fold);
+        float sn=Mth.sin(roll),cs=Mth.cos(roll);
+        float lowest=Math.max(d.halfW()*sn+d.halfH()*cs,(d.legX()+d.legHd())*sn+legLow*cs);
+        rig.y=24F-lowest-bob-.05F*breath*sc;
+
+        float n,h,nYaw=0,hYaw=0;
+        if(graze) {n=24+1.5F*Mth.sin(cyc*3);h=18+2*Mth.sin(cyc*3);nYaw=3*Mth.sin(cyc);}
+        else if(tell) {n=22;h=13+4*(.5F-.5F*Mth.cos(cyc*2));}
+        else if(charge) {n=10;h=20+1.5F*Mth.sin(cyc*2);}
+        else if(lost) {n=-5;h=10;float look=40*Mth.sin(cyc);nYaw=Mth.clamp(look,-20,20);hYaw=Mth.clamp(look-nYaw,-25,25);}
+        else if(wallow) {n=Mth.lerp(lie,d.neck(),d.lieNeck());h=Mth.lerp(lie,d.head(),d.lieHead())-15*rock;nYaw=-15*rock;}
+        else if(sleep) {n=d.sleepNeck();h=d.sleepHead()+.6F*breath;}
+        else if(gait) {n=d.neck()+3*Mth.sin(cyc*2);h=d.head();}
+        else {n=d.neck()+3*Mth.sin(cyc);h=d.head();float look=12*Mth.sin(cyc*2);nYaw=Mth.clamp(look,-20,20);hYaw=Mth.clamp(look-nYaw,-25,25);}
+        neck.xRot=n*DEG;neck.yRot=nYaw*DEG;head.xRot=h*DEG;head.yRot=hYaw*DEG;
+
+        float flickL=Math.max(0,Mth.sin(t*.113F+own))*Math.max(0,Mth.sin(t*.031F+own*1.3F-1));
+        float flickR=Math.max(0,Mth.sin(t*.087F+own*.7F))*Math.max(0,Mth.sin(t*.043F+own-2));
+        float swivL=(lost?.6F:.45F)*Mth.sin(cyc*(lost?2:1)+own),swivR=(lost?.6F:.45F)*Mth.sin(cyc*(lost?3:1)+own*1.7F+1);
+        float back=charge?-.45F:tell?.25F:0;
+        boolean still=gait||graze||sleep;
+        earL.yRot=.26F+(still?0:swivL);
+        earR.yRot=still?0:-swivR;
+        earL.xRot=eLx+back;earR.xRot=eRx+back;
+        earL.zRot=eLz+.30F*flickL-(charge?.25F:0);earR.zRot=eRz-.30F*flickR+(charge?.25F:0);
+        tail.xRot=tail0+(charge?.6F:0)+.10F*Mth.sin(cyc+own)+(walk?.12F*Mth.sin(cyc):0)+(wallow?.5F*rock*Mth.sin(cyc*5):0);
+        tail.zRot=.12F+.15F*Mth.sin(cyc*2+own)+(wallow?.6F*rock*Mth.sin(cyc*5+1):0);
+
+        float paw=tell?.5F-.5F*Mth.cos(cyc*2):0;
+        for(int i=0;i<4;i++) {
+            float c=cyc+PHASE_OF[i];
+            float th=gait?amp*Mth.sin(c):0,lift=gait?(walk?.8F:1.2F)*sc*sp*Math.max(0,-Mth.cos(c)):0;
+            if(tell&&i==1) {th=.58F*paw;lift=4.5F*sc*paw;}
+            float dip=d.legL()*Mth.cos(th)+d.legHd()*Math.abs(Mth.sin(th))-d.legL();
+            if(lie>0) {
+                // folded forward along the ground under and beside the belly; the high side legs lift with the roll and unfold a little
+                float open=i%2==0?rock*(4+4*Mth.sin(cyc*4+i))*DEG:0;
+                legs[i].xRot=-(fold-open)*(i<2?1F:.96F);
+                legs[i].y=hip-d.tuck()*lie;
+            } else {
+                legs[i].xRot=th;
+                legs[i].y=hip-dip-lift+bob;
+            }
+        }
+    }
+}

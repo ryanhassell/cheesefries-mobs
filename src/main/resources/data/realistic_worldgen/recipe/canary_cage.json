@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SIS",
+    "I I",
+    "SIS"
+  ],
+  "key": {
+    "S": "minecraft:stick",
+    "I": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "realistic_worldgen:canary_cage",
+    "count": 1
+  }
+}

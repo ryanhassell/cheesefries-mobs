@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "realistic_worldgen:item/wild_boar_spawn_egg"
+  }
+}

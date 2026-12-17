@@ -1,0 +1,450 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.animal.AgeableWaterCreature;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.BreathGoal;
+import org.realisticworldgen.fabric.mob.DiveForageGoal;
+import org.realisticworldgen.fabric.mob.FollowMotherGoal;
+import org.realisticworldgen.fabric.mob.LandStock;
+import org.realisticworldgen.fabric.mob.Mind;
+import org.realisticworldgen.fabric.mob.Minds;
+import org.realisticworldgen.fabric.mob.NaturalSite;
+import org.realisticworldgen.fabric.mob.SiteLedger;
+import org.realisticworldgen.fabric.mob.Spots;
+import org.realisticworldgen.fabric.mob.SwimControl;
+
+import java.util.EnumSet;
+import java.util.UUID;
+
+/** MORE FAUNA MF-B20 (manatee.md 5 to 9). THE MANATEE: the one animal that crops the seagrass of a warm river mouth.
+ *
+ *  <p>It grazes: down to a seagrass bed, nose in, one tall seagrass cropped to a short tuft ({@link ManateeGrazing}), up for air,
+ *  again, the next bed looked for near the last so a LANE of cropped grass forms behind it. It never leaves a floor bare (a crop
+ *  always leaves seagrass, so the seahorse keeps its meadow) and the tufts grow back in three days. It puffs at the surface
+ *  ({@link BreathGoal}), rolls and sinks out of the way of a fast boat, and a calf keeps to its mother and nurses.
+ *
+ *  <p><b>It never attacks</b>, on any difficulty. No breeding item (feeding wild manatees is the harm, not the help). A stocked body
+ *  ({@link LandStock#stocked}) crops nothing: the natural spawner is its only door, because a stocked animal writes no block.
+ *
+ *  <p>Cheap: the boat scan is one box every 20 ticks, the graze search at most every 20 ticks (the dive goal's own), and nothing
+ *  else looks at the world. */
+public final class Manatee extends AgeableWaterCreature implements Mind.Holder,BreathGoal.Diver,DiveForageGoal.Forager<ManateeGrazing.Kind> {
+    /** Every state the model draws (manatee.md 9). The server decides them; the client only reads them. */
+    public enum Pose {IDLE,SWIM,DESCEND,GRAZE,RISE,BREATHE,REST,DUCK,NURSE,STRANDED}
+
+    private static final EntityDataAccessor<Byte> POSE=SynchedEntityData.defineId(Manatee.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Manatee.class,EntityDataSerializers.BYTE);
+
+    /** The hitbox (3 units a block): .95 wide, .8 tall, the eyes just under the top of the back. */
+    public static final float WIDE=.95F,TALL=.8F,EYES=.6F;
+    /** Health, and the speed it cruises at in open water (blocks a tick at a goal's speed of one: 3 to 8 km/h is .04 to .11). */
+    public static final double HEALTH=30,SWIM_SPEED=1.0,SWIM_TOP=.12;
+    /** A calf is a calf for two game days. */
+    public static final int CALF_AGE=-48000;
+
+    // ---------------------------------------------------------------- the dive clock and the rests
+
+    /** A dive's budget (ticks) when it is active, and when it is resting: it surfaces every 45 to 90 s active, 2 to 3 min resting. */
+    public static final int ACTIVE_MIN=900,ACTIVE_MAX=1800,REST_MIN=2400,REST_MAX=3600;
+    /** A rest bout (ticks) and how often one is thought of (about one hour in six). */
+    public static final int REST_BOUT_MIN=600,REST_BOUT_MAX=1200,REST_THINK=1200;
+    /** How long a graze works one floor (ticks). */
+    public static final int WORK_TICKS=600;
+    /** The dive goal: how far it looks, how many columns, how deep, and its speed. */
+    public static final double LOOK=8,GRAZE_SPEED=.7;
+    public static final int LOOK_TRIES=6,DEEPEST=8;
+
+    // ---------------------------------------------------------------- the boat duck
+
+    /** The scan box (12 x 6 x 12) and its interval, how fast a boat must move (blocks a tick), how long it rolls and sinks. */
+    public static final double BOX_X=12,BOX_Y=6,BOX_Z=12,BOAT_FAST=.15;
+    public static final int BOAT_EVERY=20,DUCK_TICKS=100;
+    /** PURE. Whether a boat ducks a manatee: someone is in it, and it moves faster than {@link #BOAT_FAST}. A parked boat and an
+     *  empty drifting one do not. */
+    public static boolean boatDucks(boolean ridden,double speed) {return ridden&&speed>BOAT_FAST;}
+
+    // ---------------------------------------------------------------- the calf
+
+    /** A nurse lasts 80 to 160 ticks, at most once a minute, and the calf starts at 6 blocks and settles at 2. */
+    public static final int NURSE_MIN=80,NURSE_MAX=160,NURSE_GAP=1200;
+    public static final double CALF_START=6,CALF_SETTLE=2;
+
+    // ---------------------------------------------------------------- state (no field here is read by registerGoals)
+
+    private Mind mind;
+    @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.MANATEE,random);return mind;}
+    private final ManateeGrazing.Trail trail=new ManateeGrazing.Trail();
+    /** Ticks until it is hungry again (fed 0 means hungry), bites since it last fed, crops today and the game day they count for. */
+    private int fed,bites,cropsToday;
+    private long cropDay=-1;
+    /** The floor it holds a claim on (the dive goal's), and the dive stage it is in. */
+    private BlockPos claimed;
+    private DiveForageGoal.Stage stage=DiveForageGoal.Stage.NONE;
+    private int stageSince;
+    /** The dive clock: set when the eyes go under; the budget rolled for that dive; the breath held at the top. */
+    private boolean diving,breathing;
+    private int underSince,diveBudget,restFor,restThink;
+    /** The duck: ticks left, and the point it rolls away from. */
+    private int duckFor,duckSince;
+    private Vec3 duckFrom;
+    /** The nurse: ticks left (a calf), when the next may begin, and where in it. */
+    private int nurseFor,nurseLen,nurseIn;
+    private UUID motherId;
+    private Manatee mother;
+
+    public Manatee(EntityType<? extends Manatee> type,Level level) {
+        super(type,level);
+        moveControl=new SwimControl<>(this,70,10,SwimControl.factor(SWIM_TOP,SWIM_SPEED),.1F);
+        lookControl=new SwimControl.Look(this,10);
+        fed=random.nextInt(FED_SPREAD);
+        restThink=random.nextInt(REST_THINK);
+    }
+    private static final int FED_SPREAD=1200;
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH,HEALTH)
+                .add(Attributes.MOVEMENT_SPEED,SWIM_SPEED)
+                .add(Attributes.FOLLOW_RANGE,20);
+    }
+    @Override protected PathNavigation createNavigation(Level level) {return new WaterBoundPathNavigation(this,level);}
+
+    @Override protected void registerGoals() {
+        goalSelector.addGoal(0,new BreathGoal(this,this,.9));
+        goalSelector.addGoal(1,new PanicGoal(this,1.6));
+        goalSelector.addGoal(2,new DuckGoal());
+        // R433: a mind. It shies from a swimmer who comes too close, away through the water.
+        Minds.wire(this,mind(),goalSelector).wary(2,1.3,Minds.AWAY_IN_WATER);
+        goalSelector.addGoal(3,new NurseGoal());
+        goalSelector.addGoal(3,new FollowMotherGoal(this,()->isBaby()?mother():null,CALF_START,CALF_SETTLE,1.0,1.5));
+        goalSelector.addGoal(4,new DiveForageGoal<>(this,this,GRAZE_SPEED,LOOK,LOOK_TRIES,DEEPEST,WORK_TICKS));
+        goalSelector.addGoal(5,new RandomSwimmingGoal(this,.6,120) {
+            @Override public boolean canUse() {return !resting()&&super.canUse();}
+        });
+        goalSelector.addGoal(6,new LookAtPlayerGoal(this,Player.class,6F));
+    }
+
+    // ---------------------------------------------------------------- synced state
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(POSE,(byte)Pose.IDLE.ordinal());
+        data.define(PHASE,(byte)0);
+    }
+    public Pose pose() {return Pose.values()[Mth.clamp(entityData.get(POSE),(byte)0,(byte)(Pose.values().length-1))];}
+    /** 0 to 1 through the current state's cycle (the graze's work, the duck's roll, the nurse). */
+    public float phase() {return entityData.get(PHASE)/100F;}
+    private void setPose(Pose next,float phase) {
+        if(pose()!=next) entityData.set(POSE,(byte)next.ordinal());
+        byte hundredths=(byte)Mth.clamp(Math.round(phase*100),0,100);
+        if(entityData.get(PHASE)!=hundredths) entityData.set(PHASE,hundredths);
+    }
+    /** A number of its own, 0 to 1, from the UUID: puts its breath and its flipper drift out of step with the next. */
+    public static float individual(UUID id) {return (id.getLeastSignificantBits()>>>8&1023)/1023F;}
+    public float individual() {return individual(getUUID());}
+    /** One adult in three carries an algae film on its back, decided by the UUID so both sides agree and it never changes. */
+    public static boolean algae(UUID id) {return Math.floorMod(id.getMostSignificantBits()>>>5,3L)==0;}
+    public boolean algae() {return !isBaby()&&algae(getUUID());}
+
+    // ---------------------------------------------------------------- the mother and the calf
+
+    public void setMother(UUID id) {motherId=id;mother=null;}
+    public UUID motherId() {return motherId;}
+    private Manatee mother() {
+        if(motherId==null) return null;
+        if(mother!=null&&mother.isAlive()&&!mother.isRemoved()) return mother;
+        if(level() instanceof ServerLevel server&&(tickCount+getId())%20==0)
+            mother=server.getEntity(motherId) instanceof Manatee m?m:null;
+        return mother;
+    }
+    @Override protected int getBabyStartAge() {return CALF_AGE;}
+    @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {return null;}
+    @Override public boolean canBreed() {return false;}
+
+    /** One group in three comes with a calf, for the spawns that add an animal as the natural spawner and the egg do (the sea otter's
+     *  pup): made here, with the mother's UUID, a flipper's length off her side. */
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,
+                                                  SpawnGroupData data) {
+        // No random babies from vanilla's group data: the calf is the rule below. Only the FIRST of a group (no group data yet) may
+        // bring one, so it is one group in three and not one animal in three.
+        boolean first=data==null;
+        var out=super.finalizeSpawn(level,difficulty,reason,first?new AgeableMobGroupData(false):data);
+        if(first&&!isBaby()&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.SPAWN_ITEM_USE)&&random.nextInt(3)==0) {
+            var calf=ManateeContent.MANATEE.create(level.getLevel(),reason);
+            if(calf!=null) {
+                calf.setBaby(true);
+                calf.snapTo(getX()+.7,getY(),getZ()+.4,getYRot(),0);
+                calf.setMother(getUUID());
+                level.addFreshEntity(calf);
+            }
+        }
+        return out;
+    }
+
+    // ---------------------------------------------------------------- the dive (BreathGoal.Diver)
+
+    @Override public int underSince() {return diving?underSince:-1;}
+    @Override public int diveBudget() {return diveBudget;}
+    @Override public boolean hunting() {return false;}
+    @Override public void holdSurface(boolean hold) {breathing=hold;}
+    /** PURE. A dive's budget in ticks: 900 to 1800 active, 2400 to 3600 resting. */
+    public static int budget(RandomSource random,boolean resting) {
+        return resting?REST_MIN+random.nextInt(REST_MAX-REST_MIN+1):ACTIVE_MIN+random.nextInt(ACTIVE_MAX-ACTIVE_MIN+1);
+    }
+    boolean resting() {return restFor>0;}
+
+    // ---------------------------------------------------------------- the graze (DiveForageGoal.Forager)
+
+    @Override public boolean hungry() {
+        return fed<=0&&!isBaby()&&restFor<=0&&duckFor<=0&&mayGraze(this);
+    }
+    /** A STOCKED body crops nothing (AB-2b: a stocked animal writes no block): the natural spawner is the manatee's only door, and
+     *  this is belt and braces if anyone ever stocks one. */
+    static boolean mayGraze(net.minecraft.world.entity.Entity entity) {return !LandStock.stocked(entity);}
+    /** Sets the ticks until it is hungry (tests). */
+    void feed(int ticks) {fed=ticks;}
+    @Override public ManateeGrazing.Kind prey(ServerLevel level,BlockPos floor) {
+        if(!mayGraze(this)) return null;
+        var kind=ManateeGrazing.kind(level,floor);
+        var claims=Spots.Claims.of(level);
+        if(!ManateeGrazing.accept(kind,floor,trail,claims,getUUID(),level.getGameTime())) return null;
+        ManateeGrazing.release(claims,claimed,getUUID());
+        claimed=floor.immutable();
+        return kind;
+    }
+    @Override public void take(ServerLevel level,BlockPos floor,ManateeGrazing.Kind prey) {
+        if(!mayGraze(this)) return;
+        long now=level.getGameTime();
+        long day=SiteLedger.day(now);
+        if(day!=cropDay) {cropDay=day;cropsToday=0;}
+        var bite=ManateeGrazing.bite(level,floor,NaturalSite.griefing(level),SiteLedger.of(level),now,cropsToday);
+        if(bite.result()==ManateeGrazing.Result.CROPPED) {cropsToday++;trail.cropped(floor,now);}
+        if(!bite.counts()) return;
+        FaunaVoice.say(this,ANIMAL,"chew",1F);   // MF-V4: quiet tearing, once per bite that takes
+        mind().ate(blockPosition(),.1F);
+        if(++bites>=ManateeGrazing.BITES_FED) {
+            bites=0;
+            fed=ManateeGrazing.FED_TICKS;
+            restFor=REST_BOUT_MIN+random.nextInt(REST_BOUT_MAX-REST_BOUT_MIN+1);
+        }
+    }
+    @Override public void stage(DiveForageGoal.Stage next) {
+        if(next==DiveForageGoal.Stage.NONE) {
+            trail.ended(level().getGameTime());
+            if(level() instanceof ServerLevel server) ManateeGrazing.release(Spots.Claims.of(server),claimed,getUUID());
+            claimed=null;
+        }
+        stage=next;stageSince=tickCount;
+    }
+    @Override public double surface() {
+        double top=SwimControl.surfaceAbove(this,DEEPEST+4);
+        return Double.isNaN(top)?getY()+1:top;
+    }
+
+    // ---------------------------------------------------------------- hurt, ducked and nursed
+
+    @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
+        boolean hurt=super.hurtServer(level,source,damage);
+        if(hurt&&isAlive()) {
+            duckFor=DUCK_TICKS;duckSince=tickCount;
+            var by=source.getEntity();
+            duckFrom=by!=null?by.position():position();
+        }
+        return hurt;
+    }
+    /** Rolls and sinks to the bed, away from what ducked it, for {@link #DUCK_TICKS}. */
+    private final class DuckGoal extends Goal {
+        DuckGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse() {return duckFor>0&&isInWater()&&!isPassenger();}
+        @Override public boolean canContinueToUse() {return duckFor>0&&isInWater();}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void tick() {
+            var away=position().subtract(duckFrom==null?position():duckFrom);
+            away=new Vec3(away.x,0,away.z);
+            away=away.lengthSqr()<1e-4?new Vec3(getLookAngle().x,0,getLookAngle().z):away.normalize();
+            // down to the bed: the first solid block under it, and a hand over it
+            var cursor=new BlockPos.MutableBlockPos(getBlockX(),getBlockY(),getBlockZ());
+            int low=level().getMinY();
+            while(cursor.getY()>low&&level().getFluidState(cursor).is(net.minecraft.tags.FluidTags.WATER)) cursor.move(0,-1,0);
+            double y=cursor.getY()+1.5;
+            getMoveControl().setWantedPosition(getX()+away.x*6,Math.min(y,getY()),getZ()+away.z*6,1.4);
+        }
+    }
+    /** The calf under its mother's flipper: when it has settled at her flank and she is idle or resting, it moves in and nurses for
+     *  80 to 160 ticks, at most once a minute. */
+    private final class NurseGoal extends Goal {
+        NurseGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse() {
+            if(!isBaby()||level().isClientSide()||nurseIn>0||!isInWater()) return false;
+            var m=mother();
+            return m!=null&&distanceToSqr(m)<=(CALF_SETTLE+1)*(CALF_SETTLE+1)&&(m.pose()==Pose.IDLE||m.pose()==Pose.REST);
+        }
+        @Override public boolean canContinueToUse() {
+            var m=mother();
+            return nurseFor>0&&m!=null&&m.isAlive()&&(m.pose()==Pose.IDLE||m.pose()==Pose.REST||m.pose()==Pose.NURSE);
+        }
+        @Override public void start() {nurseLen=NURSE_MIN+random.nextInt(NURSE_MAX-NURSE_MIN+1);nurseFor=nurseLen;}
+        @Override public void stop() {nurseFor=0;nurseIn=NURSE_GAP;}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void tick() {
+            var m=mother();
+            if(m==null) return;
+            nurseFor--;
+            // under her flipper: an offset from her side, not a block
+            double yaw=Math.toRadians(m.getYRot());
+            double side=Math.cos(yaw)*.55,fore=Math.sin(yaw)*-.55;
+            getMoveControl().setWantedPosition(m.getX()+side,m.getY()-.15,m.getZ()-fore,.6);
+            getLookControl().setLookAt(m,30,30);
+        }
+    }
+
+    // ---------------------------------------------------------------- the tick
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide()) return;
+        if(fed>0) fed--;
+        if(restFor>0) restFor--;
+        else if(--restThink<=0) {
+            restThink=REST_THINK;
+            if(!isBaby()&&random.nextInt(6)==0) restFor=REST_BOUT_MIN+random.nextInt(REST_BOUT_MAX-REST_BOUT_MIN+1);
+        }
+        if(nurseIn>0) nurseIn--;
+        if(duckFor>0) duckFor--;
+        // the dive clock: a dive starts the tick the eyes go under, with the budget its rest decides
+        if(isUnderWater()) {
+            if(!diving) {diving=true;underSince=tickCount;diveBudget=budget(random,restFor>0);}
+        } else diving=false;
+        if(level() instanceof ServerLevel server) {
+            // the claim lives as long as the dive does
+            if(claimed!=null&&stage!=DiveForageGoal.Stage.NONE&&tickCount%40==0)
+                ManateeGrazing.hold(Spots.Claims.of(server),claimed,getUUID(),server.getGameTime());
+            // the boat: one box, once in twenty ticks
+            if(duckFor<=0&&(tickCount+getId())%BOAT_EVERY==0) boatScan();
+            // silt and torn blades, only while it works
+            if(stage==DiveForageGoal.Stage.WORK&&claimed!=null&&tickCount%5==0) {
+                var state=server.getBlockState(claimed);
+                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,state),
+                        claimed.getX()+.5,claimed.getY()+1.1,claimed.getZ()+.5,5,.35,.2,.35,.01);
+            }
+        }
+        decidePose();
+    }
+    /** The scan: a ridden boat moving over {@link #BOAT_FAST} in the box ducks it. */
+    private void boatScan() {
+        var box=AABB.ofSize(position().add(0,TALL/2,0),BOX_X,BOX_Y,BOX_Z);
+        for(var boat:level().getEntitiesOfClass(AbstractBoat.class,box)) {
+            double speed=Math.max(boat.getKnownMovement().horizontalDistance(),
+                    Math.hypot(boat.getX()-boat.xo,boat.getZ()-boat.zo));
+            if(boatDucks(!boat.getPassengers().isEmpty(),speed)) {
+                duckFor=DUCK_TICKS;duckSince=tickCount;duckFrom=boat.position();
+                return;
+            }
+        }
+    }
+    private void decidePose() {
+        float phase=0;
+        Pose next;
+        if(!isInWater()&&onGround()) next=Pose.STRANDED;
+        else if(duckFor>0) {next=Pose.DUCK;phase=Mth.clamp((tickCount-duckSince)/(float)DUCK_TICKS,0,1);}
+        else if(nurseFor>0&&isBaby()) {next=Pose.NURSE;phase=1-nurseFor/(float)Math.max(1,nurseLen);}
+        else if(breathing) next=Pose.BREATHE;
+        else if(stage==DiveForageGoal.Stage.UP) next=Pose.RISE;
+        else if(stage==DiveForageGoal.Stage.DOWN) next=Pose.DESCEND;
+        else if(stage==DiveForageGoal.Stage.WORK) {next=Pose.GRAZE;phase=Mth.clamp((tickCount-stageSince)/(float)WORK_TICKS,0,1);}
+        else if(restFor>0&&getDeltaMovement().horizontalDistanceSqr()<4e-4) next=Pose.REST;
+        else next=getDeltaMovement().horizontalDistanceSqr()>4e-4?Pose.SWIM:Pose.IDLE;
+        setPose(next,phase);
+    }
+
+    /** Held at the top for a breath: the dolphin's travel, then a hold at the surface with the nostrils out. */
+    @Override protected void travelInWater(Vec3 input,double gravity,boolean falling,double oldY) {
+        SwimControl.swimUnderRoof(this,input,0);
+        if(!breathing) return;
+        double top=SwimControl.surfaceAbove(this,4);
+        if(Double.isNaN(top)) return;
+        var v=getDeltaMovement();
+        // the back just awash: the nostrils above the water, the back at most a block under it
+        double target=top-(getEyeHeight()-.15);
+        setDeltaMovement(v.x,v.y*.5+Mth.clamp((target-getY())*.3,-.08,.08),v.z);
+    }
+
+    // ---------------------------------------------------------------- spawning and saving
+
+    /** R202. In water, in the column rule and with seagrass near; a spawn egg goes anywhere. */
+    public static boolean checkSpawnRules(EntityType<Manatee> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,RandomSource random) {
+        if(reason==EntitySpawnReason.SPAWN_ITEM_USE) return true;
+        return ManateeContent.spawnable(level,pos);
+    }
+    @Override public int getBaseExperienceReward(ServerLevel level) {return 1+random.nextInt(3);}
+
+    // ---------------------------------------------------------------- voices (MF-V4, manatee.md 8: quiet, like the bear's)
+
+    /** The animal's name in its events: {@code mob.manatee.breath|chirp|chew|calf.squeak}. */
+    public static final String ANIMAL="manatee";
+    /** PURE. The voice of one ambient call: at the top of a dive ({@link BreathGoal} calls {@link #playAmbientSound} on one surfacing in three,
+     *  and {@code holdSurface(true)} is already set) it is the breath, the most heard sound; otherwise the calf calls in its own voice and a
+     *  mother with her calf near chirps to it; a manatee alone is quiet. */
+    public static String ambientPart(boolean breathing,boolean calf,boolean calfNear) {
+        if(breathing) return "breath";
+        if(calf) return "calf.squeak";
+        return calfNear?"chirp":null;
+    }
+    @Override protected SoundEvent getAmbientSound() {
+        if(level().isClientSide()) return null;
+        String part=ambientPart(breathing,isBaby(),!isBaby()&&calfNear());
+        return part==null?null:FaunaVoice.of(ANIMAL,part);
+    }
+    /** The contact calls are an occasional thing: roughly one in ten seconds (the water animals' default is 120 ticks). */
+    @Override public int getAmbientSoundInterval() {return 200;}
+    /** Whether a calf of this mother is within 16 blocks (only asked when an ambient call is due). */
+    private boolean calfNear() {
+        return !level().getEntitiesOfClass(Manatee.class,getBoundingBox().inflate(16),m->m.isBaby()&&getUUID().equals(m.motherId())).isEmpty();
+    }
+
+    @Override public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("Fed",fed);
+        if(motherId!=null) output.putString("Mother",motherId.toString());
+    }
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        fed=input.getIntOr("Fed",0);
+        var id=input.getStringOr("Mother","");
+        try {motherId=id.isEmpty()?null:UUID.fromString(id);} catch(IllegalArgumentException bad) {motherId=null;}
+        mother=null;
+    }
+}

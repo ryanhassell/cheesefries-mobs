@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "waterlogged=true": {
+      "model": "realistic_worldgen:block/beaver_lodge"
+    },
+    "waterlogged=false": {
+      "model": "realistic_worldgen:block/beaver_lodge"
+    }
+  }
+}

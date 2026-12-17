@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_anglerfish",
+  "result": {
+    "id": "realistic_worldgen:cooked_anglerfish"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

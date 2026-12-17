@@ -1,0 +1,453 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import org.realisticworldgen.fabric.Squirrel;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.StalkGoal;
+import org.realisticworldgen.fabric.mob.Trees;
+import org.realisticworldgen.fabric.wood.Hollows;
+
+import java.util.EnumSet;
+
+/** SMALL FAUNA 2.20 (SF-20). The sable's own goals. Every one that looks about does it at most every 20 ticks
+ *  ({@link MobBehaviour#SEARCH_EVERY}) and inside a box of its reach, and sleeps between looks; none scans in a tick it does
+ *  not own. */
+public final class SableGoals {
+    private SableGoals() {}
+
+    // ---------------------------------------------------------------- trunks and dens (read-only block tests)
+
+    /** The nearest STANDING trunk (a log not lying on its side) within {@code radius} columns and {@code band} blocks of height,
+     *  as the nearest ring of columns outward finds it; null in a meadow. */
+    public static BlockPos trunkNear(BlockGetter level,BlockPos from,int radius,int band) {
+        var cursor=new BlockPos.MutableBlockPos();
+        for(int r=0;r<=radius;r++) for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
+            if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+            for(int dy=band;dy>=-band;dy--) {
+                cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
+                if(Hollows.trunk(level.getBlockState(cursor))) return cursor.immutable();
+            }
+        }
+        return null;
+    }
+    /** The lowest log of the standing trunk this position is in. */
+    public static BlockPos footOf(BlockGetter level,BlockPos onTrunk) {
+        var cursor=onTrunk.mutable();
+        for(int i=0;i<40&&Hollows.trunk(level.getBlockState(cursor.below()));i++) cursor.move(0,-1,0);
+        return cursor.immutable();
+    }
+    /** A fallen log: a log lying on its side, on solid ground, with room above it. */
+    public static boolean fallenLog(BlockGetter level,BlockPos pos) {
+        BlockState state=level.getBlockState(pos);
+        if(!state.is(BlockTags.LOGS)) return false;
+        if(state.hasProperty(RotatedPillarBlock.AXIS)&&state.getValue(RotatedPillarBlock.AXIS)==Direction.Axis.Y) return false;
+        return level.getBlockState(pos.below()).isSolid()&&!level.getBlockState(pos.above()).isSolid();
+    }
+    /** The root base of a big trunk: the lowest log of a standing trunk at least {@code 3} logs tall, over solid, non-log ground. */
+    public static boolean rootBase(BlockGetter level,BlockPos pos) {
+        if(!Hollows.trunk(level.getBlockState(pos))) return false;
+        var under=level.getBlockState(pos.below());
+        if(!under.isSolid()||under.is(BlockTags.LOGS)) return false;
+        return Trees.topOfTrunk(level,pos,12).getY()-pos.getY()>=2;
+    }
+    public static boolean denAt(BlockGetter level,BlockPos pos) {return fallenLog(level,pos)||rootBase(level,pos);}
+    /** The nearest den within {@code radius}: a fallen log is preferred (it counts three blocks nearer than it is). */
+    public static BlockPos findDen(BlockGetter level,BlockPos from,int radius,int band) {
+        var cursor=new BlockPos.MutableBlockPos();
+        BlockPos best=null;double bestScore=Double.MAX_VALUE;
+        for(int dx=-radius;dx<=radius;dx++) for(int dz=-radius;dz<=radius;dz++) for(int dy=-band;dy<=band;dy++) {
+            cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
+            if(!level.getBlockState(cursor).is(BlockTags.LOGS)) continue;
+            boolean fallen=fallenLog(level,cursor);
+            if(!fallen&&!rootBase(level,cursor)) continue;
+            double score=Math.sqrt(cursor.distSqr(from))-(fallen?3:0);
+            if(score<bestScore) {bestScore=score;best=cursor.immutable();}
+        }
+        return best;
+    }
+
+    // ---------------------------------------------------------------- run up a tree
+
+    /** ALARMED WITHIN 8 it runs to the nearest standing trunk and up it, WATCHES from 4 to 8 blocks up, and comes down head first
+     *  when nothing it fears is within 16. No tree within {@link #RANGE}: the goal declines and the sable's plain avoid goal runs. */
+    public static final class Tree extends Goal {
+        public enum Stage {RUN,UP,WATCH,DOWN}
+        /** Alarm distance; the distance a feared thing must be beyond for the sable to come down; how far it looks for a trunk. */
+        public static final int ALARM=8,SAFE=16,RANGE=12,BAND=3;
+        /** A look every this many ticks; the longest it spends getting onto the trunk; the longest it watches. */
+        public static final int LOOK_EVERY=MobBehaviour.SEARCH_EVERY,PATIENCE=240,WATCH_MOST=1200;
+        /** How high it watches from, above the foot of the trunk: 4 to 8. */
+        public static final int WATCH_LOW=4,WATCH_HIGH=8;
+        private final Sable sable;
+        private Stage stage;
+        private BlockPos foot,top;
+        private int perch,spent,watched,calm,look,scans;
+        private boolean done;
+
+        public Tree(Sable sable) {this.sable=sable;setFlags(EnumSet.of(Flag.MOVE,Flag.JUMP));}
+        public Stage stage() {return stage;}
+        public int perch() {return perch;}
+        /** How many surroundings scans the goal has made (for the rate test). */
+        public int scans() {return scans;}
+
+        /** The nearest thing it fears within its alarm distance, or null. */
+        private Entity alarming() {
+            scans++;
+            Entity best=null;double closest=Double.MAX_VALUE;
+            for(var e:sable.level().getEntities(sable,sable.getBoundingBox().inflate(ALARM),sable::afraidOf)) {
+                double d=e.distanceTo(sable);
+                if(d<=sable.alarmRadius(e)&&d<closest) {closest=d;best=e;}
+            }
+            return best;
+        }
+        private boolean feared(double within) {
+            scans++;
+            return !sable.level().getEntities(sable,sable.getBoundingBox().inflate(within),
+                    e->sable.afraidOf(e)&&e.distanceTo(sable)<within).isEmpty();
+        }
+
+        @Override public boolean canUse() {
+            if(sable.level().isClientSide()) return false;
+            if(--look>0) return false;
+            look=LOOK_EVERY;
+            if(alarming()==null) return false;
+            var found=trunkNear(sable.level(),sable.blockPosition(),RANGE,BAND);
+            if(found==null) {sable.setAlarm(true);return false;}
+            foot=footOf(sable.level(),found);
+            top=Trees.topOfTrunk(sable.level(),found,30);
+            // A stump is not a tree: three logs is the least worth the climb.
+            if(top.getY()-foot.getY()<2) return false;
+            perch=Math.min(top.getY(),foot.getY()+WATCH_LOW+sable.getRandom().nextInt(WATCH_HIGH-WATCH_LOW+1));
+            return true;
+        }
+        @Override public boolean canContinueToUse() {return !done&&foot!=null;}
+        @Override public boolean isInterruptable() {return stage==Stage.RUN;}
+        @Override public void start() {
+            stage=Stage.RUN;spent=0;watched=0;calm=0;done=false;look=0;
+            sable.setAlarm(true);
+            sable.headDown(false);
+            sable.setDoing(MobBehaviour.Doing.ALARM);
+        }
+        @Override public void stop() {
+            sable.climbing(false);sable.headDown(false);
+            sable.setDoing(MobBehaviour.Doing.IDLE);sable.setDoingPhase(0);
+            sable.getNavigation().stop();
+            stage=null;foot=null;
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        private boolean againstBark() {
+            var at=sable.blockPosition();
+            for(var way:Direction.Plane.HORIZONTAL)
+                if(Trees.barkAt(sable.level(),at.relative(way))||Trees.barkAt(sable.level(),at.above().relative(way))) return true;
+            return false;
+        }
+        private void holdOn(double vertical) {
+            var to=sable.getDeltaMovement();
+            double intoX=(foot.getX()+.5-sable.getX())*.10,intoZ=(foot.getZ()+.5-sable.getZ())*.10;
+            sable.setDeltaMovement(to.x*.6+intoX,vertical,to.z*.6+intoZ);
+            sable.getLookControl().setLookAt(foot.getX()+.5,sable.getY()+2,foot.getZ()+.5);
+        }
+        @Override public void tick() {
+            if(foot==null) return;
+            spent++;
+            switch(stage) {
+                case RUN->{
+                    sable.setAlarm(true);
+                    if(againstBark()) {stage=Stage.UP;return;}
+                    sable.climbing(false);
+                    if(sable.getNavigation().isDone()) sable.getNavigation().moveTo(foot.getX()+.5,foot.getY(),foot.getZ()+.5,1.6);
+                    if(spent>PATIENCE) done=true;
+                }
+                case UP->{
+                    sable.getNavigation().stop();
+                    sable.climbing(true);sable.headDown(false);
+                    sable.setDoing(MobBehaviour.Doing.CLIMB);
+                    sable.setDoingPhase(Math.min(1F,(float)(sable.getY()-foot.getY())/Math.max(1,perch-foot.getY())));
+                    if(!againstBark()||spent>PATIENCE+WATCH_MOST) {stage=Stage.DOWN;return;}
+                    if(sable.getY()>=perch) {stage=Stage.WATCH;return;}
+                    holdOn(.22);
+                }
+                case WATCH->{
+                    sable.climbing(true);
+                    sable.setDoing(MobBehaviour.Doing.CLIMB);sable.setDoingPhase(1F);
+                    sable.setAlarm(true);
+                    holdOn(0);
+                    watched++;
+                    // The look is taken every LOOK_EVERY ticks: nothing it fears within SAFE, twice running, and it comes down.
+                    if(watched%LOOK_EVERY==0) {
+                        calm=feared(SAFE)?0:calm+1;
+                        if(calm>=2||watched>=WATCH_MOST) stage=Stage.DOWN;
+                    }
+                }
+                case DOWN->{
+                    sable.climbing(true);sable.headDown(true);
+                    sable.setDoing(MobBehaviour.Doing.CLIMB);
+                    sable.setDoingPhase(Math.max(0F,(float)(sable.getY()-foot.getY())/Math.max(1,perch-foot.getY())));
+                    holdOn(-.2);
+                    if(sable.onGround()||sable.getY()<=foot.getY()+.6||spent>PATIENCE+WATCH_MOST+400) done=true;
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- the den
+
+    /** OUT OF ITS HOURS it goes to its den (a log lying on the ground, or the root base of a big trunk), curls, tail over its nose,
+     *  and stays until its hours begin or something comes within {@link #WAKE_PLAYER} (a player it does not trust) or
+     *  {@link #WAKE_HUNTER} (a hunter of its kind). The den is kept (saved). */
+    public static final class Den extends Goal {
+        public static final int RADIUS=14,BAND=3,SEARCH_EVERY=100,GIVE_UP=600,WAKE_PLAYER=5,WAKE_HUNTER=10;
+        public static final int DISTURBED_FOR=400;
+        private final Sable sable;
+        private int search,walking,look;
+        private BlockPos den;
+        private boolean woke;
+
+        public Den(Sable sable) {this.sable=sable;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
+
+        @Override public boolean canUse() {
+            if(sable.level().isClientSide()||sable.active()||sable.denCool>0||sable.alarmed()||sable.isBaby()) return false;
+            den=sable.kept();
+            if(den!=null&&denAt(sable.level(),den)) return true;
+            den=null;
+            if(--search>0) return false;
+            search=SEARCH_EVERY;
+            den=findDen(sable.level(),sable.blockPosition(),RADIUS,BAND);
+            sable.keep(den);
+            return den!=null;
+        }
+        @Override public boolean canContinueToUse() {
+            return !woke&&den!=null&&!sable.active()&&!sable.alarmed()&&sable.denCool<=0&&walking<GIVE_UP;
+        }
+        @Override public void start() {walking=0;look=0;woke=false;}
+        @Override public void stop() {
+            sable.curled(false);
+            sable.setDoing(MobBehaviour.Doing.IDLE);
+            sable.getNavigation().stop();
+            if(walking>=GIVE_UP) {sable.keep(null);search=SEARCH_EVERY;}
+            den=null;
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        public boolean arrived() {
+            return den!=null&&Math.abs(sable.getY()-den.getY())<2.5
+                    &&Math.hypot(sable.getX()-(den.getX()+.5),sable.getZ()-(den.getZ()+.5))<2.0;
+        }
+        @Override public void tick() {
+            if(den==null) return;
+            if(!arrived()) {
+                walking++;
+                sable.curled(false);
+                if(sable.getNavigation().isDone()) sable.getNavigation().moveTo(den.getX()+.5,den.getY(),den.getZ()+.5,1.0);
+                return;
+            }
+            sable.getNavigation().stop();
+            sable.curled(true);
+            sable.setDoing(MobBehaviour.Doing.SLEEP);
+            // Asleep, it looks about at most every 20 ticks, inside a small box.
+            if(--look>0) return;
+            look=MobBehaviour.SEARCH_EVERY;
+            for(var e:sable.level().getEntities(sable,sable.getBoundingBox().inflate(WAKE_HUNTER),
+                    other->other instanceof LivingEntity&&sable.afraidOf(other))) {
+                double reach=e instanceof Player?WAKE_PLAYER:WAKE_HUNTER;
+                if(e.distanceTo(sable)<=reach) {
+                    woke=true;
+                    sable.denCool=DISTURBED_FOR;
+                    sable.setAlarm(true);
+                    return;
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- the hunt
+
+    /** HUNTS a squirrel at most once per {@link #EVERY} ticks: the shared {@link StalkGoal} does the stalk, the rush and the bite;
+     *  this adds the day's limit, the follow up the bark (a squirrel that climbs is followed half the time; the other half it is
+     *  let go) and the meal, eaten at the foot of the tree (the squirrel discarded, 3 ITEM particles). */
+    public static final class Hunt extends Goal {
+        public static final long EVERY=24000;
+        public static final int REACH=14,FOLLOW_TICKS=100;
+        private final Sable sable;
+        private final StalkGoal stalk;
+        int roll;
+        private int following;
+        private boolean eaten;
+
+        public Hunt(Sable sable) {
+            this.sable=sable;
+            this.stalk=new StalkGoal(sable,sable.mind(),e->e instanceof Squirrel,REACH,.9,1.45);
+            setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));
+        }
+        public StalkGoal stalk() {return stalk;}
+        /** Whether the day's hunt is still unused. */
+        public boolean hungerDay(long now) {return now-sable.lastHunt>=EVERY;}
+
+        @Override public boolean canUse() {
+            if(sable.level().isClientSide()||sable.isBaby()||!sable.active()||sable.alarmed()) return false;
+            if(!hungerDay(sable.level().getGameTime())) return false;
+            return stalk.canUse();
+        }
+        @Override public boolean canContinueToUse() {
+            return roll!=2&&stalk.canContinueToUse();
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void start() {
+            sable.lastHunt=sable.level().getGameTime();
+            roll=0;following=0;eaten=false;
+            stalk.start();
+            sable.setDoing(MobBehaviour.Doing.CHASE);
+        }
+        @Override public void stop() {
+            stalk.stop();
+            sable.climbing(false);sable.headDown(false);
+            sable.setDoing(MobBehaviour.Doing.IDLE);
+        }
+        @Override public void tick() {
+            var quarry=stalk.quarry();
+            // THE SQUIRREL GOES UP A TRUNK: half the time the sable follows up the bark, the other half it gives the hunt up.
+            if(quarry!=null&&quarry.isAlive()&&stalk.stage()==StalkGoal.Stage.RUSH&&quarry.getY()-sable.getY()>=2.5) {
+                if(roll==0) roll=sable.getRandom().nextBoolean()?1:2;
+                if(roll==2) return;
+                if(following<FOLLOW_TICKS) {climbAfter(quarry);return;}
+            } else if(following>0) {
+                sable.climbing(false);
+            }
+            stalk.tick();
+            if(stalk.stage()==StalkGoal.Stage.EAT) eat();
+        }
+        private void climbAfter(LivingEntity quarry) {
+            following++;
+            sable.setDoing(MobBehaviour.Doing.CLIMB);
+            sable.getLookControl().setLookAt(quarry,30,30);
+            var at=sable.blockPosition();
+            boolean bark=false;
+            for(var way:Direction.Plane.HORIZONTAL) if(Trees.barkAt(sable.level(),at.relative(way))) bark=true;
+            sable.climbing(bark);
+            if(bark) {
+                var to=sable.getDeltaMovement();
+                sable.setDeltaMovement(to.x*.6,.22,to.z*.6);
+            } else if(sable.getNavigation().isDone()) sable.getNavigation().moveTo(quarry,1.45);
+            if(sable.distanceTo(quarry)<=1.8&&following%12==0&&sable.level() instanceof ServerLevel level) {
+                sable.doHurtTarget(level,quarry);
+                if(!quarry.isAlive()) {sable.climbing(false);eat(quarry);}
+            }
+        }
+        /** The kill is eaten where it fell (at the foot of the tree for a ground kill): the body goes, three ITEM particles. */
+        private void eat() {
+            var quarry=stalk.quarry();
+            if(quarry!=null&&!quarry.isAlive()) eat(quarry);
+        }
+        void eat(LivingEntity quarry) {
+            if(eaten) return;
+            eaten=true;
+            if(sable.level() instanceof ServerLevel level) {
+                level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,ItemStackTemplate.fromNonEmptyStack(new ItemStack(Items.RABBIT))),
+                        quarry.getX(),quarry.getY()+.2,quarry.getZ(),3,.12,.1,.12,.03);
+            }
+            quarry.discard();
+        }
+    }
+
+    // ---------------------------------------------------------------- stand up and look
+
+    /** Every 400 to 1200 ticks while roaming it sits up on its hind legs for 40 to 80 ticks, head turning; the first stand after a
+     *  rest is announced with the chuckle. Not while resting, climbing, alarmed or out of its hours. */
+    public static final class Stand extends Goal {
+        public static final int EVERY_LOW=400,EVERY_HIGH=1200,FOR_LOW=40,FOR_HIGH=80,TURN_EVERY=15;
+        private final Sable sable;
+        private int wait,spent,lasts;
+        private float turn;
+
+        public Stand(Sable sable) {
+            this.sable=sable;
+            this.wait=EVERY_LOW+sable.getRandom().nextInt(EVERY_HIGH-EVERY_LOW+1);
+            setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));
+        }
+        public int lasts() {return lasts;}
+        public int waiting() {return wait;}
+        @Override public boolean canUse() {
+            if(sable.level().isClientSide()||sable.isBaby()||sable.alarmed()||sable.climbingNow()||sable.curledNow()||!sable.active()) return false;
+            return --wait<=0;
+        }
+        @Override public boolean canContinueToUse() {return spent<lasts&&!sable.alarmed();}
+        @Override public void start() {
+            spent=0;
+            lasts=FOR_LOW+sable.getRandom().nextInt(FOR_HIGH-FOR_LOW+1);
+            sable.standing(true);
+            sable.getNavigation().stop();
+            sable.setDoing(MobBehaviour.Doing.SNIFF);
+            if(!sable.chuckled) {
+                sable.chuckled=true;
+                sable.playSound(sable.chuckleSound(),.7F,.95F+sable.getRandom().nextFloat()*.2F);
+            }
+        }
+        @Override public void stop() {
+            sable.standing(false);
+            sable.setDoing(MobBehaviour.Doing.IDLE);sable.setDoingPhase(0);
+            wait=EVERY_LOW+sable.getRandom().nextInt(EVERY_HIGH-EVERY_LOW+1);
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void tick() {
+            spent++;
+            sable.getNavigation().stop();
+            sable.setDoingPhase(spent/(float)Math.max(1,lasts));
+            if(spent%TURN_EVERY==1) turn=(sable.getRandom().nextFloat()-.5F)*140F;
+            double yaw=Math.toRadians(sable.getYRot()+turn);
+            sable.getLookControl().setLookAt(sable.getX()-Math.sin(yaw)*6,sable.getEyeY()+.4,sable.getZ()+Math.cos(yaw)*6);
+        }
+    }
+
+    // ---------------------------------------------------------------- following a player it trusts
+
+    /** A player at {@link Sable#TRUST_FULL} who has fed it lately is followed, at 3 to 16 blocks, until the spell ends. */
+    public static final class FollowTrusted extends Goal {
+        public static final int NEAR=3,FAR=16;
+        private final Sable sable;
+        private Player player;
+        private int look,repath;
+
+        public FollowTrusted(Sable sable) {this.sable=sable;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse() {
+            if(sable.level().isClientSide()||sable.isBaby()||sable.alarmed()||sable.followed==null) return false;
+            if(sable.level().getGameTime()>=sable.followUntil) return false;
+            if(--look>0) return false;
+            look=MobBehaviour.SEARCH_EVERY;
+            player=null;
+            for(var p:sable.level().players()) {
+                if(!p.getUUID().equals(sable.followed)||p.isSpectator()) continue;
+                if(sable.distanceToSqr(p)>FAR*(double)FAR||sable.distanceToSqr(p)<=NEAR*(double)NEAR) continue;
+                player=p;
+            }
+            return player!=null;
+        }
+        @Override public boolean canContinueToUse() {
+            return player!=null&&player.isAlive()&&!sable.alarmed()&&sable.level().getGameTime()<sable.followUntil
+                    &&sable.distanceToSqr(player)>NEAR*(double)NEAR&&sable.distanceToSqr(player)<(FAR+8)*(double)(FAR+8);
+        }
+        @Override public void start() {repath=0;}
+        @Override public void stop() {player=null;sable.getNavigation().stop();}
+        @Override public void tick() {
+            sable.getLookControl().setLookAt(player,30,30);
+            if(--repath>0) return;
+            repath=10;
+            sable.getNavigation().moveTo(player,sable.distanceToSqr(player)>8*8?1.4:1.0);
+        }
+    }
+}

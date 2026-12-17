@@ -1,0 +1,262 @@
+package org.realisticworldgen.client;
+
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.util.Mth;
+import org.realisticworldgen.client.mob.BirdAnimations;
+import org.realisticworldgen.client.mob.BirdBody;
+import org.realisticworldgen.client.mob.ModelShapes;
+
+public final class CondorModel extends EntityModel<CondorRenderState> {
+    public static final int TEX_W=128,TEX_H=64;
+    /** The pick's wing, fold, body height and perch pitch (lines 29-32 of the pick). */
+    static final BirdBody.Fold FOLD=new BirdBody.Fold(Mth.HALF_PI,Mth.HALF_PI+.08F,.30F,.6F,.4F);
+    static final BirdBody.Wing WING=new BirdBody.Wing(8,10,5,10,7,13);
+    static final float BODY_Y=16F,PERCH_PITCH=-.262F;
+    /** The individual the pick's sheets were posed at: no phase offset (the pick had none). */
+    public static final float REF_INDIVIDUAL=.41F;
+    /** Walk position per radian of the stride: a 24-tick stride at a walk (speed .8) as the pick's loop. Perch sway and soar ripple loop lengths in ticks, from the pick's states. */
+    public static final float WALK_RATE=3F;
+    public static final float PERCH_TICKS=90F,SOAR_TICKS=80F,TAKE_OFF_TICKS=14F;
+    /** Flying height of the body over the feet (the pick's soar), and the perched one. */
+    static final float AIR_HEIGHT=15.5F,PERCH_HEIGHT=8F;
+    /** A flapping condor's stroke, a cycle a tick: slow (about 28 ticks a beat). */
+    static final float FLAP_RATE=.036F;
+    /** How far a full bank lifts one wing and lowers the other (radians of elevation). */
+    static final float BANK_LIFT=.16F;
+
+    private final ModelPart body,ruff,tail,n0,head,up,lo,lr,ll;
+    private final BirdBody.Feathers[] wings=new BirdBody.Feathers[2];
+    private final ModelPart[] thighs=new ModelPart[2];
+
+    public CondorModel(ModelPart root) {
+        super(root);
+        body=root.getChild("body");
+        ruff=body.getChild("ruff");
+        tail=body.getChild("tail0");
+        n0=body.getChild("neck0");
+        head=n0.getChild("head");
+        up=head.getChild("bill_upper");lo=head.getChild("bill_lower");
+        lr=head.getChild("lid_right");ll=head.getChild("lid_left");
+        for(int s=0;s<2;s++) {
+            wings[s]=BirdBody.feathers(body,s==0?1:-1);
+            thighs[s]=body.getChild(s==0?"thigh_right":"thigh_left");
+        }
+    }
+
+    /** THE PICK'S LOOK A, line for line (AndeanCondorCandidates {@code layer(false)}, lines 34-81). */
+    public static LayerDefinition createBodyLayer() {
+        var mesh=new MeshDefinition();var root=mesh.getRoot();
+        var shape=BirdBody.slab(0,0,8,-3.5F,7,-4.5F,9);
+        var body=root.addOrReplaceChild("body",shape,PartPose.offset(0,BODY_Y,0));
+        body.addOrReplaceChild("ruff",CubeListBuilder.create().texOffs(100,16).addBox(-4.5F,-4.5F,-6.5F,9,4,4),PartPose.ZERO);
+        body.addOrReplaceChild("tail0",ModelShapes.plane(108,0,ModelShapes.Axis.Y,-3,0,0,6,4),PartPose.offset(0,0,3.5F));
+        var links=BirdBody.neck(body,74,29,0,-1,-3.5F,new BirdBody.Link(6,3,0));
+        var lastNeck=links[0];
+        var head=BirdBody.skull(lastNeck,40,29,-6,0,0,3,3,3,1,1);
+        head.addOrReplaceChild("snout",CubeListBuilder.create().texOffs(0,44).addBox(-1,-1,-1,2,2,1),PartPose.offset(0,0,-2));
+        head.addOrReplaceChild("bill_upper",CubeListBuilder.create().texOffs(56,29).addBox(-1,-1,-1,2,1,1)
+                .texOffs(10,44).addBox(-.5F,-1,-2,1,2,1),PartPose.offset(0,0,-3));
+        head.addOrReplaceChild("bill_lower",CubeListBuilder.create().texOffs(66,29).addBox(-1,0,-1,2,1,1),PartPose.offset(0,0,-3));
+        BirdBody.lids(head,106,29,1.59F,-.5F,-.5F,1);
+        BirdBody.wing(body,1,4.5F,-2.5F,-5F,WING,36,0,0,16,60,16);
+        BirdBody.wing(body,-1,-4.5F,-2.5F,-5F,WING,72,0,30,16,0,29);
+        for(int s=0;s<2;s++) {
+            String n=s==0?"right":"left";
+            var thigh=body.addOrReplaceChild("thigh_"+n,CubeListBuilder.create(),PartPose.offset(s==0?2.5F:-2.5F,2.07F,0));
+            var shank=thigh.addOrReplaceChild("shank_"+n,CubeListBuilder.create(),PartPose.ZERO);
+            shank.addOrReplaceChild("foot_"+n,CubeListBuilder.create().texOffs(86+10*s,29).addBox(-1,0,-2,2,6,3),PartPose.ZERO);
+        }
+        return LayerDefinition.create(mesh,TEX_W,TEX_H);
+    }
+
+    private static float rad(float deg) {return deg*Mth.DEG_TO_RAD;}
+
+    /** Where the sole of a foot (the middle of its box's floor) is along the body's length, in the entity's frame, for the body's pitch and the thigh's angle in the body's frame.
+     *  The hip is 2.07 under the body's origin; the foot box runs 6 down and its middle is half a unit ahead of its pivot. */
+    static float footZ(float bodyPitch,float thigh) {
+        float y=6F*Mth.cos(thigh)+.5F*Mth.sin(thigh),z=6F*Mth.sin(thigh)-.5F*Mth.cos(thigh);
+        return (2.07F+y)*Mth.sin(bodyPitch)+z*Mth.cos(bodyPitch);
+    }
+    private static float smooth(float x,float a,float b) {
+        float k=Mth.clamp((x-a)/(b-a),0F,1F);
+        return k*k*(3-2*k);
+    }
+
+    @Override public void setupAnim(CondorRenderState state) {
+        super.setupAnim(state);
+        float tau=Mth.TWO_PI,age=state.ageInTicks;
+        float own=(state.individual-REF_INDIVIDUAL)*tau;
+        var pose=state.pose;
+        // The pick's channels (poser lines 97-159): world leans l0 and l1 of the neck (A has one link, l1 = l0), the body's pitch and height, the wings' openness.
+        float pitch=PERCH_PITCH,height=PERCH_HEIGHT,l0=rad(60),l1=l0;
+        float open=0,legSwing=0,legBack=0,bob=0,yaw=0;
+        var arm=BirdAnimations.Beat.HELD;var hand=BirdAnimations.Beat.HELD;
+        // The new poses' channels, every one zero at the pick's poses.
+        float bankLift=0,roll=0,cup=0,mantle=0,headWorld=0,neckYaw=0,headYaw=0,billOpen=0,blink=0,shrug=0,sway=0,tailFan=0;
+        float[] thighFwd={0,0};
+        float thigh=Float.NaN,bodyZ=0;
+
+        switch(pose) {
+            case WALK,HOP -> {
+                float ang=BabyWalk.pos(state.walkAnimationPos,state.isBaby)/WALK_RATE;
+                float w=Mth.clamp(state.walkAnimationSpeed*2,0,1);
+                float s=Mth.sin(ang);
+                if(pose==CondorRenderState.Pose.WALK) {
+                    legSwing=.55F*s*w;bob=.35F*Math.abs(Mth.sin(ang))*w;
+                    l0+=.06F*s*w;l1=l0;
+                } else {
+                    // HOP (new): both feet push together; the body rises over the hop and the wings flare a little to balance it.
+                    float arc=Math.abs(s)*w;
+                    bob=1.6F*arc;
+                    thighFwd[0]=thighFwd[1]=.55F*arc;
+                    open=.38F*arc;
+                    arm=new BirdAnimations.Beat(-.35F*arc,0,.1F,1,0,0);hand=new BirdAnimations.Beat(-.3F*arc,0,.1F,1,0,0);
+                    l0+=.12F*arc;l1=l0;
+                    pitch=PERCH_PITCH*(1-.5F*arc);
+                }
+            }
+            case SOAR,GLIDE -> {
+                height=AIR_HEIGHT;open=1;legBack=1.35F;
+                l0=rad(30);l1=l0;
+                float ripple=pose==CondorRenderState.Pose.SOAR?1F:.5F;
+                float st=Mth.sin(tau*age/SOAR_TICKS+own);
+                arm=new BirdAnimations.Beat(-.08F+.015F*st*ripple,0,.03F,1,0,0);
+                hand=new BirdAnimations.Beat(-.10F+.02F*st*ripple,0,.15F,1,0,0);
+                pitch=.03F*st*ripple+(pose==CondorRenderState.Pose.GLIDE?.06F:0F);
+                // THE BANK (new): the body rolls into the turn and the wing on the outside of it is held a little higher.
+                roll=state.bank*.42F;
+                bankLift=state.bank;
+            }
+            case TAKE_OFF -> {
+                float p=state.launch;
+                float[] off=BirdAnimations.takeOff(p);
+                float crouch=off[0],spring=off[1],stroke=off[2];
+                pitch=PERCH_PITCH*(1-spring)+.10F*stroke;
+                height=PERCH_HEIGHT+7F*spring;
+                open=Mth.clamp(crouch+spring+stroke,0,1);
+                if(p>.3F) {
+                    arm=BirdAnimations.beat(p*2.2F,.9F,.35F);
+                    hand=BirdAnimations.beat(p*2.2F-.06F,.9F,.35F);
+                } else {
+                    arm=new BirdAnimations.Beat(-.9F*crouch,0,0,1,0,0);hand=arm;
+                }
+                legBack=1.2F*spring;
+                l0=Mth.lerp(spring,l0,rad(30));l1=l0;
+            }
+            case FLAP -> {
+                // FLAP (new): a slow climbing stroke, the legs trailing, the body rising on the downstroke.
+                float cycle=age*FLAP_RATE+own/tau;
+                height=AIR_HEIGHT+.9F*Mth.sin(tau*cycle);open=1;legBack=1.35F;
+                l0=rad(34);l1=l0;
+                arm=BirdAnimations.beat(cycle,.85F,.3F);
+                hand=BirdAnimations.beat(cycle-.06F,.85F,.3F);
+                pitch=-.14F-.04F*Mth.sin(tau*cycle);
+            }
+            case LAND -> {
+                // LAND (new): from the soar (aloft, coming down) into the perch (settling after touchdown), by how far into the arrival it is. The two ends are
+                // two sets of channels, blended by GROUND (0 in the air, then eased up to 1 from the moment of touchdown), so a bird that touches down part way through
+                // its arrival (a short last leg: land is below 1) carries on from the pose it was in instead of jumping to the settled one.
+                float k=Mth.clamp(state.land,0,1);
+                float g=state.aloft?0F:Mth.clamp(state.ground,0,1);
+                // THE ALOFT END IS HELD WHERE IT TOUCHED DOWN: once it is down land falls again, and an aloft end read at the falling value played the arrival backwards while
+                // it blended out (the wing reopened, the height rose). So the aloft end's channels are read at the value latched at touchdown (kA); the settled end keeps k.
+                float kA=state.aloft?k:Mth.clamp(state.touchdown,0,1);
+                float[] flA=BirdAnimations.flare(kA),flG=BirdAnimations.flare(k);
+                float[] fl={Mth.lerp(g,flA[0],flG[0]),Mth.lerp(g,flA[1],flG[1]),Mth.lerp(g,flA[2],flG[2])};
+                cup=fl[0];
+                float airA=1-smooth(kA,.2F,1F);                    // how much of the soar's height is left; none once it is down
+                float air=airA*(1-g);
+                height=Mth.lerp(air,PERCH_HEIGHT,AIR_HEIGHT);
+                open=Mth.lerp(g,Mth.lerp(smooth(kA,.75F,1F),1F,.55F),.55F*k);
+                float stA=Mth.sin(tau*age/SOAR_TICKS+own)*(1F-kA);
+                float st=stA*(1-g);
+                // the brake raises both wings into a V (seen from the side a spread wing is a line, so the lift is what shows the cup) and pitches the body up a little less
+                arm=new BirdAnimations.Beat(-.08F+.015F*st-.55F*fl[1],0,.03F,1,0,0);
+                hand=new BirdAnimations.Beat(-.10F+.02F*st-.5F*fl[1],0,.15F,1,0,0);
+                pitch=Mth.lerp(air,PERCH_PITCH,.03F*st)-.12F*fl[1];
+                l0=Mth.lerp(air,rad(60),rad(30));l1=l0;
+                thighFwd[0]=thighFwd[1]=-.45F*fl[2];
+                // the thigh, in the body's frame: tucked back while aloft, brought forward last; blended across the touchdown
+                float pitchA=Mth.lerp(airA,PERCH_PITCH,.03F*stA)-.12F*flA[1],pitchG=PERCH_PITCH-.12F*flG[1];
+                float legA=1.35F*(1F-flA[2]);
+                float thighA=legA>0?legA:-pitchA-.45F*flA[2],thighG=-pitchG-.45F*flG[2];
+                thigh=Mth.lerp(g,thighA,thighG);
+                // the perch's own sway carries on once it is down, and comes in over the last of the descent
+                float sway2=Mth.lerp(g,smooth(k,.5F,1F),1F);
+                bob=.1F*Mth.sin(age*.07F+own)*sway2;
+                yaw=.06F*Mth.sin(tau*(age/PERCH_TICKS)+own)*sway2;
+                tailFan=fl[1];
+                roll=state.bank*.42F*air;
+                bankLift=state.bank*air;
+                // THE FEET STAY PLANTED: the feet come forward of the body and then stand where they came down while the body settles over them (a bird's
+                // body comes forward over its feet), so the body is slid by exactly the way the feet's swing and the body's pitch would carry them.
+                float plant=Mth.lerp(g,flA[2],1F);
+                bodyZ=plant*(footZ(PERCH_PITCH,-PERCH_PITCH)-footZ(pitch,thigh));
+            }
+            case FEED -> {
+                // FEED (new): grounded, the body tipped forward, the neck reaching down to the meat, the bill tearing.
+                float f=Mth.clamp(state.feed,0,1);
+                pitch=Mth.lerp(f,PERCH_PITCH,.05F);
+                height=PERCH_HEIGHT-.8F*f;
+                l0=Mth.lerp(f,rad(60),rad(118));l1=l0;
+                headWorld=1.05F*f+.14F*f*Mth.sin(age*.45F+own);
+                billOpen=.35F*f*Math.max(0,Mth.sin(age*.45F+own+1.2F));
+                bob=.12F*f*Mth.sin(age*.45F+own);
+                // the head is cocked to one side to tear, so its face is never hidden under the chest
+                neckYaw=.2F*f;headYaw=.55F*f;
+            }
+            case PREEN -> {
+                // PREEN (new): the perch, the head brought round to a shoulder and the bill worried through the feathers.
+                float[] pr=BirdAnimations.preen(state.preen<0?0:state.preen);
+                bob=.1F*Mth.sin(age*.07F+own);
+                l0=rad(60)-.55F*pr[0];l1=l0;
+                headWorld=.9F*pr[0];
+                neckYaw=.5F*pr[1];headYaw=.9F*pr[1];
+                billOpen=.25F*pr[2];
+                mantle=.3F*pr[0];
+            }
+            default -> {
+                // PERCH is the pick's default pose; IDLE (new) adds the head turns, the ruff shrug, the blink and a sway.
+                bob=.1F*Mth.sin(age*.07F+own);
+                yaw=.06F*Mth.sin(tau*(age/PERCH_TICKS)+own);
+                if(pose==CondorRenderState.Pose.IDLE) {
+                    float jerk=BirdAnimations.headTurn(age*.013F+own*.3F,1);
+                    float look=BirdAnimations.look(state.yRot,70);
+                    neckYaw=.25F*jerk+look*.2F;headYaw=.5F*jerk+look*.6F;
+                    headWorld=.05F*Mth.sin(age*.06F+own);
+                    shrug=BirdAnimations.ruffle(age*.0061F+own*.4F);
+                    mantle=.7F*shrug;
+                    blink=BirdAnimations.blink(age*.011F+own*.3F);
+                    sway=.03F*Mth.sin(age*.031F+own)+.012F*BirdAnimations.shift(age,own);
+                }
+            }
+        }
+
+        body.y=24F-height-bob;body.z=bodyZ;body.xRot=pitch;body.zRot=roll+sway;
+        n0.xRot=l0-pitch;n0.yRot=yaw*.5F+neckYaw;
+        head.xRot=-l1+headWorld;head.yRot=yaw*.6F+headYaw;
+        up.xRot=.17F-.1F*billOpen;lo.xRot=billOpen*.9F;
+        lr.yScale=ll.yScale=blink;
+        lr.zScale=ll.zScale=blink>0?1:0;
+        ruff.xScale=ruff.zScale=1+.10F*shrug;ruff.yScale=1+.30F*shrug;
+        tail.xRot=-.5F*tailFan;
+        float[] preen=pose==CondorRenderState.Pose.PREEN?BirdAnimations.preen(state.preen<0?0:state.preen):null;
+        for(int s=0;s<2;s++) {
+            int side=s==0?1:-1;
+            float w=preen==null?mantle:(preen[1]*side>0?mantle:0);
+            var armS=arm;var handS=hand;
+            if(bankLift!=0) {
+                // THE BANK (new): the wing on the inside of the turn is held lower, the outer one higher
+                armS=new BirdAnimations.Beat(arm.elevation()+side*bankLift*BANK_LIFT,arm.sweep(),arm.flex(),arm.fan(),arm.twist(),arm.power());
+                handS=new BirdAnimations.Beat(hand.elevation()+side*bankLift*BANK_LIFT,hand.sweep(),hand.flex(),hand.fan(),hand.twist(),hand.power());
+            }
+            BirdAnimations.wing(wings[s],side,FOLD,open,armS,handS,cup,w);
+            thighs[s].xRot=!Float.isNaN(thigh)?thigh:legBack>0?legBack:-pitch+legSwing*side+thighFwd[s];
+        }
+    }
+}

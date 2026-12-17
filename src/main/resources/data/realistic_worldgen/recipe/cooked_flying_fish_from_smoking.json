@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_flying_fish",
+  "result": {
+    "id": "realistic_worldgen:cooked_flying_fish"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

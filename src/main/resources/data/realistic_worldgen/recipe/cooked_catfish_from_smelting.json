@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_catfish",
+  "result": {
+    "id": "realistic_worldgen:cooked_catfish"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "realistic_worldgen:item/pebble_toad_spawn_egg"
+  }
+}

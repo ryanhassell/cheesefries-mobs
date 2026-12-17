@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_hagfish",
+  "result": {
+    "id": "realistic_worldgen:cooked_hagfish"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

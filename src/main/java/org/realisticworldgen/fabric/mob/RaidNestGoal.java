@@ -1,0 +1,166 @@
+package org.realisticworldgen.fabric.mob;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+import java.util.EnumSet;
+
+/** R304, R335, R366. TEARING A BEE NEST OPEN AND EATING THE COMB WHILE THE SWARM TURNS ON YOU.
+ *
+ *  Shared, because it is not the bear's alone: R320's honey badger does it, R329's badger does it, and R304 is only the
+ *  first animal here to want it. What the goal owns is the SHAPE -- find a nest with something in it, go to it, tear it
+ *  over several passes rather than in one hit, take the comb, and take the stings -- and what the animal owns is what
+ *  it looks like doing it and how much it minds.
+ *
+ *  <h2>The swarm is the point</h2>
+ *  R304 says the bear "takes the stings and shrugs them off", and a nest that simply emptied when an animal touched it
+ *  would be a container, not a beehive. So the bees are ANGERED for real, through vanilla's own anger: every bee in the
+ *  hive comes out and targets the raider, and it is hurt while it feeds. That is the R335 half of this -- vanilla's bee
+ *  answering one of ours -- and it is done by setting a target on the bees that are already there rather than by any
+ *  change to the Bee class, which means a bee in a player's apiary is untouched by it.
+ *
+ *  <h2>Cheap</h2>
+ *  The search is a block scan, so it happens at most once every {@link #LOOK_EVERY} ticks and only when the animal is
+ *  hungry enough to want it; between searches the goal costs one integer decrement. The scan itself is a shell walk
+ *  out from the animal rather than a cube, so a nest three blocks away costs a handful of block reads. */
+public final class RaidNestGoal extends Goal {
+    /** How often the animal may LOOK for a nest, in ticks. */
+    public static final int LOOK_EVERY=200;
+    /** How far it will look, and how close it has to be to work at one. */
+    public static final int RANGE=16,REACH=3;
+    /** Passes it takes to open a nest, and the ticks a pass takes. R304: it TEARS the nest open, which is work, and a
+     *  player who comes over the rise has time to see it happening. */
+    public static final int PASSES=5,PASS_TICKS=26;
+    /** How long it stays and eats after it is open. */
+    public static final int FEED_TICKS=120;
+    /** How many bees will come out at it, at most: vanilla's own hive releases its own occupants, and this is only a
+     *  bound on how many are told to turn on the raider so a hive full of bees cannot cost a frame. */
+    public static final int SWARM=8;
+
+    private final PathfinderMob mob;
+    private final MobBehaviour.Busy busy;
+    private final double speed;
+    private final java.util.function.BooleanSupplier hungry;
+    private final java.util.function.Consumer<ItemStack> ate;
+    private BlockPos nest;
+    private int look,pass,timer,fed,walking;
+    /** How long it will walk at a nest it cannot reach before it gives it up. */
+    public static final int WALK_LIMIT=300;
+
+    /** @param hungry the cheap question asked before any search: an animal that has just fed does not rob a nest.
+     *  @param ate what it got, handed to the animal so a bear can gorge and a badger can carry it off. */
+    public RaidNestGoal(PathfinderMob mob,MobBehaviour.Busy busy,double speed,
+                        java.util.function.BooleanSupplier hungry,java.util.function.Consumer<ItemStack> ate) {
+        this.mob=mob;this.busy=busy;this.speed=speed;this.hungry=hungry;this.ate=ate;
+        setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.LOOK));
+    }
+
+    @Override public boolean canUse() {
+        if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
+        if(mob.level().isClientSide()) return false;
+        if(--look>0) return false;
+        look=LOOK_EVERY;
+        if(!hungry.getAsBoolean()) return false;
+        nest=find();
+        return nest!=null;
+    }
+    @Override public boolean canContinueToUse() {
+        if(nest==null||walking>=WALK_LIMIT) return false;
+        // Two halves, and the first draft ran them together with an || that made the second unreachable: opening the
+        // nest empties it, so `full` went false on the same tick, and the goal stopped INSTANTLY at the moment the
+        // comb came out -- which is exactly the moment R304 is about. The tearing continues while there is comb in
+        // there to get; the FEEDING continues for its own time afterwards, with the swarm on the animal.
+        if(pass<PASSES) return hasComb(nest);
+        return fed<FEED_TICKS;
+    }
+    @Override public boolean requiresUpdateEveryTick() {return true;}
+
+    @Override public void start() {pass=0;timer=0;fed=0;walking=0;busy.setDoing(MobBehaviour.Doing.RAID);}
+    @Override public void stop() {nest=null;busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();}
+
+    @Override public void tick() {
+        if(nest==null) return;
+        var level=(ServerLevel)mob.level();
+        mob.getLookControl().setLookAt(nest.getX()+.5,nest.getY()+.5,nest.getZ()+.5);
+        if(!mob.blockPosition().closerThan(nest,REACH)) {
+            walking++;
+            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(nest.getX()+.5,nest.getY(),nest.getZ()+.5,speed);
+            return;
+        }
+        mob.getNavigation().stop();
+        if(pass<PASSES) {
+            busy.setDoing(MobBehaviour.Doing.RAID);
+            busy.setDoingPhase(timer/(float)PASS_TICKS);
+            if(++timer<PASS_TICKS) return;
+            timer=0;pass++;
+            level.playSound(null,nest,SoundEvents.BEEHIVE_SHEAR,SoundSource.NEUTRAL,.8F,.7F);
+            level.levelEvent(2001,nest,net.minecraft.world.level.block.Block.getId(level.getBlockState(nest)));
+            if(pass==1) rouse(level);
+            if(pass>=PASSES) open(level);
+            return;
+        }
+        // Open: eating the comb, and being stung the whole time.
+        busy.setDoing(MobBehaviour.Doing.STUNG);
+        busy.setDoingPhase(fed/(float)FEED_TICKS);
+        fed++;
+    }
+
+    /** Every bee in and around the nest turns on the raider. Vanilla's own anger, set from outside: nothing about the
+     *  Bee class is changed, so a bee anywhere else in the world is exactly the bee it was. */
+    private void rouse(ServerLevel level) {
+        if(level.getBlockEntity(nest) instanceof BeehiveBlockEntity hive) hive.emptyAllLivingFromHive(null,
+                level.getBlockState(nest),BeehiveBlockEntity.BeeReleaseStatus.EMERGENCY);
+        int told=0;
+        for(var bee:level.getEntitiesOfClass(Bee.class,mob.getBoundingBox().inflate(10))) {
+            if(told++>=SWARM) break;
+            bee.setTarget(mob);
+            bee.setPersistentAngerTarget(EntityReference.of(mob));
+            bee.startPersistentAngerTimer();
+        }
+    }
+    /** The comb comes out and the nest is left empty and broken open: a nest a player finds afterwards TELLS them a
+     *  bear was here, which is R302's "what it leaves behind counts". */
+    private void open(ServerLevel level) {
+        var state=level.getBlockState(nest);
+        if(!state.hasProperty(BlockStateProperties.LEVEL_HONEY)) return;
+        int honey=state.getValue(BlockStateProperties.LEVEL_HONEY);
+        if(honey<=0) return;
+        level.setBlock(nest,state.setValue(BlockStateProperties.LEVEL_HONEY,0),3);
+        ate.accept(new ItemStack(Items.HONEYCOMB,1+honey/3));
+        level.playSound(null,nest,SoundEvents.BEEHIVE_DRIP,SoundSource.NEUTRAL,1,.8F);
+    }
+
+    /** A bee nest or hive with honey in it, nearest first, as expanding shells rather than as a cube scan. */
+    private BlockPos find() {
+        var from=mob.blockPosition();
+        var cursor=new BlockPos.MutableBlockPos();
+        for(int r=0;r<=RANGE;r++) {
+            for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
+                if(r>0&&Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                for(int dy=-4;dy<=6;dy++) {
+                    cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
+                    if(full(mob.level().getBlockState(cursor))) return cursor.immutable();
+                }
+            }
+        }
+        return null;
+    }
+    private static boolean full(BlockState state) {
+        return (state.is(Blocks.BEE_NEST)||state.is(Blocks.BEEHIVE))
+                &&state.hasProperty(BlockStateProperties.LEVEL_HONEY)
+                &&state.getValue(BlockStateProperties.LEVEL_HONEY)>0;
+    }
+    private boolean hasComb(BlockPos pos) {return full(mob.level().getBlockState(pos));}
+}

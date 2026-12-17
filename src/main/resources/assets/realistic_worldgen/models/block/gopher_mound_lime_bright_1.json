@@ -1,0 +1,7 @@
+{
+  "parent": "realistic_worldgen:block/gopher_mound_1",
+  "textures": {
+    "particle": "realistic_worldgen:block/gopher_mound_lime__bright",
+    "all": "realistic_worldgen:block/gopher_mound_lime__bright"
+  }
+}

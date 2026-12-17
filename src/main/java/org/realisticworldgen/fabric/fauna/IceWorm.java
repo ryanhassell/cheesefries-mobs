@@ -1,0 +1,82 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.season.FaunaClimate;
+
+public class IceWorm extends FlatSprite {
+    /** Ticks a worm lasts at the very most: 10 minutes. */
+    public static final int MAX_AGE=12000;
+    /** The day clock at which the sun is low or down: from 11000 (sunset begins) to 23500 (just before the sun is back up). */
+    public static final long DIM_FROM=11000,DIM_TO=23500;
+    /** The surface air band, degrees C, ends included. */
+    public static final double AIR_MIN=-7,AIR_MAX=5;
+    /** Width of the picture and of the type's quad, blocks (2.18: a .6 quad). */
+    public static final float SIZE=.6F;
+
+    public IceWorm(EntityType<? extends IceWorm> type,Level level) {
+        super(type,level);
+        life=MAX_AGE;
+    }
+
+    // ---------------------------------------------------------------- the pure rules (a test calls these)
+
+    /** Whether the sun is low or down at the day clock {@code clock}: {@link #DIM_FROM} (inclusive) to {@link #DIM_TO} (exclusive). */
+    public static boolean dimClock(long clock) {
+        long t=Math.floorMod(clock,24000L);
+        return t>=DIM_FROM&&t<DIM_TO;
+    }
+    /** Dim enough for the worms: the sun is low or down, or it is raining or snowing. */
+    public static boolean dim(long clock,boolean precipitating) {return precipitating||dimClock(clock);}
+    /** Whether the surface air suits them: {@link #AIR_MIN} to {@link #AIR_MAX} C, ends included. A NaN reading suits nothing. */
+    public static boolean airOpen(double surfaceAirC) {return surfaceAirC>=AIR_MIN&&surfaceAirC<=AIR_MAX;}
+    /** The whole rule of 2.18: dim AND the air in the band. */
+    public static boolean open(long clock,boolean precipitating,double surfaceAirC) {return dim(clock,precipitating)&&airOpen(surfaceAirC);}
+    /** The check: it stays while the rule holds and the ice it lies on is still there. */
+    public static boolean stays(boolean open,boolean iceUnder) {return open&&iceUnder;}
+
+    // ---------------------------------------------------------------- the server's check
+
+    /** The day clock the rule reads. A seam: a test sets it. (The checks run on the server only, where the level is a {@code ServerLevel}.) */
+    protected long clockTime() {return ((ServerLevel)level()).getDefaultClockTime();}
+    /** Whether it is raining or snowing anywhere in the level (the weather flag, which a cold biome shows as snow). A seam. */
+    protected boolean precipitating() {return level().isRaining();}
+    /** The surface air at {@code at}, degrees C (the cached per-cell climate read). A seam: a test sets it. */
+    protected double surfaceAirC(BlockPos at) {return FaunaClimate.at((ServerLevel)level(),at).surfaceAirC();}
+    /** Whether the block under {@code at} is still a top of ice or snow (the same blocks the stock's block rule accepts). A seam. */
+    protected boolean iceUnder(BlockPos at) {return MobSpawns.iceTop(level().getBlockState(at.below()));}
+
+    @Override protected void periodic() {
+        BlockPos at=blockPosition();
+        if(!stays(open(clockTime(),precipitating(),surfaceAirC(at)),iceUnder(at))) leave();
+    }
+
+    // ---------------------------------------------------------------- food, the player
+
+    /** The hunters in {@code #realistic_worldgen:eats/ice_worm} take it (the snow bunting flock), while it is alive and not leaving. */
+    @Override public boolean takeableBy(PathfinderMob hunter) {return super.takeableBy(hunter)&&FaunaTags.eats(FoodWeb.ICE_WORM,hunter);}
+    /** The food web's worth of an ice worm to a hunter (the table's .10). */
+    @Override public float worth() {return .10F;}
+
+    /** A hit from a player discards it (no item); nothing else can hurt a picture. */
+    @Override public boolean skipAttackInteraction(Entity attacker) {
+        if(attacker instanceof Player) {
+            if(!level().isClientSide()) discard();
+            return true;
+        }
+        return false;
+    }
+    @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {return false;}
+
+    // A thin pick box so it can be hit; a flat picture is still no obstacle and no target.
+    @Override public boolean isPickable() {return isAlive()&&!leaving();}
+    @Override public boolean isAttackable() {return true;}
+    @Override public boolean canBeHitByProjectile() {return false;}
+}

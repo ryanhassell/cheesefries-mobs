@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "home=false,store=0": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=true,store=0": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=false,store=1": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=true,store=1": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=false,store=2": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=true,store=2": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=false,store=3": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=true,store=3": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=false,store=4": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=true,store=4": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent"
+    },
+    "home=false,store=5": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent_full"
+    },
+    "home=true,store=5": {
+      "model": "realistic_worldgen:block/beaver_lodge_vent_full"
+    }
+  }
+}

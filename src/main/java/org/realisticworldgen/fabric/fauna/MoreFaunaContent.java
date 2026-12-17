@@ -1,0 +1,258 @@
+package org.realisticworldgen.fabric.fauna;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/** MORE FAUNA MF-G0f. The one place the twenty MORE-FAUNA animals are registered from, beside {@link BigFaunaContent}:
+ *  {@link #register()} is called from {@code WorldgenContent.register()} and {@link #registerAttributes()} from
+ *  {@code RealisticWorldgen}, so the in-memory tests see the entities too, and {@link #registerSpawns()} from
+ *  {@code RealisticWorldgen} after the attributes. All three are EMPTY of animals: each has one {@code // SLOT <id> (MF-B<n>)}
+ *  line per animal, and a B card writes its line under its own slot so twenty merges never touch the same hunk.
+ *
+ *  <b>The B-card rule.</b> A behaviour card (MF-B&lt;n&gt;) registers its entity type, its attributes and its spawn egg from its own
+ *  {@code <Animal>Content}, with ONE line under its SLOT in each of the three methods below (a call to that class's
+ *  {@code register()}, {@code registerAttributes()} and {@code registerSpawns()}). It does NOT turn the animal on. Everything a player could meet stays dark until
+ *  the install card (MF-I&lt;n&gt;) lists the id in {@link #LIVE}: the B card gates its {@code addSpawn}, its stock row
+ *  (a water row in {@link MoreFaunaRows}, joined by {@link MoreFaunaRows#liveRows()}; a land row in its {@code LandStock} slot,
+ *  which {@code LandStock} gates itself) and its egg's creative-tab entry on {@link #live(String)},
+ *  and binds its stock row's type with {@link MoreFaunaRows#bind} (never {@code SmallFaunaStock.bind}, which refuses a row that is
+ *  not in the table, as a dark row is not). The install card adds its {@code // LIVE <id> (MF-I<n>)} line to {@link #LIVE} and its
+ *  {@code renderer(...)} line to {@code MoreFaunaClient}, and {@code MoreFaunaCoverageTests} fails a landing where a live id has
+ *  no renderer, so an animal can never be spawned into a world that cannot draw it. */
+public final class MoreFaunaContent {
+    private MoreFaunaContent() {}
+
+    /** The twenty animals' ids (also their entity registry paths and their {@code FoodWeb} ids): land runs 1 and 2, then the water
+     *  animals of runs 3 and 4. */
+    public static final List<String> ALL=List.of(
+            "red_deer","wild_boar","badger","raccoon","lynx","snowshoe_hare","desert_tortoise","meerkat","rock_hyrax","vicuna",
+            "beluga","manta_ray","reef_shark","hagfish","anglerfish","cuttlefish","sturgeon","pike","freshwater_mussel","manatee");
+
+    /** The ids that are ON: empty until an install card lists its animal. One line per animal, appended by its install card:
+     *  {@code ids.add("red_deer"); // LIVE red_deer (MF-I1)}. Every id must be one of {@link #ALL}. */
+    public static final Set<String> LIVE=live();
+
+    private static Set<String> live() {
+        var ids=new LinkedHashSet<String>();
+        // One line per animal, appended by its install card (MF-I<n>).
+        ids.add("badger"); // LIVE badger (MF-I3)
+        ids.add("raccoon"); // LIVE raccoon (MF-I4)
+        ids.add("red_deer"); // LIVE red_deer (MF-I1)
+        ids.add("beluga"); // LIVE beluga (MF-I11)
+        ids.add("hagfish"); // LIVE hagfish (MF-I14)
+        ids.add("sturgeon"); // LIVE sturgeon (MF-I17)
+        ids.add("pike"); // LIVE pike (MF-I18)
+        ids.add("freshwater_mussel"); // LIVE freshwater_mussel (MF-I19)
+        ids.add("wild_boar"); // LIVE wild_boar (MF-I2)
+        ids.add("desert_tortoise"); // LIVE desert_tortoise (MF-I7)
+        ids.add("lynx"); // LIVE lynx (MF-I5)
+        ids.add("snowshoe_hare"); // LIVE snowshoe_hare (MF-I6)
+        ids.add("meerkat"); // LIVE meerkat (MF-I8)
+        ids.add("rock_hyrax"); // LIVE rock_hyrax (MF-I9)
+        ids.add("vicuna"); // LIVE vicuna (MF-I10)
+        ids.add("manta_ray"); // LIVE manta_ray (MF-I12)
+        ids.add("reef_shark"); // LIVE reef_shark (MF-I13)
+        ids.add("anglerfish"); // LIVE anglerfish (MF-I15)
+        ids.add("manatee"); // LIVE manatee (MF-I20)
+        ids.add("cuttlefish"); // LIVE cuttlefish (MF-I16)
+        return Collections.unmodifiableSet(ids);
+    }
+
+    /** Whether the animal of this id is on: its install card has listed it. An unlisted (or unknown) id is dark. */
+    public static boolean live(String id) {
+        return id!=null&&LIVE.contains(id);
+    }
+
+    /** Called from {@code WorldgenContent.register()}. One line per animal under its own SLOT, written by its behaviour card: a
+     *  call to its {@code <Animal>Content.register()}, which returns early when its type is already registered. */
+    public static void register() {
+        // SLOT red_deer (MF-B1)
+        RedDeerContent.register();
+
+        // SLOT wild_boar (MF-B2)
+        WildBoarContent.register();
+
+        // SLOT badger (MF-B3)
+        BadgerContent.register();
+
+        // SLOT raccoon (MF-B4)
+        RaccoonContent.register();
+
+        // SLOT lynx (MF-B5)
+        LynxContent.register();
+
+        // SLOT snowshoe_hare (MF-B6)
+        SnowshoeHareContent.register();
+
+        // SLOT desert_tortoise (MF-B7)
+        DesertTortoiseContent.register();
+
+        // SLOT meerkat (MF-B8)
+        MeerkatContent.register();
+
+        // SLOT rock_hyrax (MF-B9)
+        RockHyraxContent.register();
+
+        // SLOT vicuna (MF-B10)
+        VicunaContent.register();
+
+        // SLOT beluga (MF-B11)
+        BelugaContent.register();
+
+        // SLOT manta_ray (MF-B12)
+        MantaRayContent.register();
+
+        // SLOT reef_shark (MF-B13)
+        ReefSharkContent.register();
+
+        // SLOT hagfish (MF-B14)
+        HagfishContent.register();
+
+        // SLOT anglerfish (MF-B15)
+        AnglerfishContent.register();
+
+        // SLOT cuttlefish (MF-B16)
+        CuttlefishContent.register();
+
+        // SLOT sturgeon (MF-B17)
+        SturgeonContent.register();
+
+        // SLOT pike (MF-B18)
+        PikeContent.register();
+
+        // SLOT freshwater_mussel (MF-B19)
+        FreshwaterMusselContent.register();
+
+        // SLOT manatee (MF-B20)
+        ManateeContent.register();
+
+    }
+    /** Called from {@code RealisticWorldgen}'s initializer. One line per animal under its own SLOT, written by its behaviour card. */
+    public static void registerAttributes() {
+        // SLOT red_deer (MF-B1)
+        RedDeerContent.registerAttributes();
+
+        // SLOT wild_boar (MF-B2)
+        WildBoarContent.registerAttributes();
+
+        // SLOT badger (MF-B3)
+        BadgerContent.registerAttributes();
+
+        // SLOT raccoon (MF-B4)
+        RaccoonContent.registerAttributes();
+
+        // SLOT lynx (MF-B5)
+        LynxContent.registerAttributes();
+
+        // SLOT snowshoe_hare (MF-B6)
+        SnowshoeHareContent.registerAttributes();
+
+        // SLOT desert_tortoise (MF-B7)
+        DesertTortoiseContent.registerAttributes();
+
+        // SLOT meerkat (MF-B8)
+        MeerkatContent.registerAttributes();
+
+        // SLOT rock_hyrax (MF-B9)
+        RockHyraxContent.registerAttributes();
+
+        // SLOT vicuna (MF-B10)
+        VicunaContent.registerAttributes();
+
+        // SLOT beluga (MF-B11)
+        BelugaContent.registerAttributes();
+
+        // SLOT manta_ray (MF-B12)
+        MantaRayContent.registerAttributes();
+
+        // SLOT reef_shark (MF-B13)
+        ReefSharkContent.registerAttributes();
+
+        // SLOT hagfish (MF-B14)
+        HagfishContent.registerAttributes();
+
+        // SLOT anglerfish (MF-B15)
+        AnglerfishContent.registerAttributes();
+
+        // SLOT cuttlefish (MF-B16)
+        CuttlefishContent.registerAttributes();
+
+        // SLOT sturgeon (MF-B17)
+        SturgeonContent.registerAttributes();
+
+        // SLOT pike (MF-B18)
+        PikeContent.registerAttributes();
+
+        // SLOT freshwater_mussel (MF-B19)
+        // freshwater_mussel: no attributes (a non-living Crawler has no health, speed or goals)
+
+        // SLOT manatee (MF-B20)
+        ManateeContent.registerAttributes();
+
+    }
+    /** Called from {@code RealisticWorldgen}'s initializer after {@link #registerAttributes()}. One line per animal under its own
+     *  SLOT, written by its behaviour card: a call to its {@code <Animal>Content.registerSpawns()}, the only place its
+     *  {@code addSpawn} lives, behind {@link #live(String)} (a dark animal adds nothing to any biome list). */
+    public static void registerSpawns() {
+        // SLOT red_deer (MF-B1)
+        RedDeerContent.registerSpawns();
+
+        // SLOT wild_boar (MF-B2)
+        WildBoarContent.registerSpawns();
+
+        // SLOT badger (MF-B3)
+        BadgerContent.registerSpawns();
+
+        // SLOT raccoon (MF-B4)
+        RaccoonContent.registerSpawns();
+
+        // SLOT lynx (MF-B5)
+        LynxContent.registerSpawns();
+
+        // SLOT snowshoe_hare (MF-B6)
+        SnowshoeHareContent.registerSpawns();
+
+        // SLOT desert_tortoise (MF-B7)
+        DesertTortoiseContent.registerSpawns();
+
+        // SLOT meerkat (MF-B8)
+        MeerkatContent.registerSpawns();
+
+        // SLOT rock_hyrax (MF-B9)
+        RockHyraxContent.registerSpawns();
+
+        // SLOT vicuna (MF-B10)
+        VicunaContent.registerSpawns();
+
+        // SLOT beluga (MF-B11)
+        BelugaContent.registerSpawns();
+
+        // SLOT manta_ray (MF-B12)
+        MantaRayContent.registerSpawns();
+
+        // SLOT reef_shark (MF-B13)
+        ReefSharkContent.registerSpawns();
+
+        // SLOT hagfish (MF-B14)
+
+        // SLOT anglerfish (MF-B15)
+        AnglerfishContent.registerSpawns();
+
+        // SLOT cuttlefish (MF-B16)
+
+        // SLOT sturgeon (MF-B17)
+        SturgeonContent.registerSpawns();
+
+        // SLOT pike (MF-B18)
+        // none: the pike spawns through the stock row (MoreFaunaRows), never a biome list
+
+        // SLOT freshwater_mussel (MF-B19)
+        // freshwater_mussel: no addSpawn (stocked near the player by MoreFaunaRows, never a biome list)
+
+        // SLOT manatee (MF-B20)
+        ManateeContent.registerSpawns();
+
+    }
+}

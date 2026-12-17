@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "#minecraft:logs",
+    "#realistic_worldgen:rocks",
+    "minecraft:cobblestone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:mangrove_roots",
+    "minecraft:muddy_mangrove_roots",
+    "realistic_worldgen:drowned_wood"
+  ]
+}

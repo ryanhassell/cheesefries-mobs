@@ -1,0 +1,1011 @@
+package org.realisticworldgen.fabric;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.realisticworldgen.fabric.mob.DenDisturbance;
+import org.realisticworldgen.fabric.mob.DenGoal;
+import org.realisticworldgen.fabric.mob.FishTheShallowsGoal;
+import org.realisticworldgen.fabric.mob.FollowMotherGoal;
+import org.realisticworldgen.fabric.mob.GrazeGoal;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.PlayFightGoal;
+import org.realisticworldgen.fabric.mob.RaidNestGoal;
+import org.realisticworldgen.fabric.mob.RestGoal;
+import org.realisticworldgen.fabric.mob.RoamGoal;
+import org.realisticworldgen.fabric.mob.MarkTreeGoal;
+import org.realisticworldgen.fabric.mob.RubTreeGoal;
+import org.realisticworldgen.fabric.mob.SniffAirGoal;
+import org.realisticworldgen.fabric.mob.StripBerriesGoal;
+import org.realisticworldgen.fabric.season.FaunaClimate;
+import org.realisticworldgen.fabric.season.Seasons;
+import org.realisticworldgen.planet.season.SeasonLaws;
+import org.realisticworldgen.planet.Year;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** R304. THE BROWN BEAR of the boreal and temperate forest, the mountain valleys and the river country.
+ *
+ *  <h2>A day, not a job</h2>
+ *  Reported from play: "it also only digs? get rid of the digging and let it scratch trees (dont change the block and
+ *  dont have it only do this)". Measured on a dedicated server ({@link BehaviourSmoke}, {@code -Psmoke=bear_time}) the
+ *  old bear spent 99.5% of spring and of summer DIGGING, four of five adults in ONE unbroken dig for the whole ten-minute
+ *  watch, having walked one to five blocks. Three faults, and every one of them is fixed here rather than tuned round:
+ *  <ol>
+ *  <li>THE DIG NEVER GAVE UP. It chose a patch, walked at it, and if the patch could not be reached it walked at it for
+ *      ever; nothing lower could run, and the synced work said DIG the whole time. Every shared goal this bear uses now
+ *      gives up a walk it cannot finish.</li>
+ *  <li>HUNGER WAS THE FAT RESERVE. Every food goal asked whether {@link #condition} -- the year's fat, which moves over
+ *      days -- was under its bar, and a spring or summer bear is under every bar for weeks. A root was worth .006, so
+ *      digging never lifted it clear. Hunger is now a BELLY ({@link #belly}): it fills with a meal and empties over a
+ *      few minutes, and a bear forages from {@link #HUNGRY} until it is {@link #FULL} and then does something else. The
+ *      fat still comes from what it eats, at the season's rate, and still draws the animal.</li>
+ *  <li>THE BODY COULD NOT GET BETWEEN THE TREES. A block and a half wide needs a two-block gap in every wood it walks
+ *      through; it is under a block now, as a cow is, and the model is longer than its box as a cow's is.</li>
+ *  </ol>
+ *
+ *  What it does instead is a set, and none of it owns the animal:
+ *  <ul>
+ *  <li>FORAGES while it is hungry, taking the easy food first: FISH at a rapid and GORGE when the salmon are running
+ *      ({@link FishTheShallowsGoal}); MEAT left lying, a kill's remains ({@link org.realisticworldgen.fabric.mob.ScavengeGoal},
+ *      which finds it for every scavenger); BERRIES in late
+ *      season ({@link StripBerriesGoal}); a BEE NEST, stung the whole time ({@link RaidNestGoal}); and otherwise it
+ *      GRAZES -- grass, sedge, ferns, forbs and the roots in soft ground, head down and drifting over a meadow
+ *      ({@link GrazeGoal}), with the ground left as it was. No digging and no churned earth.</li>
+ *  <li>SCRATCHES A TREE, now and then, and the same tree: rears with its back to the trunk and works itself up and
+ *      down it, or stands to it and rakes it with its claws ({@link RubTreeGoal}). A back rub leaves the tree as it was; a rake strips the log it works ({@link org.realisticworldgen.fabric.mob.BarkStrip}).</li>
+ *  <li>STANDS UP TO SCENT THE AIR when it catches something it cannot place, or just to check the wind
+ *      ({@link SniffAirGoal}); once it has placed a player it is no longer surprised by them, and walks away.</li>
+ *  <li>LIES UP in a day bed it keeps under cover, in the heat of the day and through part of the night
+ *      ({@link RestGoal}).</li>
+ *  <li>ROAMS its ground in long unhurried walks ({@link RoamGoal}), and strolls.</li>
+ *  <li>DENS in autumn and sleeps the winter through, coming out thin ({@link DenGoal}).</li>
+ *  <li>A SOW WITH CUBS: she keeps to their pace and will not walk off from a straggler; they follow her
+ *      ({@link FollowMotherGoal}), wrestle each other when she is lying up or feeding ({@link PlayFightGoal}), lie down
+ *      beside her, and crop the ground near her while she feeds.</li>
+ *  </ul>
+ *
+ *  <h2>Condition is the spine of the year</h2>
+ *  {@link #condition} is how fat the bear is, 0 to 1. What it eats puts condition on at the season's rate -- several
+ *  times as much in autumn, which is hyperphagia -- it burns slowly awake and steadily asleep, and it comes out of the
+ *  den at {@link #THIN}. The client narrows the barrel with it and the fat it drops scales with it.
+ *
+ *  <h2>Dangerous in exactly three cases</h2>
+ *  R304: "dangerous when surprised, with a cub, or at a kill, and otherwise wants nothing to do with a player"
+ *  ({@link #provoked}): a player inside {@link #SURPRISE} it had not seen coming, a player inside {@link #CUB_GUARD} of
+ *  a sow with a cub, a player inside {@link #KILL_GUARD} of a bear at its food. Otherwise it walks away at
+ *  {@link #AVOID}.
+ *
+ *  <h2>What it leaves and what it is worth (R302)</h2>
+ *  Hide and fat; the fat renders to {@link BearDenContent#RENDERED_BEAR_FAT}, the longest-burning animal fuel. */
+public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBehaviour.Keeps,MobBehaviour.Activity,
+        org.realisticworldgen.fabric.mob.Meat.Eater {
+    // ---------------------------------------------------------------- what the client is told
+
+    private static final EntityDataAccessor<Byte> DOING=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
+    /** How far through the current piece of work it is, 0 to 100, so a swipe lands on the same tick on both sides. */
+    private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
+    /** Condition as a byte, 0 to 100: the client narrows the animal with it, so a spring bear is visibly a thin one. */
+    private static final EntityDataAccessor<Byte> CONDITION=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
+    /** Whether it is reared up on its hind legs -- the threat, the reach for a nest, and the stand to scent the air. */
+    private static final EntityDataAccessor<Boolean> REARED=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BOOLEAN);
+
+    // ---------------------------------------------------------------- the numbers
+
+    /** The three guard distances, in blocks, and the one avoidance. R304's three dangers, as three numbers. */
+    public static final double SURPRISE=5,CUB_GUARD=11,KILL_GUARD=7,AVOID=13;
+    /** How long a player has to have been in sight for the bear not to be surprised by them, in ticks. */
+    public static final int SEEN_FOR=60;
+    /** How long it stays angry once it has been provoked. Long: a bear does not forget in three seconds. */
+    public static final int ANGRY_FOR=500;
+    /** Condition it comes out of the den at, and the condition it will not den below. */
+    public static final float THIN=.18F,DEN_AT=.55F;
+    /** Condition burnt a tick awake and a tick asleep. Awake is about a twenty-fifth a day, which what a summer bear
+     *  eats more than covers; asleep is what turns a fat autumn bear into a thin spring one. SN-13: asleep is a tenth of a day
+     *  (it was .6 a day, which left a bear woken by a midwinter warm spell below the den threshold after two days); a fat
+     *  .95 bear reaches {@link #THIN} after about eight den days, a winter of the 32-day year. */
+    public static final float BURN_AWAKE=.0000015F,BURN_ASLEEP=.0000040F;
+    /** THE BELLY: under {@link #HUNGRY} it starts foraging and it keeps on until {@link #FULL}. The gap between the two
+     *  is what makes a meal a meal -- a bear that stopped the moment it was no longer hungry would feed a mouthful at a
+     *  time all day, which is the old bear again by a different road. */
+    public static final float HUNGRY=.40F,FULL=.92F;
+    /** How fast the belly empties, a tick: full to empty in four minutes in summer. Faster in autumn --
+     *  hyperphagia is appetite as well as worth -- and a little faster in spring, when it comes out empty. */
+    public static final float EMPTIES=1/5000F,AUTUMN_APPETITE=1.4F,SPRING_APPETITE=1.15F;
+    /** What a mouthful fills the belly by. */
+    public static final float BELLY_FISH=.20F,BELLY_BERRY=.045F,BELLY_COMB=.12F,BELLY_CARRION=.09F,BELLY_GRAZE=.05F,
+            BELLY_ROE=.05F;
+    /** How much of what fills the belly goes on as condition, before the season multiplies it. */
+    public static final float CONDITION_SHARE=.012F;
+    /** How much more a mouthful is worth in autumn than at any other time: hyperphagia. */
+    public static final float AUTUMN_WORTH=3.4F;
+    /** How far a bear walks its ground, from where it was first met. */
+    public static final double RANGE=64;
+
+    private float condition=.55F,belly=.6F;
+    private boolean foraging;
+    private int angry,seen,near=Integer.MAX_VALUE;
+    /** Server only: whether the swipe now running has already been spoken for, so one swipe makes one splash. */
+    private boolean swiped;
+    private BlockPos tree,den,bed,home;
+    /** A cub's mother, by UUID so it survives a save; null for a grown bear. */
+    private UUID mother;
+    private BrownBear motherSeen;
+    private final List<BrownBear> cubsSeen=new ArrayList<>();
+    private int familyLook,motherLook;
+    private DenGoal denGoal;
+    /** SN-13: game days of warmth the sleeper has had (saved); whether the wake now under way is a warmth wake; whether the cell
+     *  is one a bear never dens in (read once a minute while it sleeps). */
+    private float warmDays;
+    private boolean wokeWarm,noDenHere;
+    /** BD-2 (BEAR-DENS 5.1): the sex (assigned at the first tick from the UUID unless a spawn sets it; saved), a pregnant sow, and the local year
+     *  the pregnancy was last decided in. */
+    private boolean female,sexed,expecting;
+    /** BD-7 (BEAR-DENS 5.4): the den in {@code den} is this bear's own (placed in it, or chose it and slept in it): a failed walk does not forget it, and the
+     *  summer range is {@link #DEN_RANGE} round it. Saved as {@code OwnDen}. No initialiser: the goals are made inside the Mob constructor. */
+    private boolean ownDen;
+    private int decidedYear=Integer.MIN_VALUE;
+    /** BD-2 (5.5): the den disturbance state; whether the wake now under way is a disturbance wake, and whether it was a sow's (angry) rather than a
+     *  lone bear's (groggy); whether the wake keeps its condition; ticks (in fours) with no player near since the wake; ticks left rearing groggy;
+     *  ticks left keeping near the den after emerging with cubs. */
+    private final DenDisturbance disturbance=new DenDisturbance();
+    private boolean disturbedWake,sowWake,keepCondition;
+    private int calm,groggy,nearDen;
+    /** Client only: the eased pieces of every state, so nothing switches on. */
+    public float work,workO,reared,rearedO,fat,fatO,swipe,swipeO,sleep,sleepO,rest,restO;
+
+    public BrownBear(EntityType<? extends BrownBear> type,Level level) {
+        super(type,level);
+        setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER,0);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH,34.0)
+                .add(Attributes.MOVEMENT_SPEED,.24)
+                .add(Attributes.ATTACK_DAMAGE,7.0)
+                .add(Attributes.ATTACK_KNOCKBACK,1.2)
+                .add(Attributes.FOLLOW_RANGE,24)
+                .add(Attributes.STEP_HEIGHT,1.1);
+    }
+
+    // ---------------------------------------------------------------- the goal list
+
+    /** Goals are made for every bear, and a cub is made a cub after it is built, so each goal asks which it is. */
+    @Override protected void registerGoals() {
+        denGoal=new DenGoal(this,this,kept(()->den,p->{den=p;if(p==null) ownDen=false;}),.9,this::denning,this::rousing,this::slept).owned(()->ownDen).companion(new DenGoal.Companion() {
+            @Override public boolean follows() {return isBaby()&&motherOf()!=null;}
+            @Override public BlockPos spot(ServerLevel level) {
+                var mum=motherOf();
+                return mum==null||mum.den==null?null:DenGoal.cubSpot(level,mum.den,Math.floorMod(getUUID().hashCode(),DenGoal.SPOT_SLOTS));
+            }
+            @Override public int range(int normal) {return isBaby()?Math.min(normal,20):normal;}
+        });
+        goalSelector.addGoal(0,new FloatGoal(this));
+        // Winter first: a denned bear does nothing else, and the goal holds MOVE, LOOK and JUMP so nothing can start.
+        goalSelector.addGoal(1,denGoal);
+        goalSelector.addGoal(2,new MeleeAttackGoal(this,1.35,true));
+        // A CUB keeps up with its mother before anything else.
+        goalSelector.addGoal(2,new FollowMotherGoal(this,this::motherOf,7,3.5,1.0,1.35));
+        // THE FOOD, while it is hungry, the easiest first.
+        goalSelector.addGoal(3,new FishTheShallowsGoal(this,this,1.0,()->grown()&&(hungry()||gorging()),this::tookFish,this::tookRoe));
+        goalSelector.addGoal(4,new org.realisticworldgen.fabric.mob.ScavengeGoal(this,1.0,32,true,
+                ()->grown()&&hungry(),()->ate(BELLY_CARRION)));
+        goalSelector.addGoal(4,new StripBerriesGoal(this,this,1.0,()->grown()&&hungry()&&berrySeason(),this::ateBerries));
+        goalSelector.addGoal(5,new RaidNestGoal(this,this,1.0,()->grown()&&hungry(),this::ateComb));
+        goalSelector.addGoal(6,new GrazeGoal(this,this,.7,()->grown()?hungry():motherFeeding(),GrazeGoal::forage,this::grazed));
+        // "Otherwise wants nothing to do with a player": it walks away, and only while it has no reason to stand.
+        goalSelector.addGoal(7,new AvoidEntityGoal<>(this,Player.class,(float)AVOID,1.0,1.3,
+                living->grown()&&living instanceof Player player&&!player.isSpectator()&&!player.isCreative()
+                        &&angry<=0&&!guarding()));
+        // Up on the hind legs to place a scent: a player, a wolf, another bear -- or nothing, now and then.
+        goalSelector.addGoal(8,new SniffAirGoal(this,this,BrownBear::worthScenting,SURPRISE+2,24,70,500,120,
+                ()->grown()&&!foraging&&!resting(),this::placed));
+        goalSelector.addGoal(8,new PlayFightGoal(this,this,1.1,this::playful));
+        // The tree: a back rubbed on it (the tree unchanged), or a claw sharpening down it, which strips the log it rakes.
+        goalSelector.addGoal(9,new RubTreeGoal(this,this,kept(()->tree,p->tree=p),.85,
+                ()->grown()&&belly>.3F&&!resting()&&random.nextInt(12)==0,2400).onRake(this::scratch));
+        // R304: "it rakes claw marks down a tree at the edge of its range AND RETURNS TO THE SAME TREE". The second
+        // half is the requirement, so this goal keeps the SAME tree the rub goal keeps -- one landmark an animal, not
+        // two -- and leaves CLAW MARKS on the face it reared against, deepening them a level on every return, so an
+        // old bear's tree looks like an old bear's tree. Until this was wired the rake animation played (RubTreeGoal
+        // sets Doing.MARK) and nothing was ever left on the world: the block was registered and placed by nothing.
+        goalSelector.addGoal(9,new MarkTreeGoal(this,this,kept(()->tree,p->tree=p),.85,
+                ()->grown()&&!resting(),
+                (trunk,side)->ClawMarksBlock.deepen(level().getBlockState(trunk.relative(side)),
+                        WorldgenContent.CLAW_MARKS.defaultBlockState(),side)).onRake(this::scratch));
+        goalSelector.addGoal(10,new RestGoal(this,this,kept(()->bed,p->bed=p),.8,this::drowsy,this::disturbed,
+                this::spell,900));
+        goalSelector.addGoal(11,new RoamGoal(this,.8,12,28,()->roamRange(ownDen&&den!=null),()->home,500,this::free));
+        goalSelector.addGoal(12,new WaterAvoidingRandomStrollGoal(this,.7) {
+            @Override public boolean canUse() {return (grown()?free():true)&&super.canUse();}
+        });
+        goalSelector.addGoal(13,new LookAtPlayerGoal(this,Player.class,10F));
+        goalSelector.addGoal(14,new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1,new HurtByTargetGoal(this));
+    }
+    /** R399. One stroke of the claw sharpening: the dull bark scratch, on the tick the paw goes down the trunk (the goal
+     *  calls this on the animation's five strikes), quiet. */
+    private void scratch(int strike) {
+        playSound(AtmosphereContent.voice("bear","rake"),.5F,.9F+random.nextFloat()*.2F);
+    }
+    /** A place the animal keeps, as a pair of accessors: the bear keeps its tree, its den and its bed. */
+    private static MobBehaviour.Keeps kept(java.util.function.Supplier<BlockPos> get,java.util.function.Consumer<BlockPos> set) {
+        return new MobBehaviour.Keeps() {
+            @Override public BlockPos kept() {return get.get();}
+            @Override public void keep(BlockPos pos) {set.accept(pos);}
+        };
+    }
+    /** The bear itself keeps its tree: the one a bare {@link MobBehaviour.Keeps} caller means. */
+    @Override public BlockPos kept() {return tree;}
+    @Override public void keep(BlockPos pos) {tree=pos;}
+    /** R311. First at any meat on the ground. */
+    @Override public int carrionRank() {return org.realisticworldgen.fabric.mob.Meat.RANK_BEAR;}
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(DOING,(byte)MobBehaviour.Doing.IDLE.ordinal());
+        data.define(PHASE,(byte)0);
+        data.define(CONDITION,(byte)55);
+        data.define(REARED,false);
+    }
+    @Override public MobBehaviour.Doing doing() {
+        return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),(byte)0,
+                (byte)(MobBehaviour.Doing.values().length-1))];
+    }
+    @Override public void setDoing(MobBehaviour.Doing doing) {
+        if(doing()!=doing) entityData.set(DOING,(byte)doing.ordinal());
+    }
+    @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Mth.clamp((int)(phase*100),0,100));}
+    /** How far through the current piece of work it is, 0 to 1. */
+    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    /** How fat it is, 0 to 1: the client narrows the animal with it. */
+    public float condition() {return Mth.clamp(entityData.get(CONDITION)/100F,0,1);}
+    public boolean reared() {return entityData.get(REARED);}
+    /** Whether it is in its den and under. A client reads the synced work, which the den goal holds at SLEEP for exactly
+     *  as long as the animal is under; goals are made on the server only. */
+    public boolean asleep() {
+        if(level().isClientSide()) return doing()==MobBehaviour.Doing.SLEEP;
+        return denGoal!=null&&denGoal.asleep();
+    }
+    /** Whether it is lying up in its bed: the synced work, on either side. */
+    public boolean resting() {return doing()==MobBehaviour.Doing.REST;}
+    private boolean grown() {return !isBaby();}
+
+    // ---------------------------------------------------------------- the year, the belly, and what food is worth
+
+    /** Where this bear's place is in the year: the calendar's local phase (the far side of the equator is half a year out). */
+    private float season() {return Seasons.localPhase(level(),blockPosition());}
+    /** R304: berries "in late season". */
+    public boolean berrySeason() {
+        float at=season();
+        return Year.summer(at)>.35F||Year.autumn(at)>.05F;
+    }
+    /** How much a mouthful is worth to the year's fat right now: three and a half times as much in autumn. */
+    public float worth() {return 1+(AUTUMN_WORTH-1)*Year.autumn(season());}
+    /** The den season (SN-13, SEASONS 4.8): the window of the year in which a bear may be denned, on the LOCAL phase (never in
+     *  summer, whatever the cold), the hard wake, and the cold the cell asks for. {@link Year#weight} overlaps its neighbours by
+     *  design, so the windows are phases and not season weights. In autumn ({@code DEN_FROM} to {@code WINTER_FROM}) only a fat
+     *  bear dens, and only in a cold snap; in winter any bear above {@code DEN_AT * .7} does. */
+    public static final float DEN_FROM=.55F,DEN_UNTIL=.05F,WINTER_FROM=.75F,HARD_WAKE=.25F;
+    /** BD-2 (BEAR-DENS 5.1). Where in the local year a sow is mated and becomes {@code Expecting} (from this phase to {@link #DEN_FROM}), where the cubs are
+     *  born in the den, and the phase before which a sow with newborn cubs cannot wake of her own accord. */
+    public static final float EXPECT_FROM=.40F,BIRTH_AT=.90F,LATE_WAKE=.15F;
+    /** Bears within {@link #BIRTH_RANGE} blocks (others than this one) at or over which no sow becomes {@code Expecting}; days a family keeps within
+     *  {@link #NEAR_DEN} blocks of the den after emerging; ticks of calm a lone bear needs before it sleeps again after a disturbance. */
+    public static final int BIRTH_CAP=5,NEAR_DEN_DAYS=2,LONE_CALM=600;
+    public static final double BIRTH_RANGE=96,NEAR_DEN=24;
+    /** A cub's ticks left to grow up at its birth ({@code Year.TICKS * 1.35}, the second spring) over which it is under half a year old. */
+    public static final int NEWBORN_REMAINING=(int)Math.round(Year.TICKS*(1.35-.5));
+    /** Game days of warmth that wake a bear in spring (local phase under {@link #HARD_WAKE}) and at other times. */
+    public static final float WARM_DAYS_SPRING=1F,WARM_DAYS_OTHER=2F;
+    /** The cold a bear dens at: a degree above freezing at most, four under the cell's annual mean (SEASONS 3.7). */
+    public static double denTemp(double annualMeanC) {return Math.min(1,annualMeanC-4);}
+    /** The warmth that wakes it: the annual mean, and never within four degrees of the den cold. */
+    public static double wakeTemp(double annualMeanC) {return Math.max(denTemp(annualMeanC)+4,annualMeanC);}
+    /** Time to go in: the den window, the cell's cold, and the condition. */
+    private boolean denning() {
+        if(level().isClientSide()||!(level() instanceof ServerLevel server)) return false;
+        // A cub follows its mother (BEAR-DENS 5.2): it dens when she is in her den, or on her way to it, near enough to follow.
+        if(isBaby()) {
+            var mum=motherOf();
+            if(mum!=null) {
+                double d=mum.distanceToSqr(this);
+                return mum.asleep()&&d<16*16||mum.doing()==MobBehaviour.Doing.DEN&&d<24*24;
+            }
+        }
+        var air=FaunaClimate.at(server,blockPosition());
+        if(!denningAt(air.localPhase(),condition,air.tWeek(),air.annualMean(),air.mode(),expecting)) return false;
+        // Woken by a player (5.5): not back to bed while it is still angry or a player is still about.
+        return !disturbedWake||mayReturnToDen(sowWake,calm,angry);
+    }
+    /** BD-2 (5.5): whether a bear woken by a disturbance may go back to its bed: a sow once she has stopped being angry and no player is within
+     *  {@link #CUB_GUARD}; a lone bear once no player has been within 12 blocks for {@link #LONE_CALM} ticks. {@code calm} counts the ticks. */
+    public static boolean mayReturnToDen(boolean sow,int calm,int angry) {
+        return angry<=0&&calm>=(sow?1:LONE_CALM);
+    }
+    /** The den rule on a LOCAL year phase, a condition and the cell's week temperature, annual mean and climate mode: the pure
+     *  form of {@link #denning}. A tropical or aseasonal cell never has a bear in a den. */
+    public static boolean denningAt(float at,float condition,double tWeek,double annualMean,byte mode) {
+        return denningAt(at,condition,tWeek,annualMean,mode,false);
+    }
+    /** BD-2 (5.1): as above, and a pregnant sow in the condition of {@link #DEN_AT} dens without the cold snap, in autumn or winter. */
+    public static boolean denningAt(float at,float condition,double tWeek,double annualMean,byte mode,boolean expecting) {
+        if(mode==SeasonLaws.TROPICAL||mode==SeasonLaws.ASEASONAL) return false;
+        boolean winter=at>=WINTER_FROM||at<DEN_UNTIL,autumn=at>=DEN_FROM&&at<WINTER_FROM;
+        if(!winter&&!autumn) return false;
+        if(!(expecting&&condition>=DEN_AT)&&tWeek>denTemp(annualMean)) return false;
+        return (winter||condition>=DEN_AT)&&condition>=DEN_AT*.7F;
+    }
+    /** BD-2 (5.5): the disturbance wake itself. The flag stays set until the bear is back in its bed (it is cleared by the settling sleep), so
+     *  it may rouse only a bear that is under: asked while the bear walks back, it must be false or the den goal ends before it arrives. */
+    public static boolean rouseForDisturbance(boolean disturbedWake,boolean asleep) {return disturbedWake&&asleep;}
+    /** BD-2 (5.1): the two-day family leash after a spring wake, one tick on: counts down to zero and stays there. */
+    public static int nearDenLeft(int ticks) {return ticks>0?ticks-1:0;}
+    /** The leash timer as loaded: a damaged or missing value is no leash. The vanilla home the save restores is cleared when this is 0. */
+    public static int nearDenLoaded(int saved) {return Math.max(0,saved);}
+    /** Time to come out: summer, a warm spell, or trouble. */
+    private boolean rousing() {
+        boolean hurt=getLastHurtByMob()!=null;
+        // A cub wakes when its mother does (BEAR-DENS 5.2), and on its own trouble; one on its way in waits for her to settle.
+        if(isBaby()) {
+            var mum=motherOf();
+            if(mum!=null) {
+                wokeWarm=false;keepCondition=false;
+                if(hurt) return true;
+                return !(mum.asleep()||!asleep()&&mum.doing()==MobBehaviour.Doing.DEN);
+            }
+        }
+        boolean upset=angry>0&&!disturbedWake;
+        float at=season();
+        if(hurt||upset||noDenHere||outOfSeasonAt(at)) {wokeWarm=false;keepCondition=false;return true;}
+        // A disturbance wake (5.5) keeps the condition it had: it is not the hard wake, and it may sleep again that winter.
+        if(rouseForDisturbance(disturbedWake,asleep())) {wokeWarm=false;keepCondition=true;return true;}
+        wokeWarm=warmWakeDue(warmDays,at)&&!holdsInDen(at,hasNewbornCubs(),expecting);
+        return wokeWarm;
+    }
+    /** BD-2 (5.1): a sow with cubs under half a year old cannot wake of her own accord before {@link #LATE_WAKE} (day 5 of the spring), nor a
+     *  pregnant sow before she has given birth. Trouble still wakes her. */
+    public static boolean holdsInDen(float at,boolean newbornCubs,boolean expecting) {
+        return newbornCubs&&(at>=BIRTH_AT||at<LATE_WAKE)||expecting&&at>=WINTER_FROM;
+    }
+    /** Whether a cub with that age (negative while it is a cub, in ticks) is under half a year old. */
+    public static boolean newbornAge(int age) {return -age>NEWBORN_REMAINING;}
+    private boolean hasNewbornCubs() {
+        for(var cub:cubs()) if(newbornAge(cub.getAge())) return true;
+        return false;
+    }
+    /** Summer and the autumn before the den window, on a LOCAL year phase, from the hard wake at {@link #HARD_WAKE}: the pure form
+     *  of the calendar's part of {@link #rousing}. */
+    public static boolean outOfSeasonAt(float at) {return at>=HARD_WAKE&&at<DEN_FROM;}
+    /** The days of warmth a bear needs before it wakes: one in spring, two at other times. */
+    public static float warmDaysNeeded(float at) {return at<HARD_WAKE?WARM_DAYS_SPRING:WARM_DAYS_OTHER;}
+    /** Whether the saved warm days have reached what a wake needs (a little under, so 60 steps of 400 ticks make one day). */
+    public static boolean warmWakeDue(float warmDays,float at) {return warmDays+1e-3F>=warmDaysNeeded(at);}
+    /** The warm-day counter after one {@link DenGoal#THINK_EVERY} step: grows while the week is at or above the wake warmth. */
+    public static float advanceWarmDays(float warmDays,double tWeek,double annualMean) {
+        return tWeek>=wakeTemp(annualMean)?warmDays+DenGoal.THINK_EVERY/(float)Year.TICKS_A_DAY:0F;
+    }
+    /** The condition a bear carries out of its den. A normal wake comes out {@link #THIN}; a WARMTH wake keeps what is left,
+     *  because {@link #THIN} is under {@code DEN_AT * .7} and a bear clamped to it could never den again at the next cold. */
+    public static float conditionAfterWake(float condition,boolean warmWake) {return warmWake?condition:Math.min(condition,THIN);}
+    private void slept(boolean settling) {
+        if(settling) {
+            warmDays=0F;disturbedWake=false;sowWake=false;calm=0;disturbance.reset();
+            // Slept in it: the den is this bear's own now, and its home (BD-7, 5.4).
+            if(den!=null) {ownDen=true;home=den;}
+            return;
+        }
+        if(!isBaby()) {
+            condition=conditionAfterWake(condition,wokeWarm||keepCondition);
+            belly=.1F;
+            entityData.set(CONDITION,(byte)Math.round(condition*100));
+        }
+        wokeWarm=false;keepCondition=false;warmDays=0F;
+        // The family stays near its den for two days after it comes out in spring (5.1).
+        if(den!=null&&(isBaby()||!cubs().isEmpty())&&season()<HARD_WAKE) {
+            setHomeTo(den,(int)NEAR_DEN);
+            nearDen=NEAR_DEN_DAYS*(int)Year.TICKS_A_DAY;
+        }
+    }
+
+    // ---------------------------------------------------------------- the pure rules of the year of a family (BD-2, BEAR-DENS 5.1)
+
+    /** The ticks a cub has left to grow up after its most recent birth point at local year phase {@code p}: to the second spring's hard wake
+     *  ({@link #HARD_WAKE}). A cub born at {@link #BIRTH_AT} has {@code 1.35} years; one met in summer has under a year. */
+    public static int cubAgeTicks(float p) {
+        return (int)Math.round(Year.TICKS*(p>=BIRTH_AT?2.25-p:1.25-p));
+    }
+    /** The {@code Age} a cub gets at phase {@code p}: negative, vanilla's own ageing then runs it up to zero at the second spring. */
+    public static int cubSpawnAge(float p) {return -cubAgeTicks(p);}
+    /** The sex from the UUID, half and half. */
+    public static boolean femaleByUuid(UUID id) {
+        return (mix(id,0x51ED27L)&1L)==0L;
+    }
+    /** The pregnancy roll for a year, two in three, from the UUID and the local year index. */
+    public static boolean expectingRoll(UUID id,int yearIndex) {
+        return Math.floorMod(mix(id,yearIndex*0x9E3779B97F4A7C15L+17L),3L)<2L;
+    }
+    private static long mix(UUID id,long salt) {
+        long h=id.getMostSignificantBits()*0xBF58476D1CE4E5B9L^id.getLeastSignificantBits()*0x94D049BB133111EBL^salt*0xD6E8FEB86659FD93L;
+        h^=h>>>31;h*=0x7FB5D329728EA185L;h^=h>>>27;h*=0x81DADEF4BC2DD44DL;h^=h>>>33;
+        return h&Long.MAX_VALUE;
+    }
+    /** The local year a season tick is in (the far side of the equator is half a year out). */
+    public static int yearIndex(long seasonTick,boolean southern) {
+        return (int)Math.floorDiv(seasonTick+(southern?Year.TICKS/2:0L),Year.TICKS);
+    }
+    /** Whether a bear becomes {@code Expecting} at the mating decision: a grown female, no cubs of the year with her, the roll, and under
+     *  {@link #BIRTH_CAP} other bears within {@link #BIRTH_RANGE} blocks. */
+    public static boolean becomesExpecting(boolean grown,boolean female,boolean cubsWithHer,boolean roll,int otherBearsNear) {
+        return grown&&female&&!cubsWithHer&&roll&&otherBearsNear<BIRTH_CAP;
+    }
+    /** Whether the cubs are born now: an {@code Expecting} sow, asleep in her den, from {@link #BIRTH_AT} to the end of the year. */
+    public static boolean birthDue(boolean expecting,boolean asleep,float at) {return expecting&&asleep&&at>=BIRTH_AT;}
+    /** The litter from a roll of 0 to 19: one cub in 5 of 20, three in 3 of 20, two in the other 12. */
+    public static int litterOf(int roll) {return switch(roll) {case 0,1,2,3,4->1;case 5,6,7->3;default->2;};}
+
+    // ---------------------------------------------------------------- sexes, pregnancy and birth (BD-2)
+
+    public boolean isFemale() {return female;}
+    public boolean isExpecting() {return expecting;}
+    public void setExpecting(boolean expecting) {this.expecting=expecting;}
+    /** The stock of a den (BD-7) sets the sex it wants. */
+    public void setFemale(boolean female) {this.female=female;sexed=true;}
+    public BlockPos den() {return den;}
+
+    /** Every {@link DenGoal#THINK_EVERY} ticks: the sex if there is none, the mating decision once a year, the birth. */
+    private void yearOfTheFamily(ServerLevel level,boolean under) {
+        if(!sexed) {female=femaleByUuid(getUUID());sexed=true;}
+        float at=season();
+        if(grown()&&female&&at>=EXPECT_FROM&&at<DEN_FROM) {
+            int year=yearIndex(Seasons.tick(level),Seasons.seasonLatitude(level,blockPosition())<0);
+            if(decidedYear!=year) {
+                decidedYear=year;
+                int near=level.getEntitiesOfClass(BrownBear.class,getBoundingBox().inflate(BIRTH_RANGE),b->b!=this).size();
+                expecting=becomesExpecting(true,true,!cubs().isEmpty(),expectingRoll(getUUID(),year),near);
+            }
+        } else if(expecting&&at>=HARD_WAKE&&at<EXPECT_FROM) expecting=false;
+        if(birthDue(expecting,under,at)) giveBirth(level,at);
+    }
+    /** The litter, born asleep beside her in the den (5.1, 5.2). */
+    private void giveBirth(ServerLevel level,float at) {
+        expecting=false;
+        int litter=litterOf(random.nextInt(20));
+        for(int i=0;i<litter;i++) {
+            var cub=BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.BREEDING);
+            if(cub==null) continue;
+            cub.setBaby(true);
+            cub.setAge(cubSpawnAge(at));
+            var spot=den!=null?DenGoal.cubSpot(level,den,i):null;
+            if(spot==null) spot=blockPosition();
+            cub.snapTo(spot.getX()+.5,spot.getY(),spot.getZ()+.5,getYRot(),0);
+            adopt(cub);
+            // The same record the generator's cubs come from: persistent, the mother's den its own, asleep beside her (5.4).
+            cub.settle(BearDenFamilies.bornCub(spot.getX(),spot.getY(),spot.getZ(),at),den!=null?den:spot);
+            level.addFreshEntity(cub);
+        }
+    }
+    /** BD-2 (5.3). The den adopts the bear: {@code bed} becomes its den and its home, and with {@code asleepNow} the den goal starts it asleep on the
+     *  next goal tick, with no think wait (a stocked family released in the den season; a cub born beside its mother). */
+    public void adoptDen(BlockPos bed,boolean asleepNow) {
+        den=bed;home=bed;
+        if(asleepNow&&denGoal!=null) denGoal.armDenned();
+    }
+
+    // ---------------------------------------------------------------- the family at home (BD-7, BEAR-DENS 5.4: real entities, no den block)
+
+    /** The summer range of a bear that owns a den: it forages within this of the den so the autumn walk back stays inside path-finding reach (R3). */
+    public static final double DEN_RANGE=48;
+    /** How far a bear roams from its home: {@link #DEN_RANGE} round an owned den, {@link #RANGE} otherwise. */
+    public static double roamRange(boolean ownedDen) {return ownedDen?DEN_RANGE:RANGE;}
+    /** Whether a loaded bear starts asleep again on its first goal tick: it was asleep (or armed to be) when saved, and it still has a den. */
+    public static boolean rearmOnLoad(boolean denAsleep,boolean hasDen) {return denAsleep&&hasDen;}
+    /** What is saved as {@code DenAsleep}: asleep now, or armed to be on the next goal tick (a bear saved straight after it was placed). */
+    public static boolean denAsleepToSave(boolean asleep,boolean armed) {return asleep||armed;}
+    public boolean ownsDen() {return ownDen;}
+
+    /** Settles a planned member (a generated family bear, or a cub born in the den) into the den at {@code bed}: persistent, the den its own, asleep
+     *  at the next goal tick when planned asleep. The one code path both the generator and {@code giveBirth} use. */
+    public void settle(BearDenFamilies.Member m,BlockPos bed) {
+        if(m.sex()!=BearDenFamilies.Sex.ANY) setFemale(m.sex()==BearDenFamilies.Sex.FEMALE);
+        expecting=m.expecting();
+        if(m.condition()>=0F) {
+            condition=Mth.clamp(m.condition(),0,1);
+            entityData.set(CONDITION,(byte)Math.round(condition*100));
+        }
+        if(m.baby()) setBaby(true);
+        setAge(m.age());
+        if(m.persistent()) setPersistenceRequired();
+        den=bed;home=bed;ownDen=m.ownDen();
+        if(m.asleep()&&denGoal!=null) denGoal.armDenned();
+    }
+
+    // ---------------------------------------------------------------- disturbance (BD-2, BEAR-DENS 5.5)
+
+    /** Asked every {@link DenDisturbance#CHECK_EVERY} ticks while asleep in a den. */
+    private void watchTheDen(ServerLevel level) {
+        var who=level.getNearestPlayer(getX(),getY(),getZ(),DenDisturbance.WATCH,e->!e.isSpectator()&&!(e instanceof Player p&&p.isCreative()));
+        boolean close=who!=null&&DenDisturbance.near(who.distanceToSqr(this),who.isCrouching(),getSensing().hasLineOfSight(who));
+        boolean lit=level.getBrightness(LightLayer.BLOCK,blockPosition())>DenDisturbance.DARK;
+        if(disturbance.check(close,lit)==DenDisturbance.Wake.NONE) return;
+        disturb(who instanceof Player p&&close?p:null);
+    }
+    /** It is woken by a player or a light: a sow with cubs wakes angry (jaw-pop, the charge), a lone bear groggy. */
+    private void disturb(Player who) {
+        disturbedWake=true;disturbance.reset();calm=0;
+        sowWake=!cubs().isEmpty()||withCub();
+        if(sowWake) {
+            angry=ANGRY_FOR;
+            if(who!=null) setTarget(who);
+            playSound(AtmosphereContent.voice("bear","jawpop"),.7F,.92F+random.nextFloat()*.14F);
+        } else {
+            addEffect(new MobEffectInstance(MobEffects.SLOWNESS,200,0));
+            groggy=100;
+        }
+    }
+
+    /** Whether it is out foraging: set when the belly falls under {@link #HUNGRY}, cleared when it passes {@link #FULL}. */
+    private boolean hungry() {return foraging&&!asleep();}
+    /** R304, R310: "gorges when the salmon are running". On a run reach a bear fishes past hunger -- that is what an
+     *  opportunity is -- but not past a full belly, so even a gorging bear lies up between bouts. */
+    private boolean gorging() {return !asleep()&&belly<.8F&&running();}
+    /** Whether the salmon are running in the river this bear is standing by: R304's one link to R310. */
+    public boolean running() {return SalmonRun.onRunReach(level(),blockPosition());}
+
+    /** A mouthful: into the belly, and a share of it onto the year's fat at the season's rate. */
+    private void ate(float amount) {
+        belly=Math.min(1,belly+amount);
+        condition=Mth.clamp(condition+amount*CONDITION_SHARE*worth(),0,1);
+        entityData.set(CONDITION,(byte)Math.round(condition*100));
+        if(belly>=FULL) foraging=false;
+    }
+    private void tookFish(AbstractFish fish) {
+        if(!(level() instanceof ServerLevel server)) return;
+        // R397. WHAT IS LEFT OF IT IS LEFT ON THE BANK: a bear at a run takes the best of a fish and drops the rest, and
+        // the rest is the fish's own drop, lying where it was killed -- dropped meat, which is what every scavenger in
+        // this mod goes to (ScavengeGoal), so a fox at a falls eats after the bear the way it does in life.
+        fish.hurtServer(server,damageSources().mobAttack(this),20);
+        ate(BELLY_FISH*(running()?1.35F:1));
+        playSound(SoundEvents.GENERIC_EAT.value(),.5F,.7F+random.nextFloat()*.1F);
+    }
+    /** R397. It has turned a redd over and eaten the eggs out of it. */
+    private void tookRoe(BlockPos nest) {
+        ate(BELLY_ROE);
+        playSound(SoundEvents.GENERIC_EAT.value(),.4F,.65F+random.nextFloat()*.1F);
+    }
+    private void ateBerries(int age) {ate(BELLY_BERRY*age);}
+    private void ateComb(ItemStack comb) {ate(BELLY_COMB*comb.getCount());}
+    /** A patch grazed: a cub crops beside its mother for the practice and is fed by her, so only a grown bear eats. */
+    private void grazed(int worth) {if(grown()) ate(BELLY_GRAZE*worth);}
+
+    // ---------------------------------------------------------------- the rest of the day
+
+    /** Whether it would lie up now. A bear beds in the heat of the day and for part of the night, and seldom otherwise;
+     *  a cub lies down when its mother does. */
+    private boolean drowsy() {
+        if(asleep()) return false;
+        if(isBaby()) {var mum=motherOf();return mum!=null&&mum.resting()&&mum.distanceToSqr(this)<14*14;}
+        // Not on a belly it would have to get up and fill: it lies up after a meal, so hunger does not wake it at once.
+        if(foraging||belly<.6F) return false;
+        return random.nextInt(bedtime()?6:45)==0;
+    }
+    /** Midday and the dark hours: the two times a brown bear lies up. */
+    private boolean bedtime() {
+        float within=Year.withinDay(level().getDefaultClockTime());
+        return within>.14F&&within<.38F||within>.58F&&within<.94F;
+    }
+    /** How long a spell lasts: longer at night than at noon, and short at any other time. */
+    private int spell() {
+        if(isBaby()) return 1500+random.nextInt(1000);
+        float within=Year.withinDay(level().getDefaultClockTime());
+        if(within>.58F&&within<.94F) return 900+random.nextInt(900);
+        if(within>.14F&&within<.38F) return 600+random.nextInt(600);
+        return 300+random.nextInt(300);
+    }
+    /** What gets a resting bear up: a fight, a player close, or -- for a grown one -- hunger. A cub gets up with her. */
+    private boolean disturbed() {
+        if(angry>0||getTarget()!=null) return true;
+        if(near<6*6) return true;
+        if(isBaby()) {var mum=motherOf();return mum==null||!mum.resting();}
+        return belly<.2F;
+    }
+    /** Whether it is free to walk off: a sow is not while a cub of hers is straggling. */
+    private boolean free() {
+        if(isBaby()) return motherOf()==null;
+        for(var cub:cubs()) if(cub.distanceToSqr(this)>12*12) return false;
+        return true;
+    }
+    /** What a bear stands up to scent: a player, a wolf, a polar bear, another grown bear. */
+    private static boolean worthScenting(LivingEntity e) {
+        if(e instanceof Player player) return !player.isSpectator()&&!player.isCreative();
+        if(e instanceof BrownBear bear) return !bear.isBaby();
+        return e instanceof net.minecraft.world.entity.animal.wolf.Wolf
+                ||e instanceof net.minecraft.world.entity.animal.polarbear.PolarBear;
+    }
+    /** It has placed what it scented: a player it has scented is no longer a surprise to it. */
+    private void placed(LivingEntity what) {
+        if(what instanceof Player) seen=SEEN_FOR;
+    }
+
+    // ---------------------------------------------------------------- the family
+
+    /** Makes this bear the mother of that cub. */
+    public void adopt(BrownBear cub) {
+        cub.mother=getUUID();cub.motherSeen=this;cub.condition=condition;cub.home=home;
+        cubsSeen.add(cub);
+    }
+    /** A cub's mother, if she is alive and near; looked up by UUID at most once a second. */
+    private BrownBear motherOf() {
+        if(!isBaby()||mother==null) return null;
+        if(motherSeen!=null&&motherSeen.isAlive()&&!motherSeen.isRemoved()) return motherSeen;
+        // A countdown, not tickCount % 20: this is asked from goals, which run on every other tick only.
+        if(--motherLook>0||!(level() instanceof ServerLevel server)) return null;
+        motherLook=20;
+        motherSeen=server.getEntity(mother) instanceof BrownBear sow?sow:null;
+        return motherSeen;
+    }
+    /** A sow's cubs within reach, refreshed once a second. */
+    private List<BrownBear> cubs() {
+        if(isBaby()) return List.of();
+        if(--familyLook<=0) {
+            familyLook=20;
+            cubsSeen.clear();
+            for(var other:level().getEntitiesOfClass(BrownBear.class,getBoundingBox().inflate(32),
+                    b->b.isBaby()&&getUUID().equals(b.mother))) cubsSeen.add(other);
+        }
+        return cubsSeen;
+    }
+    /** A cub plays when its mother is lying up or feeding, and when it is fed and awake. */
+    private boolean playful() {
+        if(!isBaby()) return false;
+        var mum=motherOf();
+        if(mum==null) return true;
+        var doing=mum.doing();
+        return doing==MobBehaviour.Doing.REST||doing==MobBehaviour.Doing.GRAZE||doing==MobBehaviour.Doing.BROWSE
+                ||doing==MobBehaviour.Doing.FISH||doing==MobBehaviour.Doing.IDLE&&random.nextInt(4)==0;
+    }
+    /** A cub crops the ground while its mother feeds, which is how a cub learns what to eat. */
+    private boolean motherFeeding() {
+        var mum=motherOf();
+        if(mum==null||mum.distanceToSqr(this)>10*10) return false;
+        var doing=mum.doing();
+        return doing==MobBehaviour.Doing.GRAZE||doing==MobBehaviour.Doing.BROWSE||doing==MobBehaviour.Doing.FISH
+                ||doing==MobBehaviour.Doing.SCAVENGE;
+    }
+    @Override protected void ageBoundaryReached() {
+        super.ageBoundaryReached();
+        if(!isBaby()) {mother=null;motherSeen=null;}
+    }
+
+    /** What the behaviour harness hears it doing when its synced work says nothing: which walking goal has it. */
+    @Override public String activity() {
+        if(level().isClientSide()||doing()!=MobBehaviour.Doing.IDLE) return null;
+        for(WrappedGoal goal:goalSelector.getAvailableGoals()) {
+            if(!goal.isRunning()) continue;
+            var inner=goal.getGoal();
+            if(inner instanceof RoamGoal) return "roam";
+            if(inner instanceof FollowMotherGoal) return "follow";
+            if(inner instanceof AvoidEntityGoal<?>) return "avoid";
+            if(inner instanceof MeleeAttackGoal) return "fight";
+            if(inner instanceof GrazeGoal) return "graze (walking)";
+            if(inner instanceof RubTreeGoal) return "rub (walking to the tree)";
+            if(inner instanceof RestGoal) return "rest (walking to the bed)";
+            if(inner instanceof PlayFightGoal) return "play (closing)";
+            if(inner instanceof DenGoal) return "den (walking)";
+            if(inner instanceof FishTheShallowsGoal||inner instanceof StripBerriesGoal||inner instanceof RaidNestGoal
+                    ||inner instanceof org.realisticworldgen.fabric.mob.ScavengeGoal) return "walk to food";
+            if(inner instanceof WaterAvoidingRandomStrollGoal) return "wander";
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- the three dangers
+
+    @Override protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        if(angry>0&&--angry==0) setTarget(null);
+        boolean under=asleep();
+        if(groggy>0) groggy--;
+        if(nearDen>0) {nearDen=nearDenLeft(nearDen);if(nearDen==0) clearHome();}
+        if(under&&grown()&&(tickCount+getId())%DenDisturbance.CHECK_EVERY==0) watchTheDen(level);
+        if((tickCount+getId())%DenGoal.THINK_EVERY==0) {
+            yearOfTheFamily(level,under);
+            if(outOfSeasonAt(season())) disturbedWake=false;
+            if(under) {
+                var air=FaunaClimate.at(level,blockPosition());
+                warmDays=advanceWarmDays(warmDays,air.tWeek(),air.annualMean());
+                noDenHere=air.noWinter();
+            } else {warmDays=0F;noDenHere=false;}
+        }
+        condition=Mth.clamp(condition-(under?BURN_ASLEEP:BURN_AWAKE),0,1);
+        if(!under) {
+            float at=season();
+            float appetite=1+(AUTUMN_APPETITE-1)*Year.autumn(at)+(SPRING_APPETITE-1)*Year.spring(at);
+            belly=Math.max(0,belly-EMPTIES*appetite*(resting()?.6F:1));
+            if(belly<HUNGRY) foraging=true;
+        }
+        if(tickCount%20==0) entityData.set(CONDITION,(byte)Math.round(condition*100));
+        // Reared: standing on the hind legs, which a bear does to threaten, to reach a nest and to scent the air.
+        var doing=doing();
+        boolean threat=angry>0&&getTarget()!=null&&distanceToSqr(getTarget())<SURPRISE*SURPRISE;
+        // R399. Rearing to threaten is the one time an adult growls unprovoked by a blow; short and low, once per rise.
+        if(threat&&!reared()&&grown()) playSound(AtmosphereContent.voice("bear","roar"),.7F,.9F+random.nextFloat()*.12F);
+        entityData.set(REARED,threat||groggy>0||doing==MobBehaviour.Doing.RAID&&phase()>.5F||doing==MobBehaviour.Doing.SNIFF);
+        // R398. THE SWIPE, on the tick the paw goes through the water.
+        boolean swiping=doing==MobBehaviour.Doing.SWIPE;
+        if(swiping&&!swiped) playSound(AtmosphereContent.voice("bear","swipe"),.6F,.92F+random.nextFloat()*.16F);
+        swiped=swiping;
+        if(home==null) home=blockPosition();
+        if(under) return;
+        // The guard check, at most five times a second and over the widest of the three distances.
+        if(tickCount%4!=0) return;
+        var close=level.getNearestPlayer(this,CUB_GUARD+6);
+        if(close==null||close.isSpectator()||close.isCreative()) {seen=0;near=Integer.MAX_VALUE;calm+=4;return;}
+        near=(int)Math.min(Integer.MAX_VALUE,close.distanceToSqr(this));
+        double calmFrom=sowWake?CUB_GUARD:12;
+        calm=near>calmFrom*calmFrom?calm+4:0;
+        if(getSensing().hasLineOfSight(close)) seen++; else seen=Math.max(0,seen-1);
+        var why=provoked(close);
+        if(why==null) return;
+        angry=ANGRY_FOR;
+        setTarget(close);
+        // R398. The warning a bear actually gives before it comes is the JAW-POP, not a roar.
+        playSound(AtmosphereContent.voice("bear","jawpop"),.7F,.92F+random.nextFloat()*.14F);
+    }
+
+    /** WHY this bear would go for this player, or null. The three rules of R304, in the order a bear applies them. */
+    public Provocation provoked(Player player) {
+        double d=player.distanceToSqr(this);
+        if(isBaby()) return null;
+        if(d<CUB_GUARD*CUB_GUARD&&withCub()) return Provocation.CUB;
+        if(d<KILL_GUARD*KILL_GUARD&&feeding()) return Provocation.KILL;
+        if(d<SURPRISE*SURPRISE&&seen<SEEN_FOR/4) return Provocation.SURPRISE;
+        return null;
+    }
+    public enum Provocation {SURPRISE,CUB,KILL}
+    /** A cub within a few blocks: her own, or any, since a sow does not check whose. */
+    public boolean withCub() {
+        if(!cubs().isEmpty()) for(var cub:cubsSeen) if(cub.distanceToSqr(this)<CUB_GUARD*CUB_GUARD) return true;
+        for(var other:level().getEntitiesOfClass(BrownBear.class,getBoundingBox().inflate(9)))
+            if(other!=this&&other.isBaby()) return true;
+        return false;
+    }
+    /** Standing over food: at its fishing station in a run, working a nest, eating meat, or standing over meat or fish
+     *  lying on the ground. Grazing and berries are not food a bear defends. Asked only with a player close. */
+    public boolean feeding() {
+        var doing=doing();
+        if(doing==MobBehaviour.Doing.RAID||doing==MobBehaviour.Doing.STUNG||doing==MobBehaviour.Doing.SWIPE
+                ||doing==MobBehaviour.Doing.SCAVENGE) return true;
+        if(doing==MobBehaviour.Doing.FISH&&running()) return true;
+        return !level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,getBoundingBox().inflate(1.5),
+                item->org.realisticworldgen.fabric.mob.Meat.is(item.getItem())).isEmpty();
+    }
+    private boolean guarding() {return withCub()||feeding();}
+    /** Whether it is angry at anything, for a renderer and for a test. */
+    public boolean angry() {return angry>0;}
+
+    @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {
+        boolean hurt=super.hurtServer(level,source,amount);
+        // Bees: "it takes the stings and shrugs them off".
+        if(hurt&&source.getEntity() instanceof net.minecraft.world.entity.animal.bee.Bee) {
+            angry=0;setTarget(null);
+        } else if(hurt&&source.getEntity() instanceof Player player) {
+            // A cub that is hurt squalls and its mother comes: the cub itself runs to her.
+            var mum=isBaby()?motherOf():this;
+            if(mum!=null) {mum.angry=ANGRY_FOR;mum.setTarget(player);}
+        }
+        return hurt;
+    }
+    @Override protected float getDamageAfterMagicAbsorb(DamageSource source,float amount) {
+        if(source.getEntity() instanceof net.minecraft.world.entity.animal.bee.Bee) return amount*.2F;
+        return super.getDamageAfterMagicAbsorb(source,amount);
+    }
+
+    // ---------------------------------------------------------------- the client's easing
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if(!level().isClientSide()) return;
+        workO=work;rearedO=reared;fatO=fat;swipeO=swipe;sleepO=sleep;restO=rest;
+        var doing=doing();float p=phase();
+        work=approach(work,doing==MobBehaviour.Doing.IDLE?0:1,.10F);
+        reared=approach(reared,reared()?1:0,.09F);
+        fat=approach(fat,condition(),.01F);
+        sleep=approach(sleep,asleep()?1:0,.02F);
+        // Lying down takes a second and a half and getting up a second: a heavy animal settles and heaves itself up.
+        rest=approach(rest,resting()?1:0,resting()?.035F:.05F);
+        // The swipe is NOT eased: it is the fast thing, and smoothing it is what would kill it.
+        swipe=doing==MobBehaviour.Doing.SWIPE?p:Math.max(0,swipe-.12F);
+    }
+    private static float approach(float value,float target,float rate) {
+        return Mth.clamp(value+Mth.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
+    }
+
+    // ---------------------------------------------------------------- the animal's own business
+
+    @Override public boolean isFood(ItemStack stack) {return false;}
+    @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
+        return BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.BREEDING);
+    }
+    @Override public EntityDimensions getDefaultDimensions(Pose pose) {
+        return isBaby()?BrownBearContent.CUB_SIZE:super.getDefaultDimensions(pose);
+    }
+    /** R398. THE ROAR, on the tick the blow lands. */
+    @Override public boolean doHurtTarget(ServerLevel level,net.minecraft.world.entity.Entity target) {
+        boolean hit=super.doHurtTarget(level,target);
+        if(hit) playSound(AtmosphereContent.voice("bear",voicePart(isBaby(),"roar",0)),.8F,.92F+random.nextFloat()*.12F);
+        return hit;
+    }
+    /** R399. WHICH of the bear's sound events a voice part plays, by age: a cub has its own (soft bawls, hums and
+     *  squeaks), never the adult's pitched up. {@code roll} picks between two takes of one part (an adult's ambient is
+     *  a grumble three times in four and a huff the fourth; a cub's is a hum or a squeak). Static so a test can pin it
+     *  without a world. */
+    public static String voicePart(boolean baby,String part,int roll) {
+        if(baby) return switch(part) {
+            case "ambient" -> (roll&1)==0?"cub.hum":"cub.squeak";
+            case "hurt" -> "cub.bawl";
+            case "death" -> "cub.whimper";
+            case "step" -> "cub.step";
+            default -> "cub.squeak"; // the cub's threat is a squeak; it has no growl.
+        };
+        return switch(part) {
+            case "ambient" -> (roll&3)==0?"huff":"grumble";
+            case "roar" -> "roar";
+            default -> part;
+        };
+    }
+    @Override protected SoundEvent getAmbientSound() {
+        return asleep()||resting()?null:AtmosphereContent.voice("bear",voicePart(isBaby(),"ambient",random.nextInt(4)));
+    }
+    @Override protected SoundEvent getHurtSound(DamageSource source) {
+        return AtmosphereContent.voice("bear",voicePart(isBaby(),"hurt",0));
+    }
+    @Override protected SoundEvent getDeathSound() {return AtmosphereContent.voice("bear",voicePart(isBaby(),"death",0));}
+    /** Rare and quiet: a bear grumbles perhaps once in twenty seconds, a cub twice as often. */
+    @Override public int getAmbientSoundInterval() {return isBaby()?240:400;}
+    @Override protected void playStepSound(BlockPos pos,net.minecraft.world.level.block.state.BlockState state) {
+        playSound(AtmosphereContent.voice("bear",voicePart(isBaby(),"step",0)),isBaby()?.45F:.6F,
+                .88F+random.nextFloat()*.16F);
+    }
+    /** The cub's own sounds are already a cub's; no more pitch is added on top of them. */
+    @Override public float getVoicePitch() {return .94F+random.nextFloat()*.12F;}
+
+    /** A sow with cubs, one bear in three: one cub, two (most often), or three, which is a brown bear's litter. */
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
+                                                  EntitySpawnReason reason,SpawnGroupData data) {
+        var result=super.finalizeSpawn(level,difficulty,reason,data);
+        float at=Seasons.localPhase(level,blockPosition());
+        // Condition follows the season it was spawned in: a bear met in October is fat and one met in April is not.
+        condition=Mth.clamp(.30F+.55F*Year.autumn(at)+.25F*Year.summer(at),.18F,.95F);
+        belly=.35F+random.nextFloat()*.6F;
+        home=blockPosition();
+        entityData.set(CONDITION,(byte)Math.round(condition*100));
+        if(reason==EntitySpawnReason.NATURAL&&!isBaby()&&random.nextInt(3)==0) {
+            int litter=litterOf(random.nextInt(20));
+            setFemale(true);
+            for(int i=0;i<litter;i++) {
+                var cub=BrownBearContent.BROWN_BEAR.create(level.getLevel(),EntitySpawnReason.NATURAL);
+                if(cub==null) continue;
+                cub.setBaby(true);
+                // A natural-spawn cub stays a cub until the second spring, like a born one (5.1), not for a day.
+                cub.setAge(cubSpawnAge(at));
+                cub.snapTo(getX()+(i-1)*.6,getY(),getZ()+.4,getYRot(),0);
+                adopt(cub);
+                level.addFreshEntity(cub);
+            }
+        }
+        return result;
+    }
+
+    @Override protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        out.putFloat("Condition",condition);
+        out.putFloat("Belly",belly);
+        out.putBoolean("Foraging",foraging);
+        out.putInt("Angry",angry);
+        save(out,"Tree",tree);save(out,"Den",den);save(out,"Bed",bed);save(out,"Home",home);
+        out.putFloat("WarmDays",warmDays);
+        out.putInt("NearDen",nearDen);
+        if(sexed) out.putBoolean("Female",female);
+        out.putBoolean("Expecting",expecting);
+        out.putBoolean("OwnDen",ownDen);
+        out.putBoolean("DenAsleep",denAsleepToSave(denGoal!=null&&denGoal.asleep(),denGoal!=null&&denGoal.armed()));
+        out.putInt("DecidedYear",decidedYear);
+        if(denGoal!=null) {out.putLong("NextDenSearchTick",denGoal.backoff().nextSearchTick());out.putInt("DenMisses",denGoal.backoff().misses());}
+        if(mother!=null) out.putString("Mother",mother.toString());
+    }
+    @Override protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        condition=Mth.clamp(in.getFloatOr("Condition",.55F),0,1);
+        belly=Mth.clamp(in.getFloatOr("Belly",.6F),0,1);
+        foraging=in.getBooleanOr("Foraging",false);
+        angry=in.getIntOr("Angry",0);
+        entityData.set(CONDITION,(byte)Math.round(condition*100));
+        tree=load(in,"Tree");den=load(in,"Den");bed=load(in,"Bed");home=load(in,"Home");
+        warmDays=Math.max(0F,in.getFloatOr("WarmDays",0F));
+        // Mob saves its home and radius; the two-day timer that ends them must come back with them, or the family stays leashed for good.
+        nearDen=nearDenLoaded(in.getIntOr("NearDen",0));
+        if(nearDen==0) clearHome();
+        // A sex that was never saved is assigned from the UUID at the first tick; the two reads agree only when the key is there.
+        sexed=in.getBooleanOr("Female",false)==in.getBooleanOr("Female",true);
+        female=sexed&&in.getBooleanOr("Female",false);
+        expecting=in.getBooleanOr("Expecting",false);
+        ownDen=in.getBooleanOr("OwnDen",false);
+        // A sleeper in a chunk that unloaded is asleep again on its first goal tick (BD-7, 5.4); neither flag survived a reload before.
+        if(denGoal!=null&&rearmOnLoad(in.getBooleanOr("DenAsleep",false),den!=null)) denGoal.armDenned();
+        decidedYear=in.getIntOr("DecidedYear",Integer.MIN_VALUE);
+        if(denGoal!=null) denGoal.backoff().restore(in.getLongOr("NextDenSearchTick",0L),in.getIntOr("DenMisses",0));
+        String mum=in.getStringOr("Mother","");
+        try {mother=mum.isEmpty()?null:UUID.fromString(mum);} catch(IllegalArgumentException bad) {mother=null;}
+    }
+    private static void save(ValueOutput out,String key,BlockPos pos) {
+        if(pos==null) return;
+        out.putInt(key+"X",pos.getX());out.putInt(key+"Y",pos.getY());out.putInt(key+"Z",pos.getZ());
+    }
+    private static BlockPos load(ValueInput in,String key) {
+        if(in.getIntOr(key+"Y",Integer.MIN_VALUE)==Integer.MIN_VALUE) return null;
+        return new BlockPos(in.getIntOr(key+"X",0),in.getIntOr(key+"Y",0),in.getIntOr(key+"Z",0));
+    }
+
+    /** R202, R304. WHERE A BEAR LIVES, read from the planet model rather than from a biome. */
+    public static boolean checkSpawnRules(EntityType<BrownBear> type,LevelAccessor level,EntitySpawnReason reason,
+                                          BlockPos pos,RandomSource random) {
+        if(reason==EntitySpawnReason.SPAWN_ITEM_USE) return true;
+        if(!level.getBlockState(pos.below()).isSolid()) return false;
+        return level.getRawBrightness(pos,0)>6&&MobSpawns.inBearCountry(level,pos);
+    }
+
+    /** R304, R302. WHAT A BEAR IS WORTH DEPENDS ON WHEN YOU KILL IT. The table rolls one hide and one to three fat; this
+     *  adds up to {@link #FAT_BONUS} more on a bear in autumn condition, none on one just out of its den, and nothing at
+     *  all from a cub. */
+    public static final int FAT_BONUS=4;
+    @Override protected void dropCustomDeathLoot(ServerLevel level,DamageSource source,boolean hurtByPlayer) {
+        super.dropCustomDeathLoot(level,source,hurtByPlayer);
+        int extra=fatBonus();
+        if(extra>0) spawnAtLocation(level,new ItemStack(BearDenContent.BEAR_FAT,extra));
+    }
+    /** How many pieces of fat this bear carries beyond the table's own roll: floored, so a bear at {@link #THIN} has none. */
+    public int fatBonus() {return isBaby()?0:(int)(condition*FAT_BONUS);}
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_crayfish",
+  "result": { "id": "realistic_worldgen:cooked_crayfish" },
+  "experience": 0.35,
+  "cookingtime": 600
+}

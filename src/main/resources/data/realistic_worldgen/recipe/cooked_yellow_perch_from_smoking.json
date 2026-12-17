@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_yellow_perch",
+  "result": {
+    "id": "realistic_worldgen:cooked_yellow_perch"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

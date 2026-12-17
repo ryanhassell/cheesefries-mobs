@@ -1,0 +1,354 @@
+package org.realisticworldgen.client;
+
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.util.Mth;
+import org.realisticworldgen.client.mob.Gait;
+import org.realisticworldgen.client.mob.MobAnimations;
+
+import java.util.Arrays;
+
+public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
+    public static final Gait.Cycle WALK=new Gait.Cycle(Gait.Pattern.BEAR_WALK,.68F,16),
+            RUN=new Gait.Cycle(Gait.Pattern.GALLOP,.36F,40);
+    /** The walk speed (the game's walkAnimationSpeed) where the bear is in its walk, a lope, and where it is flat out. */
+    public static final float WALK_SPEED=.30F,LOPE_SPEED=.62F,RUN_SPEED=1F;
+    static final float SLOW_AT=.30F,FAST_AT=.70F;
+    /** The claw-sharpening action: 160 ticks, the five rakes land on these ticks so the game can strip bark on the beat. */
+    public static final int[] RAKE_TICKS={35,51,67,83,101};
+    public static final int RAKE_LENGTH=160;
+    public static final int TEX_W=128,ADULT_TEX_H=128,CUB_TEX_H=64;
+
+    private static final int STEPS=16;
+    private static final Gait.Cycle[] CYCLES=table(1F),CUB_CYCLES=table(.6F);
+    private static Gait.Cycle[] table(float scale) {
+        var out=new Gait.Cycle[STEPS+1];
+        for(int i=0;i<=STEPS;i++) {
+            var c=Gait.Cycle.between(i/(float)STEPS,WALK,RUN);
+            out[i]=scale==1F?c:c.scaled(scale);
+        }
+        return out;
+    }
+    /** How far up the gaits a walk speed is, 0 (the walk) to 1 (the run). */
+    static float upGait(float moving) {return Mth.clamp((moving-SLOW_AT)/(FAST_AT-SLOW_AT),0,1);}
+    /** The cycle the model walks in at a walk speed: the studio lays its feet on this one. */
+    public static Gait.Cycle gait(boolean cub,float moving) {
+        return (cub?CUB_CYCLES:CYCLES)[Math.round(upGait(moving)*STEPS)];
+    }
+
+    // ------------------------------------------------------------------------------------------------ geometry
+    private static final float AD_BY=11,AD_HX=5,AD_FZ=-7,AD_HZ=7,AD_LEG=13;
+    private static final float CU_BY=17,CU_HX=3.5F,CU_FZ=-3.5F,CU_HZ=3.5F,CU_LEG=7;
+    /** The adult's snout depth (the cub's muzzle scaled up). */
+    private static final int SNOUT=4;
+
+    public static LayerDefinition createBodyLayer() {return layer(false);}
+    public static LayerDefinition createCubLayer() {return layer(true);}
+
+    private static LayerDefinition layer(boolean cub) {
+        var mesh=new MeshDefinition();
+        var root=mesh.getRoot();
+        if(!cub) {
+            var body=root.addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0).addBox(-7,-5,-11,14,11,22),PartPose.offset(0,AD_BY,0));
+            body.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(112,6).addBox(-2,0,0,4,3,2),PartPose.offset(0,-3,11));
+            var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(72,0).addBox(-6,-5,-8,12,10,8),PartPose.offset(0,1,-9));
+            head.addOrReplaceChild("snout",CubeListBuilder.create().texOffs(72,18).addBox(-2.5F,0,-8-SNOUT,5,4,SNOUT),PartPose.ZERO);
+            head.addOrReplaceChild("earL",CubeListBuilder.create().texOffs(112,0).addBox(0,-3,-1,4,3,2),PartPose.offset(3,-5,-3));
+            head.addOrReplaceChild("earR",CubeListBuilder.create().texOffs(112,0).mirror().addBox(-4,-3,-1,4,3,2),PartPose.offset(-3,-5,-3));
+            head.addOrReplaceChild("salmon",CubeListBuilder.create().texOffs(0,58).addBox(-1,-1.5F,-4.5F,2,3,9),PartPose.offset(0,3.5F,-8-SNOUT));
+            for(int i=0;i<4;i++) {
+                var b=CubeListBuilder.create().texOffs(i<2?0:24,36);
+                if(i%2==1) b.mirror();
+                body.addOrReplaceChild("leg"+i,b.addBox(-3,-3,-3,6,16,6),PartPose.offset(i%2==0?AD_HX:-AD_HX,0,i<2?AD_FZ:AD_HZ));
+            }
+            return LayerDefinition.create(mesh,TEX_W,ADULT_TEX_H);
+        }
+        var body=root.addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0).addBox(-4,-3,-6,8,6,12),PartPose.offset(0,CU_BY,0));
+        body.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(68,10).addBox(-1,0,0,2,2,1),PartPose.offset(0,-2,6));
+        var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(40,0).addBox(-4,-3,-6,8,7,6),PartPose.offset(0,0,-5));
+        head.addOrReplaceChild("snout",CubeListBuilder.create().texOffs(68,0).addBox(-1.5F,0,-9,3,3,3),PartPose.ZERO);
+        head.addOrReplaceChild("earL",CubeListBuilder.create().texOffs(68,6).addBox(0,-2,-1,3,2,2),PartPose.offset(2,-3,-2));
+        head.addOrReplaceChild("earR",CubeListBuilder.create().texOffs(68,6).mirror().addBox(-3,-2,-1,3,2,2),PartPose.offset(-2,-3,-2));
+        head.addOrReplaceChild("salmon",CubeListBuilder.create().texOffs(32,19).addBox(-1,-1,-3,2,2,6),PartPose.offset(0,3,-8.5F));
+        for(int i=0;i<4;i++) {
+            var b=CubeListBuilder.create().texOffs(i<2?0:16,19);
+            if(i%2==1) b.mirror();
+            body.addOrReplaceChild("leg"+i,b.addBox(-2,-2,-2,4,9,4),PartPose.offset(i%2==0?CU_HX:-CU_HX,0,i<2?CU_FZ:CU_HZ));
+        }
+        return LayerDefinition.create(mesh,TEX_W,CUB_TEX_H);
+    }
+
+    // ------------------------------------------------------------------------------------------------ one frame of numbers
+    // body: drop, forward shift, pitch, roll, yaw; head: x offset, three angles; snout, ears, tail; then four of each leg value.
+    private static final int DY=0,DZ=1,PITCH=2,ROLL=3,YAW=4,HXO=5,HEADX=6,HEADY=7,HEADZ=8,SNOUTX=9,EARL=10,EARR=11,TAILX=12,TAILY=13,
+            BACK=14,LIFT=18,FW=22,FX=26,FZR=30,LX=34,LY=38,LZ=42,N=46;
+    private static final int K_IDLE=0,K_WALK=1,K_REAR=2,K_SNIFF=3,K_RAKE=4,K_RUB=5,K_SWIPE=6,K_SLEEP=7,K_REST=8,K_EAT=9,K_GRAZE=10,
+            K_BROWSE=11,K_FISH=12,K_PLAY=13,KINDS=14;
+
+    private final boolean cub;
+    private final float by,hx,fz,hz,leg,thick,bottom,scale,headDefault;
+    private final ModelPart body,tail,head,snout,earL,earR,salmon;
+    private final ModelPart[] legs=new ModelPart[4];
+    private final ModelPart[] mouth;
+    private final Gait.Foot foot=new Gait.Foot();
+    private final float[] base=new float[N],out=new float[N],scratch=new float[N],wk=new float[KINDS];
+
+    /** R311: the chain from the root to the snout, which a piece of meat picked up off the ground is carried across. */
+    public ModelPart[] toMouth() {return mouth;}
+
+    public BrownBearModel(ModelPart root,boolean cub) {
+        super(root,RenderTypes::entityCutout);
+        this.cub=cub;
+        by=cub?CU_BY:AD_BY;hx=cub?CU_HX:AD_HX;fz=cub?CU_FZ:AD_FZ;hz=cub?CU_HZ:AD_HZ;leg=cub?CU_LEG:AD_LEG;
+        thick=cub?4:6;bottom=cub?3:6;scale=cub?.6F:1F;headDefault=cub?.10F:.14F;
+        body=root.getChild("body");
+        tail=body.getChild("tail");head=body.getChild("head");
+        snout=head.getChild("snout");earL=head.getChild("earL");earR=head.getChild("earR");salmon=head.getChild("salmon");
+        for(int i=0;i<4;i++) legs[i]=body.getChild("leg"+i);
+        mouth=new ModelPart[]{body,head,snout};
+    }
+
+    private void clear(float[] f) {Arrays.fill(f,0F);}
+    private void begin(float[] f) {Arrays.fill(f,0F);f[HEADX]=headDefault;}
+    private static void add(float[] to,float[] from,float w) {for(int i=0;i<N;i++) to[i]+=from[i]*w;}
+    /** Hind-leg stand: the body pivots about the hind hips, which stay where they are on the ground. */
+    private void standUp(float[] f,float p) {f[PITCH]=p;f[DY]=hz*Mth.sin(p);f[DZ]=hz*(1-Mth.cos(p));}
+    private static float flick(float phase,float at,float width) {
+        float w=phase-at;w-=Mth.floor(w);
+        return w<width?Mth.sin(w/width*Mth.PI):0;
+    }
+    private static float frac(float x) {return x-Mth.floor(x);}
+
+    // ------------------------------------------------------------------------------------------------ the poses
+    /** Idle: breathing, a slow head turn, an ear flick, the tail. */
+    private void idle(float[] f,float phase) {
+        float t=phase*Mth.TWO_PI,br=Mth.sin(t);
+        begin(f);
+        f[DY]=br*.25F;f[ROLL]=.012F*br;
+        f[HEADX]+=br*.025F;f[HEADY]=.26F*br+.07F*Mth.sin(2*t+1);
+        f[TAILY]=.14F*Mth.sin(2*t);
+        f[EARL]=-.55F*flick(phase,.30F,.07F);f[EARR]=.4F*flick(phase,.72F,.07F);
+    }
+
+    /** The walk, lope and run as one pose: {@code u} 0 is the walk, 1 the run; the feet are on the cycle at {@code pos}. */
+    private void gaitPose(float[] f,Gait.Cycle cyc,float u,float pos) {
+        float s=scale;
+        float phase=frac(pos/cyc.stride()),t=phase*Mth.TWO_PI;
+        begin(f);
+        for(int i=0;i<4;i++) {
+            Gait.path(foot,cyc.phase(pos,i,4),cyc.duty(),cyc.reach(),0,Mth.lerp(u,2.2F,4.6F)*s);
+            f[BACK+i]=foot.back;f[LIFT+i]=foot.clearance;
+        }
+        f[DY]=Gait.sink(cyc,pos,4,leg)*Mth.lerp(u,1F,.5F);
+        f[ROLL]=Gait.roll(cyc,pos,4)*Mth.lerp(u,.05F,.02F);
+        f[PITCH]=Gait.pitch(cyc,pos,4,leg)*Mth.lerp(u,.06F,.05F);
+        float lag=Mth.sin(t-Mth.lerp(u,.9F,.6F));
+        f[HEADX]=Mth.lerp(u,.20F,-.05F)+Gait.level(f[PITCH],.6F)+Mth.lerp(u,.03F,.12F)*Mth.sin(2*t-.8F);
+        f[HEADY]=Mth.lerp(u,.15F,.05F)*lag;
+        f[TAILY]=.12F*Mth.sin(t-1.2F);
+        f[EARL]=-.12F*Mth.sin(2*t);f[EARR]=.12F*Mth.sin(2*t+.6F);
+    }
+
+    private void graze(float[] f,float phase) {
+        float t=phase*Mth.TWO_PI,c=Mth.sin(2*t);
+        begin(f);
+        f[DY]=.1F*scale;f[PITCH]=.10F;f[HEADX]=.30F+.08F*c;f[HEADY]=.18F*Mth.sin(t);
+        f[SNOUTX]=.05F*Mth.sin(6*t);f[EARL]=-.2F*flick(phase,.4F,.1F);f[TAILY]=.1F*Mth.sin(t);
+        f[BACK]=-1.2F*Mth.sin(t);   // one fore foot steps up now and then
+    }
+    private void browse(float[] f,float phase) {
+        float t=phase*Mth.TWO_PI;
+        begin(f);
+        f[PITCH]=-.14F;f[DY]=hz*Mth.sin(f[PITCH])*.5F;f[HEADX]=-.42F+.07F*Mth.sin(3*t);f[HEADY]=.34F*Mth.sin(t);
+        f[SNOUTX]=.05F*Mth.sin(6*t);f[EARR]=.3F*flick(phase,.5F,.1F);f[TAILY]=.1F*Mth.sin(2*t);
+    }
+    /** Fishing: the head down over the water and STILL (the X sheets have no pounce; the swipe is its own behaviour). */
+    private void fish(float[] f,float phase) {
+        float t=phase*Mth.TWO_PI;
+        begin(f);
+        f[DY]=0F;f[PITCH]=.10F;f[HEADX]=.38F+.015F*Mth.sin(t);f[HEADY]=.10F*Mth.sin(t);
+        f[EARL]=-.2F*flick(phase,.4F,.08F);f[TAILY]=.06F*Mth.sin(2*t);
+    }
+    private void upright(float[] f,float phase,boolean sniff) {
+        float t=phase*Mth.TWO_PI;
+        begin(f);
+        float p=sniff?-.80F+.04F*Mth.sin(t):-1.10F+.03F*Mth.sin(t);
+        standUp(f,p);
+        for(int i=0;i<2;i++) {
+            f[FW+i]=1;
+            float world=sniff?-1.15F-.06F*Mth.sin(t+i):-.95F+.12F*Mth.sin(t+i*1.4F);
+            f[FX+i]=world-p;f[FZR+i]=(i==0?-1:1)*.15F;
+        }
+        float want=sniff?-.30F+.10F*Mth.sin(3*t):-.45F+.05F*Mth.sin(2*t);
+        f[HEADX]=want-p;f[HEADY]=sniff?.55F*Mth.sin(t):.3F*Mth.sin(t);
+        f[SNOUTX]=sniff?.1F*Mth.sin(8*t):.03F*Mth.sin(2*t);
+        f[TAILY]=.1F*Mth.sin(2*t);f[EARL]=-.3F*flick(phase,.5F,.08F);
+    }
+    /** The swipe: wind-up, a heavy swat of the right paw, recovery. {@code u} is the server's phase. */
+    private void swipe(float[] f,float u) {
+        float t=u*Mth.TWO_PI;
+        begin(f);
+        float p=-.30F;standUp(f,p);
+        f[FW+1]=1;
+        float world;
+        if(u<.32F) world=Mth.lerp(MobAnimations.ease(u/.32F),-.6F,-2.2F);
+        else if(u<.44F) world=Mth.lerp(MobAnimations.easeIn((u-.32F)/.12F),-2.2F,-.15F);
+        else world=Mth.lerp(MobAnimations.ease((u-.44F)/.56F),-.15F,-.6F);
+        f[FX+1]=world-p;
+        f[FZR+1]=Mth.lerp(MobAnimations.ease(Mth.clamp((u-.32F)/.12F,0,1)),.5F,-.45F)*(u>.6F?1-MobAnimations.ease((u-.6F)/.4F):1);
+        float strike=u>.3F&&u<.55F?Mth.sin((u-.3F)/.25F*Mth.PI):0;
+        f[HEADX]=.32F+.35F*strike;f[HEADY]=-.3F*strike;f[ROLL]=-.05F*strike;f[EARL]=-.15F*strike;
+        f[TAILY]=.15F*Mth.sin(t);
+    }
+    private void eat(float[] f,float phase) {
+        float t=phase*Mth.TWO_PI;
+        begin(f);
+        f[DY]=.4F*scale;f[PITCH]=.08F;
+        float bite=Mth.sin(3*t);
+        f[HEADX]=(cub?.12F:.32F)+.08F*bite;f[HEADY]=.30F*Mth.sin(2*t)+.10F*Mth.sin(6*t);
+        f[SNOUTX]=.06F*bite;
+        f[EARL]=-.2F*flick(phase,.2F,.08F);f[TAILY]=.12F*Mth.sin(2*t);
+    }
+    /** Lying down: belly on the ground ({@code sleep} curls the head round along the flank and brings the tail round). */
+    private void lie(float[] f,float phase,boolean sleep) {
+        float t=phase*Mth.TWO_PI,br=Mth.sin(t);
+        begin(f);
+        f[DY]=Gait.GROUND-(by+bottom)+(sleep?.15F*br:0)-(cub?1.2F:0);
+        for(int i=0;i<4;i++) {
+            f[FW+i]=1;f[FX+i]=i<2?-1.50F:-1.38F;f[FZR+i]=(i%2==0?1:-1)*(i<2?.12F:.45F);
+            f[LY+i]=Gait.GROUND-(by+f[DY])-(leg*Math.abs(Mth.cos(f[FX+i]))+thick/2*Math.abs(Mth.sin(f[FX+i])));
+            f[LX+i]=(i%2==0?-1:1)*(i<2?0F:.5F);
+        }
+        if(sleep) {
+            f[HEADX]=(cub?.02F:-.04F)+.02F*br;f[HEADY]=1.05F+.03F*br;f[HEADZ]=.10F;f[EARL]=.35F;f[EARR]=-.35F;
+            f[TAILY]=.7F;f[ROLL]=.03F*br;
+        } else {
+            f[HEADX]=-.02F+.03F*br;f[HEADY]=.3F*Mth.sin(t);
+            f[EARL]=-.4F*flick(phase,.3F,.06F);f[EARR]=.4F*flick(phase,.8F,.06F);f[TAILY]=.08F*Mth.sin(t);
+        }
+    }
+    /** Claw sharpening, 160 ticks: rear against a trunk (to tick 30), five long downward rakes, alternating paws, landing on
+     *  {@link #RAKE_TICKS}, then settle back to all fours. The paw is raised in the ten ticks before a beat and drawn down by it. */
+    private void rake(float[] f,float tick) {
+        begin(f);
+        float up=MobAnimations.ease(tick/30F)*(1-MobAnimations.ease((tick-118F)/34F));
+        float p=-1.2F*up;
+        standUp(f,p);
+        float strike=0;
+        for(int i=0;i<2;i++) {
+            f[FW+i]=up;
+            float local=-1.05F,hit=0;
+            for(int k=0;k<RAKE_TICKS.length;k++) {
+                if(k%2!=i) continue;
+                float a=tick-(RAKE_TICKS[k]-16);
+                if(a<0||a>26) continue;
+                if(a<11) local=Mth.lerp(MobAnimations.ease(a/11F),-1.05F,-1.85F);
+                else if(a<16) {local=Mth.lerp(MobAnimations.easeIn((a-11F)/5F),-1.85F,-.15F);hit=MobAnimations.easeIn((a-11F)/5F);}
+                else local=Mth.lerp(MobAnimations.ease((a-16F)/10F),-.15F,-1.05F);
+                if(a>=14&&a<=20) strike=Math.max(strike,1-Math.abs(a-16F)/4F);
+            }
+            f[FX+i]=local;
+            f[FZR+i]=(i==0?-1:1)*(.2F+.1F*hit);
+        }
+        f[ROLL]=.04F*strike;
+        f[PITCH]=p+.05F*strike;
+        f[HEADX]=Mth.lerp(up,headDefault,-.50F-p)+.18F*strike;
+        f[HEADY]=.15F*Mth.sin(tick*.07F);
+        f[TAILY]=.12F*Mth.sin(tick*.12F);
+        f[EARL]=-.2F*strike;
+    }
+
+    // ------------------------------------------------------------------------------------------------ the frame to the parts
+    @Override public void setupAnim(BrownBearRenderState s) {
+        super.setupAnim(s);
+        float age=s.ageInTicks,ind=s.individual;
+        float moving=Math.min(1,s.walkAnimationSpeed);
+        float u=upGait(moving);
+        var cyc=(cub?CUB_CYCLES:CYCLES)[Math.round(u*STEPS)];
+        float pos=cub?s.walkAnimationPos/3F:s.walkAnimationPos;      // a baby's walk position runs three times as fast
+        float drive=Gait.settle(moving),still=1-drive;
+
+        // ---- the weights, eased on the entity; if they overlap (a transition) they share the frame
+        Arrays.fill(wk,0F);
+        wk[K_REAR]=s.rear;wk[K_SNIFF]=s.sniff;wk[K_RUB]=s.rub;wk[K_RAKE]=s.mark;
+        // the swipe is the server's own phase, not eased: fade it in and out at the ends of the stroke
+        wk[K_SWIPE]=s.swipe>.001F?Math.min(1F,Math.min(s.swipe/.12F,(1-s.swipe)/.12F)):0F;
+        wk[K_SLEEP]=s.sleep;wk[K_REST]=s.rest;wk[K_EAT]=s.feed;wk[K_GRAZE]=s.graze;wk[K_BROWSE]=s.browse;
+        wk[K_FISH]=s.fish;wk[K_PLAY]=s.play;
+        float sum=0;
+        for(int i=0;i<KINDS;i++) {if(wk[i]<.002F) wk[i]=0;sum+=wk[i];}
+        if(sum>1) for(int i=0;i<KINDS;i++) wk[i]/=sum;
+        if(sum>1) sum=1;
+
+        // ---- the gait (idle blended into the walk by speed), then each behaviour over it
+        clear(base);
+        if(still>.001F) {idle(scratch,frac(age/80F+ind));add(base,scratch,still);}
+        if(drive>.001F) {gaitPose(scratch,cyc,u,pos);add(base,scratch,drive);}
+        for(int i=0;i<N;i++) out[i]=base[i]*(1-sum);
+        if(sum>0) {
+            for(int k=0;k<KINDS;k++) {
+                float w=wk[k];
+                if(w<=0) continue;
+                switch(k) {
+                    case K_REAR -> upright(scratch,frac(age/64F+ind),false);
+                    case K_SNIFF -> upright(scratch,frac(age/56F+ind),true);
+                    case K_RAKE -> rake(scratch,s.phase*RAKE_LENGTH);
+                    case K_RUB -> rake(scratch,frac(age/RAKE_LENGTH+ind)*RAKE_LENGTH);
+                    case K_SWIPE -> swipe(scratch,s.swipe);
+                    case K_SLEEP -> lie(scratch,frac(age/120F+ind),true);
+                    case K_REST -> lie(scratch,frac(age/100F+ind),false);
+                    case K_EAT -> eat(scratch,frac(age/48F+ind));
+                    case K_GRAZE -> graze(scratch,frac(age/64F+ind));
+                    case K_BROWSE -> browse(scratch,frac(age/64F+ind));
+                    case K_FISH -> fish(scratch,frac(age/96F+ind));
+                    default -> {   // play: the run, on its own clock
+                        var run=(cub?CUB_CYCLES:CYCLES)[STEPS];
+                        gaitPose(scratch,run,1F,age*.5F*scale+ind*run.stride());
+                    }
+                }
+                add(out,scratch,w);
+            }
+        }
+        apply(out);
+
+        // ---- over the blended pose: the year's fat (a thin bear is a narrower one), and where the animal is looking
+        float d=s.fat-.35F;
+        float sx=d<0?1+.25F*d:1+.10F*d;
+        body.xScale=sx;head.xScale=1/sx;tail.xScale=1/sx;
+        for(var l:legs) l.xScale=1/sx;
+        // The head follows the eyes, except where the pose has put it (asleep, lying up, at the bark, striking).
+        float freeLook=(1-wk[K_SLEEP])*(1-.7F*wk[K_REST])*(1-wk[K_RAKE])*(1-wk[K_RUB])*(1-wk[K_SWIPE]*.7F);
+        float yaw=Mth.clamp((s.yRot-s.bodyRot)*(Mth.PI/180F),-.9F,.9F);
+        head.yRot+=yaw*.5F*freeLook;
+        head.xRot+=Mth.clamp(s.xRot*(Mth.PI/180F),-.8F,.8F)*.5F*freeLook;
+        // The salmon is drawn only while it is a salmon being eaten.
+        salmon.visible=s.salmon&&wk[K_EAT]>.3F;
+        if(salmon.visible) {salmon.yRot=.7F+.15F*Mth.sin(out[HEADY]*3);salmon.zRot=.1F;}
+    }
+
+    private void apply(float[] f) {
+        body.y=by+f[DY];body.z=f[DZ];body.xRot=f[PITCH];body.zRot=f[ROLL];body.yRot=f[YAW];
+        head.x=f[HXO];head.xRot=f[HEADX];head.yRot=f[HEADY];head.zRot=f[HEADZ];snout.xRot=f[SNOUTX];
+        earL.zRot=f[EARL];earR.zRot=f[EARR];tail.yRot=f[TAILY];tail.xRot=f[TAILX];
+        for(int i=0;i<4;i++) {
+            float hxs=(i%2==0?1:-1)*hx,hzs=i<2?fz:hz;
+            float down=Gait.toGround(body.y,hxs,0,hzs,f[PITCH],f[ROLL],0);
+            foot.back=f[BACK+i];foot.down=down-f[LIFT+i];
+            Gait.intoBody(foot,f[PITCH]);
+            Gait.solveOne(foot,leg,0);
+            foot.down-=.9F*thick/2*Math.abs(Mth.sin(foot.upper));
+            Gait.solveOne(foot,leg,0);
+            float w=f[FW+i];
+            var l=legs[i];
+            l.xRot=Mth.lerp(w,foot.upper,f[FX+i]);
+            l.zRot=Mth.lerp(w,Gait.againstRoll(f[ROLL],0,leg),f[FZR+i]);
+            l.x=hxs+f[LX+i];l.z=hzs+f[LZ+i]+(1-w)*foot.slideZ;
+            l.y=f[LY+i]+(1-w)*foot.slideY;
+        }
+    }
+}

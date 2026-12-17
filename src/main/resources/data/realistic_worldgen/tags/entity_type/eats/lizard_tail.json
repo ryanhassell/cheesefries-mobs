@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "realistic_worldgen:burrowing_owl",
+    {"id": "realistic_worldgen:meerkat", "required": false}
+  ]
+}

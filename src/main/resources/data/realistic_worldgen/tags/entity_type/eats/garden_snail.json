@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "realistic_worldgen:badger",
+    "realistic_worldgen:hedgehog",
+    "realistic_worldgen:duck"
+  ]
+}

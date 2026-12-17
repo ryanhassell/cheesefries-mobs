@@ -1,0 +1,206 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.MobSpawns;
+
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+
+public class Starfish extends FlatSprite implements FlatSpriteVariant {
+    /** Ticks a starfish lasts at the very most while someone watches: 30 minutes. */
+    public static final int MAX_AGE=36000;
+    /** A starfish past {@link #MAX_AGE} goes only when no player is this close, blocks. */
+    public static final double WATCH=24;
+    /** Thermal at and above which the warm water pair (red, blue) is chosen. */
+    public static final double WARM=.25;
+    /** One starfish in this many stands on a wall when a rock wall is beside it. */
+    public static final int WALL_ONE_IN=4;
+    /** Width of the picture and of the type's pick box, blocks (2.1: 10 texels across at a .6 block quad). */
+    public static final float SIZE=.6F;
+
+    /** The four colours, one strip each, in the strip order the renderer uses. {@link #warm()} is the thermal split. */
+    public enum Variant {
+        OCHRE_ORANGE(false),OCHRE_PURPLE(false),RED(true),BLUE(true);
+        private final boolean warm;
+        Variant(boolean warm) {this.warm=warm;}
+        public boolean warm() {return warm;}
+        /** The strip file, {@code textures/entity/starfish/starfish_<name>.png}. */
+        public String texture() {return "starfish_"+name().toLowerCase(java.util.Locale.ROOT)+".png";}
+    }
+
+    private static final EntityDataAccessor<Integer> VARIANT=SynchedEntityData.defineId(Starfish.class,EntityDataSerializers.INT);
+    /** The blocks a wall starfish stands on (rock, by identity so a bare test registry knows them; the tag adds the rest in the game). */
+    private static final Set<Block> ROCK=Set.of(Blocks.STONE,Blocks.GRANITE,Blocks.DIORITE,Blocks.ANDESITE,Blocks.DEEPSLATE,Blocks.TUFF,
+            Blocks.CALCITE,Blocks.COBBLESTONE,Blocks.MOSSY_COBBLESTONE,Blocks.BASALT,Blocks.SMOOTH_BASALT,Blocks.BLACKSTONE,
+            Blocks.DRIPSTONE_BLOCK,Blocks.SANDSTONE,Blocks.RED_SANDSTONE,Blocks.COBBLED_DEEPSLATE);
+
+    private boolean settled;
+
+    public Starfish(EntityType<? extends Starfish> type,Level level) {
+        super(type,level);
+    }
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(VARIANT,0);
+    }
+
+    // ---------------------------------------------------------------- the pure rules (a test calls these)
+
+    /** The colour: below {@link #WARM} ochre orange or ochre purple, at or above it red or blue, the UUID choosing within the pair.
+     *  A NaN thermal (no planet model: a vanilla world, a bare test level) takes any of the four by the UUID. Pure. */
+    public static Variant variantOf(double thermal,UUID id) {
+        int bits=(int)((id.getLeastSignificantBits()>>>16)&3);
+        if(Double.isNaN(thermal)) return Variant.values()[bits];
+        boolean second=(bits&1)==1;
+        if(thermal>=WARM) return second?Variant.BLUE:Variant.RED;
+        return second?Variant.OCHRE_PURPLE:Variant.OCHRE_ORANGE;
+    }
+
+    /** The face it lies on: {@link Direction#UP} (the bed) unless the UUID is one of the one in {@link #WALL_ONE_IN} that
+     *  prefers a wall AND a rock block stands in at least one horizontal direction ({@code rockBeside} says, for the direction
+     *  from the water cell toward the neighbour); then the face is the horizontal direction it looks OUT along, the opposite of
+     *  the direction toward the rock it lies on, the rock chosen by the UUID. Pure. */
+    public static Direction faceFor(UUID id,Predicate<Direction> rockBeside) {
+        long h=id.getMostSignificantBits()^id.getLeastSignificantBits();
+        if(Math.floorMod(h>>>20,(long)WALL_ONE_IN)!=0) return Direction.UP;
+        var rocks=new java.util.ArrayList<Direction>(4);
+        for(var d:Direction.Plane.HORIZONTAL) if(rockBeside.test(d)) rocks.add(d);
+        if(rocks.isEmpty()) return Direction.UP;
+        return rocks.get((int)Math.floorMod(h>>>32,(long)rocks.size())).getOpposite();
+    }
+
+    /** Where a wall starfish's picture is centred: on the wall plane, half a block toward the rock from the cell's centre, a half
+     *  quad above the cell's floor so it stands on the bed it climbs from. {@code face} is the direction it looks out. Pure. */
+    public static Vec3 wallCentre(BlockPos cell,Direction face) {
+        return new Vec3(cell.getX()+.5-face.getStepX()*.5,cell.getY()+SIZE/2,cell.getZ()+.5-face.getStepZ()*.5);
+    }
+
+    /** The check: it stays while its water is still water, what it lies on is still there, and (past {@link #MAX_AGE}) someone is near. */
+    public static boolean stays(boolean wet,boolean held,int age,boolean playerNear) {
+        return wet&&held&&(age<MAX_AGE||playerNear);
+    }
+
+    // ---------------------------------------------------------------- the variant
+
+    public Variant variant() {
+        int i=entityData.get(VARIANT);
+        return Variant.values()[Mth.clamp(i,0,Variant.values().length-1)];
+    }
+    public void setVariant(Variant variant) {entityData.set(VARIANT,variant.ordinal());}
+    @Override public int spriteVariant() {return variant().ordinal();}
+
+    // ---------------------------------------------------------------- put-down
+
+    /** The water cell the picture is in. A wall picture sits ON the plane between the water and the rock, so the cell is found a
+     *  quarter block out from the wall, on the water's side; a ground one is read from just above its floor. */
+    private BlockPos cell() {
+        Direction face=face();
+        if(face==Direction.UP) return BlockPos.containing(getX(),getY()+.001,getZ());
+        return BlockPos.containing(getX()+face.getStepX()*.25,getY(),getZ()+face.getStepZ()*.25);
+    }
+
+    /** Whether the block of {@code state} is rock a wall starfish may stand on. A seam: a test overrides it. */
+    protected boolean rock(BlockState state) {return ROCK.contains(state.getBlock())||state.is(BlockTags.BASE_STONE_OVERWORLD);}
+    /** Whether the cell {@code pos} holds water. A seam (fluid identity, so a bare test registry answers). */
+    protected boolean wetAt(BlockPos pos) {return level().getFluidState(pos).getType().isSame(Fluids.WATER);}
+    /** Whether the block under {@code pos} still carries a ground starfish, or the rock beside it still carries a wall one. */
+    protected boolean heldAt(BlockPos pos) {
+        var level=level();
+        Direction face=face();
+        if(face==Direction.UP) {
+            BlockPos on=pos.below();
+            return level.getBlockState(on).isFaceSturdy(level,on,Direction.UP);
+        }
+        return rock(level.getBlockState(pos.relative(face.getOpposite())));
+    }
+    /** The thermal of the column it is put down in, or NaN where there is no planet model. A seam. */
+    protected double thermalHere(ServerLevel level) {
+        var planet=MobSpawns.planet(level);
+        return planet==null?Double.NaN:MobSpawns.thermal(planet,Mth.floor(getX()),Mth.floor(getZ()));
+    }
+
+    /** Decides the colour and the face, once, from the column's {@code thermal} (NaN where unknown) and {@code rockAt}, whether the block
+     *  at a position is rock. The cell is the one the stock handed in (the water cell over the bed); the neighbours asked are its four
+     *  horizontal ones. */
+    public final void settle(double thermal,Predicate<BlockPos> rockAt) {
+        if(settled) return;
+        settled=true;
+        var cell=cell();
+        setVariant(variantOf(thermal,getUUID()));
+        Direction face=faceFor(getUUID(),d->rockAt.test(cell.relative(d)));
+        if(face==Direction.UP) {
+            setPos(getX(),cell.getY(),getZ());
+        } else {
+            setFace(face);
+            setPos(wallCentre(cell,face));
+        }
+    }
+    private void settleIn(ServerLevel level) {settle(thermalHere(level),at->rock(level.getBlockState(at)));}
+    /** Whether {@link #settle} has run. */
+    public boolean settled() {return settled;}
+
+    /** The stock (and a spawn egg) places an entity with {@code snapTo} before it is added: the moment to settle, so no client
+     *  ever sees the unsettled colour. A client level never settles. */
+    @Override public void snapTo(double x,double y,double z,float yaw,float pitch) {
+        super.snapTo(x,y,z,yaw,pitch);
+        if(!settled&&level() instanceof ServerLevel server) settleIn(server);
+    }
+    /** Fallback for a starfish that was placed some other way: the first server tick. */
+    @Override public void tick() {
+        if(!settled&&level() instanceof ServerLevel server) settleIn(server);
+        super.tick();
+    }
+
+    // ---------------------------------------------------------------- the server's check
+
+    @Override protected void periodic() {
+        var level=level();
+        BlockPos cell=cell();
+        boolean near=age()>=MAX_AGE&&level.getNearestPlayer(getX(),getY(),getZ(),WATCH,false)!=null;
+        if(!stays(wetAt(cell),heldAt(cell),age(),near)) leave();
+    }
+    /** No leaving frames: a starfish that must go is simply gone. */
+    @Override protected int leaveTicks() {return 0;}
+
+    // ---------------------------------------------------------------- food, the player
+
+    /** The hunters in {@code #realistic_worldgen:eats/starfish} take it (SF2-40 lists the sea otter), while it is alive. */
+    @Override public boolean takeableBy(PathfinderMob hunter) {return super.takeableBy(hunter)&&FaunaTags.eats(FoodWeb.STARFISH,hunter);}
+    /** The food web's worth of a starfish to a hunter (the table's .20). */
+    @Override public float worth() {return .20F;}
+
+    /** A hit from a player discards it (no item); nothing else can hurt a picture. */
+    @Override public boolean skipAttackInteraction(Entity attacker) {
+        if(attacker instanceof Player) {
+            if(!level().isClientSide()) discard();
+            return true;
+        }
+        return false;
+    }
+    @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {return false;}
+
+    // A thin pick box so it can be hit; a flat picture is still no obstacle and no target.
+    @Override public boolean isPickable() {return isAlive()&&!leaving();}
+    @Override public boolean isAttackable() {return true;}
+    @Override public boolean canBeHitByProjectile() {return false;}
+}

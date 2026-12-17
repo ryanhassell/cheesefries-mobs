@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "branches=1,waterlogged=true": {
+      "model": "realistic_worldgen:block/branch_raft_1"
+    },
+    "branches=1,waterlogged=false": {
+      "model": "realistic_worldgen:block/branch_raft_1"
+    },
+    "branches=2,waterlogged=true": {
+      "model": "realistic_worldgen:block/branch_raft_2"
+    },
+    "branches=2,waterlogged=false": {
+      "model": "realistic_worldgen:block/branch_raft_2"
+    },
+    "branches=3,waterlogged=true": {
+      "model": "realistic_worldgen:block/branch_raft_3"
+    },
+    "branches=3,waterlogged=false": {
+      "model": "realistic_worldgen:block/branch_raft_3"
+    },
+    "branches=4,waterlogged=true": {
+      "model": "realistic_worldgen:block/branch_raft_4"
+    },
+    "branches=4,waterlogged=false": {
+      "model": "realistic_worldgen:block/branch_raft_4"
+    }
+  }
+}

@@ -1,0 +1,297 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.realisticworldgen.fabric.mob.FollowLeaderGoal;
+import org.realisticworldgen.fabric.mob.FollowMotherGoal;
+import org.realisticworldgen.fabric.mob.Herd;
+import org.realisticworldgen.fabric.mob.LandStock;
+import org.realisticworldgen.fabric.mob.MigrateRouteGoal;
+import org.realisticworldgen.fabric.mob.Mind;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.Minds;
+import org.realisticworldgen.fabric.mob.ScatterGoal;
+import org.realisticworldgen.fabric.season.Seasons;
+
+import java.util.UUID;
+
+/** LARGE FAUNA 2, LF2-B3 (design/large-fauna-2/wildebeest.md). THE WILDEBEEST: the biggest herd the mod has, fourteen high-shouldered grey
+ *  antelope that walk the same route through the hot savanna and bolt as one. It never attacks.
+ *
+ *  <ul>
+ *  <li><b>The route.</b> {@link MigrateRouteGoal} on {@link MigrateRouteGoal.Route#SAVANNA}: the same route on every visit, computed from the seed and
+ *  the ground, no calendar. Each hop ends on a claimed cell ({@link #HOP_CLAIM}) that takes ONE animal ({@link #HOP_CAPACITY}), so a herd of
+ *  fourteen lands on fourteen cells, never one. The herd strings out behind its leader ({@link FollowLeaderGoal}).</li>
+ *  <li><b>Calving.</b> Calves join a group only in a fixed window of local months ({@link #calving}: January to March of the animal's own
+ *  hemisphere, {@code Seasons.localPhase}); a natural spawn out of the window is never a calf. The stock row places young through the species' own
+ *  NATURAL {@code finalizeSpawn} ({@link #calfAge}); a calf follows its mother ({@link FollowMotherGoal}) and runs on its own legs within minutes.</li>
+ *  <li><b>The bolt.</b> {@code Mind.Style.BUNCH} ({@link Minds#WILDEBEEST}): a person who comes close finds the herd closed up, then gone as one.
+ *  A wolf or a lion meets {@link Herd.Answer#SCATTER} ({@link ScatterGoal}): the herd comes apart as it runs. Hurt, an animal bolts.</li>
+ *  <li><b>The crossing is NOT here</b> (LF2-B3b). {@link Work#MILL} and {@link Work#PLUNGE} are drawn by the model and set by the crossing's
+ *  hooks ({@link #setMilling}, {@link #setPlunging}); nothing in this card sets them.</li>
+ * </ul>
+ *  Ten goals at most (counted in {@code WildebeestBehaviourTests}); the wildebeest changes no block and attacks nothing (no ATTACK_DAMAGE).
+ *
+ *  THE RENDER CONTRACT: {@link Work}, {@link #individual()}, {@link #plungeTicks()}; the client half is {@code WildebeestRenderState}. */
+public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,FollowLeaderGoal.Follower {
+    /** The states of the page (9): idle, walk, canter, gallop, graze, mill, plunge, swim, bolt, sleep. New values go on the END. */
+    public enum Work {IDLE,WALK,CANTER,GALLOP,GRAZE,MILL,PLUNGE,SWIM,BOLT,SLEEP}
+    /** The voices of the page ({@code mob.wildebeest.<name>}); LF2-V1 fills {@link #voice}. */
+    public enum Voice {GNU,SNORT,CALF_BLEAT,SPLASH_RUSH}
+
+    private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Wildebeest.class,EntityDataSerializers.BYTE);
+
+    // ---------------------------------------------------------------- the numbers
+    /** A calf is this fraction of the animal (hitbox .45 x .63), the look's .45. */
+    public static final float CALF_SCALE=.45F;
+    public static final float WIDE=1.0F,TALL=1.4F;
+    public static final double STAND=20,SPEED=.30,FOLLOW=28;
+    /** {@link Herd#stand} grown and as a calf; {@link Herd#gallop} grown and as a calf, in a pack's units (a grown wildebeest outruns a pack, a calf does not). */
+    public static final double GROWN_STAND=1.0,CALF_STAND=.4,GROWN_GALLOP=.55,CALF_GALLOP=.36;
+    /** How far it is frightened by a wolf or a lion, and how long it runs on after losing sight of one. */
+    public static final double FRIGHTENED=22;
+    public static final int RUNS_ON=170;
+    /** The speed factors the goals use: the walk to a patch, the run from a person, and how far the herd keeps behind its leader. */
+    public static final double WALK=.9,RUN=1.6,KEEP_BEHIND=2.6;
+    /** The claim kind a hop's end cell is held under (BF kinds start at 64; 112 is LF2-B3's since the merge into lf2/main: the card took 110, which the giraffe's BrowseHighGoal.WATCH also took, and 111 is its LEAF), and how
+     *  many wildebeest one cell takes: ONE, so fourteen animals land on fourteen cells. */
+    public static final byte HOP_CLAIM=112;
+    public static final int HOP_CAPACITY=1;
+    /** The calving window in calendar months of the animal's own hemisphere (0 = January): January, February and March. */
+    public static final int CALVING_FROM=0,CALVING_TO=2;
+    /** In the window, the chance (percent) that a natural spawn joining a group is a calf. */
+    public static final int CALF_PERCENT=30;
+    /** The age a calf is spawned at: vanilla's baby age. */
+    public static final int CALF_AGE=-24000;
+    /** The length of the plunge in ticks (the look's 90-tick plunge). */
+    public static final int PLUNGE_TICKS=90;
+
+    private Mind mind;
+    private ScatterGoal scatter;
+    private FollowLeaderGoal follow;
+    private MigrateRouteGoal route;
+    private int alarm,plungeTicks;
+    private boolean milling,plunging;
+    private UUID mother;
+    private Wildebeest motherSeen;
+    private int motherLook;
+    private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
+    private float doingPhase;
+
+    public Wildebeest(EntityType<? extends Wildebeest> type,Level level) {
+        super(type,level);
+    }
+    public static AttributeSupplier.Builder createAttributes() {
+        return Animal.createAnimalAttributes()
+                .add(Attributes.MAX_HEALTH,STAND)
+                .add(Attributes.MOVEMENT_SPEED,SPEED)
+                .add(Attributes.FOLLOW_RANGE,FOLLOW);
+    }
+    @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.WILDEBEEST,random);return mind;}
+
+    /** The goal count the test pins (at most ten). */
+    public static final int GOALS=10;
+    /** Ten goals: float, the scatter (a wolf or a lion), the mind's wary (a person: the bunch, then the bolt), a calf's mother, drink, graze, rest, the
+     *  string behind a leader, the route, a look. */
+    @Override protected void registerGoals() {
+        scatter=new ScatterGoal(this,1.75,FRIGHTENED,RUNS_ON,Wildebeest::predatorAfraid);
+        follow=new FollowLeaderGoal(this,1.05,FOLLOW,KEEP_BEHIND,220).steady();
+        route=new MigrateRouteGoal(this,.95,MigrateRouteGoal.Route.SAVANNA).spreading(HOP_CLAIM,HOP_CAPACITY);
+        goalSelector.addGoal(0,new FloatGoal(this));
+        var wiring=Minds.wire(this,mind(),goalSelector).wary(2,RUN,null);
+        goalSelector.addGoal(1,scatter);
+        goalSelector.addGoal(3,new FollowMotherGoal(this,this::motherOf,7,3.5,1.0,1.4));
+        wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).rest(6);
+        goalSelector.addGoal(7,follow);
+        goalSelector.addGoal(8,route);
+        goalSelector.addGoal(9,new LookAtPlayerGoal(this,Player.class,8));
+    }
+    /** What starts the scatter: a wolf that is not somebody's, or a lion (by its registry id: the lion's own class is another card's). */
+    public static boolean predatorAfraid(Entity entity) {
+        if(entity instanceof Wolf wolf) return !wolf.isTame();
+        return feared(FoodWeb.id(entity));
+    }
+    /** Pure: the registry ids that start the scatter besides a wild wolf: the lion. (The crocodile is not one: the herd meets it at the water and the crossing is B3b's.) */
+    public static boolean feared(String typeId) {return FoodWeb.LION.equals(typeId);}
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(WORK,(byte)Work.IDLE.ordinal());
+    }
+
+    // ---------------------------------------------------------------- what the client reads (the render contract)
+
+    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    /** 0 to 1 from the UUID: puts the breath, the ear flick and the stride out of step with the next wildebeest. */
+    public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
+    /** Ticks into the plunge (0 when it is not plunging), counted on both sides from the synced state. */
+    public int plungeTicks() {return plungeTicks;}
+    private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
+
+    /** The crossing's hooks (LF2-B3b): the herd is milling on a bank, or plunging into the river. */
+    public void setMilling(boolean milling) {this.milling=milling;}
+    public void setPlunging(boolean plunging) {this.plunging=plunging;}
+    /** The empty voice hook (LF2-V1 fills it). */
+    public void voice(Voice voice) {}
+
+    // ---------------------------------------------------------------- what a pack sees
+
+    @Override public Answer answer() {return Answer.SCATTER;}
+    @Override public double stand() {return isBaby()?CALF_STAND:GROWN_STAND;}
+    @Override public double gallop() {
+        double health=getHealth()/Math.max(1,getMaxHealth());
+        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+    }
+    /** A wildebeest never holds anything. */
+    @Override public boolean holding() {return false;}
+    @Override public void tested(Entity by) {setAlarm(true);alarm=Math.max(alarm,MobBehaviour.SEARCH_EVERY*3);}
+    @Override public void setAlarm(boolean alarmed) {if(alarmed) alarm=Math.max(alarm,60);}
+    @Override public boolean alarmed() {return alarm>0;}
+    @Override public LivingEntity leader() {return follow==null?null:follow.leader();}
+
+    @Override public void setDoing(MobBehaviour.Doing doing) {this.doing=doing;}
+    @Override public MobBehaviour.Doing doing() {return doing;}
+    @Override public void setDoingPhase(float phase) {doingPhase=phase;}
+    /** Where this animal's route runs, for a command, a test or a report that wants to draw one. */
+    public BlockPos ground(boolean second) {return route==null?blockPosition():route.ground(second);}
+
+    // ---------------------------------------------------------------- the calendar and the tick
+
+    /** Whether a calendar month (0 = January) is in the calving window. */
+    public static boolean calvingMonth(int month) {return month>=CALVING_FROM&&month<=CALVING_TO;}
+    /** Whether the local year phase is in the calving window: pure over the year phase (the animal's own hemisphere: {@code Seasons.localPhase}). */
+    public static boolean calving(float localPhase) {return calvingMonth(MooseRack.month(localPhase));}
+    /** Pure: the age a natural spawn gets. Out of the window it is grown whatever vanilla rolled; in the window a member that JOINS a group is a calf when
+     *  vanilla rolled one or {@code roll} (0 to 99) is under {@link #CALF_PERCENT}; the first of a group is never a calf. */
+    public static int calfAge(boolean inWindow,boolean joinsGroup,boolean vanillaRolledBaby,int roll) {
+        if(!inWindow||!joinsGroup) return 0;
+        return vanillaRolledBaby||roll<CALF_PERCENT?CALF_AGE:0;
+    }
+    /** Pure: the state to show, in the order of what beats what. {@code speed} is blocks per tick on the ground. */
+    public static Work workFor(boolean plunging,boolean swimming,boolean milling,boolean bolting,MobBehaviour.Doing doing,double speed) {
+        if(plunging) return Work.PLUNGE;
+        if(swimming) return Work.SWIM;
+        if(milling) return Work.MILL;
+        if(bolting&&speed>.02) return Work.BOLT;
+        if(speed>.15) return Work.GALLOP;
+        if(speed>.085) return Work.CANTER;
+        if(speed>.02) return Work.WALK;
+        if(doing==MobBehaviour.Doing.SLEEP) return Work.SLEEP;
+        if(doing==MobBehaviour.Doing.GRAZE) return Work.GRAZE;
+        return Work.IDLE;
+    }
+
+    @Override public void aiStep() {
+        super.aiStep();
+        // the plunge's own clock runs on both sides from the synced state, so the client's model reads the same phase
+        plungeTicks=work()==Work.PLUNGE?Math.min(PLUNGE_TICKS-1,plungeTicks+1):0;
+        if(level().isClientSide()) return;
+        if(alarm>0) alarm--;
+        double speed=getDeltaMovement().horizontalDistance();
+        if(speed>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
+        boolean bolting=scatter!=null&&scatter.running()||alarm>0&&speed>.1;
+        setWork(workFor(plunging,isInWater()&&!plunging,milling,bolting,doing,speed));
+    }
+
+    // ---------------------------------------------------------------- spawning, breeding, dying
+
+    /** R202. The hot savanna column ({@link WildebeestContent#wildebeestColumn}), asked of the planet model at the column. */
+    public static boolean checkSpawnRules(EntityType<Wildebeest> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,RandomSource random) {
+        if(reason==EntitySpawnReason.SPAWN_ITEM_USE) return true;
+        return WildebeestContent.onSavanna(level,pos);
+    }
+    @Override public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty,EntitySpawnReason reason,net.minecraft.world.entity.SpawnGroupData data) {
+        boolean joins=data!=null;
+        var out=super.finalizeSpawn(level,difficulty,reason,data);
+        if(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION) {
+            boolean window=calving(Seasons.localPhase(level.getLevel(),blockPosition()));
+            setAge(calfAge(window,joins,isBaby(),random.nextInt(100)));
+        }
+        return out;
+    }
+    @Override public boolean isFood(ItemStack stack) {return stack.is(Items.WHEAT);}
+    @Override public net.minecraft.world.InteractionResult mobInteract(Player player,net.minecraft.world.InteractionHand hand) {
+        boolean food=isFood(player.getItemInHand(hand));
+        var result=super.mobInteract(player,hand);
+        if(food&&result.consumesAction()&&!level().isClientSide()) mind().fedBy(this,player);
+        return result;
+    }
+    @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
+        var child=WildebeestContent.WILDEBEEST.create(level,EntitySpawnReason.BREEDING);
+        LandStock.inherit(this,other,child);
+        return child;
+    }
+    /** A calf's mother, if it has one alive and near, else the nearest grown wildebeest: a calf is never alone. */
+    private Wildebeest motherOf() {
+        if(!isBaby()) return null;
+        if(motherSeen!=null&&motherSeen.isAlive()&&!motherSeen.isRemoved()) return motherSeen;
+        if(--motherLook>0||!(level() instanceof ServerLevel server)) return null;
+        motherLook=20;
+        if(mother!=null&&server.getEntity(mother) instanceof Wildebeest cow) return motherSeen=cow;
+        Wildebeest near=null;double best=24*24;
+        for(var other:level().getEntitiesOfClass(Wildebeest.class,getBoundingBox().inflate(24),w->!w.isBaby())) {
+            double d=other.distanceToSqr(this);
+            if(d<best) {best=d;near=other;}
+        }
+        if(near!=null) mother=near.getUUID();
+        return motherSeen=near;
+    }
+    @Override protected void ageBoundaryReached() {
+        super.ageBoundaryReached();
+        if(!isBaby()) {mother=null;motherSeen=null;}
+    }
+    @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
+        boolean hurt=super.hurtServer(level,source,damage);
+        if(hurt&&isAlive()) setAlarm(true);
+        return hurt;
+    }
+
+    @Override public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        if(mother!=null) output.putString("Mother",mother.toString());
+        mind().save(output);
+    }
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        String mum=input.getStringOr("Mother","");
+        try {mother=mum.isEmpty()?null:UUID.fromString(mum);} catch(IllegalArgumentException bad) {mother=null;}
+        mind().load(input);
+        alarm=0;milling=false;plunging=false;
+    }
+
+    /** No voices yet (LF2-V1 fills voice()); the animal is quiet until then. */
+    @Override protected float getSoundVolume() {return .6F;}
+    @Override public boolean removeWhenFarAway(double distance) {return false;}
+    @Override public boolean canBeLeashed() {return false;}
+    @Override protected boolean canAddPassenger(Entity passenger) {return false;}
+
+    private static final EntityDimensions CALF=EntityDimensions.scalable(WIDE*CALF_SCALE,TALL*CALF_SCALE).withEyeHeight(TALL*CALF_SCALE*.85F);
+    @Override public EntityDimensions getDefaultDimensions(Pose pose) {return isBaby()?CALF:super.getDefaultDimensions(pose);}
+}

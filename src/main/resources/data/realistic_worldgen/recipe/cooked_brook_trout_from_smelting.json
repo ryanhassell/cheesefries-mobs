@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_brook_trout",
+  "result": {
+    "id": "realistic_worldgen:cooked_brook_trout"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

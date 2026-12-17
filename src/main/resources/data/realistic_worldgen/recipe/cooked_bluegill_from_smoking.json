@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_bluegill",
+  "result": {
+    "id": "realistic_worldgen:cooked_bluegill"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

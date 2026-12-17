@@ -1,0 +1,319 @@
+{
+  "variants": {
+    "rock=earth,chips=none,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_none_1"
+    },
+    "rock=earth,chips=none,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_none_2"
+    },
+    "rock=earth,chips=none,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_none_3"
+    },
+    "rock=earth,chips=rust,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_rust_1"
+    },
+    "rock=earth,chips=rust,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_rust_2"
+    },
+    "rock=earth,chips=rust,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_rust_3"
+    },
+    "rock=earth,chips=green,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_green_1"
+    },
+    "rock=earth,chips=green,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_green_2"
+    },
+    "rock=earth,chips=green,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_green_3"
+    },
+    "rock=earth,chips=dark,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_dark_1"
+    },
+    "rock=earth,chips=dark,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_dark_2"
+    },
+    "rock=earth,chips=dark,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_dark_3"
+    },
+    "rock=earth,chips=bright,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_bright_1"
+    },
+    "rock=earth,chips=bright,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_bright_2"
+    },
+    "rock=earth,chips=bright,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_earth_bright_3"
+    },
+    "rock=granite,chips=none,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_none_1"
+    },
+    "rock=granite,chips=none,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_none_2"
+    },
+    "rock=granite,chips=none,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_none_3"
+    },
+    "rock=granite,chips=rust,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_rust_1"
+    },
+    "rock=granite,chips=rust,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_rust_2"
+    },
+    "rock=granite,chips=rust,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_rust_3"
+    },
+    "rock=granite,chips=green,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_green_1"
+    },
+    "rock=granite,chips=green,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_green_2"
+    },
+    "rock=granite,chips=green,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_green_3"
+    },
+    "rock=granite,chips=dark,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_dark_1"
+    },
+    "rock=granite,chips=dark,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_dark_2"
+    },
+    "rock=granite,chips=dark,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_dark_3"
+    },
+    "rock=granite,chips=bright,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_bright_1"
+    },
+    "rock=granite,chips=bright,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_bright_2"
+    },
+    "rock=granite,chips=bright,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_granite_bright_3"
+    },
+    "rock=stone,chips=none,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_none_1"
+    },
+    "rock=stone,chips=none,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_none_2"
+    },
+    "rock=stone,chips=none,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_none_3"
+    },
+    "rock=stone,chips=rust,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_rust_1"
+    },
+    "rock=stone,chips=rust,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_rust_2"
+    },
+    "rock=stone,chips=rust,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_rust_3"
+    },
+    "rock=stone,chips=green,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_green_1"
+    },
+    "rock=stone,chips=green,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_green_2"
+    },
+    "rock=stone,chips=green,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_green_3"
+    },
+    "rock=stone,chips=dark,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_dark_1"
+    },
+    "rock=stone,chips=dark,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_dark_2"
+    },
+    "rock=stone,chips=dark,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_dark_3"
+    },
+    "rock=stone,chips=bright,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_bright_1"
+    },
+    "rock=stone,chips=bright,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_bright_2"
+    },
+    "rock=stone,chips=bright,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_stone_bright_3"
+    },
+    "rock=dark,chips=none,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_none_1"
+    },
+    "rock=dark,chips=none,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_none_2"
+    },
+    "rock=dark,chips=none,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_none_3"
+    },
+    "rock=dark,chips=rust,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_rust_1"
+    },
+    "rock=dark,chips=rust,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_rust_2"
+    },
+    "rock=dark,chips=rust,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_rust_3"
+    },
+    "rock=dark,chips=green,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_green_1"
+    },
+    "rock=dark,chips=green,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_green_2"
+    },
+    "rock=dark,chips=green,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_green_3"
+    },
+    "rock=dark,chips=dark,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_dark_1"
+    },
+    "rock=dark,chips=dark,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_dark_2"
+    },
+    "rock=dark,chips=dark,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_dark_3"
+    },
+    "rock=dark,chips=bright,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_bright_1"
+    },
+    "rock=dark,chips=bright,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_bright_2"
+    },
+    "rock=dark,chips=bright,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_dark_bright_3"
+    },
+    "rock=lime,chips=none,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_none_1"
+    },
+    "rock=lime,chips=none,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_none_2"
+    },
+    "rock=lime,chips=none,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_none_3"
+    },
+    "rock=lime,chips=rust,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_rust_1"
+    },
+    "rock=lime,chips=rust,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_rust_2"
+    },
+    "rock=lime,chips=rust,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_rust_3"
+    },
+    "rock=lime,chips=green,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_green_1"
+    },
+    "rock=lime,chips=green,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_green_2"
+    },
+    "rock=lime,chips=green,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_green_3"
+    },
+    "rock=lime,chips=dark,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_dark_1"
+    },
+    "rock=lime,chips=dark,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_dark_2"
+    },
+    "rock=lime,chips=dark,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_dark_3"
+    },
+    "rock=lime,chips=bright,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_bright_1"
+    },
+    "rock=lime,chips=bright,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_bright_2"
+    },
+    "rock=lime,chips=bright,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_lime_bright_3"
+    },
+    "rock=sand,chips=none,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_none_1"
+    },
+    "rock=sand,chips=none,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_none_2"
+    },
+    "rock=sand,chips=none,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_none_3"
+    },
+    "rock=sand,chips=rust,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_rust_1"
+    },
+    "rock=sand,chips=rust,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_rust_2"
+    },
+    "rock=sand,chips=rust,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_rust_3"
+    },
+    "rock=sand,chips=green,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_green_1"
+    },
+    "rock=sand,chips=green,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_green_2"
+    },
+    "rock=sand,chips=green,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_green_3"
+    },
+    "rock=sand,chips=dark,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_dark_1"
+    },
+    "rock=sand,chips=dark,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_dark_2"
+    },
+    "rock=sand,chips=dark,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_dark_3"
+    },
+    "rock=sand,chips=bright,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_bright_1"
+    },
+    "rock=sand,chips=bright,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_bright_2"
+    },
+    "rock=sand,chips=bright,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_sand_bright_3"
+    },
+    "rock=green,chips=none,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_green_none_1"
+    },
+    "rock=green,chips=none,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_green_none_2"
+    },
+    "rock=green,chips=none,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_green_none_3"
+    },
+    "rock=green,chips=rust,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_green_rust_1"
+    },
+    "rock=green,chips=rust,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_green_rust_2"
+    },
+    "rock=green,chips=rust,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_green_rust_3"
+    },
+    "rock=green,chips=green,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_green_green_1"
+    },
+    "rock=green,chips=green,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_green_green_2"
+    },
+    "rock=green,chips=green,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_green_green_3"
+    },
+    "rock=green,chips=dark,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_green_dark_1"
+    },
+    "rock=green,chips=dark,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_green_dark_2"
+    },
+    "rock=green,chips=dark,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_green_dark_3"
+    },
+    "rock=green,chips=bright,layers=1": {
+      "model": "realistic_worldgen:block/gopher_mound_green_bright_1"
+    },
+    "rock=green,chips=bright,layers=2": {
+      "model": "realistic_worldgen:block/gopher_mound_green_bright_2"
+    },
+    "rock=green,chips=bright,layers=3": {
+      "model": "realistic_worldgen:block/gopher_mound_green_bright_3"
+    }
+  }
+}

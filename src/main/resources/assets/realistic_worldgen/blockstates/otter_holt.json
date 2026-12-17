@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,home=false": {
+      "model": "realistic_worldgen:block/otter_holt",
+      "y": 0
+    },
+    "facing=north,home=true": {
+      "model": "realistic_worldgen:block/otter_holt_home",
+      "y": 0
+    },
+    "facing=east,home=false": {
+      "model": "realistic_worldgen:block/otter_holt",
+      "y": 90
+    },
+    "facing=east,home=true": {
+      "model": "realistic_worldgen:block/otter_holt_home",
+      "y": 90
+    },
+    "facing=south,home=false": {
+      "model": "realistic_worldgen:block/otter_holt",
+      "y": 180
+    },
+    "facing=south,home=true": {
+      "model": "realistic_worldgen:block/otter_holt_home",
+      "y": 180
+    },
+    "facing=west,home=false": {
+      "model": "realistic_worldgen:block/otter_holt",
+      "y": 270
+    },
+    "facing=west,home=true": {
+      "model": "realistic_worldgen:block/otter_holt_home",
+      "y": 270
+    }
+  }
+}

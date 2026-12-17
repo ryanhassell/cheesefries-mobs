@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "realistic_worldgen:block/beaver_dam",
+    "north": "realistic_worldgen:block/beaver_dam_front",
+    "south": "realistic_worldgen:block/beaver_dam",
+    "east": "realistic_worldgen:block/beaver_dam",
+    "west": "realistic_worldgen:block/beaver_dam",
+    "up": "realistic_worldgen:block/beaver_dam_top",
+    "down": "realistic_worldgen:block/beaver_dam_top"
+  }
+}

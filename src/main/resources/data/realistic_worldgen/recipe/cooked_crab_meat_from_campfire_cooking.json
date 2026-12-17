@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:crab_meat",
+  "result": { "id": "realistic_worldgen:cooked_crab_meat" },
+  "experience": 0.35,
+  "cookingtime": 600
+}

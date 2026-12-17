@@ -1,0 +1,26 @@
+{
+  "values": [
+    "minecraft:apple",
+    "minecraft:sweet_berries",
+    "minecraft:glow_berries",
+    "minecraft:melon_slice",
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:beetroot",
+    "minecraft:bread",
+    "minecraft:cookie",
+    "minecraft:egg",
+    "minecraft:cod",
+    "minecraft:salmon",
+    "minecraft:cooked_cod",
+    "minecraft:cooked_salmon",
+    "minecraft:chicken",
+    "minecraft:rabbit",
+    "minecraft:beef",
+    "minecraft:porkchop",
+    "minecraft:mutton",
+    "realistic_worldgen:raw_crayfish",
+    "realistic_worldgen:cooked_crayfish",
+    {"id": "realistic_worldgen:truffle", "required": false}
+  ]
+}

@@ -1,0 +1,573 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.AtmosphereContent;
+import org.realisticworldgen.fabric.mob.Mind;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.Minds;
+import org.realisticworldgen.fabric.mob.Spots;
+import org.realisticworldgen.fabric.mob.StrikeGoal;
+import org.realisticworldgen.fabric.season.FaunaClimate;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+
+/** SMALL FAUNA 2.5 (SF2-11). The EUROPEAN HEDGEHOG of hedges, gardens and woodland edges. At night it snuffles along with its nose to
+ *  the ground, takes an earthworm or a garden snail it reaches, and rolls into a tight spiky ball when anything comes near or
+ *  hurts it. In the cold it goes into a leaf nest and is gone (hibernation).
+ *
+ *  <ul>
+ *  <li>SNUFFLE (the wander): slow ({@link #SPEED_SNUFFLE}), the nose down ({@link #snout()}); it turns to a new loose point every
+ *      {@link #TURN_MIN} to {@link #TURN_MAX} ticks, a cell of its own picking ({@link Spots}: scan, softmax, claim, jitter), so
+ *      eight hedgehogs in one hedge do not walk to one block. By day a stocked one mostly lies up.</li>
+ *  <li>{@link SnuffleGoal}: a scan every {@link #SCAN_EVERY} ticks in ONE box of {@link #BOX_W} x {@link #BOX_H} x {@link #BOX_W}
+ *      for an earthworm or a garden snail the food web lets it take ({@link StrikeGoal#accepts}); the prey is reserved
+ *      ({@link Spots.Claims}) so two hedgehogs never go for one worm, it is walked to, chewed for {@link #CHEW_NODS} nods
+ *      ({@code hedgehog.snuffle}), and taken; then it rests {@link #MEAL_REST} ticks.</li>
+ *  <li>{@link RollGoal} ({@code hedgehog.huff}): a player or a mob within {@link #ROLL_AT}, or any hurt: {@link #ball()} to 1 over
+ *      {@link #CLOSE_TICKS} ticks, still for {@link #HOLD_MIN} to {@link #HOLD_MAX} ticks, then a PEEK ({@link #PEEK}) and an unroll
+ *      if nothing is within {@link #CLEAR}. While rolled it takes {@link #SPINE_FACTOR} of the damage and a MELEE attacker takes
+ *      {@link #THORNS_DAMAGE} (vanilla's {@code thorns} source). It fights nothing.</li>
+ *  <li>{@link HibernateGoal}: a STOCKED hedgehog (the stock put it down; a spawn egg's or a name-tagged one never) in a cold week
+ *      ({@link Dormancy#goHome} under {@link #ACTIVE_FROM}) walks to a leaf block or bush within {@link #NEST_REACH} and is discarded
+ *      there, quietly, once no player is within {@link #WATCH}. The stock row does not place one under {@link #ACTIVE_FROM} C.</li>
+ *  </ul>
+ *  Eaten by: nothing. Drops: nothing. BN-10's {@code EggRaidGoal} (design A6) does not exist on this base: not added here.
+ *
+ *  THE RENDER CONTRACT (2.3 and 2.5): {@link #individual()}, {@link #inWater()}, {@link #swim()}, {@link #flee()}, {@link #variant()}
+ *  (0), {@link #ball()} (0 open .. 1 a closed ball, eased), {@link #snout()} (0 head up .. 1 nose down, dipping through a chew) and
+ *  {@link #walk()} (0..1, how fast it is going). */
+public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFauna,MobBehaviour.Withdraws {
+    private static final EntityDataAccessor<Byte> BALL=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> SNOUT=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BYTE);
+
+    // ---------------------------------------------------------------- the numbers of section 2.5
+    public static final double MAX_HEALTH=8,MOVEMENT_SPEED=.22;
+    /** Speed modifiers: the snuffling wander, a walk to food, a walk to the nest. */
+    public static final double SPEED_SNUFFLE=.5,SPEED_FOOD=.8,SPEED_NEST=.9;
+    /** The wander turns to a new point every this many ticks (min, max). By day a stocked one lies up this much longer. */
+    public static final int TURN_MIN=40,TURN_MAX=120,DAY_EXTRA=160;
+    /** The snuffle scan: every this many ticks, in a box this wide and this high. */
+    public static final int SCAN_EVERY=20,MAX_CANDIDATES=8,WANDER_SAMPLES=10;
+    /** A wander stretch is this many blocks long (min, max). */
+    public static final double WANDER_MIN=2,WANDER_MAX=5;
+    public static final double BOX_W=6,BOX_H=2;
+    /** The chew: this many nods of this many ticks, a rest after a meal, how near it must be to chew, how long a trip may last. */
+    public static final int CHEW_NODS=3,NOD_TICKS=8,MEAL_REST=200,FOOD_GIVE_UP=240;
+    public static final double CHEW_REACH=.9;
+    /** A player or a mob this near makes it roll; it unrolls only if nothing is within {@link #CLEAR}. */
+    public static final double ROLL_AT=2,CLEAR=4;
+    /** The roll closes in this many ticks, opens in {@link #OPEN_TICKS}; it stays still {@link #HOLD_MIN}..{@link #HOLD_MAX} ticks, then
+     *  peeks ({@link #PEEK}) for {@link #PEEK_TICKS}. */
+    public static final int CLOSE_TICKS=6,OPEN_TICKS=10,HOLD_MIN=100,HOLD_MAX=300,PEEK_TICKS=20,ROLL_LOOK_EVERY=5;
+    public static final float PEEK=.7F;
+    /** While rolled it takes this share of a blow; a melee attacker takes this much (a vanilla {@code thorns} hit). */
+    public static final float SPINE_FACTOR=.5F,THORNS_DAMAGE=1F;
+    /** The week temperature (C) under which it is dormant: no stock, and a stocked one goes to its nest. */
+    public static final double ACTIVE_FROM=5;
+    /** A nest (a leaf block or a bush) within this many blocks, the player-free distance it is discarded at, and when it is far. */
+    public static final int NEST_REACH=12;
+    public static final double WATCH=24,FAR=64;
+    /** Claim kinds on {@link Spots.Claims} (the hedgehog's own: a wander point 1, a prey 1, a nest cell 2). */
+    public static final byte CLAIM_WANDER=51,CLAIM_PREY=52,CLAIM_NEST=53;
+
+    private boolean stocked,struck;
+    private Mind mind;
+    private float ballTarget,ball,snoutEased,snoutTarget;
+    private int nextCold;
+    private boolean cold;
+    private long mealAt=Long.MIN_VALUE;
+    private int chewLeft;
+
+    public Hedgehog(EntityType<? extends Hedgehog> type,Level level) {
+        super(type,level);
+    }
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,MAX_HEALTH).add(Attributes.MOVEMENT_SPEED,MOVEMENT_SPEED)
+                .add(Attributes.FOLLOW_RANGE,10);
+    }
+    @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.HEDGEHOG,random);return mind;}
+    @Override public boolean canBreatheUnderwater() {return false;}
+
+    // ---------------------------------------------------------------- the pure rules (the tests read these)
+
+    /** Whether something at {@code distance} makes it roll (inclusive at the edge). */
+    public static boolean rollsAt(double distance) {return distance<=ROLL_AT;}
+    /** Whether the threat is gone far enough for it to open ({@code distance} > {@link #CLEAR}; nothing near is infinite). */
+    public static boolean clear(double nearestThreat) {return nearestThreat>CLEAR;}
+    /** How long a roll holds, in [{@link #HOLD_MIN}, {@link #HOLD_MAX}] ticks. */
+    public static int rollHold(RandomSource random) {return HOLD_MIN+random.nextInt(HOLD_MAX-HOLD_MIN+1);}
+    /** The next turn of the wander, in [{@link #TURN_MIN}, {@link #TURN_MAX}] ticks (plus {@link #DAY_EXTRA} by day). */
+    public static int rollTurn(RandomSource random,boolean day) {return TURN_MIN+random.nextInt(TURN_MAX-TURN_MIN+1)+(day?DAY_EXTRA:0);}
+    /** The ball after one tick toward {@code target}: closing takes {@link #CLOSE_TICKS}, opening {@link #OPEN_TICKS}. */
+    public static float easeBall(float ball,float target) {
+        float step=target>ball?1F/CLOSE_TICKS:1F/OPEN_TICKS;
+        return ball+Mth.clamp(target-ball,-step,step);
+    }
+    /** The damage it takes: half while rolled. */
+    public static float damageTaken(boolean rolled,float amount) {return rolled?amount*SPINE_FACTOR:amount;}
+    /** Whether the spines hit the attacker: it is rolled and the blow was melee. */
+    public static boolean spinesHit(boolean rolled,boolean melee) {return rolled&&melee;}
+    /** A blow is melee when a living thing struck it with its own body or a held weapon: not a projectile, not an explosion, not
+     *  the spines of another animal. */
+    public static boolean melee(DamageSource source) {
+        var attacker=source.getEntity();
+        return attacker instanceof LivingEntity&&source.getDirectEntity()==attacker&&!source.is(DamageTypeTags.IS_PROJECTILE)
+                &&!source.is(DamageTypeTags.IS_EXPLOSION)&&!source.is(DamageTypes.THORNS);
+    }
+    /** The nose during a chew: down at 1, dipping to .4 and back on each of the {@link #CHEW_NODS} nods ({@code left} ticks to go). */
+    public static float chewSnout(int left) {
+        if(left<=0) return 1F;
+        int into=CHEW_NODS*NOD_TICKS-left;
+        float phase=(into%NOD_TICKS)/(float)NOD_TICKS;
+        return 1F-.6F*(1F-Math.abs(2F*phase-1F));
+    }
+    /** Whether a stocked hedgehog goes to its nest: the stock put it down, nobody asked it to stay, and the week has turned cold. */
+    public static boolean hibernates(boolean stocked,boolean persistent,double tWeek) {
+        return stocked&&!persistent&&Dormancy.goHome(tWeek,ACTIVE_FROM);
+    }
+    /** Whether a hibernating hedgehog at its nest is discarded now: nobody is within {@link #WATCH}. */
+    public static boolean discardsAtNest(double nearestPlayer) {return nearestPlayer>WATCH;}
+    /** A stocked hedgehog that nobody is near goes at once, beyond {@link #FAR} blocks. */
+    public static boolean goesWhenFar(boolean stocked,boolean persistent,boolean playerWithin64) {return stocked&&!persistent&&!playerWithin64;}
+
+    // ---------------------------------------------------------------- synced state and the render contract
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(BALL,(byte)0);
+        data.define(SNOUT,(byte)30);
+    }
+    private static byte pct(float v) {return (byte)Mth.clamp(Math.round(v*100F),0,100);}
+    private void sync(EntityDataAccessor<Byte> key,float value) {
+        byte b=pct(value);
+        if(entityData.get(key)!=b) entityData.set(key,b);
+    }
+    public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
+    public boolean inWater() {return isInWater();}
+    public float swim() {return walk();}
+    public float flee() {return rolled()?1F:0F;}
+    public int variant() {return 0;}
+    /** 0 open .. 1 a closed ball. */
+    public float ball() {return entityData.get(BALL)/100F;}
+    /** 0 head up .. 1 nose to the ground. */
+    public float snout() {return entityData.get(SNOUT)/100F;}
+    /** 0..1: how fast it is going. */
+    public float walk() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.1F,0F,1F);}
+
+    /** Server: the spines are up (it has rolled or is rolling; a peek keeps them). */
+    public boolean rolled() {return ballTarget>=PEEK;}
+    public float ballTarget() {return ballTarget;}
+    public void setBallTarget(float target) {ballTarget=Mth.clamp(target,0F,1F);}
+    @Override public void setWithdrawn(boolean withdrawn) {setBallTarget(withdrawn?1F:0F);}
+    @Override public boolean withdrawn() {return rolled();}
+    /** Something hit it (or a test says so): the roll goal picks this up on its next test. */
+    public void struck() {struck=true;}
+    boolean takeStruck() {boolean was=struck;struck=false;return was;}
+    public boolean eating() {return chewLeft>0;}
+
+    // ---------------------------------------------------------------- what it senses
+
+    /** A player (not a spectator) or a mob that is not another hedgehog or an ambient flier. */
+    public static boolean threat(Entity entity,Entity self) {
+        if(entity==self||!entity.isAlive()) return false;
+        if(entity instanceof Player player) return !player.isSpectator();
+        return entity instanceof Mob mob&&!(mob instanceof Hedgehog)&&mob.getType().getCategory()!=MobCategory.AMBIENT;
+    }
+    /** The distance to the nearest threat within {@code radius}, or infinity. One small box query. */
+    public double nearestThreat(double radius) {
+        var found=MobBehaviour.nearest(this,radius,e->threat(e,this));
+        return found==null?Double.POSITIVE_INFINITY:Math.sqrt(distanceToSqr(found));
+    }
+
+    // ---------------------------------------------------------------- goals
+
+    @Override protected void registerGoals() {
+        Minds.wire(this,mind(),goalSelector);
+        goalSelector.addGoal(0,new FloatGoal(this));
+        goalSelector.addGoal(1,new RollGoal());
+        goalSelector.addGoal(2,new HibernateGoal());
+        goalSelector.addGoal(3,new SnuffleGoal());
+        goalSelector.addGoal(4,new WanderGoal());
+        goalSelector.addGoal(5,new RandomLookAroundGoal(this));
+    }
+    /** Mob's constructor builds goals only on a ServerLevel; the tests' plain level is not one, so they ask for the goals here. */
+    void buildGoalsForTest() {registerGoals();}
+    Goal goalOf(Class<?> type) {
+        for(var wrapped:goalSelector.getAvailableGoals()) if(type.isInstance(wrapped.getGoal())) return wrapped.getGoal();
+        return null;
+    }
+    java.util.List<String> goalNames() {
+        var out=new ArrayList<String>();
+        for(var wrapped:goalSelector.getAvailableGoals()) out.add(wrapped.getGoal().getClass().getSimpleName());
+        return out;
+    }
+    private Spots.Env env() {return new Spots.LevelEnv(level());}
+
+    /** A dry cell to stand in: nothing solid in it, no fluid, a sturdy dry floor. */
+    static boolean standable(LevelReader level,BlockPos cell) {
+        if(!level.getFluidState(cell).isEmpty()||!level.getBlockState(cell).getCollisionShape(level,cell).isEmpty()) return false;
+        var below=cell.below();
+        return level.getBlockState(below).isFaceSturdy(level,below,net.minecraft.core.Direction.UP)&&level.getFluidState(below).isEmpty();
+    }
+    private static boolean leafy(BlockState state) {return state.is(BlockTags.LEAVES)||state.is(Blocks.SWEET_BERRY_BUSH);}
+    /** A cell it may go to to sleep the winter: standable, with a leaf block or a bush over it or at its side. */
+    static boolean nest(LevelReader level,BlockPos cell) {
+        if(!standable(level,cell)) return false;
+        if(leafy(level.getBlockState(cell.above()))||leafy(level.getBlockState(cell.above(2)))) return true;
+        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var next=cell.relative(side);
+            if(leafy(level.getBlockState(next))||leafy(level.getBlockState(next.above()))) return true;
+        }
+        return false;
+    }
+    private boolean night() {long t=Math.floorMod(level().getDefaultClockTime(),24000L);return t>=12800||t<1000;}
+
+    /** THE BALL. A player or a mob within {@link #ROLL_AT}, or any hurt, rolls it; it holds still, peeks, unrolls. */
+    public final class RollGoal extends Goal {
+        private int held,peekLeft,look;
+        private boolean peeking;
+        public RollGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
+        @Override public boolean canUse() {
+            if(isPassenger()) return false;
+            if(struck) return true;
+            if(--look>0) return false;
+            look=ROLL_LOOK_EVERY;
+            return rollsAt(nearestThreat(ROLL_AT));
+        }
+        @Override public boolean canContinueToUse() {return held>0||peeking;}
+        @Override public boolean isInterruptable() {return false;}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void start() {
+            struck=false;peeking=false;peekLeft=0;
+            held=rollHold(random);
+            getNavigation().stop();
+            boolean was=rolled();
+            setBallTarget(1F);
+            if(!was) huff();
+        }
+        @Override public void tick() {
+            // requiresUpdateEveryTick: on an odd tick this runs without the canContinueToUse check, so a roll that
+            // ended on the tick before must not start a new peek or hold.
+            if(held<=0&&!peeking) return;
+            getNavigation().stop();
+            setDeltaMovement(getDeltaMovement().multiply(.2,1,.2));
+            if(struck) {struck=false;if(peeking) {peeking=false;setBallTarget(1F);}held=rollHold(random);}
+            if(--look<=0) {
+                look=ROLL_LOOK_EVERY;
+                double near=nearestThreat(CLEAR);
+                if(rollsAt(near)||peeking&&!clear(near)) {   // someone close again: shut tight and hold afresh
+                    if(peeking) {peeking=false;setBallTarget(1F);}
+                    held=Math.max(held,rollHold(random));
+                }
+            }
+            if(peeking) {
+                if(--peekLeft<=0) {peeking=false;held=0;setBallTarget(0F);}
+                return;
+            }
+            if(--held>0) return;
+            if(clear(nearestThreat(CLEAR))) {peeking=true;peekLeft=PEEK_TICKS;setBallTarget(PEEK);held=0;}
+            else held=rollHold(random);
+        }
+        @Override public void stop() {
+            held=0;peeking=false;
+            setBallTarget(0F);
+        }
+        public int held() {return held;}
+        public boolean peeking() {return peeking;}
+    }
+
+    /** A new loose point every {@link #TURN_MIN}..{@link #TURN_MAX} ticks, nose down. */
+    public final class WanderGoal extends Goal {
+        private int next=20;private BlockPos cell;private Spots.Approach approach;
+        public WanderGoal() {setFlags(EnumSet.of(Flag.MOVE));}
+        @Override public boolean canUse() {
+            if(tickCount<next||isPassenger()||rolled()) return false;
+            boolean day=!night();
+            next=tickCount+rollTurn(random,day&&stocked);
+            if(day&&stocked&&random.nextInt(3)!=0) return false;   // a stocked one lies up by day, mostly
+            cell=pickTurn();
+            if(cell==null) return false;
+            var point=Spots.jitter(env(),cell,random,.4);
+            if(point==null) point=Vec3.atBottomCenterOf(cell);
+            approach=Spots.approach(Hedgehog.this,point,SPEED_SNUFFLE);
+            return true;
+        }
+        @Override public boolean canContinueToUse() {return approach!=null&&approach.state()==Spots.State.MOVING&&!rolled();}
+        @Override public void tick() {if(approach!=null) approach.tick();}
+        @Override public void stop() {
+            getNavigation().stop();approach=null;
+            if(cell!=null) {Spots.Claims.of(level()).release(cell,CLAIM_WANDER,getUUID());cell=null;}
+        }
+        public BlockPos cell() {return cell;}
+    }
+
+    /** A point of the next stretch: {@link #WANDER_SAMPLES} random cells {@link #WANDER_MIN} to {@link #WANDER_MAX} blocks off in a
+     *  random direction (Spots.scan only returns the nearest ring, which would make every turn one block), a softmax pick of the free
+     *  ones and a claim of 1, so eight hedgehogs in one hedge do not walk to one block. Null when nothing is free. */
+    BlockPos pickTurn() {
+        var claims=Spots.Claims.of(level());long now=level().getGameTime();
+        var cells=new ArrayList<BlockPos>();
+        for(int i=0;i<WANDER_SAMPLES;i++) {
+            double angle=random.nextDouble()*Math.PI*2,dist=WANDER_MIN+random.nextDouble()*(WANDER_MAX-WANDER_MIN);
+            int dx=(int)Math.round(Math.cos(angle)*dist),dz=(int)Math.round(Math.sin(angle)*dist);
+            for(int dy=0;dy>=-1||dy==1;dy=dy==0?1:dy==1?-1:-2) {   // level, then one up, then one down
+                var c=blockPosition().offset(dx,dy,dz);
+                if(standable(level(),c)) {cells.add(c);break;}
+            }
+        }
+        var got=Spots.pick(random,cells,c->0.0,1.5,c->claims.free(c,CLAIM_WANDER,getUUID(),1,now));
+        return got!=null&&claims.claim(got,CLAIM_WANDER,getUUID(),1,now)?got:null;
+    }
+
+    /** Takes an earthworm or a garden snail it reaches: a scan every 20 ticks in one 6 x 2 x 6 box, a reserved prey, three nods. */
+    public final class SnuffleGoal extends Goal {
+        private long nextScan;private boolean staggered;private Entity prey;private BlockPos reserved;
+        private Spots.Approach approach;private int trip;
+        private int scans;
+        public SnuffleGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        boolean scanDue() {
+            long now=level().getGameTime();
+            if(!staggered) {staggered=true;nextScan=now+1+random.nextInt(SCAN_EVERY);}
+            if(now<mealAt+MEAL_REST||now<nextScan) return false;
+            nextScan=now+SCAN_EVERY;
+            return true;
+        }
+        public static AABB scanBox(Vec3 feet) {
+            return new AABB(feet.x-BOX_W/2,feet.y-BOX_H/2,feet.z-BOX_W/2,feet.x+BOX_W/2,feet.y+BOX_H/2,feet.z+BOX_W/2);
+        }
+        public int scans() {return scans;}
+        public Entity prey() {return prey;}
+        @Override public boolean canUse() {
+            if(level().isClientSide()||isPassenger()||rolled()||isInWater()||!scanDue()) return false;
+            scans++;
+            Entity best=null;double closest=Double.MAX_VALUE;int seen=0;
+            var claims=Spots.Claims.of(level());
+            for(var candidate:level().getEntities(Hedgehog.this,scanBox(position()),e->e.isAlive()&&!e.isPassenger())) {
+                if(++seen>MAX_CANDIDATES) break;
+                if(!StrikeGoal.accepts(Hedgehog.this,candidate)||candidate.isInWater()) continue;
+                if(!claims.free(candidate.blockPosition(),CLAIM_PREY,getUUID(),1,level().getGameTime())) continue;
+                double d=candidate.distanceToSqr(Hedgehog.this);
+                if(d<closest) {closest=d;best=candidate;}
+            }
+            if(best==null||!claims.claim(best.blockPosition(),CLAIM_PREY,getUUID(),1,level().getGameTime())) return false;
+            prey=best;reserved=best.blockPosition();
+            return true;
+        }
+        @Override public boolean canContinueToUse() {return prey!=null&&prey.isAlive()&&!rolled()&&trip<FOOD_GIVE_UP&&!isInWater();}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void start() {
+            trip=0;chewLeft=0;
+            approach=Spots.approach(Hedgehog.this,prey.position(),SPEED_FOOD);
+        }
+        @Override public void tick() {
+            if(prey==null) return;
+            getLookControl().setLookAt(prey,60,30);
+            trip++;
+            if(chewLeft>0) {
+                getNavigation().stop();
+                if(--chewLeft==0) bite();
+                return;
+            }
+            if(distanceToSqr(prey)<=CHEW_REACH*CHEW_REACH) {
+                getNavigation().stop();
+                chewLeft=CHEW_NODS*NOD_TICKS;
+                snuffle();
+                return;
+            }
+            if(approach!=null&&approach.tick()==Spots.State.GAVE_UP) prey=null;
+        }
+        private void bite() {
+            // The prey agrees one more time as it is taken (a snail that has withdrawn, a worm that has left, is not food).
+            if(prey!=null&&prey.isAlive()&&StrikeGoal.accepts(Hedgehog.this,prey)&&distanceToSqr(prey)<=(CHEW_REACH+.4)*(CHEW_REACH+.4)) {
+                FoodWeb.ate(Hedgehog.this,prey);
+                if(prey instanceof MobBehaviour.Prey eaten) eaten.taken(Hedgehog.this);
+                else prey.discard();
+                heal(1F);
+                mealAt=level().getGameTime();
+            } else mealAt=level().getGameTime()-MEAL_REST+SCAN_EVERY*3;   // a miss rests only a moment
+            prey=null;
+        }
+        @Override public void stop() {
+            getNavigation().stop();approach=null;chewLeft=0;prey=null;trip=0;
+            if(reserved!=null) {Spots.Claims.of(level()).release(reserved,CLAIM_PREY,getUUID());reserved=null;}
+        }
+    }
+
+    /** A cold week: a stocked hedgehog walks to a leaf block or bush and is discarded there, quietly, with nobody watching. */
+    public final class HibernateGoal extends Goal {
+        private BlockPos cell;private Spots.Approach approach;private int trip,waited;
+        public HibernateGoal() {setFlags(EnumSet.of(Flag.MOVE));}
+        @Override public boolean canUse() {
+            if(!cold||!stocked||isPassenger()||rolled()||SmallFaunaStock.persistent(Hedgehog.this)) return false;
+            cell=Spots.choose(env(),Spots.Claims.of(level()),CLAIM_NEST,2,getUUID(),blockPosition(),NEST_REACH,3,random,
+                    c->nest(level(),c),c->-Math.sqrt(c.distSqr(blockPosition()))*.2,1.5,level().getGameTime());
+            if(cell==null) return false;
+            var point=Spots.jitter(env(),cell,random,.35);
+            if(point==null) point=Vec3.atBottomCenterOf(cell);
+            approach=Spots.approach(Hedgehog.this,point,SPEED_NEST);
+            return true;
+        }
+        @Override public boolean canContinueToUse() {return cold&&!rolled()&&trip<600&&waited<600;}
+        @Override public void start() {trip=0;waited=0;}
+        @Override public void tick() {
+            trip++;
+            if(approach!=null&&approach.state()==Spots.State.MOVING) {approach.tick();return;}
+            getNavigation().stop();
+            if(approach!=null&&approach.state()==Spots.State.GAVE_UP&&cell!=null&&blockPosition().distSqr(cell)>6) {trip=600;return;}   // never reached it: not a nest
+            // At the nest: gone once no player is within WATCH, checked once a second.
+            if(trip%20!=0) return;
+            waited+=20;
+            var near=level().getNearestPlayer(Hedgehog.this,WATCH);
+            if(discardsAtNest(near==null?Double.POSITIVE_INFINITY:near.distanceTo(Hedgehog.this))) discard();
+        }
+        @Override public void stop() {
+            getNavigation().stop();approach=null;
+            if(cell!=null) {Spots.Claims.of(level()).release(cell,CLAIM_NEST,getUUID());cell=null;}
+        }
+        public BlockPos cell() {return cell;}
+    }
+
+    // ---------------------------------------------------------------- one tick of its own
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide()) return;
+        tickOwn();
+    }
+    /** The server half of a tick, public so the tests (which have no ServerLevel to run vanilla's {@code aiStep} in) drive it. */
+    public void tickOwn() {
+        ball=easeBall(ball,ballTarget);
+        sync(BALL,ball);
+        if(rolled()||ball>0F) setDeltaMovement(getDeltaMovement().multiply(.3,1,.3));
+        // The nose: down while it works, dipping through a chew, up in a ball.
+        if(chewLeft>0) snoutTarget=chewSnout(chewLeft);
+        else if(ball>.05F) snoutTarget=0F;
+        else snoutTarget=getDeltaMovement().horizontalDistanceSqr()>1e-5?1F:.35F;
+        snoutEased+=Mth.clamp(snoutTarget-snoutEased,-.15F,.15F);
+        sync(SNOUT,snoutEased);
+        // A stocked hedgehog reads the week every 200 ticks (a cell read, cached per cell), spread by id.
+        if(stocked&&(tickCount+getId())%200==0&&level() instanceof ServerLevel server) {
+            double week=FaunaClimate.at(server,blockPosition()).tWeek();
+            cold=hibernates(stocked,SmallFaunaStock.persistent(this),week);
+        }
+    }
+    // ---------------------------------------------------------------- hurt: the spines
+
+    @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
+        boolean rolledBefore=rolled();
+        boolean hurt=super.hurtServer(level,source,damageTaken(rolledBefore,damage));
+        if(hurt) {
+            struck=true;
+            if(spinesHit(rolledBefore,melee(source))) {
+                var attacker=source.getEntity();
+                if(attacker!=null) attacker.hurtServer(level,level.damageSources().thorns(this),THORNS_DAMAGE);
+            }
+        }
+        return hurt;
+    }
+
+    // ---------------------------------------------------------------- where it lives
+
+    /** The stock puts it down on a hedge edge at night; an egg or a command may put it anywhere. */
+    public static boolean checkSpawnRules(EntityType<Hedgehog> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,RandomSource random) {
+        return true;
+    }
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,SpawnGroupData group) {
+        float yaw=random.nextFloat()*360;
+        setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
+        return super.finalizeSpawn(level,difficulty,reason,group);
+    }
+
+    // ---------------------------------------------------------------- stocked, saved, despawned
+
+    @Override public boolean stocked() {return stocked;}
+    @Override public void setStocked(boolean stocked) {this.stocked=stocked;}
+    @Override public boolean shouldBeSaved() {
+        return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))&&super.shouldBeSaved();
+    }
+    @Override public void checkDespawn() {
+        if(level() instanceof ServerLevel server&&goesWhenFar(stocked,SmallFaunaStock.persistent(this),server.getNearestPlayer(this,FAR)!=null)) {
+            discard();
+            return;
+        }
+        super.checkDespawn();
+    }
+    @Override public boolean isPushable() {return !rolled()&&super.isPushable();}
+
+    // ---------------------------------------------------------------- the voices (2.0.6): hooks; the voices come with SF2-41a
+
+    /** The mod's {@code mob.hedgehog.<part>} sound, or {@code fallback} while SF2-41a has not registered it (the soundscape task
+     *  cross-checks the names, so this card does not add them). */
+    static SoundEvent voice(String part,SoundEvent fallback) {
+        try {return AtmosphereContent.voice("hedgehog",part);}
+        catch(IllegalArgumentException notYet) {return fallback;}
+    }
+    static SoundEvent huffSound() {return AtmosphereContent.voice("hedgehog","huff");}
+    static SoundEvent snuffleSound() {return AtmosphereContent.voice("hedgehog","snuffle");}
+    /** HOOK ({@code hedgehog.huff}): the short breath as it rolls up. */
+    private void huff() {
+        if(!level().isClientSide()) playSound(huffSound(),.5F,1.1F+random.nextFloat()*.2F);
+    }
+    /** HOOK ({@code hedgehog.snuffle}): the wet snuffle as it chews. */
+    private void snuffle() {
+        if(!level().isClientSide()) playSound(snuffleSound(),.4F,.9F+random.nextFloat()*.2F);
+    }
+    @Override protected SoundEvent getAmbientSound() {return null;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.RABBIT_HURT;}
+    @Override protected SoundEvent getDeathSound() {return SoundEvents.RABBIT_DEATH;}
+    @Override protected float getSoundVolume() {return .4F;}
+
+    // ---------------------------------------------------------------- saved
+
+    @Override protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        mind().save(output);
+    }
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        mind().load(input);
+    }
+
+    /** Test seam: the ball as the server holds it (unsynced, exact). */
+    float ballExact() {return ball;}
+    /** Test seam: the cold week the nest goal reads (the server sets it from {@link #hibernates} every 200 ticks). */
+    void setCold(boolean cold) {this.cold=cold;}
+}

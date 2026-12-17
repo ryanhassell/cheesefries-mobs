@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": "realistic_worldgen:raw_archerfish",
+  "result": {
+    "id": "realistic_worldgen:cooked_archerfish"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

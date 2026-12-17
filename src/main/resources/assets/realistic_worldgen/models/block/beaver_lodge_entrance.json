@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "realistic_worldgen:block/beaver_lodge",
+    "down": "realistic_worldgen:block/beaver_lodge",
+    "up": "realistic_worldgen:block/beaver_lodge",
+    "north": "realistic_worldgen:block/beaver_lodge_mouth",
+    "east": "realistic_worldgen:block/beaver_lodge",
+    "south": "realistic_worldgen:block/beaver_lodge",
+    "west": "realistic_worldgen:block/beaver_lodge"
+  }
+}

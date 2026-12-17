@@ -1,0 +1,6 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "realistic_worldgen:flamingo", "required": false}
+  ]
+}

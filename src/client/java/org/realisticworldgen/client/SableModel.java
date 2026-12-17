@@ -1,0 +1,158 @@
+package org.realisticworldgen.client;
+
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.util.Mth;
+import org.realisticworldgen.client.mob.Gait;
+import org.realisticworldgen.client.mob.MobAnimations;
+
+/** SMALL FAUNA 2.20 (SF-32). The installed sable (look A): the sable at vanilla's box economy. ELEVEN parts, every one a plain cuboid (r2: the round-faced, big-eyed, bushy-tailed cut).
+ *
+ *  <pre>
+ *   body    ONE 5 x 4 x 12 box -- the whole long low back. The bound is the body pitching and sinking over the legs; there
+ *           is no spine joint (that is what B adds).
+ *   head    5 x 5 x 4 (r2: wider and shorter than the first cut -- a round cub face, as wide as the body), snout 2 x 2 x 2
+ *   ears    two 2 x 2 x 1 dark slabs wide-set on the crown, a pale inner texel, tilted out (r2: no longer pale horns)
+ *   legs    four 2 x 4 x 2 posts, hips buried one unit in the body so only three show; one link, solved with
+ *           Gait.solveOne
+ *   tail    3 x 3 x 4 root then a 2 x 2 x 3 tip -- two hinges that taper (r3: a bushy tail is a third of the body and well
+ *           under its depth, not a block as thick as the animal; carried low with the tip lifted)
+ *  </pre>
+ *  Eighteen long nose to rump, six and a half of tail. Eyes are painted on the head's front corners, flush. */
+public final class SableModel extends EntityModel<SableRenderState> {
+    public static final Gait.Cycle BOUND=new Gait.Cycle(Gait.Pattern.BOUND,Gait.BOUND_DUTY,13),
+            CHASE=new Gait.Cycle(Gait.Pattern.BOUND,.38F,18),
+            SHAMBLE=new Gait.Cycle(Gait.Pattern.WALK,.64F,7),
+            CLIMB=new Gait.Cycle(Gait.Pattern.WALK,.60F,8);
+    static final float BODY_Y=19F,HIP_Y=1F,LEG=4F,CLEAR=1.6F;
+    static final float[] LEG_X={1.9F,-1.9F,1.9F,-1.9F},LEG_Z={-4.2F,-4.4F,4.0F,4.2F};
+    static final float STAND_PITCH=-1.15F;
+    static final int[] LEG_U={46,54,46,54},LEG_V={10,10,16,16};
+
+    private final ModelPart body,head,snout,earL,earR,tail,tip;
+    private final ModelPart[] leg=new ModelPart[4];
+    private final Gait.Foot foot=new Gait.Foot();
+
+    public SableModel(ModelPart root) {
+        super(root);
+        body=root.getChild("body");
+        head=body.getChild("head");
+        snout=head.getChild("snout");
+        earR=head.getChild("ear_right");
+        earL=head.getChild("ear_left");
+        tail=body.getChild("tail");
+        tip=tail.getChild("tip");
+        for(int i=0;i<4;i++) leg[i]=body.getChild("leg"+i);
+    }
+
+    public static LayerDefinition createBodyLayer() {
+        var mesh=new MeshDefinition();var root=mesh.getRoot();
+        var body=root.addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0).addBox(-2.5F,-2,-6,5,4,12),
+                PartPose.offset(0,BODY_Y,0));
+        var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(34,0).addBox(-2.5F,-2.5F,-4,5,5,4),
+                PartPose.offset(0,-.6F,-5));
+        head.addOrReplaceChild("snout",CubeListBuilder.create().texOffs(52,0).addBox(-1,-1,-2,2,2,2),
+                PartPose.offset(0,.4F,-4));
+        head.addOrReplaceChild("ear_right",CubeListBuilder.create().texOffs(34,9).addBox(-1,-2,-.5F,2,2,1),
+                PartPose.offsetAndRotation(1.6F,-1.5F,-1.4F,0,0,.22F));
+        head.addOrReplaceChild("ear_left",CubeListBuilder.create().texOffs(40,9).addBox(-1,-2,-.5F,2,2,1),
+                PartPose.offsetAndRotation(-1.6F,-1.5F,-1.2F,0,0,-.20F));
+        var tail=body.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(0,16).addBox(-1.5F,-1.5F,0,3,3,4),
+                PartPose.offsetAndRotation(0,-.6F,5.5F,-.12F,0,0));
+        tail.addOrReplaceChild("tip",CubeListBuilder.create().texOffs(14,16).addBox(-1,-1,0,2,2,3),
+                PartPose.offset(0,0,4));
+        for(int i=0;i<4;i++) body.addOrReplaceChild("leg"+i,
+                CubeListBuilder.create().texOffs(LEG_U[i],LEG_V[i]).addBox(-1,0,-1,2,4,2),
+                PartPose.offset(LEG_X[i],HIP_Y,LEG_Z[i]));
+        return LayerDefinition.create(mesh,64,32);
+    }
+
+    static float c01(float v) {return Mth.clamp(v,0,1);}
+
+    @Override public void setupAnim(SableRenderState st) {
+        super.setupAnim(st);
+        float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
+        float stand=c01(st.stand),climb=c01(st.climb),down=c01(st.descend),curl=c01(st.curl),eat=c01(st.eat),chase=c01(st.chase);
+        float up=Math.max(stand,climb);
+        float grounded=(1-up)*(1-curl);
+        float speed=Math.min(1,st.walkAnimationSpeed);
+        float still=(1-Gait.settle(speed))*grounded*(1-eat);
+        float breath=MobAnimations.breathe(t,.10F,own);
+        var cycle=Gait.Cycle.between(chase,Gait.Cycle.between(Mth.clamp((speed-.075F)/.05F,0,1),SHAMBLE,BOUND),CHASE);
+        float pos=st.walkAnimationPos;
+        float drive=Gait.settle(speed)*grounded*(1-eat*.9F);
+        float sink=Gait.sink(cycle,pos,4,LEG)*drive;
+        float lean=Gait.roll(cycle,pos,4)*drive;
+        float nose=Gait.pitch(cycle,pos,4,LEG)*drive;
+        float gait=pos/cycle.stride();
+
+        // ---- THE BODY: one box. Ground pose first, then the upright poses blended over it.
+        float gy=BODY_Y+sink*.9F+still*.14F*breath+eat*.4F-chase*.8F;
+        float gp=nose*.06F+still*.03F*breath+eat*.08F+chase*.10F;
+        float gz=lean*.09F+still*.016F*Mth.sin(t*.023F+own*1.7F);
+        float standY=24-(2*Mth.cos(STAND_PITCH)-6F*Mth.sin(STAND_PITCH));
+        float climbPitch=-1.50F+down*3.0F;
+        body.y=Mth.lerp(curl,Mth.lerp(climb,Mth.lerp(stand,gy,standY),11.9F+down*.1F),21.8F);
+        body.xRot=Mth.lerp(climb,Mth.lerp(stand,gp,STAND_PITCH),climbPitch);
+        body.yRot=still*.03F*Mth.sin(t*.019F+own*2.3F)+climb*down*Mth.PI+curl*.15F;
+        body.zRot=gz*(1-up);
+        body.zScale=1+still*.02F*breath;
+
+        // ---- THE HEAD
+        float bite=eat>0?MobAnimations.stroke(st.phase*6%1,.35F):0;
+        head.xRot=.04F+still*.04F*breath+chase*.30F
+                +stand*(.55F+.14F*Mth.sin(t*.07F+own))
+                +eat*(.30F+bite*.20F)
+                +climb*(.10F-down*.55F)
+                +curl*.40F;
+        head.yRot=still*.18F*Mth.sin(t*.0145F+own*2.7F)+stand*.75F*Mth.sin(t*.045F+own)
+                +climb*.18F*Mth.sin(t*.05F+own)+curl*1.05F;
+        head.zRot=still*.05F*Mth.sin(t*.012F+own*3.3F)+curl*.35F;
+        snout.xRot=bite*.20F;
+        earL.zRot=-.18F-.10F*Mth.sin(t*.086F+own*1.4F+2.1F)-chase*.35F;
+        earR.zRot=.22F+.12F*Mth.sin(t*.10F+own)+chase*.35F;
+        earR.xRot=-chase*.25F+stand*.10F*Mth.sin(t*.13F+own);
+        earL.xRot=-chase*.25F;
+        if(st.kit) {head.xScale=head.yScale=head.zScale=1.35F;}
+
+        // ---- THE TAIL: two hinges, the tip a beat behind the base
+        float late=MobAnimations.lag(t,3F);
+        tail.xRot=-.08F+drive*.14F*Mth.sin((gait-.12F)*Mth.TWO_PI)+still*.05F*Mth.sin(late*.03F+own*1.2F)
+                +stand*1.58F+climb*.68F+chase*.12F-eat*.10F+curl*.30F;
+        tail.yRot=still*.07F*Mth.sin(late*.024F+own*2.1F)+drive*.10F*Mth.sin((gait-.3F)*Mth.TWO_PI)-curl*1.25F;
+        tip.xRot=.26F+drive*.20F*Mth.sin((gait-.28F)*Mth.TWO_PI)+still*.06F*Mth.sin(late*.04F+own*2.0F)+climb*.25F;
+        tip.yRot=still*.10F*Mth.sin(late*.03F+own*1.1F)-curl*1.5F;
+        float puff=c01(st.tailPuff);
+        tail.xScale=tail.yScale=1+.45F*puff;
+        tail.z=5.5F-stand*1.5F;tail.y=-.6F-stand*.5F;
+
+        // ---- THE LEGS
+        float cp=pos/CLIMB.stride();
+        for(int i=0;i<4;i++) {
+            boolean fore=i<2;
+            float stand0=Gait.toGround(gy,LEG_X[i],HIP_Y,LEG_Z[i],gp,gz,0);
+            Gait.path(foot,cycle.phase(pos,i,4),cycle.duty(),cycle.reach()*drive,stand0,CLEAR*drive);
+            Gait.intoBody(foot,gp);
+            Gait.solveOne(foot,LEG,0);
+            float shift=still*.04F*Mth.sin(t*.0125F+own*3.1F+i*1.9F);
+            float xr=foot.upper+shift,yy=HIP_Y+Mth.clamp(foot.slideY*drive,-1F,.8F),zz=LEG_Z[i]+foot.slideZ*drive;
+            float zr=(i%2==0?1:-1)*(fore?.05F:.09F);
+            // sat up: the fore paws hang before the chest, the haunches are folded forward along the ground
+            float sx=fore?1.15F+.12F*Mth.sin(t*.08F+own+i):-.35F;
+            xr=Mth.lerp(stand,xr,sx);
+            // on bark: each leg works its own beat along the trunk, splayed, belly to the bark
+            float ph=(down>.5F?-cp:cp)+(i==0?0:i==1?.5F:i==2?.25F:.75F);
+            float cx=.55F*Mth.sin(ph*Mth.TWO_PI);
+            xr=Mth.lerp(climb,xr,cx);
+            zr=Mth.lerp(climb,zr,(i%2==0?1:-1)*(fore?.35F:.45F));
+            // curled: paws tucked flat along the belly
+            xr=Mth.lerp(curl,xr,fore?-1.30F:1.30F);yy=Mth.lerp(curl,yy,.6F);
+            leg[i].xRot=xr;leg[i].zRot=zr;leg[i].y=yy;leg[i].z=zz;
+            leg[i].yRot=(i%2==0?1:-1)*(.04F+.05F*foot.clearance/CLEAR*drive);
+        }
+    }
+}

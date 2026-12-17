@@ -1,0 +1,81 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:granite",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "realistic_worldgen:gopher_mound",
+            "state": {
+              "rock": "granite"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:cobblestone",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "realistic_worldgen:gopher_mound",
+            "state": {
+              "rock": "stone"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:cobbled_deepslate",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "realistic_worldgen:gopher_mound",
+            "state": {
+              "rock": "dark"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "realistic_worldgen:limestone",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "realistic_worldgen:gopher_mound",
+            "state": {
+              "rock": "lime"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:sandstone",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "realistic_worldgen:gopher_mound",
+            "state": {
+              "rock": "sand"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "realistic_worldgen:serpentinite",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "realistic_worldgen:gopher_mound",
+            "state": {
+              "rock": "green"
+            }
+          }
+        }
+      ],
+      "condition": {
+        "chance": 0.15,
+        "type": "minecraft:random_chance"
+      }
+    }
+  ],
+  "random_sequence": "realistic_worldgen:blocks/gopher_mound"
+}

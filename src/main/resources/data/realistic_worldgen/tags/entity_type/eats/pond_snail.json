@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "realistic_worldgen:duck",
+    "realistic_worldgen:painted_turtle",
+    "realistic_worldgen:bluegill",
+    "realistic_worldgen:catfish",
+    "realistic_worldgen:newt",
+    "realistic_worldgen:raccoon",
+    "realistic_worldgen:sturgeon"
+  ]
+}

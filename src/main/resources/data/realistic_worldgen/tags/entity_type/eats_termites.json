@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:chicken",
+    "realistic_worldgen:pangolin",
+    "realistic_worldgen:giant_anteater",
+    {"id": "realistic_worldgen:meerkat", "required": false}
+  ]
+}

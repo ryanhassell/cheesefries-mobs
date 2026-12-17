@@ -1,0 +1,318 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.bird.BirdBehaviour;
+import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.bird.BirdNestBlock;
+import org.realisticworldgen.fabric.bird.BirdRoutine;
+import org.realisticworldgen.fabric.bird.Brood;
+import org.realisticworldgen.fabric.bird.Courtship;
+import org.realisticworldgen.fabric.bird.NestSites;
+import org.realisticworldgen.fabric.bird.NestingGoal;
+import org.realisticworldgen.fabric.bird.Territory;
+import org.realisticworldgen.fabric.mob.Mind;
+import org.realisticworldgen.fabric.mob.Minds;
+import org.realisticworldgen.fabric.mob.Spots;
+import org.realisticworldgen.fabric.season.FaunaClimate;
+
+import java.util.EnumSet;
+
+public final class Hummingbird extends PerchBird implements SmallFauna {
+    /** 2.10: nests in a vacant tree hollow (the woven bed), alone, TWO eggs, a bed built over two beats, a short sitting and brood
+     *  because the nest clock is the block's; the patch it chases a rival off is six; the young are altricial (they beg in the cavity). */
+    public static final BirdBehaviour.Kind NESTING=new BirdBehaviour.Kind(
+            BirdNestBlock.Kind.HOLLOW,BirdBehaviour.ALONE,2,2,240,3600,6000,2,3,BirdEggs.Species.HUMMINGBIRD,false,
+            false,NestSites.Finder.VACANT_HOLLOW)
+            .lived(BirdRoutine.Routine.GENERIC,Courtship.Display.FLIGHT,6,BirdBehaviour.Young.ALTRICIAL);
+
+    /** The week temperature (C) under which it is dormant: no stock, and a stocked one goes. */
+    public static final double ACTIVE_FROM=10;
+    /** A player this close puts it up; a torpid one is let nearer. */
+    public static final double FLUSH=5,FLUSH_TORPID=2.5;
+    public static final double CRUISE_HEIGHT=3,CRUISE_SPEED=.2,CLIMB=.1;
+    /** A stocked one that is cold goes only with nobody this close. */
+    public static final double WATCH=24;
+
+    private static final EntityDataAccessor<Byte> SIP=SynchedEntityData.defineId(Hummingbird.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> FLUFF=SynchedEntityData.defineId(Hummingbird.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> MALE=SynchedEntityData.defineId(Hummingbird.class,EntityDataSerializers.BOOLEAN);
+
+    private final FlowerVisit.Memory memory=new FlowerVisit.Memory();
+    private boolean stocked,cold;
+    private byte courtAct;
+    private int courtTicks,chaseUntil;
+    private long restUntil;
+    private VisitGoal visit;
+    /** Client only, eased. */
+    public float sipO,sip;
+
+    public Hummingbird(EntityType<? extends Hummingbird> type,Level level) {
+        super(type,level,CRUISE_HEIGHT,CRUISE_SPEED,CLIMB);
+        entityData.set(MALE,(getUUID().getLeastSignificantBits()&1L)==0);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {return PerchBird.createAttributes(3.0,.2);}
+
+    /** The stock puts it down by flowers; an egg or a command may put it anywhere. */
+    public static boolean checkSpawnRules(EntityType<Hummingbird> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,
+                                          net.minecraft.util.RandomSource random) {
+        return true;
+    }
+
+    // ---------------------------------------------------------------- what the perching bird asks of a species
+
+    @Override protected Mind.Profile profile() {return Minds.HUMMINGBIRD;}
+    @Override protected EnumSet<PerchFinder.Kind> perchKinds() {return EnumSet.of(PerchFinder.Kind.LEAF,PerchFinder.Kind.BRANCH,PerchFinder.Kind.POST);}
+    @Override protected double flushDistance() {return fluff()?FLUSH_TORPID:FLUSH;}
+    /** The acts it does and does not do: it preens and stretches and bobs; it never dust-bathes, pecks the ground or sings; and a
+     *  torpid bird does nothing. */
+    @Override protected int actWeight(Act act) {
+        if(fluff()) return 0;
+        return switch(act) {case PREEN->3;case STRETCH->1;case BOB->1;default->0;};
+    }
+    /** On a perch for a short while by day, and at night until dawn: torpor. */
+    @Override protected int dwellTicks() {
+        long clock=level().getDefaultClockTime();
+        if(FlowerVisit.night(clock)) return FlowerVisit.untilDawn(clock)+random.nextInt(400);
+        return 40+random.nextInt(120);
+    }
+    @Override public BirdBehaviour.Kind kind() {return NESTING;}
+
+    // ---------------------------------------------------------------- goals
+
+    @Override protected void registerBirdGoals() {
+        visit=new VisitGoal();
+        // A chick hatched in its hollow is pinned there, begs and crouches until it can fly (BN-12).
+        goalSelector.addGoal(0,new Brood.NestlingGoal(this));
+        // The flower round outranks the perch (3) and the nest while the nest has no hold of the bird (its own gate).
+        goalSelector.addGoal(1,visit);
+        goalSelector.addGoal(3,new Territory.ChaseGoal(this,this,v->{chaseUntil=tickCount+12;hoverAt(v,.28);},Hummingbird::chipSound));
+        goalSelector.addGoal(4,new Courtship.CourtshipGoal(this,this,this::flyBeside));
+    }
+
+    /** How it gets beside its partner: flown or walked by {@link #goTo}, then the last of it steered. */
+    private Spots.Approach flyBeside(Vec3 point) {
+        return Spots.approach(new Spots.Mover() {
+            @Override public Vec3 position() {return Hummingbird.this.position();}
+            @Override public boolean navigationDone() {return !flying();}
+            @Override public void pathTo(BlockPos block,double speed) {goTo(block);}
+            @Override public void stopPath() {}
+            @Override public void steerTo(Vec3 p,double speed) {getMoveControl().setWantedPosition(p.x,p.y,p.z,speed);}
+        },point,1.0);
+    }
+
+    private boolean chasing() {return tickCount<chaseUntil;}
+
+    // ---------------------------------------------------------------- the voices (2.0.6, SF2-41a)
+
+    /** HOOK ({@code hummingbird.hum}): the wings, on arrival at a flower. */
+    static net.minecraft.sounds.SoundEvent humSound() {return org.realisticworldgen.fabric.AtmosphereContent.voice("hummingbird","hum");}
+    /** HOOK ({@code hummingbird.chip}): the ticks of a chase off its patch. */
+    static net.minecraft.sounds.SoundEvent chipSound() {return org.realisticworldgen.fabric.AtmosphereContent.voice("hummingbird","chip");}
+
+    /** Mob's constructor builds goals only on a ServerLevel; the tests' plain level is not one, so they ask for the goals here. */
+    void buildGoalsForTest() {registerGoals();}
+    boolean visitsAt(int priority) {
+        for(var wrapped:goalSelector.getAvailableGoals()) if(wrapped.getGoal()==visit&&wrapped.getPriority()==priority) return true;
+        return false;
+    }
+    boolean hasGoal(Class<?> type,int priority) {
+        for(var wrapped:goalSelector.getAvailableGoals()) if(type.isInstance(wrapped.getGoal())&&wrapped.getPriority()==priority) return true;
+        return false;
+    }
+
+    /** The nest has hold of it: building, laying, sitting, bringing food, or searching with a site already chosen. */
+    private boolean nestHolds() {
+        if(nestBusy()) return true;
+        var ng=nestingPhase();
+        return ng!=null&&nest()!=null&&ng.phase()==NestingGoal.Phase.SITE;
+    }
+
+    @Override protected void routineTick() {
+        long clock=level().getDefaultClockTime();
+        boolean torpid=FlowerVisit.torpid(clock,perched(),hovering());
+        if(torpid!=fluff()) entityData.set(FLUFF,torpid);
+        if(hoverPoint()!=null&&!chasing()&&(visit==null||!visit.running)) {endHover();perchSoon();}
+        setDisplay(courtAct>BirdRoutine.Act.values().length?1F:0F);
+        if(courtTicks>0&&--courtTicks==0) courtAct=0;
+        if(stocked&&(tickCount+getId())%200==0&&level() instanceof ServerLevel server) {
+            cold=Dormancy.goHome(FaunaClimate.at(server,blockPosition()).tWeek(),ACTIVE_FROM);
+        }
+    }
+
+    /** One bout of flower visits: dart to a bloom flower, hover and sip, dart to the next, then a rest. */
+    private final class VisitGoal extends Goal {
+        private enum Phase {DART,HOVER}
+        private int think=random.nextInt(FlowerVisit.SCAN_EVERY),ticks,hoverFor,bout,done,look;
+        private Phase phase=Phase.DART;
+        private BlockPos flower;
+        private Vec3 point;
+        private boolean over;
+        boolean running;
+
+        VisitGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+
+        @Override public boolean canUse() {
+            if(level().isClientSide()||!(level() instanceof ServerLevel server)||isBaby()||isPassenger()) return false;
+            if(tickCount<restUntil||--think>0) return false;
+            think=FlowerVisit.SCAN_EVERY;
+            if(night()||flying()||nestHolds()||chasing()||cold||mind().fear()>.3F) return false;
+            return choose(server,blockPosition(),FlowerVisit.SCAN_R);
+        }
+        private boolean night() {return FlowerVisit.night(level().getDefaultClockTime());}
+        private boolean choose(ServerLevel server,BlockPos from,int r) {
+            var source=FlowerVisit.source(server,from);
+            var found=FlowerVisit.choose(new Spots.LevelEnv(server),Spots.Claims.of(server),getUUID(),from,r,FlowerVisit.SCAN_DY,random,
+                    cell->source.bloom(server.getBlockState(cell),cell),memory,server.getGameTime());
+            if(found==null) return false;
+            flower=found;
+            point=FlowerVisit.hoverPoint(found,random);
+            return true;
+        }
+        @Override public boolean canContinueToUse() {
+            return !over&&flower!=null&&!isBaby()&&!flying()&&!night()&&!nestHolds()&&!cold&&mind().fear()<=.6F;
+        }
+        @Override public void start() {
+            running=true;over=false;done=0;bout=FlowerVisit.BOUT_LEAST+random.nextInt(FlowerVisit.BOUT_MOST-FlowerVisit.BOUT_LEAST+1);
+            go();
+        }
+        private void go() {phase=Phase.DART;ticks=0;hoverAt(point,FlowerVisit.DART);}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void tick() {
+            // An every-tick goal is ticked on odd ticks without canContinueToUse (Mob.serverAiStep), so the tick after
+            // next() ends the bout (flower null, over set) still lands here before stop(): it crashed the game on 2026-10-27.
+            if(over||flower==null) return;
+            ticks++;
+            var server=(ServerLevel)level();
+            if(ticks%20==0) Spots.Claims.of(server).refresh(flower,FlowerVisit.CLAIM,getUUID(),server.getGameTime());
+            getLookControl().setLookAt(flower.getX()+.5,flower.getY()+.3,flower.getZ()+.5);
+            if(++look>=4) {
+                look=0;
+                var player=server.getNearestPlayer(Hummingbird.this,flushDistance());
+                if(player!=null&&!player.isSpectator()&&Flush.should(player.distanceTo(Hummingbird.this),player.isShiftKeyDown(),flushDistance())) {
+                    flushFrom(player.position());
+                    over=true;
+                    return;
+                }
+            }
+            if(phase==Phase.DART) {
+                if(position().distanceToSqr(point)<.2) {
+                    phase=Phase.HOVER;ticks=0;
+                    hoverFor=FlowerVisit.HOVER_LEAST+random.nextInt(FlowerVisit.HOVER_MOST-FlowerVisit.HOVER_LEAST+1);
+                    hoverAt(point);
+                    // hummingbird.hum: the wings, one second, on arrival at the flower (server side only)
+                    if(!level().isClientSide()) playSound(humSound(),.25F,1.0F+random.nextFloat()*.1F);
+                } else if(ticks>FlowerVisit.GIVE_UP) next(server);
+            } else {
+                entityData.set(SIP,(byte)Math.round((.5F+.5F*Mth.sin(ticks*.6F))*100));
+                if(ticks>=hoverFor) next(server);
+            }
+        }
+        /** The flower is done with: remembered, let go, and the next within four, or the bout is over. */
+        private void next(ServerLevel server) {
+            long now=server.getGameTime();
+            memory.add(flower,now);
+            Spots.Claims.of(server).release(flower,FlowerVisit.CLAIM,getUUID());
+            if(phase==Phase.HOVER&&nestingPhase()!=null&&nestingPhase().phase()==NestingGoal.Phase.BROOD&&nest()!=null) setCarrying(true);
+            entityData.set(SIP,(byte)0);
+            var from=flower;
+            flower=null;
+            if(++done>=bout||!choose(server,from,FlowerVisit.NEXT_R)) {over=true;return;}
+            go();
+        }
+        @Override public void stop() {
+            running=false;
+            if(flower!=null&&level() instanceof ServerLevel server) {
+                Spots.Claims.of(server).release(flower,FlowerVisit.CLAIM,getUUID());
+                memory.add(flower,server.getGameTime());
+            }
+            flower=null;
+            entityData.set(SIP,(byte)0);
+            if(!chasing()) endHover();
+            restUntil=tickCount+FlowerVisit.REST_LEAST+random.nextInt(FlowerVisit.REST_MOST-FlowerVisit.REST_LEAST+1);
+            perchSoon();
+        }
+    }
+
+    // ---------------------------------------------------------------- the render contract
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(SIP,(byte)0);
+        data.define(FLUFF,false);
+        data.define(MALE,true);
+    }
+    /** 0..1: how far into a sip (the bill and head dip at the flower). */
+    public float sip(float partial) {return Mth.lerp(partial,sipO,sip);}
+    /** Torpid: fluffed and still on its perch. */
+    public boolean fluff() {return entityData.get(FLUFF);}
+    /** The male's throat flashes when he faces the viewer: a skin row swap. */
+    public boolean gorget() {return entityData.get(MALE);}
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide()) {sipO=sip;sip=entityData.get(SIP)/100F;}
+    }
+
+    // ---------------------------------------------------------------- the nest and the pair
+
+    @Override public AgeableMob chick() {return FaunaTwoContent.HUMMINGBIRD.create(level(),EntitySpawnReason.BREEDING);}
+    @Override public boolean male() {return entityData.get(MALE);}
+    @Override public void setMale(boolean male) {entityData.set(MALE,male);}
+    /** It lays only with a mate alive within 64 (D3). */
+    @Override public boolean needsMate() {return true;}
+    @Override public byte act() {return courtAct;}
+    @Override public void setAct(byte act,int ticks) {courtAct=act;courtTicks=Math.max(0,ticks);}
+    /** A bird with a nest is kept (saved), stocked or not. */
+    @Override public void setNest(BlockPos pos) {
+        super.setNest(pos);
+        if(pos!=null) setPersistenceRequired();
+    }
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,SpawnGroupData group) {
+        var out=super.finalizeSpawn(level,difficulty,reason,group);
+        if(!isBaby()) entityData.set(MALE,Courtship.sexAtSpawn(level,this,reason));
+        return out;
+    }
+
+    // ---------------------------------------------------------------- stocked, saved, gone
+
+    @Override public boolean stocked() {return stocked;}
+    @Override public void setStocked(boolean stocked) {this.stocked=stocked;}
+    @Override public boolean shouldBeSaved() {return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))&&super.shouldBeSaved();}
+    /** A stocked one nobody asked to stay despawns behind a player; a cold week sends it off with nobody within {@link #WATCH}. */
+    @Override public boolean removeWhenFarAway(double distance) {return stocked&&!SmallFaunaStock.persistent(this);}
+    @Override public void checkDespawn() {
+        if(cold&&stocked&&!SmallFaunaStock.persistent(this)&&level() instanceof ServerLevel server&&server.getNearestPlayer(this,WATCH)==null) {
+            discard();
+            return;
+        }
+        super.checkDespawn();
+    }
+
+    @Override public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("Male",male());
+    }
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        entityData.set(MALE,input.getBooleanOr("Male",male()));
+    }
+}

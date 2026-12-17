@@ -1,0 +1,56 @@
+package org.realisticworldgen.client;
+
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import org.realisticworldgen.fabric.fauna.Elephant;
+import org.realisticworldgen.fabric.mob.DigSeepGoal;
+import org.realisticworldgen.fabric.mob.PushTreeGoal;
+import org.realisticworldgen.fabric.mob.Tell;
+
+/** BIG FAUNA BF-B6 (2.5 item 4). THE RENDER CONTRACT of the elephant: what the install's model reads off the entity, and the one hook
+ *  BF-V fills with sound. The install (BF-I6) wrote {@code ElephantModel} and {@code ElephantRenderer} to this.
+ *
+ *  <p>{@link Pose} is every state of the design (1.7) and mirrors {@link org.realisticworldgen.fabric.fauna.Elephant.Work} one for one
+ *  (the renderer fills it from {@code Elephant.work()}). Nothing here is eased: the renderer fills it each frame. */
+public final class ElephantRenderState extends LivingEntityRenderState {
+    /** Every state the model draws: idle (ear fan, trunk sway), walk, amble, drink (trunk to mouth), dig, push, browse, dust, ring, mock charge
+     *  (ears out, trunk up), sleep (standing). */
+    public enum Pose {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP}
+    /** Every sound the elephant makes (BF-V gives each an event). */
+    public enum Voice {RUMBLE,TRUMPET,CALF_SQUEAL,DIG,EAR_FLAP}
+
+    public Pose pose=Pose.IDLE;
+    /** A bull is the same type at scale 1.15 (the entity's own scale); both sexes carry tusks, the bull's longer. */
+    public boolean male;
+    /** The tick of the dig (0 to {@code DigSeepGoal.DIG_TICKS}) or of the push (0 to {@code PushTreeGoal.PUSH_TICKS}), -1 when none: the
+     *  model plays the same key pose the server does. */
+    public int digTick=-1,pushTick=-1;
+    /** The synced tell of the mock charge ({@code Tell.progress} reads it against 20 ticks). */
+    public int tell;
+    /** The tell eased by the partial tick, 0 to 1 over {@code Tell.STANDARD}: what the mock charge's pose reads. */
+    public float tellProgress;
+    /** 0 to 1 from the UUID: puts the ear fan, the trunk sway and the stride out of step with the next elephant. */
+    public float individual=.37F;
+
+    /** The dig's and the push's progress, 0 to 1 over the server's 70 ticks (the tick and the frame's partial tick): the pick's dig loop phase. 0 when none runs. */
+    public float digPhase,pushPhase;
+
+    /** Reads the entity: every field of the contract. The ticks of the dig and the push step in whole ticks, so the frame's partial tick is added to them. */
+    public void from(Elephant elephant,float partialTicks) {
+        individual=elephant.individual();
+        male=elephant.male();
+        pose=Pose.values()[elephant.work().ordinal()];
+        digTick=elephant.digTick();pushTick=elephant.pushTick();
+        digPhase=progress(digTick,DigSeepGoal.DIG_TICKS,partialTicks);
+        pushPhase=progress(pushTick,PushTreeGoal.PUSH_TICKS,partialTicks);
+        tell=Tell.ticks(elephant.tellSync());
+        tellProgress=elephant.tellSync()<=0?0F:Math.min(1F,(Tell.ticks(elephant.tellSync())+Math.max(0F,Math.min(1F,partialTicks)))/Tell.STANDARD);
+    }
+
+    /** Progress 0 to 1 of an action {@code ticks} long that has run {@code tick} ticks (-1 when none runs), with the partial tick added. */
+    public static float progress(int tick,int ticks,float partialTicks) {
+        return tick<0?0F:Math.min(1F,(tick+Math.max(0F,Math.min(1F,partialTicks)))/ticks);
+    }
+
+    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
+    public void voice(Voice voice) {}
+}
