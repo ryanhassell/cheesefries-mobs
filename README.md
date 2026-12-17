@@ -4,6 +4,12 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Animated field guide
+
+[Download the offline field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.6.0/Cheesefries-field-guide-0.6.0.zip). Extract the entire ZIP, then open `index.html`. Search by mob or action and select a movement. Pause and drag the slider to inspect a pose.
+
+All 117 modeled mobs, four animated sprites and 90 additional views have playable clips. The guide includes both full-size sheets. [See coverage and checks](art/0.6.0/field-guide.md).
+
 ## Bear dens in 0.6.0
 
 Brown bears lower their noses to sniff on the way into a den. Adults curl up with their muzzle at a hind paw, breathing slowly. Cubs nuzzle into their paws beside their mother.
@@ -27,8 +33,6 @@ Baby robins and canaries can safely settle into nests. Update both the client an
 The adult snow leopard has a shorter muzzle and softer ears, with its rosettes and large paws intact. This release updates nine adult models and 14 coats. Watch for the different flipper movements when Adélie and emperor penguins walk and call.
 
 Ducks, herons and flamingos can remember up to three feeding areas. Ducks tip up to dabble, herons wait to strike and flamingos sweep for shrimp. Successful meals encourage a return visit. Neighbors pick separate spots, and nesting parents take shorter trips.
-
-[Download the animated field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.4.0/Cheesefries-field-guide-0.4.0.zip) and open `index.html` after extracting it. The guide includes all 117 models, four animated sprite animals and 90 extra views. [See how movement was checked](art/0.4.0/README.md).
 
 ## Wildlife fixes in 0.3.2
 
