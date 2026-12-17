@@ -21,6 +21,9 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.core.BlockPos;
+import org.realisticworldgen.fabric.bird.Brood;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -71,6 +74,34 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             // Keep both animals in reach after knockback, without disabling the leopard's AI.
             server.runCommand("fill "+(x-1)+" "+(y-1)+" "+z+" "+(x+2)+" "+(y+3)+" "+(z+2)+" minecraft:glass hollow");
             var probe=new Probe();
+            var young=server.computeOnServer(s->{
+                var level=s.overworld();
+                var nest=BuiltInRegistries.BLOCK.getValue(Identifier.parse("realistic_worldgen:bird_nest"));
+                var chicks=new LinkedHashMap<AgeableMob,BlockPos>();
+                for(String key:List.of("robin","canary")){
+                    var nestPos=new BlockPos(x+(chicks.isEmpty()?-4:4),y,z-3);
+                    level.setBlockAndUpdate(nestPos,nest.defaultBlockState());
+                    var chick=(AgeableMob)probe.spawn(level,key,nestPos.getX()+.5,y+.25,nestPos.getZ()+.5);
+                    chick.setAge(-24000);
+                    chicks.put(chick,nestPos);
+                }
+                return chicks;
+            });
+            context.waitTicks(50);
+            server.computeOnServer(s->{
+                var level=s.overworld();
+                young.forEach((chick,nestPos)->{
+                    var pin=Brood.pinAt(level,nestPos,(int)Math.floorMod(chick.getUUID().getLeastSignificantBits(),4L));
+                    if(pin==null||!chick.isAlive()||!chick.isBaby()||chick.tickCount<20||
+                            chick.isPushable()||chick.position().distanceTo(pin.point())>.25)
+                        throw new AssertionError("Nestling failed to settle "+chick+" at "+nestPos+" after "+chick.tickCount+" ticks");
+                    System.out.println("LIVE_NESTLING "+chick.getType()+" ticks="+chick.tickCount+" settled");
+                    probe.watch.remove(chick.getUUID());
+                    chick.discard();
+                    level.removeBlock(nestPos,false);
+                });
+                return true;
+            });
             server.computeOnServer(s->{probe.start(s.overworld(),x,y,z);return true;});
             // Retaliation follows a real hit. Observe colony displays as their own AI initiates them.
             for(int tick=0;tick<1200;tick++) {

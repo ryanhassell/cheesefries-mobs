@@ -97,13 +97,15 @@ public final class Robin extends PerchBird implements SmallFauna {
     private Vec3 held;
     private RunStopGoal runStop;
     private PullWormGoal puller;
-    private final Brood.Chick chickView=new Brood.Chick() {
+    // Mob calls registerGoals during super construction, before this class's field initializers.
+    // Build the adapter with its goal. All chick state lives on the bird.
+    private final class ChickView implements Brood.Chick {
         @Override public Vec3 pinPoint() {return pin==null?null:pin.point();}
         @Override public void setPin(Brood.Pin next) {pin=next;}
         @Override public void beg(boolean begging) {Robin.this.setBeg(begging);}
         @Override public int crouch() {return crouchTicks;}
         @Override public void setCrouch(int ticks) {crouchTicks=ticks;Robin.this.setCrouch(ticks>0);}
-    };
+    }
 
     public Robin(EntityType<? extends Robin> type,Level level) {
         super(type,level,2.0,.11,.06);
@@ -137,7 +139,7 @@ public final class Robin extends PerchBird implements SmallFauna {
     }
     @Override protected void registerBirdGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
-        goalSelector.addGoal(0,new Brood.NestlingGoal(this,chickView));
+        goalSelector.addGoal(0,new Brood.NestlingGoal(this,new ChickView()));
         puller=new PullWormGoal();
         goalSelector.addGoal(1,puller);
         goalSelector.addGoal(1,new BerryPeckGoal());
@@ -267,7 +269,7 @@ public final class Robin extends PerchBird implements SmallFauna {
     }
     /** The server's pin of a nestling, for the tests. */
     Brood.Pin pinForTest() {return pin;}
-    Brood.Chick chickViewForTest() {return chickView;}
+    Brood.Chick chickViewForTest() {return new ChickView();}
     void setColdForTest(boolean cold) {this.cold=cold;}
     long lastPullForTest() {return lastPull;}
     void setLastPullForTest(long at) {lastPull=at;}

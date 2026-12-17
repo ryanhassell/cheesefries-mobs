@@ -70,13 +70,15 @@ public final class Canary extends PerchBird implements SmallFauna {
     private Brood.Pin pin;
     private int crouchTicks,freeUntil;
     private Vec3 held;
-    private final Brood.Chick chickView=new Brood.Chick() {
+    // Mob calls registerGoals during super construction, before this class's field initializers.
+    // Build the adapter with its goal. All chick state lives on the bird.
+    private final class ChickView implements Brood.Chick {
         @Override public Vec3 pinPoint() {return pin==null?null:pin.point();}
         @Override public void setPin(Brood.Pin next) {pin=next;}
         @Override public void beg(boolean begging) {Canary.this.setBeg(begging);}
         @Override public int crouch() {return crouchTicks;}
         @Override public void setCrouch(int ticks) {crouchTicks=ticks;Canary.this.setCrouch(ticks>0);}
-    };
+    }
 
     public Canary(EntityType<? extends Canary> type,Level level) {
         super(type,level,2.0,.12,.06);
@@ -102,7 +104,7 @@ public final class Canary extends PerchBird implements SmallFauna {
     }
     @Override protected void registerBirdGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
-        goalSelector.addGoal(0,new Brood.NestlingGoal(this,chickView));
+        goalSelector.addGoal(0,new Brood.NestlingGoal(this,new ChickView()));
         goalSelector.addGoal(2,new Territory.ChaseGoal(this,this));
         goalSelector.addGoal(2,new Courtship.CourtshipGoal(this,this));
         goalSelector.addGoal(5,new FledglingGoal());
