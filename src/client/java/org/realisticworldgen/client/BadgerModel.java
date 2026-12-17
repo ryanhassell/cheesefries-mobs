@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.MeshTransformer;
@@ -41,36 +42,36 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
     private static Row r(String n,String par,int u,int v,float px,float ph,float pz,float bx,float by,float bz,int w,int h,int d,float rx) {
         return new Row(n,par,u,v,px,ph,pz,bx,by,bz,w,h,d,rx);
     }
-    static final float HEAD_PITCH=.14F,TAIL_PITCH=-.35F;
+    static final float HEAD_PITCH=.14F,TAIL_PITCH=-.52F;
 
     static final Row[] ADULT={
         r("core","",0,0, 0,3,-.5F, -2,-1.5F,-2.5F, 4,3,5, 0),
-        r("hips","",24,0, 0,3.5F,3.5F, -3,-2,-2.5F, 6,4,5, 0),
-        r("skull","",0,10, 0,2.5F,-4, -2,-2,-1, 4,4,2, HEAD_PITCH),
-        r("snout","skull",14,10, 0,1.5F,-5.5F, -1,-1,-.5F, 2,2,1, 0),
-        r("ear_r","skull",22,10, -2,3.5F,-3.5F, -1,-2,-.5F, 2,2,1, -.14F),
-        r("ear_l","skull",30,10, 2,3.5F,-3.5F, -1,-2,-.5F, 2,2,1, 0),
+        r("hips","",24,0, 0,3.38F,3.42F, -3,-2,-2.5F, 6,4,5, 0),
+        r("skull","",0,10, 0,2.93F,-4.12F, -2,-2,-1.16F, 4,4,2, HEAD_PITCH),
+        r("snout","skull",14,10, 0,2.18F,-5.85F, -1,-1,-.63F, 2,2,1, 0),
+        r("ear_r","skull",22,10, -1.68F,3.56F,-3.63F, -1,-2,-.5F, 2,2,1, -.14F),
+        r("ear_l","skull",30,10, 1.68F,3.56F,-3.63F, -1,-2,-.5F, 2,2,1, 0),
         r("leg_fr","",0,16, -1.5F,3,-1, -1,0,-1, 2,2,2, 0),
         r("leg_fl","",10,16, 1.5F,3,-1, -1,0,-1, 2,2,2, 0),
         r("foot_r","leg_fr",0,22, -1.5F,1,-1, -1,0,-2.5F, 2,1,3, 0),
         r("foot_l","leg_fl",14,22, 1.5F,1,-1, -1,0,-2.5F, 2,1,3, 0),
         r("leg_hr","",20,16, -2,2,4, -1,0,-1, 2,2,2, 0),
         r("leg_hl","",30,16, 2,2,4, -1,0,-1, 2,2,2, 0),
-        r("tail","",40,16, 0,4.5F,5.5F, -1,-.5F,0, 2,1,3, TAIL_PITCH)};
+        r("tail","",40,16, 0,3.76F,5.35F, -1,-.5F,0, 2,1,3, TAIL_PITCH)};
 
     static final Row[] CUB={
         r("chest","",0,17, 0,6.5F,0, -4.5F,-3.5F,-7, 9,7,8, 0),
         r("hips","",0,0, 0,6.5F,0, -5.5F,-4.5F,0, 11,8,9, 0),
-        r("neck","chest",0,32, 0,6.5F,-6, -4,-3,-5, 8,6,6, 0),
-        r("head","neck",34,17, 0,7.5F,-10, -4,-3.5F,-5, 8,7,7, HEAD_PITCH),
-        r("snout","head",40,8, 0,6.5F,-14, -2,-1.5F,-3, 4,3,3, 0),
-        r("ear_r","head",0,46, -2.5F,11,-10.5F, -1.5F,-2,-1, 3,3,2, -.14F),
-        r("ear_l","head",12,46, 2.5F,11,-10.5F, -1.5F,-2,-1, 3,3,2, 0),
+        r("neck","chest",0,32, 0,6.5F,-5, -4,-3,-5, 8,6,6, 0),
+        r("head","neck",34,17, 0,6.9F,-8.5F, -4,-3.5F,-5, 8,7,7, HEAD_PITCH),
+        r("snout","head",40,8, 0,6.05F,-12.75F, -2,-1.5F,-3, 4,3,3, 0),
+        r("ear_r","head",0,46, -2.68F,10.2F,-9.45F, -1.5F,-2,-1, 3,3,2, -.14F),
+        r("ear_l","head",12,46, 2.68F,10.2F,-9.45F, -1.5F,-2,-1, 3,3,2, 0),
         r("leg_fr","",28,32, -2.5F,4,-3.5F, -1.5F,0,-1.5F, 3,4,3, 0),
         r("leg_fl","",40,32, 2.5F,4,-3.5F, -1.5F,0,-1.5F, 3,4,3, 0),
         r("leg_hr","",52,32, -3.5F,4,5.5F, -1.5F,0,-1.5F, 3,4,3, 0),
         r("leg_hl","",28,39, 3.5F,4,5.5F, -1.5F,0,-1.5F, 3,4,3, 0),
-        r("tail","",48,0, 0,8.5F,9, -2,-1.5F,-1, 4,3,4, TAIL_PITCH)};
+        r("tail","",48,0, 0,7.9F,8.2F, -2,-1.5F,-1, 4,3,4, TAIL_PITCH)};
 
     /** The pick's rows, for the tests: the adult's and the cub's. */
     static Row[] rows(boolean cub) {return cub?CUB:ADULT;}
@@ -79,6 +80,27 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
 
     public static LayerDefinition createBodyLayer() {return layer(ADULT,false);}
     public static LayerDefinition createCubLayer() {return layer(CUB,true);}
+
+    private static float muzzleDepth(boolean cub) {return cub?.21F:.72F;}
+    private static float muzzleHeight(boolean cub) {return cub?.05F:-.14F;}
+
+    /** Keep the painted stripe aligned to the muzzle while changing the silhouette.
+     * The adult has a low, wide chest and long digging nose. The cub has a short
+     * neck and soft, high cheeks with smaller ears that sit inside the crown. */
+    private static CubeDeformation profile(String part,boolean cub) {
+        return switch(part) {
+            case "core" -> new CubeDeformation(.44F,.34F,.56F);
+            case "skull" -> new CubeDeformation(.055F,-.23F,.84F);
+            case "hips" -> cub?new CubeDeformation(-.18F,-.44F,.25F):new CubeDeformation(.01F,-.13F,.33F);
+            case "snout" -> new CubeDeformation(cub?.16F:.33F,muzzleHeight(cub),muzzleDepth(cub));
+            case "ear_l","ear_r" -> cub?new CubeDeformation(-.32F,-.17F,-.08F):new CubeDeformation(-.29F,-.26F,.13F);
+            case "chest" -> new CubeDeformation(.36F,.09F,.70F);
+            case "neck" -> new CubeDeformation(-.13F,.12F,-.12F);
+            case "head" -> new CubeDeformation(.22F,.19F,.08F);
+            case "tail" -> cub?new CubeDeformation(-.31F,-.21F,-.24F):new CubeDeformation(-.11F,.15F,-.28F);
+            default -> CubeDeformation.NONE;
+        };
+    }
 
     static LayerDefinition layer(Row[] rows,boolean cub) {
         var mesh=new MeshDefinition();
@@ -93,8 +115,7 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
             float oy=par.ph()-row.ph();
             float oz=row.pz()-par.pz();
             var cubes=CubeListBuilder.create().texOffs(row.u(),row.v()).addBox(row.bx(),row.by(),row.bz(),row.w(),row.h(),row.d(),
-                    // the cub's head is as wide as its neck: the neck is drawn a hair in, so no two faces are coplanar
-                    cub&&row.name().equals("neck")?new net.minecraft.client.model.geom.builders.CubeDeformation(-.1F):net.minecraft.client.model.geom.builders.CubeDeformation.NONE);
+                    profile(row.name(),cub));
             defs.put(row.name(),defs.get(row.parent()).addOrReplaceChild(row.name(),cubes,PartPose.offsetAndRotation(ox,oy,oz,row.rx(),0F,0F)));
             at.put(row.name(),row);
         }
@@ -153,8 +174,9 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
         Row neckRow=cub?row(true,"neck"):headRow;
         float bodyPh=rows(cub)[0].ph();
         float[] sp=cub?splitPitch(skullPitch):new float[]{0,skullPitch};
-        float y=(headRow.ph()-snoutRow.ph())+snoutRow.by()+snoutRow.h(),   // the snout's lowest front corner from the head pivot (y down)
-                z=(snoutRow.pz()-headRow.pz())+snoutRow.bz();
+        float depth=muzzleDepth(cub),height=muzzleHeight(cub);
+        float y=height+(headRow.ph()-snoutRow.ph())+snoutRow.by()+snoutRow.h(),   // the snout's lowest front corner from the head pivot (y down)
+                z=(snoutRow.pz()-headRow.pz())+snoutRow.bz()-depth;
         float c=Mth.cos(sp[1]),sn=Mth.sin(sp[1]);
         float y1=y*c-z*sn+(neckRow.ph()-headRow.ph()),z1=y*sn+z*c+(headRow.pz()-neckRow.pz());   // from the neck pivot
         c=Mth.cos(sp[0]);sn=Mth.sin(sp[0]);
@@ -361,6 +383,10 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
         body.y=restBodyY-dy;
         body.xRot=pitch;body.zRot=roll;body.yRot=yaw;
         hips.yRot=hipYaw;chest.yRot=coreYaw;
+        // The forequarters settle into a sniff as the rump comes up.
+        float dip=st==BadgerRenderState.State.SNIFF?.074F:0;
+        chest.xRot=cub?0F:.055F+dip;
+        hips.xRot=cub?.028F:.045F;
 
         // ---- the legs: planted by the solver while it walks, placed where a state says ----
         for(int i=0;i<4;i++) {

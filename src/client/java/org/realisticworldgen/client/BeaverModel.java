@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
@@ -129,25 +130,25 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
         var mesh=new MeshDefinition();var root=mesh.getRoot();
         // THE CHEST: seven across, six deep, seven long -- lower and narrower than the rump, which is the proportion
         // that makes the animal a beaver rather than a barrel on legs.
-        var body=root.addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0).addBox(-3.5F,-3.5F,-4,7,6,7),
+        var body=root.addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0).addBox(-3.5F,-3.5F,-4.35F,7,6,7,new CubeDeformation(.18F,.44F,.58F)),
                 PartPose.offset(0,BODY_Y,-1));
         // THE RUMP: the tallest and widest part of the animal, and the thing the tail comes off. It stands a texel
         // over the chest's back line, which is the hump.
-        var rump=body.addOrReplaceChild("rump",CubeListBuilder.create().texOffs(32,0).addBox(-4,-4,0,8,7,5),
-                PartPose.offsetAndRotation(0,-.6F,3,-.05F,0,0));
-        // THE TAIL: a flat paddle as wide as the hips, TWO texels thick at the base and one at the tip, in two links.
-        var tail=rump.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(0,16).addBox(-4,-1,0,8,2,5),
-                PartPose.offsetAndRotation(0,1.5F,5,.10F,.03F,0));
-        tail.addOrReplaceChild("tail_tip",CubeListBuilder.create().texOffs(28,16).addBox(-3,-.5F,0,6,1,4),
+        var rump=body.addOrReplaceChild("rump",CubeListBuilder.create().texOffs(32,0).addBox(-4,-4,-.42F,8,7,5,new CubeDeformation(.14F,.08F,.48F)),
+                PartPose.offsetAndRotation(0,-.27F,3,-.05F,0,0));
+        // The paddle narrows and thins at the second hinge.
+        var tail=rump.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(0,16).addBox(-4,-1,-.37F,8,2,5,new CubeDeformation(-.42F,-.23F,.25F)),
+                PartPose.offsetAndRotation(0,1.1F,4.65F,.10F,.03F,0));
+        tail.addOrReplaceChild("tail_tip",CubeListBuilder.create().texOffs(28,16).addBox(-3,-.5F,-.65F,6,1,4,new CubeDeformation(.26F,.02F,.38F)),
                 PartPose.offsetAndRotation(0,0,5,.06F,-.04F,0));
         // A neck two texels long: a beaver's head sits ON its shoulders and in line with its back.
-        var neck=body.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(108,0).addBox(-2.5F,-2.5F,-2,5,5,2),
-                PartPose.offsetAndRotation(0,-1.2F,-4,.06F,0,0));
-        var head=neck.addOrReplaceChild("head",CubeListBuilder.create().texOffs(88,0).addBox(-3,-3,-3,6,6,3),
-                PartPose.offsetAndRotation(0,-.6F,-2,.05F,0,0));
+        var neck=body.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(108,0).addBox(-2.5F,-2.5F,-1.8F,5,5,2,new CubeDeformation(.42F,.24F,.45F)),
+                PartPose.offsetAndRotation(0,-1.48F,-4,.06F,0,0));
+        var head=neck.addOrReplaceChild("head",CubeListBuilder.create().texOffs(88,0).addBox(-3,-3,-3,6,6,3,new CubeDeformation(.23F,-.2F,.67F)),
+                PartPose.offsetAndRotation(0,-.61F,-1.68F,.05F,0,0));
         // A heavy square muzzle, set LOW and forward, with the chisels under it.
         var muzzle=head.addOrReplaceChild("muzzle",CubeListBuilder.create().texOffs(50,16).addBox(-2,-1.5F,-2,4,3,2),
-                PartPose.offset(0,1.3F,-3));
+                PartPose.offset(0,.90F,-3.34F));
         // THE INCISORS. Two orange chisels on a plane under the nose -- the animal's whole face at distance. A plane
         // rather than boxes: they are two texels tall and a box would be four faces of nothing. They hang ONE texel
         // below the muzzle and no more: at two the chisels came within a texel of the ground and the check counted
@@ -157,13 +158,13 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
         // Two small round ears PROUD OF THE SKULL, so they break the top outline, and deliberately not a pair:
         // different offsets and different rests, because R334 names the mirrored pose first.
         head.addOrReplaceChild("ear_left",CubeListBuilder.create().texOffs(72,16).addBox(-1,-1,-.5F,2,2,1),
-                PartPose.offsetAndRotation(2.3F,-3.0F,-.3F,0,.22F,.24F));
+                PartPose.offsetAndRotation(2.3F,-2.88F,-1.27F,0,.22F,.24F));
         head.addOrReplaceChild("ear_right",CubeListBuilder.create().texOffs(80,16).mirror().addBox(-1,-1,-.5F,2,2,1),
-                PartPose.offsetAndRotation(-2.2F,-3.2F,-.1F,0,-.18F,-.20F));
+                PartPose.offsetAndRotation(-2.2F,-2.96F,-1.15F,0,-.18F,-.20F));
         // THE LOG IT IS CARRYING, in its teeth, shown only while it is hauling. R301's whole middle clause is an
         // animal walking about with a piece of a tree in its mouth, and this is that piece.
         head.addOrReplaceChild("log",CubeListBuilder.create().texOffs(62,0).addBox(-1.5F,-1.5F,-5,3,3,9),
-                PartPose.offsetAndRotation(0,1.0F,-3.2F,0,.30F,.06F));
+                PartPose.offsetAndRotation(0,.85F,-4.15F,0,.30F,.06F));
         // FOUR LEGS, three parts each, hind visibly bigger than fore, every one given its own rest angle.
         limb(body,0,LEG_X[0],LEG_Z[0],FORE_UPPER,FORE_LOWER,3,3,3,0);
         limb(body,1,LEG_X[1],LEG_Z[1],FORE_UPPER,FORE_LOWER,3,3,3,14);
@@ -179,14 +180,14 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
     private static void limb(PartDefinition body,int index,float x,float z,float upper,float lower,
                              int wide,int deep,int footDeep,int col) {
         var top=body.addOrReplaceChild("limb"+index,CubeListBuilder.create().texOffs(col,LIMB_V)
-                        .addBox(-wide/2F,upper-3,-deep/2F,wide,3,deep),
+                        .addBox(-wide/2F,upper-3.45F,-deep/2F,wide,3,deep,new CubeDeformation(-.1F,.55F,-.05F)),
                 PartPose.offsetAndRotation(x,HIP_Y,z,ModelShapes.jitter(index,1)*.07F,
                         ModelShapes.jitter(index,2)*.11F,ModelShapes.jitter(index,3)*.06F));
         var shank=top.addOrReplaceChild("shank"+index,CubeListBuilder.create().texOffs(col,SHANK_V)
-                        .addBox(-(wide-1)/2F,0,-(deep-1)/2F,wide-1,Math.round(lower),deep-1),
+                        .addBox(-(wide-1)/2F,0,-(deep-1)/2F,wide-1,Math.round(lower),deep-1,new CubeDeformation(0,.59F,0)),
                 PartPose.offsetAndRotation(0,upper,0,ModelShapes.jitter(index,4)*.09F,0,0));
         shank.addOrReplaceChild("foot"+index,CubeListBuilder.create().texOffs(col,FOOT_V)
-                        .addBox(-wide/2F,0,-footDeep+1.5F,wide,1,footDeep),
+                        .addBox(-wide/2F,0,-footDeep+1.5F,wide,1,footDeep,new CubeDeformation(index<2?-.33F:-.35F,0,-.16F)),
                 PartPose.offsetAndRotation(0,lower,0,0,ModelShapes.jitter(index,5)*.09F,0));
     }
 
@@ -321,7 +322,11 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
             // roll the leg above it is carrying, or it tilts with every heave of the barrel and the check measures
             // the tilt as skate -- which it is, because the lowest texel of a tilted pad moves.
             paw[leg].xRot=foot.ankle-body.xRot-foot.clearance*.10F;
-            paw[leg].zRot=-body.zRot;
+            float side=leg%2==0?1:-1;
+            float fan=swim*(.5F+.5F*Mth.sin(t*.17F+own+leg*Mth.PI));
+            paw[leg].zRot=-body.zRot-upper[leg].zRot;
+            paw[leg].xRot+=swim*(fore?1.05F:2.12F)+fan*.42F;
+            paw[leg].yRot=side*(fore?.16F*work:-.11F-.34F*fan);
             upper[leg].yRot=(leg%2==0?1:-1)*(.04F+.05F*foot.clearance/Math.max(.1F,CLEAR))
                     +ModelShapes.jitter(leg,7)*.05F;
             // The weight shift at rest, off the beat and different on every leg: nearly the only thing a standing

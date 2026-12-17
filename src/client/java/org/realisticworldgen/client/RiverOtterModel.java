@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
@@ -154,13 +155,19 @@ public final class RiverOtterModel extends EntityModel<RiverOtterRenderState> {
     /** One limb. As on the beaver, the thigh's BOX is drawn at the bottom of the thigh so the hinge can be buried in
      *  the barrel and the lever is the whole length of the leg. */
     private static void limb(PartDefinition body,int index,float x,float z,int col) {
+        boolean front=index<2;
+        // Keep the existing coat UVs. The visible wrist now reaches beyond both
+        // joint centres so the paw stays joined when the limb folds to swim.
+        var thigh=front?new CubeDeformation(-.30F,.46F,-.28F):new CubeDeformation(.08F,.55F,.24F);
+        var wrist=new CubeDeformation(front?-.15F:.02F,(LOWER-2)*.5F+.34F,front?-.12F:.12F);
+        var toes=front?new CubeDeformation(-.42F,0,-.67F):new CubeDeformation(-.17F,0,-.10F);
         var top=body.addOrReplaceChild("limb"+index,CubeListBuilder.create().texOffs(col,26)
-                        .addBox(-1.5F,UPPER-3,-1.5F,3,3,3),
+                        .addBox(-1.5F,UPPER-3.34F,-1.5F,3,3,3,thigh),
                 PartPose.offsetAndRotation(x,HIP_Y,z,ModelShapes.jitter(index,1)*.08F,
                         ModelShapes.jitter(index,2)*.12F,ModelShapes.jitter(index,3)*.07F));
-        var shank=top.addOrReplaceChild("shank"+index,CubeListBuilder.create().texOffs(col,34).addBox(-1,0,-1,2,2,2),
+        var shank=top.addOrReplaceChild("shank"+index,CubeListBuilder.create().texOffs(col,34).addBox(-1,(LOWER-2)*.5F,-1,2,2,2,wrist),
                 PartPose.offsetAndRotation(0,UPPER,0,ModelShapes.jitter(index,4)*.10F,0,0));
-        shank.addOrReplaceChild("pad"+index,CubeListBuilder.create().texOffs(col,40).addBox(-1.5F,0,-2.5F,3,1,4),
+        shank.addOrReplaceChild("pad"+index,CubeListBuilder.create().texOffs(col,40).addBox(-1.5F,0,front?-2.25F:-2.70F,3,1,4,toes),
                 PartPose.offsetAndRotation(0,LOWER,0,0,ModelShapes.jitter(index,5)*.10F,0));
     }
 
@@ -300,8 +307,8 @@ public final class RiverOtterModel extends EntityModel<RiverOtterRenderState> {
             // SWIMMING: the legs are tucked and the body does the work. The hind pair beat a little, out of phase.
             if(swim>0) {
                 float beat=wave*2+(leg%2)*Mth.PI;
-                foot.back+=swim*(fore?1.4F:2.0F+1.2F*Math.max(0,Mth.sin(beat)));
-                foot.down-=swim*(fore?1.8F:1.0F);
+                foot.back+=swim*(fore?1.4F:4.35F+1.45F*Mth.sin(beat));
+                foot.down-=swim*(fore?2.2F:2.55F);
             }
             // EATING on a rock: it is up on its haunches with the fore paws holding the fish.
             if(eat>0) {
@@ -316,7 +323,14 @@ public final class RiverOtterModel extends EntityModel<RiverOtterRenderState> {
                     +slide*(leg%2==0?.20F:-.18F);
             // The pad is kept flat in the WORLD: it undoes the body's own pitch as well as the leg's.
             paw[leg].xRot=foot.ankle-body.xRot-foot.clearance*.08F;
-            paw[leg].zRot=-body.zRot;
+            float pawSide=leg%2==0?1F:-1F;
+            float kick=Mth.sin(wave*2+leg%2*Mth.PI);
+            float paddle=swim*(1-slide);
+            // Hind webs fan on the power stroke. The little forepaws fold under
+            // the chest on recovery and close toward each other around a catch.
+            paw[leg].xRot+=paddle*(fore?1.23F:2.56F+.44F*kick)+(fore?eat*.44F:0);
+            paw[leg].yRot=pawSide*(fore?.035F+eat*.38F:-.11F-paddle*(.29F+.2F*kick));
+            paw[leg].zRot=-body.zRot-upper[leg].zRot+pawSide*paddle*(fore?.38F:.16F*kick);
             upper[leg].yRot=(leg%2==0?1:-1)*(.05F+.06F*foot.clearance/Math.max(.1F,CLEAR))
                     +ModelShapes.jitter(leg,7)*.06F;
             float shift=still*.040F*Mth.sin(t*.0125F+own*3.1F+leg*1.9F);
