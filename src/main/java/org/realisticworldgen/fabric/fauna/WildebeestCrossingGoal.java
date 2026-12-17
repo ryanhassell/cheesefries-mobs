@@ -183,6 +183,7 @@ final class WildebeestCrossingGoal extends Goal {
         }
         if(mob.isInWater()&&enteredAt<0) {
             wave.enter(now);
+            mob.voice(Wildebeest.Voice.SPLASH_RUSH);
             enteredAt=now;
         }
         if(!mob.isInWater()&&mob.onGround()&&r.along(mob.getX(),mob.getZ())>=r.width()-.5) {

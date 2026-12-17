@@ -177,10 +177,19 @@ public final class WildlifeClientTest implements FabricClientGameTest {
                 if(n>450)throw new AssertionError("Warning probe timeout");
                 context.waitTicks(1);
             }
+            var savanna=server.computeOnServer(s->new org.realisticworldgen.fabric.fauna.SavannaProbe(
+                    s.overworld(),new BlockPos(x,y,z)));
+            context.waitTicks(65);
+            server.computeOnServer(s->{savanna.close();return true;});
             context.runOnClient(client->client.getSoundManager().removeListener(monitor));
+            for(String key:java.util.List.of("giraffe.snort","ostrich.hiss","ostrich.chick.peep",
+                    "white_rhinoceros.snort","white_rhinoceros.wallow","white_rhinoceros.calf.squeal","white_rhinoceros.pant"))
+                if(heard.getOrDefault("mob."+key,0)!=1)throw new AssertionError("Savanna cue "+key+" "+heard);
+            if(heard.getOrDefault("mob.wildebeest.gnu",0)!=2)throw new AssertionError("Herd answer "+heard);
+            System.out.println("LIVE_SAVANNA "+heard);
             if(heard.getOrDefault("mob.crocodile.hiss",0)!=1||heard.getOrDefault("mob.hippo.yawn",0)!=1)
                 throw new AssertionError("Wildlife warning audio "+heard);
-            System.out.println("LIVE_VOICES registered=36 hiss=1 yawn=1");
+            System.out.println("LIVE_VOICES registered=57 hiss=1 yawn=1");
             server.runCommand("gamemode spectator @a");
             server.runCommand("tp @a "+(x+.5)+" "+(y+5)+" "+(z-4.5)+" 0 39");
             context.waitTicks(10);

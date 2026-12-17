@@ -61,7 +61,6 @@ import java.util.UUID;
 public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,FollowLeaderGoal.Follower {
     /** The states of the page (9): idle, walk, canter, gallop, graze, mill, plunge, swim, bolt, sleep. New values go on the END. */
     public enum Work {IDLE,WALK,CANTER,GALLOP,GRAZE,MILL,PLUNGE,SWIM,BOLT,SLEEP}
-    /** The voices of the page ({@code mob.wildebeest.<name>}); LF2-V1 fills {@link #voice}. */
     public enum Voice {GNU,SNORT,CALF_BLEAT,SPLASH_RUSH}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Wildebeest.class,EntityDataSerializers.BYTE);
@@ -96,7 +95,8 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     private FollowLeaderGoal follow;
     private MigrateRouteGoal route;
     WildebeestCrossingGoal crossing;
-    private int alarm,plungeTicks;
+    private int alarm,plungeTicks,quietTicks;
+    private final SavannaCalls.Reply reply=new SavannaCalls.Reply();
     private boolean milling,plunging;
     private UUID mother;
     private Wildebeest motherSeen;
@@ -160,8 +160,15 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     /** The crossing's hooks (LF2-B3b): the herd is milling on a bank, or plunging into the river. */
     public void setMilling(boolean milling) {this.milling=milling;}
     public void setPlunging(boolean plunging) {this.plunging=plunging;}
-    /** The empty voice hook (LF2-V1 fills it). */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case GNU -> BigFaunaCall.WILDEBEEST_GNU;
+            case SNORT -> BigFaunaCall.WILDEBEEST_SNORT;
+            case CALF_BLEAT -> BigFaunaCall.WILDEBEEST_CALF_BLEAT;
+            case SPLASH_RUSH -> BigFaunaCall.WILDEBEEST_SPLASH_RUSH;
+        };
+        SavannaCalls.play(this,call,voice==Voice.SPLASH_RUSH?.74F:.5F);
+    }
 
     // ---------------------------------------------------------------- what a pack sees
 
@@ -219,7 +226,34 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
         double speed=getDeltaMovement().horizontalDistance();
         if(speed>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
         boolean bolting=scatter!=null&&scatter.running()||alarm>0&&speed>.1;
+        Work previous=work();
         setWork(workFor(plunging,(isInWater()||crossing.swimming())&&!plunging,milling,bolting,doing,speed));
+        if(quietTicks>0) quietTicks--;
+        if(work()==Work.BOLT&&previous!=Work.BOLT&&quietTicks==0&&!isBaby()) {
+            voice(Voice.SNORT);
+            quietTicks=60;
+        }
+        if(reply.pending()) {
+            if(reply.tick(canAnswer())) {
+                voice(Voice.GNU);
+                quietTicks=140;
+            }
+        } else if(quietTicks==0&&SavannaCalls.due(this,isBaby()?900:1680)&&canAnswer()) {
+            if(isBaby()) voice(Voice.CALF_BLEAT);
+            else {
+                voice(Voice.GNU);
+                quietTicks=140;
+                for(var neighbor:level().getEntitiesOfClass(Wildebeest.class,getBoundingBox().inflate(12),
+                        w->w!=this&&!w.isBaby()&&w.canAnswer()&&!w.reply.pending()&&w.quietTicks==0)) {
+                    neighbor.reply.invite(24);
+                    break;
+                }
+            }
+        }
+    }
+
+    private boolean canAnswer() {
+        return !alarmed()&&(work()==Work.GRAZE||work()==Work.IDLE||work()==Work.WALK)&&SavannaCalls.canCall(this);
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying
@@ -289,7 +323,6 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
         alarm=0;milling=false;plunging=false;
     }
 
-    /** No voices yet (LF2-V1 fills voice()); the animal is quiet until then. */
     @Override protected float getSoundVolume() {return .6F;}
     @Override public boolean removeWhenFarAway(double distance) {return false;}
     @Override public boolean canBeLeashed() {return false;}

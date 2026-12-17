@@ -54,7 +54,6 @@ import java.util.UUID;
 public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,WallowGoal.Wallower {
     /** The states of the page (9): idle (ear swivel), walk, trot, graze, wallow, tell, charge, lost, sleep. New values go on the END. */
     public enum Work {IDLE,WALK,TROT,GRAZE,WALLOW,TELL,CHARGE,LOST,SLEEP}
-    /** The voices of the page (`mob.white_rhinoceros.<name>`); LF2-V fills {@link #voice}. */
     public enum Voice {SNORT,PANT,CALF_SQUEAL,WALLOW}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(WhiteRhinoceros.class,EntityDataSerializers.BYTE);
@@ -74,6 +73,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
 
     private Mind mind;
     private int alarm,motherLook;
+    private final SavannaCalls.Reply reply=new SavannaCalls.Reply();
     private long nextWallow,hitAt=-1;
     private UUID hitBy,mother;
     private WhiteRhinoceros motherSeen;
@@ -121,8 +121,15 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
     private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
 
-    /** The empty voice hook (LF2-V fills it): called when the animal snorts, pants, squeals or wallows. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case SNORT -> BigFaunaCall.WHITE_RHINOCEROS_SNORT;
+            case PANT -> BigFaunaCall.WHITE_RHINOCEROS_PANT;
+            case CALF_SQUEAL -> BigFaunaCall.WHITE_RHINOCEROS_CALF_SQUEAL;
+            case WALLOW -> BigFaunaCall.WHITE_RHINOCEROS_WALLOW;
+        };
+        SavannaCalls.play(this,call,voice==Voice.SNORT?1F:.55F);
+    }
 
     // ---------------------------------------------------------------- the charge's side
 
@@ -185,7 +192,21 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
         if(alarm>0) alarm--;
         double speed=getDeltaMovement().horizontalDistance();
         if(Mth.abs((float)speed)>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
+        Work previous=work();
         setWork(workFor(wallowTick()>=0,charging,Tell.winding(entityData.get(TELL)),lost,doing,speed));
+        Work current=work();
+        if(current!=previous) {
+            if(current==Work.TELL) voice(Voice.SNORT);
+            if(current==Work.WALLOW) voice(Voice.WALLOW);
+        }
+        boolean resting=current==Work.IDLE||current==Work.WALK||current==Work.GRAZE;
+        if(isBaby()) {
+            if(resting&&SavannaCalls.due(this,820)&&calm()&&SavannaCalls.canCall(this)) {
+                voice(Voice.CALF_SQUEAL);
+                var cow=motherOf();
+                if(cow!=null&&distanceToSqr(cow)<144) cow.reply.invite(20);
+            }
+        } else if(reply.pending()&&reply.tick(resting&&calm()&&SavannaCalls.canCall(this))) voice(Voice.PANT);
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying
@@ -237,7 +258,6 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
         alarm=0;charging=false;lost=false;
     }
 
-    /** No voices yet (LF2-V fills voice()); the animal is quiet until then. */
     @Override protected float getSoundVolume() {return .7F;}
     @Override public boolean removeWhenFarAway(double distance) {return false;}
     @Override public boolean canBeLeashed() {return false;}

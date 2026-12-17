@@ -61,7 +61,6 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
         BrowseHighGoal.Browser {
     /** The states of giraffe.md 9. New values go on the END (the value is synced as an ordinal). */
     public enum Work {IDLE,WALK,GALLOP,BROWSE_HIGH,DRINK_SPLAY,LOOKOUT,STOOP,NECK,KICK,SLEEP}
-    /** The voices of giraffe.md 8 (mob.giraffe.NAME). LF2-V1 fills {@link #voice}. */
     public enum Voice {SNORT,HUM,CALF_BLEAT,NECK_THUD}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Giraffe.class,EntityDataSerializers.BYTE);
@@ -123,7 +122,7 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
         goalSelector.addGoal(5,new BrowseHighGoal(this,mind(),WALK,this));
         sentinel=new SentinelGoal(this,GiraffeContent.sentinelRules(),WALK,this);
         goalSelector.addGoal(6,sentinel);
-        goalSelector.addGoal(7,new SparGoal(this,16,WALK,1200,()->true,phase->necking=phase>=0F,null));
+        goalSelector.addGoal(7,new SparGoal(this,16,WALK,1200,()->true,phase->necking=phase>=0F,BigFaunaCall.GIRAFFE_NECK_THUD.event()));
         goalSelector.addGoal(8,new FollowMotherGoal(this,this::nearestAdult,6,2.5,1.1,1.5));
         goalSelector.addGoal(9,new FollowLeaderGoal(this,1.0,KIN,6,600).steady());
         wiring.rest(10);
@@ -163,8 +162,15 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
     private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
 
-    /** The empty voice hook (LF2-V1 fills it). */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case SNORT -> BigFaunaCall.GIRAFFE_SNORT;
+            case HUM -> BigFaunaCall.GIRAFFE_HUM;
+            case CALF_BLEAT -> BigFaunaCall.GIRAFFE_CALF_BLEAT;
+            case NECK_THUD -> BigFaunaCall.GIRAFFE_NECK_THUD;
+        };
+        SavannaCalls.play(this,call,voice==Voice.HUM?.18F:voice==Voice.SNORT?1F:.55F);
+    }
 
     // ---------------------------------------------------------------- the kick's side
 
@@ -248,6 +254,11 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
         boolean drinking=doing==MobBehaviour.Doing.BROWSE&&!browsing;
         boolean lookout=sentinel!=null&&sentinel.watch().holds();
         setWork(workFor(kickValue(),necking,browsing,drinking,lookout,stooping(),doing,speed));
+        if(!alarmed()&&SavannaCalls.due(this,isBaby()?780:1480)) {
+            if(isBaby()&&(work()==Work.IDLE||work()==Work.WALK)) voice(Voice.CALF_BLEAT);
+            if(!isBaby()&&(work()==Work.IDLE||work()==Work.SLEEP)&&SavannaCalls.night(level().getDefaultClockTime()))
+                voice(Voice.HUM);
+        }
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

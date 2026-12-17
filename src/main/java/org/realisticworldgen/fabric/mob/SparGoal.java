@@ -91,7 +91,7 @@ public final class SparGoal extends Goal {
         int jab=(int)(phase*JABS*2);
         if(jab!=lastJab&&jab%2==1) {
             lastJab=jab;
-            if(clash!=null) mob.level().playSound(null,mob.getX(),mob.getY(),mob.getZ(),clash,SoundSource.NEUTRAL,
+            if(clash!=null&&!mob.isSilent()) mob.level().playSound(null,mob.getX(),mob.getY(),mob.getZ(),clash,SoundSource.NEUTRAL,
                     1F,.8F+mob.getRandom().nextFloat()*.2F);
             double dx=partner.getX()-mob.getX(),dz=partner.getZ()-mob.getZ(),d=Math.max(.1,Math.sqrt(dx*dx+dz*dz));
             partner.push(dx/d*.18,.02,dz/d*.18);

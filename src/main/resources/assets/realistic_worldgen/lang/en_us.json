@@ -400,5 +400,21 @@
   "subtitles.realistic_worldgen.mob.andean_condor.clack": "Andean condor clacks its beak",
   "subtitles.realistic_worldgen.mob.andean_condor.whoosh": "Andean condor sweeps overhead",
   "subtitles.realistic_worldgen.mob.marine_iguana.sneeze": "Marine iguana sneezes",
-  "subtitles.realistic_worldgen.mob.marine_iguana.hiss": "Marine iguana hisses"
+  "subtitles.realistic_worldgen.mob.marine_iguana.hiss": "Marine iguana hisses",
+  "subtitles.realistic_worldgen.mob.giraffe.snort": "Giraffe snorts",
+  "subtitles.realistic_worldgen.mob.giraffe.hum": "Giraffe hums",
+  "subtitles.realistic_worldgen.mob.giraffe.calf.bleat": "Giraffe calf bleats",
+  "subtitles.realistic_worldgen.mob.giraffe.neck_thud": "Giraffes clash",
+  "subtitles.realistic_worldgen.mob.white_rhinoceros.snort": "White rhinoceros snorts",
+  "subtitles.realistic_worldgen.mob.white_rhinoceros.pant": "White rhinoceros pants",
+  "subtitles.realistic_worldgen.mob.white_rhinoceros.calf.squeal": "Rhinoceros calf squeals",
+  "subtitles.realistic_worldgen.mob.white_rhinoceros.wallow": "White rhinoceros wallows",
+  "subtitles.realistic_worldgen.mob.wildebeest.gnu": "Wildebeest grunts",
+  "subtitles.realistic_worldgen.mob.wildebeest.snort": "Wildebeest snorts",
+  "subtitles.realistic_worldgen.mob.wildebeest.calf.bleat": "Wildebeest calf bleats",
+  "subtitles.realistic_worldgen.mob.wildebeest.splash_rush": "Wildebeest plunges into water",
+  "subtitles.realistic_worldgen.mob.ostrich.boom": "Ostrich booms",
+  "subtitles.realistic_worldgen.mob.ostrich.hiss": "Ostrich hisses",
+  "subtitles.realistic_worldgen.mob.ostrich.chick.peep": "Ostrich chick peeps",
+  "subtitles.realistic_worldgen.mob.ostrich.footfall_run": "Ostrich runs"
 }

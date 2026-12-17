@@ -2,8 +2,8 @@
   "mob.lion.roar": {
     "sounds": [
       {
-        "name": "minecraft:entity.ravager.roar",
-        "type": "event"
+        "name": "realistic_worldgen:ambient/mob_lion_roar",
+        "stream": false
       }
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.lion.roar"
@@ -11,8 +11,8 @@
   "mob.lion.growl": {
     "sounds": [
       {
-        "name": "minecraft:entity.polar_bear.warning",
-        "type": "event"
+        "name": "realistic_worldgen:ambient/mob_lion_growl",
+        "stream": false
       }
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.lion.growl"
@@ -20,8 +20,8 @@
   "mob.lion.huff": {
     "sounds": [
       {
-        "name": "minecraft:entity.ravager.attack",
-        "type": "event"
+        "name": "realistic_worldgen:ambient/mob_lion_huff",
+        "stream": false
       }
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.lion.huff"
@@ -29,8 +29,8 @@
   "mob.lion.cub.mew": {
     "sounds": [
       {
-        "name": "minecraft:entity.cat.ambient",
-        "type": "event"
+        "name": "realistic_worldgen:ambient/mob_lion_cub_mew",
+        "stream": false
       }
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.lion.cub.mew"
@@ -38,8 +38,8 @@
   "mob.lion.purr_breath": {
     "sounds": [
       {
-        "name": "minecraft:entity.cat.purr",
-        "type": "event"
+        "name": "realistic_worldgen:ambient/mob_lion_purr_breath",
+        "stream": false
       }
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.lion.purr_breath"
@@ -493,5 +493,149 @@
       }
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.marine_iguana.hiss"
+  },
+  "mob.giraffe.snort": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_giraffe_snort",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.giraffe.snort"
+  },
+  "mob.giraffe.hum": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_giraffe_hum",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.giraffe.hum"
+  },
+  "mob.giraffe.calf.bleat": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_giraffe_calf_bleat",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.giraffe.calf.bleat"
+  },
+  "mob.giraffe.neck_thud": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_giraffe_neck_thud",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.giraffe.neck_thud"
+  },
+  "mob.white_rhinoceros.snort": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_white_rhinoceros_snort",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.white_rhinoceros.snort"
+  },
+  "mob.white_rhinoceros.pant": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_white_rhinoceros_pant",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.white_rhinoceros.pant"
+  },
+  "mob.white_rhinoceros.calf.squeal": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_white_rhinoceros_calf_squeal",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.white_rhinoceros.calf.squeal"
+  },
+  "mob.white_rhinoceros.wallow": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_white_rhinoceros_wallow",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.white_rhinoceros.wallow"
+  },
+  "mob.wildebeest.gnu": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_wildebeest_gnu",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.wildebeest.gnu"
+  },
+  "mob.wildebeest.snort": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_wildebeest_snort",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.wildebeest.snort"
+  },
+  "mob.wildebeest.calf.bleat": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_wildebeest_calf_bleat",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.wildebeest.calf.bleat"
+  },
+  "mob.wildebeest.splash_rush": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_wildebeest_splash_rush",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.wildebeest.splash_rush"
+  },
+  "mob.ostrich.boom": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_ostrich_boom",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.ostrich.boom"
+  },
+  "mob.ostrich.hiss": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_ostrich_hiss",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.ostrich.hiss"
+  },
+  "mob.ostrich.chick.peep": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_ostrich_chick_peep",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.ostrich.chick.peep"
+  },
+  "mob.ostrich.footfall_run": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_ostrich_footfall_run",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.ostrich.footfall_run"
   }
 }

@@ -37,7 +37,7 @@ class BigFaunaVoiceTests {
             byte[] digest=MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(ogg));
             assertTrue(hashes.add(HexFormat.of().formatHex(digest)),call.key);
         }
-        assertEquals(36,hashes.size());
+        assertEquals(57,hashes.size());
     }
 
     @Test void minecraftDecodesAllCallsWithinTheQuietBand() throws Exception {

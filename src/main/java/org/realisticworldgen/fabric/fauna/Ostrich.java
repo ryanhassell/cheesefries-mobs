@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -102,6 +103,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
 
     private Mind mind;
     private int alarm,cockLook;
+    private long lastBoom=Long.MIN_VALUE;
     private Sprint sprint=Sprint.FRESH;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private boolean rolling;
@@ -163,7 +165,11 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
     }
     @Override public boolean holding() {return false;}
     @Override public void tested(Entity by) {setAlarm(true);alarm=Math.max(alarm,MobBehaviour.SEARCH_EVERY*3);}
-    @Override public void setAlarm(boolean alarmed) {if(alarmed) alarm=Math.max(alarm,40);}
+    @Override public void setAlarm(boolean alarmed) {
+        if(!alarmed) return;
+        if(alarm==0&&!isBaby()) SavannaCalls.play(this,BigFaunaCall.OSTRICH_HISS,.69F);
+        alarm=Math.max(alarm,40);
+    }
     @Override public boolean alarmed() {return alarm>0;}
     @Override public void setDoing(MobBehaviour.Doing doing) {
         this.doing=doing;
@@ -214,6 +220,23 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         double speed=getDeltaMovement().horizontalDistance();
         if(Mth.abs((float)speed)>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
         setWork(workFor(rolling,doing,speed));
+        if(!fleeing&&(work()==Work.IDLE||work()==Work.PECK||work()==Work.WALK)) {
+            if(isBaby()) {
+                if(SavannaCalls.due(this,740)) SavannaCalls.play(this,BigFaunaCall.OSTRICH_CHICK_PEEP,.43F);
+            } else if(male()&&SavannaCalls.due(this,1260)) {
+                long clock=level().getDefaultClockTime();
+                if(CanyonWren.dawn(clock)&&lastBoom!=SavannaCalls.morning(clock)&&SavannaCalls.canCall(this)) {
+                    lastBoom=SavannaCalls.morning(clock);
+                    SavannaCalls.play(this,BigFaunaCall.OSTRICH_BOOM,.83F);
+                }
+            }
+        }
+    }
+
+    @Override protected void playStepSound(BlockPos pos,BlockState state) {
+        if(work()==Work.RUN&&onGround()&&!isInWater())
+            SavannaCalls.play(this,BigFaunaCall.OSTRICH_FOOTFALL_RUN,.38F);
+        else super.playStepSound(pos,state);
     }
     public Sprint sprint() {return sprint;}
 

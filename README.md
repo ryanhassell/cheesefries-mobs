@@ -4,6 +4,14 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Savanna sounds in 0.13.0
+
+Giraffes, white rhinos, wildebeest, lions and ostriches each have their own calls, including separate voices for the young. All 21 sounds are original and synthesized. Lion calls replace five borrowed game sounds.
+
+Listen for an ostrich at dawn, a male lion at dusk and a low giraffe hum after dark. A white rhino snorts as it prepares to charge. A wildebeest can get one answer from a nearby adult, and its splash plays when it hits the river.
+
+[Listen to all 21 sounds offline](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.13.0/Cheesefries-savanna-calls-0.13.0.html) by downloading the HTML file and opening it in a browser.
+
 ## Giant anteater foraging in 0.12.3
 
 Giant anteaters now check for an exposed side before committing to a loaded termite mound. They skip buried walls and fresh scars, and can return once the scar has healed enough to reopen. They can still follow a distant colony into new terrain.
@@ -78,7 +86,7 @@ In sable habitat, one in six fallen trunks on average has an open core. Look for
 
 A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. It curls up at the entrance and moves on if the opening is blocked. Shallow snow can cover the doorstep.
 
-**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.12.3 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
+**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.13.0 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
 
 [See the sable in its den](art/0.7.0/coverage.md#sable-den).
 
@@ -132,11 +140,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.12.3
+## Install 0.13.0
 
 Generation 238 worlds can continue with the same selection of mods. Replace all installed Cheesefries jars together on the client and server. Keep a separate installation with the original versions for generation 237 worlds.
 
-Download [`cheesefries-mobs-0.12.3.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.12.3/cheesefries-mobs-0.12.3.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.13.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.13.0/cheesefries-mobs-0.13.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.2.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.1) and [World Generator 0.2.2](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.2). [Biomes 0.2.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.2) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 

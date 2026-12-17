@@ -44,7 +44,28 @@ public enum BigFaunaCall {
     ANDEAN_CONDOR_WHOOSH("mob.andean_condor.whoosh"),
     MARINE_IGUANA_SNEEZE("mob.marine_iguana.sneeze"),
     MARINE_IGUANA_HISS("mob.marine_iguana.hiss"),
-    CROCODILE_HISS("mob.crocodile.hiss");
+    CROCODILE_HISS("mob.crocodile.hiss"),
+    GIRAFFE_SNORT("mob.giraffe.snort"),
+    GIRAFFE_HUM("mob.giraffe.hum"),
+    GIRAFFE_CALF_BLEAT("mob.giraffe.calf.bleat"),
+    GIRAFFE_NECK_THUD("mob.giraffe.neck_thud"),
+    WHITE_RHINOCEROS_SNORT("mob.white_rhinoceros.snort"),
+    WHITE_RHINOCEROS_PANT("mob.white_rhinoceros.pant"),
+    WHITE_RHINOCEROS_CALF_SQUEAL("mob.white_rhinoceros.calf.squeal"),
+    WHITE_RHINOCEROS_WALLOW("mob.white_rhinoceros.wallow"),
+    WILDEBEEST_GNU("mob.wildebeest.gnu"),
+    WILDEBEEST_SNORT("mob.wildebeest.snort"),
+    WILDEBEEST_CALF_BLEAT("mob.wildebeest.calf.bleat"),
+    WILDEBEEST_SPLASH_RUSH("mob.wildebeest.splash_rush"),
+    LION_ROAR("mob.lion.roar"),
+    LION_GROWL("mob.lion.growl"),
+    LION_HUFF("mob.lion.huff"),
+    LION_CUB_MEW("mob.lion.cub.mew"),
+    LION_PURR_BREATH("mob.lion.purr_breath"),
+    OSTRICH_BOOM("mob.ostrich.boom"),
+    OSTRICH_HISS("mob.ostrich.hiss"),
+    OSTRICH_CHICK_PEEP("mob.ostrich.chick.peep"),
+    OSTRICH_FOOTFALL_RUN("mob.ostrich.footfall_run");
 
     public final String key;
 

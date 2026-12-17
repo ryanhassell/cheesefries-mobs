@@ -25,11 +25,11 @@ public final class LionContent {
     private LionContent() {}
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,path);}
 
-    public static final SoundEvent ROAR=SoundEvent.createVariableRangeEvent(id("mob.lion.roar"));
-    public static final SoundEvent GROWL=SoundEvent.createVariableRangeEvent(id("mob.lion.growl"));
-    public static final SoundEvent HUFF=SoundEvent.createVariableRangeEvent(id("mob.lion.huff"));
-    public static final SoundEvent MEW=SoundEvent.createVariableRangeEvent(id("mob.lion.cub.mew"));
-    public static final SoundEvent PURR=SoundEvent.createVariableRangeEvent(id("mob.lion.purr_breath"));
+    public static final SoundEvent ROAR=BigFaunaCall.LION_ROAR.event();
+    public static final SoundEvent GROWL=BigFaunaCall.LION_GROWL.event();
+    public static final SoundEvent HUFF=BigFaunaCall.LION_HUFF.event();
+    public static final SoundEvent MEW=BigFaunaCall.LION_CUB_MEW.event();
+    public static final SoundEvent PURR=BigFaunaCall.LION_PURR_BREATH.event();
 
     /** Savanna pride. The male and cub have their own dimensions. */
     public static final EntityType<Lion> LION=EntityType.Builder.of(Lion::new,MobCategory.CREATURE)
@@ -48,11 +48,6 @@ public final class LionContent {
         if(BuiltInRegistries.ENTITY_TYPE.containsKey(id("lion"))) return;
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("lion"),LION);
         Registry.register(BuiltInRegistries.ITEM,id("lion_spawn_egg"),LION_SPAWN_EGG);
-        Registry.register(BuiltInRegistries.SOUND_EVENT,ROAR.location(),ROAR);
-        Registry.register(BuiltInRegistries.SOUND_EVENT,GROWL.location(),GROWL);
-        Registry.register(BuiltInRegistries.SOUND_EVENT,HUFF.location(),HUFF);
-        Registry.register(BuiltInRegistries.SOUND_EVENT,MEW.location(),MEW);
-        Registry.register(BuiltInRegistries.SOUND_EVENT,PURR.location(),PURR);
         SpawnPlacements.register(LION,SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,Lion::checkSpawnRules);
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries->entries.accept(LION_SPAWN_EGG));
     }
