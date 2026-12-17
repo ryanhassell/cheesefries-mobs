@@ -120,23 +120,25 @@ public final class GiantAnteater extends Animal implements Mind.Holder,MobBehavi
         // The pause first: nose up, still, reading the air. STAND hands a CLOSE threat to Defend below.
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,1.1,null);
         goalSelector.addGoal(2,new Defend());
-        goalSelector.addGoal(3,new OpenMoundGoal(this,this,.95,this::hungry,
+        var forage=new OpenMoundGoal(this,this,.95,this::hungry,
                 state->state.is(WorldgenContent.TERMITE_MOUND),
                 state->state.is(WorldgenContent.TERMITE_COMB),
                 state->state.is(WorldgenContent.TERMITE_SCAR),
                 state->state.getValue(TermiteScarBlock.REPAIR),
-                ()->WorldgenContent.TERMITE_SCAR.defaultBlockState(),OpenMoundGoal.Style.SIP,this::sipped,TermiteNests::tornBy));
+                ()->WorldgenContent.TERMITE_SCAR.defaultBlockState(),OpenMoundGoal.Style.SIP,this::sipped,TermiteNests::tornBy);
+        goalSelector.addGoal(3,forage);
         // BreedGoal reads its level as a ServerLevel in its constructor: always true in the game, not on the tests' plain level.
         if(level() instanceof ServerLevel) goalSelector.addGoal(4,new BreedGoal(this,1.0));
         goalSelector.addGoal(5,new TemptGoal(this,1.1,this::isFood,false));
         goalSelector.addGoal(6,new FollowParentGoal(this,1.1));
         wiring.drink(6,.85);
         goalSelector.addGoal(7,new RestUnderTail());
-        goalSelector.addGoal(8,new WaterAvoidingRandomStrollGoal(this,.8,.6F) {
+        goalSelector.addGoal(8,forage.approachColony());
+        goalSelector.addGoal(9,new WaterAvoidingRandomStrollGoal(this,.8,.6F) {
             @Override public boolean canUse() {return abroad()&&super.canUse();}
         });
-        goalSelector.addGoal(9,new LookAtPlayerGoal(this,Player.class,7));
-        goalSelector.addGoal(10,new RandomLookAroundGoal(this));
+        goalSelector.addGoal(10,new LookAtPlayerGoal(this,Player.class,7));
+        goalSelector.addGoal(11,new RandomLookAroundGoal(this));
     }
 
     /** Hungry enough to sip: abroad, grown, not sated, not afraid, not just struck. */

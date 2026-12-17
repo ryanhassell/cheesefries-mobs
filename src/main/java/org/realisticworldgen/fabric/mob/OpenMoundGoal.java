@@ -109,8 +109,46 @@ public final class OpenMoundGoal extends Goal {
     private boolean through,real;
     /** The mound it is walking to, the colony it fed at last (the leave rule) and the one mound it found nothing in. */
     private MoundFinder.Pick plan;
+    private ColonyWalk approach;
+
+    /** Optional lower-priority walk for anteaters on the edge of a colony. */
+    public Goal approachColony() {
+        if(approach==null)approach=new ColonyWalk(mob,hungry,speed);
+        return approach;
+    }
     private long avoid,skip;
     private BlockPos claimed;
+    private int approachTicks;
+    private BlockPos reachedWall;
+
+    // A wide adult may reach the near wall while its assigned stand point
+    // is still on the opposite side. Look for a flank it can work from here.
+    private BlockPos withinReach() {
+        if(approach==null||plan==null)return null;
+        var mound=plan.mound();
+        if(Math.hypot(mob.getX()-mound.x(),mob.getZ()-mound.z())>mound.reach()+REACH+2)return null;
+        var level=mob.level();
+        var eye=mob.getEyePosition();
+        var grid=org.realisticworldgen.fabric.TermiteScarBlock.grid((ServerLevel)level);
+        BlockPos best=null;
+        double nearest=Double.POSITIVE_INFINITY;
+        for(var cell:BlockPos.betweenClosed(mob.blockPosition().offset(-2,-1,-2),mob.blockPosition().offset(2,1,2))) {
+            if(Math.hypot(cell.getX()+.5-mound.x(),cell.getZ()+.5-mound.z())>mound.reach()+1.5)continue;
+            var state=level.getBlockState(cell);
+            if(!wall.test(state)&&!(scar.test(state)&&reopen(repairOf,state)))continue;
+            if(!airBeside(grid,cell.getX(),cell.getY(),cell.getZ()))continue;
+            var center=net.minecraft.world.phys.Vec3.atCenterOf(cell);
+            if(eye.distanceToSqr(center)>=nearest)continue;
+            var hit=level.clip(new net.minecraft.world.level.ClipContext(eye,center,
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE,mob));
+            if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK
+                    ||!cell.equals(hit.getBlockPos())||eye.distanceToSqr(hit.getLocation())>REACH*REACH)continue;
+            best=cell.immutable();
+            nearest=eye.distanceToSqr(center);
+        }
+        return best;
+    }
     private final net.minecraft.util.RandomSource legs=net.minecraft.util.RandomSource.create();
 
     public OpenMoundGoal(PathfinderMob mob,MobBehaviour.Busy busy,double speed,java.util.function.BooleanSupplier hungry,
@@ -155,12 +193,19 @@ public final class OpenMoundGoal extends Goal {
         plan=null;at=null;
         var planet=MobSpawns.planet(level);
         if(planet==null) {at=find(mob.blockPosition(),RANGE,null);return at!=null;}
-        var result=lookFrom(MoundFinder.of(TermiteMounds.of(planet)),reader(level),mob.getRandom(),mob.getX(),mob.getZ(),
+        var source=MoundFinder.of(TermiteMounds.of(planet));
+        var result=lookFrom(source,reader(level),mob.getRandom(),mob.getX(),mob.getZ(),
                 avoid,skip,Spots.Claims.of(level),mob.getUUID(),level.getGameTime());
         // A tile still cold: look again soon, the next look draws the next one.
         if(result.pending()&&result.pick()==null&&fresh) look=LOOK_EVERY/6;
+        if(fresh&&approach!=null) {
+            // Do not wait indefinitely on cold tiles when the first known mound
+            // is outside the loaded world. Feeding still preempts the walk.
+            approach.offer(result.pick()==null
+                    ?DryApproach.choose(level,source,mob.getX(),mob.getZ(),avoid,skip):null);
+        }
         if(result.pick()==null) return false;
-        plan=result.pick();walking=0;leg=0;
+        plan=result.pick();walking=0;leg=0;approachTicks=0;reachedWall=null;
         var m=plan.mound();
         claimed=new BlockPos((int)Math.floor(m.x()),m.base(),(int)Math.floor(m.z()));
         return true;
@@ -197,6 +242,7 @@ public final class OpenMoundGoal extends Goal {
             if(!level.hasChunkAt(new BlockPos(x0,m.base(),z0))||!level.hasChunkAt(new BlockPos(x1,m.base(),z0))
                     ||!level.hasChunkAt(new BlockPos(x0,m.base(),z1))||!level.hasChunkAt(new BlockPos(x1,m.base(),z1)))
                 return MoundFinder.State.UNLOADED;
+            if(approach!=null&&!DryApproach.clear(level,mob.getX(),mob.getZ(),m.x(),m.z()))return MoundFinder.State.UNLOADED;
             return MoundFinder.classify(leastRepair(grid,m,scar,repairOf));
         };
     }
@@ -225,7 +271,15 @@ public final class OpenMoundGoal extends Goal {
             return;
         }
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY()+.5,at.getZ()+.5);
-        if(!mob.blockPosition().closerThan(at,REACH)) {
+        if(!mob.blockPosition().closerThan(at,REACH)&&!(at.equals(reachedWall)
+                &&new net.minecraft.world.phys.AABB(at).distanceToSqr(mob.getEyePosition())<=REACH*REACH)) {
+            if(approach!=null&&plan!=null&&!through) {
+                if(++approachTicks>200) {dropPlan();return;}
+                if(approachTicks%5==1) {
+                    var closer=withinReach();
+                    if(closer!=null) {at=reachedWall=closer;return;}
+                }
+            }
             if(mob.getNavigation().isDone()) Spots.Mover.of(mob).pathTo(at,speed);
             return;
         }
@@ -293,6 +347,10 @@ public final class OpenMoundGoal extends Goal {
         double dx=sx-mob.getX(),dz=sz-mob.getZ(),d=Math.hypot(dx,dz);
         if(++walking>WALK_GIVE_UP) {dropPlan();return;}
         if(walking%40==0&&claimed!=null) Spots.Claims.of(level).refresh(claimed,LooseSpots.MOUND,mob.getUUID(),level.getGameTime());
+        if(approach!=null&&d<=MoundFinder.LEG&&walking%5==1) {
+            at=reachedWall=withinReach();
+            if(at!=null)return;
+        }
         if(d<=MoundFinder.NEAR) {
             at=find(BlockPos.containing(sx,mob.getY(),sz),AT_MOUND,plan.mound());
             if(at==null) dropPlan();

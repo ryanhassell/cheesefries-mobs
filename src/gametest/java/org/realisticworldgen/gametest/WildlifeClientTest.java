@@ -472,6 +472,18 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             }
             if(digging.size()!=1)throw new AssertionError("expected one digging render "+digging);
             System.out.println("LIVE_SEEP rendered="+digging.size());
+
+            // The closest mound is outside the ordinary 96-block search.
+            // Follow from above so this trial also works at five simulation chunks.
+            server.runCommand("time set day");
+            server.runCommand("tp @a 1300 145 -504");
+            context.waitTicks(125);
+            var food=server.computeOnServer(s->new org.realisticworldgen.fabric.fauna.ForageProbe(s.overworld(),1328,-560));
+            for(int checks=0;!server.computeOnServer(s->food.observe());checks++) {
+                if(checks%35==0) server.runCommand(server.computeOnServer(s->food.observerCommand()));
+                context.waitTicks(4);
+                if(checks>825)throw new AssertionError("Foraging timed out");
+            }
         }
         try(var reopened=save.open()){
             context.waitTicks(30);
