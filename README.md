@@ -4,6 +4,10 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Termite mound searches in 0.13.2
+
+Giant anteaters and pangolins now time searches in game ticks. After two unsuccessful checks, they give a nearby unclaimed mound priority on the third try. They still leave fresh scars alone and respect other animals’ claims.
+
 ## Fish buckets in 0.13.1
 
 Pike, catfish and sturgeon require a water bucket. The size limits for catfish and sturgeon still apply. A captured catfish gives a short grunt.
@@ -90,7 +94,7 @@ In sable habitat, one in six fallen trunks on average has an open core. Look for
 
 A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. It curls up at the entrance and moves on if the opening is blocked. Shallow snow can cover the doorstep.
 
-**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.13.1 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
+**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.13.2 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
 
 [See the sable in its den](art/0.7.0/coverage.md#sable-den).
 
@@ -144,11 +148,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.13.1
+## Install 0.13.2
 
 Generation 238 worlds can continue with the same selection of mods. Replace all installed Cheesefries jars together on the client and server. Keep a separate installation with the original versions for generation 237 worlds.
 
-Download [`cheesefries-mobs-0.13.1.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.13.1/cheesefries-mobs-0.13.1.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.13.2.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.13.2/cheesefries-mobs-0.13.2.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.2.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.1) and [World Generator 0.2.2](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.2). [Biomes 0.2.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.2) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 

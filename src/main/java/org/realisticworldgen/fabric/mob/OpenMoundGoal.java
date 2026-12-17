@@ -105,7 +105,8 @@ public final class OpenMoundGoal extends Goal {
     private final Fed fed;
     private final Tear tearConsumer;
     private BlockPos at;
-    private int look,timer,opened,walking,leg;
+    private int timer,opened,walking,leg;
+    private final MoundSearchClock search=new MoundSearchClock();
     private boolean through,real;
     /** The mound it is walking to, the colony it fed at last (the leave rule) and the one mound it found nothing in. */
     private MoundFinder.Pick plan;
@@ -169,9 +170,8 @@ public final class OpenMoundGoal extends Goal {
     // AB-2b EXEMPT, not guarded (D1; see the class comment and LandStockGuardTests).
     @Override public boolean canUse() {
         if(mob.level().isClientSide()) return false;
-        if(--look>0) return false;
-        look=LOOK_EVERY;
-        if(!hungry.getAsBoolean()) return false;
+        if(!search.due(mob.tickCount)||!hungry.getAsBoolean()) return false;
+        search.started(mob.tickCount);
         return choose(true);
     }
     @Override public boolean canContinueToUse() {return (at!=null||plan!=null)&&opened<style.holes();}
@@ -197,7 +197,7 @@ public final class OpenMoundGoal extends Goal {
         var result=lookFrom(source,reader(level),mob.getRandom(),mob.getX(),mob.getZ(),
                 avoid,skip,Spots.Claims.of(level),mob.getUUID(),level.getGameTime());
         // A tile still cold: look again soon, the next look draws the next one.
-        if(result.pending()&&result.pick()==null&&fresh) look=LOOK_EVERY/6;
+        if(result.pending()&&result.pick()==null&&fresh) search.pending();
         if(fresh&&approach!=null) {
             // Do not wait indefinitely on cold tiles when the first known mound
             // is outside the loaded world. Feeding still preempts the walk.

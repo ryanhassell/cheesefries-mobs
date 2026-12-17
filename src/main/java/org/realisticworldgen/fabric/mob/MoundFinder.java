@@ -170,7 +170,19 @@ public final class MoundFinder {
             if(byCell.putIfAbsent(at,m)==null) cells.add(at);
         }
         while(reads<MAX_READS&&!cells.isEmpty()) {
-            var got=LooseSpots.pickClaimed(random,cells,claims,LooseSpots.MOUND,LooseSpots.MOUND_CAPACITY,who,
+            // After two misses, check the best remaining site in the last walking leg.
+            // Keep the weighted draw when all nearby sites have been tried or claimed.
+            List<BlockPos> choices=cells;
+            if(reads==MAX_READS-1) {
+                for(var cellPos:cells) {
+                    var site=byCell.get(cellPos);
+                    if(Math.hypot(site.x()-x,site.z()-z)>LEG) continue;
+                    if(claims!=null&&!claims.free(cellPos,LooseSpots.MOUND,who,LooseSpots.MOUND_CAPACITY,now)) continue;
+                    choices=List.of(cellPos);
+                    break;
+                }
+            }
+            var got=LooseSpots.pickClaimed(random,choices,claims,LooseSpots.MOUND,LooseSpots.MOUND_CAPACITY,who,
                     c->score(byCell.get(c),x,z),MOUND_TEMP,now);
             if(got==null) break;
             var m=byCell.get(got);
