@@ -4,6 +4,16 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Wildlife in 0.11.0
+
+The fennec fox and sugar glider have plain square eyes. Watch the glider spread its membranes in flight, fold them on landing and curl up to sleep.
+
+The crocodile has a longer tail and a new hatchling skin. An adult guarding a hatchling stands its ground and hisses. A hunting crocodile leaves a V-shaped wake before it lunges. A hippo yawning in the water gives you two seconds to back away. If you hit it, the warning before a charge lasts one second.
+
+The other changes cover eight red deer coats, the hedgehog's curl, summer and winter lynx, the meerkat, the giant anteater, both mallards, both penguin species, the Andean condor, the manatee, the beluga, the narwhal and the manta ray.
+
+[See all 16 animals](art/0.11.0/README.md).
+
 ## Elephant drinking holes in 0.10.0
 
 A thirsty matriarch can now uncover water in dry country. She swings her trunk toward a patch of shallow groundwater, scrapes the soil and opens a one-block pool. Watch the calf and the rest of the herd come over to drink. The tip of the trunk now follows the other two sections during the walk, idle and digging animations.
@@ -36,15 +46,15 @@ In sable habitat, one in six fallen trunks on average has an open core. Look for
 
 A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. It curls up at the entrance and moves on if the opening is blocked. Shallow snow can cover the doorstep.
 
-**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.10.0 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
+**Start a new planet when upgrading from generation 237.** Mobs 0.7.0 through 0.11.0 use generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
 
 [See the sable in its den](art/0.7.0/coverage.md#sable-den).
 
 ## Animated field guide
 
-[Download the field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.10.0/Cheesefries-field-guide-0.10.0.zip). Extract the whole ZIP and open `index.html` in a browser. Search by name or action, then pick a movement to play or scrub.
+[Download the field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.11.0/Cheesefries-field-guide-0.11.0.zip). Extract the whole ZIP and open `index.html` in a browser. Search by name or action, then pick a movement to play or scrub.
 
-The guide includes 118 modeled mobs, four animated sprites and 92 extra views. The elephant is 035. The snow leopard is 105. Look for the lioness at 122, the male at V91 and the cub at V92. [See both sheets and the clip list](art/0.10.0/coverage.md).
+The guide includes 118 modeled mobs, four animated sprites and 92 extra views. The elephant is 035. The snow leopard is 105. Look for the lioness at 122, the male at V91 and the cub at V92. [See both sheets and the clip list](art/0.11.0/coverage.md).
 
 ## Bear dens in 0.6.0
 
@@ -90,11 +100,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.10.0
+## Install 0.11.0
 
 Generation 238 worlds can continue with the same selection of mods. Update World Generator and any installed Biomes and Mobs jars together on the client and server. Keep Core at 0.2.0. Use a separate installation for generation 237 worlds.
 
-Download [`cheesefries-mobs-0.10.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.10.0/cheesefries-mobs-0.10.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.1).
+Download [`cheesefries-mobs-0.11.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.11.0/cheesefries-mobs-0.11.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.1).
 
 Requires Core 0.2.0 and World Generator 0.2.1. Biomes 0.2.1 is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
