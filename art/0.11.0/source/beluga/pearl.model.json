@@ -1,0 +1,192 @@
+{
+ "name": "pearl",
+ "texture": {
+  "width": 128,
+  "height": 96
+ },
+ "units_per_block": 16,
+ "reference": "person",
+ "budget": 15,
+ "join_focus": [
+  "neck",
+  "skull",
+  "melon",
+  "jaw"
+ ],
+ "parts": [
+  {
+   "name": "chest",
+   "parent": null,
+   "pivot": [0, 6, -10],
+   "boxes": [
+    {
+     "from": [-6, 0, -17],
+     "size": [12, 12, 14],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "chest",
+   "pivot": [0, 6, -16],
+   "boxes": [
+    {
+     "from": [-5, 1.5, -21],
+     "size": [10, 10, 6],
+     "uv": [74, 26]
+    }
+   ]
+  },
+  {
+   "name": "skull",
+   "parent": "neck",
+   "pivot": [0, 6.5, -19],
+   "boxes": [
+    {
+     "from": [-5.5, 1.9, -27],
+     "size": [11, 9, 9],
+     "uv": [0, 26]
+    }
+   ]
+  },
+  {
+   "name": "melon",
+   "parent": "skull",
+   "pivot": [0, 8, -24],
+   "boxes": [
+    {
+     "from": [-4.5, 5.9, -29],
+     "size": [9, 6, 7],
+     "uv": [26, 44]
+    }
+   ]
+  },
+  {
+   "name": "beak",
+   "parent": "skull",
+   "pivot": [0, 4.5, -26],
+   "boxes": [
+    {
+     "from": [-4, 3.6, -30.5],
+     "size": [8, 3, 5],
+     "uv": [86, 44]
+    }
+   ]
+  },
+  {
+   "name": "jaw",
+   "parent": "skull",
+   "pivot": [0, 3.6, -25],
+   "boxes": [
+    {
+     "from": [-4, 1.6, -30],
+     "size": [8, 2, 6],
+     "uv": [58, 44]
+    }
+   ]
+  },
+  {
+   "name": "abdomen",
+   "parent": "chest",
+   "pivot": [0, 6, -4],
+   "boxes": [
+    {
+     "from": [-5, 1.3, -5],
+     "size": [10, 10, 12],
+     "uv": [52, 0]
+    }
+   ]
+  },
+  {
+   "name": "stock_0",
+   "parent": "abdomen",
+   "pivot": [0, 7, 6],
+   "boxes": [
+    {
+     "from": [-3.5, 3, 5],
+     "size": [7, 8, 10],
+     "uv": [40, 26]
+    }
+   ]
+  },
+  {
+   "name": "stock_1",
+   "parent": "stock_0",
+   "pivot": [0, 7.5, 14],
+   "boxes": [
+    {
+     "from": [-2, 5, 13],
+     "size": [4, 5, 9],
+     "uv": [0, 44]
+    }
+   ]
+  },
+  {
+   "name": "fluke",
+   "parent": "stock_1",
+   "pivot": [0, 7, 21],
+   "boxes": [
+    {
+     "from": [-8, 6, 20],
+     "size": [16, 2, 5],
+     "uv": [0, 58]
+    },
+    {
+     "from": [-10, 6.4, 22],
+     "size": [6, 1, 5],
+     "uv": [98, 58]
+    },
+    {
+     "from": [4, 6.4, 22],
+     "size": [6, 1, 5],
+     "uv": [0, 65]
+    }
+   ]
+  },
+  {
+   "name": "flipper_l",
+   "parent": "chest",
+   "pivot": [-5, 4, -14],
+   "rotation": [0, 29, 21],
+   "boxes": [
+    {
+     "from": [-13, 3, -16],
+     "size": [9, 2, 5],
+     "uv": [42, 58]
+    }
+   ]
+  },
+  {
+   "name": "flipper_r",
+   "parent": "chest",
+   "pivot": [5, 4, -14],
+   "rotation": [0, -29, -21],
+   "boxes": [
+    {
+     "from": [4, 3, -16],
+     "size": [9, 2, 5],
+     "uv": [70, 58]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "call": {
+   "melon": {
+    "rotation": [6, 0, 0]
+   },
+   "jaw": {
+    "rotation": [-16, 0, 0]
+   }
+  },
+  "look": {
+   "neck": {
+    "rotation": [0, 18, 0]
+   },
+   "skull": {
+    "rotation": [0, 27, 0]
+   }
+  }
+ }
+}

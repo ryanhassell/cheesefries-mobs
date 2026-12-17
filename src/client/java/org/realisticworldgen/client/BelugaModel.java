@@ -16,23 +16,9 @@ import java.util.HashMap;
 import java.util.List;
 
 public final class BelugaModel extends EntityModel<BelugaRenderState> {
-    public static final int TEX_W=128,TEX_H=72,CALF_TEX_W=128,CALF_TEX_H=16;
+    public static final int TEX_W=128,TEX_H=96,CALF_TEX_W=128,CALF_TEX_H=16;
 
     private record P(String name,String parent,int u,int v,float x,float y,float z,int w,int h,int d,float px,float py,float pz,float rx,float ry,float rz) {}
-
-    private static final P[] ADULT={
-        new P("chest","",0,0, -7F,-7F,-7F,14,14,14, 0F,17F,-10F, 0F,0F,0F),
-        new P("neck","chest",30,46, -4F,-3.5F,-4F,8,7,4, 0F,-0.5F,-7F, 0F,0F,0F),
-        new P("skull","neck",36,28, -5F,-4.5F,-7F,10,9,7, 0F,0F,-3F, 0F,0F,0F),
-        new P("melon","skull",70,28, -6F,-9F,-7F,12,9,7, 0F,2.5F,-2F, 0F,0F,0F),
-        new P("beak","skull",86,46, -4F,-1F,-4F,8,2,4, 0F,3.5F,-6F, 0F,0F,0F),
-        new P("jaw","skull",54,46, -4F,0F,-8F,8,2,8, 0F,4.5F,-1F, 0F,0F,0F),
-        new P("abdomen","chest",56,0, -6F,-5.5F,-1F,12,11,12, 0F,-0.5F,7F, 0F,0F,0F),
-        new P("stock_0","abdomen",0,28, -4F,-4F,-1F,8,8,10, 0F,-1.5F,11F, 0F,0F,0F),
-        new P("stock_1","stock_0",0,46, -3F,-3F,-1F,6,6,9, 0F,0F,9F, 0F,0F,0F),
-        new P("fluke","stock_1",0,61, -8F,-0.5F,0F,16,1,5, 0F,-0.5F,8F, 0F,0F,0F),
-        new P("flipper_l","chest",42,61, -7F,-0.5F,-2F,7,1,4, 7F,2.5F,-2F, 0F,-25F,20F),
-        new P("flipper_r","chest",64,61, 0F,-0.5F,-2F,7,1,4, -7F,2.5F,-2F, 0F,25F,-20F)};
 
     private static final P[] CALF={
         new P("chest","",0,0, -3F,-3F,-3F,6,6,6, 0F,21F,-2F, 0F,0F,0F),
@@ -47,10 +33,41 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
         new P("flipper_r","chest",22,12, 0F,-0.5F,-1F,3,1,2, -3F,0.5F,-1F, 0F,25F,-20F)};
 
     /** The part names of each layer, the pick's, for the tests. */
-    public static List<String> adultParts() {return Arrays.stream(ADULT).map(P::name).toList();}
+    public static List<String> adultParts() {return List.of("chest","neck","skull","melon","beak","jaw","abdomen","stock_0","stock_1","fluke","flipper_l","flipper_r");}
     public static List<String> calfParts() {return Arrays.stream(CALF).map(P::name).toList();}
 
-    public static LayerDefinition createBodyLayer() {return layer(ADULT,TEX_W,TEX_H);}
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
+    public static LayerDefinition createBodyLayer() {
+        var mesh=new MeshDefinition();
+        var chest=mesh.getRoot().addOrReplaceChild("chest",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-6F,-6F,-7F,12F,12F,14F),PartPose.offset(0F,18F,-10F));
+        var neck=chest.addOrReplaceChild("neck",CubeListBuilder.create()
+                .texOffs(74,26).addBox(-5F,-5.5F,-5F,10F,10F,6F),PartPose.offset(0F,0F,-6F));
+        var skull=neck.addOrReplaceChild("skull",CubeListBuilder.create()
+                .texOffs(0,26).addBox(-5.5F,-4.4F,-8F,11F,9F,9F),PartPose.offset(0F,-0.5F,-3F));
+        skull.addOrReplaceChild("melon",CubeListBuilder.create()
+                .texOffs(26,44).addBox(-4.5F,-3.9F,-5F,9F,6F,7F),PartPose.offset(0F,-1.5F,-5F));
+        skull.addOrReplaceChild("beak",CubeListBuilder.create()
+                .texOffs(86,44).addBox(-4F,-2.1F,-4.5F,8F,3F,5F),PartPose.offset(0F,2F,-7F));
+        skull.addOrReplaceChild("jaw",CubeListBuilder.create()
+                .texOffs(58,44).addBox(-4F,0F,-5F,8F,2F,6F),PartPose.offset(0F,2.9F,-6F));
+        var abdomen=chest.addOrReplaceChild("abdomen",CubeListBuilder.create()
+                .texOffs(52,0).addBox(-5F,-5.3F,-1F,10F,10F,12F),PartPose.offset(0F,0F,6F));
+        var stock_0=abdomen.addOrReplaceChild("stock_0",CubeListBuilder.create()
+                .texOffs(40,26).addBox(-3.5F,-4F,-1F,7F,8F,10F),PartPose.offset(0F,-1F,10F));
+        var stock_1=stock_0.addOrReplaceChild("stock_1",CubeListBuilder.create()
+                .texOffs(0,44).addBox(-2F,-2.5F,-1F,4F,5F,9F),PartPose.offset(0F,-0.5F,8F));
+        stock_1.addOrReplaceChild("fluke",CubeListBuilder.create()
+                .texOffs(0,58).addBox(-8F,-1F,-1F,16F,2F,5F)
+                .texOffs(98,58).addBox(4F,-0.4F,1F,6F,1F,5F)
+                .texOffs(0,65).addBox(-10F,-0.4F,1F,6F,1F,5F),PartPose.offset(0F,0.5F,7F));
+        chest.addOrReplaceChild("flipper_l",CubeListBuilder.create()
+                .texOffs(42,58).addBox(-1F,-1F,-2F,9F,2F,5F),PartPose.offsetAndRotation(5F,2F,-4F,0F,-0.506145F,0.366519F));
+        chest.addOrReplaceChild("flipper_r",CubeListBuilder.create()
+                .texOffs(70,58).addBox(-8F,-1F,-2F,9F,2F,5F),PartPose.offsetAndRotation(-5F,2F,-4F,0F,0.506145F,-0.366519F));
+        return LayerDefinition.create(mesh,128,96);
+    }
+
     public static LayerDefinition createCalfLayer() {return layer(CALF,CALF_TEX_W,CALF_TEX_H);}
 
     private static LayerDefinition layer(P[] rows,int texW,int texH) {
