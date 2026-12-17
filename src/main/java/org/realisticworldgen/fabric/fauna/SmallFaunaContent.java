@@ -62,6 +62,7 @@ public final class SmallFaunaContent {
         earthworm();
         lizard();
         paintedTurtle();
+        HollowLogBlock.register();
         sable();
         // Programs 2 and 3 (SMALL FAUNA 2): their slots, before the stock that puts them down.
         FaunaTwoContent.register();

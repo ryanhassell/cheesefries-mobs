@@ -1,0 +1,122 @@
+Registration,Name,Renderer,Example,Milliseconds,Frames,Unique images,Moving studio states,Transform delta SHA256
+adelie_penguin,Adélie Penguin,PenguinRenderer,carry,6000,16,16,carry | stand | waddle | hurry | call | huddle | preen | toboggan | swim | porpoise | dive | hop | brooding,6aa4a4cabaf9b5d5756aea0345e1cd0d973541b3558a6c6d2784f147476e560d
+andean_condor,Andean Condor,CondorRenderer,soar_bank,4000,16,10,soar_bank | perch | walk | soar | take_off | idle | hop | flap | glide | land | feed | preen,45e1447c050b17f7e106b4b407ad10da3b6b2d96d8cd34053cc603ab3bbbcc9f
+anglerfish,Anglerfish,AnglerfishRenderer,gulp,300,16,16,gulp | hover | drift | tempt | swallow | sated | dark | flop | tempt-gulp,e5a6696a33b60ddcd717574c64dca5080e02cbb13c769720d25aac9349f411f0
+archerfish,Archerfish,ArcherfishRenderer,spit,2513,16,16,spit | hover | swim | aim | flee,6f015144267c18edfbdbb7c755dacfeab34b8b25bf994b7f40873ee74b716dd9
+badger,Badger,BadgerRenderer,dig,2000,16,16,dig | idle | walk | trot | run | sniff | snuffle | groom | enter | emerge | sett | display | bite,b4134112f091b3b11b4c1c00008c295eb0ccc812893669bbf1ff9725acd67140
+beaver,Beaver,BeaverRenderer,slap,1500,16,16,slap | idle | walk | haul | gnaw | build | swim,4878cdb85901e3f8a4378962422617e410182566cbdbcce67367ac4de11f78f3
+beluga,Beluga,BelugaRenderer,spyhop,2000,16,16,spyhop | idle | swim | flee | blow | dive | sing | rub | feed,839a402d2b3be97f034c94ce616f5d79042ed6bf4348fbe1f05406b88bdfbd44
+bison,Bison,BisonRenderer,bellow,2500,16,16,bellow | idle | walk | trot | gallop | graze | wallow | ring | sleep,f7c5e5de200d8377870cc0026849231b52d1c45e122b221bdbcddf76913288fc
+blind_cave_fish,Blind Cave Fish,BlindCaveFishRenderer,flinch,700,16,16,flinch | drift | hold,8e61ce69dda088dd594375ee7d65df39e6d1868e17b276e3878885bb009e78b2
+bluegill,Bluegill,BluegillRenderer,fan,2000,16,16,fan | swim | idle | guard,3c4cca65bf06d98a48176ad86c032701540cc863ba98d723c6f96b4d09c21521
+brine_shrimp_swarm,Brine Shrimp Swarm,BrineShrimpSwarmRenderer,scatter,2000,16,16,scatter | swim,38ceaf472b15fec88f947db3e9a93414726bb303804df714ee0a2bc8a2330b2c
+brook_trout,Brook Trout,BrookTroutRenderer,leap,1300,16,16,leap | hold | swim | dart | rise,868f51f557197b22d367192c57def719d98b8480ce7927e547c0099b69837416
+brown_bear,Brown Bear,BrownBearRenderer,rear,3200,16,16,rear | stand | walk | lope | run | graze | browse | fish | swipe | feed | eat_salmon | sniff | rub | rest | play | thin | rake | sleep | den_walk | hibernate | wake_groggy | den_charge,7bbb9ccdc7ac7d46ba709ada3895ef0a9889fe16827f2fb4c970181293d4f2c7
+burrowing_owl,Burrowing Owl,BurrowingOwlRenderer,bob,2700,16,16,bob | guard | coo | peck | preen | walk | duck | takeoff | fly | hover | drop | chick,5cda1b33042f2ae72159feb0edc42a2d7858db0934c33be8c9f9728fe133294c
+canary,Canary,CanaryRenderer,sing,2500,16,16,sing | idle | peck | fly,33672d8cd9743c22426c6c417047b4876854e0217ae50b729e09328dd4b3e855
+canyon_wren,Canyon Wren,CanyonWrenRenderer,probe,2250,16,16,probe | perch | bob | sing | ground_hop | cling | hop | fly | preen | crouch | chick,9d7f2b3584189c4d2442241b25f79a57b8aa26f01bca7909ec5b5744fd5fd018
+catfish,Catfish,CatfishRenderer,barbels,4500,16,16,barbels | settled | roam,e6d00dfc64efc53b95356569e26e9330dbcf91bd5fb632d29309d663b4f7d0c2
+cave_olm,Cave Olm,CaveOlmRenderer,ripple,4000,16,16,ripple | still | take,ce646586e483f9fd57816a7d47b6ec90e62d926d6a73f55b8f7c4d0983e3ab84
+cave_swiftlet,Cave Swiftlet Flock,BirdFlockRenderer,wheel,2500,16,16,wheel | glide | flap | stream | fold,bfa5ad5c4bc72a9a07e829e8f7992136c9efb104c27d62f29b14c29346b7af8c
+cave_woodrat,Cave Woodrat,CaveWoodratRenderer,drum,1800,16,16,drum | idle | walk | carry,588714953417099917993cbae877ff5094f44da36bc77a5ba494ba225d9d62cf
+comb_jelly,Comb Jelly,CombJellyRenderer,turn,4800,16,16,turn | drift | flash,2e19539aba0c3371f1e22c02f9c02635b3383a9719136acc6ca84ef8d39348f4
+crab,Crab,CrabRenderer,threat,2500,16,16,threat | idle | walk | scuttle | burying,560259e044ced884f88ccb9b19eac4d39d62deefea26f25079a1e75c17e6de5f
+crayfish,Crayfish,CrayfishRenderer,tail_flip,400,16,16,tail_flip | idle | walk | back | claws_up | hide | forage | pinch | dig,d3df9dc555dfaf8abd3e56f8113ef1c677fab9c1b6e270a2920202dd5f1413f7
+crocodile,Crocodile,CrocodileRenderer,gape,3000,16,9,gape | idle | high_walk | lunge | crawl | slide | swim | submerge | eat,36e6b0c9ee054ddb22599b5a8cc4a42f7ee7fd7ec70bb5e5dc0fcea747c15487
+cuttlefish,Common Cuttlefish,CuttlefishRenderer,deimatic,2000,16,16,deimatic | hover | swim | settle | stalk | strike | jet | stranded,aaaad69b959f45d7d8639e396507da235aa85eb95429cc50d00d338d7ecd72ea
+dart_frog,Poison Dart Frog,DartFrogRenderer,tongue,1500,16,16,tongue | idle | hop | call | carry,1677b5d2b40314acc61415d2cbfe20c74a6e1810eca2b6074dee5a3279760221
+desert_tortoise,Desert Tortoise,DesertTortoiseRenderer,withdraw,2500,16,13,withdraw | idle | walk | graze | dig | burrow_rest | brumate | swim,9bc49b622aab2c729b029dad75ab0cec2107159f084aa4f62a01eb1cdc354c80
+dipper,Dipper,DipperRenderer,bedwalk,2000,16,16,bedwalk | perch | bob | fly | sing,30adfcdd157eeff2a6bee8aa0f0c4f3982a3ac0f9f8b8b3876091498ea865f05
+duck,Mallard,DuckRenderer,dabble,3000,16,16,dabble | float | walk | preen | takeoff | fly | landing | brooding,7230803b95ce287ffcc7eeb6580596f558797068d04e5c79302b3ad8e9f7e8a6
+dung_beetle,Dung Beetle,DungBeetleRenderer,roll,1100,16,16,roll | idle | walk,141d92e2839ccb46c0db1d2322292d76c66e0768093907b85d718b54d2b9359c
+dwarf_chameleon,Cape Dwarf Chameleon,DwarfChameleonRenderer,tongue,2000,16,16,tongue | perch | walk | display | stress | sleep | skin_calm | skin_display | skin_dark | skin_pale,506836e4ec0070dc0c6d2fe02e41c42c0d8a2ca02713e5e1d47ee972ea40b7f5
+earthworm,Earthworm,FlatSpriteRenderer,wriggle,1500,10,6,wriggle,
+eel,Eel,EelRenderer,snap,700,16,16,snap | idle | swim | buried | cross,4dafa322b05ae603ad3c1390e8c5759a0950258cfeef7b2c6e475db6a744baee
+elephant,Elephant,ElephantRenderer,dust,3200,16,16,dust | idle | walk | dig | amble | drink | browse | push | ring | mock_charge | sleep,2925fac1da77b610cba000b3e9729101275d9b1564c091f9bf7c884e369256a9
+embered,Embered,EmberedRenderer,walk,1600,16,16,walk | idle | aggressive,6576c90897f6d5d5f5a20b2c6d2c1c3b9def2700e97577a419a7c28ef48e51f3
+emperor_penguin,Emperor Penguin,PenguinRenderer,pouch,8000,16,16,pouch | stand | waddle | hurry | call | huddle | preen | toboggan | swim | porpoise | dive | hop,720f8d5c2101eba62254c0b33187bfd14d2dfcf666cd837ce8fc6f7fbe8adcf3
+fennec,Fennec Fox,FennecRenderer,ear_swivel,3500,16,16,ear_swivel | idle | walk | trot | dig | sit | sleep | pounce,97e46d27a98a11a09287d7749c9c4bb81fabbb2c4a12ac8077c1b76345a18001
+flamingo,Flamingo,FlamingoRenderer,feed,3200,16,16,feed | stand | james | wade | rest | march | runoff | fly | chick,703441bb3e68aaa9aa0609b9d2cd527b0cdab1b7a9f926bee9c0c29a8d85869d
+flounder,Flounder,FlounderRenderer,strike,1000,16,16,strike | rest | buried | settle | ripple | glide,dc8151731d06bc05a016af50c8ef37b10bce424dbd1a7570d08562067318a44e
+flying_fish,Flying Fish,FlyingFishRenderer,sculling,500,16,16,sculling | swimming | gliding | flopping,3cb146ccdce5f9083f13c643ed24c4c3d63942d78571626ae5f8b7b26318e350
+freshwater_mussel,Freshwater Mussel,FreshwaterMusselRenderer,clamp,4200,16,12,clamp | open | plough,909c17ad5c26edc74a5f2a0e6a89532614b85cef70173439ad58388de21223f0
+garden_snail,Garden Snail,SnailRenderer,withdraw,4000,16,16,withdraw | idle | glide,6b3cc2fe70f7a2964ea112a4dfbf7071ea6737eed84efdcc56f577969fd659a3
+garter_snake,Garter Snake,GarterSnakeRenderer,coil,4500,16,16,coil | idle | slither | swim | flick | strike | thrash,cb95c47df267887b42f149f545d749bdc8ac28ee718b0cb7e6ceba57b3249822
+giant_anteater,Giant Anteater,GiantAnteaterRenderer,rear,2000,16,16,rear | idle | walk | sip | swipe | rest,39e2d0d5003b81bfd351f101e6ba3e8fa78e7e36b17b3eb534d66aecc7c86507
+giant_isopod,Giant Isopod,GiantIsopodRenderer,curl,2200,16,16,curl | idle | walk | gather,97d12dd5bd18fab878176d475ff85b9a8a05d7f8759e3097aa0386fefb7f8420
+giraffe,Giraffe,GiraffeRenderer,drink_splay,3500,16,15,drink_splay | idle | walk | gallop | browse_high | stoop | neck | lookout | kick | sleep,5a3038b6ad26a031a34b1bc612f3b0413730aeadfb599de43a8f965019639a47
+grey_seal,Grey Seal,GreySealRenderer,galumph,1800,16,13,galumph | haul | swim | idle | dive | bottle | catch | flee | sleep | nurse,504ac6bf9c59e02af2bf3b4a2e562e27794ff30863fadfe846cf712a5b112b56
+hagfish,Hagfish,HagfishRenderer,knot,2000,16,16,knot | lie | swim | flee | buried | feed | slime | flop,d43612f28062b0e2632e1fa822e11d4d522af6ce688805799fc41591318691c1
+hedgehog,Hedgehog,HedgehogRenderer,roll,1200,16,16,roll | idle | walk | ball | peek | unroll,9fabdae0dcbcc866366ffc15013ab19ad6423ade5879712f496a96942741eacc
+hermit_crab,Hermit Crab,HermitCrabRenderer,reaching,2500,16,16,reaching | idle | walk | outgrown | bare | sealed,89c2b596f2959dfeedbf81c0f531fd51576ec635329311be9c13a7907d1ee3f8
+heron,Heron,HeronRenderer,strike,500,16,16,strike | stand | wade | hold | work | swallow | alert | preen | takeoff | climb | fly | landing | roost | brooding | chick,c8eaf3c4e5b664089acca4b08d14ff1b8757d65788492c3609db5d97732022d8
+herring,Herring,HerringRenderer,ball,1200,16,16,ball | swim | turn | flash,8be9b1a53ba547444ab89616cec957f06eb7f63a577314dcbc44657f6ace3084
+hippo,Hippopotamus,HippoRenderer,yawn,1000,16,16,yawn | idle | walk | trot | charge | bed_walk | submerge | surface | graze | sleep,926f63bd5f6348626a56619ffd092e6483f9a13d595bde07390d3078ca9fb319
+hummingbird,Hummingbird,HummingbirdRenderer,sip,1600,16,16,sip | perch | hover | dart | flash | torpor | female | chick,f597ec385c2839ce61d2f9ca9a513142db938f344902c6b81d3e34b5e37b2c28
+ibex,Ibex,IbexRenderer,rear,1400,16,16,rear | stand | walk | climb | lick | back | charge | struck | kid,995f30d4f383888a27ce4d40ead8722a0dcd57127460d862b5595a9d01a118a6
+ice_worm,Ice Worm,FlatSpriteRenderer,coil,1500,10,6,coil,
+kingfisher,Kingfisher,KingfisherRenderer,plunge,1800,16,16,plunge | perch | bob | beat | preen | takeoff | fly | hover | female | chick,ec9faf41b006d455da364e876bcca6eb5476b478bbcc899ce31d88e231fd05d2
+krill_swarm,Krill Swarm,KrillSwarmRenderer,drift,6000,16,16,drift | scatter,e93e892d3576be4ebad97e9c9eeed7b46be7d44bade45ea002a9e1ae512b4307
+lava_lizard,Lava Lizard,LavaLizardRenderer,pushup,3300,16,16,pushup | idle | bask | dart,6118ffdc9b5f35241e26c4560ea5e1dff3cb45e7197aeace3c8f07d1ee36f477
+lizard,Lizard,LizardRenderer,tail_drop,3200,16,16,tail_drop | idle | bask | dart | freeze | pushup | stump | regrown | sandy,c08c8e4896b6df73e362b2b521272d3ee437211c124ec368ffec5fc2338b542c
+lynx,Lynx,LynxRenderer,stalk,1000,16,16,stalk | idle | walk | trot | crouch | rush | pounce | eat | groom | rest | sleep | hiss | call,62c3f8ae428b3b24a60a1241630a0394f69585abf226241b8d58de4e064fc774
+manatee,Manatee,ManateeRenderer,graze,4000,16,11,graze | swim | idle | descend | rise | breathe | rest | duck | stranded | turn,1b51983ba5d4b90a365fe22122c051bddd31272eb51b8df0123558e04c5fe39e
+manta_ray,Reef Manta Ray,MantaRayRenderer,loop,1800,16,16,loop | idle | cruise | circle | feed | rise | airborne | splash | flee | stranded,3a3fcd264f1022ccd4a9f2896c63407a9611736e8efbcd948f692bf92266197e
+marine_iguana,Marine Iguana,MarineIguanaRenderer,sneeze,700,16,16,sneeze | stand | walk | bask | swim | cling_graze | trot | freeze,67b724185b917ba397233765177853f786769835cfcc37c3b4b70c9da8800aae
+marmot,Marmot,MarmotRenderer,sentinel,4000,16,16,sentinel | idle | walk | graze | whistle | bolt,6dc49edc12431074f642045cd82065bb92c32f8246a1e3c2a7b9a76fc8099fe2
+meerkat,Meerkat,MeerkatRenderer,sentry,4000,16,16,sentry | idle | walk | trot | bolt | forage | eat | alarm | peek | bask | sprawl | groom,95c7102f40bf618b9979ef33d0db9297e9f7a515ece449c853a1a3357a0c4768
+minnow,Minnow,MinnowRenderer,school_turn,1200,16,16,school_turn | hover | swim | flash | scatter,61fc15d138e1f82b8567511f5c1f7ebf155847ed18180548f990d77f958cf51c
+mole,Mole,MoleRenderer,dig,1000,16,16,dig | idle | paddle | sniff | surface,208754189b21307cc9f5976350e72b17afb0df02bb0343a64c2207aa7a786dae
+mole_crab,Mole Crab,FlatSpriteRenderer,paddle,1500,6,4,paddle,
+moose,Moose,MooseRenderer,wade_feed,5000,16,16,wade_feed | idle | walk | trot | gallop | swim | wade | graze | browse | stand | charge | sleep,f9de3d11bb5f5763bd46eb92c323453ec81268b698d08364a90f50a8091cf687
+mudskipper,Mudskipper,MudskipperRenderer,hop,700,16,16,hop | idle | crutch | display | peck | bask | swim | slide | flee | dry,483c6c1a93d96343f3d1337fa57b13629468451d37a9999420a3411d3ee82ecb
+musk_ox,Musk Ox,MuskOxRenderer,ring,4500,16,16,ring | stand | walk | graze | charge,6a8d3c25b4b43527ded27181fbcaf6dfef6cde96e9532b14d7e5e39a4827064e
+narwhal,Narwhal,NarwhalRenderer,spar,3500,16,16,spar | cruise | rise | breathe | stun | cow,0befe808488858299bce934b76aa58bf66428826442d0f122f3ea2635aa40c5d
+newt,Newt,NewtRenderer,swim_up,4500,16,16,swim_up | rest | eft_rest | walk_land | walk_bed,4ccafb27df49a700256a58d72e105ba034d671cd7a4dd84a836f0b6d3af49359
+octopus,Octopus,OctopusRenderer,reach,3000,16,16,reach | idle | walk | den | pounce | jet | rest_sand,18412ef6ea8d876ad80736ebb93a3b81d186e46a7ff4b6ac40ba04c8295f13fb
+orca,Orca,OrcaRenderer,bank,1870,16,16,bank | cruise | blow | dive | pass | ball | line | wash | harry,eebdc2766b569318ffccd35b471a84bb7ed0c7a2a330f76e9877be9b22b93f87
+ostrich,Ostrich,OstrichRenderer,kick,800,16,8,kick | idle | walk | run | peck | sit_nest | tell_wings | dust_roll | sleep,8017b4228eb8a4e0e81783730a4a98f7a8a197701b056f1253fbbfa2944aabcd
+painted_turtle,Painted Turtle,PaintedTurtleRenderer,swim,2000,16,16,swim | idle | walk | bask,0aca359d65b2b0b6a27fcee426a06fd5bf1bffae3aae28ace20f6a55aa798b8c
+pangolin,Pangolin,PangolinRenderer,curl,2500,16,16,curl | idle | walk | dig | alert,fd43d83817db2c7a5434870b6f153839066d663ff55070e89268adedcc9bca8e
+pebble_toad,Pebble Toad,PebbleToadRenderer,tumble,3000,16,16,tumble | idle | walk | curl | ball | uncurl | peep,a01b86b64852595ed2609c997567208c23bcc11d9d81053eb7a9ebcdedc44d10
+pike,Northern Pike,PikeRenderer,strike,900,16,8,strike | lurk | swim | hover | creep | coil | swallow | flee | rest | flop | hunt,15e22379873ee5f140ce24f070d3fecaa09da5d75da614fd6312a55886e97308
+pocket_gopher,Pocket Gopher,PocketGopherRenderer,rise,3000,16,16,rise | idle | push | retreat,8c771c207e1679cb0415f75bb8468882c3a0f01528f58820524aaaafa7036374
+pond_snail,Pond Snail,SnailRenderer,inverted,2000,16,16,inverted | idle | glide | withdraw,c080693af04faaf883214bbefd7a8156e416620e839ee33d06ea242e385a54f7
+ptarmigan,Ptarmigan,PtarmiganRenderer,flush,700,16,16,flush | stand | moult | winter | walk | peck | freeze | roost | whirr | bound | land | display | chick,f0db21ceb1cd7ae349633b9409df18dbbd8749f992725dcd812d5f6ddc4c0a7c
+pupfish,Desert Pupfish,PupfishRenderer,dart,2000,16,16,dart | hover | hover_dull | swim | pick | scatter,239e99f7dcb0a265d5f83ea852c6243fd9852bcdf09217935976e8ff749135b7
+raccoon,Raccoon,RaccoonRenderer,douse,2000,16,16,douse | idle | walk | run | swim | sniff | feel | strike | eat | alert | hiss | sleep,bd58a23ab437af24fb0252ae518b2ae24e272596da01b2546523a0fee3e78011
+red_deer,Red Deer,RedDeerRenderer,clash,3200,16,16,clash | idle | walk | trot | gallop | swim | graze | alert | lie | roar | cast,bc65a79e2a0834b6aac75ed59911111707a09fdc4ba0c61b82c16d5a31bca0a8
+reef_shark,Blacktip Reef Shark,ReefSharkRenderer,shake,1047,16,16,shake | cruise | glide | shallows | tell | strike | bolt | stranded,7983bf84fa8d422e635f5971101569c4573ad4f4e39e198fa1e0a8f057de0ed9
+reindeer,Reindeer,ReindeerRenderer,dig,3500,16,16,dig | stand | walk | trot | run | alert,7ce2541290ad7a606134d368ae8610c611168327b831dac3765c44ea638ac6e8
+river_otter,River Otter,RiverOtterRenderer,slide,1300,16,16,slide | idle | bound | shamble | swim | chase | eat | dive | surface_eat,6a9bdd09a4dd94c1df79f452bc37f666ed5f08bc25ae3036952eaecc7a7c441f
+robin,Robin,RobinRenderer,pull,1200,16,16,pull | idle | run | cock | song | peck | preen | takeoff | fly | land | sit | chick,2ef9081b0ebeb7fc540a75e6e51b747dacebe06e2c55158554e6d142024094b9
+rock_hyrax,Rock Hyrax,RockHyraxRenderer,hop,1200,16,16,hop | idle | walk | scurry | feed | bask | sentry | alarm | shelter | sleep | sing,f888d3c160f205b0ffcc712a72bf1cf3a72c73f3612b6630b02842c9c8bb3735
+sable,Sable,SableRenderer,climb,3000,16,16,climb | idle | walk | chase | stand | descend | curl | eat | kit,d92395cbf724ff23f6671bdfd962cfd92d835dd20e0bba0141a7bf015807393a
+saiga,Saiga,SaigaRenderer,roar,2500,16,16,roar | idle | walk | amble | gallop | bolt | graze | sleep,fc005c4013926f3140b9b4e21d3c53567d374a3e1ed20684e8c1797f4f14d422
+sculpin,Sculpin,SculpinRenderer,hop,800,16,16,hop | still | settle,6afaec9b0ef214fc7483d5af69c90162b85aa5b797a0e3c3bee3dd5cf2435704
+sea_otter,Sea Otter,SeaOtterRenderer,cracking,3300,16,16,cracking | floating | paddling | rolling | swimming | diving | foraging | surfacing | grooming | eating | wrapping | sleeping | alarm | hauled | hauled-asleep | bound | shamble | shake,4b3adc7f3c80c8306acc91ae595f36710cbace90270fb8b260f1dab35563da8a
+sea_slug,Sea Slug,SeaSlugRenderer,sway,2000,16,16,sway | idle | glide | withdraw | skin-lemon | skin-opalescent | skin-rose,fd41534f1e6d50a8d759a647d4ae5023ec9f48e8490bfa158c2b64cc49ad0a7e
+seahorse,Seahorse,SeahorseRenderer,snick,4500,16,16,snick | idle | swim | hold | greet | skin-brown | skin-orange | skin-yellow-bright | skin-brown-bright | skin-orange-bright,b07ce7e19e0526b710a9e44c5b5be1f405b9fb85d3e8fd6ce2e202f8718694b7
+shrimp_swarm,Shrimp Swarm,ShrimpSwarmRenderer,scatter,2000,16,16,scatter | drift,8d05fd19766f65886a720493ae2908be88f1bdb97140a64844e469b917f6be14
+sidewinder,Sidewinder,SidewinderRenderer,sidewind,800,16,16,sidewind | idle | buried | rattle | strike,4b30f0a2cd4730ef2c799327ba7953f2fcd1a5d19c71861bc6c645120e32d60e
+smoldered,Smoldered,SmolderedRenderer,walk,1600,16,16,walk | idle | aggressive,f0dbbfba9a7f1a7cc71b315fa23f41f31df0dccd483ca11e364058e1af98c78c
+snow_bunting,Snow Bunting Flock,BirdFlockRenderer,takeoff,1800,16,16,takeoff | stand | hop | peck | fly | wheel | land,ef916631b2275d4f7e956a4f59158f3933a4556d90d4241e8749e8744dd20086
+snow_leopard,Snow Leopard,SnowLeopardRenderer,pounce,1000,16,16,pounce | idle | walk | stalk | gallop | crouch | leap | eat | rest | sleep | hiss | swipe,4c88f963ff0b3697d58636b69b90dbdd086af9f752fa75a61e1f76466f086ee9
+snow_monkey,Snow Monkey,SnowMonkeyRenderer,snowball,3000,16,16,snowball | idle | walk | bathe | snowcap | snow-states | shake | groom | huddle | alarm,55d12be9d9898af75651fde74800b307ef52bc8d7d64972a65771eabbd9607c4
+snowshoe_hare,Snowshoe Hare,SnowshoeHareRenderer,thump,400,16,16,thump | idle | hop | bolt | watch | freeze | graze | browse | form | sleep,8dfd1159fbace98156c43a5e02d19ec6e3e8a660fd7581015d67995d2ab3f2d8
+squat_lobster,Blind Squat Lobster,SquatLobsterRenderer,scatter,600,16,16,scatter | idle | walk | freeze,c9a0aa02279cc3f8538490ac31fc554d3e869ef2ccb06fab871d488d1602e56f
+squirrel,Squirrel,SquirrelRenderer,eat,1200,16,16,eat | sit | run | freeze | climb | descend | scold | leap | dig,62f9349496f0c1ba150f23155ecd316092dccd6eff1fa2f21209b29fb7a45c2d
+starfish,Starfish,FlatSpriteRenderer,flex,1600,4,4,flex,
+sturgeon,Sturgeon,SturgeonRenderer,breach,3000,16,16,breach | cruise | rest | forage | push | hold | roll | flee | flop,acff652006a87197802b287c5c1917535f9dd0bc600ae2ecab68bec6f03e8437
+sugar_glider,Sugar Glider,SugarGliderRenderer,glide,3000,16,16,glide | idle | groom | sleep | climb | land | alarm | shoulder | bound | scamper,fc572b66a25907b207a10da5eeee58c7527cb89c6ac8733acb8510c5d64e0027
+termite,Termite,TermiteRenderer,nip,1600,16,16,nip | idle | scuttle | bow,f161bb5c9975cabb680aa33f47c1433609ea6f7eb0bc75c87decd3f81e9186e0
+upside_down_jellyfish,Upside-Down Jellyfish,UpsideDownJellyfishRenderer,drifting,600,16,16,drifting | resting,37fb57ecc33c393515be44ed6b658e20ce15d7527c06b24a0d58ab4c125ec933
+vicuna,Vicuna,VicunaRenderer,dust_roll,6000,16,16,dust_roll | idle | walk | pace | gallop | graze | drink | watch | kush | sleep,3a81ba545af23d54a970190e92b94ced205fe2e6bd48d3d9c94e5586d5f5b468
+walrus,Walrus,WalrusRenderer,spar,3000,16,16,spar | haul | doze | shove | lurch | swim | dive | root | lever | threat | bellow | flee,556967e739e57d3ae008a1f9c013653b0d4ead20547c0d73e430a1c54cca5a50
+whale,Great Whale,WhaleRenderer,breach,3000,16,16,breach | cruise | turn | blow | sound | roll | lunge,57c7fd002d3965a4c922efdac825bc248482cb93aba6809c491f29820165cf99
+white_rhinoceros,White Rhinoceros,RhinocerosRenderer,wallow,4000,16,16,wallow | idle | walk | trot | graze | tell | charge | lost | sleep,dcd9fa86e93b8052268877e0fa436bd42b1c6dbb89a693665215d1e2148abde3
+wild_boar,Wild Boar,WildBoarRenderer,root,3500,16,16,root | idle | walk | trot | gallop | chew | rub | alarm | tell | charge | sleep | swim,e8ae7e3784d42001f547d56718ffea9118567a2ae988ea7869621c1fb08d0fd5
+wildebeest,Wildebeest,WildebeestRenderer,plunge,4500,16,16,plunge | idle | walk | canter | gallop | bolt | graze | mill | swim | sleep,530df3e9a492db9b44ee16b90a70ddd2c99719a238c88c84e65eccff7270ddaa
+woodpecker,Woodpecker,WoodpeckerRenderer,drum,650,16,16,drum | cling | hitch | chisel | perch | preen | takeoff | fly | hole | chick,a0f06b252265856924890eb152f24d8ea448d43069bf38710604f42f59978917
+yellow_perch,Yellow Perch,YellowPerchRenderer,dorsal,2000,16,16,dorsal | swim | rest | flee,52f8097b43a8f74358ff49f6a948414c183fe233e79c3949c5ea57de8d598667
+yeti_crab_cluster,Yeti Crab Cluster,YetiCrabClusterRenderer,wave,10000,16,16,wave | drop,4e85e60973440e0fd241f0b6c2593dc618c5748e176eb7810607a165ecae233b

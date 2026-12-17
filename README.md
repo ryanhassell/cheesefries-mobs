@@ -4,11 +4,21 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Hollow logs and sable dens in 0.7.0
+
+In sable habitat, one in six fallen trunks on average has an open core. Look for the ring of end grain on spruce, birch, oak, jungle or poplar logs. You can collect them and place them along any axis.
+
+A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. It curls up at the entrance and moves on if the opening is blocked. Shallow snow can cover the doorstep.
+
+**Start a new planet with this release.** It uses generation algorithm 238. Keep the original mods in a separate installation to play an existing algorithm 237 planet. This release refuses to load older planets to protect their terrain.
+
+[See the sable in its den](art/0.7.0/coverage.md#sable-den).
+
 ## Animated field guide
 
-[Download the offline field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.6.0/Cheesefries-field-guide-0.6.0.zip). Extract the entire ZIP, then open `index.html`. Search by mob or action and select a movement. Pause and drag the slider to inspect a pose.
+[Download the offline field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.7.0/Cheesefries-field-guide-0.7.0.zip). Extract the entire ZIP, then open `index.html`. Search by mob or action and select a movement. Pause and drag the slider to inspect a pose.
 
-All 117 modeled mobs, four animated sprites and 90 additional views have playable clips. The guide includes both full-size sheets. [See coverage and checks](art/0.6.0/field-guide.md).
+All 117 modeled mobs, four animated sprites and 90 additional views have playable clips. The guide includes both full-size sheets. [See coverage and checks](art/0.7.0/coverage.md).
 
 ## Bear dens in 0.6.0
 
@@ -54,13 +64,13 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.6.0
+## Install 0.7.0
 
-Download [`cheesefries-mobs-0.6.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.6.0/cheesefries-mobs-0.6.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.1).
+Download [`cheesefries-mobs-0.7.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.7.0/cheesefries-mobs-0.7.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.0).
 
-Requires Core 0.1.0 and World Generator 0.1.0 or 0.1.1. With World Generator 0.1.1, use Biomes 0.1.1 if you play with Biomes. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Requires Core 0.2.0 and World Generator 0.2.0. Biomes 0.2.0 is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
-Use the same versions and mod selection on the client and dedicated server. Remove the old combined Realistic Worldgen jar. Start a new world and keep its mod selection fixed. Back up any old saves before testing. Migration from development builds is unverified.
+Use the same versions and mod selection on the client and dedicated server. Remove the old combined Realistic Worldgen jar. Keep the mod selection fixed for each world.
 
 Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
 
@@ -76,10 +86,10 @@ Gradle fetches the matching Cheesefries dependencies from their GitHub releases.
 
 ## Wildlife game test
 
-On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes a provoked snow leopard and both penguin displays, checks render states for 121 entries, checks the anglerfish lure and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
+On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes a provoked snow leopard and both penguin displays, checks render states for 121 entries, checks all five hollow woods, a sable choosing and leaving its den, the anglerfish lure and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
 
 ## Related mods
 
-[Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) · [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.1) · [Biomes](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.1.1)
+[Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.2.0) · [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.2.0) · [Biomes](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.0)
 
 Released under the [MIT license](LICENSE).

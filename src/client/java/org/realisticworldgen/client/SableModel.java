@@ -96,11 +96,12 @@ public final class SableModel extends EntityModel<SableRenderState> {
         float gz=lean*.09F+still*.016F*Mth.sin(t*.023F+own*1.7F);
         float standY=24-(2*Mth.cos(STAND_PITCH)-6F*Mth.sin(STAND_PITCH));
         float climbPitch=-1.50F+down*3.0F;
-        body.y=Mth.lerp(curl,Mth.lerp(climb,Mth.lerp(stand,gy,standY),11.9F+down*.1F),21.8F);
+        body.y=Mth.lerp(curl*curl,Mth.lerp(climb,Mth.lerp(stand,gy,standY),11.9F+down*.1F),21.85F);
         body.xRot=Mth.lerp(climb,Mth.lerp(stand,gp,STAND_PITCH),climbPitch);
         body.yRot=still*.03F*Mth.sin(t*.019F+own*2.3F)+climb*down*Mth.PI+curl*.15F;
         body.zRot=gz*(1-up);
-        body.zScale=1+still*.02F*breath;
+        body.zScale=1+still*.02F*breath-curl*.21F;
+        body.xScale=1+curl*.035F*breath;
 
         // ---- THE HEAD
         float bite=eat>0?MobAnimations.stroke(st.phase*6%1,.35F):0;
@@ -108,10 +109,14 @@ public final class SableModel extends EntityModel<SableRenderState> {
                 +stand*(.55F+.14F*Mth.sin(t*.07F+own))
                 +eat*(.30F+bite*.20F)
                 +climb*(.10F-down*.55F)
-                +curl*.40F;
+                +curl*.02F;
         head.yRot=still*.18F*Mth.sin(t*.0145F+own*2.7F)+stand*.75F*Mth.sin(t*.045F+own)
-                +climb*.18F*Mth.sin(t*.05F+own)+curl*1.05F;
-        head.zRot=still*.05F*Mth.sin(t*.012F+own*3.3F)+curl*.35F;
+                +climb*.18F*Mth.sin(t*.05F+own)+curl*2.25F;
+        head.zRot=still*.05F*Mth.sin(t*.012F+own*3.3F)+curl*.05F;
+        // Pull the neck back onto the near shoulder as the spine rounds.
+        head.x=-1.30F*curl;
+        head.y=-.6F-curl*(st.kit?1.10F:.18F);
+        head.z=-5F+curl*1.45F;
         snout.xRot=bite*.20F;
         earL.zRot=-.18F-.10F*Mth.sin(t*.086F+own*1.4F+2.1F)-chase*.35F;
         earR.zRot=.22F+.12F*Mth.sin(t*.10F+own)+chase*.35F;
@@ -122,10 +127,10 @@ public final class SableModel extends EntityModel<SableRenderState> {
         // ---- THE TAIL: two hinges, the tip a beat behind the base
         float late=MobAnimations.lag(t,3F);
         tail.xRot=-.08F+drive*.14F*Mth.sin((gait-.12F)*Mth.TWO_PI)+still*.05F*Mth.sin(late*.03F+own*1.2F)
-                +stand*1.58F+climb*.68F+chase*.12F-eat*.10F+curl*.30F;
-        tail.yRot=still*.07F*Mth.sin(late*.024F+own*2.1F)+drive*.10F*Mth.sin((gait-.3F)*Mth.TWO_PI)-curl*1.25F;
-        tip.xRot=.26F+drive*.20F*Mth.sin((gait-.28F)*Mth.TWO_PI)+still*.06F*Mth.sin(late*.04F+own*2.0F)+climb*.25F;
-        tip.yRot=still*.10F*Mth.sin(late*.03F+own*1.1F)-curl*1.5F;
+                +stand*1.58F+climb*.68F+chase*.12F-eat*.10F-curl*.01F;
+        tail.yRot=still*.07F*Mth.sin(late*.024F+own*2.1F)+drive*.10F*Mth.sin((gait-.3F)*Mth.TWO_PI)-curl*1.99F;
+        tip.xRot=.26F+drive*.20F*Mth.sin((gait-.28F)*Mth.TWO_PI)+still*.06F*Mth.sin(late*.04F+own*2.0F)+climb*.25F-curl*.20F;
+        tip.yRot=still*.10F*Mth.sin(late*.03F+own*1.1F)-curl*.85F;
         float puff=c01(st.tailPuff);
         tail.xScale=tail.yScale=1+.45F*puff;
         tail.z=5.5F-stand*1.5F;tail.y=-.6F-stand*.5F;
@@ -150,7 +155,7 @@ public final class SableModel extends EntityModel<SableRenderState> {
             xr=Mth.lerp(climb,xr,cx);
             zr=Mth.lerp(climb,zr,(i%2==0?1:-1)*(fore?.35F:.45F));
             // curled: paws tucked flat along the belly
-            xr=Mth.lerp(curl,xr,fore?-1.30F:1.30F);yy=Mth.lerp(curl,yy,.6F);
+            xr=Mth.lerp(curl,xr,fore?1.38F:-1.38F);yy=Mth.lerp(curl,yy,.30F);
             leg[i].xRot=xr;leg[i].zRot=zr;leg[i].y=yy;leg[i].z=zz;
             leg[i].yRot=(i%2==0?1:-1)*(.04F+.05F*foot.clearance/CLEAR*drive);
         }

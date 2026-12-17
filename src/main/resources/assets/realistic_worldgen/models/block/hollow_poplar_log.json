@@ -1,0 +1,8 @@
+{
+  "parent": "realistic_worldgen:block/hollow_log",
+  "textures": {
+    "bark": "minecraft:block/poplar_log",
+    "end": "minecraft:block/poplar_log_top",
+    "inside": "minecraft:block/stripped_poplar_log"
+  }
+}

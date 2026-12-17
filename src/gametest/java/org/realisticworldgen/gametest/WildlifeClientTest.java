@@ -25,6 +25,17 @@ import java.util.UUID;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import org.realisticworldgen.fabric.fauna.HollowLogBlock;
+import org.realisticworldgen.fabric.fauna.Sable;
+import org.realisticworldgen.fabric.fauna.SableGoals;
+import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.bird.Brood;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,6 +45,74 @@ import net.minecraft.server.level.ServerLevel;
 import org.realisticworldgen.fabric.fauna.SnowLeopard;
 
 public final class WildlifeClientTest implements FabricClientGameTest {
+    /** Place the actual vanilla features in a patch of sable country, on controlled ground. */
+    private static void fallenLogs(ServerLevel level) {
+        var gen=(PlanetChunkGenerator)level.getChunkSource().getGenerator();
+        var planet=gen.model();
+        var rng=new java.util.Random(847);
+        BlockPos base=null;
+        int half=planet.config.side()/2-32;
+        search: for(int n=0;n<50000;n++) {
+            int x=rng.nextInt(2*half)-half,z=rng.nextInt(2*half)-half;
+            if(!MobSpawns.sableColumn(planet,x,z)) continue;
+            for(var dir:Direction.Plane.HORIZONTAL) for(int gap=2;gap<=3;gap++)
+                if(!MobSpawns.sableColumn(planet,x+dir.getStepX()*gap,z+dir.getStepZ()*gap)) continue search;
+            base=new BlockPos(x,level.getMaxY()-8,z);
+            break;
+        }
+        if(base==null) throw new AssertionError("No sable habitat");
+        System.out.println("LIVE_LOG site="+base);
+        for(int x=-10;x<=10;x++) for(int z=-10;z<=10;z++)
+            level.setBlock(base.offset(x,-1,z),Blocks.DIRT.defaultBlockState(),2);
+        var features=level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.FEATURE);
+        for(String wood:List.of("spruce","oak","birch","jungle","poplar")) {
+            var feature=Objects.requireNonNull(features.getValue(Identifier.withDefaultNamespace("fallen_"+wood+"_tree")));
+            var normal=BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(wood+"_log"));
+            var ring=BuiltInRegistries.BLOCK.getValue(Identifier.parse("realistic_worldgen:hollow_"+wood+"_log"));
+            if(!(ring instanceof HollowLogBlock)||ring.asItem()==net.minecraft.world.item.Items.AIR)
+                throw new AssertionError(wood+" missing ring or item");
+            for(var axis:Direction.Axis.values()) {
+                var state=ring.defaultBlockState().setValue(RotatedPillarBlock.AXIS,axis);
+                if(!state.is(BlockTags.LOGS)||!state.is(BlockTags.MINEABLE_WITH_AXE)) throw new AssertionError(wood+" tags");
+                var gap=switch(axis) {
+                    case X -> Block.box(0,3,3,16,13,13);
+                    case Y -> Block.box(3,0,3,13,16,13);
+                    case Z -> Block.box(3,3,0,13,13,16);
+                };
+                var solid=Shapes.join(Shapes.block(),gap,BooleanOp.ONLY_FIRST);
+                if(Shapes.joinIsNotEmpty(state.getCollisionShape(level,base),solid,BooleanOp.NOT_SAME))
+                    throw new AssertionError(wood+" plugged "+axis);
+            }
+            int hollow=0,plain=0;
+            for(int attempt=0;attempt<40;attempt++) {
+                if(attempt>0&&attempt%8==0) {
+                    base=base.below(4);
+                    for(int x=-10;x<=10;x++) for(int z=-10;z<=10;z++)
+                        level.setBlock(base.offset(x,-1,z),Blocks.DIRT.defaultBlockState(),2);
+                }
+                for(int i=-10;i<=10;i++)for(int j=-10;j<=10;j++)for(int dy=2;dy>=0;dy--) {
+                    var p=base.offset(i,dy,j);
+                    if(!level.getBlockState(p).isAir())level.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+                }
+                feature.place(level,gen,net.minecraft.util.RandomSource.create(91457L+attempt),base);
+                if(!level.getBlockState(base).is(normal)) throw new AssertionError(wood+" stump");
+                int count=0,hollows=0;
+                for(var dir:Direction.Plane.HORIZONTAL) for(int step=1;step<=10;step++) {
+                    var state=level.getBlockState(base.relative(dir,step));
+                    if(!state.is(normal)&&!state.is(ring))continue;
+                    if(state.getValue(RotatedPillarBlock.AXIS)!=dir.getAxis()) throw new AssertionError("axis");
+                    count++;
+                    if(state.is(ring))hollows++;
+                }
+                if(count==0||hollows>0&&hollows!=count) throw new AssertionError(wood+" partial "+hollows+"/"+count);
+                if(hollows>0)hollow++;else plain++;
+                if(hollow>0&&plain>0)break;
+            }
+            System.out.println("LIVE_LOG "+wood+" ordinary="+plain+" hollow="+hollow);
+            if(hollow==0||plain==0)throw new AssertionError(wood+" draw");
+        }
+    }
+
     @Override public void runTest(ClientGameTestContext context) {
         var loader=FabricLoader.getInstance();
         boolean biomes=loader.isModLoaded("cheesefries_biomes");
@@ -73,6 +152,53 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             server.runCommand("fill "+(x-20)+" "+(y-1)+" "+(z-20)+" "+(x+20)+" "+(y-1)+" "+(z+20)+" minecraft:grass_block");
             server.runCommand("tp @a "+(x+.5)+" "+(y+5)+" "+(z-4.5)+" 0 39");
             context.waitTicks(10);
+            server.runCommand("time set midnight");
+            var home=new BlockPos(x+6,y,z-10);
+            var sable=server.computeOnServer(s->{
+                var level=s.overworld();
+                fallenLogs(level);
+                var hollow=BuiltInRegistries.BLOCK.getValue(Identifier.parse("realistic_worldgen:hollow_spruce_log"))
+                        .defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.X);
+                var ordinary=Blocks.SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.X);
+                var start=home.west(6);
+                level.setBlockAndUpdate(start.north(),ordinary);
+                for(int i=0;i<3;i++)level.setBlockAndUpdate(home.east(i),hollow);
+                level.setBlockAndUpdate(home.east(3),Blocks.STONE.defaultBlockState());
+                if(!home.equals(SableGoals.findDen(level,start,13,2))) throw new AssertionError("den priority");
+                level.setBlockAndUpdate(home.west(),Blocks.STONE.defaultBlockState());
+                if(!start.north().equals(SableGoals.findDen(level,start,13,2)))throw new AssertionError("sealed hollow");
+                var drift=Blocks.SNOW.defaultBlockState();
+                var layers=net.minecraft.world.level.block.SnowLayerBlock.LAYERS;
+                level.setBlockAndUpdate(home.west(),drift.setValue(layers,7));
+                if(SableGoals.denAt(level,home))throw new AssertionError("deep drift");
+                level.setBlockAndUpdate(home.west(),drift.setValue(layers,4));
+                if(!SableGoals.denAt(level,home))throw new AssertionError("shallow drift");
+                level.setBlockAndUpdate(home.west(),Blocks.AIR.defaultBlockState());
+                var animal=(Sable)new Probe().spawn(level,"sable",start.getX()+.5,y,start.getZ()+.5);
+                animal.keep(start.north());
+                return animal;
+            });
+            boolean slept=false;
+            for(int i=0;i<40&&!slept;i++){
+                context.waitTicks(5);
+                slept=server.computeOnServer(s->sable.curledNow()&&home.equals(sable.kept())
+                        &&sable.distanceToSqr(home.getX()-.5,y,home.getZ()+.5)<.65);
+            }
+            if(!slept)throw new AssertionError(server.computeOnServer(s->"sable den "+sable.kept()+" at "+sable.position()+" goal="+sable.activity()+" active="+sable.active()));
+            server.computeOnServer(s->{
+                System.out.println("LIVE_SABLE settled="+sable.kept()+" at "+sable.position());
+                s.overworld().setBlockAndUpdate(home,Blocks.STONE.defaultBlockState());
+                return true;
+            });
+            context.waitTicks(42);
+            server.computeOnServer(s->{
+                if(home.equals(sable.kept()))throw new AssertionError("kept blocked hollow");
+                System.out.println("LIVE_SABLE left blocked home");
+                sable.discard();
+                return true;
+            });
+            server.runCommand("time set noon");
+
             // Keep both animals in reach after knockback, without disabling the leopard's AI.
             server.runCommand("fill "+(x-1)+" "+(y-1)+" "+z+" "+(x+2)+" "+(y+3)+" "+(z+2)+" minecraft:glass hollow");
             var probe=new Probe();

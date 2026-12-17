@@ -1,4 +1,9 @@
 {
+  "block.realistic_worldgen.hollow_birch_log": "Hollow Birch Log",
+  "block.realistic_worldgen.hollow_jungle_log": "Hollow Jungle Log",
+  "block.realistic_worldgen.hollow_oak_log": "Hollow Oak Log",
+  "block.realistic_worldgen.hollow_poplar_log": "Hollow Poplar Log",
+  "block.realistic_worldgen.hollow_spruce_log": "Hollow Spruce Log",
   "block.realistic_worldgen.beaver_dam": "Beaver Dam",
   "block.realistic_worldgen.beaver_dam_cap": "Beaver Dam Cap",
   "block.realistic_worldgen.beaver_lodge": "Beaver Lodge",

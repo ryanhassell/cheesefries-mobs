@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.realisticworldgen.fabric.Squirrel;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
@@ -54,31 +55,55 @@ public final class SableGoals {
     /** A fallen log: a log lying on its side, on solid ground, with room above it. */
     public static boolean fallenLog(BlockGetter level,BlockPos pos) {
         BlockState state=level.getBlockState(pos);
+        if(state.getBlock() instanceof HollowLogBlock) return mouth(level,pos,state)!=null;
         if(!state.is(BlockTags.LOGS)) return false;
         if(state.hasProperty(RotatedPillarBlock.AXIS)&&state.getValue(RotatedPillarBlock.AXIS)==Direction.Axis.Y) return false;
         return level.getBlockState(pos.below()).isSolid()&&!level.getBlockState(pos.above()).isSolid();
     }
+    /** A dry, open end with a place for the sleeping animal. Interior segments have no entrance. */
+    static BlockPos mouth(BlockGetter level,BlockPos pos,BlockState state) {
+        var axis=state.getValue(RotatedPillarBlock.AXIS);
+        if(axis==Direction.Axis.Y||!level.getBlockState(pos.below()).isSolid()) return null;
+        for(var dir:Direction.Plane.HORIZONTAL) {
+            if(dir.getAxis()!=axis) continue;
+            var front=pos.relative(dir);
+            var space=level.getBlockState(front);
+            if(!space.getFluidState().isEmpty()) continue;
+            // Seasonal snow can build up while a sable sleeps. Allow a shallow drift under its paws.
+            boolean snow=space.hasProperty(SnowLayerBlock.LAYERS);
+            if(snow?space.getValue(SnowLayerBlock.LAYERS)>5:!space.getCollisionShape(level,front).isEmpty()) continue;
+            if(level.getBlockState(front.below()).isFaceSturdy(level,front.below(),Direction.UP)) return front;
+        }
+        return null;
+    }
     /** The root base of a big trunk: the lowest log of a standing trunk at least {@code 3} logs tall, over solid, non-log ground. */
     public static boolean rootBase(BlockGetter level,BlockPos pos) {
-        if(!Hollows.trunk(level.getBlockState(pos))) return false;
+        if(level.getBlockState(pos).getBlock() instanceof HollowLogBlock||!Hollows.trunk(level.getBlockState(pos))) return false;
         var under=level.getBlockState(pos.below());
         if(!under.isSolid()||under.is(BlockTags.LOGS)) return false;
         return Trees.topOfTrunk(level,pos,12).getY()-pos.getY()>=2;
     }
     public static boolean denAt(BlockGetter level,BlockPos pos) {return fallenLog(level,pos)||rootBase(level,pos);}
-    /** The nearest den within {@code radius}: a fallen log is preferred (it counts three blocks nearer than it is). */
+    /** Prefer the closest open hollow, then compare ordinary fallen logs and root bases as before. */
     public static BlockPos findDen(BlockGetter level,BlockPos from,int radius,int band) {
         var cursor=new BlockPos.MutableBlockPos();
-        BlockPos best=null;double bestScore=Double.MAX_VALUE;
+        BlockPos hollow=null,best=null;
+        double nearest=Double.MAX_VALUE,bestScore=Double.MAX_VALUE;
         for(int dx=-radius;dx<=radius;dx++) for(int dz=-radius;dz<=radius;dz++) for(int dy=-band;dy<=band;dy++) {
             cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-            if(!level.getBlockState(cursor).is(BlockTags.LOGS)) continue;
+            var state=level.getBlockState(cursor);
+            if(state.getBlock() instanceof HollowLogBlock) {
+                double d=cursor.distSqr(from);
+                if(d<nearest&&mouth(level,cursor,state)!=null) {hollow=cursor.immutable();nearest=d;}
+                continue;
+            }
+            if(hollow!=null||!state.is(BlockTags.LOGS)) continue;
             boolean fallen=fallenLog(level,cursor);
             if(!fallen&&!rootBase(level,cursor)) continue;
             double score=Math.sqrt(cursor.distSqr(from))-(fallen?3:0);
             if(score<bestScore) {bestScore=score;best=cursor.immutable();}
         }
-        return best;
+        return hollow==null?best:hollow;
     }
 
     // ---------------------------------------------------------------- run up a tree
@@ -216,21 +241,28 @@ public final class SableGoals {
         public static final int DISTURBED_FOR=400;
         private final Sable sable;
         private int search,walking,look;
-        private BlockPos den;
+        private BlockPos den,entrance;
         private boolean woke;
 
         public Den(Sable sable) {this.sable=sable;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
 
         @Override public boolean canUse() {
             if(sable.level().isClientSide()||sable.active()||sable.denCool>0||sable.alarmed()||sable.isBaby()) return false;
+            var level=sable.level();
             den=sable.kept();
-            if(den!=null&&denAt(sable.level(),den)) return true;
-            den=null;
-            if(--search>0) return false;
-            search=SEARCH_EVERY;
-            den=findDen(sable.level(),sable.blockPosition(),RADIUS,BAND);
-            sable.keep(den);
-            return den!=null;
+            if(den!=null&&!denAt(level,den)) den=null;
+            // Keep a valid home. Check for a better hollow when returning to an ordinary den.
+            if((den==null||!(level.getBlockState(den).getBlock() instanceof HollowLogBlock))&&--search<=0) {
+                search=SEARCH_EVERY;
+                var candidate=findDen(level,sable.blockPosition(),RADIUS,BAND);
+                if(den==null||candidate!=null&&level.getBlockState(candidate).getBlock() instanceof HollowLogBlock)
+                    den=candidate;
+                sable.keep(den);
+            }
+            if(den==null) return false;
+            var state=level.getBlockState(den);
+            entrance=state.getBlock() instanceof HollowLogBlock?mouth(level,den,state):null;
+            return true;
         }
         @Override public boolean canContinueToUse() {
             return !woke&&den!=null&&!sable.active()&&!sable.alarmed()&&sable.denCool<=0&&walking<GIVE_UP;
@@ -246,15 +278,31 @@ public final class SableGoals {
         @Override public boolean requiresUpdateEveryTick() {return true;}
 
         public boolean arrived() {
+            if(entrance!=null) return den!=null&&Math.abs(sable.getY()-entrance.getY())<.8
+                    &&Math.hypot(sable.getX()-entrance.getX()-.5,sable.getZ()-entrance.getZ()-.5)<.8;
             return den!=null&&Math.abs(sable.getY()-den.getY())<2.5
                     &&Math.hypot(sable.getX()-(den.getX()+.5),sable.getZ()-(den.getZ()+.5))<2.0;
         }
         @Override public void tick() {
             if(den==null) return;
+            if(entrance!=null&&sable.tickCount%MobBehaviour.SEARCH_EVERY==0) {
+                var state=sable.level().getBlockState(den);
+                if(!(state.getBlock() instanceof HollowLogBlock)||!entrance.equals(mouth(sable.level(),den,state))) {
+                    woke=true;
+                    sable.keep(null);
+                    search=0;
+                    return;
+                }
+            }
             if(!arrived()) {
                 walking++;
                 sable.curled(false);
-                if(sable.getNavigation().isDone()) sable.getNavigation().moveTo(den.getX()+.5,den.getY(),den.getZ()+.5,1.0);
+                var nav=sable.getNavigation();
+                if(nav.isDone()) {
+                    // The default one-block tolerance stops outside a hollow's doorway.
+                    if(entrance!=null) nav.moveTo(nav.createPath(entrance,0),1.0);
+                    else nav.moveTo(den.getX()+.5,den.getY(),den.getZ()+.5,1.0);
+                }
                 return;
             }
             sable.getNavigation().stop();

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "realistic_worldgen:hollow_birch_log",
+    "realistic_worldgen:hollow_jungle_log",
+    "realistic_worldgen:hollow_oak_log",
+    "realistic_worldgen:hollow_poplar_log",
+    "realistic_worldgen:hollow_spruce_log"
+  ]
+}
