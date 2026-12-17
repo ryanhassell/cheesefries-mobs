@@ -1,0 +1,217 @@
+@art 1
+@name coat
+@kind model
+@size 128x64
+@model coat.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+m = 3d2a1d throat.deep
+n = 523826 throat.base
+d = 5d3d28 coat.deep
+s = 69492f coat.shadow
+o = 764e32 coat.russet
+c = 835739 coat.base
+h = 906041 coat.warm
+l = 9e704a coat.lit
+g = b18255 coat.tip
+u = b99367 belly.base
+r = cdac7e belly.lit
+p = e1c598 rump.pale
+
+[palette summer : base]
+m = 62361e throat.deep
+n = 714025 throat.base
+d = 7f4328 coat.deep
+s = 8b4826 coat.shadow
+o = 96502a coat.russet
+c = a25c34 coat.base
+h = ae663b coat.warm
+l = bf7947 coat.lit
+g = ce8f56 coat.tip
+u = d9a16b belly.base
+r = e2b683 belly.lit
+p = f2d1a0 rump.pale
+
+[palette hind : base]
+m = 61412d throat.deep
+n = 704d34 throat.base
+d = 735037 coat.deep
+s = 7d5537 coat.shadow
+o = 865d40 coat.russet
+c = 906748 coat.base
+h = 9c724f coat.warm
+l = a88057 coat.lit
+g = b89066 coat.tip
+u = c59f74 belly.base
+r = d2b187 belly.lit
+p = e5cba2 rump.pale
+
+[palette hind_summer : summer]
+m = 7b4526 throat.deep
+n = 854c2c throat.base
+d = 894928 coat.deep
+s = 945331 coat.shadow
+o = 9c592f coat.russet
+c = a86235 coat.base
+h = b57040 coat.warm
+l = c58350 coat.lit
+g = d2955d coat.tip
+u = daaa75 belly.base
+r = e5b987 belly.lit
+p = f4d8aa rump.pale
+
+[body.0.top 7x20 @ 20,0]
+cssdssc
+hcossoh
+lhsdohl
+lhcsohl
+hhsdsch
+hcoosch
+lcosocl
+lhcdsch
+hcosoch
+ccosocc
+hoosoch
+lhcsohl
+llssohl
+hlhdshl
+chsdsoh
+oosddso
+nnsdsdn
+mnddnnm
+nnmnnmn
+dnnmnnd
+
+[body.0.bottom 7x20 @ 27,0]
+lguuugl
+llguugl
+hllggll
+chluulh
+lhluulc
+ghluulg
+gulggug
+uuggggu
+uurgggu
+gurrguu
+guurrug
+lguuugl
+lguuggl
+hlggglh
+chllhlc
+shhllcs
+ddhchdd
+sdsosds
+dnnnnnd
+nnmmmnn
+
+[body.0.right 20x9 @ 0,20]
+chhllhccossohhcsddnn
+oshllghhoochllhsnnmd
+rschlggccchlhhosdnmn
+prsolhhohhlghcslsdnn
+rrsocclccclhcsolgcsd
+urdollghcochoclgghcs
+clsolllhlhccclhlghoc
+lhchhglggglhluglhcch
+glllhllguuuguggllhlh
+
+[body.0.front 7x9 @ 20,20]
+nnmmmnn
+nmmnmmn
+dmnmnmd
+dnnmnnd
+ssdmnds
+osdnndo
+cossdoc
+hchcchl
+lhhlhhl
+
+[body.0.left 20x9 @ 27,20]
+nndsochhsoocohlhllhc
+nmmdshllhcoocchlggho
+nmndohhllhchochgghos
+nnndsllglhhooclhhcsr
+dosgsochlhlccoohlsrr
+shgglcohlhoclhghosdu
+cohlglhccclhlhlgcosc
+hchlluglhllggglhchll
+lhlhlggguuugulhllhgl
+
+[body.0.back 7x9 @ 47,20]
+cssdssc
+osuurso
+surpppr
+rrppprp
+rrprurr
+ugrrugu
+hguuggl
+lggugll
+lguuugl
+
+[neck.0.top 5x5 @ 59,0]
+dolod
+oscos
+snosd
+nsdsn
+dssdn
+
+[neck.0.bottom 5x5 @ 64,0]
+nnmnn
+mnnmm
+mmnmn
+mnmmm
+nnmmn
+
+[neck.0.right 5x10 @ 54,5]
+choso
+hccss
+hhosd
+cossn
+ssdnm
+osdnm
+ssdnn
+dsndm
+ndnnm
+dnnmm
+
+[neck.0.front 5x10 @ 59,5]
+snnns
+dndnd
+nnnmn
+mnmnn
+mnnmm
+nmmmn
+mmnmn
+mnmmm
+mnmnm
+nmmnn
+
+[neck.0.left 5x10 @ 64,5]
+osohh
+ssoch
+dsohh
+nssco
+mndso
+mndss
+nndso
+mdsnd
+mnnnd
+mmnnd
+
+[neck.0.back 5x10 @ 69,5]
+ssoss
+ochco
+chlhc
+hchhc
+ohhco
+sooco
+sosso
+dsssd
+nsdsn
+dndnn

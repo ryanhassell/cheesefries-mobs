@@ -1,0 +1,49 @@
+{
+ "name": "coat",
+ "texture": {
+  "width": 128,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "person",
+ "budget": 2,
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 15.5, 0],
+   "boxes": [
+    {
+     "from": [-3.5, 11, -10],
+     "size": [7, 9, 20],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "body",
+   "pivot": [0, 17, -8],
+   "rotation": [-40, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 17, -10.5],
+     "size": [5, 10, 5],
+     "uv": [54, 0]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "graze": {
+   "neck": {
+    "rotation": [-102, 0, 0]
+   }
+  },
+  "listen": {
+   "neck": {
+    "rotation": [-30, 25, 0]
+   }
+  }
+ }
+}
