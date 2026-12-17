@@ -19,27 +19,8 @@ import org.realisticworldgen.client.mob.MobAnimations;
 import java.util.HashMap;
 import java.util.List;
 
-/** GOLD PASS, THE MEERKAT REMODEL (harness design/gold-pass/meerkat-detail.md), installed 2026-11-23 over MORE FAUNA MF-I8's look B
- *  (13 boxes of 1 or 2 units, 64 x 32). The mesh is drawn in FINE units, 2.5 to the old model's unit, one texel a fine unit, under ONE
- *  wrapper part {@code r} at the ground scaled .4 (pup .3).
- *  Heights are above the ground, x across (+ is the animal's left), z nose (-) to tail (+).
- *  <pre>
- *  ADULT, 14 parts, 20 boxes, 64 x 64
- *   hips      6x5x6  h3-8 z0..6, pivot h5.5 z4.5; two THIGH cubes 2x4x4 on it (x 2..4, h2.5-6.5, z1.5..5.5): a pear 8 wide
- *   chest     5x4x8  h3.5-7.5 z-6..2, child of hips, pivot h5.5 z1 (its rear 2 inside the hips)
- *   neck      3x3x4  h4-7 z-9..-5, child of chest, pivot h6 z-5 (1 inside the chest, 2 inside the head; redo 3: it was 4x4x4 and its
- *                    top corners stood behind the turned head at head height, the scan's spike)
- *   head      6x5x5  h4.5-9.5 z-12..-7, child of neck, pivot h6 z-8, with a NAPE cube 4x3x2 behind its back face (h4.5-7.5 z-7..-5):
- *                    the flesh that bridges the join turns WITH the head and sheathes the neck
- *   snout     4x3x3  h4.5-7.5 z-14.5..-11.5 with a NOSE cube 2x1x1 (the plan's 2x2x1 drew as a black block over the whole muzzle end), child of head
- *   ear_w/e   1x2x2  low on the head's sides, half sunk
- *   leg_fl/fr 2x5x2  children of chest; leg_hl/hr 2x5x2 with a FOOT cube 2x1x3, children of r (planted)
- *   tail_root, tail_mid 2x2x6, tail_tip 2x2x5: each a unit inside the last either side of its hinge
- *  PUP, 11 parts, 15 boxes, 64 x 32, its own mesh (a bigger head, ear nubs on the head, no nose cube, two tail links)
- *  </pre>
- *  Every animation of the installed model is kept term for term: the eight-pose mix, the three gaits, the idle channels, the forager's
- *  look-up, the ear flicks, the tail lag, the planted hind legs. What changed: lengths are in fine units; the NECK takes .4 of the
- *  head's pitch and .15 of its yaw (redo 3); the alarm throws the head back .26, not .45 (the chin stood square to a front camera); the stand's tail angles are retuned for the longer tail. */
+/** The adult stands on its hind feet and the three tail links trail the rise.
+ *  A scaled root keeps both the adult and the smaller pup on the same floor. */
 public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
     public static final int TEX_W=64,TEX_H=64,PUP_TEX_W=64,PUP_TEX_H=32;
     public static final float SCALE=.4F,PUP_SCALE=.3F;
@@ -98,22 +79,6 @@ public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
     private static B b(int u,int v,float x0,float x1,float h0,float h1,float z0,float z1,float def) {return new B(u,v,x0,x1,h0,h1,z0,z1,def);}
     private static P p(String n,String par,float px,float ph,float pz,float rx,float ry,B... boxes) {return new P(n,par,px,ph,pz,rx,ry,0,List.of(boxes));}
 
-    static final P[] ADULT={
-        p("hips","",0,5.5F,4.5F,0,0, b(0,0,-3,3,3,8,0,6,0), b(52,12,1.1F,3.1F,2.5F,6.5F,1.5F,5.5F,0), b(52,20,-3.1F,-1.1F,2.5F,6.5F,1.5F,5.5F,0)),
-        p("chest","hips",0,5.5F,1,0,0, b(24,0,-2.5F,2.5F,3.5F,7.5F,-6,2,0)),
-        p("neck","chest",0,6,-5,0,0, b(22,12,-1.5F,1.5F,4,7,-9,-5,0)),
-        p("head","neck",0,6,-8,0,0, b(0,12,-3,3,4.5F,9.5F,-12,-7,0), b(44,30,-2,2,4.5F,7.5F,-7,-5,0)),
-        p("snout","head",0,6,-11.5F,0,0, b(38,12,-2,2,4.5F,7.5F,-14.5F,-11.5F,-.03F), b(50,0,-1,1,6,7,-15.5F,-14.5F,-.03F)),
-        p("ear_w","head",-3,7,-8.5F,0,0, b(56,0,-3.5F,-2.5F,6,8,-9.5F,-7.5F,0)),
-        p("ear_e","head",3,7,-8.5F,0,12, b(56,4,2.5F,3.5F,6,8,-9.5F,-7.5F,0)),
-        p("tail_root","hips",0,6,5,-10,0, b(0,22,-1,1,5,7,4,10,0)),
-        p("tail_mid","tail_root",0,6,9,0,0, b(16,22,-1,1,5,7,8,14,-.05F)),
-        p("tail_tip","tail_mid",0,6,13,0,0, b(32,22,-1,1,5,7,12,17,-.10F)),
-        p("leg_fl","chest",1.4F,5,-4,0,0, b(0,30,.4F,2.4F,0,5,-5,-3,-.02F)),
-        p("leg_fr","chest",-1.4F,5,-4,0,0, b(8,30,-2.4F,-.4F,0,5,-5,-3,-.02F)),
-        p("leg_hl","",1.9F,5,4.5F,0,0, b(16,30,.9F,2.9F,0,5,3.5F,5.5F,-.02F), b(38,18,.9F,2.9F,0,1,2.5F,5.5F,0)),
-        p("leg_hr","",-1.9F,5,4.5F,0,0, b(24,30,-2.9F,-.9F,0,5,3.5F,5.5F,-.02F), b(32,30,-2.9F,-.9F,0,1,2.5F,5.5F,0))};
-
     static final P[] PUP={
         p("hips","",0,4,3,0,0, b(0,0,-2.5F,2.5F,2,6,0,4,0), b(56,2,2,3,1.5F,4.5F,.5F,3.5F,0), b(56,8,-3,-2,1.5F,4.5F,.5F,3.5F,0)),
         p("chest","hips",0,4,1,0,0, b(18,0,-2,2,2.5F,5.5F,-4,2,0)),
@@ -146,7 +111,44 @@ public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
         return LayerDefinition.create(mesh,tw,th);
     }
 
-    public static LayerDefinition createBodyLayer() {return layer(ADULT,SCALE,TEX_W,TEX_H);}
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
+    public static LayerDefinition createBodyLayer() {
+        var mesh=new MeshDefinition();
+        var r=mesh.getRoot().addOrReplaceChild("r",CubeListBuilder.create(),
+                PartPose.offset(0,24F*(1-SCALE),0).withScale(SCALE));
+        var hips=r.addOrReplaceChild("hips",CubeListBuilder.create()
+                .texOffs(26,0).addBox(-3F,-3.1F,-4.5F,6F,6F,6F),PartPose.offset(0F,18.5F,4.5F));
+        var chest=hips.addOrReplaceChild("chest",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-2.5F,-2.6F,-7F,5F,5F,8F),PartPose.offset(0F,0F,-3.5F));
+        var neck=chest.addOrReplaceChild("neck",CubeListBuilder.create()
+                .texOffs(24,13).addBox(-2F,-2F,-4.5F,4F,4F,5F),PartPose.offset(0F,-0.5F,-5.5F));
+        var head=neck.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(0,13).addBox(-3F,-3.4F,-4.5F,6F,5F,6F),PartPose.offset(0F,-0.6F,-3F));
+        head.addOrReplaceChild("snout",CubeListBuilder.create()
+                .texOffs(0,32).addBox(-2F,-1.1F,-3F,4F,2F,3F),PartPose.offset(0F,0.6F,-3.5F));
+        head.addOrReplaceChild("ear_w",CubeListBuilder.create()
+                .texOffs(14,32).addBox(-0.4F,-1F,-1F,1F,2F,2F),PartPose.offsetAndRotation(-3F,-1.4F,0F,0F,0.20944F,0F));
+        head.addOrReplaceChild("ear_e",CubeListBuilder.create()
+                .texOffs(20,32).addBox(-0.6F,-1F,-1F,1F,2F,2F),PartPose.offsetAndRotation(3F,-1.4F,0F,0F,-0.261799F,0F));
+        var tail_root=hips.addOrReplaceChild("tail_root",CubeListBuilder.create()
+                .texOffs(42,13).addBox(-1F,-1F,-1F,2F,2F,6F,new CubeDeformation(0.1F)),PartPose.offsetAndRotation(0F,-0.5F,0.5F,-0.174533F,0F,0F));
+        var tail_mid=tail_root.addOrReplaceChild("tail_mid",CubeListBuilder.create()
+                .texOffs(0,24).addBox(-1F,-1F,-1F,2F,2F,6F),PartPose.offset(0F,0F,4F));
+        tail_mid.addOrReplaceChild("tail_tip",CubeListBuilder.create()
+                .texOffs(16,24).addBox(-0.5F,-0.5F,-1F,1F,1F,6F),PartPose.offset(0F,0F,4F));
+        chest.addOrReplaceChild("leg_fl",CubeListBuilder.create()
+                .texOffs(30,24).addBox(-1F,0F,-1F,2F,5F,2F),PartPose.offset(1.4F,0.5F,-5F));
+        chest.addOrReplaceChild("leg_fr",CubeListBuilder.create()
+                .texOffs(38,24).addBox(-1F,0F,-1F,2F,5F,2F),PartPose.offset(-1.4F,0.5F,-5F));
+        r.addOrReplaceChild("leg_hl",CubeListBuilder.create()
+                .texOffs(46,24).addBox(-1F,0F,-1F,2F,5F,2F)
+                .texOffs(26,32).addBox(-0.95F,3.96F,-2.1F,2F,1F,2F),PartPose.offset(1.9F,19F,4.5F));
+        r.addOrReplaceChild("leg_hr",CubeListBuilder.create()
+                .texOffs(54,24).addBox(-1F,0F,-1F,2F,5F,2F)
+                .texOffs(34,32).addBox(-1.05F,3.96F,-2.1F,2F,1F,2F),PartPose.offset(-1.9F,19F,4.5F));
+        return LayerDefinition.create(mesh,64,64);
+    }
+
     public static LayerDefinition createPupLayer() {return layer(PUP,PUP_SCALE,PUP_TEX_W,PUP_TEX_H);}
 
     // ------------------------------------------------------------------------------------------------------- the pose mix

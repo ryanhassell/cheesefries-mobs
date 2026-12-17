@@ -1,0 +1,552 @@
+@art 1
+@name sentinel
+@kind model
+@size 64x64
+@model sentinel.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+W = fff2d4 cream.1
+F = ebd6b3 cream.2
+C = d7bc92 cream.3
+L = e3b876 sand.1
+T = cfa161 sand.2
+G = b5854d sand.3
+R = 966740 sand.4
+D = 72492e brown.1
+M = 593d2d brown.2
+E = 39271e brown.3
+K = 14100f eye
+
+[hips.0.top 6x6 @ 32,0]
+GTTTTG
+GTTLLT
+RRGTTT
+TGRRRG
+LLTTTT
+GGGGTT
+
+[hips.0.bottom 6x6 @ 38,0]
+GCCCCT
+TFCFFC
+CFFFFC
+CFFFCC
+GCCCCT
+GTTTCG
+
+[hips.0.right 6x6 @ 26,6]
+GTTGLL
+GTRRGG
+GGGTTR
+CTTTTG
+CCCCCC
+GRGGCT
+
+[hips.0.front 6x6 @ 32,6]
+GTTLLG
+TGGGTT
+GTLLTT
+TCCLCT
+GCFFCG
+RGGGGR
+
+[hips.0.left 6x6 @ 38,6]
+TTTTTG
+GRRRTT
+TGGGGT
+TCCCTT
+CCFFTC
+GGTTGG
+
+[hips.0.back 6x6 @ 44,6]
+GTTTTG
+TLTTGG
+GRTTLT
+GGGTTG
+RTCCTG
+RGCCGR
+
+[chest.0.top 5x8 @ 8,0]
+TTGGT
+GTTTG
+RRRRG
+TGGRR
+TTLLT
+GGTTT
+GRRRG
+LTTTG
+
+[chest.0.bottom 5x8 @ 13,0]
+CCFFC
+CFFFC
+FWWFF
+FWFFF
+FFFFW
+FWWWF
+FFWWF
+CFFFC
+
+[chest.0.right 8x5 @ 0,8]
+TGRGTRGL
+GTDRTTGT
+GTTGLLTT
+TCCCLLCC
+CFFFFCCC
+
+[chest.0.front 5x5 @ 8,8]
+TLLLT
+LLLTT
+LCFCL
+FWWWF
+FFWFF
+
+[chest.0.left 8x5 @ 13,8]
+LTRGTRGT
+TTGLLRGT
+TLLCGTTG
+CCLLLCCT
+CFFFWFFC
+
+[chest.0.back 5x5 @ 21,8]
+GTTTG
+TLLTG
+TCCCT
+CFFFC
+CFFCC
+
+[neck.0.top 4x5 @ 29,13]
+GTTG
+TLLT
+LLTT
+LTTT
+TTTG
+
+[neck.0.bottom 4x5 @ 33,13]
+CFFC
+FWWF
+FWFF
+CFFF
+CFFC
+
+[neck.0.right 5x4 @ 24,18]
+TGTLL
+LTTTL
+CCLLF
+FFCCW
+
+[neck.0.front 4x4 @ 29,18]
+TLLT
+LLLL
+FCFF
+FWWF
+
+[neck.0.left 5x4 @ 33,18]
+LLTTG
+TTLLT
+LLCCC
+CFFFF
+
+[neck.0.back 4x4 @ 38,18]
+GTTG
+TLLT
+CLLC
+FFFC
+
+[head.0.top 6x6 @ 6,13]
+GTTTTG
+TTLLTG
+TLLLLT
+TLLLTT
+LLLTTL
+FCLLCF
+
+[head.0.bottom 6x6 @ 12,13]
+CFFFFC
+FWWFFF
+FWWWWF
+FWWWWF
+CFWFFW
+CCFFFC
+
+[head.0.right 6x5 @ 0,19]
+GTTLLF
+RTTLCD
+GTTCGD
+GLCFFF
+CCFFWW
+
+[head.0.front 6x5 @ 6,19]
+FCLLLF
+DCLLRD
+DKCCKD
+FCWWFF
+FFWWFF
+
+[head.0.left 6x5 @ 12,19]
+FLLTTG
+DRLLTR
+DRFTTG
+FFFLLG
+WFFFCC
+
+[head.0.back 6x5 @ 18,19]
+GTTTTG
+RTTLLT
+GGTTLG
+CGTTTC
+CCFFCC
+
+[snout.0.top 4x3 @ 3,32]
+FWWF
+CCFC
+CFWC
+
+[snout.0.bottom 4x3 @ 7,32]
+CFFC
+FWWF
+CFFC
+
+[snout.0.right 3x2 @ 0,35]
+CFC
+FCR
+
+[snout.0.front 4x2 @ 3,35]
+CEEC
+RWWR
+
+[snout.0.left 3x2 @ 7,35]
+CFW
+RCF
+
+[snout.0.back 4x2 @ 10,35]
+FFFF
+CFFC
+
+[ear_w.0.top 1x2 @ 16,32]
+R
+D
+
+[ear_w.0.bottom 1x2 @ 17,32]
+M
+E
+
+[ear_w.0.right 2x2 @ 14,34]
+DM
+EM
+
+[ear_w.0.front 1x2 @ 16,34]
+D
+E
+
+[ear_w.0.left 2x2 @ 17,34]
+RM
+DE
+
+[ear_w.0.back 1x2 @ 19,34]
+R
+M
+
+[ear_e.0.top 1x2 @ 22,32]
+D
+R
+
+[ear_e.0.bottom 1x2 @ 23,32]
+E
+M
+
+[ear_e.0.right 2x2 @ 20,34]
+MD
+MR
+
+[ear_e.0.front 1x2 @ 22,34]
+D
+E
+
+[ear_e.0.left 2x2 @ 23,34]
+MD
+ME
+
+[ear_e.0.back 1x2 @ 25,34]
+R
+M
+
+[tail_root.0.top 2x6 @ 48,13]
+GT
+LT
+LL
+TL
+GG
+GT
+
+[tail_root.0.bottom 2x6 @ 50,13]
+GG
+CT
+CC
+TC
+GG
+GR
+
+[tail_root.0.right 6x2 @ 42,19]
+GLLTGG
+GTTGGR
+
+[tail_root.0.front 2x2 @ 48,19]
+GT
+GR
+
+[tail_root.0.left 6x2 @ 50,19]
+GTTLLG
+RGGTTC
+
+[tail_root.0.back 2x2 @ 56,19]
+GT
+TG
+
+[tail_mid.0.top 2x6 @ 6,24]
+GG
+TG
+LL
+TL
+LT
+GG
+
+[tail_mid.0.bottom 2x6 @ 8,24]
+RR
+GT
+CT
+TC
+TT
+RG
+
+[tail_mid.0.right 6x2 @ 0,30]
+GTTTLG
+RGGTTG
+
+[tail_mid.0.front 2x2 @ 6,30]
+GT
+RG
+
+[tail_mid.0.left 6x2 @ 8,30]
+GLLTTG
+GTTGGR
+
+[tail_mid.0.back 2x2 @ 14,30]
+GG
+RG
+
+[tail_tip.0.top 1x6 @ 22,24]
+E
+E
+M
+D
+R
+G
+
+[tail_tip.0.bottom 1x6 @ 23,24]
+E
+E
+E
+M
+D
+R
+
+[tail_tip.0.right 6x1 @ 16,30]
+EEMDRG
+
+[tail_tip.0.front 1x1 @ 22,30]
+G
+
+[tail_tip.0.left 6x1 @ 23,30]
+GRDMEE
+
+[tail_tip.0.back 1x1 @ 29,30]
+E
+
+[leg_fl.0.top 2x2 @ 32,24]
+GG
+GT
+
+[leg_fl.0.bottom 2x2 @ 34,24]
+EE
+ME
+
+[leg_fl.0.right 2x5 @ 30,26]
+TG
+LG
+GC
+RR
+ED
+
+[leg_fl.0.front 2x5 @ 32,26]
+TG
+LT
+TC
+DG
+EM
+
+[leg_fl.0.left 2x5 @ 34,26]
+GT
+GL
+CT
+DG
+EM
+
+[leg_fl.0.back 2x5 @ 36,26]
+GT
+GG
+CC
+DR
+EM
+
+[leg_fr.0.top 2x2 @ 40,24]
+GT
+TG
+
+[leg_fr.0.bottom 2x2 @ 42,24]
+ME
+EE
+
+[leg_fr.0.right 2x5 @ 38,26]
+GT
+TT
+CT
+GD
+DE
+
+[leg_fr.0.front 2x5 @ 40,26]
+GT
+TL
+CT
+GD
+DE
+
+[leg_fr.0.left 2x5 @ 42,26]
+TG
+GL
+CG
+RG
+ME
+
+[leg_fr.0.back 2x5 @ 44,26]
+GG
+GT
+TC
+RR
+EE
+
+[leg_hl.0.top 2x2 @ 48,24]
+GT
+TT
+
+[leg_hl.0.bottom 2x2 @ 50,24]
+DD
+ED
+
+[leg_hl.0.right 2x5 @ 46,26]
+GG
+TG
+CT
+GT
+RD
+
+[leg_hl.0.front 2x5 @ 48,26]
+TG
+GG
+TC
+GG
+RD
+
+[leg_hl.0.left 2x5 @ 50,26]
+TG
+TG
+TT
+GC
+DR
+
+[leg_hl.0.back 2x5 @ 52,26]
+GG
+GT
+TG
+RG
+DD
+
+[leg_hl.1.top 2x2 @ 28,32]
+GR
+RD
+
+[leg_hl.1.bottom 2x2 @ 30,32]
+MD
+EM
+
+[leg_hl.1.right 2x1 @ 26,34]
+DM
+
+[leg_hl.1.front 2x1 @ 28,34]
+EE
+
+[leg_hl.1.left 2x1 @ 30,34]
+ME
+
+[leg_hl.1.back 2x1 @ 32,34]
+RD
+
+[leg_hr.0.top 2x2 @ 56,24]
+TT
+GG
+
+[leg_hr.0.bottom 2x2 @ 58,24]
+DE
+DD
+
+[leg_hr.0.right 2x5 @ 54,26]
+GG
+GT
+TC
+CG
+RD
+
+[leg_hr.0.front 2x5 @ 56,26]
+GG
+TG
+CT
+GR
+DR
+
+[leg_hr.0.left 2x5 @ 58,26]
+TG
+TT
+TT
+GG
+DR
+
+[leg_hr.0.back 2x5 @ 60,26]
+GT
+GG
+GT
+GR
+DD
+
+[leg_hr.1.top 2x2 @ 36,32]
+RG
+DR
+
+[leg_hr.1.bottom 2x2 @ 38,32]
+DM
+EM
+
+[leg_hr.1.right 2x1 @ 34,34]
+EM
+
+[leg_hr.1.front 2x1 @ 36,34]
+EE
+
+[leg_hr.1.left 2x1 @ 38,34]
+MD
+
+[leg_hr.1.back 2x1 @ 40,34]
+DR

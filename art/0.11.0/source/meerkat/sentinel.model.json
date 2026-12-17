@@ -1,0 +1,223 @@
+{
+ "name": "sentinel",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 40,
+ "reference": "block",
+ "budget": 18,
+ "feet": [
+  "leg_fl",
+  "leg_fr",
+  "leg_hl",
+  "leg_hr"
+ ],
+ "join_focus": [
+  "neck",
+  "head",
+  "chest"
+ ],
+ "parts": [
+  {
+   "name": "hips",
+   "parent": null,
+   "pivot": [0, 5.5, 4.5],
+   "boxes": [
+    {
+     "from": [-3, 2.6, 0],
+     "size": [6, 6, 6],
+     "uv": [26, 0]
+    }
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "hips",
+   "pivot": [0, 5.5, 1],
+   "boxes": [
+    {
+     "from": [-2.5, 3.1, -6],
+     "size": [5, 5, 8],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "chest",
+   "pivot": [0, 6, -4.5],
+   "boxes": [
+    {
+     "from": [-2, 4, -9],
+     "size": [4, 4, 5],
+     "uv": [24, 13]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [0, 6.6, -7.5],
+   "boxes": [
+    {
+     "from": [-3, 5, -12],
+     "size": [6, 5, 6],
+     "uv": [0, 13]
+    }
+   ]
+  },
+  {
+   "name": "snout",
+   "parent": "head",
+   "pivot": [0, 6, -11],
+   "boxes": [
+    {
+     "from": [-2, 5.1, -14],
+     "size": [4, 2, 3],
+     "uv": [0, 32]
+    }
+   ]
+  },
+  {
+   "name": "ear_w",
+   "parent": "head",
+   "pivot": [3, 8, -7.5],
+   "rotation": [0, -12, 0],
+   "boxes": [
+    {
+     "from": [2.4, 7, -8.5],
+     "size": [1, 2, 2],
+     "uv": [14, 32]
+    }
+   ]
+  },
+  {
+   "name": "ear_e",
+   "parent": "head",
+   "pivot": [-3, 8, -7.5],
+   "rotation": [0, 15, 0],
+   "boxes": [
+    {
+     "from": [-3.4, 7, -8.5],
+     "size": [1, 2, 2],
+     "uv": [20, 32]
+    }
+   ]
+  },
+  {
+   "name": "tail_root",
+   "parent": "hips",
+   "pivot": [0, 6, 5],
+   "rotation": [10, 0, 0],
+   "boxes": [
+    {
+     "from": [-1, 5, 4],
+     "size": [2, 2, 6],
+     "inflate": 0.1,
+     "uv": [42, 13]
+    }
+   ]
+  },
+  {
+   "name": "tail_mid",
+   "parent": "tail_root",
+   "pivot": [0, 6, 9],
+   "boxes": [
+    {
+     "from": [-1, 5, 8],
+     "size": [2, 2, 6],
+     "uv": [0, 24]
+    }
+   ]
+  },
+  {
+   "name": "tail_tip",
+   "parent": "tail_mid",
+   "pivot": [0, 6, 13],
+   "boxes": [
+    {
+     "from": [-0.5, 5.5, 12],
+     "size": [1, 1, 6],
+     "uv": [16, 24]
+    }
+   ]
+  },
+  {
+   "name": "leg_fl",
+   "parent": "chest",
+   "pivot": [-1.4, 5, -4],
+   "boxes": [
+    {
+     "from": [-2.4, 0, -5],
+     "size": [2, 5, 2],
+     "uv": [30, 24]
+    }
+   ]
+  },
+  {
+   "name": "leg_fr",
+   "parent": "chest",
+   "pivot": [1.4, 5, -4],
+   "boxes": [
+    {
+     "from": [0.4, 0, -5],
+     "size": [2, 5, 2],
+     "uv": [38, 24]
+    }
+   ]
+  },
+  {
+   "name": "leg_hl",
+   "parent": null,
+   "pivot": [-1.9, 5, 4.5],
+   "boxes": [
+    {
+     "from": [-2.9, 0, 3.5],
+     "size": [2, 5, 2],
+     "uv": [46, 24]
+    },
+    {
+     "from": [-2.95, 0.04, 2.4],
+     "size": [2, 1, 2],
+     "uv": [26, 32]
+    }
+   ]
+  },
+  {
+   "name": "leg_hr",
+   "parent": null,
+   "pivot": [1.9, 5, 4.5],
+   "boxes": [
+    {
+     "from": [0.9, 0, 3.5],
+     "size": [2, 5, 2],
+     "uv": [54, 24]
+    },
+    {
+     "from": [0.95, 0.04, 2.4],
+     "size": [2, 1, 2],
+     "uv": [34, 32]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [0, 40, 0]
+   },
+   "neck": {
+    "rotation": [0, 7, 0]
+   }
+  },
+  "sniff": {
+   "head": {
+    "rotation": [-20, 0, 0]
+   },
+   "neck": {
+    "rotation": [-12, 0, 0]
+   }
+  }
+ }
+}
