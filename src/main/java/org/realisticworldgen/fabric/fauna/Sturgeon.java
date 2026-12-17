@@ -86,7 +86,8 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
     private Mind mind;
     private int fleeing;
     private double fleeX=1,fleeZ;
-    private final SturgeonRules.Run run=new SturgeonRules.Run();
+    // Goal creation can be the first access, inside the Mob constructor.
+    private SturgeonRules.Run run;
     /** The breach phase byte (0 not breaching), set by the breach goal's callback. */
     private byte breachPhase;
     /** The deep hole's depth near it (blocks), 0 unknown, and the level tick of the next scan. */
@@ -114,9 +115,12 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
     @Override public void checkDespawn() {if(!SmallFaunaStock.farGone(this)) super.checkDespawn();}
     /** A stocked sturgeon is never written to a chunk; a bucketed or named one is. */
     @Override public boolean shouldBeSaved() {return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))&&super.shouldBeSaved();}
-    public SturgeonRules.Run run() {return run;}
+    public SturgeonRules.Run run() {
+        if(run==null) run=new SturgeonRules.Run();
+        return run;
+    }
     /** Asked to roll by a fish that has begun a roll within 4 blocks. */
-    @Override public void rollWith() {run.nudgeRoll();}
+    @Override public void rollWith() {run().nudgeRoll();}
 
     // ---------------------------------------------------------------- goals
 
@@ -143,13 +147,13 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
     }
 
     boolean night() {return SturgeonRules.night(level().getDefaultClockTime());}
-    boolean running() {return run.stage()!=SturgeonRules.Stage.IDLE;}
+    boolean running() {return run().stage()!=SturgeonRules.Stage.IDLE;}
     boolean fleeing() {return fleeing>0;}
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1,new Gated(new BreachGoal(this,SturgeonRules.breach(),this::onBreach),()->!running()));
         goalSelector.addGoal(1,new Gated(new BreachGoal(this,SturgeonRules.breachInRun(),this::onBreach),this::running));
-        goalSelector.addGoal(2,new SturgeonRunGoal(this,run,this::fleeing,share->{}));
+        goalSelector.addGoal(2,new SturgeonRunGoal(this,run(),this::fleeing,share->{}));
         goalSelector.addGoal(3,new SnapPreyGoal(this,e->night()&&WildPrey.ok(e),SturgeonRules.SNAP_REACH,
                 SturgeonRules.FEED_MIN,SturgeonRules.FEED_MAX,BOTTOM_ONLY));
         goalSelector.addGoal(4,new LurkGoal(this,SturgeonRules.dayHold(),this::deepCell,this::holdsNow));
@@ -237,11 +241,11 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
     }
     @Override public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
         super.addAdditionalSaveData(output);
-        output.putBoolean("RanThisYear",run.spawnedThisYear());
+        output.putBoolean("RanThisYear",run().spawnedThisYear());
     }
     @Override public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
         super.readAdditionalSaveData(input);
-        run.spawnedThisYear(input.getBooleanOr("RanThisYear",false));
+        run().spawnedThisYear(input.getBooleanOr("RanThisYear",false));
     }
 
     // ---------------------------------------------------------------- sounds: vanilla's, quiet (a fish; MF-V4 gets none)
@@ -316,7 +320,7 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
     }
     /** What a sturgeon does each server tick after vanilla's own step. Package-private so a test drives it on the plain test level. */
     void serverStep() {
-        if(!isInWater()) {setState(stateFor(breachPhase!=0,false,false,run.stage(),false,false,false,false));return;}
+        if(!isInWater()) {setState(stateFor(breachPhase!=0,false,false,run().stage(),false,false,false,false));return;}
         mind().tick(this);
         if(fleeing==0&&breachPhase==0&&mind().fear()>=.8F&&mind().threatAt() instanceof Vec3 at) {
             double dx=getX()-at.x,dz=getZ()-at.z,d=Math.sqrt(dx*dx+dz*dz);
@@ -333,13 +337,13 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
             float yaw=(float)(Mth.atan2(fleeZ,fleeX)*Mth.RAD_TO_DEG)-90;
             setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
         }
-        boolean rolling=run.rolling();
-        float angle=rolling?SturgeonRules.rollAngle(run.rollShare(),rollDegrees):0F;
+        boolean rolling=run().rolling();
+        float angle=rolling?SturgeonRules.rollAngle(run().rollShare(),rollDegrees):0F;
         if(rolling||lastRolling) {if(Math.abs(angle-rollDegrees())>.5F||!rolling) entityData.set(ROLL,angle);}
         lastRolling=rolling;
         boolean cell=false;
         for(var g:goals()) if(g.getGoal() instanceof LurkGoal lurk&&g.isRunning()&&lurk.holding()) cell=true;
-        var state=stateFor(breachPhase!=0,true,fleeing>0,run.stage(),rolling,cell,onGround()||nearBed(),night());
+        var state=stateFor(breachPhase!=0,true,fleeing>0,run().stage(),rolling,cell,onGround()||nearBed(),night());
         setState(state);
         setSettle(settleStep(settle(),state==State.REST));
     }

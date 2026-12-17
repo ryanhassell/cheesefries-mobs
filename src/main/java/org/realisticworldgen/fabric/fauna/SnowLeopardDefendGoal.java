@@ -63,11 +63,10 @@ public final class SnowLeopardDefendGoal extends Goal {
     private final SnowLeopard cat;
     private Round round;
     private LivingEntity target;
-    private int look,cooldown;
+    private int cooldown;
 
     public SnowLeopardDefendGoal(SnowLeopard cat) {
         this.cat=cat;
-        look=cat.getRandom().nextInt(5);
         setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -77,8 +76,6 @@ public final class SnowLeopardDefendGoal extends Goal {
     @Override public boolean canUse() {
         if(cat.level().isClientSide()) return false;
         if(cooldown>0) {cooldown--;return false;}
-        if(--look>0) return false;
-        look=5;
         if(peaceful()||cat.isBaby()) return false;
         var hitBy=cat.getLastHurtByMob();
         if(hitBy==null||!hitBy.isAlive()||cat.tickCount-cat.getLastHurtByMobTimestamp()>MEMORY) return false;

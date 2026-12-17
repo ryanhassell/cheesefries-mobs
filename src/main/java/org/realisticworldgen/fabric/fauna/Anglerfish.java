@@ -67,7 +67,9 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
     private static final EntityDataAccessor<Integer> GULP=SynchedEntityData.defineId(Anglerfish.class,EntityDataSerializers.INT);
 
     private boolean stocked;
-    private final AnglerfishGoals.Lure lure=new AnglerfishGoals.Lure();
+    // Mob registers goals inside super(), before this class's field initializers run.
+    // Both goals and the pose reader must keep the same lure for this fish's lifetime.
+    private AnglerfishGoals.Lure lure;
     /** The water column's top and the bed's top (world y) from the last read. NaN before the first read. */
     private double surfaceTop=Double.NaN,bedTop=Double.NaN;
     private int bandIn;
@@ -86,9 +88,9 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
     @Override protected void registerGoals() {
         // NOT super: vanilla's fish flee a player (AvoidEntityGoal) and swim at random. This fish goes dark and holds still.
         goalSelector.addGoal(0,new PanicGoal(this,1.25));
-        goalSelector.addGoal(1,new AnglerfishGoals.AmbushSnap(this,lure));
+        goalSelector.addGoal(1,new AnglerfishGoals.AmbushSnap(this,lure()));
         goalSelector.addGoal(2,new AnglerfishGoals.BandGoal(this));
-        goalSelector.addGoal(3,new AnglerfishGoals.LureGoal(this,lure));
+        goalSelector.addGoal(3,new AnglerfishGoals.LureGoal(this,lure()));
         goalSelector.addGoal(4,new AnglerfishGoals.DriftGoal(this));
     }
 
@@ -129,7 +131,10 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
 
     // ---------------------------------------------------------------- the lure
 
-    public AnglerfishGoals.Lure lure() {return lure;}
+    public AnglerfishGoals.Lure lure() {
+        if(lure==null) lure=new AnglerfishGoals.Lure();
+        return lure;
+    }
 
     /** The bulb in the world: a little ahead of the snout and above the mouth, where the rod leans it (3 units of rod, 40 degrees). */
     public Vec3 bulb() {
@@ -168,6 +173,7 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
     }
     /** The server half of {@link #aiStep}: the band read, the panic's dark lure, and the synced pose. Public so a test can drive it. */
     public void serverTick() {
+        var lure=lure();
         if(--bandIn<=0) {bandIn=AnglerfishRules.BAND_EVERY;if(!fromBucket()) readColumn();}
         long now=level().getGameTime();
         // Hurt: the lure goes dark while it panics (vanilla's PanicGoal runs the escape).
@@ -181,6 +187,7 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
 
     /** The pose now, pure on the lure and the clock. */
     public Pose poseNow(long now) {
+        var lure=lure();
         if(!isInWater()) return Pose.FLOP;
         if(lure.dark(now)) return Pose.DARK;
         if(lure.lunging) return Pose.GULP;

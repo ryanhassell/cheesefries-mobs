@@ -4,6 +4,10 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Wildlife fixes in 0.3.2
+
+Anglerfish and sturgeon now share their behavior state with their own AI goals from the first server tick. This fixes two crashes when the fish become active. A provoked adult snow leopard can hiss and swipe once before fleeing. Back away during its warning to avoid the swipe.
+
 ## Elephants and hippos
 
 Version 0.3.1 restores the detailed coats for both adults and calves from the November Big Fauna artwork. The elephant has subtle shoulder folds and lighter ear rims. The hippo has a warm brown back and a pink belly.
@@ -20,9 +24,9 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.3.1
+## Install 0.3.2
 
-Download [`cheesefries-mobs-0.3.1.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.3.1/cheesefries-mobs-0.3.1.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.0) at **0.1.0**. Biomes 0.1.0 remains optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Download [`cheesefries-mobs-0.3.2.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.3.2/cheesefries-mobs-0.3.2.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.0) at **0.1.0**. Biomes 0.1.0 remains optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Use the same versions and mod selection on the client and dedicated server. Remove the old combined Realistic Worldgen jar. Start a new world and keep its mod selection fixed. Back up any old saves before testing. Migration from development builds is unverified.
 
@@ -37,6 +41,10 @@ Animal sound coverage varies by species. Some creatures use shared sounds or lac
 With JDK 25, run `./gradlew build` or `.\gradlew.bat build` on Windows. The installable jar is in `build/libs/`. The build runs the tests and checks the packaged Fabric metadata.
 
 Gradle fetches the matching Cheesefries dependencies from their GitHub releases. For local development, put their versioned jars in one folder and pass `-PlocalMods=/absolute/path/to/jars` to Gradle.
+
+## Wildlife game test
+
+On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes a provoked snow leopard and both penguin displays, checks render states for 121 entries, checks the anglerfish lure and reopens the saved world. The test harness stays out of the release jar.
 
 ## Related mods
 

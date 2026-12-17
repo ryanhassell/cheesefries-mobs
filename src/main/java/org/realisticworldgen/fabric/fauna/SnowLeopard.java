@@ -93,7 +93,8 @@ public final class SnowLeopard extends Animal implements Mind.Holder,MobBehaviou
     /** Ten goals of its own: the defence, the leap, the hunt, the scavenge, the ledge, a stroll and a look round, and the three the mind
      *  wires (watching, the drink and the rest). */
     @Override protected void registerGoals() {
-        goalSelector.addGoal(1,new SnowLeopardDefendGoal(this));
+        // A nearby hit starts a warning before the ordinary flee goal takes over.
+        goalSelector.addGoal(0,new SnowLeopardDefendGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,1.5,null);
         goalSelector.addGoal(2,new SnowLeopardLeapGoal(this,this::leapAt,this::pouncingNow,this));
         hunt=new SnowLeopardHunt(this);

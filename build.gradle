@@ -92,3 +92,19 @@ tasks.register('verifyMod') {
     }
 }
 check.dependsOn verifyMod
+
+// Opt in to a rendered game test on a machine with a display.
+if (project.hasProperty('wildlifeTest')) {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = 'cheesefries_mobs_gametest'
+            enableGameTests = false
+            enableClientGameTests = true
+        }
+    }
+    tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+        maxHeapSize = '2304m'
+        jvmArgs '-XX:+ExitOnOutOfMemoryError', '-XX:ActiveProcessorCount=5'
+    }
+}

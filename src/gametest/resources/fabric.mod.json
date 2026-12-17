@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "cheesefries_mobs_gametest",
+  "version": "1.0.0",
+  "name": "Cheesefries' Mobs runtime tests",
+  "environment": "client",
+  "entrypoints": {"fabric-client-gametest": ["org.realisticworldgen.gametest.WildlifeClientTest"]}
+}
