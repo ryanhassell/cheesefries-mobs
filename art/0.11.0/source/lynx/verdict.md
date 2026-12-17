@@ -1,0 +1,9 @@
+PASS
+JUDGE: taiga2 (OpenAI)
+SHEETS: taiga-r02-1-scale.png, taiga-r02-1-scale-2.png, taiga-r02-1-scale-3.png, taiga-r02-1-scale-4.png, taiga-r02-2-views.png, taiga-r02-2-views-2.png, taiga-r02-3-join.png, taiga-r02-4-poses.png, taiga-r02-5-skin.png, taiga-r02-6-old-new.png art:be6ec3e2
+JOIN: The head and divided ruff meet a full chest from all four angles in rest, watch and listen on 3-join. Both hind legs now sit inside the flanks. The bright shelves visible in the old row of 6-old-new are gone in both three-quarter views on 2-views and throughout 4-poses.
+TEXTURE: On 2-views and 2-views-2, the darker crown branches into brows above the painted square eyes, the cream cheeks rise unevenly and the right ear carries its own outer shadow. A short muted line defines the muzzle below the warm nose. The dappled flanks, lit back and shaded toes match the richness of both accepted animal sheets. The cooler winter coat retains that definition on 5-skin.
+READ AT SIZE: The pale ruff, black ear tips, short dark-tipped tail and broad paws stay distinct beside the person under both lighting setups on 1-scale-2 and 1-scale-3. The ear and tail shapes break the outline at reduced size on 1-scale-4.
+BROKEN: All ten titles match this round. The views, poses and skin on pages 2 through 5 show complete faces, planted paws and continuous joints. Byte comparison confirmed every frozen grid and both palettes are unchanged. Only the two permitted hind-leg positions changed in the model.
+SOURCE: Beside prior.png on 1-scale, the lynx keeps the tawny spotted coat, dark forehead, warm nose and long-legged stance. The shorter tufts and pale split ruff bring out the face on 2-views-2, and the black tail tip remains clear in profile.
+FROZEN: All round-two grids, both palettes, all boxes and positions, pivots, UVs and poses.

@@ -1,0 +1,640 @@
+@art 1
+@name taiga
+@kind model
+@size 64x64
+@model taiga.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+W = fff7df snow.1
+F = f1e3c8 snow.2
+C = d8c5a2 snow.3
+S = bba481 snow.4
+L = e6b972 gold.1
+T = d0a05d gold.2
+G = b1844e gold.3
+R = 906440 gold.4
+M = 67432d dark.1
+D = 352921 dark.2
+E = 221e1b dark.3
+K = 100e0b eye
+U = 925247 nose
+
+[palette winter : base]
+W = fffcf3 snow.1
+F = f1ede3 snow.2
+C = d9d4c8 snow.3
+S = b6b1a9 snow.4
+L = d3c8b2 gold.1
+T = bcb19c gold.2
+G = a89985 gold.3
+R = 897363 gold.4
+M = 61534a dark.1
+D = 382f29 dark.2
+
+[body.0.top 7x14 @ 14,0]
+GGTGGGT
+TTTLLGT
+TLLTTTT
+GTTTGGT
+TGRRGGT
+TTGGLTT
+LTTTLLG
+TLGGGTT
+LTTGGTL
+TTLLLTT
+TGGTTTG
+TGLTTGT
+TTTTGTT
+GGTTTTG
+
+[body.0.bottom 7x14 @ 21,0]
+SSCCCSS
+SCCFFCS
+SCFFFCC
+CCFFFFC
+CFFWFFC
+FFFWWFF
+FFWWWFF
+CFFWWWF
+CFWWWWF
+CCFFWWF
+SCFFWFF
+SCFFFCC
+SSCCFCS
+SSCCCSS
+
+[body.0.right 14x6 @ 0,14]
+GGTTTLLGGTTLLG
+TLLGGTLTTTTTLT
+GLLMMGTTMRGTTT
+TTTRGLGTMRTTGT
+CCCLLLCCLLTGTC
+SCCCFFCCFFCCSC
+
+[body.0.front 7x6 @ 14,14]
+GTTTTTG
+TTLLLTT
+GTLCLTG
+CTTFCTC
+CFFFFFC
+SCCCCCS
+
+[body.0.left 14x6 @ 21,14]
+GTTTGTLTGGLLTG
+TLLTGGTLLTTGGT
+TLLTTMRGTLGRMT
+TLLGTTTLTTRGMT
+CTTLLCCLTGTLCC
+SCCFFCCFFCFCCS
+
+[body.0.back 7x6 @ 35,14]
+GGTGGTT
+TGGTLLT
+GTMRGGT
+TTGTTGT
+CCLTTCC
+SCCFCCS
+
+[body.1.top 5x5 @ 39,20]
+GGTTG
+TGLLT
+TLLTT
+TTGGT
+GTTTT
+
+[body.1.bottom 5x5 @ 44,20]
+CFFFC
+CWWFC
+CFWFF
+FWWWF
+CFFFC
+
+[body.1.right 5x5 @ 34,25]
+GTTTG
+GRTLT
+TGLLC
+CLCFF
+CFFFC
+
+[body.1.front 5x5 @ 39,25]
+GTTTG
+TTLLT
+CTTLC
+FCFCF
+CFFFC
+
+[body.1.left 5x5 @ 44,25]
+TLTTG
+TLGTG
+CLLGG
+FCCTC
+CFFCC
+
+[body.1.back 5x5 @ 49,25]
+GTGTG
+TGLLT
+TCGTC
+CCFTC
+SCCCS
+
+[head.0.top 6x5 @ 17,20]
+GTTTTG
+TGLTGT
+TLLGTT
+LLTTLL
+CLTTLC
+
+[head.0.bottom 6x5 @ 23,20]
+SCCCCS
+CFFFFC
+CWWWWC
+FWWWWF
+FFFFFF
+
+[head.0.right 5x5 @ 12,25]
+GTTLC
+TGLTF
+TGGLC
+GCFWW
+CCFFF
+
+[head.0.front 6x5 @ 17,25]
+CLGGLC
+CGGTGF
+CKLLKF
+WFCCFW
+FWWWWF
+
+[head.0.left 5x5 @ 23,25]
+CLTTG
+FTLGT
+CLGMT
+WWFCG
+FFFFC
+
+[head.0.back 6x5 @ 28,25]
+GTLLTG
+TGLTTT
+GTTLTG
+CCFFCC
+SCCCCS
+
+[ruff.0.top 2x3 @ 17,32]
+GG
+GT
+TC
+
+[ruff.0.bottom 2x3 @ 19,32]
+SC
+CF
+FC
+
+[ruff.0.right 3x4 @ 14,35]
+GGT
+MRT
+CFF
+FWC
+
+[ruff.0.front 2x4 @ 17,35]
+GL
+CC
+WF
+FC
+
+[ruff.0.left 3x4 @ 19,35]
+TTG
+GRC
+FFC
+WFS
+
+[ruff.0.back 2x4 @ 22,35]
+GT
+RG
+CC
+SS
+
+[ruff.1.top 2x3 @ 27,32]
+TG
+GG
+CT
+
+[ruff.1.bottom 2x3 @ 29,32]
+CS
+FC
+CF
+
+[ruff.1.right 3x4 @ 24,35]
+GTT
+RGT
+FFC
+CFS
+
+[ruff.1.front 2x4 @ 27,35]
+LG
+FC
+FW
+CF
+
+[ruff.1.left 3x4 @ 29,35]
+TGG
+TRM
+FFC
+CWF
+
+[ruff.1.back 2x4 @ 32,35]
+TG
+GR
+CC
+SS
+
+[muzzle.0.top 4x2 @ 30,39]
+CCFF
+FWWF
+
+[muzzle.0.bottom 4x2 @ 34,39]
+CFFC
+FWWC
+
+[muzzle.0.right 2x2 @ 28,41]
+CF
+CW
+
+[muzzle.0.front 4x2 @ 30,41]
+WUUW
+FSSF
+
+[muzzle.0.left 2x2 @ 34,41]
+FC
+WF
+
+[muzzle.0.back 4x2 @ 36,41]
+FFFF
+CFFC
+
+[ear_l.0.top 2x2 @ 14,39]
+ED
+DD
+
+[ear_l.0.bottom 2x2 @ 16,39]
+TG
+GT
+
+[ear_l.0.right 2x3 @ 12,41]
+MG
+RM
+GT
+
+[ear_l.0.front 2x3 @ 14,41]
+DG
+MR
+GL
+
+[ear_l.0.left 2x3 @ 16,41]
+ED
+MD
+TG
+
+[ear_l.0.back 2x3 @ 18,41]
+ED
+FC
+MD
+
+[ear_l.1.top 1x1 @ 41,39]
+E
+
+[ear_l.1.bottom 1x1 @ 42,39]
+D
+
+[ear_l.1.right 1x2 @ 40,40]
+E
+D
+
+[ear_l.1.front 1x2 @ 41,40]
+E
+D
+
+[ear_l.1.left 1x2 @ 42,40]
+E
+D
+
+[ear_l.1.back 1x2 @ 43,40]
+E
+D
+
+[ear_r.0.top 2x2 @ 22,39]
+DE
+DD
+
+[ear_r.0.bottom 2x2 @ 24,39]
+GT
+TT
+
+[ear_r.0.right 2x3 @ 20,41]
+DE
+DD
+RG
+
+[ear_r.0.front 2x3 @ 22,41]
+GG
+RM
+TG
+
+[ear_r.0.left 2x3 @ 24,41]
+GM
+MR
+TG
+
+[ear_r.0.back 2x3 @ 26,41]
+ED
+CF
+DM
+
+[ear_r.1.top 1x1 @ 45,39]
+E
+
+[ear_r.1.bottom 1x1 @ 46,39]
+D
+
+[ear_r.1.right 1x2 @ 44,40]
+E
+E
+
+[ear_r.1.front 1x2 @ 45,40]
+E
+D
+
+[ear_r.1.left 1x2 @ 46,40]
+E
+D
+
+[ear_r.1.back 1x2 @ 47,40]
+E
+D
+
+[fore_l.0.top 2x2 @ 36,32]
+GT
+TG
+
+[fore_l.0.bottom 2x2 @ 38,32]
+SS
+SC
+
+[fore_l.0.right 2x5 @ 34,34]
+GT
+TG
+MG
+LT
+CF
+
+[fore_l.0.front 2x5 @ 36,34]
+TG
+LT
+GT
+RC
+FC
+
+[fore_l.0.left 2x5 @ 38,34]
+TG
+GG
+RG
+CT
+FF
+
+[fore_l.0.back 2x5 @ 40,34]
+GG
+TR
+TG
+LC
+CS
+
+[fore_r.0.top 2x2 @ 44,32]
+GG
+GT
+
+[fore_r.0.bottom 2x2 @ 46,32]
+CS
+SS
+
+[fore_r.0.right 2x5 @ 42,34]
+GT
+TT
+GC
+CT
+FC
+
+[fore_r.0.front 2x5 @ 44,34]
+GT
+TL
+TG
+CR
+CF
+
+[fore_r.0.left 2x5 @ 46,34]
+GG
+TG
+GM
+TL
+CF
+
+[fore_r.0.back 2x5 @ 48,34]
+GG
+RT
+GT
+CL
+SC
+
+[forepaw_l.0.top 3x3 @ 53,32]
+SCC
+CFF
+FWF
+
+[forepaw_l.0.bottom 3x3 @ 56,32]
+SCC
+CSC
+SSC
+
+[forepaw_l.0.right 3x2 @ 50,35]
+SCF
+CSF
+
+[forepaw_l.0.front 3x2 @ 53,35]
+FWF
+CSC
+
+[forepaw_l.0.left 3x2 @ 56,35]
+FFC
+FCS
+
+[forepaw_l.0.back 3x2 @ 59,35]
+CCC
+SCS
+
+[forepaw_r.0.top 3x3 @ 3,39]
+CCS
+FFC
+FWF
+
+[forepaw_r.0.bottom 3x3 @ 6,39]
+CCS
+CSC
+CSS
+
+[forepaw_r.0.right 3x2 @ 0,42]
+CFF
+SCF
+
+[forepaw_r.0.front 3x2 @ 3,42]
+FWF
+CSC
+
+[forepaw_r.0.left 3x2 @ 6,42]
+FCC
+FCS
+
+[forepaw_r.0.back 3x2 @ 9,42]
+CCC
+SCS
+
+[hind_l.0.top 3x3 @ 45,0]
+GGT
+TTT
+GTL
+
+[hind_l.0.bottom 3x3 @ 48,0]
+SSC
+CCS
+CSS
+
+[hind_l.0.right 3x9 @ 42,3]
+GTT
+LLG
+MGM
+GTL
+TGG
+GTT
+LCC
+CFF
+SCS
+
+[hind_l.0.front 3x9 @ 45,3]
+TGG
+GTT
+TLG
+TRM
+TGG
+GTL
+RLC
+FWF
+CSC
+
+[hind_l.0.left 3x9 @ 48,3]
+TGG
+GTT
+LTT
+GTT
+RTG
+GTC
+CLF
+FFC
+CSS
+
+[hind_l.0.back 3x9 @ 51,3]
+GTG
+TLG
+TRM
+GGT
+TGT
+GRT
+CLC
+FFC
+SCS
+
+[hind_r.0.top 3x3 @ 3,20]
+TGG
+TLT
+TTG
+
+[hind_r.0.bottom 3x3 @ 6,20]
+CSS
+CSC
+SSC
+
+[hind_r.0.right 3x9 @ 0,23]
+GTT
+GLT
+TTT
+TGG
+TGR
+CTG
+FLC
+CFF
+SSC
+
+[hind_r.0.front 3x9 @ 3,23]
+GGT
+TTL
+GGT
+MRT
+GTG
+LTG
+CLR
+FWF
+CSC
+
+[hind_r.0.left 3x9 @ 6,23]
+TTG
+LRG
+GMM
+TTG
+GGT
+TLT
+CCL
+FFC
+SCS
+
+[hind_r.0.back 3x9 @ 9,23]
+GTG
+GLT
+MRT
+TGG
+TGT
+TRG
+CLC
+CFF
+SCS
+
+[tail.0.top 2x5 @ 5,32]
+EE
+DD
+MG
+TG
+GT
+
+[tail.0.bottom 2x5 @ 7,32]
+ED
+MD
+CF
+FC
+CS
+
+[tail.0.right 5x2 @ 0,37]
+EDMGT
+EDCFC
+
+[tail.0.front 2x2 @ 5,37]
+GT
+SC
+
+[tail.0.left 5x2 @ 7,37]
+TGMDE
+CFCDE
+
+[tail.0.back 2x2 @ 12,37]
+EE
+ED

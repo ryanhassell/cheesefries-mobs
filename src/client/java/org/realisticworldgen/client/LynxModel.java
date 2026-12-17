@@ -16,39 +16,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** MORE FAUNA MF-I5. THE EURASIAN LYNX, the PICKED look B (MF-L5, frozen at {@code mf/l5} f1ca6f606: the first version, the redo is
- *  not the pick). Every box, pivot and rest pose below is the candidate's, unchanged. Units are model units (16 to the block), ground
- *  at y 24, x across, z back (the nose is negative). The parts stand beside one another at the root (the legs and the head are not
- *  children of the body), so a leg's hip is fixed in space and a planted foot is dead still however the body moves.
- *
- *  <pre>
- *  ADULT, 13 boxes, texture 64 x 64 (a shelf-packed UV; the typed skin is laid on it)
- *   body       6x5x13  y 13..18, z -6..7, pitched 6.1 degrees (the rump rises 1.4)
- *   head       6x5x3   y 11..16, z -9..-6; the eyes are PAINTED on its front face
- *     muzzle   4x2x1   on the head front
- *     ruff     10x6x1  on the head, the points and the bars cut in alpha (the one fur plane)
- *     ear_l/r  2x5x1   rolled out 8 and -4 degrees; the tufts are cut in alpha
- *   fore_l/r   2x5x2   x +-2, hip y 17, z -4, with forepaw_l/r 3x2x3 under each (the sole is at y 24)
- *   hind_l/r   2x9x3   x +-2, hip y 15, z 4.5
- *   tail       2x2x3   root z 7, y 13, drooped 25 degrees (the stub; its last unit is near black all round)
- *  KITTEN, 12 boxes, texture 64 x 32, true size (drawn at scale 1: it is its own build)
- *   body 4x3x6, head 5x4x2, muzzle 3x1x1, ear x2 2x2x1, fore x2 1x2x2 with forepaw x2 2x1x3, hind x2 1x3x2, tail 1x1x2; no ruff
- *  </pre>
- *  No box is zero thick, so the flat-part rule has nothing to fix here (the ruff and the ears are one unit thick).
- *
- *  THE STATES (every one of {@link LynxRenderState.Pose}). The animal gives only a discrete pose, so the model eases between two
- *  poses itself ({@link #setupAnim}: a short blend per lynx, keyed by its UUID-derived individual) and the POUNCE reads how many ticks it has run. A pose is a
- *  set of offsets from the rest pose, computed in {@link #compute} and blended; the legs are always a (back, down) target for the
- *  sole solved with {@link Gait#solveOne}, so a fold, a stalk and a leap are all feet that go where they are told.
- *  <ul>
- *  <li>IDLE: the breath, the head looking about, one ear at a time, the stub twitching, a weight shift out of step with the rest.</li>
- *  <li>WALK, TROT, STALK, RUSH: a gait each ({@link #WALK} the four-beat walk, {@link #TROT} diagonal pairs, {@link #STALK} the walk
- *      at duty .72 with the body and head low, {@link #RUSH} the {@link Gait.Pattern#GALLOP} with the spine arching on the foot cycle).</li>
- *  <li>CROUCH: belly down for the ambush, the head low and still; only the ears, the stub and the breath move.</li>
- *  <li>POUNCE: 6 ticks of gathering the haunches, then the spring (forepaws reaching past the muzzle, hind legs driving) and the landing.</li>
- *  <li>EAT, GROOM (licks a forepaw), REST (loaf), SLEEP (curled), HISS (hunched, ears flat, ruff flared), CALL (head up, ruff pulsing).</li></ul>
- *
- *  The kitten is the same rig at its own size: every distance below is scaled by {@code k} (its body height over the adult's). */
+/** Eurasian lynx with a split ruff, a black bobtail and distinct summer and winter coats.
+ *  The head and legs stay on separate pivots so breathing leaves planted paws in place. */
 public final class LynxModel extends EntityModel<LynxRenderState> {
     public static final int TEX_W=64,ADULT_TEX_H=64,KITTEN_TEX_H=32;
     /** The adult's gaits (ground units per cycle). The kitten's are these scaled by its size and by {@link #POS_SCALE} (see {@link #cycleFor}). */
@@ -64,7 +33,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
      *  and its stance sweeps a third of the cycle's reach per position unit: a planted foot is still. */
     public static final float POS_SCALE=3F;
     /** How far the box at the end of each leg (fore_l, fore_r, hind_l, hind_r) reaches in front of, and behind, its axis, and half its width: what digs in when a foot is tilted. */
-    private static final float[] ADULT_FRONT={2F,2F,1.5F,1.5F},ADULT_REAR={1F,1F,1.5F,1.5F},ADULT_WIDTH={1.5F,1.5F,1F,1F},
+    private static final float[] ADULT_FRONT={2F,2F,1.5F,1.5F},ADULT_REAR={1F,1F,1.5F,1.5F},ADULT_WIDTH={1.8F,1.8F,1.6F,1.6F},
             KITTEN_FRONT={1F,1F,1F,1F},KITTEN_REAR={2F,2F,1F,1F},KITTEN_WIDTH={1F,1F,.5F,.5F};
 
     /** name, parent ("" root), box x,y,z, w,h,d, texture u,v, pivot x,y,z, rotation degrees. */
@@ -74,20 +43,6 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
                        float rx,float ry,float rz) {
         return new P(n,par,x,y,z,w,h,d,u,v,px,py,pz,rx,ry,rz);
     }
-    private static final P[] ADULT={
-        p("body","",-3,-2.5F,-6.5F,6,5,13,0,0, 0,15.5F,.5F, 6.1F,0,0),
-        p("head","",-3,-2.5F,-1.5F,6,5,3,38,0, 0,13.5F,-7.5F, 0,0,0),
-        p("muzzle","head",-2,-1,-.5F,4,2,1,0,18, 0,1.5F,-2, 0,0,0),
-        p("ruff","head",-5,-3,-.5F,10,6,1,10,18, 0,.5F,1, 0,0,0),
-        p("ear_l","head",-1,-5,-.5F,2,5,1,32,18, 2,-2.5F,0, 0,0,8),
-        p("ear_r","head",-1,-5,-.5F,2,5,1,38,18, -2,-2.5F,0, 0,0,-4),
-        p("fore_l","",-1,0,-1,2,5,2,44,18, 2,17,-4, 0,0,0),
-        p("fore_r","",-1,0,-1,2,5,2,52,18, -2,17,-4, 0,0,0),
-        p("forepaw_l","fore_l",-1,5,-2,3,2,3,0,25, 0,0,0, 0,0,0),
-        p("forepaw_r","fore_r",-2,5,-2,3,2,3,12,25, 0,0,0, 0,0,0),
-        p("hind_l","",-1,0,-1.5F,2,9,3,24,25, 2,15,4.5F, 0,0,0),
-        p("hind_r","",-1,0,-1.5F,2,9,3,34,25, -2,15,4.5F, 0,0,0),
-        p("tail","",-1,-1,0,2,2,3,44,25, 0,13,7, -25,0,0)};
     private static final P[] KITTEN={
         p("body","",-2,-1.5F,-3,4,3,6,0,0, 0,20.5F,0, 0,0,0),
         p("head","",-2.5F,-2,-1,5,4,2,20,0, 0,20,-4, 0,0,0),
@@ -102,7 +57,42 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
         p("hind_r","",-.5F,0,-1,1,3,2,32,9, -1.5F,21,2, 0,0,0),
         p("tail","",-.5F,-.5F,0,1,1,2,38,9, 0,20,3, -20,0,0)};
 
-    public static LayerDefinition createBodyLayer() {return layer(ADULT,TEX_W,ADULT_TEX_H);}
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
+    public static LayerDefinition createBodyLayer() {
+        var mesh=new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-3.5F,-3F,-7F,7F,6F,14F)
+                .texOffs(34,20).addBox(-2.5F,-3.4F,-8.5F,5F,5F,5F),PartPose.offsetAndRotation(0F,15.5F,0.5F,0.0872665F,0F,0F));
+        var head=mesh.getRoot().addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(12,20).addBox(-3F,-2.5F,-3F,6F,5F,5F),PartPose.offset(0F,13.5F,-7.5F));
+        head.addOrReplaceChild("ruff",CubeListBuilder.create()
+                .texOffs(14,32).addBox(2F,-1.6F,-1.7F,2F,4F,3F)
+                .texOffs(24,32).addBox(-4F,-1.6F,-1.7F,2F,4F,3F),PartPose.offset(0F,0.5F,-0.5F));
+        head.addOrReplaceChild("muzzle",CubeListBuilder.create()
+                .texOffs(28,39).addBox(-2F,-0.6F,-1.7F,4F,2F,2F),PartPose.offset(0F,1F,-2.5F));
+        head.addOrReplaceChild("ear_l",CubeListBuilder.create()
+                .texOffs(12,39).addBox(-1F,-2.5F,-1F,2F,3F,2F)
+                .texOffs(40,39).addBox(-0.1F,-4F,-0.5F,1F,2F,1F),PartPose.offsetAndRotation(2F,-2F,-0.1F,0F,0F,0.139626F));
+        head.addOrReplaceChild("ear_r",CubeListBuilder.create()
+                .texOffs(20,39).addBox(-1F,-2.5F,-1F,2F,3F,2F)
+                .texOffs(44,39).addBox(-0.9F,-4F,-0.5F,1F,2F,1F),PartPose.offsetAndRotation(-2F,-2F,-0.1F,0F,0F,-0.10472F));
+        var fore_l=mesh.getRoot().addOrReplaceChild("fore_l",CubeListBuilder.create()
+                .texOffs(34,32).addBox(-1F,0F,-1F,2F,5F,2F),PartPose.offset(2F,17F,-4F));
+        var fore_r=mesh.getRoot().addOrReplaceChild("fore_r",CubeListBuilder.create()
+                .texOffs(42,32).addBox(-1F,0F,-1F,2F,5F,2F),PartPose.offset(-2F,17F,-4F));
+        fore_l.addOrReplaceChild("forepaw_l",CubeListBuilder.create()
+                .texOffs(50,32).addBox(-1.2F,5F,-2F,3F,2F,3F),PartPose.offset(0F,0F,0F));
+        fore_r.addOrReplaceChild("forepaw_r",CubeListBuilder.create()
+                .texOffs(0,39).addBox(-1.8F,5F,-2F,3F,2F,3F),PartPose.offset(0F,0F,0F));
+        mesh.getRoot().addOrReplaceChild("hind_l",CubeListBuilder.create()
+                .texOffs(42,0).addBox(-1.6F,0F,-1.5F,3F,9F,3F),PartPose.offset(2F,15F,4.5F));
+        mesh.getRoot().addOrReplaceChild("hind_r",CubeListBuilder.create()
+                .texOffs(0,20).addBox(-1.4F,0F,-1.5F,3F,9F,3F),PartPose.offset(-2F,15F,4.5F));
+        mesh.getRoot().addOrReplaceChild("tail",CubeListBuilder.create()
+                .texOffs(0,32).addBox(-1F,-1F,-1F,2F,2F,5F),PartPose.offsetAndRotation(0F,13.3F,6F,0.436332F,0F,0F));
+        return LayerDefinition.create(mesh,64,64);
+    }
+
     public static LayerDefinition createKittenLayer() {return layer(KITTEN,TEX_W,KITTEN_TEX_H);}
 
     private static LayerDefinition layer(P[] rows,int tw,int th) {
@@ -381,7 +371,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
         // the body may not sink through the floor (a kitten's belly is nearer it): its lowest corner stays on or above the ground
         {
             float bx=Math.abs(bodyX0+bodyX)+Math.abs(breathAmp)+.02F;
-            float lowest=bodyY0+drop-bob*.3F*k+(kitten?1.5F:2.5F)*Mth.cos(bx)+(kitten?3F:6.5F)*Math.abs(Mth.sin(bx));
+            float lowest=bodyY0+drop-bob*.3F*k+(kitten?1.5F:3F)*Mth.cos(bx)+(kitten?3F:7F)*Math.abs(Mth.sin(bx));
             if(lowest>Gait.GROUND) {
                 float cut=lowest-Gait.GROUND;
                 drop-=cut;
@@ -423,7 +413,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
         o[B_SY]=pose==LynxRenderState.Pose.CROUCH?0F:.015F*br;
         // The head
         // the head may not sink through the floor (a kitten's is wider than its body is deep)
-        float low=headY0+drop+headDrop+(kitten?2F:2.5F)*Mth.cos(headX)+(kitten?1F:1.5F)*Math.abs(Mth.sin(headX));
+        float low=headY0+drop+headDrop+(kitten?2F:2.9F)*Mth.cos(headX)+(kitten?1F:4.2F)*Math.abs(Mth.sin(headX));
         if(low>Gait.GROUND-.05F) headDrop-=low-(Gait.GROUND-.05F);
         o[H_Y]=drop+headDrop;o[H_Z]=headFwd;o[H_X]=headX;o[H_YR]=headYaw;o[H_ZR]=headRoll;
         o[RUFF]=ruffOut;o[MUZ]=mouth;
