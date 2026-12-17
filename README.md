@@ -4,6 +4,16 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Barn owls and snowy owls in 0.21.0
+
+Look for barn owls over meadows from dusk through the night. Their heads tilt as they listen, and their wings scoop low over the grass. Snowy owls patrol the same cold open country as ptarmigans. They favour rocks, stretch their barred wings and take longer glides between strokes.
+
+All flying birds using the shared approach animation can now keep flapping until the last four blocks of a straight approach.
+
+Both owls have their own spawn eggs. They share quiet calls with the burrowing owl and do not breed or lay eggs. This release includes the [grey heron and flight updates](https://github.com/ryanhassell/cheesefries-mobs/releases/tag/v0.20.0).
+
+[Watch the two owls](art/0.21.0)
+
 ## Grey herons and bird flight in 0.20.0
 
 Grey herons draw their necks back and trail their feet in flight. Their broad wings beat twice before a short glide. At the water’s edge the same four neck joints unfold into a fishing strike.
@@ -46,17 +56,17 @@ Brown bears rest with their chin between their forepaws. Adults close their eyes
 
 ## Weather network compatibility in 0.14.7
 
-This build pairs the 122 existing mobs with Core 0.4.0 and World Generator 0.5.0 for smoother distant storms. Models, behavior and sounds are unchanged, including the quiet AdÃƒÆ’Ã‚Â©lie and emperor penguin calls.
+This build pairs the 122 existing mobs with Core 0.4.0 and World Generator 0.5.0 for smoother distant storms. Models, behavior and sounds are unchanged, including the quiet Adélie and emperor penguin calls.
 
 Use matching versions on the client and server. Earlier versions use a different channel and will miss weather updates.
 
 ## Weather compatibility in 0.14.6
 
-This build matches Core 0.3.0 and World Generator 0.4.2 for the low-cloud correction. All 122 mobs keep their existing models, behavior and sounds, including the quiet AdÃƒÆ’Ã‚Â©lie and emperor penguin calls.
+This build matches Core 0.3.0 and World Generator 0.4.2 for the low-cloud correction. All 122 mobs keep their existing models, behavior and sounds, including the quiet Adélie and emperor penguin calls.
 
 ## World Generator compatibility in 0.14.5
 
-Use this build with World Generator 0.4.1 for daylight cloud shadows and improved cloud transitions. All 122 mobs keep their existing models, behavior and sounds, including the quiet AdÃƒÆ’Ã‚Â©lie and emperor penguin calls.
+Use this build with World Generator 0.4.1 for daylight cloud shadows and improved cloud transitions. All 122 mobs keep their existing models, behavior and sounds, including the quiet Adélie and emperor penguin calls.
 
 ## World Generator compatibility in 0.14.4
 
@@ -68,23 +78,23 @@ This build pairs Mobs with World Generator 0.3.3 for local rain and snow checks.
 
 ## World Generator compatibility in 0.14.2
 
-Use this build with World Generator 0.3.2 for the sunbeam fix. All 122 mobs retain their models, behavior and sounds. The AdÃƒÆ’Ã‚Â©lie and emperor penguin calls keep their quiet levels.
+Use this build with World Generator 0.3.2 for the sunbeam fix. All 122 mobs retain their models, behavior and sounds. The Adélie and emperor penguin calls keep their quiet levels.
 
 ## World Generator compatibility in 0.14.1
 
-This patch pairs Mobs with World Generator 0.3.1, which drops a leftover event from an old dung beetle contest. All 122 mobs keep their models, behavior and active sounds. The AdÃƒÆ’Ã‚Â©lie and emperor penguin calls keep their quiet levels.
+This patch pairs Mobs with World Generator 0.3.1, which drops a leftover event from an old dung beetle contest. All 122 mobs keep their models, behavior and active sounds. The Adélie and emperor penguin calls keep their quiet levels.
 
 ## Penguin calls in 0.14.0
 
-AdÃƒÆ’Ã‚Â©lie penguins give a short, raspy bray. Emperor penguins answer with a lower two-tone trumpet. AdÃƒÆ’Ã‚Â©lie chicks peep twice and emperor chicks whistle when they beg or receive food. Each species also has its own alarm and distress calls. Both share the new snow steps and belly slides.
+Adélie penguins give a short, raspy bray. Emperor penguins answer with a lower two-tone trumpet. Adélie chicks peep twice and emperor chicks whistle when they beg or receive food. Each species also has its own alarm and distress calls. Both share the new snow steps and belly slides.
 
 The 32 clips include three takes of each vocalization. Adult displays average about 9 dB below the previous bray. Huddling adults and sheltered chicks stay quiet. Penguin models and the other birds are unchanged.
 
-[Download the offline listening page](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.14.0/Cheesefries-penguins-0.14.0.html) and open it in a browser with Ogg Vorbis support. Switch game pitch on to compare AdÃƒÆ’Ã‚Â©lies and emperors.
+[Download the offline listening page](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.14.0/Cheesefries-penguins-0.14.0.html) and open it in a browser with Ogg Vorbis support. Switch game pitch on to compare Adélies and emperors.
 
 ## Termite mound searches in 0.13.2
 
-Giant anteaters and pangolins now time searches in game ticks. After two unsuccessful checks, they give a nearby unclaimed mound priority on the third try. They still leave fresh scars alone and respect other animalsÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ claims.
+Giant anteaters and pangolins now time searches in game ticks. After two unsuccessful checks, they give a nearby unclaimed mound priority on the third try. They still leave fresh scars alone and respect other animals’ claims.
 
 ## Fish buckets in 0.13.1
 
@@ -106,9 +116,9 @@ This patch keeps the same search distance, walking speed, feeding reach and moun
 
 ## Planet loading in 0.12.2
 
-This build pairs the wildlife roster with the oasis loading fix in Core 0.2.1 and World Generator 0.2.2. It keeps the AdÃƒÆ’Ã‚Â©lie models, behavior and sounds from Mobs 0.12.1.
+This build pairs the wildlife roster with the oasis loading fix in Core 0.2.1 and World Generator 0.2.2. It keeps the Adélie models, behavior and sounds from Mobs 0.12.1.
 
-## AdÃƒÆ’Ã‚Â©lie penguins in 0.12.1
+## Adélie penguins in 0.12.1
 
 The adult and chick each have one continuous body and a pair of flat flippers. The white bib and grey down are painted onto the body. Watch an adult carry a stone, swim or raise its bill to call. The chicks still beg and shelter. The emperor penguins keep their previous appearance.
 
@@ -202,7 +212,7 @@ Baby robins and canaries can safely settle into nests. Update both the client an
 
 ## Wildlife in 0.4.0
 
-The adult snow leopard has a shorter muzzle and softer ears, with its rosettes and large paws intact. This release updates nine adult models and 14 coats. Watch for the different flipper movements when AdÃƒÆ’Ã‚Â©lie and emperor penguins walk and call.
+The adult snow leopard has a shorter muzzle and softer ears, with its rosettes and large paws intact. This release updates nine adult models and 14 coats. Watch for the different flipper movements when Adélie and emperor penguins walk and call.
 
 Ducks, herons and flamingos can remember up to three feeding areas. Ducks tip up to dabble, herons wait to strike and flamingos sweep for shrimp. Successful meals encourage a return visit. Neighbors pick separate spots, and nesting parents take shorter trips.
 
@@ -226,15 +236,15 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.20.0
+## Install 0.21.0
 
 Generation 238 worlds can continue with the same selection of mods. Replace all installed Cheesefries jars together on the client and server. Keep a separate installation with the original versions for generation 237 worlds.
 
-Download [`cheesefries-mobs-0.20.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.20.0/cheesefries-mobs-0.20.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.21.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.21.0/cheesefries-mobs-0.21.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.4.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.4.0) and [World Generator 0.5.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.5.0). [Biomes 0.2.10](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.10) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
-Open **Create New World ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
+Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
 
 ## Compatibility
 
@@ -252,6 +262,6 @@ On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or
 
 ## Related mods
 
-[Core 0.4.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.4.0) Ãƒâ€šÃ‚Â· [World Generator 0.5.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.5.0) Ãƒâ€šÃ‚Â· [Biomes 0.2.10](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.10)
+[Core 0.4.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.4.0) · [World Generator 0.5.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.5.0) · [Biomes 0.2.10](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.10)
 
 Released under the [MIT license](LICENSE).

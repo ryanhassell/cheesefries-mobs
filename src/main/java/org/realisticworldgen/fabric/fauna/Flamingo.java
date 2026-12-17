@@ -520,7 +520,7 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         if(!isLocalInstanceAuthoritative()) return;
         life.tickWalk();
         wings.tick();
-        BirdMotion.send(entityData,FLIGHT,wings);
+        BirdMotion.send(this,FLIGHT,wings);
         if(wings.flying()) {setWork(Work.FLY);return;}
         if(work()==Work.FLY) setWork(Work.STAND);
         if(trips!=null&&trips.active())setWork(trips.travelling()?Work.WADE:Work.STAND);

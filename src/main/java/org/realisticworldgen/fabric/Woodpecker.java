@@ -223,7 +223,7 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         // BN-12: a nestling is PINNED in its hole by Brood.NestlingGoal until it can fly; the goal holds it, begs and crouches.
         if(isBaby()&&pin!=null) return;
         wings.tick();
-        BirdMotion.send(entityData,FLIGHT,wings);
+        BirdMotion.send(this,FLIGHT,wings);
         if(wings.flying()) {cling.release();setWork(Work.FLY);return;}
         if(wings.arrived()) landed();
         if(holeAt!=null) {inHole();return;}

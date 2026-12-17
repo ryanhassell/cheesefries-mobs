@@ -171,11 +171,15 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
 
     // ---------------------------------------------------------------- goals and data
 
+    protected boolean buildsNest() {return true;}
+
     @Override protected void registerGoals() {
-        nesting=new NestingGoal(this,this);
         perchGoal=new PerchGoal();
-        goalSelector.addGoal(1,new DefendNestGoal(this,this,kind().defend()));
-        goalSelector.addGoal(2,nesting);
+        if(buildsNest()) {
+            nesting=new NestingGoal(this,this);
+            goalSelector.addGoal(1,new DefendNestGoal(this,this,kind().defend()));
+            goalSelector.addGoal(2,nesting);
+        }
         goalSelector.addGoal(3,perchGoal);
         registerBirdGoals();
     }
@@ -262,7 +266,7 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
         if(level().isClientSide()) {ease();return;}
         if(!isLocalInstanceAuthoritative()) return;
         wings.tick();
-        BirdMotion.send(entityData,FLIGHT,wings);
+        BirdMotion.send(this,FLIGHT,wings);
         byte h=(byte)(hoverPoint!=null&&!wings.flying()?100:0);
         if(entityData.get(HOVER)!=h) entityData.set(HOVER,h);
         mind().tick(this);
@@ -449,7 +453,7 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
             var path=getNavigation().createPath(pos,1);
             if(path!=null) getNavigation().moveTo(path,WALK);
         }
-        else {wings.flyTo(pos);stance=Stance.FLYING;target=null;}
+        else {entityData.set(PERCHED,false);wings.flyTo(pos);stance=Stance.FLYING;target=null;}
     }
     @Override public boolean reached(BlockPos pos) {
         if(pos==null||wings.flying()) return false;

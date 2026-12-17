@@ -22,6 +22,7 @@ public final class FaunaTwoClient {
         canyonWren();
         dipper();
         burrowingOwl();
+        HuntingOwlRenderer.register();
         ptarmigan();
         swiftletFlock();
         buntingFlock();

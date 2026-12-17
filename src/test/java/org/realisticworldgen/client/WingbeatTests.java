@@ -6,6 +6,8 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.client.mob.BirdAnimations;
 import org.realisticworldgen.fabric.fauna.BirdFlock;
+import org.realisticworldgen.fabric.bird.BirdFlight;
+import org.realisticworldgen.fabric.bird.BirdMotion;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -42,6 +44,18 @@ class WingbeatTests {
             if(Math.min(a,b)>.08F)down++;
         }
         assertTrue(up>=4&&down>=4&&max-min>.75F,"shared range "+min+" to "+max+", raised "+up+", lowered "+down);
+    }
+
+    @Test void straightApproachesOnlyBrakeAtTheEnd() {
+        var motion=new BirdMotion();
+        for(int i=30;i>4;i--)
+            motion.tick(true,false,BirdMotion.visualPhase(BirdFlight.Phase.DESCEND,i*i));
+        assertEquals(0,motion.land);
+        for(int i=0;i<12;i++)
+            motion.tick(true,false,BirdMotion.visualPhase(BirdFlight.Phase.DESCEND,9));
+        assertEquals(1,motion.land);
+        for(var phase:BirdFlight.Phase.values())
+            if(phase!=BirdFlight.Phase.DESCEND)assertEquals(phase,BirdMotion.visualPhase(phase,900));
     }
 
     @Test void phaseWrapsWithoutFreezing() {
@@ -171,5 +185,37 @@ class WingbeatTests {
         var model=new SwiftletFlockModel(root);
         var s=new FlockRenderState();
         check(root.getChild("m0"),t->{s.ageInTicks=t;s.mode=BirdFlock.Mode.WHEEL;s.count=1;s.speed=.2F;model.setupAnim(s);});
+    }
+
+    @Test void barnOwl() {checkOwl(false);}
+    @Test void snowyOwl() {checkOwl(true);}
+
+    @Test void evenAShortOwlFlightStartsWithAPowerStroke() {
+        for(boolean snowy:new boolean[]{false,true}) {
+            var root=(snowy?HuntingOwlModel.snowy():HuntingOwlModel.barn()).bakeRoot();
+            var model=new HuntingOwlModel(root,snowy);
+            var s=new HuntingOwlModel.State();
+            for(int phase=0;phase<24;phase++) {
+                s.individual=phase/24F;
+                for(float launch:new float[]{.51F,.76F}) {
+                    s.ageInTicks=launch*14;
+                    s.launch=launch;
+                    s.fly=BurrowingOwlRenderer.flyBlend(true,launch,0);
+                    model.setupAnim(s);
+                    for(String side:new String[]{"left","right"}) {
+                        float h=height(root.getChild("body").getChild("wing_"+side));
+                        assertTrue(launch<.6F?h<-.6F:h>.6F,"launch "+launch+" wing height "+h);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void checkOwl(boolean snowy) {
+        var root=(snowy?HuntingOwlModel.snowy():HuntingOwlModel.barn()).bakeRoot();
+        var model=new HuntingOwlModel(root,snowy);
+        var s=new HuntingOwlModel.State();
+        s.fly=1;
+        check(root,t->{s.ageInTicks=t;model.setupAnim(s);});
     }
 }

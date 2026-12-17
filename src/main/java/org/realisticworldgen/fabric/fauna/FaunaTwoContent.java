@@ -26,6 +26,7 @@ public final class FaunaTwoContent {
         hummingbird();
         canyonWren();
         burrowingOwl();
+        HuntingOwls.register();
         ptarmigan();
         swiftletFlock();
         buntingFlock();
@@ -62,6 +63,7 @@ public final class FaunaTwoContent {
         hummingbirdAttributes();
         canyonWrenAttributes();
         burrowingOwlAttributes();
+        HuntingOwls.attributes();
         ptarmiganAttributes();
         swiftletFlockAttributes();
         buntingFlockAttributes();

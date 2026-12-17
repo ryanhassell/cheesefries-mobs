@@ -255,7 +255,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         life.tickWalk();
         // Flight is ticked wherever it is in the cycle, because a bird carrying a fish home is still a bird flying.
         wings.tick();
-        BirdMotion.send(entityData,FLIGHT,wings);
+        BirdMotion.send(this,FLIGHT,wings);
         if(wings.flying()) {setWork(Work.FLY);return;}
         // THE NEST COMES FIRST. While the shared goal is building, laying or sitting, the hunt is off: the goal has the
         // bird. The one exception is the reason the two fit together at all -- a heron with chicks and nothing in it

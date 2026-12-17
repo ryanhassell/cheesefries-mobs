@@ -40,6 +40,23 @@ public final class BirdMotion {
     public static EntityDataAccessor<Byte> define(Class<? extends Entity> bird) {
         return SynchedEntityData.defineId(bird,EntityDataSerializers.BYTE);
     }
+    /** A clear route can consist entirely of the approach segment. Reserve the brake
+     *  pose for the last four blocks so a long approach still has powered strokes. */
+    public static BirdFlight.Phase visualPhase(BirdFlight.Phase route,double distanceSquared) {
+        return route==BirdFlight.Phase.DESCEND&&distanceSquared>16?BirdFlight.Phase.CRUISE:route;
+    }
+
+    public static void send(Entity bird,EntityDataAccessor<Byte> key,BirdFlight flight) {
+        var target=flight.target();
+        if(flight.phase()!=BirdFlight.Phase.DESCEND||target==null) {
+            send(bird.getEntityData(),key,flight);
+            return;
+        }
+        double distance=target.distToCenterSqr(bird.getX(),bird.getY(),bird.getZ());
+        byte code=(byte)visualPhase(flight.phase(),distance).ordinal();
+        if(bird.getEntityData().get(key)!=code)bird.getEntityData().set(key,code);
+    }
+
     /** Write the flight's phase into the bird's synced data, on the server, when it changes. */
     public static void send(SynchedEntityData data,EntityDataAccessor<Byte> key,BirdFlight flight) {
         if(data.get(key)!=flight.code()) data.set(key,flight.code());

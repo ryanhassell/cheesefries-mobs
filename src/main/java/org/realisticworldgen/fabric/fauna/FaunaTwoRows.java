@@ -125,6 +125,11 @@ public final class FaunaTwoRows {
             row("burrowing_owl",Pool.SHARED,Spot.LAND,FaunaTwoDomains::owlGroundColumn,FaunaTwoDomains::inOwlGround,
                     Gate.DAY_OR_DUSK,6,2,1,2),
 
+            row("barn_owl",Pool.SHARED,Spot.LAND,FaunaTwoDomains::meadowColumn,FaunaTwoDomains::inMeadow,
+                    Gate.DUSK_OR_NIGHT,3,1,1,1),
+            row("snowy_owl",Pool.SHARED,Spot.LAND,FaunaTwoDomains::ptarmiganColumn,FaunaTwoDomains::inPtarmigan,
+                    Rules.ANY,3,1,1,1),
+
             // SLOT ptarmigan (SF2-19): winter coveys are bigger (4 to 6): the animal's own spawn data
             row("ptarmigan",Pool.SHARED,Spot.LAND,FaunaTwoDomains::ptarmiganColumn,FaunaTwoDomains::inPtarmigan,Rules.ANY,8,3,2,4),
 

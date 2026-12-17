@@ -192,7 +192,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         if(level().isClientSide()) {ease();return;}
         if(!isLocalInstanceAuthoritative()) return;
         wings.tick();
-        BirdMotion.send(entityData,FLIGHT,wings);
+        BirdMotion.send(this,FLIGHT,wings);
         life.tickWalk();
         if(tickCount%20==3) lookAround();
         if(wings.flying()) {if(forage.busy()) forage.abandon(level().getGameTime(),false);if(working()!=Work.FLY) setWork(Work.FLY);return;}
