@@ -1,0 +1,53 @@
+{
+ "name": "face",
+ "texture": {
+  "width": 64,
+  "height": 32
+ },
+ "units_per_block": 32,
+ "budget": 2,
+ "reference": "block",
+ "join_focus": [
+  "head",
+  "snout"
+ ],
+ "parts": [
+  {
+   "name": "head",
+   "parent": null,
+   "pivot": [0, 4, 0],
+   "boxes": [
+    {
+     "from": [-6, 0, -8],
+     "size": [12, 10, 10],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "snout",
+   "parent": "head",
+   "pivot": [0, 3, -7],
+   "boxes": [
+    {
+     "from": [-3, 1, -11.5],
+     "size": [6, 4, 6],
+     "uv": [0, 20]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [0, 26, 0]
+   }
+  },
+  "listen": {
+   "head": {
+    "rotation": [0, -18, 8],
+    "offset": [0, 0.85, 0]
+   }
+  }
+ }
+}

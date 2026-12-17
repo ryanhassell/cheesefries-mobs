@@ -6,7 +6,6 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
@@ -24,34 +23,16 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
     /** Where the body rides, and where the hips are buried in it. The floor of the collision box is model y 24. */
     static final float BODY_Y=20.4F,HIP_Y=-1.0F;
     /** The leg links and the sole. Long enough to be bent hard at rest: a glider on a branch is a crouched animal. */
-    static final float UPPER=2.7F,LOWER=2.4F,PAD=.8F;
+    static final float UPPER=2.6F,LOWER=1.55F,PAD=1F;
     /** How high a foot lifts through a swing. */
     static final float CLEAR=1.2F;
-    /** The four hips: fore-right, fore-left, hind-right, hind-left, and never a mirrored pair. */
-    static final float[] LEG_X={2.0F,-2.1F,2.6F,-2.5F},LEG_Z={-1.9F,-2.2F,3.3F,3.6F};
-
-    /** THE HEAD: five across, four tall, three deep -- never wider than the five-wide chest. */
-    static final int HEAD_W=5,HEAD_H=4,HEAD_D=3;
-    /** The cheek fluff, across: a texel wider than the skull each side. */
-    static final int CHEEKS=7;
-    /** The ear, a thin plane four by four. */
-    static final int EAR=4;
-    /** The membrane, as a plane: how far out it reaches and how long it is fore and aft, wrist to ankle. */
-    static final float WING_SPAN=6,WING_LONG=9;
-    /** How far the membrane is folded back when it is not in use, as a share of its span. */
-    static final float FOLDED=.34F;
-
-    /** Tail links. FOUR, and four across every one: a sugar glider's tail is a bottle brush of even thickness, as long
-     *  as the head and body together -- a tail that tapered would be a rat's. Four across on five-wide shoulders is what
-     *  reads as bushy; three across read as a rope. */
+    // Keep the gait solver on the four shoulder pivots in the baked layer.
+    static final float[] LEG_X={2.35F,-2.35F,2.65F,-2.65F},LEG_Z={-2.15F,-2.3F,3.65F,3.8F};
     public static final int TAIL=4,TAIL_SIZE=4;
-    private static final int[] TAIL_LONG={3,3,3,4};
-    private static final int[] TAIL_U={0,14,28,42};
-    private static final int TAIL_V=10;
     /** The tail's S at rest, link by link: down off the rump, then curving back up. */
     private static final float[] REST_TAIL={.10F,.06F,.10F,.14F};
 
-    private final ModelPart body,hind,neck,head,muzzle,nose,earLeft,earRight;
+    private final ModelPart body,hind,neck,head,muzzle,earLeft,earRight;
     private final ModelPart[] tail=new ModelPart[TAIL];
     private final ModelPart[] upper=new ModelPart[4],lower=new ModelPart[4],pad=new ModelPart[4];
     private final ModelPart[] grip=new ModelPart[2];
@@ -67,7 +48,6 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
         neck=body.getChild("neck");
         head=neck.getChild("head");
         muzzle=head.getChild("muzzle");
-        nose=muzzle.getChild("nose");
         earLeft=head.getChild("ear_left");
         earRight=head.getChild("ear_right");
         wingRight=body.getChild("wing_right");
@@ -81,80 +61,63 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
         grip[1]=pad[1].getChild("grip1");
     }
 
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition createBodyLayer() {
-        var mesh=new MeshDefinition();var root=mesh.getRoot();
-        // THE CHEST: five across, five deep, four long -- a small round loaf, and the head in front of it is no wider.
-        var body=root.addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0).addBox(-2.5F,-2.5F,-3,5,5,4),
-                PartPose.offset(0,BODY_Y,-.5F));
-        // THE HIPS, hinged off it and a texel WIDER: the loose skin of the folded membrane gathers at the haunches, so
-        // a glider sitting is pear-shaped and not a tube. This joint is the bound, the curl and the arch of a climb.
-        var hind=body.addOrReplaceChild("hind",CubeListBuilder.create().texOffs(18,0).addBox(-3,-2.4F,0,6,5,4),
-                PartPose.offsetAndRotation(0,-.1F,1,-.05F,.03F,0));
-        // THE TAIL: four links, held nearly level. Every link given a tenth of a turn of rest bend summed to a
-        // scorpion's tail over the back, which the silhouette showed at once.
-        var at=hind;
-        for(int i=0;i<TAIL;i++) {
-            at=at.addOrReplaceChild("tail"+i,CubeListBuilder.create().texOffs(TAIL_U[i],TAIL_V)
-                            .addBox(-TAIL_SIZE/2F,-TAIL_SIZE/2F,0,TAIL_SIZE,TAIL_SIZE,TAIL_LONG[i]),
-                    i==0?PartPose.offsetAndRotation(0,-.7F,4,.12F,.04F,0)
-                        :PartPose.offsetAndRotation(0,0,TAIL_LONG[i-1],
-                                .005F+ModelShapes.jitter(i,11)*.02F,ModelShapes.jitter(i,12)*.05F,0));
-        }
-        // A NECK THAT IS A HINGE AND NOT A LENGTH: it exists so the head can be carried UP in front of the shoulders.
-        var neck=body.addOrReplaceChild("neck",CubeListBuilder.create().texOffs(38,0).addBox(-1.5F,-1.5F,-2,3,3,2),
-                PartPose.offsetAndRotation(0,-1.8F,-2.4F,-.60F,0,0));
-        // THE HEAD: round, snub, and SMALLER than the body. The eyes are painted on its face (see the skin script).
-        var head=neck.addOrReplaceChild("head",CubeListBuilder.create().texOffs(48,0)
-                        .addBox(-HEAD_W/2F,-HEAD_H/2F,-HEAD_D,HEAD_W,HEAD_H,HEAD_D),
-                PartPose.offsetAndRotation(0,-1.1F,-1.0F,.50F,0,0));
-        // THE MUZZLE: a SNUB, one tall across the bottom row of the face, so the two rows above it are the eyes'.
-        var muzzle=head.addOrReplaceChild("muzzle",CubeListBuilder.create().texOffs(66,0).addBox(-1.5F,0,-1,3,1,1),
-                PartPose.offset(0,HEAD_H/2F-1,-HEAD_D));
-        // THE NOSE: bare pink skin at the tip, half sunk into the muzzle -- standing its whole depth proud it read from the
-        // side as a pink bar and from the front as a mouth.
-        muzzle.addOrReplaceChild("nose",CubeListBuilder.create().texOffs(76,0).addBox(-.5F,-.5F,-1,1,1,1),
-                PartPose.offset(0,.5F,-.5F));
-        // THE EARS: planes, because an ear is a thin fan of skin and a box one texel thick is a paddle seen edge on from
-        // the front. Turned to face forward and out, leaned out and back, the two at different angles.
-        head.addOrReplaceChild("ear_left",ModelShapes.plane(98,0,ModelShapes.Axis.Z,-EAR/2F,-EAR,0,EAR,EAR),
-                PartPose.offsetAndRotation(HEAD_W/2F-.65F,-HEAD_H/2F+.4F,-1.3F,-.16F,-.48F,.36F));
-        head.addOrReplaceChild("ear_right",ModelShapes.plane(108,0,ModelShapes.Axis.Z,-EAR/2F,-EAR,0,EAR,EAR),
-                PartPose.offsetAndRotation(-HEAD_W/2F+.6F,-HEAD_H/2F+.3F,-1.2F,-.12F,.44F,-.32F));
-        // THE CHEEKS: fluff across the lower face, a texel wider than the skull each side, so the head reads ROUND from
-        // the front and not as a box. Flush with the skull's underside and a tenth behind its face (flush would fight it
-        // for the same depth): hung higher and further back, as the candidate had them, they left a step under the jaw.
-        head.addOrReplaceChild("cheeks",CubeListBuilder.create().texOffs(0,38).addBox(-CHEEKS/2F,0,0,CHEEKS,2,2),
-                PartPose.offset(0,HEAD_H/2F-2,-HEAD_D+.1F));
-        // THE PATAGIUM. One plane a side, wrist to ankle, hung off the flank so it swings with the body.
-        body.addOrReplaceChild("wing_right",ModelShapes.plane(0,28,ModelShapes.Axis.Y,
-                        0,0,-4.5F,WING_SPAN,WING_LONG),
-                PartPose.offsetAndRotation(2.6F,-.4F,.5F,0,0,1.30F));
-        body.addOrReplaceChild("wing_left",ModelShapes.plane(12,28,ModelShapes.Axis.Y,
-                        -WING_SPAN,0,-4.5F,WING_SPAN,WING_LONG),
-                PartPose.offsetAndRotation(-2.6F,-.4F,.5F,0,0,-1.26F));
-        // FOUR LIMBS, each with its own rest angle.
-        for(int i=0;i<4;i++) limb(body,i,LEG_X[i],LEG_Z[i]);
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-3F,-2.4F,-3.5F,6F,5F,7F),PartPose.offset(0F,20.4F,-0.5F));
+        var hind=body.addOrReplaceChild("hind",CubeListBuilder.create()
+                .texOffs(50,0).addBox(-2.86F,-2.45F,-0.6F,6F,5F,5F),PartPose.offset(0F,-0.1F,1.5F));
+        var tail0=hind.addOrReplaceChild("tail0",CubeListBuilder.create()
+                .texOffs(72,0).addBox(-2F,-2F,-0.7F,4F,4F,4F),PartPose.offset(0F,-0.3F,3.7F));
+        var tail1=tail0.addOrReplaceChild("tail1",CubeListBuilder.create()
+                .texOffs(88,0).addBox(-2F,-2F,-0.25F,4F,4F,4F),PartPose.offsetAndRotation(0F,0F,2.55F,0.10472F,0.139626F,0F));
+        var tail2=tail1.addOrReplaceChild("tail2",CubeListBuilder.create()
+                .texOffs(104,0).addBox(-2F,-2F,-0.25F,4F,4F,4F),PartPose.offsetAndRotation(0F,0F,3F,0.15708F,0.15708F,0F));
+        tail2.addOrReplaceChild("tail3",CubeListBuilder.create()
+                .texOffs(0,12).addBox(-2F,-2F,-0.25F,4F,4F,4F),PartPose.offsetAndRotation(0F,0F,3F,0.15708F,0.226893F,0F));
+        var neck=body.addOrReplaceChild("neck",CubeListBuilder.create(),PartPose.offset(0,-1F,-2.5F));
+        var head=neck.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(26,0).addBox(-3.5F,-2.5F,-4F,7F,5F,5F),PartPose.ZERO);
+        head.addOrReplaceChild("muzzle",CubeListBuilder.create()
+                .texOffs(76,12).addBox(-1.5F,-0.9F,-1.55F,3F,2F,2F),PartPose.offset(0F,1.15F,-3.6F));
+        head.addOrReplaceChild("ear_left",CubeListBuilder.create()
+                .texOffs(106,12).addBox(-1.5F,-2.45F,-0.5F,3F,3F,1F),PartPose.offsetAndRotation(2.45F,-1.9F,-1.5F,-0.174533F,-0.418879F,0.314159F));
+        head.addOrReplaceChild("ear_right",CubeListBuilder.create()
+                .texOffs(114,12).addBox(-1.5F,-2.45F,-0.5F,3F,3F,1F),PartPose.offsetAndRotation(-2.45F,-1.9F,-1.5F,-0.15708F,0.436332F,-0.279253F));
+        body.addOrReplaceChild("wing_right",CubeListBuilder.create()
+                .texOffs(16,12).addBox(0.06F,-0.45F,-2.5F,1F,3F,5F),PartPose.offset(2.75F,-0.6F,0.75F));
+        body.addOrReplaceChild("wing_left",CubeListBuilder.create()
+                .texOffs(28,12).addBox(-1.06F,-0.45F,-2.5F,1F,3F,5F),PartPose.offset(-2.75F,-0.6F,0.75F));
+        var limb0=body.addOrReplaceChild("limb0",CubeListBuilder.create()
+                .texOffs(60,12).addBox(-1F,-0.3F,-1F,2F,3F,2F),PartPose.offset(2.35F,-1F,-2.15F));
+        var shank0=limb0.addOrReplaceChild("shank0",CubeListBuilder.create()
+                .texOffs(0,20).addBox(-1.17F,-0.45F,-1.1F,2F,2F,2F),PartPose.offset(0F,UPPER,0F));
+        var pad0=shank0.addOrReplaceChild("pad0",CubeListBuilder.create()
+                .texOffs(32,20).addBox(-1F,0F,-1.35F,2F,1F,2F),PartPose.offset(0F,LOWER,0F));
+        pad0.addOrReplaceChild("grip0",CubeListBuilder.create()
+                .texOffs(48,20).addBox(-1.2F,-0.475F,-0.9F,2F,1F,1F),PartPose.offset(0F,0.45F,-1.25F));
+        var limb1=body.addOrReplaceChild("limb1",CubeListBuilder.create()
+                .texOffs(68,12).addBox(-1F,-0.3F,-1F,2F,3F,2F),PartPose.offset(-2.35F,-1F,-2.3F));
+        var shank1=limb1.addOrReplaceChild("shank1",CubeListBuilder.create()
+                .texOffs(8,20).addBox(-0.83F,-0.45F,-1.15F,2F,2F,2F),PartPose.offset(0F,UPPER,0F));
+        var pad1=shank1.addOrReplaceChild("pad1",CubeListBuilder.create()
+                .texOffs(40,20).addBox(-1F,0F,-1.35F,2F,1F,2F),PartPose.offset(0F,LOWER,0F));
+        pad1.addOrReplaceChild("grip1",CubeListBuilder.create()
+                .texOffs(54,20).addBox(-0.8F,-0.475F,-0.9F,2F,1F,1F),PartPose.offset(0F,0.45F,-1.25F));
+        var limb2=body.addOrReplaceChild("limb2",CubeListBuilder.create()
+                .texOffs(40,12).addBox(-1F,-0.3F,-1F,2F,3F,3F),PartPose.offset(2.65F,-1F,3.65F));
+        var shank2=limb2.addOrReplaceChild("shank2",CubeListBuilder.create()
+                .texOffs(16,20).addBox(-1.23F,-0.45F,-1.15F,2F,2F,2F),PartPose.offset(0F,UPPER,0F));
+        shank2.addOrReplaceChild("pad2",CubeListBuilder.create()
+                .texOffs(86,12).addBox(-1F,0F,-2.05F,2F,1F,3F),PartPose.offset(0F,LOWER,0F));
+        var limb3=body.addOrReplaceChild("limb3",CubeListBuilder.create()
+                .texOffs(50,12).addBox(-1F,-0.3F,-1F,2F,3F,3F),PartPose.offset(-2.65F,-1F,3.8F));
+        var shank3=limb3.addOrReplaceChild("shank3",CubeListBuilder.create()
+                .texOffs(24,20).addBox(-0.77F,-0.45F,-1.15F,2F,2F,2F),PartPose.offset(0F,UPPER,0F));
+        shank3.addOrReplaceChild("pad3",CubeListBuilder.create()
+                .texOffs(96,12).addBox(-1F,0F,-2.05F,2F,1F,3F),PartPose.offset(0F,LOWER,0F));
         return LayerDefinition.create(mesh,128,64);
-    }
-
-    /** One limb. The thigh's BOX is drawn at the bottom of the thigh so the hinge can be buried in the barrel and the
-     *  whole leg is the lever, as on the beaver and the otter. The FORE pair carry a splayed hand on the end -- R401's
-     *  "tiny hands with fingers that grip" -- because the fore hands are the pair a player watches: they hold the bark,
-     *  they hold the blossom, and they wash the face. */
-    private static void limb(PartDefinition body,int index,float x,float z) {
-        var top=body.addOrReplaceChild("limb"+index,CubeListBuilder.create().texOffs(index*8,18)
-                        .addBox(-1,UPPER-3,-1,2,3,2),
-                PartPose.offsetAndRotation(x,HIP_Y,z,ModelShapes.jitter(index,1)*.10F,
-                        ModelShapes.jitter(index,2)*.14F,ModelShapes.jitter(index,3)*.08F));
-        var shank=top.addOrReplaceChild("shank"+index,CubeListBuilder.create().texOffs(32+index*8,18)
-                        .addBox(-1,0,-1,2,3,2),
-                PartPose.offsetAndRotation(0,UPPER,0,ModelShapes.jitter(index,4)*.12F,0,0));
-        var sole=shank.addOrReplaceChild("pad"+index,CubeListBuilder.create().texOffs(64+index*12,18)
-                        .addBox(-1.5F,0,-2,3,1,3),
-                PartPose.offsetAndRotation(0,LOWER,0,0,ModelShapes.jitter(index,5)*.12F,0));
-        if(index<2) sole.addOrReplaceChild("grip"+index,
-                ModelShapes.plane(index==0?0:12,24,ModelShapes.Axis.Y,-1.5F,0,-3,3,3),
-                PartPose.offsetAndRotation(0,.6F,-2,-.14F,0,0));
     }
 
     @Override public void setupAnim(SugarGliderRenderState state) {
@@ -186,20 +149,20 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
 
         // ---- THE BODY ----
         // On bark it stands the animal on end; in the air it goes FLAT and level, because a gliding animal is a plate;
-        // asleep it drops and rolls onto its side into a ball.
-        body.y=BODY_Y+sink*.9F+still*.14F*breath+asleep*-2.2F+groom*-.9F-bark*2.5F-air*1.8F-flare*2.6F;
+        // asleep the belly settles onto the branch with the chin just above it.
+        body.y=BODY_Y+sink*.9F+still*.14F*breath+asleep*(.63F+.045F*breath)+groom*-.9F-bark*2.5F-air*1.8F-flare*2.6F;
         body.xRot=nod*.05F+still*.05F*breath
                 // THE CLIMB stands it up. Head DOWN is the same animal turned over, which is how it comes down a trunk.
                 +bark*(state.headDown?1.32F:-1.34F)
                 // In the air it is level and very slightly nose down, and the flare brings the nose UP.
                 +air*(-.10F-.50F*Mth.clamp(state.phase,0,1))
-                +asleep*.55F+groom*-.62F+feeding*.30F
+                +asleep*.02F+groom*-.62F+feeding*.30F
                 // AT REST the shoulders come down a shade and the hips a good deal more (below), so the back is a HUMP
                 // -- a glider sitting is a hunched little loaf with its head raised off it on the neck, and a level
                 // back from the shoulders to the tail is the silhouette of a rat.
                 +still*.08F;
         body.zRot=lean*.10F+still*.020F*Mth.sin(t*.021F+own*1.7F)
-                +air*.10F*state.steer+asleep*.42F;
+                +air*.10F*state.steer+asleep*.025F;
         body.yRot=still*.035F*Mth.sin(t*.017F+own*2.3F)+air*.06F*state.steer;
         body.zScale=1+still*.022F*breath;
         // RIDING A SHOULDER: it leans INTO the player's neck, from whichever side it is sitting on.
@@ -208,11 +171,11 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
         // ---- THE SPINE ----
         float arch=drive*.46F*Mth.sin((gait+.20F)*Mth.TWO_PI);
         // The hump's other half: at rest the rump drops away behind the shoulders.
-        hind.xRot=-.05F-.20F*still+arch
-                // ASLEEP the hips come right under the chest: this joint is most of the ball.
-                +asleep*.95F+groom*.50F+bark*-.18F+air*.08F;
+        hind.xRot=-.05F-.06F*still+arch
+                // Settle the hips beside the chest.
+                +asleep*.055F+groom*.50F+bark*-.18F+air*.08F;
         hind.yRot=.03F+still*.035F*Mth.sin(t*.019F+own*1.3F)+air*.10F*state.steer;
-        hind.zRot=lean*.05F+asleep*.18F;
+        hind.zRot=lean*.05F+asleep*.01F;
 
         // ---- THE TAIL: as long as the animal, and it does four different jobs ----
         for(int i=0;i<TAIL;i++) {
@@ -234,44 +197,42 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
                     // IN THE AIR it is a rudder: out straight behind, and the curl is the steering. THE FLARE brings it
                     // up with the nose, or it is dragged through whatever the animal is landing on.
                     +air*(-.06F-i*.02F)+flare*(i==0?.95F:.18F)
-                    // ASLEEP it comes right over the top of the animal and lies on its face. The whole curl is here.
-                    +asleep*(-.66F-i*.34F)
+                    // Remove the upward lift so the brush can wrap around the flank.
+                    -asleep*(.09F+i*.015F)
                     +groom*.34F*share;
             tail[i].yRot=ModelShapes.jitter(i,12)*.05F
                     // THE TAIL STEERS, IT DOES NOT COIL: a quarter of a radian a link summed to a turn and a half.
                     +air*(.09F+i*.05F)*state.steer
                     +still*.06F*Mth.sin(late*.029F+own*2.1F+i)
                     +groom*(.16F+i*.13F)
-                    +asleep*(.10F+i*.06F);
-            tail[i].zRot=lean*.045F*share+asleep*.10F*share;
+                    +asleep*switch(i) {case 0 -> 1.12F; case 1 -> 1.10F; case 2 -> .66F; default -> .31F;};
+            tail[i].zRot=lean*.045F*share+asleep*.015F*share;
         }
 
         // ---- THE HEAD, THE EARS, THE EYES, THE NOSE ----
         float wash=grooming?MobAnimations.stroke(state.phase*6%1,.42F):0;
         neck.xRot=-.10F-still*.22F+still*.04F*breath
                 +bark*(state.headDown?-.55F:.42F)
-                +air*.34F+asleep*-.90F+groom*.66F+feeding*.34F+alarm*.02F;
+                -air*.09F+asleep*.06F+groom*.66F+feeding*.34F+alarm*.02F;
         neck.yRot=still*.08F*Mth.sin(t*.022F+own*1.6F)*(1-alarm)+groom*-.10F;
         head.xRot=.12F+still*.06F+still*.05F*breath
                 +bark*(state.headDown?-.34F:.30F)
                 // IN THE AIR THE HEAD IS UP AND LOOKING WHERE IT IS GOING, whatever the body is doing: an animal
                 // gliding with its face in the airstream reads as thrown rather than as flying.
-                +air*(.46F-body.xRot*.5F)
-                +asleep*-.55F+groom*(.42F+wash*.30F)+feeding*.30F-alarm*.12F;
+                +air*(.06F-body.xRot*.55F)
+                +asleep*.08F+groom*(.42F+wash*.30F)+feeding*.30F-alarm*.12F;
         head.yRot=still*.22F*Mth.sin(t*.0155F+own*2.7F)*(1-alarm)
-                +groom*.26F*Mth.sin(state.phase*Mth.TWO_PI*3)
+                +asleep*.26F+groom*.26F*Mth.sin(state.phase*Mth.TWO_PI*3)
                 +air*.10F*state.steer;
         head.zRot=still*.08F*Mth.sin(t*.013F+own*3.3F)+lean*.05F
-                +groom*.20F*Mth.sin(state.phase*Mth.TWO_PI*3+1.1F)+asleep*.22F;
+                +groom*.20F*Mth.sin(state.phase*Mth.TWO_PI*3+1.1F)+asleep*.04F;
         // THE NOSE TWITCHES, fast and in bursts -- a small mammal's nose is never still for long and never moves slowly.
         // The burst is a cubed sine, so it is mostly off and then a flurry.
         float sniff=Mth.abs(Mth.sin(t*.037F+own));
         float twitch=sniff*sniff*sniff*MobAnimations.tremble(t,.9F);
         muzzle.xRot=twitch*.10F+groom*wash*.16F+feeding*.14F;
         muzzle.yRot=twitch*.06F;
-        nose.xRot=twitch*.22F;
-        nose.zRot=twitch*.14F;
-        nose.yScale=1+twitch*.18F;
+        muzzle.zRot=twitch*.035F;
         // THE EARS: two of them, never together, and they swivel FORWARD and go still when the animal is alarmed --
         // which is the read a player gets that it has been noticed. Asleep they lie back flat along the skull.
         float flickLeft=burst(t*.021F+own*1.9F),flickRight=burst(t*.018F+own*3.1F+1.7F);
@@ -283,17 +244,15 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
         earRight.xRot=-.12F-.20F*flickRight-asleep*1.00F+alarm*.10F-air*.52F;
 
         // ---- THE MEMBRANE ----
-        // FOLDED it is a third of its span, rolled down the flank and rippling a little, because a loose sheet of skin
-        // on a moving animal never hangs still. OPEN it is flat, taut, and the whole animal.
+        // The outer faces of the folded fur turn upward as the wrists extend.
+        // Keep some thickness so the wing has a visible edge at a grazing angle.
         float open2=MobAnimations.ease(spread);
-        float span=Mth.lerp(open2,FOLDED,1F);
         float slack=(1-open2)*(.05F*Mth.sin(t*.09F+own)+.03F*Mth.sin(t*.14F+own*2.2F));
-        wingRight.xScale=span;wingLeft.xScale=span;
-        wingRight.zScale=Mth.lerp(open2,.62F,1F);wingLeft.zScale=Mth.lerp(open2,.62F,1F);
-        // A dihedral, not a flat board: the open membrane is held slightly ABOVE the body line, which is what stops a
-        // gliding animal reading as a dead one falling flat, and the steer banks it.
-        wingRight.zRot=Mth.lerp(open2,1.30F,-.16F)+slack+air*.40F*state.steer;
-        wingLeft.zRot=Mth.lerp(open2,-1.26F,.14F)-slack+air*.40F*state.steer;
+        wingRight.xScale=wingLeft.xScale=Mth.lerp(open2,1F,.22F);
+        wingRight.yScale=wingLeft.yScale=Mth.lerp(open2,1F,1.65F);
+        wingRight.zScale=wingLeft.zScale=Mth.lerp(open2,1F,1.82F);
+        wingRight.zRot=-1.65F*open2+slack+air*.26F*state.steer;
+        wingLeft.zRot=1.65F*open2-slack+air*.26F*state.steer;
         wingRight.xRot=Mth.lerp(open2,.10F,-.05F)+asleep*.20F+still*.03F*breath;
         wingLeft.xRot=Mth.lerp(open2,.08F,-.04F)+asleep*.18F-still*.03F*breath;
         wingRight.yRot=(1-open2)*(.08F+slack)+air*-.10F*state.steer;
@@ -332,8 +291,8 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
             //    holding it: the fore pair forward and wide, the hind pair back and wide, and the flare brings them
             //    all forward to take the trunk.
             float land=Mth.clamp(state.phase,0,1)*air;
-            float airUpper=(fore?-1.05F:.62F)+land*(fore?.55F:-1.05F);
-            float airLower=(fore?.22F:.30F)+land*.55F;
+            float airUpper=(fore?-.38F:.28F)+land*(fore?.55F:-1.05F);
+            float airLower=(fore?-.06F:.05F)+land*.55F;
             float airAnkle=(fore?.30F:-.20F)+land*.45F;
 
             upper[leg].xRot=groundUpper*floor+barkUpper*bark+airUpper*air;
@@ -343,29 +302,29 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
             // OUT TO THE SIDE: on the ground almost nothing, on bark a little (it hugs the trunk), in the air a LOT,
             // because the membrane is stretched between the wrist and the ankle and the limbs are its spars.
             upper[leg].zRot=Gait.againstRoll(body.zRot,HIP_Y,UPPER+LOWER)*floor
-                    +side*(floor*(fore?.06F:.11F)+bark*.34F+air*(fore?1.02F:.84F)*(1-land*.55F))
+                    +side*(floor*(fore?.06F:.11F)+bark*.34F-air*(fore?1.46F:1.42F)*(1-land*.44F))
                     +groom*side*(fore?.55F:.12F);
             upper[leg].yRot=side*(.05F+.07F*clearance/Math.max(.1F,CLEAR))*floor
-                    +side*air*(fore?-.34F:.30F)
+                    +side*air*(fore?.12F:-.12F)
                     +ModelShapes.jitter(leg,7)*.07F;
             pad[leg].zRot=-body.zRot*floor+side*air*-.30F;
             // A hand on bark is turned to hold it, and a hand in the air is turned flat into the airflow.
             pad[leg].yRot=side*(bark*.30F+air*.22F)+ModelShapes.jitter(leg,9)*.10F;
             float shift=still*.045F*Mth.sin(t*.0132F+own*3.1F+leg*1.9F);
             upper[leg].xRot+=shift;lower[leg].xRot-=shift*1.3F;
-            // ASLEEP everything folds under the body: the legs are not visible and must not stick out of the ball.
+            // Retract both pairs of feet under the belly.
             if(asleep>0) {
-                upper[leg].xRot=Mth.lerp(asleep,upper[leg].xRot,fore?-1.35F:1.45F);
-                lower[leg].xRot=Mth.lerp(asleep,lower[leg].xRot,2.30F);
+                upper[leg].xRot=Mth.lerp(asleep,upper[leg].xRot,fore?.9F:-.9F);
+                lower[leg].xRot=Mth.lerp(asleep,lower[leg].xRot,fore?-1.55F:1.55F);
                 upper[leg].zRot=Mth.lerp(asleep,upper[leg].zRot,side*.20F);
-                pad[leg].xRot=Mth.lerp(asleep,pad[leg].xRot,-.30F);
+                pad[leg].xRot=Mth.lerp(asleep,pad[leg].xRot,fore?.65F:-.65F);
             }
         }
         // THE HANDS. R401 asks for fingers that grip, so they do: they close on bark and on a flower, they SPLAY in the
         // air, and in the groom they are the thing the animal is using.
         for(int i=0;i<2;i++) {
             float close=bark*.55F+feeding*.45F+groom*(.30F+wash*.45F)+asleep*.60F;
-            grip[i].xRot=-.14F-close*.85F+air*.30F;
+            grip[i].xRot=.05F-close*.85F+air*.30F;
             grip[i].yRot=(i==0?1:-1)*(.10F+air*.34F-close*.22F)
                     +groom*(i==0?1:-1)*.26F*Mth.sin(state.phase*Mth.TWO_PI*6);
             grip[i].zRot=(i==0?1:-1)*(air*.20F+groom*.30F*wash);

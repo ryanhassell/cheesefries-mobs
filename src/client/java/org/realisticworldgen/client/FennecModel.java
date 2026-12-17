@@ -249,6 +249,8 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
         // THE TILT: the head held a little over to one side, drifting a touch, and straightening as it moves off
         head.zRot=side*(.15F*(1-drive*.7F)*(1-pounce))+.05F*Mth.sin(t*.027F+own+1)*calm+listen*.12F*Mth.sin(turns+.6F)
                 +side*sleep*.2F;
+        // Tuck the adult muzzle into the pale cheek fur. The kit keeps its original profile.
+        snout.z=(s.isBaby?-3.5F:-2.75F)*K;
         snout.xRot=.06F*Mth.sin(t*.35F+own)*(1-pose)+dig*.14F*Mth.sin(turns*6);
 
         // ---- the ears: the whole point of the animal ----

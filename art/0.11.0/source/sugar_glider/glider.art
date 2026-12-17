@@ -1,0 +1,776 @@
+@art 1
+@name glider
+@kind model
+@size 128x64
+@model glider.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+H = fff9ee pearl.high
+L = f3eee8 pearl.lit
+P = e6e4e4 pearl.base
+C = d6d6dc pearl.cool
+G = bbbeca pearl.shade
+D = 989aaa pearl.deep
+S = 79798b pearl.seam
+B = 19141f eye.black
+T = ffbcb6 rose.light
+R = ee9294 rose.lit
+M = d37680 rose.base
+A = ae5c69 rose.shade
+U = 784751 rose.deep
+
+[body.0.top 6x7 @ 7,0]
+LPPCPL
+LLPCPH
+PHPPHL
+LHPLLL
+PLPPLH
+LPCCPL
+LPLPPL
+
+[body.0.bottom 6x7 @ 13,0]
+GGCCCC
+GCPPPG
+CPPLPC
+CPPPLP
+GCPPLC
+CCPPCG
+CGCCGC
+
+[body.0.right 7x5 @ 0,7]
+LLLLPLP
+LPPCPCL
+PPCCGCP
+CGGGGCC
+GGCCPCP
+
+[body.0.front 6x5 @ 7,7]
+LPPPLL
+CPPLPC
+PPLPLC
+CPLLPC
+CCPCCG
+
+[body.0.left 7x5 @ 13,7]
+PLLPLLP
+LCCPPLL
+PCPCCPP
+CGGGGCC
+PPCCCGG
+
+[body.0.back 6x5 @ 20,7]
+LLPPPL
+LPPCPP
+PCCLPP
+CCGGCP
+GGCCCG
+
+[hind.0.top 6x5 @ 55,0]
+PLPPPL
+LLPCPL
+LHPPLL
+LHPPHL
+LPPCPL
+
+[hind.0.bottom 6x5 @ 61,0]
+GCCGGC
+CGCCCG
+CPPCCG
+CPPLPC
+GCPPCG
+
+[hind.0.right 5x5 @ 50,5]
+LPLLL
+PLPPL
+CPPPC
+GCGGC
+CGGGC
+
+[hind.0.front 6x5 @ 55,5]
+LPPCPL
+LPPPLP
+PCCPCC
+GGCCPC
+CGCCCG
+
+[hind.0.left 5x5 @ 61,5]
+LLLPL
+LPPLP
+CCPCP
+CCGCG
+GGCGC
+
+[hind.0.back 6x5 @ 66,5]
+PLPPLP
+CLPPLP
+CCPPPC
+GGCGCC
+GCGGCG
+
+[tail0.0.top 4x4 @ 76,0]
+PLPL
+LLLH
+LHPL
+PLPL
+
+[tail0.0.bottom 4x4 @ 80,0]
+CGCG
+GCGG
+GGCC
+GCCG
+
+[tail0.0.right 4x4 @ 72,4]
+LLPL
+PLPL
+CPPC
+GCGG
+
+[tail0.0.front 4x4 @ 76,4]
+PLLP
+CPPC
+CPPC
+GGCC
+
+[tail0.0.left 4x4 @ 80,4]
+LLLL
+PPLP
+CCPP
+GCGC
+
+[tail0.0.back 4x4 @ 84,4]
+LPLL
+LPLP
+PPPC
+CCGG
+
+[tail1.0.top 4x4 @ 92,0]
+LLPC
+LHLL
+PHLL
+PLPL
+
+[tail1.0.bottom 4x4 @ 96,0]
+CGGC
+GGCC
+GCCG
+CGGG
+
+[tail1.0.right 4x4 @ 88,4]
+PLLL
+PLLP
+PCPC
+CGGC
+
+[tail1.0.front 4x4 @ 92,4]
+LPLL
+LPPL
+PPCC
+GGCC
+
+[tail1.0.left 4x4 @ 96,4]
+LLLL
+LPPL
+CPPC
+GGCG
+
+[tail1.0.back 4x4 @ 100,4]
+PLPL
+LPLL
+CPPP
+CCGG
+
+[tail2.0.top 4x4 @ 108,0]
+LHLP
+HLPL
+HPLP
+LLPL
+
+[tail2.0.bottom 4x4 @ 112,0]
+CGCC
+GCCG
+CCGG
+GGCG
+
+[tail2.0.right 4x4 @ 104,4]
+LLLP
+LPLP
+PPCP
+CGCC
+
+[tail2.0.front 4x4 @ 108,4]
+LPPL
+LPPP
+CPCP
+GCGC
+
+[tail2.0.left 4x4 @ 112,4]
+PLLL
+PLPL
+PPCC
+GCGC
+
+[tail2.0.back 4x4 @ 116,4]
+LPPL
+PLLL
+CPPL
+GCPC
+
+[tail3.0.top 4x4 @ 4,12]
+LPLL
+LLHH
+LHLL
+PLHL
+
+[tail3.0.bottom 4x4 @ 8,12]
+CCCG
+PCCC
+CPCG
+GCCG
+
+[tail3.0.right 4x4 @ 0,16]
+LLPL
+PLLL
+PLPP
+CCGC
+
+[tail3.0.front 4x4 @ 4,16]
+LPLL
+PLLP
+CPCP
+GCCG
+
+[tail3.0.left 4x4 @ 8,16]
+LHLL
+LPLP
+PCPL
+GCCP
+
+[tail3.0.back 4x4 @ 12,16]
+LLHL
+LPLH
+PPLC
+CCPG
+
+[head.0.top 7x5 @ 31,0]
+PLPCPLL
+LHPPPLP
+LHHPLHL
+HLLLLHH
+LHLPHHL
+
+[head.0.bottom 7x5 @ 38,0]
+GGCCGGC
+GCCPCCG
+CCPPPLC
+CPLLLPC
+PLLHHLP
+
+[head.0.right 5x5 @ 26,5]
+PLLLP
+LLPLL
+PCLLB
+CPLHB
+GCPPL
+
+[head.0.front 7x5 @ 31,5]
+PLLPLLP
+LLLHLLL
+BBLHLBB
+BBHHHBB
+PLLHLLP
+
+[head.0.left 5x5 @ 38,5]
+PLLLP
+LLPLL
+BLLCP
+BHPLC
+LPPCC
+
+[head.0.back 7x5 @ 43,5]
+CLPPLPC
+PCPPLPC
+CCLPLCC
+GCPCGGC
+GGCCCGD
+
+[muzzle.0.top 3x2 @ 78,12]
+LHL
+HTH
+
+[muzzle.0.bottom 3x2 @ 81,12]
+PCP
+CPP
+
+[muzzle.0.right 2x2 @ 76,14]
+PL
+LP
+
+[muzzle.0.front 3x2 @ 78,14]
+HRH
+LHL
+
+[muzzle.0.left 2x2 @ 81,14]
+HL
+PL
+
+[muzzle.0.back 3x2 @ 83,14]
+LLP
+PCP
+
+[ear_left.0.top 3x1 @ 107,12]
+LPC
+
+[ear_left.0.bottom 3x1 @ 110,12]
+GDD
+
+[ear_left.0.right 1x3 @ 106,13]
+P
+C
+G
+
+[ear_left.0.front 3x3 @ 107,13]
+PTL
+RMR
+AMT
+
+[ear_left.0.left 1x3 @ 110,13]
+C
+G
+G
+
+[ear_left.0.back 3x3 @ 111,13]
+CPL
+GPC
+DGC
+
+[ear_right.0.top 3x1 @ 115,12]
+PLP
+
+[ear_right.0.bottom 3x1 @ 118,12]
+DDG
+
+[ear_right.0.right 1x3 @ 114,13]
+P
+G
+D
+
+[ear_right.0.front 3x3 @ 115,13]
+LTP
+TMR
+TMA
+
+[ear_right.0.left 1x3 @ 118,13]
+L
+C
+G
+
+[ear_right.0.back 3x3 @ 119,13]
+LPC
+CCG
+CGD
+
+[wing_right.0.top 1x5 @ 21,12]
+L
+P
+L
+L
+P
+
+[wing_right.0.bottom 1x5 @ 22,12]
+D
+G
+G
+D
+G
+
+[wing_right.0.right 5x3 @ 16,17]
+PLLPL
+CCCPC
+GDGGC
+
+[wing_right.0.front 1x3 @ 21,17]
+P
+C
+G
+
+[wing_right.0.left 5x3 @ 22,17]
+PLPLP
+CCPCC
+DGGDG
+
+[wing_right.0.back 1x3 @ 27,17]
+L
+C
+D
+
+[wing_left.0.top 1x5 @ 33,12]
+P
+L
+P
+L
+L
+
+[wing_left.0.bottom 1x5 @ 34,12]
+G
+G
+D
+G
+D
+
+[wing_left.0.right 5x3 @ 28,17]
+LPLLP
+CPCPC
+GDGGD
+
+[wing_left.0.front 1x3 @ 33,17]
+P
+C
+D
+
+[wing_left.0.left 5x3 @ 34,17]
+LLPLP
+CCPCC
+CGDGG
+
+[wing_left.0.back 1x3 @ 39,17]
+L
+P
+G
+
+[limb0.0.top 2x2 @ 62,12]
+LP
+PP
+
+[limb0.0.bottom 2x2 @ 64,12]
+GC
+GD
+
+[limb0.0.right 2x3 @ 60,14]
+PL
+PC
+CG
+
+[limb0.0.front 2x3 @ 62,14]
+LL
+PL
+CC
+
+[limb0.0.left 2x3 @ 64,14]
+LP
+CP
+GC
+
+[limb0.0.back 2x3 @ 66,14]
+PP
+CC
+GG
+
+[shank0.0.top 2x2 @ 2,20]
+CC
+CP
+
+[shank0.0.bottom 2x2 @ 4,20]
+GD
+GG
+
+[shank0.0.right 2x2 @ 0,22]
+PC
+GC
+
+[shank0.0.front 2x2 @ 2,22]
+PL
+CP
+
+[shank0.0.left 2x2 @ 4,22]
+PP
+PC
+
+[shank0.0.back 2x2 @ 6,22]
+CG
+DG
+
+[pad0.0.top 2x2 @ 34,20]
+PC
+RT
+
+[pad0.0.bottom 2x2 @ 36,20]
+AM
+AA
+
+[pad0.0.right 2x1 @ 32,22]
+CR
+
+[pad0.0.front 2x1 @ 34,22]
+TR
+
+[pad0.0.left 2x1 @ 36,22]
+RC
+
+[pad0.0.back 2x1 @ 38,22]
+GD
+
+[grip0.0.top 2x1 @ 49,20]
+RT
+
+[grip0.0.bottom 2x1 @ 51,20]
+UA
+
+[grip0.0.right 1x1 @ 48,21]
+M
+
+[grip0.0.front 2x1 @ 49,21]
+RM
+
+[grip0.0.left 1x1 @ 51,21]
+A
+
+[grip0.0.back 2x1 @ 52,21]
+AM
+
+[limb1.0.top 2x2 @ 70,12]
+LP
+LP
+
+[limb1.0.bottom 2x2 @ 72,12]
+GC
+DG
+
+[limb1.0.right 2x3 @ 68,14]
+PL
+PP
+GC
+
+[limb1.0.front 2x3 @ 70,14]
+LP
+LL
+PC
+
+[limb1.0.left 2x3 @ 72,14]
+PL
+CP
+CG
+
+[limb1.0.back 2x3 @ 74,14]
+LP
+CC
+CG
+
+[shank1.0.top 2x2 @ 10,20]
+CP
+PC
+
+[shank1.0.bottom 2x2 @ 12,20]
+CG
+DG
+
+[shank1.0.right 2x2 @ 8,22]
+LP
+CP
+
+[shank1.0.front 2x2 @ 10,22]
+LP
+PC
+
+[shank1.0.left 2x2 @ 12,22]
+PP
+GC
+
+[shank1.0.back 2x2 @ 14,22]
+CG
+GD
+
+[pad1.0.top 2x2 @ 42,20]
+CP
+TR
+
+[pad1.0.bottom 2x2 @ 44,20]
+MA
+AU
+
+[pad1.0.right 2x1 @ 40,22]
+RC
+
+[pad1.0.front 2x1 @ 42,22]
+RT
+
+[pad1.0.left 2x1 @ 44,22]
+CR
+
+[pad1.0.back 2x1 @ 46,22]
+DG
+
+[grip1.0.top 2x1 @ 55,20]
+TR
+
+[grip1.0.bottom 2x1 @ 57,20]
+AU
+
+[grip1.0.right 1x1 @ 54,21]
+A
+
+[grip1.0.front 2x1 @ 55,21]
+MR
+
+[grip1.0.left 1x1 @ 57,21]
+M
+
+[grip1.0.back 2x1 @ 58,21]
+MA
+
+[limb2.0.top 2x3 @ 43,12]
+LP
+PL
+LL
+
+[limb2.0.bottom 2x3 @ 45,12]
+DG
+GC
+GC
+
+[limb2.0.right 3x3 @ 40,15]
+PLP
+LPP
+CCG
+
+[limb2.0.front 2x3 @ 43,15]
+PP
+LC
+GC
+
+[limb2.0.left 3x3 @ 45,15]
+LLP
+PPC
+CGG
+
+[limb2.0.back 2x3 @ 48,15]
+LP
+PC
+GC
+
+[shank2.0.top 2x2 @ 18,20]
+CC
+PG
+
+[shank2.0.bottom 2x2 @ 20,20]
+GD
+GG
+
+[shank2.0.right 2x2 @ 16,22]
+PC
+CG
+
+[shank2.0.front 2x2 @ 18,22]
+LP
+PC
+
+[shank2.0.left 2x2 @ 20,22]
+CP
+GC
+
+[shank2.0.back 2x2 @ 22,22]
+GG
+DG
+
+[pad2.0.top 2x3 @ 89,12]
+GC
+PC
+RT
+
+[pad2.0.bottom 2x3 @ 91,12]
+AU
+MA
+AA
+
+[pad2.0.right 3x1 @ 86,15]
+GCM
+
+[pad2.0.front 2x1 @ 89,15]
+MR
+
+[pad2.0.left 3x1 @ 91,15]
+RPC
+
+[pad2.0.back 2x1 @ 94,15]
+GD
+
+[limb3.0.top 2x3 @ 53,12]
+LP
+LL
+PL
+
+[limb3.0.bottom 2x3 @ 55,12]
+CG
+GG
+DG
+
+[limb3.0.right 3x3 @ 50,15]
+PLL
+CPP
+GCG
+
+[limb3.0.front 2x3 @ 53,15]
+PL
+PP
+CG
+
+[limb3.0.left 3x3 @ 55,15]
+LPP
+PLP
+CCG
+
+[limb3.0.back 2x3 @ 58,15]
+PL
+CP
+CG
+
+[shank3.0.top 2x2 @ 26,20]
+PC
+CC
+
+[shank3.0.bottom 2x2 @ 28,20]
+GD
+GC
+
+[shank3.0.right 2x2 @ 24,22]
+PC
+GC
+
+[shank3.0.front 2x2 @ 26,22]
+PL
+CP
+
+[shank3.0.left 2x2 @ 28,22]
+CP
+GG
+
+[shank3.0.back 2x2 @ 30,22]
+CG
+DG
+
+[pad3.0.top 2x3 @ 99,12]
+CG
+CP
+TR
+
+[pad3.0.bottom 2x3 @ 101,12]
+UA
+MA
+AM
+
+[pad3.0.right 3x1 @ 96,15]
+MPC
+
+[pad3.0.front 2x1 @ 99,15]
+RM
+
+[pad3.0.left 3x1 @ 101,15]
+GCR
+
+[pad3.0.back 2x1 @ 104,15]
+DG

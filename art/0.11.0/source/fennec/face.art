@@ -1,0 +1,136 @@
+@art 1
+@name face
+@kind model
+@size 64x32
+@model face.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+h = efd0a0 coat.high
+l = e0bf8d coat.lit
+c = d1ae7b coat.base
+d = c09f71 coat.shade
+m = b08f63 coat.deep
+r = f8eed6 cream.light
+p = ebdec2 cream.base
+s = dccdae cream.shade
+u = cdbd9c cream.deep
+n = 1c1512 eye
+b = 3d2c22 pad
+
+[head.0.top 12x10 @ 10,0]
+dcccllllcccd
+ccclllllllcc
+cllllhlhlllc
+llhllhhlllhh
+lhhllhhcllhh
+lhhlcllclllh
+clhlcllllhll
+clllllhllhlc
+lhhhlhhllhhl
+llhllhhllhll
+
+[head.0.bottom 12x10 @ 22,0]
+duuuuuuuuuud
+uuuuussuuuuu
+uussssssuuuu
+ussspppsssuu
+usppppppsssu
+ssppppppppss
+spppssssppps
+pssssssssspp
+ppssppppsspp
+pppppppppppp
+
+[head.0.right 10x10 @ 0,10]
+dcclllhhll
+cccllhhlll
+ccclllhhhl
+dccclllllc
+ddccdclllc
+ddcccccchh
+mdcdclhhpp
+mddcuspppr
+dduusppprp
+uuussspppp
+
+[head.0.front 12x10 @ 10,10]
+llhllhhllhll
+lhhllhlllhhl
+llllllllhlll
+lnnllllllnnl
+hnnlhllhlnnh
+rrrrllllrrrr
+rrrrrhhrrrrr
+rrrrpppprrrr
+ppprrrrrrppp
+spppppppppps
+
+[head.0.left 10x10 @ 22,10]
+llhhlllccd
+lllhhlllcc
+lhhhhllccc
+clllhlcccd
+clllccdccd
+hhhlccccdd
+pphhlccddm
+rpppsucddm
+pprppsuudd
+pppppsssuu
+
+[head.0.back 12x10 @ 32,10]
+dcccllllcccd
+ddccllllccdd
+ddcccllcccdd
+dcccccccccdd
+ddcccddccddd
+mdddmmmmdddm
+mdduummmuudd
+ddusuuuuusud
+duussssssuud
+uuusssssuuuu
+
+[snout.0.top 6x6 @ 6,20]
+pphhpp
+phhhhp
+prhhrr
+prrrrp
+rrrrrr
+rrbbrr
+
+[snout.0.bottom 6x6 @ 12,20]
+uusssu
+ussssu
+usspss
+ssppps
+spppps
+pppppp
+
+[snout.0.right 6x4 @ 0,26]
+sppprr
+spprrp
+sspppp
+ussspp
+
+[snout.0.front 6x4 @ 6,26]
+rrbbrr
+rrrrrr
+pprrpp
+pppppp
+
+[snout.0.left 6x4 @ 12,26]
+rrrpps
+pprrps
+ppppss
+ppsssu
+
+[snout.0.back 6x4 @ 18,26]
+spppps
+ssssss
+ussssu
+uuusuu
