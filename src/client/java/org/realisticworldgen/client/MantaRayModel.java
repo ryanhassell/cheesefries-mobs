@@ -15,22 +15,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.ArrayList;
 
-/** MORE FAUNA MF-I12. The installed reef manta ray: look B "ink blue" with its two named fixes (visible eyes, split wing tips), the
- *  pick (mf/l12 63189a749), copied box for box from {@code MantaRayCandidates}. Units are model units (16 to the block), x across
- *  (+x is the left wing), y down from the core's top, z back from the nose. Eyes are painted on the core's sides, never a part.
- *
- *  <pre>
- *  ADULT, 12 boxes (DW 50, DL 20 + the head, D 6):
- *    core      14x6x20   the head and body as one slab; the mouth is on its FRONT face (terminal, never underneath)
- *    jaw        8x1x3    the lower lip, hinged at its rear under the nose, drops to gape
- *    fin_l/r    2x3x6    cephalic fins, hinged at their rear on the core's front corners, rolled; they unroll in FEED
- *    wing_l/r   6x3x16   the inner panel, hinged on the core's side
- *    wing_mid   5x1x14   hung on the wing's end            tip_l/r 7x0x16  one alpha-cut plane each, the crescent
- *    tail       1x1x10   tail_whip 1x1x10 hung on its end (it lags)
- *  PUP, same 12 boxes: core 18x6x18, fin 3x3x5, wing 5x3x14, mid 4x1x12, tip 7x0x13, tail 8 + whip 8. The pup layer is NOT baked
- *  smaller: the renderer draws it at {@link MantaRay#PUP_SCALE} about the entity's feet (so it sits in its .65 x .2 box); the pick baked the
- *  same factor into the layer, which is the same picture.
- *  </pre>
+/** Adult reef manta with a swept disc, stepped wing tips and a tapered tail.
+ *  Both adults and pups have three wing hinges and separate feeding lobes.
  *
  *  THE BEAT is a wave along the wing's span: the inner link leads, the mid lags {@link #MID_LAG} of a cycle and the tip {@link #TIP_LAG}
  *  (A1: .05 to .25). The cycle has a glide in it (a share of each cycle with no stroke) so a cruise is slow beats between glides. The
@@ -41,7 +27,7 @@ import java.util.ArrayList;
  *  is SET from the rest value read at construction, never added to a previous frame's. The rest pose is never mirrored: the left wing
  *  rides 3 degrees high and the tail bends to one side. */
 public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
-    public static final int TEX_W=128,TEX_H=64;
+    public static final int TEX_W=128,TEX_H=96,PUP_TEX_H=64;
     private static final float CORE_TOP=17F;
 
     // ---- the numbers of a pose, by index
@@ -68,12 +54,9 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
 
     /** Look B's shape numbers. */
     private record Shape(int cw,int cd,int jw,int fw,int fd,int ww,int wd,float wz,int mw,int md,float mz,int tw,int td,float tz,int tail,int whip) {}
-    private static final Shape ADULT=new Shape(14,20,8,2,6,6,16,-7F,5,14,-5F,7,16,-4F,10,10);
     private static final Shape PUP=new Shape(18,18,10,3,5,5,14,-7F,4,12,-6F,7,13,-6F,8,8);
 
     /** The texture origin of each part, as the pick laid them out (shelf-packed by the candidate; read off its typed face files). */
-    private static final HashMap<String,int[]> UV_ADULT=uv("core",0,0,"fin_l",112,0,"fin_r",98,45,"jaw",0,60,"tail",104,26,"tail_whip",76,45,
-            "wing_l",68,0,"wing_mid_l",0,45,"tip_l",44,26,"wing_r",0,26,"wing_mid_r",38,45,"tip_r",74,26);
     private static final HashMap<String,int[]> UV_PUP=uv("core",0,0,"fin_l",54,41,"fin_r",70,41,"jaw",86,41,"tail",110,0,"tail_whip",102,24,
             "wing_l",72,0,"wing_mid_l",38,24,"tip_l",0,41,"wing_r",0,24,"wing_mid_r",70,24,"tip_r",27,41);
     private static HashMap<String,int[]> uv(Object... kv) {
@@ -114,10 +97,42 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
             else cubes.addBox(r.bx,r.by,r.bz,r.w,r.h,r.d);
             defs.put(r.name,defs.get(r.parent).addOrReplaceChild(r.name,cubes,PartPose.offset(r.px,r.py,r.pz)));
         }
-        return LayerDefinition.create(mesh,TEX_W,TEX_H);
+        return LayerDefinition.create(mesh,TEX_W,PUP_TEX_H);
     }
 
-    public static LayerDefinition createBodyLayer() {return layer(ADULT,UV_ADULT);}
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
+    public static LayerDefinition createBodyLayer() {
+        var mesh=new MeshDefinition();
+        var core=mesh.getRoot().addOrReplaceChild("core",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-7F,0F,-10F,14F,6F,17F)
+                .texOffs(0,54).addBox(-4F,1F,6F,8F,4F,6F),PartPose.offset(0F,17F,0F));
+        core.addOrReplaceChild("jaw",CubeListBuilder.create()
+                .texOffs(0,64).addBox(-4F,0.5F,-3F,8F,1F,5F),PartPose.offset(0F,5F,-8F));
+        core.addOrReplaceChild("fin_l",CubeListBuilder.create()
+                .texOffs(38,41).addBox(-1.5F,-1.5F,-7F,3F,3F,8F),PartPose.offsetAndRotation(5F,2.8F,-9F,0F,0.139626F,0F));
+        core.addOrReplaceChild("fin_r",CubeListBuilder.create()
+                .texOffs(60,41).addBox(-1.5F,-1.5F,-7F,3F,3F,8F),PartPose.offsetAndRotation(-5F,2.8F,-9F,0F,-0.139626F,0F));
+        var wing_l=core.addOrReplaceChild("wing_l",CubeListBuilder.create()
+                .texOffs(62,0).addBox(-1F,-1.5F,-6F,8F,3F,15F),PartPose.offset(6F,2.5F,0F));
+        var wing_mid_l=wing_l.addOrReplaceChild("wing_mid_l",CubeListBuilder.create()
+                .texOffs(76,23).addBox(-1F,-1F,-4F,8F,2F,11F),PartPose.offset(6F,0F,0F));
+        wing_mid_l.addOrReplaceChild("tip_l",CubeListBuilder.create()
+                .texOffs(28,54).addBox(-1F,-0.5F,-0.5F,6F,1F,8F)
+                .texOffs(84,54).addBox(4F,-0.65F,3F,4F,1F,6F),PartPose.offset(6F,0F,0F));
+        var wing_r=core.addOrReplaceChild("wing_r",CubeListBuilder.create()
+                .texOffs(0,23).addBox(-7F,-1.5F,-6F,8F,3F,15F),PartPose.offset(-6F,2.5F,0F));
+        var wing_mid_r=wing_r.addOrReplaceChild("wing_mid_r",CubeListBuilder.create()
+                .texOffs(0,41).addBox(-7F,-1F,-4F,8F,2F,11F),PartPose.offset(-6F,0F,0F));
+        wing_mid_r.addOrReplaceChild("tip_r",CubeListBuilder.create()
+                .texOffs(56,54).addBox(-5F,-0.5F,-0.5F,6F,1F,8F)
+                .texOffs(104,54).addBox(-8F,-0.65F,3F,4F,1F,6F),PartPose.offset(-6F,0F,0F));
+        var tail=core.addOrReplaceChild("tail",CubeListBuilder.create()
+                .texOffs(82,41).addBox(-1F,-1F,-1F,2F,2F,9F),PartPose.offset(0F,2.5F,11F));
+        tail.addOrReplaceChild("tail_whip",CubeListBuilder.create()
+                .texOffs(46,23).addBox(-0.5F,-0.5F,-1F,1F,1F,14F),PartPose.offset(0F,0F,7F));
+        return LayerDefinition.create(mesh,128,96);
+    }
+
     /** The pup's layer: the same tree, at the pick's pup numbers; drawn at {@link MantaRay#PUP_SCALE} by the renderer. */
     public static LayerDefinition createPupLayer() {return layer(PUP,UV_PUP);}
 
@@ -148,6 +163,7 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
     // ------------------------------------------------------------------------------------------------ the model
 
     private final ModelPart core,jaw,tail,whip;
+    private final boolean pup;
     private final ModelPart[] fin=new ModelPart[2],wing=new ModelPart[2],mid=new ModelPart[2],tip=new ModelPart[2];
     private final float coreX,coreY,coreZ,jawX,jawY,tailX,tailY,whipY;
     private final float[] finY=new float[2],finZ=new float[2],wingZ=new float[2],midZ=new float[2],tipZ=new float[2];
@@ -161,6 +177,7 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
             mid[i]=wing[i].getChild("wing_mid"+sfx);tip[i]=mid[i].getChild("tip"+sfx);
             finY[i]=fin[i].yRot;finZ[i]=fin[i].zRot;wingZ[i]=wing[i].zRot;midZ[i]=mid[i].zRot;tipZ[i]=tip[i].zRot;
         }
+        pup=jaw.y==6F;
         coreX=core.xRot;coreY=core.y;coreZ=core.z;jawX=jaw.xRot;jawY=jaw.y;tailX=tail.xRot;tailY=tail.yRot;whipY=whip.yRot;
     }
 
@@ -200,7 +217,7 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
             wing[i].zRot=wingZ[i]+rest[i]+sg*(p[CARRY]+p[LIFT]*lead+slap);
             mid[i].zRot=midZ[i]+sg*(p[LIFT]*.5F*midW+slap*.3F);
             tip[i].zRot=tipZ[i]+sg*(p[TIP]*.7F*tipW+idleScull(st,p,i)+slap*.2F);
-            float turn=i==0?1F:-1F;                            // the fins turn out, inner faces showing
+            float turn=i==0?-1F:1F;                            // the fins turn out, inner faces showing
             fin[i].yRot=finY[i]+turn*.95F*p[FIN];
             fin[i].zRot=finZ[i]-turn*.25F*Math.max(0F,p[FIN])+turn*.04F*Mth.sin(u*Mth.TWO_PI-.4F)+turn*.08F*p[IDLE]*Mth.sin(Mth.TWO_PI*(st.ageInTicks/IDLE_PERIODS[1]+ind*1.3F));
         }
@@ -218,7 +235,8 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
         // the jaw: the gape, with the breathing pulse of the idle life
         float pulse=.5F+.5F*Mth.sin(Mth.TWO_PI*(st.ageInTicks/IDLE_PERIODS[3]+ind));
         jaw.xRot=jawX+.75F*p[JAW]+.10F*p[IDLE]*pulse;
-        jaw.y=jawY+1.2F*p[JAW];
+        // The adult lip rotates into the body at its hinge. The smaller pup lip also translates.
+        jaw.y=jawY+(pup?1.2F*p[JAW]:0F);
         // the tail trails the core's pitch; in LOOP it follows the flip a beat later
         float tailLoop=loop?loopPitch(age-6F)-loopRaw:0F;
         tail.xRot=tailX+p[TAIL]*stroke(wave(u+skew[0]-CORE_LAG-TAIL_LAG,glide),flop)+tailLoop;
