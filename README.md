@@ -4,6 +4,14 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Bear dens in 0.6.0
+
+Brown bears lower their noses to sniff on the way into a den. Adults curl up with their muzzle at a hind paw, breathing slowly. Cubs nuzzle into their paws beside their mother.
+
+A lone bear disturbed in its den stretches and shakes its head. A mother guarding cubs rears and snaps her muzzle before charging. The adult and cub keep their original coats and proportions.
+
+[Watch the movements](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.6.0/Bear-den-0.6.0.mp4) or [see the pose sheets](art/0.6.0). Update both the client and the server.
+
 ## Fishing at waterfalls in 0.5.0
 
 Hungry adult brown bears look for a school of fish below a waterfall. They can stand on the bank of a deep pool, swipe at passing fish, then hold and chew a catch. They remember unproductive spots and give up on blocked routes.
@@ -42,9 +50,9 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.5.0
+## Install 0.6.0
 
-Download [`cheesefries-mobs-0.5.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.5.0/cheesefries-mobs-0.5.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.1).
+Download [`cheesefries-mobs-0.6.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.6.0/cheesefries-mobs-0.6.0.jar) and place it in the instance’s `mods` folder. Install [Core](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.1.0) and [World Generator](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.1.1).
 
 Requires Core 0.1.0 and World Generator 0.1.0 or 0.1.1. With World Generator 0.1.1, use Biomes 0.1.1 if you play with Biomes. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -64,7 +72,7 @@ Gradle fetches the matching Cheesefries dependencies from their GitHub releases.
 
 ## Wildlife game test
 
-On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes a provoked snow leopard and both penguin displays, checks render states for 121 entries, checks the anglerfish lure and young birds, follows a bear through a bank-side catch and meal, then reopens the saved world. The test harness stays out of the release jar.
+On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes a provoked snow leopard and both penguin displays, checks render states for 121 entries, checks the anglerfish lure and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
 
 ## Related mods
 

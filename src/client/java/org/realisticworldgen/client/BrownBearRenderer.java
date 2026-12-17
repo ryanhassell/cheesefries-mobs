@@ -4,6 +4,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.AABB;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Items;
@@ -36,6 +37,17 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
     }
     /** The cub has a skin of its own, laid on its own sheet: the cub's model is its own build, drawn at scale 1. */
     @Override public Identifier getTextureLocation(BrownBearRenderState state) {return state.isBaby?CUB_TEXTURE:TEXTURE;}
+    /** The head clears the collision box when rearing. The folded paws and nose
+     *  also extend past the sides when the bear sleeps or steps into a charge. */
+    static AABB visibleBounds(boolean cub,double x,double y,double z) {
+        double radius=cub?1.15:1.85;
+        return new AABB(x-radius,y-.35,z-radius,x+radius,y+(cub?1.65:2.80),z+radius);
+    }
+    @Override protected AABB getBoundingBoxForCulling(BrownBear bear,float partialTicks) {
+        return super.getBoundingBoxForCulling(bear,partialTicks)
+                .minmax(visibleBounds(bear.isBaby(),bear.getX(),bear.getY(),bear.getZ()));
+    }
+
     @Override public BrownBearRenderState createRenderState() {return new BrownBearRenderState();}
 
     @Override public void extractRenderState(BrownBear bear,BrownBearRenderState state,float partialTicks) {
@@ -50,6 +62,11 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         state.rear=scenting?0:reared;
         state.sleep=Mth.lerp(partialTicks,bear.sleepO,bear.sleep);
         state.rest=Mth.lerp(partialTicks,bear.restO,bear.rest);
+        state.denWalk=Mth.lerp(partialTicks,bear.denStepO,bear.denStep);
+        int wake=bear.wakeTicks();
+        state.groggy=wake<0?1F-(-wake-partialTicks)/BrownBear.GROGGY_TICKS:0;
+        state.denCharge=wake>0?1F-(wake-partialTicks)/BrownBear.DEN_CHARGE_TICKS:0;
+        if(wake<0) state.rear=0;
         // The server's own phase through the stroke, NOT lerped: the paw lands as the fish is taken.
         state.swipe=doing==MobBehaviour.Doing.SWIPE?bear.phase():0;
         state.phase=bear.phase();

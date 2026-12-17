@@ -86,15 +86,16 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
     // ------------------------------------------------------------------------------------------------ one frame of numbers
     // body: drop, forward shift, pitch, roll, yaw; head: x offset, three angles; snout, ears, tail; then four of each leg value.
     private static final int DY=0,DZ=1,PITCH=2,ROLL=3,YAW=4,HXO=5,HEADX=6,HEADY=7,HEADZ=8,SNOUTX=9,EARL=10,EARR=11,TAILX=12,TAILY=13,
-            BACK=14,LIFT=18,FW=22,FX=26,FZR=30,LX=34,LY=38,LZ=42,N=46;
+            BACK=14,LIFT=18,FW=22,FX=26,FZR=30,LX=34,LY=38,LZ=42,PAW_YAW=46,HEAD_DY=50,HEAD_DZ=51,N=52;
     private static final int K_IDLE=0,K_WALK=1,K_REAR=2,K_SNIFF=3,K_RAKE=4,K_RUB=5,K_SWIPE=6,K_SLEEP=7,K_REST=8,K_EAT=9,K_GRAZE=10,
-            K_BROWSE=11,K_FISH=12,K_PLAY=13,KINDS=14;
+            K_BROWSE=11,K_FISH=12,K_PLAY=13,K_DEN=14,K_GROGGY=15,K_CHARGE=16,KINDS=17;
 
     private final boolean cub;
     private final float by,hx,fz,hz,leg,thick,bottom,scale,headDefault;
     private final ModelPart body,tail,head,snout,earL,earR,salmon;
     private final ModelPart[] legs=new ModelPart[4];
     private final ModelPart[] mouth;
+    private final org.joml.Matrix3f hipBasis=new org.joml.Matrix3f(),pawBasis=new org.joml.Matrix3f();
     private final Gait.Foot foot=new Gait.Foot();
     private final float[] base=new float[N],out=new float[N],scratch=new float[N],wk=new float[KINDS];
 
@@ -152,6 +153,83 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         f[HEADY]=Mth.lerp(u,.15F,.05F)*lag;
         f[TAILY]=.12F*Mth.sin(t-1.2F);
         f[EARL]=-.12F*Mth.sin(2*t);f[EARR]=.12F*Mth.sin(2*t+.6F);
+    }
+
+    /** Keep the walking footfalls while the nose samples the floor in paired sniffs. */
+    private void denWalk(float[] f,float age) {
+        System.arraycopy(base,0,f,0,N);
+        float t=age*Mth.TWO_PI/42F;
+        float sniff=flick(frac(age/42F),.15F,.15F)+flick(frac(age/42F),.36F,.12F);
+        f[HEADX]=(cub?.25F:.46F)+.045F*Mth.sin(t)-.09F*sniff;
+        f[HEADY]=.30F*Mth.sin(t);
+        f[SNOUTX]=-.055F*sniff;
+        f[EARL]=-.20F*flick(frac(age/42F),.72F,.09F);
+        f[TAILY]=.05F*Mth.sin(t);
+    }
+
+    /** Both rear legs fold forward. The near hind paw meets the nose under the cheek.
+     *  A cub burrows into its forepaws twice, then settles into the faster cub breath. */
+    private void curl(float[] f,float phase) {
+        begin(f);
+        float t=phase*Mth.TWO_PI, breath=Mth.sin(t);
+        float burrow=cub?flick(phase,.08F,.19F)+.57F*flick(phase,.31F,.13F):0;
+        f[DY]=Gait.GROUND-by-bottom-(cub?.15F:.16F)-.21F*breath;
+        f[ROLL]=.02F+.014F*breath;
+        f[HEADY]=(cub?1.98F:2.14F)+.018F*breath+.14F*burrow;
+        f[HEADX]=-.04F+.018F*breath+.06F*burrow;
+        f[HEADZ]=-.14F;
+        f[HXO]=(cub?-3.35F:-5.4F)-.33F*burrow;
+        f[HEAD_DZ]=(cub?-1.1F:-2.0F)+.26F*burrow;
+        f[HEAD_DY]=(cub?-1.70F:-2.3F)+.20F*burrow;
+        f[EARL]=.37F;f[EARR]=-.41F-.28F*burrow;f[TAILY]=.74F;
+        for(int i=0;i<4;i++) {
+            boolean fore=i<2;
+            f[FW+i]=1;
+            f[FX+i]=fore?-1.48F:-1.39F;
+            f[PAW_YAW+i]=switch(i) {case 0->.87F;case 1->1.20F;case 2->.34F;default->.74F;};
+            f[LY+i]=bottom-leg*Mth.cos(f[FX+i])-thick*.49F;
+            f[LZ+i]=fore?3.1F*scale:0;
+            f[LX+i]=(i==1?2.7F:i==0?.85F:i==2?-1.5F:0)*scale;
+        }
+    }
+
+    private static float ramp(float t,float lo,float hi) {
+        float u=Mth.clamp((t-lo)/(hi-lo),0F,1F);
+        return u*u*(3-2*u);
+    }
+
+    /** A long reach through the forepaws, shoulders up, loose ear-lag through a shake. */
+    private void wake(float[] f,float t) {
+        begin(f);
+        float stretch=ramp(t,.05F,.30F)*(1-ramp(t,.36F,.57F));
+        float shake=ramp(t,.53F,.62F)*(1-ramp(t,.80F,.89F));
+        float wave=t*Mth.TWO_PI*8F;
+        f[PITCH]=.29F*stretch;
+        f[DY]=2.1F*stretch;
+        f[HEADX]=.19F-.33F*stretch-.24F*ramp(t,.42F,.62F)+.19F*ramp(t,.83F,1);
+        f[HEADY]=.54F*shake*Mth.sin(wave);
+        f[HEADZ]=.16F*shake*Mth.cos(wave);
+        f[EARL]=.55F*shake*Mth.sin(wave-1);
+        f[EARR]=.55F*shake*Mth.sin(wave-1.6F);
+        f[SNOUTX]=.10F*stretch;
+        f[BACK]=-6F*stretch;f[BACK+1]=-5.5F*stretch;
+        f[TAILY]=.12F*Mth.sin(t*Mth.TWO_PI);
+    }
+
+    /** A short rear, two muzzle snaps and a forward drop into the running gait. */
+    private void charge(float[] f,float t) {
+        float rise=ramp(t,.02F,.31F)*(1-ramp(t,.46F,.81F));
+        float snap=flick(t,.27F,.12F)+.8F*flick(t,.43F,.10F);
+        System.arraycopy(base,0,f,0,N);
+        float pitch=-.96F*rise;
+        standUp(f,pitch);
+        f[HEADX]=.11F-.4F*rise-pitch-.20F*snap;
+        f[SNOUTX]=.13F*snap;
+        f[EARL]=.48F*rise;f[EARR]=-.48F*rise;
+        for(int i=0;i<2;i++) {
+            f[FW+i]=rise;f[FX+i]=-.8F-pitch+(i==0?.13F:-.13F);
+            f[FZR+i]=(i==0?-1:1)*.16F;
+        }
     }
 
     private void graze(float[] f,float phase) {
@@ -214,23 +292,18 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         f[SNOUTX]=.06F*bite;
         f[EARL]=-.2F*flick(phase,.2F,.08F);f[TAILY]=.12F*Mth.sin(2*t);
     }
-    /** Lying down: belly on the ground ({@code sleep} curls the head round along the flank and brings the tail round). */
-    private void lie(float[] f,float phase,boolean sleep) {
-        float t=phase*Mth.TWO_PI,br=Mth.sin(t);
+    /** Day bed. The bear stays alert and turns its head. */
+    private void rest(float[] f,float phase) {
+        float t=phase*Mth.TWO_PI;
         begin(f);
-        f[DY]=Gait.GROUND-(by+bottom)+(sleep?.15F*br:0)-(cub?1.2F:0);
+        f[DY]=Gait.GROUND-(by+bottom)-(cub?1.2F:0);
         for(int i=0;i<4;i++) {
             f[FW+i]=1;f[FX+i]=i<2?-1.50F:-1.38F;f[FZR+i]=(i%2==0?1:-1)*(i<2?.12F:.45F);
             f[LY+i]=Gait.GROUND-(by+f[DY])-(leg*Math.abs(Mth.cos(f[FX+i]))+thick/2*Math.abs(Mth.sin(f[FX+i])));
             f[LX+i]=(i%2==0?-1:1)*(i<2?0F:.5F);
         }
-        if(sleep) {
-            f[HEADX]=(cub?.02F:-.04F)+.02F*br;f[HEADY]=1.05F+.03F*br;f[HEADZ]=.10F;f[EARL]=.35F;f[EARR]=-.35F;
-            f[TAILY]=.7F;f[ROLL]=.03F*br;
-        } else {
-            f[HEADX]=-.02F+.03F*br;f[HEADY]=.3F*Mth.sin(t);
-            f[EARL]=-.4F*flick(phase,.3F,.06F);f[EARR]=.4F*flick(phase,.8F,.06F);f[TAILY]=.08F*Mth.sin(t);
-        }
+        f[HEADX]=-.02F+.03F*Mth.sin(t);f[HEADY]=.3F*Mth.sin(t);
+        f[EARL]=-.4F*flick(phase,.3F,.06F);f[EARR]=.4F*flick(phase,.8F,.06F);f[TAILY]=.08F*Mth.sin(t);
     }
     /** Claw sharpening, 160 ticks: rear against a trunk (to tick 30), five long downward rakes, alternating paws, landing on
      *  {@link #RAKE_TICKS}, then settle back to all fours. The paw is raised in the ten ticks before a beat and drawn down by it. */
@@ -280,6 +353,15 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         wk[K_SWIPE]=s.swipe>.001F?Math.min(1F,Math.min(s.swipe/.12F,(1-s.swipe)/.12F)):0F;
         wk[K_SLEEP]=s.sleep;wk[K_REST]=s.rest;wk[K_EAT]=s.feed;wk[K_GRAZE]=s.graze;wk[K_BROWSE]=s.browse;
         wk[K_FISH]=s.fish;wk[K_PLAY]=s.play;
+        wk[K_DEN]=s.denWalk*(1-s.sleep);
+        float groggy=ramp(s.groggy,0,.08F)*(1-ramp(s.groggy,.88F,1));
+        float charge=ramp(s.denCharge,0,.1F)*(1-ramp(s.denCharge,.8F,1));
+        float wake=Math.max(groggy,charge);
+        if(wake>0) {
+            for(int i=0;i<KINDS;i++) if(i!=K_SLEEP) wk[i]*=1-wake;
+            wk[K_GROGGY]=groggy*(1-s.sleep);
+            wk[K_CHARGE]=charge*(1-s.sleep);
+        }
         float sum=0;
         for(int i=0;i<KINDS;i++) {if(wk[i]<.002F) wk[i]=0;sum+=wk[i];}
         if(sum>1) for(int i=0;i<KINDS;i++) wk[i]/=sum;
@@ -300,8 +382,11 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
                     case K_RAKE -> rake(scratch,s.phase*RAKE_LENGTH);
                     case K_RUB -> rake(scratch,frac(age/RAKE_LENGTH+ind)*RAKE_LENGTH);
                     case K_SWIPE -> swipe(scratch,s.swipe);
-                    case K_SLEEP -> lie(scratch,frac(age/120F+ind),true);
-                    case K_REST -> lie(scratch,frac(age/100F+ind),false);
+                    case K_SLEEP -> curl(scratch,frac(age/(cub?96F:144F)+ind));
+                    case K_DEN -> denWalk(scratch,age+ind*42F);
+                    case K_GROGGY -> wake(scratch,s.groggy);
+                    case K_CHARGE -> charge(scratch,s.denCharge);
+                    case K_REST -> rest(scratch,frac(age/100F+ind));
                     case K_EAT -> eat(scratch,frac(age/48F+ind));
                     case K_GRAZE -> graze(scratch,frac(age/64F+ind));
                     case K_BROWSE -> browse(scratch,frac(age/64F+ind));
@@ -321,8 +406,10 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         float sx=d<0?1+.25F*d:1+.10F*d;
         body.xScale=sx;head.xScale=1/sx;tail.xScale=1/sx;
         for(var l:legs) l.xScale=1/sx;
+        if(wk[K_SLEEP]>0||wk[K_GROGGY]>0||wk[K_CHARGE]>0) clearFloor();
         // The head follows the eyes, except where the pose has put it (asleep, lying up, at the bark, striking).
         float freeLook=(1-wk[K_SLEEP])*(1-.7F*wk[K_REST])*(1-wk[K_RAKE])*(1-wk[K_RUB])*(1-wk[K_SWIPE]*.7F);
+        freeLook*=1-Math.min(1F,wk[K_DEN]*.82F+wk[K_CHARGE]*.85F+wk[K_GROGGY]);
         float yaw=Mth.clamp((s.yRot-s.bodyRot)*(Mth.PI/180F),-.9F,.9F);
         head.yRot+=yaw*.5F*freeLook;
         head.xRot+=Mth.clamp(s.xRot*(Mth.PI/180F),-.8F,.8F)*.5F*freeLook;
@@ -331,8 +418,43 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         if(salmon.visible) {salmon.yRot=.7F+.15F*Mth.sin(out[HEADY]*3);salmon.zRot=.1F;}
     }
 
+    /** Project the physical cuboid of each paw onto the vertical axis. The two
+     *  endpoints of a blend can both clear the ground while a corner in between
+     *  passes through it. Unfold from the shoulder, keeping the joint inside
+     *  the body, and reserve vertical adjustment for the last fraction of a texel. */
+    private void clearFloor() {
+        hipBasis.rotationZYX(body.zRot,body.yRot,body.xRot).scale(body.xScale,1,1);
+        float fold=ramp(wk[K_SLEEP],0,.15F);
+        for(var l:legs) {
+            l.y=Mth.lerp(fold,l.y,Math.max(0,l.y));
+            float hip=body.y+hipBasis.m01()*l.x+hipBasis.m11()*l.y+hipBasis.m21()*l.z;
+            float room=Gait.GROUND-hip;
+            float sink=reachY(l,l.xRot)-room;
+            if(fold>0 && sink>.12F && l.xRot> -1.6F) {
+                float low=-1.6F,high=l.xRot;
+                // A block leg has no knee. Keep the bottom corner on the floor
+                // while swinging the paw forward through the short part of the arc.
+                for(int step=0;step<9;step++){
+                    float mid=(low+high)*.5F;
+                    if(reachY(l,mid)>room) high=mid; else low=mid;
+                }
+                l.xRot=Mth.lerp(fold,l.xRot,low);
+                sink=reachY(l,l.xRot)-room;
+            }
+            if(sink>0) l.y-=sink/Math.max(.3F,hipBasis.m11());
+        }
+    }
+
+    private float reachY(ModelPart l,float angle) {
+        pawBasis.set(hipBasis).rotateZYX(l.zRot,l.yRot,angle).scale(l.xScale,1,1);
+        float half=thick*.5F;
+        return half*(Math.abs(pawBasis.m01())+Math.abs(pawBasis.m21()))
+                +Math.max(leg*pawBasis.m11(),-half*pawBasis.m11());
+    }
+
     private void apply(float[] f) {
         body.y=by+f[DY];body.z=f[DZ];body.xRot=f[PITCH];body.zRot=f[ROLL];body.yRot=f[YAW];
+        head.y=(cub?0:1)+f[HEAD_DY];head.z=(cub?-5:-9)+f[HEAD_DZ];
         head.x=f[HXO];head.xRot=f[HEADX];head.yRot=f[HEADY];head.zRot=f[HEADZ];snout.xRot=f[SNOUTX];
         earL.zRot=f[EARL];earR.zRot=f[EARR];tail.yRot=f[TAILY];tail.xRot=f[TAILX];
         for(int i=0;i<4;i++) {
@@ -345,6 +467,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
             Gait.solveOne(foot,leg,0);
             float w=f[FW+i];
             var l=legs[i];
+            l.yRot=f[PAW_YAW+i];
             l.xRot=Mth.lerp(w,foot.upper,f[FX+i]);
             l.zRot=Mth.lerp(w,Gait.againstRoll(f[ROLL],0,leg),f[FZR+i]);
             l.x=hxs+f[LX+i];l.z=hzs+f[LZ+i]+(1-w)*foot.slideZ;

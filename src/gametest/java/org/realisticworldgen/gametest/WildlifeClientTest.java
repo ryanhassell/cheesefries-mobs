@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.resources.Identifier;
+import org.realisticworldgen.fabric.BrownBear;
+import org.realisticworldgen.client.BrownBearRenderState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.realisticworldgen.fabric.PlanetChunkGenerator;
 import org.realisticworldgen.fabric.PlanetBiomeSource;
@@ -172,6 +174,78 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             }
             if(!ate||!phases.containsAll(Set.of("FISH","SWIPE","SCAVENGE")))
                 throw new AssertionError("Incomplete fishing sequence "+phases);
+
+            // A light at the den wakes the lone bear and the mother differently.
+            // Test the renderer on the receiving client, including a newly tracked cub.
+            var denIds=server.computeOnServer(s->{
+                var level=s.overworld();
+                fisher.discard();
+                var ids=new ArrayList<UUID>();
+                for(int offset:new int[]{-10,9}){
+                    var bear=(BrownBear)probe.spawn(level,"brown_bear",x+offset+.5,y,z-6.5);
+                    bear.adoptDen(bear.blockPosition(),true);
+                    ids.add(bear.getUUID());
+                }
+                System.out.println("LIVE_DEN season="+org.realisticworldgen.fabric.season.Seasons.localPhase(level,
+                    new net.minecraft.core.BlockPos(x,y,z)));
+                return ids;
+            });
+            server.runCommand("tp @a "+(x+.5)+" "+(y+4)+" "+(z-14.5)+" 0 24");
+            context.waitTicks(8);
+            // Start a cub outside. It must select its mother's bed, walk in and settle there.
+            server.runCommand("summon realistic_worldgen:brown_bear "+(x+1.5)+" "+y+" "+(z-6.5)+
+                " {Mother:\"" +denIds.get(1)+"\",Age:-24000,PersistenceRequired:1b}");
+            UUID cubId=server.computeOnServer(s->s.overworld().getEntitiesOfClass(BrownBear.class,
+                new net.minecraft.world.phys.AABB(x-2,y-1,z-10,x+5,y+2,z-3),BrownBear::isBaby).getFirst().getUUID());
+            denIds.add(cubId);
+            var walk=new HashSet<UUID>();
+            for(int i=0;i<200;i++){
+                context.waitTicks(1);
+                context.runOnClient(client->{
+                    for(var e:client.level.entitiesForRendering())if(e.getUUID().equals(cubId)&&e instanceof BrownBear bear){
+                        var renderer=client.getEntityRenderDispatcher().getRenderer(bear);
+                        var state=(BrownBearRenderState)renderer.createRenderState(bear,.5F);
+                        if(state.denWalk>.5F&&state.walkAnimationSpeed>.02F&&walk.add(cubId))
+                            System.out.println("LIVE_DEN approach="+state.denWalk+" stride="+state.walkAnimationSpeed);
+                    }
+                });
+                if(walk.contains(cubId)&&i%5==0&&server.computeOnServer(s->
+                        s.overworld().getEntity(cubId) instanceof BrownBear cub&&cub.asleep()))break;
+            }
+            if(!walk.contains(cubId))throw new AssertionError("Cub did not walk into the den");
+            context.waitTicks(55);
+            var sleeping=new HashSet<UUID>();
+            var woke=new HashSet<UUID>();
+            for(int tick=0;tick<165;tick++){
+                if(tick==8){
+                    if(!sleeping.containsAll(denIds))throw new AssertionError("Missing den sleepers "+sleeping);
+                    for(int offset:new int[]{-10,9})
+                        server.runCommand("setblock "+(x+offset)+" "+(y-1)+" "+(z-7)+" minecraft:sea_lantern");
+                }
+                context.waitTicks(1);
+                context.runOnClient(client->{
+                    for(var e:client.level.entitiesForRendering()){
+                        if(!(e instanceof BrownBear bear)||!denIds.contains(e.getUUID()))continue;
+                        int role=denIds.indexOf(e.getUUID());
+                        var renderer=client.getEntityRenderDispatcher().getRenderer(bear);
+                        var state=(BrownBearRenderState)renderer.createRenderState(bear,.5F);
+                        if(state.sleep>.98F&&state.isBaby==(role==2))sleeping.add(e.getUUID());
+                        if(role!=0&&state.groggy>0||role!=1&&state.denCharge>0)
+                            throw new AssertionError("Incorrect wake for role "+role);
+                        boolean awake=switch(role){
+                            case 0 -> state.groggy>.55F&&state.sleep<.05F;
+                            case 1 -> state.denCharge>.33F&&state.sleep<.05F;
+                            default -> !bear.asleep()&&state.sleep<.05F;
+                        };
+                        if(awake&&woke.add(e.getUUID()))
+                            System.out.println("LIVE_DEN role="+role+" sleep="+state.sleep+" stretch="+state.groggy+" charge="+state.denCharge);
+                    }
+                });
+            }
+            if(woke.size()!=3)throw new AssertionError("Missing wake animations "+woke);
+            boolean clear=server.computeOnServer(s->denIds.stream().allMatch(id->
+                s.overworld().getEntity(id) instanceof BrownBear bear&&!bear.asleep()&&bear.wakeTicks()==0));
+            if(!clear)throw new AssertionError("Wake clock did not clear");
         }
         try(var reopened=save.open()){
             context.waitTicks(30);

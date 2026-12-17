@@ -191,11 +191,17 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     private boolean ownDen;
     private int decidedYear=Integer.MIN_VALUE;
     /** BD-2 (5.5): the den disturbance state; whether the wake now under way is a disturbance wake, and whether it was a sow's (angry) rather than a
-     *  lone bear's (groggy); whether the wake keeps its condition; ticks (in fours) with no player near since the wake; ticks left rearing groggy;
+     *  lone bear's (groggy); whether the wake keeps its condition; ticks (in fours) with no player near since the wake; ticks left in the groggy stretch;
      *  ticks left keeping near the den after emerging with cubs. */
     private final DenDisturbance disturbance=new DenDisturbance();
     private boolean disturbedWake,sowWake,keepCondition;
-    private int calm,groggy,nearDen;
+    private int calm,groggy,nearDen,denCharge;
+    // One short server clock. Negative ticks count down a lone bear's wake,
+    // positive ticks the warning from a mother. Normal threats never set it.
+    public static final int GROGGY_TICKS=100, DEN_CHARGE_TICKS=32;
+    private static final EntityDataAccessor<Byte> WAKE=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
+    public int wakeTicks() {return entityData.get(WAKE);}
+    public float denStep,denStepO;
     /** Client only: the eased pieces of every state, so nothing switches on. */
     public float work,workO,reared,rearedO,fat,fatO,swipe,swipeO,sleep,sleepO,rest,restO;
 
@@ -294,6 +300,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         data.define(PHASE,(byte)0);
         data.define(CONDITION,(byte)55);
         data.define(REARED,false);
+        data.define(WAKE,(byte)0);
     }
     @Override public MobBehaviour.Doing doing() {
         return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),(byte)0,
@@ -582,12 +589,13 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         disturbedWake=true;disturbance.reset();calm=0;
         sowWake=!cubs().isEmpty()||withCub();
         if(sowWake) {
+            denCharge=DEN_CHARGE_TICKS;
             angry=ANGRY_FOR;
             if(who!=null) setTarget(who);
             playSound(AtmosphereContent.voice("bear","jawpop"),.7F,.92F+random.nextFloat()*.14F);
         } else {
             addEffect(new MobEffectInstance(MobEffects.SLOWNESS,200,0));
-            groggy=100;
+            groggy=GROGGY_TICKS;
         }
     }
 
@@ -765,6 +773,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         if(angry>0&&--angry==0) setTarget(null);
         boolean under=asleep();
         if(groggy>0) groggy--;
+        if(denCharge>0) denCharge--;
         if(nearDen>0) {nearDen=nearDenLeft(nearDen);if(nearDen==0) clearHome();}
         if(under&&grown()&&(tickCount+getId())%DenDisturbance.CHECK_EVERY==0) watchTheDen(level);
         if((tickCount+getId())%DenGoal.THINK_EVERY==0) {
@@ -776,6 +785,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
                 noDenHere=air.noWinter();
             } else {warmDays=0F;noDenHere=false;}
         }
+        entityData.set(WAKE,(byte)(denCharge>0?denCharge:-groggy));
         condition=Mth.clamp(condition-(under?BURN_ASLEEP:BURN_AWAKE),0,1);
         if(!under) {
             float at=season();
@@ -789,7 +799,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         boolean threat=angry>0&&getTarget()!=null&&distanceToSqr(getTarget())<SURPRISE*SURPRISE;
         // R399. Rearing to threaten is the one time an adult growls unprovoked by a blow; short and low, once per rise.
         if(threat&&!reared()&&grown()) playSound(AtmosphereContent.voice("bear","roar"),.7F,.9F+random.nextFloat()*.12F);
-        entityData.set(REARED,threat||groggy>0||doing==MobBehaviour.Doing.RAID&&phase()>.5F||doing==MobBehaviour.Doing.SNIFF);
+        entityData.set(REARED,threat||doing==MobBehaviour.Doing.RAID&&phase()>.5F||doing==MobBehaviour.Doing.SNIFF);
         // R398. THE SWIPE, on the tick the paw goes through the water.
         boolean swiping=doing==MobBehaviour.Doing.SWIPE;
         if(swiping&&!swiped) playSound(AtmosphereContent.voice("bear","swipe"),.6F,.92F+random.nextFloat()*.16F);
@@ -870,7 +880,11 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         work=approach(work,doing==MobBehaviour.Doing.IDLE?0:1,.10F);
         reared=approach(reared,reared()?1:0,.09F);
         fat=approach(fat,condition(),.01F);
-        sleep=approach(sleep,asleep()?1:0,.02F);
+        denStepO=denStep;
+        denStep=approach(denStep,doing==MobBehaviour.Doing.DEN?1:0,.12F);
+        if(tickCount<=1&&asleep()) sleepO=sleep=1;
+        float rate=wakeTicks()>0?.13F:wakeTicks()<0?.04F:.02F;
+        sleep=approach(sleep,asleep()?1:0,rate);
         // Lying down takes a second and a half and getting up a second: a heavy animal settles and heaves itself up.
         rest=approach(rest,resting()?1:0,resting()?.035F:.05F);
         // The swipe is NOT eased: it is the fast thing, and smoothing it is what would kill it.
