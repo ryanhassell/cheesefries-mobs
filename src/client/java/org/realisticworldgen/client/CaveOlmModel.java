@@ -3,222 +3,128 @@ package org.realisticworldgen.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
-import org.realisticworldgen.client.mob.MobAnimations;
-import org.realisticworldgen.client.mob.ModelShapes;
 
-/** R292, R334. The cave olm.
- *
- *  <h2>Long, low, and three things stuck on it</h2>
- *  The proportions are the animal and they are extreme: it is a block long and a fifth of a block tall, so from the
- *  side it is a LINE, and the three things that break the line are what a player recognises -- the flat blunt head, the
- *  six red gill frills standing out behind it, and the tail, which is the back half of the animal and is flattened into
- *  a blade. The legs are almost not there: four planes an inch long, which is exactly what an olm's are, and which is
- *  why an olm on a cave floor reads as an eel with a mistake in it until it moves.
- *
- *  Built as a CHAIN (R366): the tail is four linked parts off the back of the body, each shorter and narrower than the
- *  one in front, each with its own rest bend out of the jitter sequence -- so the animal lies in a shallow S at rest
- *  rather than dead straight, and the ripple has somewhere to travel.
- *
- *  <h2>Three states, and the first one is the point</h2>
- *  <ul>
- *  <li><b>Still.</b> It is lying on the bottom and it is NOT a statue, which is the whole difficulty. What moves is
- *      the gills -- six of them, each on its own beat, wafting the way a frill in still water does -- the flanks, very
- *      slowly, and one foot, now and then. The tail lies over to one side and drifts back across the floor over about
- *      twenty seconds, too slowly to watch and fast enough that it is somewhere else when you look again. Nothing
- *      travels, nothing repeats on a beat a viewer can pick out, and a player who stops and watches it can tell it is
- *      alive.</li>
- *  <li><b>Ripple.</b> Disturbed, it swims -- with the WHOLE BODY, nose to tail-tip, one wave, and slowly. The head
- *      leads, every link reads the wave later than the one in front of it, and the amplitude grows all the way back so
- *      the tail is doing four times what the shoulders are. The legs fold back along the flanks and trail, because a
- *      swimming salamander has no use for them and does not hold them out.</li>
- *  <li><b>Take.</b> The one fast thing it ever does: the head comes up off the floor, the body gathers, and it lunges
- *      the length of itself at whatever it has come for. Over in a second, and then it settles again.</li>
- *  </ul> */
+/** An olm moves its hips before the tapering tail. The gills keep working even when the animal is still. */
 public final class CaveOlmModel extends EntityModel<CaveOlmRenderState> {
-    /** Links in the tail. Four is the fewest that reads as a travelling wave rather than as a hinge. */
-    public static final int TAIL=4;
-    /** Gill frills a side. */
-    public static final int GILLS=3;
-    /** How high the body rides: an olm at rest is ON the floor, so the belly sits at the floor of its own box. */
-    static final float LIE_Y=22.6F;
-    /** How far the body lifts off the bottom once it is swimming. */
-    static final float SWIM_LIFT=1.1F;
-
-    private final ModelPart body,head,snout;
-    private final ModelPart[] tail=new ModelPart[TAIL];
-    private final ModelPart[] fins=new ModelPart[2];
-    private final ModelPart[][] gills=new ModelPart[2][GILLS];
-    private final ModelPart[][] legs=new ModelPart[2][2],feet=new ModelPart[2][2];
+    /** Linked tail sections and independently moving gill fans per side. */
+    public static final int TAIL=3, GILLS=1;
+    private final ModelPart body,head,snout,hip;
+    private final ModelPart[] tail=new ModelPart[TAIL],gills=new ModelPart[2*GILLS];
+    private final ModelPart[] legs=new ModelPart[4],feet=new ModelPart[4];
 
     public CaveOlmModel(ModelPart root) {
         super(root,RenderTypes::entityCutout);
         body=root.getChild("body");
         head=body.getChild("head");
         snout=head.getChild("snout");
-        for(int s=0;s<2;s++) {
-            for(int g=0;g<GILLS;g++) gills[s][g]=head.getChild((s==0?"gill_right":"gill_left")+g);
-            for(int i=0;i<2;i++) {
-                legs[s][i]=body.getChild((s==0?"leg_right":"leg_left")+i);
-                feet[s][i]=legs[s][i].getChild("foot");
-            }
+        hip=body.getChild("hip");
+        var parent=hip;
+        for(int i=0;i<tail.length;i++) {
+            tail[i]=parent.getChild("tail"+i);
+            parent=tail[i];
         }
-        var at=body;
-        for(int i=0;i<TAIL;i++) {at=at.getChild("tail"+i);tail[i]=at;}
-        fins[0]=tail[TAIL-2].getChild("fin");
-        fins[1]=tail[TAIL-1].getChild("fin");
+        for(int i=0;i<2;i++) {
+            String side=i==0?"_r":"_l";
+            gills[i]=head.getChild("gill"+side);
+            legs[i]=body.getChild("front"+side);
+            legs[i+2]=hip.getChild("back"+side);
+            feet[i]=legs[i].getChild("forefoot"+side);
+            feet[i+2]=legs[i+2].getChild("hindfoot"+side);
+        }
     }
 
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition createBodyLayer() {
-        var mesh=new MeshDefinition();var root=mesh.getRoot();
-        // The trunk, in two boxes: wider at the shoulder, narrowing and sagging a little behind, offset across so the
-        // animal is not a stack of squares on one axis.
-        // THE SECTION LENGTHS ARE WHOLE NUMBERS, and that is not tidiness. A box of fractional depth gives every
-        // face of it a fractional texel origin, and a skin authored one character to one texel then lands half a
-        // texel out along the whole animal -- which no render shows and no check catches, because the geometry is
-        // perfectly sound. Four and five, and the UV sheet is on the grid the art is drawn on.
-        var body=root.addOrReplaceChild("body",ModelShapes.run(ModelShapes.Axis.Z,-2,
-                new ModelShapes.Section(0,0,2,3,2),
-                new ModelShapes.Section(0,8,7,3,2,.2F,.15F)),PartPose.offset(0,LIE_Y,0));
-        // The head: FLAT and blunt and as wide as the shoulders, held a hair down, with a narrower snout off the front
-        // of it. No eyes -- not a socket, not a bulge. Where they would be, the skin has skin.
-        var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(18,0).addBox(-1.5F,-1,-4,3,2,4),
-                PartPose.offsetAndRotation(0,.05F,-2,.05F,0,0));
-        head.addOrReplaceChild("snout",CubeListBuilder.create().texOffs(34,0).addBox(-1,-.5F,-2,2,1,2),
-                PartPose.offsetAndRotation(0,.25F,-4,-.04F,.03F,0));
-        // THE GILLS. Three frills a side, standing out and BACK off the skull, each a flat plane banked well over so
-        // one quad reads from the side, from above and from in front -- and every one of the six given its own fan,
-        // droop and bank out of the jitter sequence, on separate tracks for the two sides.
-        ModelShapes.pairedLimbs(head,"gill",GILLS,1.4F,-.5F,-.4F,.9F,-.85F,-1.25F,-.30F,.70F,.34F,
-                (side,index)->ModelShapes.plane(side>0?0:14,17+index*4,ModelShapes.Axis.Y,side>0?0:-3,0,-1,3,3));
-        // THE LEGS, and there is almost nothing to them: an upper plane two units long with a foot plane off its end,
-        // hung far apart -- the fore pair at the shoulder and the hind pair three quarters of the way back, which is
-        // where a salamander's are and is what makes the trunk read as long.
-        // THE DROOP AND THE BANK ARE BOTH NEARLY NOTHING, and that is measured rather than chosen. A four-unit leg
-        // drooping half a radian off a hip a unit and a half above the floor puts its foot a unit and a half INTO the
-        // floor, and a blade banked .42 adds four tenths more at its outer edge; the check found both. An olm's legs
-        // are tiny and splayed nearly level, which is what the animal actually has and what fits inside its own box.
-        // REJECTED: a four-unit leg out of each hip. The front render came back eleven units wide on a body three
-        // wide, and the four planes read as WINGS -- which is not a criticism of the angle, it is a fact about the
-        // length: an olm's legs are about an eighth of it and nothing longer will ever read as one. Three units, and
-        // banked over far enough that they are legs seen from the front and not a pair of paddles.
-        var built=ModelShapes.pairedLimbs(body,"leg",2,1.4F,.6F,.4F,5.6F,.10F,-.14F,.10F,.35F,.30F,
-                (side,index)->ModelShapes.plane(28,17+index*3,ModelShapes.Axis.Y,side>0?0:-2,0,-1,2,2));
-        for(int s=0;s<2;s++) for(int i=0;i<2;i++)
-            built[s][i].addOrReplaceChild("foot",
-                    ModelShapes.plane(38,17+(s*2+i)*3,ModelShapes.Axis.Y,s==0?0:-1,0,-1,1,2),
-                    PartPose.offsetAndRotation(s==0?2:-2,0,0,0,0,(s==0?1:-1)*ModelShapes.vary(.20F,.55F,i,s+6)));
-        // THE TAIL: a chain, so the ripple has links to run down. Each carries a rest bend of its own, so the animal
-        // lies in a shallow S and never in a straight line.
-        var links=ModelShapes.chain(body,"tail",TAIL,0,32,0,.2F,7,
-                new ModelShapes.Taper(2.6F,3,2,.84F,0,.075F,0,.75F));
-        // The fin is a vertical blade on the back two links only: an olm's tail is flattened at the END and round at
-        // the root, and a fin down its whole length would read as an eel.
-        links[TAIL-2].addOrReplaceChild("fin",ModelShapes.plane(16,32,ModelShapes.Axis.X,0,-3.3F,0,4,3),PartPose.ZERO);
-        links[TAIL-1].addOrReplaceChild("fin",ModelShapes.plane(24,32,ModelShapes.Axis.X,0,-3.3F,0,4,3),PartPose.ZERO);
-        return LayerDefinition.create(mesh,64,64);
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-1.5F,-0.99F,-4F,3F,2F,9F),PartPose.offset(0F,22.8F,-3F));
+        var head=body.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(44,0).addBox(-1.5F,-1.2F,-5.2F,3F,2F,6F,new CubeDeformation(0.07F)),PartPose.offsetAndRotation(0F,-0.09F,-2.8F,0F,-0.139626F,0F));
+        head.addOrReplaceChild("snout",CubeListBuilder.create()
+                .texOffs(44,11).addBox(-1F,-0.37F,-3.75F,2F,1F,4F,new CubeDeformation(0.1F)),PartPose.offset(0F,-0.06F,-4.2F));
+        head.addOrReplaceChild("gill_r",CubeListBuilder.create()
+                .texOffs(28,11).addBox(0F,-1.4F,-0.35F,0F,2F,4F),PartPose.offsetAndRotation(-1.32F,-0.16F,-2.15F,0.279253F,-0.331613F,-0.226893F));
+        head.addOrReplaceChild("gill_l",CubeListBuilder.create()
+                .texOffs(36,11).addBox(0F,-1.4F,-0.35F,0F,2F,4F),PartPose.offsetAndRotation(1.32F,-0.16F,-2.15F,0.226893F,0.366519F,0.226893F));
+        var hip=body.addOrReplaceChild("hip",CubeListBuilder.create()
+                .texOffs(24,0).addBox(-1F,-0.94F,-1.45F,2F,2F,8F),PartPose.offsetAndRotation(0F,0F,3.65F,0F,0.139626F,0F));
+        var tail0=hip.addOrReplaceChild("tail0",CubeListBuilder.create()
+                .texOffs(0,11).addBox(-1F,-0.78F,-1F,2F,2F,6F,new CubeDeformation(0.012F)),PartPose.offsetAndRotation(0F,-0.1F,5.25F,0F,0.20944F,0F));
+        var tail1=tail0.addOrReplaceChild("tail1",CubeListBuilder.create()
+                .texOffs(16,11).addBox(-0.5F,-0.815F,-0.14F,1F,2F,5F),PartPose.offsetAndRotation(0F,0.09F,3.95F,0F,-0.139626F,0F));
+        tail1.addOrReplaceChild("tail2",CubeListBuilder.create()
+                .texOffs(0,19).addBox(-0.5F,-0.36F,0F,1F,1F,4F),PartPose.offsetAndRotation(0F,0.03F,4.25F,0F,-0.279253F,0F));
+        var front_r=body.addOrReplaceChild("front_r",CubeListBuilder.create()
+                .texOffs(34,19).addBox(-1.7F,-0.5F,-0.5F,2F,1F,1F),PartPose.offsetAndRotation(-1.1F,0.2F,-1.3F,0F,0.593412F,-0.20944F));
+        var front_l=body.addOrReplaceChild("front_l",CubeListBuilder.create()
+                .texOffs(40,19).addBox(-0.3F,-0.5F,-0.5F,2F,1F,1F),PartPose.offsetAndRotation(1.1F,0.2F,-1F,0F,-0.523599F,0.20944F));
+        var back_r=hip.addOrReplaceChild("back_r",CubeListBuilder.create()
+                .texOffs(46,19).addBox(-1.7F,-0.5F,-0.5F,2F,1F,1F),PartPose.offsetAndRotation(-0.7F,0.29F,3.45F,0F,-0.383972F,-0.15708F));
+        var back_l=hip.addOrReplaceChild("back_l",CubeListBuilder.create()
+                .texOffs(52,19).addBox(-0.3F,-0.5F,-0.5F,2F,1F,1F),PartPose.offsetAndRotation(0.7F,0.29F,3.67F,0F,0.314159F,0.174533F));
+        front_r.addOrReplaceChild("forefoot_r",CubeListBuilder.create()
+                .texOffs(10,19).addBox(-0.5F,-0.5F,-1.74F,1F,1F,2F),PartPose.offsetAndRotation(-1.35F,0.07F,0F,0F,-0.0698132F,0.191986F));
+        front_l.addOrReplaceChild("forefoot_l",CubeListBuilder.create()
+                .texOffs(16,19).addBox(-0.5F,-0.5F,-1.74F,1F,1F,2F),PartPose.offsetAndRotation(1.35F,0.07F,0F,0F,0.122173F,-0.191986F));
+        back_r.addOrReplaceChild("hindfoot_r",CubeListBuilder.create()
+                .texOffs(22,19).addBox(-0.5F,-0.5F,-0.37F,1F,1F,2F),PartPose.offsetAndRotation(-1.3F,0.05F,0F,0F,-0.174533F,0.15708F));
+        back_l.addOrReplaceChild("hindfoot_l",CubeListBuilder.create()
+                .texOffs(28,19).addBox(-0.5F,-0.5F,-0.37F,1F,1F,2F),PartPose.offsetAndRotation(1.3F,0.05F,0F,0F,0.20944F,-0.174533F));
+        return LayerDefinition.create(mesh,64,32);
     }
+
 
     @Override public void setupAnim(CaveOlmRenderState state) {
         super.setupAnim(state);
+        float swim=Mth.clamp(state.stir,0,1);
+        float rest=1-swim;
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float swim=state.stir,take=state.take;
-        float still=Math.max(0,1-swim);
-
-        // THE RIPPLE. One wave, nose to tail tip, every link reading it LATER and HARDER than the one in front. The
-        // rate is slow on purpose -- an olm is not a fish -- and there is a trace of it even at rest, which is what
-        // keeps the resting pose from being a pose.
-        float rate=.085F+.085F*swim;
-        float wave=t*rate+own;
-        float amp=.020F*still+.115F*swim;
-        head.yRot+=amp*.7F*Mth.sin(wave+.5F);
-        body.yRot+=amp*Mth.sin(wave);
-        for(int i=0;i<TAIL;i++) {
-            // Later and wider, link by link: the whole of what makes this a wave travelling down an animal rather than
-            // four parts wagging together.
-            float grow=1+i*1.15F;
-            tail[i].yRot+=amp*grow*Mth.sin(wave-(i+1)*.72F);
-            // And a little roll, out of phase with the yaw, so the blade of the tail sculls rather than wipes.
-            tail[i].zRot+=amp*grow*.28F*Mth.sin(wave-(i+1)*.72F-1.1F);
+        // Blend two continuous waves. Changing the frequency of a clock that has run for hours
+        // would cause jumps during takeoff and settling.
+        float drift=.037F*t+own, wave=.148F*t+own;
+        float take=Mth.clamp(state.take,0,1);
+        float gather=Mth.sin(take*Mth.PI);
+        float reach=gather*gather;
+        body.y-=1.08F*swim+.32F*reach;
+        body.z-=1.9F*reach;
+        body.xScale=1+.022F*Mth.sin(t*.144F+own);
+        body.yRot=.035F*rest*Mth.sin(drift)+.112F*swim*Mth.sin(wave);
+        head.yRot=head.getInitialPose().yRot()*rest+.055F*rest*Mth.sin(drift+.65F)
+                +.09F*swim*Mth.sin(wave+.7F);
+        head.xRot=-.065F*swim-.24F*gather;
+        snout.xRot=-.07F*reach+.016F*Mth.sin(t*.18F+own);
+        hip.yRot=rest*(hip.getInitialPose().yRot()+.05F*Mth.sin(drift-.8F))+.195F*swim*Mth.sin(wave-.9F);
+        for(int i=0;i<tail.length;i++) {
+            var link=tail[i];
+            float lag=1.65F+i*.69F;
+            float undulate=Mth.sin(wave-lag);
+            float flick=reach*Mth.sin(take*Mth.TWO_PI-lag);
+            link.yRot=rest*(link.getInitialPose().yRot()+(.064F+.04F*i)*Mth.sin(drift-lag))
+                    +swim*(.24F+.07F*i)*undulate+(.08F+.04F*i)*flick;
+            link.zRot=swim*.065F*Mth.sin(wave-lag-1.1F);
         }
-        // The fins trail the links they hang on by a beat and a half, which is what a membrane does behind the bone
-        // that carries it.
-        fins[0].yRot+=amp*3.2F*Mth.sin(wave-3.1F);
-        fins[1].yRot+=amp*4.0F*Mth.sin(wave-3.9F);
-        fins[0].xRot+=.05F*Mth.sin(t*.06F+own);
-        fins[1].xRot+=.06F*Mth.sin(t*.055F+own+1.4F);
-
-        // AT REST THE TAIL LIES OVER, and it comes back across the floor over about twenty seconds: too slow to watch,
-        // fast enough to have moved when you look again. This is the single line that stops a motionless animal from
-        // reading as a dropped prop.
-        float lie=still*.30F*Mth.sin(t*.0075F+own*1.9F);
-        tail[0].yRot+=lie;tail[1].yRot+=lie*.8F;tail[2].yRot+=lie*.5F;
-
-        // BREATHING. The flanks, slowly, and the head a beat and a half behind them -- which is the right way round: a
-        // salamander pumps its throat after its chest, not with it.
-        float breath=MobAnimations.breathe(t,.055F,own);
-        body.xScale=1+.045F*breath;
-        body.yScale=1+.030F*breath;
-        head.yScale=1+.05F*MobAnimations.breathe(MobAnimations.lag(t,3F),.055F,own);
-        // The head sways at rest, and it is never in time with anything else on the animal.
-        head.yRot+=still*.10F*Mth.sin(t*.031F+own*2.3F);
-        head.xRot+=still*.05F*Mth.cos(t*.024F+own)+swim*-.08F;
-        snout.yRot+=.09F*Mth.sin(t*.043F+own*1.3F);
-        snout.xRot+=.04F*Mth.sin(t*.071F+own);
-
-        // THE GILLS. Six frills, six beats, and no two alike: this is the idle, and on an animal that spends its life
-        // not moving it is the whole of what says it is alive. They waft harder once it is swimming, because they are
-        // and because it needs them to.
-        for(int s=0;s<2;s++) for(int g=0;g<GILLS;g++) {
-            float side=s==0?1:-1;
-            float beat=t*(.13F+.031F*g+.017F*s)+own+g*1.7F+s*2.6F;
-            float open=.22F+.30F*swim;
-            gills[s][g].yRot+=side*(open*.55F*Mth.sin(beat)-swim*.22F);
-            gills[s][g].zRot+=side*open*.45F*Mth.sin(beat*.71F+1.1F);
-            gills[s][g].xRot+=open*.30F*Mth.cos(beat*.53F+g);
-            // The frill itself opens and closes: a plane that only swings reads as a flap of skin, one that also
-            // spreads reads as a filament.
-            gills[s][g].xScale=gills[s][g].zScale=1+.14F*Mth.sin(beat*.9F+g*2.1F)+.12F*swim;
+        for(int i=0;i<2;i++) {
+            float side=i==0?1:-1;
+            float pulse=t*(.195F+i*.016F)+own+i*.85F;
+            var g=gills[i];
+            g.yRot+=side*(.145F*swim-.088F*Mth.sin(pulse));
+            g.xRot+=.083F*Mth.sin(pulse+.72F);
+            g.yScale=1+.13F*Mth.sin(pulse-.48F);
         }
-
-        // THE LEGS. At rest they are braced out to the side and one of them shifts now and then; swimming, they fold
-        // back along the flank and trail a beat behind the body's own wave.
-        for(int s=0;s<2;s++) for(int i=0;i<2;i++) {
-            float side=s==0?1:-1;
-            float own2=own+s*1.3F+i*2.2F;
-            // The shift: a slow saw wave, so the leg goes somewhere and then stays there, which is what a shift is.
-            float shift=still*.16F*MobAnimations.saw(t*.0031F+ModelShapes.jitter(i,s+11));
-            legs[s][i].yRot+=side*(-swim*1.05F+shift);
-            legs[s][i].zRot+=side*(swim*.35F+still*.07F*Mth.sin(t*.028F+own2));
-            legs[s][i].xRot+=still*.09F*Mth.sin(t*.035F+own2+1.1F)-swim*.16F;
-            feet[s][i].yRot+=side*(swim*.45F*Mth.sin(wave-(1+i)*.6F)+shift*1.4F);
-            feet[s][i].zRot+=side*still*.10F*Mth.cos(t*.033F+own2);
-        }
-
-        // OFF THE BOTTOM. A swimming olm rides clear of the floor and nose up a little; a still one has its belly on
-        // it. The lift is applied to the body, so everything hung off it comes with it.
-        body.y+=-SWIM_LIFT*swim;
-        body.xRot+=-.07F*swim+still*.012F*Mth.sin(t*.019F+own);
-        body.zRot+=still*.035F*Mth.sin(t*.013F+own*1.7F)+swim*.06F*Mth.sin(wave-.4F);
-
-        // THE TAKE. The head comes up, the body gathers, and it goes: a quick easing forward of the whole animal with
-        // the tail cracking once behind it. The phase comes from the goal on the server, so it lands on the same tick
-        // on both sides.
-        if(take>0) {
-            float gather=Mth.sin(Mth.clamp(take,0,1)*Mth.PI);
-            head.xRot+=-.42F*gather;
-            // NO BODY PITCH HERE. The first build tipped the whole animal nose-up by an eighth of a radian, which on a
-            // body this long is the TAIL going down -- and the tail is the part with a fin on it, so the check found
-            // two and a third units of blade under the floor of the box. An olm lunging lifts its HEAD; the body goes
-            // forward and a little up, and that is all.
-            body.z+=-2.2F*MobAnimations.easeIn(take);
-            body.y+=-.9F*gather;
-            for(int i=0;i<TAIL;i++) tail[i].yRot+=gather*.20F*(i+1)*Mth.sin(t*.9F+own);
+        for(int i=0;i<legs.length;i++) {
+            float side=i%2==0?1:-1;
+            boolean fore=i<2;
+            float shift=Math.max(0,Mth.sin(.051F*t+own+1.64F*i)-.86F)*7F*rest;
+            float trail=.09F*swim*Mth.sin(wave-(fore?.7F:1.55F));
+            legs[i].yRot+=side*((fore?.54F:1.43F)*swim+shift*.16F)+trail;
+            legs[i].zRot+=side*(.19F*swim+.11F*shift+(fore?.024F:0));
+            feet[i].yRot+=side*((fore?1.53F:.44F)*swim+.26F*shift)-trail;
         }
     }
 }

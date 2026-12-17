@@ -4,6 +4,12 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Channel catfish and cave olms in 0.19.0
+
+Channel catfish probe the riverbed with two pairs of whiskers. When startled, they fold their fins and drive a stronger stroke through their forked tails. Cave olms have a narrower body, small red gills and jointed legs that tuck back as they rise from the bottom. A feeding strike lifts the head before the body settles back into its resting curve.
+
+[Watch the new movements and compare the models](art/0.19.0)
+
 ## Wildlife coats in 0.18.0
 
 Wild boars have darker bristles over the shoulders and a lighter muzzle. The sow has warmer cheeks and the piglet has broken honey stripes. A shorn vicuña now shows a short brown coat under the cinnamon fleece. Marmots have darker caps and pale chins. Burrowing owls have new flight feathers, and the chick's eyes line up with its blinking lids. Adult reindeer have a smaller, horizontal eye. The calf is unchanged.
@@ -212,11 +218,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.18.0
+## Install 0.19.0
 
 Generation 238 worlds can continue with the same selection of mods. Replace all installed Cheesefries jars together on the client and server. Keep a separate installation with the original versions for generation 237 worlds.
 
-Download [`cheesefries-mobs-0.18.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.18.0/cheesefries-mobs-0.18.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.19.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.19.0/cheesefries-mobs-0.19.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.4.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.4.0) and [World Generator 0.5.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.5.0). [Biomes 0.2.10](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.2.10) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 

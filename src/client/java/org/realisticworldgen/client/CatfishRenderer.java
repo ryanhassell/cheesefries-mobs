@@ -60,6 +60,7 @@ public final class CatfishRenderer extends MobRenderer<Catfish,CatfishRenderStat
         var mode=entity.mode();
         fill(state,entity.settled(partialTicks),entity.barbels(partialTicks),mode==Catfish.Mode.ROAM||mode==Catfish.Mode.FLEE,
                 entity.individual());
+        state.flee=Mth.lerp(partialTicks,entity.fleeO,entity.flee);
         state.walkAnimationSpeed=Math.min(1F,state.walkAnimationSpeed*AMPLITUDE_GAIN);
     }
 }

@@ -14,4 +14,6 @@ public final class CatfishRenderState extends LivingEntityRenderState {
     public float settled;
     /** A number of its own, 0 to 1 (from the UUID), that puts its barbels, its tail and its drift out of step with the next. */
     public float individual;
+    /** Interpolated escape effort. */
+    public float flee;
 }

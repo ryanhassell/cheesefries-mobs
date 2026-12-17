@@ -1,0 +1,253 @@
+@art 1
+@name catfish
+@kind model
+@size 32x64
+@model catfish.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = 899c9d steel.glint
+b = 748989 steel.lit
+c = 5b7276 steel.mid
+d = 495e64 steel.deep
+f = 394c52 steel.dark
+g = 29383e steel.ink
+h = 19262e fin.shadow
+i = 10161a eye
+j = 8a9483 olive.silver
+k = 707d70 olive.haze
+l = 596457 olive.mid
+m = 404e46 olive.shade
+n = e6deca belly.white
+o = cac8ba belly.light
+p = a9b1a4 belly.mid
+s = 939f96 belly.shadow
+
+[body_front.0.top 5x8 @ 8,0]
+dffdd
+cdfdc
+bcdfc
+ccdff
+dcddd
+bcdcc
+bcccb
+cbabc
+
+[body_front.0.bottom 5x8 @ 13,0]
+pposp
+psopp
+pooop
+oonno
+onnno
+oonon
+pnooo
+poopp
+
+[body_front.0.right 8x4 @ 0,8]
+cbdccbbc
+lkmlkkdf
+jkkjsplc
+ppsooppp
+
+[body_front.0.front 5x4 @ 8,8]
+ccdcb
+ddcdf
+sjkjs
+popop
+
+[body_front.0.left 8x4 @ 13,8]
+cbbccdcb
+fdkkllmk
+clpskjkk
+ppoopspp
+
+[body_front.0.back 5x4 @ 21,8]
+cddcc
+kkllk
+jkksj
+spoos
+
+[head.0.top 6x6 @ 6,23]
+ccddcb
+bcddcb
+acccdb
+bbccba
+scbccs
+cbaabc
+
+[head.0.bottom 6x6 @ 12,23]
+ppsspp
+pooopp
+oonnno
+oonnno
+nonnon
+onnooo
+
+[head.0.right 6x3 @ 0,29]
+cdcais
+kfclff
+pspopo
+
+[head.0.front 6x3 @ 6,29]
+cbaabc
+fghhgf
+ponnop
+
+[head.0.left 6x3 @ 12,29]
+biabcc
+fgdclk
+opposp
+
+[head.0.back 6x3 @ 18,29]
+bcddcb
+ckffkc
+ppssop
+
+[body_back.0.top 3x6 @ 6,32]
+fdc
+dff
+cdf
+ccf
+bcd
+cdd
+
+[body_back.0.bottom 3x6 @ 9,32]
+spp
+psp
+pop
+poo
+ooo
+sop
+
+[body_back.0.right 6x3 @ 0,38]
+fdccbc
+mlkkmk
+kjsppo
+
+[body_back.0.front 3x3 @ 6,38]
+cfd
+lkl
+ppo
+
+[body_back.0.left 6x3 @ 9,38]
+cbccdf
+kmkkll
+opsjjk
+
+[body_back.0.back 3x3 @ 15,38]
+dfc
+mlk
+jps
+
+[tail.0.right 6x5 @ 0,18]
+gf....
+dgfd..
+..gddf
+.fdcjk
+gfd...
+
+[tail.0.left 6x5 @ 6,18]
+....gg
+..dffg
+fddf..
+kjccf.
+...ffg
+
+[dorsal.0.right 4x3 @ 18,36]
+..g.
+.gfd
+mfdd
+
+[dorsal.0.left 4x3 @ 22,36]
+.g..
+dfg.
+ccff
+
+[adipose.0.right 2x1 @ 0,54]
+ml
+
+[adipose.0.left 2x1 @ 2,54]
+lm
+
+[anal.0.right 4x1 @ 12,51]
+mlkj
+
+[anal.0.left 4x1 @ 16,51]
+jklm
+
+[pectoral_right.0.top 2x4 @ 24,41]
+gm
+fm
+dk
+cj
+
+[pectoral_right.0.bottom 2x4 @ 26,41]
+ml
+lj
+kj
+ps
+
+[pectoral_right.0.right 4x1 @ 20,45]
+gfdc
+
+[pectoral_right.0.front 2x1 @ 24,45]
+cj
+
+[pectoral_right.0.left 4x1 @ 26,45]
+jklm
+
+[pectoral_right.0.back 2x1 @ 30,45]
+gm
+
+[pectoral_left.0.top 2x4 @ 4,47]
+mg
+lf
+kd
+sc
+
+[pectoral_left.0.bottom 2x4 @ 6,47]
+lm
+jl
+jk
+sp
+
+[pectoral_left.0.right 4x1 @ 0,51]
+mlkj
+
+[pectoral_left.0.front 2x1 @ 4,51]
+sc
+
+[pectoral_left.0.left 4x1 @ 6,51]
+cdfg
+
+[pectoral_left.0.back 2x1 @ 10,51]
+lg
+
+[barbel_right.0.right 5x1 @ 0,46]
+ffggh
+
+[barbel_right.0.left 5x1 @ 5,46]
+hhhgf
+
+[barbel_left.0.right 5x1 @ 10,46]
+fghhh
+
+[barbel_left.0.left 5x1 @ 15,46]
+hhggf
+
+[chin_right.0.right 3x1 @ 20,50]
+skl
+
+[chin_right.0.left 3x1 @ 23,50]
+lkj
+
+[chin_left.0.right 3x1 @ 26,50]
+jkl
+
+[chin_left.0.left 3x1 @ 29,50]
+lks

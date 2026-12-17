@@ -1,0 +1,209 @@
+{
+ "name": "catfish",
+ "texture": {
+  "width": 32,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "person",
+ "budget": 14,
+ "join_focus": [
+  "head",
+  "body_back",
+  "tail"
+ ],
+ "parts": [
+  {
+   "name": "body_front",
+   "parent": null,
+   "pivot": [0, 2.55, -1],
+   "boxes": [
+    {
+     "from": [-2.5, 0.55, -5],
+     "size": [5, 4, 8],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body_front",
+   "pivot": [0, 2.1, -3.5],
+   "boxes": [
+    {
+     "from": [-3, 0.32, -9],
+     "size": [6, 3, 6],
+     "uv": [0, 23]
+    }
+   ]
+  },
+  {
+   "name": "body_back",
+   "parent": "body_front",
+   "pivot": [0, 2.44, 1.5],
+   "boxes": [
+    {
+     "from": [-1.5, 0.92, 1],
+     "size": [3, 3, 6],
+     "uv": [0, 32]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body_back",
+   "pivot": [0, 2.42, 5.5],
+   "boxes": [
+    {
+     "from": [0, 0.22, 5],
+     "size": [0, 5, 6],
+     "uv": [0, 12]
+    }
+   ]
+  },
+  {
+   "name": "dorsal",
+   "parent": "body_front",
+   "pivot": [0, 4.3, -2.4],
+   "boxes": [
+    {
+     "from": [0, 3.85, -2.8],
+     "size": [0, 3, 4],
+     "uv": [18, 32]
+    }
+   ]
+  },
+  {
+   "name": "adipose",
+   "parent": "body_back",
+   "pivot": [0, 3.8, 4],
+   "boxes": [
+    {
+     "from": [0, 3.81, 2.94],
+     "size": [0, 1, 2],
+     "uv": [0, 52]
+    }
+   ]
+  },
+  {
+   "name": "anal",
+   "parent": "body_back",
+   "pivot": [0, 1, 3],
+   "boxes": [
+    {
+     "from": [0, 0.35, 0.88],
+     "size": [0, 1, 4],
+     "uv": [12, 47]
+    }
+   ]
+  },
+  {
+   "name": "pectoral_right",
+   "parent": "body_front",
+   "pivot": [2, 1.45, -2.6],
+   "rotation": [0, 21, -7],
+   "boxes": [
+    {
+     "from": [1.76, 1.16, -2.8],
+     "size": [2, 1, 4],
+     "uv": [20, 41]
+    }
+   ]
+  },
+  {
+   "name": "pectoral_left",
+   "parent": "body_front",
+   "pivot": [-2, 1.45, -2.6],
+   "rotation": [0, -21, 7],
+   "boxes": [
+    {
+     "from": [-3.76, 1.16, -2.8],
+     "size": [2, 1, 4],
+     "uv": [0, 47]
+    }
+   ]
+  },
+  {
+   "name": "barbel_right",
+   "parent": "head",
+   "pivot": [2.6, 1.72, -8.35],
+   "rotation": [-28, -68, 16],
+   "boxes": [
+    {
+     "from": [2.6, 1.22, -12.85],
+     "size": [0, 1, 5],
+     "uv": [0, 41]
+    }
+   ]
+  },
+  {
+   "name": "barbel_left",
+   "parent": "head",
+   "pivot": [-2.6, 1.72, -8.35],
+   "rotation": [-27, 66, -16],
+   "boxes": [
+    {
+     "from": [-2.6, 1.22, -12.85],
+     "size": [0, 1, 5],
+     "uv": [10, 41]
+    }
+   ]
+  },
+  {
+   "name": "chin_right",
+   "parent": "head",
+   "pivot": [1.14, 1.02, -8.7],
+   "rotation": [-11, -20, 19],
+   "boxes": [
+    {
+     "from": [1.14, 0.52, -11.25],
+     "size": [0, 1, 3],
+     "uv": [20, 47]
+    }
+   ]
+  },
+  {
+   "name": "chin_left",
+   "parent": "head",
+   "pivot": [-1.14, 1.02, -8.7],
+   "rotation": [-10, 20, -16],
+   "boxes": [
+    {
+     "from": [-1.14, 0.52, -11.25],
+     "size": [0, 1, 3],
+     "uv": [26, 47]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [-1, 11, 0]
+   },
+   "body_back": {
+    "rotation": [0, 15, 0]
+   },
+   "tail": {
+    "rotation": [0, 27, 0]
+   },
+   "dorsal": {
+    "rotation": [-12, 0, 0]
+   },
+   "pectoral_left": {
+    "rotation": [0, -38, 5]
+   },
+   "pectoral_right": {
+    "rotation": [0, 10, -4]
+   }
+  },
+  "bend": {
+   "body_back": {
+    "rotation": [0, -14, 0]
+   },
+   "tail": {
+    "rotation": [0, -21, 0]
+   }
+  }
+ }
+}
