@@ -48,8 +48,8 @@ import java.util.UUID;
  *  <ul>
  *  <li><b>The matriarch.</b> The herd's leader is the grown cow with the lowest UUID within {@link #HERD_LOOK} ({@link #leads}); the rest
  *      string out behind a leader ({@link FollowLeaderGoal}). Only she digs.</li>
- *  <li><b>The seep.</b> {@link DigSeepGoal}: thirsty, with no water in the planet's fields within 24, she would dig one bed block into a source that never flows
- *      (OFF while {@link DigSeepGoal#BEDS} is false: dry beds left main; card BF-SEEP rebuilds it on groundwater); any animal drinks there; the bed comes back after 3 days.</li>
+ *  <li><b>The seep.</b> {@link DigSeepGoal}: thirsty, with no water in the planet's fields within 24, she digs one bed block into a source that never flows
+ *      over shallow groundwater. Any animal can drink there. The bed comes back after 3 days.</li>
  *  <li><b>The tree.</b> {@link PushTreeGoal}: a small natural tree of at most 10 logs goes over; one a day for a herd, two a chunk ever.</li>
  *  <li><b>The herd.</b> It IS a {@link Herd} answering {@link Herd.Answer#RING}: wolves meet a bunch that closes round its calves
  *      ({@link HerdRingGoal}); a person meets a mind that STANDS ({@link Minds#ELEPHANT}). A cow with a calf near answers a person who comes
@@ -99,6 +99,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     private FollowLeaderGoal follow;
     private int alarm,leadIn;
     private boolean leads,charging,ringing;
+    private DigSeepGoal seep;
     private long nextDig,nextPush,hitAt=-1;
     private UUID hitBy;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
@@ -124,8 +125,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         goalSelector.addGoal(0,new FloatGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,AMBLE,null);
         goalSelector.addGoal(2,new ElephantChargeGoal(this));
-        goalSelector.addGoal(2,new HerdRingGoal(this,1.0,HERD_LOOK,PERSONAL,RING_RADIUS,FRIGHTENED,Elephant::wolfAfraid));
-        goalSelector.addGoal(3,new DigSeepGoal(this,this,mind(),WALK));
+        goalSelector.addGoal(2,new HerdRingGoal(this,1.0,HERD_LOOK,PERSONAL,RING_RADIUS,FRIGHTENED,Elephant::wolfAfraid).defenseOnly());
+        goalSelector.addGoal(3,seep=new DigSeepGoal(this,this,mind(),WALK));
         goalSelector.addGoal(3,new PushTreeGoal(this,this,WALK));
         wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).rest(6);
         // The matriarch follows no one: the herd strings out behind her.
@@ -220,6 +221,15 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
 
     @Override public long nextDig() {return nextDig;}
     @Override public void setNextDig(long time) {nextDig=time;}
+    /** Apply the daily limit immediately, even if another cow takes the lead. */
+    @Override public void dug(BlockPos hole,long nextTime) {
+        nextDig=nextTime;
+        for(var other:level().getEntitiesOfClass(Elephant.class,getBoundingBox().inflate(HERD_LOOK),
+                e->e!=this&&e.isAlive()&&!e.isNoAi())) {
+            other.nextDig=Math.max(other.nextDig,nextTime);
+            other.seep.offer(hole);
+        }
+    }
     @Override public void setDigTick(int tick) {if(entityData.get(DIG)!=tick) entityData.set(DIG,tick);}
     @Override public long nextPush() {return nextPush;}
     @Override public void setNextPush(long time) {nextPush=time;}

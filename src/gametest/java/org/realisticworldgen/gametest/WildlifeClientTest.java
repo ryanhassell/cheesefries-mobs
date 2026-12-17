@@ -432,6 +432,25 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             boolean clear=server.computeOnServer(s->denIds.stream().allMatch(id->
                 s.overworld().getEntity(id) instanceof BrownBear bear&&!bear.asleep()&&bear.wakeTicks()==0));
             if(!clear)throw new AssertionError("Wake clock did not clear");
+            server.runCommand("gamemode spectator @a");
+            server.runCommand("time set noon");
+            server.runCommand("tp @a -5168 140 2352");
+            context.waitTicks(90);
+            var seep=server.computeOnServer(s->new org.realisticworldgen.fabric.fauna.SeepProbe(s.overworld(),-5168,2352));
+            var digging=new java.util.HashSet<java.util.UUID>();
+            while(!server.computeOnServer(s->seep.observe())) {
+                context.waitTicks(2);
+                context.runOnClient(client->{
+                    for(var e:client.level.entitiesForRendering()) if(e instanceof org.realisticworldgen.fabric.fauna.Elephant elephant) {
+                        var renderer=client.getEntityRenderDispatcher().getRenderer(elephant);
+                        var state=(org.realisticworldgen.client.ElephantRenderState)renderer.createRenderState(elephant,.5F);
+                        if(state.pose==org.realisticworldgen.client.ElephantRenderState.Pose.DIG&&state.digPhase>.35F&&state.digPhase<.7F)
+                            digging.add(elephant.getUUID());
+                    }
+                });
+            }
+            if(digging.size()!=1)throw new AssertionError("expected one digging render "+digging);
+            System.out.println("LIVE_SEEP rendered="+digging.size());
         }
         try(var reopened=save.open()){
             context.waitTicks(30);

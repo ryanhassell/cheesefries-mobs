@@ -28,6 +28,13 @@ public class HerdRingGoal extends Goal {
     private final List<LivingEntity> herd=new ArrayList<>();
     private int look;
     private Entity threat;
+    private boolean defenseOnly;
+
+    /** Herds with their own follow goal only need the high priority ring when threatened. */
+    public HerdRingGoal defenseOnly() {
+        defenseOnly=true;
+        return this;
+    }
 
     /** @param herdRadius how far an animal counts its neighbours.
      *  @param personal how close a neighbour has to be before it is crowding.
@@ -48,10 +55,10 @@ public class HerdRingGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if(look>0) {look--;return !herd.isEmpty();}
-        look=MobBehaviour.SEARCH_EVERY;
-        read();
-        return !herd.isEmpty();
+        if(look>0) look--;
+        else {look=MobBehaviour.SEARCH_EVERY;read();}
+        return !herd.isEmpty()&&(!defenseOnly||threat!=null&&threat.isAlive()
+                &&threat.distanceToSqr(mob)<frightened*frightened);
     }
     /** A RING IS HELD UNTIL THE THING GOES, and that is why this is not simply "am I still walking somewhere".
      *
@@ -62,7 +69,7 @@ public class HerdRingGoal extends Goal {
      *  reads as a ring that keeps opening. */
     @Override public boolean canContinueToUse() {
         if(threat!=null&&threat.isAlive()&&threat.distanceToSqr(mob)<frightened*frightened*1.8) return true;
-        return !herd.isEmpty()&&!mob.getNavigation().isDone();
+        return !defenseOnly&&!herd.isEmpty()&&!mob.getNavigation().isDone();
     }
     @Override public boolean requiresUpdateEveryTick() {return false;}
 

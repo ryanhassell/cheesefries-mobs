@@ -198,7 +198,7 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         float fan=sin(t*2+.6F)*.16F;
         earL.yRot=earY+fan;earR.yRot=-(earY+fan);
         tr1.xRot=rx(tr1)+sin(t)*.09F;tr2.xRot=rx(tr2)+sin(t-.8F)*.09F;
-        // (the pick's poser never finds its third trunk link, so tr3 keeps its rest angle in the picked three: kept as drawn)
+        tr3.xRot=rx(tr3)+sin(t-1.6F)*.08F;
         tail.xRot=rx(tail)+sin(t*2-1F)*.12F;
         if(amble) {
             // NEW (the pick drew only the walk): the same legs, carried a little higher and prouder, the ears and trunk thrown wider
@@ -220,6 +220,7 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         head.xRot=rx(head)+d*.25F;
         tr1.xRot=rx(tr1)-d*.75F+scrape*.03F;
         tr2.xRot=rx(tr2)+d*.05F+scrape*.05F;
+        tr3.xRot=rx(tr3)+scrape*.06F;
         float ear=sin(t*3)*.04F;
         earL.yRot=earY-.1F*d+ear;earR.yRot=-(earY-.1F*d+ear);
         fl.xRot=rx(fl)-d*.05F+(scrape>0F?scrape*.28F:0F);
@@ -232,6 +233,7 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         float fan=sin(t*2)*.12F+Math.max(0F,sin(t))*.1F;
         earL.yRot=earY+fan;earR.yRot=-(earY+fan*.85F-.02F);
         tr1.xRot=rx(tr1)+sin(t)*.07F;tr2.xRot=rx(tr2)+sin(t-.9F)*.07F;
+        tr3.xRot=rx(tr3)+sin(t-1.8F)*.07F;
         head.xRot=rx(head)+sin(t+.8F)*.02F;
         tail.xRot=rx(tail)+sin(t*2-1F)*.12F;
     }

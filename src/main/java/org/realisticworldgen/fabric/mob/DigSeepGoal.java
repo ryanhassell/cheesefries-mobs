@@ -11,16 +11,18 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.RockContent;
 import org.realisticworldgen.planet.PlanetModel;
 
 import java.util.EnumSet;
-import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.function.Predicate;
+import java.util.UUID;
 
 /** BIG FAUNA BF-B6 (1.7, 2.5). THE DRINKING HOLE: in a dry country the matriarch, thirsty, walks to a dry river bed and digs until
- *  water seeps in; then the herd drinks there ({@code NeedGoals.Drink} finds any water). Inert while {@link #BEDS} is false (dry beds are gone from main).
+ *  water seeps in; then the herd drinks there ({@code NeedGoals.Drink} finds any water). Only shallow groundwater can supply a dry bed.
  *
  *  <p><b>When.</b> The leader only ({@link Digger#leads}), an adult, thirsty ({@link #THIRSTY}), once a day ({@link #due}), and only
  *  when the PLANET'S FIELDS show no river or lake water within {@link #DRY_RADIUS} blocks of her column ({@link #dry}: a ray of
@@ -39,11 +41,13 @@ import java.util.function.Predicate;
 public final class DigSeepGoal extends Goal {
     /** BF claim kinds start at 64; 72 is BF-B6's. */
     public static final byte CLAIM=72;
-    /** BF-M0: whether a bed to dig exists. FALSE: main deleted dry-bed rivers, and the dry wash exists only in stony desert while
-     *  elephants live on grassland, so {@link Fields#bed} never answers. Off, the goal costs nothing (no field reads, no spot search).
-     *  Flip in card BF-SEEP, which rebuilds the bed on shallow groundwater ({@code WaterTable}: a dry column whose ground is within
-     *  4 blocks of the head). */
-    public static final boolean BEDS=false;
+    public static final double MAX_DEPTH=4;
+
+    /** Dry here means no surface water. The model clamps the water table to the ground. */
+    public static boolean shallow(boolean wet,double ground,double head) {
+        double depth=ground-head;
+        return !wet&&Double.isFinite(depth)&&depth>=0&&depth<=MAX_DEPTH;
+    }
     public static final int CAPACITY=1;
     /** The water test: no water within this many blocks, sampled every {@link #DRY_STEP} along the eight compass rays. */
     public static final int DRY_RADIUS=24,DRY_STEP=4;
@@ -67,7 +71,7 @@ public final class DigSeepGoal extends Goal {
     public interface Fields {
         /** Whether river or lake (or sea) water stands in the column. */
         boolean water(int x,int z);
-        /** Whether the column is a dry bed to dig (none exists while {@link #BEDS} is false). */
+        /** Whether the column is a dry bed to dig. */
         boolean bed(int x,int z);
     }
     /** What an animal that digs a seep tells the goal and the model. */
@@ -76,6 +80,7 @@ public final class DigSeepGoal extends Goal {
         boolean leads();
         long nextDig();
         void setNextDig(long time);
+        default void dug(BlockPos hole,long nextTime) {setNextDig(nextTime);}
         /** The tick of the dig in progress, or -1 when none (the animal syncs it). */
         void setDigTick(int tick);
         boolean calm();
@@ -83,13 +88,16 @@ public final class DigSeepGoal extends Goal {
 
     /** The planet's own fields, for a real animal. */
     public static Fields fieldsOf(PlanetModel planet) {
+        var table=org.realisticworldgen.planet.WaterTable.of(planet);
         return new Fields() {
             @Override public boolean water(int x,int z) {
                 var s=planet.column(x,z);
                 if(Double.isFinite(s.water())&&s.water()>s.height()-.5) return true;
-                return s.channelDistance()<1&&Double.isFinite(s.riverWater());   // BF-M0: main has no dry river bed any more (DryRiver left with the terrain reset), so no channel column is excluded
+                return s.channelDistance()<1&&Double.isFinite(s.riverWater());
             }
-            @Override public boolean bed(int x,int z) {return false;}   // BF-M0: main has no DryRiver; a dry bed never exists, so the seep never has one to dig
+            @Override public boolean bed(int x,int z) {
+                return shallow(water(x,z),table.groundAt(x,z),table.headAt(x,z));
+            }
         };
     }
 
@@ -113,10 +121,11 @@ public final class DigSeepGoal extends Goal {
     /** The next time after a dig at {@code now}: a day, and a little more so a herd drifts apart. */
     public static long next(long now,int jitter) {return now+DAY_TICKS+Math.max(0,jitter);}
 
-    /** The bed material a hole may be cut in: sand, gravel, clay, dirt and the mod's own sands and gravels. */
+    /** Savanna topsoil above shallow groundwater, including the natural grass cap. */
     public static boolean bedMaterial(BlockState state) {
         return state.is(Blocks.SAND)||state.is(Blocks.RED_SAND)||state.is(Blocks.GRAVEL)||state.is(Blocks.CLAY)
-                ||state.is(Blocks.COARSE_DIRT)||state.is(Blocks.DIRT)||state.is(RockContent.SANDS_TAG)||state.is(RockContent.GRAVELS_TAG);
+                ||state.is(Blocks.COARSE_DIRT)||state.is(Blocks.DIRT)||state.is(Blocks.GRASS_BLOCK)
+                ||state.is(RockContent.SANDS_TAG)||state.is(RockContent.GRAVELS_TAG);
     }
     private static boolean wall(BlockState state) {return state.isSolid()&&state.getFluidState().isEmpty();}
     /** THE SEEP NEVER FLOWS: a source at {@code hole} is held by solid, fluid-free blocks on its four sides and under it, with only air
@@ -146,14 +155,36 @@ public final class DigSeepGoal extends Goal {
     /** The water the hole takes: a still source. */
     public static BlockState source() {return Blocks.WATER.defaultBlockState();}
 
-    /** The destination: a standing cell over a diggable dry-bed block, claimed with capacity 1. Null when none. */
-    public static BlockPos findSpot(Spots.Env env,Spots.Claims claims,UUID who,BlockPos from,RandomSource random,Predicate<BlockPos> valid,long now) {
-        return LooseSpots.nearby(env,claims,CLAIM,CAPACITY,who,from,REACH,DY,random,valid,now);
+    /** Test the ring at trunk reach first, then sample progressively wider rings.
+     * Read one height per loaded column rather than scanning a volume. */
+    static BlockPos findSpot(BlockPos from,RandomSource random,BiFunction<Integer,Integer,BlockPos> take) {
+        double start=random.nextDouble()*Math.PI*2;
+        for(int i=0;i<64;i++) {
+            double radius=i<16?3:4+random.nextDouble()*(REACH-4);
+            double angle=start+(i<16?i*Math.PI/8:i*2.39996323);
+            int dx=(int)Math.round(radius*Math.cos(angle)),dz=(int)Math.round(radius*Math.sin(angle));
+            if(i>=16&&i<20) {dx=(i&1)==0?3:-3;dz=(i&2)==0?3:-3;}
+            if(dx*dx+dz*dz>REACH*REACH)continue;
+            var p=take.apply(from.getX()+dx,from.getZ()+dz);
+            if(p!=null)return p;
+        }
+        return null;
+    }
+    public static BlockPos findSpot(Spots.Env env,Spots.Claims claims,UUID who,BlockPos from,RandomSource random,
+                                    Predicate<BlockPos> valid,long now) {
+        return findSpot(from,random,(x,z)->{
+            if(!env.loaded(new BlockPos(x,from.getY(),z)))return null;
+            int y=env instanceof Spots.LevelEnv live?
+                    live.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z):from.getY();
+            if(Math.abs(y-from.getY())>DY)return null;
+            var c=new BlockPos(x,y,z);
+            return valid.test(c)&&claims.claim(c,CLAIM,who,CAPACITY,now)?c:null;
+        });
     }
     /** A standing cell on a bed column whose block under it can be cut and sealed. The cheap block reads come first, the field read last. */
     public static boolean diggable(LevelReader level,BlockPos stand,Fields fields) {
         var hole=stand.below();
-        if(!level.getBlockState(stand).isAir()||!bedMaterial(level.getBlockState(hole))) return false;
+        if(!NaturalSite.loaded(level,hole)||!level.getBlockState(stand).isAir()||!bedMaterial(level.getBlockState(hole))) return false;
         if(!sealed(level::getBlockState,hole)) return false;
         return fields.bed(stand.getX(),stand.getZ());
     }
@@ -165,60 +196,130 @@ public final class DigSeepGoal extends Goal {
     private final Mind mind;
     private final double speed;
     private BlockPos spot;
-    private int look,tick,walked;
+    private long look;
+    private int tick,walked;
     private boolean digging,done;
+    private BlockPos fresh,drink;
+    private long forget,tryDrink;
+    private int sips,approaching;
+
+    /** A new, one-block source is easy to miss in a general search. Remember
+     * the precise opening for the herd's first drink. Ordinary water claims
+     * also count here so a third animal has to wait. */
+    public void offer(BlockPos hole) {
+        fresh=hole.immutable();
+        forget=mob.level().getGameTime()+1200;
+        tryDrink=0;
+    }
+    private boolean open(BlockPos hole) {
+        return mob.level().hasChunkAt(hole)&&mob.level().getBlockState(hole).equals(source())
+                &&mob.level().getBlockState(hole.above()).isAir();
+    }
+    private boolean take(long now) {
+        if(fresh==null||now<tryDrink)return false;
+        tryDrink=now+20;
+        if(now>=forget||!open(fresh)) {fresh=null;return false;}
+        if(!who.calm()||mind.thirst()<THIRSTY||!Spots.Claims.of(mob.level()).claim(
+                fresh,MobBehaviour.SPOT_WATER,mob.getUUID(),MobBehaviour.WATER_CAPACITY,now))return false;
+        drink=fresh;
+        sips=approaching=0;
+        return true;
+    }
+    private void sip() {
+        if(!open(drink)) {done=true;return;}
+        if(++approaching%40==0)Spots.Claims.of(mob.level()).refresh(drink,MobBehaviour.SPOT_WATER,mob.getUUID(),mob.level().getGameTime());
+        var point=net.minecraft.world.phys.Vec3.atBottomCenterOf(drink.above());
+        mob.getLookControl().setLookAt(point.x,point.y,point.z,30,30);
+        if(!Spots.arrived(mob.position(),point,mob.isBaby()?1.65:3.35)) {
+            if(approaching%10==1)Spots.Mover.of(mob).pathTo(drink.above(),speed);
+            return;
+        }
+        mob.getNavigation().stop();
+        if(mob instanceof MobBehaviour.Busy busy)busy.setDoing(MobBehaviour.Doing.BROWSE);
+        if(++sips>=60) {
+            mind.drank(drink);
+            fresh=null;
+            done=true;
+        }
+    }
 
     public DigSeepGoal(PathfinderMob mob,Digger who,Mind mind,double speed) {
         this.mob=mob;this.who=who;this.mind=mind;this.speed=speed;
         setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));
-        look=mob.getRandom().nextInt(FIELD_EVERY);
+        look=mob.level().getGameTime()+mob.getRandom().nextInt(FIELD_EVERY);
     }
 
     @Override public boolean canUse() {
-        if(!BEDS) return false;
-        if(mob.level().isClientSide()||mob.isBaby()||!who.leads()) return false;
+        if(mob.level().isClientSide())return false;
+        if(take(mob.level().getGameTime()))return true;
+        if(mob.isBaby()||!who.leads())return false;
         // The gate: the fields are read at most once every FIELD_EVERY ticks, whatever else is true.
-        if(--look>0) return false;
-        look=FIELD_EVERY+mob.getRandom().nextInt(40);
         var level=(ServerLevel)mob.level();
+        long now=level.getGameTime();
+        if(now<look)return false;
+        look=now+FIELD_EVERY+mob.getRandom().nextInt(40);
+        if(!NaturalSite.griefing(level))return false;
         if(!due(level.getGameTime(),who.nextDig())||mind.thirst()<THIRSTY) return false;
         if(!who.calm()||mob.isInWater()||!mob.onGround()) return false;
         var planet=org.realisticworldgen.fabric.mob.MobSpawns.planet(level);
         if(planet==null) return false;
         var fields=fieldsOf(planet);
         if(!dry(fields,mob.getBlockX(),mob.getBlockZ())) return false;
-        spot=findSpot(new Spots.LevelEnv(level),Spots.Claims.of(level),mob.getUUID(),mob.blockPosition(),mob.getRandom(),
-                c->diggable(level,c,fields),level.getGameTime());
+        var claims=Spots.Claims.of(level);
+        var here=mob.blockPosition();
+        spot=findSpot(new Spots.LevelEnv(level),claims,mob.getUUID(),here,mob.getRandom(),c->diggable(level,c,fields),now);
+        if(spot!=null&&!NaturalSite.check(level,spot.below(),QUOTA).ok()) {
+            claims.release(spot,CLAIM,mob.getUUID());
+            spot=null;
+        }
         return spot!=null;
     }
-    @Override public boolean canContinueToUse() {return spot!=null&&!done&&who.calm()&&(digging||walked<400);}
+    @Override public boolean canContinueToUse() {
+        if(drink!=null)return !done&&who.calm()&&approaching<300&&open(drink);
+        return spot!=null&&!done&&who.leads()&&who.calm()&&(digging||walked<400)
+                &&(tick>HOLE_AT||due(mob.level().getGameTime(),who.nextDig()))
+                &&NaturalSite.loaded(mob.level(),spot)&&NaturalSite.griefing((ServerLevel)mob.level());
+    }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {tick=0;walked=0;digging=false;done=false;}
     @Override public void stop() {
+        if(drink!=null) {
+            Spots.Claims.of(mob.level()).release(drink,MobBehaviour.SPOT_WATER,mob.getUUID());
+            if(mob instanceof MobBehaviour.Busy busy)busy.setDoing(MobBehaviour.Doing.IDLE);
+            drink=null;
+            tryDrink=mob.level().getGameTime()+60;
+        }
         if(spot!=null) Spots.Claims.of(mob.level()).release(spot,CLAIM,mob.getUUID());
         // A dig that was interrupted is not made up for the next hour: due again in a quarter of a day.
-        if(digging&&!done) who.setNextDig(mob.level().getGameTime()+DAY_TICKS/4);
+        if(digging&&!done&&tick<=HOLE_AT) who.setNextDig(Math.max(who.nextDig(),mob.level().getGameTime()+DAY_TICKS/4));
         who.setDigTick(-1);
         spot=null;digging=false;done=false;tick=0;
         mob.getNavigation().stop();
     }
 
     @Override public void tick() {
+        if(drink!=null) {sip();return;}
         // Guarded at the top: stop() nulls the spot, and this goal asks for every tick.
         var at=spot;
         if(at==null) return;
         var level=(ServerLevel)mob.level();
+        if(level.getGameTime()%40==0)Spots.Claims.of(level).refresh(at,CLAIM,mob.getUUID(),level.getGameTime());
+        double dx=at.getX()+.5-mob.getX(),dz=at.getZ()+.5-mob.getZ();
+        double distance=dx*dx+dz*dz;
         if(!digging) {
             walked++;
-            double dx=at.getX()+.5-mob.getX(),dz=at.getZ()+.5-mob.getZ();
-            if(dx*dx+dz*dz>1.8) {
+            if(distance>3.25*3.25||Math.abs(at.getY()-mob.getY())>1) {
                 if(mob.getNavigation().isDone()||walked%20==0) Spots.Mover.of(mob).pathTo(at,speed);
                 return;
             }
             digging=true;tick=0;
             mob.getNavigation().stop();
         }
+        if(distance<1.5*1.5||distance>3.75*3.75||Math.abs(at.getY()-mob.getY())>1) {done=true;return;}
         mob.getNavigation().stop();
+        float yaw=(float)Math.toDegrees(Math.atan2(-dx,dz));
+        mob.setYRot(net.minecraft.util.Mth.approachDegrees(mob.getYRot(),yaw,18));
+        mob.setYBodyRot(mob.getYRot());
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY()-.5,at.getZ()+.5);
         who.setDigTick(tick);
         if(tick==HOLE_AT) cut(level,at.below());
@@ -227,9 +328,8 @@ public final class DigSeepGoal extends Goal {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,shown),at.getX()+.5,at.getY()+.1,at.getZ()+.5,8,.5,.1,.5,.04);
         }
         if(++tick>=DIG_TICKS) {
-            who.setNextDig(next(level.getGameTime(),mob.getRandom().nextInt(2400)));
-            done=true;
             who.setDigTick(-1);
+            done=!take(level.getGameTime());
         }
     }
 
@@ -241,6 +341,11 @@ public final class DigSeepGoal extends Goal {
         var was=level.getBlockState(hole);
         var water=source();
         // Book the revert FIRST: a full ledger refuses it, and then the water must not be let in (it would never be put back).
-        apply(verdict,true,()->seep(()->book(SiteLedger.of(level),hole,water,was,level.getGameTime()),()->level.setBlock(hole,water,3)));
+        apply(verdict,true,()->seep(()->book(SiteLedger.of(level),hole,water,was,level.getGameTime()),()->{
+            if(level.setBlock(hole,water,3)) {
+                offer(hole);
+                who.dug(hole,next(level.getGameTime(),mob.getRandom().nextInt(2400)));
+            }
+        }));
     }
 }
