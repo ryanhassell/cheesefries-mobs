@@ -120,7 +120,16 @@ public final class CondorSoarGoal extends Goal {
 
     // ---------------------------------------------------------------- in the air
 
+    private long nextPass;
+
     private void air(ServerLevel level) {
+        if(bird.tickCount%5==0&&level.getGameTime()>=nextPass) {
+            var listener=level.getNearestPlayer(bird,12);
+            if(listener!=null&&bird.getY()>listener.getEyeY()+1&&bird.getDeltaMovement().horizontalDistance()>.15) {
+                BigFaunaCall.ANDEAN_CONDOR_WHOOSH.say(bird);
+                nextPass=level.getGameTime()+120;
+            }
+        }
         bout--;
         var v=soar.step(new LevelGround(level),bird.position(),wind(level),level.getDefaultClockTime(),level.getGameTime(),home);
         bird.setDeltaMovement(v);

@@ -64,7 +64,7 @@ final class AnimalVoices implements AirEffect {
         // s.living is already nearest first, so the animal a player can see is the one that gets the gate.
         for(var animal:s.living) {
             String sound=idle(animal);
-            if(sound==null) continue;
+            if(sound==null&&!BigFaunaIdle.supported(animal)) continue;
             double distance=s.distance(animal.getX(),animal.getEyeY(),animal.getZ());
             if(distance>FAR) continue;
             double effort=Breath.effort(animal);
@@ -75,7 +75,13 @@ final class AnimalVoices implements AirEffect {
             due.put(animal.getId(),s.time+period/2+s.random.nextInt(Math.max(2,period)));
             float volume=(float)(.75*carry(s,animal)*(.7+.5*effort));
             if(volume<=.05F) continue;
-            // A smaller body is a smaller resonator: a young animal is its parent's voice, higher.
+            if(sound==null) {
+                var call=BigFaunaIdle.choose(animal,s.random.nextInt(8));
+                if(call!=null)Air.speak(s,call.event(),animal.getX(),animal.getEyeY(),animal.getZ(),
+                        volume,.97F+s.random.nextFloat()*.06F);
+                continue;
+            }
+            // The older species share one file between ages.
             float pitch=(animal.isBaby()?1.45F:1F)*(.94F+s.random.nextFloat()*.12F);
             Air.speak(s,sound,animal.getX(),animal.getEyeY(),animal.getZ(),volume,pitch);
         }

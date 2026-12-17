@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
+
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.fauna.SnowLeopard;
 import org.realisticworldgen.fabric.fauna.SnowLeopardDefendGoal;
@@ -14,7 +16,6 @@ import org.realisticworldgen.fabric.mob.Tell;
 public final class SnowLeopardRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
     public enum Pose {IDLE,WALK,STALK,GALLOP,CROUCH,POUNCE,LEAP,EAT,REST,SLEEP,HISS,SWIPE}
-    /** Every sound the snow leopard makes (BF-V gives each an event). */
     public enum Voice {CHUFF,MEW,YOWL,HISS}
 
     /** The walk animation speed (0..1) above which a cat that is doing nothing else walks, and the one above which it gallops. */
@@ -28,8 +29,15 @@ public final class SnowLeopardRenderState extends LivingEntityRenderState {
     /** 0 walk, 1 stalk (belly low), 2 gallop: read from the speed and the stalk state. */
     public int gait;
 
-    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case CHUFF -> BigFaunaCall.SNOW_LEOPARD_CHUFF;
+            case MEW -> BigFaunaCall.SNOW_LEOPARD_MEW;
+            case YOWL -> BigFaunaCall.SNOW_LEOPARD_YOWL;
+            case HISS -> BigFaunaCall.SNOW_LEOPARD_HISS;
+        };
+        FaunaVoiceHook.play(this,call,individual);
+    }
 
     /** Reads the entity: the server's work state, and the gait the speed adds to a cat that is only IDLE. Pure over its arguments. */
     public void from(SnowLeopard cat,float walkSpeed) {

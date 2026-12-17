@@ -215,6 +215,7 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
             case SLEEP->work=Work.SLEEP;
             default->{}
         }
+        if(work==Work.WADE_FEED&&work()!=work&&!isBaby())BigFaunaCall.MOOSE_CHEW_SPLASH.say(this);
         entityData.set(WORK,(byte)work.ordinal());
         entityData.set(FEED,(byte)Mth.clamp((int)(feedPhase*100),0,100));
         // The rack follows the local month, read now and then (a month is days long).

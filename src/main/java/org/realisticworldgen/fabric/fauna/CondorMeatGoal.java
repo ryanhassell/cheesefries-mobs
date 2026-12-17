@@ -82,7 +82,12 @@ public final class CondorMeatGoal extends Goal {
             }
             case WAIT->{
                 // On the ground by the piece: spend the goal's look countdown at once, and start it if it finds the piece.
-                if(drain()) {eat.start();eating=true;phase=Phase.EAT;}
+                if(drain()) {
+                    eat.start();
+                    eating=true;
+                    phase=Phase.EAT;
+                    BigFaunaCall.ANDEAN_CONDOR_CLACK.say(bird);
+                }
                 else if(--patience<=0) phase=Phase.OVER;
             }
             case EAT->{

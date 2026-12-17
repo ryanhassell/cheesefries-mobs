@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
+
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.fauna.Hippo;
 import org.realisticworldgen.fabric.fauna.HippoWarnGoal;
@@ -15,7 +17,6 @@ import org.realisticworldgen.fabric.mob.Tell;
 public final class HippoRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
     public enum Pose {IDLE,WALK,TROT,SUBMERGE,SURFACE,BED_WALK,GRAZE,YAWN,CHARGE,SLEEP}
-    /** Every sound the hippo makes (BF-V gives each an event). */
     public enum Voice {HONK,GRUNT,YAWN,CALF_SQUEAK}
 
     /** The walk animation speed (0..1) above which a hippo that is doing nothing else walks, and the one above which it trots. */
@@ -31,8 +32,15 @@ public final class HippoRenderState extends LivingEntityRenderState {
     /** 0 walk, 1 trot: read from the speed. */
     public int gait;
 
-    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case HONK -> BigFaunaCall.HIPPO_HONK;
+            case GRUNT -> BigFaunaCall.HIPPO_GRUNT;
+            case YAWN -> BigFaunaCall.HIPPO_YAWN;
+            case CALF_SQUEAK -> BigFaunaCall.HIPPO_CALF_SQUEAK;
+        };
+        FaunaVoiceHook.play(this,call,individual);
+    }
 
     /** Reads the entity: the server's work state, and the gait the speed adds to a hippo that is only IDLE. Pure over its arguments. */
     public void from(Hippo hippo,float walkSpeed) {from(hippo,walkSpeed,0F);}

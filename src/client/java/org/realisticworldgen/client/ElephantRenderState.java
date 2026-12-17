@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
+
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.fauna.Elephant;
 import org.realisticworldgen.fabric.mob.DigSeepGoal;
@@ -15,7 +17,6 @@ public final class ElephantRenderState extends LivingEntityRenderState {
     /** Every state the model draws: idle (ear fan, trunk sway), walk, amble, drink (trunk to mouth), dig, push, browse, dust, ring, mock charge
      *  (ears out, trunk up), sleep (standing). */
     public enum Pose {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP}
-    /** Every sound the elephant makes (BF-V gives each an event). */
     public enum Voice {RUMBLE,TRUMPET,CALF_SQUEAL,DIG,EAR_FLAP}
 
     public Pose pose=Pose.IDLE;
@@ -51,6 +52,14 @@ public final class ElephantRenderState extends LivingEntityRenderState {
         return tick<0?0F:Math.min(1F,(tick+Math.max(0F,Math.min(1F,partialTicks)))/ticks);
     }
 
-    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case RUMBLE -> BigFaunaCall.ELEPHANT_RUMBLE;
+            case TRUMPET -> BigFaunaCall.ELEPHANT_TRUMPET;
+            case CALF_SQUEAL -> BigFaunaCall.ELEPHANT_CALF_SQUEAL;
+            case DIG -> BigFaunaCall.ELEPHANT_DIG;
+            case EAR_FLAP -> BigFaunaCall.ELEPHANT_EAR_FLAP;
+        };
+        FaunaVoiceHook.play(this,call,individual);
+    }
 }

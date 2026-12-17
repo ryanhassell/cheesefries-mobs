@@ -57,7 +57,6 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         WallowGoal.Wallower {
     /** The states of BIG-FAUNA 1.2: idle (chew cud), walk, trot, gallop, graze, wallow, ring, bellow, sleep. New values go on the END. */
     public enum Work {IDLE,WALK,TROT,GALLOP,GRAZE,WALLOW,RING,BELLOW,SLEEP}
-    /** The voices of 1.2/1.0 (`mob.bison.<name>`). BF-V fills {@link #voice}. */
     public enum Voice {BELLOW,GRUNT,CALF_BLEAT,ROLL}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Bison.class,EntityDataSerializers.BYTE);
@@ -138,10 +137,21 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     public int wallowTick() {return entityData.get(WALLOW);}
     /** 0 to 1 from the UUID: puts the tail swish, the head tilt and the chew out of step with the next bison. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
-    private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
+    private void setWork(Work next) {
+        if(work()==next)return;
+        entityData.set(WORK,(byte)next.ordinal());
+        if(next==Work.WALLOW&&!isBaby())voice(Voice.ROLL);
+    }
 
-    /** The empty voice hook (BF-V fills it): called when the animal bellows, grunts, bleats or rolls. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case BELLOW -> BigFaunaCall.BISON_BELLOW;
+            case GRUNT -> BigFaunaCall.BISON_GRUNT;
+            case CALF_BLEAT -> BigFaunaCall.BISON_CALF_BLEAT;
+            case ROLL -> BigFaunaCall.BISON_ROLL;
+        };
+        call.say(this);
+    }
 
     // ---------------------------------------------------------------- what a pack sees
 
@@ -260,7 +270,6 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         alarm=0;ringing=false;bellowing=0;
     }
 
-    /** No voices yet (BF-V fills voice()); the animal is quiet until then. */
     @Override protected float getSoundVolume() {return .7F;}
     @Override public boolean removeWhenFarAway(double distance) {return false;}
     @Override public boolean canBeLeashed() {return false;}

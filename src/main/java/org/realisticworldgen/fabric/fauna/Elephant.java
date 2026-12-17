@@ -67,7 +67,6 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     /** The states of BIG-FAUNA 1.7: idle (ear fan, trunk sway), walk, amble, drink, dig, push, browse, dust, ring, mock charge, sleep (standing).
      *  New values go on the END. */
     public enum Work {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP}
-    /** The voices of 1.7/1.0 (events {@code mob.elephant.<name>}). BF-V fills {@link #voice}. */
     public enum Voice {RUMBLE,TRUMPET,CALF_SQUEAL,DIG,EAR_FLAP}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.BYTE);
@@ -159,10 +158,27 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     public int tellSync() {return entityData.get(TELL);}
     /** 0 to 1 from the UUID: puts the ear fan, the trunk sway and the stride out of step with the next elephant. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
-    private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
+    private void setWork(Work next) {
+        if(work()==next)return;
+        entityData.set(WORK,(byte)next.ordinal());
+        if(!isBaby())switch(next) {
+            case DIG -> voice(Voice.DIG);
+            case MOCK_CHARGE -> voice(Voice.TRUMPET);
+            case RING -> voice(Voice.EAR_FLAP);
+            default -> {}
+        }
+    }
 
-    /** The empty voice hook (BF-V fills it): called when the animal rumbles, trumpets, squeals, digs or fans its ears. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case RUMBLE -> BigFaunaCall.ELEPHANT_RUMBLE;
+            case TRUMPET -> BigFaunaCall.ELEPHANT_TRUMPET;
+            case CALF_SQUEAL -> BigFaunaCall.ELEPHANT_CALF_SQUEAL;
+            case DIG -> BigFaunaCall.ELEPHANT_DIG;
+            case EAR_FLAP -> BigFaunaCall.ELEPHANT_EAR_FLAP;
+        };
+        call.say(this);
+    }
 
     // ---------------------------------------------------------------- the matriarch
 
@@ -348,7 +364,6 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         alarm=0;ringing=false;charging=false;
     }
 
-    /** No voices yet (BF-V fills voice()); the animal is quiet until then. */
     @Override protected float getSoundVolume() {return .7F;}
     @Override public boolean removeWhenFarAway(double distance) {return false;}
     @Override public boolean canBeLeashed() {return false;}

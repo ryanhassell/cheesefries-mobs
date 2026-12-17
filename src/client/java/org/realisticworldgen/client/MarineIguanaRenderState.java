@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
+
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.fauna.MarineIguana;
 
@@ -13,7 +15,6 @@ import org.realisticworldgen.fabric.fauna.MarineIguana;
 public final class MarineIguanaRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
     public enum Pose {IDLE,WALK,TROT,BASK,SWIM,CLING_GRAZE,SNEEZE,FREEZE}
-    /** Every sound the marine iguana makes (BF-V gives each an event). */
     public enum Voice {SNEEZE,HISS}
 
     /** The animation speed (0..1) above which an iguana that is doing nothing else walks, and the one above which it trots. */
@@ -33,8 +34,13 @@ public final class MarineIguanaRenderState extends LivingEntityRenderState {
     /** 0 to 1 through the 14 ticks of the sneeze (the head's toss); 0 when none runs. */
     public float sneeze;
 
-    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case SNEEZE -> BigFaunaCall.MARINE_IGUANA_SNEEZE;
+            case HISS -> BigFaunaCall.MARINE_IGUANA_HISS;
+        };
+        FaunaVoiceHook.play(this,call,individual);
+    }
 
     /** Reads the entity: the server's work state, the gait the speed adds to an iguana that is only IDLE, the sex, the age, the sneeze's progress. */
     public void from(MarineIguana iguana,float walkSpeed,float partialTicks) {

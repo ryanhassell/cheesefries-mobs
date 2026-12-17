@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
+
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 /** BIG FAUNA BF-B9 (2.5 item 4). THE RENDER CONTRACT of the Andean condor: what the install's model reads off the entity, and the one hook
@@ -13,7 +15,6 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 public final class CondorRenderState extends LivingEntityRenderState {
     /** Every state the model draws. SOAR is a held glide with the fingers spread; {@link #bank} says how far it leans. */
     public enum Pose {PERCH,IDLE,WALK,HOP,TAKE_OFF,FLAP,GLIDE,SOAR,LAND,FEED,PREEN}
-    /** Every sound the condor makes (BF-V gives each an event). */
     public enum Voice {HISS,CLACK,WHOOSH}
 
     public Pose pose=Pose.PERCH;
@@ -36,6 +37,12 @@ public final class CondorRenderState extends LivingEntityRenderState {
     /** 0 to 1 through a preen bout, -1 when it is not preening. */
     public float preen=-1F;
 
-    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case HISS -> BigFaunaCall.ANDEAN_CONDOR_HISS;
+            case CLACK -> BigFaunaCall.ANDEAN_CONDOR_CLACK;
+            case WHOOSH -> BigFaunaCall.ANDEAN_CONDOR_WHOOSH;
+        };
+        FaunaVoiceHook.play(this,call,individual);
+    }
 }

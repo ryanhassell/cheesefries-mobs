@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
+
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.fauna.Moose;
 import org.realisticworldgen.fabric.fauna.MooseRack;
@@ -14,7 +16,6 @@ import org.realisticworldgen.fabric.mob.Tell;
 public final class MooseRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
     public enum Pose {IDLE,WALK,TROT,GALLOP,SWIM,WADE,WADE_FEED,GRAZE,BROWSE,STAND,CHARGE,SLEEP}
-    /** Every sound the moose makes (BF-V gives each an event). */
     public enum Voice {MOAN,CROAK,CALF_BLEAT,CHEW_SPLASH}
 
     public Pose pose=Pose.IDLE;
@@ -64,6 +65,13 @@ public final class MooseRenderState extends LivingEntityRenderState {
         };
     }
 
-    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case MOAN -> BigFaunaCall.MOOSE_MOAN;
+            case CROAK -> BigFaunaCall.MOOSE_CROAK;
+            case CALF_BLEAT -> BigFaunaCall.MOOSE_CALF_BLEAT;
+            case CHEW_SPLASH -> BigFaunaCall.MOOSE_CHEW_SPLASH;
+        };
+        FaunaVoiceHook.play(this,call,individual);
+    }
 }

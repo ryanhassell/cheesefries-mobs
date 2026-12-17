@@ -263,7 +263,9 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
         if(isUnderWater()) {
             if(!diving) {diving=true;underSince=tickCount;diveBudget=DiveRhythm.budget(random);}
         } else diving=false;
-        entityData.set(WORK,(byte)decide().ordinal());
+        Work next=decide();
+        if(next==Work.FLEE&&work()!=next&&!isBaby()&&!isUnderWater())BigFaunaCall.GREY_SEAL_SNORT.say(this);
+        entityData.set(WORK,(byte)next.ordinal());
     }
     /** The state the model draws, decided in one place so two can never both be true. */
     private Work decide() {

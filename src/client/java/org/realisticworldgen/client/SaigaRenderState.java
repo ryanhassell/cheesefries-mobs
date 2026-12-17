@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
+
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.fauna.Saiga;
 import org.realisticworldgen.fabric.fauna.SaigaCoat;
@@ -12,7 +14,6 @@ import org.realisticworldgen.fabric.fauna.SaigaCoat;
 public final class SaigaRenderState extends LivingEntityRenderState {
     /** Every state the model draws: idle (the nose breathes), walk, amble, gallop, graze, bolt, roar (males), sleep. */
     public enum Pose {IDLE,WALK,AMBLE,GALLOP,GRAZE,BOLT,ROAR,SLEEP}
-    /** Every sound the saiga makes (BF-V gives each an event). */
     public enum Voice {NASAL_GRUNT,ROAR,LAMB_BLEAT}
 
     public Pose pose=Pose.IDLE;
@@ -31,6 +32,12 @@ public final class SaigaRenderState extends LivingEntityRenderState {
         individual=saiga.individual();
     }
 
-    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case NASAL_GRUNT -> BigFaunaCall.SAIGA_NASAL_GRUNT;
+            case ROAR -> BigFaunaCall.SAIGA_ROAR;
+            case LAMB_BLEAT -> BigFaunaCall.SAIGA_LAMB_BLEAT;
+        };
+        FaunaVoiceHook.play(this,call,individual);
+    }
 }

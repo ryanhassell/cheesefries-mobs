@@ -238,7 +238,7 @@ public final class Crocodile extends Animal implements Mind.Holder,MobBehaviour.
         long now=level().getGameTime();
         if(now<nextHiss)return;
         nextHiss=now+20;
-        playSound(CrocodileContent.HISS,1F,.97F+random.nextFloat()*.06F);
+        BigFaunaCall.CROCODILE_HISS.say(this);
     }
     @Override public void warning(LivingEntity target,boolean start) {
         if(start)hiss();
@@ -246,7 +246,10 @@ public final class Crocodile extends Animal implements Mind.Holder,MobBehaviour.
     }
 
     @Override public void tellNow(Tell tell) {entityData.set(TELL,tell==null?0:tell.sync());}
-    @Override public void lunging(boolean on) {lunging=on;}
+    @Override public void lunging(boolean on) {
+        if(on&&!lunging)BigFaunaCall.CROCODILE_SNAP.say(this);
+        lunging=on;
+    }
     @Override public void missed() {deep=DEEP_AFTER_MISS;}
     @Override public boolean sated(long now) {return sated(now,lastMeal);}
     @Override public void bank(boolean lying,boolean gaping) {}

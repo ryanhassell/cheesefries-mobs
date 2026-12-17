@@ -18,6 +18,7 @@ public final class BigFaunaContent {
     /** Called from {@code WorldgenContent.register()}. */
     public static void register() {
         SiteLedger.register();
+        BigFaunaCall.register();
         // One line per animal, appended by its behaviour card.
         BisonContent.register();
 

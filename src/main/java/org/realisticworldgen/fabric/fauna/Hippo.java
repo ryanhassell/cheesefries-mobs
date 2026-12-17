@@ -175,6 +175,28 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
 
     // ---------------------------------------------------------------- the tick
 
+    private int nextHonk=400,answerAt;
+
+    // One nearby adult can reply after the first honk ends. Replies cannot
+    // start another exchange, even where two pods share the same pool.
+    private void podCall(Work next) {
+        if(isBaby()||isSilent()||tickCount<nextHonk)return;
+        if(answerAt!=0&&tickCount<answerAt)return;
+        boolean reply=answerAt!=0;
+        answerAt=0;
+        if(!isInWater()||isUnderWater()||(next!=Work.SURFACE&&next!=Work.SUBMERGE&&next!=Work.BED_WALK))return;
+        if(!reply&&(tickCount%80!=0||random.nextInt(10)!=0))return;
+        BigFaunaCall.HIPPO_HONK.say(this);
+        nextHonk=tickCount+900;
+        if(reply)return;
+        for(var other:level().getEntitiesOfClass(Hippo.class,getBoundingBox().inflate(16))) {
+            if(other==this||other.isBaby()||other.isSilent()||other.isUnderWater()||!other.isInWater()
+                    ||other.answerAt!=0||other.tickCount<other.nextHonk)continue;
+            other.answerAt=other.tickCount+52;
+            break;
+        }
+    }
+
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) return;
@@ -189,7 +211,10 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
         var buoyancy=(isBaby()?calfWade:sink).tick(this,breath!=null&&breath.active());
         double depth=isInWater()?(isBaby()?calfWade:sink).depth():0;
         entityData.set(WATERLINE,(byte)Mth.clamp((int)Math.round(depth*WATERLINE_UNIT),0,127));
-        entityData.set(WORK,(byte)decide(buoyancy).ordinal());
+        Work next=decide(buoyancy);
+        if(next==Work.YAWN&&work()!=next&&!isBaby())BigFaunaCall.HIPPO_YAWN.say(this);
+        entityData.set(WORK,(byte)next.ordinal());
+        podCall(next);
         if(isInWater()&&!isUnderWater()&&tickCount%40==0) rememberPool();
         if(!isBaby()&&tickCount%WEAR_EVERY==0) wear();
     }

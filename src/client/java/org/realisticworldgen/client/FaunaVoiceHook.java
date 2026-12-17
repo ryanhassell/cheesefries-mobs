@@ -37,4 +37,10 @@ final class FaunaVoiceHook {
         level.playLocalSound(state.x,state.y,state.z,sound,SoundSource.NEUTRAL,1F,pitch(part,individual),false);
         return true;
     }
+
+    static void play(EntityRenderState state,org.realisticworldgen.fabric.fauna.BigFaunaCall call,float individual) {
+        var game=Minecraft.getInstance();
+        if(game==null||game.level==null)return;
+        game.level.playLocalSound(state.x,state.y,state.z,call.event(),SoundSource.NEUTRAL,1F,.97F+.06F*individual,false);
+    }
 }

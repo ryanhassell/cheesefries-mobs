@@ -61,7 +61,6 @@ import org.realisticworldgen.fabric.season.Seasons;
 public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,FollowLeaderGoal.Follower {
     /** The states of BIG-FAUNA 1.6: idle (nose breath), walk, amble, gallop, graze, bolt, roar (males), sleep. New values go on the END. */
     public enum Work {IDLE,WALK,AMBLE,GALLOP,GRAZE,BOLT,ROAR,SLEEP}
-    /** The voices of 1.6 and 1.0 (events {@code mob.saiga.<name>}). BF-V fills {@link #voice}. */
     public enum Voice {NASAL_GRUNT,ROAR,LAMB_BLEAT}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Saiga.class,EntityDataSerializers.BYTE);
@@ -146,8 +145,14 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
     private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
 
-    /** The empty voice hook (BF-V fills it): called when the animal grunts, roars or a lamb bleats. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case NASAL_GRUNT -> BigFaunaCall.SAIGA_NASAL_GRUNT;
+            case ROAR -> BigFaunaCall.SAIGA_ROAR;
+            case LAMB_BLEAT -> BigFaunaCall.SAIGA_LAMB_BLEAT;
+        };
+        call.say(this);
+    }
 
     // ---------------------------------------------------------------- what a pack sees
 
@@ -250,7 +255,6 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
         alarm=0;roaring=0;
     }
 
-    /** No voices yet (BF-V fills voice()); the animal is quiet until then. */
     @Override protected float getSoundVolume() {return .6F;}
     @Override public boolean removeWhenFarAway(double distance) {return false;}
     @Override public boolean canBeLeashed() {return false;}

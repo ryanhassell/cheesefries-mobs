@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
+
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.fauna.GreySeal;
 
@@ -12,7 +14,6 @@ import org.realisticworldgen.fabric.fauna.GreySeal;
 public final class GreySealRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
     public enum Pose {IDLE,GALUMPH,HAUL,SWIM,DIVE,BOTTLE,CATCH,FLEE,SLEEP,NURSE}
-    /** Every sound the seal makes (BF-V gives each an event). */
     public enum Voice {MOAN,PUP_WAIL,SNORT}
 
     public Pose pose=Pose.IDLE;
@@ -37,6 +38,12 @@ public final class GreySealRenderState extends LivingEntityRenderState {
         };
     }
 
-    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case MOAN -> BigFaunaCall.GREY_SEAL_MOAN;
+            case PUP_WAIL -> BigFaunaCall.GREY_SEAL_PUP_WAIL;
+            case SNORT -> BigFaunaCall.GREY_SEAL_SNORT;
+        };
+        FaunaVoiceHook.play(this,call,individual);
+    }
 }

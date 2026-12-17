@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
+
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.fauna.Crocodile;
 import org.realisticworldgen.fabric.mob.AmbushGoal;
@@ -17,8 +19,7 @@ import org.realisticworldgen.fabric.mob.Tell;
 public final class CrocodileRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
     public enum Pose {IDLE,CRAWL,HIGH_WALK,SWIM,SUBMERGE,BASK,GAPE,SLIDE,STALK,LUNGE,EAT,STAND}
-    /** Every sound the crocodile makes (BF-V gives each an event). */
-    public enum Voice {HISS,GRUNT,BELLOW,CHIRP}
+    public enum Voice {HISS,SNAP,BELLOW,CHIRP}
 
     public Pose pose=Pose.IDLE;
     /** 0 to 1 from the UUID: puts the blink, the tail sway and the jaw gape out of step with the next crocodile. */
@@ -61,6 +62,13 @@ public final class CrocodileRenderState extends LivingEntityRenderState {
         };
     }
 
-    /** BF-V fills this: one call per voice event the animal makes. Empty until then. */
-    public void voice(Voice voice) {}
+    public void voice(Voice voice) {
+        BigFaunaCall call=switch(voice) {
+            case HISS -> BigFaunaCall.CROCODILE_HISS;
+            case SNAP -> BigFaunaCall.CROCODILE_SNAP;
+            case BELLOW -> BigFaunaCall.CROCODILE_BELLOW;
+            case CHIRP -> BigFaunaCall.CROCODILE_HATCHLING_CHIRP;
+        };
+        FaunaVoiceHook.play(this,call,individual);
+    }
 }

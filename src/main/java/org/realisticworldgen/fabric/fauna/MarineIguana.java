@@ -313,7 +313,9 @@ public final class MarineIguana extends Animal implements Mind.Holder,BreathGoal
             if(diveStage()==DiveForageGoal.Stage.NONE&&tickCount-pendingAt>5) releaseFloor();
         }
         sneeze();
-        entityData.set(WORK,(byte)decide().ordinal());
+        Work next=decide();
+        if(next==Work.FREEZE&&work()!=next&&!isUnderWater())BigFaunaCall.MARINE_IGUANA_HISS.say(this);
+        entityData.set(WORK,(byte)next.ordinal());
     }
     /** A basking iguana near a player sneezes now and then: a salt puff (the event), shown for {@link #SNEEZE_TICKS}. Looks for a player at
      *  most every {@link #LOOK_EVERY} ticks and only while it lies out. */
@@ -327,6 +329,7 @@ public final class MarineIguana extends Animal implements Mind.Holder,BreathGoal
         sneezeLeft=SNEEZE_TICKS;
         sneezeWait=SNEEZE_WAIT_MIN+random.nextInt(SNEEZE_WAIT_MAX-SNEEZE_WAIT_MIN+1);
         level().broadcastEntityEvent(this,SNEEZE_EVENT);
+        BigFaunaCall.MARINE_IGUANA_SNEEZE.say(this);
     }
     @Override public void handleEntityEvent(byte event) {
         if(event!=SNEEZE_EVENT) {super.handleEntityEvent(event);return;}

@@ -169,6 +169,7 @@ public final class SnowLeopard extends Animal implements Mind.Holder,MobBehaviou
         }
         else if(lying) work=deep?Work.SLEEP:Work.REST;
         else if(doing==MobBehaviour.Doing.SLEEP) work=Work.SLEEP;
+        if(work==Work.HISS&&work()!=work&&!isBaby())BigFaunaCall.SNOW_LEOPARD_HISS.say(this);
         entityData.set(WORK,(byte)work.ordinal());
     }
 

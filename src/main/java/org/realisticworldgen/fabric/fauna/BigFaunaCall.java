@@ -1,0 +1,72 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import org.realisticworldgen.fabric.RealisticWorldgen;
+
+/** The same event names drive nearby action sounds and the client's idle calls. */
+public enum BigFaunaCall {
+    BISON_BELLOW("mob.bison.bellow"),
+    BISON_GRUNT("mob.bison.grunt"),
+    BISON_CALF_BLEAT("mob.bison.calf.bleat"),
+    BISON_ROLL("mob.bison.roll"),
+    MOOSE_MOAN("mob.moose.moan"),
+    MOOSE_CROAK("mob.moose.croak"),
+    MOOSE_CALF_BLEAT("mob.moose.calf.bleat"),
+    MOOSE_CHEW_SPLASH("mob.moose.chew_splash"),
+    SAIGA_NASAL_GRUNT("mob.saiga.nasal_grunt"),
+    SAIGA_ROAR("mob.saiga.roar"),
+    SAIGA_LAMB_BLEAT("mob.saiga.lamb.bleat"),
+    SNOW_LEOPARD_CHUFF("mob.snow_leopard.chuff"),
+    SNOW_LEOPARD_MEW("mob.snow_leopard.mew"),
+    SNOW_LEOPARD_YOWL("mob.snow_leopard.yowl"),
+    SNOW_LEOPARD_HISS("mob.snow_leopard.hiss"),
+    GREY_SEAL_MOAN("mob.grey_seal.moan"),
+    GREY_SEAL_PUP_WAIL("mob.grey_seal.pup.wail"),
+    GREY_SEAL_SNORT("mob.grey_seal.snort"),
+    ELEPHANT_RUMBLE("mob.elephant.rumble"),
+    ELEPHANT_TRUMPET("mob.elephant.trumpet"),
+    ELEPHANT_CALF_SQUEAL("mob.elephant.calf.squeal"),
+    ELEPHANT_DIG("mob.elephant.dig"),
+    ELEPHANT_EAR_FLAP("mob.elephant.ear_flap"),
+    HIPPO_HONK("mob.hippo.honk"),
+    HIPPO_GRUNT("mob.hippo.grunt"),
+    HIPPO_YAWN("mob.hippo.yawn"),
+    HIPPO_CALF_SQUEAK("mob.hippo.calf.squeak"),
+    CROCODILE_BELLOW("mob.crocodile.bellow"),
+    CROCODILE_HATCHLING_CHIRP("mob.crocodile.hatchling.chirp"),
+    CROCODILE_SNAP("mob.crocodile.snap"),
+    ANDEAN_CONDOR_HISS("mob.andean_condor.hiss"),
+    ANDEAN_CONDOR_CLACK("mob.andean_condor.clack"),
+    ANDEAN_CONDOR_WHOOSH("mob.andean_condor.whoosh"),
+    MARINE_IGUANA_SNEEZE("mob.marine_iguana.sneeze"),
+    MARINE_IGUANA_HISS("mob.marine_iguana.hiss"),
+    CROCODILE_HISS("mob.crocodile.hiss");
+
+    public final String key;
+
+    private final SoundEvent sound;
+
+    BigFaunaCall(String key) {
+        this.key=key;
+        this.sound=SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,key));
+    }
+
+    public SoundEvent event() {return sound;}
+
+    static void register() {
+        for(var call:values()) {
+            var id=call.sound.location();
+            if(!BuiltInRegistries.SOUND_EVENT.containsKey(id))
+                Registry.register(BuiltInRegistries.SOUND_EVENT,id,call.sound);
+        }
+    }
+
+    public void say(Entity source) {
+        if(!source.level().isClientSide()&&!source.isSilent())
+            source.playSound(event(),1F,.97F+source.getRandom().nextFloat()*.06F);
+    }
+}

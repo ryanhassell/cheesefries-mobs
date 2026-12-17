@@ -155,12 +155,32 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             server.runCommand("tp @a "+(x+.5)+" "+y+" "+(z-3.5)+" 0 0");
             server.runCommand("gamemode survival @a");
             context.waitTicks(5);
+            var heard=new java.util.concurrent.ConcurrentHashMap<String,Integer>();
+            net.minecraft.client.sounds.SoundEventListener monitor=(sound,event,range)->{
+                var id=sound.getIdentifier();
+                if(id.getNamespace().equals("realistic_worldgen"))heard.merge(id.getPath(),1,Integer::sum);
+            };
+            context.runOnClient(client->{
+                var manager=client.getSoundManager();
+                for(var call:org.realisticworldgen.fabric.fauna.BigFaunaCall.values()) {
+                    var id=call.event().location();
+                    var event=manager.getSoundEvent(id);
+                    if(BuiltInRegistries.SOUND_EVENT.getValue(id)!=call.event()||event==null||event.getWeight()!=1
+                            ||event.getSubtitle()==null||event.getSubtitle().getString().startsWith("subtitles."))
+                        throw new AssertionError("Missing voice or subtitle "+id);
+                }
+                manager.addListener(monitor);
+            });
             var warnings=server.computeOnServer(s->new org.realisticworldgen.fabric.fauna.WarningProbe(
                     s.overworld(),world.getConnection().getServerPlayer(),new BlockPos(x,y,z)));
             for(int n=0;!server.computeOnServer(s->warnings.observe());n++) {
                 if(n>450)throw new AssertionError("Warning probe timeout");
                 context.waitTicks(1);
             }
+            context.runOnClient(client->client.getSoundManager().removeListener(monitor));
+            if(heard.getOrDefault("mob.crocodile.hiss",0)!=1||heard.getOrDefault("mob.hippo.yawn",0)!=1)
+                throw new AssertionError("Wildlife warning audio "+heard);
+            System.out.println("LIVE_VOICES registered=36 hiss=1 yawn=1");
             server.runCommand("gamemode spectator @a");
             server.runCommand("tp @a "+(x+.5)+" "+(y+5)+" "+(z-4.5)+" 0 39");
             context.waitTicks(10);
@@ -291,10 +311,10 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             });
             server.computeOnServer(s->{probe.start(s.overworld(),x,y,z);return true;});
             // Retaliation follows a real hit. Observe colony displays as their own AI initiates them.
-            for(int tick=0;tick<1200;tick++) {
-                // Calls have a 1/600 chance per eligible attempt. If a flock wanders
-                // away before displaying, observe a second flock on open ground too.
-                if(tick==600&&probe.seenCalls.size()<2)server.computeOnServer(s->{
+            for(int tick=0;tick<1300;tick++) {
+                // A bird can leave sight mid-call. Observe another flock unless we
+                // have seen the same bird both display and settle for each species.
+                if(tick==600&&probe.quiet.size()<2)server.computeOnServer(s->{
                     probe.colonies(s.overworld(),x,y,z,true);
                     return true;
                 });
@@ -529,7 +549,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
         void colonies(ServerLevel level,int x,int y,int z,boolean second){
             for(int j=0;j<2;j++)for(int i=0;i<12;i++){
                 String species=j==0?"adelie_penguin":"emperor_penguin";
-                if(second&&seenCalls.contains(species))continue;
+                if(second&&quiet.contains(species))continue;
                 var bird=spawn(level,species,x+(j==0?-10:6)+(i%4)*1.5,y,z+(second?-9:3)+(i/4)*1.6);
                 bird.getRandom().setSeed((second?8697L:400L)+i*347+j*924);
             }
