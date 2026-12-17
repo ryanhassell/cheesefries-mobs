@@ -90,14 +90,17 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
         super.setupRotations(state,poseStack,bodyRot,scale);
         poseStack.translate(0F,sinkFor(state.atDen),0F);
     }
-    /** How far the ear tips stand over the hitbox, in blocks. The hitbox is .5 high and vanilla culls on it grown by .5, so 1.0; the
-     *  ears of the gold pass round 3 are 6.5 units over a head whose top is 11.7 units up: 1.15 blocks standing, more when it sits up. */
-    public static final double EAR_RISE=.45;
-    /** The culling box, pure: the hitbox carried up over the ear tips. */
-    public static AABB cullingBox(AABB hitbox) {return hitbox.expandTowards(0,EAR_RISE,0);}
-    @Override protected AABB getBoundingBoxForCulling(Fennec fennec,float partialTicks) {
-        return cullingBox(super.getBoundingBoxForCulling(fennec,partialTicks));
+    // Include the full ears, tail and sunk sleeping pose independently of the collision bounds.
+    static final double HIT_W=.45,HIT_H=.5,DRAWN_TOP=1.55,DRAWN_REACH=.96,DRAWN_BELOW=-.35;
+    /** The culling box, pure: the drawn fennec in its tallest, widest and lowest pose; the gameplay hitbox is unchanged. {@code x,y,z} is the
+     *  entity's position (its feet). */
+    public static AABB cullingBox(double x,double y,double z) {
+        return new AABB(x-DRAWN_REACH,y+DRAWN_BELOW,z-DRAWN_REACH,x+DRAWN_REACH,y+Math.max(HIT_H,DRAWN_TOP),z+DRAWN_REACH);
     }
+    @Override protected AABB getBoundingBoxForCulling(Fennec fennec,float partialTicks) {
+        return cullingBox(fennec.getX(),fennec.getY(),fennec.getZ()).minmax(super.getBoundingBoxForCulling(fennec,partialTicks));
+    }
+
     @Override protected void scale(FennecRenderState state,PoseStack poseStack) {
         if(state.isBaby) poseStack.scale(BABY_SCALE,BABY_SCALE,BABY_SCALE);
     }

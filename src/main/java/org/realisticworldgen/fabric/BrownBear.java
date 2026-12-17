@@ -164,6 +164,10 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     public static final double RANGE=64;
 
     private float condition=.55F,belly=.6F;
+    /** The fishing goal, kept so a test and a report can read how many fish it landed. */
+    private FishTheShallowsGoal fishing;
+    /** How many fish the fishing goal has landed since this bear spawned (a report, not saved). */
+    public int fishLanded() {return fishing==null?0:fishing.landed();}
     private boolean foraging;
     private int angry,seen,near=Integer.MAX_VALUE;
     /** Server only: whether the swipe now running has already been spoken for, so one swipe makes one splash. */
@@ -229,7 +233,8 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         // A CUB keeps up with its mother before anything else.
         goalSelector.addGoal(2,new FollowMotherGoal(this,this::motherOf,7,3.5,1.0,1.35));
         // THE FOOD, while it is hungry, the easiest first.
-        goalSelector.addGoal(3,new FishTheShallowsGoal(this,this,1.0,()->grown()&&(hungry()||gorging()),this::tookFish,this::tookRoe));
+        fishing=new FishTheShallowsGoal(this,this,1.0,()->grown()&&(hungry()||gorging()),this::tookFish,this::tookRoe);
+        goalSelector.addGoal(3,fishing);
         goalSelector.addGoal(4,new org.realisticworldgen.fabric.mob.ScavengeGoal(this,1.0,32,true,
                 ()->grown()&&hungry(),()->ate(BELLY_CARRION)));
         goalSelector.addGoal(4,new StripBerriesGoal(this,this,1.0,()->grown()&&hungry()&&berrySeason(),this::ateBerries));
@@ -592,7 +597,19 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
      *  opportunity is -- but not past a full belly, so even a gorging bear lies up between bouts. */
     private boolean gorging() {return !asleep()&&belly<.8F&&running();}
     /** Whether the salmon are running in the river this bear is standing by: R304's one link to R310. */
-    public boolean running() {return SalmonRun.onRunReach(level(),blockPosition());}
+    public boolean running() {
+        return runWatch.noticed(level().getGameTime(),SalmonRun.onRunReach(level(),blockPosition()),this::runInSight);
+    }
+    private final org.realisticworldgen.fabric.mob.RunWatch runWatch=new org.realisticworldgen.fabric.mob.RunWatch();
+    /** A running salmon within sight: a bear on the bank above the water it fishes still knows the run is on. This is an
+     *  entity box query, so it is only asked through {@link #runWatch}, at most once per its interval, never every call. */
+    private boolean runInSight() {
+        if(level().isClientSide()) return false;
+        for(var salmon:level().getEntitiesOfClass(net.minecraft.world.entity.animal.fish.Salmon.class,
+                getBoundingBox().inflate(org.realisticworldgen.fabric.mob.RunWatch.LOOK)))
+            if(SalmonRun.running(salmon)) return true;
+        return false;
+    }
 
     /** A mouthful: into the belly, and a share of it onto the year's fat at the season's rate. */
     private void ate(float amount) {

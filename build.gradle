@@ -76,7 +76,8 @@ tasks.register('verifyMod') {
             assert meta.id == 'cheesefries_mobs'
             assert meta.version == project.version.toString()
             requiredMods.each { mod, revision ->
-                assert meta.depends[mod.replace('-', '_')] == "=${revision}"
+                def expected = mod == 'cheesefries-worldgen' ? ">=${revision} <=0.1.1" : "=${revision}"
+                assert meta.depends[mod.replace('-', '_')] == expected
             }
             assert zip.getEntry('LICENSE') != null
             def checkClass = { type -> assert zip.getEntry(type.replace('.', '/') + '.class') != null }

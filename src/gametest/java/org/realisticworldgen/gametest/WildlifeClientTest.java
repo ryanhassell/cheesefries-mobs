@@ -124,6 +124,54 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             }
             server.computeOnServer(s->{probe.clear(s.overworld());return true;});
             probe.check();
+
+            // A dry bank one block above deep water. The falling column marks a rapid.
+            server.runCommand("fill "+(x-18)+" "+(y-6)+" "+(z-18)+" "+(x+18)+" "+(y+4)+" "+(z+17)+" minecraft:stone");
+            server.runCommand("fill "+(x-17)+" "+y+" "+(z-17)+" "+(x+17)+" "+(y+4)+" "+(z+16)+" minecraft:air");
+            server.runCommand("fill "+(x-8)+" "+(y-4)+" "+(z+1)+" "+(x+8)+" "+(y-1)+" "+(z+10)+" minecraft:water");
+            // The spillway empties into the pool without spreading a second surface across the bank.
+            server.runCommand("fill "+(x-1)+" "+y+" "+(z+3)+" "+(x+1)+" "+(y+2)+" "+(z+5)+" minecraft:glass");
+            server.runCommand("fill "+x+" "+y+" "+(z+4)+" "+x+" "+(y+2)+" "+(z+4)+" minecraft:air");
+            server.runCommand("setblock "+x+" "+(y+2)+" "+(z+4)+" minecraft:water");
+            server.computeOnServer(s->{
+                var level=s.overworld();
+                for(int i=-2;i<=2;i++){
+                    var salmon=(Mob)probe.spawn(level,"minecraft:salmon",x+i+.5,y-.6,z+1.5);
+                    salmon.setNoAi(true);
+                    salmon.setNoGravity(true);
+                }
+                return true;
+            });
+            // Fish first become aquatic when the server ticks them.
+            context.waitTicks(20);
+            server.runCommand("summon realistic_worldgen:brown_bear "+(x+.5)+" "+y+" "+(z-5.5)+" {Belly:0.25f,Foraging:1b,PersistenceRequired:1b}");
+            var fisher=server.computeOnServer(s->{
+                var level=s.overworld();
+                return level.getEntitiesOfClass(org.realisticworldgen.fabric.BrownBear.class,
+                    new net.minecraft.world.phys.AABB(x-2,y-2,z-8,x+2,y+2,z-3)).getFirst();
+            });
+            var phases=new TreeSet<String>();
+            int heldAt=-1;
+            boolean ate=false;
+            for(int trial=0;trial<300;trial++){
+                context.waitTicks(2);
+                var step=server.computeOnServer(s->new FishingStep(fisher.doing().name(),fisher.fishLanded(),
+                    fisher.getMainHandItem().is(net.minecraft.world.item.Items.SALMON),fisher.getMainHandItem().isEmpty(),
+                    fisher.isInWater(),fisher.tickCount,fisher.position().toString()));
+                if(phases.add(step.phase()))System.out.println("LIVE_FISHING "+step);
+                if(step.held()&&step.landed()>0&&step.phase().equals("SCAVENGE")&&heldAt<0){
+                    if(step.wet())throw new AssertionError("Expected a catch from the bank");
+                    heldAt=step.tick();
+                }
+                if(heldAt>0&&step.empty()){
+                    if(step.tick()-heldAt<50)throw new AssertionError("Catch was released too soon");
+                    System.out.println("LIVE_FISH_MEAL "+step);
+                    ate=true;
+                    break;
+                }
+            }
+            if(!ate||!phases.containsAll(Set.of("FISH","SWIPE","SCAVENGE")))
+                throw new AssertionError("Incomplete fishing sequence "+phases);
         }
         try(var reopened=save.open()){
             context.waitTicks(30);
@@ -132,6 +180,8 @@ public final class WildlifeClientTest implements FabricClientGameTest {
         }
         System.out.println("RELEASE_CLIENT_OK biomes="+biomes+" mobs="+mobs);
     }
+    record FishingStep(String phase,int landed,boolean held,boolean empty,boolean wet,int tick,String position) {}
+
     static final class Probe {
         // Only count the fixtures, even if another animal spawns nearby.
         private final Map<UUID,String> watch=new LinkedHashMap<>();
@@ -183,6 +233,8 @@ public final class WildlifeClientTest implements FabricClientGameTest {
                 var id=BuiltInRegistries.ENTITY_TYPE.getKey(type);
                 String key=id.getPath();
                 if(!id.getNamespace().equals("realistic_worldgen")||skip.contains(key))continue;
+                if(key.equals("fennec")&&(Math.abs(type.getWidth()-.45)>.00001||Math.abs(type.getHeight()-.5)>.00001))
+                    throw new AssertionError("Fennec collision size changed");
                 roster.add(key);
                 boolean water=aquatic.contains(key);
                 int n=water?wet++:dry++;
