@@ -292,6 +292,12 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             server.computeOnServer(s->{probe.start(s.overworld(),x,y,z);return true;});
             // Retaliation follows a real hit. Observe colony displays as their own AI initiates them.
             for(int tick=0;tick<1200;tick++) {
+                // Calls have a 1/600 chance per eligible attempt. If a flock wanders
+                // away before displaying, observe a second flock on open ground too.
+                if(tick==600&&probe.seenCalls.size()<2)server.computeOnServer(s->{
+                    probe.colonies(s.overworld(),x,y,z,true);
+                    return true;
+                });
                 if(tick==12) server.computeOnServer(s->{probe.hit(s.overworld());return true;});
                 context.waitTicks(1);
                 context.runOnClient(client->probe.observe(client));
@@ -506,9 +512,14 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             attacker=(LivingEntity)spawn(level,"minecraft:cow",x+1.5,y,z+1.5);
             ((Mob)attacker).setNoAi(true);
             health=attacker.getHealth();
+            colonies(level,x,y,z,false);
+        }
+        void colonies(ServerLevel level,int x,int y,int z,boolean second){
             for(int j=0;j<2;j++)for(int i=0;i<12;i++){
-                var bird=spawn(level,j==0?"adelie_penguin":"emperor_penguin",x+(j==0?-10:6)+(i%4)*1.5,y,z+3+(i/4)*1.6);
-                bird.getRandom().setSeed(400L+i*347+j*924);
+                String species=j==0?"adelie_penguin":"emperor_penguin";
+                if(second&&seenCalls.contains(species))continue;
+                var bird=spawn(level,species,x+(j==0?-10:6)+(i%4)*1.5,y,z+(second?-9:3)+(i/4)*1.6);
+                bird.getRandom().setSeed((second?8697L:400L)+i*347+j*924);
             }
         }
         void hit(ServerLevel level){
