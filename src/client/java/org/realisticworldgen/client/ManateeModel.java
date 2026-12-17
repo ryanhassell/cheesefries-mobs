@@ -13,17 +13,8 @@ import org.realisticworldgen.fabric.fauna.Manatee.Pose;
 
 import java.util.HashMap;
 
-/** MORE FAUNA MF-I20. The installed manatee: look A, the pick (mf/l20 1584f9678, "manatee a"), copied box for box from
- *  {@code ManateeCandidates}. Units are model units (16 to the block), x across (+x is the animal's left), y down, z back; the body's
- *  pivot is 17.25 down, so its belly hangs .75 over the floor of the box. A flippered swimmer with no leg, ear or fin, eyes painted.
- *
- *  <pre>
- *  ADULT, 7 boxes (L 47, depth 12, width 14, HL 5 + 3):
- *    body        14x12x22  the barrel, carries the back line          rump   12x9x10 of body, the taper (top 1 under the back line)
- *    paddle      12x2x10 of rump: one flat plate, ROUND by alpha      head   9x8x5 of body, 6 degrees nose down
- *    snout       8x6x3 of head, a further 12 degrees down: THE BEND   flipper_l/r 3x1x7 of body, swept back 20 and down 25
- *  CALF, 7 boxes of its own (body 7x6x10 ... flippers 2x1x3), drawn at its own size, texture 64x32.
- *  </pre>
+/** Adult manatee with a two-part prehensile muzzle and stepped paddle.
+ *  The smaller calf uses its own mesh and scale.
  *
  *  THE SWIM is a {@link SwimWave}: the stroke is a travelling wave up the spine head to paddle, the node in the front third, so the
  *  head barely moves and the paddle sweeps most; every link's pitch is the chord of the wave between its two stations, and a part
@@ -31,7 +22,7 @@ import java.util.HashMap;
  *  other state is one row of {@link #POSES} (the numbers the pose changes), mixed by the renderer's eased weights, so a change of
  *  state is a blend and never a snap. Every angle is SET from the rest value read at construction, never added to a previous frame. */
 public final class ManateeModel extends EntityModel<ManateeRenderState> {
-    public static final int TEX_W=128,TEX_H=80,CALF_TEX_W=64,CALF_TEX_H=32;
+    public static final int TEX_W=128,TEX_H=96,CALF_TEX_W=64,CALF_TEX_H=32;
     /** The idle channels' periods in ticks: the chest swell, the flipper drift, the paddle drift, the head look. Their LCM is far over 400. */
     public static final int[] IDLE_PERIODS={120,170,230,290};
     /** The bed under the box, in model units (the floor y), and the swim's spine: the snout, the head hinge, the body's rear hinge, the
@@ -76,15 +67,6 @@ public final class ManateeModel extends EntityModel<ManateeRenderState> {
     private record P(String name,String parent,int u,int v,float x,float y,float z,int w,int h,int d,
                      float px,float py,float pz,float rx,float ry,float rz) {}
 
-    private static final P[] ADULT={
-        new P("body","",0,0, -7F,-6F,-11F,14,12,22, 0F,17.25F,0F, 0F,0F,0F),
-        new P("rump","body",72,0, -6F,-4.5F,0F,12,9,10, 0F,-0.5F,10F, 0F,0F,0F),
-        new P("paddle","rump",72,19, -6F,-1F,0F,12,2,10, 0F,0.5F,9F, 0F,0F,0F),
-        new P("head","body",0,34, -4.5F,-4F,-5F,9,8,5, 0F,-1F,-10F, 6F,0F,0F),
-        new P("snout","head",28,34, -4F,-3F,-3F,8,6,3, 0F,3F,-5F, 12F,0F,0F),
-        new P("flipper_l","body",50,34, -1.5F,-0.5F,0F,3,1,7, 6.5F,1F,-8F, -25F,20F,0F),
-        new P("flipper_r","body",70,34, -1.5F,-0.5F,0F,3,1,7, -6.5F,1F,-7F, -25F,-20F,0F)};
-
     private static final P[] CALF={
         new P("body","",0,0, -3.5F,-3F,-5F,7,6,10, 0F,20.25F,0F, 0F,0F,0F),
         new P("rump","body",34,0, -3F,-2.5F,0F,6,5,4, 0F,0F,5F, 0F,0F,0F),
@@ -94,7 +76,30 @@ public final class ManateeModel extends EntityModel<ManateeRenderState> {
         new P("flipper_l","body",30,16, -1F,-0.5F,0F,2,1,3, 3F,0.5F,-3F, -25F,20F,0F),
         new P("flipper_r","body",40,16, -1F,-0.5F,0F,2,1,3, -3F,0.5F,-2.5F, -25F,-20F,0F)};
 
-    public static LayerDefinition createBodyLayer() {return layer(ADULT,TEX_W,TEX_H);}
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
+    public static LayerDefinition createBodyLayer() {
+        var mesh=new MeshDefinition();
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-7F,-6F,-10F,14F,12F,19F),PartPose.offset(0F,17.25F,0F));
+        var rump=body.addOrReplaceChild("rump",CubeListBuilder.create()
+                .texOffs(66,0).addBox(-6F,-5F,-0.4F,12F,10F,10F)
+                .texOffs(0,48).addBox(-4F,-3F,8.6F,8F,6F,5F),PartPose.offset(0F,-0.25F,7.4F));
+        rump.addOrReplaceChild("paddle",CubeListBuilder.create()
+                .texOffs(38,31).addBox(-6F,-1F,0F,12F,2F,10F)
+                .texOffs(78,48).addBox(-7F,-1.2F,2F,14F,2F,6F)
+                .texOffs(22,59).addBox(-4F,-0.3F,9F,8F,1F,2F),PartPose.offset(0F,0F,11.6F));
+        var head=body.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(0,31).addBox(-5.5F,-4.5F,-8F,11F,9F,8F),PartPose.offsetAndRotation(0F,-0.75F,-8F,0.10472F,0F,0F));
+        head.addOrReplaceChild("snout",CubeListBuilder.create()
+                .texOffs(82,31).addBox(-5F,-3.6F,-5F,10F,6F,5F)
+                .texOffs(0,59).addBox(-3.5F,1.5F,-4.35F,7F,2F,4F),PartPose.offsetAndRotation(0F,0.5F,-6F,0.174533F,0F,0F));
+        body.addOrReplaceChild("flipper_l",CubeListBuilder.create()
+                .texOffs(26,48).addBox(-2F,-1F,-1F,4F,2F,9F),PartPose.offsetAndRotation(6F,1.15F,-6F,-0.401426F,0.593412F,0F));
+        body.addOrReplaceChild("flipper_r",CubeListBuilder.create()
+                .texOffs(52,48).addBox(-2F,-1F,-1F,4F,2F,9F),PartPose.offsetAndRotation(-6F,1.15F,-6F,-0.383972F,-0.593412F,0F));
+        return LayerDefinition.create(mesh,128,96);
+    }
+
     public static LayerDefinition createCalfLayer() {return layer(CALF,CALF_TEX_W,CALF_TEX_H);}
 
     private static LayerDefinition layer(P[] rows,int tw,int th) {
