@@ -45,19 +45,20 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
     private static final float AD_BY=11,AD_HX=5,AD_FZ=-7,AD_HZ=7,AD_LEG=13;
     private static final float CU_BY=17,CU_HX=3.5F,CU_FZ=-3.5F,CU_HZ=3.5F,CU_LEG=7;
     /** Pixel Studio geometry, in Minecraft model coordinates. */
-    public static LayerDefinition createBodyLayer() {
+    public static LayerDefinition createBodyLayer() {return createBodyLayer(false);}
+    public static LayerDefinition createBodyLayer(boolean black) {
         var mesh=new MeshDefinition();
         var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
                 .texOffs(0,0).addBox(-7F,-6F,-11F,14F,12F,21F)
-                .texOffs(0,55).addBox(-6.5F,-8F,-12F,13F,6F,11F),PartPose.offset(0F,11F,0F));
+                .texOffs(0,55).addBox(-6.5F,black?-6.25F:-8F,-12F,13F,6F,11F),PartPose.offset(0F,11F,0F));
         var head=body.addOrReplaceChild("head",CubeListBuilder.create()
                 .texOffs(48,33).addBox(-5F,-5F,-8F,10F,9F,10F),PartPose.offset(0F,0F,-9F));
         head.addOrReplaceChild("snout",CubeListBuilder.create()
                 .texOffs(48,55).addBox(-2.5F,-1.5F,-6F,5F,4F,6F),PartPose.offset(0F,1F,-6F));
         head.addOrReplaceChild("earL",CubeListBuilder.create()
-                .texOffs(84,55).addBox(-1.3F,-2.6F,-1F,3F,3F,2F),PartPose.offset(3.8F,-4.8F,-5.5F));
+                .texOffs(84,55).addBox(-1.3F,-2.6F,-1F,3F,3F,2F),PartPose.offset(black?3.45F:3.8F,-4.8F,-5.5F));
         head.addOrReplaceChild("earR",CubeListBuilder.create()
-                .texOffs(94,55).addBox(-1.7F,-2.6F,-1F,3F,3F,2F),PartPose.offset(-3.8F,-4.8F,-5.5F));
+                .texOffs(94,55).addBox(-1.7F,-2.6F,-1F,3F,3F,2F),PartPose.offset(black?-3.45F:-3.8F,-4.8F,-5.5F));
         body.addOrReplaceChild("tail",CubeListBuilder.create()
                 .texOffs(70,55).addBox(-1.5F,-1.5F,-1F,3F,3F,4F),PartPose.offset(0F,-2F,9F));
         body.addOrReplaceChild("leg0",CubeListBuilder.create()
@@ -74,19 +75,20 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
     }
 
     /** Pixel Studio geometry, in Minecraft model coordinates. */
-    public static LayerDefinition createCubLayer() {
+    public static LayerDefinition createCubLayer() {return createCubLayer(false);}
+    public static LayerDefinition createCubLayer(boolean black) {
         var mesh=new MeshDefinition();
         var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
                 .texOffs(0,0).addBox(-4.5F,-4F,-6.5F,9F,7F,13F)
-                .texOffs(16,20).addBox(-3.5F,-5F,-7.5F,7F,4F,7F),PartPose.offset(0F,17F,0F));
+                .texOffs(16,20).addBox(-3.5F,black?-4.25F:-5F,-7.5F,7F,4F,7F),PartPose.offset(0F,17F,0F));
         var head=body.addOrReplaceChild("head",CubeListBuilder.create()
                 .texOffs(44,0).addBox(-4F,-3.5F,-6.5F,8F,7F,7F),PartPose.offset(0F,0F,-5F));
         head.addOrReplaceChild("snout",CubeListBuilder.create()
                 .texOffs(44,20).addBox(-1.5F,-1F,-3.75F,3F,3F,4F),PartPose.offset(0F,1F,-5F));
         head.addOrReplaceChild("earL",CubeListBuilder.create()
-                .texOffs(68,20).addBox(-1F,-2F,-1F,2F,2F,2F),PartPose.offset(2.85F,-3.1F,-4.6F));
+                .texOffs(68,20).addBox(-1F,-2F,-1F,2F,2F,2F),PartPose.offset(black?2.50F:2.85F,-3.1F,-4.6F));
         head.addOrReplaceChild("earR",CubeListBuilder.create()
-                .texOffs(76,20).addBox(-1F,-2F,-1F,2F,2F,2F),PartPose.offset(-2.85F,-3.1F,-4.6F));
+                .texOffs(76,20).addBox(-1F,-2F,-1F,2F,2F,2F),PartPose.offset(black?-2.50F:-2.85F,-3.1F,-4.6F));
         body.addOrReplaceChild("tail",CubeListBuilder.create()
                 .texOffs(58,20).addBox(-1F,-1F,-0.7F,2F,2F,3F),PartPose.offset(0F,-1F,5.7F));
         body.addOrReplaceChild("leg0",CubeListBuilder.create()

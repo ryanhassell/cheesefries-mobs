@@ -139,6 +139,10 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
     /** Both sides, built with the animal: what the model draws, eased. */
     private final Look look=new Look();
 
+    @Override public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        return org.realisticworldgen.fabric.mob.WaterSpawn.fits(this,level);
+    }
+
     public SeaOtter(EntityType<? extends SeaOtter> type,Level level) {
         super(type,level);
         fed=FED/3+random.nextInt(FED_SPREAD);

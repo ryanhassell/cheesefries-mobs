@@ -31,12 +31,12 @@ public final class Minds {
         return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals(path);
     }
     /** Wolves, and this mod's bear and snow leopard (BF-B3): what hunts the grazers. */
-    public static final Predicate<Entity> LAND_HUNTERS=e->is(e,"wolf")||is(e,"brown_bear")||is(e,"polar_bear")||is(e,"snow_leopard");
+    public static final Predicate<Entity> LAND_HUNTERS=e->is(e,"wolf")||(is(e,"brown_bear")||is(e,"black_bear"))||is(e,"polar_bear")||is(e,"snow_leopard");
     /** Orcas: what hunts the sea's mammals. */
     public static final Predicate<Entity> ORCAS=e->is(e,"orca");
     /** The entity type paths that take a small animal on the ground. MORE FAUNA (G0 1.4, D-G0-3) adds the raccoon, the lynx and
      *  the sturgeon, so the crayfish, squirrel, sable, painted turtle, newt and every other small fear set shy from them. */
-    public static final java.util.Set<String> SMALL_HUNTER_PATHS=java.util.Set.of("fox","fennec","wolf","cat","ocelot","brown_bear",
+    public static final java.util.Set<String> SMALL_HUNTER_PATHS=java.util.Set.of("fox","fennec","wolf","cat","ocelot","brown_bear","black_bear",
             "raccoon","lynx","sturgeon");
     /** Foxes and wolves and bears (and the raccoon, lynx and sturgeon): what takes a small animal on the ground. */
     public static final Predicate<Entity> SMALL_HUNTERS=e->SMALL_HUNTER_PATHS.contains(
@@ -254,7 +254,7 @@ public final class Minds {
      *  point of lying in it. It lets a person or a heron within about three blocks before it glides off; it keeps no company. */
     public static final Mind.Profile FLOUNDER=new Mind.Profile(Senses.Perception.small(8,6))
             .wary(3,2).style(Mind.Style.FLEE)
-            .fears(e->is(e,"heron")||is(e,"river_otter")||is(e,"brown_bear"))
+            .fears(e->is(e,"heron")||is(e,"river_otter")||(is(e,"brown_bear")||is(e,"black_bear")))
             .needs(2,0,0).hours(Mind.Hours.ANY);
 
     // SLOT minnow (SF-5)
@@ -271,7 +271,7 @@ public final class Minds {
     /** SMALL FAUNA 2.6. A brook trout: a lateral line and sharp eyes, a short sudden flight from what eats it (the otter, the
      *  heron, the brown bear) and from a hand, and otherwise it holds its lee. */
     public static final Mind.Profile BROOK_TROUT=new Mind.Profile(Senses.Perception.small(9,10))
-            .wary(9,4.5).style(Mind.Style.FLEE).fears(e->is(e,"river_otter")||is(e,"heron")||is(e,"brown_bear"))
+            .wary(9,4.5).style(Mind.Style.FLEE).fears(e->is(e,"river_otter")||is(e,"heron")||(is(e,"brown_bear")||is(e,"black_bear")))
             .needs(2,0,0).hours(Mind.Hours.ANY);
 
     // SLOT yellow_perch (SF-7): its Mind.Profile goes here
@@ -283,7 +283,7 @@ public final class Minds {
      *  and it works in the dark. A short flight from what eats it (the otter, the heron, the brown bear) and from a hand; it keeps
      *  the night and rests by day in its hole. */
     public static final Mind.Profile CATFISH=new Mind.Profile(new Senses.Perception(6,280,10,8,true))
-            .wary(7,3.5).style(Mind.Style.FLEE).fears(e->is(e,"river_otter")||is(e,"heron")||is(e,"brown_bear"))
+            .wary(7,3.5).style(Mind.Style.FLEE).fears(e->is(e,"river_otter")||is(e,"heron")||(is(e,"brown_bear")||is(e,"black_bear")))
             .needs(2,0,0).hours(Mind.Hours.NIGHT);
 
     // SLOT herring (SF-10)
@@ -307,14 +307,14 @@ public final class Minds {
      *  great nose, and it works in the dark. It keeps the night (by day it lies buried) and makes a short flight from what eats it
      *  (the otter, the heron, the brown bear) and from a hand. */
     public static final Mind.Profile EEL=new Mind.Profile(new Senses.Perception(5,200,10,10,true))
-            .wary(6,3.5).style(Mind.Style.FLEE).fears(e->is(e,"river_otter")||is(e,"heron")||is(e,"brown_bear"))
+            .wary(6,3.5).style(Mind.Style.FLEE).fears(e->is(e,"river_otter")||is(e,"heron")||(is(e,"brown_bear")||is(e,"black_bear")))
             .needs(2,0,0).hours(Mind.Hours.NIGHT);
 
     // SLOT sculpin (SF-13): its Mind.Profile goes here
     /** SMALL FAUNA 2.13. A sculpin feels the stream through its lateral line: a short sight, good hearing, a short sharp flight from
      *  what eats it (the otter, the heron, the brook trout, the eel, the brown bear) and from a hand, and otherwise it sits. */
     public static final Mind.Profile SCULPIN=new Mind.Profile(Senses.Perception.small(7,8))
-            .wary(6,3).style(Mind.Style.FLEE).fears(e->is(e,"river_otter")||is(e,"heron")||is(e,"brook_trout")||is(e,"eel")||is(e,"brown_bear"))
+            .wary(6,3).style(Mind.Style.FLEE).fears(e->is(e,"river_otter")||is(e,"heron")||is(e,"brook_trout")||is(e,"eel")||(is(e,"brown_bear")||is(e,"black_bear")))
             .needs(2,0,0).hours(Mind.Hours.ANY);
 
     // SLOT archerfish (SF-14): its Mind.Profile goes here
@@ -526,7 +526,7 @@ public final class Minds {
      *  other prey of this mod waits for a person at 14 or less). It fears the big cats and bears by type (a wolf is the scatter's, {@code ScatterGoal} in
      *  {@code Ostrich}), keeps the day, and hears another kind's alarm (the giraffe's) through {@link Mind#overheard}. Its style is FLEE: hit, it runs. */
     public static final Mind.Profile OSTRICH=new Mind.Profile(Senses.Perception.grazer(40,30))
-            .wary(34,16).style(Mind.Style.FLEE).fears(e->is(e,"lion")||is(e,"tiger")||is(e,"brown_bear")||is(e,"snow_leopard"))
+            .wary(34,16).style(Mind.Style.FLEE).fears(e->is(e,"lion")||is(e,"tiger")||(is(e,"brown_bear")||is(e,"black_bear"))||is(e,"snow_leopard"))
             .needs(3,2,1).hours(Mind.Hours.DAY).herd(8);
 
     // SLOT BF-B2
@@ -541,7 +541,7 @@ public final class Minds {
      *  rather than facing one), wary of wolves and bears; it eats a kill at a sitting and then goes days without (its hunt keeps the two-day
      *  clock itself), drinks seldom and lies up in the day. */
     public static final Mind.Profile SNOW_LEOPARD=new Mind.Profile(Senses.Perception.hunter(24,30))
-            .wary(26,10).style(Mind.Style.FLEE).fears(e->is(e,"wolf")||is(e,"brown_bear")||is(e,"polar_bear")).needs(1,1,1)
+            .wary(26,10).style(Mind.Style.FLEE).fears(e->is(e,"wolf")||(is(e,"brown_bear")||is(e,"black_bear"))||is(e,"polar_bear")).needs(1,1,1)
             .hours(Mind.Hours.TWILIGHT);
 
     // SLOT BF-B4
@@ -556,7 +556,7 @@ public final class Minds {
      *  distance. It fears bears and the big cats (a wolf is the SCATTER's, {@code ScatterGoal} in {@code Saiga}, so the mind never runs the
      *  herd twice from the thing the scatter answers); it keeps the day and a herd of about ten. */
     public static final Mind.Profile SAIGA=new Mind.Profile(Senses.Perception.grazer(30,34))
-            .wary(30,14).style(Mind.Style.BUNCH).fears(e->is(e,"brown_bear")||is(e,"polar_bear")||is(e,"snow_leopard")||is(e,"lynx"))
+            .wary(30,14).style(Mind.Style.BUNCH).fears(e->(is(e,"brown_bear")||is(e,"black_bear"))||is(e,"polar_bear")||is(e,"snow_leopard")||is(e,"lynx"))
             .needs(3,2,1).hours(Mind.Hours.DAY).herd(10);
 
     // SLOT LF2-B3
@@ -633,7 +633,7 @@ public final class Minds {
     /** An untamed wolf, the brown bear and the lynx (a string id: it matches once the lynx exists): what a badger runs from. Not the fox or
      *  the cat, which {@link #SMALL_HUNTERS} lists: a badger does not run from a fox. */
     public static final Predicate<Entity> BADGER_FEARS=e->is(e,"wolf")&&!(e instanceof net.minecraft.world.entity.TamableAnimal t&&t.isTame())
-            ||is(e,"brown_bear")||is(e,"lynx");
+            ||(is(e,"brown_bear")||is(e,"black_bear"))||is(e,"lynx");
     /** MORE FAUNA 3. A European badger: poor eyes, a keen nose and ear, a shy night animal that goes into its sett rather than far. A person
      *  inside ten blocks is a fright; it runs 5. Nocturnal; eats twice a night; never drinks (worms are wet enough). */
     public static final Mind.Profile BADGER=new Mind.Profile(new Senses.Perception(10,280,16,26,true))
@@ -746,7 +746,7 @@ public final class Minds {
      *  dark, holds a deep hole by day, and flees in a short burst only from what can hurt it (the brown bear) and from a hand. Nothing
      *  else in the mod eats an adult. Senses asked once in 20 ticks (every MORE FAUNA profile). */
     public static final Mind.Profile STURGEON=new Mind.Profile(new Senses.Perception(6,280,10,8,true))
-            .wary(6,3.5).style(Mind.Style.FLEE).fears(e->is(e,"brown_bear"))
+            .wary(6,3.5).style(Mind.Style.FLEE).fears(e->(is(e,"brown_bear")||is(e,"black_bear")))
             .needs(2,0,0).hours(Mind.Hours.NIGHT).senseEvery(20);
 
     // SLOT snowshoe_hare (MF-B6)

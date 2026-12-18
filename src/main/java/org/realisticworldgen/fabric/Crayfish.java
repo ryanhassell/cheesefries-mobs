@@ -122,6 +122,10 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
      *  constructor, before this class's own fields are. */
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.CRAYFISH,random);return mind;}
 
+    @Override public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        return org.realisticworldgen.fabric.mob.WaterSpawn.fits(this,level);
+    }
+
     public Crayfish(EntityType<? extends Crayfish> type,Level level) {
         super(type,level);
         // It WALKS the bed: water costs it nothing to path through and it never floats.

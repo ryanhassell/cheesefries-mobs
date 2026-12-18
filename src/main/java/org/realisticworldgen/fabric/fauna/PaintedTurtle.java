@@ -118,6 +118,10 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
     /** Client only, the render contract, eased, with the previous value. */
     public float bask,baskO,neck,neckO,slide,slideO,swimE,swimEO;
 
+    @Override public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        return org.realisticworldgen.fabric.mob.WaterSpawn.fits(this,level);
+    }
+
     public PaintedTurtle(EntityType<? extends PaintedTurtle> type,Level level) {
         super(type,level);
         setPathfindingMalus(PathType.WATER,0F);

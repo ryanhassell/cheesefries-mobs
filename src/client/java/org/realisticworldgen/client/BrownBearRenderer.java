@@ -31,14 +31,28 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
     static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/brown_bear.png"),
             CUB_TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/brown_bear_cub.png");
 
-    public BrownBearRenderer(EntityRendererProvider.Context context) {
-        super(context,new BrownBearModel(context.bakeLayer(LAYER),false),
-                new BrownBearModel(context.bakeLayer(CUB_LAYER),true),.9F);
+    public static final ModelLayerLocation BLACK=new ModelLayerLocation(
+            Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"black_bear"),"main");
+    public static final ModelLayerLocation BLACK_CUB=new ModelLayerLocation(
+            Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"black_bear"),"cub");
+    private static final Identifier BLACK_SKIN=skin("black_bear"),BLACK_SLEEP=skin("black_bear_sleep"),
+            YOUNG=skin("black_bear_cub"),YOUNG_SLEEP=skin("black_bear_cub_sleep");
+    private static Identifier skin(String id) {
+        return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/"+id+".png");
+    }
+    private final boolean black;
+
+    public BrownBearRenderer(EntityRendererProvider.Context context) {this(context,false);}
+    public BrownBearRenderer(EntityRendererProvider.Context context,boolean black) {
+        super(context,new BrownBearModel(context.bakeLayer(black?BLACK:LAYER),false),
+                new BrownBearModel(context.bakeLayer(black?BLACK_CUB:CUB_LAYER),true),.9F);
+        this.black=black;
         // R311: a piece of meat picked up off the ground, carried across the jaws at the snout (the cub's snout is its own).
         addLayer(new HeldMeat.Layer<>(this,BrownBearModel::toMouth,HeldMeat.BEAR,HeldMeat.BEAR_CUB));
     }
     /** The cub has a skin of its own, laid on its own sheet: the cub's model is its own build, drawn at scale 1. */
     @Override public Identifier getTextureLocation(BrownBearRenderState state) {
+        if(black) return state.isBaby?(state.sleep>.82F?YOUNG_SLEEP:YOUNG):(state.sleep>.82F?BLACK_SLEEP:BLACK_SKIN);
         return coat(state.isBaby,state.sleep);
     }
     static Identifier coat(boolean cub,float sleep) {

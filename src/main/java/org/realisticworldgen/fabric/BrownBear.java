@@ -170,6 +170,38 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     public int fishLanded() {return fishing==null?0:fishing.landed();}
     private boolean foraging;
     private int angry,seen,near=Integer.MAX_VALUE;
+    private int warning,retreat,afterHit;
+    private UUID frightenedBy;
+    private final BearEncounter encounter=new BearEncounter();
+
+    public boolean blackBear() {return getType()==BrownBearContent.BLACK_BEAR;}
+    private EntityType<BrownBear> familyType() {return blackBear()?BrownBearContent.BLACK_BEAR:BrownBearContent.BROWN_BEAR;}
+    public boolean retreating() {return retreat>0;}
+
+    private void backDown() {
+        angry=warning=denCharge=0;
+        setTarget(null);
+        getNavigation().stop();
+    }
+
+    private void flee(Player player) {
+        if(retreat==0) backDown();
+        frightenedBy=player.getUUID();
+        retreat=120;
+        if(asleep()) {disturbedWake=true;disturbance.reset();calm=0;}
+    }
+
+    private void confront(Player player,boolean hit) {
+        if(blackBear()&&hit) {flee(player);return;}
+        if(retreat>0) return;
+        if(hit) {afterHit=60;warning=0;}
+        if(getTarget()!=player&&afterHit==0) {
+            warning=16;
+            playSound(AtmosphereContent.voice("bear","jawpop"),.7F,.92F+random.nextFloat()*.14F);
+        }
+        angry=ANGRY_FOR;
+        setTarget(player);
+    }
     /** Server only: whether the swipe now running has already been spoken for, so one swipe makes one splash. */
     private boolean swiped;
     private BlockPos tree,den,bed,home;
@@ -235,7 +267,14 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         goalSelector.addGoal(0,new FloatGoal(this));
         // Winter first: a denned bear does nothing else, and the goal holds MOVE, LOOK and JUMP so nothing can start.
         goalSelector.addGoal(1,denGoal);
-        goalSelector.addGoal(2,new MeleeAttackGoal(this,1.35,true));
+        goalSelector.addGoal(1,new AvoidEntityGoal<>(this,Player.class,24F,1.5,1.65,
+                living->retreat>0&&living.getUUID().equals(frightenedBy)));
+        goalSelector.addGoal(2,new MeleeAttackGoal(this,1.35,true) {
+            @Override public boolean canUse() {return warning==0&&retreat==0&&super.canUse();}
+            @Override public boolean canContinueToUse() {
+                return warning==0&&retreat==0&&super.canContinueToUse();
+            }
+        });
         // A CUB keeps up with its mother before anything else.
         goalSelector.addGoal(2,new FollowMotherGoal(this,this::motherOf,7,3.5,1.0,1.35));
         // THE FOOD, while it is hungry, the easiest first.
@@ -274,7 +313,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         });
         goalSelector.addGoal(13,new LookAtPlayerGoal(this,Player.class,10F));
         goalSelector.addGoal(14,new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1,new HurtByTargetGoal(this));
+        targetSelector.addGoal(1,new HurtByTargetGoal(this,Player.class));
     }
     /** R399. One stroke of the claw sharpening: the dull bark scratch, on the tick the paw goes down the trunk (the goal
      *  calls this on the animation's five strikes), quiet. */
@@ -515,7 +554,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
             int year=yearIndex(Seasons.tick(level),Seasons.seasonLatitude(level,blockPosition())<0);
             if(decidedYear!=year) {
                 decidedYear=year;
-                int near=level.getEntitiesOfClass(BrownBear.class,getBoundingBox().inflate(BIRTH_RANGE),b->b!=this).size();
+                int near=level.getEntitiesOfClass(BrownBear.class,getBoundingBox().inflate(BIRTH_RANGE),b->b!=this&&b.getType()==getType()).size();
                 expecting=becomesExpecting(true,true,!cubs().isEmpty(),expectingRoll(getUUID(),year),near);
             }
         } else if(expecting&&at>=HARD_WAKE&&at<EXPECT_FROM) expecting=false;
@@ -526,7 +565,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         expecting=false;
         int litter=litterOf(random.nextInt(20));
         for(int i=0;i<litter;i++) {
-            var cub=BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.BREEDING);
+            var cub=familyType().create(level,EntitySpawnReason.BREEDING);
             if(cub==null) continue;
             cub.setBaby(true);
             cub.setAge(cubSpawnAge(at));
@@ -588,8 +627,10 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     private void disturb(Player who) {
         disturbedWake=true;disturbance.reset();calm=0;
         sowWake=!cubs().isEmpty()||withCub();
+        if(retreat>0) return;
         if(sowWake) {
             denCharge=DEN_CHARGE_TICKS;
+            if(who!=null) warning=16;
             angry=ANGRY_FOR;
             if(who!=null) setTarget(who);
             playSound(AtmosphereContent.voice("bear","jawpop"),.7F,.92F+random.nextFloat()*.14F);
@@ -708,7 +749,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         // A countdown, not tickCount % 20: this is asked from goals, which run on every other tick only.
         if(--motherLook>0||!(level() instanceof ServerLevel server)) return null;
         motherLook=20;
-        motherSeen=server.getEntity(mother) instanceof BrownBear sow?sow:null;
+        motherSeen=server.getEntity(mother) instanceof BrownBear sow&&sow.getType()==getType()?sow:null;
         return motherSeen;
     }
     /** A sow's cubs within reach, refreshed once a second. */
@@ -718,7 +759,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
             familyLook=20;
             cubsSeen.clear();
             for(var other:level().getEntitiesOfClass(BrownBear.class,getBoundingBox().inflate(32),
-                    b->b.isBaby()&&getUUID().equals(b.mother))) cubsSeen.add(other);
+                    b->b.isBaby()&&b.getType()==getType()&&getUUID().equals(b.mother))) cubsSeen.add(other);
         }
         return cubsSeen;
     }
@@ -770,6 +811,9 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
 
     @Override protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        if(warning>0) warning--;
+        if(afterHit>0) afterHit--;
+        if(retreat>0&&--retreat==0) frightenedBy=null;
         if(angry>0&&--angry==0) setTarget(null);
         boolean under=asleep();
         if(groggy>0) groggy--;
@@ -806,20 +850,27 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         swiped=swiping;
         if(home==null) home=blockPosition();
         if(under) return;
-        // The guard check, at most five times a second and over the widest of the three distances.
-        if(tickCount%4!=0) return;
-        var close=level.getNearestPlayer(this,CUB_GUARD+6);
-        if(close==null||close.isSpectator()||close.isCreative()) {seen=0;near=Integer.MAX_VALUE;calm+=4;return;}
+        // Follow the threatened player through the warning, including short stops between AI looks.
+        Player close=getTarget() instanceof Player target&&target.isAlive()&&!target.isSpectator()&&!target.isCreative()
+                &&distanceToSqr(target)<400?target:level.getNearestPlayer(this,CUB_GUARD+6);
+        if(close==null||close.isSpectator()||close.isCreative()) {
+            encounter.reset();seen=0;near=Integer.MAX_VALUE;calm++;return;
+        }
         near=(int)Math.min(Integer.MAX_VALUE,close.distanceToSqr(this));
         double calmFrom=sowWake?CUB_GUARD:12;
-        calm=near>calmFrom*calmFrom?calm+4:0;
-        if(getSensing().hasLineOfSight(close)) seen++; else seen=Math.max(0,seen-1);
-        var why=provoked(close);
-        if(why==null) return;
-        angry=ANGRY_FOR;
-        setTarget(close);
-        // R398. The warning a bear actually gives before it comes is the JAW-POP, not a roar.
-        playSound(AtmosphereContent.voice("bear","jawpop"),.7F,.92F+random.nextFloat()*.14F);
+        calm=near>calmFrom*calmFrom?calm+1:0;
+        boolean visible=getSensing().hasLineOfSight(close);
+        var response=encounter.observe(close.getUUID(),blackBear(),visible,close.isSprinting(),
+                close.isShiftKeyDown(),close.getX(),close.getY(),close.getZ(),getX(),getZ());
+        if(response==BearEncounter.Response.RETREAT) {flee(close);return;}
+        if(retreat>0) return;
+        if(response==BearEncounter.Response.SETTLE&&afterHit==0) {
+            if(getTarget()==close) backDown();
+            return;
+        }
+        if(tickCount%4!=0) return;
+        if(visible) seen++; else seen=Math.max(0,seen-1);
+        if(provoked(close)!=null) confront(close,false);
     }
 
     /** WHY this bear would go for this player, or null. The three rules of R304, in the order a bear applies them. */
@@ -836,7 +887,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     public boolean withCub() {
         if(!cubs().isEmpty()) for(var cub:cubsSeen) if(cub.distanceToSqr(this)<CUB_GUARD*CUB_GUARD) return true;
         for(var other:level().getEntitiesOfClass(BrownBear.class,getBoundingBox().inflate(9)))
-            if(other!=this&&other.isBaby()) return true;
+            if(other!=this&&other.getType()==getType()&&other.isBaby()) return true;
         return false;
     }
     /** Standing over food: at its fishing station in a run, working a nest, eating meat, or standing over meat or fish
@@ -861,7 +912,8 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         } else if(hurt&&source.getEntity() instanceof Player player) {
             // A cub that is hurt squalls and its mother comes: the cub itself runs to her.
             var mum=isBaby()?motherOf():this;
-            if(mum!=null) {mum.angry=ANGRY_FOR;mum.setTarget(player);}
+            if(blackBear()&&isBaby()) flee(player);
+            if(mum!=null) mum.confront(player,true);
         }
         return hurt;
     }
@@ -898,7 +950,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
 
     @Override public boolean isFood(ItemStack stack) {return false;}
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
-        return BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.BREEDING);
+        return other.getType()==getType()?familyType().create(level,EntitySpawnReason.BREEDING):null;
     }
     @Override public EntityDimensions getDefaultDimensions(Pose pose) {
         return isBaby()?BrownBearContent.CUB_SIZE:super.getDefaultDimensions(pose);
@@ -957,7 +1009,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
             int litter=litterOf(random.nextInt(20));
             setFemale(true);
             for(int i=0;i<litter;i++) {
-                var cub=BrownBearContent.BROWN_BEAR.create(level.getLevel(),EntitySpawnReason.NATURAL);
+                var cub=familyType().create(level.getLevel(),EntitySpawnReason.NATURAL);
                 if(cub==null) continue;
                 cub.setBaby(true);
                 // A natural-spawn cub stays a cub until the second spring, like a born one (5.1), not for a day.

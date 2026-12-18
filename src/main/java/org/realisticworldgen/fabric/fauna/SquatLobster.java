@@ -93,6 +93,10 @@ public final class SquatLobster extends PathfinderMob implements Bucketable,Squa
     /** Client only, the render contract: each eased, with its previous value. */
     public float freeze,freezeO,scatter,scatterO;
 
+    @Override public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        return org.realisticworldgen.fabric.mob.WaterSpawn.fits(this,level);
+    }
+
     public SquatLobster(EntityType<? extends SquatLobster> type,Level level) {
         super(type,level);
         // It WALKS the bed under water, as the crayfish does; heat is a wall.

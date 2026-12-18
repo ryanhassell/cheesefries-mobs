@@ -1,0 +1,38 @@
+@art 1
+@name black_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Minecraft inventory spawn egg
+
+[palette base]
+a = 121015 ink
+b = 211e25 shadow
+c = 302d34 coat
+d = 3e3b43 graphite
+e = 52505b edge
+f = 716e79 rim
+g = 9b99a1 shine
+h = dca776 honey
+i = bc8055 buff
+j = 935f42 ochre
+k = 694334 chestnut
+l = 030207 eye
+
+[black_bear_spawn_egg 16x16 @ 0,0]
+......aaaa......
+..aa.aafefa.aa..
+.afeafgedeeaaba.
+.aebefeddddcbaa.
+..aaefdddddcaa..
+..aefdddeeccba..
+..afeddeedddba..
+..aeddfeeedcca..
+..aedlededldba..
+..aeddddedddba..
+..adcchkkbicba..
+..acbhiblljcca..
+...accijjjcca...
+....acbcbcba....
+.....aabbba.....
+......aaaa......

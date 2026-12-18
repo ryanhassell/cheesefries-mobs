@@ -61,6 +61,12 @@ public final class BrownBearContent {
     public static final EntityType<BrownBear> BROWN_BEAR=EntityType.Builder.of(BrownBear::new,MobCategory.CREATURE)
             .sized(.95F,1.35F).eyeHeight(1.0F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("brown_bear")));
+    public static final EntityType<BrownBear> BLACK_BEAR=EntityType.Builder.of(BrownBear::new,MobCategory.CREATURE)
+            .sized(.95F,1.25F).eyeHeight(.95F).clientTrackingRange(12)
+            .build(ResourceKey.create(Registries.ENTITY_TYPE,id("black_bear")));
+    public static final Item BLACK_BEAR_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
+            .setId(ResourceKey.create(Registries.ITEM,id("black_bear_spawn_egg"))).spawnEgg(BLACK_BEAR));
+
     /** A cub: half the animal, and the reason the widest of R304's three guard distances exists. */
     public static final EntityDimensions CUB_SIZE=EntityDimensions.scalable(.75F,.7F).withEyeHeight(.6F);
 
@@ -80,6 +86,11 @@ public final class BrownBearContent {
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("brown_bear"),BROWN_BEAR);
         Registry.register(BuiltInRegistries.ITEM,id("brown_bear_spawn_egg"),BROWN_BEAR_SPAWN_EGG);
+        Registry.register(BuiltInRegistries.ENTITY_TYPE,id("black_bear"),BLACK_BEAR);
+        Registry.register(BuiltInRegistries.ITEM,id("black_bear_spawn_egg"),BLACK_BEAR_SPAWN_EGG);
+        SpawnPlacements.register(BLACK_BEAR,SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                BrownBear::checkSpawnRules);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries->entries.accept(BLACK_BEAR_SPAWN_EGG));
         // Written here rather than left to Fabric's mob builder so the in-memory tests, which have no mixins, register
         // the same way the game does.
         SpawnPlacements.register(BROWN_BEAR,SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -88,9 +99,13 @@ public final class BrownBearContent {
     }
     /** The biome modification needs Fabric's mixins, so the initializer registers it separately. */
     public static void registerSpawns() {
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.FOREST,Biomes.BIRCH_FOREST,
+                Biomes.OLD_GROWTH_BIRCH_FOREST,Biomes.DARK_FOREST,Biomes.TAIGA,Biomes.OLD_GROWTH_PINE_TAIGA),
+                MobCategory.CREATURE,BLACK_BEAR,2,1,1);
         BiomeModifications.addSpawn(BiomeSelectors.includeByKey(WOODS),MobCategory.CREATURE,BROWN_BEAR,WEIGHT,LEAST,MOST);
     }
     public static void registerAttributes() {
+        FabricDefaultAttributeRegistry.register(BLACK_BEAR,BrownBear.createAttributes());
         FabricDefaultAttributeRegistry.register(BROWN_BEAR,BrownBear.createAttributes());
     }
     /** Named so a test can hold the spawner entry the biome list gives without loading the biome registry. */

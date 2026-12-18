@@ -254,7 +254,7 @@ public final class LandStock {
             org.realisticworldgen.fabric.fauna.MarmotContent.STOCK_SPREAD,NEAR_MIN,NEAR_MAX));
 
         var gated=new ArrayList<Row>(rows.size());
-        for(var r:rows) gated.add(gate(r));
+        for(var r:rows) gated.add(moreFauna(r)?gate(r):r);
         return gated;
     }
 

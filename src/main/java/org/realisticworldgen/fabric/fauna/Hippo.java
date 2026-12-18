@@ -87,6 +87,10 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
     private UUID parent;
     private final TrailWear.Book book=new TrailWear.Book();
 
+    @Override public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        return org.realisticworldgen.fabric.mob.WaterSpawn.fits(this,level);
+    }
+
     public Hippo(EntityType<? extends Hippo> type,Level level) {
         super(type,level);
         // Water is where it works: it walks the bed, so water does not cost it a step.

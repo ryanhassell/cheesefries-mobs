@@ -121,6 +121,10 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     /** Ticks of a landing's last third of the hop show, and of the slide into the water. */
     public static final int LAND_TICKS=4,SLIDE_TICKS=26;
 
+    @Override public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        return org.realisticworldgen.fabric.mob.WaterSpawn.fits(this,level);
+    }
+
     public Mudskipper(EntityType<? extends Mudskipper> type,Level level) {
         super(type,level);
         setPathfindingMalus(PathType.WATER,0);

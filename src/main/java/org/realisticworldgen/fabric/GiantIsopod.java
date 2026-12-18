@@ -85,6 +85,10 @@ public final class GiantIsopod extends PathfinderMob implements Mind.Holder,MobB
      *  built inside the Mob constructor, before this class's own fields are. Server-side only in use. */
     private Mind mind;
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.GIANT_ISOPOD,random);return mind;}
+    @Override public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
+        return org.realisticworldgen.fabric.mob.WaterSpawn.fits(this,level);
+    }
+
     public GiantIsopod(EntityType<? extends GiantIsopod> type,Level level) {
         super(type,level);
         // It WALKS the sea floor. Water costs it nothing to path through and it never floats: an isopod that bobbed up

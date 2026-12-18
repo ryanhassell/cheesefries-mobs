@@ -156,6 +156,73 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             server.runCommand("tp @a "+(x+.5)+" "+y+" "+(z-3.5)+" 0 0");
             server.runCommand("gamemode survival @a");
             context.waitTicks(5);
+            // Exercise the encounter AI on flat, empty ground before the other wildlife fixtures.
+            for(String scenario:List.of("still","crouch","hit","rush","counter")){
+                server.runCommand("tp @a "+(x+.5)+" "+y+" "+(z-3.5)+" 0 0");
+                context.waitTicks(6);
+                boolean dark=scenario.equals("hit")||scenario.equals("rush");
+                var bearId=server.computeOnServer(s->{
+                    var level=s.overworld();
+                    var player=world.getConnection().getServerPlayer();
+                    var type=dark?org.realisticworldgen.fabric.BrownBearContent.BLACK_BEAR:
+                            org.realisticworldgen.fabric.BrownBearContent.BROWN_BEAR;
+                    var bear=java.util.Objects.requireNonNull(type.create(level,net.minecraft.world.entity.EntitySpawnReason.COMMAND));
+                    bear.setPos(x+.5,y,z+(scenario.equals("rush")?5.5:-.5));
+                    if(!level.addFreshEntity(bear))throw new AssertionError("No encounter");
+                    var cub=bear.getBreedOffspring(level,bear);
+                    if(cub==null||cub.getType()!=type)throw new AssertionError("Wrong cub type");
+                    cub.discard();
+                    if(scenario.equals("hit")||scenario.equals("counter")){
+                        if(!bear.hurtServer(level,level.damageSources().playerAttack(player),2))throw new AssertionError("Hit rejected");
+                    }
+                    return bear.getUUID();
+                });
+                if(scenario.equals("rush")){
+                    context.getInput().holdKey(o->o.keyUp);
+                    context.getInput().holdKey(o->o.keySprint);
+                }
+                if(scenario.equals("crouch"))context.getInput().holdKey(o->o.keyShift);
+                boolean warned=false,fled=false;
+                double gain=0;
+                try {
+                    for(int step=0;step<24;step++) {
+                        context.waitTicks(2);
+                        if(scenario.equals("rush")&&step==6){
+                            context.getInput().releaseKey(o->o.keyUp);
+                            context.getInput().releaseKey(o->o.keySprint);
+                        }
+                        var readout=server.computeOnServer(s->{
+                            var bear=(BrownBear)java.util.Objects.requireNonNull(s.overworld().getEntity(bearId));
+                            var player=world.getConnection().getServerPlayer();
+                            return new double[]{bear.angry()?1:0,bear.getTarget()==player?1:0,bear.retreating()?1:0,
+                                    bear.distanceTo(player),player.getHealth(),bear.getZ(),player.getZ()};
+                        });
+                        warned|=readout[0]>0;
+                        fled|=readout[2]>0;
+                        gain=Math.max(gain,readout[3]-(scenario.equals("rush")?9:3));
+                        if(step==5||step==23)System.out.println("BEAR_OBS "+scenario+" "+step+" "+java.util.Arrays.toString(readout));
+                        if(step==23){
+                            if(dark&&(!fled||readout[1]>0||gain<1))throw new AssertionError("No retreat "+scenario);
+                            if(!dark&&!scenario.equals("counter")&&((!warned&&scenario.equals("still"))||readout[0]>0||readout[1]>0||readout[4]<20))
+                                throw new AssertionError("Failed to settle "+scenario);
+                            if(scenario.equals("counter")&&(!warned||readout[1]==0))throw new AssertionError("Brown ignored attack");
+                        }
+                    }
+                } finally {
+                    context.getInput().releaseKey(o->o.keyUp);
+                    context.getInput().releaseKey(o->o.keySprint);
+                    context.getInput().releaseKey(o->o.keyShift);
+                    server.computeOnServer(s->{
+                        var bear=s.overworld().getEntity(bearId);
+                        if(bear!=null)bear.discard();
+                        world.getConnection().getServerPlayer().setHealth(20);
+                        return true;
+                    });
+                }
+                System.out.println("BEAR_ENCOUNTER_OK "+scenario+" warned="+warned+" fled="+fled+" gain="+gain);
+            }
+            server.runCommand("tp @a "+(x+.5)+" "+y+" "+(z-3.5)+" 0 0");
+            context.waitTicks(5);
             var heard=new java.util.concurrent.ConcurrentHashMap<String,Integer>();
             net.minecraft.client.sounds.SoundEventListener monitor=(sound,event,range)->{
                 var id=sound.getIdentifier();
@@ -648,7 +715,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             System.out.println("LIVE_RESULT roster="+roster.size()+" seen="+observed.size()+" missing="+missing+" calls="+seenCalls+" settled="+quiet+" poses="+poses);
             if(observed.getOrDefault("anglerfish",0)<20||observed.getOrDefault("sturgeon",0)<20)
                 throw new AssertionError("Fish did not stay tracked through a scan interval");
-            if(roster.size()!=124||!roster.containsAll(Set.of("barn_owl","snowy_owl"))||
+            if(roster.size()!=125||!roster.containsAll(Set.of("black_bear","barn_owl","snowy_owl"))||
                !missing.isEmpty()||seenCalls.size()!=2||quiet.size()!=2||
                !poses.contains("HISS")||poses.indexOf("SWIPE")<=poses.indexOf("HISS")||!swiped)throw new AssertionError("See LIVE_RESULT");
         }
