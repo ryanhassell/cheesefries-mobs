@@ -1,0 +1,38 @@
+@art 1
+@name wolverine_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style A wolverine with a gold stripe and dark mask
+
+[palette base]
+a = 1e1416 rim
+b = 2c2021 coal.dark
+c = 413039 coal.mid
+d = 5a4645 coal.lit
+e = 73594b coal.edge
+f = 472a21 coat.low
+g = 603c2b coat.brown
+h = 845433 coat.warm
+j = 9c6a3f coat.lit
+k = bb854b stripe
+l = e1b373 stripe.sun
+i = 09090b ink
+
+[wolverine_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ahjjha.....
+....alkjjhga....
+...akllkjjgha...
+...ajkkllkkka...
+..ahljjjhhhjka..
+..akghhjjhhgga..
+..akjjkkkjjhga..
+..ahiedccdeiga..
+..ahcdeeedcbfa..
+..agcdciicdbfa..
+..afdcbccbbfba..
+...abghjkhbba...
+....abjllkba....
+.....abggba.....
+......aaaa......

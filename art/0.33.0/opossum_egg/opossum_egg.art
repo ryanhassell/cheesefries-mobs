@@ -1,0 +1,38 @@
+@art 1
+@name opossum_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Pearl cheeks and a small pink nose
+
+[palette base]
+a = 29232b rim
+b = 1a1720 ear
+c = 423b45 fur.dark
+d = 655f67 fur.base
+e = 908a8a fur.light
+f = bab2a4 fur.tip
+g = d5cbb9 face.shade
+h = e8dfca face.cream
+j = f7efdd face.light
+i = 0d0b10 ink
+n = b87068 skin.dark
+p = ed9683 skin.light
+
+[opossum_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aeffea.....
+....aefefeda....
+...adeffedeca...
+...abbeeddcba...
+..abbbhedgbbba..
+..acgjjfgghgca..
+..aehjjhhjhgda..
+..aegihjjhifda..
+..adghhjjggfca..
+..aceghhhgfdca..
+..accfgppgecba..
+...acdennfcca...
+....acddecca....
+.....abccba.....
+......aaaa......

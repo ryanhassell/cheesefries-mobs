@@ -672,11 +672,20 @@ public final class SmallFaunaStock {
             },pos->level.hasChunkAt(pos)&&chosen.accepts.accepts(level,pos));
             tries-=Math.max(1,used[0]);
             int put=0;
+            Opossum parent=null;
             for(var pos:places) {
                 var entity=chosen.type().create(level,EntitySpawnReason.NATURAL);
                 if(entity==null) break;
                 prepare(entity,pos.getX()+.5,pos.getY(),pos.getZ()+.5,random.nextFloat()*360);
                 if(entity instanceof Mob mob) mob.finalizeSpawn(level,level.getCurrentDifficultyAt(pos),EntitySpawnReason.NATURAL,null);
+                // A pair of opossums shares the same local cap as two solitary animals.
+                if(entity instanceof Opossum possum) {
+                    if(parent==null)parent=possum;
+                    else {
+                        possum.setBaby(true);
+                        possum.setParent(parent.getUUID());
+                    }
+                }
                 level.addFreshEntity(entity);
                 live.add(entity.getUUID(),entity);
                 put++;
