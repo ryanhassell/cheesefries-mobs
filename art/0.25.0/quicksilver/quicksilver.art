@@ -1,0 +1,297 @@
+@art 1
+@name quicksilver
+@kind model
+@size 64x64
+@model quicksilver.model.json
+@palette-limit 14
+@style Quicksilver cave. Wet mirrored highlights and low reflected light, molten grey liquid with two burning cinnabar eyes.
+
+[palette base]
+a = 151926 ink
+b = 292f42 steel.black
+c = 414960 steel.dark
+d = 59637a steel.shade
+e = 78879a steel.blue
+f = 939fac steel.mid
+g = adb9c7 steel.base
+h = cbd4de steel.light
+i = e6ebef steel.shine
+j = fffffa glint
+k = 5f242d cinnabar.deep
+l = b63829 cinnabar.red
+m = ff693b cinnabar.fire
+n = ffa458 cinnabar.tip
+
+[pool.0.top 12x10 @ 10,14]
+defghhgffecd
+efhijiihhgfe
+fhjigfhijgfe
+gijheefhhgff
+gihfdcdeffgi
+fhffdccddfhj
+eghgedccdegh
+dghifedddeff
+dfhjhhhffggf
+cdefggghhged
+
+[pool.0.bottom 12x10 @ 22,14]
+bbccddedccbb
+ccdeddcbbbcc
+cddcbaaaabcd
+cdbaaaaabccd
+cbaaaaaaabcd
+cbaaabbaaabc
+cbbbcccbbaac
+dccbccccbbbc
+edccbbbbccdd
+cdddeeeedddc
+
+[pool.0.right 10x2 @ 0,24]
+dfhgeefghf
+bccbbcdcbd
+
+[pool.0.front 12x2 @ 10,24]
+eghhijgdfhif
+bcdfhghhedcb
+
+[pool.0.left 10x2 @ 22,24]
+dghgfedhif
+bcddcbcdcb
+
+[pool.0.back 12x2 @ 32,24]
+defggfefhhge
+bcdcbccdcdcb
+
+[core.0.top 9x8 @ 8,0]
+efghhhggf
+gijjighhg
+hjjigfgij
+gihfeedhi
+ghfddcdfg
+feecddeff
+gffcddfgh
+fhggffgii
+
+[core.0.bottom 9x8 @ 17,0]
+ddeeffedc
+cedccbcdc
+ccbaaabbd
+dbaaaaabc
+ebbaabaac
+dcbbabcbd
+cdcccddcd
+bdddeeddc
+
+[core.0.right 8x6 @ 0,8]
+ehhgffed
+hjjihgfe
+gghhiihe
+bbcdedcb
+ccbabccd
+dfgefgfe
+
+[core.0.front 9x6 @ 8,8]
+egfffgghg
+fhedccdfh
+gfbbabccf
+hjgbabcfg
+cijhfeghd
+efhjighfd
+
+[core.0.left 8x6 @ 17,8]
+fgfgghhe
+ghhiijjh
+dghihhgg
+cdedcbbb
+dcbbcddc
+eghggfef
+
+[core.0.back 9x6 @ 25,8]
+fhhgggfef
+gijjigfhi
+gghhiijjh
+bcdeedcbb
+dcbbabccf
+efgghhggd
+
+[head.0.top 7x6 @ 6,26]
+efggffe
+ghhedef
+hjjgedg
+ijiihhh
+ghijjii
+deghhhf
+
+[head.0.bottom 7x6 @ 13,26]
+bccddcb
+cbbabcc
+bbbaaac
+dcbbabc
+eedcbbd
+cdeffed
+
+[head.0.right 6x5 @ 0,32]
+fhijig
+fghhff
+bccdcb
+cbbabd
+dfghhf
+
+[head.0.front 7x5 @ 6,32]
+ghijjhf
+fjigedf
+ckddckd
+blncnlb
+dghihfe
+
+[head.0.left 6x5 @ 13,32]
+gghijh
+efhiig
+bbcddb
+dbaabc
+eghigf
+
+[head.0.back 7x5 @ 19,32]
+fhhgghf
+ghhiijh
+cdegedd
+dbabbcd
+eggfghf
+
+[bead.0.top 3x3 @ 23,37]
+ghg
+hji
+fih
+
+[bead.0.bottom 3x3 @ 26,37]
+bcd
+bac
+cde
+
+[bead.0.right 3x3 @ 20,40]
+gjh
+deg
+bcd
+
+[bead.0.front 3x3 @ 23,40]
+jih
+edc
+cfh
+
+[bead.0.left 3x3 @ 26,40]
+igh
+bdf
+fge
+
+[bead.0.back 3x3 @ 29,40]
+gih
+dcc
+bhe
+
+[left.0.top 3x7 @ 33,26]
+efg
+dgh
+fhg
+ehh
+gii
+hjj
+ehh
+
+[left.0.bottom 3x7 @ 36,26]
+ccb
+bbb
+abc
+abd
+bcc
+cdb
+bde
+
+[left.0.right 7x4 @ 26,33]
+eggihgf
+cddeijh
+abcdfii
+fghecde
+
+[left.0.front 3x4 @ 33,33]
+eij
+ghh
+fcb
+hid
+
+[left.0.left 7x4 @ 36,33]
+hijhfgf
+jihddhi
+hfdcbch
+dgehgig
+
+[left.0.back 3x4 @ 43,33]
+hgf
+jhc
+dbc
+fgd
+
+[right.0.top 3x7 @ 7,37]
+ggd
+hfe
+ihf
+hhg
+jig
+jhf
+hgf
+
+[right.0.bottom 3x7 @ 10,37]
+bbc
+ccb
+cba
+dba
+cbb
+bcc
+dec
+
+[right.0.right 7x4 @ 0,44]
+fhgghih
+ijjeegj
+dchiccf
+bcfihgd
+
+[right.0.front 3x4 @ 7,44]
+ihf
+jhd
+dcb
+gfd
+
+[right.0.left 7x4 @ 10,44]
+gihgfde
+eejhgfh
+cbfhdeg
+egcbcdf
+
+[right.0.back 3x4 @ 17,44]
+ghh
+ehj
+bcc
+dge
+
+[spill.0.top 6x4 @ 36,37]
+dghffe
+fijjhg
+efhiig
+cdfghf
+
+[spill.0.bottom 6x4 @ 42,37]
+bccdcb
+ccbbcd
+dbaabc
+cddccd
+
+[spill.0.right 4x1 @ 32,41]
+dfgc
+
+[spill.0.front 6x1 @ 36,41]
+dcegfd
+
+[spill.0.left 4x1 @ 42,41]
+dghd
+
+[spill.0.back 6x1 @ 46,41]
+cefihd

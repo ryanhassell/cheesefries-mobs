@@ -1,0 +1,38 @@
+@art 1
+@name lurker_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Minecraft inventory and HUD. Reflected metal and cinnabar.
+
+[palette base]
+a = 121626 ink
+b = 263044 blue.black
+c = 414e66 blue.steel
+d = 65738c slate
+e = 8e9fb7 silver
+f = afc2d6 pearl
+g = d0dfeb polished
+h = e8f2ff crest
+i = ffffff glint
+j = 742226 cinnabar
+k = d94123 red
+l = ff8e4c fire
+
+[quicksilver_lurker_spawn_egg 16x16 @ 0,0]
+.........aa.....
+......aaaiha....
+....aafgffca....
+...aghiihgaa....
+...aihggghfea...
+..ahigeddefda...
+..aghfdcbdccea..
+..agfbaaaabcda..
+..aebjjabjjaba..
+..adaklaalkaca..
+..afdbcefcbbda..
+..aegghhgfhgea..
+...acdfggedca...
+...aabbcccbaa...
+.....aaaaaa.....
+................

@@ -4,6 +4,14 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Quicksilver Lurker in 0.25.0
+
+Watch for red eyes along the edges of mercury pools. A Quicksilver Lurker slides along the cave floor, then lunges when you come within four blocks. Its melee hit can inflict Mercury Poisoning for eight seconds. The effect costs up to two hearts over that time and leaves at least half a heart. The bite itself can kill you. A player kill has a 35% chance to drop a cinnabar cluster.
+
+For natural encounters, install Biomes 0.3.2 on a planet with Mercury Caves. Without Biomes, use the Quicksilver Lurker Spawn Egg or `/summon realistic_worldgen:quicksilver_lurker`. There are no terrain changes.
+
+[See the Lurker model](art/0.25.0/lurker.png)
+
 ## Black bears and brown bear encounters in 0.24.0
 
 Black bears have charcoal coats, a flatter shoulder line and a warm muzzle. Look for them in the woods or use the Black Bear Spawn Egg. A black bear cub keeps its family's coat and gets its own sleeping face.
@@ -296,11 +304,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.24.0
+## Install 0.25.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.24.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.24.0/cheesefries-mobs-0.24.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.25.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.25.0/cheesefries-mobs-0.25.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.0) and [World Generator 0.10.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.0). [Biomes 0.3.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.2) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -318,7 +326,9 @@ Gradle fetches the matching Cheesefries dependencies from their GitHub releases.
 
 ## Wildlife game test
 
-On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes five bear encounters, a provoked snow leopard and both penguin displays, checks render states for 125 entries including black bears and both hunting owls, checks all five hollow woods, a sable choosing and leaving its den, anglerfish cooking and lure scans, player and predator sculpin catches and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
+On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes five bear encounters, a provoked snow leopard and both penguin displays, checks render states for 126 entries including the Lurker, black bears and both hunting owls, checks all five hollow woods, a sable choosing and leaving its den, anglerfish cooking and lure scans, player and predator sculpin catches and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
+
+Use `./gradlew -PmercuryTest runClientGameTest` for the dedicated Lurker test. It checks pursuit, hit rejection, poison duration, damage and expiration. It also checks that the surface excludes Lurkers. With Biomes present it runs Minecraft’s spawn routine in a generated chamber. With the base pair alone it verifies the same location excludes Lurkers.
 
 ## Related mods
 

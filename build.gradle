@@ -95,7 +95,18 @@ tasks.register('verifyMod') {
 check.dependsOn verifyMod
 
 // Opt in to a rendered game test on a machine with a display.
-if (project.hasProperty('wildlifeTest')) {
+if (project.hasProperty('wildlifeTest') || project.hasProperty('mercuryTest')) {
+    def mercuryTest = project.hasProperty('mercuryTest')
+    tasks.withType(ProcessResources).configureEach {
+        if (name == 'processGametestResources') {
+            inputs.property('mercuryTest', mercuryTest)
+            if (mercuryTest) {
+                filesMatching('fabric.mod.json') {
+                    filter { line -> line.replace('gametest.WildlifeClientTest', 'gametest.MercuryClientTest') }
+                }
+            }
+        }
+    }
     fabricApi {
         configureTests {
             createSourceSet = true

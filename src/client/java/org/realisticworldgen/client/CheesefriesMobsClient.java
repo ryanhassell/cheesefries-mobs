@@ -83,6 +83,8 @@ public final class CheesefriesMobsClient implements ClientModInitializer {
         EntityRendererRegistry.register(org.realisticworldgen.fabric.HerdContent.REINDEER,ReindeerRenderer::new);
         // R304. The brown bear, and its cub, which is the same layer at half the scale -- a cub has to read as a cub
         // from far enough away that a player gives the pair room.
+        ModelLayerRegistry.registerModelLayer(LurkerRenderer.LAYER, LurkerModel::createBodyLayer);
+        EntityRendererRegistry.register(org.realisticworldgen.fabric.mercury.MercuryContent.LURKER, LurkerRenderer::new);
         ModelLayerRegistry.registerModelLayer(BrownBearRenderer.BLACK,()->BrownBearModel.createBodyLayer(true));
         ModelLayerRegistry.registerModelLayer(BrownBearRenderer.BLACK_CUB,()->BrownBearModel.createCubLayer(true));
         EntityRendererRegistry.register(org.realisticworldgen.fabric.BrownBearContent.BLACK_BEAR,ctx->new BrownBearRenderer(ctx,true));
