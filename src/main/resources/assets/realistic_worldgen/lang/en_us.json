@@ -1,4 +1,9 @@
 {
+  "subtitles.realistic_worldgen.mob.gorilla.chest_beat": "Gorilla beats its chest",
+  "subtitles.realistic_worldgen.mob.gorilla.hoot": "Gorilla hoots",
+  "subtitles.realistic_worldgen.mob.gorilla.grunt": "Gorilla grunts",
+  "subtitles.realistic_worldgen.mob.gorilla.bark": "Gorilla barks",
+  "subtitles.realistic_worldgen.mob.gorilla.infant.whimper": "Gorilla infant whimpers",
   "subtitles.realistic_worldgen.mob.lion.roar": "Lion roars",
   "subtitles.realistic_worldgen.mob.lion.growl": "Lion growls",
   "subtitles.realistic_worldgen.mob.lion.huff": "Lion huffs",
@@ -102,6 +107,8 @@
   "item.realistic_worldgen.opossum_spawn_egg": "Virginia Opossum Spawn Egg",
   "entity.realistic_worldgen.ring_tailed_lemur": "Ring-tailed Lemur",
   "item.realistic_worldgen.ring_tailed_lemur_spawn_egg": "Ring-tailed Lemur Spawn Egg",
+  "entity.realistic_worldgen.gorilla": "Mountain Gorilla",
+  "item.realistic_worldgen.gorilla_spawn_egg": "Mountain Gorilla Spawn Egg",
   "entity.realistic_worldgen.whale_shark": "Whale Shark",
   "item.realistic_worldgen.whale_shark_spawn_egg": "Whale Shark Spawn Egg",
   "entity.realistic_worldgen.platypus": "Platypus",

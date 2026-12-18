@@ -65,7 +65,12 @@ public enum BigFaunaCall {
     OSTRICH_BOOM("mob.ostrich.boom"),
     OSTRICH_HISS("mob.ostrich.hiss"),
     OSTRICH_CHICK_PEEP("mob.ostrich.chick.peep"),
-    OSTRICH_FOOTFALL_RUN("mob.ostrich.footfall_run");
+    OSTRICH_FOOTFALL_RUN("mob.ostrich.footfall_run"),
+    GORILLA_CHEST_BEAT("mob.gorilla.chest_beat"),
+    GORILLA_HOOT("mob.gorilla.hoot"),
+    GORILLA_GRUNT("mob.gorilla.grunt"),
+    GORILLA_BARK("mob.gorilla.bark"),
+    GORILLA_INFANT_WHIMPER("mob.gorilla.infant.whimper");
 
     public final String key;
 

@@ -1,4 +1,49 @@
 {
+  "mob.gorilla.chest_beat": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gorilla_chest_beat",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gorilla.chest_beat"
+  },
+  "mob.gorilla.hoot": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gorilla_hoot",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gorilla.hoot"
+  },
+  "mob.gorilla.grunt": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gorilla_grunt",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gorilla.grunt"
+  },
+  "mob.gorilla.bark": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gorilla_bark",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gorilla.bark"
+  },
+  "mob.gorilla.infant.whimper": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gorilla_infant_whimper",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gorilla.infant.whimper"
+  },
   "mob.lion.roar": {
     "sounds": [
       {

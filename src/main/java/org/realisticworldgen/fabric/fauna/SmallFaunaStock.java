@@ -148,6 +148,10 @@ public final class SmallFaunaStock {
 
         /** Burrows belong to a single animal. Free-swimming fish may still share a cell. */
         List<BlockPos> cells(List<BlockPos> placed,int toPut) {
+            if(id.equals("gorilla")) {
+                var troop=List.copyOf(new LinkedHashSet<>(placed));
+                return troop.size()>=groupMin?troop:List.of();
+            }
             if(spot!=Spot.BURROW||placed.isEmpty())return placed;
             var unique=List.copyOf(new LinkedHashSet<>(placed));
             return unique.size()<Math.min(toPut,groupMin)?List.of():unique;
@@ -661,7 +665,7 @@ public final class SmallFaunaStock {
                 if(!near.holds(TABLE.indexOf(chosen),()->domainNear(planet,chosen,at))) continue;
             }
             int toPut=wanted(chosen,counts.ofType(chosen),counts.ofPool(chosen.pool),counts.ofSide(chosen));
-            if(toPut<=0) continue;
+            if(toPut<=0||chosen.id.equals("gorilla")&&counts.ofType(chosen)>0) continue;
             int mine=Math.min(tries,forced==null?TRIES_PER_SPECIES:TRIES),used[]={0};
             var places=choose(chosen,toPut,mine,random,()->{
                 used[0]++;
@@ -673,6 +677,7 @@ public final class SmallFaunaStock {
             tries-=Math.max(1,used[0]);
             int put=0;
             Opossum parent=null;
+            Gorilla silverback=null,mother=null;
             for(var pos:places) {
                 var entity=chosen.type().create(level,EntitySpawnReason.NATURAL);
                 if(entity==null) break;
@@ -684,6 +689,19 @@ public final class SmallFaunaStock {
                     else {
                         possum.setBaby(true);
                         possum.setParent(parent.getUUID());
+                    }
+                }
+                if(entity instanceof Gorilla ape) {
+                    if(silverback==null) {
+                        silverback=ape;
+                        ape.setSilverback(true);
+                    } else {
+                        ape.follow(silverback);
+                        if(mother==null)mother=ape;
+                        else if(put==2) {
+                            ape.setBaby(true);
+                            ape.setParent(mother.getUUID());
+                        }
                     }
                 }
                 level.addFreshEntity(entity);

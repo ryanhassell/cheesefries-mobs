@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "realistic_worldgen:gorilla",
+    "realistic_worldgen:hippo",
+    "realistic_worldgen:opossum",
+    "realistic_worldgen:sea_otter"
+  ]
+}

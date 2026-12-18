@@ -1,0 +1,38 @@
+@art 1
+@name gorilla_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Heavy brow and broad nose
+
+[palette base]
+a = 19171c rim
+b = 28252b hair.deep
+c = 38363b hair.base
+d = 48444a hair.mid
+e = 615b5e hair.high
+f = 80797a hair.tip
+i = 0b0a0d ink
+l = 262a33 skin.deep
+m = 414753 skin.low
+n = 606b78 skin.mid
+o = 83909b skin.high
+p = bd773b eye
+
+[gorilla_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....adeeca.....
+....aeffddda....
+...adeeedccca...
+...acdcdddcba...
+..accddcccdcca..
+..acbbiiliibba..
+..adipimmipiba..
+..aclmnoonmlca..
+..abmiinniimba..
+..abmnnoonnlba..
+..ablliiiilmba..
+...abmnnmmlba...
+....aclllbba....
+.....abcbba.....
+......aaaa......

@@ -8,6 +8,18 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Mountain gorillas in 0.35.0
+
+Look for a silverback and his troop in high jungles and warm mountain woods. At midday, crouch near a resting mother. Her infant can climb down, take a closer look at you and return to her back. Adults knuckle-walk, forage near foliage and settle down to rest. You can breed a silverback and female with bamboo.
+
+In survival, a direct approach can prompt four chest beats and a bluff charge that stops short. Back away or crouch. A silverback can strike after a warning if you hurt a troop member or keep closing on an infant after repeated bluffs. The troop ignores creative and spectator players. These are game mechanics.
+
+Infants riding on gorillas, hippos, opossums and sea otters now leave movement to the adult.
+
+The chest beats, grunt, hoot, bark and infant whimper are original synthesized sounds. Read about [gorilla calls at the Dian Fossey Gorilla Fund](https://gorillafund.org/uncategorized/gorilla-vocalizations/).
+
+[Adult](art/0.35.0/gorilla.png) · [Infant](art/0.35.0/gorilla_infant.png)
+
 ## Ring-tailed lemurs in 0.34.0
 
 Look for a small troop near trees in hot savannas and riverside forests. On clear mornings, watch them sit facing east, stretch out their arms and lower their striped tails. Approach one too closely and it alerts its neighbours. Crouch to watch quietly. When a group gets separated, watch for raised tails as the stragglers catch up.
@@ -390,11 +402,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.34.0
+## Install 0.35.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.34.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.34.0/cheesefries-mobs-0.34.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.35.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.35.0/cheesefries-mobs-0.35.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -433,6 +445,8 @@ Run `./gradlew -PbeaverTest runClientGameTest` to check beaver kits, both coats,
 Run `./gradlew -PwolverineTest runClientGameTest` for scavenging and `./gradlew -PopossumTest runClientGameTest` for recovery, riding and growth.
 
 Run `./gradlew -PlemurTest runClientGameTest` for sunbathing, group alarms and regrouping.
+
+Run `./gradlew -PgorillaTest runClientGameTest` for infant riding, visits, bluff charges and defence.
 
 ## Related mods
 

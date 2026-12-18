@@ -1,0 +1,289 @@
+@art 1
+@name gorilla_infant
+@kind model
+@size 64x32
+@model gorilla_infant.model.json
+@palette-limit 12
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+i = 09080b eye
+a = 171319 fur.deep
+b = 251f22 fur.low
+c = 352c2c fur.dark
+d = 463836 fur.mid
+e = 574845 fur.light
+f = 695650 fur.tip
+l = 26252c skin.dark
+m = 393841 skin.mid
+n = 535360 skin.high
+o = 797782 skin.lit
+p = 998e84 skin.warm
+
+[body.0.top 5x6 @ 6,0]
+cddcc
+ddede
+deded
+deefd
+ddedd
+cccdd
+
+[body.0.bottom 5x6 @ 11,0]
+bbbbb
+baabb
+aabab
+allla
+blllb
+blmlb
+
+[body.0.right 6x5 @ 0,6]
+cddedc
+cddddc
+bcdccc
+bcbccb
+bbbbab
+
+[body.0.front 5x5 @ 6,6]
+cccdd
+cbbbc
+blllb
+blmmb
+blmlb
+
+[body.0.left 6x5 @ 11,6]
+dddedc
+cddddc
+cccdcb
+bccbcb
+babbbb
+
+[body.0.back 5x5 @ 17,6]
+ccddc
+cddcc
+ccbcb
+bbbbb
+bbabb
+
+[head.0.top 5x5 @ 27,0]
+cdedc
+deeed
+deffd
+ddded
+ccdcc
+
+[head.0.bottom 5x5 @ 32,0]
+abbbb
+baabb
+ballb
+blllb
+blllb
+
+[head.0.right 5x5 @ 22,5]
+cdedc
+dccbb
+cbcll
+cbblm
+bbabl
+
+[head.0.front 5x5 @ 27,5]
+cddcc
+bmmml
+linil
+lmnml
+blllb
+
+[head.0.left 5x5 @ 32,5]
+cdddc
+bbddc
+llccb
+mllbb
+llbbb
+
+[head.0.back 5x5 @ 37,5]
+cdddc
+dcddd
+cccdc
+bbcbb
+bbbbb
+
+[muzzle.0.top 3x3 @ 23,11]
+mnm
+nno
+noo
+
+[muzzle.0.bottom 3x3 @ 26,11]
+lll
+mlm
+mmm
+
+[muzzle.0.right 3x2 @ 20,14]
+lmn
+llm
+
+[muzzle.0.front 3x2 @ 23,14]
+non
+mlm
+
+[muzzle.0.left 3x2 @ 26,14]
+nml
+mll
+
+[muzzle.0.back 3x2 @ 29,14]
+mnm
+lll
+
+[arm_r.0.top 2x3 @ 45,0]
+dc
+ed
+dd
+
+[arm_r.0.bottom 2x3 @ 47,0]
+ba
+ll
+lm
+
+[arm_r.0.right 3x6 @ 42,3]
+ded
+cde
+ccc
+bcc
+bbl
+lmm
+
+[arm_r.0.front 2x6 @ 45,3]
+dd
+dc
+cc
+cb
+lm
+mn
+
+[arm_r.0.left 3x6 @ 47,3]
+dcc
+cbb
+bab
+bab
+lba
+mll
+
+[arm_r.0.back 2x6 @ 50,3]
+cd
+cc
+bc
+ab
+bb
+ll
+
+[arm_l.0.top 2x3 @ 55,0]
+cd
+de
+dd
+
+[arm_l.0.bottom 2x3 @ 57,0]
+ab
+ll
+ml
+
+[arm_l.0.right 3x6 @ 52,3]
+ccd
+bbc
+bab
+bab
+abl
+llm
+
+[arm_l.0.front 2x6 @ 55,3]
+dd
+dd
+cd
+bc
+ll
+mm
+
+[arm_l.0.left 3x6 @ 57,3]
+dde
+cde
+cdd
+bcc
+llb
+mml
+
+[arm_l.0.back 2x6 @ 60,3]
+dc
+cc
+cb
+ba
+bb
+ll
+
+[leg_r.0.top 2x3 @ 3,11]
+cc
+dc
+dc
+
+[leg_r.0.bottom 2x3 @ 5,11]
+ba
+ll
+ml
+
+[leg_r.0.right 3x4 @ 0,14]
+cdd
+cdc
+bcb
+llm
+
+[leg_r.0.front 2x4 @ 3,14]
+dc
+cb
+bb
+ml
+
+[leg_r.0.left 3x4 @ 5,14]
+cbb
+bab
+baa
+lbl
+
+[leg_r.0.back 2x4 @ 8,14]
+bc
+bc
+ab
+bl
+
+[leg_l.0.top 2x3 @ 13,11]
+cc
+cd
+cd
+
+[leg_l.0.bottom 2x3 @ 15,11]
+ab
+ll
+lm
+
+[leg_l.0.right 3x4 @ 10,14]
+bbc
+bab
+aab
+lbl
+
+[leg_l.0.front 2x4 @ 13,14]
+cd
+bc
+bb
+lm
+
+[leg_l.0.left 3x4 @ 15,14]
+cdd
+ccd
+bbc
+mml
+
+[leg_l.0.back 2x4 @ 18,14]
+cb
+cb
+ba
+lb
