@@ -1,0 +1,38 @@
+@art 1
+@name african_wild_dog_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Dark ears and mask over white, black and ochre patches
+
+[palette base]
+a = 211c20 rim
+b = 392f30 coat.black
+c = 54453c coat.smoke
+d = 86502c coat.toast
+e = b47038 coat.russet
+f = d3914a coat.gold
+g = ecb467 coat.sun
+h = ffd28a coat.honey
+i = 090809 eye
+m = ad9b88 patch.soft
+p = dcd2c0 patch.milk
+q = fff7e5 patch.sun
+
+[african_wild_dog_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....appgba.....
+....acbqfbaa....
+...abbcggcaba...
+...ammbgfcmba...
+..abphfbbgmaba..
+..abggfccfgfba..
+..acbicbbcieea..
+..aefbbccbbgca..
+..agfcaiiabqpa..
+..acbbbaabbpma..
+..apqcbcdedcca..
+...aqpeefbcma...
+....acefcppa....
+.....abbdca.....
+......aaaa......

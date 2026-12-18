@@ -1,0 +1,313 @@
+@art 1
+@name grass_mouse
+@kind model
+@size 32x32
+@model grass_mouse.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+i = 100d11 eye
+a = 2c2122 coat.ink
+b = 412e27 coat.deep
+c = 584031 coat.dark
+d = 71503a coat.brown
+e = 895f3a coat.warm
+f = a97846 coat.honey
+g = c9975d coat.gold
+h = deb377 coat.light
+j = ecd3a3 belly.biscuit
+k = fde8be belly.milk
+m = 704343 skin.deep
+n = 98635b skin.shadow
+p = bf8070 skin.rose
+q = e5a187 skin.light
+r = ffbda1 skin.tip
+
+[body.0.top 4x6 @ 6,0]
+dccd
+ccdd
+cccd
+dcce
+eddf
+ffed
+
+[body.0.bottom 4x6 @ 10,0]
+fhhh
+hjjh
+jjjh
+jkjj
+hjjj
+hggf
+
+[body.0.right 6x4 @ 0,6]
+dccdef
+cddeff
+defghg
+fghjjh
+
+[body.0.front 4x4 @ 6,6]
+deed
+fddf
+gffg
+hjjh
+
+[body.0.left 6x4 @ 10,6]
+dfeddd
+efddce
+ghfdef
+hjjhgf
+
+[body.0.back 4x4 @ 16,6]
+dccd
+ecce
+dbbd
+gfef
+
+[head.0.top 3x4 @ 4,10]
+edd
+dcd
+fdf
+gef
+
+[head.0.bottom 3x4 @ 7,10]
+fhf
+hjj
+jkj
+jhj
+
+[head.0.right 4x3 @ 0,14]
+eddd
+defi
+fghj
+
+[head.0.front 3x3 @ 4,14]
+ded
+ifi
+jhj
+
+[head.0.left 4x3 @ 7,14]
+dded
+iged
+jhgf
+
+[head.0.back 3x3 @ 11,14]
+dde
+eee
+gfg
+
+[nose.0.top 1x2 @ 8,22]
+e
+f
+
+[nose.0.bottom 1x2 @ 9,22]
+j
+h
+
+[nose.0.right 2x1 @ 6,24]
+hp
+
+[nose.0.front 1x1 @ 8,24]
+p
+
+[nose.0.left 2x1 @ 9,24]
+ng
+
+[nose.0.back 1x1 @ 11,24]
+j
+
+[ear_r.0.top 2x1 @ 13,22]
+de
+
+[ear_r.0.bottom 2x1 @ 15,22]
+bc
+
+[ear_r.0.right 1x2 @ 12,23]
+d
+b
+
+[ear_r.0.front 2x2 @ 13,23]
+cn
+pq
+
+[ear_r.0.left 1x2 @ 15,23]
+e
+m
+
+[ear_r.0.back 2x2 @ 16,23]
+ed
+cb
+
+[ear_l.0.top 2x1 @ 19,22]
+fd
+
+[ear_l.0.bottom 2x1 @ 21,22]
+ca
+
+[ear_l.0.right 1x2 @ 18,23]
+f
+n
+
+[ear_l.0.front 2x2 @ 19,23]
+nd
+rp
+
+[ear_l.0.left 1x2 @ 21,23]
+d
+a
+
+[ear_l.0.back 2x2 @ 22,23]
+df
+bc
+
+[fore_r.0.top 1x2 @ 28,17]
+g
+j
+
+[fore_r.0.bottom 1x2 @ 29,17]
+m
+n
+
+[fore_r.0.right 2x2 @ 26,19]
+hj
+pq
+
+[fore_r.0.front 1x2 @ 28,19]
+j
+r
+
+[fore_r.0.left 2x2 @ 29,19]
+jh
+qn
+
+[fore_r.0.back 1x2 @ 31,19]
+g
+n
+
+[fore_l.0.top 1x2 @ 2,22]
+f
+h
+
+[fore_l.0.bottom 1x2 @ 3,22]
+m
+p
+
+[fore_l.0.right 2x2 @ 0,24]
+gj
+np
+
+[fore_l.0.front 1x2 @ 2,24]
+j
+q
+
+[fore_l.0.left 2x2 @ 3,24]
+jh
+qp
+
+[fore_l.0.back 1x2 @ 5,24]
+g
+n
+
+[hind_r.0.top 1x3 @ 13,17]
+e
+f
+g
+
+[hind_r.0.bottom 1x3 @ 14,17]
+m
+n
+p
+
+[hind_r.0.right 3x2 @ 10,20]
+fgj
+npq
+
+[hind_r.0.front 1x2 @ 13,20]
+j
+r
+
+[hind_r.0.left 3x2 @ 14,20]
+jhg
+pnm
+
+[hind_r.0.back 1x2 @ 17,20]
+f
+n
+
+[hind_l.0.top 1x3 @ 21,17]
+d
+f
+h
+
+[hind_l.0.bottom 1x3 @ 22,17]
+m
+n
+n
+
+[hind_l.0.right 3x2 @ 18,20]
+ghj
+mnp
+
+[hind_l.0.front 1x2 @ 21,20]
+h
+q
+
+[hind_l.0.left 3x2 @ 22,20]
+hjf
+qpn
+
+[hind_l.0.back 1x2 @ 25,20]
+f
+m
+
+[tail.0.top 1x4 @ 18,10]
+c
+c
+m
+n
+
+[tail.0.bottom 1x4 @ 19,10]
+b
+c
+m
+n
+
+[tail.0.right 4x1 @ 14,14]
+ccmn
+
+[tail.0.front 1x1 @ 18,14]
+n
+
+[tail.0.left 4x1 @ 19,14]
+nmcb
+
+[tail.0.back 1x1 @ 23,14]
+c
+
+[tip.0.top 1x4 @ 4,17]
+b
+b
+c
+c
+
+[tip.0.bottom 1x4 @ 5,17]
+a
+b
+b
+b
+
+[tip.0.right 4x1 @ 0,21]
+bbcc
+
+[tip.0.front 1x1 @ 4,21]
+c
+
+[tip.0.left 4x1 @ 5,21]
+cbbb
+
+[tip.0.back 1x1 @ 9,21]
+b

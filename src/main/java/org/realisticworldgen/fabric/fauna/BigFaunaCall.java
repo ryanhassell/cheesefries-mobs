@@ -99,7 +99,15 @@ public enum BigFaunaCall {
     AARDVARK_SCRAPE("mob.aardvark.scrape"),
     CRESTED_PORCUPINE_RATTLE("mob.crested_porcupine.rattle"),
     CRESTED_PORCUPINE_SNORT("mob.crested_porcupine.snort"),
-    CRESTED_PORCUPINE_HUFF("mob.crested_porcupine.huff");
+    CRESTED_PORCUPINE_HUFF("mob.crested_porcupine.huff"),
+    AFRICAN_WILD_DOG_HOO("mob.african_wild_dog.hoo"),
+    AFRICAN_WILD_DOG_TWITTER("mob.african_wild_dog.twitter"),
+    AFRICAN_WILD_DOG_YIP("mob.african_wild_dog.yip"),
+    MANED_WOLF_BARK("mob.maned_wolf.bark"),
+    MANED_WOLF_TAP("mob.maned_wolf.tap"),
+    MANED_WOLF_GROWL("mob.maned_wolf.growl"),
+    GRASS_MOUSE_RUSTLE("mob.grass_mouse.rustle"),
+    GRASS_MOUSE_SQUEAK("mob.grass_mouse.squeak");
 
     public final String key;
 

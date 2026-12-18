@@ -62,7 +62,7 @@ public abstract class SavannaGrazer extends Animal {
             if(visitor instanceof Player p) {
                 if(p.isSpectator()||p.isCreative()||p.isShiftKeyDown()
                         ||isFood(p.getMainHandItem())||isFood(p.getOffhandItem()))continue;
-            } else if(!(visitor instanceof Lion)&&!(visitor instanceof Wolf wolf&&!wolf.isTame()))continue;
+            } else if(!(visitor instanceof Lion)&&!(visitor instanceof WildDog)&&!(visitor instanceof Wolf wolf&&!wolf.isTame()))continue;
             double distance=distanceToSqr(visitor);
             if(distance<best&&hasLineOfSight(visitor)) {
                 nearest=visitor;

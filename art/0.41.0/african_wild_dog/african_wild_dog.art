@@ -1,0 +1,689 @@
+@art 1
+@name african_wild_dog
+@kind model
+@size 128x64
+@model african_wild_dog.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+i = 0d0b0f eye
+a = 221c1d black.ink
+b = 332a29 black.deep
+c = 483b35 black.fur
+d = 695549 black.edge
+e = 7f4e2c ochre.toast
+f = 9c6033 ochre.russet
+g = bc793d ochre.toffee
+h = d8944f ochre.gold
+j = e8ac61 ochre.sun
+k = fac97a ochre.honey
+m = 998779 white.shade
+n = bfae98 white.taupe
+p = d7ccba white.linen
+q = eee7d5 white.milk
+r = fff6e6 white.sun
+
+[body.0.top 6x10 @ 10,0]
+bcggbb
+bgghbc
+cghjcn
+bbgcpq
+pncbpq
+qqpbcb
+qpncbg
+ccbbgh
+bchggh
+bghjjh
+
+[body.0.bottom 6x10 @ 16,0]
+ccdeee
+ecdfee
+ecbced
+bbbcdd
+admmcb
+bdmncb
+cfgnmc
+efcnnq
+dbbmnp
+acmppn
+
+[body.0.right 10x6 @ 0,10]
+bbccpqqcbb
+gfcbbnqpbp
+hgfcbbccbp
+cggbaggcbc
+bbbecfhfca
+cbccaefgca
+
+[body.0.front 6x6 @ 10,10]
+bcghhb
+pbgghc
+qnbfcb
+cbccbp
+bcnppq
+abpnpp
+
+[body.0.left 10x6 @ 16,10]
+hhgcbpqnbb
+hfgcbpqbbg
+ecbbcpbceh
+bnnpbbcfhg
+pqqpcbcggb
+nnpcbcdbbc
+
+[body.0.back 6x6 @ 26,10]
+bbcefb
+gcbgfb
+ggbccg
+ccbchg
+bbcbbf
+edcdcb
+
+[loin.0.top 5x6 @ 66,0]
+ghghj
+hhjjh
+bgjjg
+bbchg
+bbgcb
+bcggb
+
+[loin.0.bottom 5x6 @ 71,0]
+feccb
+ddbcc
+cbbfe
+bmmee
+cnndc
+cddfc
+
+[loin.0.right 6x5 @ 60,6]
+ghbbbb
+hggbcb
+ghfcag
+cgbbgf
+bcbbcc
+
+[loin.0.front 5x5 @ 66,6]
+bcggb
+bbfgc
+gfbcd
+fccbm
+ddbcd
+
+[loin.0.left 6x5 @ 71,6]
+bbghhj
+bgghhg
+hjjgcb
+gghccb
+bbbcmc
+
+[loin.0.back 5x5 @ 77,6]
+jhghg
+ggbbh
+cbbfg
+bppcf
+cnmbb
+
+[neck.0.top 4x6 @ 110,0]
+ghhj
+hhjh
+ghhj
+hhjj
+gjjh
+hhjh
+
+[neck.0.bottom 4x6 @ 114,0]
+cpnc
+bbcn
+accb
+aabb
+abca
+bbba
+
+[neck.0.right 6x5 @ 104,6]
+gghhjj
+bfghhg
+cbggfc
+pbbccb
+npcbaa
+
+[neck.0.front 4x5 @ 110,6]
+hhjh
+ggfh
+cccg
+abbb
+abbb
+
+[neck.0.left 6x5 @ 114,6]
+hhjjhh
+ghhghg
+cfgggb
+bbbcbb
+bacnnp
+
+[neck.0.back 4x5 @ 120,6]
+jhhg
+hggb
+gcbc
+pbbp
+pncp
+
+[head.0.top 5x5 @ 5,16]
+ggghh
+ghghh
+hhchj
+jgbgh
+hcbch
+
+[head.0.bottom 5x5 @ 10,16]
+bbabb
+cbbbc
+bcacb
+baaaa
+ababa
+
+[head.0.right 5x5 @ 0,21]
+ghjjh
+ghhdd
+hgcci
+ccbdd
+bbbba
+
+[head.0.front 5x5 @ 5,21]
+hgcgh
+gdcdg
+icdci
+dcbcd
+baabb
+
+[head.0.left 5x5 @ 10,21]
+hjhhg
+ddhjh
+iccfh
+dcbbc
+aabbb
+
+[head.0.back 5x5 @ 15,21]
+hhggg
+hjjhh
+ggggh
+bcccb
+bbbcb
+
+[muzzle.0.top 3x4 @ 76,16]
+bcb
+ccc
+bcc
+aaa
+
+[muzzle.0.bottom 3x4 @ 79,16]
+bab
+bbb
+aba
+aaa
+
+[muzzle.0.right 4x2 @ 72,20]
+bbci
+aaaa
+
+[muzzle.0.front 3x2 @ 76,20]
+iii
+bab
+
+[muzzle.0.left 4x2 @ 79,20]
+iccb
+aaaa
+
+[muzzle.0.back 3x2 @ 83,20]
+bcb
+aaa
+
+[ear_r.0.top 3x1 @ 87,16]
+bcb
+
+[ear_r.0.bottom 3x1 @ 90,16]
+abc
+
+[ear_r.0.right 1x3 @ 86,17]
+b
+a
+b
+
+[ear_r.0.front 3x3 @ 87,17]
+bab
+amd
+bng
+
+[ear_r.0.left 1x3 @ 90,17]
+b
+c
+g
+
+[ear_r.0.back 3x3 @ 91,17]
+bab
+cab
+hcb
+
+[ear_l.0.top 3x1 @ 95,16]
+abb
+
+[ear_l.0.bottom 3x1 @ 98,16]
+cba
+
+[ear_l.0.right 1x3 @ 94,17]
+a
+b
+g
+
+[ear_l.0.front 3x3 @ 95,17]
+aab
+cda
+gmb
+
+[ear_l.0.left 1x3 @ 98,17]
+b
+a
+c
+
+[ear_l.0.back 3x3 @ 99,17]
+baa
+bbb
+ccg
+
+[tail.0.top 2x9 @ 91,0]
+rr
+qr
+qq
+pq
+cp
+bb
+cb
+cg
+gh
+
+[tail.0.bottom 2x9 @ 93,0]
+qp
+pn
+np
+nm
+mb
+ab
+ba
+cb
+ef
+
+[tail.0.right 9x2 @ 82,9]
+rqqpbbcgg
+qpnpmaabf
+
+[tail.0.front 2x2 @ 91,9]
+gh
+fe
+
+[tail.0.left 9x2 @ 93,9]
+hgcbbpqqr
+fcabmnppq
+
+[tail.0.back 2x2 @ 102,9]
+rr
+qq
+
+[fore_r.0.top 2x3 @ 23,16]
+cb
+bc
+pn
+
+[fore_r.0.bottom 2x3 @ 25,16]
+cb
+ef
+fe
+
+[fore_r.0.right 3x7 @ 20,19]
+bbp
+bnq
+cbp
+gcb
+bgc
+bbh
+ncf
+
+[fore_r.0.front 2x7 @ 23,19]
+pn
+qp
+pc
+bb
+cf
+hg
+fg
+
+[fore_r.0.left 3x7 @ 25,19]
+nbc
+pcc
+cbb
+bbe
+fga
+geb
+fcc
+
+[fore_r.0.back 2x7 @ 28,19]
+bb
+cb
+bc
+ef
+ab
+bb
+cm
+
+[fore_l.0.top 2x3 @ 33,16]
+cb
+cg
+gh
+
+[fore_l.0.bottom 2x3 @ 35,16]
+cm
+md
+mm
+
+[fore_l.0.right 3x7 @ 30,19]
+ccb
+abb
+bcb
+mpn
+bpn
+bbm
+cmd
+
+[fore_l.0.front 2x7 @ 33,19]
+bg
+bf
+bc
+np
+np
+cm
+dn
+
+[fore_l.0.left 3x7 @ 35,19]
+ghc
+fgb
+cba
+pbc
+ppb
+mng
+nmc
+
+[fore_l.0.back 2x7 @ 38,19]
+cc
+ba
+ab
+cm
+bb
+gb
+cc
+
+[shin_r.0.top 2x2 @ 42,16]
+mc
+ff
+
+[shin_r.0.bottom 2x2 @ 44,16]
+dc
+bc
+
+[shin_r.0.right 2x6 @ 40,18]
+nf
+pg
+mf
+cn
+nc
+pc
+
+[shin_r.0.front 2x6 @ 42,18]
+fg
+hg
+gf
+nd
+qp
+bc
+
+[shin_r.0.left 2x6 @ 44,18]
+fe
+gd
+fd
+dm
+pn
+cm
+
+[shin_r.0.back 2x6 @ 46,18]
+dm
+dn
+cm
+mb
+mn
+mn
+
+[shin_l.0.top 2x2 @ 50,16]
+cc
+mn
+
+[shin_l.0.bottom 2x2 @ 52,16]
+dc
+cb
+
+[shin_l.0.right 2x6 @ 48,18]
+md
+mn
+bc
+cm
+nn
+nc
+
+[shin_l.0.front 2x6 @ 50,18]
+mn
+pq
+cm
+np
+pq
+cb
+
+[shin_l.0.left 2x6 @ 52,18]
+nc
+qm
+mb
+pc
+qp
+bp
+
+[shin_l.0.back 2x6 @ 54,18]
+cm
+nm
+bb
+cc
+pn
+nn
+
+[thigh_r.0.top 3x4 @ 36,0]
+hgh
+hhg
+ghg
+bch
+
+[thigh_r.0.bottom 3x4 @ 39,0]
+cde
+cde
+bdb
+baa
+
+[thigh_r.0.right 4x8 @ 32,4]
+hhgc
+hjhg
+cghg
+cbgh
+pncb
+ppca
+nbbg
+bbfg
+
+[thigh_r.0.front 3x8 @ 36,4]
+cbb
+gbc
+gbb
+hgc
+bcf
+abb
+gcb
+gfe
+
+[thigh_r.0.left 4x8 @ 39,4]
+hghg
+cfgg
+bcfg
+cfef
+fbcb
+bccm
+bban
+ebbb
+
+[thigh_r.0.back 3x8 @ 43,4]
+hgh
+ggh
+fec
+fbc
+bnp
+mpp
+nmn
+bcb
+
+[thigh_l.0.top 3x4 @ 50,0]
+jhg
+jjh
+hjg
+gbb
+
+[thigh_l.0.bottom 3x4 @ 53,0]
+cdm
+dcn
+ddn
+dcb
+
+[thigh_l.0.right 4x8 @ 46,4]
+gggb
+ggbc
+fccb
+bbbg
+cbbf
+dmcb
+mnbb
+mndd
+
+[thigh_l.0.front 3x8 @ 50,4]
+cbg
+cgg
+bbg
+ggc
+fhm
+bbn
+bcm
+dcb
+
+[thigh_l.0.left 4x8 @ 53,4]
+ghhj
+gjjh
+ghgc
+cbbc
+mnbg
+npch
+mcbg
+bcdm
+
+[thigh_l.0.back 3x8 @ 57,4]
+jhg
+hgg
+cgg
+cbb
+ggc
+hfd
+gdm
+mmm
+
+[hock_r.0.top 2x2 @ 58,16]
+bb
+ge
+
+[hock_r.0.bottom 2x2 @ 60,16]
+cd
+cb
+
+[hock_r.0.right 2x6 @ 56,18]
+bg
+fh
+fg
+en
+mp
+pc
+
+[hock_r.0.front 2x6 @ 58,18]
+gf
+hf
+gf
+nn
+pq
+cb
+
+[hock_r.0.left 2x6 @ 60,18]
+fb
+fe
+fe
+nd
+pn
+bm
+
+[hock_r.0.back 2x6 @ 62,18]
+bb
+ef
+ee
+de
+nm
+mn
+
+[hock_l.0.top 2x2 @ 66,16]
+nm
+db
+
+[hock_l.0.bottom 2x2 @ 68,16]
+dc
+bc
+
+[hock_l.0.right 2x6 @ 64,18]
+nd
+md
+be
+be
+mn
+nb
+
+[hock_l.0.front 2x6 @ 66,18]
+db
+ef
+fg
+ef
+np
+bc
+
+[hock_l.0.left 2x6 @ 68,18]
+bm
+fn
+gb
+fc
+cn
+cn
+
+[hock_l.0.back 2x6 @ 70,18]
+mn
+nm
+bb
+cb
+nm
+mn

@@ -8,6 +8,18 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Packs and pounces in 0.41.0
+
+In hot savannas, listen for [African wild dogs](https://www.nature.com/articles/ncomms11033). Pairs and larger groups take opposite sides of an adult springbok before closing in. They spare calves, named animals and leashed animals. Watch for white tails flicking high and a quiet twitter when the dogs reunite.
+
+A [maned wolf](https://nationalzoo.si.edu/animals/maned-wolf) stalks grass mice alone. The ears swivel as the wolf lowers its head. One paw taps the ground, the mouse bolts and the wolf springs. Low branches can block the jump. To watch a mouse on its own, look for a pair of round ears among the grass.
+
+One in 1,000 maned wolves in the game has a black coat with a dark throat and a white tail tip. This pattern follows [camera-trap observations in Brazil](https://canids.org/wp-content/uploads/cbc/cbc_20-10.pdf#page=2). The odds are a gameplay choice. There are no particles.
+
+Name a wild animal or keep it leashed to save it.
+
+[African wild dog](art/0.41.0/african_wild_dog.png) · [Maned wolf](art/0.41.0/maned_wolf.png) · [Black coat](art/0.41.0/maned_wolf_black.png) · [Grass mouse](art/0.41.0/grass_mouse.png)
+
 ## Aardvarks and crested porcupines in 0.40.0
 
 Look for [aardvarks](https://www.sanbi.org/animal-of-the-week/orycteropus-afer/) around termite colonies at night. Watch for alternating scrapes, then a pause while the animal feeds. In daylight, look for a sheltered bank. Resident aardvarks dig a short tunnel with a solid roof when they need a den. Lizards can shelter in the empty tunnel. Temporary visitors use existing burrows. Disabling mob griefing protects banks and mounds from aardvarks.
@@ -452,11 +464,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.40.0
+## Install 0.41.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.40.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.40.0/cheesefries-mobs-0.40.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.41.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.41.0/cheesefries-mobs-0.41.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -507,6 +519,8 @@ Run `./gradlew -PgerenukTest runClientGameTest` to check feeding and branch remo
 Run `./gradlew -PsecretaryTest runClientGameTest` to check stalking, two strikes and flight or `./gradlew -PhyenaTest runClientGameTest` for the clan retreat and return.
 
 Run `./gradlew -PaardvarkTest runClientGameTest` to check digging and shelter or `./gradlew -PquillTest runClientGameTest` for the rattle and counterattack.
+
+Run `./gradlew -PpackTest runClientGameTest` to check the pack chase and reunion or `./gradlew -PmaneTest runClientGameTest` for the pounce, overhead clearance and rare coat.
 
 ## Related mods
 

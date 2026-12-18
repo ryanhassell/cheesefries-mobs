@@ -1,0 +1,38 @@
+@art 1
+@name grass_mouse_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Round dark ears, pink nose, tawny cheeks and a cream bib
+
+[palette base]
+a = 291e1e rim
+b = 49332a coat.dark
+c = 664732 coat.bark
+d = 855935 coat.brown
+e = ab7542 coat.tawny
+f = d29859 coat.honey
+g = e8b975 coat.sun
+h = fce2b3 cream
+i = 0e0b0d eye
+m = 934f47 rose.deep
+p = c77d6b rose.pink
+q = f3a991 rose.light
+
+[grass_mouse_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....abdcba.....
+....abbdbbba....
+...abcpdcmbba...
+...acqmdcmppa...
+..agcbfeebccba..
+..aeegfdcfgeca..
+..afibfeeeibda..
+..agfdeffcefea..
+..agghgqpfhgfa..
+..aefghmmhhgda..
+..adeghhhggdca..
+...adfgghgdca...
+....acegfeba....
+.....adcbaa.....
+......aaaa......

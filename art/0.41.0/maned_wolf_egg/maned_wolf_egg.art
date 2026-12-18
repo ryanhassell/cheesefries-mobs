@@ -1,0 +1,38 @@
+@art 1
+@name maned_wolf_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Rust coat, ivory throat, charcoal mane, dark nose and tall cream-rimmed ears
+
+[palette base]
+a = 251b1c edge
+b = 3f302e mane
+c = 684538 muzzle
+d = 8b4024 fox.deep
+e = b55927 fox.rust
+f = d67033 fox.red
+g = e98d46 fox.gold
+h = f4ab60 fox.light
+i = 0d0b10 eye
+m = b89472 bib.shade
+p = e7cd9d bib.milk
+q = fff3cd bib.sun
+
+[maned_wolf_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....apbbpa.....
+....aqpabppa....
+...aqbmcbcbpa...
+...apcmffmcma...
+..agmhgffghmea..
+..afhefefedfda..
+..agihfddgifea..
+..aeghmccmgeda..
+..adepciicpeda..
+..adeqmbbmpeda..
+..aedeqpppedda..
+...aefpqqmdda...
+....ademmdda....
+.....adccda.....
+......aaaa......

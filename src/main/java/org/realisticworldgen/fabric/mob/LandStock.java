@@ -226,6 +226,15 @@ public final class LandStock {
         rows.add(row("crested_porcupine",()->org.realisticworldgen.fabric.fauna.PorcupineContent.TYPE,
                 MobSpawns::hotSavannaColumn,5,4,2,3,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
 
+        rows.add(row("african_wild_dog",()->org.realisticworldgen.fabric.fauna.WildDogContent.TYPE,
+                MobSpawns::hotSavannaColumn,4,4,3,5,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
+        rows.add(row("maned_wolf",()->org.realisticworldgen.fabric.fauna.ManedWolfContent.TYPE,
+                MobSpawns::hotSavannaColumn,4,2,1,1,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
+        rows.add(row("grass_mouse",()->org.realisticworldgen.fabric.fauna.GrassMouseContent.TYPE,
+                MobSpawns::hotSavannaColumn,6,5,2,4,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));

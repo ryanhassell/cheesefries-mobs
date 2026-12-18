@@ -1,4 +1,76 @@
 {
+  "mob.african_wild_dog.hoo": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_african_wild_dog_hoo",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.african_wild_dog.hoo"
+  },
+  "mob.african_wild_dog.twitter": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_african_wild_dog_twitter",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.african_wild_dog.twitter"
+  },
+  "mob.african_wild_dog.yip": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_african_wild_dog_yip",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.african_wild_dog.yip"
+  },
+  "mob.maned_wolf.bark": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_maned_wolf_bark",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.maned_wolf.bark"
+  },
+  "mob.maned_wolf.tap": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_maned_wolf_tap",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.maned_wolf.tap"
+  },
+  "mob.maned_wolf.growl": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_maned_wolf_growl",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.maned_wolf.growl"
+  },
+  "mob.grass_mouse.rustle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_grass_mouse_rustle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.grass_mouse.rustle"
+  },
+  "mob.grass_mouse.squeak": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_grass_mouse_squeak",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.grass_mouse.squeak"
+  },
   "mob.aardvark.sniff": {
     "sounds": [
       {
