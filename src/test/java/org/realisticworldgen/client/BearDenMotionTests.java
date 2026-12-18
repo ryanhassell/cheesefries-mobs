@@ -37,6 +37,30 @@ class BearDenMotionTests {
         }
     }
 
+    @Test void cubAndAdultCloseTheirEyesAtTheSamePoint() {
+        for(boolean cub:new boolean[]{true,false}) {
+            String path="textures/entity/brown_bear"+(cub?"_cub":"");
+            for(float sleep:new float[]{0,.82F,.83F,1,.4F}) {
+                var coat=BrownBearRenderer.coat(cub,sleep);
+                assertEquals(path+(sleep>.82F?"_sleep":"")+".png",coat.getPath());
+                assertNotNull(getClass().getResource("/assets/realistic_worldgen/"+coat.getPath()));
+            }
+        }
+    }
+
+    @Test void cubMuzzleStaysOnTheHeadAndClearOfTheFloor() {
+        var r=new Rig(true);
+        for(float fat:new float[]{0,.35F,1})for(int i=0;i<192;i++) {
+            r.s.sleep=1;
+            r.s.fat=fat;
+            r.pose(i*.5F);
+            var snout=r.head.getChild("snout");
+            assertSame(snout,r.model.toMouth()[2]);
+            assertEquals(-5F,snout.z);
+            assertTrue(Math.abs(r.floorDepth())<.3F);
+        }
+    }
+
     @Test void denWalkRetainsFootfallsAndAddsNoseAndEarMotion() {
         for(boolean cub:new boolean[]{false,true}){
             var r=new Rig(cub);

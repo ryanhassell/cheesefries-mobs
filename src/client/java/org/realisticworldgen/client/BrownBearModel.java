@@ -73,22 +73,33 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         return LayerDefinition.create(mesh,128,128);
     }
 
+    /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition createCubLayer() {
         var mesh=new MeshDefinition();
-        var root=mesh.getRoot();
-        var body=root.addOrReplaceChild("body",CubeListBuilder.create().texOffs(0,0).addBox(-4,-3,-6,8,6,12),PartPose.offset(0,CU_BY,0));
-        body.addOrReplaceChild("tail",CubeListBuilder.create().texOffs(68,10).addBox(-1,0,0,2,2,1),PartPose.offset(0,-2,6));
-        var head=body.addOrReplaceChild("head",CubeListBuilder.create().texOffs(40,0).addBox(-4,-3,-6,8,7,6),PartPose.offset(0,0,-5));
-        head.addOrReplaceChild("snout",CubeListBuilder.create().texOffs(68,0).addBox(-1.5F,0,-9,3,3,3),PartPose.ZERO);
-        head.addOrReplaceChild("earL",CubeListBuilder.create().texOffs(68,6).addBox(0,-2,-1,3,2,2),PartPose.offset(2,-3,-2));
-        head.addOrReplaceChild("earR",CubeListBuilder.create().texOffs(68,6).mirror().addBox(-3,-2,-1,3,2,2),PartPose.offset(-2,-3,-2));
-        head.addOrReplaceChild("salmon",CubeListBuilder.create().texOffs(32,19).addBox(-1,-1,-3,2,2,6),PartPose.offset(0,3,-8.5F));
-        for(int i=0;i<4;i++) {
-            var b=CubeListBuilder.create().texOffs(i<2?0:16,19);
-            if(i%2==1) b.mirror();
-            body.addOrReplaceChild("leg"+i,b.addBox(-2,-2,-2,4,9,4),PartPose.offset(i%2==0?CU_HX:-CU_HX,0,i<2?CU_FZ:CU_HZ));
-        }
-        return LayerDefinition.create(mesh,TEX_W,CUB_TEX_H);
+        var body=mesh.getRoot().addOrReplaceChild("body",CubeListBuilder.create()
+                .texOffs(0,0).addBox(-4.5F,-4F,-6.5F,9F,7F,13F)
+                .texOffs(16,20).addBox(-3.5F,-5F,-7.5F,7F,4F,7F),PartPose.offset(0F,17F,0F));
+        var head=body.addOrReplaceChild("head",CubeListBuilder.create()
+                .texOffs(44,0).addBox(-4F,-3.5F,-6.5F,8F,7F,7F),PartPose.offset(0F,0F,-5F));
+        head.addOrReplaceChild("snout",CubeListBuilder.create()
+                .texOffs(44,20).addBox(-1.5F,-1F,-3.75F,3F,3F,4F),PartPose.offset(0F,1F,-5F));
+        head.addOrReplaceChild("earL",CubeListBuilder.create()
+                .texOffs(68,20).addBox(-1F,-2F,-1F,2F,2F,2F),PartPose.offset(2.85F,-3.1F,-4.6F));
+        head.addOrReplaceChild("earR",CubeListBuilder.create()
+                .texOffs(76,20).addBox(-1F,-2F,-1F,2F,2F,2F),PartPose.offset(-2.85F,-3.1F,-4.6F));
+        body.addOrReplaceChild("tail",CubeListBuilder.create()
+                .texOffs(58,20).addBox(-1F,-1F,-0.7F,2F,2F,3F),PartPose.offset(0F,-1F,5.7F));
+        body.addOrReplaceChild("leg0",CubeListBuilder.create()
+                .texOffs(74,0).addBox(-2F,-2F,-2F,4F,9F,4F),PartPose.offset(3.5F,0F,-3.5F));
+        body.addOrReplaceChild("leg1",CubeListBuilder.create()
+                .texOffs(90,0).addBox(-2F,-2F,-2F,4F,9F,4F),PartPose.offset(-3.5F,0F,-3.5F));
+        body.addOrReplaceChild("leg2",CubeListBuilder.create()
+                .texOffs(106,0).addBox(-2F,-2F,-2F,4F,9F,4F),PartPose.offset(3.5F,0F,3.5F));
+        body.addOrReplaceChild("leg3",CubeListBuilder.create()
+                .texOffs(0,20).addBox(-2F,-2F,-2F,4F,9F,4F),PartPose.offset(-3.5F,0F,3.5F));
+        head.addOrReplaceChild("salmon",CubeListBuilder.create().texOffs(0,48).addBox(-1,-1,-3,2,2,6),
+                PartPose.offset(0,3,-8.5F));
+        return LayerDefinition.create(mesh,128,64);
     }
 
     // ------------------------------------------------------------------------------------------------ one frame of numbers
@@ -188,7 +199,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         f[HEADZ]=-.024F;
         f[HXO]=(cub?.12F:.30F)-.35F*burrow;
         f[HEAD_DZ]=(cub?-.65F:-1.30F)-.28F*burrow;
-        f[HEAD_DY]=(cub?-1.42F:1.36F)+.075F*breath-.06F*burrow;
+        f[HEAD_DY]=(cub?-.92F:1.36F)+.075F*breath-.06F*burrow;
         f[EARL]=.20F;f[EARR]=-.27F-.20F*burrow;f[TAILY]=.44F;
         for(int i=0;i<4;i++) {
             boolean fore=i<2;
