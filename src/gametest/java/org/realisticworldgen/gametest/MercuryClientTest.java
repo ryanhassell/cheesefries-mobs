@@ -34,6 +34,9 @@ public final class MercuryClientTest implements FabricClientGameTest {
     private static void encounter(ServerLevel level, BlockPos pos) {
         var mob = Objects.requireNonNull(MercuryContent.LURKER.create(level, EntitySpawnReason.COMMAND));
         var target = Objects.requireNonNull(MercuryContent.LURKER.create(level, EntitySpawnReason.COMMAND));
+        // These unattached mobs tick for the effect duration. Their AI must not hunt the nearby test player.
+        mob.setNoAi(true);
+        target.setNoAi(true);
         target.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
         mob.setPos(target.getX() + 1, target.getY(), target.getZ());
         target.hurtServer(level, level.damageSources().magic(), 4);
@@ -83,6 +86,8 @@ public final class MercuryClientTest implements FabricClientGameTest {
                 var origin = world.getConnection().getServerPlayer().blockPosition();
                 if (listed(level, origin) || eligible(level, origin)) throw new AssertionError("Surface spawn leak");
                 encounter(level, origin);
+                if (world.getConnection().getServerPlayer().hasEffect(MercuryContent.POISONING))
+                    throw new AssertionError("Damage fixture leaked into pursuit");
                 return MercuryCaves.of(gen.model()).chambers().stream().map(MercuryCaves.Chamber::locateCell)
                         .filter(Objects::nonNull).map(c -> new BlockPos(c.x(), c.y(), c.z()))
                         .findFirst().orElseThrow();
