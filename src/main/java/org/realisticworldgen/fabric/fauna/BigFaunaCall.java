@@ -113,7 +113,16 @@ public enum BigFaunaCall {
     SATIN_BOWERBIRD_CLICK("mob.satin_bowerbird.click"),
     SUPERB_LYREBIRD_SONG("mob.superb_lyrebird.song"),
     SUPERB_LYREBIRD_CLUCK("mob.superb_lyrebird.cluck"),
-    SUPERB_LYREBIRD_RUSTLE("mob.superb_lyrebird.rustle");
+    SUPERB_LYREBIRD_RUSTLE("mob.superb_lyrebird.rustle"),
+    THREE_TOED_SLOTH_WHISTLE("mob.three_toed_sloth.whistle"),
+    THREE_TOED_SLOTH_SQUEAK("mob.three_toed_sloth.squeak"),
+    THREE_TOED_SLOTH_GRIP("mob.three_toed_sloth.grip"),
+    MALAYAN_COLUGO_CHIRP("mob.malayan_colugo.chirp"),
+    MALAYAN_COLUGO_SQUEAL("mob.malayan_colugo.squeal"),
+    MALAYAN_COLUGO_GLIDE("mob.malayan_colugo.glide"),
+    SPECTACLED_FLYING_FOX_CHATTER("mob.spectacled_flying_fox.chatter"),
+    SPECTACLED_FLYING_FOX_CRY("mob.spectacled_flying_fox.cry"),
+    SPECTACLED_FLYING_FOX_BEATS("mob.spectacled_flying_fox.beats");
 
     public final String key;
 

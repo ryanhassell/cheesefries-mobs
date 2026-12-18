@@ -1,0 +1,38 @@
+@art 1
+@name spectacled_flying_fox_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Coal-brown flying fox egg, curved gold spectacles, little black muzzle and dark pleated wings.
+
+[palette base]
+a = 140f15 rim
+b = 261d20 fur.deep
+c = 432c27 fur.dark
+d = 674336 fur.tawny
+e = 996039 fur.brown
+f = c58c48 mantle.amber
+g = e5b35d mantle.gold
+h = f5d891 mantle.straw
+i = 08070a pupil
+j = 282634 wing.dark
+k = 46404b wing.light
+l = 615768 wing.rib
+
+[spectacled_flying_fox_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....acdcba.....
+....abdccbaa....
+...akkdcdbbba...
+...acbeldecca...
+..adghhceggcba..
+..agihfddgifca..
+..acggdedfgcba..
+..akdcededccja..
+..alkdcibbckja..
+..akjgfbbegjka..
+..ajklgffgjkja..
+...ajklfekjja...
+....ajkkjjba....
+.....ajjbba.....
+......aaaa......

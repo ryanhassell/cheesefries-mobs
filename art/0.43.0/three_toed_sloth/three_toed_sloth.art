@@ -1,0 +1,539 @@
+@art 1
+@name three_toed_sloth
+@kind model
+@size 64x64
+@model three_toed_sloth.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 100e12 eye
+D = 35272a mask
+B = 443435 coat.root
+b = 59463e coat.deep
+t = 715b4c coat.bark
+h = 837360 coat.grey
+m = 9b8972 coat.silver
+l = b4a184 coat.sun
+p = cdbc98 coat.tip
+f = d6b789 face.biscuit
+a = f1d7a5 face.oat
+i = f8e3c0 claw
+o = 555138 moss.low
+g = 716c48 moss.mid
+s = 908856 moss.high
+n = 271f24 nose
+
+[body.0.top 6x11 @ 11,0]
+hhhmmg
+hmmllg
+hmlplm
+hmllmm
+hhlmmh
+thmmhh
+thmlmh
+hmmlhh
+hmhhgg
+thhhgt
+tthttb
+
+[body.0.bottom 6x11 @ 17,0]
+bbooob
+bogggt
+togggt
+thggtt
+hhgsth
+hhgghh
+hhgohm
+tggghh
+thoght
+ttttbt
+bbBbbB
+
+[body.0.right 11x6 @ 0,11]
+ghmlmmmhttt
+ggmllhmlhbt
+hghmmhhhhtt
+tshmhggghth
+ogthhoghhtb
+ootttbggthb
+
+[body.0.front 6x6 @ 11,11]
+httmhh
+tbbtbt
+bBBBBb
+bBbbBb
+ttbbtt
+bhthtb
+
+[body.0.left 11x6 @ 17,11]
+ttthmmmhmgg
+tbhhlmllhgg
+bhmmhmllmgm
+tthhghmhhgo
+bthhgohtggt
+bhttgggoogb
+
+[body.0.back 6x6 @ 28,11]
+hmllmh
+gmmlhh
+hhmlmg
+tgmmhg
+ogshgt
+botgob
+
+[head.0.top 6x6 @ 40,0]
+ttbttb
+thhmth
+hhmlmh
+mhmmlm
+hlpllh
+mlpplm
+
+[head.0.bottom 6x6 @ 46,0]
+bbbbtB
+Bbttbb
+bbthht
+thhmht
+hmmllh
+mlfflm
+
+[head.0.right 6x5 @ 34,6]
+thmllm
+bthmlf
+ttbmBD
+htbDBb
+thmhlf
+
+[head.0.front 6x5 @ 40,6]
+mlpplm
+pfaafl
+DKafKD
+bfnnfb
+lpbbpl
+
+[head.0.left 6x5 @ 46,6]
+mlmmht
+flmhtb
+DBmbth
+bDbhth
+flmmht
+
+[head.0.back 6x5 @ 52,6]
+ttmmth
+btthtb
+bbtbth
+tbhhtt
+bthmtb
+
+[arm_r.0.top 3x3 @ 31,17]
+mht
+lmt
+lhh
+
+[arm_r.0.bottom 3x3 @ 34,17]
+thb
+htb
+tbB
+
+[arm_r.0.right 3x6 @ 28,20]
+mmh
+llm
+plh
+hmm
+hgh
+tgo
+
+[arm_r.0.front 3x6 @ 31,20]
+mht
+lmh
+hlh
+mht
+hgo
+tob
+
+[arm_r.0.left 3x6 @ 34,20]
+tht
+htt
+thb
+bht
+btt
+BbB
+
+[arm_r.0.back 3x6 @ 37,20]
+thm
+thl
+htm
+tbh
+bbg
+Bbo
+
+[arm_l.0.top 3x3 @ 43,17]
+thm
+tml
+hml
+
+[arm_l.0.bottom 3x3 @ 46,17]
+bht
+thh
+Bbt
+
+[arm_l.0.right 3x6 @ 40,20]
+tth
+tht
+btt
+thb
+ttb
+bBB
+
+[arm_l.0.front 3x6 @ 43,20]
+thm
+hml
+hhl
+thm
+ogh
+bot
+
+[arm_l.0.left 3x6 @ 46,20]
+hmm
+mlm
+hlp
+mhm
+hgg
+ogt
+
+[arm_l.0.back 3x6 @ 49,20]
+mht
+lht
+mth
+hbt
+gbb
+obB
+
+[wrist_r.0.top 2x3 @ 15,28]
+hb
+tt
+ht
+
+[wrist_r.0.bottom 2x3 @ 17,28]
+hb
+ht
+tb
+
+[wrist_r.0.right 3x6 @ 12,31]
+tht
+hmm
+mpl
+mlm
+hmh
+thm
+
+[wrist_r.0.front 2x6 @ 15,31]
+tb
+ht
+mh
+lm
+mh
+ht
+
+[wrist_r.0.left 3x6 @ 17,31]
+bbB
+ttb
+htt
+mhh
+tht
+btt
+
+[wrist_r.0.back 2x6 @ 20,31]
+bt
+th
+hm
+ml
+th
+bm
+
+[wrist_l.0.top 2x3 @ 25,28]
+bh
+tt
+th
+
+[wrist_l.0.bottom 2x3 @ 27,28]
+bt
+th
+bh
+
+[wrist_l.0.right 3x6 @ 22,31]
+Bbb
+btt
+thh
+thm
+tht
+ttb
+
+[wrist_l.0.front 2x6 @ 25,31]
+bt
+th
+hm
+ml
+hm
+th
+
+[wrist_l.0.left 3x6 @ 27,31]
+tht
+mmh
+lpm
+mlm
+mhh
+mht
+
+[wrist_l.0.back 2x6 @ 30,31]
+tb
+ht
+mh
+lm
+ht
+mb
+
+[hand_r.0.top 3x5 @ 37,28]
+mai
+htb
+pii
+mht
+lai
+
+[hand_r.0.bottom 3x5 @ 40,28]
+hmp
+ttb
+thl
+btt
+hlp
+
+[hand_r.0.right 5x2 @ 32,33]
+mhlml
+ththm
+
+[hand_r.0.front 3x2 @ 37,33]
+lai
+hlp
+
+[hand_r.0.left 5x2 @ 40,33]
+itibi
+pbabp
+
+[hand_r.0.back 3x2 @ 45,33]
+iam
+pmh
+
+[hand_l.0.top 3x5 @ 53,28]
+ial
+thm
+iap
+bth
+iim
+
+[hand_l.0.bottom 3x5 @ 56,28]
+pmh
+ttb
+lht
+btt
+aph
+
+[hand_l.0.right 5x2 @ 48,33]
+itibi
+pblba
+
+[hand_l.0.front 3x2 @ 53,33]
+iim
+aph
+
+[hand_l.0.left 5x2 @ 56,33]
+mhphl
+hthtm
+
+[hand_l.0.back 3x2 @ 61,33]
+lai
+hmp
+
+[hip_r.0.top 3x4 @ 4,17]
+mhh
+lmt
+hht
+mtt
+
+[hip_r.0.bottom 3x4 @ 7,17]
+tob
+ogb
+hgt
+ttb
+
+[hip_r.0.right 4x7 @ 0,21]
+mmhh
+mllm
+hmlm
+gshh
+gsgh
+oghg
+bogt
+
+[hip_r.0.front 3x7 @ 4,21]
+hht
+mht
+lhh
+mht
+ght
+hgb
+tob
+
+[hip_r.0.left 4x7 @ 7,21]
+ttht
+thmh
+bhmh
+btht
+bbtb
+bBbt
+BBbb
+
+[hip_r.0.back 3x7 @ 11,21]
+thm
+hml
+hmm
+hhs
+tgs
+hgo
+tog
+
+[hip_l.0.top 3x4 @ 18,17]
+hhm
+tml
+thh
+ttm
+
+[hip_l.0.bottom 3x4 @ 21,17]
+bot
+bgo
+tgh
+btt
+
+[hip_l.0.right 4x7 @ 14,21]
+thtt
+hmht
+hmhb
+thtb
+btbb
+tbBb
+bbBB
+
+[hip_l.0.front 3x7 @ 18,21]
+thh
+thm
+hhl
+thm
+thg
+bgh
+bot
+
+[hip_l.0.left 4x7 @ 21,21]
+hhmm
+mllm
+mlmh
+hhsg
+hgss
+gggo
+tgob
+
+[hip_l.0.back 3x7 @ 25,21]
+mht
+lmh
+mmh
+ghh
+sgt
+ogh
+got
+
+[foot_r.0.top 3x3 @ 55,17]
+lpi
+mpa
+lpi
+
+[foot_r.0.bottom 3x3 @ 58,17]
+htt
+hht
+ttb
+
+[foot_r.0.right 3x6 @ 52,20]
+lml
+hmh
+lpm
+mlm
+mhh
+thm
+
+[foot_r.0.front 3x6 @ 55,20]
+lpi
+mhp
+hmt
+lmt
+mhh
+htt
+
+[foot_r.0.left 3x6 @ 58,20]
+iai
+phl
+tth
+htm
+bhh
+tbb
+
+[foot_r.0.back 3x6 @ 61,20]
+ipl
+phm
+tmh
+hml
+hhm
+tth
+
+[foot_l.0.top 3x3 @ 3,28]
+ipl
+apm
+ipl
+
+[foot_l.0.bottom 3x3 @ 6,28]
+tth
+thh
+btt
+
+[foot_l.0.right 3x6 @ 0,31]
+iai
+lhp
+htt
+mth
+hhb
+bbt
+
+[foot_l.0.front 3x6 @ 3,31]
+ipl
+phm
+tmh
+tml
+hhm
+tth
+
+[foot_l.0.left 3x6 @ 6,31]
+lml
+hmh
+mpl
+mlm
+hhm
+mht
+
+[foot_l.0.back 3x6 @ 9,31]
+lpi
+mhp
+hmt
+lmh
+mhh
+htt

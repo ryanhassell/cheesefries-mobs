@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "realistic_worldgen:item/malayan_colugo_spawn_egg"
+  }
+}

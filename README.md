@@ -8,6 +8,18 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Canopy crossings in 0.43.0
+
+Look under connected branches in damp woodland. The three-toed sloth reaches forward, hooks a new handhold and draws itself across. Remove the branch and it drops. On the forest floor it looks for a trunk to climb.
+
+The Malayan colugo needs a lower tree and a clear path. It spreads its cinnamon-lined membrane, slows on approach and catches the bark with its front paws. Watch it climb to gain height for the next glide.
+
+Spectacled flying foxes hang together with their dark wings folded. At dusk a bat that finds a reachable oak, dark oak or cherry crown can draw others across. They fold up and feed under the leaves. Feeding leaves the tree intact.
+
+Name a wild animal or keep it leashed to save it.
+
+[Three-toed sloth](art/0.43.0/three_toed_sloth.png) · [Malayan colugo](art/0.43.0/malayan_colugo.png) · [Spectacled flying fox](art/0.43.0/spectacled_flying_fox.png)
+
 ## Forest displays in 0.42.0
 
 Look among the trees in damp woodlands for the violet eyes of a [satin bowerbird](https://australian.museum/learn/animals/birds/satin-bowerbird/). A blue-black male sets out two rows of twigs. He bows and shakes both wings for an olive visitor. Crouch to watch the display. A cornflower, blue orchid or blue dye dropped by the entrance may get nudged into place. You can pick it up again. Turning off mob griefing stops the bird moving items.
@@ -476,11 +488,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.42.0
+## Install 0.43.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.42.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.42.0/cheesefries-mobs-0.42.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.43.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.43.0/cheesefries-mobs-0.43.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -535,6 +547,8 @@ Run `./gradlew -PaardvarkTest runClientGameTest` to check digging and shelter or
 Run `./gradlew -PpackTest runClientGameTest` to check the pack chase and reunion or `./gradlew -PmaneTest runClientGameTest` for the pounce, overhead clearance and rare coat.
 
 Run `./gradlew -PbowerTest runClientGameTest` to check bower construction and courtship or `./gradlew -PlyreTest runClientGameTest` for the echo, fan and flight.
+
+Run `./gradlew -PslothTest runClientGameTest` to check handholds and release or `./gradlew -PcolugoTest runClientGameTest` for the glide and trunk landing. Run `./gradlew -PbatTest runClientGameTest` for the dusk colony.
 
 ## Related mods
 

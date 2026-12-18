@@ -241,6 +241,15 @@ public final class LandStock {
         rows.add(row("superb_lyrebird",()->org.realisticworldgen.fabric.fauna.LyrebirdContent.TYPE,
                 MobSpawns::gliderWoodColumn,3,2,1,1,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
 
+        rows.add(row("three_toed_sloth",()->org.realisticworldgen.fabric.fauna.SlothContent.TYPE,
+                MobSpawns::gliderWoodColumn,2,1,1,1,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
+        rows.add(row("malayan_colugo",()->org.realisticworldgen.fabric.fauna.ColugoContent.TYPE,
+                MobSpawns::gliderWoodColumn,3,2,1,2,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
+        rows.add(row("spectacled_flying_fox",()->org.realisticworldgen.fabric.fauna.FlyingFoxContent.TYPE,
+                MobSpawns::gliderWoodColumn,7,5,3,5,3,FAR_MIN,FAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
@@ -693,7 +702,12 @@ public final class LandStock {
         @Override public boolean loaded(int x,int z) {return level.hasChunk(x>>4,z>>4);}
         @Override public boolean domain(Row row,int x,int z) {return row.domain().at(planet,x,z);}
         @Override public int surface(Row row,int x,int z) {
-            return Heights.free(level,SpawnPlacements.getHeightmapType(row.type().get()),x,z);
+            int ground=Heights.free(level,SpawnPlacements.getHeightmapType(row.type().get()),x,z);
+            return switch(row.name()) {
+                case "three_toed_sloth", "spectacled_flying_fox", "malayan_colugo" ->
+                    org.realisticworldgen.fabric.fauna.CanopyMob.perchHeight(level,x,ground,z);
+                default -> ground;
+            };
         }
         @Override @SuppressWarnings({"unchecked","rawtypes"}) public boolean block(Row row,int x,int y,int z) {
             var type=(EntityType)row.type().get();

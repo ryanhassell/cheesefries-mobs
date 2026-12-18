@@ -1,0 +1,38 @@
+@art 1
+@name malayan_colugo_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Tarnished grey lichen flecks, amber eyes, tiny salmon nose and a cinnamon membrane around the lower half.
+
+[palette base]
+a = 2d2424 rim
+b = 49403b fur.root
+c = 685f54 fur.grey
+d = 8b8273 fur.mid
+e = ada596 fur.stone
+f = d0ccb9 fur.chip
+g = ece1cb fur.cream
+h = e5a248 iris
+i = 130e10 eye
+j = 934f38 web.deep
+k = c98252 web.light
+n = f39283 nose
+
+[malayan_colugo_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aefdca.....
+....afgeedba....
+...aedfcdedca...
+...acdecdfeca...
+..afbbceeecbba..
+..ackhbddbkbca..
+..adhihffhikba..
+..abdhfgffhkca..
+..akdegnnffcja..
+..ajkefbbgejka..
+..ackjgffeckja..
+...ajkjedckja...
+....ajkkkjba....
+.....abjcba.....
+......aaaa......

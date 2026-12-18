@@ -1,4 +1,85 @@
 {
+  "mob.three_toed_sloth.whistle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_three_toed_sloth_whistle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.three_toed_sloth.whistle"
+  },
+  "mob.three_toed_sloth.squeak": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_three_toed_sloth_squeak",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.three_toed_sloth.squeak"
+  },
+  "mob.three_toed_sloth.grip": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_three_toed_sloth_grip",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.three_toed_sloth.grip"
+  },
+  "mob.malayan_colugo.chirp": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_malayan_colugo_chirp",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.malayan_colugo.chirp"
+  },
+  "mob.malayan_colugo.squeal": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_malayan_colugo_squeal",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.malayan_colugo.squeal"
+  },
+  "mob.malayan_colugo.glide": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_malayan_colugo_glide",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.malayan_colugo.glide"
+  },
+  "mob.spectacled_flying_fox.chatter": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_spectacled_flying_fox_chatter",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.spectacled_flying_fox.chatter"
+  },
+  "mob.spectacled_flying_fox.cry": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_spectacled_flying_fox_cry",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.spectacled_flying_fox.cry"
+  },
+  "mob.spectacled_flying_fox.beats": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_spectacled_flying_fox_beats",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.spectacled_flying_fox.beats"
+  },
   "mob.satin_bowerbird.burr": {
     "sounds": [
       {

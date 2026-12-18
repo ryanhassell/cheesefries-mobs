@@ -1,0 +1,38 @@
+@art 1
+@name three_toed_sloth_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Olive-mossed sloth egg with a pale oval face, dark mask and black nose.
+
+[palette base]
+a = 2b2225 rim
+b = 463435 hair.root
+c = 5e493e hair.dark
+d = 7d6652 hair.shade
+e = 9f8b70 hair.mid
+f = bba480 hair.light
+g = dac196 face.honey
+h = f2dba9 face.cream
+i = 0d0a0d eye
+j = 514d33 moss.deep
+k = 767145 moss.mid
+l = a39a62 moss.light
+
+[three_toed_sloth_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aefeda.....
+....afgglkja....
+...afgfeekjca...
+...algfggedca...
+..alekghhhgfca..
+..affhhhhhhgea..
+..afdcighicdda..
+..abcbghhgbcba..
+..acgghiihecba..
+..adeghhhgfdda..
+..akdeggffkjca..
+...alkeddkjba...
+....akjjccba....
+.....acbbaa.....
+......aaaa......

@@ -1,0 +1,224 @@
+{
+ "name": "malayan_colugo",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "reference": "person",
+ "units_per_block": 16,
+ "budget": 12,
+ "join_focus": [
+  "head",
+  "web_r",
+  "fold_l",
+  "rudder"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 8.6, 0],
+   "boxes": [
+    {
+     "from": [-2, 6.6, -4.5],
+     "size": [4, 4, 9],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [0, 9, -4],
+   "rotation": [13, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 7, -7.1],
+     "size": [5, 4, 4],
+     "uv": [26, 25]
+    }
+   ]
+  },
+  {
+   "name": "snout",
+   "parent": "head",
+   "pivot": [0, 8.5, -6.4],
+   "rotation": [8, 0, 0],
+   "boxes": [
+    {
+     "from": [-1, 7.45, -8.45],
+     "size": [2, 2, 2],
+     "uv": [44, 35]
+    }
+   ]
+  },
+  {
+   "name": "ear_r",
+   "parent": "head",
+   "pivot": [2, 10, -4.05],
+   "rotation": [-14, 0, -34],
+   "boxes": [
+    {
+     "from": [0.65, 9.65, -4.55],
+     "size": [2, 2, 1],
+     "uv": [52, 35]
+    }
+   ]
+  },
+  {
+   "name": "ear_l",
+   "parent": "head",
+   "pivot": [-2, 10, -4.05],
+   "rotation": [-14, 0, 34],
+   "boxes": [
+    {
+     "from": [-2.65, 9.65, -4.55],
+     "size": [2, 2, 1],
+     "uv": [58, 35]
+    }
+   ]
+  },
+  {
+   "name": "web_r",
+   "parent": "body",
+   "pivot": [1.7, 8.15, 0],
+   "rotation": [0, 0, 7],
+   "boxes": [
+    {
+     "from": [1.28, 7.65, -5],
+     "size": [5, 1, 11],
+     "uv": [26, 0]
+    }
+   ]
+  },
+  {
+   "name": "web_l",
+   "parent": "body",
+   "pivot": [-1.7, 8.15, 0],
+   "rotation": [0, 0, -7],
+   "boxes": [
+    {
+     "from": [-6.28, 7.65, -5],
+     "size": [5, 1, 11],
+     "uv": [0, 13]
+    }
+   ]
+  },
+  {
+   "name": "fold_r",
+   "parent": "web_r",
+   "pivot": [6, 8.15, 0],
+   "rotation": [0, 6, -17],
+   "boxes": [
+    {
+     "from": [5.85, 7.65, -4.4],
+     "size": [4, 1, 9],
+     "inflate": 0.045,
+     "uv": [32, 13]
+    }
+   ]
+  },
+  {
+   "name": "fold_l",
+   "parent": "web_l",
+   "pivot": [-6, 8.15, 0],
+   "rotation": [0, -6, 17],
+   "boxes": [
+    {
+     "from": [-9.85, 7.65, -4.4],
+     "size": [4, 1, 9],
+     "inflate": 0.045,
+     "uv": [0, 25]
+    }
+   ]
+  },
+  {
+   "name": "rudder",
+   "parent": "body",
+   "pivot": [0, 8.1, 3.7],
+   "rotation": [-5, 0, 0],
+   "boxes": [
+    {
+     "from": [-2, 7.6, 3.65],
+     "size": [4, 1, 5],
+     "inflate": 0.075,
+     "uv": [44, 25]
+    }
+   ]
+  },
+  {
+   "name": "brace_r",
+   "parent": "body",
+   "pivot": [1.5, 8.2, -3.8],
+   "rotation": [0, 10, 1],
+   "boxes": [
+    {
+     "from": [1, 7.38, -4.9],
+     "size": [9, 2, 2],
+     "uv": [0, 35]
+    }
+   ]
+  },
+  {
+   "name": "brace_l",
+   "parent": "body",
+   "pivot": [-1.5, 8.2, -3.8],
+   "rotation": [0, -10, -1],
+   "boxes": [
+    {
+     "from": [-10, 7.38, -4.9],
+     "size": [9, 2, 2],
+     "uv": [22, 35]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [-9, 27, 0]
+   },
+   "body": {
+    "rotation": [9, 0, 16]
+   },
+   "rudder": {
+    "rotation": [-17, 0, 0]
+   },
+   "brace_r": {
+    "rotation": [0, 8, 4]
+   },
+   "brace_l": {
+    "rotation": [0, -12, 1]
+   }
+  },
+  "cling": {
+   "body": {
+    "rotation": [90, 0, 0]
+   },
+   "head": {
+    "rotation": [48, 0, 0]
+   },
+   "web_r": {
+    "rotation": [0, 0, 79]
+   },
+   "web_l": {
+    "rotation": [0, 0, -79]
+   },
+   "fold_r": {
+    "rotation": [0, 0, -160]
+   },
+   "fold_l": {
+    "rotation": [0, 0, 160]
+   },
+   "rudder": {
+    "rotation": [14, 0, 0]
+   },
+   "brace_r": {
+    "rotation": [0, 51, -48]
+   },
+   "brace_l": {
+    "rotation": [0, -51, 48]
+   }
+  }
+ }
+}

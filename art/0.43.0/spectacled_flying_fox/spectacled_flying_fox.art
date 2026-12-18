@@ -1,0 +1,411 @@
+@art 1
+@name spectacled_flying_fox
+@kind model
+@size 64x64
+@model spectacled_flying_fox.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 09080b eye
+a = 171316 coat.jet
+b = 251c1d coat.dark
+c = 382726 coat.brown
+d = 533932 coat.bark
+m = 7b5640 coat.tawny
+r = 88542d collar.rust
+s = b17c3f collar.umber
+g = d4a659 collar.gold
+l = eac783 collar.straw
+p = f3dba5 collar.tip
+u = 14121b skin.dark
+v = 20202b skin.umber
+w = 2e2d37 skin.mid
+x = 413e46 skin.grey
+y = 60565b skin.sheen
+
+[body.0.top 4x8 @ 8,0]
+bbba
+bccb
+ccdc
+cddc
+rsdr
+sggs
+glgl
+ssgr
+
+[body.0.bottom 4x8 @ 12,0]
+aaab
+baaa
+bbba
+cbbb
+bccb
+drcc
+rsdr
+cdbc
+
+[body.0.right 8x4 @ 0,8]
+bccdsglg
+bbcdrsgs
+abcbdrrc
+aabbccdb
+
+[body.0.front 4x4 @ 8,8]
+sggs
+rcdr
+bbbb
+ccbb
+
+[body.0.left 8x4 @ 12,8]
+sglgddcb
+rsgsrccb
+ccdrdcbb
+bdcbbbaa
+
+[body.0.back 4x4 @ 20,8]
+bbbc
+acbb
+aabb
+baaa
+
+[head.0.top 5x4 @ 28,12]
+ccbcd
+bdccb
+bcdcb
+dmdmd
+
+[head.0.bottom 5x4 @ 33,12]
+aabbb
+abbba
+bbcbb
+cddcb
+
+[head.0.right 4x5 @ 24,16]
+bcdc
+bdgl
+bcsK
+bbrg
+abcc
+
+[head.0.front 5x5 @ 28,16]
+dmcmd
+plcgl
+KsmsK
+gsdrg
+bcddb
+
+[head.0.left 4x5 @ 33,16]
+dccc
+lgcb
+Kscb
+grcb
+ccba
+
+[head.0.back 5x5 @ 37,16]
+ccbcd
+bbccc
+abbbc
+bcccb
+ddccd
+
+[muzzle.0.top 3x3 @ 39,29]
+smd
+mmm
+dyd
+
+[muzzle.0.bottom 3x3 @ 42,29]
+bbb
+aca
+bab
+
+[muzzle.0.right 3x2 @ 36,32]
+mdc
+bba
+
+[muzzle.0.front 3x2 @ 39,32]
+aKa
+bcb
+
+[muzzle.0.left 3x2 @ 42,32]
+cdm
+abb
+
+[muzzle.0.back 3x2 @ 45,32]
+dcc
+abb
+
+[ear_r.0.top 2x1 @ 11,34]
+ab
+
+[ear_r.0.bottom 2x1 @ 13,34]
+bc
+
+[ear_r.0.right 1x3 @ 10,35]
+a
+a
+b
+
+[ear_r.0.front 2x3 @ 11,35]
+ab
+ad
+bc
+
+[ear_r.0.left 1x3 @ 13,35]
+a
+c
+b
+
+[ear_r.0.back 2x3 @ 14,35]
+ba
+ba
+cb
+
+[ear_l.0.top 2x1 @ 17,34]
+ba
+
+[ear_l.0.bottom 2x1 @ 19,34]
+bb
+
+[ear_l.0.right 1x3 @ 16,35]
+b
+c
+b
+
+[ear_l.0.front 2x3 @ 17,35]
+aa
+da
+cb
+
+[ear_l.0.left 1x3 @ 19,35]
+a
+b
+b
+
+[ear_l.0.back 2x3 @ 20,35]
+aa
+ab
+bc
+
+[leg_r.0.top 1x4 @ 52,29]
+a
+x
+w
+b
+
+[leg_r.0.bottom 1x4 @ 53,29]
+c
+v
+u
+a
+
+[leg_r.0.right 4x1 @ 48,33]
+axvb
+
+[leg_r.0.front 1x1 @ 52,33]
+a
+
+[leg_r.0.left 4x1 @ 53,33]
+bvwa
+
+[leg_r.0.back 1x1 @ 57,33]
+c
+
+[leg_l.0.top 1x4 @ 4,34]
+a
+x
+v
+b
+
+[leg_l.0.bottom 1x4 @ 5,34]
+c
+v
+u
+b
+
+[leg_l.0.right 4x1 @ 0,38]
+awvb
+
+[leg_l.0.front 1x1 @ 4,38]
+b
+
+[leg_l.0.left 4x1 @ 5,38]
+bwxa
+
+[leg_l.0.back 1x1 @ 9,38]
+c
+
+[arm_r.0.top 4x8 @ 32,0]
+vvuu
+vvww
+vvxw
+vxxv
+wxvv
+xxvc
+xxcr
+xyms
+
+[arm_r.0.bottom 4x8 @ 36,0]
+vvvw
+vvuw
+vuww
+vuxv
+vwxv
+uxwb
+wxcc
+xwdr
+
+[arm_r.0.right 8x1 @ 24,8]
+uvwwxwxx
+
+[arm_r.0.front 4x1 @ 32,8]
+wwcd
+
+[arm_r.0.left 8x1 @ 36,8]
+dcbavuvu
+
+[arm_r.0.back 4x1 @ 44,8]
+vvuu
+
+[arm_l.0.top 4x8 @ 8,12]
+uvvv
+wwvv
+vxwv
+vxxv
+vvxw
+cvxx
+rcxx
+smyx
+
+[arm_l.0.bottom 4x8 @ 12,12]
+wvvv
+wuvv
+wwuv
+vxuv
+vxwv
+bwxu
+ccxw
+rdxx
+
+[arm_l.0.right 8x1 @ 0,20]
+uvuvabcd
+
+[arm_l.0.front 4x1 @ 8,20]
+dcwx
+
+[arm_l.0.left 8x1 @ 12,20]
+xxwxwwvu
+
+[arm_l.0.back 4x1 @ 20,20]
+uuvv
+
+[wing_r.0.top 5x7 @ 7,21]
+vvuuw
+vvvwx
+uuvxx
+vwxxv
+xxwxv
+yxxxw
+yyxxx
+
+[wing_r.0.bottom 5x7 @ 12,21]
+vuxwv
+vuwxx
+vvuwx
+vvuxx
+vuwwv
+wuxvv
+xxxww
+
+[wing_r.0.right 7x1 @ 0,28]
+vwxxxwy
+
+[wing_r.0.front 5x1 @ 7,28]
+xwxxw
+
+[wing_r.0.left 7x1 @ 12,28]
+wvwwvvu
+
+[wing_r.0.back 5x1 @ 19,28]
+vuvvu
+
+[wing_l.0.top 5x7 @ 31,21]
+wuuvv
+xwvvv
+xxvvu
+vxxvw
+vxwxx
+wxxxy
+xxxyy
+
+[wing_l.0.bottom 5x7 @ 36,21]
+wwvuv
+vwwuv
+vvxwu
+vxxuv
+wxuvv
+wwuvv
+wwxxx
+
+[wing_l.0.right 7x1 @ 24,28]
+uvvwwvw
+
+[wing_l.0.front 5x1 @ 31,28]
+wwxwx
+
+[wing_l.0.left 7x1 @ 36,28]
+ywxxwwv
+
+[wing_l.0.back 5x1 @ 43,28]
+uvvuv
+
+[tip_r.0.top 5x4 @ 4,29]
+wxvvw
+wxxvv
+wvxxv
+xwvxy
+
+[tip_r.0.bottom 5x4 @ 9,29]
+vvuww
+vuwxv
+wwxvv
+xxwwx
+
+[tip_r.0.right 4x1 @ 0,33]
+uvwx
+
+[tip_r.0.front 5x1 @ 4,33]
+vwwxx
+
+[tip_r.0.left 4x1 @ 9,33]
+wxwv
+
+[tip_r.0.back 5x1 @ 13,33]
+wvuvu
+
+[tip_l.0.top 5x4 @ 22,29]
+vvxxw
+vvxwv
+vxxvw
+yxwxx
+
+[tip_l.0.bottom 5x4 @ 27,29]
+vwxuv
+vwxwu
+wwvvu
+wwwxx
+
+[tip_l.0.right 4x1 @ 18,33]
+vwxw
+
+[tip_l.0.front 5x1 @ 22,33]
+xxwwv
+
+[tip_l.0.left 4x1 @ 27,33]
+xwvu
+
+[tip_l.0.back 5x1 @ 31,33]
+uvuvw
