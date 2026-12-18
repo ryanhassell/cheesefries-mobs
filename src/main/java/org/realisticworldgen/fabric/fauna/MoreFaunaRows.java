@@ -74,6 +74,9 @@ public final class MoreFaunaRows {
         rows.add(row("opossum",Pool.SHARED,Spot.LAND,org.realisticworldgen.fabric.mob.MobSpawns::hedgeColumn,
                 org.realisticworldgen.fabric.mob.MobSpawns::inHedge,FaunaTwoRows.Gate.DUSK_OR_NIGHT,4,2,1,2,9,26,0));
 
+        rows.add(row("ring_tailed_lemur",Pool.SHARED,Spot.LAND,RingTailedLemurContent::range,
+                RingTailedLemurContent::shelter,Rules.DAY,6,3,2,3,10,26,0));
+
         // SLOT hagfish (MF-B14)
         rows.add(row("hagfish",Pool.SHARED,Spot.BED,HagfishContent::deepMudColumn,HagfishContent::onDeepMud,SmallFaunaStock.Rules.ANY,8,3,2,4));
 

@@ -1,0 +1,38 @@
+@art 1
+@name ring_tailed_lemur_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style A striped base and two amber eyes
+
+[palette base]
+a = 25242c rim
+b = 17151c mask
+i = 0c0b0e ink
+c = 3c3c47 crown.dark
+d = 585762 crown.mid
+e = 74747b crown.light
+f = 918e8d fur.deep
+g = bdb9b2 fur.mid
+h = e3decf fur.light
+j = fff8e4 ivory
+o = e19136 amber
+k = 423e3c shadow
+
+[ring_tailed_lemur_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....adeeda.....
+....aefedfda....
+...ajdccddcha...
+...ahghjjhgha...
+..agejjjjjhcga..
+..afcbfhhebbea..
+..agboijjiobga..
+..ahebihhicfga..
+..aghhjffjhhfa..
+..afghciichgea..
+..aceghbbhgeca..
+...abbiibbiba...
+....ahhgggga....
+.....abibba.....
+......aaaa......
