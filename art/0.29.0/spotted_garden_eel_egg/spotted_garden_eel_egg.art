@@ -1,0 +1,36 @@
+@art 1
+@name spotted_garden_eel_egg
+@kind flat
+@size 16x16
+@palette-limit 10
+@style Ivory peppered egg with two flank spots
+
+[palette base]
+r = 443837 rim
+i = 10101a eye
+k = 232533 ink
+p = 5b5661 spot
+g = 8d7a6d coat.low
+t = b7a080 coat.shade
+s = dac59e coat.main
+f = ede1c2 coat.light
+w = fff5df coat.high
+a = cd8c25 iris
+
+[spotted_garden_eel_spawn_egg 16x16 @ 0,0]
+......rrrr......
+.....rfwfsr.....
+....rwwfpfsr....
+...rfwffffktr...
+...rwfpfskkkr...
+..rfffffskkptr..
+..rfpffpsssstr..
+..rffffsssptgr..
+..rfiffssstitr..
+..rsafggggsatr..
+..rffffsssttgr..
+..rskkpstptggr..
+...rkkstttggr...
+....rttgpggr....
+.....rggggr.....
+......rrrr......

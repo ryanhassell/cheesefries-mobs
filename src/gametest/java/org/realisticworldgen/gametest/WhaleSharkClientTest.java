@@ -80,7 +80,7 @@ public final class WhaleSharkClientTest implements FabricClientGameTest {
                 animal.setDeltaMovement(Vec3.ZERO);
                 var krill=Objects.requireNonNull(KrillContent.KRILL_SWARM.create(level,EntitySpawnReason.COMMAND));
                 krill.setNoAi(true);
-                krill.setPos(x+.5,y-1,z+2.5);
+                krill.setPos(x+10.5,y-1,z+2.5);
                 krill.setCount(40);
                 if(!level.addFreshEntity(krill))throw new AssertionError("No swarm");
                 return krill.getUUID();
@@ -94,6 +94,13 @@ public final class WhaleSharkClientTest implements FabricClientGameTest {
                     var young=level.getEntitiesOfClass(WhaleShark.class,new AABB(pos).inflate(22),WhaleShark::pup)
                             .stream().findFirst().orElseThrow();
                     var krill=(KrillSwarm)level.getEntity(krillId);
+                    // A patrol can finish facing any direction. Offer the swarm at the mouth
+                    // once the tail is down, just before the first gulp at tick 100.
+                    if(krill!=null&&animal.feedingTicks()>=78&&animal.feedingTicks()<=94) {
+                        Vec3 forward=Vec3.directionFromRotation(0,animal.getYRot());
+                        krill.setPos(animal.getX()+2*forward.x,y-1,animal.getZ()+2*forward.z);
+                        krill.setDeltaMovement(Vec3.ZERO);
+                    }
                     return new double[]{animal.feedingTicks(),y-animal.getY(),krill==null?0:krill.count(),
                             animal.full()?1:0,young.full()?1:0,young.feedingTicks(),animal.getHealth()};
                 });

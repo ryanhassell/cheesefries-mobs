@@ -1,0 +1,226 @@
+@art 1
+@name spotted_garden_eel
+@kind model
+@size 64x16
+@model spotted_garden_eel.model.json
+@palette-limit 10
+@style Slender garden eel with warm throat and two ink spots.
+
+[palette base]
+i = 11131b eye
+k = 222431 ink
+p = 53535e spot
+g = 898684 body.grey
+t = b5a382 body.shade
+s = dac79e body.sand
+f = e9dfc5 body.cream
+w = f8f3e4 body.light
+a = d69631 iris
+
+[root.0.top 3x3 @ 3,0]
+fsf
+ffs
+sst
+[root.0.bottom 3x3 @ 6,0]
+gtg
+ttg
+ggg
+[root.0.right 3x12 @ 0,3]
+ffs
+gsf
+ffp
+pfs
+ffs
+fss
+gfs
+gst
+sst
+ttt
+ttg
+tgt
+[root.0.front 3x12 @ 3,3]
+sss
+fsf
+sss
+sfs
+sss
+sst
+tss
+tst
+stt
+ttt
+tgt
+gtg
+[root.0.left 3x12 @ 6,3]
+sff
+spf
+ssf
+sfg
+psf
+sfs
+ssp
+tss
+tgs
+ttt
+gtt
+gtg
+[root.0.back 3x12 @ 9,3]
+fff
+pfw
+wff
+fgf
+ffs
+pff
+fsf
+sfp
+tss
+sst
+tgt
+ttg
+
+[middle.0.top 3x3 @ 15,0]
+fff
+fff
+sss
+[middle.0.bottom 3x3 @ 18,0]
+fsf
+fss
+sst
+[middle.0.right 3x11 @ 12,3]
+sfs
+ffp
+gfs
+wfs
+kps
+kkf
+pks
+ffs
+fps
+gss
+ffs
+[middle.0.front 3x11 @ 15,3]
+sss
+sst
+stt
+sst
+ffs
+ffs
+sfs
+sss
+sst
+sst
+fts
+[middle.0.left 3x11 @ 18,3]
+ssf
+pff
+sfw
+sff
+sfp
+fkk
+spk
+ffw
+sff
+sgf
+ssf
+[middle.0.back 3x11 @ 21,3]
+wff
+fpw
+wff
+ffw
+pff
+fff
+wfg
+fwf
+pfw
+ffw
+fff
+
+[neck.0.top 3x3 @ 27,0]
+wff
+fff
+sss
+[neck.0.bottom 3x3 @ 30,0]
+fff
+ffs
+sss
+[neck.0.right 3x9 @ 24,3]
+wff
+gfs
+ffs
+pfs
+ffg
+fps
+wfs
+gff
+ffs
+[neck.0.front 3x9 @ 27,3]
+ffs
+ffs
+sfs
+sss
+sst
+ftt
+ffs
+sfs
+sss
+[neck.0.left 3x9 @ 30,3]
+ffw
+sfg
+sff
+pff
+sfp
+sff
+spf
+sfw
+sff
+[neck.0.back 3x9 @ 33,3]
+wfw
+wpf
+fww
+pfw
+wff
+wfg
+fwf
+fpw
+wff
+
+[head.0.top 3x3 @ 39,0]
+fff
+gpg
+sss
+[head.0.bottom 3x3 @ 42,0]
+fff
+ffs
+sss
+[head.0.right 3x7 @ 36,3]
+ffg
+pia
+wff
+ffs
+gfs
+kkf
+pks
+[head.0.front 3x7 @ 39,3]
+sss
+fsf
+sff
+sss
+sfs
+ffs
+sss
+[head.0.left 3x7 @ 42,3]
+gff
+aip
+sff
+fww
+sfp
+skk
+sfp
+[head.0.back 3x7 @ 45,3]
+fwf
+www
+wpf
+fff
+pfw
+fwf
+wff

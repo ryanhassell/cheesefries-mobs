@@ -28,7 +28,7 @@ public final class MoreFaunaContent {
      *  animals of runs 3 and 4. */
     public static final List<String> ALL=List.of(
             "red_deer","wild_boar","badger","raccoon","lynx","snowshoe_hare","desert_tortoise","meerkat","rock_hyrax","vicuna",
-            "beluga","manta_ray","whale_shark","reef_shark","hagfish","anglerfish","cuttlefish","sturgeon","pike","freshwater_mussel","manatee");
+            "beluga","manta_ray","whale_shark","spotted_garden_eel","reef_shark","hagfish","anglerfish","cuttlefish","sturgeon","pike","freshwater_mussel","manatee");
 
     /** The ids that are ON: empty until an install card lists its animal. One line per animal, appended by its install card:
      *  {@code ids.add("red_deer"); // LIVE red_deer (MF-I1)}. Every id must be one of {@link #ALL}. */
@@ -53,6 +53,7 @@ public final class MoreFaunaContent {
         ids.add("rock_hyrax"); // LIVE rock_hyrax (MF-I9)
         ids.add("vicuna"); // LIVE vicuna (MF-I10)
         ids.add("whale_shark");
+        ids.add("spotted_garden_eel");
         ids.add("manta_ray"); // LIVE manta_ray (MF-I12)
         ids.add("reef_shark"); // LIVE reef_shark (MF-I13)
         ids.add("anglerfish"); // LIVE anglerfish (MF-I15)
@@ -105,6 +106,7 @@ public final class MoreFaunaContent {
         // SLOT manta_ray (MF-B12)
         MantaRayContent.register();
         WhaleSharkContent.register();
+        GardenEelContent.register();
 
         // SLOT reef_shark (MF-B13)
         ReefSharkContent.register();
@@ -169,6 +171,7 @@ public final class MoreFaunaContent {
         // SLOT manta_ray (MF-B12)
         MantaRayContent.registerAttributes();
         WhaleSharkContent.registerAttributes();
+        GardenEelContent.registerAttributes();
 
         // SLOT reef_shark (MF-B13)
         ReefSharkContent.registerAttributes();

@@ -59,6 +59,9 @@ public final class MoreFaunaRows {
         rows.add(row("whale_shark",Pool.SHARED,Spot.WATER,WhaleSharkHabitat::reefEdgeColumn,
                 WhaleSharkContent::clearWater,FaunaTwoRows.Gate.DAY_OR_DUSK,1,1,1,1,24,48,64));
 
+        rows.add(row("spotted_garden_eel",Pool.SHARED,Spot.BURROW,GardenEelContent::warm,
+                GardenEelContent::onSand,Rules.ANY,12,6,4,6,8,24,0));
+
         // SLOT hagfish (MF-B14)
         rows.add(row("hagfish",Pool.SHARED,Spot.BED,HagfishContent::deepMudColumn,HagfishContent::onDeepMud,SmallFaunaStock.Rules.ANY,8,3,2,4));
 

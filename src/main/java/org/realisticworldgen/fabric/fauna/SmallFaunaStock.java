@@ -103,7 +103,7 @@ public final class SmallFaunaStock {
         Pool(int ceiling,int radius) {this.ceiling=ceiling;this.radius=radius;}
     }
     /** Where in a column a new animal is put: on the bed, anywhere in the water over it, or on the ground. */
-    public enum Spot {BED,WATER,LAND}
+    public enum Spot {BED,WATER,LAND,BURROW}
     /** The column rule: model only, on a planet. */
     @FunctionalInterface public interface Domain {boolean holds(PlanetModel planet,int x,int z);}
     /** A block rule or a time rule at a position. */
@@ -145,6 +145,13 @@ public final class SmallFaunaStock {
         public boolean ambient() {return category==MobCategory.AMBIENT&&(type==null||type.getCategory()==MobCategory.AMBIENT);}
         /** The radius the species' own count is taken in: its {@link #reach}, else its pool's. */
         public int countRadius() {return reach>0?reach:pool.radius;}
+
+        /** Burrows belong to a single animal. Free-swimming fish may still share a cell. */
+        List<BlockPos> cells(List<BlockPos> placed,int toPut) {
+            if(spot!=Spot.BURROW||placed.isEmpty())return placed;
+            var unique=List.copyOf(new LinkedHashSet<>(placed));
+            return unique.size()<Math.min(toPut,groupMin)?List.of():unique;
+        }
     }
 
     // ---------------------------------------------------------------- the table (2.0.1), one row per stocked species
@@ -456,7 +463,8 @@ public final class SmallFaunaStock {
             if(candidate==null) continue;
             int size=Math.min(toPut,species.groupMin+random.nextInt(species.groupMax-species.groupMin+1));
             var placed=group(candidate,size,accepts);
-            if(!placed.isEmpty()) return placed;
+            var cells=species.cells(placed,toPut);
+            if(!cells.isEmpty())return cells;
         }
         return List.of();
     }
@@ -600,6 +608,7 @@ public final class SmallFaunaStock {
     }
     private static BlockPos spot(ServerLevel level,Spot spot,int x,int z,RandomSource random) {
         switch(spot) {
+            case BURROW:
             case BED: return new BlockPos(x,Heights.top(level,Heightmap.Types.OCEAN_FLOOR,x,z)+1,z);
             case WATER: {
                 int floor=Heights.top(level,Heightmap.Types.OCEAN_FLOOR,x,z)+1;
