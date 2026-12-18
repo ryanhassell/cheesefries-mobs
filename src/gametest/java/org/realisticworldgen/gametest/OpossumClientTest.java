@@ -77,6 +77,9 @@ public final class OpossumClientTest implements FabricClientGameTest {
                 var entity=(Opossum)c.level.getEntity(baby.getId());
                 var renderer=(OpossumRenderer)c.getEntityRenderDispatcher().getRenderer(entity);
                 var state=renderer.createRenderState(entity,.5F);
+                var pose=new com.mojang.blaze3d.vertex.PoseStack();
+                renderer.scale(state,pose);
+                if(Math.abs(pose.last().pose().m00()-.5F)>.001F)throw new AssertionError("Age scale");
                 if(!state.riding||!state.isBaby)throw new AssertionError("Passenger pose");
             });
             server.runOnServer(s->baby.setAge(0));

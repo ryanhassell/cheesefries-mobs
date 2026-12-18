@@ -35,6 +35,10 @@ public final class OpossumRenderer extends MobRenderer<Opossum,OpossumRenderer.S
         super(context,new Model(context.bakeLayer(MAIN)),.34F);
     }
     @Override public State createRenderState() {return new State();}
+    @Override public void scale(State state,com.mojang.blaze3d.vertex.PoseStack pose) {
+        super.scale(state,pose);
+        if(state.isBaby)pose.scale(state.ageScale,state.ageScale,state.ageScale);
+    }
     @Override public Identifier getTextureLocation(State state) {return state.cinnamon?CINNAMON:STANDARD;}
     @Override public void extractRenderState(Opossum e,State s,float partial) {
         super.extractRenderState(e,s,partial);

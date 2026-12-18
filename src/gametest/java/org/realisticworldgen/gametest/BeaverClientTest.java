@@ -28,6 +28,9 @@ public final class BeaverClientTest implements FabricClientGameTest {
             boolean carried=item!=null&&!item.isEmpty();
             System.out.println("BEAVER_VIEW "+path+" young="+state.isBaby+" action="+state.doing+
                     " wood="+carried+" water="+state.swim+" work="+state.work);
+            var pose=new com.mojang.blaze3d.vertex.PoseStack();
+            renderer.scale(state,pose);
+            if(Math.abs(pose.last().pose().m00()-(young?.5F:1F))>.001F)throw new AssertionError("Age scale");
             if(!path.equals("textures/entity/beaver"+(rare?"_piebald":"")+".png")||state.isBaby!=young
                     ||state.piebald!=rare||carried!=log||wet!=(state.swim>.5F))throw new AssertionError("Appearance");
             if(action!=null&&(state.doing!=action||state.work<.9F))throw new AssertionError("Work");

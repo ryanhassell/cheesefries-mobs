@@ -4,9 +4,15 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## World loading fix
+
+When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
+
 ## Ring-tailed lemurs in 0.34.0
 
 Look for a small troop near trees in hot savannas and riverside forests. On clear mornings, watch them sit facing east, stretch out their arms and lower their striped tails. Approach one too closely and it alerts its neighbours. Crouch to watch quietly. When a group gets separated, watch for raised tails as the stragglers catch up.
+
+Young beavers and opossums now render at half adult size. Their head and tail proportions still change as they grow.
 
 Their travel and sunbathing poses draw on [observations from the Duke Lemur Center](https://lemur.duke.edu/discover/meet-the-lemurs/ring-tailed-lemur/).
 
@@ -390,7 +396,7 @@ Existing generation 239 planets are supported. Install matching versions on the 
 
 Download [`cheesefries-mobs-0.34.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.34.0/cheesefries-mobs-0.34.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
-Requires [Core 0.9.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.0) and [World Generator 0.10.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.0). [Biomes 0.3.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.2) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
 
@@ -430,6 +436,6 @@ Run `./gradlew -PlemurTest runClientGameTest` for sunbathing, group alarms and r
 
 ## Related mods
 
-[Core 0.9.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.0) · [World Generator 0.10.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.0) · [Biomes 0.3.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.2)
+[Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) · [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1) · [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3)
 
 Released under the [MIT license](LICENSE).

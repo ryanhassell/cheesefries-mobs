@@ -30,6 +30,10 @@ public final class BeaverRenderer extends MobRenderer<Beaver,BeaverRenderState,B
             pose.scale(.31F,1.55F,.31F);
         })));
     }
+    @Override public void scale(BeaverRenderState state,com.mojang.blaze3d.vertex.PoseStack pose) {
+        super.scale(state,pose);
+        if(state.isBaby)pose.scale(state.ageScale,state.ageScale,state.ageScale);
+    }
     @Override public Identifier getTextureLocation(BeaverRenderState state) {return state.piebald?PIEBALD:TEXTURE;}
     @Override public BeaverRenderState createRenderState() {return new BeaverRenderState();}
     @Override protected AABB getBoundingBoxForCulling(Beaver beaver,float partial) {
