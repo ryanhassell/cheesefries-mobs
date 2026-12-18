@@ -1,0 +1,427 @@
+@art 1
+@name common_basilisk
+@kind model
+@size 64x64
+@model common_basilisk.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 151616 eye
+A = 302928 dark.bar
+B = 473d34 shaded.brown
+C = 675a49 bark
+D = 847661 umber
+E = 9d9070 lichen
+F = bbb184 flank
+G = d7c69a throat.shade
+H = eedfc0 throat.light
+J = cca450 eye.rim
+L = 514f33 olive.shade
+M = 747044 olive.main
+N = 979255 olive.light
+P = 804e35 fin.dark
+Q = a97354 fin.main
+R = ce9f76 fin.light
+
+[body.0.top 3x7 @ 7,0]
+CAC
+LLM
+MNN
+LAL
+NNM
+MLM
+MML
+
+[body.0.bottom 3x7 @ 10,0]
+GGG
+GHG
+GGF
+FGF
+FFE
+EFE
+EEE
+
+[body.0.right 7x3 @ 0,7]
+MNALNBA
+NNLBNNF
+EEFFFGG
+
+[body.0.front 3x3 @ 7,7]
+BAB
+FEF
+GHG
+
+[body.0.left 7x3 @ 10,7]
+ABNMANM
+AFNBLNN
+GGFFFEE
+
+[body.0.back 3x3 @ 17,7]
+MLM
+LML
+EEE
+
+[head.0.top 3x5 @ 43,0]
+EEE
+EFE
+DEE
+DDD
+CDD
+
+[head.0.bottom 3x5 @ 46,0]
+GGG
+GHH
+GHH
+GGG
+FFF
+
+[head.0.right 5x3 @ 38,5]
+CDDCE
+BCJKE
+FGHHH
+
+[head.0.front 3x3 @ 43,5]
+EFE
+DEE
+GHH
+
+[head.0.left 5x3 @ 46,5]
+ECDFD
+EKJCB
+HHHGG
+
+[head.0.back 3x3 @ 51,5]
+CCC
+BAB
+DFD
+
+[crest.0.top 2x3 @ 57,10]
+DD
+ED
+EE
+
+[crest.0.bottom 2x3 @ 59,10]
+BB
+CB
+CC
+
+[crest.0.right 3x2 @ 54,13]
+EDC
+BCB
+
+[crest.0.front 2x2 @ 57,13]
+DD
+CC
+
+[crest.0.left 3x2 @ 59,13]
+CDE
+CCB
+
+[crest.0.back 2x2 @ 62,13]
+DE
+BC
+
+[sail.0.top 1x6 @ 22,10]
+C
+Q
+R
+R
+Q
+R
+
+[sail.0.bottom 1x6 @ 23,10]
+A
+M
+B
+L
+M
+B
+
+[sail.0.right 6x2 @ 16,16]
+RQPQRD
+DPCQPB
+
+[sail.0.front 1x2 @ 22,16]
+D
+B
+
+[sail.0.left 6x2 @ 23,16]
+DQRRQP
+BPDCPQ
+
+[sail.0.back 1x2 @ 29,16]
+Q
+P
+
+[tail.0.top 2x7 @ 27,0]
+NM
+MM
+CL
+ND
+MD
+CD
+CC
+
+[tail.0.bottom 2x7 @ 29,0]
+FE
+EE
+ED
+DD
+DE
+DD
+DC
+
+[tail.0.right 7x2 @ 20,7]
+DCDMBMN
+CDDEEME
+
+[tail.0.front 2x2 @ 27,7]
+ML
+ED
+
+[tail.0.left 7x2 @ 29,7]
+MLBMEDB
+NEEDDCC
+
+[tail.0.back 2x2 @ 36,7]
+CC
+DC
+
+[end.0.top 1x7 @ 7,10]
+C
+D
+D
+C
+C
+D
+C
+
+[end.0.bottom 1x7 @ 8,10]
+C
+C
+C
+B
+B
+B
+B
+
+[end.0.right 7x1 @ 0,17]
+BCDCCDD
+
+[end.0.front 1x1 @ 7,17]
+D
+
+[end.0.left 7x1 @ 8,17]
+CDDCBCC
+
+[end.0.back 1x1 @ 15,17]
+B
+
+[arm_r.0.top 1x1 @ 17,18]
+M
+
+[arm_r.0.bottom 1x1 @ 18,18]
+D
+
+[arm_r.0.right 1x4 @ 16,19]
+L
+M
+E
+D
+
+[arm_r.0.front 1x4 @ 17,19]
+M
+N
+E
+E
+
+[arm_r.0.left 1x4 @ 18,19]
+C
+D
+D
+C
+
+[arm_r.0.back 1x4 @ 19,19]
+B
+L
+D
+D
+
+[arm_l.0.top 1x1 @ 21,18]
+M
+
+[arm_l.0.bottom 1x1 @ 22,18]
+D
+
+[arm_l.0.right 1x4 @ 20,19]
+C
+C
+D
+D
+
+[arm_l.0.front 1x4 @ 21,19]
+N
+N
+E
+D
+
+[arm_l.0.left 1x4 @ 22,19]
+M
+M
+D
+E
+
+[arm_l.0.back 1x4 @ 23,19]
+B
+L
+C
+D
+
+[hand_r.0.top 1x2 @ 26,18]
+E
+D
+
+[hand_r.0.bottom 1x2 @ 27,18]
+B
+C
+
+[hand_r.0.right 2x1 @ 24,20]
+DC
+
+[hand_r.0.front 1x1 @ 26,20]
+B
+
+[hand_r.0.left 2x1 @ 27,20]
+BC
+
+[hand_r.0.back 1x1 @ 29,20]
+C
+
+[hand_l.0.top 1x2 @ 32,18]
+E
+E
+
+[hand_l.0.bottom 1x2 @ 33,18]
+C
+B
+
+[hand_l.0.right 2x1 @ 30,20]
+CB
+
+[hand_l.0.front 1x1 @ 32,20]
+B
+
+[hand_l.0.left 2x1 @ 33,20]
+CD
+
+[hand_l.0.back 1x1 @ 35,20]
+C
+
+[leg_r.0.top 2x2 @ 2,18]
+NM
+ML
+
+[leg_r.0.bottom 2x2 @ 4,18]
+CD
+DC
+
+[leg_r.0.right 2x3 @ 0,20]
+NM
+LM
+DN
+
+[leg_r.0.front 2x3 @ 2,20]
+NN
+MN
+ED
+
+[leg_r.0.left 2x3 @ 4,20]
+ML
+LL
+CD
+
+[leg_r.0.back 2x3 @ 6,20]
+MM
+BL
+DD
+
+[leg_l.0.top 2x2 @ 10,18]
+NN
+ML
+
+[leg_l.0.bottom 2x2 @ 12,18]
+DD
+DC
+
+[leg_l.0.right 2x3 @ 8,20]
+LL
+CL
+CD
+
+[leg_l.0.front 2x3 @ 10,20]
+MN
+NE
+DE
+
+[leg_l.0.left 2x3 @ 12,20]
+MN
+ML
+ND
+
+[leg_l.0.back 2x3 @ 14,20]
+ML
+LB
+DD
+
+[foot_r.0.top 2x4 @ 34,10]
+CB
+DE
+ED
+DD
+
+[foot_r.0.bottom 2x4 @ 36,10]
+BB
+CC
+BC
+CC
+
+[foot_r.0.right 4x1 @ 30,14]
+CDCB
+
+[foot_r.0.front 2x1 @ 34,14]
+BB
+
+[foot_r.0.left 4x1 @ 36,14]
+BCCD
+
+[foot_r.0.back 2x1 @ 40,14]
+CC
+
+[foot_l.0.top 2x4 @ 46,10]
+BC
+DE
+EE
+CD
+
+[foot_l.0.bottom 2x4 @ 48,10]
+BB
+BC
+CC
+CC
+
+[foot_l.0.right 4x1 @ 42,14]
+DDCB
+
+[foot_l.0.front 2x1 @ 46,14]
+BB
+
+[foot_l.0.left 4x1 @ 48,14]
+BCDD
+
+[foot_l.0.back 2x1 @ 52,14]
+CC

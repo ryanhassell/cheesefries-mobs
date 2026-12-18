@@ -265,6 +265,15 @@ public final class LandStock {
         rows.add(row("leafcutter_ant",()->org.realisticworldgen.fabric.fauna.LeafcutterContent.TYPE,
                 MobSpawns::gliderWoodColumn,7,5,3,5,2,NEAR_MIN,NEAR_MAX));
 
+        rows.add(row("shoebill",()->org.realisticworldgen.fabric.fauna.ShoebillContent.TYPE,
+                org.realisticworldgen.fabric.fauna.RiverHunt::margin,2,1,1,1,1,NEAR_MIN,NEAR_MAX));
+
+        rows.add(row("common_basilisk",()->org.realisticworldgen.fabric.fauna.BasiliskContent.TYPE,
+                org.realisticworldgen.fabric.fauna.RiverHunt::margin,5,3,1,3,3,NEAR_MIN,NEAR_MAX));
+
+        rows.add(row("gharial",()->org.realisticworldgen.fabric.fauna.GharialContent.TYPE,
+                org.realisticworldgen.fabric.fauna.RiverHunt::channel,2,1,1,1,1,FAR_MIN,FAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));

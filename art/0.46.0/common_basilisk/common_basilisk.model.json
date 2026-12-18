@@ -1,0 +1,249 @@
+{
+ "name": "common_basilisk",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "reference": "person",
+ "units_per_block": 16,
+ "budget": 15,
+ "join_focus": [
+  "head",
+  "tail",
+  "end",
+  "crest",
+  "leg_l"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 3, 2],
+   "rotation": [9, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 1.5, -3],
+     "size": [3, 3, 7],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [0, 3.68, -2.3],
+   "rotation": [5, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 2.6, -6.35],
+     "size": [3, 3, 5],
+     "inflate": 0.126,
+     "uv": [38, 0]
+    }
+   ]
+  },
+  {
+   "name": "crest",
+   "parent": "head",
+   "pivot": [0, 5, -2.8],
+   "rotation": [-25, 0, 0],
+   "boxes": [
+    {
+     "from": [-1, 4.6, -4],
+     "size": [2, 2, 3],
+     "uv": [54, 10]
+    }
+   ]
+  },
+  {
+   "name": "sail",
+   "parent": "body",
+   "pivot": [0, 4, 0.6],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-0.5, 4.26, -2.17],
+     "size": [1, 2, 6],
+     "uv": [16, 10]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [0, 3, 3],
+   "rotation": [1, 0, 0],
+   "boxes": [
+    {
+     "from": [-1, 2, 2.75],
+     "size": [2, 2, 7],
+     "uv": [20, 0]
+    }
+   ]
+  },
+  {
+   "name": "end",
+   "parent": "tail",
+   "pivot": [0, 3, 9],
+   "rotation": [-8, 0, 0],
+   "boxes": [
+    {
+     "from": [-0.5, 2.5, 8.8],
+     "size": [1, 1, 7],
+     "uv": [0, 10]
+    }
+   ]
+  },
+  {
+   "name": "arm_r",
+   "parent": "body",
+   "pivot": [1.25, 3.45, -1.8],
+   "rotation": [-26, 0, 9],
+   "boxes": [
+    {
+     "from": [1, 0.2, -2.35],
+     "size": [1, 4, 1],
+     "inflate": 0.064,
+     "uv": [16, 18]
+    }
+   ]
+  },
+  {
+   "name": "arm_l",
+   "parent": "body",
+   "pivot": [-1.25, 3.45, -1.8],
+   "rotation": [-26, 0, -9],
+   "boxes": [
+    {
+     "from": [-2, 0.2, -2.35],
+     "size": [1, 4, 1],
+     "inflate": 0.064,
+     "uv": [20, 18]
+    }
+   ]
+  },
+  {
+   "name": "hand_r",
+   "parent": "arm_r",
+   "pivot": [1.5, 0.45, -1.8],
+   "rotation": [17, -9, -9],
+   "boxes": [
+    {
+     "from": [1, -0.61, -3.35],
+     "size": [1, 1, 2],
+     "uv": [24, 18]
+    }
+   ]
+  },
+  {
+   "name": "hand_l",
+   "parent": "arm_l",
+   "pivot": [-1.5, 0.45, -1.8],
+   "rotation": [17, 9, 9],
+   "boxes": [
+    {
+     "from": [-2, -0.61, -3.35],
+     "size": [1, 1, 2],
+     "uv": [30, 18]
+    }
+   ]
+  },
+  {
+   "name": "leg_r",
+   "parent": "body",
+   "pivot": [1.3, 3.2, 3.4],
+   "rotation": [20, 0, 19],
+   "boxes": [
+    {
+     "from": [0.95, 0.52, 2.35],
+     "size": [2, 3, 2],
+     "uv": [0, 18]
+    }
+   ]
+  },
+  {
+   "name": "leg_l",
+   "parent": "body",
+   "pivot": [-1.3, 3.2, 3.4],
+   "rotation": [20, 0, -19],
+   "boxes": [
+    {
+     "from": [-2.95, 0.52, 2.35],
+     "size": [2, 3, 2],
+     "uv": [8, 18]
+    }
+   ]
+  },
+  {
+   "name": "foot_r",
+   "parent": "leg_r",
+   "pivot": [2.3, 0.78, 3.35],
+   "rotation": [-29, -15, -18],
+   "boxes": [
+    {
+     "from": [1.55, -0.24, 0.17],
+     "size": [2, 1, 4],
+     "uv": [30, 10]
+    }
+   ]
+  },
+  {
+   "name": "foot_l",
+   "parent": "leg_l",
+   "pivot": [-2.3, 0.78, 3.35],
+   "rotation": [-29, 15, 18],
+   "boxes": [
+    {
+     "from": [-3.55, -0.24, 0.17],
+     "size": [2, 1, 4],
+     "uv": [42, 10]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [3, 32, 0]
+   },
+   "tail": {
+    "rotation": [0, -14, 0]
+   },
+   "end": {
+    "rotation": [-6, -19, 0]
+   }
+  },
+  "dash": {
+   "body": {
+    "rotation": [37, 0, 0]
+   },
+   "head": {
+    "rotation": [-30, 0, 0]
+   },
+   "arm_r": {
+    "rotation": [-101, 0, 24]
+   },
+   "arm_l": {
+    "rotation": [-95, 0, -24]
+   },
+   "leg_r": {
+    "rotation": [8, 0, 22]
+   },
+   "leg_l": {
+    "rotation": [-96, -24, -8]
+   },
+   "foot_r": {
+    "rotation": [-38, -8, -10]
+   },
+   "foot_l": {
+    "rotation": [-91, 0, 0]
+   },
+   "tail": {
+    "rotation": [-33, 0, 0]
+   },
+   "end": {
+    "rotation": [-3, 0, 0]
+   }
+  }
+ }
+}

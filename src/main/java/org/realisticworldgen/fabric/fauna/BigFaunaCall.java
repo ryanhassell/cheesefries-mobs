@@ -137,7 +137,16 @@ public enum BigFaunaCall {
     JAGUAR_SPLASH("mob.jaguar.splash"),
     LEAFCUTTER_ANT_CLICK("mob.leafcutter_ant.click"),
     LEAFCUTTER_ANT_CUT("mob.leafcutter_ant.cut"),
-    LEAFCUTTER_ANT_RUSTLE("mob.leafcutter_ant.rustle");
+    LEAFCUTTER_ANT_RUSTLE("mob.leafcutter_ant.rustle"),
+    SHOEBILL_CLATTER("mob.shoebill.clatter"),
+    SHOEBILL_GRUNT("mob.shoebill.grunt"),
+    SHOEBILL_SNAP("mob.shoebill.snap"),
+    COMMON_BASILISK_HISS("mob.common_basilisk.hiss"),
+    COMMON_BASILISK_SCURRY("mob.common_basilisk.scurry"),
+    COMMON_BASILISK_PATTER("mob.common_basilisk.patter"),
+    GHARIAL_EXHALE("mob.gharial.exhale"),
+    GHARIAL_HUFF("mob.gharial.huff"),
+    GHARIAL_SWISH("mob.gharial.swish");
 
     public final String key;
 

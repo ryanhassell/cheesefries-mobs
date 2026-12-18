@@ -8,6 +8,18 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## River hunters in 0.46.0
+
+Visit a warm riverbank or marsh. The shoebill waits for a fish to swim close, then pitches forward and claps its bill shut. Crouch to watch. A close approach can send it into flight.
+
+Startle a common basilisk with water ahead and it runs upright across the surface, leaving a pair of splash trails. Watch the last step as it reaches the far bank.
+
+On a warm river with deeper water, a gharial tucks its feet alongside its tail and swings its slender snout through a school of fish. It leaves swimmers alone. Both fishing species ignore named and bucketed fish.
+
+Name a wild animal or keep it leashed to save it.
+
+[Shoebill](art/0.46.0/shoebill.png) · [Common basilisk](art/0.46.0/common_basilisk.png) · [Gharial](art/0.46.0/gharial.png)
+
 ## Woodland trails in 0.45.0
 
 Look up from the shallows. A jaguar can leap onto a low branch, watch a fish and dive. It commits to the jump, so a fish can dodge. Jaguars leave named and bucketed fish alone.
@@ -512,11 +524,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.45.0
+## Install 0.46.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.45.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.45.0/cheesefries-mobs-0.45.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.46.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.46.0/cheesefries-mobs-0.46.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -577,6 +589,8 @@ Run `./gradlew -PslothTest runClientGameTest` to check handholds and release or 
 Run `./gradlew -PcassTest runClientGameTest` to check the warning and retreat or `./gradlew -PkakapoTest runClientGameTest` for the bark climb and descent. Run `./gradlew -PhornbillTest runClientGameTest` for the fruit delivery.
 
 Run `./gradlew -PjagTest runClientGameTest` to check the fishing ambush or `./gradlew -PleafTest runClientGameTest` for the ant trail and garden.
+
+Run `./gradlew -PshoeTest runClientGameTest` to check the shoebill strike or `./gradlew -PbasilTest runClientGameTest` for the water sprint. Run `./gradlew -PgharTest runClientGameTest` for the gharial sweep.
 
 ## Related mods
 

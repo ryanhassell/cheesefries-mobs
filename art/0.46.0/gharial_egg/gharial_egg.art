@@ -1,0 +1,38 @@
+@art 1
+@name gharial_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Long narrow jaw, dark paired nostrils and two olive scute rows on slate.
+
+[palette base]
+a = 141b1e edge
+b = 263236 slate.low
+c = 39454a slate.dark
+d = 505f63 slate.mid
+e = 738181 slate.light
+f = a5aca0 slate.glint
+K = 090d0f eye
+L = 4e5040 scute.deep
+M = 767354 scute.olive
+N = a19a70 scute.light
+H = c0b68d belly
+T = eee1b8 tooth
+
+[gharial_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....adeeda.....
+....aNMfNMea....
+...adMLdMLcda...
+...aeNNedNMda...
+..acMMLddMLdca..
+..adKMNeNMNKca..
+..accLMeMMLcba..
+..abdTHMeHTcba..
+..abcMHNMHMdba..
+..abbcTMMTbcba..
+..abbcHMLHcbba..
+...abLaHNacba...
+....abNNMMba....
+.....abMLba.....
+......aaaa......

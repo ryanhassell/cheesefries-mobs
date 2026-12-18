@@ -1,0 +1,38 @@
+@art 1
+@name common_basilisk_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Brown pleated sail above two black square eyes and a cream lip extending to the cheeks.
+
+[palette base]
+a = 201917 edge
+b = 3e3324 brown
+c = 5c5934 olive.low
+d = 817948 olive.main
+e = a39d5a olive.high
+f = c6b882 olive.glint
+g = 914e30 sail.low
+h = c17e4c sail.mid
+i = e6ad75 sail.high
+K = 101214 eye
+m = d8bb85 stripe.shade
+n = f0e3b9 stripe
+
+[common_basilisk_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ahiiha.....
+....agihghha....
+...ahghhghhga...
+...addfeeedca...
+..adeffeedddca..
+..afeeeeeeddca..
+..amKeddeddKma..
+..annfeeeefnna..
+..aennmffnmcca..
+..acbmmmmmbcca..
+..adcbedddbcba..
+...adebbbcdca...
+....acddccba....
+.....acccba.....
+......aaaa......

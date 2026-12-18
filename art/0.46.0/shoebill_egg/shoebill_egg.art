@@ -1,0 +1,38 @@
+@art 1
+@name shoebill_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Heavy hooked pale beak set between slate-blue upper lashes, steel feather scallops.
+
+[palette base]
+a = 17202f rim
+b = 293648 feather.deep
+c = 465668 feather.dark
+d = 627789 feather.low
+e = 879dab feather.base
+f = abc4cf feather.pale
+g = d2e2e2 crest
+K = 0d1116 eye
+m = 664137 hook
+n = ad7860 bill.low
+o = d9a97e bill.main
+p = f4d6ad bill.light
+
+[shoebill_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aeffea.....
+....aefggfea....
+...aefggffeda...
+...adfffeeeda...
+..aecdddddccda..
+..aeKnoooonKca..
+..adKopppooKca..
+..aedoppooodca..
+..adeoopooncba..
+..acdenonmdcba..
+..accdmnmcdbba..
+...adccmcbbba...
+....abcbbcba....
+.....abccba.....
+......aaaa......

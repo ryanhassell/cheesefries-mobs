@@ -1,4 +1,85 @@
 {
+  "mob.shoebill.clatter": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_shoebill_clatter",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.shoebill.clatter"
+  },
+  "mob.shoebill.grunt": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_shoebill_grunt",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.shoebill.grunt"
+  },
+  "mob.shoebill.snap": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_shoebill_snap",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.shoebill.snap"
+  },
+  "mob.common_basilisk.hiss": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_common_basilisk_hiss",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.common_basilisk.hiss"
+  },
+  "mob.common_basilisk.scurry": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_common_basilisk_scurry",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.common_basilisk.scurry"
+  },
+  "mob.common_basilisk.patter": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_common_basilisk_patter",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.common_basilisk.patter"
+  },
+  "mob.gharial.exhale": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gharial_exhale",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gharial.exhale"
+  },
+  "mob.gharial.huff": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gharial_huff",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gharial.huff"
+  },
+  "mob.gharial.swish": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gharial_swish",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gharial.swish"
+  },
   "mob.jaguar.saw": {
     "sounds": [
       {
