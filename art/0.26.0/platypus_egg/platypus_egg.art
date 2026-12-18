@@ -1,0 +1,38 @@
+@art 1
+@name platypus_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Minecraft spawn egg for a river mammal
+
+[palette base]
+a = 211918 shell.rim
+b = 372723 fur.deep
+c = 503a2e fur.seal
+d = 684c38 fur.warm
+e = 856246 fur.light
+f = a5825f fur.sun
+g = c7a57d cheek
+h = e8cda5 cream
+i = 09090b eye
+j = 37343b bill.shadow
+k = 585362 bill.slate
+l = 7a7883 bill.glint
+
+[platypus_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aeddda.....
+....afefedca....
+...afeeddedca...
+...aeeddcdcba...
+..aedddcdddcca..
+..adeeeccdecca..
+..adeigddgicba..
+..afhhjjjjhgca..
+..aghjklkkjhga..
+..ahjllkkkkjga..
+..ajklkjjkkkja..
+...ajkkkkkkja...
+....ajjjjjja....
+.....abbbba.....
+......aaaa......

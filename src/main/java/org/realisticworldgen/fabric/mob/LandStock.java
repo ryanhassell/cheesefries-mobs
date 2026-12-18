@@ -142,6 +142,8 @@ public final class LandStock {
         new Row("giant anteater",()->SavannaLife.GIANT_ANTEATER,MobSpawns::anteaterColumn,When.DAY,1,1,1,1,1,NEAR_MIN,NEAR_MAX),
         new Row("sugar glider",()->GliderContent.SUGAR_GLIDER,MobSpawns::gliderWoodColumn,When.NIGHT,5,3,2,3,1,
             NEAR_MIN,NEAR_MAX),
+        row("platypus",()->org.realisticworldgen.fabric.PlatypusContent.PLATYPUS,
+                MobSpawns::otterBankColumn,2,1,1,1,1,NEAR_MIN,NEAR_MAX),
         row("river otter",()->StreamLife.RIVER_OTTER,MobSpawns::otterBankColumn,3,3,2,3,1,NEAR_MIN,NEAR_MAX),
         row("walrus",()->PackIceLife.WALRUS,MobSpawns::walrusCoastColumn,4,4,2,4,FLOCK_SPREAD,FAR_MIN,FAR_MAX),
         row("ibex",()->CragLife.IBEX,MobSpawns::cragColumn,4,4,2,4,FLOCK_SPREAD,FAR_MIN,FAR_MAX),

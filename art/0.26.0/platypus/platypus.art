@@ -1,0 +1,309 @@
+@art 1
+@name platypus
+@kind model
+@size 64x64
+@model platypus.model.json
+@palette-limit 16
+@style Low woodland river mammal, dark seal fur, soft sandy cheek and throat. Solid black eyes. Muted violet slate bill.
+
+[palette base]
+a = 100e0f eye
+b = 29201f fur.ink
+c = 372927 fur.shade
+d = 44332c fur.deep
+e = 543e32 fur.seal
+f = 664c3c fur.cedar
+g = 785b47 fur.walnut
+h = 8d7054 fur.sun
+i = a48667 throat.shadow
+j = c4a581 throat.sand
+k = e2c7a0 throat.cream
+l = 29262c bill.line
+m = 3c383f bill.dark
+n = 514d55 bill.slate
+o = 69666e bill.wet
+p = 87838a bill.tip
+
+[body.0.top 7x12 @ 12,0]
+defffed
+efggffe
+efghgfe
+fggfgff
+fffeegg
+eeffffg
+effgfff
+fgghgfe
+gghggfe
+fffggff
+efffgfe
+defffed
+
+[body.0.bottom 7x12 @ 19,0]
+dcddccd
+ccdddcc
+cdiiidc
+diiijid
+dijjjid
+iijjjii
+ijjkjji
+ijjkkji
+gijjkji
+dgijjid
+dhiiigd
+dgiiigd
+
+[body.0.right 12x6 @ 0,12]
+effggfeedfff
+defggfffefge
+cddeefgfffee
+ccdddeefggef
+dbcdeghhhigi
+dbbcdgiijjhi
+
+[body.0.front 7x6 @ 12,12]
+eefggfe
+deffffe
+ddegged
+effggfe
+giiijig
+hijjjih
+
+[body.0.left 12x6 @ 19,12]
+ffggfeefffge
+efggfffefffe
+eeeffggfeeed
+fggffeeedddc
+higghghgdedc
+ihhjjjihddbc
+
+[body.0.back 7x6 @ 31,12]
+eefffed
+deegfed
+cdeeeed
+ccdddcc
+bcddccb
+bccdccb
+
+[head.0.top 6x6 @ 34,18]
+effffe
+ffggff
+fgghgf
+ggggff
+fgeegf
+eefffe
+
+[head.0.bottom 6x6 @ 40,18]
+hijjih
+ijjjji
+jjkkjj
+ijkkji
+hiiijh
+dghhgd
+
+[head.0.right 6x5 @ 28,24]
+fgggfe
+efgeed
+fegija
+gijkkj
+hijkki
+
+[head.0.front 6x5 @ 34,24]
+fggggf
+efghfe
+aiggha
+kkjjjk
+jkkkkj
+
+[head.0.left 6x5 @ 40,24]
+efggff
+degffe
+ahigef
+jkkjig
+ikkjih
+
+[head.0.back 6x5 @ 46,24]
+efggfe
+eeffee
+deffed
+fgghgf
+hijjig
+
+[bill.0.top 5x5 @ 5,29]
+mnnnm
+nooon
+nmomn
+olnlo
+oppoo
+
+[bill.0.bottom 5x5 @ 10,29]
+llmll
+lmmml
+lmmml
+mmnmm
+lmmml
+
+[bill.0.right 5x2 @ 0,34]
+mnnoo
+llmmm
+
+[bill.0.front 5x2 @ 5,34]
+nooon
+mlllm
+
+[bill.0.left 5x2 @ 10,34]
+oonnm
+mmlll
+
+[bill.0.back 5x2 @ 15,34]
+mnnnm
+llmll
+
+[tail.0.top 5x9 @ 9,18]
+deeed
+eefed
+efgfe
+dfffe
+deeff
+eefgf
+efgff
+defee
+cdedc
+
+[tail.0.bottom 5x9 @ 14,18]
+cdedc
+deeed
+cdded
+ccddd
+bccdd
+bccdc
+bcccb
+ccdbc
+bcbbb
+
+[tail.0.right 9x2 @ 0,27]
+deefdeeed
+cccdcddcb
+
+[tail.0.front 5x2 @ 9,27]
+cdddc
+bbccb
+
+[tail.0.left 9x2 @ 14,27]
+deeffedee
+bccddccdc
+
+[tail.0.back 5x2 @ 23,27]
+deeed
+bcccb
+
+[fore_l.0.top 3x4 @ 24,29]
+ddc
+edc
+onm
+pno
+
+[fore_l.0.bottom 3x4 @ 27,29]
+bcb
+blb
+lml
+mlm
+
+[fore_l.0.right 4x2 @ 20,33]
+deno
+cblm
+
+[fore_l.0.front 3x2 @ 24,33]
+pmo
+nmn
+
+[fore_l.0.left 4x2 @ 27,33]
+nmdc
+mlbc
+
+[fore_l.0.back 3x2 @ 31,33]
+cdd
+bcb
+
+[fore_r.0.top 3x4 @ 38,29]
+cde
+cde
+mno
+onp
+
+[fore_r.0.bottom 3x4 @ 41,29]
+bcb
+bbl
+lmm
+mlm
+
+[fore_r.0.right 4x2 @ 34,33]
+cdmn
+cblm
+
+[fore_r.0.front 3x2 @ 38,33]
+omp
+mnn
+
+[fore_r.0.left 4x2 @ 41,33]
+oned
+mlbc
+
+[fore_r.0.back 3x2 @ 45,33]
+edd
+ccb
+
+[hind_l.0.top 3x4 @ 52,29]
+onp
+mno
+dec
+ddc
+
+[hind_l.0.bottom 3x4 @ 55,29]
+mlm
+llm
+bbc
+bcb
+
+[hind_l.0.right 4x2 @ 48,33]
+ondd
+mlbb
+
+[hind_l.0.front 3x2 @ 52,33]
+edc
+cbc
+
+[hind_l.0.left 4x2 @ 55,33]
+cdmn
+bblm
+
+[hind_l.0.back 3x2 @ 59,33]
+pmo
+nmm
+
+[hind_r.0.top 3x4 @ 4,36]
+pno
+onm
+cde
+cdd
+
+[hind_r.0.bottom 3x4 @ 7,36]
+mlm
+mll
+cbb
+bcb
+
+[hind_r.0.right 4x2 @ 0,40]
+nmcd
+mlbb
+
+[hind_r.0.front 3x2 @ 4,40]
+dde
+bcc
+
+[hind_r.0.left 4x2 @ 7,40]
+ddno
+bblm
+
+[hind_r.0.back 3x2 @ 11,40]
+omp
+mmn

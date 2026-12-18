@@ -90,6 +90,8 @@
   "item.realistic_worldgen.river_otter_spawn_egg": "River Otter Spawn Egg",
   "item.realistic_worldgen.sugar_glider_spawn_egg": "Sugar Glider Spawn Egg",
   "item.realistic_worldgen.upside_down_jellyfish_spawn_egg": "Upside-Down Jellyfish Spawn Egg",
+  "entity.realistic_worldgen.platypus": "Platypus",
+  "item.realistic_worldgen.platypus_spawn_egg": "Platypus Spawn Egg",
   "entity.realistic_worldgen.quicksilver_lurker": "Quicksilver Lurker",
   "item.realistic_worldgen.quicksilver_lurker_spawn_egg": "Quicksilver Lurker Spawn Egg",
   "effect.realistic_worldgen.mercury_poisoning": "Mercury Poisoning",

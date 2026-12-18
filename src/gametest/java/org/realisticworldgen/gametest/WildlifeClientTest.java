@@ -715,7 +715,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             System.out.println("LIVE_RESULT roster="+roster.size()+" seen="+observed.size()+" missing="+missing+" calls="+seenCalls+" settled="+quiet+" poses="+poses);
             if(observed.getOrDefault("anglerfish",0)<20||observed.getOrDefault("sturgeon",0)<20)
                 throw new AssertionError("Fish did not stay tracked through a scan interval");
-            if(roster.size()!=126||!roster.containsAll(Set.of("quicksilver_lurker","black_bear","barn_owl","snowy_owl"))||
+            if(roster.size()!=127||!roster.containsAll(Set.of("platypus","quicksilver_lurker","black_bear","barn_owl","snowy_owl"))||
                !missing.isEmpty()||seenCalls.size()!=2||quiet.size()!=2||
                !poses.contains("HISS")||poses.indexOf("SWIPE")<=poses.indexOf("HISS")||!swiped)throw new AssertionError("See LIVE_RESULT");
         }

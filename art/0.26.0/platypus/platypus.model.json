@@ -1,0 +1,158 @@
+{
+ "name": "platypus",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 24,
+ "budget": 9,
+ "reference": "person",
+ "join_focus": [
+  "head",
+  "tail",
+  "fore_l",
+  "hind_l"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 4, 0],
+   "boxes": [
+    {
+     "from": [-3.5, 0.95, -5],
+     "size": [7, 6, 12],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [0, 4.5, -3.5],
+   "boxes": [
+    {
+     "from": [-3, 1.8, -9],
+     "size": [6, 5, 6],
+     "uv": [28, 18]
+    }
+   ]
+  },
+  {
+   "name": "bill",
+   "parent": "head",
+   "pivot": [0, 3.2, -8.5],
+   "boxes": [
+    {
+     "from": [-2.5, 2.1, -12.75],
+     "size": [5, 2, 5],
+     "uv": [0, 29]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [0, 3.8, 5.5],
+   "boxes": [
+    {
+     "from": [-2.5, 2.6, 5.25],
+     "size": [5, 2, 9],
+     "uv": [0, 18]
+    }
+   ]
+  },
+  {
+   "name": "fore_l", "rotation": [0,-18,0],
+   "parent": "body",
+   "pivot": [2.75, 2, -3],
+   "boxes": [
+    {
+     "from": [2.25, 0, -5.5],
+     "size": [3, 2, 4],
+     "uv": [20, 29]
+    }
+   ]
+  },
+  {
+   "name": "fore_r", "rotation": [0,18,0],
+   "parent": "body",
+   "pivot": [-2.75, 2, -3],
+   "boxes": [
+    {
+     "from": [-5.25, 0, -5.5],
+     "size": [3, 2, 4],
+     "uv": [34, 29]
+    }
+   ]
+  },
+  {
+   "name": "hind_l", "rotation": [0,16,0],
+   "parent": "body",
+   "pivot": [2.75, 2, 4.75],
+   "boxes": [
+    {
+     "from": [2.1, 0, 3.5],
+     "size": [3, 2, 4],
+     "uv": [48, 29]
+    }
+   ]
+  },
+  {
+   "name": "hind_r", "rotation": [0,-16,0],
+   "parent": "body",
+   "pivot": [-2.75, 2, 4.75],
+   "boxes": [
+    {
+     "from": [-5.1, 0, 3.5],
+     "size": [3, 2, 4],
+     "uv": [0, 36]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [-4, 25, 0]
+   },
+   "tail": {
+    "rotation": [0, -16, 0]
+   }
+  },
+  "paddle": {
+   "head": {
+    "rotation": [8, -9, 0]
+   },
+   "fore_l": {
+    "rotation": [-15, 37, 12]
+   },
+   "fore_r": {
+    "rotation": [12, -21, -10]
+   },
+   "hind_l": {
+    "rotation": [-10, -18, 0]
+   },
+   "hind_r": {
+    "rotation": [-8, 17, 0]
+   },
+   "tail": {
+    "rotation": [-8, 10, 0]
+   }
+  },
+  "probe": {
+   "head": {
+    "rotation": [-12, 3, 0]
+   },
+   "tail": {
+    "rotation": [-14, -8, 0]
+   },
+   "fore_l": {
+    "rotation": [0, -21, 0]
+   },
+   "fore_r": {
+    "rotation": [0, 21, 0]
+   }
+  }
+ }
+}

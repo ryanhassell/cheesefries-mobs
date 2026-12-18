@@ -32,6 +32,7 @@ public final class CheesefriesMobs implements ModInitializer {
         // R298, R300. The musk ox and the reindeer of the cold north, and the coarse wool the first of them drops.
         HerdContent.register();
         BrownBearContent.register();
+        PlatypusContent.register();
         org.realisticworldgen.fabric.mercury.MercuryContent.register();
         // R301, R365. The beaver and the river otter of a wooded stream, and everything a colony and a family leave in
         // it: the gnawed stump, the chips, the dam, the lodge, the raft, the drowned wood, the slide and the holt.
@@ -127,6 +128,7 @@ public final class CheesefriesMobs implements ModInitializer {
         GliderContent.registerSpawns();
         // R304. Brown bear attributes and biome list. Den loot belongs to BearDenContent.
         BrownBearContent.registerAttributes();
+        PlatypusContent.registerAttributes();
         BrownBearContent.registerSpawns();
         org.realisticworldgen.fabric.mercury.MercuryContent.registerSpawns();
         // VOLCANIC-UNDERWORLD VU-M1, VU-M2. The attributes of the Smoldered and the Embered (their spawn rules are VU-S1's).
