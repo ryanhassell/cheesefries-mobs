@@ -1,0 +1,211 @@
+{
+ "name": "beaver_piebald",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "block",
+ "budget": 13,
+ "join_focus": [
+  "head",
+  "muzzle",
+  "tail",
+  "paddle"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 7, 0],
+   "boxes": [
+    {
+     "from": [-5, 2, -2],
+     "size": [10, 10, 10],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "body",
+   "pivot": [0, 7, 0],
+   "boxes": [
+    {
+     "from": [-4.5, 2.47, -7.5],
+     "size": [9, 9, 8],
+     "uv": [0, 20]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "chest",
+   "pivot": [0, 7.5, -6],
+   "boxes": [
+    {
+     "from": [-4, 4, -12],
+     "size": [8, 7, 7],
+     "inflate": 0.14,
+     "uv": [34, 20]
+    }
+   ]
+  },
+  {
+   "name": "muzzle",
+   "parent": "head",
+   "pivot": [0, 6.3, -10.5],
+   "boxes": [
+    {
+     "from": [-2.5, 4.3, -14],
+     "size": [5, 4, 4],
+     "uv": [0, 47]
+    }
+   ]
+  },
+  {
+   "name": "ear_r",
+   "parent": "head",
+   "pivot": [3.2, 10.7, -8.6],
+   "boxes": [
+    {
+     "from": [2.4, 10.5, -9.1],
+     "size": [2, 2, 1],
+     "uv": [12, 55]
+    }
+   ]
+  },
+  {
+   "name": "ear_l",
+   "parent": "head",
+   "pivot": [-3.2, 10.7, -8.6],
+   "boxes": [
+    {
+     "from": [-4.4, 10.5, -9.1],
+     "size": [2, 2, 1],
+     "uv": [18, 55]
+    }
+   ]
+  },
+  {
+   "name": "paw_r",
+   "parent": "chest",
+   "pivot": [2.38, 3, -4.6],
+   "boxes": [
+    {
+     "from": [0.88, 0, -6.6],
+     "size": [3, 4, 3],
+     "uv": [50, 47]
+    }
+   ]
+  },
+  {
+   "name": "paw_l",
+   "parent": "chest",
+   "pivot": [-2.38, 3, -4.6],
+   "boxes": [
+    {
+     "from": [-3.88, 0, -6.6],
+     "size": [3, 4, 3],
+     "uv": [0, 55]
+    }
+   ]
+  },
+  {
+   "name": "foot_r",
+   "parent": "body",
+   "pivot": [3.3, 2.5, 4.6],
+   "boxes": [
+    {
+     "from": [1.8, 0, 1.5],
+     "size": [3, 3, 5],
+     "uv": [18, 47]
+    }
+   ]
+  },
+  {
+   "name": "foot_l",
+   "parent": "body",
+   "pivot": [-3.3, 2.5, 4.6],
+   "boxes": [
+    {
+     "from": [-4.8, 0, 1.5],
+     "size": [3, 3, 5],
+     "uv": [34, 47]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [0, 4, 6.5],
+   "rotation": [18, 0, 0],
+   "boxes": [
+    {
+     "from": [-3.5, 3, 6.5],
+     "size": [7, 2, 7],
+     "inflate": 0.06,
+     "uv": [28, 37]
+    }
+   ]
+  },
+  {
+   "name": "paddle",
+   "parent": "tail",
+   "pivot": [0, 4, 12.7],
+   "rotation": [-13, 0, 0],
+   "boxes": [
+    {
+     "from": [-3, 3, 12.2],
+     "size": [6, 2, 8],
+     "uv": [0, 37]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "look": {
+   "head": {
+    "rotation": [-12, 24, 0]
+   },
+   "tail": {
+    "rotation": [16, -14, 0]
+   }
+  },
+  "waddle": {
+   "head": {
+    "rotation": [7, -9, 0]
+   },
+   "foot_r": {
+    "rotation": [-14, 0, 0],
+    "offset": [0, 0.69, 0]
+   },
+   "foot_l": {
+    "rotation": [14, 0, 0],
+    "offset": [0, 0.4, 0]
+   },
+   "paw_r": {
+    "rotation": [19, 0, 0],
+    "offset": [0, 0.17, 0]
+   },
+   "paw_l": {
+    "rotation": [-19, 0, 0],
+    "offset": [0, 0.5, 0]
+   }
+  },
+  "slap": {
+   "tail": {
+    "rotation": [-26, 0, 0]
+   },
+   "paddle": {
+    "rotation": [-21, 0, 0]
+   },
+   "head": {
+    "rotation": [-10, 0, 0]
+   },
+   "chest": {
+    "rotation": [5, 0, 0]
+   }
+  }
+ }
+}

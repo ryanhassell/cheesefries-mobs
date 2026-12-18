@@ -4,6 +4,16 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Beavers in 0.32.0
+
+Look along the riverbank for a broad paddle, short forepaws and copper fur. Watch a beaver sit up to gnaw, carry timber across its jaws, pack the dam and kick out with its back feet in the water. Young beavers have a larger head and shorter paddle for their size. A warning slap is quieter and the tail settles after the stroke.
+
+One in 1,000 beavers has a piebald coat. Look for a dark head and rump with a broad white band between them. A kit keeps that coat when it grows up and after you reload the world. The roll uses each animal's saved identity, so it also applies to existing beavers. There are no extra particles.
+
+The pattern draws on [Alejandro Garcia’s photograph of the wild beaver in Winters, California](https://martinezbeavers.org/a-rare-beaver-sight-to-see/). The odds are a game design choice.
+
+[Russet beaver](art/0.32.0/beaver.png) · [Piebald beaver](art/0.32.0/beaver_piebald.png)
+
 ## Red pandas in 0.31.0
 
 Look for a russet coat and a long ringed tail in cool woodland at least 24 blocks above sea level. Red pandas climb trunks, sidestep around the bark to rest on a branch and come down headfirst. They need open space along the trunk and above the branch.
@@ -356,11 +366,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.31.0
+## Install 0.32.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.31.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.31.0/cheesefries-mobs-0.31.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.32.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.32.0/cheesefries-mobs-0.32.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.0) and [World Generator 0.10.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.0). [Biomes 0.3.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.2) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -393,6 +403,8 @@ Run `./gradlew -PeelTest runClientGameTest` to check separate burrows, the retre
 Run `./gradlew -PflyTest runClientGameTest` to observe the dragonfly patrol a pond, settle on a bank and take flight when approached.
 
 Run `./gradlew -PpandaTest runClientGameTest` to check branch rests, loss of support, descent and feeding.
+
+Run `./gradlew -PbeaverTest runClientGameTest` to check beaver kits, both coats, log carrying, work, warning slaps and a save reload.
 
 ## Related mods
 

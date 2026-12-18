@@ -22,21 +22,33 @@ class RiverbankRigTests {
         return box;
     }
 
-    @Test void elbowsAndAnklesStayInsideBothMeshes() {
-        for(boolean otter:new boolean[]{true,false}){
-            var body=(otter?RiverOtterModel.createBodyLayer():BeaverModel.createBodyLayer()).bakeRoot().getChild("body");
-            for(int i=0;i<4;i++){
-                var shoulder=body.getChild("limb"+i);
-                var wrist=shoulder.getChild("shank"+i);
-                var paw=wrist.getChild((otter?"pad":"foot")+i);
-                var upper=extent(shoulder);
-                var lower=extent(wrist);
-                var sole=extent(paw);
-                assertTrue(upper[3]>=wrist.y && lower[2]<0);
-                assertTrue(lower[3]>paw.y && sole[2]<=0,"ankle "+i);
-                assertTrue(sole[0]<0&&sole[1]>0&&sole[4]<0&&sole[5]>0);
-                if(otter)assertEquals(i<2?2.66F:3.8F,sole[5]-sole[4],.001F);
-            }
+    @Test void otterElbowsAndAnklesStayInsideBothMeshes() {
+        var body=RiverOtterModel.createBodyLayer().bakeRoot().getChild("body");
+        for(int i=0;i<4;i++){
+            var shoulder=body.getChild("limb"+i);
+            var wrist=shoulder.getChild("shank"+i);
+            var paw=wrist.getChild("pad"+i);
+            var upper=extent(shoulder);
+            var lower=extent(wrist);
+            var sole=extent(paw);
+            assertTrue(upper[3]>=wrist.y && lower[2]<0);
+            assertTrue(lower[3]>paw.y && sole[2]<=0,"ankle "+i);
+            assertTrue(sole[0]<0&&sole[1]>0&&sole[4]<0&&sole[5]>0);
+            assertEquals(i<2?2.66F:3.8F,sole[5]-sole[4],.001F);
+        }
+    }
+
+    @Test void compactBeaverFeetEnterTheCoatAndStandOnTheGround() {
+        var model=new BeaverModel(BeaverModel.createBodyLayer().bakeRoot());
+        for(int i=0;i<4;i++) {
+            var paw=model.paws[i];
+            var coat=extent(i<2?model.chest:model.body);
+            var foot=extent(paw);
+            assertEquals(24,model.body.y+paw.y+foot[3],.001);
+            assertTrue(paw.y+foot[2]<coat[3]);
+            assertTrue(paw.x+foot[0]>coat[0]&&paw.x+foot[1]<coat[1]);
+            assertTrue(paw.z+foot[4]>coat[4]&&paw.z+foot[5]<coat[5]);
+            assertEquals(i<2?3F:5F,foot[5]-foot[4],.001);
         }
     }
 

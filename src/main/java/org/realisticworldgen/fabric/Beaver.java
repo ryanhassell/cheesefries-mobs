@@ -406,7 +406,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         alarmed=ALARMED_FOR;
         setDoing(MobBehaviour.Doing.THREAT);
         entityData.set(SLAPS,(byte)(entityData.get(SLAPS)+1));
-        level().playSound(null,blockPosition(),AtmosphereContent.voice("beaver","slap"),SoundSource.NEUTRAL,1.6F,.95F+random.nextFloat()*.1F);
+        level().playSound(null,blockPosition(),AtmosphereContent.voice("beaver","slap"),SoundSource.NEUTRAL,.65F,.95F+random.nextFloat()*.1F);
     }
     /** WorksGoal: one more log into the works. */
     @Override public void delivered() {hauled++;}
@@ -468,22 +468,37 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         alarmed=ALARMED_FOR;
         setDoing(MobBehaviour.Doing.THREAT);
         entityData.set(SLAPS,(byte)(entityData.get(SLAPS)+1));
-        level().playSound(null,blockPosition(),AtmosphereContent.voice("beaver","slap"),SoundSource.NEUTRAL,1.6F,
+        level().playSound(null,blockPosition(),AtmosphereContent.voice("beaver","slap"),SoundSource.NEUTRAL,.65F,
                 .95F+random.nextFloat()*.1F);
         for(var other:level().getEntitiesOfClass(Beaver.class,getBoundingBox().inflate(SLAP_HEARD)))
             other.alarmed=Math.max(other.alarmed,ALARMED_FOR);
     }
 
     /** The client's eased state: nothing in this animal switches on. */
+    private byte lastSlap;
+    private int swing;
     private void ease() {
         workO=work;haulO=haul;slapO=slap;
         var doing=doing();
         float wantWork=doing==MobBehaviour.Doing.GNAW||doing==MobBehaviour.Doing.BUILD?1:0;
         float wantHaul=carrying()?1:0;
-        float wantSlap=doing==MobBehaviour.Doing.THREAT?1:0;
+        // A warning can last longer than the stroke. Always return the paddle to the surface.
+        if(slaps()!=lastSlap) {
+            lastSlap=slaps();
+            if(tickCount>1)swing=7;
+        }
         work+=(wantWork-work)*.20F;
         haul+=(wantHaul-haul)*.16F;
-        slap+=(wantSlap-slap)*.35F;
+        slap=switch(swing) {
+            case 7 -> .52F;
+            case 6 -> .88F;
+            case 5 -> 1F;
+            case 4 -> .76F;
+            case 3 -> .24F;
+            case 2 -> -.10F;
+            default -> 0;
+        };
+        if(swing>0)swing--;
     }
 
     // ---------------------------------------------------------------- the rest of an animal

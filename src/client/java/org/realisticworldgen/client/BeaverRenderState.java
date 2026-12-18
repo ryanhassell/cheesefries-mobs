@@ -20,4 +20,5 @@ public final class BeaverRenderState extends LivingEntityRenderState {
     public float swim;
     /** A number of its own, 0 to 1, that puts its breath and its ears out of step with the rest of the colony. */
     public float individual;
+    public boolean piebald;
 }
