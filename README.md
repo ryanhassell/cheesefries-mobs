@@ -8,6 +8,18 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Forest families in 0.44.0
+
+Listen for a low boom under the trees. An adult southern cassowary steps between you and its striped chicks. Crouch, back away or hold an apple or melon slice to let the family relax. Two adults can raise a chick of their own.
+
+Look for a kākāpō near the base of a tall trunk. It climbs the bark with alternating feet, turns away from the trunk and spreads its short wings to slow its descent. It needs a clear drop.
+
+A rhinoceros hornbill can gather fruit from oak, dark oak, jungle or cherry leaves and carry it through a narrow mud seal on a nearby trunk. The opening and fruit are temporary parts of the display. Both trees stay intact.
+
+Name a wild animal or keep it leashed to save it.
+
+[Southern cassowary](art/0.44.0/southern_cassowary.png) · [Striped chick](art/0.44.0/southern_cassowary_chick.png) · [Kākāpō](art/0.44.0/kakapo.png) · [Rhinoceros hornbill](art/0.44.0/rhinoceros_hornbill.png)
+
 ## Canopy crossings in 0.43.0
 
 Look under connected branches in damp woodland. The three-toed sloth reaches forward, hooks a new handhold and draws itself across. Remove the branch and it drops. On the forest floor it looks for a trunk to climb.
@@ -488,11 +500,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.43.0
+## Install 0.44.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.43.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.43.0/cheesefries-mobs-0.43.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.44.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.44.0/cheesefries-mobs-0.44.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -549,6 +561,8 @@ Run `./gradlew -PpackTest runClientGameTest` to check the pack chase and reunion
 Run `./gradlew -PbowerTest runClientGameTest` to check bower construction and courtship or `./gradlew -PlyreTest runClientGameTest` for the echo, fan and flight.
 
 Run `./gradlew -PslothTest runClientGameTest` to check handholds and release or `./gradlew -PcolugoTest runClientGameTest` for the glide and trunk landing. Run `./gradlew -PbatTest runClientGameTest` for the dusk colony.
+
+Run `./gradlew -PcassTest runClientGameTest` to check the warning and retreat or `./gradlew -PkakapoTest runClientGameTest` for the bark climb and descent. Run `./gradlew -PhornbillTest runClientGameTest` for the fruit delivery.
 
 ## Related mods
 

@@ -1,0 +1,38 @@
+@art 1
+@name kakapo_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Kākāpō egg with a warm face disc, ivory hook bill and green feathers with brown bars.
+
+[palette base]
+a = 25241b rim
+b = 4a3824 bar
+c = 474f29 wing.dark
+d = 66752c wing.mid
+e = 8d9c38 wing.leaf
+f = b4bc46 wing.light
+g = dcd572 wing.sun
+h = d3ad6d cheek.shadow
+j = f3d79d cheek.light
+k = 110e0c eye
+m = 978978 beak.shade
+p = f0e8cb beak.tip
+
+[kakapo_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....affeda.....
+....afggbbda....
+...afggbbdeda...
+...aeffggedca...
+..afgjheehjgda..
+..adjkjhhjkjca..
+..aehjjpphjhda..
+..abghhpmmheea..
+..acfgemmdeeca..
+..aebbffggedca..
+..adebdgbbedca..
+...acdeedbdca...
+....accddcca....
+.....acccca.....
+......aaaa......

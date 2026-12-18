@@ -1,0 +1,274 @@
+{
+ "name": "rhinoceros_hornbill",
+ "texture": {
+  "width": 128,
+  "height": 64
+ },
+ "reference": "person",
+ "units_per_block": 16,
+ "budget": 16,
+ "join_focus": [
+  "neck",
+  "head",
+  "casque",
+  "horn",
+  "tip_l"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 8, 0],
+   "rotation": [18, 0, 0],
+   "boxes": [
+    {
+     "from": [-3, 4.8, -5],
+     "size": [6, 7, 11],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "body",
+   "pivot": [0, 10.3, -3.7],
+   "rotation": [-37, 0, 0],
+   "boxes": [
+    {
+     "from": [-2, 9.1, -5.8],
+     "size": [4, 6, 5],
+     "uv": [80, 18]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [0, 14, -4.1],
+   "rotation": [19, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 11.7, -8],
+     "size": [5, 5, 6],
+     "uv": [58, 18]
+    }
+   ]
+  },
+  {
+   "name": "upper",
+   "parent": "head",
+   "pivot": [0, 14, -7.2],
+   "rotation": [-6, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 13.5, -15.3],
+     "size": [3, 2, 9],
+     "uv": [34, 18]
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "head",
+   "pivot": [0, 13.4, -7.3],
+   "rotation": [-5, 0, 0],
+   "boxes": [
+    {
+     "from": [-1, 12.54, -15.04],
+     "size": [2, 1, 8],
+     "inflate": 0.083,
+     "uv": [98, 18]
+    }
+   ]
+  },
+  {
+   "name": "casque",
+   "parent": "head",
+   "pivot": [0, 15.55, -7.6],
+   "rotation": [12, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 14.95, -11.8],
+     "size": [3, 2, 6],
+     "inflate": 0.11,
+     "uv": [0, 32]
+    }
+   ]
+  },
+  {
+   "name": "horn",
+   "parent": "casque",
+   "pivot": [0, 16.3, -10.8],
+   "rotation": [98, 0, 0],
+   "boxes": [
+    {
+     "from": [-1, 15.55, -13.85],
+     "size": [2, 2, 4],
+     "uv": [62, 32]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [0, 8, 4.9],
+   "rotation": [10, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 7, 4.2],
+     "size": [5, 2, 12],
+     "uv": [0, 18]
+    }
+   ]
+  },
+  {
+   "name": "wing_r",
+   "parent": "body",
+   "pivot": [2.6, 10.7, -3.1],
+   "rotation": [0, 0, 4],
+   "boxes": [
+    {
+     "from": [2.18, 5.3, -4.65],
+     "size": [2, 6, 11],
+     "uv": [34, 0]
+    }
+   ]
+  },
+  {
+   "name": "wing_l",
+   "parent": "body",
+   "pivot": [-2.6, 10.7, -3.1],
+   "rotation": [0, 0, -4],
+   "boxes": [
+    {
+     "from": [-4.18, 5.3, -4.65],
+     "size": [2, 6, 11],
+     "uv": [60, 0]
+    }
+   ]
+  },
+  {
+   "name": "tip_r",
+   "parent": "wing_r",
+   "pivot": [3.65, 6.35, 0.1],
+   "rotation": [-96, 0, -5],
+   "boxes": [
+    {
+     "from": [3.41, -1.9, -2.75],
+     "size": [1, 9, 7],
+     "uv": [86, 0]
+    }
+   ]
+  },
+  {
+   "name": "tip_l",
+   "parent": "wing_l",
+   "pivot": [-3.65, 6.35, 0.1],
+   "rotation": [-96, 0, 5],
+   "boxes": [
+    {
+     "from": [-4.41, -1.9, -2.75],
+     "size": [1, 9, 7],
+     "uv": [102, 0]
+    }
+   ]
+  },
+  {
+   "name": "leg_r",
+   "parent": "body",
+   "pivot": [1.55, 6, 0],
+   "rotation": [-18, 0, 0],
+   "boxes": [
+    {
+     "from": [0.6, 0.65, -1],
+     "size": [2, 6, 2],
+     "uv": [18, 32]
+    }
+   ]
+  },
+  {
+   "name": "leg_l",
+   "parent": "body",
+   "pivot": [-1.55, 6, 0],
+   "rotation": [-18, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.6, 0.65, -1],
+     "size": [2, 6, 2],
+     "uv": [26, 32]
+    }
+   ]
+  },
+  {
+   "name": "foot_r",
+   "parent": "leg_r",
+   "pivot": [1.55, 0.9, 0],
+   "rotation": [0, -7, 0],
+   "boxes": [
+    {
+     "from": [0.45, -0.12, -2.8],
+     "size": [2, 1, 5],
+     "uv": [34, 32]
+    }
+   ]
+  },
+  {
+   "name": "foot_l",
+   "parent": "leg_l",
+   "pivot": [-1.55, 0.9, 0],
+   "rotation": [0, 7, 0],
+   "boxes": [
+    {
+     "from": [-2.45, -0.12, -2.8],
+     "size": [2, 1, 5],
+     "uv": [48, 32]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "neck": {
+    "rotation": [-41, 26, 0]
+   },
+   "head": {
+    "rotation": [25, 13, 0]
+   },
+   "lower": {
+    "rotation": [-28, 0, 0]
+   }
+  },
+  "flight": {
+   "body": {
+    "rotation": [4, 0, 0]
+   },
+   "neck": {
+    "rotation": [-61, 0, 0]
+   },
+   "head": {
+    "rotation": [56, 0, 0]
+   },
+   "tail": {
+    "rotation": [2, 0, 0]
+   },
+   "wing_r": {
+    "rotation": [-6, 0, 111]
+   },
+   "wing_l": {
+    "rotation": [-6, 0, -111]
+   },
+   "tip_r": {
+    "rotation": [0, 0, -11]
+   },
+   "tip_l": {
+    "rotation": [0, 0, 11]
+   },
+   "leg_r": {
+    "rotation": [-72, 0, 0]
+   },
+   "leg_l": {
+    "rotation": [-72, 0, 0]
+   }
+  }
+ }
+}

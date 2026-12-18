@@ -1,0 +1,38 @@
+@art 1
+@name rhinoceros_hornbill_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Orange upswept casque, long bone bill, black plumage and white tips.
+
+[palette base]
+a = 101019 rim
+b = 1f1f2e down.black
+c = 353448 down.blue
+d = 504f65 down.light
+e = 716f83 down.edge
+K = 080606 eye
+s = b32820 horn.red
+o = f45018 horn.fire
+p = ff951b horn.mango
+y = ffd139 horn.sun
+i = fff6d7 bill.light
+l = ccba9e bill.shade
+
+[rhinoceros_hornbill_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....adyyca.....
+....aedypbba....
+...aeddypobba...
+...adcppposba...
+..adcssoosscca..
+..adpKsppsKoba..
+..adcsiiilsbba..
+..accdiiilcbba..
+..adciilbbcaba..
+..acilbcbbbcba..
+..abccbcbbcbaa..
+...aiillillla...
+....abbbbbba....
+.....allila.....
+......aaaa......

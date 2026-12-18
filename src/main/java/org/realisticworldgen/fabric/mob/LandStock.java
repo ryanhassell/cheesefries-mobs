@@ -250,6 +250,15 @@ public final class LandStock {
         rows.add(row("spectacled_flying_fox",()->org.realisticworldgen.fabric.fauna.FlyingFoxContent.TYPE,
                 MobSpawns::gliderWoodColumn,7,5,3,5,3,FAR_MIN,FAR_MAX));
 
+        rows.add(row("southern_cassowary",()->org.realisticworldgen.fabric.fauna.CassowaryContent.TYPE,
+                MobSpawns::gliderWoodColumn,4,2,2,2,1,FAR_MIN,FAR_MAX));
+
+        rows.add(row("kakapo",()->org.realisticworldgen.fabric.fauna.KakapoContent.TYPE,
+                MobSpawns::gliderWoodColumn,3,2,1,2,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
+        rows.add(row("rhinoceros_hornbill",()->org.realisticworldgen.fabric.fauna.HornbillContent.TYPE,
+                MobSpawns::gliderWoodColumn,3,2,1,2,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
@@ -531,6 +540,8 @@ public final class LandStock {
                 int size=Math.min(wanted(row,counts[index],room),
                         row.groupMin()+random.nextInt(row.groupMax()-row.groupMin()+1));
                 var cells=group(row,first,Math.max(1,size),probe,random);
+                // A lone free slot would keep replacing the father without ever placing his brood.
+                if(row.name().equals("southern_cassowary")&&cells.size()<2)continue;
                 out.add(new Placement(row,cells));
                 room-=cells.size();
                 break;

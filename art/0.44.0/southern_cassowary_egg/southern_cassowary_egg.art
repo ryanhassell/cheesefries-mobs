@@ -1,0 +1,38 @@
+@art 1
+@name southern_cassowary_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Tawny horn casque, blue head with two bead eyes and a dark bill, paired hanging red wattles over black plumage.
+
+[palette base]
+a = 14141d rim
+b = 252637 plumage.shadow
+c = 424864 plumage.light
+d = 594333 casque.dark
+e = 886d49 casque.bark
+f = b19461 casque.sun
+g = 2543a9 skin.blue
+h = 2986c4 skin.sky
+j = 68c1d8 skin.aqua
+k = 080911 eye
+r = 98202f throat.wine
+s = e93845 throat.red
+
+[southern_cassowary_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aefeda.....
+....adffeeda....
+...ahefeedbga...
+...ajhhddhhga...
+..ahjjjhjjhhga..
+..ahkjhhhjkhga..
+..aghhbcbbhgga..
+..acggakkaagba..
+..abghgaagggca..
+..acbgsghsgbba..
+..abcsrggsrbba..
+...abrrbbsrba...
+....abbbbrba....
+.....abbaaa.....
+......aaaa......

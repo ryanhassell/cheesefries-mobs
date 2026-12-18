@@ -1,4 +1,85 @@
 {
+  "mob.southern_cassowary.boom": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_southern_cassowary_boom",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.southern_cassowary.boom"
+  },
+  "mob.southern_cassowary.grunt": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_southern_cassowary_grunt",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.southern_cassowary.grunt"
+  },
+  "mob.southern_cassowary.peep": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_southern_cassowary_peep",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.southern_cassowary.peep"
+  },
+  "mob.kakapo.chink": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_kakapo_chink",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.kakapo.chink"
+  },
+  "mob.kakapo.squawk": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_kakapo_squawk",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.kakapo.squawk"
+  },
+  "mob.kakapo.scrape": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_kakapo_scrape",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.kakapo.scrape"
+  },
+  "mob.rhinoceros_hornbill.honk": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_rhinoceros_hornbill_honk",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.rhinoceros_hornbill.honk"
+  },
+  "mob.rhinoceros_hornbill.croak": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_rhinoceros_hornbill_croak",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.rhinoceros_hornbill.croak"
+  },
+  "mob.rhinoceros_hornbill.clack": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_rhinoceros_hornbill_clack",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.rhinoceros_hornbill.clack"
+  },
   "mob.three_toed_sloth.whistle": {
     "sounds": [
       {

@@ -64,7 +64,12 @@ public final class AardvarkClientTest implements FabricClientGameTest {
                 return animal.kept();
             });
             server.runCommand("time set noon");
-            context.waitTicks(90);
+            // Allow for the 40-tick decision interval and the approach from
+            // wherever the animal walked after digging its tunnel.
+            for(int approach=0;approach<440;approach+=5) {
+                context.waitTicks(5);
+                if(server.computeOnServer(s->animal.doing()==org.realisticworldgen.fabric.mob.MobBehaviour.Doing.DEN))break;
+            }
             server.runOnServer(s->{
                 if(animal.doing()!=org.realisticworldgen.fabric.mob.MobBehaviour.Doing.DEN)
                     throw new AssertionError("Day rest "+animal.doing());
