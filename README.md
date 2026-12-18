@@ -4,6 +4,12 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Sealed basin compatibility in 0.22.2
+
+You can keep playing generation 239 planets created with [Core 0.8.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.8.0), [World Generator 0.9.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.9.0), [Biomes 0.3.1](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.1) and [Mobs 0.22.1](https://github.com/ryanhassell/cheesefries-mobs/releases/tag/v0.22.1). Back up the world and update the installed mods together. Keep generation 238 and earlier saves on their original versions.
+
+This compatibility release matches the sealed basin builds. Models, animations, sounds and spawn rules are unchanged.
+
 ## Cave current compatibility in 0.22.1
 
 You can keep playing generation 239 planets created with [Core 0.7.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.7.0), [World Generator 0.8.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.8.0), [Biomes 0.3.0](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.0) and [Mobs 0.22.0](https://github.com/ryanhassell/cheesefries-mobs/releases/tag/v0.22.0). Back up the world and update the installed mods together. Keep generation 238 and earlier saves on their original versions.
@@ -270,13 +276,13 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.22.1
+## Install 0.22.2
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.22.1.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.22.1/cheesefries-mobs-0.22.1.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.22.2.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.22.2/cheesefries-mobs-0.22.2.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
-Requires [Core 0.8.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.8.0) and [World Generator 0.9.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.9.0). [Biomes 0.3.1](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.1) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Requires [Core 0.9.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.0) and [World Generator 0.10.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.0). [Biomes 0.3.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.2) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
 
@@ -296,6 +302,6 @@ On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or
 
 ## Related mods
 
-[Core 0.8.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.8.0) · [World Generator 0.9.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.9.0) · [Biomes 0.3.1](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.1)
+[Core 0.9.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.0) · [World Generator 0.10.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.0) · [Biomes 0.3.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.2)
 
 Released under the [MIT license](LICENSE).
