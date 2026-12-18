@@ -1,0 +1,38 @@
+@art 1
+@name dragonfly_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Green darner egg with sky bands and four wings
+
+[palette base]
+k = 17272b rim
+i = 0b1015 eye
+d = 21452e leaf.low
+g = 35713b leaf.mid
+l = 73aa48 leaf.main
+h = aedf6a leaf.high
+m = e6da8a mouth
+b = 1f4660 tail.deep
+v = 327aac tail.main
+s = 69c2ee tail.sun
+t = 80b7b5 wing.low
+w = d5f5dd wing.high
+
+[dragonfly_spawn_egg 16x16 @ 0,0]
+......kkkk......
+.....khlhgk.....
+....kwhhlltk....
+...klwwllttgk...
+...khhlwwlgdk...
+..kllwwlltttgk..
+..kwwlhhlggttk..
+..klgllhlggddk..
+..klillllggidk..
+..kglgmmmlgddk..
+..kdggllggddbk..
+..kbvssssvvbbk..
+...kbvvvvbbbk...
+....kbssvvbk....
+.....kvvbbk.....
+......kkkk......

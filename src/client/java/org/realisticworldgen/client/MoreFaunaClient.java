@@ -131,6 +131,8 @@ public final class MoreFaunaClient {
         // SLOT MF-I12
         sink.renderer("whale_shark",WhaleSharkRenderer::new);
         sink.layer(WhaleSharkRenderer::registerLayers);
+        sink.renderer("dragonfly",DragonflyRenderer::new);
+        sink.layer(DragonflyRenderer::registerLayers);
         sink.renderer("spotted_garden_eel",GardenEelRenderer::new);
         sink.layer(GardenEelRenderer::registerLayers);
         sink.renderer("manta_ray",MantaRayRenderer::new);

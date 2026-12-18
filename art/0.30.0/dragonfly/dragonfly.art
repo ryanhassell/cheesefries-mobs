@@ -1,0 +1,200 @@
+@art 1
+@name dragonfly
+@kind model
+@size 64x64
+@model dragonfly.model.json
+@palette-limit 14
+@style Green darner. Lime chest, turquoise needle abdomen, glass wings and honey leading edge.
+
+[palette base]
+i = 10171b eye
+k = 2c2926 shell.ink
+e = 564532 shell.warm
+d = 244834 leaf.deep
+g = 3b7136 leaf.low
+l = 679e3b leaf.main
+h = a1c957 leaf.sun
+m = e8de96 face
+b = 1f4056 sky.deep
+v = 3275a3 sky.low
+s = 59b9dd sky.blue
+w = b8edf0 sky.pale
+a = c29248 glass.amber
+t = 80a8aa glass.vein
+
+[thorax.0.top 4x7 @ 41,0]
+gvvg
+glhg
+hlgl
+aega
+hlgl
+lhhl
+gllg
+[thorax.0.bottom 4x7 @ 45,0]
+dbbd
+dggd
+kddk
+dgdd
+kgdk
+dgdd
+ddgd
+[thorax.0.right 7x4 @ 34,7]
+vghlllg
+bglhhlg
+dggllgg
+kddggdd
+[thorax.0.front 4x4 @ 41,7]
+lhhl
+gllg
+dggd
+dddd
+[thorax.0.left 7x4 @ 45,7]
+glhglgv
+glhlhlb
+ggllggd
+ddggddk
+[thorax.0.back 4x4 @ 52,7]
+gvvg
+gbbg
+dbbd
+kddk
+
+[head.0.top 5x5 @ 33,17]
+dgggd
+glhlg
+ehlhe
+eegge
+klhlk
+[head.0.bottom 5x5 @ 38,17]
+ddgdd
+dgddd
+dgggd
+eglge
+egmge
+[head.0.right 5x4 @ 28,22]
+gglee
+dglei
+dggei
+ddglm
+[head.0.front 5x4 @ 33,22]
+elhhe
+ilhli
+igggi
+emmme
+[head.0.left 5x4 @ 38,22]
+eelgg
+ielgg
+ieggd
+mlgdd
+[head.0.back 5x4 @ 43,22]
+gllgg
+dgldd
+ddggd
+edgde
+
+[abdomen.0.top 2x15 @ 15,0]
+kk
+eb
+bs
+bs
+bb
+vs
+bs
+bv
+bb
+sv
+sv
+bv
+vv
+gs
+gl
+[abdomen.0.bottom 2x15 @ 17,0]
+kk
+ke
+bb
+bv
+kb
+vb
+bv
+bb
+kk
+vb
+bv
+bb
+bv
+db
+dd
+[abdomen.0.right 15x2 @ 0,15]
+kewwbswsbsssvvg
+kkvvbvvvbvvvbbd
+[abdomen.0.front 2x2 @ 15,15]
+lg
+gd
+[abdomen.0.left 15x2 @ 17,15]
+gvvsssbwssbswek
+dbbsvvbvvvbvvkk
+[abdomen.0.back 2x2 @ 32,15]
+ek
+kk
+
+[fore_r.0.top 14x4 @ 4,37]
+..twtt...wwt..
+.t...wttt...wt
+a..tt....t..aa
+eaaatttaaakka.
+[fore_r.0.bottom 14x4 @ 18,37]
+..tttt...twt..
+.t...tttt...tt
+e..tt....t..aa
+eeaatttaekkka.
+[fore_l.0.top 14x4 @ 4,41]
+..twtt..wtwt..
+tw....tt...wt.
+aa...t...tt..a
+.akkaaattwtaae
+[fore_l.0.bottom 14x4 @ 18,41]
+..tttt..ttwt..
+tt....tt...tt.
+aa...t...tt..e
+.akkaaattttaee
+[hind_r.0.top 13x5 @ 5,27]
+..twtt...wwt.
+.t..w.ttt...t
+t...tt...t..w
+a.tt......taa
+eaattwwtaaak.
+[hind_r.0.bottom 13x5 @ 18,27]
+..tttt...ttt.
+.t..t.ttt...t
+t...tt...t..t
+e.tt......taa
+eeatttwtaaak.
+[hind_l.0.top 13x5 @ 5,32]
+.twtt..wwtt..
+t....tt...wt.
+w...t...tt..t
+aa.t.....tt.a
+.kkaaatwttaae
+[hind_l.0.bottom 13x5 @ 18,32]
+.tttt..wttt..
+t....tt...tt.
+t...t...tt..t
+aa.t.....tt.e
+.kkaaattttaee
+
+[legs_r.0.right 7x3 @ 0,24]
+.e.k.e.
+.k.k.k.
+kk.k.kk
+[legs_r.0.left 7x3 @ 7,24]
+.e.k.k.
+.k.k.k.
+kk.k.kk
+[legs_l.0.right 7x3 @ 14,24]
+.k.k.e.
+.k.k.k.
+kk.k.kk
+[legs_l.0.left 7x3 @ 21,24]
+.e.k.e.
+.k.k.k.
+kk.k.kk
