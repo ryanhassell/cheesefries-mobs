@@ -8,7 +8,7 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 Brown bear cubs now share the adult’s russet coat, raised shoulders, pale muzzle and dark paw pads. Cubs keep their broad foreheads and short legs. Watch a cub settle into its den and close its eyes as it nestles between its paws. The new muzzle has its own attachment point for carried food.
 
-[Adult and cub comparison](art/0.23.0/family.png)
+[Adult and cub comparison](art/0.23.0/family.png) · [Watch the bears settle down](art/0.23.0/bear-family.gif) · [Animated field guide](#animated-field-guide)
 
 ## Sealed basin compatibility in 0.22.2
 
@@ -232,11 +232,11 @@ A resting adult sable prefers a hollow to an ordinary fallen log or tree roots. 
 
 ## Animated field guide
 
-[Download the 0.21.0 field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.21.0/Cheesefries-field-guide-0.21.0.zip) (186 MiB). Extract the whole ZIP and open `index.html` in a browser. Search for a name or an action, choose a movement and use the slider to inspect a frame. Everything includes young animals and alternate forms. Birds in flight compares the wingbeats of 17 birds.
+[Download the 0.23.0 field guide](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.23.0/Cheesefries-field-guide-0.23.0.zip) (188 MiB). Extract the whole ZIP and open `index.html` in a browser. Search for a code, name or action, choose a movement and use the slider to inspect a frame. Everything includes young animals and alternate forms. Birds in flight compares the wingbeats of 17 birds.
 
-The guide includes 120 modeled mobs, four animated sprites and 93 extra views. Watch the elephant dig at 035, the barn owl listen at 123 and the snowy owl fly at 124. The bull walrus is V93.
+The guide includes 120 modeled mobs, four animated sprites and 93 extra views. Watch the elephant dig at 035, the barn owl listen at 123 and the snowy owl fly at 124. The bull walrus is V93. Choose **Everything** and enter **V06** to watch the brown bear cub settle into its den.
 
-[All mobs](art/0.21.0/all-mobs.png) · [Young and alternate forms](art/0.21.0/variants.png) · [All 1,512 clips](art/0.21.0/clips.csv) · [Coverage](art/0.21.0/coverage.md)
+[All mobs](art/0.23.0/all-mobs.png) · [Young and alternate forms](art/0.23.0/variants.png) · [All 1,512 clips](art/0.23.0/clips.csv) · [Coverage](art/0.23.0/coverage.md)
 
 ## Bear dens in 0.6.0
 
