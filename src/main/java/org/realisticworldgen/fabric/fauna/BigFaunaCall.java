@@ -76,7 +76,13 @@ public enum BigFaunaCall {
     CHIMPANZEE_CHATTER("mob.chimpanzee.chatter"),
     CHIMPANZEE_SHRIEK("mob.chimpanzee.shriek"),
     SPIDER_MONKEY_WHINNY("mob.spider_monkey.whinny"),
-    SPIDER_MONKEY_YELP("mob.spider_monkey.yelp");
+    SPIDER_MONKEY_YELP("mob.spider_monkey.yelp"),
+    PLAINS_ZEBRA_BARK("mob.plains_zebra.bark"),
+    PLAINS_ZEBRA_SNORT("mob.plains_zebra.snort"),
+    PLAINS_ZEBRA_BRAY("mob.plains_zebra.bray"),
+    SPRINGBOK_BLEAT("mob.springbok.bleat"),
+    SPRINGBOK_CRY("mob.springbok.cry"),
+    SPRINGBOK_HUFF("mob.springbok.huff");
 
     public final String key;
 

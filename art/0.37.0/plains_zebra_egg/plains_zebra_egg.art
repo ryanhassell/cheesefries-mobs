@@ -1,0 +1,38 @@
+@art 1
+@name plains_zebra_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Ivory stripes over a slate nose
+
+[palette base]
+a = 171418 edge
+b = 282328 stripe
+c = 42393b stripe.lit
+d = a89986 ivory.shade
+e = cbbcaa ivory.mid
+f = e8ddc7 ivory
+g = fff3dc ivory.high
+i = 070609 eye
+m = 34313b nose.dark
+n = 4e4851 nose.base
+o = 69666a nose.lit
+p = 8a817b nose.tip
+
+[plains_zebra_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....agccfa.....
+....agcgfcfa....
+...agccggcbfa...
+...afcgccfbea...
+..accfgbbffbba..
+..agfigbbeifea..
+..abffbccbefba..
+..aeabfeefabda..
+..adefnoonfeda..
+..abnbpoobnnba..
+..aenabnbanmda..
+...abnmmmmnba...
+....admnnmda....
+.....abbaba.....
+......aaaa......

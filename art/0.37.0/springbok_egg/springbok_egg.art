@@ -1,0 +1,38 @@
+@art 1
+@name springbok_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Cream blaze and russet tear tracks
+
+[palette base]
+a = 342025 edge
+b = 4b3431 horn
+c = 72402a stripe
+d = 9d542f copper
+e = c47a42 coat
+f = e4a462 coat.sun
+g = ffc27e coat.light
+i = 180e0f eye
+j = b5987e cheek.shade
+k = dac5aa cheek.mid
+m = efdfc5 cheek.base
+n = fff6de cheek.light
+
+[springbok_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....agggfa.....
+....agbgfbfa....
+...agbgfffbfa...
+...afbnffmbea...
+..afnnbffbmkda..
+..afmknnnmjjea..
+..agmignnmikea..
+..afmncmmcnkda..
+..aemmcmmckkda..
+..adkmnmmcmjca..
+..ackmnmmmkjca..
+...ackbkkbjca...
+....ajmbbmja....
+.....ajkkja.....
+......aaaa......

@@ -8,6 +8,16 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Plains zebras and springbok in 0.37.0
+
+Watch the open savanna from a crouch. Approach a zebra family upright and the foal runs toward the middle of the herd. The adults turn their hindquarters toward danger and lift a hoof in warning. Back away and they relax. The stamp does no damage. Wheat lets you come close and breed either species.
+
+A startled springbok springs straight up, lowering its head and raising a strip of white hair on its back. Watch the leap travel down the herd as each animal sees its neighbour rise. A low branch can stop a jump.
+
+Each animal has a 1 in 1,000 chance of a rare coat. Look for a [spotted zebra](https://www.nationalgeographic.com/animals/article/zebra-pseudo-melanism-kenya-masai) or a [black springbok](https://www.sciencedirect.com/science/article/pii/S1095643308011999) with a white blaze. These are game odds. To keep a wild animal, name it or keep it leashed before leaving. The coat stays the same as the animal grows and when you reload a saved animal. There are no particles.
+
+[Plains zebra](art/0.37.0/plains_zebra.png) · [Spotted zebra](art/0.37.0/plains_zebra_spotted.png) · [Springbok](art/0.37.0/springbok.png) · [Black springbok](art/0.37.0/springbok_black.png)
+
 ## Chimpanzees and black-handed spider monkeys in 0.36.0
 
 Listen for six uneven taps on a tree in lowland jungle. A chimpanzee can drum on a trunk, and another chimpanzee can pant-hoot back and come closer. The tree stays intact. The rhythm is inspired by [field research on chimpanzee drumming](https://onlinelibrary.wiley.com/doi/10.1002/ajp.23712).
@@ -412,11 +422,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.36.0
+## Install 0.37.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.36.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.36.0/cheesefries-mobs-0.36.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.37.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.37.0/cheesefries-mobs-0.37.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -459,6 +469,8 @@ Run `./gradlew -PlemurTest runClientGameTest` for sunbathing, group alarms and r
 Run `./gradlew -PgorillaTest runClientGameTest` for infant riding, visits, bluff charges and defence.
 
 Run `./gradlew -PchimpTest runClientGameTest` for tree drumming or `./gradlew -PspiderTest runClientGameTest` for the canopy climb and release.
+
+Run `./gradlew -PzebraTest runClientGameTest` for foal protection or `./gradlew -PspringbokTest runClientGameTest` for the leap and overhead clearance checks.
 
 ## Related mods
 

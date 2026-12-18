@@ -202,6 +202,12 @@ public final class LandStock {
     private static List<Row> moreFauna() {
         var rows=new ArrayList<Row>();
 
+        rows.add(row("plains zebra",()->org.realisticworldgen.fabric.fauna.PlainsZebraContent.TYPE,
+                MobSpawns::hotSavannaColumn,8,6,4,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
+        rows.add(row("springbok",()->org.realisticworldgen.fabric.fauna.SpringbokContent.TYPE,
+                MobSpawns::hotSavannaColumn,9,7,4,7,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));

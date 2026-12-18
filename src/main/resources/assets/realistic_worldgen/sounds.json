@@ -1,4 +1,58 @@
 {
+  "mob.plains_zebra.bark": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_plains_zebra_bark",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.plains_zebra.bark"
+  },
+  "mob.plains_zebra.snort": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_plains_zebra_snort",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.plains_zebra.snort"
+  },
+  "mob.plains_zebra.bray": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_plains_zebra_bray",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.plains_zebra.bray"
+  },
+  "mob.springbok.bleat": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_springbok_bleat",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.springbok.bleat"
+  },
+  "mob.springbok.cry": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_springbok_cry",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.springbok.cry"
+  },
+  "mob.springbok.huff": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_springbok_huff",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.springbok.huff"
+  },
   "mob.chimpanzee.tree": {
     "sounds": [
       {
