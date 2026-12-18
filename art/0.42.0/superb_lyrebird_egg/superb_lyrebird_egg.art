@@ -1,0 +1,38 @@
+@art 1
+@name superb_lyrebird_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Smoky grey breast, chestnut wings, dark bill and barred train
+
+[palette base]
+a = 18161e rim
+b = 2b2730 plumage.dark
+c = 403941 plumage.slate
+d = 5a5459 plumage.smoke
+e = 746f76 plumage.grey
+f = 918e90 plumage.silver
+g = c6c4c1 plumage.pearl
+h = eeb677 lyre
+i = 080810 eye
+j = 543126 wing.deep
+k = 7b452c wing.rust
+p = b67242 wing.copper
+
+[superb_lyrebird_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ahbhha.....
+....aphbbbca....
+...aphbfeedca...
+...apbeeedcba...
+..apcdgccfdcka..
+..abcigddgicba..
+..akcdeccddcja..
+..apkdcbabcjka..
+..akpebaabekka..
+..ajkdfeefdjka..
+..ajjefggfecja..
+...ajdeffedja...
+....acdeedca....
+.....abccba.....
+......aaaa......

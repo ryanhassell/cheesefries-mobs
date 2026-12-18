@@ -1,4 +1,58 @@
 {
+  "mob.satin_bowerbird.burr": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_satin_bowerbird_burr",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.satin_bowerbird.burr"
+  },
+  "mob.satin_bowerbird.chatter": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_satin_bowerbird_chatter",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.satin_bowerbird.chatter"
+  },
+  "mob.satin_bowerbird.click": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_satin_bowerbird_click",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.satin_bowerbird.click"
+  },
+  "mob.superb_lyrebird.song": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_superb_lyrebird_song",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.superb_lyrebird.song"
+  },
+  "mob.superb_lyrebird.cluck": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_superb_lyrebird_cluck",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.superb_lyrebird.cluck"
+  },
+  "mob.superb_lyrebird.rustle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_superb_lyrebird_rustle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.superb_lyrebird.rustle"
+  },
   "mob.african_wild_dog.hoo": {
     "sounds": [
       {

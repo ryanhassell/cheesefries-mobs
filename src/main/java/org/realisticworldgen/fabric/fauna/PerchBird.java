@@ -162,7 +162,10 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
     /** Plays a voice at the bird (server side). */
     protected void cry(String animal,String part,net.minecraft.sounds.SoundEvent fallback,float volume,float pitch) {
         var sound=voice(animal,part,fallback);
-        if(sound!=null&&!level().isClientSide()) playSound(sound,volume,pitch);
+        if(sound!=null&&level() instanceof ServerLevel server) {
+            playSound(sound,volume,pitch);
+            if(!isSilent()&&volume>0)Lyrebird.heard(server,blockPosition(),sound);
+        }
     }
     /** A card's own goals (worm pull, plunge, flower visit, wall hop...), added at priority 4 and below. */
     protected void registerBirdGoals() {}

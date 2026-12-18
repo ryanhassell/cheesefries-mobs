@@ -577,7 +577,11 @@ public final class Robin extends PerchBird implements SmallFauna {
     static SoundEvent tutSound() {return AtmosphereContent.voice("robin","tut");}
     /** HOOK ({@code robin.song}): the dawn and dusk song from a perch. */
     private void song() {
-        if(!level().isClientSide()) playSound(songSound(),.8F,.95F+random.nextFloat()*.1F);
+        if(level() instanceof net.minecraft.server.level.ServerLevel server) {
+            var sound=songSound();
+            playSound(sound,.8F,.95F+random.nextFloat()*.1F);
+            if(!isSilent())Lyrebird.heard(server,blockPosition(),sound);
+        }
     }
     @Override protected SoundEvent getAmbientSound() {return null;}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return tutSound();}

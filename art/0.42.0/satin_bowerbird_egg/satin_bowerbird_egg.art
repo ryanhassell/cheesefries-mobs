@@ -1,0 +1,38 @@
+@art 1
+@name satin_bowerbird_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Blue-black satin plumage, clear violet eyes and pale ivory bill
+
+[palette base]
+a = 0e0d19 rim
+b = 18182c plumage.ink
+c = 242543 plumage.deep
+d = 30355d plumage.indigo
+e = 3b497e plumage.blue
+f = 5269a0 plumage.light
+g = 7892cb plumage.sheen
+h = 9186ef iris
+i = 07060c eye
+j = 76869f horn.deep
+k = aac4d4 horn.blue
+p = e8eee1 horn.light
+
+[satin_bowerbird_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....agffea.....
+....agffedca....
+...affeeedcca...
+...aebcefbbca...
+..adhhhddhheba..
+..aceihcchicba..
+..adefdkkdecca..
+..aecdkppkjbba..
+..afecjkkjbbca..
+..aedcbjjcbbda..
+..acddecbbcdda..
+...abcdccbcba...
+....abcccbaa....
+.....abbbba.....
+......aaaa......

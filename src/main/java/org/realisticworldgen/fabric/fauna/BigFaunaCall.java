@@ -107,7 +107,13 @@ public enum BigFaunaCall {
     MANED_WOLF_TAP("mob.maned_wolf.tap"),
     MANED_WOLF_GROWL("mob.maned_wolf.growl"),
     GRASS_MOUSE_RUSTLE("mob.grass_mouse.rustle"),
-    GRASS_MOUSE_SQUEAK("mob.grass_mouse.squeak");
+    GRASS_MOUSE_SQUEAK("mob.grass_mouse.squeak"),
+    SATIN_BOWERBIRD_BURR("mob.satin_bowerbird.burr"),
+    SATIN_BOWERBIRD_CHATTER("mob.satin_bowerbird.chatter"),
+    SATIN_BOWERBIRD_CLICK("mob.satin_bowerbird.click"),
+    SUPERB_LYREBIRD_SONG("mob.superb_lyrebird.song"),
+    SUPERB_LYREBIRD_CLUCK("mob.superb_lyrebird.cluck"),
+    SUPERB_LYREBIRD_RUSTLE("mob.superb_lyrebird.rustle");
 
     public final String key;
 

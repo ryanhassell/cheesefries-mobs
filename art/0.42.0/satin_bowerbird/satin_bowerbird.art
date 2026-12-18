@@ -1,0 +1,363 @@
+@art 1
+@name satin_bowerbird
+@kind model
+@size 64x64
+@model satin_bowerbird.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+i = 080711 eye
+a = 0d0d19 feather.ink
+b = 151529 feather.deep
+c = 20213c feather.midnight
+d = 2a2d50 feather.indigo
+e = 353c6b feather.blue
+f = 44558a feather.lit
+g = 596da3 feather.satin
+h = b18aff iris.violet
+j = 343039 claw.deep
+k = 534f5c claw.slate
+l = 726c78 claw.lit
+m = 778298 bill.dark
+n = 9aaec1 bill.mid
+p = bdcfdd bill.high
+q = fff0bc bill.sun
+
+[body.0.top 4x7 @ 7,0]
+babc
+bbcc
+ccdd
+deed
+efed
+defe
+cdec
+
+[body.0.bottom 4x7 @ 11,0]
+abaa
+aaba
+bbab
+bcbc
+ccbc
+cdbc
+bccc
+
+[body.0.right 7x4 @ 0,7]
+bbccedc
+abccdef
+bbaccde
+aabbccd
+
+[body.0.front 4x4 @ 7,7]
+cddc
+fece
+edcd
+dcbc
+
+[body.0.left 7x4 @ 11,7]
+ceddcbc
+edddcba
+dccabbb
+cccbbaa
+
+[body.0.back 4x4 @ 18,7]
+cbab
+bcab
+aabb
+aaba
+
+[head.0.top 3x4 @ 22,11]
+cdd
+dee
+eff
+fed
+
+[head.0.bottom 3x4 @ 25,11]
+cbc
+bcc
+bbb
+cbb
+
+[head.0.right 4x3 @ 18,15]
+cdbf
+dchi
+cbed
+
+[head.0.front 3x3 @ 22,15]
+fed
+bdc
+dcc
+
+[head.0.left 4x3 @ 25,15]
+dbed
+ihcc
+cebb
+
+[head.0.back 3x3 @ 29,15]
+ddc
+cde
+cbc
+
+[bill.0.top 2x1 @ 43,18]
+qp
+
+[bill.0.bottom 2x1 @ 45,18]
+mm
+
+[bill.0.right 1x1 @ 42,19]
+p
+
+[bill.0.front 2x1 @ 43,19]
+pn
+
+[bill.0.left 1x1 @ 45,19]
+n
+
+[bill.0.back 2x1 @ 46,19]
+mm
+
+[point.0.top 1x1 @ 49,18]
+q
+
+[point.0.bottom 1x1 @ 50,18]
+m
+
+[point.0.right 1x1 @ 48,19]
+q
+
+[point.0.front 1x1 @ 49,19]
+q
+
+[point.0.left 1x1 @ 50,19]
+p
+
+[point.0.back 1x1 @ 51,19]
+n
+
+[tail.0.top 3x6 @ 28,0]
+aba
+bcb
+bcc
+dcd
+dbe
+cbc
+
+[tail.0.bottom 3x6 @ 31,0]
+aba
+baa
+bab
+bba
+bcb
+cbc
+
+[tail.0.right 6x1 @ 22,6]
+abbbcb
+
+[tail.0.front 3x1 @ 28,6]
+cbc
+
+[tail.0.left 6x1 @ 31,6]
+bccbba
+
+[tail.0.back 3x1 @ 37,6]
+aba
+
+[arm_r.0.top 3x6 @ 46,0]
+bab
+ccb
+dcb
+edd
+fec
+gfd
+
+[arm_r.0.bottom 3x6 @ 49,0]
+aab
+bab
+bbc
+ccb
+cdc
+ded
+
+[arm_r.0.right 6x1 @ 40,6]
+abbccd
+
+[arm_r.0.front 3x1 @ 46,6]
+fed
+
+[arm_r.0.left 6x1 @ 49,6]
+gfedcb
+
+[arm_r.0.back 3x1 @ 55,6]
+abb
+
+[arm_l.0.top 3x6 @ 6,11]
+abc
+bbc
+bcd
+cde
+cef
+def
+
+[arm_l.0.bottom 3x6 @ 9,11]
+aba
+bbb
+bac
+bcd
+cdd
+dec
+
+[arm_l.0.right 6x1 @ 0,17]
+bcdeff
+
+[arm_l.0.front 3x1 @ 6,17]
+cef
+
+[arm_l.0.left 6x1 @ 9,17]
+dccbba
+
+[arm_l.0.back 3x1 @ 15,17]
+bba
+
+[hand_r.0.top 6x3 @ 35,11]
+baaabc
+bcbccd
+abcdee
+
+[hand_r.0.bottom 6x3 @ 41,11]
+aabbbb
+baabcb
+abbccd
+
+[hand_r.0.right 3x1 @ 32,14]
+aba
+
+[hand_r.0.front 6x1 @ 35,14]
+abbcde
+
+[hand_r.0.left 3x1 @ 41,14]
+edc
+
+[hand_r.0.back 6x1 @ 44,14]
+cbabaa
+
+[hand_l.0.top 6x3 @ 3,18]
+cbbaba
+dcccbb
+eddcba
+
+[hand_l.0.bottom 6x3 @ 9,18]
+bbbaaa
+cbbbba
+dccbab
+
+[hand_l.0.right 3x1 @ 0,21]
+cde
+
+[hand_l.0.front 6x1 @ 3,21]
+edcbba
+
+[hand_l.0.left 3x1 @ 9,21]
+aba
+
+[hand_l.0.back 6x1 @ 12,21]
+aaabbc
+
+[leg_r.0.top 1x1 @ 35,18]
+b
+
+[leg_r.0.bottom 1x1 @ 36,18]
+j
+
+[leg_r.0.right 1x3 @ 34,19]
+c
+k
+j
+
+[leg_r.0.front 1x3 @ 35,19]
+c
+l
+k
+
+[leg_r.0.left 1x3 @ 36,19]
+b
+j
+k
+
+[leg_r.0.back 1x3 @ 37,19]
+b
+j
+a
+
+[leg_l.0.top 1x1 @ 39,18]
+b
+
+[leg_l.0.bottom 1x1 @ 40,18]
+j
+
+[leg_l.0.right 1x3 @ 38,19]
+a
+j
+j
+
+[leg_l.0.front 1x3 @ 39,19]
+c
+k
+l
+
+[leg_l.0.left 1x3 @ 40,19]
+b
+k
+j
+
+[leg_l.0.back 1x3 @ 41,19]
+b
+a
+j
+
+[foot_r.0.top 1x3 @ 21,18]
+j
+k
+l
+
+[foot_r.0.bottom 1x3 @ 22,18]
+a
+j
+a
+
+[foot_r.0.right 3x1 @ 18,21]
+jkj
+
+[foot_r.0.front 1x1 @ 21,21]
+a
+
+[foot_r.0.left 3x1 @ 22,21]
+jja
+
+[foot_r.0.back 1x1 @ 25,21]
+a
+
+[foot_l.0.top 1x3 @ 29,18]
+j
+l
+k
+
+[foot_l.0.bottom 1x3 @ 30,18]
+a
+a
+j
+
+[foot_l.0.right 3x1 @ 26,21]
+ajj
+
+[foot_l.0.front 1x1 @ 29,21]
+a
+
+[foot_l.0.left 3x1 @ 30,21]
+jkj
+
+[foot_l.0.back 1x1 @ 33,21]
+a

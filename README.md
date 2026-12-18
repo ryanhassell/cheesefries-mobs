@@ -8,6 +8,18 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Forest displays in 0.42.0
+
+Look among the trees in damp woodlands for the violet eyes of a [satin bowerbird](https://australian.museum/learn/animals/birds/satin-bowerbird/). A blue-black male sets out two rows of twigs. He bows and shakes both wings for an olive visitor. Crouch to watch the display. A cornflower, blue orchid or blue dye dropped by the entrance may get nudged into place. You can pick it up again. Turning off mob griefing stops the bird moving items.
+
+A coloured pebble at a bower is a local prospecting clue. It reflects a sample of exposed surfaces within 48 blocks. Red suggests garnet, green suggests copper or malachite and blue suggests lapis. The twig avenue and pebble belong to the display. They leave the terrain intact and disappear if the bird departs.
+
+The [superb lyrebird](https://australian.museum/learn/animals/birds/superb-lyrebird/) unfurls a silver fan between two barred feathers. Try cutting a log nearby with an axe, then stand back and listen. It can answer with a quiet echo of the chop or a call it heard from a nearby bird.
+
+Name a wild animal or keep it leashed to save it.
+
+[Satin bowerbird](art/0.42.0/satin_bowerbird.png) · [Olive plumage](art/0.42.0/satin_bowerbird_female.png) · [Superb lyrebird](art/0.42.0/superb_lyrebird.png)
+
 ## Packs and pounces in 0.41.0
 
 In hot savannas, listen for [African wild dogs](https://www.nature.com/articles/ncomms11033). Pairs and larger groups take opposite sides of an adult springbok before closing in. They spare calves, named animals and leashed animals. Watch for white tails flicking high and a quiet twitter when the dogs reunite.
@@ -464,11 +476,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.41.0
+## Install 0.42.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.41.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.41.0/cheesefries-mobs-0.41.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.42.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.42.0/cheesefries-mobs-0.42.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -521,6 +533,8 @@ Run `./gradlew -PsecretaryTest runClientGameTest` to check stalking, two strikes
 Run `./gradlew -PaardvarkTest runClientGameTest` to check digging and shelter or `./gradlew -PquillTest runClientGameTest` for the rattle and counterattack.
 
 Run `./gradlew -PpackTest runClientGameTest` to check the pack chase and reunion or `./gradlew -PmaneTest runClientGameTest` for the pounce, overhead clearance and rare coat.
+
+Run `./gradlew -PbowerTest runClientGameTest` to check bower construction and courtship or `./gradlew -PlyreTest runClientGameTest` for the echo, fan and flight.
 
 ## Related mods
 
