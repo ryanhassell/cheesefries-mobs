@@ -1,0 +1,38 @@
+@art 1
+@name alligator_snapping_turtle_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Three mossy keels, hooked beak and a tiny rose tongue in a dark mouth.
+
+[palette base]
+a = 1e201a edge
+b = 343c34 plate.deep
+c = 56635c plate.mid
+d = 869284 plate.lit
+e = 444829 skin.dark
+f = 70723a skin.moss
+g = a09e55 skin.edge
+h = 815433 chin
+i = b68e53 hook
+K = 101216 eye
+m = 462321 mouth
+n = ef8783 lure
+
+[alligator_snapping_turtle_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....acddaa.....
+....acdccdca....
+...afgcdccgga...
+...afccdcbffa...
+..accbcccbccba..
+..afgfeffeffea..
+..agKffggffKga..
+..aefehiihefea..
+..aehmmihmmhea..
+..abhmmmnmmhba..
+..abhmmnnmmhba..
+...abhhihhhba...
+....abehhbba....
+.....abbeba.....
+......aaaa......

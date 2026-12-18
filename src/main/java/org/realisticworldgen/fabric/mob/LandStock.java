@@ -274,6 +274,15 @@ public final class LandStock {
         rows.add(row("gharial",()->org.realisticworldgen.fabric.fauna.GharialContent.TYPE,
                 org.realisticworldgen.fabric.fauna.RiverHunt::channel,2,1,1,1,1,FAR_MIN,FAR_MAX));
 
+        rows.add(row("american_white_pelican",()->org.realisticworldgen.fabric.fauna.PelicanContent.TYPE,
+                MobSpawns::freshMarginColumn,6,5,3,5,3,FAR_MIN,FAR_MAX));
+
+        rows.add(row("alligator_snapping_turtle",()->org.realisticworldgen.fabric.fauna.SnapperContent.TYPE,
+                org.realisticworldgen.fabric.fauna.RiverHunt::channel,2,1,1,1,1,NEAR_MIN,NEAR_MAX));
+
+        rows.add(row("australian_lungfish",()->org.realisticworldgen.fabric.fauna.LungfishContent.TYPE,
+                org.realisticworldgen.fabric.fauna.RiverHunt::margin,3,2,1,2,3,NEAR_MIN,NEAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
@@ -730,6 +739,8 @@ public final class LandStock {
         @Override public int surface(Row row,int x,int z) {
             int ground=Heights.free(level,SpawnPlacements.getHeightmapType(row.type().get()),x,z);
             return switch(row.name()) {
+                case "american_white_pelican", "alligator_snapping_turtle", "australian_lungfish" ->
+                    ground==Integer.MIN_VALUE?ground:ground-1;
                 case "three_toed_sloth", "spectacled_flying_fox", "malayan_colugo" ->
                     org.realisticworldgen.fabric.fauna.CanopyMob.perchHeight(level,x,ground,z);
                 default -> ground;

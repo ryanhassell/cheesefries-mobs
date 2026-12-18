@@ -45,10 +45,6 @@ public final class BowerbirdClientTest implements FabricClientGameTest {
                 male.setUUID(new java.util.UUID(3107,224));
                 male.snapTo(x+.5,y,z+.5,0,0);
                 if(!level.addFreshEntity(male))throw new AssertionError("Male");
-                var hen=BowerbirdContent.TYPE.create(level,EntitySpawnReason.NATURAL);
-                hen.setUUID(new java.util.UUID(3107,225));
-                hen.snapTo(x+.5,y,z+2.5,0,0);
-                if(!level.addFreshEntity(hen))throw new AssertionError("Hen");
                 return male;
             });
             var blue=server.computeOnServer(s->{
@@ -61,7 +57,32 @@ public final class BowerbirdClientTest implements FabricClientGameTest {
             context.waitTicks(81);
             int count=server.computeOnServer(s->bird.twigs());
             if(count<3||count>9)throw new AssertionError("Construction "+count);
-            context.waitTicks(110);
+            // The hen seeks out completed avenues. Introduce her after the twelfth twig
+            // so she cannot randomly walk away before the display starts.
+            for(int i=0;i<75&&server.computeOnServer(s->bird.twigs()<12);i++)context.waitTicks(2);
+            if(!server.computeOnServer(s->bird.twigs()==12))throw new AssertionError("Unfinished avenue");
+            server.runOnServer(s->{
+                var level=s.overworld();
+                var hen=BowerbirdContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+                hen.setUUID(new java.util.UUID(3107,225));
+                hen.snapTo(x+.5,y,z+2.5,0,0);
+                if(!level.addFreshEntity(hen))throw new AssertionError("Hen");
+            });
+            // The male alternates between arranging the token, displaying and resting.
+            boolean danced=false;
+            for(int i=0;i<90;i++) {
+                context.waitTicks(2);
+                if(server.computeOnServer(s->bird.courting()&&Math.hypot(blue.getX()-x-1.35,blue.getZ()-z+.4)>.37)
+                        &&context.computeOnClient(c->{
+                            var male=(Bowerbird)c.level.getEntity(bird.getId());
+                            return male!=null&&male.dance>.85;
+                        })) {
+                    danced=true;
+                    break;
+                }
+            }
+            if(!danced)throw new AssertionError("No display after arranging flowers");
+
             double shift=server.computeOnServer(s->{
                 if(bird.twigs()!=12||bird.stone()!=2||!bird.courting())throw new AssertionError("Bower "
                         +bird.twigs()+" "+bird.stone()+" "+bird.courting());

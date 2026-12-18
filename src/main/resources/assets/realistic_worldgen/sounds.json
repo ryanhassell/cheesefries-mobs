@@ -1,4 +1,85 @@
 {
+  "mob.american_white_pelican.grumble": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_american_white_pelican_grumble",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.american_white_pelican.grumble"
+  },
+  "mob.american_white_pelican.croak": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_american_white_pelican_croak",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.american_white_pelican.croak"
+  },
+  "mob.american_white_pelican.splash": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_american_white_pelican_splash",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.american_white_pelican.splash"
+  },
+  "mob.alligator_snapping_turtle.hiss": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_alligator_snapping_turtle_hiss",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.alligator_snapping_turtle.hiss"
+  },
+  "mob.alligator_snapping_turtle.rattle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_alligator_snapping_turtle_rattle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.alligator_snapping_turtle.rattle"
+  },
+  "mob.alligator_snapping_turtle.clack": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_alligator_snapping_turtle_clack",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.alligator_snapping_turtle.clack"
+  },
+  "mob.australian_lungfish.breath": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_australian_lungfish_breath",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.australian_lungfish.breath"
+  },
+  "mob.australian_lungfish.kick": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_australian_lungfish_kick",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.australian_lungfish.kick"
+  },
+  "mob.australian_lungfish.sigh": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_australian_lungfish_sigh",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.australian_lungfish.sigh"
+  },
   "mob.shoebill.clatter": {
     "sounds": [
       {

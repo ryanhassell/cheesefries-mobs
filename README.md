@@ -8,6 +8,20 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Shallow pools in 0.47.0
+
+Watch an American white pelican party from a crouch. Three birds gather behind a fish, close in together and dip their bills. Stand too close and you can see the black underside of the wings as the birds take off.
+
+Look down into a warm river for three rows of mossy shell plates. An alligator snapping turtle waits on the bottom with its mouth open and waves a pink lure until a fish swims into reach. Both hunters leave named and bucketed fish alone.
+
+Listen for one soft rush of air at a still, open pool. An Australian lungfish comes up to breathe, opens its jaw and dives back down. Its four paper-thin paddles stroke independently. A solid cover stops it surfacing.
+
+On Small seed 847, try X 2680, Z 2632. A survey found all three species there in water. We also checked the group scoop, the turtle against named and bucketed fish, and the lungfish in open and covered pools.
+
+Name a wild animal or keep it leashed to save it.
+
+[American white pelican](art/0.47.0/american_white_pelican.png) · [Alligator snapping turtle](art/0.47.0/alligator_snapping_turtle.png) · [Australian lungfish](art/0.47.0/australian_lungfish.png)
+
 ## River hunters in 0.46.0
 
 Visit a warm riverbank or marsh. The shoebill waits for a fish to swim close, then pitches forward and claps its bill shut. Crouch to watch. A close approach can send it into flight.
@@ -524,11 +538,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.46.0
+## Install 0.47.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.46.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.46.0/cheesefries-mobs-0.46.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.47.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.47.0/cheesefries-mobs-0.47.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -591,6 +605,8 @@ Run `./gradlew -PcassTest runClientGameTest` to check the warning and retreat or
 Run `./gradlew -PjagTest runClientGameTest` to check the fishing ambush or `./gradlew -PleafTest runClientGameTest` for the ant trail and garden.
 
 Run `./gradlew -PshoeTest runClientGameTest` to check the shoebill strike or `./gradlew -PbasilTest runClientGameTest` for the water sprint. Run `./gradlew -PgharTest runClientGameTest` for the gharial sweep.
+
+Run `./gradlew -PpeliTest runClientGameTest` to check the pelican drive or `./gradlew -PsnapTest runClientGameTest` for the riverbed lure. Run `./gradlew -PlungTest runClientGameTest` to compare the open and covered pools.
 
 ## Related mods
 

@@ -1,0 +1,38 @@
+@art 1
+@name american_white_pelican_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style White folded wings with charcoal primaries, gold lores and a long orange bill with a cream ridge.
+
+[palette base]
+a = 24242a edge
+b = 3d3840 black
+c = 888994 grey
+d = b8bfca white.cool
+e = e2e3e4 white.main
+f = fffdf4 white.pale
+K = 101116 eye
+m = 99451c bill.dark
+n = c96525 bill.rust
+o = e08622 bill.main
+p = fbb644 bill.gold
+q = ffdd89 bill.ridge
+
+[american_white_pelican_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aeffea.....
+....aeffffea....
+...aefffeeeea...
+...affffeeeea...
+..aefppfeeooda..
+..afKppqqppKda..
+..affopqqpoeda..
+..afeopqpoodca..
+..aeedpqpoddca..
+..adecoppndcba..
+..adccoonncbba..
+...abbdoncbba...
+....abcmmbba....
+.....abbbba.....
+......aaaa......

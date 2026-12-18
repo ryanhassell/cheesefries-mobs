@@ -1,0 +1,38 @@
+@art 1
+@name australian_lungfish_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Smooth broad olive nose and low cream chin with overlapping slate-green scales and lobes.
+
+[palette base]
+a = 1b211c edge
+b = 333c32 flank.dark
+c = 4d5b3c flank.mid
+d = 687651 flank.light
+e = 889361 flank.edge
+f = a9ae79 flank.glint
+g = 9e7949 chin.dark
+h = d0ae73 chin.light
+K = 101215 eye
+k = 362419 lip
+X = 505a59 fin
+Y = 73786a fin.ray
+
+[australian_lungfish_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....adeeda.....
+....aeeddcda....
+...addccdeeba...
+...accddeecba...
+..acdeeeddccba..
+..adeffeedddca..
+..accdeeeedcba..
+..adKeddddcKda..
+..acccddccccba..
+..aYbkkkkkkbXa..
+..aYXghhhhgYXa..
+...aYgghhhgXa...
+....abghhgba....
+.....abbbba.....
+......aaaa......

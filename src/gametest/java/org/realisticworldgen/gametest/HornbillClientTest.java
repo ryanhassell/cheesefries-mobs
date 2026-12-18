@@ -42,12 +42,21 @@ public final class HornbillClientTest implements FabricClientGameTest {
                 var level=s.overworld();
                 var a=HornbillContent.TYPE.create(level,EntitySpawnReason.NATURAL);
                 a.snapTo(x+.5,y,z+.5,90,0);
+                // The leaf scan spans several goal ticks. Hold the starting point until the
+                // bird picks a nest so a random ground stroll cannot move the scan window.
+                a.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
                 if(!level.addFreshEntity(a))throw new AssertionError("Add");
                 return a;
             });
+            boolean launched=false;
             int seen=0;
             for(int t=0;t<350;t+=2) {
                 context.waitTicks(2);
+                if(!launched)launched=server.computeOnServer(s->{
+                    if(bird.nest()==null)return false;
+                    bird.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(.23);
+                    return true;
+                });
                 seen|=context.computeOnClient(c->{
                     var a=(Hornbill)c.level.getEntity(bird.getId());
                     if(a==null)return 0;
@@ -66,10 +75,10 @@ public final class HornbillClientTest implements FabricClientGameTest {
                 if(seen==15&&server.computeOnServer(s->bird.nest()==null&&bird.onGround()))break;
             }
             int count=server.computeOnServer(s->bird.deliveries());
-            if(count!=1||seen!=15||!server.computeOnServer(s->bird.nest()==null&&bird.onGround()&&
+            if(!launched||count!=1||seen!=15||!server.computeOnServer(s->bird.nest()==null&&bird.onGround()&&
                     s.overworld().getBlockState(log.above(3)).is(net.minecraft.world.level.block.Blocks.OAK_LOG)&&
                     s.overworld().getBlockState(fruit).is(net.minecraft.world.level.block.Blocks.CHERRY_LEAVES)))
-                throw new AssertionError("Delivery "+count+" stages="+seen);
+                throw new AssertionError("Delivery "+count+" stages="+seen+" launched="+launched+" at="+bird.position());
             System.out.println("HORNBILL_NEST fed=1 cherry=true seal=true intact=true");
         }
         System.out.println("HORNBILL_OK");

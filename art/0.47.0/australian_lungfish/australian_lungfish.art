@@ -1,0 +1,265 @@
+@art 1
+@name australian_lungfish
+@kind model
+@size 64x64
+@model australian_lungfish.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+G = 93986a olive.rim
+F = 777f57 olive.light
+E = 606c4f olive.mid
+D = 4d593f olive.green
+C = 404932 olive.peat
+B = 343723 olive.shade
+A = 25271c olive.deep
+d = c5aa76 chin.rim
+c = ac8b56 chin.light
+b = 876637 chin.shade
+a = 604626 chin.deep
+K = 0c1110 eye
+q = 844838 mouth.tongue
+p = 4f2820 mouth.deep
+Y = 626251 fin.rib
+X = 393d35 fin.edge
+
+[body.0.top 5x12 @ 12,0]
+CDXDC
+DEYED
+EFFED
+FEDEF
+DDEGF
+EFGGF
+FFEEE
+ECDEF
+DEFGE
+EEFFD
+FFEEE
+DDEED
+
+[body.0.bottom 5x12 @ 17,0]
+aabBa
+abbba
+bcccc
+ccdcc
+bdcdb
+bcccb
+ccddc
+bdcdb
+bcddc
+accca
+abbba
+abcca
+
+[body.0.right 12x5 @ 0,12]
+DEFFDEEFFDEE
+CDFEDCDEFDEF
+BCCEDBCDDECE
+aBBCCCBBCDCB
+baabccabbaba
+
+[body.0.front 5x5 @ 12,12]
+DEEED
+CDDDC
+BBCCB
+aaBaa
+bcbcb
+
+[body.0.left 12x5 @ 17,12]
+EFFDEEEDFFED
+FEEDDFFDCFED
+DEDCDECDECBC
+BCDBCCDBCCBa
+baabbaccbaab
+
+[body.0.back 5x5 @ 29,12]
+DDXDC
+CDEDC
+BCDDB
+aBCBa
+abbba
+
+[head.0.top 6x7 @ 7,17]
+DEEEDD
+EEFFEE
+DEFFFE
+EFFGFE
+FEFFEF
+DEEEED
+DCDDCD
+
+[head.0.bottom 6x7 @ 13,17]
+BaaaaB
+aappaa
+appppa
+AppppA
+ApqqpA
+Aappaa
+BAAAAB
+
+[head.0.right 7x3 @ 0,24]
+DEDDDFE
+BCCEKFD
+aBCCEDA
+
+[head.0.front 6x3 @ 7,24]
+DEFFED
+DCEECD
+BAAAAB
+
+[head.0.left 7x3 @ 13,24]
+EFDDEDD
+DFKEDCB
+ADECCba
+
+[head.0.back 6x3 @ 20,24]
+DDEEDD
+CDDDDC
+BBaaBB
+
+[jaw.0.top 5x6 @ 6,27]
+apppa
+ppppp
+ppqpp
+pqqqp
+aqqqa
+bcbbb
+
+[jaw.0.bottom 5x6 @ 11,27]
+abbba
+bcccb
+ccdcb
+cdddc
+bdddc
+bcccb
+
+[jaw.0.right 6x1 @ 0,33]
+aabccb
+
+[jaw.0.front 5x1 @ 6,33]
+bcccb
+
+[jaw.0.left 6x1 @ 11,33]
+bcccba
+
+[jaw.0.back 5x1 @ 17,33]
+aabaa
+
+[tail.0.top 3x6 @ 32,17]
+CXC
+DYD
+EYE
+DYE
+DYE
+CXD
+
+[tail.0.bottom 3x6 @ 35,17]
+BXA
+BaB
+aaa
+aba
+bcb
+bbb
+
+[tail.0.right 6x4 @ 26,23]
+XDDEDE
+XECDFD
+XBCBDE
+XBaaba
+
+[tail.0.front 3x4 @ 32,23]
+DCD
+DDD
+CCC
+aBa
+
+[tail.0.left 6x4 @ 35,23]
+EEDEDC
+DCCDEX
+DDBCCX
+abaBBX
+
+[tail.0.back 3x4 @ 41,23]
+DXD
+CYC
+BXB
+AaB
+
+[fin.0.right 5x6 @ 34,5]
+AXXYX
+XYYDD
+XYDEE
+XDEDD
+AYXDC
+AXYYX
+
+[fin.0.left 5x6 @ 39,5]
+XYYXA
+DDYYX
+EEDYX
+DEEDX
+CDXYA
+XYYXA
+
+[crest.0.right 6x1 @ 22,33]
+XYYDYC
+
+[crest.0.left 6x1 @ 28,33]
+CYDYYX
+
+[paddle_r.0.top 2x5 @ 41,27]
+XY
+YE
+DE
+DC
+CB
+
+[paddle_r.0.bottom 2x5 @ 43,27]
+XX
+XY
+YC
+Ba
+aa
+
+[paddle_l.0.top 2x5 @ 55,27]
+XY
+DY
+EY
+EE
+BC
+
+[paddle_l.0.bottom 2x5 @ 57,27]
+XY
+XY
+CY
+aC
+aB
+
+[pelvic_r.0.top 2x4 @ 4,34]
+XY
+YD
+DC
+CB
+
+[pelvic_r.0.bottom 2x4 @ 6,34]
+XX
+XC
+Ca
+Ba
+
+[pelvic_l.0.top 2x4 @ 16,34]
+XX
+EY
+DC
+BC
+
+[pelvic_l.0.bottom 2x4 @ 18,34]
+XX
+YX
+aD
+aB

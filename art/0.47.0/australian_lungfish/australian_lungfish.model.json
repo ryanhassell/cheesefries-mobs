@@ -1,0 +1,450 @@
+{
+ "name": "australian_lungfish",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "reference": "person",
+ "units_per_block": 16,
+ "budget": 10,
+ "join_focus": [
+  "head",
+  "jaw",
+  "tail",
+  "fin",
+  "paddle_r",
+  "pelvic_l"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    4,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -2.5,
+      1.5,
+      -5.7
+     ],
+     "size": [
+      5,
+      5,
+      12
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [
+    0,
+    4,
+    -4.9
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3,
+      2.95,
+      -10.95
+     ],
+     "size": [
+      6,
+      3,
+      7
+     ],
+     "uv": [
+      0,
+      17
+     ]
+    }
+   ]
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [
+    0,
+    3.2,
+    -5.26
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -2.5,
+      2.04,
+      -10.61
+     ],
+     "size": [
+      5,
+      1,
+      6
+     ],
+     "inflate": 0.14,
+     "uv": [
+      0,
+      27
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [
+    0,
+    4,
+    5.16
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -1.5,
+      2,
+      4.4
+     ],
+     "size": [
+      3,
+      4,
+      6
+     ],
+     "uv": [
+      26,
+      17
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fin",
+   "parent": "tail",
+   "pivot": [
+    0,
+    4,
+    8.79
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      0.0,
+      1.31,
+      8.79
+     ],
+     "size": [
+      0,
+      6,
+      5
+     ],
+     "uv": [
+      34,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "crest",
+   "parent": "tail",
+   "pivot": [
+    0,
+    5,
+    5.3
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      0.0,
+      5.86,
+      2.79
+     ],
+     "size": [
+      0,
+      1,
+      6
+     ],
+     "uv": [
+      22,
+      27
+     ]
+    }
+   ]
+  },
+  {
+   "name": "paddle_r",
+   "parent": "body",
+   "pivot": [
+    2.08,
+    3.02,
+    -4.25
+   ],
+   "rotation": [
+    10,
+    54,
+    -13
+   ],
+   "boxes": [
+    {
+     "from": [
+      1.2,
+      3.0,
+      -4.99
+     ],
+     "size": [
+      2,
+      0,
+      5
+     ],
+     "uv": [
+      36,
+      27
+     ]
+    }
+   ]
+  },
+  {
+   "name": "paddle_l",
+   "parent": "body",
+   "pivot": [
+    -2.08,
+    3.02,
+    -4.25
+   ],
+   "rotation": [
+    10,
+    -54,
+    13
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3.2,
+      3.0,
+      -4.99
+     ],
+     "size": [
+      2,
+      0,
+      5
+     ],
+     "uv": [
+      50,
+      27
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pelvic_r",
+   "parent": "body",
+   "pivot": [
+    2.03,
+    2.9,
+    3.67
+   ],
+   "rotation": [
+    9,
+    37,
+    -11
+   ],
+   "boxes": [
+    {
+     "from": [
+      1.04,
+      2.75,
+      3.04
+     ],
+     "size": [
+      2,
+      0,
+      4
+     ],
+     "uv": [
+      0,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pelvic_l",
+   "parent": "body",
+   "pivot": [
+    -2.03,
+    2.9,
+    3.67
+   ],
+   "rotation": [
+    9,
+    -37,
+    11
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3.04,
+      2.75,
+      3.04
+     ],
+     "size": [
+      2,
+      0,
+      4
+     ],
+     "uv": [
+      12,
+      34
+     ]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "breath": {
+   "body": {
+    "rotation": [
+     18,
+     0,
+     0
+    ],
+    "offset": [
+     0,
+     1.25,
+     0
+    ]
+   },
+   "head": {
+    "rotation": [
+     17,
+     0,
+     0
+    ]
+   },
+   "jaw": {
+    "rotation": [
+     -21,
+     0,
+     0
+    ]
+   },
+   "tail": {
+    "rotation": [
+     -9,
+     13,
+     0
+    ]
+   },
+   "fin": {
+    "rotation": [
+     -8,
+     18,
+     0
+    ]
+   },
+   "paddle_r": {
+    "rotation": [
+     18,
+     65,
+     -25
+    ]
+   },
+   "paddle_l": {
+    "rotation": [
+     18,
+     -65,
+     25
+    ]
+   }
+  },
+  "turn": {
+   "head": {
+    "rotation": [
+     -3,
+     23,
+     0
+    ]
+   },
+   "tail": {
+    "rotation": [
+     0,
+     -22,
+     0
+    ]
+   },
+   "fin": {
+    "rotation": [
+     1,
+     -24,
+     0
+    ]
+   },
+   "paddle_r": {
+    "rotation": [
+     3,
+     19,
+     -19
+    ]
+   },
+   "paddle_l": {
+    "rotation": [
+     5,
+     -69,
+     12
+    ]
+   },
+   "pelvic_l": {
+    "rotation": [
+     12,
+     -22,
+     16
+    ]
+   },
+   "pelvic_r": {
+    "rotation": [
+     12,
+     60,
+     -18
+    ]
+   }
+  }
+ }
+}
