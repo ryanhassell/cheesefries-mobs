@@ -1,5 +1,15 @@
 # Cheesefries' Mobs
 
+## Local generation 239 preview 0.22.2-beta.1
+
+Use the preview set together on a disposable copy of a generation 239 planet. Install Core 0.9.0-beta.1 and World Generator 0.10.0-beta.1. Biomes 0.3.2-beta.1 and Mobs 0.22.2-beta.1 are optional compatibility builds. Their content is unchanged.
+
+Sealed basin water is experimental and off by default. Add `-Drwg.flood.backwater=true` to the server or single-player JVM to test it. For cleanup remove the flag, reopen with the same preview jars and revisit any flooded areas so their chunks can drain. Keep the original save on the public builds.
+
+The controlled fill and cleanup tests passed. Across four surveyed worlds over 100 days each, natural weather filled no complete layer in the 15 sealed basins. The largest rise reached 27.45% of the first layer.
+
+The following instructions describe the last public release.
+
 Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters forage along the coast and herds move through open country. The mod adds animal behaviors, food webs, habitat rules, spawn eggs, drops and volcanic creatures.
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
