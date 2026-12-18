@@ -1,0 +1,571 @@
+@art 1
+@name river_otter_pup
+@kind model
+@size 64x64
+@model river_otter_pup.model.json
+@palette-limit 16
+@style Warm dark cocoa river otter kit with tiny black eyes, buff chest and soft dark webbed paws.
+
+[palette base]
+a = 100d0c ink
+b = 2c201e fur.shadow
+c = 392820 fur.dark
+d = 463127 fur.deep
+e = 553b2b fur.bark
+f = 644933 fur.umber
+g = 7b5940 fur.warm
+h = 947052 fur.soft
+i = a98564 face.sand
+j = c4a17a face.wheat
+k = dab78f face.biscuit
+l = ecd0a5 face.cream
+m = 211b1c nose.shadow
+n = 382f2f nose.slate
+o = 61504b toe
+p = 978070 whisker
+
+[body.0.top 6x7 @ 7,0]
+effffe
+ffggfe
+fggghg
+efgfgg
+efgfff
+fgghgf
+eefggf
+
+[body.0.bottom 6x7 @ 13,0]
+bccdcb
+cddedc
+cdefed
+cggggd
+dhiihe
+ejjjif
+gijkih
+
+[body.0.right 7x5 @ 0,7]
+efggfff
+defggfe
+cdeefgg
+ccddegh
+bcddfhi
+
+[body.0.front 6x5 @ 7,7]
+effgge
+efggfe
+ghiiih
+hijjji
+hijkji
+
+[body.0.left 7x5 @ 13,7]
+fgffgfe
+effgged
+gffeeed
+hgfeedc
+ihgfccb
+
+[body.0.back 6x5 @ 20,7]
+deffed
+cdeeed
+cddedc
+bccdcb
+bcddcc
+
+[rump.0.top 6x6 @ 32,0]
+deffed
+efggfe
+ffgggf
+effgfe
+eefgfe
+deffed
+
+[rump.0.bottom 6x6 @ 38,0]
+bbbbcb
+bccccb
+bccdcb
+cddedc
+cdeddc
+cccccb
+
+[rump.0.right 6x5 @ 26,6]
+efggfe
+deffed
+cdefed
+bcdded
+bbcccc
+
+[rump.0.front 6x5 @ 32,6]
+deffed
+cdefed
+ccdcdc
+bcddcc
+bbcccb
+
+[rump.0.left 6x5 @ 38,6]
+effgfe
+eeffed
+deeedc
+dddccc
+ccccbb
+
+[rump.0.back 6x5 @ 44,6]
+eeffed
+deffed
+cdeedc
+bcddcb
+bccbcb
+
+[tail.0.top 3x6 @ 50,12]
+ded
+efe
+eff
+eee
+ded
+cdd
+
+[tail.0.bottom 3x6 @ 53,12]
+bcb
+ccb
+cdc
+ccc
+bcb
+bbc
+
+[tail.0.right 6x3 @ 44,18]
+deffed
+cddeed
+bccdcb
+
+[tail.0.front 3x3 @ 50,18]
+ded
+cdc
+bcb
+
+[tail.0.left 6x3 @ 53,18]
+deefee
+cddedc
+bccdcc
+
+[tail.0.back 3x3 @ 59,18]
+ded
+cdd
+bcc
+
+[tip.0.top 2x5 @ 5,22]
+cc
+dd
+de
+ee
+ed
+
+[tip.0.bottom 2x5 @ 7,22]
+bb
+bc
+cc
+bc
+cb
+
+[tip.0.right 5x2 @ 0,27]
+cdded
+bbccc
+
+[tip.0.front 2x2 @ 5,27]
+de
+bc
+
+[tip.0.left 5x2 @ 7,27]
+deedc
+ccbbb
+
+[tip.0.back 2x2 @ 12,27]
+cd
+bb
+
+[neck.0.top 5x5 @ 29,12]
+efffe
+ffggf
+fgggf
+effgg
+efffe
+
+[neck.0.bottom 5x5 @ 34,12]
+ghihg
+hijii
+ijkkj
+jklkj
+hijji
+
+[neck.0.right 5x5 @ 24,17]
+efggf
+defgg
+efghi
+ghijk
+hijjk
+
+[neck.0.front 5x5 @ 29,17]
+efggf
+ffggf
+ghihg
+hijki
+ijkkj
+
+[neck.0.left 5x5 @ 34,17]
+ffggf
+gffed
+ihgfe
+kjihg
+jjjih
+
+[neck.0.back 5x5 @ 39,17]
+efgfe
+effed
+ffefe
+ghhhg
+hiiig
+
+[head.0.top 7x5 @ 5,12]
+efggffe
+fgghggf
+ghhgggf
+fggghgf
+effggfe
+
+[head.0.bottom 7x5 @ 12,12]
+ghiijih
+hijkkih
+ijjkkji
+ijklkji
+hijjjih
+
+[head.0.right 5x5 @ 0,17]
+efggf
+deffi
+efghk
+ghijk
+hijjk
+
+[head.0.front 7x5 @ 5,17]
+feghgef
+iaghgai
+kjijiik
+jkjijkj
+jjkkkjj
+
+[head.0.left 5x5 @ 12,17]
+fgffe
+iffee
+khgff
+kkjig
+kjjih
+
+[head.0.back 7x5 @ 17,17]
+fggggfe
+efggffe
+defffee
+eefgfee
+hggghhg
+
+[muzzle.0.top 5x3 @ 3,29]
+ijiji
+jkkkj
+knonk
+
+[muzzle.0.bottom 5x3 @ 8,29]
+ijjji
+jkkkj
+ijjji
+
+[muzzle.0.right 3x3 @ 0,32]
+hjj
+jll
+ipk
+
+[muzzle.0.front 5x3 @ 3,32]
+kmamk
+lkjkl
+jpopj
+
+[muzzle.0.left 3x3 @ 8,32]
+kjh
+llk
+jji
+
+[muzzle.0.back 5x3 @ 11,32]
+hiiih
+ijkji
+hijji
+
+[ear_l.0.top 2x1 @ 15,35]
+gf
+
+[ear_l.0.bottom 2x1 @ 17,35]
+cd
+
+[ear_l.0.right 1x2 @ 14,36]
+f
+d
+
+[ear_l.0.front 2x2 @ 15,36]
+ed
+cb
+
+[ear_l.0.left 1x2 @ 17,36]
+d
+c
+
+[ear_l.0.back 2x2 @ 18,36]
+fe
+ed
+
+[ear_r.0.top 2x1 @ 21,35]
+gg
+
+[ear_r.0.bottom 2x1 @ 23,35]
+dc
+
+[ear_r.0.right 1x2 @ 20,36]
+e
+c
+
+[ear_r.0.front 2x2 @ 21,36]
+ee
+bd
+
+[ear_r.0.left 1x2 @ 23,36]
+f
+d
+
+[ear_r.0.back 2x2 @ 24,36]
+ff
+de
+
+[fore_l.0.top 2x3 @ 17,22]
+de
+ef
+fe
+
+[fore_l.0.bottom 2x3 @ 19,22]
+bc
+bb
+cb
+
+[fore_l.0.right 3x4 @ 14,25]
+eff
+dee
+ccd
+bbc
+
+[fore_l.0.front 2x4 @ 17,25]
+ef
+dg
+ce
+bc
+
+[fore_l.0.left 3x4 @ 19,25]
+fed
+edd
+dcc
+cbb
+
+[fore_l.0.back 2x4 @ 22,25]
+ed
+dc
+cc
+cb
+
+[fore_r.0.top 2x3 @ 27,22]
+ed
+ff
+ef
+
+[fore_r.0.bottom 2x3 @ 29,22]
+cb
+bc
+bb
+
+[fore_r.0.right 3x4 @ 24,25]
+def
+dde
+ccd
+bbc
+
+[fore_r.0.front 2x4 @ 27,25]
+fe
+gd
+ec
+cc
+
+[fore_r.0.left 3x4 @ 29,25]
+ffe
+ede
+dcc
+cbb
+
+[fore_r.0.back 2x4 @ 32,25]
+de
+dd
+cc
+bb
+
+[hind_l.0.top 2x3 @ 37,22]
+fe
+ef
+ed
+
+[hind_l.0.bottom 2x3 @ 39,22]
+bb
+bc
+cb
+
+[hind_l.0.right 3x4 @ 34,25]
+eff
+dee
+cdd
+bcc
+
+[hind_l.0.front 2x4 @ 37,25]
+ef
+ee
+cd
+bc
+
+[hind_l.0.left 3x4 @ 39,25]
+fed
+edd
+dcc
+cbc
+
+[hind_l.0.back 2x4 @ 42,25]
+ed
+dd
+cc
+cb
+
+[hind_r.0.top 2x3 @ 47,22]
+ef
+ef
+de
+
+[hind_r.0.bottom 2x3 @ 49,22]
+cb
+cb
+bc
+
+[hind_r.0.right 3x4 @ 44,25]
+def
+dde
+ccd
+bcc
+
+[hind_r.0.front 2x4 @ 47,25]
+fe
+ed
+dc
+cb
+
+[hind_r.0.left 3x4 @ 49,25]
+fee
+edd
+cdd
+cbc
+
+[hind_r.0.back 2x4 @ 52,25]
+de
+ed
+dc
+bc
+
+[pad_a.0.top 3x4 @ 20,29]
+cbc
+cdd
+non
+ono
+
+[pad_a.0.bottom 3x4 @ 23,29]
+bbb
+bmb
+mmm
+nmn
+
+[pad_a.0.right 4x1 @ 16,33]
+bcnn
+
+[pad_a.0.front 3x1 @ 20,33]
+omp
+
+[pad_a.0.left 4x1 @ 23,33]
+oncb
+
+[pad_a.0.back 3x1 @ 27,33]
+bcb
+
+[pad_b.0.top 3x4 @ 34,29]
+bcc
+ddc
+nno
+ono
+
+[pad_b.0.bottom 3x4 @ 37,29]
+bbb
+mbb
+mmm
+nmn
+
+[pad_b.0.right 4x1 @ 30,33]
+bbcn
+
+[pad_b.0.front 3x1 @ 34,33]
+pmo
+
+[pad_b.0.left 4x1 @ 37,33]
+oncb
+
+[pad_b.0.back 3x1 @ 41,33]
+cbb
+
+[pad_c.0.top 3x4 @ 48,29]
+bcc
+cdd
+cnn
+ono
+
+[pad_c.0.bottom 3x4 @ 51,29]
+bcb
+bmb
+mmm
+nmn
+
+[pad_c.0.right 4x1 @ 44,33]
+ccno
+
+[pad_c.0.front 3x1 @ 48,33]
+omn
+
+[pad_c.0.left 4x1 @ 51,33]
+nncb
+
+[pad_c.0.back 3x1 @ 55,33]
+cbb
+
+[pad_d.0.top 3x4 @ 4,35]
+ccb
+ddc
+nnc
+oon
+
+[pad_d.0.bottom 3x4 @ 7,35]
+cbb
+bmb
+mnm
+nmn
+
+[pad_d.0.right 4x1 @ 0,39]
+bcnn
+
+[pad_d.0.front 3x1 @ 4,39]
+nmo
+
+[pad_d.0.left 4x1 @ 7,39]
+oncc
+
+[pad_d.0.back 3x1 @ 11,39]
+bbc

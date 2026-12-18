@@ -120,6 +120,7 @@ public final class CheesefriesMobsClient implements ClientModInitializer {
         // into it.
         ModelLayerRegistry.registerModelLayer(BeaverRenderer.LAYER,BeaverModel::createBodyLayer);
         EntityRendererRegistry.register(org.realisticworldgen.fabric.StreamLife.BEAVER,BeaverRenderer::new);
+        ModelLayerRegistry.registerModelLayer(RiverOtterRenderer.PUP,RiverOtterPupModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(RiverOtterRenderer.LAYER,RiverOtterModel::createBodyLayer);
         EntityRendererRegistry.register(org.realisticworldgen.fabric.StreamLife.RIVER_OTTER,RiverOtterRenderer::new);
         // R303, R306, R307. The living wood: the woodpecker that cuts the hollows and the squirrel that lives in them.

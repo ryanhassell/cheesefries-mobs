@@ -27,7 +27,9 @@ public class FollowLeaderGoal extends Goal {
      *  ticks, chosen by the mob's id, so on half of all animals a test of an even N never came true. */
     private int repath;
     /** R433: whether it follows a leader only when the leader has gone on (see {@link #steady}). */
-    private boolean steady;
+    private boolean steady,adultLeaders;
+    /** A family with dependent young should never trail a wandering pup. */
+    public FollowLeaderGoal adultLeaders() {adultLeaders=true;return this;}
     /** BIRDS-NESTS 2.7. The walk to the follower's own point behind the leader. */
     private Spots.Approach approach;
 
@@ -59,7 +61,7 @@ public class FollowLeaderGoal extends Goal {
             // follower publishes its own leader rather than the goal reading another mob's goal list, which is
             // protected and would be a mixin's work for a question one field answers.
             if(other instanceof Follower follower&&follower.leader()==mob) continue;
-            if(mob.isBaby()&&other.isBaby()) continue;
+            if((adultLeaders||mob.isBaby())&&other.isBaby()) continue;
             double distance=other.distanceToSqr(mob)*(other.isBaby()?4:1);
             if(distance<closest) {closest=distance;best=other;}
         }

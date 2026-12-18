@@ -173,6 +173,9 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         // OTTER-SWIM 2.2: a dive has a clock. It comes up for air when its budget (30 to 60 s, 90 hunting) is spent or the
         // tank is half gone, breathes a few seconds at the top, and goes down again.
         goalSelector.addGoal(0,new org.realisticworldgen.fabric.mob.BreathGoal(this,this,SPEED_FOLLOW));
+        // Courtship can interrupt play, but breath and escape always come first.
+        goalSelector.addGoal(2,new net.minecraft.world.entity.ai.goal.BreedGoal(this,SPEED_FOLLOW));
+        goalSelector.addGoal(2,new net.minecraft.world.entity.ai.goal.FollowParentGoal(this,SPEED_CHASE));
         // The slide comes before the fishing on purpose. R365: "for no reason but that it wants to" -- an otter that
         // only played when it had nothing better to do would never be seen playing.
         // OTTER-SWIM 2.3: it plays when it is fed and not fishing, and at most once in two minutes; the rest of the time
@@ -190,7 +193,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         goalSelector.addGoal(3,chasing);
         goalSelector.addGoal(4,new HoltGoal(this,this,kept(()->holt,p->{holt=p;if(p!=null) mind().shelterAt(p);}),1.0,this::resting));
         // R433: steady -- follows a leader that has gone on, rather than holding the otter still beside one that has not.
-        goalSelector.addGoal(5,new FollowLeaderGoal(this,SPEED_FOLLOW,12,2.5,240).steady());
+        goalSelector.addGoal(5,new FollowLeaderGoal(this,SPEED_FOLLOW,12,2.5,240).adultLeaders().steady());
         // OTTER-SWIM 2.3. Water first. A timed haul-out to rest and groom (the holt and the slide stay as they were).
         goalSelector.addGoal(6,new OtterHaulOut());
         // Swimming about is what it does (the walrus's pattern: a swimming goal that runs only in the water).
@@ -415,7 +418,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     @Override protected SoundEvent getAmbientSound() {return AtmosphereContent.voice("river_otter","chirp");}
     @Override protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {return AtmosphereContent.voice("river_otter","hurt");}
     @Override protected SoundEvent getDeathSound() {return AtmosphereContent.voice("river_otter","death");}
-    @Override protected float getSoundVolume() {return .6F;}
+    @Override protected float getSoundVolume() {return isBaby()?.35F:.6F;}
 
     /** R202, R365. Rivers, lakes and their wooded banks, read from the planet model. */
     public static boolean checkSpawnRules(EntityType<RiverOtter> type,LevelAccessor level,EntitySpawnReason reason,

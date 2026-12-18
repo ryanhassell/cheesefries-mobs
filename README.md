@@ -4,6 +4,14 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## River otter pups in 0.27.0
+
+Watch a riverbank family for a short, broad-faced pup with a cream muzzle. Pups bound after adults, paddle with alternating feet, tuck their legs to slide and carry a fish across their smaller jaws. Their calls are quieter than an adult's. They grow into the existing adult coat.
+
+Feed two adult river otters raw cod, salmon or raw crayfish to breed them. Family groups can also include pups in the wild. To see one immediately, use `/summon realistic_worldgen:river_otter ~ ~ ~ {Age:-24000}`. The pup is a growth stage of the river otter and uses the same spawn egg.
+
+[See the river otter pup](art/0.27.0/river_otter_pup.png)
+
 ## Platypus in 0.26.0
 
 Look along damp freshwater banks above sea level. Platypuses walk to water, paddle with their front feet and steer with their hind feet and tail. Watch the bill sweep side to side near the bottom. After a successful search the animal surfaces to chew and regains half a heart. Foraging leaves the riverbed and its blocks intact.
@@ -312,11 +320,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.26.0
+## Install 0.27.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.26.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.26.0/cheesefries-mobs-0.26.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.27.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.27.0/cheesefries-mobs-0.27.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.0) and [World Generator 0.10.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.0). [Biomes 0.3.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.2) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -339,6 +347,8 @@ On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or
 Use `./gradlew -PmercuryTest runClientGameTest` for the dedicated Lurker test. It checks pursuit, hit rejection, poison duration, damage and expiration. It also checks that the surface excludes Lurkers. With Biomes present it runs Minecraft’s spawn routine in a generated chamber. With the base pair alone it verifies the same location excludes Lurkers.
 
 Run `./gradlew -PplatypusTest runClientGameTest` to check the sequence from dry land to a five-block dive, bottom feeding, surfacing and recovery in a test pond. Run each suite separately.
+
+Run `./gradlew -PotterTest runClientGameTest` to check a family group, following, swimming with a fish, the change to the adult skin and breeding.
 
 ## Related mods
 

@@ -1,6 +1,5 @@
 package org.realisticworldgen.client;
 
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -51,7 +50,7 @@ import org.realisticworldgen.fabric.mob.MobBehaviour;
  *  on the ground, the chest and head come UP -- an otter on a chute looks where it is going, which is what makes it
  *  read as play rather than as a fall -- the spine goes almost straight, and the tail trails and flicks. The whole
  *  animal drops {@link #FLAT} texels, so it is genuinely on its belly and not hovering in a lying pose. */
-public final class RiverOtterModel extends EntityModel<RiverOtterRenderState> {
+public final class RiverOtterModel extends RiverOtterRig {
     /** THE TWO LAND GAITS, declared as the ground each covers in one cycle, in model units. */
     public static final Gait.Cycle BOUND=new Gait.Cycle(Gait.Pattern.BOUND,Gait.BOUND_DUTY,12),
             SHAMBLE=new Gait.Cycle(Gait.Pattern.WALK,.64F,7);
@@ -74,13 +73,10 @@ public final class RiverOtterModel extends EntityModel<RiverOtterRenderState> {
     /** How many links the tail is. Three: a thick base, a middle, and a tip that trails both. */
     public static final int TAIL=3;
 
-    private final ModelPart body,hind,neck,head,muzzle,whiskers,earLeft,earRight;
+    private final ModelPart hind,whiskers,earLeft,earRight;
     private final ModelPart[] tail=new ModelPart[TAIL];
     private final ModelPart[] upper=new ModelPart[4],lower=new ModelPart[4],paw=new ModelPart[4];
     private final Gait.Foot foot=new Gait.Foot();
-
-    /** OT-5. The chain of parts the held item rides: body, neck, head, muzzle (HeldMeat.OTTER_CHAIN names the same). */
-    public ModelPart[] toMouth() {return new ModelPart[]{body,neck,head,muzzle};}
 
     /** OT-5. How much of the entity's pitch the body takes under water (the rest is the swim wave), the largest pitch
      *  drawn, and the share of the body's pitch the neck gives back so the head leads. */
@@ -88,13 +84,9 @@ public final class RiverOtterModel extends EntityModel<RiverOtterRenderState> {
 
     public RiverOtterModel(ModelPart root) {
         super(root);
-        body=root.getChild("body");
         hind=body.getChild("hind");
         var at=hind;
         for(int i=0;i<TAIL;i++) {at=at.getChild("tail"+i);tail[i]=at;}
-        neck=body.getChild("neck");
-        head=neck.getChild("head");
-        muzzle=head.getChild("muzzle");
         whiskers=muzzle.getChild("whiskers");
         earLeft=head.getChild("ear_left");
         earRight=head.getChild("ear_right");

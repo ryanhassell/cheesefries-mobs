@@ -2,7 +2,7 @@ package org.realisticworldgen.client;
 
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -13,18 +13,21 @@ import org.realisticworldgen.fabric.RiverOtter;
  *
  *  As with the beaver, nothing is rotated on the pose stack: the slide's own pitch and drop are the BODY's, about the
  *  body's own pivot, so the animal lies on the chute instead of being swung through it. */
-public final class RiverOtterRenderer extends MobRenderer<RiverOtter,RiverOtterRenderState,RiverOtterModel> {
+public final class RiverOtterRenderer extends AgeableMobRenderer<RiverOtter,RiverOtterRenderState,RiverOtterRig> {
     public static final ModelLayerLocation LAYER=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"river_otter"),"main");
+    static final ModelLayerLocation PUP=new ModelLayerLocation(
+            Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"river_otter"),"pup");
+    static final Identifier PUP_TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/river_otter_pup.png");
     static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/river_otter.png");
 
     public RiverOtterRenderer(EntityRendererProvider.Context context) {
-        super(context,new RiverOtterModel(context.bakeLayer(LAYER)),.45F);
+        super(context,new RiverOtterModel(context.bakeLayer(LAYER)),new RiverOtterPupModel(context.bakeLayer(PUP)),.45F);
         // OT-5: what the otter has killed is the REAL item in its main hand (the server puts it there), drawn crosswise in
-        // its jaws. The pup holds it at the same point; the layer scales a baby by .6.
-        addLayer(new HeldMeat.Layer<>(this,RiverOtterModel::toMouth,HeldMeat.OTTER,HeldMeat.OTTER_PUP));
+        // its jaws. The pup has a shorter muzzle and carries a smaller piece.
+        addLayer(new HeldMeat.Layer<>(this,RiverOtterRig::toMouth,HeldMeat.OTTER,HeldMeat.OTTER_PUP));
     }
-    @Override public Identifier getTextureLocation(RiverOtterRenderState state) {return TEXTURE;}
+    @Override public Identifier getTextureLocation(RiverOtterRenderState state) {return state.isBaby?PUP_TEXTURE:TEXTURE;}
     @Override public RiverOtterRenderState createRenderState() {return new RiverOtterRenderState();}
     @Override public void extractRenderState(RiverOtter entity,RiverOtterRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);

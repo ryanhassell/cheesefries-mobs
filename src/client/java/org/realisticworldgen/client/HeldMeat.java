@@ -64,7 +64,7 @@ public final class HeldMeat {
     /** OT-5. The river otter's: the centre of the muzzle box (x -1.5..1.5, y -1..1, z -2..0) pushed to its tip, which is
      *  where the old fish prop was drawn. The pup is the same point (the layer scales a baby by .6). It carries its own
      *  turn, {@link #otterTurn}. */
-            OTTER=new Mouth(0,.7F,-2.4F,.88F,HeldMeat::otterTurn),OTTER_PUP=new Mouth(0,.7F,-2.4F,.88F,HeldMeat::otterTurn),
+            OTTER=new Mouth(0,.7F,-2.4F,.88F,HeldMeat::otterTurn),OTTER_PUP=new Mouth(0,1.38F,-2.6F,1.08F,HeldMeat::otterTurn),
     /** MF-I4. The raccoon's: the tip of the muzzle box (x -1.5..1.5, y .5..1.5, z -3..-2, in the head), where it carries a piece while it
      *  walks; the kit's muzzle is the same point (the layer scales a baby by .6). */
             RACCOON=new Mouth(0,1F,-3F,.42F),
