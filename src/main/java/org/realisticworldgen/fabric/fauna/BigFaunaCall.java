@@ -82,7 +82,12 @@ public enum BigFaunaCall {
     PLAINS_ZEBRA_BRAY("mob.plains_zebra.bray"),
     SPRINGBOK_BLEAT("mob.springbok.bleat"),
     SPRINGBOK_CRY("mob.springbok.cry"),
-    SPRINGBOK_HUFF("mob.springbok.huff");
+    SPRINGBOK_HUFF("mob.springbok.huff"),
+    GERENUK_NIP("mob.gerenuk.nip"),
+    GERENUK_WHISTLE("mob.gerenuk.whistle"),
+    GERENUK_BLEAT("mob.gerenuk.bleat"),
+    GEMSBOK_GRUNT("mob.gemsbok.grunt"),
+    GEMSBOK_SNORT("mob.gemsbok.snort");
 
     public final String key;
 

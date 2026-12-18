@@ -8,6 +8,16 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Gerenuks and southern oryx in 0.38.0
+
+Look for [gerenuks](https://www.tierpark-berlin.de/en/animals/gerenuk) around savanna acacias. Where a low branch is within reach, a gerenuk rises onto its hind legs, braces its forefeet against the trunk and takes three bites. It leaves the tree intact. Hold acacia leaves to draw one closer. Adult males have hooked horns.
+
+Watch a herd of [gemsbok](https://pmc.ncbi.nlm.nih.gov/articles/PMC6839429/) on a clear day. These southern oryx look for shade west of the canopy in the morning and east in the afternoon. They spread out under the branches and stop seeking shade at dusk. You can breed them with wheat.
+
+One gemsbok in 1,000 has [a golden coat](https://natshoot.s3.amazonaws.com/uploads/00-21-NEW/SUCo-SA/Species-Ecoogy/1648281039232-Species%2019%20-%20Gemsbok.pdf#page=6) with a copper mask. The odds are for the game. Name a wild animal or keep it leashed to save it.
+
+[Gerenuk](art/0.38.0/gerenuk.png) · [Southern oryx](art/0.38.0/gemsbok.png) · [Golden oryx](art/0.38.0/gemsbok_golden.png)
+
 ## Plains zebras and springbok in 0.37.0
 
 Watch the open savanna from a crouch. Approach a zebra family upright and the foal runs toward the middle of the herd. The adults turn their hindquarters toward danger and lift a hoof in warning. Back away and they relax. The stamp does no damage. Wheat lets you come close and breed either species.
@@ -422,11 +432,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.37.0
+## Install 0.38.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.37.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.37.0/cheesefries-mobs-0.37.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.38.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.38.0/cheesefries-mobs-0.38.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -471,6 +481,8 @@ Run `./gradlew -PgorillaTest runClientGameTest` for infant riding, visits, bluff
 Run `./gradlew -PchimpTest runClientGameTest` for tree drumming or `./gradlew -PspiderTest runClientGameTest` for the canopy climb and release.
 
 Run `./gradlew -PzebraTest runClientGameTest` for foal protection or `./gradlew -PspringbokTest runClientGameTest` for the leap and overhead clearance checks.
+
+Run `./gradlew -PgerenukTest runClientGameTest` to check feeding and branch removal or `./gradlew -PoryxTest runClientGameTest` for the moving shade test.
 
 ## Related mods
 

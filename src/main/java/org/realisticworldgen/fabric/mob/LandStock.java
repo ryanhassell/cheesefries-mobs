@@ -208,6 +208,12 @@ public final class LandStock {
         rows.add(row("springbok",()->org.realisticworldgen.fabric.fauna.SpringbokContent.TYPE,
                 MobSpawns::hotSavannaColumn,9,7,4,7,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
 
+        rows.add(row("gerenuk",()->org.realisticworldgen.fabric.fauna.GerenukContent.TYPE,
+                MobSpawns::hotSavannaColumn,5,4,3,4,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
+        rows.add(row("gemsbok",()->org.realisticworldgen.fabric.fauna.GemsbokContent.TYPE,
+                MobSpawns::hotSavannaColumn,6,5,3,5,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));

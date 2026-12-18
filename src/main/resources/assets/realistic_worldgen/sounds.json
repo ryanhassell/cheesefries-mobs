@@ -1,4 +1,49 @@
 {
+  "mob.gerenuk.nip": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gerenuk_nip",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gerenuk.nip"
+  },
+  "mob.gerenuk.whistle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gerenuk_whistle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gerenuk.whistle"
+  },
+  "mob.gerenuk.bleat": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gerenuk_bleat",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gerenuk.bleat"
+  },
+  "mob.gemsbok.grunt": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gemsbok_grunt",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gemsbok.grunt"
+  },
+  "mob.gemsbok.snort": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_gemsbok_snort",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.gemsbok.snort"
+  },
   "mob.plains_zebra.bark": {
     "sounds": [
       {

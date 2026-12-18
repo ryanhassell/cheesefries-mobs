@@ -1,0 +1,38 @@
+@art 1
+@name gerenuk_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Russet face with pale eye patches and dark ears
+
+[palette base]
+a = 301a1c edge
+b = 493135 ear
+c = 713526 saddle
+d = 954529 shadow
+e = b86136 coat
+f = d68148 coat.mid
+g = eb9c5e coat.lit
+h = f4ba7e coat.sun
+i = 110d0c eye
+j = c69070 eye.shade
+k = e8ceb0 cheek
+m = fff0ce eye.light
+
+[gerenuk_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ahhhga.....
+....ahbggbga....
+...abhbccbfba...
+...ambfdefkba...
+..aefgceecgfda..
+..adkmkffkmjca..
+..ackimgfjikca..
+..acfhgddgjeda..
+..adcfgabgedca..
+..adefkjjkfeca..
+..acfghhggedca..
+...adfhggedca...
+....acfgfeca....
+.....adeeda.....
+......aaaa......

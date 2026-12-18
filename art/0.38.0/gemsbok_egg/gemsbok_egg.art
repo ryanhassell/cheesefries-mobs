@@ -1,0 +1,38 @@
+@art 1
+@name gemsbok_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Long dark mask and horn tracks
+
+[palette base]
+a = 211a1c edge
+b = 332926 mask
+c = 51403a horn
+s = e6cc97 sand.light
+d = 957457 sand.shade
+e = bd996e sand.mid
+f = d2b386 sand.base
+g = fdf3db cream.light
+h = e8d9be cream.mid
+i = 080608 eye
+j = bcaa94 cream.shade
+k = 8c786c nose.shadow
+
+[gemsbok_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ascsca.....
+....asbsfbfa....
+...asfbsfbfea...
+...aggcbbchda...
+..afghgbbhhjda..
+..agcggbbhccja..
+..agihgbbhhija..
+..aghbhbbhbhja..
+..aagcbhhbcjaa..
+..aabhggghhbaa..
+..abgcghhchbca..
+...abbhjjbcba...
+....ackbbkca....
+.....abccba.....
+......aaaa......
