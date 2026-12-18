@@ -1,0 +1,267 @@
+{
+ "name": "crested_porcupine",
+ "texture": {
+  "width": 128,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "person",
+ "budget": 16,
+ "join_focus": [
+  "head",
+  "nose",
+  "mane",
+  "cape",
+  "flank_r",
+  "tail"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 6, 0],
+   "boxes": [
+    {
+     "from": [-3.5, 2.3, -5],
+     "size": [7, 6, 10],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [0, 6.2, -4],
+   "rotation": [-13, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 3.5, -8],
+     "size": [5, 5, 5],
+     "uv": [90, 16]
+    }
+   ]
+  },
+  {
+   "name": "nose",
+   "parent": "head",
+   "pivot": [0, 5.1, -7],
+   "boxes": [
+    {
+     "from": [-1.5, 3.72, -9.65],
+     "size": [3, 3, 3],
+     "uv": [80, 28]
+    }
+   ]
+  },
+  {
+   "name": "mane",
+   "parent": "head",
+   "pivot": [0, 8, -6],
+   "rotation": [-6, 0, 0],
+   "boxes": [
+    {
+     "from": [-2, 7.6, -6.8],
+     "size": [4, 2, 7],
+     "uv": [0, 28]
+    }
+   ]
+  },
+  {
+   "name": "cape",
+   "parent": "body",
+   "pivot": [0, 7.7, -2],
+   "rotation": [-6, 0, 0],
+   "boxes": [
+    {
+     "from": [-3, 7.2, -2.7],
+     "size": [6, 2, 11],
+     "uv": [82, 0]
+    }
+   ]
+  },
+  {
+   "name": "flank_r",
+   "parent": "body",
+   "pivot": [2.96, 6, -1.2],
+   "rotation": [0, 5, 0],
+   "boxes": [
+    {
+     "from": [2.4, 3.6, -2.25],
+     "size": [2, 5, 10],
+     "uv": [34, 0]
+    }
+   ]
+  },
+  {
+   "name": "flank_l",
+   "parent": "body",
+   "pivot": [-2.96, 6, -1.2],
+   "rotation": [0, -5, 0],
+   "boxes": [
+    {
+     "from": [-4.4, 3.6, -2.25],
+     "size": [2, 5, 10],
+     "uv": [58, 0]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [0, 4.45, 4],
+   "rotation": [8, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 3.2, 3.3],
+     "size": [3, 2, 6],
+     "uv": [22, 28]
+    }
+   ]
+  },
+  {
+   "name": "spike_r",
+   "parent": "cape",
+   "pivot": [1.4, 8.59, 0],
+   "rotation": [-5, 9, 0],
+   "boxes": [
+    {
+     "from": [0.85, 8.51, -0.5],
+     "size": [1, 1, 11],
+     "uv": [0, 16]
+    }
+   ]
+  },
+  {
+   "name": "spike_l",
+   "parent": "cape",
+   "pivot": [-1.7, 8.59, 0],
+   "rotation": [-9, -8, 0],
+   "boxes": [
+    {
+     "from": [-2.26, 8.51, -0.5],
+     "size": [1, 1, 10],
+     "uv": [24, 16]
+    }
+   ]
+  },
+  {
+   "name": "barb_r",
+   "parent": "flank_r",
+   "pivot": [3.5, 5.4, 0.24],
+   "rotation": [6, 6, 0],
+   "boxes": [
+    {
+     "from": [3.12, 4.83, 0],
+     "size": [1, 1, 10],
+     "uv": [46, 16]
+    }
+   ]
+  },
+  {
+   "name": "barb_l",
+   "parent": "flank_l",
+   "pivot": [-3.5, 5.4, 0.24],
+   "rotation": [4, -6, 0],
+   "boxes": [
+    {
+     "from": [-4.12, 4.83, 0],
+     "size": [1, 1, 10],
+     "uv": [68, 16]
+    }
+   ]
+  },
+  {
+   "name": "arm_r",
+   "parent": "body",
+   "pivot": [2, 3.3, -3.3],
+   "boxes": [
+    {
+     "from": [1, 0, -5.24],
+     "size": [2, 4, 3],
+     "uv": [40, 28]
+    }
+   ]
+  },
+  {
+   "name": "arm_l",
+   "parent": "body",
+   "pivot": [-2, 3.3, -3.3],
+   "boxes": [
+    {
+     "from": [-3, 0, -5.24],
+     "size": [2, 4, 3],
+     "uv": [50, 28]
+    }
+   ]
+  },
+  {
+   "name": "leg_r",
+   "parent": "body",
+   "pivot": [2, 3.3, 3],
+   "boxes": [
+    {
+     "from": [1, 0, 1.1],
+     "size": [2, 4, 3],
+     "uv": [60, 28]
+    }
+   ]
+  },
+  {
+   "name": "leg_l",
+   "parent": "body",
+   "pivot": [-2, 3.3, 3],
+   "boxes": [
+    {
+     "from": [-3, 0, 1.1],
+     "size": [2, 4, 3],
+     "uv": [70, 28]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "flare": {
+   "cape": {
+    "rotation": [-41, 0, 0]
+   },
+   "mane": {
+    "rotation": [-17, 0, 0]
+   },
+   "head": {
+    "rotation": [4, 0, 0]
+   },
+   "flank_r": {
+    "rotation": [-28, 16, 0]
+   },
+   "flank_l": {
+    "rotation": [-28, -16, 0]
+   },
+   "tail": {
+    "rotation": [-10, 14, 0]
+   },
+   "barb_r": {
+    "rotation": [6, 14, 0]
+   },
+   "barb_l": {
+    "rotation": [4, -14, 0]
+   }
+  },
+  "turn": {
+   "head": {
+    "rotation": [-7, 28, 0]
+   },
+   "cape": {
+    "rotation": [-23, 0, 0]
+   },
+   "flank_r": {
+    "rotation": [-8, 21, 0]
+   },
+   "flank_l": {
+    "rotation": [-8, -21, 0]
+   },
+   "tail": {
+    "rotation": [5, -16, 0]
+   }
+  }
+ }
+}

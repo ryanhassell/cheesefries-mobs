@@ -1,0 +1,38 @@
+@art 1
+@name aardvark_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style long muzzle, earth shades
+
+[palette base]
+a = 261b20 rim
+b = 473335 shade
+c = 6d463e coat.deep
+d = 915d49 coat.dark
+e = b17a5d coat.brown
+f = d0936b coat.base
+g = e7ad84 coat.light
+h = f3c79a coat.sun
+i = 120d0e eye
+j = b85c4f ear.deep
+k = e48673 ear.rose
+l = f8ac97 ear.pink
+
+[aardvark_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ahffga.....
+....ahlgglga....
+...agklffkkaa...
+...akkjgfjkfa...
+..agjjfggejeda..
+..afefghgfedca..
+..aeighgggieda..
+..adfghfggecca..
+..acdfggfedbba..
+..abcdfgfedbba..
+..aabckllkcbaa..
+...abcbkkbbaa...
+....abjjjcaa....
+.....abbbaa.....
+......aaaa......

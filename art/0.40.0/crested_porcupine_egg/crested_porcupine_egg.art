@@ -1,0 +1,38 @@
+@art 1
+@name crested_porcupine_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style sweeping crest and dark fur
+
+[palette base]
+a = 17141b rim
+b = 26212a fur.deep
+c = 392f34 fur.dark
+d = 4b3e40 fur.mid
+e = 675352 fur.warm
+f = 856e60 coat
+g = 9f8f7f ivory.shade
+h = c6bdae ivory.grey
+i = 08080a eye
+j = e5dccd ivory
+k = fff2d6 ivory.tip
+m = 766f73 quill
+
+[crested_porcupine_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ajkkha.....
+....amhjjgha....
+...akbghghbja...
+...ajaemgfaba...
+..abbdefeedjha..
+..ajmgeeeefbba..
+..ahgiffedifma..
+..abdffeeeejja..
+..akmcdbbdcbba..
+..abbcbiiacmha..
+..ahabccdcbbma..
+...amghjhmcba...
+....abcmmbaa....
+.....aabbba.....
+......aaaa......

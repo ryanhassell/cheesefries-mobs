@@ -1,4 +1,58 @@
 {
+  "mob.aardvark.sniff": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_aardvark_sniff",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.aardvark.sniff"
+  },
+  "mob.aardvark.grunt": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_aardvark_grunt",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.aardvark.grunt"
+  },
+  "mob.aardvark.scrape": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_aardvark_scrape",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.aardvark.scrape"
+  },
+  "mob.crested_porcupine.rattle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_crested_porcupine_rattle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.crested_porcupine.rattle"
+  },
+  "mob.crested_porcupine.snort": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_crested_porcupine_snort",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.crested_porcupine.snort"
+  },
+  "mob.crested_porcupine.huff": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_crested_porcupine_huff",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.crested_porcupine.huff"
+  },
   "mob.secretarybird.croak": {
     "sounds": [
       {

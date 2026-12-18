@@ -93,7 +93,13 @@ public enum BigFaunaCall {
     SECRETARYBIRD_STAMP("mob.secretarybird.stamp"),
     SPOTTED_HYENA_WHOOP("mob.spotted_hyena.whoop"),
     SPOTTED_HYENA_LAUGH("mob.spotted_hyena.laugh"),
-    SPOTTED_HYENA_GROWL("mob.spotted_hyena.growl");
+    SPOTTED_HYENA_GROWL("mob.spotted_hyena.growl"),
+    AARDVARK_SNIFF("mob.aardvark.sniff"),
+    AARDVARK_GRUNT("mob.aardvark.grunt"),
+    AARDVARK_SCRAPE("mob.aardvark.scrape"),
+    CRESTED_PORCUPINE_RATTLE("mob.crested_porcupine.rattle"),
+    CRESTED_PORCUPINE_SNORT("mob.crested_porcupine.snort"),
+    CRESTED_PORCUPINE_HUFF("mob.crested_porcupine.huff");
 
     public final String key;
 

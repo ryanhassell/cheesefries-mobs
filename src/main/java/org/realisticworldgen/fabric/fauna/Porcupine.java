@@ -1,0 +1,136 @@
+package org.realisticworldgen.fabric.fauna;
+
+import java.util.EnumSet;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/** The quills stay attached. After an audible warning only contact behind the animal can hurt. */
+public final class Porcupine extends PathfinderMob {
+    public enum Work { CALM, RATTLE, BACK, ESCAPE }
+    private static final Work[] ACTIONS=Work.values();
+    private static final EntityDataAccessor<Integer> WORK=SynchedEntityData.defineId(Porcupine.class,EntityDataSerializers.INT);
+    public float fan,fanO,rattle,rattleO;
+
+    public Porcupine(EntityType<? extends Porcupine> type,Level level) {super(type,level);}
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,13).add(Attributes.MOVEMENT_SPEED,.255);
+    }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(WORK,0);
+    }
+    public Work work() {return ACTIONS[entityData.get(WORK)];}
+    private void show(Work work) {entityData.set(WORK,work.ordinal());}
+    @Override protected float getSoundVolume() {return .31F;}
+    @Override public int getAmbientSoundInterval() {return 240;}
+    @Override protected SoundEvent getAmbientSound() {
+        return work()==Work.CALM?BigFaunaCall.CRESTED_PORCUPINE_HUFF.event():null;
+    }
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.CRESTED_PORCUPINE_SNORT.event();}
+    @Override protected void registerGoals() {
+        goalSelector.addGoal(0,new FloatGoal(this));
+        goalSelector.addGoal(1,new Warn());
+        goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.84,76));
+        goalSelector.addGoal(7,new RandomLookAroundGoal(this));
+    }
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide()) {
+            fanO=fan;
+            fan=Mth.approach(fan,work()==Work.RATTLE||work()==Work.BACK?1:0,.092F);
+            rattleO=rattle;
+            rattle=Mth.approach(rattle,work()==Work.RATTLE?1:0,.185F);
+        }
+    }
+    private final class Warn extends Goal {
+        private LivingEntity threat;
+        private int started,cooldown;
+        private Vec3 rear;
+        Warn() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
+        private boolean dangerous(LivingEntity e) {
+            if(!e.isAlive()||e.isSpectator()||!hasLineOfSight(e))return false;
+            if(e instanceof Player p)return !p.isCreative()&&!p.isShiftKeyDown();
+            return e instanceof Lion&&!e.isBaby()||e instanceof Hyena||e==getLastHurtByMob();
+        }
+        @Override public boolean canUse() {
+            if(tickCount<cooldown||isPassenger()||isInWater()||!onGround())return false;
+            cooldown=tickCount+6;
+            threat=null;
+            double best=16;
+            for(var e:level().getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(4,2,4),
+                    e->e!=Porcupine.this&&dangerous(e))) {
+                double d=distanceToSqr(e);
+                if(d<best) {best=d;threat=e;}
+            }
+            return threat!=null;
+        }
+        @Override public void start() {
+            navigation.stop();
+            started=tickCount;
+            show(Work.RATTLE);
+            rear=threat.position().subtract(position()).multiply(1,0,1).normalize();
+            if(rear.lengthSqr()<.01)rear=new Vec3(0,0,1);
+            playSound(BigFaunaCall.CRESTED_PORCUPINE_RATTLE.event(),.44F,1);
+        }
+        @Override public boolean canContinueToUse() {
+            return tickCount-started<60&&!isPassenger()&&!isInWater()
+                    &&(work()==Work.ESCAPE||dangerous(threat)&&distanceToSqr(threat)<25);
+        }
+        @Override public void stop() {
+            cooldown=tickCount+85;
+            navigation.stop();
+            threat=null;
+            show(Work.CALM);
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        private void leave() {
+            show(Work.ESCAPE);
+            var dest=position().subtract(rear.scale(5));
+            navigation.moveTo(dest.x,dest.y,dest.z,1.36);
+        }
+        @Override public void tick() {
+            if(work()==Work.ESCAPE)return;
+            int age=tickCount-started;
+            var delta=threat.position().subtract(position());
+            if(age<24&&delta.horizontalDistance()>.1)rear=delta.multiply(1,0,1).normalize();
+            float yaw=(float)(Mth.atan2(-rear.z,-rear.x)*Mth.RAD_TO_DEG)-90;
+            setYRot(yaw);
+            setYBodyRot(yaw);
+            setYHeadRot(yaw);
+            if(age<28)return;
+            double along=rear.dot(delta);
+            if(age>38||along<0||along>2.85||delta.horizontalDistanceSqr()-along*along>.58
+                    ||Math.abs(delta.y)>.74||horizontalCollision) {
+                leave();
+                return;
+            }
+            show(Work.BACK);
+            if(along<=1.18&&level() instanceof ServerLevel server) {
+                threat.hurtServer(server,damageSources().mobAttack(Porcupine.this),3);
+                leave();
+                return;
+            }
+            var to=blockPosition().offset((int)Math.round(rear.x),0,(int)Math.round(rear.z));
+            if(!onGround()||!level().getBlockState(to.below()).isSolid()) {leave();return;}
+            setDeltaMovement(rear.scale(.194).add(0,getDeltaMovement().y,0));
+        }
+    }
+}

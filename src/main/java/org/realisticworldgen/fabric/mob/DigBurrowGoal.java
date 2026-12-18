@@ -96,7 +96,9 @@ public final class DigBurrowGoal extends Goal {
         /** Mouth, tunnel, chamber and the block over the chamber's floor, so an animal has room to turn round. */
         PANGOLIN(4),
         /** Mouth, tunnel, chamber: three cells in a line, one high, each under a firm roof that does not fall. */
-        TORTOISE(3);
+        TORTOISE(3),
+        /** A chamber that another occupant can recognize once the digger vacates it. */
+        AARDVARK(3);
         /** How many blocks are cut. */
         public final int count;
         Shape(int count) {this.count=count;}
@@ -125,6 +127,13 @@ public final class DigBurrowGoal extends Goal {
                 if(!at.apply(cell.below()).isSolid()||!at.apply(cell.below()).getFluidState().isEmpty()) return false;
                 var roof=at.apply(cell.above());
                 if(!roof.isSolid()||falls(roof)) return false;
+            }
+            if(this==AARDVARK) {
+                if(!at.apply(room.relative(into)).isSolid())return false;
+                for(var cell:cells(mouth,into)) {
+                    if(!at.apply(cell.relative(into.getClockWise())).isSolid()
+                            ||!at.apply(cell.relative(into.getCounterClockWise())).isSolid())return false;
+                }
             }
             return at.apply(room.above(2)).isSolid();
         }
