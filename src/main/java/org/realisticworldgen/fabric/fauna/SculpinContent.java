@@ -35,7 +35,7 @@ public final class SculpinContent {
     /** Vanilla's own mob bucket: the fish comes back as it left, and a bucketed one stays (it is the player's). */
     public static final Item BUCKET_OF_SCULPIN=new MobBucketItem(SCULPIN,Fluids.WATER,SoundEvents.BUCKET_EMPTY_FISH,
             new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("bucket_of_sculpin"))).stacksTo(1));
-    /** The catch in an otter's jaws. Not food, no recipe, no loot. */
+    /** A player kill yields one catch for scavengers. Predators already get their own catch through OtterPrey. */
     public static final Item RAW_SCULPIN=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_sculpin"))));
 
     /** Ticks an otter takes to eat one in its jaws: a cod is 80, a sculpin is a mouthful. */

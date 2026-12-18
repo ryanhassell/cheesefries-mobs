@@ -204,6 +204,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             var home=new BlockPos(x+6,y,z-10);
             var sable=server.computeOnServer(s->{
                 var level=s.overworld();
+                FishCatchCheck.verify(level);
                 fallenLogs(level);
                 var hollow=BuiltInRegistries.BLOCK.getValue(Identifier.parse("realistic_worldgen:hollow_spruce_log"))
                         .defaultBlockState().setValue(RotatedPillarBlock.AXIS,Direction.Axis.X);
@@ -327,10 +328,12 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             });
             server.computeOnServer(s->{probe.start(s.overworld(),x,y,z);return true;});
             // Retaliation follows a real hit. Observe colony displays as their own AI initiates them.
-            for(int tick=0;tick<1300;tick++) {
+            // Give the last flock a full 300 ticks and allow a display already in progress to fade.
+            for(int tick=0;tick<1680;tick++) {
+                if(tick>=1500&&probe.seenCalls.size()<2)break;
                 // A bird can leave sight mid-call. Observe another flock unless we
                 // have seen the same bird both display and settle for each species.
-                if(tick>0&&tick%300==0&&probe.quiet.size()<2) {
+                if(tick>0&&tick<1500&&tick%300==0) {
                     int flock=tick/300;
                     server.computeOnServer(s->{
                         probe.colonies(s.overworld(),x,y,z,flock);
@@ -569,7 +572,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             int offset=switch(flock) {case 1 -> -9; case 2 -> 11; case 3 -> -16; default -> 3;};
             for(int j=0;j<2;j++)for(int i=0;i<12;i++){
                 String species=j==0?"adelie_penguin":"emperor_penguin";
-                if(flock>0&&quiet.contains(species))continue;
+                if(flock>0&&quiet.contains(species)&&seenCalls.contains(species))continue;
                 var bird=spawn(level,species,x+(j==0?-10:6)+(i%4)*1.5,y,z+offset+(i/4)*1.6);
                 bird.getRandom().setSeed(400L+flock*8297L+i*347+j*924);
             }
@@ -645,7 +648,8 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             System.out.println("LIVE_RESULT roster="+roster.size()+" seen="+observed.size()+" missing="+missing+" calls="+seenCalls+" settled="+quiet+" poses="+poses);
             if(observed.getOrDefault("anglerfish",0)<20||observed.getOrDefault("sturgeon",0)<20)
                 throw new AssertionError("Fish did not stay tracked through a scan interval");
-            if(roster.size()!=122||!missing.isEmpty()||seenCalls.size()!=2||quiet.size()!=2||
+            if(roster.size()!=124||!roster.containsAll(Set.of("barn_owl","snowy_owl"))||
+               !missing.isEmpty()||seenCalls.size()!=2||quiet.size()!=2||
                !poses.contains("HISS")||poses.indexOf("SWIPE")<=poses.indexOf("HISS")||!swiped)throw new AssertionError("See LIVE_RESULT");
         }
     }
