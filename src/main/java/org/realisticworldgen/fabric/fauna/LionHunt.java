@@ -138,7 +138,10 @@ final class LionHunt extends Goal {
         if(now<leapUntil&&leapUntil-now<=12&&gap<2.4&&cat.getSensing().hasLineOfSight(prey)
                 &&cat.level() instanceof ServerLevel level&&prey(prey)) {
             leapUntil=now;
-            if(cat.doHurtTarget(level,prey)&&!prey.isAlive()) share(prey.blockPosition());
+            if(cat.doHurtTarget(level,prey)&&!prey.isAlive()) {
+                share(prey.blockPosition());
+                Hyena.lionKill(level,prey.blockPosition());
+            }
         }
     }
 

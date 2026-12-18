@@ -1,4 +1,58 @@
 {
+  "mob.secretarybird.croak": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_secretarybird_croak",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.secretarybird.croak"
+  },
+  "mob.secretarybird.cry": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_secretarybird_cry",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.secretarybird.cry"
+  },
+  "mob.secretarybird.stamp": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_secretarybird_stamp",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.secretarybird.stamp"
+  },
+  "mob.spotted_hyena.whoop": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_spotted_hyena_whoop",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.spotted_hyena.whoop"
+  },
+  "mob.spotted_hyena.laugh": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_spotted_hyena_laugh",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.spotted_hyena.laugh"
+  },
+  "mob.spotted_hyena.growl": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_spotted_hyena_growl",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.spotted_hyena.growl"
+  },
   "mob.gerenuk.nip": {
     "sounds": [
       {

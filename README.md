@@ -8,6 +8,16 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Secretarybirds and spotted hyenas in 0.39.0
+
+Track a [secretarybird](https://animals.sandiegozoo.org/animals/secretary-bird) across the savanna or along a grassy pond margin. It stalks a garter snake, raises one foot and stamps twice. A snake that slips into water before the second strike escapes. Named and leashed snakes are safe. Crouch to watch the hunt. Coming too close makes the bird take off.
+
+Watch a lioness finish a hunt with [spotted hyenas](https://pmc.ncbi.nlm.nih.gov/articles/PMC9897591/) nearby. A call brings the clan to the kill. The hyenas wait outside the pride’s reach, dash in when the lions leave and scatter if an adult comes back. Up to three animals can eat from a kill.
+
+Name a wild animal or keep it leashed to save it.
+
+[Secretarybird](art/0.39.0/secretarybird.png) · [Spotted hyena](art/0.39.0/spotted_hyena.png)
+
 ## Gerenuks and southern oryx in 0.38.0
 
 Look for [gerenuks](https://www.tierpark-berlin.de/en/animals/gerenuk) around savanna acacias. Where a low branch is within reach, a gerenuk rises onto its hind legs, braces its forefeet against the trunk and takes three bites. It leaves the tree intact. Hold acacia leaves to draw one closer. Adult males have hooked horns.
@@ -432,11 +442,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.38.0
+## Install 0.39.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.38.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.38.0/cheesefries-mobs-0.38.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.39.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.39.0/cheesefries-mobs-0.39.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -483,6 +493,8 @@ Run `./gradlew -PchimpTest runClientGameTest` for tree drumming or `./gradlew -P
 Run `./gradlew -PzebraTest runClientGameTest` for foal protection or `./gradlew -PspringbokTest runClientGameTest` for the leap and overhead clearance checks.
 
 Run `./gradlew -PgerenukTest runClientGameTest` to check feeding and branch removal or `./gradlew -PoryxTest runClientGameTest` for the moving shade test.
+
+Run `./gradlew -PsecretaryTest runClientGameTest` to check stalking, two strikes and flight or `./gradlew -PhyenaTest runClientGameTest` for the clan retreat and return.
 
 ## Related mods
 

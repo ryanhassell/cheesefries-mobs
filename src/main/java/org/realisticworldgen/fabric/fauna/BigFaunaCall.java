@@ -87,7 +87,13 @@ public enum BigFaunaCall {
     GERENUK_WHISTLE("mob.gerenuk.whistle"),
     GERENUK_BLEAT("mob.gerenuk.bleat"),
     GEMSBOK_GRUNT("mob.gemsbok.grunt"),
-    GEMSBOK_SNORT("mob.gemsbok.snort");
+    GEMSBOK_SNORT("mob.gemsbok.snort"),
+    SECRETARYBIRD_CROAK("mob.secretarybird.croak"),
+    SECRETARYBIRD_CRY("mob.secretarybird.cry"),
+    SECRETARYBIRD_STAMP("mob.secretarybird.stamp"),
+    SPOTTED_HYENA_WHOOP("mob.spotted_hyena.whoop"),
+    SPOTTED_HYENA_LAUGH("mob.spotted_hyena.laugh"),
+    SPOTTED_HYENA_GROWL("mob.spotted_hyena.growl");
 
     public final String key;
 

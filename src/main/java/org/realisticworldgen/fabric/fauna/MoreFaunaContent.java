@@ -28,7 +28,7 @@ public final class MoreFaunaContent {
      *  animals of runs 3 and 4. */
     public static final List<String> ALL=List.of(
             "red_deer","wild_boar","badger","raccoon","lynx","snowshoe_hare","desert_tortoise","meerkat","rock_hyrax","vicuna",
-            "beluga","manta_ray","dragonfly","red_panda","opossum","wolverine","ring_tailed_lemur","gorilla","chimpanzee","spider_monkey","plains_zebra","springbok","gerenuk","gemsbok","whale_shark","spotted_garden_eel","reef_shark","hagfish","anglerfish","cuttlefish","sturgeon","pike","freshwater_mussel","manatee");
+            "beluga","manta_ray","dragonfly","red_panda","opossum","wolverine","ring_tailed_lemur","gorilla","chimpanzee","spider_monkey","plains_zebra","springbok","gerenuk","gemsbok","secretarybird","spotted_hyena","whale_shark","spotted_garden_eel","reef_shark","hagfish","anglerfish","cuttlefish","sturgeon","pike","freshwater_mussel","manatee");
 
     /** The ids that are ON: empty until an install card lists its animal. One line per animal, appended by its install card:
      *  {@code ids.add("red_deer"); // LIVE red_deer (MF-I1)}. Every id must be one of {@link #ALL}. */
@@ -53,6 +53,8 @@ public final class MoreFaunaContent {
         ids.add("rock_hyrax"); // LIVE rock_hyrax (MF-I9)
         ids.add("vicuna"); // LIVE vicuna (MF-I10)
         ids.add("whale_shark");
+        ids.add("spotted_hyena");
+        ids.add("secretarybird");
         ids.add("gemsbok");
         ids.add("gerenuk");
         ids.add("springbok");
@@ -118,6 +120,8 @@ public final class MoreFaunaContent {
         // SLOT manta_ray (MF-B12)
         MantaRayContent.register();
         WhaleSharkContent.register();
+        HyenaContent.register();
+        SecretarybirdContent.register();
         GemsbokContent.register();
         GerenukContent.register();
         SpringbokContent.register();
@@ -195,6 +199,8 @@ public final class MoreFaunaContent {
         // SLOT manta_ray (MF-B12)
         MantaRayContent.registerAttributes();
         WhaleSharkContent.registerAttributes();
+        HyenaContent.registerAttributes();
+        SecretarybirdContent.registerAttributes();
         GemsbokContent.registerAttributes();
         GerenukContent.registerAttributes();
         SpringbokContent.registerAttributes();

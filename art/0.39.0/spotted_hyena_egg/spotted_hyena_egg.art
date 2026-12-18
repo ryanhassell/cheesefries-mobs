@@ -1,0 +1,38 @@
+@art 1
+@name spotted_hyena_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style tawny and spotted
+
+[palette base]
+a = 281d1d edge
+b = 3c2c2b spot
+c = 594136 dab
+d = 7b5237 coat.deep
+e = a06943 coat.shade
+f = c88c52 coat.mid
+g = dfab68 coat.light
+h = efbf84 coat.sun
+i = 130f12 eye
+j = b99779 cheek
+k = f6d8a8 rim
+m = 6a554c muzzle
+
+[spotted_hyena_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ahhgga.....
+....akhhggka....
+...akbbggbcja...
+...ahcchgfbea...
+..afghhggffeea..
+..ageihfgjidda..
+..ajkmjddmjjca..
+..acjjcmmcjfda..
+..afgeaiiaebea..
+..agbfbbbbecea..
+..accgjmmfcfea..
+...aefeggefda...
+....acgfcdea....
+.....adeeca.....
+......aaaa......
