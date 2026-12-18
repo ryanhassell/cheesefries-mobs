@@ -1,0 +1,38 @@
+@art 1
+@name leafcutter_ant_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Chestnut worker with black square eyes and a cut leaf tilted up across the crown.
+
+[palette base]
+a = 23120f rim
+b = 472014 shell.dark
+c = 712c18 shell.brown
+d = 9e4421 shell.red
+e = c36331 shell.mid
+f = ea9557 shell.light
+K = 100908 eye
+m = 354e1c leaf.dark
+n = 567629 leaf.low
+o = 7ca12b leaf.mid
+p = 9fc736 leaf.light
+q = d3e666 leaf.vein
+
+[leafcutter_ant_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....anoppa.....
+....anpqpoma....
+...amoppqoona...
+...aemmoqpoma...
+..afeeemmqnmda..
+..acbffefmmbca..
+..aebeeffedbda..
+..afdeffeeddca..
+..adKdeeedeKda..
+..acfdccbcdeba..
+..abdbbabbcbaa..
+...aceeeedbba...
+....abddcbaa....
+.....acbbaa.....
+......aaaa......

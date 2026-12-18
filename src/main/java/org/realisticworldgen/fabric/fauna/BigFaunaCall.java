@@ -131,7 +131,13 @@ public enum BigFaunaCall {
     KAKAPO_SCRAPE("mob.kakapo.scrape"),
     RHINOCEROS_HORNBILL_HONK("mob.rhinoceros_hornbill.honk"),
     RHINOCEROS_HORNBILL_CROAK("mob.rhinoceros_hornbill.croak"),
-    RHINOCEROS_HORNBILL_CLACK("mob.rhinoceros_hornbill.clack");
+    RHINOCEROS_HORNBILL_CLACK("mob.rhinoceros_hornbill.clack"),
+    JAGUAR_SAW("mob.jaguar.saw"),
+    JAGUAR_SNARL("mob.jaguar.snarl"),
+    JAGUAR_SPLASH("mob.jaguar.splash"),
+    LEAFCUTTER_ANT_CLICK("mob.leafcutter_ant.click"),
+    LEAFCUTTER_ANT_CUT("mob.leafcutter_ant.cut"),
+    LEAFCUTTER_ANT_RUSTLE("mob.leafcutter_ant.rustle");
 
     public final String key;
 

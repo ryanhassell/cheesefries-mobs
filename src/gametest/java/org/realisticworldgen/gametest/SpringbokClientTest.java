@@ -50,6 +50,9 @@ public final class SpringbokClientTest implements FabricClientGameTest {
                         animal.setCustomName(net.minecraft.network.chat.Component.literal("Juniper"));
                         if(!animal.shouldBeSaved())throw new AssertionError("Named animal");
                     }
+                    // Keep the control beneath the 3x3 roof until the alarm reaches it.
+                    // Pronk sets its own vertical impulse, independent of walking speed.
+                    if(i==3)animal.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
                     animal.setPersistenceRequired();
                     if(!level.addFreshEntity(animal))throw new AssertionError("Group");
                     group[i]=animal;

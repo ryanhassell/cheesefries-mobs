@@ -1,4 +1,58 @@
 {
+  "mob.jaguar.saw": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_jaguar_saw",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.jaguar.saw"
+  },
+  "mob.jaguar.snarl": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_jaguar_snarl",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.jaguar.snarl"
+  },
+  "mob.jaguar.splash": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_jaguar_splash",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.jaguar.splash"
+  },
+  "mob.leafcutter_ant.click": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_leafcutter_ant_click",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.leafcutter_ant.click"
+  },
+  "mob.leafcutter_ant.cut": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_leafcutter_ant_cut",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.leafcutter_ant.cut"
+  },
+  "mob.leafcutter_ant.rustle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_leafcutter_ant_rustle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.leafcutter_ant.rustle"
+  },
   "mob.southern_cassowary.boom": {
     "sounds": [
       {

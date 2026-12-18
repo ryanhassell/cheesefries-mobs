@@ -1,0 +1,38 @@
+@art 1
+@name jaguar_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Deep gold jaguar with a wide, pale muzzle, dark rosettes and a short white bib.
+
+[palette base]
+a = 211817 rim
+b = 3d281c ring
+c = 704526 fur.dark
+d = a06029 fur.brown
+e = cb8132 fur.gold
+f = e6a54d fur.mid
+g = fbd284 fur.light
+K = 0e0c0c eye
+i = fff0d3 chin.light
+l = e6c99a chin.mid
+h = b38a61 chin.shade
+n = 50312d nose
+
+[jaguar_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....afgbfa.....
+....aggbbdea....
+...abfgffedba...
+...agbbefbbda...
+..agfgggfggeda..
+..afgKfgfeKfca..
+..aehlgnnglhea..
+..abfliiiilhba..
+..agbfhllhebba..
+..abfbhilhbfca..
+..aebelilcbbda..
+...affahedbca...
+....aegfebba....
+.....acddca.....
+......aaaa......

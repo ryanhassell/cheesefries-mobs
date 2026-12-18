@@ -259,6 +259,12 @@ public final class LandStock {
         rows.add(row("rhinoceros_hornbill",()->org.realisticworldgen.fabric.fauna.HornbillContent.TYPE,
                 MobSpawns::gliderWoodColumn,3,2,1,2,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
 
+        rows.add(row("jaguar",()->org.realisticworldgen.fabric.fauna.JaguarContent.TYPE,
+                MobSpawns::gliderWoodColumn,2,1,1,1,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
+        rows.add(row("leafcutter_ant",()->org.realisticworldgen.fabric.fauna.LeafcutterContent.TYPE,
+                MobSpawns::gliderWoodColumn,7,5,3,5,2,NEAR_MIN,NEAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));

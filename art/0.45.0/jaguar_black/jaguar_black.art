@@ -1,0 +1,805 @@
+@art 1
+@name jaguar_black
+@kind model
+@size 64x128
+@model jaguar_black.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 040305 eye
+a = 0b0c12 ink.black
+r = 15151e ink.brown
+t = 1c1d24 ink.fleck
+g = 515d6d fur.light
+f = 3d4756 fur.sun
+e = 303847 fur.gold
+d = 282b37 fur.mid
+c = 1f202a fur.shade
+b = 15151c fur.deep
+i = 454856 chin.light
+l = 2e303c chin.warm
+j = 21232e chin.half
+h = 18181e chin.dark
+m = b99557 eye.amber
+n = 101018 nose.base
+
+[body.0.top 8x17 @ 17,0]
+deeefeed
+raeffgra
+deffgfae
+aefefgfe
+eeggrree
+erffafed
+raffeffr
+aeefgfee
+ergggfea
+ddfferea
+deeffffe
+erreggfd
+affeffar
+aeggffrd
+defgrfee
+eereeffa
+deeffeed
+
+[body.0.bottom 8x17 @ 25,0]
+hjjlhjhh
+jjhhjjhj
+ljrhhrrj
+aalljhlh
+jllhaall
+hlrlhjla
+jjallajj
+ajjjllla
+alhrahlj
+jjrrllla
+jlhljjar
+rllajhlj
+ajhjlllr
+jlhhrrah
+hjaajllj
+hjrrjhjj
+bhhjjhhh
+
+[body.0.right 17x8 @ 0,17]
+feafefraregfffeaf
+daegeafgfafrarrec
+eefrfagtfeearefed
+rfaaerffaefeeadgf
+eddeddrarddderree
+djrajeeeddcdeerrc
+lhaaljjraijraaljj
+jjllrallljlhhalhj
+
+[body.0.front 8x8 @ 17,17]
+deefefed
+ceerrefd
+drafedac
+cddeeedr
+eradjdae
+cdjlljjd
+rhlliljr
+bjljaljb
+
+[body.0.left 17x8 @ 25,17]
+fegffgfeefraeffef
+ceareeraeaggreead
+dfefafeefeftaerfe
+rarfrfrefreetraad
+dedafdeefdaarddee
+crdedrddeecddraej
+jlrajljjahliaajhj
+hjajjrlllahllhrjh
+
+[body.0.back 8x8 @ 42,17]
+deerrfed
+eafedrfe
+rdecccra
+ddratree
+arfecdae
+ecrarrcd
+cjhjlljc
+hjajjlaj
+
+[neck.0.top 6x7 @ 7,25]
+defefd
+eeeafr
+fraefe
+feergf
+eafefr
+eggrfe
+feffge
+
+[neck.0.bottom 6x7 @ 13,25]
+hjhjjh
+jjhhjh
+allrjj
+hjrahl
+jljlla
+lrjjli
+ljllll
+
+[neck.0.right 7x7 @ 0,32]
+fferdge
+darfaef
+ceedeer
+eardfrd
+rdeeaal
+drajljl
+jhillij
+
+[neck.0.front 6x7 @ 7,32]
+cefeed
+deered
+eefecd
+crdjac
+dajlld
+ljllij
+jljjll
+
+[neck.0.left 7x7 @ 13,32]
+eeffref
+rfardee
+efedfra
+dajrede
+lrdeead
+lljarah
+illhllj
+
+[neck.0.back 6x7 @ 20,32]
+deeeed
+cefrac
+cbdddc
+dddrcd
+rbdcdc
+bhjjhj
+hjllhh
+
+[head.0.top 7x6 @ 38,39]
+deffeed
+ffaferf
+gefrfee
+eafgrfg
+ffegfef
+efgfgfe
+
+[head.0.bottom 7x6 @ 45,39]
+chjjjhc
+jjhljhh
+hljjhjj
+jlljllj
+lhlijll
+liillil
+
+[head.0.right 6x6 @ 32,45]
+cfgeee
+eefdfe
+reddcd
+eergjj
+erhajl
+chchhj
+
+[head.0.front 7x6 @ 38,45]
+eferffe
+fmgegmf
+dKcecKd
+cldedlc
+hjccclh
+hjjjljh
+
+[head.0.left 6x6 @ 45,45]
+efgfec
+eefrde
+dcfedc
+jlreed
+jhlard
+jjhcch
+
+[head.0.back 7x6 @ 51,45]
+deffeed
+rearfdr
+dfgefec
+cderarc
+rrdddec
+chjjjhb
+
+[muzzle.0.top 4x3 @ 53,52]
+lffl
+deed
+cnnc
+
+[muzzle.0.bottom 4x3 @ 57,52]
+bbhh
+hhbh
+hhjh
+
+[muzzle.0.right 3x3 @ 50,55]
+jle
+jlf
+hhj
+
+[muzzle.0.front 4x3 @ 53,55]
+lKKl
+injf
+jnnj
+
+[muzzle.0.left 3x3 @ 57,55]
+eld
+flj
+jhb
+
+[muzzle.0.back 4x3 @ 60,55]
+efed
+jjlh
+hjhj
+
+[ear_r.0.top 2x2 @ 14,67]
+ra
+de
+
+[ear_r.0.bottom 2x2 @ 16,67]
+bc
+cd
+
+[ear_r.0.right 2x2 @ 12,69]
+ar
+ac
+
+[ear_r.0.front 2x2 @ 14,69]
+ar
+de
+
+[ear_r.0.left 2x2 @ 16,69]
+rf
+cd
+
+[ear_r.0.back 2x2 @ 18,69]
+ac
+ra
+
+[ear_l.0.top 2x2 @ 22,67]
+ar
+fd
+
+[ear_l.0.bottom 2x2 @ 24,67]
+cb
+dc
+
+[ear_l.0.right 2x2 @ 20,69]
+er
+dc
+
+[ear_l.0.front 2x2 @ 22,69]
+ar
+af
+
+[ear_l.0.left 2x2 @ 24,69]
+ra
+ca
+
+[ear_l.0.back 2x2 @ 26,69]
+aa
+dr
+
+[fore_r.0.top 3x3 @ 29,25]
+der
+eef
+dff
+
+[fore_r.0.bottom 3x3 @ 32,25]
+hjj
+chh
+hhb
+
+[fore_r.0.right 3x11 @ 26,28]
+efd
+frd
+eae
+dfe
+rad
+rde
+ejj
+jra
+rli
+hlj
+jjl
+
+[fore_r.0.front 3x11 @ 29,28]
+def
+fee
+ade
+dfa
+eef
+arf
+cjg
+raj
+jll
+ilh
+jlj
+
+[fore_r.0.left 3x11 @ 32,28]
+dcc
+cbd
+dcd
+chd
+ljh
+arl
+ljj
+jlh
+lra
+hjl
+jhh
+
+[fore_r.0.back 3x11 @ 35,28]
+bcd
+dcd
+era
+cdj
+hrj
+ajl
+jlj
+hal
+raj
+ljh
+jjj
+
+[fore_l.0.top 3x3 @ 41,25]
+edd
+fer
+gef
+
+[fore_l.0.bottom 3x3 @ 44,25]
+hhh
+hjj
+bhc
+
+[fore_l.0.right 3x11 @ 38,28]
+ccd
+dbc
+dch
+chl
+haj
+ljj
+lhr
+ajj
+jlh
+lrh
+jhl
+
+[fore_l.0.front 3x11 @ 41,28]
+eff
+ref
+dfd
+eaa
+gfe
+jrd
+lre
+jld
+raj
+lll
+ljj
+
+[fore_l.0.left 3x11 @ 44,28]
+def
+erf
+dfe
+aer
+fee
+drd
+jel
+ral
+ill
+lrj
+hjl
+
+[fore_l.0.back 3x11 @ 47,28]
+dcb
+dcc
+ard
+rec
+ljr
+llj
+jjl
+jal
+hrj
+llj
+jhh
+
+[paw_r.0.top 3x4 @ 4,61]
+dcj
+lcc
+jll
+ejd
+
+[paw_r.0.bottom 3x4 @ 7,61]
+hbh
+bnb
+nnn
+bhh
+
+[paw_r.0.right 4x2 @ 0,65]
+ljel
+hjjh
+
+[paw_r.0.front 3x2 @ 4,65]
+ljl
+jhj
+
+[paw_r.0.left 4x2 @ 7,65]
+illh
+hjhj
+
+[paw_r.0.back 3x2 @ 11,65]
+jlj
+hhh
+
+[paw_l.0.top 3x4 @ 18,61]
+jhl
+dcl
+jdc
+lel
+
+[paw_l.0.bottom 3x4 @ 21,61]
+bhh
+bnb
+nnn
+hhb
+
+[paw_l.0.right 4x2 @ 14,65]
+hjli
+jjhj
+
+[paw_l.0.front 3x2 @ 18,65]
+ljl
+jhj
+
+[paw_l.0.left 4x2 @ 21,65]
+lelj
+hjhj
+
+[paw_l.0.back 3x2 @ 25,65]
+ljj
+hhh
+
+[hip_r.0.top 3x5 @ 5,39]
+def
+ref
+ffe
+efr
+fde
+
+[hip_r.0.bottom 3x5 @ 8,39]
+bch
+chj
+hhb
+hbc
+jch
+
+[hip_r.0.right 5x8 @ 0,44]
+fraef
+aegra
+retea
+eraad
+fefdd
+redar
+dearc
+rddcj
+
+[hip_r.0.front 3x8 @ 5,44]
+eed
+ead
+arc
+dfe
+drd
+dre
+jac
+ljh
+
+[hip_r.0.left 5x8 @ 8,44]
+decdc
+dbcrc
+cdbdc
+dcaad
+jhhjj
+alrjh
+jjraa
+lhjjh
+
+[hip_r.0.back 3x8 @ 13,44]
+dec
+ard
+eda
+dff
+ref
+cdd
+rra
+jhc
+
+[hip_l.0.top 3x5 @ 21,39]
+eed
+frd
+ffe
+ref
+dee
+
+[hip_l.0.bottom 3x5 @ 24,39]
+hbc
+hjc
+bhh
+chb
+jcj
+
+[hip_l.0.right 5x8 @ 16,44]
+dccec
+bdccd
+ddrrc
+hdcec
+llhdj
+jaral
+rlhjh
+jhhja
+
+[hip_l.0.front 3x8 @ 21,44]
+fee
+der
+cre
+eda
+rdf
+eda
+jrd
+hjl
+
+[hip_l.0.left 5x8 @ 24,44]
+deefr
+daraf
+aefee
+retae
+draaf
+defee
+caard
+jcdrc
+
+[hip_l.0.back 3x8 @ 29,44]
+eed
+daa
+fer
+efd
+are
+rdd
+dcc
+car
+
+[shin_r.0.top 2x3 @ 3,52]
+cc
+hb
+dh
+
+[shin_r.0.bottom 2x3 @ 5,52]
+hj
+bh
+hh
+
+[shin_r.0.right 3x6 @ 0,55]
+rde
+edc
+fja
+raj
+dlh
+jlj
+
+[shin_r.0.front 2x6 @ 3,55]
+dc
+ee
+dj
+al
+lj
+jl
+
+[shin_r.0.left 3x6 @ 5,55]
+cch
+hjr
+ljr
+jjh
+lar
+jlh
+
+[shin_r.0.back 2x6 @ 8,55]
+cd
+ra
+hc
+rd
+jj
+hl
+
+[shin_l.0.top 2x3 @ 13,52]
+ch
+bc
+hh
+
+[shin_l.0.bottom 2x3 @ 15,52]
+jh
+hc
+hh
+
+[shin_l.0.right 3x6 @ 10,55]
+dcc
+haj
+rll
+hjj
+raj
+hlj
+
+[shin_l.0.front 2x6 @ 13,55]
+cd
+ed
+jf
+lr
+jl
+lj
+
+[shin_l.0.left 3x6 @ 15,55]
+edd
+rre
+ajf
+lrd
+hll
+jjl
+
+[shin_l.0.back 2x6 @ 18,55]
+dc
+dr
+ej
+hr
+jl
+jh
+
+[foot_r.0.top 3x4 @ 32,61]
+ejc
+ell
+jlj
+ili
+
+[foot_r.0.bottom 3x4 @ 35,61]
+jhh
+bnb
+bnn
+hbj
+
+[foot_r.0.right 4x2 @ 28,65]
+ejfl
+chjj
+
+[foot_r.0.front 3x2 @ 32,65]
+ljl
+jhj
+
+[foot_r.0.left 4x2 @ 35,65]
+iljh
+jhhb
+
+[foot_r.0.back 3x2 @ 39,65]
+chj
+hhh
+
+[foot_l.0.top 3x4 @ 46,61]
+cje
+jll
+jle
+ili
+
+[foot_l.0.bottom 3x4 @ 49,61]
+hhj
+bnb
+nnb
+jbh
+
+[foot_l.0.right 4x2 @ 42,65]
+jhll
+bhjh
+
+[foot_l.0.front 3x2 @ 46,65]
+ljl
+jhj
+
+[foot_l.0.left 4x2 @ 49,65]
+lfje
+jhhc
+
+[foot_l.0.back 3x2 @ 53,65]
+jjc
+hhh
+
+[tail.0.top 2x6 @ 26,52]
+er
+fa
+de
+ar
+fe
+df
+
+[tail.0.bottom 2x6 @ 28,52]
+hh
+jj
+ra
+cd
+hh
+ce
+
+[tail.0.right 6x2 @ 20,58]
+darfee
+jerddc
+
+[tail.0.front 2x2 @ 26,58]
+dd
+bc
+
+[tail.0.left 6x2 @ 28,58]
+efdrar
+cddrjj
+
+[tail.0.back 2x2 @ 34,58]
+er
+ch
+
+[curl.0.top 2x5 @ 41,52]
+fe
+aa
+ra
+ed
+fr
+
+[curl.0.bottom 2x5 @ 43,52]
+jj
+ar
+aa
+jh
+ej
+
+[curl.0.right 5x2 @ 36,57]
+faade
+jarjj
+
+[curl.0.front 2x2 @ 41,57]
+ee
+jh
+
+[curl.0.left 5x2 @ 43,57]
+efraa
+hjaaj
+
+[curl.0.back 2x2 @ 48,57]
+de
+jj
+
+[tip.0.top 2x4 @ 4,67]
+ar
+aa
+ea
+ef
+
+[tip.0.bottom 2x4 @ 6,67]
+aK
+aa
+ar
+jj
+
+[tip.0.right 4x2 @ 0,71]
+aard
+Kaar
+
+[tip.0.front 2x2 @ 4,71]
+ef
+hj
+
+[tip.0.left 4x2 @ 6,71]
+edra
+jaKa
+
+[tip.0.back 2x2 @ 10,71]
+ra
+aa
