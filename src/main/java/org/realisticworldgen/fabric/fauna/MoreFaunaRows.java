@@ -80,6 +80,12 @@ public final class MoreFaunaRows {
         rows.add(row("gorilla",Pool.SHARED,Spot.LAND,GorillaContent::range,
                 GorillaContent::shelter,Rules.DAY,6,6,4,6,18,35,0));
 
+        rows.add(row("chimpanzee",Pool.SHARED,Spot.LAND,ChimpanzeeContent::range,
+                ChimpanzeeContent::shelter,Rules.DAY,7,4,2,4,14,31,0));
+
+        rows.add(row("spider_monkey",Pool.SHARED,Spot.LAND,SpiderMonkeyContent::range,
+                SpiderMonkeyContent::shelter,Rules.DAY,6,3,2,3,14,31,0));
+
         // SLOT hagfish (MF-B14)
         rows.add(row("hagfish",Pool.SHARED,Spot.BED,HagfishContent::deepMudColumn,HagfishContent::onDeepMud,SmallFaunaStock.Rules.ANY,8,3,2,4));
 

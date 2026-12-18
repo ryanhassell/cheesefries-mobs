@@ -1,0 +1,38 @@
+@art 1
+@name chimpanzee_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Sandstone muzzle and copper ears
+
+[palette base]
+a = 18151a rim
+b = 252226 fur.deep
+c = 373438 fur.base
+d = 4b4749 fur.warm
+e = 736b65 fur.light
+g = 4c2f27 skin.deep
+h = 714c3e skin.umber
+j = 926450 skin.tan
+k = b47f5c skin.muzzle
+l = d29f75 skin.light
+m = e3b38b skin.tip
+i = 0c090a eye
+
+[chimpanzee_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....adeeda.....
+....aeeddcca....
+...acdcccdbba...
+...akcbbbbbca...
+..alkhkjjkhjka..
+..akgjihhijgja..
+..ajhhjkkjhhha..
+..acbjliiljbca..
+..abckmlllkbba..
+..abcjkkkkjbba..
+..abbhgggghbba..
+...abchjjhcba...
+....abcccbba....
+.....abbbba.....
+......aaaa......

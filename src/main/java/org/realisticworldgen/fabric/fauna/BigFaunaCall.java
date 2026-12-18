@@ -70,7 +70,13 @@ public enum BigFaunaCall {
     GORILLA_HOOT("mob.gorilla.hoot"),
     GORILLA_GRUNT("mob.gorilla.grunt"),
     GORILLA_BARK("mob.gorilla.bark"),
-    GORILLA_INFANT_WHIMPER("mob.gorilla.infant.whimper");
+    GORILLA_INFANT_WHIMPER("mob.gorilla.infant.whimper"),
+    CHIMPANZEE_TREE("mob.chimpanzee.tree"),
+    CHIMPANZEE_PANT("mob.chimpanzee.pant"),
+    CHIMPANZEE_CHATTER("mob.chimpanzee.chatter"),
+    CHIMPANZEE_SHRIEK("mob.chimpanzee.shriek"),
+    SPIDER_MONKEY_WHINNY("mob.spider_monkey.whinny"),
+    SPIDER_MONKEY_YELP("mob.spider_monkey.yelp");
 
     public final String key;
 

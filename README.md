@@ -8,6 +8,16 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Chimpanzees and black-handed spider monkeys in 0.36.0
+
+Listen for six uneven taps on a tree in lowland jungle. A chimpanzee can drum on a trunk, and another chimpanzee can pant-hoot back and come closer. The tree stays intact. The rhythm is inspired by [field research on chimpanzee drumming](https://onlinelibrary.wiley.com/doi/10.1002/ajp.23712).
+
+Look up along jungle trunks for a black-handed spider monkey. Watch it climb hand over hand, grip a branch or the underside of the canopy with its [prehensile tail](https://lazoo.org/explore-your-zoo/our-animals/mammals/geoffroys-spider-monkey/) and swing below the leaves. If the canopy block disappears while the trunk is intact, the monkey climbs down.
+
+Both species have their own spawn eggs and quiet, original calls.
+
+[Chimpanzee](art/0.36.0/chimpanzee.png) · [Spider monkey](art/0.36.0/spider_monkey.png)
+
 ## Mountain gorillas in 0.35.0
 
 Look for a silverback and his troop in high jungles and warm mountain woods. At midday, crouch near a resting mother. Her infant can climb down, take a closer look at you and return to her back. Adults knuckle-walk, forage near foliage and settle down to rest. You can breed a silverback and female with bamboo.
@@ -402,11 +412,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.35.0
+## Install 0.36.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.35.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.35.0/cheesefries-mobs-0.35.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.36.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.36.0/cheesefries-mobs-0.36.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -447,6 +457,8 @@ Run `./gradlew -PwolverineTest runClientGameTest` for scavenging and `./gradlew 
 Run `./gradlew -PlemurTest runClientGameTest` for sunbathing, group alarms and regrouping.
 
 Run `./gradlew -PgorillaTest runClientGameTest` for infant riding, visits, bluff charges and defence.
+
+Run `./gradlew -PchimpTest runClientGameTest` for tree drumming or `./gradlew -PspiderTest runClientGameTest` for the canopy climb and release.
 
 ## Related mods
 

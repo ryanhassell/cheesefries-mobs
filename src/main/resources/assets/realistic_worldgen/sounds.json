@@ -1,4 +1,58 @@
 {
+  "mob.chimpanzee.tree": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_chimpanzee_tree",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.chimpanzee.tree"
+  },
+  "mob.chimpanzee.pant": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_chimpanzee_pant",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.chimpanzee.pant"
+  },
+  "mob.chimpanzee.chatter": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_chimpanzee_chatter",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.chimpanzee.chatter"
+  },
+  "mob.chimpanzee.shriek": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_chimpanzee_shriek",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.chimpanzee.shriek"
+  },
+  "mob.spider_monkey.whinny": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_spider_monkey_whinny",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.spider_monkey.whinny"
+  },
+  "mob.spider_monkey.yelp": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_spider_monkey_yelp",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.spider_monkey.yelp"
+  },
   "mob.gorilla.chest_beat": {
     "sounds": [
       {

@@ -1,0 +1,489 @@
+@art 1
+@name spider_monkey
+@kind model
+@size 64x64
+@model spider_monkey.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+i = 0d0a0c eye
+a = 1c191d glove.deep
+b = 2c2528 glove.base
+c = 3a3032 fur.dark
+d = 4e3830 cap
+e = 69452d coat.root
+f = 885732 coat.shade
+g = ac713d coat.base
+h = c48948 coat.amber
+j = d7a15c fur.lit
+k = e7bc7e fur.edge
+l = f1d69c cheek
+m = 302e36 skin.low
+n = 4a4650 skin.mid
+o = 67606a skin.high
+p = 967465 grip
+
+[body.0.top 5x8 @ 8,0]
+ghhhg
+hjhjh
+hhghh
+ghghj
+ggjhh
+ghhhj
+hjkkh
+jjjjh
+
+[body.0.bottom 5x8 @ 13,0]
+dfgfe
+effge
+dfggf
+efhjf
+djkkg
+ehkhf
+fgjhg
+egjhf
+
+[body.0.right 8x6 @ 0,8]
+hhhhhjjj
+ghghjkjh
+ghfgjjjg
+fffghhge
+eeffggfd
+deeffffe
+
+[body.0.front 5x6 @ 8,8]
+hjkjh
+gjkjh
+fkkkg
+fjkjg
+eghhf
+egjhf
+
+[body.0.left 8x6 @ 13,8]
+jjjhghhh
+hkjhjhhg
+gjjhhggg
+eghhggfg
+dfggffee
+efffgfed
+
+[body.0.back 5x6 @ 21,8]
+hhjhg
+ghhhg
+gffgh
+fgfgf
+efgfe
+dfgfe
+
+[head.0.top 5x5 @ 15,14]
+ghjhg
+fghfg
+efedd
+dcbbd
+cbbbc
+
+[head.0.bottom 5x5 @ 20,14]
+efgfe
+fgghe
+ghhhg
+gjkjg
+hjmjh
+
+[head.0.right 5x5 @ 10,19]
+gfedc
+hedcb
+gdcce
+jfgkh
+ghjkj
+
+[head.0.front 5x5 @ 15,19]
+cbbbc
+edcde
+ginih
+kmnmk
+ljmjl
+
+[head.0.left 5x5 @ 20,19]
+cbdff
+bccdg
+hcdgh
+kjggj
+jkjhg
+
+[head.0.back 5x5 @ 25,19]
+ghjhg
+hhghh
+ghjhg
+hjjhh
+ghghg
+
+[muzzle.0.top 3x3 @ 17,26]
+nmn
+non
+mnm
+
+[muzzle.0.bottom 3x3 @ 20,26]
+dgd
+jpj
+knj
+
+[muzzle.0.right 3x2 @ 14,29]
+knm
+jko
+
+[muzzle.0.front 3x2 @ 17,29]
+nmn
+bab
+
+[muzzle.0.left 3x2 @ 20,29]
+mnk
+njk
+
+[muzzle.0.back 3x2 @ 23,29]
+mnm
+jhj
+
+[arm_r.0.top 2x3 @ 29,0]
+hg
+jh
+kj
+
+[arm_r.0.bottom 2x3 @ 31,0]
+ba
+aa
+ma
+
+[arm_r.0.right 3x11 @ 26,3]
+hjj
+gjk
+hjk
+ghj
+fgj
+efg
+cde
+bcb
+abb
+bcm
+aaa
+
+[arm_r.0.front 2x11 @ 29,3]
+kj
+jj
+hj
+hh
+gf
+ed
+dc
+cb
+bm
+mm
+aa
+
+[arm_r.0.left 3x11 @ 31,3]
+jgf
+hgf
+hge
+gfe
+fed
+ddb
+ccb
+bbb
+mab
+mba
+aaa
+
+[arm_r.0.back 2x11 @ 34,3]
+gh
+gh
+fg
+ef
+ee
+de
+dc
+cb
+ba
+bb
+ab
+
+[arm_l.0.top 2x3 @ 39,0]
+gg
+hj
+jj
+
+[arm_l.0.bottom 2x3 @ 41,0]
+ab
+ba
+am
+
+[arm_l.0.right 3x11 @ 36,3]
+fgj
+fgh
+egg
+eff
+def
+cdc
+bcc
+bab
+bbb
+abm
+bam
+
+[arm_l.0.front 2x11 @ 39,3]
+jj
+hk
+gj
+gh
+fh
+ef
+ce
+bc
+bb
+ma
+ma
+
+[arm_l.0.left 3x11 @ 41,3]
+jjh
+khg
+jjg
+hjg
+ggf
+edc
+ddc
+ccb
+bbb
+abc
+aaa
+
+[arm_l.0.back 2x11 @ 44,3]
+gh
+gg
+fg
+fe
+de
+cc
+bc
+bb
+ab
+bb
+aa
+
+[leg_r.0.top 2x3 @ 49,0]
+gg
+hg
+jh
+
+[leg_r.0.bottom 2x3 @ 51,0]
+ab
+ba
+ma
+
+[leg_r.0.right 3x9 @ 46,3]
+ghj
+gjj
+hhj
+ghg
+ffg
+ede
+cdc
+bbb
+bam
+
+[leg_r.0.front 2x9 @ 49,3]
+hh
+jh
+hg
+gg
+gf
+fe
+cb
+bc
+ma
+
+[leg_r.0.left 3x9 @ 51,3]
+ggf
+hge
+ffe
+fee
+eed
+ecc
+bcd
+bba
+aba
+
+[leg_r.0.back 2x9 @ 54,3]
+gg
+gf
+fg
+fe
+ee
+ed
+dc
+bb
+ba
+
+[leg_l.0.top 2x3 @ 3,14]
+fg
+gh
+gj
+
+[leg_l.0.bottom 2x3 @ 5,14]
+bb
+ab
+am
+
+[leg_l.0.right 3x9 @ 0,17]
+fgg
+fgh
+efg
+eef
+def
+ded
+cbc
+bba
+baa
+
+[leg_l.0.front 2x9 @ 3,17]
+gj
+hj
+gh
+gg
+fg
+ef
+dc
+bb
+am
+
+[leg_l.0.left 3x9 @ 5,17]
+jhg
+jjg
+hhg
+ghf
+ggf
+fee
+dcc
+cbb
+mba
+
+[leg_l.0.back 2x9 @ 8,17]
+gf
+gg
+fg
+ef
+de
+cd
+cc
+bb
+ab
+
+[tail.0.top 2x7 @ 37,14]
+gh
+hh
+hj
+gh
+hj
+jj
+hj
+
+[tail.0.bottom 2x7 @ 39,14]
+ff
+ef
+fe
+ff
+fg
+gg
+fg
+
+[tail.0.right 7x2 @ 30,21]
+ghhhjhh
+ffgghgg
+
+[tail.0.front 2x2 @ 37,21]
+hj
+gg
+
+[tail.0.left 7x2 @ 39,21]
+hjjhhgh
+gghggff
+
+[tail.0.back 2x2 @ 46,21]
+gh
+ff
+
+[curl.0.top 2x2 @ 50,14]
+cb
+bc
+
+[curl.0.bottom 2x2 @ 52,14]
+gf
+ff
+
+[curl.0.right 2x7 @ 48,16]
+cb
+dc
+ed
+fe
+gg
+hg
+gh
+
+[curl.0.front 2x7 @ 50,16]
+bc
+cd
+de
+ef
+fg
+gg
+gh
+
+[curl.0.left 2x7 @ 52,16]
+bc
+cd
+ce
+ef
+fg
+gh
+hg
+
+[curl.0.back 2x7 @ 54,16]
+cc
+dd
+ee
+fg
+gh
+hj
+gh
+
+[hook.0.top 2x5 @ 5,26]
+cc
+cd
+bc
+cb
+bb
+
+[hook.0.bottom 2x5 @ 7,26]
+mm
+mn
+np
+po
+nm
+
+[hook.0.right 5x2 @ 0,31]
+ccbbb
+bmnon
+
+[hook.0.front 2x2 @ 5,31]
+bb
+nm
+
+[hook.0.left 5x2 @ 7,31]
+bbcdc
+monmb
+
+[hook.0.back 2x2 @ 12,31]
+cc
+bb

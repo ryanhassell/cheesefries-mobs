@@ -1,0 +1,38 @@
+@art 1
+@name spider_monkey_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Golden shoulders with black hood
+
+[palette base]
+a = 281e20 edge
+b = 523423 root
+c = 8a522c amber.deep
+d = ba7838 amber.base
+e = dd9c50 amber.light
+f = f0bd73 mane
+g = f9db9d cheek
+h = 382928 cap
+j = 4d4245 face
+k = 635964 muzzle
+l = 867984 highlight
+i = 0b090c eye
+
+[spider_monkey_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....acdeca.....
+....adffedca....
+...aefdcbbdca...
+...aechaahcca...
+..adcahjjhacda..
+..aehjkkkhjhca..
+..afekijjikeea..
+..afgjllkkjfda..
+..afgjhiihjfea..
+..aeggjkkjgfda..
+..acdfghhfedca..
+...acceffedca...
+....abcedcba....
+.....abbcba.....
+......aaaa......
