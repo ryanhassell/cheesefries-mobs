@@ -1,0 +1,220 @@
+@art 1
+@name whale_shark_pup
+@kind model
+@size 64x64
+@model whale_shark_pup.model.json
+@palette-limit 13
+@style Soft slate juvenile with a wide cream chin and a few silver pearl spots
+
+[palette base]
+a = 10171d ink
+b = 273b4c hide.deep
+c = 344d63 hide.shadow
+d = 45637a hide.blue
+e = 537489 hide.light
+f = 608398 hide.top
+g = 7997a9 hide.ridge
+h = 9cb5be spot.low
+i = c8d9d6 spot.lit
+j = dce5df lip
+k = 98b0bc belly.shade
+l = c3d1d3 belly.light
+m = 563e47 mouth
+
+[body.0.top 5x9 @ 9,0]
+deefd
+defhd
+ehffe
+effie
+defee
+deffd
+eiffe
+effhe
+deged
+
+[body.0.bottom 5x9 @ 14,0]
+kllkk
+kljlk
+lljjl
+ljjjl
+ljjll
+kljlk
+klllk
+klllk
+kkllk
+
+[body.0.right 9x4 @ 0,9]
+eefhfeefe
+diegdehcb
+dddhdecbc
+kllklkkkl
+
+[body.0.front 5x4 @ 9,9]
+deeed
+cdddc
+cbbbc
+klllk
+
+[body.0.left 9x4 @ 14,9]
+eefefheee
+bciedgehd
+cbcdhdddd
+lkkkllklk
+
+[body.0.back 5x4 @ 23,9]
+deefe
+dcdcd
+dcccd
+kkllk
+
+[head.0.top 5x7 @ 45,0]
+deeed
+dffed
+ehffh
+effie
+eifie
+gefgd
+gheeg
+
+[head.0.bottom 5x7 @ 50,0]
+kkllk
+kmmmk
+lmbml
+lbbbl
+lbbbl
+kmmmk
+klllk
+
+[head.0.right 7x3 @ 38,7]
+eehfege
+cdedeae
+kklllkl
+
+[head.0.front 5x3 @ 45,7]
+gfeeg
+deeed
+lbbbl
+
+[head.0.left 7x3 @ 50,7]
+egfehfe
+eaeddcc
+lklllkk
+
+[head.0.back 5x3 @ 57,7]
+deeed
+ddccd
+kllkk
+
+[jaw.0.top 5x6 @ 24,13]
+kkllk
+kmmmk
+kmbmk
+lbbbl
+lmmml
+lllll
+
+[jaw.0.bottom 5x6 @ 29,13]
+kllkk
+kljlk
+lljjl
+ljjjl
+ljjjl
+kljlk
+
+[jaw.0.right 6x1 @ 18,19]
+klljjl
+
+[jaw.0.front 5x1 @ 24,19]
+ljjjl
+
+[jaw.0.left 6x1 @ 29,19]
+ljjllk
+
+[jaw.0.back 5x1 @ 35,19]
+klllk
+
+[stock.0.top 3x6 @ 6,13]
+ded
+dfe
+ehe
+efe
+dfe
+dee
+
+[stock.0.bottom 3x6 @ 9,13]
+dkd
+kkk
+klk
+llk
+lll
+klk
+
+[stock.0.right 6x2 @ 0,19]
+dehege
+dkkllk
+
+[stock.0.front 3x2 @ 6,19]
+ded
+kkk
+
+[stock.0.left 6x2 @ 9,19]
+ehfeed
+klkkkd
+
+[stock.0.back 3x2 @ 15,19]
+ddd
+dkk
+
+[caudal.0.right 5x8 @ 28,5]
+c....
+cde..
+.dfe.
+..eef
+..ded
+.dee.
+.dk..
+.k...
+
+[caudal.0.left 5x8 @ 33,5]
+....c
+..edc
+.efd.
+fge..
+eed..
+.eed.
+..kd.
+...k.
+
+[dorsal.0.right 4x3 @ 40,17]
+.c..
+.de.
+deef
+
+[dorsal.0.left 4x3 @ 44,17]
+..c.
+.fd.
+ffed
+
+[port.0.top 4x4 @ 52,13]
+...c
+.dee
+efe.
+ef..
+
+[port.0.bottom 4x4 @ 56,13]
+...k
+.klk
+llk.
+ll..
+
+[starboard.0.top 4x4 @ 4,21]
+c...
+efd.
+.ffe
+..ee
+
+[starboard.0.bottom 4x4 @ 8,21]
+k...
+kkk.
+.kkl
+..ll

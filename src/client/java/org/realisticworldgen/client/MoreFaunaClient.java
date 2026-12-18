@@ -129,6 +129,8 @@ public final class MoreFaunaClient {
         sink.renderer("vicuna",VicunaRenderer::new);
 
         // SLOT MF-I12
+        sink.renderer("whale_shark",WhaleSharkRenderer::new);
+        sink.layer(WhaleSharkRenderer::registerLayers);
         sink.renderer("manta_ray",MantaRayRenderer::new);
         sink.layer(()->net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(MantaRayRenderer.LAYER,MantaRayModel::createBodyLayer));
         sink.layer(()->net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(MantaRayRenderer.PUP_LAYER,MantaRayModel::createPupLayer));

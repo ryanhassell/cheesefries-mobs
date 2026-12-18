@@ -1,0 +1,156 @@
+{
+ "name": "whale_shark_pup",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 6,
+ "budget": 8,
+ "reference": "person",
+ "join_focus": [
+  "head",
+  "jaw",
+  "stock",
+  "caudal"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 4, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 2, -4],
+     "size": [5, 4, 9],
+     "inflate": 0.28,
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [0, 4, -3],
+   "boxes": [
+    {
+     "from": [-2.5, 3, -9],
+     "size": [5, 3, 7], "inflate": 0.14,
+     "uv": [38, 0]
+    }
+   ]
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [0, 3.25, -4.25],
+   "boxes": [
+    {
+     "from": [-2.5, 2.15, -8.88],
+     "size": [5, 1, 6],
+     "uv": [18, 13]
+    }
+   ]
+  },
+  {
+   "name": "stock",
+   "parent": "body",
+   "pivot": [0, 4, 3.75],
+   "boxes": [
+    {
+     "from": [-1.5, 3.3, 3.5],
+     "size": [3, 2, 6],
+     "uv": [0, 13]
+    }
+   ]
+  },
+  {
+   "name": "caudal",
+   "parent": "stock",
+   "pivot": [0, 4, 8.5],
+   "boxes": [
+    {
+     "from": [0, 1, 8],
+     "size": [0, 8, 5],
+     "uv": [28, 0]
+    }
+   ]
+  },
+  {
+   "name": "dorsal",
+   "parent": "body",
+   "pivot": [0, 5.8, 2.5],
+   "boxes": [
+    {
+     "from": [0, 5.7, 0.5],
+     "size": [0, 3, 4],
+     "uv": [40, 13]
+    }
+   ]
+  },
+  {
+   "name": "port",
+   "parent": "body",
+   "pivot": [2.25, 3, -2],
+   "rotation": [0, 0, -12],
+   "boxes": [
+    {
+     "from": [2, 3, -3.5],
+     "size": [4, 0, 4],
+     "uv": [48, 13]
+    }
+   ]
+  },
+  {
+   "name": "starboard",
+   "parent": "body",
+   "pivot": [-2.25, 3, -2],
+   "rotation": [0, 0, 12],
+   "boxes": [
+    {
+     "from": [-6, 3, -3.5],
+     "size": [4, 0, 4],
+     "uv": [0, 21]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [0, -4, 0]
+   },
+   "stock": {
+    "rotation": [0, 15, 0]
+   },
+   "caudal": {
+    "rotation": [0, 25, 0]
+   }
+  },
+  "gulp": {
+   "body": {
+    "rotation": [54, 0, 0],
+    "offset": [0, 8, 0]
+   },
+   "jaw": {
+    "rotation": [-20, 0, 0]
+   },
+   "stock": {
+    "rotation": [-5, -6, 0]
+   },
+   "caudal": {
+    "rotation": [0, -18, 0]
+   }
+  },
+  "sink": {
+   "body": {
+    "rotation": [-11, 0, -7]
+   },
+   "stock": {
+    "rotation": [0, -12, 0]
+   },
+   "caudal": {
+    "rotation": [0, -21, 0]
+   }
+  }
+ }
+}

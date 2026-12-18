@@ -654,7 +654,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             if(BuiltInRegistries.ENTITY_TYPE.get(FaunaTags.key("eats/yeti_crab")).isEmpty())
                 throw new AssertionError("Missing yeti crab diet tag");
             Set<String> skip=Set.of("silver_arrow","bottled_bioluminescence","volcanic_bomb","lizard_tail","burrow_mouth");
-            Set<String> aquatic=Set.of(("anglerfish archerfish beluga blind_cave_fish bluegill brine_shrimp_swarm brook_trout catfish cave_olm comb_jelly crab crayfish cuttlefish eel flounder flying_fish freshwater_mussel giant_isopod hagfish hermit_crab herring krill_swarm manatee manta_ray minnow mole_crab mudskipper narwhal octopus orca pike pond_snail pupfish reef_shark sculpin sea_otter sea_slug seahorse shrimp_swarm squat_lobster starfish sturgeon upside_down_jellyfish whale yellow_perch yeti_crab_cluster").split(" "));
+            Set<String> aquatic=Set.of(("anglerfish archerfish beluga blind_cave_fish bluegill brine_shrimp_swarm brook_trout catfish cave_olm comb_jelly crab crayfish cuttlefish eel flounder flying_fish freshwater_mussel giant_isopod hagfish hermit_crab herring krill_swarm manatee manta_ray minnow mole_crab mudskipper narwhal octopus orca pike pond_snail pupfish reef_shark sculpin sea_otter sea_slug seahorse shrimp_swarm squat_lobster starfish sturgeon upside_down_jellyfish whale whale_shark yellow_perch yeti_crab_cluster").split(" "));
             int dry=0,wet=0;
             for(var type:BuiltInRegistries.ENTITY_TYPE) {
                 var id=BuiltInRegistries.ENTITY_TYPE.getKey(type);
@@ -715,7 +715,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             System.out.println("LIVE_RESULT roster="+roster.size()+" seen="+observed.size()+" missing="+missing+" calls="+seenCalls+" settled="+quiet+" poses="+poses);
             if(observed.getOrDefault("anglerfish",0)<20||observed.getOrDefault("sturgeon",0)<20)
                 throw new AssertionError("Fish did not stay tracked through a scan interval");
-            if(roster.size()!=127||!roster.containsAll(Set.of("platypus","quicksilver_lurker","black_bear","barn_owl","snowy_owl"))||
+            if(roster.size()!=128||!roster.containsAll(Set.of("whale_shark","platypus","quicksilver_lurker","black_bear","barn_owl","snowy_owl"))||
                !missing.isEmpty()||seenCalls.size()!=2||quiet.size()!=2||
                !poses.contains("HISS")||poses.indexOf("SWIPE")<=poses.indexOf("HISS")||!swiped)throw new AssertionError("See LIVE_RESULT");
         }

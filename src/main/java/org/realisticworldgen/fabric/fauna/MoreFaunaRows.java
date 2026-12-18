@@ -56,6 +56,8 @@ public final class MoreFaunaRows {
 
         // SLOT reef_shark (MF-B13)
         rows.add(ReefSharkContent.row());
+        rows.add(row("whale_shark",Pool.SHARED,Spot.WATER,WhaleSharkHabitat::reefEdgeColumn,
+                WhaleSharkContent::clearWater,FaunaTwoRows.Gate.DAY_OR_DUSK,1,1,1,1,24,48,64));
 
         // SLOT hagfish (MF-B14)
         rows.add(row("hagfish",Pool.SHARED,Spot.BED,HagfishContent::deepMudColumn,HagfishContent::onDeepMud,SmallFaunaStock.Rules.ANY,8,3,2,4));
@@ -145,7 +147,9 @@ public final class MoreFaunaRows {
             if(s.most<1||s.most>ceiling) out.add(s.id+": most "+s.most+" is outside 1.."+ceiling+" ("+s.pool+")");
             if(s.atOnce<1||s.atOnce>s.most) out.add(s.id+": atOnce "+s.atOnce+" is outside 1.."+s.most);
             if(s.groupMin<1||s.groupMax<s.groupMin) out.add(s.id+": group "+s.groupMin+".."+s.groupMax+" is empty or inverted");
-            if(s.radiusMin<0||s.radiusMax<=s.radiusMin||s.radiusMax>SmallFaunaStock.STOCK_RADIUS) out.add(s.id+": ring "+s.radiusMin+".."+s.radiusMax);
+            // An extended ring must stay inside both the species count and the immediate despawn boundary.
+            int limit=Math.max(SmallFaunaStock.STOCK_RADIUS,Math.min(s.reach,SmallFaunaStock.FAR_GONE));
+            if(s.radiusMin<0||s.radiusMax<=s.radiusMin||s.radiusMax>limit) out.add(s.id+": ring "+s.radiusMin+".."+s.radiusMax);
         }
         return out;
     }

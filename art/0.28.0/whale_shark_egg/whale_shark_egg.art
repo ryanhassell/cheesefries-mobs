@@ -1,0 +1,38 @@
+@art 1
+@name whale_shark_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Blue spotted whale shark spawn egg with a silver jaw
+
+[palette base]
+a = 192b3b rim
+b = 2b4054 hide.deep
+c = 395366 hide.low
+d = 49677e hide.main
+e = 5c8197 hide.lit
+f = 7697a8 hide.sun
+g = b1cace spots
+h = dee6df pearl
+i = 0d1116 eye
+j = 26313e mouth
+k = 91abb7 belly.low
+l = bdcfd1 belly.main
+
+[whale_shark_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....afefda.....
+....afhefeca....
+...ageeeegdda...
+...aeeegeddca...
+..aegfeeddgcca..
+..aeeegeddccba..
+..acdeddddccba..
+..aeieeedddida..
+..aklllhhllkka..
+..allaiiiiajla..
+..aljjjjjjjjka..
+...alhhhhhlla...
+....akllllka....
+.....abccba.....
+......aaaa......

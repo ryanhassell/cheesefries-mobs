@@ -10,6 +10,7 @@
     "ShoalCodMixin",
     "StockedDespawnMixin",
     "StockedNotSavedMixin",
+    "WhaleSharkDietMixin",
     "StockedCapMixin"
   ],
   "client": [

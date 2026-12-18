@@ -1,0 +1,385 @@
+@art 1
+@name whale_shark
+@kind model
+@size 128x128
+@model whale_shark.model.json
+@palette-limit 14
+@style Reef shark A economy with staggered ivory spots and three muted blue ridges.
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = 10171d ink
+b = 253345 ocean.deep
+c = 30475c ocean.edge
+d = 3d566c ocean.shade
+e = 49667c ocean.blue
+f = 57768b ocean.lit
+g = 6f8a9b ocean.ridge
+h = 91a9b3 spot.low
+i = b5c9cc spot.light
+j = dce5df spot.high
+k = a0b1b9 belly.shadow
+l = c3d1d3 belly.cool
+m = e0e7e3 belly.white
+n = 513e4a mouth.lining
+
+[body.0.top 11x20 @ 44,0]
+deefffffeed
+dieffiffhed
+deefffffeed
+deeffggfeed
+dheifggfied
+deeffggfeed
+deeffhfffid
+diefggfffed
+deefggfifed
+deeiffffeed
+dheffhffeeh
+deeffgfffid
+deeffgffeed
+dieffifheed
+deeffggfeed
+dehffggfeed
+deeffhffied
+dieffgffeed
+deefffffhed
+deeffigfeed
+
+[body.0.bottom 11x20 @ 55,0]
+kklllllllkk
+klllmllllkk
+llmlmmmlllk
+llmmmmmlmll
+kllmmmmmmll
+llmmmmmmmll
+llmmmlmmllk
+llmmmlmmmll
+kllmmmmmmll
+kllmmmmmmll
+kkllmmmmllk
+kklmmmmlkkk
+klllmmmllkk
+llmmmmmlllk
+llmmmmmmmll
+llmmmmmmmll
+llmmmlmmlll
+klllmmllllk
+kklllllllkk
+dkkkkkkkkkd
+
+[body.0.right 20x9 @ 24,20]
+efhffeffhfffefihfefe
+gfefgfefgffegfefgeee
+dheeeieeeieeehdecdcd
+eeefgeefgeefgefecdcd
+dheeeheeeieedheecdcd
+efefgeefgefegfedeccc
+ddeehdeedheeddeeddkk
+kkllkkklllkkllllkkkk
+llllllmmlllllmlllkkl
+
+[body.0.front 11x9 @ 44,20]
+ddefeeeffed
+ddeefeefedd
+dcdeeeeedcd
+ccdddedddcc
+cccddddcccc
+ddcccccdddd
+kddcccccddk
+kkklllllkkk
+klllllllllk
+
+[body.0.left 20x9 @ 55,20]
+eeffhfffehffefiffefe
+eeegfeegffegfefgfeeg
+dcdceehdeeeideeeheee
+dcdcefgeefgeefgeefge
+dcdceeheeeheeeieeehe
+cccdedfgfegeefgeefge
+kkdddeehdeedheeddhed
+kkkkllllkkllllkkllkk
+lkklllmlmllllmmlllll
+
+[body.0.back 11x9 @ 75,20]
+eefffefffed
+eheefeefehe
+gedddddddeg
+edcccccccde
+heccccccceh
+ddcccccccdd
+kkdddddddkk
+lkklklllkkk
+lllllmmllll
+
+[head.0.top 11x13 @ 57,30]
+eefffgeefee
+deeffifffed
+deifffhffid
+heffhfgifed
+dehffigfhed
+dieffgghfei
+deefigfffhd
+dhiffffifed
+deefihfffid
+dheffffhfed
+deifhiffehd
+deefffffied
+ggghfgggfgg
+
+[head.0.bottom 11x13 @ 68,30]
+kklllllllkk
+kkklllllkkk
+kknnnnnnnkk
+knnbbbbbnnk
+knbbbbbbbnk
+knbbaabbbnk
+knbaaaabbnk
+knbaaaaabnk
+knbbaaaabnk
+knnbaaabbnk
+kknbbbbbnkk
+lknnnnnnnkl
+llkkkkkkkll
+
+[head.0.right 13x6 @ 44,43]
+eehffefiefgfe
+gfefgfeefefhg
+eeheiddehgfee
+dcdceehdeeaeg
+dcdcddeeddddk
+kkklllllkkkll
+
+[head.0.front 11x6 @ 57,43]
+gggfgfggfgg
+fehffhffief
+eeffhefffee
+ddefeeeffdd
+klkkkkkkklk
+llbbbbbbbll
+
+[head.0.left 13x6 @ 68,43]
+efhffgefehffe
+gfeefieffefeg
+eeffgheeeihde
+geaeedehecdcd
+kdddeddddcdcd
+llkkklllllkkk
+
+[head.0.back 11x6 @ 81,43]
+eefffefeffe
+ddeeefeeedd
+dcddeeeddcd
+dcccccccccd
+kdcccccccdk
+kkklllllkkk
+
+[jaw.0.top 10x12 @ 12,51]
+lkkkkkkkkl
+kknnnnnnkk
+knnnbbbnnk
+knnbbbbnnk
+knbbabbbnk
+knbaaaabnk
+knbaaaabnk
+knbbaaabnk
+knnbbabbnk
+kknnbbbnnk
+lknnnnnnkl
+lllkkkklll
+
+[jaw.0.bottom 10x12 @ 22,51]
+kllllllllk
+klllmmlllk
+llmmmmmmll
+llmmmlmmll
+lmmmmmmmll
+lmmmmmmmml
+lmmmmlmmml
+llmmmmmmml
+llmmmmmmll
+kllmmmmlll
+kllmmmlllk
+kkllllllkk
+
+[jaw.0.right 12x2 @ 0,63]
+klkllllllkkk
+llmmmmmmllll
+
+[jaw.0.front 10x2 @ 12,63]
+lkknnnnkkl
+llmmmmmmll
+
+[jaw.0.left 12x2 @ 22,63]
+kkklllllllkk
+lllmmmmmmlll
+
+[jaw.0.back 10x2 @ 34,63]
+kkkkkkkkkk
+klllllllkk
+
+[stock.0.top 6x16 @ 16,30]
+ddfeed
+deffed
+ehfefe
+efefhe
+degged
+feefee
+fhffhf
+effefe
+effhff
+gffefg
+eheffe
+efefie
+efiffe
+gfeefg
+eeefee
+deefed
+
+[stock.0.bottom 6x16 @ 22,30]
+dkeekd
+dkkkkd
+dkkkkk
+kkllkk
+kklllk
+kllllk
+klmllk
+llmmll
+llmmll
+kllmll
+kllmml
+llmmll
+llmllk
+kllllk
+kkllkk
+dkkkkd
+
+[stock.0.right 16x5 @ 0,46]
+ddefehfeffeehfee
+eeegfeegfeegfeeg
+cheeeheeeieeehde
+ddeeedeedeeeeddd
+dkkkllkkllllkkll
+
+[stock.0.front 6x5 @ 16,46]
+deeeed
+ddeedd
+cddddc
+cddddc
+dkkkkd
+
+[stock.0.left 16x5 @ 22,46]
+efehfeeffehfefdd
+gefegfefgefegfee
+edheeeheeeheeehd
+dddeeeedeedeeddd
+llkkllllkkllkkkd
+
+[stock.0.back 6x5 @ 38,46]
+deeeed
+edddde
+dccdcd
+dcdccd
+dkkkkd
+
+[caudal.0.right 12x18 @ 0,12]
+cf..........
+.cef........
+.cdef.......
+..deef......
+...dfhf.....
+...cdeeff...
+....cdefhe..
+.....defefee
+......eefedd
+......deeddd
+.....dfeeeed
+.....ehfeedk
+.....effek..
+....defek...
+....deek....
+....dek.....
+....dk......
+....k.......
+
+[caudal.0.left 12x18 @ 12,12]
+..........fc
+........fec.
+.......fedc.
+......feed..
+.....ffhd...
+...ffeedc...
+..ehfeed....
+eefefed.....
+ddehee......
+dddeed......
+deeeefd.....
+kdeefhe.....
+..keffe.....
+...kefed....
+....keed....
+.....ked....
+......kd....
+.......k....
+
+[dorsal.0.right 8x6 @ 44,59]
+.cf.....
+.ceff...
+.deeef..
+.dehfef.
+cdeeeeff
+deffefee
+
+[dorsal.0.left 8x6 @ 52,59]
+.....fc.
+...ffec.
+..feeed.
+.fehfed.
+ffeeeedc
+efeffeed
+
+[port.0.top 9x9 @ 69,51]
+.......cd
+.....ddde
+...ddfeed
+..dehefe.
+.dfeefe..
+deefhg...
+eheef....
+efeg.....
+eef......
+
+[port.0.bottom 9x9 @ 78,51]
+.......dk
+.....dkkk
+...dkklkk
+..kllmlk.
+.kllmmk..
+kllmmk...
+llmlk....
+lllk.....
+llk......
+
+[starboard.0.top 9x9 @ 9,65]
+dc.......
+eddd.....
+defedd...
+.fehfed..
+..efeeed.
+...ghefed
+....fehee
+.....gefe
+......fee
+
+[starboard.0.bottom 9x9 @ 18,65]
+kd.......
+kkkd.....
+kklkkd...
+.klmllk..
+..kmlllk.
+...kmlllk
+....kllml
+.....klll
+......kll
