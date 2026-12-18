@@ -1,0 +1,198 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import org.realisticworldgen.fabric.mob.Cling;
+import org.realisticworldgen.fabric.mob.Trees;
+import org.realisticworldgen.fabric.wood.Hollows;
+
+import java.util.EnumSet;
+
+/** A solitary hill forest climber. It can turn the corner of a trunk to lie along a branch. */
+public final class RedPanda extends PathfinderMob implements SmallFauna {
+    public enum Activity {WALK, CLIMB, REST, DESCEND, EAT}
+    private static final Activity[] ACTIVITIES=Activity.values();
+    private static final EntityDataAccessor<Byte> ACTION=SynchedEntityData.defineId(RedPanda.class,EntityDataSerializers.BYTE);
+    private final Cling cling=new Cling(this,.4);
+    private boolean stocked;
+    private int bites,nextTree;
+    public float climb,climbO,down,downO,rest,restO,meal,mealO;
+
+    public RedPanda(EntityType<? extends RedPanda> type,Level level) {
+        super(type,level);
+    }
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,12).add(Attributes.MOVEMENT_SPEED,.23);
+    }
+    @Override public boolean stocked() {return stocked;}
+    @Override public void setStocked(boolean value) {stocked=value;}
+    @Override public void checkDespawn() {if(!SmallFaunaStock.farGone(this))super.checkDespawn();}
+    @Override public boolean shouldBeSaved() {return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))&&super.shouldBeSaved();}
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(ACTION,(byte)0);
+    }
+    public Activity activity() {return ACTIVITIES[entityData.get(ACTION)];}
+    private void act(Activity action) {entityData.set(ACTION,(byte)action.ordinal());}
+
+    @Override protected void registerGoals() {
+        goalSelector.addGoal(0,new FloatGoal(this));
+        goalSelector.addGoal(1,new PanicGoal(this,1.5));
+        goalSelector.addGoal(2,new Eat());
+        goalSelector.addGoal(3,new Climb());
+        goalSelector.addGoal(4,new WaterAvoidingRandomStrollGoal(this,.85,85));
+        goalSelector.addGoal(5,new LookAtPlayerGoal(this,Player.class,6));
+    }
+
+    @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
+        var stack=player.getItemInHand(hand);
+        if(!stack.is(Items.BAMBOO)||activity()!=Activity.WALK||!onGround()||isInWater()||hurtTime>0)
+            return super.mobInteract(player,hand);
+        if(level().isClientSide())return InteractionResult.SUCCESS;
+        stack.consume(1,player);
+        getNavigation().stop();
+        bites=80;
+        act(Activity.EAT);
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    private final class Eat extends Goal {
+        Eat() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse() {return bites>0;}
+        @Override public void start() {getNavigation().stop();}
+        @Override public void stop() {bites=0;act(Activity.WALK);}
+    }
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide()) {
+            var state=activity();
+            climbO=climb;downO=down;restO=rest;mealO=meal;
+            climb=Mth.approach(climb,state==Activity.CLIMB||state==Activity.DESCEND?1:0,.15F);
+            down=Mth.approach(down,state==Activity.DESCEND?1:0,.125F);
+            rest=Mth.approach(rest,state==Activity.REST?1:0,.11F);
+            meal=Mth.approach(meal,state==Activity.EAT?1:0,.12F);
+            return;
+        }
+        if(cling.on()&&isAlive()&&!isNoAi()) {
+            cling.hold();
+            fallDistance=0;
+            if(activity()==Activity.REST) {
+                float yaw=cling.face().getClockWise().toYRot();
+                setYRot(yaw);yBodyRot=yaw;
+            }
+            setYHeadRot(getYRot());
+        }
+        if(bites>0) {
+            if(--bites==0) {heal(3);act(Activity.WALK);}
+            else if(bites%18==0)playSound(SoundEvents.GENERIC_EAT.value(),.14F,1.24F);
+        }
+    }
+
+    private final class Climb extends Goal {
+        private BlockPos tree,approach;
+        private Direction side;
+        private int timeout,base,pause;
+        private boolean finished,returning;
+        Climb() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canUse() {
+            if(tickCount<nextTree||!onGround()||bites>0||isLeashed()||isPassenger())return false;
+            nextTree=tickCount+80+random.nextInt(80);
+            tree=Trees.trunkNear(level(),blockPosition(),6,1);
+            if(tree==null)return false;
+            approach=null;
+            double distance=Double.MAX_VALUE;
+            for(int dy=1;dy>=-1;dy--) {
+                BlockPos trunk=new BlockPos(tree.getX(),getBlockY()+dy,tree.getZ());
+                if(!Hollows.trunk(level().getBlockState(trunk))||!Hollows.trunk(level().getBlockState(trunk.above())))continue;
+                for(var face:Direction.Plane.HORIZONTAL) {
+                    BlockPos p=trunk.relative(face);
+                    if(!level().hasChunkAt(p)||!Hollows.room(level(),p)||!Hollows.room(level(),p.above())
+                            ||!level().getBlockState(p.below()).isFaceSturdy(level(),p.below(),Direction.UP))continue;
+                    double d=p.distToCenterSqr(position());
+                    if(d<distance) {distance=d;approach=p;side=face;}
+                }
+            }
+            return approach!=null;
+        }
+        @Override public boolean canContinueToUse() {
+            return !finished&&timeout>0&&bites==0&&!isLeashed()&&!isPassenger()&&level().hasChunkAt(tree)
+                    &&tree.distToCenterSqr(position())<100;
+        }
+        @Override public void start() {
+            timeout=420;finished=returning=false;pause=0;
+            base=approach.getY();
+            getNavigation().moveTo(approach.getX()+.5,base,approach.getZ()+.5,1.1);
+        }
+        @Override public void stop() {
+            getNavigation().stop();
+            cling.release();
+            if(bites==0)act(Activity.WALK);
+            nextTree=tickCount+200+random.nextInt(220);
+        }
+        private boolean branch(Direction face) {
+            BlockPos top=cling.trunk().relative(face);
+            BlockPos corner=top.relative(side);
+            return level().hasChunkAt(top)&&level().hasChunkAt(corner)&&Trees.barkAt(level(),top.below())
+                    &&Hollows.room(level(),corner)&&Hollows.room(level(),top);
+        }
+        @Override public void tick() {
+            timeout--;
+            if(!cling.on()) {
+                if(approach.distToCenterSqr(position())>1.02||!onGround()||Math.abs(getY()-base)>.4) {
+                    if(timeout<340)finished=true;
+                    return;
+                }
+                if(!Hollows.trunk(level().getBlockState(approach.relative(side.getOpposite())))
+                        ||!Hollows.room(level(),approach)) {finished=true;return;}
+                getNavigation().stop();
+                cling.attach(tree,side,base);
+                act(Activity.CLIMB);
+            }
+            if(!cling.holds(level(),cling.y())) {finished=true;return;}
+            if(cling.face()!=side&&!branch(cling.face())) {finished=true;return;}
+            if(cling.turning())return;
+            if(cling.face()!=side) {
+                act(Activity.REST);
+                if(--pause>0)return;
+                returning=true;
+                if(!cling.turnTo(level(),side))finished=true;
+                act(Activity.DESCEND);
+                return;
+            }
+            if(returning) {
+                act(Activity.DESCEND);
+                if(cling.y()<=base+.001||!cling.climb(level(),-Math.min(.125,cling.y()-base)))finished=true;
+                return;
+            }
+            double rise=cling.y()-base;
+            if(rise>=2&&rise==Math.floor(rise)) {
+                for(var face:new Direction[]{side.getClockWise(),side.getCounterClockWise()}) {
+                    if(branch(face)&&cling.turnTo(level(),face)) {pause=90+random.nextInt(80);return;}
+                }
+            }
+            if(rise>=7||!cling.climb(level(),.125))returning=true;
+        }
+    }
+}

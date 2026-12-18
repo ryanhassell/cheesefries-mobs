@@ -1,0 +1,38 @@
+@art 1
+@name red_panda_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Chestnut red panda with broad pale cheeks
+
+[palette base]
+a = 301e1e rim
+b = 211a1c chest.dark
+c = 462d29 chest.lit
+d = 703220 coat.dark
+e = 9a4022 coat.rust
+f = bc5225 coat.red
+g = d96b31 coat.sun
+h = f28c46 coat.glow
+i = 100f12 ink
+n = c69469 cream.low
+o = e9c99e cream.mid
+w = fff1ce cream.light
+
+[red_panda_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aghgfa.....
+....agghggfa....
+...aohhggffoa...
+...aggggfffea...
+..aofggfffeena..
+..agowwffoofea..
+..awfegfffeena..
+..awidfggedina..
+..aodeowwoedoa..
+..aoenwiioneoa..
+..anoowoooonna..
+...acnnoonnea...
+....accbbcca....
+.....abbbba.....
+......aaaa......

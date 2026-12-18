@@ -183,6 +183,9 @@ public final class WildlifeClientTest implements FabricClientGameTest {
                 }
                 if(scenario.equals("crouch"))context.getInput().holdKey(o->o.keyShift);
                 boolean warned=false,fled=false;
+                // Measure separation from the closest approach during the rush. The player covers
+                // several blocks before releasing sprint. Count only distance gained while fleeing.
+                double closest=scenario.equals("rush")?9:3;
                 double gain=0;
                 try {
                     for(int step=0;step<24;step++) {
@@ -199,7 +202,9 @@ public final class WildlifeClientTest implements FabricClientGameTest {
                         });
                         warned|=readout[0]>0;
                         fled|=readout[2]>0;
-                        gain=Math.max(gain,readout[3]-(scenario.equals("rush")?9:3));
+                        if(scenario.equals("rush")&&step<=6)closest=Math.min(closest,readout[3]);
+                        if(readout[2]>0&&(!scenario.equals("rush")||step>=6))
+                            gain=Math.max(gain,readout[3]-closest);
                         if(step==5||step==23)System.out.println("BEAR_OBS "+scenario+" "+step+" "+java.util.Arrays.toString(readout));
                         if(step==23){
                             if(dark&&(!fled||readout[1]>0||gain<1))throw new AssertionError("No retreat "+scenario);
@@ -715,7 +720,7 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             System.out.println("LIVE_RESULT roster="+roster.size()+" seen="+observed.size()+" missing="+missing+" calls="+seenCalls+" settled="+quiet+" poses="+poses);
             if(observed.getOrDefault("anglerfish",0)<20||observed.getOrDefault("sturgeon",0)<20)
                 throw new AssertionError("Fish did not stay tracked through a scan interval");
-            if(roster.size()!=130||!roster.containsAll(Set.of("dragonfly","spotted_garden_eel","whale_shark","platypus","quicksilver_lurker","black_bear","barn_owl","snowy_owl"))||
+            if(roster.size()!=131||!roster.containsAll(Set.of("red_panda","dragonfly","spotted_garden_eel","whale_shark","platypus","quicksilver_lurker","black_bear","barn_owl","snowy_owl"))||
                !missing.isEmpty()||seenCalls.size()!=2||quiet.size()!=2||
                !poses.contains("HISS")||poses.indexOf("SWIPE")<=poses.indexOf("HISS")||!swiped)throw new AssertionError("See LIVE_RESULT");
         }

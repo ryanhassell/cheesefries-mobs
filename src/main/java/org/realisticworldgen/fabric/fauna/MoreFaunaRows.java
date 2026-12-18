@@ -65,6 +65,9 @@ public final class MoreFaunaRows {
         rows.add(row("dragonfly",Pool.SHARED,Spot.LAND,org.realisticworldgen.fabric.mob.MobSpawns::freshWaterColumn,
                 Dragonfly::openBank,Rules.DAY,5,2,1,2,8,22,0));
 
+        rows.add(row("red_panda",Pool.SHARED,Spot.LAND,RedPandaContent::upland,
+                RedPandaContent::shelter,Rules.ANY,3,1,1,1,10,28,0));
+
         // SLOT hagfish (MF-B14)
         rows.add(row("hagfish",Pool.SHARED,Spot.BED,HagfishContent::deepMudColumn,HagfishContent::onDeepMud,SmallFaunaStock.Rules.ANY,8,3,2,4));
 

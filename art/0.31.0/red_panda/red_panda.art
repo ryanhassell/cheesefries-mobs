@@ -1,0 +1,489 @@
+@art 1
+@name red_panda
+@kind model
+@size 64x64
+@model red_panda.model.json
+@palette-limit 16
+@style Russet mantle and pale cheek crescents, chocolate legs, long honey-ringed tail
+
+[palette base]
+i = 101116 ink
+a = 1c181c foot.dark
+b = 292125 foot.low
+c = 392a2a foot.warm
+d = 4a322c foot.edge
+e = 612f23 coat.deep
+f = 813923 coat.umber
+g = 9e4323 coat.rust
+h = b95127 coat.red
+j = ce622d coat.copper
+k = e37e40 coat.sun
+l = f1a259 coat.honey
+m = a77254 cream.low
+n = d6ac86 cream.shade
+o = ebd3b1 cream.warm
+p = fff0d6 cream.light
+
+[body.0.top 7x13 @ 13,0]
+ghhhjhg
+hhjjjhh
+hjjkjjh
+jkkjjjh
+jjjjhhh
+hhjjhhg
+ghhhjjh
+ghhjjjh
+hhjkkjj
+hjjjjjh
+ghhhjhh
+fghhhhg
+eghhhgf
+
+[body.0.bottom 7x13 @ 20,0]
+bccbccb
+bbbabbb
+bbbaabb
+abbbaab
+aabbbba
+aaabbba
+baaabba
+bbaaaaa
+bbbaaab
+abbbabb
+abbabbc
+bbbaabb
+bcbbabb
+
+[body.0.right 13x7 @ 0,13]
+ghhhjhhghhhgf
+hhjjjhhhjjhgf
+ghhjjhhghhgfe
+fggghgggffedc
+eeffgffeedccb
+cccdeeeddcbba
+bbbccddccbbba
+
+[body.0.front 7x7 @ 13,13]
+fghhhgf
+efghggf
+degfgfd
+cdefedc
+bccddcb
+bbccbbb
+abbbaab
+
+[body.0.left 13x7 @ 20,13]
+fghhhjjhhhjhh
+fghhjjhhjjjhg
+efghhhghjjhhg
+cdefggghhhggf
+bccdeeffggfee
+abbcdddeeeddc
+abbbccccdcbbb
+
+[body.0.back 7x7 @ 33,13]
+ghhjhhg
+hhjjjhh
+ghjjhhg
+fgghggf
+efffffe
+cdeeedc
+bcccccb
+
+[head.0.top 8x7 @ 7,20]
+fghhhjhg
+ghhjjhhg
+ghjjjjhg
+hjjkjjhh
+jjjkkjjh
+hkjjhjkj
+ghjjjjhh
+
+[head.0.bottom 8x7 @ 15,20]
+edccbcde
+ecbbbbce
+mccccccm
+needdemn
+onmccmno
+nonnnonn
+mnoooonm
+
+[head.0.right 7x6 @ 0,27]
+gghhjhh
+fghhjjn
+efghnpo
+deghopo
+cefgonn
+ccegmnm
+
+[head.0.front 8x6 @ 7,27]
+ghjjjjhg
+hnokhoph
+oifhheio
+oefnnfep
+pegmmeoo
+oneeeenm
+
+[head.0.left 7x6 @ 15,27]
+hjhhjhg
+njjhhgf
+opnhgge
+opohgfd
+nnohfec
+mnngecc
+
+[head.0.back 8x6 @ 22,27]
+ghhhjhhg
+ghjjhhhg
+fghhgggf
+effggfee
+defffeec
+ccdddccc
+
+[muzzle.0.top 4x4 @ 16,46]
+hnnh
+noon
+oppo
+occo
+
+[muzzle.0.bottom 4x4 @ 20,46]
+mccm
+nmmn
+nnon
+noon
+
+[muzzle.0.right 4x3 @ 12,50]
+nopp
+mnoo
+mnno
+
+[muzzle.0.front 4x3 @ 16,50]
+piip
+occo
+noon
+
+[muzzle.0.left 4x3 @ 20,50]
+ppon
+ooon
+onnm
+
+[muzzle.0.back 4x3 @ 24,50]
+gmmg
+neem
+mddm
+
+[ear_r.0.top 2x2 @ 30,46]
+oo
+pp
+
+[ear_r.0.bottom 2x2 @ 32,46]
+gh
+fg
+
+[ear_r.0.right 2x3 @ 28,48]
+op
+no
+gn
+
+[ear_r.0.front 2x3 @ 30,48]
+pp
+om
+nh
+
+[ear_r.0.left 2x3 @ 32,48]
+on
+cm
+fg
+
+[ear_r.0.back 2x3 @ 34,48]
+oo
+mn
+hg
+
+[ear_l.0.top 2x2 @ 38,46]
+no
+pp
+
+[ear_l.0.bottom 2x2 @ 40,46]
+hg
+gf
+
+[ear_l.0.right 2x3 @ 36,48]
+no
+md
+gf
+
+[ear_l.0.front 2x3 @ 38,48]
+op
+eo
+gn
+
+[ear_l.0.left 2x3 @ 40,48]
+po
+on
+ng
+
+[ear_l.0.back 2x3 @ 42,48]
+oo
+nm
+gh
+
+[front_r.0.top 3x3 @ 29,33]
+eed
+dec
+dcc
+
+[front_r.0.bottom 3x3 @ 32,33]
+aaa
+aba
+bbb
+
+[front_r.0.right 3x6 @ 26,36]
+ded
+cdd
+bcc
+bcb
+abc
+bbc
+
+[front_r.0.front 3x6 @ 29,36]
+edd
+ddc
+ccb
+bbc
+ccb
+dcd
+
+[front_r.0.left 3x6 @ 32,36]
+ccd
+bcc
+bbb
+bba
+baa
+cba
+
+[front_r.0.back 3x6 @ 35,36]
+dcd
+ccb
+bcb
+bbb
+aaa
+abb
+
+[front_l.0.top 3x3 @ 41,33]
+ede
+ccd
+cdc
+
+[front_l.0.bottom 3x3 @ 44,33]
+aaa
+aab
+bba
+
+[front_l.0.right 3x6 @ 38,36]
+dcc
+ccb
+bbb
+abb
+aab
+abc
+
+[front_l.0.front 3x6 @ 41,36]
+dde
+cdd
+bcc
+bbb
+bcc
+dcd
+
+[front_l.0.left 3x6 @ 44,36]
+edd
+ddc
+ccc
+bcb
+cba
+cbb
+
+[front_l.0.back 3x6 @ 47,36]
+cdd
+ccc
+bcb
+abb
+aaa
+bba
+
+[rear_r.0.top 3x3 @ 53,33]
+eed
+dfe
+edc
+
+[rear_r.0.bottom 3x3 @ 56,33]
+aaa
+baa
+aba
+
+[rear_r.0.right 3x6 @ 50,36]
+eef
+ddd
+cdc
+bcb
+bbb
+abc
+
+[rear_r.0.front 3x6 @ 53,36]
+ded
+cdc
+ccb
+bbb
+ccb
+dcd
+
+[rear_r.0.left 3x6 @ 56,36]
+edd
+ccc
+bcb
+baa
+baa
+cba
+
+[rear_r.0.back 3x6 @ 59,36]
+eee
+ddc
+bcc
+bbb
+aba
+abb
+
+[rear_l.0.top 3x3 @ 3,46]
+dee
+efd
+dce
+
+[rear_l.0.bottom 3x3 @ 6,46]
+aaa
+aab
+bba
+
+[rear_l.0.right 3x6 @ 0,49]
+cdd
+ccb
+bcb
+abb
+aab
+abb
+
+[rear_l.0.front 3x6 @ 3,49]
+ded
+ddc
+ccb
+bbb
+bcc
+dcd
+
+[rear_l.0.left 3x6 @ 6,49]
+fee
+ded
+ccd
+bcb
+bbb
+cbb
+
+[rear_l.0.back 3x6 @ 9,49]
+eee
+cdd
+ccb
+bbb
+aab
+bba
+
+[tail.0.top 4x9 @ 39,20]
+jkkj
+hjhh
+hhgh
+kkkj
+kllk
+jkkj
+hhgh
+ghhg
+hhjh
+
+[tail.0.bottom 4x9 @ 43,20]
+hjjh
+gffg
+gffg
+jjhh
+jkkj
+hjjh
+gffg
+feef
+ffgg
+
+[tail.0.right 9x4 @ 30,29]
+jhgjkkhhg
+jggkkljhg
+hfgjkkhgg
+hfgjjjhgf
+
+[tail.0.front 4x4 @ 39,29]
+ghhh
+ghhg
+ffgg
+efff
+
+[tail.0.left 9x4 @ 43,29]
+ghhjkkghj
+ghhjklkgj
+fggkkkjgh
+ffghjjggh
+
+[tail.0.back 4x4 @ 52,29]
+jkkj
+jjkj
+hjjh
+hhhh
+
+[tip.0.top 4x9 @ 9,33]
+jkkj
+kllk
+jkkj
+hhgh
+hhgh
+kllk
+klkk
+ghhh
+gggh
+
+[tip.0.bottom 4x9 @ 13,33]
+hhjj
+jjkj
+hhjh
+gffg
+gffg
+jkkj
+jjhj
+gffg
+fffg
+
+[tip.0.right 9x4 @ 0,42]
+jkjhhkkhh
+klkghlkhg
+jkjfgkkgg
+hhjfgjjgg
+
+[tip.0.front 4x4 @ 9,42]
+hghh
+gggh
+ggfg
+gffg
+
+[tip.0.left 9x4 @ 13,42]
+ghkkghjkk
+hgklhgklj
+ggkjgfjkj
+fgjjgfhjh
+
+[tip.0.back 4x4 @ 22,42]
+jkkj
+klkk
+jkkj
+hhjh
