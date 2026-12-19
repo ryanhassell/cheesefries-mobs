@@ -238,7 +238,15 @@ public enum BigFaunaCall {
     TIGER_CUB_MEW("mob.tiger.cub.mew"),
     OKAPI_CHUFF("mob.okapi.chuff"),
     OKAPI_TONGUE("mob.okapi.tongue"),
-    OKAPI_BLEAT("mob.okapi.bleat");
+    OKAPI_BLEAT("mob.okapi.bleat"),
+    YAK_GRUNT("mob.yak.grunt"),
+    YAK_SNORT("mob.yak.snort"),
+    YAK_CALF_GRUNT("mob.yak.calf.grunt"),
+    YAK_SHAKE("mob.yak.shake"),
+    RED_KANGAROO_THUMP("mob.red_kangaroo.thump"),
+    RED_KANGAROO_CLUCK("mob.red_kangaroo.cluck"),
+    RED_KANGAROO_COUGH("mob.red_kangaroo.cough"),
+    RED_KANGAROO_JOEY_SQUEAK("mob.red_kangaroo.joey.squeak");
 
     public final String key;
 

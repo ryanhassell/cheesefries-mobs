@@ -11,7 +11,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /** BIG FAUNA BF-B3 (1.4). THE SNOW LEOPARD'S HUNT: the shared {@link StalkGoal} (R433: hungry only, the weakest, stalk, rush, give up)
- *  on the ibex, the goat and the rabbit, and only WILD ones ({@link WildPrey}); with the two rules the design adds:
+ *  on the ibex, the goat, the rabbit and young yaks, and only WILD ones ({@link WildPrey}); with the two rules the design adds:
  *  <ul>
  *  <li>HUNGRY ONLY: {@link StalkGoal#canUse} asks the animal's own {@code Mind} for a hunger that outweighs every other need, and
  *      this goal adds {@link #SATED_FOR}: after a kill it does not hunt for two days, whatever the mind says ({@link #mayHunt}).</li>
@@ -39,6 +39,7 @@ public final class SnowLeopardHunt extends Goal {
     public static boolean fair(String kind,WildPrey.Traits traits) {return PREY_KINDS.contains(kind)&&WildPrey.ok(traits);}
     /** The same for a real entity. */
     public static boolean fair(LivingEntity e) {
+        if(e instanceof Yak yak)return yak.isBaby()&&yak.getBbWidth()<=1&&WildPrey.ok(yak);
         return e!=null&&fair(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(),WildPrey.traits(e));
     }
 

@@ -1,0 +1,38 @@
+@art 1
+@name yak_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Chestnut black shaggy curtain under a pair of broad sweeping bone marks.
+
+[palette base]
+a = 17141a rim
+b = 231d23 deep
+c = 31292c shadow
+d = 403234 coat
+e = 523e3c coat.warm
+f = 69514b coat.high
+g = 81675a light
+h = 947c6a crest
+i = 71665f bone.root
+j = a29786 bone.mid
+k = d1bf9e bone.high
+l = eedbb8 bone.tip
+
+[yak_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....agffea.....
+....agghffea....
+...afhhggfeda...
+...ajggfffeia...
+..alkeffgfekia..
+..aklgfefedjka..
+..afkljeedjkea..
+..aefjicdijdda..
+..adeedccedcca..
+..addfccddbcba..
+..acdecddcbcba..
+...abcbdcbcca...
+....abbcbcba....
+.....abbbba.....
+......aaaa......

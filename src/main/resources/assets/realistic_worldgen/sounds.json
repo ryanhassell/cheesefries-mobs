@@ -1,4 +1,76 @@
 {
+  "mob.red_kangaroo.thump": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_red_kangaroo_thump",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.red_kangaroo.thump"
+  },
+  "mob.red_kangaroo.cluck": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_red_kangaroo_cluck",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.red_kangaroo.cluck"
+  },
+  "mob.red_kangaroo.cough": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_red_kangaroo_cough",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.red_kangaroo.cough"
+  },
+  "mob.red_kangaroo.joey.squeak": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_red_kangaroo_joey_squeak",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.red_kangaroo.joey.squeak"
+  },
+  "mob.yak.grunt": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_yak_grunt",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.yak.grunt"
+  },
+  "mob.yak.snort": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_yak_snort",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.yak.snort"
+  },
+  "mob.yak.calf.grunt": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_yak_calf_grunt",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.yak.calf.grunt"
+  },
+  "mob.yak.shake": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_yak_shake",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.yak.shake"
+  },
   "mob.okapi.chuff": {
     "sounds": [
       {

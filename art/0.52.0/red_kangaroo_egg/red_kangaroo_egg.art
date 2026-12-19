@@ -1,0 +1,38 @@
+@art 1
+@name red_kangaroo_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Copper fur and a cream bib flanked by paired charcoal mitten marks. Icon only, no face or protruding ears.
+
+[palette base]
+a = 321d1a rim
+b = 553023 deep
+c = 7f3d27 shade
+d = 995131 coat
+e = b66539 coat.high
+f = cf8049 gold
+g = e89e65 light
+h = f4ba84 crest
+i = 201a19 hand
+j = a17756 bib.low
+k = dcb58b bib.mid
+l = f4dfb7 bib.high
+
+[red_kangaroo_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....agffea.....
+....aghgfeda....
+...afhhgfedca...
+...agffkjfeca...
+..affgklkjdcca..
+..agefkllejdca..
+..afefkllkecba..
+..aedjkllkicba..
+..adiiklkiicba..
+..adciikkjecca..
+..accdhjjjccba..
+...abddjjccba...
+....abccccba....
+.....abbbba.....
+......aaaa......
