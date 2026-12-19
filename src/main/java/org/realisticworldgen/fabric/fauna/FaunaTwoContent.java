@@ -32,6 +32,7 @@ public final class FaunaTwoContent {
         swiftletFlock();
         buntingFlock();
         RockDoveContent.register();
+        ButterflyContent.register();
         krillSwarm();
         brineShrimpSwarm();
         iceWorm();
@@ -70,6 +71,7 @@ public final class FaunaTwoContent {
         swiftletFlockAttributes();
         buntingFlockAttributes();
         RockDoveContent.registerAttributes();
+        ButterflyContent.registerAttributes();
         krillSwarmAttributes();
         brineShrimpSwarmAttributes();
         iceWormAttributes();

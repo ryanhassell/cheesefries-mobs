@@ -749,5 +749,7 @@
   "item.realistic_worldgen.cooked_midnight_parrotfish": "Cooked Midnight Parrotfish",
   "entity.realistic_worldgen.rock_dove": "Rock Dove",
   "item.realistic_worldgen.rock_dove_spawn_egg": "Rock Dove Spawn Egg",
-  "subtitles.realistic_worldgen.mob.rock_dove.coo": "Rock doves coo"
+  "subtitles.realistic_worldgen.mob.rock_dove.coo": "Rock doves coo",
+  "entity.realistic_worldgen.puddling_butterflies": "Puddling Butterflies",
+  "item.realistic_worldgen.puddling_butterflies_spawn_egg": "Butterfly Spawn Egg"
 }

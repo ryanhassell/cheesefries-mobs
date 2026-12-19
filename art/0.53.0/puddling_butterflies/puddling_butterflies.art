@@ -1,0 +1,60 @@
+@art 1
+@name puddling_butterflies
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Bright summer sulphurs and whites. Two wing states.
+
+[palette base]
+a = 332b29 head
+b = 56462d body
+c = 926433 crescent
+d = 939934 olive
+e = c6c842 lime
+f = f8e453 lemon
+g = fff5a1 glint
+h = 4a4544 soot
+i = 968f74 vein
+j = c8c8a9 shade
+k = e6e6cf pearl
+l = fdfded white
+
+[sulphur_open 8x8 @ 0,0]
+ee....ee
+egga.fge
+fggbfgff
+fffbefff
+.eebee..
+.ffbffe.
+.ee.ee..
+........
+
+[sulphur_fold 8x8 @ 8,0]
+.....fg.
+...fgge.
+..fggfed
+..ffcefd
+.aefeeed
+.abeddd.
+..b.b...
+........
+
+[white_open 8x8 @ 0,8]
+hh....hh
+hlla.llh
+lhlbllhl
+kkkbkkkl
+.jjbjj..
+.kkbkkj.
+.kk.jj..
+........
+
+[white_fold 8x8 @ 8,8]
+.....hh.
+...klkh.
+..lllkki
+..lkhkkj
+.akkkjjj
+.abjjji.
+..i.i...
+........

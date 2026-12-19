@@ -676,6 +676,10 @@ public final class SmallFaunaStock {
             int mine=Math.min(tries,forced==null?TRIES_PER_SPECIES:TRIES),used[]={0};
             var places=choose(chosen,toPut,mine,random,()->{
                 used[0]++;
+                if(used[0]==1&&chosen.id.equals("puddling_butterflies")) {
+                    var station=ButterflySites.station(level,planet,at,random);
+                    if(station!=null)return station;
+                }
                 var c=ring(at,random,chosen.radiusMin,chosen.radiusMax);
                 if(c==null||!level.hasChunkAt(c.getX(),c.getZ())) return null;
                 if(!domainHolds(planet,chosen,c.getX(),c.getZ())) return null;

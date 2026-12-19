@@ -137,6 +137,8 @@ public final class FaunaTwoRows {
             row("swiftlet_flock",Pool.FLOCKS,Spot.LAND,FaunaTwoDomains::swiftletCaveColumn,FaunaTwoDomains::inSwiftletCave,
                     Gate.or(Gate.DUSK_OR_NIGHT,Gate.oneIn(8)),SmallFaunaBudget.FLOCKS,1,1,1),
 
+            row("puddling_butterflies",Pool.FLOCKS,Spot.LAND,ButterflySites::habitat,ButterflySites::accepts,
+                    ButterflySites::sunny,1,1,1,1),
             row("rock_dove",Pool.FLOCKS,Spot.LAND,FaunaTwoDomains::wrenWallColumn,FaunaTwoDomains::inWrenWall,Rules.DAY,SmallFaunaBudget.FLOCKS,1,1,1),
             // SLOT bunting_flock (SF2-21)
             row("bunting_flock",Pool.FLOCKS,Spot.LAND,FaunaTwoDomains::buntingColumn,FaunaTwoDomains::inBunting,Rules.DAY,SmallFaunaBudget.FLOCKS,1,1,1),

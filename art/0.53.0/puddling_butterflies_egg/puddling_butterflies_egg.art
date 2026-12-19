@@ -1,0 +1,38 @@
+@art 1
+@name puddling_butterflies_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Dark wingtips, ivory and sulphur yellow
+
+[palette base]
+a = 282529 rim
+b = 453d32 head
+c = 6b542b root
+d = 938336 olive
+e = bfb83c lime
+f = ebd843 yellow
+g = fff381 gleam
+h = 898570 vein
+i = bcbba3 shade
+j = e4e4cb pearl
+k = fdfded white
+l = 514945 tip
+
+[puddling_butterflies_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aggfea.....
+....agggffea....
+...allgffella...
+...alhkffjlla...
+..alikkbbjjlla..
+..akkkkbbjjjia..
+..ajkkjbbjjida..
+..adhijbbjihda..
+..agfedccdeeda..
+..agffebbeffda..
+..afffebbeedca..
+...aeeeddddca...
+....adddccca....
+.....acccca.....
+......aaaa......

@@ -33,15 +33,17 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
     }
 
     private final boolean bunting;
-    private final boolean dove;
+    private final boolean dove,butterfly;
+    private static final Identifier BUTTERFLIES=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/puddling_butterflies.png");
     private static final Identifier DOVE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/rock_dove/adult.png");
 
     private BirdFlockRenderer(EntityRendererProvider.Context context,EntityModel<FlockRenderState> model,boolean bunting) {
-        super(context,model,.3F);
+        super(context,model,model instanceof ButterflyModel?0F:.3F);
+        this.butterfly=model instanceof ButterflyModel;
         this.bunting=bunting;
         this.dove=model instanceof RockDoveModel;
     }
-    @Override public Identifier getTextureLocation(FlockRenderState state) {return dove?DOVE:skin(bunting,state.plumage);}
+    @Override public Identifier getTextureLocation(FlockRenderState state) {return butterfly?BUTTERFLIES:dove?DOVE:skin(bunting,state.plumage);}
     /** The members are placed in the world frame ({@link FlockDraw}), so the model is not turned by the entity's body yaw as well. */
     @Override protected void setupRotations(FlockRenderState state,com.mojang.blaze3d.vertex.PoseStack pose,float bodyRot,float scale) {
         super.setupRotations(state,pose,FlockDraw.bodyRot(bodyRot),scale);
@@ -62,6 +64,9 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
             Function<ModelPart,EntityModel<FlockRenderState>> model,boolean bunting) {
         ModelLayerRegistry.registerModelLayer(layer,definition::get);
         EntityRendererRegistry.register(type,context->new BirdFlockRenderer<T>(context,model.apply(context.bakeLayer(layer)),bunting));
+    }
+    public static <T extends BirdFlock> void registerButterflies(EntityType<T> type) {
+        register(type,ButterflyModel.LAYER,ButterflyModel::createBodyLayer,ButterflyModel::new,false);
     }
     public static <T extends BirdFlock> void registerDove(EntityType<T> type) {
         register(type,RockDoveModel.LAYER,RockDoveModel::createBodyLayer,RockDoveModel::new,false);

@@ -26,6 +26,7 @@ public final class FaunaTwoClient {
         ptarmigan();
         swiftletFlock();
         buntingFlock();
+        BirdFlockRenderer.registerButterflies(org.realisticworldgen.fabric.fauna.ButterflyContent.PUDDLING_BUTTERFLIES);
         BirdFlockRenderer.registerDove(org.realisticworldgen.fabric.fauna.RockDoveContent.ROCK_DOVE);
         krillSwarm();
         brineShrimpSwarm();
