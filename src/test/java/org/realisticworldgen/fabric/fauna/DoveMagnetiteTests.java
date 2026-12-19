@@ -8,6 +8,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DoveMagnetiteTests {
+    // Each time-of-day rule loads a BirdFlock subclass and its entity serializers.
+    @org.junit.jupiter.api.BeforeAll static void bootstrap() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
     static final DoveRoute.Leg LEG=new DoveRoute.Leg(new Vec3(-96,124,0),new Vec3(96,124,0));
     static final Vec3 NORTH=new Vec3(0,0,-1);
     static Deposit body(Deposits.Type type,double x,double z,double y) {

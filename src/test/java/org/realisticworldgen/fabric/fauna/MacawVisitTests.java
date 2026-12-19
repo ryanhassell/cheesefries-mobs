@@ -4,6 +4,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MacawVisitTests {
+    // Each time-of-day rule loads a BirdFlock subclass and its entity serializers.
+    @org.junit.jupiter.api.BeforeAll static void bootstrap() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
     @Test void theLickWindowEndsBeforeNoonAndRestartsAtDaybreak() {
         assertTrue(MacawFlock.morning(0));
         assertTrue(MacawFlock.morning(3499));
