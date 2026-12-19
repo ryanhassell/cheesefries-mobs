@@ -1,0 +1,90 @@
+@art 1
+@name maleo_nest
+@kind flat
+@size 32x32
+@palette-limit 10
+@style Dry scalded earth, kicked rim, warm broken crust
+
+[palette base]
+a = 36221c crack
+b = 52362a recess
+c = 6a4733 clay
+d = 805a3f earth
+e = 966e4e dirt
+f = a8815f loam
+g = bc9570 gravel
+h = cda77f dust
+i = dfbf95 light
+j = ecd3a9 lip
+
+[maleo_empty 16x16 @ 0,0]
+feefggfeeeddeeff
+eeffgffeeddffgfe
+dfffeeffgfffggee
+efffggghhhgffedd
+ffghhhggggghgfed
+fghhfdccccdehffe
+egifdccbbbcdghff
+fghdccbbbcddfhgf
+fghecbbbccdefgge
+efgfdccddeefghfe
+defhfeedffghhhfe
+efgghggghhiigfee
+fffeghhhhgffefgg
+geeeffggfeeddfgf
+fgfeddeeefgffeef
+efffeddeffggffee
+
+[maleo_covered 16x16 @ 16,0]
+feefggfeeeddeeff
+eeffgffeeddffgfe
+dfffeeffgfffggee
+efffggghhhgffedd
+ffghhhggggghgfed
+fghhfeefffgghffe
+egifegghhihgghff
+fghefgihhggffhgf
+fghdfhhggffeegge
+efgfdggffeedghfe
+defhfeedddfghhfe
+efgghggghhiigfee
+fffeghhhhgffefgg
+geeeffggfeeddfgf
+fgfeddeeefgffeef
+efffeddeffggffee
+
+[maleo_split 16x16 @ 0,16]
+feefggfeeeddeeff
+eeffgffeeddffgfe
+dfffeeffgfffggee
+efffggghhhgffedd
+ffghhhggggghgfed
+fghhfeeffigghffe
+egifegghbihgghff
+fghefgibaigffhgf
+fghdfhhgbaieegge
+efgfdggffbedghfe
+defhfeedddfghhfe
+efgghggghhiigfee
+fffeghhhhgffefgg
+geeeffggfeeddfgf
+fgfeddeeefgffeef
+efffeddeffggffee
+
+[maleo_opening 16x16 @ 16,16]
+feefggfeeeddeeff
+eeffgffeeddffgfe
+dfffeeffgfffggee
+efffggghhhgffedd
+ffghhhgggbihgfed
+fghhfeefbajghffe
+egifegibajhgghff
+fghefgbaajgffhgf
+fghdcbbaabaiggge
+efgfijgfbaaihhfe
+defhfeeddbjghhfe
+efgghggghbbigfee
+fffeghhhhgbfefgg
+geeeffggfeeddfgf
+fgfeddeeefgffeef
+efffeddeffggffee

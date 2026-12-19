@@ -12,6 +12,7 @@ import org.realisticworldgen.planet.PlanetModel;
 final class MobHabitats extends AnimalHabitats {
     @Override void fellTrees(WorldGenLevel level,ChunkAccess chunk,PlanetModel model,PlanetChunkGenerator generator) {
         BeaverFellingDecoration.place(level,chunk,model,generator);
+        org.realisticworldgen.fabric.fauna.MaleoGround.lay(chunk,model);
     }
 
     @Override void placeBears(WorldGenRegion region,PlanetModel model) {

@@ -137,6 +137,7 @@ public final class FaunaTwoRows {
             row("swiftlet_flock",Pool.FLOCKS,Spot.LAND,FaunaTwoDomains::swiftletCaveColumn,FaunaTwoDomains::inSwiftletCave,
                     Gate.or(Gate.DUSK_OR_NIGHT,Gate.oneIn(8)),SmallFaunaBudget.FLOCKS,1,1,1),
 
+            row("maleo",Pool.SHARED,Spot.LAND,MaleoGround::near,MaleoGround::habitat,Rules.DAY,4,2,2,2),
             row("puddling_butterflies",Pool.FLOCKS,Spot.LAND,ButterflySites::habitat,ButterflySites::accepts,
                     ButterflySites::sunny,1,1,1,1),
             row("rock_dove",Pool.FLOCKS,Spot.LAND,FaunaTwoDomains::wrenWallColumn,FaunaTwoDomains::inWrenWall,Rules.DAY,SmallFaunaBudget.FLOCKS,1,1,1),

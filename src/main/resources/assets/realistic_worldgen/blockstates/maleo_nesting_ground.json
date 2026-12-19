@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "realistic_worldgen:block/maleo_empty"
+    },
+    "stage=1": {
+      "model": "realistic_worldgen:block/maleo_covered"
+    },
+    "stage=2": {
+      "model": "realistic_worldgen:block/maleo_split"
+    },
+    "stage=3": {
+      "model": "realistic_worldgen:block/maleo_opening"
+    }
+  }
+}

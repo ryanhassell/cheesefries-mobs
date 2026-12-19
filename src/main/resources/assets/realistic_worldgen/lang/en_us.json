@@ -751,5 +751,9 @@
   "item.realistic_worldgen.rock_dove_spawn_egg": "Rock Dove Spawn Egg",
   "subtitles.realistic_worldgen.mob.rock_dove.coo": "Rock doves coo",
   "entity.realistic_worldgen.puddling_butterflies": "Puddling Butterflies",
-  "item.realistic_worldgen.puddling_butterflies_spawn_egg": "Butterfly Spawn Egg"
+  "item.realistic_worldgen.puddling_butterflies_spawn_egg": "Butterfly Spawn Egg",
+  "block.realistic_worldgen.maleo_nesting_ground": "Maleo Nesting Ground",
+  "item.realistic_worldgen.maleo_spawn_egg": "Maleo Spawn Egg",
+  "entity.realistic_worldgen.maleo": "Maleo",
+  "subtitles.realistic_worldgen.mob.maleo.whistle": "Maleo whistles"
 }

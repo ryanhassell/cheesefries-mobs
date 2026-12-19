@@ -694,6 +694,7 @@ public final class SmallFaunaStock {
                 if(entity==null) break;
                 prepare(entity,pos.getX()+.5,pos.getY(),pos.getZ()+.5,random.nextFloat()*360);
                 if(entity instanceof Mob mob) mob.finalizeSpawn(level,level.getCurrentDifficultyAt(pos),EntitySpawnReason.NATURAL,null);
+                if(entity instanceof Maleo maleo)maleo.setMale(put==1);
                 // A pair of opossums shares the same local cap as two solitary animals.
                 if(entity instanceof Opossum possum) {
                     if(parent==null)parent=possum;

@@ -240,6 +240,7 @@ public enum BigFaunaCall {
     OKAPI_TONGUE("mob.okapi.tongue"),
     OKAPI_BLEAT("mob.okapi.bleat"),
     YAK_GRUNT("mob.yak.grunt"),
+    MALEO_WHISTLE("mob.maleo.whistle"),
     ROCK_DOVE_COO("mob.rock_dove.coo"),
     YAK_SNORT("mob.yak.snort"),
     YAK_CALF_GRUNT("mob.yak.calf.grunt"),

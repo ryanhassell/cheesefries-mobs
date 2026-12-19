@@ -33,6 +33,7 @@ public final class FaunaTwoContent {
         buntingFlock();
         RockDoveContent.register();
         ButterflyContent.register();
+        MaleoContent.register();
         krillSwarm();
         brineShrimpSwarm();
         iceWorm();
@@ -72,6 +73,7 @@ public final class FaunaTwoContent {
         buntingFlockAttributes();
         RockDoveContent.registerAttributes();
         ButterflyContent.registerAttributes();
+        MaleoContent.registerAttributes();
         krillSwarmAttributes();
         brineShrimpSwarmAttributes();
         iceWormAttributes();

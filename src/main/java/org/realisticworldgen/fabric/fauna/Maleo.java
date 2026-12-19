@@ -1,0 +1,174 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.realisticworldgen.fabric.bird.*;
+import org.realisticworldgen.fabric.mob.Mind;
+import org.realisticworldgen.fabric.mob.Minds;
+
+import java.util.EnumSet;
+
+/** A megapode pair trades incubation for a morning visit to geothermally warmed soil. */
+public final class Maleo extends PerchBird implements SmallFauna {
+    private static final BirdBehaviour.Kind NESTING=new BirdBehaviour.Kind(BirdNestBlock.Kind.SCRAPE,
+            BirdBehaviour.ALONE,1,1,180,4400,6600,4,6,BirdEggs.Species.MALEO,false)
+            .lived(BirdRoutine.Routine.GENERIC,Courtship.Display.NONE,0,BirdBehaviour.Young.PRECOCIAL);
+    private static final EntityDataAccessor<Byte> TASK=SynchedEntityData.defineId(Maleo.class,EntityDataSerializers.BYTE);
+    public enum Task {FORAGE,APPROACH,WATCH,DIG,COVER}
+    private boolean cock,stocked;
+    @Override public boolean stocked() {return stocked;}
+    @Override public void setStocked(boolean value) {stocked=value;}
+    @Override public boolean shouldBeSaved() {
+        return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))&&super.shouldBeSaved();
+    }
+    @Override public void checkDespawn() {
+        if(stocked&&!SmallFaunaStock.persistent(this)&&level() instanceof ServerLevel server
+                &&server.getNearestPlayer(this,64)==null) {
+            discard();
+            return;
+        }
+        super.checkDespawn();
+    }
+
+    private int rest;
+    private Maleo partner;
+
+    public Maleo(EntityType<? extends Maleo> type,Level level) {super(type,level,1.45,.18,.09);}
+    @Override protected Mind.Profile profile() {return Minds.PTARMIGAN;}
+    @Override public BirdBehaviour.Kind kind() {return NESTING;}
+    @Override protected boolean buildsNest() {return false;}
+    @Override protected EnumSet<PerchFinder.Kind> perchKinds() {return EnumSet.of(PerchFinder.Kind.ROCK_TOP,PerchFinder.Kind.LOG_TOP);}
+    @Override protected int actWeight(Act act) {return switch(act) {case PECK->7;case PREEN->2;case STRETCH->1;default->0;};}
+    @Override protected int dwellTicks() {return 60+getRandom().nextInt(140);}
+    @Override protected double flushDistance() {return 4;}
+    @Override public AgeableMob chick() {return MaleoContent.MALEO.create(level(),EntitySpawnReason.BREEDING);}
+    @Override public boolean male() {return cock;}
+    @Override public void setMale(boolean value) {cock=value;}
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(TASK,(byte)0);
+    }
+    public Task task() {return Task.values()[entityData.get(TASK)];}
+    private void task(Task task) {entityData.set(TASK,(byte)task.ordinal());}
+
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
+            EntitySpawnReason reason,SpawnGroupData group) {
+        var born=super.finalizeSpawn(level,difficulty,reason,group);
+        cock=random.nextBoolean();
+        return born;
+    }
+    @Override protected void registerBirdGoals() {
+        goalSelector.addGoal(1,new Visit());
+        goalSelector.addGoal(1,new Watch());
+        goalSelector.addGoal(2,new WaterAvoidingRandomStrollGoal(this,.9,55));
+    }
+    @Override public void aiStep() {
+        if(!level().isClientSide()&&rest>0)rest--;
+        super.aiStep();
+        // A megapode chick leaves the scrape fully feathered and can escape on its own.
+        if(level() instanceof ServerLevel server&&isBaby()&&tickCount%8==0&&onGround()&&!flight().flying()) {
+            var player=server.getNearestPlayer(this,3);
+            if(player!=null&&!player.isSpectator()&&!player.isShiftKeyDown())flushFrom(player.position());
+        }
+        if(level() instanceof ServerLevel server&&!isSilent()&&SmallFaunaStock.Rules.day(server)
+                &&(task()==Task.WATCH&&tickCount%94==0||random.nextInt(1100)==0))
+            playSound(BigFaunaCall.MALEO_WHISTLE.event(),.19F,isBaby()?1.33F:.96F+.08F*random.nextFloat());
+    }
+    private boolean available() {
+        return isAlive()&&!isBaby()&&!flight().flying()&&onGround()&&rest==0&&partner==null;
+    }
+
+    private final class Watch extends Goal {
+        Watch() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse() {return cock&&partner!=null&&partner.isAlive()&&!flight().flying();}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void tick() {
+            if(partner==null)return;
+            if(distanceToSqr(partner)>8) getNavigation().moveTo(partner,1.1);
+            else {
+                getNavigation().stop();
+                if(tickCount%25==0) getLookControl().setLookAt(getX()+random.nextInt(9)-4,getEyeY(),getZ()+random.nextInt(9)-4);
+            }
+        }
+    }
+
+    private final class Visit extends Goal {
+        private BlockPos pit;
+        private int ticks,work;
+        private Maleo guard;
+        Visit() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canUse() {
+            if(cock||!available()||!(level() instanceof ServerLevel server)||!SmallFaunaStock.Rules.day(server))return false;
+            rest=120;
+            guard=server.getEntitiesOfClass(Maleo.class,getBoundingBox().inflate(14),m->m.cock&&m.available())
+                    .stream().min(java.util.Comparator.comparingDouble(Maleo.this::distanceToSqr)).orElse(null);
+            if(guard==null)return false;
+            pit=MaleoGround.find(server,blockPosition());
+            return pit!=null;
+        }
+        @Override public void start() {
+            partner=guard;
+            guard.partner=Maleo.this;
+            ticks=work=0;
+            task(Task.APPROACH);
+            guard.task(Task.WATCH);
+        }
+        @Override public boolean canContinueToUse() {
+            return guard!=null&&guard.isAlive()&&guard.partner==Maleo.this&&guard.level()==level()&&distanceToSqr(guard)<400
+                    &&!flight().flying()&&!guard.flight().flying()&&ticks<420&&work<130&&level().hasChunkAt(pit)
+                    &&level().getBlockState(pit).is(MaleoContent.GROUND)
+                    &&level().getBlockState(pit).getValue(MaleoNestBlock.STAGE)==0;
+        }
+        @Override public void tick() {
+            ticks++;
+            if(distanceToSqr(pit.getX()+.5,pit.getY()+1,pit.getZ()+.5)>2.25) {
+                if(ticks%20==1) {
+                    var path=getNavigation().createPath(pit.above(),0);
+                    if(path!=null)getNavigation().moveTo(path,1.08);
+                }
+                work=0;
+                task(Task.APPROACH);
+                return;
+            }
+            getNavigation().stop();
+            getLookControl().setLookAt(pit.getX()+.5,pit.getY()+.95,pit.getZ()+.5);
+            if(distanceToSqr(guard)>12||!onGround())return;
+            work++;
+            task(work<88?Task.DIG:Task.COVER);
+            if(work%16==1)playSound(net.minecraft.sounds.SoundEvents.GRAVEL_STEP,.23F,1.18F);
+            if(work==130&&level() instanceof ServerLevel server) MaleoNestBlock.bury(server,pit);
+        }
+        @Override public void stop() {
+            rest=work>=130?12000:160;
+            if(guard!=null&&guard.partner==Maleo.this) {
+                guard.partner=null;
+                guard.rest=rest;
+                guard.task(Task.FORAGE);
+            }
+            partner=guard=null;
+            task(Task.FORAGE);
+            getNavigation().stop();
+        }
+    }
+
+    @Override public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("MaleoCock",cock);
+        output.putInt("MaleoRest",rest);
+    }
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        cock=input.getBooleanOr("MaleoCock",false);
+        rest=Math.clamp(input.getIntOr("MaleoRest",0),0,12000);
+    }
+}

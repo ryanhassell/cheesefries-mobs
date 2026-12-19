@@ -1,0 +1,413 @@
+@art 1
+@name maleo
+@kind model
+@size 64x64
+@model maleo.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = 090910 eye
+f = 585e72 gloss
+e = 414657 plume.light
+d = 2f3240 plume.mid
+c = 21222e plume.low
+b = 15151e plume.deep
+h = a0a1a9 leg.lit
+g = 787e8c leg.dusk
+m = ffe6c8 breast
+l = f6d1b3 buff.high
+k = e9b5a0 buff.mid
+j = cf9488 buff.low
+i = aa746d rose
+n = eabd55 cheek
+o = d67930 bill
+p = a73f27 tip
+
+[body.0.top 5x8 @ 8,0]
+ccddd
+cddee
+ddeee
+deffe
+eeffd
+feedd
+eeddc
+dddcc
+
+[body.0.bottom 5x8 @ 13,0]
+iiijj
+iijjj
+ijjki
+ijkki
+ijkjj
+jjkkj
+jkkll
+kklll
+
+[body.0.right 8x6 @ 0,8]
+cddeeeed
+bcdddeed
+bbccdddc
+bcddcklk
+ijkllmmm
+jjkllmml
+
+[body.0.front 5x6 @ 8,8]
+ddcde
+cddde
+ccddc
+kklcc
+mmmml
+lmmml
+
+[body.0.left 8x6 @ 13,8]
+dddeeedc
+deeeddcc
+cdddddcb
+cllccdbb
+mmmllkji
+llmmlkkj
+
+[body.0.back 5x6 @ 21,8]
+cdddc
+cddcc
+bcccb
+bbccc
+iiicc
+ijjii
+
+[neck.0.top 3x3 @ 3,14]
+dee
+eef
+edd
+
+[neck.0.bottom 3x3 @ 6,14]
+bbb
+bcc
+ccc
+
+[neck.0.right 3x5 @ 0,17]
+edc
+ddc
+ded
+cdd
+bcc
+
+[neck.0.front 3x5 @ 3,17]
+ccc
+cdd
+ddc
+ccc
+bcb
+
+[neck.0.left 3x5 @ 6,17]
+cde
+cdd
+dee
+ddd
+ccc
+
+[neck.0.back 3x5 @ 9,17]
+ded
+eee
+dee
+cdd
+ccd
+
+[head.0.top 3x3 @ 31,14]
+dee
+edf
+ddd
+
+[head.0.bottom 3x3 @ 34,14]
+ccc
+cdi
+iin
+
+[head.0.right 3x3 @ 28,17]
+edc
+nao
+dnn
+
+[head.0.front 3x3 @ 31,17]
+cdc
+odo
+non
+
+[head.0.left 3x3 @ 34,17]
+cde
+oan
+nne
+
+[head.0.back 3x3 @ 37,17]
+def
+dee
+ccd
+
+[casque.0.top 2x2 @ 12,22]
+fe
+ff
+
+[casque.0.bottom 2x2 @ 14,22]
+cc
+bc
+
+[casque.0.right 2x2 @ 10,24]
+ef
+cd
+
+[casque.0.front 2x2 @ 12,24]
+fe
+dd
+
+[casque.0.left 2x2 @ 14,24]
+ee
+dc
+
+[casque.0.back 2x2 @ 16,24]
+de
+cd
+
+[bill.0.top 2x2 @ 20,22]
+oo
+po
+
+[bill.0.bottom 2x2 @ 22,22]
+ii
+pp
+
+[bill.0.right 2x1 @ 18,24]
+op
+
+[bill.0.front 2x1 @ 20,24]
+pk
+
+[bill.0.left 2x1 @ 22,24]
+po
+
+[bill.0.back 2x1 @ 24,24]
+in
+
+[tail.0.top 4x4 @ 16,14]
+ddee
+cddd
+deed
+ddcc
+
+[tail.0.bottom 4x4 @ 20,14]
+ccbb
+cdcb
+bccb
+bbcc
+
+[tail.0.right 4x2 @ 12,18]
+edcd
+ccbb
+
+[tail.0.front 4x2 @ 16,18]
+dcdd
+ccbc
+
+[tail.0.left 4x2 @ 20,18]
+dcde
+bccc
+
+[tail.0.back 4x2 @ 24,18]
+cddd
+bbcc
+
+[wing_l.0.top 1x8 @ 34,0]
+d
+d
+e
+e
+d
+e
+f
+e
+
+[wing_l.0.bottom 1x8 @ 35,0]
+b
+c
+b
+b
+c
+c
+c
+d
+
+[wing_l.0.right 8x4 @ 26,8]
+ccdddeed
+bccddddd
+bcbbccdd
+bbbccbcb
+
+[wing_l.0.front 1x4 @ 34,8]
+e
+d
+d
+c
+
+[wing_l.0.left 8x4 @ 35,8]
+eefeeddd
+deedddcc
+ddcccddc
+ccbbccbb
+
+[wing_l.0.back 1x4 @ 43,8]
+d
+c
+c
+b
+
+[wing_r.0.top 1x8 @ 52,0]
+c
+d
+d
+e
+e
+f
+f
+e
+
+[wing_r.0.bottom 1x8 @ 53,0]
+b
+b
+c
+b
+b
+c
+c
+d
+
+[wing_r.0.right 8x4 @ 44,8]
+cddeeffe
+ccdddeee
+cdcddcdd
+bbccbbcc
+
+[wing_r.0.front 1x4 @ 52,8]
+e
+e
+d
+c
+
+[wing_r.0.left 8x4 @ 53,8]
+deeeedcc
+cddddccc
+cddcccbb
+bccbcbbb
+
+[wing_r.0.back 1x4 @ 61,8]
+c
+d
+c
+b
+
+[leg_l.0.top 1x1 @ 41,14]
+e
+
+[leg_l.0.bottom 1x1 @ 42,14]
+d
+
+[leg_l.0.right 1x4 @ 40,15]
+e
+f
+g
+f
+
+[leg_l.0.front 1x4 @ 41,15]
+f
+g
+h
+g
+
+[leg_l.0.left 1x4 @ 42,15]
+e
+g
+g
+f
+
+[leg_l.0.back 1x4 @ 43,15]
+d
+e
+f
+e
+
+[leg_r.0.top 1x1 @ 45,14]
+e
+
+[leg_r.0.bottom 1x1 @ 46,14]
+d
+
+[leg_r.0.right 1x4 @ 44,15]
+f
+g
+g
+f
+
+[leg_r.0.front 1x4 @ 45,15]
+f
+h
+h
+g
+
+[leg_r.0.left 1x4 @ 46,15]
+e
+f
+g
+e
+
+[leg_r.0.back 1x4 @ 47,15]
+d
+f
+f
+e
+
+[toes_l.0.top 2x3 @ 51,14]
+fg
+hg
+gf
+
+[toes_l.0.bottom 2x3 @ 53,14]
+de
+ed
+dd
+
+[toes_l.0.right 3x1 @ 48,17]
+efc
+
+[toes_l.0.front 2x1 @ 51,17]
+cd
+
+[toes_l.0.left 3x1 @ 53,17]
+dfe
+
+[toes_l.0.back 2x1 @ 56,17]
+fe
+
+[toes_r.0.top 2x3 @ 3,22]
+gg
+gh
+fg
+
+[toes_r.0.bottom 2x3 @ 5,22]
+ee
+dd
+dc
+
+[toes_r.0.right 3x1 @ 0,25]
+efd
+
+[toes_r.0.front 2x1 @ 3,25]
+dc
+
+[toes_r.0.left 3x1 @ 5,25]
+cfe
+
+[toes_r.0.back 2x1 @ 8,25]
+ef

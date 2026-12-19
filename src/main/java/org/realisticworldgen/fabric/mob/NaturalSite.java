@@ -74,7 +74,7 @@ public final class NaturalSite {
     /** Vanilla blocks (by path) that worldgen lays: soils, loose and generated rock, snow and ice, water plants. */
     private static final Set<String> VANILLA=Set.of(
             "stone","deepslate","granite","diorite","andesite","basalt","blackstone","tuff","calcite","sandstone","red_sandstone",
-            "cinnabar","terracotta","bedrock","dripstone_block","pointed_dripstone",
+            "cinnabar","sulfur","potent_sulfur","terracotta","bedrock","dripstone_block","pointed_dripstone",
             "grass_block","dirt","coarse_dirt","podzol","rooted_dirt","mycelium","moss_block","mud","packed_mud","clay","gravel",
             "sand","red_sand","dirt_path","mangrove_roots","muddy_mangrove_roots",
             "snow","snow_block","powder_snow","ice","packed_ice","blue_ice",
@@ -84,7 +84,7 @@ public final class NaturalSite {
     /** The mod's own generated rocks and plants (by path, in the mod's namespace). Polished and cut kinds are different ids. */
     private static final Set<String> MOD=Set.of(
             "gypsum","dolerite","halite","karst","peridotite","serpentinite","limestone","marble","slate","shale","gneiss","breccia",
-            "duckweed","sphagnum_moss","cotton_grass","bulrush");
+            "travertine","restio","erica","protea","duckweed","sphagnum_moss","cotton_grass","bulrush");
     /** The mod's gilded (brushable) sediments, {@code realistic_worldgen:gilded}. */
     private static final TagKey<Block> GILDED_TAG=TagKey.create(Registries.BLOCK,
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"gilded"));

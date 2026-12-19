@@ -1,0 +1,60 @@
+@art 1
+@name maleo_eggs
+@kind flat
+@size 16x32
+@palette-limit 16
+@style Maleo mantle above an intact giant pink shell
+
+[palette base]
+a = 15151d rim
+b = 252532 deep
+c = 373946 dark
+d = 4d5467 sheen
+e = 70788d crest
+f = ebc361 gold
+g = cf802d amber
+h = a84b25 russet
+i = 643f42 shellrim
+j = 906266 shade
+k = b58480 rose
+l = d8a79c blush
+m = edc1b1 warm
+n = f8d6c1 cream
+o = ffe7d6 light
+p = fff8ec gleam
+
+[maleo_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aeddca.....
+....aeeddcca....
+...adddcccbba...
+...accbbbcgga...
+..afffccggfgha..
+..agfffffghhba..
+..abhggghbbcca..
+..adcbbbcccdda..
+..acddccddccba..
+..abcccccbbbaa..
+..akmnbbbklkka..
+...almnnnnmka...
+....aklmmlla....
+.....aikkia.....
+......aaaa......
+
+[maleo_egg 16x16 @ 0,16]
+................
+................
+................
+................
+......iiiiii....
+....iioooonnii..
+..iionppooonnmi.
+.ionopppoonnmmi.
+ionnooooonnmmlli
+imnnnnoonnmmlkki
+.ilmmnnmmllkkji.
+..iikllllkkjji..
+....iijjjjjii...
+......iiiii.....
+................
+................

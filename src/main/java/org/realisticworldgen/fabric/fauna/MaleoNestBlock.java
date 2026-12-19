@@ -1,0 +1,63 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.bird.*;
+import org.realisticworldgen.fabric.mob.NaturalSite;
+
+/** A shallow scrape. Stage zero is unoccupied. Stages one through three hold a single buried egg. */
+public final class MaleoNestBlock extends Block {
+    public static final IntegerProperty STAGE=IntegerProperty.create("stage",0,3);
+    static final NaturalSite.Quota QUOTA=new NaturalSite.Quota("maleo_scrape",2,16);
+
+    public MaleoNestBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(STAGE,0));
+    }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) {builder.add(STAGE);}
+    @Override protected boolean isRandomlyTicking(BlockState state) {return state.getValue(STAGE)>0;}
+
+    static boolean bury(ServerLevel level,BlockPos pos) {
+        if(!MaleoGround.empty(level,pos)||!NaturalSite.claim(level,pos,QUOTA).ok())return false;
+        return level.setBlock(pos,level.getBlockState(pos).setValue(STAGE,1),3);
+    }
+
+    @Override protected InteractionResult useItemOn(ItemStack hand,BlockState state,Level level,BlockPos pos,
+            Player player,InteractionHand slot,BlockHitResult hit) {
+        if(!hand.is(Items.BRUSH)||state.getValue(STAGE)==0)return InteractionResult.PASS;
+        if(level instanceof ServerLevel server&&server.setBlock(pos,state.setValue(STAGE,0),3)) {
+            var egg=BirdEggs.egg(BirdEggs.Species.MALEO);
+            if(!player.addItem(egg))popResource(server,pos.above(),egg);
+            hand.hurtAndBreak(1,player,slot);
+            server.playSound(null,pos,net.minecraft.sounds.SoundEvents.GRAVEL_BREAK,
+                    net.minecraft.sounds.SoundSource.BLOCKS,.35F,.9F);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override protected void randomTick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random) {
+        if(state.getValue(STAGE)==0||!level.isEmptyBlock(pos.above()))return;
+        LevelClock.tickBuried(level,pos,random,new EggClock.Site() {
+            @Override public BirdEggs.Species species() {return BirdEggs.Species.MALEO;}
+            @Override public BirdNestBlock.Kind kind() {return BirdNestBlock.Kind.SCRAPE;}
+            @Override public int eggs() {return 1;}
+            @Override public int hatch() {return state.getValue(STAGE)-1;}
+            @Override public void setHatch(int hatch) {level.setBlock(pos,state.setValue(STAGE,hatch+1),3);}
+            @Override public void empty() {level.setBlock(pos,state.setValue(STAGE,0),3);}
+            @Override public Vec3 chickSpot(int index,RandomSource random) {return Vec3.atBottomCenterOf(pos.above());}
+        });
+    }
+}
