@@ -1,0 +1,336 @@
+@art 1
+@name rock_dove
+@kind model
+@size 64x64
+@model rock_dove.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = 10131b eye
+c = 33394b flight.shade
+b = 202434 flight.deep
+h = aebdcb grey.light
+g = 94a3b5 grey.hi
+f = 78879b grey.mid
+e = 5d6b81 grey.low
+d = 485267 grey.deep
+i = cdd6dc frost
+l = 69a49a green.flash
+k = 397d79 green.mid
+j = 245358 green.low
+n = 955b88 throat.hi
+m = 594366 throat.low
+p = d38683 foot.lit
+o = 985764 foot.shade
+[body.0.top 5x8 @ 8,0]
+ghhhg
+hiiih
+hhiih
+ggghh
+fgghg
+ffggg
+eefff
+deeef
+
+[body.0.bottom 5x8 @ 13,0]
+ccddd
+cddde
+ddeee
+deeed
+eeedd
+effee
+efffe
+eeffe
+
+[body.0.right 8x5 @ 0,8]
+hhggffee
+ghgggffe
+fgghhhgf
+effggggf
+ddeeefff
+
+[body.0.front 5x5 @ 8,8]
+ddmee
+eefee
+fggff
+fgggf
+eeffe
+
+[body.0.left 8x5 @ 13,8]
+eeffgghh
+effghhhh
+fggghggf
+ffgggffe
+ffeffedd
+
+[body.0.back 5x5 @ 21,8]
+ghihg
+fghhg
+efggf
+deeef
+cddde
+
+[neck.0.top 4x4 @ 24,13]
+deee
+eeff
+efff
+defe
+
+[neck.0.bottom 4x4 @ 28,13]
+cddc
+ddmm
+dmmm
+mmdd
+
+[neck.0.right 4x4 @ 20,17]
+ddjj
+jkll
+jjkk
+demm
+
+[neck.0.front 4x4 @ 24,17]
+cjjd
+lkkj
+kknm
+mnnm
+
+[neck.0.left 4x4 @ 28,17]
+jjdd
+llkj
+jmkk
+dnme
+
+[neck.0.back 4x4 @ 32,17]
+cdde
+jjde
+kjjd
+jmmc
+
+[head.0.top 4x4 @ 40,13]
+deee
+eeff
+efff
+eefe
+
+[head.0.bottom 4x4 @ 44,13]
+cddc
+ddcc
+djjc
+ccjj
+
+[head.0.right 4x4 @ 36,17]
+deee
+dead
+dded
+jjdc
+
+[head.0.front 4x4 @ 40,17]
+eeff
+deee
+cddc
+jccj
+
+[head.0.left 4x4 @ 44,17]
+efee
+daed
+dedd
+cdjj
+
+[head.0.back 4x4 @ 48,17]
+eeed
+deed
+cddd
+jjjd
+
+[bill.0.top 2x2 @ 34,26]
+ii
+dc
+
+[bill.0.bottom 2x2 @ 36,26]
+cc
+bb
+
+[bill.0.right 2x1 @ 32,28]
+hb
+
+[bill.0.front 2x1 @ 34,28]
+bc
+
+[bill.0.left 2x1 @ 36,28]
+bg
+
+[bill.0.back 2x1 @ 38,28]
+fg
+
+[tail.0.top 4x6 @ 6,26]
+cbbc
+bbbb
+cddc
+deed
+deff
+efgf
+
+[tail.0.bottom 4x6 @ 10,26]
+bbbc
+cbbb
+ccdc
+cddc
+dedd
+deed
+
+[tail.0.right 6x1 @ 0,32]
+bbcdee
+
+[tail.0.front 4x1 @ 6,32]
+fggf
+
+[tail.0.left 6x1 @ 10,32]
+fedcbb
+
+[tail.0.back 4x1 @ 16,32]
+cbbc
+
+[wing_l.0.top 1x9 @ 35,0]
+d
+e
+c
+g
+h
+c
+h
+i
+h
+
+[wing_l.0.bottom 1x9 @ 36,0]
+b
+c
+c
+d
+b
+e
+e
+f
+e
+
+[wing_l.0.right 9x4 @ 26,9]
+ccdcecffg
+ccbcdbfgg
+bccbedggf
+bcccbfffe
+
+[wing_l.0.front 1x4 @ 35,9]
+h
+g
+g
+f
+
+[wing_l.0.left 9x4 @ 36,9]
+hhhcgfcec
+ghhbhgbfc
+gggbbgbec
+efffbfbed
+
+[wing_l.0.back 1x4 @ 45,9]
+d
+c
+b
+b
+
+[wing_r.0.top 1x9 @ 9,13]
+d
+e
+c
+g
+h
+c
+i
+h
+i
+
+[wing_r.0.bottom 1x9 @ 10,13]
+b
+b
+c
+d
+b
+e
+f
+f
+e
+
+[wing_r.0.right 9x4 @ 0,22]
+cecghcihh
+cfbgbbhhg
+cebgbgggh
+debfbeffe
+
+[wing_r.0.front 1x4 @ 9,22]
+h
+h
+g
+f
+
+[wing_r.0.left 9x4 @ 10,22]
+ggfcecdcc
+ffgbebdcc
+ffgecbccb
+efffbccbb
+
+[wing_r.0.back 1x4 @ 19,22]
+c
+d
+c
+b
+
+[foot_l.0.top 1x2 @ 22,26]
+d
+e
+
+[foot_l.0.bottom 1x2 @ 23,26]
+m
+o
+
+[foot_l.0.right 2x2 @ 20,28]
+mo
+op
+
+[foot_l.0.front 1x2 @ 22,28]
+o
+p
+
+[foot_l.0.left 2x2 @ 23,28]
+om
+po
+
+[foot_l.0.back 1x2 @ 25,28]
+m
+o
+
+[foot_r.0.top 1x2 @ 28,26]
+e
+d
+
+[foot_r.0.bottom 1x2 @ 29,26]
+m
+o
+
+[foot_r.0.right 2x2 @ 26,28]
+mo
+pp
+
+[foot_r.0.front 1x2 @ 28,28]
+o
+p
+
+[foot_r.0.left 2x2 @ 29,28]
+om
+pp
+
+[foot_r.0.back 1x2 @ 31,28]
+m
+o

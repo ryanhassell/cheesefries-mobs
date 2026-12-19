@@ -33,12 +33,15 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
     }
 
     private final boolean bunting;
+    private final boolean dove;
+    private static final Identifier DOVE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/rock_dove/adult.png");
 
     private BirdFlockRenderer(EntityRendererProvider.Context context,EntityModel<FlockRenderState> model,boolean bunting) {
         super(context,model,.3F);
         this.bunting=bunting;
+        this.dove=model instanceof RockDoveModel;
     }
-    @Override public Identifier getTextureLocation(FlockRenderState state) {return skin(bunting,state.plumage);}
+    @Override public Identifier getTextureLocation(FlockRenderState state) {return dove?DOVE:skin(bunting,state.plumage);}
     /** The members are placed in the world frame ({@link FlockDraw}), so the model is not turned by the entity's body yaw as well. */
     @Override protected void setupRotations(FlockRenderState state,com.mojang.blaze3d.vertex.PoseStack pose,float bodyRot,float scale) {
         super.setupRotations(state,pose,FlockDraw.bodyRot(bodyRot),scale);
@@ -50,6 +53,8 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
         FlockRenderer.fill(state,entity.mode(),entity.count(),entity.seed(),entity.patchSide(),entity.roostFace(),entity.getYRot(),
                 Mth.wrapDegrees(entity.getYRot()-entity.yRotO),speed);
         state.plumage=entity instanceof BuntingFlock b?b.plumage().ordinal():0;
+        if(entity instanceof org.realisticworldgen.fabric.fauna.RockDoveFlock flock&&flock.confused())
+            state.mode=BirdFlock.Mode.WHEEL; // spread the members out while the route itself drifts
     }
 
     /** The one registration a flock species' slot makes: its model layer and its renderer. */
@@ -57,6 +62,9 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
             Function<ModelPart,EntityModel<FlockRenderState>> model,boolean bunting) {
         ModelLayerRegistry.registerModelLayer(layer,definition::get);
         EntityRendererRegistry.register(type,context->new BirdFlockRenderer<T>(context,model.apply(context.bakeLayer(layer)),bunting));
+    }
+    public static <T extends BirdFlock> void registerDove(EntityType<T> type) {
+        register(type,RockDoveModel.LAYER,RockDoveModel::createBodyLayer,RockDoveModel::new,false);
     }
     public static <T extends BirdFlock> void registerSwiftlet(EntityType<T> type) {
         register(type,SwiftletFlockModel.LAYER,SwiftletFlockModel::createBodyLayer,SwiftletFlockModel::new,false);

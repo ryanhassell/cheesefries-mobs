@@ -1,0 +1,38 @@
+@art 1
+@name rock_dove_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Slate hood, green throat, violet flash, barred wing
+
+[palette base]
+a = 151824 rim
+b = 272e3f quill
+c = 424e65 slate
+d = 5f6f86 head
+e = 8092a7 grey
+f = a5b5c6 silver
+g = cad4dc light
+h = 26555b pine
+i = 408784 green
+j = 73b2a0 gleam
+k = 614567 plum
+l = a36492 violet
+
+[rock_dove_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aeddca.....
+....afeedcca....
+...aeddddccba...
+...ajjiicccba...
+..aijiihhhkcca..
+..afihhlllkcda..
+..agffekkkeeea..
+..agfffedcbbea..
+..affecbbbeefa..
+..acbbbffefeca..
+..abbfffeebbba..
+...aeffbbbcca...
+....abbbddca....
+.....abbbba.....
+......aaaa......

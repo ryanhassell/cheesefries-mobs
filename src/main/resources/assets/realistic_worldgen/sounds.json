@@ -2266,5 +2266,6 @@
       }
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.ostrich.footfall_run"
-  }
+  },
+  "mob.rock_dove.coo": {"subtitle": "subtitles.realistic_worldgen.mob.rock_dove.coo", "sounds": [{"name": "realistic_worldgen:ambient/mob_rock_dove_coo", "stream": false}]}
 }

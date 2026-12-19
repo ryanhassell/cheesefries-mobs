@@ -58,7 +58,7 @@ import java.util.List;
 public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
     public enum Mode {ROOST,FEED,WHEEL,STREAM}
     /** What a stream does at its last waypoint. */
-    public enum End {ROOST,WHEEL,DISCARD}
+    public enum End {ROOST,WHEEL,DISCARD,FEED}
     /** A precomputed stream: air waypoints in order, what happens at the end and, for {@link End#ROOST}, where. */
     public record Stream(List<Vec3> route,End end,BlockPos roostAt,Direction roostFace) {
         public Stream {route=List.copyOf(route);}
@@ -408,6 +408,7 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
         var done=stream;
         stream=null;
         switch(done.end()) {
+            case FEED->land(Vec3.atBottomCenterOf(done.roostAt()));
             case ROOST->roost(done.roostAt(),done.roostFace());
             case DISCARD->discard();
             case WHEEL->{setMode(Mode.FEED);startWheel(getX()+1,getZ());}
@@ -422,6 +423,7 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
         nests.add(pos.immutable());
         return true;
     }
+    protected void releaseNest(BlockPos at) {nests.remove(at);}
     public List<BlockPos> nests() {return List.copyOf(nests);}
     /** The next nest to visit, in turn; null when it keeps none. */
     public BlockPos nextNest() {

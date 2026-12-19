@@ -1,0 +1,199 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.Heights;
+import org.realisticworldgen.fabric.RegionalWeatherService;
+import org.realisticworldgen.fabric.bird.*;
+import org.realisticworldgen.fabric.mob.MobSpawns;
+
+import java.util.ArrayList;
+
+/** One flock owns one ledge. A feeding patch is chosen without consulting underground features. */
+public final class RockDoveFlock extends BirdFlock {
+    private static final BirdEggs.Species DOVE=BirdEggs.Species.ROCK_DOVE;
+    private static final EntityDataAccessor<Boolean> LOOSE=SynchedEntityData.defineId(RockDoveFlock.class,EntityDataSerializers.BOOLEAN);
+    private BlockPos ledge,field;
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(LOOSE,false);
+    }
+    private int nextTrip,tripTicks,arcEnd;
+    private boolean returning;
+
+    public RockDoveFlock(EntityType<? extends BirdFlock> type,Level level) {super(type,level);}
+
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
+                                                  EntitySpawnReason reason,SpawnGroupData group) {
+        var data=super.finalizeSpawn(level,difficulty,reason,group);
+        setCount(rollCount(random,8,20));
+        ledge=blockPosition().immutable();
+        roost(ledge,wall());
+        nextTrip=tickCount+60+random.nextInt(60);
+        return data;
+    }
+
+    private Direction wall() {
+        for(var d:Direction.Plane.HORIZONTAL) {
+            var side=ledge.relative(d);
+            if(level().hasChunkAt(side)&&level().getBlockState(side).isSolidRender()) return d;
+        }
+        return Direction.NORTH;
+    }
+
+    @Override protected boolean canForage() {return false;}
+
+    @Override protected int surfaceAt(int x,int z) {
+        if(!level().hasChunkAt(new BlockPos(x,0,z))) return blockPosition().getY()-3;
+        return super.surfaceAt(x,z);
+    }
+
+    @Override protected boolean landable(BlockPos at) {
+        return level().hasChunkAt(at)&&super.landable(at);
+    }
+
+    static boolean daytime(long ticks) {return Math.floorMod(ticks,24000)<11600;}
+
+    @Override public void serverStep() {
+        if(!(level() instanceof ServerLevel server)) return;
+        if(ledge==null) ledge=blockPosition().immutable();
+        if(mode()==Mode.STREAM) {
+            // Never push into unloaded terrain or hover indefinitely behind a player-built obstruction.
+            if(stream()==null||++tripTicks>880||horizontalCollision||!server.hasChunkAt(BlockPos.containing(stream().route().get(waypoint())))) {
+                startWheel(getX()+1,getZ());
+                nextTrip=tickCount+180;
+            }
+        }
+        // Mob.move accumulates fall distance even on a powered descent. A landing must not
+        // damage the flock and trigger a second, spurious panic wheel.
+        if(mode()!=Mode.FEED) resetFallDistance();
+        super.serverStep();
+        entityData.set(LOOSE,mode()==Mode.STREAM&&waypoint()>1&&waypoint()<=arcEnd);
+        if(mode()==Mode.STREAM||mode()==Mode.WHEEL) return;
+        if(mode()==Mode.ROOST && ((tickCount+seed())&255)==0) duty(server);
+        if(((tickCount+seed())&511)==0&&!isSilent()&&Math.floorMod(server.getDefaultClockTime(),24000)<13300)
+            playSound(BigFaunaCall.ROCK_DOVE_COO.event(),.22F,.97F+.06F*random.nextFloat());
+        if(tickCount<nextTrip) return;
+        nextTrip=tickCount+100;
+        boolean day=daytime(server.getDefaultClockTime());
+        if(mode()==Mode.ROOST&&day) {
+            if(field==null||!landable(field)) field=findField(server);
+            if(field!=null) fly(server,field,false);
+        } else if(mode()==Mode.FEED&&!day&&server.hasChunkAt(ledge)) {
+            if(!landable(ledge)) ledge=blockPosition().immutable();
+            fly(server,ledge,true);
+        }
+    }
+
+    private BlockPos findField(ServerLevel server) {
+        int start=random.nextInt(12);
+        for(int i=0;i<12;i++) {
+            double heading=(start+i)*Math.PI/6;
+            int radius=36+random.nextInt(17);
+            int x=ledge.getX()+(int)Math.round(radius*Math.cos(heading));
+            int z=ledge.getZ()+(int)Math.round(radius*Math.sin(heading));
+            if(!server.hasChunkAt(new BlockPos(x,0,z))) continue;
+            int y=Heights.top(server,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z)+1;
+            BlockPos at=new BlockPos(x,y,z);
+            if(Math.abs(y-ledge.getY())<=12&&landable(at)&&server.canSeeSky(at)) return at;
+        }
+        return null;
+    }
+
+    private void fly(ServerLevel server,BlockPos to,boolean home) {
+        Vec3 dest=Vec3.atBottomCenterOf(to);
+        double high=Math.max(dest.y,getY())+22;
+        if(high>=server.getMaxY()) return;
+        Vec3 a=new Vec3(getX(),high,getZ()),b=new Vec3(dest.x,high,dest.z);
+        for(int i=0;i<=12;i++) {
+            BlockPos p=BlockPos.containing(a.lerp(b,i/12.0));
+            if(!server.hasChunkAt(p)||!server.canSeeSky(p)) {if(!home) field=null;return;}
+        }
+        var weather=RegionalWeatherService.sampleAt(server,getX(),getZ());
+        Vec3 wind=weather==null?Vec3.ZERO:new Vec3(weather.windXMps(),0,weather.windZMps());
+        var flight=DoveRoute.plan(MobSpawns.planet(server),new DoveRoute.Leg(a,b),wind,seed());
+        var route=new ArrayList<>(flight.path());
+        route.add(dest);
+        tripTicks=0;
+        arcEnd=flight.confused()?DoveRoute.ARC+1:0;
+        returning=home;
+        beginStream(new Stream(route,home?End.ROOST:End.FEED,to,home?wall():Direction.UP));
+    }
+
+    public boolean confused() {return mode()==Mode.STREAM&&entityData.get(LOOSE);}
+    public boolean returning() {return mode()==Mode.STREAM&&returning;}
+
+    @Override public void land(Vec3 at) {resetFallDistance();super.land(at);setArea(at);}
+    @Override public void roost(BlockPos at,Direction face) {resetFallDistance();super.roost(at,face);setArea(position());}
+
+    private void duty(ServerLevel level) {
+        if(!level.hasChunkAt(ledge)||!BirdSeason.nesting(level,ledge)||
+                !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)) return;
+        BlockPos at=nextNest();
+        if(at!=null) {
+            if(!level.hasChunkAt(at)) return;
+            var state=level.getBlockState(at);
+            if(!Nests.isNest(state,BirdNestBlock.Kind.LEDGE)||state.getValue(BirdNestBlock.SPECIES)!=DOVE) {
+                releaseNest(at);
+                NestClaims.release(level,at,getUUID(),null);
+                return;
+            }
+            if(!NestClaims.claim(level,at,getUUID(),null)) return;
+            if(!BirdNestBlock.finished(state)) Nests.build(level,at,state);
+            else if(state.getValue(BirdNestBlock.EGGS)<2&&BirdNestBlock.laid(state,DOVE)!=null)
+                Nests.lay(level,at,state,DOVE);
+            return;
+        }
+        if(!NestLedger.allows(level,ledge,DOVE)) return;
+        var site=NestSites.ledge(new NestSites.LevelTerrain(level),ledge,random,
+                p->!p.equals(ledge)&&level.hasChunkAt(p)&&NestClaims.free(level,p,getUUID(),null));
+        if(site==null) return;
+        var pos=site.pos();
+        var nest=Nests.fresh(level,pos,BirdNestBlock.Kind.LEDGE,DOVE);
+        if(nest==null||!NestClaims.claim(level,pos,getUUID(),null)) return;
+        if(!level.setBlock(pos,nest,3)) {NestClaims.release(level,pos,getUUID(),null);return;}
+        NestLedger.of(level).plan(pos,DOVE,BirdNestBlock.Kind.LEDGE,level.getGameTime());
+        addNest(pos);
+    }
+
+    static LevelClock.Fledger fledger(LevelClock.Fledger previous) {
+        return (level,nest,species,n)->{
+            if(species!=DOVE) {previous.fledge(level,nest,species,n);return;}
+            var at=Vec3.atCenterOf(nest);
+            var flock=level.getEntitiesOfClass(RockDoveFlock.class,new AABB(at,at).inflate(64),f->f.isAlive())
+                    .stream().min(java.util.Comparator.comparingDouble(f->f.distanceToSqr(at))).orElse(null);
+            if(flock!=null) {flock.fledge(n);return;}
+            var young=RockDoveContent.ROCK_DOVE.create(level,EntitySpawnReason.NATURAL);
+            if(young==null) return;
+            young.ledge=nest.above();
+            young.roost(young.ledge,young.wall());
+            young.setCount(Math.max(COUNT_MIN,n));
+            young.setStocked(true);
+            level.addFreshEntity(young);
+        };
+    }
+
+    @Override protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        if(ledge!=null) output.putLong("DoveLedge",ledge.asLong());
+        if(field!=null) output.putLong("DoveField",field.asLong());
+    }
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        ledge=BlockPos.of(input.getLongOr("DoveLedge",blockPosition().asLong()));
+        field=input.getLong("DoveField").map(BlockPos::of).orElse(null);
+    }
+}
