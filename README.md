@@ -4,6 +4,13 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Cave flocks and multiplayer in 0.54.1
+
+- Distant bat colonies follow the time of day even when you can see their cave from outside simulation distance. A cave keeps a single flock during rapid travel.
+- Oilbirds still react to nearby torches, lanterns and campfires. The server now skips sections that contain no suitable light source.
+- Changing dimensions clears old baitball displays. Invalid baitball coordinates are rejected.
+- The wildlife roster is unchanged. See the [0.54.0 roster and variants](https://github.com/ryanhassell/cheesefries-mobs/releases/tag/v0.54.0).
+
 ## Cliffs and caves in 0.54.0
 
 - **Bighorn sheep** travel in bands on dry, sunny slopes below the high crags. Watch the rams rear and clash. At an exposed seam of at least six nearby halite blocks, adults take turns licking the rock. A salt pile gives one animal a place to lick. Use a ram horn on rock salt to scrape off salt.
@@ -691,13 +698,13 @@ are included with the source.
 
 </details>
 
-## Install 0.54.0
+## Install 0.54.1
 
-**Start a new generation 240 planet.** Keep generation 239 saves on Core 0.9.1 and World Generator 0.10.1 with Biomes 0.3.3 and Mobs 0.52.0 if installed. Keep older saves on their original versions. Install matching versions on the client and server.
+Back up your world before updating. Generation 240 planets can stay on generation 240. Keep generation 239 worlds on Core 0.9.1 and World Generator 0.10.1 with Biomes 0.3.3 and Mobs 0.52.0 if installed. Keep older worlds on their original versions. Install matching versions on the client and server.
 
-Download [`cheesefries-mobs-0.54.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.54.0/cheesefries-mobs-0.54.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.54.1.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.54.1/cheesefries-mobs-0.54.1.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
-Requires [Core 0.10.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.10.0) and [World Generator 0.11.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.11.0). [Biomes 0.4.0](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.0) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Requires [Core 0.10.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.10.1) and [World Generator 0.11.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.11.1). [Biomes 0.4.1](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.1) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
 
@@ -713,7 +720,7 @@ Gradle fetches the matching Cheesefries dependencies from their GitHub releases.
 
 ## Wildlife game test
 
-On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes five bear encounters, a provoked snow leopard and both penguin displays, checks render states for 131 entries including the red panda, the dragonfly, the spotted garden eel, the whale shark, the platypus, the Lurker, black bears and both hunting owls, checks all five hollow woods, a sable choosing and leaving its den, anglerfish cooking and lure scans, player and predator sculpin catches and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
+On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes five bear encounters, a provoked snow leopard and both penguin displays, checks render states for 202 entries including the red panda, the dragonfly, the spotted garden eel, the whale shark, the platypus, the Lurker, black bears and both hunting owls, checks all five hollow woods, a sable choosing and leaving its den, anglerfish cooking and lure scans, player and predator sculpin catches and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
 
 Use `./gradlew -PmercuryTest runClientGameTest` for the dedicated Lurker test. It checks pursuit, hit rejection, poison duration, damage and expiration. It also checks that the surface excludes Lurkers. With Biomes present it runs Minecraft’s spawn routine in a generated chamber. With the base pair alone it verifies the same location excludes Lurkers.
 
@@ -773,6 +780,6 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Related mods
 
-[Core 0.10.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.10.0) · [World Generator 0.11.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.11.0) · [Biomes 0.4.0](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.0)
+[Core 0.10.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.10.1) · [World Generator 0.11.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.11.1) · [Biomes 0.4.1](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.1)
 
 Released under the [MIT license](LICENSE).

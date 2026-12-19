@@ -146,6 +146,8 @@ public final class CheesefriesMobsClient implements ClientModInitializer {
             var level=context.client().level;
             if(level!=null) BaitballChurn.receive(packet,level.getGameTime());
         });
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register(
+                (client,level)->BaitballChurn.forget());
         ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->BaitballChurn.forget());
     }
 }

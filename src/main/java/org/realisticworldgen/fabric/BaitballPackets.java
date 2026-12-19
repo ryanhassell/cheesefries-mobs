@@ -27,7 +27,7 @@ public final class BaitballPackets {
         },b->{
             int id=b.readInt();float x=b.readFloat(),y=b.readFloat(),z=b.readFloat(),radius=b.readFloat();
             int fish=b.readShort();float packed=b.readFloat();
-            if(!Float.isFinite(x)||!Float.isFinite(y)||!Float.isFinite(z)||!(radius>=0&&radius<16)||fish<0||fish>512)
+            if(!Float.isFinite(x)||!Float.isFinite(y)||!Float.isFinite(z)||!(radius>=0&&radius<16)||fish<0||fish>512||!Float.isFinite(packed))
                 throw new IllegalArgumentException("Invalid baitball");
             return new Ball(id,x,y,z,radius,fish,Math.max(0,Math.min(1,packed)));
         });

@@ -12,7 +12,8 @@ public final class ColonyClientTest implements FabricClientGameTest {
     @Override public void runTest(ClientGameTestContext context) {
         context.runOnClient(c -> {
             c.options.renderDistance().set(10);
-            c.options.simulationDistance().set(9);
+            // Watch the spiral from loaded chunks outside entity simulation.
+            c.options.simulationDistance().set(4);
         });
         try (var world = context.worldBuilder().adjustSettings(state -> {
             state.setSeed("847");

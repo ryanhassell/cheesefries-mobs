@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.UUID;
+import java.lang.ref.WeakReference;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -51,7 +51,16 @@ public final class CaveColonyContent {
     }
     private static final Map<ServerLevel,Colonies> worlds=new WeakHashMap<>();
     private static void tick(ServerLevel level) {
-        if(level.getGameTime()%20!=0||level.players().isEmpty()||!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS))return;
+        if(level.getGameTime()%5!=0||level.players().isEmpty())return;
+        boolean spawn=level.getGameTime()%20==0&&level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS);
+        Colonies current;
+        synchronized(worlds){current=worlds.get(level);}
+        if(current!=null) {
+            current.refresh(level);
+            if(spawn)current.visit(level);
+            return;
+        }
+        if(!spawn)return;
         var model=MobSpawns.planet(level);
         if(model==null)return;
         Colonies colonies;
@@ -60,18 +69,30 @@ public final class CaveColonyContent {
     }
     private static final class Colonies {
         private final CompletableFuture<List<CaveFlight.Path>> flights;
-        private final Map<CaveFlight.Path,UUID> active=new HashMap<>();
+        // A freshly added flock can be in a loaded chunk before the UUID lookup
+        // exposes it. Track the actual entity through that interval. A weak value
+        // also avoids retaining the ServerLevel through its own cache.
+        private final Map<CaveFlight.Path,WeakReference<CaveColony>> active=new HashMap<>();
         private final int seed;
         Colonies(PlanetModel model) {
             seed=Long.hashCode(model.seed);
             flights=CompletableFuture.supplyAsync(()->ColonyRoutes.plan(model).stream().map(CaveFlight.Path::new).toList());
         }
+        void refresh(ServerLevel level) {
+            var it=active.values().iterator();
+            while(it.hasNext()) {
+                var flock=it.next().get();
+                if(flock!=null&&flock.isAlive()) {
+                    if(!level.isPositionEntityTicking(flock.blockPosition()))flock.updateDistant();
+                    if(flock.isAlive())continue;
+                }
+                it.remove();
+            }
+        }
         void visit(ServerLevel level) {
             if(!flights.isDone()||flights.isCompletedExceptionally())return;
             for(var path:flights.getNow(List.of())) {
-                var uuid=active.get(path);
-                if(uuid!=null&&level.getEntity(uuid) instanceof CaveColony existing&&existing.isAlive())continue;
-                active.remove(path);
+                if(active.containsKey(path))continue;
                 var sample=path.at(level.getDefaultClockTime());
                 if(sample.phase()==CaveFlight.Phase.AWAY)continue;
                 var at=sample.at();
@@ -82,7 +103,7 @@ public final class CaveColonyContent {
                 var flock=type.create(level,EntitySpawnReason.NATURAL);
                 if(flock==null)continue;
                 flock.place(path,seed^Integer.rotateLeft(path.route().room().segment()*1640531527,9));
-                if(level.addFreshEntity(flock))active.put(path,flock.getUUID());
+                if(level.addFreshEntity(flock))active.put(path,new WeakReference<>(flock));
             }
         }
     }

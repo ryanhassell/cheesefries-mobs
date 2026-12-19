@@ -66,15 +66,59 @@ public final class CaveColony extends BirdFlock {
         }
         // A cave with glow berries is still a roost. Watch for nearby lamps,
         // even when vines or an overhang interrupt block light propagation.
-        var pos=blockPosition();
-        for(var at:BlockPos.betweenClosed(pos.offset(-reach,-reach,-reach),pos.offset(reach,reach,reach))) {
-            if(at.distSqr(pos)>reach*reach||!level().hasChunkAt(at))continue;
-            var state=level().getBlockState(at);
-            if(state.getLightEmission()>0&&(state.getBlock() instanceof net.minecraft.world.level.block.TorchBlock
-                    ||state.getBlock() instanceof net.minecraft.world.level.block.LanternBlock
-                    ||state.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock))return true;
+        return level() instanceof net.minecraft.server.level.ServerLevel server&&lampNearby(server,blockPosition(),reach);
+    }
+
+    static boolean lamp(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getLightEmission()>0&&(state.getBlock() instanceof net.minecraft.world.level.block.TorchBlock
+                ||state.getBlock() instanceof net.minecraft.world.level.block.LanternBlock
+                ||state.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock);
+    }
+
+    /** In an unlit room this checks at most eight section palettes, without
+     *  touching individual cells or asking the game to load a chunk. */
+    static boolean lampNearby(net.minecraft.server.level.ServerLevel server,BlockPos pos,int reach) {
+        int x=pos.getX(),y=pos.getY(),z=pos.getZ();
+        int y0=Math.max(server.getMinY(),y-reach),y1=Math.min(server.getMaxY(),y+reach);
+        for(int cx=(x-reach)>>4;cx<=(x+reach)>>4;cx++)for(int cz=(z-reach)>>4;cz<=(z+reach)>>4;cz++) {
+            var chunk=server.getChunkSource().getChunkNow(cx,cz);
+            if(chunk==null)continue;
+            for(int cy=y0>>4;cy<=y1>>4;cy++) {
+                var section=chunk.getSection(server.getSectionIndexFromSectionY(cy));
+                if(section.hasOnlyAir()||!section.maybeHas(CaveColony::lamp))continue;
+                for(int dx=Math.max(x-reach,cx*16);dx<=Math.min(x+reach,cx*16+15);dx++)
+                    for(int dz=Math.max(z-reach,cz*16);dz<=Math.min(z+reach,cz*16+15);dz++) {
+                        int d2=(x-dx)*(x-dx)+(z-dz)*(z-dz);
+                        if(d2>reach*reach)continue;
+                        for(int dy=Math.max(y0,cy*16);dy<=Math.min(y1,cy*16+15);dy++) {
+                            if(d2+(y-dy)*(y-dy)<=reach*reach&&lamp(section.getBlockState(dx&15,dy&15,dz&15)))return true;
+                        }
+                    }
+            }
         }
         return false;
+    }
+
+    private CaveFlight.Sample visibleSample() {
+        var sample=path.at(level().getDefaultClockTime());
+        var at=sample.at();
+        if(sample.phase()==CaveFlight.Phase.AWAY||!level().hasChunkAt(BlockPos.containing(at))
+                ||level().getNearestPlayer(at.x,at.y,at.z,156,false)==null) {
+            discard();
+            return null;
+        }
+        return sample;
+    }
+
+    /** Tracking can extend beyond simulation distance. Only advance the flight
+     *  clock here, never AI, sounds or nesting in an inactive chunk. */
+    void updateDistant() {
+        var sample=visibleSample();
+        if(sample==null)return;
+        alarm=0;
+        if(sample.phase()==CaveFlight.Phase.ROOST&&mode()==Mode.ROOST)return;
+        if(sample.phase()==CaveFlight.Phase.SPIRAL&&mode()==Mode.FEED)return;
+        follow(sample);
     }
 
     @Override public void serverStep() {
@@ -83,13 +127,8 @@ public final class CaveColony extends BirdFlock {
             setMode(Mode.ROOST);
             return;
         }
-        var sample=path.at(level().getDefaultClockTime());
-        var at=sample.at();
-        if(sample.phase()==CaveFlight.Phase.AWAY||!level().hasChunkAt(BlockPos.containing(at))
-                ||level().getNearestPlayer(at.x,at.y,at.z,156,false)==null) {
-            discard();
-            return;
-        }
+        var sample=visibleSample();
+        if(sample==null)return;
         if(alarm>0)alarm--;
         if(!bats()&&!isSilent()&&alarm==0&&Math.floorMod(tickCount+seed,
                 sample.phase()==CaveFlight.Phase.ROOST?114:42)==0)
