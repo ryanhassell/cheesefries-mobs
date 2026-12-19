@@ -35,6 +35,8 @@ public final class MarmotColonies {
     public static final double DIP_MIN=15,DIP_MAX=50;
     /** Mouths stand 3 to 9 blocks from the colony's centre and at least {@link #APART} from each other. */
     public static final int RING_MIN=3,RING_MAX=9,APART=5;
+    // A mouth on the rim may point away from the centre for the entire burrow.
+    static final int ORE_REACH=RING_MAX+LINE;
 
     /** Whether a column is montane grass a colony may stand on ({@code MarmotContent.colonyColumn}); asked once per cell, at its centre. */
     @FunctionalInterface public interface Field {boolean ground(int x,int z);}
@@ -165,7 +167,8 @@ public final class MarmotColonies {
             var deposits=Deposits.of(model);
             return new MarmotColonies(model.seed,(x,z)->MarmotContent.colonyColumn(model,x,z),
                     (x,z)->(int)Math.floor(model.column(x,z).height()),
-                    colony->oreOf(deposits.near(colony.x()-RING_MAX-4,colony.z()-RING_MAX-4,colony.x()+RING_MAX+4,colony.z()+RING_MAX+4)));
+                    colony->oreOf(deposits.near(colony.x()-ORE_REACH,colony.z()-ORE_REACH,
+                            colony.x()+ORE_REACH,colony.z()+ORE_REACH)));
         });
     }
     /** The ore reading of a list of bodies: a block is gold where a GOLD_LODE or EPITHERMAL_GOLD body's part there is ORE. */
