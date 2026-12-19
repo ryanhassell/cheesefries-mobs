@@ -340,6 +340,9 @@ public final class LandStock {
         rows.add(row("okapi",()->org.realisticworldgen.fabric.fauna.OkapiContent.TYPE,
                 org.realisticworldgen.fabric.fauna.Okapi::habitat,2,1,1,1,1,FAR_MIN,FAR_MAX));
 
+        rows.add(new Row("bighorn_sheep",()->org.realisticworldgen.fabric.fauna.BighornContent.TYPE,
+                org.realisticworldgen.fabric.fauna.Bighorn::habitat,When.DAY,8,8,4,8,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
+
         rows.add(new Row("yak",()->org.realisticworldgen.fabric.fauna.YakContent.TYPE,
                 org.realisticworldgen.fabric.fauna.Yak::habitat,When.DAY,6,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
 

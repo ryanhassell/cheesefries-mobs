@@ -1,0 +1,72 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": [
+            {
+              "type": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "max": 2.0,
+                "min": 1.0
+              }
+            },
+            {
+              "type": "minecraft:furnace_smelt",
+              "condition": {
+                "type": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                  "minecraft:flags": {
+                    "is_on_fire": true
+                  }
+                }
+              }
+            }
+          ],
+          "name": "minecraft:mutton",
+          "condition": {
+            "entity": "this",
+            "predicate": {
+              "minecraft:flags": {
+                "is_baby": false
+              }
+            },
+            "type": "minecraft:entity_properties"
+          }
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:leather",
+          "condition": {
+            "entity": "this",
+            "predicate": {
+              "minecraft:flags": {
+                "is_baby": false
+              }
+            },
+            "type": "minecraft:entity_properties"
+          },
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 0,
+              "max": 2
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "random_sequence": "realistic_worldgen:entities/bighorn_sheep"
+}

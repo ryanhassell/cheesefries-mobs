@@ -173,6 +173,7 @@ public final class MoreFaunaContent {
         NautilusReef.register();
         WhaleSharkContent.register();
         KangarooContent.register();
+        BighornContent.register();
         YakContent.register();
         OkapiContent.register();
         TigerContent.register();
@@ -303,6 +304,7 @@ public final class MoreFaunaContent {
         MantaRayContent.registerAttributes();
         WhaleSharkContent.registerAttributes();
         KangarooContent.registerAttributes();
+        BighornContent.registerAttributes();
         YakContent.registerAttributes();
         OkapiContent.registerAttributes();
         TigerContent.registerAttributes();

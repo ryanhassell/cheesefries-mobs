@@ -5,36 +5,20 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import org.realisticworldgen.fabric.WorldgenContent;
 
-/** R287's HOOK, and nothing more than a hook -- read this before assuming the licks exist.
- *
- *  R287 asks for mineral licks as a LANDFORM: "bare, trampled patches of salty or mineral ground -- a cut bank of
- *  salty clay, a crust round a saline seep, an ash-rich patch of volcanic soil -- caused by the existing evaporite,
- *  spring and volcanic-soil fields", with paths converging on them and licked hollows in the bank. Nothing of that is
- *  built: there is no worldgen pass, no block, no biome claim and no census for it, and this class does not pretend
- *  otherwise. What it does is give R331's ibex -- which is finished, and whose whole reachability depends on coming
- *  DOWN to a lick -- one place to ask the question, so that when R287 is written the animals already looking for a
- *  lick find one without any of them being edited.
- *
- *  <h2>What R287 has to do when it arrives</h2>
- *  Implement {@link #placed} and delete the fallback. The signature is deliberately the smallest one that can serve
- *  a landform: a position and a reach, answering with the block a tongue is actually put on, because an animal needs
- *  a face to stand at rather than the middle of a patch. Everything else an animal needs -- how long it stays, what
- *  it does while it is there, whether the ground wears bare -- belongs to the animal and to R287's own block, not
- *  here.
- *
- *  <h2>What answers today</h2>
- *  The SALT THIS MOD ALREADY HAS, which is not a placeholder pretending to be a lick: it is the honest subset of
- *  R287 that exists. R249's halite is rock salt, and a cliff-country ibex working an exposed vein of it is the real
- *  behaviour on real ground. R213's pointed halite and halite clusters are the same rock. And a {@code salt_pile}
- *  is a block A PLAYER CAN PUT DOWN, which turns the hook into a live interaction long before R287: an ibex stands
- *  on ledges a player cannot follow, and laying salt at the foot of the crag is the one way to bring one down to
- *  where it is reachable. That is R331's own sentence -- "coming down to the mineral licks of R287 ... which is
- *  where it is reachable" -- made true today with a block that already exists, rather than waited for. */
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Predicate;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import org.realisticworldgen.fabric.Heights;
+
+/** Ibex use individual salt faces. A bighorn band visits a ledge with six exposed faces
+ *  or a player's salt pile. All searches read blocks already in loaded chunks. */
 public final class MineralLicks {
     private MineralLicks() {}
 
-    /** Whether a block face is worth putting a tongue on. R287 will widen this to its own licked ground; today it is
-     *  the salt rock and the salt this mod already has, and a player's own salt pile. */
     public static boolean salty(BlockState state) {
         return state.is(WorldgenContent.HALITE)
                 ||state.is(WorldgenContent.POINTED_HALITE)
@@ -42,25 +26,78 @@ public final class MineralLicks {
                 ||state.is(WorldgenContent.SALT_PILE);
     }
 
-    /** R287's own licks, when there are any. Returns null today, always, and is the ONE method R287 replaces.
-     *
-     *  It is separate from {@link #nearest} rather than folded into it so that the day R287 lands, the fallback can
-     *  be deleted in one line and nothing that calls it has to be found first. */
-    @SuppressWarnings("unused")
-    private static BlockPos placed(LevelReader level,BlockPos from,int reach) {
+    static final int MIN_FACES=6, RADIUS=6;
+    record Site(List<BlockPos> faces,boolean pile) {
+        Site {faces=List.copyOf(faces);}
+        boolean active(Predicate<BlockPos> exposed) {
+            int left=pile?1:MIN_FACES;
+            for(var p:faces) if(exposed.test(p)&&--left==0) return true;
+            return false;
+        }
+        boolean exposed(LevelReader level,BlockPos p) {
+            return level.hasChunkAt(p)&&level.getBlockState(p).is(pile?WorldgenContent.SALT_PILE:WorldgenContent.HALITE)
+                    &&level.getBlockState(p.above()).isAir();
+        }
+        BlockPos reserve(Spots.Claims claims,UUID who,RandomSource random,BlockPos from,long now,Predicate<BlockPos> exposed) {
+            if(!active(exposed)) return null;
+            // If already within licking distance, wait for one of those faces.
+            // Taking a free face across a gap can strand two sheep on opposite sides.
+            var candidates=faces.stream().filter(exposed).toList();
+            var here=net.minecraft.world.phys.Vec3.atBottomCenterOf(from);
+            var close=candidates.stream().filter(p->here.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(p))
+                    <=LickGoal.AT*LickGoal.AT).toList();
+            return LooseSpots.pickClaimed(random,close.isEmpty()?candidates:close,claims,
+                    LooseSpots.LICK,LooseSpots.LICK_CAPACITY,who,p->-p.distSqr(from),.35,now);
+        }
+    }
+
+    /** Prefer the nearest full ledge, measuring in the horizontal plane. Only a compact
+     *  shelf qualifies. Keep at most twelve faces so rechecking a visit stays cheap. */
+    static Site ledge(BlockPos from,List<BlockPos> rock) {
+        if(rock.size()<MIN_FACES) return null;
+        var centers=new ArrayList<>(rock);
+        centers.sort(java.util.Comparator.comparingDouble(p->p.distSqr(from)));
+        var byColumn=new java.util.HashMap<Long,BlockPos>();
+        for(var p:rock) byColumn.put(BlockPos.asLong(p.getX(),0,p.getZ()),p);
+        for(var center:centers) {
+            var shelf=new ArrayList<BlockPos>();
+            for(int dx=-RADIUS;dx<=RADIUS;dx++) for(int dz=-RADIUS;dz<=RADIUS;dz++) {
+                if(dx*dx+dz*dz>RADIUS*RADIUS) continue;
+                var p=byColumn.get(BlockPos.asLong(center.getX()+dx,0,center.getZ()+dz));
+                if(p!=null&&Math.abs(p.getY()-center.getY())<=1&&center.distSqr(p)<=RADIUS*RADIUS) shelf.add(p);
+                if(shelf.size()==12) return new Site(shelf,false);
+            }
+            if(shelf.size()>=MIN_FACES) return new Site(shelf,false);
+        }
         return null;
     }
 
-    /** The nearest salty face an animal will work, or null. Searched as expanding shells out from the position, so
-     *  the common case -- an animal already standing beside one -- costs a handful of block reads rather than a
-     *  cube scan, and so the block that comes back is the NEAREST one and the animal does not walk past a lick to
-     *  reach another.
-     *
-     *  @param down how far below the animal to look, which is the whole point for a cliff animal: an ibex is above
-     *              its lick, never level with it. */
+    /** One surface pass per planned visit. Avoid the cubic search used for solitary cliff faces. */
+    static Site placed(LevelReader level,BlockPos from,int reach,int down,int up) {
+        var rock=new ArrayList<BlockPos>();
+        BlockPos pile=null;
+        var at=new BlockPos.MutableBlockPos();
+        int x0=from.getX()-reach,z0=from.getZ()-reach,x1=from.getX()+reach,z1=from.getZ()+reach;
+        for(int cx=x0>>4;cx<=x1>>4;cx++) for(int cz=z0>>4;cz<=z1>>4;cz++) {
+            if(!level.hasChunk(cx,cz)) continue;
+            var chunk=level.getChunk(cx,cz,ChunkStatus.FULL,false);
+            if(chunk==null) continue;
+            for(int x=Math.max(cx*16,x0);x<=Math.min(cx*16+15,x1);x++)
+                for(int z=Math.max(cz*16,z0);z<=Math.min(cz*16+15,z1);z++) {
+                    int y=Heights.top(chunk,Heightmap.Types.WORLD_SURFACE,x,z);
+                    if(y<from.getY()-down||y>from.getY()+up) continue;
+                    at.set(x,y,z);
+                    var state=chunk.getBlockState(at);
+                    if(!state.is(WorldgenContent.SALT_PILE)&&!state.is(WorldgenContent.HALITE)) continue;
+                    if(!chunk.getBlockState(at.above()).isAir()) continue;
+                    if(state.is(WorldgenContent.HALITE)) rock.add(at.immutable());
+                    else if(pile==null||at.distSqr(from)<pile.distSqr(from)) pile=at.immutable();
+                }
+        }
+        return pile==null?ledge(from,rock):new Site(List.of(pile),true);
+    }
+
     public static BlockPos nearest(LevelReader level,BlockPos from,int reach,int down,int up) {
-        var placed=placed(level,from,reach);
-        if(placed!=null) return placed;
         var cursor=new BlockPos.MutableBlockPos();
         for(int r=0;r<=reach;r++) {
             BlockPos best=null;double closest=Double.MAX_VALUE;
@@ -68,7 +105,7 @@ public final class MineralLicks {
                 if(r>0&&Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
                 for(int dy=-down;dy<=up;dy++) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                    if(!salty(level.getBlockState(cursor))) continue;
+                    if(!level.hasChunkAt(cursor)||!salty(level.getBlockState(cursor))) continue;
                     // A face has to be reachable to be licked: something with air over it, not a vein sealed in rock.
                     if(!level.getBlockState(cursor.above()).isAir()) continue;
                     double d=cursor.distSqr(from);
@@ -96,6 +133,6 @@ public final class MineralLicks {
     }
     /** A salty face with air over it (reachable: not a vein sealed in rock). */
     public static boolean isFace(LevelReader level,BlockPos at) {
-        return salty(level.getBlockState(at))&&level.getBlockState(at.above()).isAir();
+        return level.hasChunkAt(at)&&salty(level.getBlockState(at))&&level.getBlockState(at.above()).isAir();
     }
 }

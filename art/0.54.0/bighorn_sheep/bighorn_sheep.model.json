@@ -1,0 +1,546 @@
+{
+ "name": "bighorn_sheep",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "person",
+ "budget": 15,
+ "join_focus": [
+  "neck",
+  "head"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    11,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -4,
+      7,
+      -7
+     ],
+     "size": [
+      8,
+      8,
+      15
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "body",
+   "pivot": [
+    0,
+    12,
+    -5
+   ],
+   "rotation": [
+    -2,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3.5,
+      10,
+      -10
+     ],
+     "size": [
+      7,
+      7,
+      6
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [
+    0,
+    15,
+    -8
+   ],
+   "rotation": [
+    -9,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3,
+      13.8,
+      -13
+     ],
+     "size": [
+      6,
+      6,
+      6
+     ],
+     "inflate": 0.08,
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "muzzle",
+   "parent": "head",
+   "pivot": [
+    0,
+    15.5,
+    -12.6
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -2,
+      13.86,
+      -15.7
+     ],
+     "size": [
+      4,
+      3,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "crest_l",
+   "parent": "head",
+   "pivot": [
+    -2.7,
+    18.6,
+    -11
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -5,
+      18.3,
+      -12.4
+     ],
+     "size": [
+      3,
+      3,
+      6
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "crest_r",
+   "parent": "head",
+   "pivot": [
+    2.7,
+    18.6,
+    -11
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      2,
+      18.3,
+      -12.4
+     ],
+     "size": [
+      3,
+      3,
+      6
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "bend_l",
+   "parent": "crest_l",
+   "pivot": [
+    -4,
+    19,
+    -7
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -5.4,
+      14.6,
+      -7.75
+     ],
+     "size": [
+      2,
+      6,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "bend_r",
+   "parent": "crest_r",
+   "pivot": [
+    4,
+    19,
+    -7
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      3.4,
+      14.6,
+      -7.75
+     ],
+     "size": [
+      2,
+      6,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "tip_l",
+   "parent": "bend_l",
+   "pivot": [
+    -4.4,
+    15,
+    -6
+   ],
+   "rotation": [
+    22,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -6.1,
+      13.5,
+      -10.4
+     ],
+     "size": [
+      2,
+      2,
+      5
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "tip_r",
+   "parent": "bend_r",
+   "pivot": [
+    4.4,
+    15,
+    -6
+   ],
+   "rotation": [
+    22,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      4.1,
+      13.5,
+      -10.4
+     ],
+     "size": [
+      2,
+      2,
+      5
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "front_l",
+   "parent": "body",
+   "pivot": [
+    -2.44,
+    8.6,
+    -5
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3.44,
+      0,
+      -6.5
+     ],
+     "size": [
+      2,
+      9,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "front_r",
+   "parent": "body",
+   "pivot": [
+    2.44,
+    8.6,
+    -5
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      1.44,
+      0,
+      -6.5
+     ],
+     "size": [
+      2,
+      9,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "back_l",
+   "parent": "body",
+   "pivot": [
+    -2.34,
+    8.6,
+    5.85
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3.84,
+      0,
+      4.35
+     ],
+     "size": [
+      3,
+      9,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "back_r",
+   "parent": "body",
+   "pivot": [
+    2.34,
+    8.6,
+    5.85
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      0.84,
+      0,
+      4.35
+     ],
+     "size": [
+      3,
+      9,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [
+    0,
+    14.7,
+    7.1
+   ],
+   "rotation": [
+    -16,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -1,
+      11.7,
+      6.8
+     ],
+     "size": [
+      2,
+      3,
+      2
+     ],
+     "uv": "auto"
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [
+     -9,
+     25,
+     0
+    ]
+   },
+   "tail": {
+    "rotation": [
+     -48,
+     0,
+     0
+    ]
+   }
+  },
+  "step": {
+   "front_r": {
+    "rotation": [
+     -22,
+     0,
+     0
+    ]
+   },
+   "front_l": {
+    "rotation": [
+     20,
+     0,
+     0
+    ]
+   },
+   "back_l": {
+    "rotation": [
+     -20,
+     0,
+     0
+    ]
+   },
+   "back_r": {
+    "rotation": [
+     22,
+     0,
+     0
+    ]
+   }
+  },
+  "brace": {
+   "neck": {
+    "rotation": [
+     -24,
+     0,
+     0
+    ]
+   },
+   "head": {
+    "rotation": [
+     -27,
+     0,
+     0
+    ]
+   },
+   "front_l": {
+    "rotation": [
+     -20,
+     0,
+     0
+    ]
+   },
+   "front_r": {
+    "rotation": [
+     21,
+     0,
+     0
+    ]
+   }
+  },
+  "graze": {
+   "neck": {
+    "rotation": [
+     -66,
+     0,
+     0
+    ]
+   },
+   "head": {
+    "rotation": [
+     -27,
+     0,
+     0
+    ]
+   }
+  }
+ }
+}

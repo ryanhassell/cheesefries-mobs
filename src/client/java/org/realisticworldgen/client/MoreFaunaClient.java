@@ -132,7 +132,9 @@ public final class MoreFaunaClient {
         sink.renderer("whale_shark",WhaleSharkRenderer::new);
         sink.layer(WhaleSharkRenderer::registerLayers);
         sink.renderer("red_kangaroo",KangarooRenderer::new);
+        sink.renderer("bighorn_sheep",BighornRenderer::new);
         sink.layer(KangarooRenderer::registerLayers);
+        sink.layer(BighornRenderer::registerLayers);
         sink.renderer("yak",YakRenderer::new);
         sink.layer(YakRenderer::registerLayers);
         sink.renderer("okapi",OkapiRenderer::new);

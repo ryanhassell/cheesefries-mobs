@@ -1,0 +1,38 @@
+@art 1
+@name bighorn_sheep_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Desert bighorn, golden open horn curl and pale rump
+
+[palette base]
+a = 261d20 outline
+e = c19b7a coat.lit
+d = 9d775e coat.mid
+c = 805b48 coat.low
+b = 563932 coat.deep
+i = fadd9c horn.lit
+h = e7b76c horn.mid
+g = c88d47 horn.low
+f = 9f622f horn.deep
+l = f9ebce rump.lit
+k = e2cfb2 rump.mid
+j = bea487 rump.low
+
+[bighorn_sheep_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aeeeda.....
+....aeeddcca....
+....adecccba....
+...adehiiihga...
+...aeiiihhhga...
+..adeihggffdca..
+..adhhgbccdcba..
+..adhhgccddcba..
+..acghhgdcdjba..
+..acfgghhhijka..
+..abcffgggjkka..
+...abcbbjjkka...
+...ajklllkjba...
+....aakjjbaa....
+......aaaa......

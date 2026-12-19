@@ -759,5 +759,8 @@
   "entity.realistic_worldgen.macaw": "Macaw",
   "item.realistic_worldgen.macaw_spawn_egg": "Macaw Spawn Egg",
   "block.realistic_worldgen.macaw_hollow": "Macaw Nest",
-  "subtitles.realistic_worldgen.mob.macaw.rasp": "Macaws call"
+  "subtitles.realistic_worldgen.mob.macaw.rasp": "Macaws call",
+  "entity.realistic_worldgen.bighorn_sheep": "Bighorn Sheep",
+  "item.realistic_worldgen.bighorn_sheep_spawn_egg": "Bighorn Sheep Spawn Egg",
+  "item.realistic_worldgen.ram_horn": "Ram Horn"
 }
