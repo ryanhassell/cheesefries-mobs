@@ -4,6 +4,12 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## New digging and bird animations in 0.56.0
+
+Pocket gophers now rise through their mounds and dig with alternating paws. Dippers fold their legs while keeping their feet flat during a bob. Canaries open their bills as they sing. The two birds and their chicks have new models and textures.
+
+**Start a new generation 242 planet.** Keep generation 241 worlds on Core 0.11.0 and World Generator 0.12.0, with Biomes 0.4.2 and Mobs 0.55.0 if installed. Keep older worlds on their original versions. Back up your worlds and install matching versions on the client and server.
+
 ## Whale shark feeding and surface sounds in 0.55.0
 
 Listen for a soft wash as a whale shark swims near the surface and a short gulp when it feeds. Both sounds have subtitles. The clips replace the generic fish swim and bobber splash.
@@ -704,13 +710,13 @@ are included with the source.
 
 </details>
 
-## Install 0.55.0
+## Install 0.56.0
 
-**Start a new generation 241 planet.** Keep generation 240 saves on Core 0.10.1 and World Generator 0.11.1, with Biomes 0.4.1 and Mobs 0.54.1 if installed. Keep older worlds on their original versions. Back up your worlds and install matching versions on the client and server.
+**Start a new generation 242 planet.** Keep generation 241 worlds on Core 0.11.0 and World Generator 0.12.0, with Biomes 0.4.2 and Mobs 0.55.0 if installed. Keep older worlds on their original versions. Back up your worlds and install matching versions on the client and server.
 
-Download [`cheesefries-mobs-0.55.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.55.0/cheesefries-mobs-0.55.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.56.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.56.0/cheesefries-mobs-0.56.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
-Requires [Core 0.11.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.11.0) and [World Generator 0.12.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.12.0). [Biomes 0.4.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.2) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Requires [Core 0.12.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.12.0) and [World Generator 0.13.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.13.0). [Biomes 0.4.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
 
@@ -786,6 +792,6 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Related mods
 
-[Core 0.11.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.11.0) · [World Generator 0.12.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.12.0) · [Biomes 0.4.2](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.2)
+[Core 0.12.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.12.0) · [World Generator 0.13.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.13.0) · [Biomes 0.4.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.3)
 
 Released under the [MIT license](LICENSE).
