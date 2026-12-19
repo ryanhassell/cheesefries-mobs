@@ -13,32 +13,25 @@ import org.realisticworldgen.client.mob.BirdBody;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.ModelShapes;
 
-/** PF-CAN-B. The canary, INSTALLED from the judge-passed look A ("lemon", 15 boxes) and chick A (15 boxes) of PF-CAN-L, on the woodpecker's rig
- *  names with {@link BirdBody}: body 3x3x4, neck0 (buried), head 3x3x3, bill_upper 1x1x2, two lids, two wings (arm 3x1x3, hand 2x1x2, a tip plane),
- *  tail0 3x1x3, two feet 1x2x1. The chick is its own rig ({@code young}), drawn at scale 1 by {@link CanaryRenderer} as the badger cub is.
- *  The boxes, pivots and poses are the frozen source's ({@code CanaryCandidates}, kept in the studio as the picked reference); the skin is
- *  the frozen typed 64 x 64 grid, installed byte for byte.
- *
- *  <p>A young bird's walk position is divided by vanilla's baby scale ({@link BabyWalk#pos}), so its hop runs at the rate the model names. */
+/** Canary A. The half-scale root keeps the doubled texture density
+ * and the separate bill opens on a song note. */
 public final class CanaryModel extends EntityModel<CanaryRenderState> {
-    /** How far the head's sides stand out of the body's side planes. */
-    static final float HEAD_SIDE=.12F;
-    static final BirdBody.Fold FOLD=new BirdBody.Fold(Mth.HALF_PI,Mth.HALF_PI+.08F,.30F,.6F,.5F);
-    /** One hop is this long (model units of walk position per cycle). */
+    static final BirdBody.Fold FOLD=new BirdBody.Fold(Mth.HALF_PI,Mth.HALF_PI+.08F,.30F,1F,.5F);
     public static final float WALK_RATE=1.6F;
 
     private final boolean young;
-    private final ModelPart body,neck,head,upper,lidR,lidL,tail;
+    private final ModelPart body,neck,head,upper,lower,lidR,lidL,tail;
     private final BirdBody.Feathers[] wings=new BirdBody.Feathers[2];
     private final ModelPart[] thighs=new ModelPart[2];
 
     public CanaryModel(ModelPart root,boolean young) {
         super(root);
         this.young=young;
-        body=root.getChild("body");
+        body=root.getChild("r").getChild("body");
         neck=body.getChild("neck0");
         head=neck.getChild("head");
         upper=head.getChild("bill_upper");
+        lower=young?null:head.getChild("bill_lower");
         lidR=head.getChild("lid_right");
         lidL=head.getChild("lid_left");
         tail=body.getChild("tail0");
@@ -49,47 +42,59 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
     }
 
     /** The body's pivot height above the ground and its rest pitch (negative is the nose UP), by age. */
-    static float standY(boolean young) {return 24F-(young?1.8F:2.8F);}
-    static float standPitch(boolean young) {return young?-.17F:-.35F;}
+    static float standY(boolean young) {return young?-3.6F:-5.6F;}
+    static float standPitch(boolean young) {return 0F;}
 
     public static LayerDefinition createBodyLayer() {return layer(false);}
     public static LayerDefinition createChickLayer() {return layer(true);}
 
     static LayerDefinition layer(boolean young) {
-        var mesh=new MeshDefinition();var root=mesh.getRoot();
-        int bh=young?2:3,bl=young?3:4;
-        var shape=BirdBody.slab(0,0,3,-bh/2F,bh,-bl/2F,bl);
-        var body=root.addOrReplaceChild("body",shape,PartPose.offsetAndRotation(0,standY(young),0,standPitch(young),0,0));
-        int tl=young?1:3;
-        float hz=bl/2F-.5F,hy=-bh/2F+.5F;
-        int tw=young?2:3;
-        // The adult's tail is a real 3x1x3 box (a plane was a hairline in profile), shrunk .02 so its sides do not lie in the body's own
-        // side planes where it is buried. The chick keeps its 2x0x1 plane.
-        body.addOrReplaceChild("tail0",young?ModelShapes.plane(0,17,ModelShapes.Axis.Y,-tw/2F,0,0,tw,tl)
-                        :CubeListBuilder.create().texOffs(0,17).addBox(-1.5F,0,0,3,1,3,new CubeDeformation(-.02F)),
-                PartPose.offsetAndRotation(0,hy,hz,.2F,0,0));
-        var links=BirdBody.neck(body,0,8,0,.5F,-bl/2F+.5F,new BirdBody.Link(1,2,0));
-        // The head is as wide as the body, so its sides would lie in the body's side planes and z-fight: the same box as BirdBody.skull
-        // with its SIDES offset .12 (still 3 wide in texels).
-        var head=links[0].addOrReplaceChild("head",CubeListBuilder.create().texOffs(14,0)
-                .addBox(-1.5F,-2,-2,3,3,3,new CubeDeformation(HEAD_SIDE,0,0)),PartPose.ZERO);
-        BirdBody.mandible(head,"bill_upper",true,26,0,0,-1,1,1,2,0,0,0);
-        BirdBody.lids(head,36,0,1.5F+HEAD_SIDE+.09F,-.5F,-.5F,1);
-        var wing=young?new BirdBody.Wing(2,2,1,1,1,1):new BirdBody.Wing(3,3,2,2,1,2);
-        // The shoulders sit 1 further back along the body (the chick's 1 lower as well) so that the folded arm lies on the flank only,
-        // under the head, and never cuts the painted eye.
-        float wz=-bl/2F+1.5F,wy=-bh/2F+(young?1:0);
-        BirdBody.wing(body,1,2.0F,wy,wz,wing,0,12,24,12,40,12);
-        BirdBody.wing(body,-1,-2.0F,wy,wz,wing,12,12,32,12,48,12);
-        int footH=young?1:2;
+        var mesh=new MeshDefinition();
+        var root=mesh.getRoot().addOrReplaceChild("r",CubeListBuilder.create(),PartPose.offset(0,24,0).withScale(.5F));
+        int bh=young?4:6,bl=young?6:8;
+        var body=root.addOrReplaceChild("body",BirdBody.slab(0,0,8,-bh/2F,bh,-bl/2F,bl),
+                PartPose.offsetAndRotation(0,standY(young),0,standPitch(young),0,0));
+        // THE BREAST (adult): 2 inside the body's front and 2 ahead of it, .5 below its bottom, 1 inside its sides.
+        if(!young) body.addOrReplaceChild("breast",CubeListBuilder.create().texOffs(0,14).addBox(-3F,-2.5F,-6F,6,6,4),PartPose.ZERO);
+        // THE TAIL: a box hinged inside the rump, drawn in .04 so its sides do not lie in the planes it is buried in.
+        float hz=bl/2F-1F,hy=-bh/2F+1F;
+        if(young) body.addOrReplaceChild("tail0",CubeListBuilder.create().texOffs(36,14).addBox(-2F,0,0,4,2,2,new CubeDeformation(-.04F)),
+                PartPose.offsetAndRotation(0,hy-.5F,hz,0,0,0));
+        else body.addOrReplaceChild("tail0",CubeListBuilder.create().texOffs(36,14).addBox(-3F,0,0,6,2,8,new CubeDeformation(-.04F)),
+                PartPose.offsetAndRotation(0,hy,hz,0,0,0));
+        // THE NECK: a 4x4x4 plug, buried at rest; it is the flesh seen under the chin when the head lifts.
+        var neck=young
+                ?body.addOrReplaceChild("neck0",CubeListBuilder.create().texOffs(20,14).addBox(-2,-2.5F,-2,4,4,4),PartPose.offset(0,-1F,-2F))
+                :body.addOrReplaceChild("neck0",CubeListBuilder.create().texOffs(20,14).addBox(-2,-3F,-2,4,4,4),PartPose.offset(0,-1.5F,-3.5F));
+        // THE HEAD: its bottom 1.5 sunk in the breast and its rear 2 inside the body (adult); half inside the body (chick).
+        float hy0=young?-3.5F:-4F;
+        var head=neck.addOrReplaceChild("head",young
+                ?CubeListBuilder.create().texOffs(32,0).addBox(-3F,hy0,hy0,6,6,6)
+                :CubeListBuilder.create().texOffs(32,0).addBox(-2.5F,-3F,-4F,5,5,6),PartPose.offset(0,young?-.5F:-1.5F,-.5F));
+        // THE BILL (round 4): a small CONE: a 2x2x2 root and a 1x1x1 tip at its lower front, over a thin lower mandible (adult).
+        // The chick's root shows .4 of a texel, then the tip.
+        head.addOrReplaceChild("bill_upper",CubeListBuilder.create().texOffs(56,0).addBox(-1F,-2,-2,2,2,2)
+                .texOffs(0,48).addBox(-.5F,-1,-3,1,1,1),PartPose.offset(0,.5F,young?hy0+1.6F:-4F));   // the chick's root shows .4 of a texel (at .9 with the tip it was a duck's bill)
+        if(!young) head.addOrReplaceChild("bill_lower",CubeListBuilder.create().texOffs(56,4)
+                .addBox(-1F,0,-2,2,1,2,new CubeDeformation(-.15F,-.15F,-.25F)),PartPose.offset(0,.35F,-4F));
+        // The eye is ONE texel on the head's side: row 2, the second column from the front. The lid lies over exactly that texel.
+        if(young) BirdBody.lids(head,56,8,3F+.12F,hy0+2.5F,hy0+1.5F,1);
+        else BirdBody.lids(head,56,8,2.5F+.12F,-.5F,-2.5F,1);
+        var wing=young?new BirdBody.Wing(3,4,2,2,2,2):new BirdBody.Wing(5,7,4,4,2,4);
+        // The shoulders: ON the flank's plane, so the folded plate (1 texel thick) stands half a texel, a quarter of a unit, proud.
+        float wz=young?-1F:-3F,wy=-bh/2F+.2F,wx=young?3.9F:4F;
+        BirdBody.wing(body,1,wx,wy,wz,wing,0,24,0,34,32,34);
+        BirdBody.wing(body,-1,-wx,wy,wz,wing,28,24,16,34,40,34);
+        int footH=young?2:4;
         for(int s=0;s<2;s++) {
             String n=s==0?"right":"left";
             int side=s==0?1:-1;
-            var thigh=body.addOrReplaceChild("thigh_"+n,CubeListBuilder.create(),PartPose.offset(side*1F,.8F,0));
+            var thigh=body.addOrReplaceChild("thigh_"+n,CubeListBuilder.create(),PartPose.offset(side*2F,1.6F,0));
             var shank=thigh.addOrReplaceChild("shank_"+n,CubeListBuilder.create(),PartPose.ZERO);
-            // The foot's sides are drawn in .02 so its outer side does not z-fight the body's side plane where its top is buried.
-            shank.addOrReplaceChild("foot_"+n,CubeListBuilder.create().texOffs(s==0?40:44,16)
-                    .addBox(-.5F,0,-.5F,1,footH,1,new CubeDeformation(-.02F,0,-.02F)),PartPose.ZERO);
+            var foot=shank.addOrReplaceChild("foot_"+n,CubeListBuilder.create().texOffs(s==0?0:8,40)
+                    .addBox(-.5F,0,-.5F,1,footH,1),PartPose.ZERO);
+            foot.addOrReplaceChild("toes_"+n,ModelShapes.plane(s==0?16:36,40,ModelShapes.Axis.Y,-2.5F,footH-.1F-s*.02F,-3.5F,5,young?4:5),
+                    PartPose.ZERO);
         }
         return LayerDefinition.create(mesh,64,64);
     }
@@ -114,22 +119,22 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
         pitch+=.62F*peck;
         pitch=Mth.lerp(fly,pitch+.02F*breath,.04F);
         body.xRot=pitch;
-        body.y=Mth.lerp(fly,standY+.45F*peck-.9F*hop,17F+1.2F*Mth.sin(cyc*Mth.TWO_PI));
+        body.y=Mth.lerp(fly,standY+.9F*peck-1.8F*hop,-14F+2.4F*Mth.sin(cyc*Mth.TWO_PI));
         body.zRot=perch*.03F*Mth.sin(t*.031F+own);
         // ---- tail: a little under the body's line on a perch with a flick now and then; level in the air
         float flick=Math.max(0,Mth.sin(t*.083F+own*3F)-.88F)*5F*perch;
-        float tailWorld=Mth.lerp(fly,-.10F+.30F*flick+.10F*sing-.10F*peck,.04F);
+        float tailWorld=Mth.lerp(fly,.30F*flick+.10F*sing-.10F*peck,.04F);
         tail.xRot=tailWorld-body.xRot;
-        // ---- neck and head: level on a perch; thrown up to sing (the head bobs on the beat), dipped to peck, thrown up begging
-        neck.xRot=0;
-        float headWorld=-.61F*sing*.6F-.10F*sing*Mth.sin(cyc*Mth.TWO_PI*3F);
-        headWorld+=.75F*peck;
-        headWorld+=-.9F*beg-.15F*beg*Mth.sin(cyc*Mth.TWO_PI*3F);
-        head.xRot=Mth.lerp(fly,headWorld,0)-body.xRot;
-        float look=perch*BirdAnimations.headTurn(t*.013F+own,1);
-        head.yRot=.45F*look*(1-sing);
+        float bob=Mth.sin(cyc*Mth.TWO_PI*3F);
+        float rel=-body.xRot*(1-sing)*(1-beg)+sing*(.12F-.04F*bob)+.75F*peck+beg*(.08F-.10F*bob);
+        neck.xRot=Mth.clamp(.4F*rel,-.26F,.35F);
+        head.xRot=Mth.clamp(rel-neck.xRot,-.38F,.52F);
+        float yaw=-.35F*perch*BirdAnimations.headTurn(t*.013F+own,1)*(1-sing)*(1-beg)*(1-peck);
+        neck.yRot=Mth.clamp(.4F*yaw,-.21F,.21F);
+        head.yRot=Mth.clamp(yaw-neck.yRot,-.31F,.31F);
         head.zRot=0;
-        float note=sing>0?Mth.clamp(Mth.sin(cyc*Mth.TWO_PI*3F)*3F,0,1):0;
+        float note=sing*Mth.clamp(bob*3F,0,1);
+        if(lower!=null) lower.xRot=.52F*note;
         upper.xRot=-.10F*note-.30F*beg;
         float blink=BirdAnimations.blink(t*.011F+own*1.9F);
         lidR.yScale=lidL.yScale=blink;

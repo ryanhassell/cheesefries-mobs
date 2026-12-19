@@ -8,8 +8,7 @@ import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.PocketGopher;
 
-/** PROSPECTING FAUNA 2 (PF-D2c). Draws the pocket gopher (look A, {@link PocketGopherModel}) in its one skin {@code textures/entity/pocket_gopher/pocket_gopher.png}
- *  (32 x 32), scale 1.0, no shadow (it is under the mound). The renderer copies the animal's render contract into a {@link PocketGopherRenderState}. */
+/** The gopher surfaces through its mound. Its shadow stays hidden underground. */
 public final class PocketGopherRenderer extends MobRenderer<PocketGopher,PocketGopherRenderState,PocketGopherModel> {
     public static final ModelLayerLocation LAYER=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"pocket_gopher"),"main");

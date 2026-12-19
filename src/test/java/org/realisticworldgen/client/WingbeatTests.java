@@ -79,7 +79,7 @@ class WingbeatTests {
         var root=CanaryModel.createBodyLayer().bakeRoot();
         var model=new CanaryModel(root,false);
         var s=new CanaryRenderState();
-        check(root,t->{s.ageInTicks=t;s.fly=1;model.setupAnim(s);});
+        check(root.getChild("r"),t->{s.ageInTicks=t;s.fly=1;model.setupAnim(s);});
     }
 
     @Test void canyonWren() {

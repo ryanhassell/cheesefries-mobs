@@ -14,23 +14,8 @@ import org.realisticworldgen.client.mob.BirdAnimations;
 import java.util.HashMap;
 import java.util.List;
 
-/** PF-W1I. THE DIPPER, THE JUDGE-PASSED LOOK A, EXACTLY (rwg-harness art/prospecting-fauna/dipper, branch pf/dipper-art, DipperCandidates A and
- *  the nestling A; frozen: the install changes nothing of the look). Adult, 8 boxes on a 32 x 32 net: a body 4x3x4, a head 3x3x3, one stub
- *  bill 1x1x1, a cocked tail 3x1x2, an arm slab 1x2x4 on each side and a thin leg (a 1x2x1 net drawn half a unit thick) on each side.
- *  Nestling, 7 boxes: body 3x2x3, head 3x2x2, a bill, a wing stub 1x1x2 and a leg 1x1x1 on each side, no tail box. Every number is a HEIGHT above
- *  the ground (model y = 24 - height); the boxes are written the candidate's way ({@link #A} and {@link #YOUNG} rows: name, parent, texture
- *  origin, absolute box, absolute pivot, deformation) and every box is whole units. The eyes are painted on the head; there is no blink (the
- *  lead dropped it).
- *
- *  Names are the woodpecker's: {@code body}, {@code neck0} (an empty joint), {@code head}, {@code bill_upper}, {@code tail0}, {@code wing_*}
- *  (an empty shoulder) {@code > arm_*} and {@code thigh_*}. The nestling is drawn at true size in these units (the entity's hitbox is half), so
- *  the renderer applies no age scale; its walk reads {@link BabyWalk#pos} (vanilla hands a baby a walk position three times an adult's).
- *
- *  POSES are the look's own numbers (DipperCandidates.perch, bob, bedWalk, fly, sing, nestling), blended by the render state: PERCH (a
- *  breath, the head glancing in bursts and held, the tail cocked and flicking, the weight shifting), THE BOB (the knees fold, the whole
- *  bird drops about .8 of a unit and comes back, twice and a pause, the tail flicking up as it rises), THE BED WALK (body level, head down
- *  20 degrees, wings half open and rowing, the feet stepping along the bed), LOW FLIGHT and the SONG (head up 15 degrees, the bill open on
- *  each of six notes). */
+/** Dipper A, approved round five. The flight cycle, underwater walk,
+ * song, bob and nestling poses share a continuous neck and head joint. */
 public final class DipperModel extends EntityModel<DipperRenderState> {
     public static final int TEX_W=32,TEX_H=32;
 
@@ -41,26 +26,27 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
                        float dx,float dy,float dz) {return new P(n,par,u,v,x0,x1,h0,h1,z0,z1,px,ph,pz,dx,dy,dz);}
     private static P joint(String n,String par,float px,float ph,float pz) {return new P(n,par,-1,0,0,0,0,0,0,0,px,ph,pz,0,0,0);}
 
-    /** Look A, the adult's eleven rows (eight boxes and three empty joints). */
     static final List<P> A=List.of(
         p("body","",0,0, -2,2,1,4,-2,2, 0,2.5F,0, 0,0,0),
-        joint("neck0","body",0,4.5F,-1),
-        p("head","neck0",16,0, -1.5F,1.5F,3,6,-4,-1, 0,4.5F,-1, 0,0,0),
-        p("bill_upper","head",28,0, -.5F,.5F,4,5,-5,-4, 0,4.5F,-4, 0,0,0),
-        p("tail0","body",0,7, -1.5F,1.5F,3,4,1.6F,3.6F, 0,3.5F,1.6F, -.02F,-.02F,-.02F),
-        joint("wing_right","body",1.5F,4,-1.5F),
-        p("arm_right","wing_right",0,10, 1.5F,2.5F,2,4,-1.5F,2.5F, 1.5F,4,-1.5F, -.03F,-.03F,-.03F),
-        joint("wing_left","body",-1.5F,4,-1.5F),
-        p("arm_left","wing_left",10,10, -2.5F,-1.5F,2,4,-1.5F,2.5F, -1.5F,4,-1.5F, -.03F,-.03F,-.03F),
-        p("thigh_right","body",20,10, .3F,1.3F,0,2,-.2F,.8F, .8F,2,.3F, -.25F,0,-.25F),
-        p("thigh_left","body",24,10, -1.3F,-.3F,0,2,0,1, -.8F,2,.5F, -.25F,0,-.25F));
+        p("neck0","body",0,7, -1.5F,1.5F,1.5F,4.5F,-3,0, 0,3,-1, -.35F,0,0),
+        p("mantle","body",12,7, -1.5F,1.5F,3.25F,5.25F,-1,1, 0,4,0, .2F,0,0),
+        p("head","neck0",16,0, -1.5F,1.5F,3,6,-3.5F,-.5F, 0,4,-2, 0,0,0),
+        p("bill_upper","head",28,0, -.5F,.5F,4,5,-4.5F,-3.5F, 0,4.5F,-3.5F, 0,0,0),
+        p("tail0","body",0,20, -1.5F,1.5F,3,4,1,4, 0,3.5F,1.5F, -.02F,-.02F,-.02F),
+        joint("wing_right","body",1.5F,3.5F,-1.5F),
+        p("arm_right","wing_right",0,13, 1.5F,2.5F,2,4,-1.5F,2.5F, 1.5F,3.5F,-1.5F, -.03F,-.03F,-.03F),
+        joint("wing_left","body",-1.5F,3.4F,-1.5F),
+        p("arm_left","wing_left",12,13, -2.5F,-1.5F,1.9F,3.9F,-1.5F,2.5F, -1.5F,3.4F,-1.5F, -.03F,-.03F,-.03F),
+        p("thigh_right","body",22,7, .3F,1.3F,0,2,-.2F,.8F, .8F,2,.3F, -.25F,0,-.25F),
+        p("foot_right","thigh_right",12,20, -.7F,2.3F,-.25F,.75F,-.95F,1.05F, .8F,.5F,.3F, -.8F,-.25F,0),
+        p("thigh_left","body",26,7, -1.3F,-.3F,0,2,0,1, -.8F,2,.5F, -.25F,0,-.25F),
+        p("foot_left","thigh_left",22,20, -2.3F,.7F,-.25F,.75F,-.75F,1.25F, -.8F,.5F,.5F, -.8F,-.25F,0));
 
-    /** The nestling A: no tail box; the head's x is inflated .03 and its y and z deflated .05 (the judge's round 4). */
     static final List<P> YOUNG=List.of(
         p("body","",0,0, -1.5F,1.5F,.5F,2.5F,-1.5F,1.5F, 0,1.5F,0, 0,0,0),
-        joint("neck0","body",0,2.5F,-.5F),
-        p("head","neck0",12,0, -1.5F,1.5F,1.5F,3.5F,-2.5F,-.5F, 0,2.5F,-.5F, .03F,-.05F,-.05F),
-        p("bill_upper","head",22,0, -.5F,.5F,2,3,-3.5F,-2.5F, 0,2.5F,-2.5F, 0,0,0),
+        p("neck0","body",20,5, -1,1,1,3,-2,0, 0,2,-1, 0,0,0),
+        p("head","neck0",12,0, -1.5F,1.5F,1.5F,3.5F,-2.5F,-.5F, 0,2.5F,-1.25F, .03F,-.05F,-.05F),
+        p("bill_upper","head",22,0, -.5F,.5F,2,3,-3.75F,-1.75F, 0,2.5F,-2.5F, 0,0,-.25F),
         joint("wing_right","body",1,2.5F,-.5F),
         p("arm_right","wing_right",0,5, 1,2,1.5F,2.5F,-.5F,1.5F, 1,2.5F,-.5F, -.03F,-.03F,-.03F),
         joint("wing_left","body",-1,2.5F,-.5F),
@@ -90,7 +76,7 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
     static List<P> rows(boolean young) {return young?YOUNG:A;}
 
     private final boolean young;
-    private final ModelPart body,neck,head,upper,tail,wingR,wingL,legR,legL;
+    private final ModelPart body,neck,head,upper,tail,wingR,wingL,legR,legL,footR,footL;
     private final float baseY;
 
     public DipperModel(ModelPart root,boolean young) {
@@ -105,6 +91,8 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
         wingL=body.getChild("wing_left");
         legR=body.getChild("thigh_right");
         legL=body.getChild("thigh_left");
+        footR=young?null:legR.getChild("foot_right");
+        footL=young?null:legL.getChild("foot_left");
         baseY=body.y-(young?0F:.2F);
     }
 
@@ -238,7 +226,9 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
         var p=pose(s);
         float look=young?0F:BirdAnimations.look(s.yRot,70)*(1F-Mth.clamp(s.under,0F,1F))*(1F-Mth.clamp(s.fly,0F,1F));
         body.setPos(body.x,baseY+p.bodyY,body.z);body.xRot=p.bodyPitch;
-        head.xRot=p.headWorld-p.bodyPitch;head.yRot=p.headYaw+look*.6F;head.zRot=p.headRoll;
+        float pitch=p.headWorld-p.bodyPitch,yaw=p.headYaw+look*.6F;
+        neck.xRot=.4F*pitch;head.xRot=.6F*pitch;
+        neck.yRot=.3F*yaw;head.yRot=.7F*yaw;head.zRot=p.headRoll;
         upper.xRot=(young?0F:.1F)-p.bill;
         if(tail!=null) {tail.xRot=p.tailWorld-p.bodyPitch;tail.yRot=p.tailYaw;}
         float fold=young?.05F:.12F;
@@ -248,5 +238,11 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
         wingL.yScale=wingR.yScale=1+flight*(1+.55F*p.wingBeat);
         legR.xRot=-p.bodyPitch+p.legR;legL.xRot=-p.bodyPitch+p.legL;
         legR.yScale=legL.yScale=p.legScale;
+        if(!young) {
+            // Flat feet keep their thickness through a bob and trail in flight.
+            footR.yScale=footL.yScale=1F/p.legScale;
+            footR.xRot=-p.legR*(1F-flight);
+            footL.xRot=-p.legL*(1F-flight);
+        }
     }
 }
