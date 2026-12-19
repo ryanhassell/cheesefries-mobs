@@ -248,6 +248,8 @@ public enum BigFaunaCall {
     YAK_SNORT("mob.yak.snort"),
     YAK_CALF_GRUNT("mob.yak.calf.grunt"),
     YAK_SHAKE("mob.yak.shake"),
+    WHALE_SHARK_SURFACE("mob.whale_shark.surface"),
+    WHALE_SHARK_GULP("mob.whale_shark.gulp"),
     RED_KANGAROO_THUMP("mob.red_kangaroo.thump"),
     RED_KANGAROO_CLUCK("mob.red_kangaroo.cluck"),
     RED_KANGAROO_COUGH("mob.red_kangaroo.cough"),

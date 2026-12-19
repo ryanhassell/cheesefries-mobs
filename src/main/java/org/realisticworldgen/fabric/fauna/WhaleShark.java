@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
@@ -201,8 +200,11 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
                 if(getBoundingBox().distanceToSqr(player.position())<=9&&hasLineOfSight(player))
                     player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE,40,0,true,false));
             }
-            if(tickCount%200==0&&getDeltaMovement().horizontalDistanceSqr()>.0004)
-                server.playSound(null,blockPosition(),SoundEvents.FISH_SWIM,SoundSource.NEUTRAL,.12F,.65F);
+            if(!isSilent()&&tickCount%200==0&&getDeltaMovement().horizontalDistanceSqr()>.0004) {
+                var col=column();
+                if(col!=null&&Math.abs(col.surface()-getY()-getBbHeight())<.85)
+                    server.playSound(null,blockPosition(),BigFaunaCall.WHALE_SHARK_SURFACE.event(),SoundSource.NEUTRAL,.12F,1F);
+            }
         }
     }
 
@@ -235,7 +237,8 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
             var mouth=position().add(0,getBbHeight()/2,0)
                     .add(Vec3.directionFromRotation(-pitch(t),getYRot()).scale(pup()?1.48:3.5));
             server.sendParticles(ParticleTypes.BUBBLE,mouth.x,mouth.y-.24,mouth.z,9,.34,.09,.34,.014);
-            server.playSound(null,BlockPos.containing(mouth),SoundEvents.FISHING_BOBBER_SPLASH,SoundSource.NEUTRAL,.16F,.65F);
+            if(!isSilent())server.playSound(null,BlockPos.containing(mouth),BigFaunaCall.WHALE_SHARK_GULP.event(),
+                    SoundSource.NEUTRAL,.16F,pup()?1.08F:1F);
             for(KrillSwarm swarm:server.getEntitiesOfClass(KrillSwarm.class,getBoundingBox().inflate(16,8,16))) {
                 if(swarm.distanceToSqr(mouth)>9||!WildPrey.ok(swarm)||!swarm.isInWater()
                         ||!swarm.takeableBy(WhaleShark.this)||!FoodWeb.allows(WhaleShark.this,swarm))continue;

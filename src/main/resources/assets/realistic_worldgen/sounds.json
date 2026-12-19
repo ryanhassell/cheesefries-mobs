@@ -1,4 +1,22 @@
 {
+  "mob.whale_shark.surface": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_whale_shark_surface",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.whale_shark.surface"
+  },
+  "mob.whale_shark.gulp": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_whale_shark_gulp",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.whale_shark.gulp"
+  },
   "mob.red_kangaroo.thump": {
     "sounds": [
       {
