@@ -1,0 +1,38 @@
+@art 1
+@name anaconda_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Olive back with oval dark saddles over a gold-ringed flank.
+
+[palette base]
+a = 191b16 rim
+b = 283120 shade
+c = 39452b olive.dark
+d = 505c35 olive.low
+e = 6a773d olive.mid
+f = 829049 olive.light
+g = a3ab5a olive.edge
+h = c7c67a olive.glint
+i = 202620 saddle
+j = 987332 ochre
+k = cc963d gold
+l = f5c845 light
+
+[anaconda_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aghgfa.....
+....agbbgfea....
+...afbiibgeda...
+...agbiibfeda...
+..aghgbbfedbba..
+..afgggfedbiia..
+..agffefedbiia..
+..afbiibfddcba..
+..abiilkbedcca..
+..abilkkibccba..
+..adbikibcbbba..
+...ajdbbccbba...
+....akjbcjba....
+.....ajcbba.....
+......aaaa......

@@ -1,0 +1,625 @@
+@art 1
+@name anaconda
+@kind model
+@size 128x64
+@model anaconda.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = b6bc74 reed.glint
+b = 9aa75d reed.sun
+c = 818e50 reed.high
+d = 717e42 reed.mid
+e = 5c693a reed.low
+f = 475432 reed.dark
+g = 313e2b reed.shadow
+h = 2c3426 patch.soft
+i = 21261f patch.dark
+j = 161b18 patch.ink
+k = eaba4e ring.gold
+l = b78d3b ring.deep
+m = e0c974 belly.sun
+n = a29054 belly.low
+o = c56a33 cheek.copper
+K = 0f1110 eye.black
+
+[body.0.top 6x10 @ 10,0]
+dccbcd
+ccabcc
+chhbbc
+hijhbc
+hijibc
+dhhecc
+dcbahd
+cbahih
+cbdhih
+dcedhd
+
+[body.0.bottom 6x10 @ 16,0]
+hnmmnh
+gnnnmg
+fnmmnn
+hhnnmh
+ihnmnh
+gmmnng
+nnmnnf
+fnnnmh
+hhnmnh
+gmnmmg
+
+[body.0.right 10x6 @ 0,10]
+cdchhhddcd
+dddegecdee
+eedddhhdee
+dedehklhed
+eeddehheed
+nnnnnnnnnm
+
+[body.0.front 6x6 @ 10,10]
+ccbbdc
+dccddd
+ededee
+feeeef
+gfeeff
+gnnnng
+
+[body.0.left 10x6 @ 16,10]
+dhihecdccd
+edhhdcddcd
+edddeedcde
+deehihdeee
+eehkkiende
+nmnhiinnmn
+
+[body.0.back 6x6 @ 26,10]
+cccdcd
+ddeccd
+eeeddd
+ffeeee
+fffeff
+nnmnng
+
+[breast.0.top 6x10 @ 42,0]
+dbdhih
+cbdhih
+dcbchd
+dcbabc
+dhcbbd
+hihccd
+hiihed
+dhhbbc
+dcbbcc
+ccabhd
+
+[breast.0.bottom 6x10 @ 48,0]
+gnmmnh
+hhnnnh
+fmmnng
+nmmnmn
+ghnnmg
+hhnmnn
+fnnnng
+nnmmnf
+hhmnnn
+ihnnnh
+
+[breast.0.right 10x6 @ 32,10]
+ccdddhihcd
+dccdehheec
+edddeedccd
+eddhhdeeee
+dehkkhedee
+nnnihnnnnm
+
+[breast.0.front 6x6 @ 42,10]
+ccabhd
+ddcdde
+eddded
+eefdee
+fefgff
+hnnmng
+
+[breast.0.left 10x6 @ 48,10]
+ccbdcdchhh
+dcdddcdehi
+deeddhhdee
+edddeikhde
+eeedehhede
+nnmnnnnnnm
+
+[breast.0.back 6x6 @ 58,10]
+hiddcd
+hhcdde
+eeeded
+eeefef
+fefgff
+hmnnnh
+
+[rise.0.top 5x10 @ 10,16]
+dcbbc
+dcbbh
+ecbhh
+ccbhh
+dcbch
+dcbcd
+chbcd
+hihbd
+hihcd
+dhcdd
+
+[rise.0.bottom 5x10 @ 15,16]
+gnmmh
+hnnnh
+nmmng
+nnmnh
+ghmnh
+gnmmn
+nmmnh
+fnnng
+hhmnn
+imnnh
+
+[rise.0.right 10x5 @ 0,26]
+dcdcbddhhe
+edccdddehe
+eedddehhed
+dhihfhklhe
+nhkhnmhhgn
+
+[rise.0.front 5x5 @ 10,26]
+dhccd
+eedcd
+efedd
+ffeff
+nnnmg
+
+[rise.0.left 10x5 @ 15,26]
+dcccdchihc
+eedcddhhdd
+deedddedee
+efhikhefhh
+mnnhhngnhl
+
+[rise.0.back 5x5 @ 25,26]
+hcbcd
+dddee
+edeee
+fffef
+gmmnh
+
+[neck.0.top 4x10 @ 70,16]
+hhbc
+hhcd
+dccd
+ccbd
+cbch
+cbhi
+dbch
+dabc
+chbc
+hhcc
+
+[neck.0.bottom 4x10 @ 74,16]
+nhmn
+nmnh
+mmnn
+hnmn
+gnmm
+nnnh
+hmmm
+gmnn
+hmnn
+nmnh
+
+[neck.0.right 10x4 @ 60,26]
+hhcddbccdh
+edcddceeee
+eehhheeehg
+nnhkhnnnln
+
+[neck.0.front 4x4 @ 70,26]
+hhcd
+gded
+effe
+nnmn
+
+[neck.0.left 10x4 @ 74,26]
+cdcdihhccc
+deddehgdee
+eehheeeehh
+nhklhnmnhl
+
+[neck.0.back 4x4 @ 84,26]
+cbhh
+edeh
+eeee
+mnng
+
+[throat.0.top 4x9 @ 9,31]
+chbd
+hhcc
+hidd
+dccd
+ccdh
+cdhi
+dcch
+dcbd
+ecbd
+
+[throat.0.bottom 4x9 @ 13,31]
+hmnn
+nnnm
+mmnh
+hnmn
+gmnn
+nnmm
+nmnh
+mmnn
+nmnn
+
+[throat.0.right 9x4 @ 0,40]
+dhhcdcccd
+ehdeddeef
+eedhihgho
+nnnhknnml
+
+[throat.0.front 4x4 @ 9,40]
+dcbe
+feef
+oefo
+mmnm
+
+[throat.0.left 9x4 @ 13,40]
+dcchihccc
+feedhgdee
+ohheeehhe
+lmnnhkhnn
+
+[throat.0.back 4x4 @ 22,40]
+dchd
+edee
+eedf
+hmnm
+
+[head.0.top 5x8 @ 60,31]
+ddccd
+dcbbd
+dcbcd
+ecace
+cdbcc
+bddcb
+cdecc
+fgdfe
+
+[head.0.bottom 5x8 @ 65,31]
+nnmmn
+nmnnn
+nmmmn
+mmnmm
+nmmmn
+nmmnn
+gmnnn
+hnnnh
+
+[head.0.right 8x4 @ 52,39]
+ddcdcKcb
+hhihdced
+oooffehh
+lmmnmmnn
+
+[head.0.front 5x4 @ 60,39]
+egdfd
+dcccd
+hhhhh
+nnmnn
+
+[head.0.left 8x4 @ 65,39]
+ccKbddcd
+dcdchihh
+hhffoolo
+nnmnmmml
+
+[head.0.back 5x4 @ 73,39]
+dccdd
+hdddi
+ofefo
+nmmmn
+
+[waist.0.top 6x10 @ 74,0]
+ccbbhd
+ccbhih
+dcbhih
+dcbchd
+chbabc
+hihbbc
+hihbcd
+dhccbd
+cccbcc
+dcabcc
+
+[waist.0.bottom 6x10 @ 80,0]
+fnnnnh
+hnnnhh
+innmmg
+hnmmnf
+nnnnmg
+ghnmnn
+fnmmnh
+hhnnnh
+gnmnnn
+hnmmnh
+
+[waist.0.right 10x6 @ 64,10]
+ddccdhhhcd
+dcdddegede
+ecceeddced
+deeehhheed
+deehkliedd
+nnnnhhnnnm
+
+[waist.0.front 6x6 @ 74,10]
+ccbbcc
+ddcced
+edddee
+eeeefe
+ffgffe
+hnnmnh
+
+[waist.0.left 10x6 @ 80,10]
+cbcbcdchih
+ccdcdddhhe
+dedeihdedd
+edghkkieee
+edeeihnedd
+nmnmnnnnen
+
+[waist.0.back 6x6 @ 90,10]
+dhbbcc
+eeeccd
+edeeee
+fefeee
+fefffg
+gnmmng
+
+[flank.0.top 6x10 @ 106,0]
+dchbbd
+dhihcc
+hhihcd
+chhbcd
+ccbacd
+ccbbhd
+dcbhii
+dcbhih
+cccdhd
+cccbbc
+
+[flank.0.bottom 6x10 @ 112,0]
+nnmnnf
+hhnmng
+hnnnnh
+nmnnnh
+gmmnnn
+fnmmnn
+ghnmnh
+hhnnnh
+gnmnnf
+nmnmnh
+
+[flank.0.right 10x6 @ 96,10]
+ddhhccdccd
+edhheddcdd
+eeddehheed
+dddehkkhee
+edeedhheed
+nnmnnnnnmn
+
+[flank.0.front 6x6 @ 106,10]
+dccbbc
+dccedd
+eeeded
+feeeef
+fefffe
+nnmnhn
+
+[flank.0.left 10x6 @ 112,10]
+ddhihcdccd
+edhhgcdcbc
+dddedddedd
+edddhihdee
+deehklheed
+nmnnhiemnn
+
+[flank.0.back 6x6 @ 122,10]
+ccbhcc
+dddeed
+deeeed
+efefef
+ffeeeg
+gmnmmn
+
+[rear.0.top 5x10 @ 40,16]
+dbbcc
+dcbbc
+dcchh
+ccbhj
+dcbhi
+ccbbd
+dcbad
+dhbcd
+hihcc
+hhbcd
+
+[rear.0.bottom 5x10 @ 45,16]
+nmnhh
+nnmmn
+hmmnn
+hnnnh
+nmnnf
+hnmmn
+gnnmh
+nmmnh
+nmmng
+hnnnh
+
+[rear.0.right 10x5 @ 30,26]
+ccdbccddhh
+eddcdddehh
+ddeeeddcee
+ihfhikheee
+hknnhinnnh
+
+[rear.0.front 5x5 @ 40,26]
+hhbcd
+hcdde
+eeded
+efeff
+ngnmn
+
+[rear.0.left 10x5 @ 45,26]
+ccbcdhihcc
+eddddehhcd
+eeedddeddd
+dhhheeefhi
+nhkhnmnnhl
+
+[rear.0.back 5x5 @ 55,26]
+ccbbd
+edcdd
+feeed
+ffeff
+hmnng
+
+[tail.0.top 4x10 @ 98,16]
+dccd
+hdbc
+ihbc
+hhbd
+ccbc
+dcbh
+cbhi
+dbhh
+cccd
+ccdc
+
+[tail.0.bottom 4x10 @ 102,16]
+nmnh
+fnnm
+hhmn
+gnnn
+nmmh
+nnmn
+nmnh
+hmnn
+nmnn
+hnmh
+
+[tail.0.right 10x4 @ 88,26]
+chihdccdcd
+ehhedddcdd
+deeehheedh
+nmnhklhnnl
+
+[tail.0.front 4x4 @ 98,26]
+ccbd
+dced
+efee
+hnmn
+
+[tail.0.left 10x4 @ 102,26]
+ccihhdddcc
+deehddeeed
+edddeeghhh
+hlkhnnmnkh
+
+[tail.0.back 4x4 @ 112,26]
+dccd
+edcd
+fefe
+nnnh
+
+[end.0.top 3x10 @ 36,31]
+ced
+ddh
+chi
+cdh
+cbc
+hbd
+ihd
+hdc
+cbd
+dcc
+
+[end.0.bottom 3x10 @ 39,31]
+nnm
+nhn
+mnn
+nnf
+hmn
+nmn
+hnh
+mnn
+mmn
+hnh
+
+[end.0.right 10x3 @ 26,41]
+cdcdchihdc
+edddeehedd
+nhkhnnmnhn
+
+[end.0.front 3x3 @ 36,41]
+dcc
+eed
+nnh
+
+[end.0.left 10x3 @ 39,41]
+cdcdcdhhhd
+deeehddehd
+hnnklhnmnn
+
+[end.0.back 3x3 @ 49,41]
+dec
+ede
+nhn
+
+[tip.0.top 2x9 @ 87,31]
+fe
+ge
+hd
+ic
+dc
+dh
+ci
+ch
+cd
+
+[tip.0.bottom 2x9 @ 89,31]
+gg
+gn
+hn
+nn
+mn
+nh
+nm
+mn
+nh
+
+[tip.0.right 9x2 @ 78,40]
+fghheddcd
+ghnlhnmnh
+
+[tip.0.front 2x2 @ 87,40]
+dc
+mn
+
+[tip.0.left 9x2 @ 89,40]
+dhihedcfg
+nmnhlnnhg
+
+[tip.0.back 2x2 @ 98,40]
+ef
+hg

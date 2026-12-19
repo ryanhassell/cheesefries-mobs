@@ -1,0 +1,38 @@
+@art 1
+@name tapir_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Smoke brown with a little ivory rim above a pale cheek and a trailing dark snout.
+
+[palette base]
+a = 15121b rim
+b = 241e2a foot
+c = 342c37 hide.deep
+d = 463b42 hide.low
+e = 594e53 hide.mid
+f = 746769 hide.warm
+g = 91817e hide.sun
+h = 635f6b cheek.shade
+i = 8c8894 cheek.mid
+j = b5b0b2 cheek.high
+k = f2e8d6 rim.light
+l = 302e3c nose
+
+[tapir_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aggfea.....
+....agfkkjda....
+...agfgabacea...
+...afefbbcdda...
+..agffeddefeca..
+..affigefedeca..
+..afiijjieedca..
+..aehhijiedcba..
+..aehllihcdcba..
+..aflblhhcdcba..
+..aedddlcccbba..
+...aabccccbba...
+....abbbcbba....
+.....abbbba.....
+......aaaa......

@@ -322,6 +322,18 @@ public final class LandStock {
         rows.add(new Row("lesser_egyptian_jerboa",()->org.realisticworldgen.fabric.fauna.JerboaContent.TYPE,
                 org.realisticworldgen.fabric.fauna.Jerboa::range,When.NIGHT,5,3,1,3,4,NEAR_MIN,NEAR_MAX));
 
+        rows.add(row("capybara",()->org.realisticworldgen.fabric.fauna.CapybaraContent.TYPE,
+                org.realisticworldgen.fabric.fauna.Capybara::habitat,5,3,2,3,2,FAR_MIN,FAR_MAX));
+
+        rows.add(row("tapir",()->org.realisticworldgen.fabric.fauna.TapirContent.TYPE,
+                org.realisticworldgen.fabric.fauna.RiverHunt::margin,2,1,1,1,1,NEAR_MIN,NEAR_MAX));
+
+        rows.add(row("anaconda",()->org.realisticworldgen.fabric.fauna.AnacondaContent.TYPE,
+                org.realisticworldgen.fabric.fauna.Anaconda::habitat,2,1,1,1,1,FAR_MIN,FAR_MAX));
+
+        rows.add(row("komodo_dragon",()->org.realisticworldgen.fabric.fauna.KomodoContent.TYPE,
+                org.realisticworldgen.fabric.fauna.Komodo::habitat,2,1,1,1,1,FAR_MIN,FAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));

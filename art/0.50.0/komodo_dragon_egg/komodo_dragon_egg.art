@@ -1,0 +1,38 @@
+@art 1
+@name komodo_dragon_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Stone scales above a buff throat and a slim yellow fork.
+
+[palette base]
+a = 1e191b rim
+b = 30292a low
+c = 443735 basalt.deep
+d = 604e47 basalt.mid
+e = 81695a basalt.warm
+f = a48b71 basalt.sun
+g = 4b494b plate.low
+h = 656064 plate.mid
+i = 8b8180 plate.high
+j = 92633c belly.deep
+k = c19356 belly.mid
+l = f3cb71 tongue
+
+[komodo_dragon_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....affeda.....
+....aiigedca....
+...aehhgeegca...
+...afggdiigca...
+..aideedhhggca..
+..ahgeedggdcba..
+..aggbbbcbccba..
+..abkjdldbbcba..
+..akkjdljddcba..
+..ajcdlcldccba..
+..ajclccclbcba..
+...abddcbcbba...
+....abbbbcca....
+.....abbcba.....
+......aaaa......

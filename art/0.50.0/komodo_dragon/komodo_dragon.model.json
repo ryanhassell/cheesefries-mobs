@@ -1,0 +1,312 @@
+{
+ "name": "komodo_dragon",
+ "texture": {
+  "width": 128,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "person",
+ "budget": 20,
+ "join_focus": [
+  "neck",
+  "head",
+  "jaw",
+  "tail",
+  "mid",
+  "arm_r",
+  "foot_r",
+  "thigh_r",
+  "paw_r"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 6.5, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-4, 3, -9],
+     "size": [8, 7, 18],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "body",
+   "pivot": [0, 7, -6.77],
+   "rotation": [5, 0, 0],
+   "boxes": [
+    {
+     "from": [-3, 3.72, -15],
+     "size": [6, 6, 10],
+     "inflate": 0.16,
+     "uv": [88, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [0, 7, -13.47],
+   "rotation": [-14, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 6, -21.3],
+     "size": [5, 4, 9],
+     "uv": [58, 25],
+     "inflate": 0.21
+    }
+   ]
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [0, 6.5, -14.8],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 3.8, -21.1],
+     "size": [5, 2, 8],
+     "inflate": 0.047,
+     "uv": [0, 40]
+    }
+   ]
+  },
+  {
+   "name": "tongue",
+   "parent": "head",
+   "pivot": [0, 6.1, -20.84],
+   "rotation": [-6, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 6.21, -27.1],
+     "size": [3, 0, 7],
+     "uv": [0, 50]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [0, 6.4, 7.45],
+   "rotation": [9, 9, 0],
+   "boxes": [
+    {
+     "from": [-3, 3.3, 6],
+     "size": [6, 6, 12],
+     "uv": [52, 0]
+    }
+   ]
+  },
+  {
+   "name": "mid",
+   "parent": "tail",
+   "pivot": [0, 6.3, 16.48],
+   "rotation": [6, 13, 0],
+   "boxes": [
+    {
+     "from": [-2, 4.44, 15],
+     "size": [4, 4, 11],
+     "uv": [0, 25]
+    }
+   ]
+  },
+  {
+   "name": "tip",
+   "parent": "mid",
+   "pivot": [0, 6.3, 24.44],
+   "rotation": [-14, -14, 0],
+   "boxes": [
+    {
+     "from": [-1, 5.14, 23],
+     "size": [2, 2, 12],
+     "uv": [30, 25]
+    }
+   ]
+  },
+  {
+   "name": "arm_r",
+   "parent": "body",
+   "pivot": [3, 6.5, -6.1],
+   "rotation": [12, -9, 41],
+   "boxes": [
+    {
+     "from": [1.68, 2, -8],
+     "size": [3, 6, 4],
+     "uv": [58, 40]
+    }
+   ]
+  },
+  {
+   "name": "foot_r",
+   "parent": "arm_r",
+   "pivot": [3.05, 3, -6.4],
+   "rotation": [-15.43, -14.72, -38.1],
+   "boxes": [
+    {
+     "from": [1.55, -0.341, -9.22],
+     "size": [3, 4, 4],
+     "inflate": 0.145,
+     "uv": [86, 40]
+    },
+    {
+     "from": [1.55, -1.101, -11.22],
+     "size": [3, 1, 4],
+     "uv": [20, 50]
+    }
+   ]
+  },
+  {
+   "name": "arm_l",
+   "parent": "body",
+   "pivot": [-3, 6.5, -6.1],
+   "rotation": [12, 9, -41],
+   "boxes": [
+    {
+     "from": [-4.68, 2, -8],
+     "size": [3, 6, 4],
+     "uv": [72, 40]
+    }
+   ]
+  },
+  {
+   "name": "foot_l",
+   "parent": "arm_l",
+   "pivot": [-3.05, 3, -6.4],
+   "rotation": [-15.43, 14.72, 38.1],
+   "boxes": [
+    {
+     "from": [-4.55, -0.341, -9.22],
+     "size": [3, 4, 4],
+     "inflate": 0.145,
+     "uv": [100, 40]
+    },
+    {
+     "from": [-4.55, -1.101, -11.22],
+     "size": [3, 1, 4],
+     "uv": [34, 50]
+    }
+   ]
+  },
+  {
+   "name": "thigh_r",
+   "parent": "body",
+   "pivot": [2.9, 6.56, 6.25],
+   "rotation": [-23, 0, 46],
+   "boxes": [
+    {
+     "from": [1.26, 1.84, 4.05],
+     "size": [4, 6, 5],
+     "uv": [86, 25]
+    }
+   ]
+  },
+  {
+   "name": "paw_r",
+   "parent": "thigh_r",
+   "pivot": [3.42, 2.92, 6.15],
+   "rotation": [15.9, -7.72, -50.56],
+   "boxes": [
+    {
+     "from": [1.93, -0.899, 4.12],
+     "size": [3, 5, 5],
+     "uv": [26, 40],
+     "inflate": 0.05
+    },
+    {
+     "from": [1.93, -1.659, 2.12],
+     "size": [3, 1, 4],
+     "uv": [48, 50]
+    }
+   ]
+  },
+  {
+   "name": "thigh_l",
+   "parent": "body",
+   "pivot": [-2.9, 6.56, 6.25],
+   "rotation": [-23, 0, -46],
+   "boxes": [
+    {
+     "from": [-5.26, 1.84, 4.05],
+     "size": [4, 6, 5],
+     "uv": [104, 25]
+    }
+   ]
+  },
+  {
+   "name": "paw_l",
+   "parent": "thigh_l",
+   "pivot": [-3.42, 2.92, 6.15],
+   "rotation": [15.9, 7.72, 50.56],
+   "boxes": [
+    {
+     "from": [-4.93, -0.899, 4.12],
+     "size": [3, 5, 5],
+     "uv": [42, 40],
+     "inflate": 0.05
+    },
+    {
+     "from": [-4.93, -1.659, 2.12],
+     "size": [3, 1, 4],
+     "uv": [62, 50]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "warn": {
+   "neck": {
+    "rotation": [21, 12, 0]
+   },
+   "head": {
+    "rotation": [-21, 10, 0]
+   },
+   "jaw": {
+    "rotation": [-28, 0, 0]
+   },
+   "tail": {
+    "rotation": [7, -17, 0]
+   },
+   "mid": {
+    "rotation": [4, -18, 0]
+   }
+  },
+  "track": {
+   "neck": {
+    "rotation": [-7, -13, 0]
+   },
+   "head": {
+    "rotation": [-6, -13, 0]
+   },
+   "tongue": {
+    "rotation": [-16, -5, 0]
+   },
+   "arm_r": {
+    "rotation": [-9, 2, 46]
+   },
+   "arm_l": {
+    "rotation": [28, 0, -38]
+   },
+   "thigh_r": {
+    "rotation": [-7, 0, 50]
+   },
+   "thigh_l": {
+    "rotation": [-31, 0, -42]
+   },
+   "foot_r": {
+    "rotation": [7.76, -8.79, -47.69]
+   },
+   "foot_l": {
+    "rotation": [-25.18, 29.61, 28.43]
+   },
+   "paw_r": {
+    "rotation": [4.77, -19.56, -51.81]
+   },
+   "paw_l": {
+    "rotation": [22.53, 2.86, 47.6]
+   }
+  }
+ }
+}

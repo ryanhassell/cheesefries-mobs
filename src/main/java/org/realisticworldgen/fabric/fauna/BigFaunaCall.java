@@ -218,7 +218,19 @@ public enum BigFaunaCall {
     SAILFISH_SWEEP("mob.sailfish.sweep"),
     WANDERING_ALBATROSS_CROON("mob.wandering_albatross.croon"),
     WANDERING_ALBATROSS_CLATTER("mob.wandering_albatross.clatter"),
-    WANDERING_ALBATROSS_WIND("mob.wandering_albatross.wind");
+    WANDERING_ALBATROSS_WIND("mob.wandering_albatross.wind"),
+    CAPYBARA_PURR("mob.capybara.purr"),
+    CAPYBARA_WHISTLE("mob.capybara.whistle"),
+    CAPYBARA_SOAK("mob.capybara.soak"),
+    TAPIR_SNUFFLE("mob.tapir.snuffle"),
+    TAPIR_SQUEAK("mob.tapir.squeak"),
+    TAPIR_EXHALE("mob.tapir.exhale"),
+    ANACONDA_REED("mob.anaconda.reed"),
+    ANACONDA_HISS("mob.anaconda.hiss"),
+    ANACONDA_GRIP("mob.anaconda.grip"),
+    KOMODO_DRAGON_RASP("mob.komodo_dragon.rasp"),
+    KOMODO_DRAGON_WARNING("mob.komodo_dragon.warning"),
+    KOMODO_DRAGON_SNAP("mob.komodo_dragon.snap");
 
     public final String key;
 

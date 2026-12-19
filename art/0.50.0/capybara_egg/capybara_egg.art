@@ -1,0 +1,38 @@
+@art 1
+@name capybara_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Russet fur with a cooler cheek and dark rounded muzzle.
+
+[palette base]
+a = 23191d rim
+b = 3c2824 low
+c = 5b3528 earth
+d = 743d2b mud
+e = 934e31 tawny
+f = ad6743 coat
+g = ca8a59 guard
+h = ebb47d glints
+i = 59423a wet
+j = 806052 cheek
+k = aa8263 brow
+l = cfa67c fleck
+
+[capybara_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ahggfa.....
+....aghggfea....
+...afghfgffda...
+...aggffeffea...
+..affgcbcefeda..
+..aggkaakedeca..
+..akklllkdddca..
+..allkkkjedcca..
+..aiakjjkddcba..
+..aiiiibjdccba..
+..abbbbkjdbcba..
+...ajkjjibbba...
+....abbbcbaa....
+.....abbbba.....
+......aaaa......

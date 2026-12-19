@@ -1,0 +1,216 @@
+{
+ "name": "capybara",
+ "texture": {
+  "width": 128,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "person",
+ "budget": 11,
+ "join_focus": [
+  "chest",
+  "head",
+  "muzzle",
+  "rump",
+  "near",
+  "haunch"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 6.6, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-4, 3, -6],
+     "size": [8, 8, 12],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "rump",
+   "parent": "body",
+   "pivot": [0, 6.54, 3.44],
+   "rotation": [-2, 0, 0],
+   "boxes": [
+    {
+     "from": [-4.5, 2.47, 2.61],
+     "size": [9, 9, 6],
+     "uv": [40, 0]
+    }
+   ]
+  },
+  {
+   "name": "chest",
+   "parent": "body",
+   "pivot": [0, 7.72, -3.55],
+   "rotation": [1, 0, 0],
+   "boxes": [
+    {
+     "from": [-3, 4.05, -8],
+     "size": [6, 8, 6],
+     "inflate": 0.0,
+     "uv": [70, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "chest",
+   "pivot": [0, 10, -6.1],
+   "rotation": [-2, 0, 0],
+   "boxes": [
+    {
+     "from": [-3, 8.37, -11.37],
+     "size": [6, 6, 7],
+     "inflate": 0.11,
+     "uv": [94, 0]
+    }
+   ]
+  },
+  {
+   "name": "muzzle",
+   "parent": "head",
+   "pivot": [0, 10.87, -9.86],
+   "rotation": [-7, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 8.62, -14.76],
+     "size": [5, 5, 5],
+     "uv": [28, 20]
+    }
+   ]
+  },
+  {
+   "name": "ear_r",
+   "parent": "head",
+   "pivot": [2.24, 13.69, -6.74],
+   "rotation": [13, 0, -22],
+   "boxes": [
+    {
+     "from": [1.72, 13.54, -7.64],
+     "size": [1, 2, 2],
+     "uv": [72, 20]
+    }
+   ]
+  },
+  {
+   "name": "ear_l",
+   "parent": "head",
+   "pivot": [-2.24, 13.69, -6.74],
+   "rotation": [15, 0, 22],
+   "boxes": [
+    {
+     "from": [-2.72, 13.54, -7.64],
+     "size": [1, 2, 2],
+     "uv": [78, 20]
+    }
+   ]
+  },
+  {
+   "name": "near",
+   "parent": "body",
+   "pivot": [2.23, 5.32, -4.78],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [0.79, 0, -6.44],
+     "size": [3, 6, 3],
+     "uv": [48, 20]
+    }
+   ]
+  },
+  {
+   "name": "far",
+   "parent": "body",
+   "pivot": [-2.23, 5.32, -4.78],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-3.79, 0, -6.44],
+     "size": [3, 6, 3],
+     "uv": [60, 20]
+    }
+   ]
+  },
+  {
+   "name": "haunch",
+   "parent": "body",
+   "pivot": [2.69, 5.82, 5.26],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [1.32, 0, 3.12],
+     "size": [3, 7, 4],
+     "uv": [0, 20]
+    }
+   ]
+  },
+  {
+   "name": "hind",
+   "parent": "body",
+   "pivot": [-2.69, 5.82, 5.26],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-4.32, 0, 3.12],
+     "size": [3, 7, 4],
+     "uv": [14, 20]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "graze": {
+   "chest": {
+    "rotation": [-36, 4, 0]
+   },
+   "head": {
+    "rotation": [-8, 17, 4]
+   },
+   "ear_r": {
+    "rotation": [28, 0, -27]
+   },
+   "near": {
+    "rotation": [19, 0, 0]
+   },
+   "far": {
+    "rotation": [-19, 0, 0]
+   },
+   "haunch": {
+    "rotation": [-15, 0, 0]
+   },
+   "hind": {
+    "rotation": [15, 0, 0]
+   },
+   "body": {
+    "offset": [0, 0.37, 0]
+   }
+  },
+  "swim": {
+   "chest": {
+    "rotation": [-9, 0, 0]
+   },
+   "head": {
+    "rotation": [20, -7, 0]
+   },
+   "ear_l": {
+    "rotation": [28, 0, 31]
+   },
+   "near": {
+    "rotation": [-52, 0, 0]
+   },
+   "far": {
+    "rotation": [-25, 0, 0]
+   },
+   "haunch": {
+    "rotation": [-33, 0, 0]
+   },
+   "hind": {
+    "rotation": [-65, 0, 0]
+   }
+  }
+ }
+}
