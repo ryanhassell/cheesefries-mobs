@@ -1,5 +1,25 @@
 {
   "type": "minecraft:entity",
-  "pools": [],
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "realistic_worldgen:beetle_shell",
+          "modifier": [
+            {
+              "type": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 0.0,
+                "max": 1.0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "random_sequence": "realistic_worldgen:entities/dung_beetle"
 }

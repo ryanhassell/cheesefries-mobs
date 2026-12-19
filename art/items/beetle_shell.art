@@ -1,0 +1,35 @@
+@art 1
+@name beetle_shell
+@kind flat
+@size 16x16
+@palette-limit 6-12
+@style chunky, minecrafty, readable at true size
+
+[palette base]
+g = d6e8f4 gleam
+h = 96b4cf shell.edge
+l = 647d9b shell.lit
+m = 48576e shell.steel
+b = 333e52 shell.base
+s = 262b40 shell.shadow
+d = 18192b shell.rim
+i = 0e1220 seam
+v = 514b69 bounce
+
+[elytra 16x16 @ 0,0]
+................
+.......dddd.....
+...ddd.dhlmd....
+..dhglidhghbd...
+.dhghmidllmmbd..
+.dhlmmidhmmbsd..
+.dlmbmsidmbbbsd.
+.dlmbmsidmbsbsi.
+.dbblmbsidmsbsi.
+..dbmmbsidbsbsi.
+..dbbsmssi.bvsi.
+...dbsbbsd.dsi..
+....dvvbsi.di...
+.....ddvsi......
+.......di.......
+................

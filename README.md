@@ -4,6 +4,16 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Beetle shells and hides in 0.58.0
+
+Dung beetles can drop a Beetle Shell. Find it in the Ingredients tab in Creative mode. The shell is a collectible with no crafting recipe.
+
+Snow leopards can drop leather. Cave woodrats and squirrels can drop rabbit hide. Woodrats still drop what they carry and squirrels keep their existing meat drop. Whales and sea otters still drop nothing.
+
+Marmots now check the full length of each burrow for gold. A gilded fan still requires a direct hit on ore. No gold veins or colonies have moved.
+
+Use matching client and server versions on Minecraft Java 26.3. You can keep generation 243 worlds with [Core 0.13.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.13.0) and [World Generator 0.14.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.14.0). [Biomes 0.5.0](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.5.0) remains optional. Keep older generations on their original builds.
+
 ## Animal placement for generation 243 in 0.57.0
 
 Animal placement now distinguishes the top surface block from the free space above it. This version pairs with Core 0.13.0 and World Generator 0.14.0. The animal roster is unchanged.

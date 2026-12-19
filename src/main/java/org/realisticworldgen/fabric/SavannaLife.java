@@ -64,6 +64,8 @@ public final class SavannaLife {
     public static final EntityType<DungBeetle> DUNG_BEETLE=EntityType.Builder.of(DungBeetle::new,MobCategory.CREATURE)
             .sized(.40F,.34F).eyeHeight(.20F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("dung_beetle")));
+    public static final Item BEETLE_SHELL=new Item(new Item.Properties()
+            .setId(ResourceKey.create(Registries.ITEM,id("beetle_shell"))));
     public static final Item DUNG_BEETLE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
             .setId(ResourceKey.create(Registries.ITEM,id("dung_beetle_spawn_egg"))).spawnEgg(DUNG_BEETLE));
 
@@ -92,6 +94,7 @@ public final class SavannaLife {
         Registry.register(BuiltInRegistries.ITEM,id("giant_anteater_spawn_egg"),GIANT_ANTEATER_SPAWN_EGG);
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("dung_beetle"),DUNG_BEETLE);
         Registry.register(BuiltInRegistries.ITEM,id("dung_beetle_spawn_egg"),DUNG_BEETLE_SPAWN_EGG);
+        Registry.register(BuiltInRegistries.ITEM,id("beetle_shell"),BEETLE_SHELL);
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("termite"),TERMITE);
         // Vanilla's own table, as Fabric's mob builder fills it; written here so the in-memory tests, which have no
         // mixins, register the same way the game does.
@@ -101,6 +104,7 @@ public final class SavannaLife {
                 org.realisticworldgen.fabric.fauna.GiantAnteater::checkSpawnRules);
         SpawnPlacements.register(DUNG_BEETLE,SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 DungBeetle::checkSpawnRules);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(entries->entries.accept(BEETLE_SHELL));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries->{
             entries.accept(PANGOLIN_SPAWN_EGG);entries.accept(GIANT_ANTEATER_SPAWN_EGG);entries.accept(DUNG_BEETLE_SPAWN_EGG);
         });
