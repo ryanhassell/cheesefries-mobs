@@ -1,0 +1,38 @@
+@art 1
+@name okapi_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Maroon shoulder above striped ivory hindquarters and a cream stocking.
+
+[palette base]
+a = 1d171a rim
+b = 2d2229 leg
+c = 402931 wine.low
+d = 51323a wine.mid
+e = 633b41 wine
+f = 785055 wine.light
+g = 936866 sun
+h = a98179 glint
+i = 826c68 grey
+j = b49c8d buff
+k = dbc4ad cream
+l = f6e6d2 ivory
+
+[okapi_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....agffea.....
+....aghffeda....
+...agggfeedca...
+...afgffeddda...
+..agfeeedddcca..
+..afeeddcijkka..
+..afedijkbbcca..
+..aeijjbbikkja..
+..akbbikllbbba..
+..ablllbbbjkja..
+..akbbbjkkjbba..
+...abbbbbbcca...
+....akllkjia....
+.....ajjjia.....
+......aaaa......

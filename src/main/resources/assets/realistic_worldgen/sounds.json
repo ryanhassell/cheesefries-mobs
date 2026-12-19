@@ -1,4 +1,76 @@
 {
+  "mob.okapi.chuff": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_okapi_chuff",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.okapi.chuff"
+  },
+  "mob.okapi.tongue": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_okapi_tongue",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.okapi.tongue"
+  },
+  "mob.okapi.bleat": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_okapi_bleat",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.okapi.bleat"
+  },
+  "mob.tiger.chuff": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_tiger_chuff",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.tiger.chuff"
+  },
+  "mob.tiger.growl": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_tiger_growl",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.tiger.growl"
+  },
+  "mob.tiger.roar": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_tiger_roar",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.tiger.roar"
+  },
+  "mob.tiger.claw": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_tiger_claw",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.tiger.claw"
+  },
+  "mob.tiger.cub.mew": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_tiger_cub_mew",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.tiger.cub.mew"
+  },
   "mob.anaconda.reed": {
     "sounds": [
       {

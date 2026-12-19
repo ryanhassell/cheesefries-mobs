@@ -1,0 +1,355 @@
+# Face file for lf2_tiger_young: one block a face, h rows of w symbols (palette card), "." is transparent, "?" is not typed yet.
+# Written by art/_tools/type_skin.py template; see its header for @mirror and the build command.
+@studio lf2_tiger_young
+@size 64x32
+@uv C:/Users/ryanh/rwg-wt/lf2-tiger/build/model-studio/lf2_tiger_young/uv.txt
+
+[/body[0].top 5x8 @ 8,0]
+chhch
+eshse
+chhhc
+ehhse
+hhchh
+chchc
+eshhe
+chhhc
+
+[/body[0].bottom 5x8 @ 13,0]
+bvvvb
+bgvgb
+bgvgb
+bvwvb
+bvwvb
+bgvgb
+bgvgb
+bvvvb
+
+[/body[0].west 8x4 @ 0,8]
+hehshheh
+cecchcec
+dscccdsd
+mdlvvmdd
+
+[/body[0].front 5x4 @ 8,8]
+ccccc
+cdddc
+cdddc
+ddcdd
+
+[/body[0].east 8x4 @ 13,8]
+hehhsheh
+cehcccsc
+dsccccdd
+mddlvvdd
+
+[/body[0].back 5x4 @ 21,8]
+chhhc
+edmdc
+dmomd
+ddlde
+
+[/body/leg_fl[0].top 2x2 @ 30,12]
+cc
+cc
+
+[/body/leg_fl[0].bottom 2x2 @ 32,12]
+ee
+ee
+
+[/body/leg_fl[0].west 2x4 @ 28,14]
+vv
+vv
+lv
+dm
+
+[/body/leg_fl[0].front 2x4 @ 30,14]
+cc
+lh
+lh
+md
+
+[/body/leg_fl[0].east 2x4 @ 32,14]
+cc
+hc
+hd
+md
+
+[/body/leg_fl[0].back 2x4 @ 34,14]
+dd
+dl
+dd
+em
+
+[/body/leg_fr[0].top 2x2 @ 22,12]
+cc
+cc
+
+[/body/leg_fr[0].bottom 2x2 @ 24,12]
+ee
+ee
+
+[/body/leg_fr[0].west 2x4 @ 20,14]
+cc
+ch
+dh
+md
+
+[/body/leg_fr[0].front 2x4 @ 22,14]
+cc
+hl
+hl
+dm
+
+[/body/leg_fr[0].east 2x4 @ 24,14]
+vv
+vv
+lv
+dm
+
+[/body/leg_fr[0].back 2x4 @ 26,14]
+dd
+ld
+dd
+me
+
+[/body/leg_hl[0].top 2x2 @ 46,12]
+cc
+cc
+
+[/body/leg_hl[0].bottom 2x2 @ 48,12]
+ee
+ee
+
+[/body/leg_hl[0].west 2x4 @ 44,14]
+vv
+vv
+ll
+dm
+
+[/body/leg_hl[0].front 2x4 @ 46,14]
+cc
+ch
+lh
+md
+
+[/body/leg_hl[0].east 2x4 @ 48,14]
+cc
+hc
+hs
+md
+
+[/body/leg_hl[0].back 2x4 @ 50,14]
+dd
+dl
+sl
+em
+
+[/body/leg_hr[0].top 2x2 @ 38,12]
+cc
+cc
+
+[/body/leg_hr[0].bottom 2x2 @ 40,12]
+ee
+ee
+
+[/body/leg_hr[0].west 2x4 @ 36,14]
+cc
+ch
+sh
+md
+
+[/body/leg_hr[0].front 2x4 @ 38,14]
+cc
+hc
+hl
+dm
+
+[/body/leg_hr[0].east 2x4 @ 40,14]
+vv
+vv
+ll
+dm
+
+[/body/leg_hr[0].back 2x4 @ 42,14]
+dd
+ld
+ls
+me
+
+[/body/neck[0].top 3x3 @ 29,0]
+hhh
+hch
+hhh
+
+[/body/neck[0].bottom 3x3 @ 32,0]
+ddd
+lcl
+lll
+
+[/body/neck[0].west 3x4 @ 26,3]
+chc
+ccc
+dcc
+mdd
+
+[/body/neck[0].front 3x4 @ 29,3]
+ccc
+cdc
+cdc
+mmm
+
+[/body/neck[0].east 3x4 @ 32,3]
+cch
+ccc
+dcc
+mdd
+
+[/body/neck[0].back 3x4 @ 35,3]
+ccc
+cdc
+cdc
+mmm
+
+[/body/neck/head[0].top 6x4 @ 42,0]
+cshhsc
+hshhsh
+hhhhhh
+chhhhc
+
+[/body/neck/head[0].bottom 6x4 @ 48,0]
+bbvvbb
+bvvvvb
+bwvvwb
+bwwwwb
+
+[/body/neck/head[0].west 4x5 @ 38,4]
+chhh
+cchc
+dmcc
+dccl
+dlvv
+
+[/body/neck/head[0].front 6x5 @ 42,4]
+chmmhc
+clcclc
+dkcckd
+lccccl
+vlvvlv
+
+[/body/neck/head[0].east 4x5 @ 48,4]
+hhhc
+chcc
+chmd
+lccd
+vvld
+
+[/body/neck/head[0].back 6x5 @ 52,4]
+chcchc
+dsddsd
+ddcddd
+dddddd
+dlmmld
+
+[/body/neck/head/ear_l[0].top 2x1 @ 15,12]
+cc
+
+[/body/neck/head/ear_l[0].bottom 2x1 @ 17,12]
+cc
+
+[/body/neck/head/ear_l[0].west 1x1 @ 14,13]
+c
+
+[/body/neck/head/ear_l[0].front 2x1 @ 15,13]
+lc
+
+[/body/neck/head/ear_l[0].east 1x1 @ 17,13]
+c
+
+[/body/neck/head/ear_l[0].back 2x1 @ 18,13]
+wk
+
+[/body/neck/head/ear_r[0].top 2x1 @ 9,12]
+cc
+
+[/body/neck/head/ear_r[0].bottom 2x1 @ 11,12]
+cc
+
+[/body/neck/head/ear_r[0].west 1x1 @ 8,13]
+c
+
+[/body/neck/head/ear_r[0].front 2x1 @ 9,13]
+cl
+
+[/body/neck/head/ear_r[0].east 1x1 @ 11,13]
+c
+
+[/body/neck/head/ear_r[0].back 2x1 @ 12,13]
+kw
+
+[/body/neck/head/muzzle[0].top 3x1 @ 1,12]
+vhv
+
+[/body/neck/head/muzzle[0].bottom 3x1 @ 4,12]
+vvv
+
+[/body/neck/head/muzzle[0].west 1x2 @ 0,13]
+w
+v
+
+[/body/neck/head/muzzle[0].front 3x2 @ 1,13]
+wnw
+wsw
+
+[/body/neck/head/muzzle[0].east 1x2 @ 4,13]
+w
+v
+
+[/body/neck/head/muzzle[0].back 3x2 @ 5,13]
+www
+www
+
+[/body/tail[0].top 1x5 @ 57,12]
+e
+c
+h
+e
+c
+
+[/body/tail[0].bottom 1x5 @ 58,12]
+e
+m
+m
+e
+m
+
+[/body/tail[0].west 5x1 @ 52,17]
+echec
+
+[/body/tail[0].front 1x1 @ 57,17]
+c
+
+[/body/tail[0].east 5x1 @ 58,17]
+cedce
+
+[/body/tail[0].back 1x1 @ 63,17]
+c
+
+[/body/tail/tail_end[0].top 1x2 @ 2,18]
+e
+c
+
+[/body/tail/tail_end[0].bottom 1x2 @ 3,18]
+k
+d
+
+[/body/tail/tail_end[0].west 2x1 @ 0,20]
+kc
+
+[/body/tail/tail_end[0].front 1x1 @ 2,20]
+c
+
+[/body/tail/tail_end[0].east 2x1 @ 3,20]
+ck
+
+[/body/tail/tail_end[0].back 1x1 @ 5,20]
+k

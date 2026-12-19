@@ -334,6 +334,12 @@ public final class LandStock {
         rows.add(row("komodo_dragon",()->org.realisticworldgen.fabric.fauna.KomodoContent.TYPE,
                 org.realisticworldgen.fabric.fauna.Komodo::habitat,2,1,1,1,1,FAR_MIN,FAR_MAX));
 
+        rows.add(row("tiger",()->org.realisticworldgen.fabric.fauna.TigerContent.TYPE,
+                org.realisticworldgen.fabric.fauna.Tiger::habitat,2,1,1,2,1,FAR_MIN,FAR_MAX));
+
+        rows.add(row("okapi",()->org.realisticworldgen.fabric.fauna.OkapiContent.TYPE,
+                org.realisticworldgen.fabric.fauna.Okapi::habitat,2,1,1,1,1,FAR_MIN,FAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));

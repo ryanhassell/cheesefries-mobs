@@ -230,7 +230,15 @@ public enum BigFaunaCall {
     ANACONDA_GRIP("mob.anaconda.grip"),
     KOMODO_DRAGON_RASP("mob.komodo_dragon.rasp"),
     KOMODO_DRAGON_WARNING("mob.komodo_dragon.warning"),
-    KOMODO_DRAGON_SNAP("mob.komodo_dragon.snap");
+    KOMODO_DRAGON_SNAP("mob.komodo_dragon.snap"),
+    TIGER_CHUFF("mob.tiger.chuff"),
+    TIGER_GROWL("mob.tiger.growl"),
+    TIGER_ROAR("mob.tiger.roar"),
+    TIGER_CLAW("mob.tiger.claw"),
+    TIGER_CUB_MEW("mob.tiger.cub.mew"),
+    OKAPI_CHUFF("mob.okapi.chuff"),
+    OKAPI_TONGUE("mob.okapi.tongue"),
+    OKAPI_BLEAT("mob.okapi.bleat");
 
     public final String key;
 

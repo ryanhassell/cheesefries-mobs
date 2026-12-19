@@ -131,6 +131,10 @@ public final class MoreFaunaClient {
         // SLOT MF-I12
         sink.renderer("whale_shark",WhaleSharkRenderer::new);
         sink.layer(WhaleSharkRenderer::registerLayers);
+        sink.renderer("okapi",OkapiRenderer::new);
+        sink.layer(OkapiRenderer::registerLayers);
+        sink.renderer("tiger",TigerRenderer::new);
+        sink.layer(TigerRenderer::registerLayers);
         sink.renderer("komodo_dragon",KomodoRenderer::new);
         sink.layer(KomodoRenderer::registerLayers);
         sink.renderer("anaconda",AnacondaRenderer::new);

@@ -8,6 +8,16 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Forest trails in 0.51.0
+
+A soft chuff at night can mean a tiger is stalking you in an open clearing. Look at it to halt its advance. Keep it in view for three seconds within sixteen blocks to make it retreat. If it gets close, watch for a low crouch and listen for a growl before a single pounce. Travelling together discourages stalking. A tiger can still defend itself when struck. These are Minecraft encounter rules.
+
+Look in the jungle or the colder northern woods for the two tiger coats. During daylight a resting tiger settles down and closes its eyes. Wild tapirs, boar and deer are possible prey. Named animals are protected.
+
+In the interior of a rainforest, watch the pale stripes on an okapi’s legs. It pauses as you approach, then slips behind the trees. When undisturbed it can reach up to browse leaves.
+
+[Tiger](art/0.51.0/tiger.png) · [Taiga cub](art/0.51.0/tiger_taiga_young.png) · [Okapi](art/0.51.0/okapi.png)
+
 ## Wetlands and warm shores in 0.50.0
 
 Look along warm riverbanks at dusk for capybaras. They float, paddle back to dry land and linger longer at safe thermal springs. Nearby lowland tapirs can escape an attack by crossing a river along its bed. About one tapir in a thousand has pale patches on its legs. This game probability is inspired by [a wild piebald tapir](https://www.scielo.br/j/bn/a/t3V7BRpzz74bCb46GhPy8sd/?lang=en).
@@ -642,11 +652,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.50.0
+## Install 0.51.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.50.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.50.0/cheesefries-mobs-0.50.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.51.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.51.0/cheesefries-mobs-0.51.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -717,6 +727,8 @@ Run `./gradlew -PdanceTest runClientGameTest` for the crane duet. Use `-PhookTes
 Run `./gradlew -PvultureTest runClientGameTest` to check the bone drop and iron clue. Other test options for this update include `-PpikaTest`, `-PgoatTest`, `-PpuffTest`, `-PmoleTest`, `-PhornTest`, `-PdewTest`, `-PpaceTest`, `-PzigTest`, `-PoarTest`, `-PbaskTest`, `-PlampTest`, `-PclubTest`, `-PdressTest`, `-PambushTest`, `-PsailTest`, `-PsoarTest`, `-PjetTest`.
 
 Run `./gradlew -PbatheTest runClientGameTest` to check the dusk bath and return to shore. Other test options for this update include `-PfordTest`, `-PcoilTest`, `-PvenomTest`.
+
+Run `./gradlew -PwatchTest runClientGameTest` to check the tiger encounter and protection for named tapirs. Other test options for this update include `-PslipTest`.
 
 ## Related mods
 

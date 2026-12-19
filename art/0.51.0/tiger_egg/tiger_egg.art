@@ -1,0 +1,38 @@
+@art 1
+@name tiger_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Golden flank crossed by ink-black tapering stripes above a cream lower edge.
+
+[palette base]
+a = 201713 rim
+b = 34241d stripe
+c = 513223 stripe.tip
+d = 773915 rust.low
+e = a35319 rust
+f = c67021 ochre
+g = df8931 ochre.sun
+h = f1a848 gold
+i = ffc774 cream.warm
+j = a7744a belly.low
+k = e3bb83 belly
+l = fff0ca belly.light
+
+[tiger_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aihbga.....
+....ahbhhbaa....
+...aighbhgbfa...
+...abbgabhgba...
+..ahhbaagbfbda..
+..aghgbfgaffba..
+..abghgffbfeaa..
+..akbbgfebeeea..
+..allcigfebeda..
+..alklgifebbda..
+..aklllcbkeeda..
+...akklbkjjda...
+....ajkkkjda....
+.....ajjjda.....
+......aaaa......

@@ -1,0 +1,707 @@
+# Face file for lf2_tiger: one block a face, h rows of w symbols (palette card), "." is transparent, "?" is not typed yet.
+# Written by art/_tools/type_skin.py template; see its header for @mirror and the build command.
+@studio lf2_tiger
+@size 128x64
+@uv C:/Users/ryanh/rwg-wt/lf2-tiger/build/model-studio/lf2_tiger/uv.txt
+
+[/chest[0].top 10x7 @ 7,0]
+chhhcchhhc
+chhhccseek
+keescchhhc
+chhcccchhc
+chhhhchsee
+chhhcchhhc
+chhhcchhhc
+
+[/chest[0].bottom 10x7 @ 17,0]
+bbvvvwvvbb
+bgggvvgggb
+bggbgvgbgs
+bggbgwgbgb
+sggbgwgbgg
+bgggvwgggb
+bvggvvggvb
+
+[/chest[0].west 7x9 @ 0,7]
+ckhhhkh
+ckchhkh
+dkchhec
+deccccc
+dsccccc
+ddccccd
+lddcddl
+vllvllv
+wvvvvvw
+
+[/chest[0].front 10x9 @ 7,7]
+chcchcchcc
+ckcddddckc
+dckddddkcd
+dcddcdddcd
+kkddllddks
+dddlwwlddd
+ddmlwwlmdd
+ckklwwldke
+cddvwwvddc
+
+[/chest[0].east 7x9 @ 17,7]
+hhkhhhc
+chkhhkc
+chehckd
+ccccckd
+cccccsd
+dccccdd
+lddcddl
+vvllvlv
+wvvvvvw
+
+[/chest[0].back 10x9 @ 24,7]
+cddcccdddc
+ddmddddmdd
+dddddddddd
+dmddddddmd
+dddddddddd
+ddmddddmdd
+dddddddddd
+dddddddddd
+lgbvvvvbgl
+
+[/chest/body[0].top 9x7 @ 41,0]
+eshhchhhc
+chchhhsee
+chhhchhhc
+chchseeek
+chhhhchhc
+eeshchhhc
+chhhchhee
+
+[/chest/body[0].bottom 9x7 @ 50,0]
+bbbvbbvbb
+bvvvvvbvb
+sbvvvvvvb
+bvvvwvvse
+bvvvwvvvb
+esvvwvvvb
+bvvvwvvvs
+
+[/chest/body[0].west 7x8 @ 34,7]
+khhhhkh
+eckhhkc
+cckhcec
+ccckccc
+dcceccc
+dlddddl
+vvlvllv
+wvvvvvw
+
+[/chest/body[0].front 9x8 @ 41,7]
+ccccccccc
+dcdddddcd
+ddcdddcdd
+dddcdcddd
+ddcdddcdd
+dcdddddcd
+ddddddddd
+bbdbbbdbb
+
+[/chest/body[0].east 7x8 @ 50,7]
+khhkhhh
+khhkhkc
+echkcec
+ccheccc
+ccccccd
+dlddldd
+vvllvll
+wvvvvvw
+
+[/chest/body[0].back 9x8 @ 57,7]
+ccccccccc
+dcdddddcd
+ddcdddcdd
+dddcdcddd
+ddcdddcdd
+dcdddddcd
+ddddddddd
+bbdbbbdbb
+
+[/chest/haunch[0].top 10x6 @ 72,0]
+chhdccdhsk
+chhhcchsek
+chhhhchhhc
+chhhcchhhc
+eeshcchhhc
+chhhcchhhc
+
+[/chest/haunch[0].bottom 10x6 @ 82,0]
+bbgbbbbgbb
+bgbbvvbbgb
+bggbwvbggb
+bggbvwbggb
+bgbbvvbbgb
+bbbvvvvbbb
+
+[/chest/haunch[0].west 6x8 @ 66,6]
+chhhkh
+kkhhkh
+kchekc
+eccecc
+sccscc
+mdcccd
+mdldll
+gvllvv
+
+[/chest/haunch[0].front 10x8 @ 72,6]
+cddcccdddc
+ddmddddmdd
+dddddddddd
+dmddddddmd
+dddddddddd
+ddmddddmdd
+dddddddddd
+bbdbbbbdbb
+
+[/chest/haunch[0].east 6x8 @ 82,6]
+hhkhhk
+hhkhkk
+chkhec
+cceesc
+cccscd
+dccccd
+lldldm
+vlvlvg
+
+[/chest/haunch[0].back 10x8 @ 88,6]
+kscchhcchc
+ddcdmmddek
+kkddoodsdd
+ddesmmddcd
+dcddddddsk
+kedddddcdd
+ddsdlvddkk
+mdddvwsedm
+
+[/chest/haunch/leg_hl[0].top 3x4 @ 34,29]
+ccc
+chc
+chc
+ccc
+
+[/chest/haunch/leg_hl[0].bottom 3x4 @ 37,29]
+ccc
+eee
+cec
+ece
+
+[/chest/haunch/leg_hl[0].west 4x9 @ 30,33]
+bvvv
+bvvv
+vvvv
+vvvv
+vvvv
+lvvl
+bllc
+ddcc
+dmdm
+
+[/chest/haunch/leg_hl[0].front 3x9 @ 34,33]
+ccc
+chc
+lhc
+vhc
+lhc
+lsk
+chc
+hhh
+dmd
+
+[/chest/haunch/leg_hl[0].east 4x9 @ 37,33]
+chcd
+hccd
+hccd
+hccd
+hcek
+hccm
+ceke
+hhcd
+mdmd
+
+[/chest/haunch/leg_hl[0].back 3x9 @ 41,33]
+ddd
+dcd
+ddv
+ddv
+kdl
+ddl
+ked
+dmd
+mem
+
+[/chest/haunch/leg_hr[0].top 3x4 @ 20,29]
+ccc
+chc
+chc
+ccc
+
+[/chest/haunch/leg_hr[0].bottom 3x4 @ 23,29]
+ccc
+eee
+ece
+cec
+
+[/chest/haunch/leg_hr[0].west 4x9 @ 16,33]
+dchc
+dcch
+dcch
+kech
+mcch
+dccc
+ekec
+dchh
+mdmd
+
+[/chest/haunch/leg_hr[0].front 3x9 @ 20,33]
+ccc
+chc
+chl
+chv
+ksl
+chl
+chc
+hhh
+dmd
+
+[/chest/haunch/leg_hr[0].east 4x9 @ 23,33]
+vvvb
+vvvb
+vvvv
+vvvv
+bvvv
+lvvl
+clld
+ccdd
+dmdm
+
+[/chest/haunch/leg_hr[0].back 3x9 @ 27,33]
+ddd
+dcd
+vdd
+lek
+vdd
+ldd
+dde
+dmd
+mem
+
+[/chest/haunch/tail[0].top 2x8 @ 52,29]
+ch
+kk
+ch
+hh
+kk
+hc
+ee
+cc
+
+[/chest/haunch/tail[0].bottom 2x8 @ 54,29]
+vv
+ee
+vv
+vw
+ee
+vv
+ss
+bb
+
+[/chest/haunch/tail[0].west 8x2 @ 44,37]
+ckchkhec
+lkdlkdsd
+
+[/chest/haunch/tail[0].front 2x2 @ 52,37]
+ck
+dk
+
+[/chest/haunch/tail[0].east 8x2 @ 54,37]
+cehkhckc
+dsdkdlkl
+
+[/chest/haunch/tail[0].back 2x2 @ 62,37]
+cc
+dd
+
+[/chest/haunch/tail/tail_end[0].top 2x7 @ 71,29]
+oo
+kk
+hh
+kk
+hh
+cc
+kk
+
+[/chest/haunch/tail/tail_end[0].bottom 2x7 @ 73,29]
+oo
+ee
+vv
+ee
+vb
+vv
+ee
+
+[/chest/haunch/tail/tail_end[0].west 7x2 @ 64,36]
+okhkhck
+okvkvdk
+
+[/chest/haunch/tail/tail_end[0].front 2x2 @ 71,36]
+cc
+dd
+
+[/chest/haunch/tail/tail_end[0].east 7x2 @ 73,36]
+kchkhko
+kdbkvko
+
+[/chest/haunch/tail/tail_end[0].back 2x2 @ 80,36]
+oo
+om
+
+[/chest/leg_fl[0].top 4x4 @ 4,29]
+cccc
+chhc
+chhc
+cccc
+
+[/chest/leg_fl[0].bottom 4x4 @ 8,29]
+cccc
+eeee
+ceec
+ecce
+
+[/chest/leg_fl[0].west 4x9 @ 0,33]
+bvvv
+bvvv
+bvvv
+bvvv
+bbvv
+bvvv
+esll
+dccc
+dmdm
+
+[/chest/leg_fl[0].front 4x9 @ 4,33]
+cccc
+chhc
+lhhc
+vlek
+vlhc
+vskk
+lhhc
+chhc
+mdmd
+
+[/chest/leg_fl[0].east 4x9 @ 8,33]
+chcd
+hhcd
+hccd
+kecd
+hccd
+kkcd
+hcek
+hhcd
+mdmd
+
+[/chest/leg_fl[0].back 4x9 @ 12,33]
+dddd
+ddcd
+dddd
+dddl
+dddl
+dddl
+ksdl
+ddmd
+meem
+
+[/chest/leg_fr[0].top 4x4 @ 108,16]
+cccc
+chhc
+chhc
+cccc
+
+[/chest/leg_fr[0].bottom 4x4 @ 112,16]
+cccc
+eeee
+ecce
+ceec
+
+[/chest/leg_fr[0].west 4x9 @ 104,20]
+dchc
+dchh
+dcch
+dchh
+dckk
+ksch
+dcek
+dchh
+mdmd
+
+[/chest/leg_fr[0].front 4x9 @ 108,20]
+cccc
+chhc
+chhl
+chlv
+kklv
+chhl
+kesl
+chhc
+dmdm
+
+[/chest/leg_fr[0].east 4x9 @ 112,20]
+vvvb
+vvvb
+vvvb
+vvvb
+vvvb
+vvse
+lllb
+cccd
+dmdm
+
+[/chest/leg_fr[0].back 4x9 @ 116,20]
+dddd
+dcdd
+dddd
+lddd
+lddd
+ldsk
+dddd
+dmdd
+meem
+
+[/chest/neck[0].top 7x6 @ 104,0]
+chhcchc
+hhhchhh
+eeshhse
+hhcchhh
+hhhchhh
+hhhchhh
+
+[/chest/neck[0].bottom 7x6 @ 111,0]
+ggggggg
+bvvbvvb
+bvvvvvb
+wwwwvww
+wwvwwww
+wwwwwww
+
+[/chest/neck[0].west 6x6 @ 98,6]
+cchchc
+cceccc
+cdclll
+cdlvvv
+clvvvw
+ggvvww
+
+[/chest/neck[0].front 7x6 @ 104,6]
+ccccccc
+cdddddc
+cdddddc
+cdddddc
+cmddddm
+ooooooo
+
+[/chest/neck[0].east 6x6 @ 111,6]
+cchhcc
+ccckcc
+llcedc
+vvlcdc
+wvvldc
+wwvvgg
+
+[/chest/neck[0].back 7x6 @ 117,6]
+ccccccc
+cdddddc
+cdddddc
+cdddddc
+cmddddm
+ooooooo
+
+[/chest/neck/head[0].top 8x6 @ 6,16]
+chhcchhc
+ceehhsec
+dchhhhcd
+heheeheh
+hhkhhkhh
+chkhhkhc
+
+[/chest/neck/head[0].bottom 8x6 @ 14,16]
+gggggggg
+gggbbggg
+gbbbbbbg
+gbvbbvbg
+gbbvbbbg
+gbbbbbbg
+
+[/chest/neck/head[0].west 6x7 @ 0,22]
+chehch
+dchccc
+cscces
+cckecc
+dcclwl
+vvesww
+bvvwww
+
+[/chest/neck/head[0].front 8x7 @ 6,22]
+cwwhhwwc
+dmeccemd
+sykhhkys
+ccchhccc
+svccccvs
+wwwvvwww
+wvvwwvvw
+
+[/chest/neck/head[0].east 6x7 @ 14,22]
+chehch
+chcccd
+seccsc
+ccekcc
+lwlccd
+wwsevv
+wwwvvb
+
+[/chest/neck/head[0].back 8x7 @ 20,22]
+cchcchcc
+ddkddkdd
+ddmddmdd
+dddddddd
+dmddddmd
+dddddddd
+dddmmddd
+
+[/chest/neck/head/ear_l[0].top 2x1 @ 99,16]
+kk
+
+[/chest/neck/head/ear_l[0].bottom 2x1 @ 101,16]
+dd
+
+[/chest/neck/head/ear_l[0].west 1x2 @ 98,17]
+k
+d
+
+[/chest/neck/head/ear_l[0].front 2x2 @ 99,17]
+hc
+wd
+
+[/chest/neck/head/ear_l[0].east 1x2 @ 101,17]
+k
+d
+
+[/chest/neck/head/ear_l[0].back 2x2 @ 102,17]
+kk
+wk
+
+[/chest/neck/head/ear_r[0].top 2x1 @ 93,16]
+kk
+
+[/chest/neck/head/ear_r[0].bottom 2x1 @ 95,16]
+dd
+
+[/chest/neck/head/ear_r[0].west 1x2 @ 92,17]
+k
+d
+
+[/chest/neck/head/ear_r[0].front 2x2 @ 93,17]
+ch
+dw
+
+[/chest/neck/head/ear_r[0].east 1x2 @ 95,17]
+k
+d
+
+[/chest/neck/head/ear_r[0].back 2x2 @ 96,17]
+kk
+kw
+
+[/chest/neck/head/jaw[0].top 6x4 @ 52,16]
+eeeeee
+nnnnnn
+nnnnnn
+wnnnnw
+
+[/chest/neck/head/jaw[0].bottom 6x4 @ 58,16]
+gggggg
+bbbbbb
+bvbvvb
+bvvvvb
+
+[/chest/neck/head/jaw[0].west 4x2 @ 48,20]
+vvve
+bvww
+
+[/chest/neck/head/jaw[0].front 6x2 @ 52,20]
+vobbov
+wwvvww
+
+[/chest/neck/head/jaw[0].east 4x2 @ 58,20]
+evvv
+wwvb
+
+[/chest/neck/head/jaw[0].back 6x2 @ 62,20]
+bbbbbb
+gggggg
+
+[/chest/neck/head/muzzle[0].top 6x4 @ 32,16]
+lchhcl
+wlhhlw
+wwhhww
+wwnnww
+
+[/chest/neck/head/muzzle[0].bottom 6x4 @ 38,16]
+vvvvvv
+wvvvvw
+wwvvww
+wwwwww
+
+[/chest/neck/head/muzzle[0].west 4x2 @ 28,20]
+weww
+vwew
+
+[/chest/neck/head/muzzle[0].front 6x2 @ 32,20]
+wwnnww
+wvssvw
+
+[/chest/neck/head/muzzle[0].east 4x2 @ 38,20]
+wwew
+wewv
+
+[/chest/neck/head/muzzle[0].back 6x2 @ 42,20]
+cccccc
+cccccc
+
+[/chest/neck/head/ruff[0].top 10x2 @ 70,16]
+cccccccccc
+hcccccccch
+
+[/chest/neck/head/ruff[0].bottom 10x2 @ 80,16]
+bvvbggbvvb
+vwvvbbvvwv
+
+[/chest/neck/head/ruff[0].west 2x4 @ 68,18]
+dl
+lw
+kw
+ww
+
+[/chest/neck/head/ruff[0].front 10x4 @ 70,18]
+lvvvvvvvvl
+wvvvvvvvvw
+evvbbbbvve
+wvbbbbbbvw
+
+[/chest/neck/head/ruff[0].east 2x4 @ 80,18]
+ld
+wk
+lw
+ww
+
+[/chest/neck/head/ruff[0].back 10x4 @ 82,18]
+lddddddddl
+wlddddddlw
+wkddddddkw
+wwbggggbww
