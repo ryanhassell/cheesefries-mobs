@@ -4,7 +4,25 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
-## World loading fix
+## Following the wildlife in 0.53.0
+
+**Start a new generation 240 planet.** Keep generation 239 saves on Core 0.9.1 and World Generator 0.10.1 with Biomes 0.3.3 and Mobs 0.52.0 if installed. Keep older saves on their original versions.
+
+Watch for scarlet and blue-and-yellow macaws on a jungle riverbank in the morning. When the flock leaves the clay, follow it back to the canopy.
+
+- Approach a gathering of butterflies beside a hot spring. They scatter and settle again if you step back.
+- Look for a pair of maleos taking turns digging and keeping watch. Brush the covered pit to collect the egg or leave it to hatch.
+- Watch rock doves commute between cliffs and feeding grounds. A shallow iron deposit can divert the flock, though the two habitats rarely overlap.
+- Follow a midnight parrotfish across living coral. Watch for a puff of sand after a meal.
+- Follow harvester ants on a dry day. A garnet on a mound points to a shallow kimberlite pipe. Ordinary mounds are common away from pipes too.
+- Satin bowerbirds can decorate their bowers with loose stones from nearby exposed surfaces.
+
+[Macaw](art/0.53.0/macaw.png) · [Maleo](art/0.53.0/maleo.png) · [Rock dove](art/0.53.0/rock_dove.png) · [Midnight parrotfish](art/0.53.0/midnight_parrotfish.png)
+
+<details>
+<summary>Earlier releases and save compatibility</summary>
+
+## Generation 239 world loading fix
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
@@ -662,13 +680,15 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.52.0
+</details>
 
-Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
+## Install 0.53.0
 
-Download [`cheesefries-mobs-0.52.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.52.0/cheesefries-mobs-0.52.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+**Start a new generation 240 planet.** Keep generation 239 saves on Core 0.9.1 and World Generator 0.10.1 with Biomes 0.3.3 and Mobs 0.52.0 if installed. Keep older saves on their original versions. Install matching versions on the client and server.
 
-Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
+Download [`cheesefries-mobs-0.53.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.53.0/cheesefries-mobs-0.53.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+
+Requires [Core 0.10.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.10.0) and [World Generator 0.11.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.11.0). [Biomes 0.4.0](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.0) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
 Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
 
@@ -744,6 +764,6 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Related mods
 
-[Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) · [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1) · [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3)
+[Core 0.10.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.10.0) · [World Generator 0.11.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.11.0) · [Biomes 0.4.0](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.0)
 
 Released under the [MIT license](LICENSE).
