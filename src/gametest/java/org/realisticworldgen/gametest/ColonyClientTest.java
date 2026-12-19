@@ -13,7 +13,8 @@ public final class ColonyClientTest implements FabricClientGameTest {
         context.runOnClient(c -> {
             c.options.renderDistance().set(10);
             // Watch the spiral from loaded chunks outside entity simulation.
-            c.options.simulationDistance().set(4);
+            c.options.simulationDistance().set(5);
+            if (c.options.simulationDistance().get() != 5) throw new AssertionError("simulation distance");
         });
         try (var world = context.worldBuilder().adjustSettings(state -> {
             state.setSeed("847");
@@ -83,6 +84,17 @@ public final class ColonyClientTest implements FabricClientGameTest {
                 context.waitTicks(34);
                 context.takeScreenshot("spiral-"+(2581+z));
             }
+            server.runOnServer(s -> {
+                var level = s.overworld();
+                if (s.getPlayerList().getSimulationDistance() != 5) throw new AssertionError("server simulation distance");
+                for (var e : level.getAllEntities()) {
+                    if (!(e instanceof CaveColony colony) || !colony.bats() || !colony.isAlive()) continue;
+                    if (level.isPositionEntityTicking(colony.blockPosition())) throw new AssertionError("bat colony still ticking");
+                    System.out.println("COLONY_DISTANT simulation=5 active=false");
+                    return;
+                }
+                throw new AssertionError("bat colony missing at distance");
+            });
             server.runCommand("time set 14500");
             context.waitTicks(23);
             server.runOnServer(s->{
