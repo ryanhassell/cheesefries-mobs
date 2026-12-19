@@ -4,6 +4,15 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
+## Cliffs and caves in 0.54.0
+
+- **Bighorn sheep** travel in bands on dry, sunny slopes below the high crags. Watch the rams rear and clash. At an exposed seam of at least six nearby halite blocks, adults take turns licking the rock. A salt pile gives one animal a place to lick. Use a ram horn on rock salt to scrape off salt.
+- **Bat colonies** pour out of some humid caves at dusk. The rising spiral marks a nearby roost. Look up from the cave entrance at sunset, then return before dawn to see the bats fly back in.
+- **Oilbirds** gather in deep caves connected to rainforest openings. Follow their clicks during the day. Bringing a torch close startles the flock. They fly out after dark and return before dawn.
+- **Oilbird nests** hold one egg on a natural ledge. After the chick leaves, use the empty nest once for a chance at a scrap of fat. Combine the fat with a stick for two torches or with string for a candle. The flock drops nothing.
+
+[Bighorn ram](art/0.54.0/bighorn_sheep.png) · [Oilbird](art/0.54.0/oilbird.png) · [Oilbird fat](art/0.54.0/oilbird_fat.png)
+
 ## Following the wildlife in 0.53.0
 
 **Start a new generation 240 planet.** Keep generation 239 saves on Core 0.9.1 and World Generator 0.10.1 with Biomes 0.3.3 and Mobs 0.52.0 if installed. Keep older saves on their original versions.
@@ -682,11 +691,11 @@ are included with the source.
 
 </details>
 
-## Install 0.53.0
+## Install 0.54.0
 
 **Start a new generation 240 planet.** Keep generation 239 saves on Core 0.9.1 and World Generator 0.10.1 with Biomes 0.3.3 and Mobs 0.52.0 if installed. Keep older saves on their original versions. Install matching versions on the client and server.
 
-Download [`cheesefries-mobs-0.53.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.53.0/cheesefries-mobs-0.53.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.54.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.54.0/cheesefries-mobs-0.54.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.10.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.10.0) and [World Generator 0.11.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.11.0). [Biomes 0.4.0](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.4.0) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 

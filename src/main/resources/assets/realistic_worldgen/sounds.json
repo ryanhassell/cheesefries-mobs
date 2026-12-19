@@ -2277,5 +2277,7 @@
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.maleo.whistle"
   },
-  "mob.macaw.rasp": {"subtitle": "subtitles.realistic_worldgen.mob.macaw.rasp", "sounds": [{"name": "realistic_worldgen:ambient/mob_macaw_rasp", "stream": false}]}
+  "mob.macaw.rasp": {"subtitle": "subtitles.realistic_worldgen.mob.macaw.rasp", "sounds": [{"name": "realistic_worldgen:ambient/mob_macaw_rasp", "stream": false}]},
+  "mob.oilbird.click": {"subtitle": "subtitles.realistic_worldgen.mob.oilbird.click", "sounds": [{"name": "realistic_worldgen:ambient/mob_oilbird_click", "stream": false}]},
+  "mob.oilbird.alarm": {"subtitle": "subtitles.realistic_worldgen.mob.oilbird.alarm", "sounds": [{"name": "realistic_worldgen:ambient/mob_oilbird_alarm", "stream": false}]}
 }

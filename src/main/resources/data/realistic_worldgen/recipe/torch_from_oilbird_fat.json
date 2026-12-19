@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:stick",
+    "realistic_worldgen:oilbird_fat"
+  ],
+  "result": {
+    "id": "minecraft:torch",
+    "count": 2
+  }
+}

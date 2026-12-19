@@ -1,0 +1,33 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "realistic_worldgen:block/nest_ledge"
+      }
+    },
+    {
+      "when": {
+        "stage": "0"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/nest_eggs_1"
+      }
+    },
+    {
+      "when": {
+        "stage": "1"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/nest_eggs_crack_1_1"
+      }
+    },
+    {
+      "when": {
+        "stage": "2"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/nest_nestlings_1"
+      }
+    }
+  ]
+}

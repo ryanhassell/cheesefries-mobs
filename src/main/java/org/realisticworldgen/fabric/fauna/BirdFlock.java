@@ -131,11 +131,12 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
 
     /** How many birds the flock stands for (6 to 40). */
     public int count() {return entityData.get(COUNT);}
-    public void setCount(int count) {entityData.set(COUNT,(byte)Mth.clamp(count,COUNT_MIN,COUNT_MAX));}
+    protected int memberLimit() {return COUNT_MAX;}
+    public void setCount(int count) {entityData.set(COUNT,(byte)Mth.clamp(count,COUNT_MIN,memberLimit()));}
     /** Young birds join the flock: the count goes up, capped at 40 (BIRDS-NESTS 2.4). */
     public void fledge(int n) {setCount(count()+Math.max(0,n));}
     public Mode mode() {return Mode.values()[Mth.clamp(entityData.get(MODE),0,Mode.values().length-1)];}
-    private void setMode(Mode mode) {if(mode!=mode()) entityData.set(MODE,(byte)mode.ordinal());}
+    protected final void setMode(Mode mode) {if(mode!=mode()) entityData.set(MODE,(byte)mode.ordinal());}
     /** A number every member's place is cut from: the same on both sides. */
     public int seed() {return getUUID().hashCode();}
     /** The side of the block the roost is on: UP is a ceiling, a horizontal direction a wall. */

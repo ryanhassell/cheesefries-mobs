@@ -1,0 +1,317 @@
+@art 1
+@name oilbird
+@kind model
+@size 64x64
+@model oilbird.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = 15101a eye
+f = aa6f50 mantle.lit
+e = 925b44 mantle.sun
+d = 7c493b mantle.mid
+c = 633831 mantle.low
+b = 482a2b mantle.deep
+i = c99068 breast.lit
+h = b17755 breast.mid
+g = 975b43 breast.low
+l = f8ecd8 mark.lit
+k = e5cfb6 mark.mid
+j = c7ab93 mark.low
+p = dbb4a6 horn.lit
+o = bd8e85 horn.mid
+n = a2706c horn.low
+m = 805557 horn.deep
+
+[body.0.top 5x7 @ 7,0]
+ccddc
+dedcd
+edfdd
+effee
+eeffd
+ddeed
+dcccd
+
+[body.0.bottom 5x7 @ 12,0]
+cccdd
+dgggd
+gggjg
+ghghh
+ghhhg
+hgggg
+hgggh
+
+[body.0.right 7x4 @ 0,7]
+ccddeed
+bcddeeg
+cccddgg
+ddgghjh
+
+[body.0.front 5x4 @ 7,7]
+ddedd
+gghhg
+hghhh
+hkghk
+
+[body.0.left 7x4 @ 12,7]
+deeeddc
+gfeeddc
+ggddccc
+kjhggdd
+
+[body.0.back 5x4 @ 19,7]
+cdddc
+dddcc
+gdccc
+ggddc
+
+[head.0.top 5x5 @ 5,11]
+ddedd
+deeed
+eeffe
+eeffe
+eddee
+
+[head.0.bottom 5x5 @ 10,11]
+ddccd
+ggddd
+ghggg
+hhggh
+gjhhg
+
+[head.0.right 5x4 @ 0,16]
+deefe
+dcdca
+cdddc
+ddggg
+
+[head.0.front 5x4 @ 5,16]
+eeffe
+acdca
+cdddc
+gjhhg
+
+[head.0.left 5x4 @ 10,16]
+eefed
+acddd
+cdddc
+gggdd
+
+[head.0.back 5x4 @ 15,16]
+deeed
+eeddd
+dcdcc
+dcccd
+
+[bill.0.top 2x2 @ 54,11]
+po
+oo
+
+[bill.0.bottom 2x2 @ 56,11]
+mn
+mm
+
+[bill.0.right 2x1 @ 52,13]
+on
+
+[bill.0.front 2x1 @ 54,13]
+on
+
+[bill.0.left 2x1 @ 56,13]
+no
+
+[bill.0.back 2x1 @ 58,13]
+mm
+
+[hook.0.top 1x1 @ 7,20]
+n
+
+[hook.0.bottom 1x1 @ 8,20]
+m
+
+[hook.0.right 1x1 @ 6,21]
+m
+
+[hook.0.front 1x1 @ 7,21]
+n
+
+[hook.0.left 1x1 @ 8,21]
+n
+
+[hook.0.back 1x1 @ 9,21]
+m
+
+[wing_l.0.top 1x7 @ 31,0]
+c
+d
+d
+e
+e
+f
+e
+
+[wing_l.0.bottom 1x7 @ 32,0]
+b
+b
+c
+c
+c
+d
+d
+
+[wing_l.0.right 7x3 @ 24,7]
+cdddeee
+bccbjcd
+bbccccc
+
+[wing_l.0.front 1x3 @ 31,7]
+e
+e
+d
+
+[wing_l.0.left 7x3 @ 32,7]
+eeffedd
+dbkbcdd
+cddcblb
+
+[wing_l.0.back 1x3 @ 39,7]
+d
+c
+b
+
+[wing_r.0.top 1x7 @ 47,0]
+d
+d
+e
+e
+f
+f
+e
+
+[wing_r.0.bottom 1x7 @ 48,0]
+b
+c
+c
+d
+d
+d
+c
+
+[wing_r.0.right 7x3 @ 40,7]
+dddeffe
+dcbkbed
+blbddcc
+
+[wing_r.0.front 1x3 @ 47,7]
+e
+d
+d
+
+[wing_r.0.left 7x3 @ 48,7]
+eeddcdc
+ddccjcb
+cccbbbc
+
+[wing_r.0.back 1x3 @ 55,7]
+e
+d
+b
+
+[tail.0.top 4x6 @ 26,11]
+cbcc
+cddc
+deed
+ddec
+ccdd
+dedd
+
+[tail.0.bottom 4x6 @ 30,11]
+bbcb
+cbbc
+ccdc
+dccc
+dcdb
+ccbb
+
+[tail.0.right 6x1 @ 20,17]
+bccddc
+
+[tail.0.front 4x1 @ 26,17]
+dedd
+
+[tail.0.left 6x1 @ 30,17]
+ddcdcb
+
+[tail.0.back 4x1 @ 36,17]
+cbbc
+
+[tip.0.top 2x1 @ 1,20]
+dc
+
+[tip.0.bottom 2x1 @ 3,20]
+bb
+
+[tip.0.right 1x1 @ 0,21]
+c
+
+[tip.0.front 2x1 @ 1,21]
+dd
+
+[tip.0.left 1x1 @ 3,21]
+c
+
+[tip.0.back 2x1 @ 4,21]
+bc
+
+[foot_l.0.top 1x2 @ 42,11]
+m
+m
+
+[foot_l.0.bottom 1x2 @ 43,11]
+c
+b
+
+[foot_l.0.right 2x2 @ 40,13]
+mn
+mm
+
+[foot_l.0.front 1x2 @ 42,13]
+n
+m
+
+[foot_l.0.left 2x2 @ 43,13]
+nn
+mm
+
+[foot_l.0.back 1x2 @ 45,13]
+m
+b
+
+[foot_r.0.top 1x2 @ 48,11]
+m
+n
+
+[foot_r.0.bottom 1x2 @ 49,11]
+b
+b
+
+[foot_r.0.right 2x2 @ 46,13]
+mn
+mm
+
+[foot_r.0.front 1x2 @ 48,13]
+n
+m
+
+[foot_r.0.left 2x2 @ 49,13]
+nm
+mm
+
+[foot_r.0.back 1x2 @ 51,13]
+m
+c

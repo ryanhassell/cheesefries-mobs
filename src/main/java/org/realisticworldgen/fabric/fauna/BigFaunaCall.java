@@ -242,6 +242,8 @@ public enum BigFaunaCall {
     YAK_GRUNT("mob.yak.grunt"),
     MALEO_WHISTLE("mob.maleo.whistle"),
     ROCK_DOVE_COO("mob.rock_dove.coo"),
+    OILBIRD_CLICK("mob.oilbird.click"),
+    OILBIRD_ALARM("mob.oilbird.alarm"),
     MACAW_RASP("mob.macaw.rasp"),
     YAK_SNORT("mob.yak.snort"),
     YAK_CALF_GRUNT("mob.yak.calf.grunt"),
@@ -257,7 +259,8 @@ public enum BigFaunaCall {
 
     BigFaunaCall(String key) {
         this.key=key;
-        this.sound=SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,key));
+        var id=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,key);
+        this.sound=key.equals("mob.oilbird.click")?SoundEvent.createFixedRangeEvent(id,32F):SoundEvent.createVariableRangeEvent(id);
     }
 
     public SoundEvent event() {return sound;}

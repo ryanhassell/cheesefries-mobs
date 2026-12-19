@@ -30,6 +30,7 @@ public final class FaunaTwoClient {
         BirdFlockRenderer.registerButterflies(org.realisticworldgen.fabric.fauna.ButterflyContent.PUDDLING_BUTTERFLIES);
         BirdFlockRenderer.registerDove(org.realisticworldgen.fabric.fauna.RockDoveContent.ROCK_DOVE);
         BirdFlockRenderer.registerMacaw(org.realisticworldgen.fabric.fauna.MacawContent.MACAW);
+        CaveColonyRenderer.register();
         krillSwarm();
         brineShrimpSwarm();
         iceWorm();

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:string",
+    "realistic_worldgen:oilbird_fat"
+  ],
+  "result": {
+    "id": "minecraft:candle",
+    "count": 1
+  }
+}

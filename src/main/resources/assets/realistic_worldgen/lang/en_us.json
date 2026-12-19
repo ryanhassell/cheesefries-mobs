@@ -117,9 +117,9 @@
   "subtitles.realistic_worldgen.mob.southern_cassowary.boom": "Southern cassowary booms",
   "subtitles.realistic_worldgen.mob.southern_cassowary.grunt": "Southern cassowary grunts",
   "subtitles.realistic_worldgen.mob.southern_cassowary.peep": "Cassowary chick peeps",
-  "subtitles.realistic_worldgen.mob.kakapo.chink": "K\u0101k\u0101p\u014d chinks",
-  "subtitles.realistic_worldgen.mob.kakapo.squawk": "K\u0101k\u0101p\u014d squawks",
-  "subtitles.realistic_worldgen.mob.kakapo.scrape": "K\u0101k\u0101p\u014d climbs",
+  "subtitles.realistic_worldgen.mob.kakapo.chink": "Kākāpō chinks",
+  "subtitles.realistic_worldgen.mob.kakapo.squawk": "Kākāpō squawks",
+  "subtitles.realistic_worldgen.mob.kakapo.scrape": "Kākāpō climbs",
   "subtitles.realistic_worldgen.mob.rhinoceros_hornbill.honk": "Rhinoceros hornbill honks",
   "subtitles.realistic_worldgen.mob.rhinoceros_hornbill.croak": "Rhinoceros hornbill croaks",
   "subtitles.realistic_worldgen.mob.rhinoceros_hornbill.clack": "Rhinoceros hornbill feeds its brood",
@@ -762,5 +762,11 @@
   "subtitles.realistic_worldgen.mob.macaw.rasp": "Macaws call",
   "entity.realistic_worldgen.bighorn_sheep": "Bighorn Sheep",
   "item.realistic_worldgen.bighorn_sheep_spawn_egg": "Bighorn Sheep Spawn Egg",
-  "item.realistic_worldgen.ram_horn": "Ram Horn"
+  "item.realistic_worldgen.ram_horn": "Ram Horn",
+  "entity.realistic_worldgen.oilbird": "Oilbird",
+  "entity.realistic_worldgen.bat_colony": "Bat Colony",
+  "subtitles.realistic_worldgen.mob.oilbird.click": "Oilbirds click",
+  "subtitles.realistic_worldgen.mob.oilbird.alarm": "Oilbirds shriek",
+  "item.realistic_worldgen.oilbird_fat": "Oilbird Fat",
+  "block.realistic_worldgen.oilbird_nest": "Oilbird Nest"
 }
