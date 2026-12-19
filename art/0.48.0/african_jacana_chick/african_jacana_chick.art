@@ -1,0 +1,276 @@
+@art 1
+@name african_jacana_chick
+@kind model
+@size 32x32
+@model african_jacana_chick.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 090906 eye
+A = 2c211d down.ink
+B = 4d3424 down.dark
+C = 805942 down.mid
+D = ae7047 down.rust
+E = d99a5d down.honey
+F = f0bf81 down.sun
+W = f7f0df cheek.sun
+U = d6cfc5 cheek.mid
+V = a39d95 cheek.shadow
+p = 979481 leg.lit
+q = 6a695b leg.mid
+r = 474335 leg.shade
+x = d29b76 bill.sun
+y = 9e6458 bill.shade
+
+[body.0.top 3x5 @ 5,0]
+CDC
+BEB
+AFA
+AEC
+BDC
+
+[body.0.bottom 3x5 @ 8,0]
+CCB
+VCV
+UVV
+VUV
+VUU
+
+[body.0.right 5x3 @ 0,5]
+DCBAA
+CFECU
+CVUUU
+
+[body.0.front 3x3 @ 5,5]
+ABC
+UCU
+UUW
+
+[body.0.left 5x3 @ 8,5]
+CBAAD
+VDEFC
+UUUVC
+
+[body.0.back 3x3 @ 13,5]
+CDC
+BAB
+CVC
+
+[head.0.top 3x3 @ 19,0]
+ADB
+CEC
+WDF
+
+[head.0.bottom 3x3 @ 22,0]
+VUU
+UVU
+UUW
+
+[head.0.right 3x3 @ 16,3]
+BAE
+UKW
+VUW
+
+[head.0.front 3x3 @ 19,3]
+FDF
+WVW
+WUW
+
+[head.0.left 3x3 @ 22,3]
+EAB
+WKU
+WUU
+
+[head.0.back 3x3 @ 25,3]
+ADB
+BCB
+VUV
+
+[bill.0.top 1x2 @ 18,14]
+V
+x
+
+[bill.0.bottom 1x2 @ 19,14]
+q
+y
+
+[bill.0.right 2x1 @ 16,16]
+qy
+
+[bill.0.front 1x1 @ 18,16]
+x
+
+[bill.0.left 2x1 @ 19,16]
+yq
+
+[bill.0.back 1x1 @ 21,16]
+V
+
+[leg_r.0.top 1x1 @ 25,8]
+r
+
+[leg_r.0.bottom 1x1 @ 26,8]
+q
+
+[leg_r.0.right 1x5 @ 24,9]
+r
+q
+p
+p
+q
+
+[leg_r.0.front 1x5 @ 25,9]
+r
+p
+p
+q
+p
+
+[leg_r.0.left 1x5 @ 26,9]
+r
+r
+q
+q
+q
+
+[leg_r.0.back 1x5 @ 27,9]
+r
+r
+r
+q
+r
+
+[leg_l.0.top 1x1 @ 29,8]
+r
+
+[leg_l.0.bottom 1x1 @ 30,8]
+q
+
+[leg_l.0.right 1x5 @ 28,9]
+r
+q
+q
+r
+q
+
+[leg_l.0.front 1x5 @ 29,9]
+r
+q
+p
+p
+p
+
+[leg_l.0.left 1x5 @ 30,9]
+r
+p
+p
+q
+q
+
+[leg_l.0.back 1x5 @ 31,9]
+r
+q
+r
+r
+q
+
+[foot_r.0.top 1x5 @ 5,8]
+q
+p
+p
+p
+q
+
+[foot_r.0.bottom 1x5 @ 6,8]
+r
+r
+r
+q
+r
+
+[foot_r.0.right 5x1 @ 0,13]
+rqpqr
+
+[foot_r.0.front 1x1 @ 5,13]
+r
+
+[foot_r.0.left 5x1 @ 6,13]
+rqqrr
+
+[foot_r.0.back 1x1 @ 11,13]
+q
+
+[foot_l.0.top 1x5 @ 17,8]
+q
+q
+p
+p
+q
+
+[foot_l.0.bottom 1x5 @ 18,8]
+r
+q
+r
+r
+r
+
+[foot_l.0.right 5x1 @ 12,13]
+rrqqq
+
+[foot_l.0.front 1x1 @ 17,13]
+r
+
+[foot_l.0.left 5x1 @ 18,13]
+rqppq
+
+[foot_l.0.back 1x1 @ 23,13]
+r
+
+[outer_r.0.top 1x3 @ 3,14]
+p
+p
+q
+
+[outer_r.0.bottom 1x3 @ 4,14]
+r
+r
+r
+
+[outer_r.0.right 3x1 @ 0,17]
+pqr
+
+[outer_r.0.front 1x1 @ 3,17]
+r
+
+[outer_r.0.left 3x1 @ 4,17]
+rqq
+
+[outer_r.0.back 1x1 @ 7,17]
+q
+
+[outer_l.0.top 1x3 @ 11,14]
+q
+p
+q
+
+[outer_l.0.bottom 1x3 @ 12,14]
+r
+r
+r
+
+[outer_l.0.right 3x1 @ 8,17]
+qqr
+
+[outer_l.0.front 1x1 @ 11,17]
+q
+
+[outer_l.0.left 3x1 @ 12,17]
+rqp
+
+[outer_l.0.back 1x1 @ 15,17]
+p

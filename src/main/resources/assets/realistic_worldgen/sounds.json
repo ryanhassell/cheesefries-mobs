@@ -1,4 +1,112 @@
 {
+  "mob.red_crowned_crane.bugle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_red_crowned_crane_bugle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.red_crowned_crane.bugle"
+  },
+  "mob.red_crowned_crane.duet": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_red_crowned_crane_duet",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.red_crowned_crane.duet"
+  },
+  "mob.red_crowned_crane.alarm": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_red_crowned_crane_alarm",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.red_crowned_crane.alarm"
+  },
+  "mob.fishing_cat.chuff": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_fishing_cat_chuff",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.fishing_cat.chuff"
+  },
+  "mob.fishing_cat.tap": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_fishing_cat_tap",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.fishing_cat.tap"
+  },
+  "mob.fishing_cat.sweep": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_fishing_cat_sweep",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.fishing_cat.sweep"
+  },
+  "mob.glass_frog.peep": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_glass_frog_peep",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.glass_frog.peep"
+  },
+  "mob.glass_frog.click": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_glass_frog_click",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.glass_frog.click"
+  },
+  "mob.glass_frog.drop": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_glass_frog_drop",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.glass_frog.drop"
+  },
+  "mob.african_jacana.chirrup": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_african_jacana_chirrup",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.african_jacana.chirrup"
+  },
+  "mob.african_jacana.piping": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_african_jacana_piping",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.african_jacana.piping"
+  },
+  "mob.african_jacana.huddle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_african_jacana_huddle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.african_jacana.huddle"
+  },
   "mob.american_white_pelican.grumble": {
     "sounds": [
       {

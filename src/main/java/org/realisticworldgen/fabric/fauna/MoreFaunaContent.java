@@ -28,7 +28,7 @@ public final class MoreFaunaContent {
      *  animals of runs 3 and 4. */
     public static final List<String> ALL=List.of(
             "red_deer","wild_boar","badger","raccoon","lynx","snowshoe_hare","desert_tortoise","meerkat","rock_hyrax","vicuna",
-            "beluga","manta_ray","dragonfly","red_panda","opossum","wolverine","ring_tailed_lemur","gorilla","chimpanzee","spider_monkey","plains_zebra","springbok","gerenuk","gemsbok","secretarybird","spotted_hyena","aardvark","crested_porcupine","african_wild_dog","maned_wolf","grass_mouse","satin_bowerbird","superb_lyrebird","three_toed_sloth","malayan_colugo","spectacled_flying_fox","southern_cassowary","kakapo","rhinoceros_hornbill","jaguar","leafcutter_ant","shoebill","common_basilisk","gharial","american_white_pelican","alligator_snapping_turtle","australian_lungfish","whale_shark","spotted_garden_eel","reef_shark","hagfish","anglerfish","cuttlefish","sturgeon","pike","freshwater_mussel","manatee");
+            "beluga","manta_ray","dragonfly","red_panda","opossum","wolverine","ring_tailed_lemur","gorilla","chimpanzee","spider_monkey","plains_zebra","springbok","gerenuk","gemsbok","secretarybird","spotted_hyena","aardvark","crested_porcupine","african_wild_dog","maned_wolf","grass_mouse","satin_bowerbird","superb_lyrebird","three_toed_sloth","malayan_colugo","spectacled_flying_fox","southern_cassowary","kakapo","rhinoceros_hornbill","jaguar","leafcutter_ant","shoebill","common_basilisk","gharial","american_white_pelican","alligator_snapping_turtle","australian_lungfish","red_crowned_crane","fishing_cat","glass_frog","african_jacana","whale_shark","spotted_garden_eel","reef_shark","hagfish","anglerfish","cuttlefish","sturgeon","pike","freshwater_mussel","manatee");
 
     /** The ids that are ON: empty until an install card lists its animal. One line per animal, appended by its install card:
      *  {@code ids.add("red_deer"); // LIVE red_deer (MF-I1)}. Every id must be one of {@link #ALL}. */
@@ -53,6 +53,10 @@ public final class MoreFaunaContent {
         ids.add("rock_hyrax"); // LIVE rock_hyrax (MF-I9)
         ids.add("vicuna"); // LIVE vicuna (MF-I10)
         ids.add("whale_shark");
+        ids.add("african_jacana");
+        ids.add("glass_frog");
+        ids.add("fishing_cat");
+        ids.add("red_crowned_crane");
         ids.add("australian_lungfish");
         ids.add("alligator_snapping_turtle");
         ids.add("american_white_pelican");
@@ -141,6 +145,10 @@ public final class MoreFaunaContent {
         // SLOT manta_ray (MF-B12)
         MantaRayContent.register();
         WhaleSharkContent.register();
+        JacanaContent.register();
+        GlassFrogContent.register();
+        FishingCatContent.register();
+        CraneContent.register();
         LungfishContent.register();
         SnapperContent.register();
         PelicanContent.register();
@@ -241,6 +249,10 @@ public final class MoreFaunaContent {
         // SLOT manta_ray (MF-B12)
         MantaRayContent.registerAttributes();
         WhaleSharkContent.registerAttributes();
+        JacanaContent.registerAttributes();
+        GlassFrogContent.registerAttributes();
+        FishingCatContent.registerAttributes();
+        CraneContent.registerAttributes();
         LungfishContent.registerAttributes();
         SnapperContent.registerAttributes();
         PelicanContent.registerAttributes();

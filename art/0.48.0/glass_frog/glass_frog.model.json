@@ -1,0 +1,186 @@
+{
+ "name": "glass_frog",
+ "texture": {
+  "width": 32,
+  "height": 32
+ },
+ "reference": "person",
+ "units_per_block": 16,
+ "budget": 10,
+ "join_focus": [
+  "head",
+  "arm_r",
+  "hand_l",
+  "hind_l",
+  "toe_r"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 2, 0],
+   "rotation": [6, 0, 0],
+   "boxes": [
+    {
+     "from": [-2, 0.93, -2.03],
+     "size": [4, 3, 6],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [0, 2.43, -1.28],
+   "rotation": [-9, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 1.16, -4.3],
+     "size": [5, 3, 4],
+     "uv": [0, 9]
+    }
+   ]
+  },
+  {
+   "name": "arm_r",
+   "parent": "body",
+   "pivot": [1.74, 2.32, -0.94],
+   "rotation": [15, 0, 36],
+   "boxes": [
+    {
+     "from": [1.25, -0.04, -1.55],
+     "size": [1, 3, 1],
+     "uv": [0, 28]
+    }
+   ]
+  },
+  {
+   "name": "arm_l",
+   "parent": "body",
+   "pivot": [-1.74, 2.32, -0.94],
+   "rotation": [15, 0, -36],
+   "boxes": [
+    {
+     "from": [-2.25, -0.04, -1.55],
+     "size": [1, 3, 1],
+     "uv": [4, 28]
+    }
+   ]
+  },
+  {
+   "name": "hand_r",
+   "parent": "arm_r",
+   "pivot": [1.77, 0.32, -1.05],
+   "rotation": [-20, -19, -36],
+   "boxes": [
+    {
+     "from": [1.12, -0.29, -3.45],
+     "size": [2, 1, 3],
+     "uv": [12, 22]
+    }
+   ]
+  },
+  {
+   "name": "hand_l",
+   "parent": "arm_l",
+   "pivot": [-1.77, 0.32, -1.05],
+   "rotation": [-20, 19, 36],
+   "boxes": [
+    {
+     "from": [-3.12, -0.29, -3.45],
+     "size": [2, 1, 3],
+     "uv": [22, 22]
+    }
+   ]
+  },
+  {
+   "name": "hind_r",
+   "parent": "body",
+   "pivot": [1.47, 2.01, 2.45],
+   "rotation": [-16, -19, 0],
+   "boxes": [
+    {
+     "from": [1.26, 0.91, -0.45],
+     "size": [2, 2, 4],
+     "uv": [14, 16]
+    }
+   ]
+  },
+  {
+   "name": "hind_l",
+   "parent": "body",
+   "pivot": [-1.47, 2.01, 2.45],
+   "rotation": [-16, 19, 0],
+   "boxes": [
+    {
+     "from": [-3.26, 0.91, -0.45],
+     "size": [2, 2, 4],
+     "uv": [0, 22]
+    }
+   ]
+  },
+  {
+   "name": "toe_r",
+   "parent": "hind_r",
+   "pivot": [2.16, 1.36, 0.68],
+   "rotation": [11, 13, 0],
+   "boxes": [
+    {
+     "from": [1.7, 0.82, -0.06],
+     "size": [2, 1, 5],
+     "uv": [18, 9]
+    }
+   ]
+  },
+  {
+   "name": "toe_l",
+   "parent": "hind_l",
+   "pivot": [-2.16, 1.36, 0.68],
+   "rotation": [11, -13, 0],
+   "boxes": [
+    {
+     "from": [-3.7, 0.82, -0.06],
+     "size": [2, 1, 5],
+     "uv": [0, 16]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [-3, -22, 0]
+   }
+  },
+  "leap": {
+   "body": {
+    "rotation": [15, 0, 0],
+    "offset": [0, 5, 0]
+   },
+   "arm_r": {
+    "rotation": [22, 0, 47]
+   },
+   "arm_l": {
+    "rotation": [22, 0, -47]
+   },
+   "hand_r": {
+    "rotation": [-37, -17, -42]
+   },
+   "hand_l": {
+    "rotation": [-37, 17, 42]
+   },
+   "hind_r": {
+    "rotation": [-136, -13, 0]
+   },
+   "hind_l": {
+    "rotation": [-136, 13, 0]
+   },
+   "toe_r": {
+    "rotation": [153, 0, 0]
+   },
+   "toe_l": {
+    "rotation": [153, 0, 0]
+   }
+  }
+ }
+}

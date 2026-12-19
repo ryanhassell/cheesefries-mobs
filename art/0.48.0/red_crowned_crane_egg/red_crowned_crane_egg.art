@@ -1,0 +1,38 @@
+@art 1
+@name red_crowned_crane_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Scarlet cap, white nape and shoulders, dark neck dipping into the breast and a long straw bill.
+
+[palette base]
+a = 201f22 rim
+b = 34343a throat.deep
+c = 545863 throat.light
+d = 949ba7 white.shade
+e = d2d6d8 white.mid
+f = f7f6ef white.sun
+g = 921d26 cap.dark
+h = d53832 cap.red
+i = ff6850 cap.hot
+j = b7a270 bill.lit
+k = 726447 bill.dark
+K = 070809 eye
+
+[red_crowned_crane_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ahiiga.....
+....ahiiihga....
+...afghhhhgda...
+...aefedddeda...
+..adeccccccdda..
+..aedKdbbdKcea..
+..adcbkjjkbcda..
+..afebbjkkbeda..
+..afeccjkbcefa..
+..afedbkkbdefa..
+..aefebbbbedda..
+...adeecbeeda...
+....adfefeda....
+.....adeeda.....
+......aaaa......

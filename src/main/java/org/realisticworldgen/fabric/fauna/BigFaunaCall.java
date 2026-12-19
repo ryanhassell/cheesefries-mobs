@@ -155,7 +155,19 @@ public enum BigFaunaCall {
     ALLIGATOR_SNAPPING_TURTLE_CLACK("mob.alligator_snapping_turtle.clack"),
     AUSTRALIAN_LUNGFISH_BREATH("mob.australian_lungfish.breath"),
     AUSTRALIAN_LUNGFISH_KICK("mob.australian_lungfish.kick"),
-    AUSTRALIAN_LUNGFISH_SIGH("mob.australian_lungfish.sigh");
+    AUSTRALIAN_LUNGFISH_SIGH("mob.australian_lungfish.sigh"),
+    RED_CROWNED_CRANE_BUGLE("mob.red_crowned_crane.bugle"),
+    RED_CROWNED_CRANE_DUET("mob.red_crowned_crane.duet"),
+    RED_CROWNED_CRANE_ALARM("mob.red_crowned_crane.alarm"),
+    FISHING_CAT_CHUFF("mob.fishing_cat.chuff"),
+    FISHING_CAT_TAP("mob.fishing_cat.tap"),
+    FISHING_CAT_SWEEP("mob.fishing_cat.sweep"),
+    GLASS_FROG_PEEP("mob.glass_frog.peep"),
+    GLASS_FROG_CLICK("mob.glass_frog.click"),
+    GLASS_FROG_DROP("mob.glass_frog.drop"),
+    AFRICAN_JACANA_CHIRRUP("mob.african_jacana.chirrup"),
+    AFRICAN_JACANA_PIPING("mob.african_jacana.piping"),
+    AFRICAN_JACANA_HUDDLE("mob.african_jacana.huddle");
 
     public final String key;
 

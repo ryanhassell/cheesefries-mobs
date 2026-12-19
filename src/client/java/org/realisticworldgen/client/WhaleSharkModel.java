@@ -8,6 +8,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.fauna.WhaleShark;
 
@@ -16,7 +17,7 @@ final class WhaleSharkModel extends EntityModel<WhaleSharkRenderer.State> {
     private final ModelPart body,head,jaw,stock,tail,port,starboard;
 
     WhaleSharkModel(ModelPart root) {
-        super(root);
+        super(root,RenderTypes::entityCutoutCull);
         body=root.getChild("body");
         head=body.getChild("head");
         jaw=head.getChild("jaw");
@@ -28,8 +29,7 @@ final class WhaleSharkModel extends EntityModel<WhaleSharkRenderer.State> {
 
     private static PartDefinition part(PartDefinition parent,String name,int u,int v,
             float x,float y,float z,int w,int h,int d,float inflate,PartPose pose) {
-        // Separate the two faces of thin fins while keeping the zero-width UV net.
-        var skin=new CubeDeformation(w==0?.025F:inflate,h==0?.025F:inflate,inflate);
+        var skin=new CubeDeformation(inflate);
         return parent.addOrReplaceChild(name,CubeListBuilder.create().texOffs(u,v)
                 .addBox(x,y,z,w,h,d,skin),pose);
     }

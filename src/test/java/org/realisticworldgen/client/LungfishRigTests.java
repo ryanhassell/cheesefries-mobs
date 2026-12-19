@@ -41,38 +41,15 @@ class LungfishRigTests {
         m.setupAnim(s);
         assertTrue(m.fin.yRot>.16F);
     }
-    // Test baked faces so a zero-size box with a nonzero deformation cannot pass.
-    private static void flat(ModelPart part,int axis) {
-        int[] sides={0,0};
-        part.visit(new PoseStack(),(pose,path,i,cube)->{
-            float coordinate=Float.NaN;
-            for(var face:cube.polygons) {
-                var vertices=face.vertices();
-                var a=vertices[0];
-                var b=vertices[1];
-                var d=vertices[3];
-                var ab=new Vector3f(b.worldX()-a.worldX(),b.worldY()-a.worldY(),b.worldZ()-a.worldZ());
-                var ad=new Vector3f(d.worldX()-a.worldX(),d.worldY()-a.worldY(),d.worldZ()-a.worldZ());
-                float winding=ab.cross(ad).get(axis);
-                if(winding!=0)sides[winding>0?1:0]++;
-                for(var v:vertices) {
-                    float at=axis==0?v.worldX():v.worldY();
-                    if(Float.isNaN(coordinate))coordinate=at;
-                    assertEquals(coordinate,at,.000001F);
-                }
-            }
-        });
-        assertArrayEquals(new int[]{1,1},sides);
-    }
     @Test void fourIndependentLobes() {
         var m=new LungfishRenderer.Model(LungfishRenderer.Model.layer().bakeRoot());
         var s=new LungfishRenderer.State();
-        flat(m.fin,0);
-        flat(m.crest,0);
-        flat(m.paddle_l,1);
-        flat(m.paddle_r,1);
-        flat(m.pelvic_l,1);
-        flat(m.pelvic_r,1);
+        FinPlaneTests.flat(m.fin,0);
+        FinPlaneTests.flat(m.crest,0);
+        FinPlaneTests.flat(m.paddle_l,1);
+        FinPlaneTests.flat(m.paddle_r,1);
+        FinPlaneTests.flat(m.pelvic_l,1);
+        FinPlaneTests.flat(m.pelvic_r,1);
         s.ageInTicks=8;
         m.setupAnim(s);
         assertTrue(m.paddle_r.xRot<m.paddle_l.xRot);

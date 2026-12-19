@@ -3,7 +3,6 @@ package org.realisticworldgen.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -30,7 +29,7 @@ public final class SturgeonModel extends EntityModel<SturgeonRenderState> {
     private final ModelPart body,head,snout,barbels,rear,stalk,tail,dorsal,anal,pl,pr;
 
     public SturgeonModel(ModelPart root) {
-        super(root,RenderTypes::entityCutout);
+        super(root,RenderTypes::entityCutoutCull);
         body=root.getChild("body_front");
         head=body.getChild("head");
         snout=head.getChild("snout");
@@ -62,7 +61,7 @@ public final class SturgeonModel extends EntityModel<SturgeonRenderState> {
         new P("pectoral_r","body_front",52,10, -5,-2,0,0,6,9, -2,0,7.5F, 0,0,-15)};
 
     /** The pick's layer: the belly line on model y 24, the fish centred on z 12. The pectorals are zero-height boxes whose two faces are
-     *  painted differently (countershading), so a .06 y grow gives them a .12 thickness and they stop z-fighting. */
+     *  painted differently. Backface culling shows the countershading without adding thickness. */
     public static LayerDefinition createBodyLayer() {
         var mesh=new MeshDefinition();
         var defs=new HashMap<String,PartDefinition>();
@@ -70,9 +69,8 @@ public final class SturgeonModel extends EntityModel<SturgeonRenderState> {
         defs.put("",mesh.getRoot());
         for(P r:ROWS) {
             int w=Math.round(r.x1()-r.x0()),h=Math.round(r.y1()-r.y0()),d=Math.round(r.z1()-r.z0());
-            var grow=r.name().startsWith("pectoral")?new CubeDeformation(0F,.06F,0F):CubeDeformation.NONE;
             var cubes=CubeListBuilder.create().texOffs(r.u(),r.v())
-                    .addBox(r.x0()-r.px(),r.py()-r.y1(),r.z0()-r.pz(),w,h,d,grow);
+                    .addBox(r.x0()-r.px(),r.py()-r.y1(),r.z0()-r.pz(),w,h,d);
             P par=at.get(r.parent());
             float ox=par==null?r.px():r.px()-par.px(),oy=par==null?24-r.py():par.py()-r.py(),oz=par==null?r.pz()-12:r.pz()-par.pz();
             defs.put(r.name(),defs.get(r.parent()).addOrReplaceChild(r.name(),cubes,PartPose.offsetAndRotation(ox,oy,oz,

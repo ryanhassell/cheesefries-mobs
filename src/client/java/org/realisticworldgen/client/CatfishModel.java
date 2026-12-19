@@ -17,7 +17,7 @@ public final class CatfishModel extends EntityModel<CatfishRenderState> {
     private final ModelPart[] pectorals=new ModelPart[2],barbels=new ModelPart[2],chin=new ModelPart[2];
 
     public CatfishModel(ModelPart root) {
-        super(root,RenderTypes::entityCutout);
+        super(root,RenderTypes::entityCutoutCull);
         front=root.getChild("body_front");
         head=front.getChild("head");
         back=front.getChild("body_back");
@@ -49,9 +49,9 @@ public final class CatfishModel extends EntityModel<CatfishRenderState> {
         body_back.addOrReplaceChild("anal",CubeListBuilder.create()
                 .texOffs(12,47).addBox(0F,-0.35F,-2.12F,0F,1F,4F),PartPose.offset(0F,1.44F,1.5F));
         body_front.addOrReplaceChild("pectoral_right",CubeListBuilder.create()
-                .texOffs(20,41).addBox(-1.76F,-0.71F,-0.2F,2F,1F,4F),PartPose.offsetAndRotation(-2F,1.1F,-1.6F,0F,-0.366519F,-0.122173F));
+                .texOffs(20,41).addBox(-1.76F,-0.21F,-0.2F,2F,0F,4F),PartPose.offsetAndRotation(-2F,1.1F,-1.6F,0F,-0.366519F,-0.122173F));
         body_front.addOrReplaceChild("pectoral_left",CubeListBuilder.create()
-                .texOffs(0,47).addBox(-0.24F,-0.71F,-0.2F,2F,1F,4F),PartPose.offsetAndRotation(2F,1.1F,-1.6F,0F,0.366519F,0.122173F));
+                .texOffs(0,47).addBox(-0.24F,-0.21F,-0.2F,2F,0F,4F),PartPose.offsetAndRotation(2F,1.1F,-1.6F,0F,0.366519F,0.122173F));
         head.addOrReplaceChild("barbel_right",CubeListBuilder.create()
                 .texOffs(0,41).addBox(0F,-0.5F,-4.5F,0F,1F,5F),PartPose.offsetAndRotation(-2.6F,0.38F,-4.85F,0.488692F,1.18682F,0.279253F));
         head.addOrReplaceChild("barbel_left",CubeListBuilder.create()

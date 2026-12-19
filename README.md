@@ -8,6 +8,22 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Marsh dance in 0.48.0
+
+Catfish, sturgeon, reef sharks and whale sharks now have paper-thin fins with separate upper and lower markings. Both shark pups inherit the change.
+
+Give red-crowned cranes space on a freshwater bank. A pair faces each other, bows, throws loose grass and leaps together. Come closer to see them take off.
+
+A fishing cat taps the surface with its right paw, then uses its left to hook a wild fish onto the bank. Named and bucketed fish are safe.
+
+Look under leaves hanging over warm streams. A translucent glass frog hangs beside an egg cluster until two tadpoles drop into the water. They grow into glass frogs. Removing the leaf interrupts the clutch.
+
+African jacanas spread their toes on lily pads. Walking up to a brood makes the father gather up to two chicks under his wings. Watch the little feet swing as he carries them away. Approach a lone adult to see it fly.
+
+A survey on Small seed 847 found all four species near X 840, Z −656. Name a wild animal or keep it leashed to save it.
+
+[Red-crowned crane](art/0.48.0/red_crowned_crane.png) · [Fishing cat](art/0.48.0/fishing_cat.png) · [Glass frog](art/0.48.0/glass_frog.png) · [African jacana](art/0.48.0/african_jacana.png) · [Chick](art/0.48.0/african_jacana_chick.png)
+
 ## Shallow pools in 0.47.0
 
 Watch an American white pelican party from a crouch. Three birds gather behind a fish, close in together and dip their bills. Stand too close and you can see the black underside of the wings as the birds take off.
@@ -538,11 +554,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.47.0
+## Install 0.48.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.47.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.47.0/cheesefries-mobs-0.47.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.48.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.48.0/cheesefries-mobs-0.48.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -607,6 +623,8 @@ Run `./gradlew -PjagTest runClientGameTest` to check the fishing ambush or `./gr
 Run `./gradlew -PshoeTest runClientGameTest` to check the shoebill strike or `./gradlew -PbasilTest runClientGameTest` for the water sprint. Run `./gradlew -PgharTest runClientGameTest` for the gharial sweep.
 
 Run `./gradlew -PpeliTest runClientGameTest` to check the pelican drive or `./gradlew -PsnapTest runClientGameTest` for the riverbed lure. Run `./gradlew -PlungTest runClientGameTest` to compare the open and covered pools.
+
+Run `./gradlew -PdanceTest runClientGameTest` for the crane duet. Use `-PhookTest` for the fishing cat, `-PclutchTest` for the glass frog and `-PbroodTest` for the jacana family.
 
 ## Related mods
 

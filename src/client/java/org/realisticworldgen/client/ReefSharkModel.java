@@ -3,11 +3,11 @@ package org.realisticworldgen.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.SwimWave;
 import org.realisticworldgen.fabric.fauna.ReefShark;
@@ -23,7 +23,7 @@ import java.util.HashMap;
  *  ADULT, 8 parts, L 24:  body_front 4x5x7 (the root link)   head 4x3x5 (child of body_front)   jaw 2x1x4 (child of head, hinged at its
  *  rear, 1 behind the snout)   body_back 3x3x6 (child of body_front)   caudal 0x6x6 (child of body_back, ONE vertical plane, the upper
  *  lobe long and the lower short, the notch cut by alpha)   dorsal 0x3x5 (child of body_front)   pectoral_l/_r 4x0x4 (children of
- *  body_front, 20 degrees down; each is a .12 slab on a box typed 0 high so the grey top and white bottom do not z-fight)
+ *  body_front, 20 degrees down, with a grey top and white underside)
  *  PUP, 8 parts, L 10: the same parts, head 4x2x3 wider than the 3-wide body.
  *  </pre>
  *
@@ -68,15 +68,13 @@ public final class ReefSharkModel extends EntityModel<ReefSharkRenderState> {
         POSE[ReefShark.Act.STRANDED.ordinal()] =new float[]{1.30F, .12F,  0F,     1.25F, 0F,    0F,    1.45F, 3F, 2.6F};
     }
 
-    /** name, parent, box corner (x,y,z), size (w,h,d), pivot, roll in degrees, vertical growth (the pectoral slab). */
-    private record P(String name,String parent,int w,int h,int d,float bx,float by,float bz,float px,float py,float pz,float rz,float gy) {}
+    /** name, parent, box corner (x,y,z), size (w,h,d), pivot, roll in degrees. */
+    private record P(String name,String parent,int w,int h,int d,float bx,float by,float bz,float px,float py,float pz,float rz) {}
     private static P p(String n,String par,int w,int h,int d,float bx,float by,float bz,float px,float py,float pz) {
-        return new P(n,par,w,h,d,bx,by,bz,px,py,pz,0F,0F);
+        return new P(n,par,w,h,d,bx,by,bz,px,py,pz,0F);
     }
-    /** A pectoral whose grey top and white bottom are different tones: the plane is a .12 slab (CubeDeformation 0,.06,0) on a box still typed 0
-     *  high, so the two faces no longer share one plane and z-fight (the flat-part rule; the picked look's own fix). */
     private static P pec(String n,String par,int w,int h,int d,float bx,float by,float bz,float px,float py,float pz,float rz) {
-        return new P(n,par,w,h,d,bx,by,bz,px,py,pz,rz,.06F);
+        return new P(n,par,w,h,d,bx,by,bz,px,py,pz,rz);
     }
 
     private static final P[] ADULT={
@@ -122,7 +120,7 @@ public final class ReefSharkModel extends EntityModel<ReefSharkRenderState> {
             P r=rows[i];
             float[] par=abs.get(r.parent());
             var cubes=CubeListBuilder.create().texOffs(uv[i][0],uv[i][1])
-                    .addBox(r.bx()-r.px(),r.by()-r.py(),r.bz()-r.pz(),r.w(),r.h(),r.d(),new CubeDeformation(0F,r.gy(),0F));
+                    .addBox(r.bx()-r.px(),r.by()-r.py(),r.bz()-r.pz(),r.w(),r.h(),r.d());
             defs.put(r.name(),defs.get(r.parent()).addOrReplaceChild(r.name(),cubes,
                     PartPose.offsetAndRotation(r.px()-par[0],r.py()-par[1],r.pz()-par[2],0F,0F,(float)Math.toRadians(r.rz()))));
             abs.put(r.name(),new float[]{r.px(),r.py(),r.pz()});
@@ -140,7 +138,7 @@ public final class ReefSharkModel extends EntityModel<ReefSharkRenderState> {
     private final float[] mix=new float[N],yaw=new float[4],yawTurn=new float[4],pitchOut=new float[4];
 
     public ReefSharkModel(ModelPart root,boolean pup) {
-        super(root);
+        super(root,RenderTypes::entityCutoutCull);
         this.pup=pup;
         this.spine=pup?PUP_SPINE:SPINE;
         body=root.getChild("body_front");

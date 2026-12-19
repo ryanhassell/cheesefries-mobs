@@ -1,0 +1,38 @@
+@art 1
+@name fishing_cat_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Solid dark broken bars on short ochre fur, pale cheeks, a small rose nose and white chin.
+
+[palette base]
+a = 201b19 border
+b = 412f25 ink.deep
+c = 664731 ink.soft
+d = 856244 coat.shadow
+e = a7855f coat.mid
+f = c5a36c coat.sun
+g = d7bb82 coat.edge
+h = ddc49d cheek.cream
+i = f5e6cd cheek.lit
+K = 10100d eye
+j = db8a68 nose
+m = 834840 mouth
+
+[fishing_cat_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....afeeba.....
+....abfcdbfa....
+...aefbffbfea...
+...adebfecfca...
+..abdfceefcbda..
+..aefhifgihfea..
+..adfKffgeKeda..
+..aeghiffeihda..
+..abcihjjhicba..
+..afbhimmihbda..
+..aechhiiihcea..
+...abefhhfdba...
+....acbeebda....
+.....acdbba.....
+......aaaa......

@@ -283,6 +283,18 @@ public final class LandStock {
         rows.add(row("australian_lungfish",()->org.realisticworldgen.fabric.fauna.LungfishContent.TYPE,
                 org.realisticworldgen.fabric.fauna.RiverHunt::margin,3,2,1,2,3,NEAR_MIN,NEAR_MAX));
 
+        rows.add(row("red_crowned_crane",()->org.realisticworldgen.fabric.fauna.CraneContent.TYPE,
+                MobSpawns::freshMarginColumn,4,2,2,2,2,FAR_MIN,FAR_MAX));
+
+        rows.add(row("fishing_cat",()->org.realisticworldgen.fabric.fauna.FishingCatContent.TYPE,
+                org.realisticworldgen.fabric.fauna.RiverHunt::margin,2,1,1,1,1,NEAR_MIN,NEAR_MAX));
+
+        rows.add(row("glass_frog",()->org.realisticworldgen.fabric.fauna.GlassFrogContent.TYPE,
+                org.realisticworldgen.fabric.fauna.RiverHunt::margin,5,3,1,3,2,NEAR_MIN,NEAR_MAX));
+
+        rows.add(row("african_jacana",()->org.realisticworldgen.fabric.fauna.JacanaContent.TYPE,
+                org.realisticworldgen.fabric.fauna.RiverHunt::margin,6,3,3,3,1,FAR_MIN,FAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
@@ -565,7 +577,10 @@ public final class LandStock {
                         row.groupMin()+random.nextInt(row.groupMax()-row.groupMin()+1));
                 var cells=group(row,first,Math.max(1,size),probe,random);
                 // A lone free slot would keep replacing the father without ever placing his brood.
-                if(row.name().equals("southern_cassowary")&&cells.size()<2)continue;
+                if(cells.size()<2&&switch(row.name()) {
+                    case "southern_cassowary","red_crowned_crane","african_jacana" -> true;
+                    default -> false;
+                })continue;
                 out.add(new Placement(row,cells));
                 room-=cells.size();
                 break;

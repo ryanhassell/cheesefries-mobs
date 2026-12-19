@@ -1,0 +1,37 @@
+@art 1
+@name glass_frog_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Lime mantle with a few pale flecks, ivory throat and small black eyes with yellow rims.
+
+[palette base]
+a = 203518 edge
+b = 3a581d moss.dark
+c = 517a1e moss.mid
+d = 779924 leaf.green
+e = 92b635 leaf.lit
+f = b2ce54 leaf.rim
+g = dce873 eye.gold
+h = deeab3 chin.light
+i = bacc81 chin.mid
+j = 859b56 chin.shadow
+K = 101404 eye.dark
+
+[glass_frog_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....adeeca.....
+....aefeedca....
+...aedgfedcca...
+...afeeeefdca...
+..afggdeecgfda..
+..agKgeefegKga..
+..afggeefeggfa..
+..acdeeeeddcba..
+..abjjcccjjjba..
+..adjihhhijcda..
+..aejihhhijfca..
+...acjiihijba...
+....acjjjjca....
+.....abbcba.....
+......aaaa......

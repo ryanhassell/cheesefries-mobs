@@ -1,0 +1,299 @@
+@art 1
+@name glass_frog
+@kind model
+@size 32x32
+@model glass_frog.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 0e140b eye
+H = eded87 iris
+G = d0dc7d leaf.fleck
+F = a3c547 leaf.sun
+E = 88ac2a leaf.lime
+D = 73971e leaf.green
+C = 608319 leaf.mid
+B = 4d6a12 leaf.shadow
+A = 384913 leaf.dark
+d = e0e7ad belly.rim
+c = c7d788 belly.light
+b = a5b963 belly.mid
+a = 83954a belly.shade
+e = b19948 pad
+
+[body.0.top 4x6 @ 6,0]
+CDEC
+DEFE
+DGFE
+CEED
+DFGE
+DEED
+
+[body.0.bottom 4x6 @ 10,0]
+abba
+bccb
+bcdb
+cddc
+bccb
+abca
+
+[body.0.right 6x3 @ 0,6]
+CDEDCD
+BCEGCB
+aabbba
+
+[body.0.front 4x3 @ 6,6]
+CDDC
+BCBB
+abba
+
+[body.0.left 6x3 @ 10,6]
+DDEFED
+BCECBD
+abbbaa
+
+[body.0.back 4x3 @ 16,6]
+CDDC
+BCCB
+abba
+
+[head.0.top 5x4 @ 4,9]
+CDEDC
+DFEED
+GEFFG
+HGDFH
+
+[head.0.bottom 5x4 @ 9,9]
+abbba
+bcccb
+cdddc
+bcccb
+
+[head.0.right 4x3 @ 0,13]
+CDGH
+BDGK
+abcG
+
+[head.0.front 5x3 @ 4,13]
+HFEFH
+KGCGK
+GbccG
+
+[head.0.left 4x3 @ 9,13]
+HGEC
+KGEC
+Gcba
+
+[head.0.back 5x3 @ 13,13]
+DDEDC
+BBCBB
+abbba
+
+[arm_r.0.top 1x1 @ 1,28]
+D
+
+[arm_r.0.bottom 1x1 @ 2,28]
+a
+
+[arm_r.0.right 1x3 @ 0,29]
+D
+b
+c
+
+[arm_r.0.front 1x3 @ 1,29]
+E
+G
+b
+
+[arm_r.0.left 1x3 @ 2,29]
+C
+a
+b
+
+[arm_r.0.back 1x3 @ 3,29]
+B
+a
+b
+
+[arm_l.0.top 1x1 @ 5,28]
+D
+
+[arm_l.0.bottom 1x1 @ 6,28]
+a
+
+[arm_l.0.right 1x3 @ 4,29]
+C
+a
+b
+
+[arm_l.0.front 1x3 @ 5,29]
+F
+b
+c
+
+[arm_l.0.left 1x3 @ 6,29]
+E
+G
+b
+
+[arm_l.0.back 1x3 @ 7,29]
+C
+B
+a
+
+[hand_r.0.top 2x3 @ 15,22]
+bb
+cG
+ec
+
+[hand_r.0.bottom 2x3 @ 17,22]
+ab
+ba
+ec
+
+[hand_r.0.right 3x1 @ 12,25]
+bce
+
+[hand_r.0.front 2x1 @ 15,25]
+ec
+
+[hand_r.0.left 3x1 @ 17,25]
+cba
+
+[hand_r.0.back 2x1 @ 20,25]
+ba
+
+[hand_l.0.top 2x3 @ 25,22]
+bb
+bc
+Ge
+
+[hand_l.0.bottom 2x3 @ 27,22]
+aa
+bc
+be
+
+[hand_l.0.right 3x1 @ 22,25]
+abc
+
+[hand_l.0.front 2x1 @ 25,25]
+ce
+
+[hand_l.0.left 3x1 @ 27,25]
+ecb
+
+[hand_l.0.back 2x1 @ 30,25]
+ab
+
+[hind_r.0.top 2x4 @ 18,16]
+DC
+EF
+GE
+bE
+
+[hind_r.0.bottom 2x4 @ 20,16]
+aa
+ba
+cb
+bc
+
+[hind_r.0.right 4x2 @ 14,20]
+DEGb
+aabc
+
+[hind_r.0.front 2x2 @ 18,20]
+bF
+cb
+
+[hind_r.0.left 4x2 @ 20,20]
+FECB
+bbaa
+
+[hind_r.0.back 2x2 @ 24,20]
+DC
+aa
+
+[hind_l.0.top 2x4 @ 4,22]
+CD
+EG
+FE
+Eb
+
+[hind_l.0.bottom 2x4 @ 6,22]
+aa
+ab
+bb
+cb
+
+[hind_l.0.right 4x2 @ 0,26]
+BCEF
+aabb
+
+[hind_l.0.front 2x2 @ 4,26]
+Eb
+bc
+
+[hind_l.0.left 4x2 @ 6,26]
+bEGD
+cbba
+
+[hind_l.0.back 2x2 @ 10,26]
+CD
+aa
+
+[toe_r.0.top 2x5 @ 23,9]
+ce
+Gc
+bG
+bF
+Db
+
+[toe_r.0.bottom 2x5 @ 25,9]
+be
+bc
+ab
+ab
+aa
+
+[toe_r.0.right 5x1 @ 18,14]
+ccbba
+
+[toe_r.0.front 2x1 @ 23,14]
+ba
+
+[toe_r.0.left 5x1 @ 25,14]
+abace
+
+[toe_r.0.back 2x1 @ 30,14]
+ce
+
+[toe_l.0.top 2x5 @ 5,16]
+eG
+cb
+Fc
+Gb
+ED
+
+[toe_l.0.bottom 2x5 @ 7,16]
+eb
+bb
+ca
+ba
+aa
+
+[toe_l.0.right 5x1 @ 0,21]
+ecbaa
+
+[toe_l.0.front 2x1 @ 5,21]
+ab
+
+[toe_l.0.left 5x1 @ 7,21]
+abbcc
+
+[toe_l.0.back 2x1 @ 12,21]
+ec

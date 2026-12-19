@@ -1,0 +1,38 @@
+@art 1
+@name african_jacana_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Chestnut shell with black cap, icy shield, white cheeks and honey bib.
+
+[palette base]
+a = 251b19 edge
+b = 44281e coat.dark
+c = 683926 coat.shade
+d = 92543b coat.mid
+e = b7764c coat.light
+f = 353331 cap
+W = f7f3e7 cheek.sun
+U = c6c2bd cheek.shade
+X = e6b454 bib
+K = 111519 eye
+r = a4c2db shield.light
+s = 68879f shield.shade
+
+[african_jacana_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....affffa.....
+....affrrffa....
+...afWrrrsWfa...
+...aWKWrsWKUa...
+..aeWWWrsWUUca..
+..aeUWWssWUUca..
+..adeUWWUUUcca..
+..aedXXUUXXdba..
+..aeddXXXXdcba..
+..adeddddddcca..
+..addceddccbba..
+...accdcccbaa...
+....acccbbba....
+.....abbbaa.....
+......aaaa......
