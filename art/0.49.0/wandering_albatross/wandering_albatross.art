@@ -1,0 +1,381 @@
+@art 1
+@name wandering_albatross
+@kind model
+@size 128x128
+@model wandering_albatross.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = fdfbf6 snow.sun
+b = ececee snow.white
+c = d2d6dc snow.down
+d = b1b6c2 snow.shade
+e = 858997 snow.brow
+f = 666574 snow.low
+g = 272634 feather.tip
+h = 3b3745 feather.ink
+i = 554a51 feather.dark
+j = 756462 feather.bark
+k = 978880 feather.grey
+l = c5b4a7 feather.light
+m = f1d7ce bill.sun
+n = d5afa8 bill.pink
+o = a57772 bill.line
+K = 14121a eye.pupil
+
+[body.0.top 7x13 @ 13,0]
+decccdd
+ccbcbcc
+dlbccbd
+ckbcccd
+dlbaccd
+cdbbcbc
+bcababb
+bbababc
+bcbaabb
+bbaaaab
+cbaabab
+cbbaaac
+ccbbbbc
+
+[body.0.bottom 7x13 @ 20,0]
+eddddde
+edcdcde
+ddcccdd
+ddcbccd
+dcccccd
+dccbbcd
+ccbbbcc
+dcbbabc
+cbbbbbc
+ccbabbc
+ccbaabc
+ccbbbcc
+dccbccd
+
+[body.0.right 13x6 @ 0,13]
+deklkldccbabc
+cedkdlkdcbbab
+cdeedcddcbbab
+cbbbcbcbbabbb
+dccccbbbcbcbc
+dddcddcccccdd
+
+[body.0.front 7x6 @ 13,13]
+cbaaaac
+bbbabbb
+babbabb
+cbbabbc
+ccbbbcc
+ddcccdd
+
+[body.0.left 13x6 @ 20,13]
+cbaabccdlklde
+babbbcdklkdec
+bbabccdccedcd
+cbbbbbcbbbcbb
+ccbbcccbccccc
+ddcccccdddcdd
+
+[body.0.back 7x6 @ 33,13]
+dcbcbcd
+dcbbcdd
+ecbbccd
+dcccbbd
+ddcccdd
+eddddde
+
+[neck.0.top 4x6 @ 68,0]
+bbbb
+cbab
+bbaa
+baab
+baab
+cbbc
+
+[neck.0.bottom 4x6 @ 72,0]
+dccc
+cccc
+ccbd
+dcbc
+dcdd
+eddd
+
+[neck.0.right 6x5 @ 62,6]
+bbaabc
+baabbc
+bbabbd
+bcbbcc
+dccbdd
+
+[neck.0.front 4x5 @ 68,6]
+cbbc
+bbbc
+ccbb
+bccb
+dccd
+
+[neck.0.left 6x5 @ 72,6]
+cbaabb
+bbbaab
+ccbbbb
+ccbbcb
+dccbcd
+
+[neck.0.back 4x5 @ 78,6]
+babb
+bcab
+bbbb
+cbcc
+cccd
+
+[head.0.top 5x6 @ 46,0]
+cbbcb
+bbbab
+baaaa
+baaab
+aaaab
+bbabb
+
+[head.0.bottom 5x6 @ 51,0]
+ccdcc
+dcccd
+dccbc
+edccd
+ddccd
+dcedd
+
+[head.0.right 6x5 @ 40,6]
+bbaaaa
+bbaabc
+bcbeKe
+bbbbcn
+cccbcd
+
+[head.0.front 5x5 @ 46,6]
+baabb
+bbabb
+ecbce
+cnnmc
+dcccd
+
+[head.0.left 6x5 @ 51,6]
+baaaab
+cbaabb
+eKdbbc
+ncbbbb
+dccbcc
+
+[head.0.back 5x5 @ 57,6]
+cbbbc
+babbb
+cbbab
+ccbbc
+dcccd
+
+[bill.0.top 2x7 @ 43,19]
+nn
+mn
+mm
+mm
+mn
+nn
+ml
+
+[bill.0.bottom 2x7 @ 45,19]
+on
+oo
+on
+nn
+ll
+ll
+lo
+
+[bill.0.right 7x2 @ 36,26]
+nnmmmml
+oonnnlo
+
+[bill.0.front 2x2 @ 43,26]
+ml
+lo
+
+[bill.0.left 7x2 @ 45,26]
+lmmmnmn
+olnnnoo
+
+[bill.0.back 2x2 @ 52,26]
+nn
+on
+
+[hook.0.top 2x2 @ 98,28]
+nm
+ml
+
+[hook.0.bottom 2x2 @ 100,28]
+ok
+kk
+
+[hook.0.right 2x2 @ 96,30]
+ml
+ok
+
+[hook.0.front 2x2 @ 98,30]
+ll
+kk
+
+[hook.0.left 2x2 @ 100,30]
+lm
+ko
+
+[hook.0.back 2x2 @ 102,30]
+no
+ok
+
+[tail.0.top 6x6 @ 46,28]
+.hbbg.
+iicbhi
+kcbbck
+cbaabc
+bcaabb
+ccbbbc
+
+[tail.0.bottom 6x6 @ 52,28]
+.gcbh.
+hiccdh
+edbbde
+ccbbcc
+cdbbcc
+ddcccd
+
+[wing_r.0.top 11x7 @ 89,0]
+ghhghhijedc
+hijhjiiikcc
+iiijjbicibb
+kjciikkjlab
+ikkjclbjjaa
+jjiilijcbaa
+hijjjklcabb
+
+[wing_r.0.bottom 11x7 @ 100,0]
+gghhhiieddc
+ieddeedccbc
+edccdcccbbb
+dcbcbbbbaba
+dcbbaabbbab
+edcbbbbbbbc
+hifeeddcccb
+
+[wing_r.0.right 7x2 @ 82,7]
+ghijihh
+hidddih
+
+[wing_r.0.front 11x2 @ 89,7]
+ghihjkedcbb
+hifeedccbbc
+
+[wing_r.0.left 7x2 @ 100,7]
+bbabccc
+cbccddd
+
+[wing_r.0.back 11x2 @ 107,7]
+cddelkhiihg
+bcdddeihhhg
+
+[tip_r.0.top 14x6 @ 60,19]
+.....gghghghgg
+..ggghhghhihgh
+ghhhihhiijjhii
+.ghhhiijikijji
+...gghhhijiiji
+......gghhiihh
+
+[tip_r.0.bottom 14x6 @ 74,19]
+.....gghhhghhh
+..ghghhihifefe
+ghhhiieedddccc
+.hhiieddcccbcc
+...ghifedccbcd
+......ghiieeih
+
+[wing_l.0.top 11x7 @ 7,19]
+ccdjhihhhgh
+ccliiijjhih
+bbjibjiikii
+bakjjkiiicj
+abclcbjkkji
+aabjjilijji
+bbbckijjihh
+
+[wing_l.0.bottom 11x7 @ 18,19]
+cddeihhhhgg
+bcccceddeei
+bbbbccbccde
+baabbbbbcbd
+abbbbbabbcd
+cbbbabbbdde
+bcccddeefih
+
+[wing_l.0.right 7x2 @ 0,26]
+bbaabcc
+ccbbcdd
+
+[wing_l.0.front 11x2 @ 7,26]
+bbccdkjjihg
+cbbccdefiih
+
+[wing_l.0.left 7x2 @ 18,26]
+hijhihg
+hieddih
+
+[wing_l.0.back 11x2 @ 25,26]
+ghhhijjedcc
+ghhhieeddcc
+
+[tip_l.0.top 14x6 @ 6,28]
+gghghhggg.....
+hghihhghhhgg..
+iiijijhhiihhhg
+jjijkjiihhhhg.
+ijiijijhhgg...
+hhihihgg......
+
+[tip_l.0.bottom 14x6 @ 20,28]
+hhghhhghg.....
+efefihihhhgg..
+cccdddeeiihhhg
+ccbccdddeihhg.
+dcbccddfihg...
+hiefihgg......
+
+[foot_r.0.top 3x5 @ 69,28]
+oko
+nln
+.no
+.o.
+.k.
+
+[foot_r.0.bottom 3x5 @ 72,28]
+oko
+lon
+.ko
+.o.
+.k.
+
+[foot_l.0.top 3x5 @ 85,28]
+oko
+nnl
+on.
+.o.
+.k.
+
+[foot_l.0.bottom 3x5 @ 88,28]
+oko
+nlo
+ok.
+.k.
+.k.

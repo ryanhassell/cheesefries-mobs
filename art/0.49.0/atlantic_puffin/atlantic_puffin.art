@@ -1,0 +1,513 @@
+@art 1
+@name atlantic_puffin
+@kind model
+@size 64x64
+@model atlantic_puffin.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 08090d eye
+A = 10121b coat.ink
+B = 1b1c28 coat.dark
+C = 2b2b39 coat.smoke
+D = 404251 coat.high
+E = 969398 breast.shadow
+F = bfbdb6 breast.ash
+G = deddd4 breast.cream
+H = f7f6ec breast.light
+L = c36c13 web.amber
+M = f3b639 web.gold
+N = f38128 beak.flame
+P = dd4823 beak.scarlet
+Q = 8a3824 beak.wine
+S = 616376 beak.slate
+T = f5cf72 beak.flare
+
+[body.0.top 6x9 @ 9,0]
+BACBAB
+BCCBAC
+CBBBCB
+CCDBBB
+BCDCBC
+CDBCCC
+CCDCDC
+BCCDCB
+ABCCBA
+
+[body.0.bottom 6x9 @ 15,0]
+DEFFED
+EFFGFE
+EFGGFE
+FFGGGF
+FGGHGF
+FGHHGF
+GGHHHG
+GGHHGG
+FGHHGF
+
+[body.0.right 9x7 @ 0,9]
+ACCBCCDCA
+BBDCCCCBB
+BBBBCBBAA
+DBBBAABCD
+EDDDFGGGG
+EEFFGGHHH
+EFGGGHHHG
+
+[body.0.front 6x7 @ 9,9]
+ABBBAA
+BAAABB
+CBBAAB
+DCBBBC
+FGGCDG
+GHHGGG
+GHHHHG
+
+[body.0.left 9x7 @ 15,9]
+ACDCCBBCA
+BBCCCDBCB
+AABBCBBCB
+DCCAABBBD
+GGGGFEDDE
+HHHGGFFEE
+GHHHGGGFE
+
+[body.0.back 6x7 @ 24,9]
+BBCCBC
+ABBBBA
+BBCCAB
+ABAABB
+DECCED
+DEFFED
+EFFGFE
+
+[head.0.top 5x5 @ 43,16]
+CCDCB
+CDDCC
+CDCDC
+DCCCD
+BCDCB
+
+[head.0.bottom 5x5 @ 48,16]
+AABBA
+AAAAB
+BABAA
+BAAAB
+EECCE
+
+[head.0.right 5x5 @ 38,21]
+BCCCD
+CFHSH
+BEFKH
+BGHHM
+ABBCC
+
+[head.0.front 5x5 @ 43,21]
+DCCCD
+HHFGH
+HHFGG
+MGFGM
+CBABC
+
+[head.0.left 5x5 @ 48,21]
+DCCCB
+HSHGC
+HKGFB
+MHGGB
+CCBBA
+
+[head.0.back 5x5 @ 53,21]
+CCCDC
+BCDCB
+BBCCC
+BABBB
+AABAA
+
+[bill.0.top 2x2 @ 46,29]
+SS
+TT
+
+[bill.0.bottom 2x2 @ 48,29]
+CQ
+LQ
+
+[bill.0.right 2x3 @ 44,31]
+ST
+DM
+CL
+
+[bill.0.front 2x3 @ 46,31]
+MN
+NN
+LP
+
+[bill.0.left 2x3 @ 48,31]
+TS
+MD
+LC
+
+[bill.0.back 2x3 @ 50,31]
+SD
+DC
+QL
+
+[tip.0.top 2x2 @ 2,34]
+NN
+NP
+
+[tip.0.bottom 2x2 @ 4,34]
+PQ
+QQ
+
+[tip.0.right 2x2 @ 0,36]
+NP
+PQ
+
+[tip.0.front 2x2 @ 2,36]
+PP
+QQ
+
+[tip.0.left 2x2 @ 4,36]
+PN
+QP
+
+[tip.0.back 2x2 @ 6,36]
+NN
+LP
+
+[tail.0.top 4x4 @ 4,29]
+ABAA
+BCBB
+CBDC
+BBCB
+
+[tail.0.bottom 4x4 @ 8,29]
+ABAA
+ABAB
+ABBB
+BCCC
+
+[tail.0.right 4x1 @ 0,33]
+ABBC
+
+[tail.0.front 4x1 @ 4,33]
+BCBC
+
+[tail.0.left 4x1 @ 8,33]
+CBBA
+
+[tail.0.back 4x1 @ 12,33]
+AABA
+
+[wing_r.0.top 1x8 @ 38,0]
+B
+B
+C
+B
+D
+C
+C
+D
+
+[wing_r.0.bottom 1x8 @ 39,0]
+A
+A
+B
+A
+B
+B
+C
+C
+
+[wing_r.0.right 8x5 @ 30,8]
+BCCCBCDC
+ABBDCCCD
+BBCBBCBC
+ABBBBCBB
+AABABBBC
+
+[wing_r.0.front 1x5 @ 38,8]
+D
+C
+C
+B
+B
+
+[wing_r.0.left 8x5 @ 39,8]
+BCDDCBBA
+CEFFEDCB
+DGGFFECC
+DEFEFEDD
+CBCCBBBA
+
+[wing_r.0.back 1x5 @ 47,8]
+C
+B
+B
+A
+A
+
+[wing_l.0.top 1x8 @ 8,16]
+B
+B
+C
+C
+B
+D
+C
+D
+
+[wing_l.0.bottom 1x8 @ 9,16]
+A
+B
+A
+A
+B
+B
+C
+B
+
+[wing_l.0.right 8x5 @ 0,24]
+ABBCDDCB
+BCDEFFEC
+CCEFFGGD
+DDEFEFED
+ABBBCBCB
+
+[wing_l.0.front 1x5 @ 8,24]
+D
+C
+C
+B
+B
+
+[wing_l.0.left 8x5 @ 9,24]
+CDCBCCCB
+DCCDBBBB
+CBCBCBCB
+BBCBBBBA
+CBBBABAA
+
+[wing_l.0.back 1x5 @ 17,24]
+B
+C
+B
+A
+A
+
+[fan_r.0.top 1x4 @ 22,16]
+B
+A
+B
+C
+
+[fan_r.0.bottom 1x4 @ 23,16]
+A
+B
+A
+A
+
+[fan_r.0.right 4x8 @ 18,20]
+ABBC
+BCDD
+BDCC
+ABCB
+BBAC
+BABC
+ABAB
+AABA
+
+[fan_r.0.front 1x8 @ 22,20]
+C
+D
+C
+B
+C
+B
+B
+A
+
+[fan_r.0.left 4x8 @ 23,20]
+BEEC
+CEFD
+CEED
+CDSD
+BCDC
+ACBB
+BBAB
+ABAA
+
+[fan_r.0.back 1x8 @ 27,20]
+A
+B
+B
+A
+B
+A
+A
+A
+
+[fan_l.0.top 1x4 @ 32,16]
+B
+A
+C
+C
+
+[fan_l.0.bottom 1x4 @ 33,16]
+A
+A
+B
+A
+
+[fan_l.0.right 4x8 @ 28,20]
+CEEB
+DFEC
+DEEC
+DSDC
+CDCB
+BBCA
+BABB
+AABA
+
+[fan_l.0.front 1x8 @ 32,20]
+C
+D
+C
+C
+B
+B
+B
+A
+
+[fan_l.0.left 4x8 @ 33,20]
+CBBA
+DCCB
+CCDB
+BCBA
+CABB
+CBAB
+BABA
+ABAA
+
+[fan_l.0.back 1x8 @ 37,20]
+A
+B
+B
+A
+B
+B
+A
+A
+
+[leg_r.0.top 1x1 @ 53,29]
+E
+
+[leg_r.0.bottom 1x1 @ 54,29]
+L
+
+[leg_r.0.right 1x4 @ 52,30]
+F
+Q
+L
+N
+
+[leg_r.0.front 1x4 @ 53,30]
+F
+L
+N
+M
+
+[leg_r.0.left 1x4 @ 54,30]
+E
+Q
+Q
+L
+
+[leg_r.0.back 1x4 @ 55,30]
+E
+Q
+L
+L
+
+[leg_l.0.top 1x1 @ 57,29]
+E
+
+[leg_l.0.bottom 1x1 @ 58,29]
+L
+
+[leg_l.0.right 1x4 @ 56,30]
+E
+Q
+Q
+L
+
+[leg_l.0.front 1x4 @ 57,30]
+F
+L
+N
+M
+
+[leg_l.0.left 1x4 @ 58,30]
+F
+Q
+L
+N
+
+[leg_l.0.back 1x4 @ 59,30]
+E
+Q
+L
+L
+
+[foot_r.0.top 3x4 @ 20,29]
+QLL
+NNL
+MNN
+MPQ
+
+[foot_r.0.bottom 3x4 @ 23,29]
+QQL
+QLL
+LLP
+QQQ
+
+[foot_r.0.right 4x1 @ 16,33]
+LLNQ
+
+[foot_r.0.front 3x1 @ 20,33]
+PLQ
+
+[foot_r.0.left 4x1 @ 23,33]
+QNLQ
+
+[foot_r.0.back 3x1 @ 27,33]
+QLQ
+
+[foot_l.0.top 3x4 @ 34,29]
+LLQ
+LNN
+NNM
+QPP
+
+[foot_l.0.bottom 3x4 @ 37,29]
+LQQ
+LLQ
+PLQ
+PQQ
+
+[foot_l.0.right 4x1 @ 30,33]
+QLNQ
+
+[foot_l.0.front 3x1 @ 34,33]
+QLP
+
+[foot_l.0.left 4x1 @ 37,33]
+QNLL
+
+[foot_l.0.back 3x1 @ 41,33]
+QLQ

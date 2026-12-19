@@ -1,0 +1,38 @@
+@art 1
+@name thorny_devil_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Fiery rust with gold saddle and cream thorn points.
+
+[palette base]
+a = 321615 shell.edge
+b = 56201a shell.shadow
+c = 7f2918 shell.dark
+d = a03b19 shell.mid
+e = c3561d shell.warm
+f = de742a shell.bright
+g = f09332 gold.shade
+h = fbb841 gold.light
+i = ffda81 gold.sun
+j = ffeece thorn.tip
+k = d99662 thorn.mid
+l = 874223 thorn.base
+
+[thorny_devil_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....afgfea.....
+....aghihfda....
+...afhiifedca...
+...agfdddegha...
+..aeejceghjida..
+..afdklhhgklca..
+..aechhfddccba..
+..aghgecjdccba..
+..ahgdclkeedba..
+..aedcclghhgca..
+..adddefgddcba..
+...acedgccbba...
+....acdccbba....
+.....abbbba.....
+......aaaa......

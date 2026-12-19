@@ -1,0 +1,37 @@
+@art 1
+@name bearded_vulture_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style White crown and beard of a lammergeier above a honey mantle with two dark flanks and a red rim to pale eyes.
+
+[palette base]
+a = 111519 rim
+b = 202630 mantle.dark
+c = 363f4a mantle.mid
+d = 646e7b bill.dark
+e = a6b2ba bill.light
+i = 8c5930 chest.shade
+j = c38749 chest.gold
+k = e6b875 chest.light
+l = f1dba5 chest.rim
+W = fdf7e7 crown
+R = b4492b eye.ring
+
+[bearded_vulture_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aWWWWa.....
+....aWWWllla....
+...aWaaabRbla...
+...abRWaaWRaa...
+..alcRReeabcla..
+..alkaddeeakja..
+..akjjaaddjjia..
+..ackkaaaakjca..
+..acjklabkkjba..
+..abckjaajjcba..
+..abcikkjicbba..
+...abciijcbba...
+....abcccbaa....
+.....abbbaa.....
+......aaaa......

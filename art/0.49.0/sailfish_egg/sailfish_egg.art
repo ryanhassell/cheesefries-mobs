@@ -1,0 +1,38 @@
+@art 1
+@name sailfish_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style A spotted blue sail over a dark band and pearl flank.
+
+[palette base]
+a = 0b1427 rim
+b = 102647 sail.spot
+c = 12416a sail.deep
+d = 185d92 sail.ray
+e = 2382b3 sail.blue
+f = 58afd2 sail.sun
+g = 2d4157 flank.shadow
+h = 5d7789 flank.shade
+i = 8da8b6 flank.half
+j = bacfd0 flank.pearl
+k = d8e7df flank.light
+l = fdf9e8 flank.glint
+
+[sailfish_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....adeeda.....
+....aeffbeda....
+...aefeeeddca...
+...afebedbdda...
+..aeeedeeedbca..
+..adbdedbcdcba..
+..acddcdcbbaga..
+..abbbbagghhga..
+..aggghijjiiga..
+..ahjklkjijiha..
+..ahjkkjjihhga..
+...ahijjihgga...
+....aghhhgga....
+.....agggga.....
+......aaaa......

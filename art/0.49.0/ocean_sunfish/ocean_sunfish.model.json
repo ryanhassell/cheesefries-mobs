@@ -1,0 +1,476 @@
+{
+ "name": "ocean_sunfish",
+ "texture": {
+  "width": 128,
+  "height": 128
+ },
+ "reference": "person",
+ "units_per_block": 16,
+ "budget": 12,
+ "join_focus": [
+  "face",
+  "lip",
+  "dorsal",
+  "anal",
+  "clavus",
+  "fin_r"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    22,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -4,
+      13,
+      -8
+     ],
+     "size": [
+      8,
+      18,
+      16
+     ],
+     "uv": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "face",
+   "parent": "body",
+   "pivot": [
+    0,
+    22,
+    -6.26
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3.5,
+      15,
+      -12.47
+     ],
+     "size": [
+      7,
+      14,
+      8
+     ],
+     "uv": [
+      48,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "lip",
+   "parent": "face",
+   "pivot": [
+    0,
+    22.48,
+    -12.04
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -2,
+      20.48,
+      -13.77
+     ],
+     "size": [
+      4,
+      4,
+      2
+     ],
+     "uv": [
+      78,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "name": "dorsal",
+   "parent": "body",
+   "pivot": [
+    0,
+    29.46,
+    3.75
+   ],
+   "rotation": [
+    12,
+    0,
+    4
+   ],
+   "boxes": [
+    {
+     "from": [
+      0.0,
+      28.35,
+      -0.07
+     ],
+     "size": [
+      0,
+      9,
+      8
+     ],
+     "uv": [
+      0,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sail",
+   "parent": "dorsal",
+   "pivot": [
+    0,
+    37.35,
+    4.14
+   ],
+   "rotation": [
+    0,
+    0,
+    -5
+   ],
+   "boxes": [
+    {
+     "from": [
+      0.0,
+      37.35,
+      2.33
+     ],
+     "size": [
+      0,
+      7,
+      4
+     ],
+     "uv": [
+      30,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "name": "anal",
+   "parent": "body",
+   "pivot": [
+    0,
+    14.53,
+    3.52
+   ],
+   "rotation": [
+    -14,
+    0,
+    4
+   ],
+   "boxes": [
+    {
+     "from": [
+      0.0,
+      6.21,
+      -0.17
+     ],
+     "size": [
+      0,
+      10,
+      8
+     ],
+     "uv": [
+      100,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "point",
+   "parent": "anal",
+   "pivot": [
+    0,
+    6.21,
+    4.11
+   ],
+   "rotation": [
+    0,
+    0,
+    -5
+   ],
+   "boxes": [
+    {
+     "from": [
+      0.0,
+      -0.79,
+      2.61
+     ],
+     "size": [
+      0,
+      7,
+      4
+     ],
+     "uv": [
+      40,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clavus",
+   "parent": "body",
+   "pivot": [
+    0,
+    22,
+    6.74
+   ],
+   "rotation": [
+    0,
+    -4,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -2.5,
+      14,
+      6.22
+     ],
+     "size": [
+      5,
+      16,
+      6
+     ],
+     "uv": [
+      78,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rim",
+   "parent": "clavus",
+   "pivot": [
+    0,
+    22,
+    11.5
+   ],
+   "rotation": [
+    0,
+    -5,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      0.0,
+      16,
+      11.04
+     ],
+     "size": [
+      0,
+      12,
+      3
+     ],
+     "uv": [
+      20,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fin_r",
+   "parent": "body",
+   "pivot": [
+    3.65,
+    22.67,
+    -4.55
+   ],
+   "rotation": [
+    8,
+    25,
+    8
+   ],
+   "boxes": [
+    {
+     "from": [
+      3.6,
+      21.1,
+      -5.13
+     ],
+     "size": [
+      0,
+      4,
+      6
+     ],
+     "uv": [
+      50,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "name": "fin_l",
+   "parent": "body",
+   "pivot": [
+    -3.65,
+    22.67,
+    -4.55
+   ],
+   "rotation": [
+    8,
+    -25,
+    -8
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3.6,
+      21.1,
+      -5.13
+     ],
+     "size": [
+      0,
+      4,
+      6
+     ],
+     "uv": [
+      64,
+      34
+     ]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "clavus": {
+    "rotation": [
+     0,
+     24,
+     0
+    ]
+   },
+   "rim": {
+    "rotation": [
+     0,
+     6,
+     0
+    ]
+   },
+   "dorsal": {
+    "rotation": [
+     14,
+     0,
+     -24
+    ]
+   },
+   "sail": {
+    "rotation": [
+     0,
+     0,
+     -17
+    ]
+   },
+   "anal": {
+    "rotation": [
+     -12,
+     0,
+     23
+    ]
+   },
+   "point": {
+    "rotation": [
+     0,
+     0,
+     14
+    ]
+   },
+   "fin_l": {
+    "rotation": [
+     6,
+     -58,
+     -9
+    ]
+   }
+  },
+  "bask": {
+   "body": {
+    "rotation": [
+     0,
+     0,
+     87
+    ]
+   },
+   "clavus": {
+    "rotation": [
+     0,
+     -2,
+     0
+    ]
+   },
+   "rim": {
+    "rotation": [
+     0,
+     1,
+     0
+    ]
+   },
+   "fin_r": {
+    "rotation": [
+     5,
+     9,
+     7
+    ]
+   },
+   "fin_l": {
+    "rotation": [
+     -2,
+     -31,
+     -7
+    ]
+   },
+   "dorsal": {
+    "rotation": [
+     25,
+     0,
+     -4
+    ]
+   },
+   "anal": {
+    "rotation": [
+     -23,
+     0,
+     3
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,38 @@
+@art 1
+@name atlantic_puffin_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Slate hood, pale face and great banded orange bill over a white breast.
+
+[palette base]
+a = 0c0c16 outline
+b = 1b1b27 wing.dark
+c = 30313f wing.mid
+d = 535768 wing.light
+e = 838692 bib.deep
+f = b2b3b5 bib.shade
+g = deded7 bib.mid
+h = fcf9ec bib.high
+m = f4bd41 bill.gold
+n = f48029 bill.orange
+p = d44323 bill.red
+q = 8c361e bill.shadow
+
+[atlantic_puffin_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....acddca.....
+....acdcbbca....
+...acbhhhfgba...
+...abghagdmna...
+..acbghgmdmnpa..
+..accfggednppa..
+..adbceeeppqqa..
+..acbbbcggffba..
+..adcbghhhgeba..
+..accbghhgfeba..
+..abcbeggffbba..
+...abcbefebba...
+....aqmnbnqa....
+.....aqqqaa.....
+......aaaa......

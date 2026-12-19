@@ -1,0 +1,38 @@
+@art 1
+@name lesser_egyptian_jerboa_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Pale belly under a tawny hood. The long brush tail curls upward around one side.
+
+[palette base]
+a = 442f27 outline
+b = 764626 coat.dark
+c = 975930 coat.deep
+d = b87d46 coat.mid
+e = d79c5c coat.ochre
+f = eeb979 coat.sun
+g = f5d3a1 cream.high
+h = d9b27f cream.shade
+i = fee9c7 cream.belly
+j = fff8e1 brush.tip
+k = 332328 brush.band
+l = c5816c tail
+
+[lesser_egyptian_jerboa_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aefeda.....
+....afggfeea....
+...aefgfeddda...
+...aeffeedcca...
+..adeeeeddlbba..
+..aeeghhddblba..
+..adgiighcblba..
+..adjjiihdblba..
+..abjjkkghllba..
+..acghkkkllcba..
+..acdghhhhcbba..
+...abdhhdcbba...
+....abcccbba....
+.....abbbba.....
+......aaaa......

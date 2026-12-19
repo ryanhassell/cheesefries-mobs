@@ -74,7 +74,7 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
     private final float[] pitch=new float[6],plain=new float[6],lagged=new float[6],yaw=new float[6],hang=new float[7];
 
     public OrcaModel(ModelPart root) {
-        super(root);
+        super(root,net.minecraft.client.renderer.rendertype.RenderTypes::entityCutoutCull);
         body=root.getChild("body");
         head=body.getChild("head");
         jaw=head.getChild("jaw");
@@ -130,9 +130,9 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         // thick and not planes: black above and WHITE BELOW, and a plane's two faces lie at one depth, so the game --
         // which draws an entity without culling -- would show one of them from both sides.
         stock.addOrReplaceChild("fluke_right",net.minecraft.client.model.geom.builders.CubeListBuilder.create()
-                .texOffs(32,152).addBox(0,-.5F,-3,16,1,14),PartPose.offsetAndRotation(1,-1F,17,.02F,-.45F,.02F));
+                .texOffs(32,152).addBox(0,0,-3,16,0,14),PartPose.offsetAndRotation(1,-1F,17,.02F,-.45F,.02F));
         stock.addOrReplaceChild("fluke_left",net.minecraft.client.model.geom.builders.CubeListBuilder.create()
-                .texOffs(32,167).addBox(-16,-.5F,-3,16,1,14),PartPose.offsetAndRotation(-1,-1F,17,.015F,.48F,-.025F));
+                .texOffs(32,167).addBox(-16,0,-3,16,0,14),PartPose.offsetAndRotation(-1,-1F,17,.015F,.48F,-.025F));
         // THE PADDLES, low behind the head: broad and rounded, nearly as wide as they are long, which is an orca's and
         // what a humpback's blade is not; swept back and hanging a little, and not quite alike.
         body.addOrReplaceChild("pec_right",ModelShapes.plane(92,152,ModelShapes.Axis.Y,0,0,-5,16,11),

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "realistic_worldgen:item/star_nosed_mole_spawn_egg"
+  }
+}

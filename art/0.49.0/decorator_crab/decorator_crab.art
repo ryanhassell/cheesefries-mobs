@@ -1,0 +1,549 @@
+@art 1
+@name decorator_crab
+@kind model
+@size 128x64
+@model decorator_crab.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+A = 130f16 pupil
+B = 2b1b24 shade
+C = 43252a shell.low
+D = 643329 shell.rust
+E = 87462c shell.warm
+F = aa602d shell.ochre
+G = cd853f shell.honey
+H = e7ac68 shell.dawn
+I = f8d8a0 shell.sand
+J = 4a4838 weed.low
+K = 747348 weed.mid
+L = 9d995f weed.high
+M = c7bc7e weed.pale
+N = 7b3537 claw.low
+O = b85d49 claw.rose
+P = e69676 claw.coral
+
+[shell.0.top 6x6 @ 6,0]
+EFHGFE
+IGHHGG
+MLHFGH
+LKGGML
+FGHGLK
+DFFGFE
+
+[shell.0.bottom 6x6 @ 12,0]
+BCDCCB
+CDDDDC
+BCEEDC
+BCCDCB
+CCDCCB
+BBCBCB
+
+[shell.0.right 6x4 @ 0,6]
+EFLMHE
+EEKKGF
+CDJDED
+BCDDCB
+
+[shell.0.front 6x4 @ 6,6]
+EGHHGF
+FGGFGE
+DDDEDD
+BCCDCB
+
+[shell.0.left 6x4 @ 12,6]
+EGHLKF
+EFGKKD
+DDEJDC
+BCDCCB
+
+[shell.0.back 6x4 @ 18,6]
+EFGGFD
+DEHFEF
+CDDEDE
+BCCDCB
+
+[face.0.top 4x4 @ 28,0]
+HGFI
+GHHG
+FFHG
+EGFE
+
+[face.0.bottom 4x4 @ 32,0]
+CDBC
+NDNB
+CDDC
+BCCB
+
+[face.0.right 4x3 @ 24,4]
+FGGH
+DDFA
+BCDN
+
+[face.0.front 4x3 @ 28,4]
+IGHI
+AEFA
+NDDN
+
+[face.0.left 4x3 @ 32,4]
+IGGF
+AFED
+NDCB
+
+[face.0.back 4x3 @ 36,4]
+EGGF
+DEED
+CCDC
+
+[claw_r.0.top 1x5 @ 45,0]
+P
+O
+H
+F
+E
+
+[claw_r.0.bottom 1x5 @ 46,0]
+N
+N
+C
+D
+C
+
+[claw_r.0.right 5x2 @ 40,5]
+EFHOP
+CCDNO
+
+[claw_r.0.front 1x2 @ 45,5]
+P
+N
+
+[claw_r.0.left 5x2 @ 46,5]
+OGGFE
+NDDCB
+
+[claw_r.0.back 1x2 @ 51,5]
+E
+C
+
+[pincer_r.0.top 2x3 @ 91,0]
+IH
+HP
+OO
+
+[pincer_r.0.bottom 2x3 @ 93,0]
+HN
+ON
+NC
+
+[pincer_r.0.right 3x2 @ 88,3]
+OPI
+NON
+
+[pincer_r.0.front 2x2 @ 91,3]
+IO
+PH
+
+[pincer_r.0.left 3x2 @ 93,3]
+OPO
+HON
+
+[pincer_r.0.back 2x2 @ 96,3]
+PO
+NN
+
+[claw_l.0.top 1x5 @ 57,0]
+P
+P
+G
+G
+F
+
+[claw_l.0.bottom 1x5 @ 58,0]
+O
+N
+N
+D
+C
+
+[claw_l.0.right 5x2 @ 52,5]
+EFFGO
+BCDNO
+
+[claw_l.0.front 1x2 @ 57,5]
+O
+N
+
+[claw_l.0.left 5x2 @ 58,5]
+POHGF
+ONNDC
+
+[claw_l.0.back 1x2 @ 63,5]
+F
+D
+
+[pincer_l.0.top 2x3 @ 101,0]
+HI
+PP
+ON
+
+[pincer_l.0.bottom 2x3 @ 103,0]
+NH
+NO
+CN
+
+[pincer_l.0.right 3x2 @ 98,3]
+OOP
+NPH
+
+[pincer_l.0.front 2x2 @ 101,3]
+PI
+HO
+
+[pincer_l.0.left 3x2 @ 103,3]
+IPH
+NON
+
+[pincer_l.0.back 2x2 @ 106,3]
+OO
+NN
+
+[upper_r.0.top 5x1 @ 15,10]
+EGHIM
+
+[upper_r.0.bottom 5x1 @ 20,10]
+BCDDJ
+
+[upper_r.0.right 1x1 @ 14,11]
+L
+
+[upper_r.0.front 5x1 @ 15,11]
+EFHHL
+
+[upper_r.0.left 1x1 @ 20,11]
+E
+
+[upper_r.0.back 5x1 @ 21,11]
+KKFED
+
+[toe_r.0.top 1x1 @ 65,0]
+M
+
+[toe_r.0.bottom 1x1 @ 66,0]
+B
+
+[toe_r.0.right 1x6 @ 64,1]
+L
+K
+E
+F
+D
+C
+
+[toe_r.0.front 1x6 @ 65,1]
+L
+G
+F
+G
+E
+C
+
+[toe_r.0.left 1x6 @ 66,1]
+K
+E
+D
+E
+C
+B
+
+[toe_r.0.back 1x6 @ 67,1]
+K
+J
+D
+F
+D
+B
+
+[upper_l.0.top 5x1 @ 27,10]
+HIGHL
+
+[upper_l.0.bottom 5x1 @ 32,10]
+DDCCB
+
+[upper_l.0.right 1x1 @ 26,11]
+J
+
+[upper_l.0.front 5x1 @ 27,11]
+GHGFK
+
+[upper_l.0.left 1x1 @ 32,11]
+H
+
+[upper_l.0.back 5x1 @ 33,11]
+JDEFG
+
+[toe_l.0.top 1x1 @ 69,0]
+I
+
+[toe_l.0.bottom 1x1 @ 70,0]
+B
+
+[toe_l.0.right 1x6 @ 68,1]
+G
+E
+D
+E
+D
+B
+
+[toe_l.0.front 1x6 @ 69,1]
+H
+G
+K
+L
+F
+D
+
+[toe_l.0.left 1x6 @ 70,1]
+G
+G
+K
+K
+E
+C
+
+[toe_l.0.back 1x6 @ 71,1]
+G
+E
+J
+K
+D
+B
+
+[mid_r.0.top 6x1 @ 109,0]
+FGLMHH
+
+[mid_r.0.bottom 6x1 @ 115,0]
+BCJKDD
+
+[mid_r.0.right 1x1 @ 108,1]
+G
+
+[mid_r.0.front 6x1 @ 109,1]
+EFKLGG
+
+[mid_r.0.left 1x1 @ 115,1]
+F
+
+[mid_r.0.back 6x1 @ 116,1]
+FEKKED
+
+[foot_r.0.top 1x1 @ 73,0]
+H
+
+[foot_r.0.bottom 1x1 @ 74,0]
+C
+
+[foot_r.0.right 1x6 @ 72,1]
+G
+F
+L
+K
+E
+D
+
+[foot_r.0.front 1x6 @ 73,1]
+H
+G
+M
+K
+F
+C
+
+[foot_r.0.left 1x6 @ 74,1]
+F
+D
+K
+J
+D
+B
+
+[foot_r.0.back 1x6 @ 75,1]
+G
+E
+J
+J
+E
+C
+
+[mid_l.0.top 6x1 @ 1,10]
+MLHGGF
+
+[mid_l.0.bottom 6x1 @ 7,10]
+JKDDCC
+
+[mid_l.0.right 1x1 @ 0,11]
+E
+
+[mid_l.0.front 6x1 @ 1,11]
+LKHFFE
+
+[mid_l.0.left 1x1 @ 7,11]
+L
+
+[mid_l.0.back 6x1 @ 8,11]
+DEEGKK
+
+[foot_l.0.top 1x1 @ 77,0]
+M
+
+[foot_l.0.bottom 1x1 @ 78,0]
+C
+
+[foot_l.0.right 1x6 @ 76,1]
+J
+K
+E
+D
+C
+B
+
+[foot_l.0.front 1x6 @ 77,1]
+M
+L
+G
+E
+F
+C
+
+[foot_l.0.left 1x6 @ 78,1]
+L
+L
+F
+E
+E
+D
+
+[foot_l.0.back 1x6 @ 79,1]
+K
+K
+F
+D
+D
+B
+
+[back_r.0.top 5x1 @ 39,10]
+FGGHH
+
+[back_r.0.bottom 5x1 @ 44,10]
+CDDCD
+
+[back_r.0.right 1x1 @ 38,11]
+G
+
+[back_r.0.front 5x1 @ 39,11]
+DFFGG
+
+[back_r.0.left 1x1 @ 44,11]
+E
+
+[back_r.0.back 5x1 @ 45,11]
+GGFEE
+
+[rear_r.0.top 1x1 @ 81,0]
+H
+
+[rear_r.0.bottom 1x1 @ 82,0]
+B
+
+[rear_r.0.right 1x6 @ 80,1]
+G
+H
+F
+D
+E
+C
+
+[rear_r.0.front 1x6 @ 81,1]
+G
+G
+F
+E
+F
+C
+
+[rear_r.0.left 1x6 @ 82,1]
+E
+F
+D
+C
+D
+B
+
+[rear_r.0.back 1x6 @ 83,1]
+G
+F
+F
+D
+D
+B
+
+[back_l.0.top 5x1 @ 51,10]
+HGHLM
+
+[back_l.0.bottom 5x1 @ 56,10]
+DCCJJ
+
+[back_l.0.right 1x1 @ 50,11]
+L
+
+[back_l.0.front 5x1 @ 51,11]
+HFFKK
+
+[back_l.0.left 1x1 @ 56,11]
+G
+
+[back_l.0.back 5x1 @ 57,11]
+KJEFF
+
+[rear_l.0.top 1x1 @ 85,0]
+H
+
+[rear_l.0.bottom 1x1 @ 86,0]
+B
+
+[rear_l.0.right 1x6 @ 84,1]
+E
+E
+D
+D
+C
+B
+
+[rear_l.0.front 1x6 @ 85,1]
+H
+F
+G
+F
+D
+C
+
+[rear_l.0.left 1x6 @ 86,1]
+G
+F
+H
+G
+E
+C
+
+[rear_l.0.back 1x6 @ 87,1]
+F
+E
+G
+F
+D
+B

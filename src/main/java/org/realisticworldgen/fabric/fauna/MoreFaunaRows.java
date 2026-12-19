@@ -86,6 +86,30 @@ public final class MoreFaunaRows {
         rows.add(row("spider_monkey",Pool.SHARED,Spot.LAND,SpiderMonkeyContent::range,
                 SpiderMonkeyContent::shelter,Rules.DAY,6,3,2,3,14,31,0));
 
+        rows.add(row("oarfish",Pool.SHARED,Spot.WATER,Oarfish::range,
+                Oarfish::water,Rules.ANY,1,1,1,1,17,35,60));
+
+        rows.add(row("ocean_sunfish",Pool.SHARED,Spot.WATER,Sunfish::range,
+                Sunfish::water,Rules.ANY,2,1,1,1,16,36,56));
+
+        rows.add(row("marine_hatchetfish",Pool.SHARED,Spot.WATER,Hatchetfish::range,
+                Hatchetfish::water,Rules.ANY,12,6,4,6,10,27,48));
+
+        rows.add(row("peacock_mantis_shrimp",Pool.SHARED,Spot.BURROW,MantisShrimp::range,
+                MantisShrimp::water,Rules.ANY,3,2,1,2,9,24,36));
+
+        rows.add(row("decorator_crab",Pool.SHARED,Spot.BURROW,DecoratorCrab::range,
+                DecoratorCrab::water,Rules.ANY,5,2,1,2,9,24,36));
+
+        rows.add(row("bobbit_worm",Pool.SHARED,Spot.BURROW,BobbitWorm::range,
+                BobbitWorm::water,Rules.ANY,2,1,1,1,11,26,36));
+
+        rows.add(row("sailfish",Pool.SHARED,Spot.WATER,Sailfish::range,
+                Sailfish::water,Rules.ANY,1,1,1,1,18,40,58));
+
+        rows.add(row("wandering_albatross",Pool.SHARED,Spot.WATER,Albatross::range,
+                Albatross::water,Rules.ANY,2,1,1,2,21,38,58));
+
         // SLOT hagfish (MF-B14)
         rows.add(row("hagfish",Pool.SHARED,Spot.BED,HagfishContent::deepMudColumn,HagfishContent::onDeepMud,SmallFaunaStock.Rules.ANY,8,3,2,4));
 

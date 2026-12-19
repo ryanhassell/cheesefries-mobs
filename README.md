@@ -8,6 +8,86 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 When a planet loaded a volcanic crater, terrain workers could wait on one another indefinitely. Core 0.9.1 lets workers finish sampling before they share the result. This applies to crater lakes and lava pools. Terrain generation stays at 239 and existing generation 239 saves are supported.
 
+## Wildlife survey in 0.49.0
+
+This update brings 17 new species and a night encounter for wild nautiluses. It completes the 50-animal list, counting the glow worms already in Worldgen.
+
+## High ledges
+
+Watch the cliffs above the scrub for a bearded vulture, also called a lammergeier. Leave a bone on the ground near a flat stone and move more than eight blocks away. The bird lifts one bone high and drops it. A hit turns the bone into three pieces of bone meal. It goes back to the same stone if the way is clear.
+
+A rust-orange breast is a local clue. Look for exposed iron touching open water near where the bird landed. A dry landing clears the stain on the next check.
+
+American pikas clip sprigs of flowers and grass outside winter. They carry the sprigs to rocks and make small piles of dried leaves. The plant keeps growing. Piles require mob griefing and last up to three game days. About one pika in a thousand has a black coat, inspired by [a wild melanistic pika photographed in the Tetons](https://www.gtnpf.org/blog-post/field-notes-steve-cain-albino-pika-seen-tetons). This is a game probability.
+
+On a narrow ledge, watch the mountain goat turn sideways and place its hooves. Its kid follows the last safe steps. Wheat draws them closer.
+
+On Small seed 847 all three species appeared near X −6648, Z −3352. Name a wild animal or keep it leashed to save it.
+
+[Bearded vulture](art/0.49.0/bearded_vulture.png) · [Ochre stain](art/0.49.0/bearded_vulture_ochre.png) · [Pika](art/0.49.0/american_pika.png) · [Black pika](art/0.49.0/american_pika_black.png) · [Mountain goat](art/0.49.0/mountain_goat.png) · [Kid](art/0.49.0/mountain_goat_kid.png)
+
+## Banks and cliffs
+
+Look for Atlantic puffins on cool sea cliffs. A puffin beats its wings underwater and comes back with up to three fish held crosswise in its bill. Watch it dip its head to deliver the catch when it has a sheltered crevice to return to. With mob griefing enabled it can open a temporary burrow in a natural dirt bank. It leaves named and bucketed fish alone.
+
+About one puffin in a thousand has [brown plumage](https://www.tandfonline.com/doi/full/10.1080/24750263.2024.2447447) across its hood and wings. This is a game probability.
+
+Star-nosed moles find food on soft, wet banks. Watch the pink nose probe, then the two digging paws rake in turn. If the bank dries up, the mole abandons its search. Feeding leaves the ground intact.
+
+On Small seed 847, try X −6288, Z 2452 for puffins and X −208, Z −2220 for moles.
+
+Name a wild animal or keep it leashed to save it.
+
+[Atlantic puffin](art/0.49.0/atlantic_puffin.png) · [Brown puffin](art/0.49.0/atlantic_puffin_brown.png) · [Star-nosed mole](art/0.49.0/star_nosed_mole.png)
+
+## Dune tracks
+
+Take a ride through a dry wash. A greater roadrunner can race ahead of your mount, then lift its tail to brake. Spook it and watch it flap away.
+
+A Texas horned lizard shuffles into loose sand to hide. Look for the tips of its horns. The sand stays intact. At dawn, find a thorny devil under open sky and watch tiny beads of dew travel down its back to its mouth.
+
+Come back after dark to see lesser Egyptian jerboas. Their long tails swing against each turn as they bound toward shelter.
+
+Try X −4736, Z 592 on Small seed 847. Name a wild animal or keep it leashed to save it.
+
+[Texas Horned Lizard](art/0.49.0/texas_horned_lizard.png) · [Thorny Devil](art/0.49.0/thorny_devil.png) · [Greater Roadrunner](art/0.49.0/greater_roadrunner.png) · [Lesser Egyptian Jerboa](art/0.49.0/lesser_egyptian_jerboa.png)
+
+## Open water
+
+Watch for a long silver ribbon hanging upright in deep water. A red wave travels along the oarfish’s back. Approach too closely and the fish levels out and swims away.
+
+An ocean sunfish puts a single tall fin through the surface before rolling sideways in the sunshine. Look for it in clear weather during the day. Farther down, shoals of marine hatchetfish brighten the lights on their bellies, then dim them at night.
+
+Small wildlife now spends fewer checks revisiting habitats already ruled out nearby. The population limits and check frequency are unchanged.
+
+Try X −6176, Z −5504 on Small seed 847. Use a name tag to keep a wild fish.
+
+[Oarfish](art/0.49.0/oarfish.png) · [Ocean Sunfish](art/0.49.0/ocean_sunfish.png) · [Marine Hatchetfish](art/0.49.0/marine_hatchetfish.png)
+
+## Coral sand
+
+Look between the corals. A peacock mantis shrimp can watch two neighbours independently, then draw back a club and crack one empty seashell with a quiet pop.
+
+A decorator crab clips a sprig of seagrass or a growing kelp tip and tucks it onto its back. Named crabs keep their covering when you leave. Switch off mob griefing to protect shell piles and plants.
+
+Watch for five striped feelers above the sand. A bobbit worm lunges at small wild fish and disappears beneath the seabed again. It leaves the sand and any named or bucketed fish alone.
+
+Try X −3968, Z −2624 on Small seed 847. Use a name tag to keep a wild animal.
+
+[Peacock Mantis Shrimp](art/0.49.0/peacock_mantis_shrimp.png) · [Decorator Crab](art/0.49.0/decorator_crab.png) · [Bobbit Worm](art/0.49.0/bobbit_worm.png)
+
+## Offshore
+
+Look for the spotted blue fin of a sailfish. It rises into view as the fish sweeps around wild herring and presses them into a bait ball. The sail folds for a dash through the school. Named and bucketed fish stay out of the chase.
+
+Take a boat into open water to see a wandering albatross bank around you. Watch its wrists follow each wingbeat as it gains height. A steady wind lets it glide for longer. The condor also gets its first wind reading as soon as it begins soaring.
+
+At night, watch a wild nautilus climb beside a coral wall. Approach and it can jet backwards, trailing bubbles. This uses the existing Minecraft animal and its spawn egg. Tamed, ridden, leashed and named nautiluses keep their usual behaviour.
+
+[Sailfish](art/0.49.0/sailfish.png) · [Wandering albatross](art/0.49.0/wandering_albatross.png)
+
+Reef manta wingtips and orca flukes now have paper-thin edges. Both sides retain their painted colours.
+
 ## Marsh dance in 0.48.0
 
 Catfish, sturgeon, reef sharks and whale sharks now have paper-thin fins with separate upper and lower markings. Both shark pups inherit the change.
@@ -554,11 +634,11 @@ Squirrels pause on all fours, flick their curled tails and lift their forepaws t
 Kits have lighter coats and shorter tails. The [editable model and textures](art/squirrel)
 are included with the source.
 
-## Install 0.48.0
+## Install 0.49.0
 
 Existing generation 239 planets are supported. Install matching versions on the client and server. Keep your previous installation for older saves.
 
-Download [`cheesefries-mobs-0.48.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.48.0/cheesefries-mobs-0.48.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
+Download [`cheesefries-mobs-0.49.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.49.0/cheesefries-mobs-0.49.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
 
 Requires [Core 0.9.1](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.9.1) and [World Generator 0.10.1](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.10.1). [Biomes 0.3.3](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.3.3) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
 
@@ -625,6 +705,8 @@ Run `./gradlew -PshoeTest runClientGameTest` to check the shoebill strike or `./
 Run `./gradlew -PpeliTest runClientGameTest` to check the pelican drive or `./gradlew -PsnapTest runClientGameTest` for the riverbed lure. Run `./gradlew -PlungTest runClientGameTest` to compare the open and covered pools.
 
 Run `./gradlew -PdanceTest runClientGameTest` for the crane duet. Use `-PhookTest` for the fishing cat, `-PclutchTest` for the glass frog and `-PbroodTest` for the jacana family.
+
+Run `./gradlew -PvultureTest runClientGameTest` to check the bone drop and iron clue. Other test options for this update include `-PpikaTest`, `-PgoatTest`, `-PpuffTest`, `-PmoleTest`, `-PhornTest`, `-PdewTest`, `-PpaceTest`, `-PzigTest`, `-PoarTest`, `-PbaskTest`, `-PlampTest`, `-PclubTest`, `-PdressTest`, `-PambushTest`, `-PsailTest`, `-PsoarTest`, `-PjetTest`.
 
 ## Related mods
 

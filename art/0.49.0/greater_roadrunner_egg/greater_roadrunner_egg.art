@@ -1,0 +1,38 @@
+@art 1
+@name greater_roadrunner_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Dark crest above a blue cheek flash, flecked flanks and buff throat.
+
+[palette base]
+a = 16151a outline
+b = 262634 crest.shadow
+c = 3a3c4c crest.mid
+d = 5a5e71 crest.light
+e = 848ca2 crest.glint
+f = 534237 bark.deep
+g = 80624c bark.dark
+h = a88a69 bark.mid
+i = d3b48c bark.light
+j = f6dfb9 bark.tip
+k = 53acbb skin
+l = fff6dd ivory
+
+[greater_roadrunner_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....acddca.....
+....adjeedba....
+...acdecdccba...
+...acikcbihca...
+..abkkbhijihba..
+..acdfijgihgba..
+..adjcgjihgcba..
+..acbchihijcba..
+..abjbhjijbbda..
+..abcdijjhbcja..
+..abbchihgccba..
+...abcfhhfbba...
+....abbggbba....
+.....abbbba.....
+......aaaa......

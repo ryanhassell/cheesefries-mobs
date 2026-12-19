@@ -3,7 +3,6 @@ package org.realisticworldgen.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -92,9 +91,8 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
         defs.put("",mesh.getRoot());
         for(P r:parts(s,uv)) {
             var cubes=CubeListBuilder.create().texOffs(r.u,r.v);
-            // the tips are planes a hair thick: top and bottom .12 apart, so the two faces (the designed countershading) never z-fight
-            if(r.h==0) cubes.addBox(r.bx,-.03F,r.bz,r.w,.06F,r.d,new CubeDeformation(0F,.03F,0F));
-            else cubes.addBox(r.bx,r.by,r.bz,r.w,r.h,r.d);
+            // Cull the reverse face so each side uses its own painted UVs.
+            cubes.addBox(r.bx,r.by,r.bz,r.w,r.h,r.d);
             defs.put(r.name,defs.get(r.parent).addOrReplaceChild(r.name,cubes,PartPose.offset(r.px,r.py,r.pz)));
         }
         return LayerDefinition.create(mesh,TEX_W,PUP_TEX_H);
@@ -117,15 +115,15 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
         var wing_mid_l=wing_l.addOrReplaceChild("wing_mid_l",CubeListBuilder.create()
                 .texOffs(76,23).addBox(-1F,-1F,-4F,8F,2F,11F),PartPose.offset(6F,0F,0F));
         wing_mid_l.addOrReplaceChild("tip_l",CubeListBuilder.create()
-                .texOffs(28,54).addBox(-1F,-0.5F,-0.5F,6F,1F,8F)
-                .texOffs(84,54).addBox(4F,-0.65F,3F,4F,1F,6F),PartPose.offset(6F,0F,0F));
+                .texOffs(28,54).addBox(-1F,0F,-0.5F,6F,0F,8F)
+                .texOffs(84,54).addBox(5F,0F,3F,4F,0F,6F),PartPose.offset(6F,0F,0F));
         var wing_r=core.addOrReplaceChild("wing_r",CubeListBuilder.create()
                 .texOffs(0,23).addBox(-7F,-1.5F,-6F,8F,3F,15F),PartPose.offset(-6F,2.5F,0F));
         var wing_mid_r=wing_r.addOrReplaceChild("wing_mid_r",CubeListBuilder.create()
                 .texOffs(0,41).addBox(-7F,-1F,-4F,8F,2F,11F),PartPose.offset(-6F,0F,0F));
         wing_mid_r.addOrReplaceChild("tip_r",CubeListBuilder.create()
-                .texOffs(56,54).addBox(-5F,-0.5F,-0.5F,6F,1F,8F)
-                .texOffs(104,54).addBox(-8F,-0.65F,3F,4F,1F,6F),PartPose.offset(-6F,0F,0F));
+                .texOffs(56,54).addBox(-5F,0F,-0.5F,6F,0F,8F)
+                .texOffs(104,54).addBox(-9F,0F,3F,4F,0F,6F),PartPose.offset(-6F,0F,0F));
         var tail=core.addOrReplaceChild("tail",CubeListBuilder.create()
                 .texOffs(82,41).addBox(-1F,-1F,-1F,2F,2F,9F),PartPose.offset(0F,2.5F,11F));
         tail.addOrReplaceChild("tail_whip",CubeListBuilder.create()
@@ -169,7 +167,7 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
     private final float[] finY=new float[2],finZ=new float[2],wingZ=new float[2],midZ=new float[2],tipZ=new float[2];
 
     public MantaRayModel(ModelPart root) {
-        super(root);
+        super(root,net.minecraft.client.renderer.rendertype.RenderTypes::entityCutoutCull);
         core=root.getChild("core");jaw=core.getChild("jaw");tail=core.getChild("tail");whip=tail.getChild("tail_whip");
         for(int i=0;i<2;i++) {
             String sfx=i==0?"_l":"_r";

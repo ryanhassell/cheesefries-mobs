@@ -1,0 +1,470 @@
+@art 1
+@name mountain_goat_kid
+@kind model
+@size 64x64
+@model mountain_goat_kid.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 100e0e eye
+A = 272320 hoof.dark
+B = 403935 hoof.shade
+C = 5b554f hoof.light
+D = 6e675e fur.deep
+E = 817a70 fur.faint
+F = 92897b fur.shadow
+G = a29a90 fur.mid
+H = b7afa2 fur.warm
+I = c8bfad fur.light
+J = dad2c2 fur.oat
+L = ece5d9 fur.cream
+M = fcf8ef fur.sun
+P = 977d6c ear.shade
+Q = cab39e ear.light
+
+[body.0.top 5x10 @ 10,0]
+JJLLJ
+JLLLJ
+LLMML
+JLLML
+JJLLL
+LLLJJ
+LLMLJ
+JLMML
+LLLMJ
+JJLLJ
+
+[body.0.bottom 5x10 @ 15,0]
+FFFFF
+FGHGF
+FGGFF
+EGGGF
+FGHGG
+FGHHG
+GGHHF
+GIHHG
+FGHGG
+FGGGF
+
+[body.0.right 10x6 @ 0,10]
+JJLJJLLLJJ
+IJIJJJJLLJ
+HHIJIIJJII
+GIIHIIHIJG
+GHHGGHIIIH
+FFGGFHHGFG
+
+[body.0.front 5x6 @ 10,10]
+IJLLJ
+IJLLJ
+JJJIJ
+HIIJI
+GHIHH
+FGHGG
+
+[body.0.left 10x6 @ 15,10]
+JLLLJJJLLJ
+JJLLJJIIJJ
+JIJJIIIJII
+HHIIHJIHHG
+HIHGHGHHHG
+GGHGGFFGGF
+
+[body.0.back 5x6 @ 25,10]
+JJJLI
+IJJJI
+HHJII
+GIIIH
+GHGHG
+FGGFF
+
+[neck.0.top 4x4 @ 4,16]
+JLLJ
+LLML
+JJLL
+IJJI
+
+[neck.0.bottom 4x4 @ 8,16]
+FGGG
+GHHG
+GHHH
+GHHG
+
+[neck.0.right 4x6 @ 0,20]
+JLLJ
+JLLI
+IJIJ
+JJHI
+HIHH
+GHHG
+
+[neck.0.front 4x6 @ 4,20]
+IJJI
+IJJJ
+JIJJ
+JJJI
+HIJH
+GIIH
+
+[neck.0.left 4x6 @ 8,20]
+JLLJ
+ILLJ
+IIJJ
+HJJI
+HHIH
+GHGG
+
+[neck.0.back 4x6 @ 12,20]
+LLLJ
+JLLJ
+JJIJ
+IJII
+HHIH
+HHHG
+
+[head.0.top 4x5 @ 37,16]
+JLLJ
+LLML
+LMLL
+JLLL
+JLMJ
+
+[head.0.bottom 4x5 @ 41,16]
+GHHG
+GHHH
+GHIH
+GHHG
+FGGF
+
+[head.0.right 5x4 @ 32,21]
+JLJJH
+IJIHK
+HIIJJ
+GHHII
+
+[head.0.front 4x4 @ 37,21]
+HLLH
+KLMK
+JLLJ
+IJJI
+
+[head.0.left 5x4 @ 41,21]
+HJLLJ
+KHIIJ
+JJIIH
+IHHHG
+
+[head.0.back 4x4 @ 46,21]
+JJLL
+IJJJ
+HIJI
+GHHH
+
+[jaw.0.top 3x3 @ 53,16]
+IJJ
+JLI
+HQH
+
+[jaw.0.bottom 3x3 @ 56,16]
+HHG
+GHH
+GGG
+
+[jaw.0.right 3x2 @ 50,19]
+JID
+HHG
+
+[jaw.0.front 3x2 @ 53,19]
+DKE
+ICI
+
+[jaw.0.left 3x2 @ 56,19]
+EIJ
+GHI
+
+[jaw.0.back 3x2 @ 59,19]
+III
+HHH
+
+[ear_r.0.top 1x2 @ 12,26]
+L
+M
+
+[ear_r.0.bottom 1x2 @ 13,26]
+H
+G
+
+[ear_r.0.right 2x3 @ 10,28]
+LM
+LJ
+IJ
+
+[ear_r.0.front 1x3 @ 12,28]
+L
+P
+Q
+
+[ear_r.0.left 2x3 @ 13,28]
+JI
+HI
+GG
+
+[ear_r.0.back 1x3 @ 15,28]
+L
+J
+I
+
+[ear_l.0.top 1x2 @ 18,26]
+M
+J
+
+[ear_l.0.bottom 1x2 @ 19,26]
+G
+H
+
+[ear_l.0.right 2x3 @ 16,28]
+JJ
+IH
+HG
+
+[ear_l.0.front 1x3 @ 18,28]
+L
+P
+Q
+
+[ear_l.0.left 2x3 @ 19,28]
+LL
+JL
+JI
+
+[ear_l.0.back 1x3 @ 21,28]
+L
+L
+I
+
+[tail.0.top 2x3 @ 3,26]
+JL
+LL
+JJ
+
+[tail.0.bottom 2x3 @ 5,26]
+IH
+GH
+GG
+
+[tail.0.right 3x2 @ 0,29]
+JIJ
+HHI
+
+[tail.0.front 2x2 @ 3,29]
+HI
+HG
+
+[tail.0.left 3x2 @ 5,29]
+IJJ
+IHI
+
+[tail.0.back 2x2 @ 8,29]
+JJ
+HI
+
+[fore_r.0.top 2x2 @ 18,16]
+GG
+HI
+
+[fore_r.0.bottom 2x2 @ 20,16]
+BA
+AA
+
+[fore_r.0.right 2x8 @ 16,18]
+IJ
+JJ
+JI
+HI
+IH
+HJ
+HI
+AB
+
+[fore_r.0.front 2x8 @ 18,18]
+IJ
+JL
+LL
+JI
+II
+IJ
+HG
+AB
+
+[fore_r.0.left 2x8 @ 20,18]
+GF
+HG
+IH
+HG
+HG
+IH
+GF
+BA
+
+[fore_r.0.back 2x8 @ 22,18]
+FF
+GH
+HH
+GH
+GG
+HH
+FG
+AA
+
+[fore_l.0.top 2x2 @ 26,16]
+GG
+IH
+
+[fore_l.0.bottom 2x2 @ 28,16]
+AB
+AA
+
+[fore_l.0.right 2x8 @ 24,18]
+GG
+GH
+HI
+HH
+GH
+HI
+GG
+AB
+
+[fore_l.0.front 2x8 @ 26,18]
+JI
+LL
+JL
+IJ
+II
+JI
+GH
+BA
+
+[fore_l.0.left 2x8 @ 28,18]
+JJ
+JI
+II
+IH
+HH
+JI
+IH
+BA
+
+[fore_l.0.back 2x8 @ 30,18]
+FG
+GG
+HH
+HG
+GG
+IH
+GF
+AA
+
+[hind_r.0.top 2x3 @ 33,0]
+HG
+HH
+HI
+
+[hind_r.0.bottom 2x3 @ 35,0]
+BA
+AA
+AB
+
+[hind_r.0.right 3x8 @ 30,3]
+IIJ
+IJI
+HJI
+GHI
+HHG
+GHI
+FGH
+ABB
+
+[hind_r.0.front 2x8 @ 33,3]
+HG
+IG
+IH
+HH
+HG
+II
+HG
+BA
+
+[hind_r.0.left 3x8 @ 35,3]
+FGF
+GHG
+HHG
+HGF
+GGF
+HHH
+GGF
+ABA
+
+[hind_r.0.back 2x8 @ 38,3]
+GG
+HI
+HH
+GG
+GH
+IH
+HG
+AA
+
+[hind_l.0.top 2x3 @ 43,0]
+GH
+HH
+IG
+
+[hind_l.0.bottom 2x3 @ 45,0]
+AA
+BA
+AB
+
+[hind_l.0.right 3x8 @ 40,3]
+FFG
+GHH
+GHI
+FGH
+FGG
+GHH
+FGG
+ABA
+
+[hind_l.0.front 2x8 @ 43,3]
+HH
+GI
+HI
+HH
+GH
+HJ
+GH
+AB
+
+[hind_l.0.left 3x8 @ 45,3]
+JJI
+III
+IHJ
+IHH
+GHH
+IHG
+HHG
+BBA
+
+[hind_l.0.back 2x8 @ 48,3]
+HH
+IH
+HH
+HG
+HH
+HI
+GG
+AB

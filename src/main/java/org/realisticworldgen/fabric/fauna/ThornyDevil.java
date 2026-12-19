@@ -1,0 +1,104 @@
+package org.realisticworldgen.fabric.fauna;
+
+import java.util.EnumSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.server.level.ServerLevel;
+import org.realisticworldgen.fabric.season.FaunaClimate;
+import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.planet.PlanetModel;
+
+/** A cool dawn on open sand starts a slow capillary drink. */
+public final class ThornyDevil extends PathfinderMob {
+    private static final EntityDataAccessor<Integer> FLOW=SynchedEntityData.defineId(ThornyDevil.class,EntityDataSerializers.INT);
+    private static final int SIP=66;
+    public float flow,flowO;
+    public ThornyDevil(EntityType<? extends ThornyDevil> type,Level level) {super(type,level);}
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,8).add(Attributes.MOVEMENT_SPEED,.17);
+    }
+    public static boolean range(PlanetModel p,int x,int z) {
+        return HornedLizard.range(p,x,z)&&MobSpawns.thermal(p,x,z)>.38;
+    }
+    static boolean ground(LevelAccessor level,BlockPos pos) {
+        var p=MobSpawns.planet(level);
+        return p!=null&&range(p,pos.getX(),pos.getZ())&&Scree.step(level,pos)&&level.canSeeSky(pos)
+                &&HornedLizard.loose(level,pos.below());
+    }
+    public static boolean coolMorning(long clock,double airC) {
+        long t=Math.floorMod(clock,24000L);
+        return (t>=23300||t<1800)&&airC>0&&airC<=19;
+    }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(FLOW,0);
+    }
+    public int progress() {return entityData.get(FLOW);}
+    @Override protected void registerGoals() {
+        goalSelector.addGoal(0,new FloatGoal(this));
+        goalSelector.addGoal(1,new PanicGoal(this,1.45));
+        goalSelector.addGoal(2,new Drink());
+        goalSelector.addGoal(5,new WaterAvoidingRandomStrollGoal(this,.86,73));
+        goalSelector.addGoal(6,new RandomLookAroundGoal(this));
+    }
+    @Override protected float getSoundVolume() {return .12F;}
+    @Override public int getAmbientSoundInterval() {return 430;}
+    @Override protected SoundEvent getAmbientSound() {return BigFaunaCall.THORNY_DEVIL_SCUFF.event();}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.THORNY_DEVIL_HUFF.event();}
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide()) {
+            flowO=flow;
+            flow=progress()==0?0:progress()/(float)SIP;
+        }
+    }
+    private final class Drink extends Goal {
+        private int ready,age;
+        private BlockPos patch;
+        Drink() {setFlags(EnumSet.of(Flag.MOVE,Flag.JUMP,Flag.LOOK));}
+        private boolean dew() {
+            if(!(level() instanceof ServerLevel server)||MobSpawns.planet(server)==null)return false;
+            return coolMorning(server.getDefaultClockTime(),FaunaClimate.at(server,blockPosition()).surfaceAirC());
+        }
+        private boolean still() {
+            return onGround()&&!isInWater()&&!isPassenger()&&!isLeashed()&&getOnPos().equals(patch)
+                    &&HornedLizard.loose(level(),patch)&&level().canSeeSky(blockPosition());
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canUse() {
+            if(tickCount<ready)return false;
+            ready=tickCount+28;
+            patch=getOnPos().immutable();
+            return still()&&dew();
+        }
+        @Override public void start() {navigation.stop();age=0;}
+        @Override public boolean canContinueToUse() {
+            return age<SIP+12&&still()&&(age%5!=0&&age!=SIP-1||dew());
+        }
+        @Override public void tick() {
+            age++;
+            entityData.set(FLOW,age);
+            if(age==SIP) {
+                heal(1);
+                playSound(BigFaunaCall.THORNY_DEVIL_SIP.event(),.13F,1);
+            }
+        }
+        @Override public void stop() {
+            entityData.set(FLOW,0);
+            ready=tickCount+(age>=SIP?3100:50);
+        }
+    }
+}

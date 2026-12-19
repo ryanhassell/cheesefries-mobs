@@ -1,0 +1,38 @@
+@art 1
+@name star_nosed_mole_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Pink star, soot coat and ivory digging claws.
+
+[palette base]
+a = 100f15 rim
+b = 212027 coat.deep
+c = 34313a coat.shade
+d = 4a4751 coat.mid
+e = 69666a coat.light
+f = 968987 coat.gloss
+i = b19486 paw.shade
+j = e8d5be paw.tip
+l = 692d39 nose.deep
+m = a84459 nose.shadow
+n = de7079 nose.mid
+p = f8aea8 nose.tip
+
+[star_nosed_mole_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....adeeda.....
+....adeffeda....
+...aceeedddca...
+...adddcccdda...
+..acdapbpbncba..
+..adbanmnmnaba..
+..acapnllmnnba..
+..abbbnmmnccba..
+..aijbpbmcnija..
+..ajibccbbbija..
+..aicddeeccbba..
+...abdcccdcba...
+....acbbbcba....
+.....abbbba.....
+......aaaa......

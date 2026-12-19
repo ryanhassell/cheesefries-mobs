@@ -1,0 +1,38 @@
+@art 1
+@name american_pika_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Weathered grey sides, cinnamon forehead and tiny dark eyes, cream mouth and two pale ear rims.
+
+[palette base]
+a = 2e2723 outline
+b = 4a3e35 stone.dark
+c = 665b51 stone.mid
+d = 898177 stone.light
+e = aba090 stone.sun
+g = 785636 brow.shade
+h = 996739 brow.warm
+i = be8e50 brow.light
+j = daaf6f brow.sun
+m = f2e5c7 cheek.sun
+n = d4b78f cheek.light
+K = 130f10 eye
+
+[american_pika_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aeddea.....
+....ammddnma....
+...ambchhcbna...
+...ancijjhdna...
+..aedijjiihdca..
+..adhKjihhKhca..
+..achijbbjihba..
+..adghjnnjhgba..
+..aedgnmmngcca..
+..addennnncdba..
+..aceddnndcbba..
+...acdcdcbbba...
+....acccbcba....
+.....abcbba.....
+......aaaa......

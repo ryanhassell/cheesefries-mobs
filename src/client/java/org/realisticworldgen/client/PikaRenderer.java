@@ -1,0 +1,107 @@
+package org.realisticworldgen.client;
+
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import org.realisticworldgen.fabric.RealisticWorldgen;
+import org.realisticworldgen.fabric.fauna.Pika;
+
+public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,PikaRenderer.Model> {
+    private static final Identifier ID=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"american_pika");
+    private static final Identifier STANDARD=ID.withPath("textures/entity/american_pika.png");
+    private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
+    private static final Identifier SPECIAL=ID.withPath("textures/entity/american_pika_black.png");
+    public static final class State extends LivingEntityRenderState {
+        public float phase,nibble;
+        public boolean grounded,special;
+    }
+    static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
+    public PikaRenderer(EntityRendererProvider.Context context) {
+        super(context,new Model(context.bakeLayer(MAIN)),0.14F);
+        addLayer(new HeldMeat.Layer<>(this,m->new ModelPart[]{m.body,m.head},
+                new HeldMeat.Mouth(0,1.07F,-2.93F,.32F,HeldMeat::otterTurn)));
+    }
+    @Override public State createRenderState() {return new State();}
+    @Override public Identifier getTextureLocation(State state) {return state.special?SPECIAL:STANDARD;}
+    @Override public void extractRenderState(Pika e,State s,float partial) {
+        super.extractRenderState(e,s,partial);
+        s.grounded=e.onGround();
+        s.nibble=Mth.lerp(partial,e.nibbleO,e.nibble);
+        s.special=e.black();
+        net.minecraft.client.renderer.item.ItemStackRenderState plant=null;
+        if(!e.sprig().isAir()) {
+            plant=new net.minecraft.client.renderer.item.ItemStackRenderState();
+            net.minecraft.client.Minecraft.getInstance().getItemModelResolver().updateForLiving(plant,
+                    e.sprig().getBlock().asItem().getDefaultInstance(),net.minecraft.world.item.ItemDisplayContext.NONE,e);
+        }
+        ((net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState)s).setData(HeldMeat.KEY,plant);
+        s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
+    }
+    static final class Model extends EntityModel<State> {
+        private final CanopyRenderer contact=new CanopyRenderer();
+        final ModelPart body,head,ear_r,ear_l,fore_r,fore_l,hind_r,hind_l;
+        Model(ModelPart root) {
+            super(root);
+            body=root.getChild("body");
+            head=body.getChild("head");
+            ear_r=head.getChild("ear_r");
+            ear_l=head.getChild("ear_l");
+            fore_r=body.getChild("fore_r");
+            fore_l=body.getChild("fore_l");
+            hind_r=body.getChild("hind_r");
+            hind_l=body.getChild("hind_l");
+        }
+        private static PartDefinition box(PartDefinition parent,String name,int u,int v,float x,float y,float z,
+                int width,int height,int depth,float inflate,float px,float py,float pz) {
+            return parent.addOrReplaceChild(name,CubeListBuilder.create().texOffs(u,v)
+                    .addBox(x,y,z,width,height,depth,new CubeDeformation(inflate)),PartPose.offset(px,py,pz));
+        }
+        static LayerDefinition layer() {
+            var mesh=new MeshDefinition();
+            var body=box(mesh.getRoot(),"body",0,0,-2.5F,-2.5F,-3,5,5,6,0,0,20.62F,0);
+            var head=box(body,"head",0,11,-2,-1.93F,-2.76F,4,4,4,0,0,-0.89F,-2.31F);
+            box(head,"ear_r",22,19,-0.29F,-1.58F,-0.9F,1,2,2,0.1F,1.78F,-1.34F,-0.1F);
+            box(head,"ear_l",0,25,-0.71F,-1.58F,-0.9F,1,2,2,0.1F,-1.78F,-1.34F,-0.1F);
+            box(body,"fore_r",10,19,-0.5F,-0.65F,-1.34F,1,3,2,0,1.27F,1.17F,-1.95F);
+            box(body,"fore_l",16,19,-0.5F,-0.65F,-1.34F,1,3,2,0,-1.27F,1.17F,-1.95F);
+            box(body,"hind_r",16,11,-0.808F,-1.11F,-2.06F,2,3,3,0.037F,1.48F,1.25F,1.85F);
+            box(body,"hind_l",0,19,-1.192F,-1.11F,-2.06F,2,3,3,0.037F,-1.48F,1.25F,1.85F);
+            return LayerDefinition.create(mesh,32,32);
+        }
+        private static void angle(ModelPart part,float pitch,float yaw,float roll) {
+            part.xRot=-pitch*Mth.DEG_TO_RAD;
+            part.yRot=yaw*Mth.DEG_TO_RAD;
+            part.zRot=-roll*Mth.DEG_TO_RAD;
+        }
+        @Override public void setupAnim(State s) {
+            super.setupAnim(s);
+            float t=s.ageInTicks+s.phase*9;
+            float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
+            float clip=s.nibble,step=Mth.sin(1.31F*s.walkAnimationPos)*speed*(1-clip);
+            float bound=s.grounded?Math.max(0,step):1;
+            float blink=Mth.sin(t*.94F)*Math.max(0,Mth.sin(.173F*t)-.68F);
+            angle(body,6-clip+7*bound,0,step*1.9F);
+            angle(head,-9-30*clip-6*bound-.55F*s.xRot*(1-clip)+3*clip*Mth.sin(.89F*t),
+                    Mth.clamp(s.yRot,-31,31)*(1-clip)-4*clip,0);
+            angle(ear_r,-13-17*clip-36*blink,-6+7*clip,-19-4*clip);
+            angle(ear_l,-13+21*blink,6,19+18*blink);
+            angle(fore_r,-6+21*step+23*bound,0,3*clip);
+            angle(fore_l,-6+11*step+16*bound,0,-3*clip);
+            angle(hind_r,-6-17*step-28*bound,0,0);
+            angle(hind_l,-6-16*step-21*bound,0,0);
+            if(s.grounded)contact.settle(body);
+        }
+    }
+}

@@ -1,0 +1,443 @@
+@art 1
+@name sailfish
+@kind model
+@size 128x128
+@model sailfish.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = f3f2df silver.sun
+b = d8ded6 silver.pearl
+c = b7c7c6 silver.flank
+d = 90a8af silver.turn
+e = 607b8c silver.shade
+f = 374f63 silver.line
+g = 172a39 silver.mantle
+h = 0b1521 silver.spine
+A = 499ec2 sail.flash
+B = 277caa sail.light
+C = 1c659b sail.ray
+D = 165283 sail.field
+E = 113a62 sail.low
+F = 0c2848 sail.spot
+K = 070e18 eye.black
+T = b5ae96 sand.cream
+
+[body.0.top 5x15 @ 15,0]
+ghhhg
+gghhg
+ghhhg
+fghhh
+gghhg
+ghhhg
+hghhg
+ghhgg
+ghhhf
+ghhhg
+fghhg
+gghhg
+gghgg
+ghhhg
+fghgf
+
+[body.0.bottom 5x15 @ 20,0]
+dTTcc
+cTbTd
+cTbbT
+TbbbT
+TbTbc
+cbbbc
+cbabb
+Tbaab
+cbabT
+bbabb
+caaab
+baaab
+cbaac
+bbabc
+cbbbc
+
+[body.0.right 15x8 @ 0,15]
+gghhhhghhhhghgg
+ffggggffggggggf
+eeeefeeeeeffeee
+dddBdddAddddAcc
+ccccdccbccdcbbc
+cdcbbbcbbdbbaab
+TcbcbTbbbbaabbb
+cTTTccTbbcbbccc
+
+[body.0.front 5x8 @ 15,15]
+ggghg
+fgghf
+efffe
+deded
+ccccc
+cbbbc
+bbabb
+cbbbc
+
+[body.0.left 15x8 @ 20,15]
+ggghhhghhhhghhg
+fgggghggffggggf
+eeffeeeeefeeefe
+cAccddAddddBddd
+bbbdcccbcccdccc
+babbbdcbcbTbbdc
+cbaabbbTbbbbccT
+ccbbbcbbTccTTTc
+
+[body.0.back 5x8 @ 35,15]
+ghhhg
+fgghf
+efeee
+ddddd
+ccdcd
+ccbcb
+TTccT
+cTTTc
+
+[face.0.top 4x7 @ 35,23]
+gghg
+ghhg
+ghhg
+fghg
+fggf
+efgf
+eefg
+
+[face.0.bottom 4x7 @ 39,23]
+bbbc
+cabb
+baac
+baab
+cbab
+cbbc
+dccd
+
+[face.0.right 7x6 @ 28,30]
+gghggff
+ffeefee
+debcAKe
+cdbaabc
+bdbaabd
+bcbbcce
+
+[face.0.front 4x6 @ 35,30]
+fggf
+effe
+dedd
+cbcc
+cbbc
+ddcd
+
+[face.0.left 7x6 @ 39,30]
+ffgghhg
+eefeeff
+eKAbbed
+cbaabdc
+dbaaadc
+dccbbbb
+
+[face.0.back 4x6 @ 46,30]
+ghhg
+eggf
+deed
+cccc
+cbbb
+bccb
+
+[nose.0.top 3x4 @ 20,37]
+fgg
+fgf
+egf
+fgf
+
+[nose.0.bottom 3x4 @ 23,37]
+cbc
+cbb
+ccb
+dcd
+
+[nose.0.right 4x3 @ 16,41]
+efgg
+dfgg
+bbbc
+
+[nose.0.front 3x3 @ 20,41]
+fgf
+ggg
+cbc
+
+[nose.0.left 4x3 @ 23,41]
+ggff
+ggff
+ccbb
+
+[nose.0.back 3x3 @ 27,41]
+eff
+ccc
+cbb
+
+[bill.0.top 1x13 @ 13,23]
+f
+g
+g
+g
+f
+g
+g
+h
+g
+h
+h
+h
+K
+
+[bill.0.bottom 1x13 @ 14,23]
+d
+e
+e
+e
+f
+f
+f
+g
+g
+g
+g
+h
+h
+
+[bill.0.right 13x1 @ 0,36]
+egffgggfghhhK
+
+[bill.0.front 1x1 @ 13,36]
+K
+
+[bill.0.left 13x1 @ 14,36]
+Khhhggfggffge
+
+[bill.0.back 1x1 @ 27,36]
+f
+
+[aft.0.top 4x10 @ 76,0]
+gghg
+ghgg
+ghhf
+ghhg
+gghg
+ghhg
+fghg
+gghh
+ghhg
+ghgg
+
+[aft.0.bottom 4x10 @ 80,0]
+ddcc
+cddd
+dcTc
+ccTc
+cTTc
+Tbbc
+cTbb
+TbbT
+cbbT
+cTbc
+
+[aft.0.right 10x6 @ 66,10]
+ghhgghhhgg
+ffggffgggf
+eededBdeee
+ddccdcccdc
+dccTcbccbc
+ddcTbcTcTc
+
+[aft.0.front 4x6 @ 76,10]
+ghhg
+fggf
+deee
+ccdc
+Tbbc
+cTbc
+
+[aft.0.left 10x6 @ 80,10]
+ggghhhghgg
+fgfgfgfgff
+eeedBdddee
+ccdccccddd
+bbccbTcccd
+cTTccTccdd
+
+[aft.0.back 4x6 @ 90,10]
+gghg
+ffgf
+eeee
+cddd
+cccd
+ddcc
+
+[wrist.0.top 2x8 @ 98,23]
+hh
+hg
+gg
+gh
+fg
+gg
+gh
+hh
+
+[wrist.0.bottom 2x8 @ 100,23]
+gf
+ff
+de
+ed
+cd
+dc
+cc
+cc
+
+[wrist.0.right 8x3 @ 90,31]
+hhggfgff
+gfededeB
+ffddcccd
+
+[wrist.0.front 2x3 @ 98,31]
+ff
+de
+cd
+
+[wrist.0.left 8x3 @ 100,31]
+ffgffghh
+Beddeefg
+dccddeff
+
+[wrist.0.back 2x3 @ 108,31]
+hh
+gg
+ff
+
+[upper.0.right 10x4 @ 0,61]
+Khhhgggh..
+.hghhgFgff
+...hgggffe
+......ggfg
+
+[upper.0.left 10x4 @ 10,61]
+..ghghhhhK
+ffggghggh.
+efgFggh...
+ggfg......
+
+[lower.0.right 10x4 @ 20,61]
+......gggf
+...ghggfee
+.hhhgggfff
+Khhgghgg..
+
+[lower.0.left 10x4 @ 30,61]
+fggg......
+effgghh...
+efgggghgh.
+..ffghhhhK
+
+[sail.0.right 6x12 @ 40,6]
+.EFg..
+ECDCg.
+DCDBCE
+CDDDBE
+BDEDDC
+CDBEDC
+DFCBCB
+DDCBCB
+CFDBBC
+EDDCBC
+EDDFCC
+FFEEEE
+
+[sail.0.left 6x12 @ 46,6]
+..gFE.
+.gCDCE
+ECBDED
+EBDDCC
+DBEDDC
+DBCEBD
+BCCCFD
+BDBDCD
+CBDDDC
+CBCFDE
+CCEDDE
+EEFEEE
+
+[canvas.0.right 7x10 @ 52,7]
+....FEE
+..FEEDC
+FECDDED
+EDDCDDC
+DFDDCDE
+BDDEBCD
+CBDDEBD
+ECBBCBC
+DDDCBBC
+EEDEDEE
+
+[canvas.0.left 7x10 @ 59,7]
+EEF....
+CDEEF..
+DDDECEF
+DFDCDED
+DDCDDFE
+DCBEDDB
+DBEDDBC
+CBDBBCE
+CBBCDED
+EDEEDEE
+
+[sheet.0.right 7x8 @ 94,7]
+...gFFE
+.FFEEDD
+EDEDDDF
+ECBCCDE
+EDCBBCD
+EFDDCBB
+DEFDDEC
+FEEDDEE
+
+[sheet.0.left 7x8 @ 101,7]
+EFgg...
+DDEEEF.
+EDDFDEE
+DECCBDE
+DCBBCDF
+BBCDEEE
+CFDEDDE
+EEDDEEF
+
+[fin_r.0.right 8x2 @ 110,31]
+hggffefe
+.gghgfed
+
+[fin_r.0.left 8x2 @ 118,31]
+eefffggh
+ddefghg.
+
+[fin_l.0.right 8x2 @ 0,45]
+hgggffee
+.ghfgfdd
+
+[fin_l.0.left 8x2 @ 8,45]
+effefggh
+defghgg.
+
+[keel.0.right 5x2 @ 30,42]
+hgffe
+.hggf
+
+[keel.0.left 5x2 @ 35,42]
+eeffh
+fggg.

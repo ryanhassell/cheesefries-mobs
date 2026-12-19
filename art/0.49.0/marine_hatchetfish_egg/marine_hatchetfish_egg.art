@@ -1,0 +1,38 @@
+@art 1
+@name marine_hatchetfish_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style A warm bronze crown, silver mirror facets and a string of ice-blue lamps.
+
+[palette base]
+a = 111823 rim
+b = 1c2730 deep
+c = 344759 shadow
+d = 645c60 mirror.deep
+e = 8b8887 mirror.low
+f = b9babc pearl
+g = e6e1d4 shine
+h = fff0da gleam
+i = 774f41 copper
+j = b78260 bronze
+k = 5196a4 lamp.edge
+l = acf5f2 lamp.heart
+
+[marine_hatchetfish_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aijiia.....
+....aijgjida....
+...ajggfjeida...
+...ajhhggfeda...
+..aighgffefeda..
+..adgfffeffeca..
+..aeffefeddcca..
+..acdeeddcbcka..
+..ackccbbkcbla..
+..aklkckklkcka..
+..ackcbclkcbba..
+...abcbbkcbba...
+....abccbbba....
+.....abbbaa.....
+......aaaa......

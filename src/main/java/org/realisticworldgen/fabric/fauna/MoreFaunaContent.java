@@ -28,7 +28,7 @@ public final class MoreFaunaContent {
      *  animals of runs 3 and 4. */
     public static final List<String> ALL=List.of(
             "red_deer","wild_boar","badger","raccoon","lynx","snowshoe_hare","desert_tortoise","meerkat","rock_hyrax","vicuna",
-            "beluga","manta_ray","dragonfly","red_panda","opossum","wolverine","ring_tailed_lemur","gorilla","chimpanzee","spider_monkey","plains_zebra","springbok","gerenuk","gemsbok","secretarybird","spotted_hyena","aardvark","crested_porcupine","african_wild_dog","maned_wolf","grass_mouse","satin_bowerbird","superb_lyrebird","three_toed_sloth","malayan_colugo","spectacled_flying_fox","southern_cassowary","kakapo","rhinoceros_hornbill","jaguar","leafcutter_ant","shoebill","common_basilisk","gharial","american_white_pelican","alligator_snapping_turtle","australian_lungfish","red_crowned_crane","fishing_cat","glass_frog","african_jacana","whale_shark","spotted_garden_eel","reef_shark","hagfish","anglerfish","cuttlefish","sturgeon","pike","freshwater_mussel","manatee");
+            "beluga","manta_ray","dragonfly","red_panda","opossum","wolverine","ring_tailed_lemur","gorilla","chimpanzee","spider_monkey","plains_zebra","springbok","gerenuk","gemsbok","secretarybird","spotted_hyena","aardvark","crested_porcupine","african_wild_dog","maned_wolf","grass_mouse","satin_bowerbird","superb_lyrebird","three_toed_sloth","malayan_colugo","spectacled_flying_fox","southern_cassowary","kakapo","rhinoceros_hornbill","jaguar","leafcutter_ant","shoebill","common_basilisk","gharial","american_white_pelican","alligator_snapping_turtle","australian_lungfish","red_crowned_crane","fishing_cat","glass_frog","african_jacana","bearded_vulture","american_pika","mountain_goat","atlantic_puffin","star_nosed_mole","texas_horned_lizard","thorny_devil","greater_roadrunner","lesser_egyptian_jerboa","oarfish","ocean_sunfish","marine_hatchetfish","peacock_mantis_shrimp","decorator_crab","bobbit_worm","sailfish","wandering_albatross","whale_shark","spotted_garden_eel","reef_shark","hagfish","anglerfish","cuttlefish","sturgeon","pike","freshwater_mussel","manatee");
 
     /** The ids that are ON: empty until an install card lists its animal. One line per animal, appended by its install card:
      *  {@code ids.add("red_deer"); // LIVE red_deer (MF-I1)}. Every id must be one of {@link #ALL}. */
@@ -53,6 +53,23 @@ public final class MoreFaunaContent {
         ids.add("rock_hyrax"); // LIVE rock_hyrax (MF-I9)
         ids.add("vicuna"); // LIVE vicuna (MF-I10)
         ids.add("whale_shark");
+        ids.add("wandering_albatross");
+        ids.add("sailfish");
+        ids.add("bobbit_worm");
+        ids.add("decorator_crab");
+        ids.add("peacock_mantis_shrimp");
+        ids.add("marine_hatchetfish");
+        ids.add("ocean_sunfish");
+        ids.add("oarfish");
+        ids.add("lesser_egyptian_jerboa");
+        ids.add("greater_roadrunner");
+        ids.add("thorny_devil");
+        ids.add("texas_horned_lizard");
+        ids.add("star_nosed_mole");
+        ids.add("atlantic_puffin");
+        ids.add("mountain_goat");
+        ids.add("american_pika");
+        ids.add("bearded_vulture");
         ids.add("african_jacana");
         ids.add("glass_frog");
         ids.add("fishing_cat");
@@ -144,7 +161,25 @@ public final class MoreFaunaContent {
 
         // SLOT manta_ray (MF-B12)
         MantaRayContent.register();
+        NautilusReef.register();
         WhaleSharkContent.register();
+        AlbatrossContent.register();
+        SailfishContent.register();
+        BobbitWormContent.register();
+        DecoratorCrabContent.register();
+        MantisShrimpContent.register();
+        HatchetfishContent.register();
+        SunfishContent.register();
+        OarfishContent.register();
+        JerboaContent.register();
+        RoadrunnerContent.register();
+        ThornyDevilContent.register();
+        HornedLizardContent.register();
+        StarMoleContent.register();
+        PuffinContent.register();
+        MountainGoatContent.register();
+        PikaContent.register();
+        VultureContent.register();
         JacanaContent.register();
         GlassFrogContent.register();
         FishingCatContent.register();
@@ -249,6 +284,23 @@ public final class MoreFaunaContent {
         // SLOT manta_ray (MF-B12)
         MantaRayContent.registerAttributes();
         WhaleSharkContent.registerAttributes();
+        AlbatrossContent.registerAttributes();
+        SailfishContent.registerAttributes();
+        BobbitWormContent.registerAttributes();
+        DecoratorCrabContent.registerAttributes();
+        MantisShrimpContent.registerAttributes();
+        HatchetfishContent.registerAttributes();
+        SunfishContent.registerAttributes();
+        OarfishContent.registerAttributes();
+        JerboaContent.registerAttributes();
+        RoadrunnerContent.registerAttributes();
+        ThornyDevilContent.registerAttributes();
+        HornedLizardContent.registerAttributes();
+        StarMoleContent.registerAttributes();
+        PuffinContent.registerAttributes();
+        MountainGoatContent.registerAttributes();
+        PikaContent.registerAttributes();
+        VultureContent.registerAttributes();
         JacanaContent.registerAttributes();
         GlassFrogContent.registerAttributes();
         FishingCatContent.registerAttributes();
@@ -320,6 +372,7 @@ public final class MoreFaunaContent {
      *  {@code addSpawn} lives, behind {@link #live(String)} (a dark animal adds nothing to any biome list). */
     public static void registerSpawns() {
         // SLOT red_deer (MF-B1)
+        StarMoleContent.registerSpawns();
         RedDeerContent.registerSpawns();
 
         // SLOT wild_boar (MF-B2)

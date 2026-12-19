@@ -1,0 +1,38 @@
+@art 1
+@name peacock_mantis_shrimp_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Pale spots wrap an olive shell between a blue crown and red folded clubs.
+
+[palette base]
+a = 101822 rim
+b = 183251 mask.dark
+c = 097fa2 mask.blue
+d = 5ed0d9 mask.light
+e = 2f513c plate.deep
+f = 658444 plate.olive
+g = abb84f plate.light
+h = f1e4bd ring
+i = 5b1e29 joint
+j = a72b29 red
+k = df4d20 flame
+l = f79839 club
+
+[peacock_mantis_shrimp_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....acddca.....
+....acdhccba....
+...acddccbbba...
+...adggfgfcba...
+..achhgffheeba..
+..ahbahghbahba..
+..aefhhffhheea..
+..afggfefffeea..
+..aelkgfgfikja..
+..alkjfefeilja..
+..akjiejjjkjia..
+...ajikjjijia...
+....ajjiiija....
+.....aijjia.....
+......aaaa......

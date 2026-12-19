@@ -1,0 +1,568 @@
+{
+  "name": "wandering_albatross",
+  "texture": {
+    "width": 128,
+    "height": 128
+  },
+  "reference": "person",
+  "units_per_block": 16,
+  "budget": 12,
+  "join_focus": [
+    "neck",
+    "head",
+    "bill",
+    "wing_r",
+    "wing_l",
+    "tip_r",
+    "tip_l",
+    "tail"
+  ],
+  "parts": [
+    {
+      "name": "body",
+      "parent": null,
+      "pivot": [
+        0,
+        12,
+        0
+      ],
+      "rotation": [
+        1,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -3.5,
+            9,
+            -6.5
+          ],
+          "size": [
+            7,
+            6,
+            13
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "neck",
+      "parent": "body",
+      "pivot": [
+        0,
+        12,
+        -4.8
+      ],
+      "rotation": [
+        15,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -2,
+            10,
+            -10
+          ],
+          "size": [
+            4,
+            5,
+            6
+          ],
+          "uv": [
+            62,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "pivot": [
+        0,
+        12.6,
+        -8.42
+      ],
+      "rotation": [
+        -12,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -2.5,
+            10.7,
+            -13
+          ],
+          "size": [
+            5,
+            5,
+            6
+          ],
+          "uv": [
+            40,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bill",
+      "parent": "head",
+      "pivot": [
+        0,
+        12.6,
+        -11.5
+      ],
+      "rotation": [
+        -5,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -1,
+            11.5,
+            -18.5
+          ],
+          "size": [
+            2,
+            2,
+            7
+          ],
+          "uv": [
+            36,
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hook",
+      "parent": "bill",
+      "pivot": [
+        0,
+        12,
+        -17.9
+      ],
+      "rotation": [
+        -22,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -1,
+            10.9,
+            -19
+          ],
+          "size": [
+            2,
+            2,
+            2
+          ],
+          "inflate": 0.108,
+          "uv": [
+            96,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tail",
+      "parent": "body",
+      "pivot": [
+        0,
+        12.2,
+        5
+      ],
+      "rotation": [
+        6,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -3,
+            12,
+            4.6
+          ],
+          "size": [
+            6,
+            0,
+            6
+          ],
+          "uv": [
+            40,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wing_r",
+      "parent": "body",
+      "pivot": [
+        2,
+        13.04,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        1,
+        4
+      ],
+      "boxes": [
+        {
+          "from": [
+            1.56,
+            12.05,
+            -5.03
+          ],
+          "size": [
+            11,
+            2,
+            7
+          ],
+          "uv": [
+            82,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tip_r",
+      "parent": "wing_r",
+      "pivot": [
+        11.77,
+        13.04,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        -11,
+        -7
+      ],
+      "boxes": [
+        {
+          "from": [
+            11.1,
+            13.04,
+            -4.75
+          ],
+          "size": [
+            14,
+            0,
+            6
+          ],
+          "uv": [
+            54,
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wing_l",
+      "parent": "body",
+      "pivot": [
+        -2,
+        13.04,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        -1,
+        -4
+      ],
+      "boxes": [
+        {
+          "from": [
+            -12.56,
+            12.05,
+            -5.03
+          ],
+          "size": [
+            11,
+            2,
+            7
+          ],
+          "uv": [
+            0,
+            19
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tip_l",
+      "parent": "wing_l",
+      "pivot": [
+        -11.77,
+        13.04,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        11,
+        7
+      ],
+      "boxes": [
+        {
+          "from": [
+            -25.1,
+            13.04,
+            -4.75
+          ],
+          "size": [
+            14,
+            0,
+            6
+          ],
+          "uv": [
+            0,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "name": "foot_r",
+      "parent": "body",
+      "pivot": [
+        1.92,
+        10.81,
+        4.4
+      ],
+      "rotation": [
+        3,
+        -6,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            0.62,
+            10.81,
+            3.68
+          ],
+          "size": [
+            3,
+            0,
+            5
+          ],
+          "uv": [
+            64,
+            28
+          ]
+        }
+      ]
+    },
+    {
+      "name": "foot_l",
+      "parent": "body",
+      "pivot": [
+        -1.92,
+        10.81,
+        4.4
+      ],
+      "rotation": [
+        5,
+        6,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -3.62,
+            10.81,
+            3.68
+          ],
+          "size": [
+            3,
+            0,
+            5
+          ],
+          "uv": [
+            80,
+            28
+          ]
+        }
+      ]
+    }
+  ],
+  "poses": {
+    "bank": {
+      "body": {
+        "rotation": [
+          -5,
+          -8,
+          24
+        ]
+      },
+      "head": {
+        "rotation": [
+          -5,
+          25,
+          -15
+        ]
+      },
+      "wing_r": {
+        "rotation": [
+          0,
+          4,
+          12
+        ]
+      },
+      "tip_r": {
+        "rotation": [
+          0,
+          -13,
+          -7
+        ]
+      },
+      "wing_l": {
+        "rotation": [
+          0,
+          4,
+          3
+        ]
+      },
+      "tip_l": {
+        "rotation": [
+          0,
+          14,
+          0
+        ]
+      }
+    },
+    "stroke": {
+      "wing_r": {
+        "rotation": [
+          0,
+          2,
+          58
+        ]
+      },
+      "tip_r": {
+        "rotation": [
+          2,
+          -15,
+          -38
+        ]
+      },
+      "wing_l": {
+        "rotation": [
+          0,
+          -2,
+          -57
+        ]
+      },
+      "tip_l": {
+        "rotation": [
+          2,
+          15,
+          36
+        ]
+      },
+      "tail": {
+        "rotation": [
+          -12,
+          0,
+          0
+        ]
+      }
+    },
+    "sea": {
+      "neck": {
+        "rotation": [
+          53,
+          0,
+          0
+        ]
+      },
+      "head": {
+        "rotation": [
+          -56,
+          16,
+          0
+        ]
+      },
+      "wing_r": {
+        "rotation": [
+          -65,
+          -87,
+          0
+        ],
+        "offset": [
+          1.22,
+          0,
+          1.47
+        ]
+      },
+      "wing_l": {
+        "rotation": [
+          -65,
+          87,
+          0
+        ],
+        "offset": [
+          -1.22,
+          0,
+          1.47
+        ]
+      },
+      "tip_r": {
+        "rotation": [
+          0,
+          176,
+          0
+        ],
+        "offset": [
+          3,
+          0.93,
+          0
+        ]
+      },
+      "tip_l": {
+        "rotation": [
+          0,
+          -176,
+          0
+        ],
+        "offset": [
+          -3,
+          0.93,
+          0
+        ]
+      },
+      "foot_r": {
+        "rotation": [
+          55,
+          0,
+          0
+        ]
+      },
+      "foot_l": {
+        "rotation": [
+          60,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+@art 1
+@name oarfish_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style A silver ribbon cut with slate spots under a vermilion crest.
+
+[palette base]
+a = 272135 rim
+b = 482135 fin.deep
+c = 91243c fin.shade
+d = db3448 fin.mid
+e = ff666b fin.high
+f = 465477 scale.deep
+g = 667797 scale.mid
+h = 92a6bd scale.cool
+i = c3d3df scale.light
+j = e9e7ef scale.pearl
+k = fffaf2 scale.tip
+l = ffafa0 fin.tip
+
+[oarfish_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aedcca.....
+....aledddca....
+...aeedchigca...
+...aedhjkjiha...
+..acdhjkijifga..
+..adcijgijhgha..
+..achjifijhhga..
+..acijhijifhga..
+..adihigjigfga..
+..acihijiiigha..
+..abhiihhhhgfa..
+...agghhiggfa...
+....afghhgfa....
+.....affffa.....
+......aaaa......

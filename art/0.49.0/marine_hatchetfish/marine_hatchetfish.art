@@ -1,0 +1,177 @@
+@art 1
+@name marine_hatchetfish
+@kind model
+@size 64x64
+@model marine_hatchetfish.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+A = 0f1019 pupil
+B = 1a202c shadow
+C = 2a2a32 iron
+D = 41404a steel
+E = 686978 mirror.low
+F = 92939b mirror.high
+G = b8bbc2 mist
+H = e0d9d3 pearl
+I = faedde reflection
+J = 46312e bronze.deep
+K = 765248 bronze
+L = ba8364 brow
+M = 315060 lamp.socket
+N = 559299 lamp.blue
+O = 88d9de lamp.mid
+P = d2fffa lamp.heart
+
+[body.0.top 3x5 @ 5,0]
+KJK
+LKK
+KDK
+JCK
+CJC
+
+[body.0.bottom 3x5 @ 8,0]
+PNP
+MBM
+POP
+MBM
+ONO
+
+[body.0.right 5x6 @ 0,5]
+JKKLJ
+FGIIC
+GHHHE
+DEDGC
+CCDBB
+OMPMO
+
+[body.0.front 3x6 @ 5,5]
+KJK
+HGH
+FEF
+DED
+CBC
+ONO
+
+[body.0.left 5x6 @ 8,5]
+KLKKC
+DHIHG
+EIIHF
+CFDGE
+BCCCD
+OMPMO
+
+[body.0.back 3x6 @ 13,5]
+JDJ
+FGF
+EGE
+DED
+CBC
+ONO
+
+[face.0.top 2x3 @ 19,0]
+KJ
+LK
+KJ
+
+[face.0.bottom 2x3 @ 21,0]
+DD
+NN
+PO
+
+[face.0.right 3x5 @ 16,3]
+KLK
+DAF
+EGH
+GDB
+CMN
+
+[face.0.front 2x5 @ 19,3]
+KL
+LK
+GF
+AB
+CC
+
+[face.0.left 3x5 @ 21,3]
+KLL
+EAC
+GHF
+AEG
+NMC
+
+[face.0.back 2x5 @ 24,3]
+JK
+EF
+GF
+DD
+NN
+
+[jaw.0.top 2x2 @ 56,0]
+BC
+AA
+
+[jaw.0.bottom 2x2 @ 58,0]
+JK
+CB
+
+[jaw.0.right 2x1 @ 54,2]
+KL
+
+[jaw.0.front 2x1 @ 56,2]
+LK
+
+[jaw.0.left 2x1 @ 58,2]
+KJ
+
+[jaw.0.back 2x1 @ 60,2]
+DC
+
+[wrist.0.top 2x4 @ 30,0]
+KK
+DJ
+JC
+BJ
+
+[wrist.0.bottom 2x4 @ 32,0]
+MM
+PO
+MM
+ON
+
+[wrist.0.right 4x3 @ 26,4]
+JKLH
+KFGH
+MNMO
+
+[wrist.0.front 2x3 @ 30,4]
+KK
+FF
+MM
+
+[wrist.0.left 4x3 @ 32,4]
+HLKJ
+HHEJ
+OMNM
+
+[wrist.0.back 2x3 @ 36,4]
+JJ
+DE
+MM
+
+[fork.0.right 3x1 @ 38,3]
+GDC
+
+[fork.0.left 3x1 @ 41,3]
+CKF
+
+[lower.0.right 3x1 @ 46,3]
+FCB
+
+[lower.0.left 3x1 @ 49,3]
+BDE

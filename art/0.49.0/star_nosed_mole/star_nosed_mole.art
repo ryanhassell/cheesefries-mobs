@@ -1,0 +1,403 @@
+@art 1
+@name star_nosed_mole
+@kind model
+@size 32x64
+@model star_nosed_mole.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+A = 141318 coat.deep
+B = 232229 coat.shade
+C = 302e34 coat.mid
+D = 46434a coat.ridge
+E = 605d60 coat.light
+F = 847e7a coat.gloss
+G = 735049 foot.dark
+H = a07968 foot.mid
+I = c9ada0 foot.pale
+J = f1dfc7 claw
+K = 060608 pupil
+L = 662633 nose.deep
+M = 9e4052 nose.shadow
+N = d06972 nose.blush
+O = ee9293 nose.pink
+P = f9c1b2 nose.tip
+
+[body.0.top 6x9 @ 9,0]
+BBCCCB
+BCDCCB
+CDDDCC
+CDEEDC
+DDFEED
+CEDDDC
+DDEEEC
+CDEDDC
+CCCDCB
+
+[body.0.bottom 6x9 @ 15,0]
+ABCCBA
+BBCBCB
+ACCCCB
+ABCDCB
+BBCCCA
+ABCCBA
+ABBCCA
+ABCBBB
+AABBBA
+
+[body.0.right 9x5 @ 0,9]
+BCCDCDDDC
+BBCCDCCDC
+BCBBBCCCB
+ABBBCBBBA
+AABBAAABA
+
+[body.0.front 6x5 @ 9,9]
+CCCDBC
+CCDDCC
+BBCCBC
+ABBBBA
+AABBBA
+
+[body.0.left 9x5 @ 15,9]
+CCDEDCCCB
+BCCCDCCBC
+BCCBBCCBB
+ABBBCBBBA
+ABAAAABAA
+
+[body.0.back 6x5 @ 24,9]
+BBDCCB
+BCDCCB
+BBCCBB
+ABBBAA
+AABBBA
+
+[head.0.top 5x4 @ 4,14]
+CDDCC
+CEDDC
+DDEED
+CDEDC
+
+[head.0.bottom 5x4 @ 9,14]
+ABBBA
+ABCCA
+ABBCB
+BCGCB
+
+[head.0.right 4x4 @ 0,18]
+CCDD
+BBKC
+ABCD
+ABBC
+
+[head.0.front 5x4 @ 4,18]
+CDEDC
+BDGDC
+CGHHG
+BCCCB
+
+[head.0.left 4x4 @ 9,18]
+DCDC
+CKBC
+DCBB
+CBBA
+
+[head.0.back 5x4 @ 13,18]
+CCDDC
+CCCCB
+BBCBB
+ABBBA
+
+[muzzle.0.top 3x3 @ 3,40]
+CGD
+HIG
+NON
+
+[muzzle.0.bottom 3x3 @ 6,40]
+BGG
+GGL
+LMM
+
+[muzzle.0.right 3x2 @ 0,43]
+DHN
+BGM
+
+[muzzle.0.front 3x2 @ 3,43]
+NMN
+MLM
+
+[muzzle.0.left 3x2 @ 6,43]
+NHD
+MGB
+
+[muzzle.0.back 3x2 @ 9,43]
+GHH
+BGG
+
+[star.0.top 5x1 @ 1,28]
+ONPNO
+
+[star.0.bottom 5x1 @ 6,28]
+MNLNM
+
+[star.0.right 1x3 @ 0,29]
+O
+N
+M
+
+[star.0.front 5x3 @ 1,29]
+OONOO
+PNLNO
+ONMNO
+
+[star.0.left 1x3 @ 6,29]
+N
+N
+M
+
+[star.0.back 5x3 @ 7,29]
+ONMNN
+NMLMO
+NMLMN
+
+[star.1.top 1x1 @ 1,46]
+O
+
+[star.1.bottom 1x1 @ 2,46]
+M
+
+[star.1.right 1x5 @ 0,47]
+O
+N
+N
+M
+M
+
+[star.1.front 1x5 @ 1,47]
+O
+O
+N
+N
+O
+
+[star.1.left 1x5 @ 2,47]
+N
+N
+M
+M
+N
+
+[star.1.back 1x5 @ 3,47]
+N
+N
+M
+L
+N
+
+[star.2.top 1x1 @ 5,46]
+P
+
+[star.2.bottom 1x1 @ 6,46]
+M
+
+[star.2.right 1x5 @ 4,47]
+O
+N
+M
+N
+M
+
+[star.2.front 1x5 @ 5,47]
+P
+O
+N
+N
+N
+
+[star.2.left 1x5 @ 6,47]
+O
+O
+N
+M
+M
+
+[star.2.back 1x5 @ 7,47]
+N
+N
+M
+L
+M
+
+[scoop_r.0.top 3x4 @ 4,22]
+CDC
+HHG
+IHI
+JHJ
+
+[scoop_r.0.bottom 3x4 @ 7,22]
+BGG
+GHG
+HGH
+IHI
+
+[scoop_r.0.right 4x2 @ 0,26]
+CGIJ
+BGHI
+
+[scoop_r.0.front 3x2 @ 4,26]
+JHJ
+IGI
+
+[scoop_r.0.left 4x2 @ 7,26]
+IIHC
+IHGB
+
+[scoop_r.0.back 3x2 @ 11,26]
+CCB
+BGG
+
+[scoop_l.0.top 3x4 @ 18,22]
+CCD
+DHH
+JHI
+JHJ
+
+[scoop_l.0.bottom 3x4 @ 21,22]
+GBB
+GGG
+GHH
+IHI
+
+[scoop_l.0.right 4x2 @ 14,26]
+CHIJ
+BGHI
+
+[scoop_l.0.front 3x2 @ 18,26]
+JHJ
+IGI
+
+[scoop_l.0.left 4x2 @ 21,26]
+JIHC
+IHHG
+
+[scoop_l.0.back 3x2 @ 25,26]
+BCC
+GGB
+
+[hind_r.0.top 2x4 @ 16,28]
+IH
+HG
+BC
+BB
+
+[hind_r.0.bottom 2x4 @ 18,28]
+HH
+GG
+BG
+BA
+
+[hind_r.0.right 4x2 @ 12,32]
+IHCC
+HGBA
+
+[hind_r.0.front 2x2 @ 16,32]
+CB
+BA
+
+[hind_r.0.left 4x2 @ 18,32]
+BCGH
+AAGG
+
+[hind_r.0.back 2x2 @ 22,32]
+HI
+GH
+
+[hind_l.0.top 2x4 @ 4,34]
+HI
+GG
+CB
+BC
+
+[hind_l.0.bottom 2x4 @ 6,34]
+GH
+GG
+GB
+AB
+
+[hind_l.0.right 4x2 @ 0,38]
+HGCB
+GGAB
+
+[hind_l.0.front 2x2 @ 4,38]
+BB
+AB
+
+[hind_l.0.left 4x2 @ 6,38]
+CCGI
+ABGH
+
+[hind_l.0.back 2x2 @ 10,38]
+IH
+HG
+
+[tail.0.top 2x5 @ 23,14]
+HG
+DG
+DD
+CD
+CC
+
+[tail.0.bottom 2x5 @ 25,14]
+GG
+BG
+BB
+BA
+AA
+
+[tail.0.right 5x2 @ 18,19]
+HGCCB
+GGBBA
+
+[tail.0.front 2x2 @ 23,19]
+BB
+AA
+
+[tail.0.left 5x2 @ 25,19]
+BCDGG
+AABGG
+
+[tail.0.back 2x2 @ 30,19]
+GH
+GG
+
+[end.0.top 1x5 @ 17,34]
+I
+H
+G
+H
+G
+
+[end.0.bottom 1x5 @ 18,34]
+G
+L
+G
+G
+G
+
+[end.0.right 5x1 @ 12,39]
+HGGHG
+
+[end.0.front 1x1 @ 17,39]
+G
+
+[end.0.left 5x1 @ 18,39]
+GGGHH
+
+[end.0.back 1x1 @ 23,39]
+H

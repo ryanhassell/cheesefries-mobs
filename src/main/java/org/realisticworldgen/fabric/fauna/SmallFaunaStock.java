@@ -661,8 +661,12 @@ public final class SmallFaunaStock {
         for(var chosen:order) {
             if(tries<=0) break;
             if(forced==null) {
+                // Empty habitats sort as maximum shortfall. Charging the same eight misses
+                // on every look can starve the rest of the table for several minutes.
+                int slot=TABLE.indexOf(chosen);
+                if(near.excluded(slot))continue;
                 if(asks--<=0) break;
-                if(!near.holds(TABLE.indexOf(chosen),()->domainNear(planet,chosen,at))) continue;
+                if(!near.holds(slot,()->domainNear(planet,chosen,at)))continue;
             }
             int toPut=wanted(chosen,counts.ofType(chosen),counts.ofPool(chosen.pool),counts.ofSide(chosen));
             if(toPut<=0||chosen.id.equals("gorilla")&&counts.ofType(chosen)>0) continue;

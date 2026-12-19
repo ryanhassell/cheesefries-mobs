@@ -1,0 +1,478 @@
+@art 1
+@name thorny_devil
+@kind model
+@size 64x32
+@model thorny_devil.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+A = 170f12 pupil
+D = 713221 hide.dark
+C = 4b251b hide.umber
+B = 311714 hide.shadow
+H = d47a35 clay.light
+G = b65324 clay.mid
+F = 943d1b clay.shade
+E = 782918 clay.deep
+L = ffe1a5 dune.sun
+K = fac06b dune.glow
+J = e69a40 dune.warm
+I = c87a26 dune.shade
+O = fff0cc bone.tip
+N = d39b67 bone.mid
+M = 9f6742 bone.shade
+
+[body.0.top 6x10 @ 10,0]
+FEDEEG
+GHKKJF
+KJHLLI
+JFDKHF
+GCFECD
+LHFEDJ
+JKLLKJ
+FJHIGF
+EFCEEF
+GHDDHI
+
+[body.0.bottom 6x10 @ 16,0]
+DMMMMC
+MMNNMM
+MNLLNM
+MNNLNM
+NNMNNN
+NMMNMN
+MNNLNM
+MNNNNM
+MMNNMM
+DMMMMD
+
+[body.0.right 10x4 @ 0,10]
+FIKJGLKFEG
+EHKFDEJJDG
+IGFDGJHLJF
+MDMNNMMNMN
+
+[body.0.front 6x4 @ 10,10]
+GECCEH
+HFDDDF
+GHFGGH
+MNNNNM
+
+[body.0.left 10x4 @ 16,10]
+IGFJKJDFIG
+GEEJKECEKH
+HJFHGGDFJJ
+MNMMNNMMNM
+
+[body.0.back 6x4 @ 26,10]
+GFEDEG
+HIFEEH
+FHHJHF
+MNNMNM
+
+[head.0.top 5x5 @ 37,0]
+EDDCF
+FGFDE
+JJHHJ
+KHFHK
+LJIJK
+
+[head.0.bottom 5x5 @ 42,0]
+DDMDD
+MNNNM
+NNLNN
+MNNNM
+MMNNM
+
+[head.0.right 5x3 @ 32,5]
+EHJLK
+FDCAG
+MNNJH
+
+[head.0.front 5x3 @ 37,5]
+KJHIJ
+GFFFG
+MNNNM
+
+[head.0.left 5x3 @ 42,5]
+KLJHF
+GACEG
+HJNNM
+
+[head.0.back 5x3 @ 47,5]
+FEEDF
+GCDEF
+MNNMM
+
+[crest.0.top 3x3 @ 11,22]
+GJI
+JKH
+HEF
+
+[crest.0.bottom 3x3 @ 14,22]
+DDD
+CED
+CCC
+
+[crest.0.right 3x3 @ 8,25]
+IJG
+GFE
+DEC
+
+[crest.0.front 3x3 @ 11,25]
+HGG
+FDC
+ECC
+
+[crest.0.left 3x3 @ 14,25]
+GHI
+DDG
+CEE
+
+[crest.0.back 3x3 @ 17,25]
+JJG
+HFD
+FCE
+
+[spur_r.0.top 1x1 @ 21,22]
+O
+
+[spur_r.0.bottom 1x1 @ 22,22]
+E
+
+[spur_r.0.right 1x3 @ 20,23]
+L
+J
+F
+
+[spur_r.0.front 1x3 @ 21,23]
+O
+K
+H
+
+[spur_r.0.left 1x3 @ 22,23]
+N
+I
+E
+
+[spur_r.0.back 1x3 @ 23,23]
+K
+G
+D
+
+[spur_l.0.top 1x1 @ 25,22]
+O
+
+[spur_l.0.bottom 1x1 @ 26,22]
+E
+
+[spur_l.0.right 1x3 @ 24,23]
+N
+I
+E
+
+[spur_l.0.front 1x3 @ 25,23]
+O
+K
+H
+
+[spur_l.0.left 1x3 @ 26,23]
+L
+J
+F
+
+[spur_l.0.back 1x3 @ 27,23]
+K
+G
+D
+
+[thorn_r.0.top 1x1 @ 29,22]
+L
+
+[thorn_r.0.bottom 1x1 @ 30,22]
+D
+
+[thorn_r.0.right 1x3 @ 28,23]
+N
+H
+F
+
+[thorn_r.0.front 1x3 @ 29,23]
+L
+J
+G
+
+[thorn_r.0.left 1x3 @ 30,23]
+J
+F
+D
+
+[thorn_r.0.back 1x3 @ 31,23]
+K
+G
+E
+
+[thorn_l.0.top 1x1 @ 33,22]
+L
+
+[thorn_l.0.bottom 1x1 @ 34,22]
+D
+
+[thorn_l.0.right 1x3 @ 32,23]
+J
+F
+D
+
+[thorn_l.0.front 1x3 @ 33,23]
+L
+J
+G
+
+[thorn_l.0.left 1x3 @ 34,23]
+N
+H
+E
+
+[thorn_l.0.back 1x3 @ 35,23]
+K
+G
+E
+
+[spine.0.top 1x1 @ 37,22]
+O
+
+[spine.0.bottom 1x1 @ 38,22]
+F
+
+[spine.0.right 1x3 @ 36,23]
+N
+G
+E
+
+[spine.0.front 1x3 @ 37,23]
+K
+I
+D
+
+[spine.0.left 1x3 @ 38,23]
+L
+J
+G
+
+[spine.0.back 1x3 @ 39,23]
+N
+G
+D
+
+[front_r.0.top 2x2 @ 52,14]
+HJ
+FG
+
+[front_r.0.bottom 2x2 @ 54,14]
+BC
+DC
+
+[front_r.0.right 2x5 @ 50,16]
+HK
+FG
+FE
+DG
+CM
+
+[front_r.0.front 2x5 @ 52,16]
+IH
+GH
+GH
+FG
+ND
+
+[front_r.0.left 2x5 @ 54,16]
+FD
+ED
+ED
+DC
+DC
+
+[front_r.0.back 2x5 @ 56,16]
+GH
+EF
+DF
+CD
+CC
+
+[front_l.0.top 2x2 @ 2,22]
+GH
+IJ
+
+[front_l.0.bottom 2x2 @ 4,22]
+CB
+CC
+
+[front_l.0.right 2x5 @ 0,24]
+DE
+CD
+DC
+CE
+CC
+
+[front_l.0.front 2x5 @ 2,24]
+HG
+JI
+HF
+EE
+DN
+
+[front_l.0.left 2x5 @ 4,24]
+HG
+JF
+FF
+EH
+MC
+
+[front_l.0.back 2x5 @ 6,24]
+FG
+FE
+FD
+GD
+CC
+
+[hind_r.0.top 2x3 @ 19,14]
+HI
+KG
+JF
+
+[hind_r.0.bottom 2x3 @ 21,14]
+CC
+DC
+DD
+
+[hind_r.0.right 3x5 @ 16,17]
+HJK
+FGJ
+EFH
+EFF
+CDM
+
+[hind_r.0.front 2x5 @ 19,17]
+JH
+JG
+HG
+FE
+ND
+
+[hind_r.0.left 3x5 @ 21,17]
+GFH
+EFG
+ECD
+DCD
+CCC
+
+[hind_r.0.back 2x5 @ 24,17]
+GG
+EF
+DE
+DE
+CC
+
+[hind_l.0.top 2x3 @ 29,14]
+GJ
+HK
+GG
+
+[hind_l.0.bottom 2x3 @ 31,14]
+CC
+DD
+CD
+
+[hind_l.0.right 3x5 @ 26,17]
+GFG
+GED
+FDC
+DDC
+CDC
+
+[hind_l.0.front 2x5 @ 29,17]
+GH
+HI
+GF
+DF
+DN
+
+[hind_l.0.left 3x5 @ 31,17]
+HKK
+FGH
+FGH
+FFD
+MDC
+
+[hind_l.0.back 2x5 @ 34,17]
+IH
+HG
+GF
+DD
+CC
+
+[tail.0.top 2x6 @ 6,14]
+HG
+ED
+GH
+KJ
+GF
+DE
+
+[tail.0.bottom 2x6 @ 8,14]
+DM
+CC
+MM
+NM
+MD
+CD
+
+[tail.0.right 6x2 @ 0,20]
+GDFIHF
+MDMKEC
+
+[tail.0.front 2x2 @ 6,20]
+GF
+CD
+
+[tail.0.left 6x2 @ 8,20]
+EHJHEG
+CEKMDM
+
+[tail.0.back 2x2 @ 14,20]
+JH
+MM
+
+[tip.0.top 1x6 @ 42,14]
+B
+F
+K
+E
+F
+J
+
+[tip.0.bottom 1x6 @ 43,14]
+B
+D
+D
+C
+D
+M
+
+[tip.0.right 6x1 @ 36,20]
+BEJDFK
+
+[tip.0.front 1x1 @ 42,20]
+I
+
+[tip.0.left 6x1 @ 43,20]
+JGKGFC
+
+[tip.0.back 1x1 @ 49,20]
+B

@@ -1,0 +1,37 @@
+@art 1
+@name texas_horned_lizard_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Double dark rosettes along a single buttercream stripe on sand and ochre.
+
+[palette base]
+a = 34211b edge
+b = 4a3022 saddle.shade
+c = 68412a saddle.mid
+d = 895731 sand.shade
+e = a16e40 sand.mid
+f = b88650 sand.ochre
+g = cca168 sand.warm
+h = e1bd8b sand.high
+i = f6db9f sun
+j = fff1ce glint
+k = d69655 collar
+
+[texas_horned_lizard_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....agihfa.....
+....ahjjhgfa....
+...ahihihggfa...
+...agicchccga...
+..agjcbiibbcfa..
+..afghhihhgfea..
+..affgcigffeda..
+..afhccihgfeda..
+..aekbcihcckea..
+..aefghihbbfea..
+..adeefhfggdba..
+...adcdhfddda...
+....addgddba....
+.....abddba.....
+......aaaa......

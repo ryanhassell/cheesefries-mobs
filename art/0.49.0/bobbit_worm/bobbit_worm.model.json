@@ -1,0 +1,192 @@
+{
+ "name": "bobbit_worm",
+ "texture": {
+  "width": 128,
+  "height": 64
+ },
+ "reference": "person",
+ "units_per_block": 16,
+ "budget": 10,
+ "join_focus": [
+  "neck",
+  "head",
+  "blade_r",
+  "blade_l",
+  "crown",
+  "outer_r"
+ ],
+ "parts": [
+  {
+   "name": "base",
+   "parent": null,
+   "pivot": [0, 0, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 0, -1.5],
+     "size": [3, 7, 3],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "base",
+   "pivot": [0, 6.12, 0],
+   "rotation": [-4, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 5.88, -1.5],
+     "size": [3, 6, 3],
+     "inflate": 0.19,
+     "uv": [36, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [0, 10.79, 0],
+   "rotation": [-3, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 10.41, -2.5],
+     "size": [5, 4, 5],
+     "uv": [16, 0]
+    }
+   ]
+  },
+  {
+   "name": "blade_r",
+   "parent": "head",
+   "pivot": [1.36, 13.73, -1.57],
+   "rotation": [-3, -12, -73],
+   "boxes": [
+    {
+     "from": [0.92, 13.16, -2.88],
+     "size": [1, 5, 2],
+     "inflate": 0.083,
+     "uv": [64, 0]
+    }
+   ]
+  },
+  {
+   "name": "blade_l",
+   "parent": "head",
+   "pivot": [-1.36, 13.73, -1.57],
+   "rotation": [-3, 12, 73],
+   "boxes": [
+    {
+     "from": [-1.92, 13.16, -2.88],
+     "size": [1, 5, 2],
+     "inflate": 0.083,
+     "uv": [70, 0]
+    }
+   ]
+  },
+  {
+   "name": "crown",
+   "parent": "head",
+   "pivot": [0, 13.87, 0.14],
+   "rotation": [7, 0, 0],
+   "boxes": [
+    {
+     "from": [-0.5, 13.42, -0.36],
+     "size": [1, 9, 1],
+     "uv": [12, 0]
+    }
+   ]
+  },
+  {
+   "name": "inner_r",
+   "parent": "head",
+   "pivot": [1.08, 13.9, 1.51],
+   "rotation": [10, 0, -26],
+   "boxes": [
+    {
+     "from": [0.57, 13.37, 1.01],
+     "size": [1, 8, 1],
+     "uv": [48, 0]
+    }
+   ]
+  },
+  {
+   "name": "inner_l",
+   "parent": "head",
+   "pivot": [-1.08, 13.9, 1.51],
+   "rotation": [12, 0, 26],
+   "boxes": [
+    {
+     "from": [-1.57, 13.37, 1.01],
+     "size": [1, 8, 1],
+     "uv": [52, 0]
+    }
+   ]
+  },
+  {
+   "name": "outer_r",
+   "parent": "head",
+   "pivot": [1.93, 13.9, 0.11],
+   "rotation": [-8, 0, -49],
+   "boxes": [
+    {
+     "from": [1.42, 13.32, -0.39],
+     "size": [1, 7, 1],
+     "uv": [56, 0]
+    }
+   ]
+  },
+  {
+   "name": "outer_l",
+   "parent": "head",
+   "pivot": [-1.93, 13.9, 0.11],
+   "rotation": [-11, 0, 49],
+   "boxes": [
+    {
+     "from": [-2.42, 13.32, -0.39],
+     "size": [1, 7, 1],
+     "uv": [60, 0]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "open": {
+   "neck": {
+    "rotation": [-7, -16, 3]
+   },
+   "head": {
+    "rotation": [-14, -15, 3]
+   },
+   "blade_r": {
+    "rotation": [-5, -11, -61]
+   },
+   "blade_l": {
+    "rotation": [-6, 11, 61]
+   },
+   "outer_l": {
+    "rotation": [5, 0, 60]
+   }
+  },
+  "snap": {
+   "neck": {
+    "rotation": [-13, 6, -3]
+   },
+   "head": {
+    "rotation": [-26, 4, 0]
+   },
+   "blade_r": {
+    "rotation": [-4, 0, 9]
+   },
+   "blade_l": {
+    "rotation": [-3, 0, -9]
+   },
+   "inner_l": {
+    "rotation": [38, 0, 21]
+   },
+   "inner_r": {
+    "rotation": [34, 0, -25]
+   }
+  }
+ }
+}

@@ -1,0 +1,375 @@
+@art 1
+@name texas_horned_lizard
+@kind model
+@size 64x32
+@model texas_horned_lizard.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+A = 17130f eye
+B = 36241c hide.shadow
+C = 553824 hide.deep
+D = 715035 hide.shade
+E = 90603b hide.brown
+F = aa794b hide.ochre
+G = bd905e hide.gold
+H = d5aa7c hide.sand
+I = e4c497 hide.light
+J = f4daaa hide.stripe
+K = fff0cf hide.tip
+L = 806351 belly.shade
+M = ad8c6e belly.mid
+N = c8af90 belly.light
+
+[body.0.top 9x11 @ 11,0]
+GFFGJGFGE
+GGHGJHDGF
+GHCDJCCIG
+FHCDKEDHG
+EFHHJHHGF
+IGGEJGHHE
+HICDJBBDH
+GHBCJIDGF
+FIGHKGHHI
+GCCIJIDBH
+EBBIJIBBG
+
+[body.0.bottom 9x11 @ 20,0]
+LLLMMMMLL
+LMMNNNMML
+MMNNNNNMM
+MNNNNNNNM
+MNNNNNNNM
+MMNNNNNNM
+MMNNNNNMM
+MNNNNNNMM
+MMNNNNNMM
+LLMMNNMML
+LLLMMMMLL
+
+[body.0.right 11x3 @ 0,11]
+FGIHFGDDGBC
+HIGGHICDGII
+MLMMNLLNLMM
+
+[body.0.front 9x3 @ 11,11]
+EBBGHGBBE
+IGGHGHGGI
+LMMMLMMML
+
+[body.0.left 11x3 @ 20,11]
+CBGDCGHGIIF
+ICDIHJEHHGG
+LMMNLMLMNLN
+
+[body.0.back 9x3 @ 31,11]
+FGFGJGFGE
+JHIGGGIHJ
+LMMLLLMML
+
+[head.0.top 7x5 @ 45,0]
+EEDHDDE
+GDEIHDE
+IHEIIGI
+JHGHGHJ
+IHGGFHI
+
+[head.0.bottom 7x5 @ 52,0]
+LLMMMLL
+LMMNNML
+MMNNNMM
+MNNNNNM
+MMNNNMM
+
+[head.0.right 5x4 @ 40,5]
+EGHJI
+HFEDA
+ECDHG
+MIIJM
+
+[head.0.front 7x4 @ 45,5]
+IHGGFHI
+AGHHHGA
+ECGHGCE
+IIJJIII
+
+[head.0.left 5x4 @ 52,5]
+IJHFE
+AEEFH
+GHDDE
+MJIMM
+
+[head.0.back 7x4 @ 57,5]
+GFDHDFF
+HBCEECH
+EBBJBBF
+LMMMMML
+
+[horn_r.0.top 1x1 @ 53,14]
+B
+
+[horn_r.0.bottom 1x1 @ 54,14]
+E
+
+[horn_r.0.right 1x4 @ 52,15]
+B
+D
+G
+F
+
+[horn_r.0.front 1x4 @ 53,15]
+C
+F
+I
+H
+
+[horn_r.0.left 1x4 @ 54,15]
+C
+E
+H
+G
+
+[horn_r.0.back 1x4 @ 55,15]
+B
+C
+E
+D
+
+[horn_l.0.top 1x1 @ 57,14]
+B
+
+[horn_l.0.bottom 1x1 @ 58,14]
+E
+
+[horn_l.0.right 1x4 @ 56,15]
+C
+E
+H
+G
+
+[horn_l.0.front 1x4 @ 57,15]
+C
+F
+I
+H
+
+[horn_l.0.left 1x4 @ 58,15]
+B
+D
+G
+F
+
+[horn_l.0.back 1x4 @ 59,15]
+B
+C
+E
+D
+
+[rim_r.0.top 1x1 @ 25,20]
+C
+
+[rim_r.0.bottom 1x1 @ 26,20]
+F
+
+[rim_r.0.right 1x3 @ 24,21]
+D
+G
+E
+
+[rim_r.0.front 1x3 @ 25,21]
+E
+I
+G
+
+[rim_r.0.left 1x3 @ 26,21]
+D
+H
+F
+
+[rim_r.0.back 1x3 @ 27,21]
+C
+E
+D
+
+[rim_l.0.top 1x1 @ 29,20]
+C
+
+[rim_l.0.bottom 1x1 @ 30,20]
+F
+
+[rim_l.0.right 1x3 @ 28,21]
+D
+H
+F
+
+[rim_l.0.front 1x3 @ 29,21]
+E
+I
+G
+
+[rim_l.0.left 1x3 @ 30,21]
+D
+G
+E
+
+[rim_l.0.back 1x3 @ 31,21]
+C
+E
+D
+
+[fore_r.0.top 3x3 @ 3,20]
+EEG
+GHD
+IGF
+
+[fore_r.0.bottom 3x3 @ 6,20]
+MLL
+MML
+NMM
+
+[fore_r.0.right 3x1 @ 0,23]
+DGI
+
+[fore_r.0.front 3x1 @ 3,23]
+JDJ
+
+[fore_r.0.left 3x1 @ 6,23]
+FDE
+
+[fore_r.0.back 3x1 @ 9,23]
+DED
+
+[fore_l.0.top 3x3 @ 15,20]
+GFD
+GGE
+FHI
+
+[fore_l.0.bottom 3x3 @ 18,20]
+LLM
+LMM
+MMN
+
+[fore_l.0.right 3x1 @ 12,23]
+EDF
+
+[fore_l.0.front 3x1 @ 15,23]
+JDJ
+
+[fore_l.0.left 3x1 @ 18,23]
+IGD
+
+[fore_l.0.back 3x1 @ 21,23]
+DED
+
+[rear_r.0.top 3x4 @ 4,14]
+GGE
+HDG
+GFF
+JGH
+
+[rear_r.0.bottom 3x4 @ 7,14]
+MLL
+MML
+MMM
+NMN
+
+[rear_r.0.right 4x2 @ 0,18]
+FDEI
+MLMN
+
+[rear_r.0.front 3x2 @ 4,18]
+GFG
+IDJ
+
+[rear_r.0.left 4x2 @ 7,18]
+GEDF
+MMML
+
+[rear_r.0.back 3x2 @ 11,18]
+EDG
+LLM
+
+[rear_l.0.top 3x4 @ 18,14]
+GDD
+DFC
+GFD
+HGJ
+
+[rear_l.0.bottom 3x4 @ 21,14]
+LLM
+LMM
+MMM
+NMN
+
+[rear_l.0.right 4x2 @ 14,18]
+FDEG
+LMMM
+
+[rear_l.0.front 3x2 @ 18,18]
+GFG
+JDI
+
+[rear_l.0.left 4x2 @ 21,18]
+IDCE
+NMLL
+
+[rear_l.0.back 3x2 @ 25,18]
+GDE
+MLL
+
+[tail.0.top 3x4 @ 32,14]
+GHG
+DED
+GHG
+FIF
+
+[tail.0.bottom 3x4 @ 35,14]
+MMM
+LML
+MNM
+LLL
+
+[tail.0.right 4x2 @ 28,18]
+ECGF
+MLMM
+
+[tail.0.front 3x2 @ 32,18]
+EGE
+LLL
+
+[tail.0.left 4x2 @ 35,18]
+FGCE
+MMLM
+
+[tail.0.back 3x2 @ 39,18]
+FFG
+MMM
+
+[tip.0.top 1x4 @ 46,14]
+C
+I
+F
+E
+
+[tip.0.bottom 1x4 @ 47,14]
+D
+M
+L
+L
+
+[tip.0.right 4x1 @ 42,18]
+CHED
+
+[tip.0.front 1x1 @ 46,18]
+F
+
+[tip.0.left 4x1 @ 47,18]
+DEHC
+
+[tip.0.back 1x1 @ 51,18]
+B

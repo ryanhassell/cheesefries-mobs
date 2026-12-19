@@ -1,0 +1,38 @@
+@art 1
+@name ocean_sunfish_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Blue-grey disc with a pale scalloped edge, peach peck and slate caps.
+
+[palette base]
+a = 182231 rim
+b = 28374b fin.shadow
+c = 384d61 fin.mid
+d = 506178 fin.tip
+e = 677989 disc.deep
+f = 8394a0 disc.mid
+g = 99a8af disc.cool
+h = b4c0c0 disc.pearl
+i = d3d9d7 disc.glint
+j = f4f2e6 disc.sun
+k = 945f58 paddle.shade
+l = d49c84 paddle.light
+
+[ocean_sunfish_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....acdcba.....
+....aeedcbba....
+...agihgfedba...
+...ahjjihegga...
+..agihiggffhha..
+..afhggfeedgfa..
+..aghgellkdgha..
+..afggekkeghia..
+..aegffedfegga..
+..aefgghgfefha..
+..adfhhhgfeeda..
+...aegggedcba...
+....acddbcba....
+.....acbbba.....
+......aaaa......

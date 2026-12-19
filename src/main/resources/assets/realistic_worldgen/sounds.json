@@ -1,4 +1,463 @@
 {
+  "mob.sailfish.ripple": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_sailfish_ripple",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.sailfish.ripple"
+  },
+  "mob.sailfish.kick": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_sailfish_kick",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.sailfish.kick"
+  },
+  "mob.sailfish.sweep": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_sailfish_sweep",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.sailfish.sweep"
+  },
+  "mob.wandering_albatross.croon": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_wandering_albatross_croon",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.wandering_albatross.croon"
+  },
+  "mob.wandering_albatross.clatter": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_wandering_albatross_clatter",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.wandering_albatross.clatter"
+  },
+  "mob.wandering_albatross.wind": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_wandering_albatross_wind",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.wandering_albatross.wind"
+  },
+  "mob.peacock_mantis_shrimp.click": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_peacock_mantis_shrimp_click",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.peacock_mantis_shrimp.click"
+  },
+  "mob.peacock_mantis_shrimp.rattle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_peacock_mantis_shrimp_rattle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.peacock_mantis_shrimp.rattle"
+  },
+  "mob.peacock_mantis_shrimp.pop": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_peacock_mantis_shrimp_pop",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.peacock_mantis_shrimp.pop"
+  },
+  "mob.decorator_crab.rustle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_decorator_crab_rustle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.decorator_crab.rustle"
+  },
+  "mob.decorator_crab.clack": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_decorator_crab_clack",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.decorator_crab.clack"
+  },
+  "mob.decorator_crab.snip": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_decorator_crab_snip",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.decorator_crab.snip"
+  },
+  "mob.bobbit_worm.scrape": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_bobbit_worm_scrape",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.bobbit_worm.scrape"
+  },
+  "mob.bobbit_worm.twitch": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_bobbit_worm_twitch",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.bobbit_worm.twitch"
+  },
+  "mob.bobbit_worm.snap": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_bobbit_worm_snap",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.bobbit_worm.snap"
+  },
+  "mob.oarfish.ripple": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_oarfish_ripple",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.oarfish.ripple"
+  },
+  "mob.oarfish.whip": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_oarfish_whip",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.oarfish.whip"
+  },
+  "mob.oarfish.sweep": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_oarfish_sweep",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.oarfish.sweep"
+  },
+  "mob.ocean_sunfish.lap": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_ocean_sunfish_lap",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.ocean_sunfish.lap"
+  },
+  "mob.ocean_sunfish.thump": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_ocean_sunfish_thump",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.ocean_sunfish.thump"
+  },
+  "mob.ocean_sunfish.splash": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_ocean_sunfish_splash",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.ocean_sunfish.splash"
+  },
+  "mob.marine_hatchetfish.swish": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_marine_hatchetfish_swish",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.marine_hatchetfish.swish"
+  },
+  "mob.marine_hatchetfish.fizz": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_marine_hatchetfish_fizz",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.marine_hatchetfish.fizz"
+  },
+  "mob.marine_hatchetfish.scatter": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_marine_hatchetfish_scatter",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.marine_hatchetfish.scatter"
+  },
+  "mob.texas_horned_lizard.rustle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_texas_horned_lizard_rustle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.texas_horned_lizard.rustle"
+  },
+  "mob.texas_horned_lizard.hiss": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_texas_horned_lizard_hiss",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.texas_horned_lizard.hiss"
+  },
+  "mob.texas_horned_lizard.shuffle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_texas_horned_lizard_shuffle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.texas_horned_lizard.shuffle"
+  },
+  "mob.thorny_devil.scuff": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_thorny_devil_scuff",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.thorny_devil.scuff"
+  },
+  "mob.thorny_devil.huff": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_thorny_devil_huff",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.thorny_devil.huff"
+  },
+  "mob.thorny_devil.sip": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_thorny_devil_sip",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.thorny_devil.sip"
+  },
+  "mob.greater_roadrunner.coo": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_greater_roadrunner_coo",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.greater_roadrunner.coo"
+  },
+  "mob.greater_roadrunner.clatter": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_greater_roadrunner_clatter",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.greater_roadrunner.clatter"
+  },
+  "mob.greater_roadrunner.dash": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_greater_roadrunner_dash",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.greater_roadrunner.dash"
+  },
+  "mob.lesser_egyptian_jerboa.chirp": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_lesser_egyptian_jerboa_chirp",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.lesser_egyptian_jerboa.chirp"
+  },
+  "mob.lesser_egyptian_jerboa.squeak": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_lesser_egyptian_jerboa_squeak",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.lesser_egyptian_jerboa.squeak"
+  },
+  "mob.lesser_egyptian_jerboa.bound": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_lesser_egyptian_jerboa_bound",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.lesser_egyptian_jerboa.bound"
+  },
+  "mob.atlantic_puffin.growl": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_atlantic_puffin_growl",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.atlantic_puffin.growl"
+  },
+  "mob.atlantic_puffin.whirr": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_atlantic_puffin_whirr",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.atlantic_puffin.whirr"
+  },
+  "mob.atlantic_puffin.splash": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_atlantic_puffin_splash",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.atlantic_puffin.splash"
+  },
+  "mob.star_nosed_mole.squeak": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_star_nosed_mole_squeak",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.star_nosed_mole.squeak"
+  },
+  "mob.star_nosed_mole.snuffle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_star_nosed_mole_snuffle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.star_nosed_mole.snuffle"
+  },
+  "mob.star_nosed_mole.rake": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_star_nosed_mole_rake",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.star_nosed_mole.rake"
+  },
+  "mob.bearded_vulture.whistle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_bearded_vulture_whistle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.bearded_vulture.whistle"
+  },
+  "mob.bearded_vulture.rasp": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_bearded_vulture_rasp",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.bearded_vulture.rasp"
+  },
+  "mob.bearded_vulture.crack": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_bearded_vulture_crack",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.bearded_vulture.crack"
+  },
+  "mob.american_pika.eep": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_american_pika_eep",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.american_pika.eep"
+  },
+  "mob.american_pika.clip": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_american_pika_clip",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.american_pika.clip"
+  },
+  "mob.american_pika.rustle": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_american_pika_rustle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.american_pika.rustle"
+  },
+  "mob.mountain_goat.bleat": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_mountain_goat_bleat",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.mountain_goat.bleat"
+  },
+  "mob.mountain_goat.mew": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_mountain_goat_mew",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.mountain_goat.mew"
+  },
+  "mob.mountain_goat.scrape": {
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_mountain_goat_scrape",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.realistic_worldgen.mob.mountain_goat.scrape"
+  },
   "mob.red_crowned_crane.bugle": {
     "sounds": [
       {

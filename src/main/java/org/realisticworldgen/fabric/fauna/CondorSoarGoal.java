@@ -158,9 +158,12 @@ public final class CondorSoarGoal extends Goal {
     private static final int WIND_EVERY=200;
     private Soar.Wind wind=Soar.Wind.CALM;
     private long windAt=Long.MIN_VALUE;
+    static boolean sampleDue(long now,long last) {
+        return last==Long.MIN_VALUE||now<last||now-last>=WIND_EVERY;
+    }
     private Soar.Wind wind(ServerLevel level) {
         long now=level.getGameTime();
-        if(now-windAt>=WIND_EVERY) {
+        if(sampleDue(now,windAt)) {
             windAt=now;
             var sample=org.realisticworldgen.fabric.RegionalWeatherService.sampleAt(level,bird.getX(),bird.getZ());
             wind=sample==null?Soar.Wind.CALM:new Soar.Wind(sample.windXMps(),sample.windZMps());

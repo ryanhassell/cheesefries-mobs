@@ -1,0 +1,38 @@
+@art 1
+@name wandering_albatross_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style White cap and dark speckled flight feathers.
+
+[palette base]
+a = 25222b rim
+b = 393644 ink
+c = 55494f mantle.low
+d = 796862 mantle.mid
+e = a49183 mantle.light
+f = c6b6ab mantle.glint
+g = 808194 white.deep
+h = a5acbb white.shade
+i = d7dce1 white.turn
+j = fffcf5 white.high
+k = d09a91 bill.shade
+l = f2d5c6 bill.sun
+
+[wandering_albatross_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....ajjiha.....
+....ajjjiiha....
+...ajjjjiiiga...
+...ajlljiihga...
+..ailllkjiihga..
+..ajjiikkiihca..
+..aifejgiehdba..
+..aedeiidefcba..
+..adefedcicdba..
+..acdicfddcbba..
+..abdeccfcbbca..
+...abcbcdcbba...
+....abccbbba....
+.....abbbba.....
+......aaaa......

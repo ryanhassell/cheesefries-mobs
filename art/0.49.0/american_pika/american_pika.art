@@ -1,0 +1,272 @@
+@art 1
+@name american_pika
+@kind model
+@size 32x32
+@model american_pika.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+K = 100e0e eye
+A = 34271f nose
+B = 413932 stone.dark
+C = 5a5046 stone.shade
+D = 76695e stone.mid
+E = 918373 stone.light
+F = a9987e stone.rim
+g = 755234 face.shade
+h = 966637 face.rust
+i = b48348 face.mid
+j = d5a662 face.honey
+l = f4e5c7 fur.sun
+m = dfc79f fur.light
+n = c7a77d fur.mid
+p = a88761 fur.shade
+
+[body.0.top 5x6 @ 6,0]
+DDEED
+CDDED
+CCDDC
+DEFFD
+DEEED
+phihg
+
+[body.0.bottom 5x6 @ 11,0]
+BCCCB
+CCggC
+CpppC
+gnnpg
+pnnnp
+pnmnp
+
+[body.0.right 6x5 @ 0,6]
+DCCDDh
+CCDDEg
+BCDDph
+CCpgij
+Bgpnnm
+
+[body.0.front 5x5 @ 6,6]
+gpppg
+hhihh
+ijjji
+jmlmj
+pnmnp
+
+[body.0.left 6x5 @ 11,6]
+hgDDCD
+gDDCCD
+ipDECC
+jigpCC
+mmnpgB
+
+[body.0.back 5x5 @ 17,6]
+DEEDC
+CCDDE
+BCDEC
+CCDCB
+BgpgB
+
+[head.0.top 4x4 @ 4,11]
+EppD
+phhg
+hijh
+ijji
+
+[head.0.bottom 4x4 @ 8,11]
+ppgp
+nppn
+nmmn
+mnnm
+
+[head.0.right 4x4 @ 0,15]
+Dghh
+phiK
+gijm
+pnmm
+
+[head.0.front 4x4 @ 4,15]
+hiih
+KijK
+mggm
+mppm
+
+[head.0.left 4x4 @ 8,15]
+hjhg
+Kihp
+mjhg
+mnnp
+
+[head.0.back 4x4 @ 12,15]
+DppC
+Cggh
+Dggp
+pnnn
+
+[ear_r.0.top 1x2 @ 24,19]
+m
+l
+
+[ear_r.0.bottom 1x2 @ 25,19]
+C
+p
+
+[ear_r.0.right 2x2 @ 22,21]
+FA
+CE
+
+[ear_r.0.front 1x2 @ 24,21]
+l
+n
+
+[ear_r.0.left 2x2 @ 25,21]
+mF
+DE
+
+[ear_r.0.back 1x2 @ 27,21]
+m
+F
+
+[ear_l.0.top 1x2 @ 2,25]
+l
+m
+
+[ear_l.0.bottom 1x2 @ 3,25]
+C
+g
+
+[ear_l.0.right 2x2 @ 0,27]
+Fm
+DE
+
+[ear_l.0.front 1x2 @ 2,27]
+l
+n
+
+[ear_l.0.left 2x2 @ 3,27]
+BF
+ED
+
+[ear_l.0.back 1x2 @ 5,27]
+m
+E
+
+[fore_r.0.top 1x2 @ 12,19]
+g
+p
+
+[fore_r.0.bottom 1x2 @ 13,19]
+B
+C
+
+[fore_r.0.right 2x3 @ 10,21]
+hi
+gp
+Cm
+
+[fore_r.0.front 1x3 @ 12,21]
+j
+n
+m
+
+[fore_r.0.left 2x3 @ 13,21]
+ig
+pg
+np
+
+[fore_r.0.back 1x3 @ 15,21]
+g
+C
+B
+
+[fore_l.0.top 1x2 @ 18,19]
+p
+h
+
+[fore_l.0.bottom 1x2 @ 19,19]
+B
+C
+
+[fore_l.0.right 2x3 @ 16,21]
+gi
+gp
+Cn
+
+[fore_l.0.front 1x3 @ 18,21]
+j
+n
+m
+
+[fore_l.0.left 2x3 @ 19,21]
+ih
+np
+mD
+
+[fore_l.0.back 1x3 @ 21,21]
+g
+g
+B
+
+[hind_r.0.top 2x3 @ 19,11]
+DC
+ED
+DC
+
+[hind_r.0.bottom 2x3 @ 21,11]
+BB
+CB
+gp
+
+[hind_r.0.right 3x3 @ 16,14]
+CDD
+BCp
+Bpn
+
+[hind_r.0.front 2x3 @ 19,14]
+Dg
+pp
+nm
+
+[hind_r.0.left 3x3 @ 21,14]
+ggC
+pgC
+pgB
+
+[hind_r.0.back 2x3 @ 24,14]
+CD
+CB
+BB
+
+[hind_l.0.top 2x3 @ 3,19]
+CD
+DC
+DE
+
+[hind_l.0.bottom 2x3 @ 5,19]
+BB
+BC
+pp
+
+[hind_l.0.right 3x3 @ 0,22]
+Cgg
+Cgp
+Bgp
+
+[hind_l.0.front 2x3 @ 3,22]
+pD
+pg
+mn
+
+[hind_l.0.left 3x3 @ 5,22]
+EDC
+pDC
+ngB
+
+[hind_l.0.back 2x3 @ 8,22]
+DC
+CC
+BB

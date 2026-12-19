@@ -1,0 +1,451 @@
+@art 1
+@name peacock_mantis_shrimp
+@kind model
+@size 128x64
+@model peacock_mantis_shrimp.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+A = 111622 pupil
+B = 182b42 edge
+C = 11486b mask.low
+D = 047da6 mask.mid
+E = 49d1d9 mask.high
+F = 2a4439 shell.deep
+G = 446447 shell.green
+H = 76903e shell.olive
+I = b3ba53 shell.lime
+J = f4e2bc shell.bone
+K = f1b6a9 lens
+L = 99677a lens.shade
+M = 511729 club.deep
+N = 982833 club.mid
+O = d74726 club.red
+P = f79538 club.sun
+
+[shield.0.top 5x8 @ 8,0]
+DDEGH
+CEHGG
+GHIHJ
+GIIHJ
+JIIHG
+JHHHG
+FGHHG
+FGHGF
+
+[shield.0.bottom 5x8 @ 13,0]
+BCDCB
+MBCBM
+NNMNM
+OMNMO
+MNFNM
+FGBGF
+BCFCB
+BFFBB
+
+[shield.0.right 8x4 @ 0,8]
+FGHHJJGD
+FGGJAJJC
+CFJJAAJD
+BFFMNNMC
+
+[shield.0.front 5x4 @ 8,8]
+DEDDE
+CDCBC
+PBCBP
+NMOMN
+
+[shield.0.left 8x4 @ 13,8]
+DCHHJJGF
+CDHHJAJG
+DBFGJJBH
+CMNNMFFB
+
+[shield.0.back 5x4 @ 21,8]
+FGHHG
+CGGHF
+BFFFC
+BBMBB
+
+[stalk_r.0.top 2x2 @ 30,12]
+JK
+KL
+
+[stalk_r.0.bottom 2x2 @ 32,12]
+DC
+BB
+
+[stalk_r.0.right 2x3 @ 28,14]
+LK
+LA
+CD
+
+[stalk_r.0.front 2x3 @ 30,14]
+KJ
+AK
+DE
+
+[stalk_r.0.left 2x3 @ 32,14]
+KL
+LK
+DC
+
+[stalk_r.0.back 2x3 @ 34,14]
+KL
+LL
+CB
+
+[stalk_l.0.top 2x2 @ 38,12]
+KJ
+LK
+
+[stalk_l.0.bottom 2x2 @ 40,12]
+CD
+BB
+
+[stalk_l.0.right 2x3 @ 36,14]
+LK
+KL
+CD
+
+[stalk_l.0.front 2x3 @ 38,14]
+JK
+KA
+ED
+
+[stalk_l.0.left 2x3 @ 40,14]
+KK
+AL
+DC
+
+[stalk_l.0.back 2x3 @ 42,14]
+LL
+LK
+BC
+
+[arm_r.0.top 2x5 @ 55,0]
+PN
+IJ
+HI
+GH
+FG
+
+[arm_r.0.bottom 2x5 @ 57,0]
+NM
+MM
+NB
+FM
+BF
+
+[arm_r.0.right 5x3 @ 50,5]
+GHIIP
+FGHGM
+MBABN
+
+[arm_r.0.front 2x3 @ 55,5]
+OP
+NG
+MN
+
+[arm_r.0.left 5x3 @ 57,5]
+PJHGF
+ONGFM
+NMMBF
+
+[arm_r.0.back 2x3 @ 62,5]
+HG
+FG
+BM
+
+[hammer_r.0.top 2x4 @ 104,0]
+OP
+PO
+OO
+NN
+
+[hammer_r.0.bottom 2x4 @ 106,0]
+NM
+ON
+NM
+MM
+
+[hammer_r.0.right 4x2 @ 100,4]
+NOJP
+MNNO
+
+[hammer_r.0.front 2x2 @ 104,4]
+PJ
+OO
+
+[hammer_r.0.left 4x2 @ 106,4]
+POON
+ONMM
+
+[hammer_r.0.back 2x2 @ 110,4]
+NO
+MM
+
+[arm_l.0.top 2x5 @ 69,0]
+NP
+JI
+II
+HG
+GF
+
+[arm_l.0.bottom 2x5 @ 71,0]
+MN
+MM
+BN
+MF
+FB
+
+[arm_l.0.right 5x3 @ 64,5]
+FGHJP
+MFGNO
+FBMMN
+
+[arm_l.0.front 2x3 @ 69,5]
+PH
+OI
+NN
+
+[arm_l.0.left 5x3 @ 71,5]
+PIIHG
+MHHHF
+NBAAM
+
+[arm_l.0.back 2x3 @ 76,5]
+GH
+GF
+MB
+
+[hammer_l.0.top 2x4 @ 116,0]
+PO
+OP
+OO
+NN
+
+[hammer_l.0.bottom 2x4 @ 118,0]
+MN
+NO
+MN
+MM
+
+[hammer_l.0.right 4x2 @ 112,4]
+NOOP
+MMNO
+
+[hammer_l.0.front 2x2 @ 116,4]
+OJ
+PO
+
+[hammer_l.0.left 4x2 @ 118,4]
+JPON
+PONM
+
+[hammer_l.0.back 2x2 @ 122,4]
+ON
+MM
+
+[abdomen.0.top 4x8 @ 34,0]
+FGHF
+HHIH
+HIIH
+GGHH
+FFGG
+HIIG
+HHHG
+GHHG
+
+[abdomen.0.bottom 4x8 @ 38,0]
+BBFB
+MFCM
+NMMN
+MBBM
+CFGC
+MNNM
+MBBM
+BCFB
+
+[abdomen.0.right 8x4 @ 26,8]
+GHHFGHHF
+GGGFHHHG
+CDFCGGGF
+MBCCBMBC
+
+[abdomen.0.front 4x4 @ 34,8]
+GHHG
+FGGF
+BCDB
+MBBM
+
+[abdomen.0.left 8x4 @ 38,8]
+GHHHGHHG
+GHHGGFGF
+CGGGFCDF
+BMMBCCBM
+
+[abdomen.0.back 4x4 @ 46,8]
+GHHF
+FGGF
+CBBC
+MBBM
+
+[fan.0.top 6x5 @ 83,0]
+MDGGDN
+NCHFCO
+OMCGMN
+NBCCBO
+MDBBDM
+
+[fan.0.bottom 6x5 @ 89,0]
+MBCFBM
+NMCBMN
+MMBBMM
+NABBAO
+MCBBCM
+
+[fan.0.right 5x2 @ 78,5]
+MNONC
+BMNMM
+
+[fan.0.front 6x2 @ 83,5]
+NCHGCN
+MBCCBM
+
+[fan.0.left 5x2 @ 89,5]
+CNNON
+MMMNB
+
+[fan.0.back 6x2 @ 94,5]
+NECCDN
+MBCCBM
+
+[leg_r.0.top 1x2 @ 18,12]
+D
+C
+
+[leg_r.0.bottom 1x2 @ 19,12]
+N
+M
+
+[leg_r.0.right 2x4 @ 16,14]
+CD
+NO
+MO
+MN
+
+[leg_r.0.front 1x4 @ 18,14]
+D
+O
+O
+N
+
+[leg_r.0.left 2x4 @ 19,14]
+CB
+ON
+NM
+NM
+
+[leg_r.0.back 1x4 @ 21,14]
+C
+N
+M
+M
+
+[leg_l.0.top 1x2 @ 24,12]
+C
+D
+
+[leg_l.0.bottom 1x2 @ 25,12]
+N
+M
+
+[leg_l.0.right 2x4 @ 22,14]
+BC
+NO
+MN
+MM
+
+[leg_l.0.front 1x4 @ 24,14]
+D
+O
+N
+N
+
+[leg_l.0.left 2x4 @ 25,14]
+DC
+ON
+ON
+NM
+
+[leg_l.0.back 1x4 @ 27,14]
+C
+N
+M
+M
+
+[swimmer_r.0.top 1x3 @ 3,12]
+C
+D
+C
+
+[swimmer_r.0.bottom 1x3 @ 4,12]
+N
+M
+B
+
+[swimmer_r.0.right 3x3 @ 0,15]
+BCD
+MNO
+MMN
+
+[swimmer_r.0.front 1x3 @ 3,15]
+D
+O
+N
+
+[swimmer_r.0.left 3x3 @ 4,15]
+DCB
+ONN
+NMM
+
+[swimmer_r.0.back 1x3 @ 7,15]
+B
+N
+M
+
+[swimmer_l.0.top 1x3 @ 11,12]
+D
+C
+B
+
+[swimmer_l.0.bottom 1x3 @ 12,12]
+N
+M
+M
+
+[swimmer_l.0.right 3x3 @ 8,15]
+BCD
+MNO
+BMN
+
+[swimmer_l.0.front 1x3 @ 11,15]
+C
+O
+N
+
+[swimmer_l.0.left 3x3 @ 12,15]
+DDC
+OOM
+NNM
+
+[swimmer_l.0.back 1x3 @ 15,15]
+B
+N
+M

@@ -1,0 +1,161 @@
+package org.realisticworldgen.fabric.fauna;
+
+import java.util.EnumSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.NaturalSite;
+import org.realisticworldgen.fabric.mob.SiteLedger;
+import org.realisticworldgen.fabric.season.Seasons;
+import org.realisticworldgen.planet.season.SeasonCalendar;
+
+/** A pika clips a sprig, then carries it back to a rock. Its little haystack dries there. */
+public final class Pika extends PathfinderMob {
+    private static final NaturalSite.Quota CACHE=new NaturalSite.Quota("pika_hay",2,12);
+    private static final EntityDataAccessor<Boolean> CUT=SynchedEntityData.defineId(Pika.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<BlockState> SPRIG=SynchedEntityData.defineId(Pika.class,EntityDataSerializers.BLOCK_STATE);
+    public float nibble,nibbleO;
+    public Pika(EntityType<? extends Pika> type,Level level) {super(type,level);}
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,5).add(Attributes.MOVEMENT_SPEED,.264)
+                .add(Attributes.STEP_HEIGHT,1);
+    }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(CUT,false);
+        data.define(SPRIG,Blocks.AIR.defaultBlockState());
+    }
+    public boolean clipping() {return entityData.get(CUT);}
+    public BlockState sprig() {return entityData.get(SPRIG);}
+    public boolean black() {return RareCoat.present(getUUID());}
+    @Override protected void registerGoals() {
+        goalSelector.addGoal(0,new FloatGoal(this));
+        goalSelector.addGoal(1,new PanicGoal(this,1.42));
+        goalSelector.addGoal(2,new Harvest());
+        goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.85,75));
+        goalSelector.addGoal(7,new RandomLookAroundGoal(this));
+    }
+    @Override protected float getSoundVolume() {return .13F;}
+    @Override public int getAmbientSoundInterval() {return 273;}
+    @Override protected SoundEvent getAmbientSound() {return BigFaunaCall.AMERICAN_PIKA_EEP.event();}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return getAmbientSound();}
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide()) {
+            nibbleO=nibble;
+            nibble=Mth.approach(nibble,clipping()?1:0,.24F);
+        }
+    }
+    private boolean flowers(BlockPos p) {
+        var plant=level().getBlockState(p);
+        return plant.is(BlockTags.SMALL_FLOWERS)||plant.is(Blocks.WILDFLOWERS)||plant.is(Blocks.SHORT_GRASS);
+    }
+    private boolean cache(BlockPos p) {
+        if(!level().getBlockState(p).isAir()||!Scree.step(level(),p))return false;
+        for(Direction d:Direction.Plane.HORIZONTAL) {
+            var q=p.relative(d);
+            if(!level().hasChunkAt(q))continue;
+            var rock=level().getBlockState(q);
+            if(rock.is(BlockTags.BASE_STONE_OVERWORLD)||rock.is(Blocks.GRAVEL)
+                    ||rock.is(Blocks.ANDESITE)||rock.is(Blocks.GRANITE))return true;
+        }
+        return false;
+    }
+    private final class Harvest extends Goal {
+        private BlockPos home,plant;
+        private int ready,deadline,cut;
+        private boolean returning,done;
+        Harvest() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canUse() {
+            if(tickCount<ready||!onGround()||isPassenger()||isLeashed()||isInWater())return false;
+            ready=tickCount+93;
+            if(Seasons.season(level(),blockPosition())==SeasonCalendar.Season.WINTER)return false;
+            home=plant=null;
+            int best=0;
+            for(var p:BlockPos.withinManhattan(blockPosition(),7)) {
+                if(Math.abs(p.getY()-getBlockY())>2||!level().hasChunkAt(p))continue;
+                if(home==null&&cache(p))home=p.immutable();
+                if(best<2&&flowers(p)) {
+                    int score=level().getBlockState(p).is(Blocks.SHORT_GRASS)?1:2;
+                    if(score>best) {plant=p.immutable();best=score;}
+                }
+                if(home!=null&&best==2)break;
+            }
+            return home!=null&&plant!=null;
+        }
+        @Override public void start() {
+            returning=done=false;
+            cut=0;
+            deadline=tickCount+238;
+            navigation.stop();
+        }
+        @Override public boolean canContinueToUse() {
+            return !done&&tickCount<deadline&&!isPassenger()&&!isLeashed()&&!isInWater()
+                    &&level().hasChunkAt(home)&&cache(home)&&(returning||level().hasChunkAt(plant)&&flowers(plant));
+        }
+        @Override public void stop() {
+            navigation.stop();
+            entityData.set(CUT,false);
+            entityData.set(SPRIG,Blocks.AIR.defaultBlockState());
+            ready=tickCount+(done?Seasons.season(level(),blockPosition())==SeasonCalendar.Season.AUTUMN?394:805:103);
+        }
+        @Override public void tick() {
+            // The lightweight goal tick can run once more before the selector calls stop().
+            if(done)return;
+            var target=Vec3.atBottomCenterOf(returning?home:plant);
+            var delta=target.subtract(position());
+            getLookControl().setLookAt(target.x,target.y+.11,target.z);
+            if(delta.lengthSqr()>.48) {
+                cut=0;
+                entityData.set(CUT,false);
+                if(navigation.isDone()||tickCount%14==0)navigation.moveTo(target.x,target.y,target.z,returning?1.18:.92);
+                if(delta.lengthSqr()<3)getMoveControl().setWantedPosition(target.x,target.y,target.z,.79);
+                return;
+            }
+            navigation.stop();
+            entityData.set(CUT,true);
+            if(++cut<13)return;
+            if(!returning) {
+                // Only a sprig is cut. The rooted plant stays put and the sprig is never a dropped item.
+                entityData.set(SPRIG,level().getBlockState(plant));
+                entityData.set(CUT,false);
+                playSound(BigFaunaCall.AMERICAN_PIKA_CLIP.event(),.16F,1);
+                cut=0;
+                returning=true;
+                return;
+            }
+            if(level() instanceof ServerLevel server&&cache(home)&&NaturalSite.griefing(server)) {
+                var pile=Blocks.LEAF_LITTER.defaultBlockState().setValue(BlockStateProperties.SEGMENT_AMOUNT,4);
+                var book=SiteLedger.of(server);
+                if(pile.canSurvive(server,home)&&book.reverts().size()<SiteLedger.MAX_REVERTS
+                        &&NaturalSite.claim(server,home,CACHE).ok()
+                        &&book.schedule(home,pile,server.getBlockState(home),server.getGameTime()+SiteLedger.DAY_TICKS*3,CACHE.kind()))
+                    server.setBlock(home,pile,3);
+            }
+            playSound(BigFaunaCall.AMERICAN_PIKA_RUSTLE.event(),.16F,1);
+            entityData.set(SPRIG,Blocks.AIR.defaultBlockState());
+            entityData.set(CUT,false);
+            heal(1);
+            done=true;
+        }
+    }
+}

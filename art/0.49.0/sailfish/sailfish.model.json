@@ -1,0 +1,570 @@
+{
+  "name": "sailfish",
+  "texture": {
+    "width": 128,
+    "height": 128
+  },
+  "reference": "person",
+  "units_per_block": 16,
+  "budget": 14,
+  "join_focus": [
+    "face",
+    "bill",
+    "aft",
+    "wrist",
+    "upper",
+    "sail",
+    "canvas",
+    "sheet",
+    "lower"
+  ],
+  "parts": [
+    {
+      "name": "body",
+      "parent": null,
+      "pivot": [
+        0,
+        9,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -2.5,
+            5,
+            -10
+          ],
+          "size": [
+            5,
+            8,
+            15
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "face",
+      "parent": "body",
+      "pivot": [
+        0,
+        9,
+        -8.67
+      ],
+      "rotation": [
+        -3,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -2,
+            6.42,
+            -15
+          ],
+          "size": [
+            4,
+            6,
+            7
+          ],
+          "uv": [
+            28,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nose",
+      "parent": "face",
+      "pivot": [
+        0,
+        9.64,
+        -14.3
+      ],
+      "rotation": [
+        -2,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -1.5,
+            8.02,
+            -18.05
+          ],
+          "size": [
+            3,
+            3,
+            4
+          ],
+          "uv": [
+            16,
+            37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bill",
+      "parent": "nose",
+      "pivot": [
+        0,
+        10.27,
+        -17.25
+      ],
+      "rotation": [
+        3,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -0.5,
+            9.85,
+            -30
+          ],
+          "size": [
+            1,
+            1,
+            13
+          ],
+          "inflate": 0.062,
+          "uv": [
+            0,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "name": "aft",
+      "parent": "body",
+      "pivot": [
+        0,
+        9,
+        4.65
+      ],
+      "rotation": [
+        0,
+        3,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -2,
+            6,
+            3
+          ],
+          "size": [
+            4,
+            6,
+            10
+          ],
+          "uv": [
+            66,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wrist",
+      "parent": "aft",
+      "pivot": [
+        0,
+        9,
+        12.06
+      ],
+      "rotation": [
+        0,
+        6,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            -1,
+            7.58,
+            11.3
+          ],
+          "size": [
+            2,
+            3,
+            8
+          ],
+          "inflate": 0.104,
+          "uv": [
+            90,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "name": "upper",
+      "parent": "wrist",
+      "pivot": [
+        0,
+        9,
+        18.02
+      ],
+      "rotation": [
+        -44,
+        -15,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            0,
+            9,
+            18.02
+          ],
+          "size": [
+            0,
+            4,
+            10
+          ],
+          "uv": [
+            0,
+            51
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lower",
+      "parent": "wrist",
+      "pivot": [
+        0,
+        9,
+        18.02
+      ],
+      "rotation": [
+        45,
+        -15,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            0,
+            5,
+            18.02
+          ],
+          "size": [
+            0,
+            4,
+            10
+          ],
+          "uv": [
+            20,
+            51
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sail",
+      "parent": "body",
+      "pivot": [
+        0,
+        12.19,
+        -5.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            0.0,
+            11.44,
+            -8.35
+          ],
+          "size": [
+            0,
+            12,
+            6
+          ],
+          "uv": [
+            40,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "canvas",
+      "parent": "body",
+      "pivot": [
+        0,
+        12.19,
+        0.97
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            0.0,
+            11.28,
+            -2.35
+          ],
+          "size": [
+            0,
+            10,
+            7
+          ],
+          "uv": [
+            52,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sheet",
+      "parent": "aft",
+      "pivot": [
+        0,
+        11.45,
+        7.6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            0.0,
+            10.45,
+            4.65
+          ],
+          "size": [
+            0,
+            8,
+            7
+          ],
+          "uv": [
+            94,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fin_r",
+      "parent": "body",
+      "pivot": [
+        2.22,
+        8.49,
+        -7.24
+      ],
+      "rotation": [
+        23,
+        16,
+        14
+      ],
+      "boxes": [
+        {
+          "from": [
+            2.28,
+            7.68,
+            -7.94
+          ],
+          "size": [
+            0,
+            2,
+            8
+          ],
+          "uv": [
+            110,
+            23
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fin_l",
+      "parent": "body",
+      "pivot": [
+        -2.22,
+        8.49,
+        -7.24
+      ],
+      "rotation": [
+        25,
+        -17,
+        -16
+      ],
+      "boxes": [
+        {
+          "from": [
+            -2.28,
+            7.68,
+            -7.94
+          ],
+          "size": [
+            0,
+            2,
+            8
+          ],
+          "uv": [
+            0,
+            37
+          ]
+        }
+      ]
+    },
+    {
+      "name": "keel",
+      "parent": "aft",
+      "pivot": [
+        0,
+        6.56,
+        9.78
+      ],
+      "rotation": [
+        47,
+        0,
+        0
+      ],
+      "boxes": [
+        {
+          "from": [
+            0.0,
+            5.73,
+            8.8
+          ],
+          "size": [
+            0,
+            2,
+            5
+          ],
+          "uv": [
+            30,
+            37
+          ]
+        }
+      ]
+    }
+  ],
+  "poses": {
+    "bank": {
+      "body": {
+        "rotation": [
+          3,
+          -8,
+          25
+        ]
+      },
+      "aft": {
+        "rotation": [
+          0,
+          -14,
+          0
+        ]
+      },
+      "wrist": {
+        "rotation": [
+          -4,
+          -21,
+          0
+        ]
+      },
+      "upper": {
+        "rotation": [
+          -44,
+          15,
+          0
+        ]
+      },
+      "lower": {
+        "rotation": [
+          45,
+          15,
+          0
+        ]
+      },
+      "fin_l": {
+        "rotation": [
+          6,
+          -46,
+          -9
+        ]
+      }
+    },
+    "rush": {
+      "aft": {
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      },
+      "wrist": {
+        "rotation": [
+          0,
+          -9,
+          0
+        ]
+      },
+      "sail": {
+        "offset": [
+          0,
+          -6.1,
+          0
+        ]
+      },
+      "canvas": {
+        "offset": [
+          0,
+          -5.8,
+          0
+        ]
+      },
+      "sheet": {
+        "offset": [
+          0,
+          -4.1,
+          0
+        ]
+      },
+      "fin_r": {
+        "rotation": [
+          4,
+          8,
+          3
+        ]
+      },
+      "fin_l": {
+        "rotation": [
+          4,
+          -8,
+          -3
+        ]
+      }
+    }
+  }
+}

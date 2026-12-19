@@ -69,6 +69,10 @@ public final class DomainCache {
             if(slot<0) throw new IllegalArgumentException("slot "+slot);
             return entry.holds(slot,compute);
         }
+        /** A cached refusal can be skipped without spending another habitat check. */
+        boolean excluded(int slot) {
+            return entry.known.get(slot)&&!entry.value.get(slot);
+        }
         /** How many times the memo was forgotten (the first look counts). */
         public int refreshes() {return refreshes;}
     }

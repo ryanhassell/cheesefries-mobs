@@ -1,0 +1,453 @@
+@art 1
+@name bobbit_worm
+@kind model
+@size 128x64
+@model bobbit_worm.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+A = 130d1a mouth
+B = 241720 jaw.low
+C = 392526 skin.shadow
+D = 5a331c skin.deep
+E = 874518 skin.bronze
+F = b26c1e skin.copper
+G = db902c skin.gold
+H = efbb5e ridge
+I = f1d897 collar
+J = fcf2ca pearl
+K = 55462b jaw
+L = 877645 jaw.edge
+M = b4a262 straw
+N = 65375c glint.violet
+O = 245878 glint.blue
+P = 20b6cd glint.teal
+
+[base.0.top 3x3 @ 3,0]
+FFG
+EGF
+EFD
+
+[base.0.bottom 3x3 @ 6,0]
+BCB
+CDC
+BCB
+
+[base.0.right 3x7 @ 0,3]
+EHG
+DFE
+EEG
+GFD
+FGF
+CDN
+DEF
+
+[base.0.front 3x7 @ 3,3]
+HPG
+FOE
+GFI
+EHG
+FEG
+ONF
+EFE
+
+[base.0.left 3x7 @ 6,3]
+GHE
+FGG
+HFE
+EDD
+HGF
+NEF
+FED
+
+[base.0.back 3x7 @ 9,3]
+EFE
+EFG
+GHD
+EDE
+FFE
+EDF
+FEE
+
+[neck.0.top 3x3 @ 39,0]
+FHG
+GHE
+EEF
+
+[neck.0.bottom 3x3 @ 42,0]
+DCC
+DED
+CCD
+
+[neck.0.right 3x6 @ 36,3]
+FHI
+GFE
+EHG
+DDG
+FGF
+EHH
+
+[neck.0.front 3x6 @ 39,3]
+IJH
+NFH
+GGF
+PHN
+GOF
+EGH
+
+[neck.0.left 3x6 @ 42,3]
+HHG
+FGD
+EGF
+GHH
+FFD
+NDE
+
+[neck.0.back 3x6 @ 45,3]
+GHE
+GFF
+DGH
+HEE
+FGG
+DEC
+
+[head.0.top 5x5 @ 21,0]
+KAAAB
+DAAAK
+EKBDF
+HGFGG
+GHGFE
+
+[head.0.bottom 5x5 @ 26,0]
+DDCDD
+DEEDC
+EFGFD
+CEFED
+DCEDC
+
+[head.0.right 5x4 @ 16,5]
+FGFKB
+GHIIJ
+FEGHG
+DEEDF
+
+[head.0.front 5x4 @ 21,5]
+KAABK
+JIHIJ
+FGGHG
+EFOGF
+
+[head.0.left 5x4 @ 26,5]
+BKEHG
+JIIHG
+GFFGF
+FEEDD
+
+[head.0.back 5x4 @ 31,5]
+FGHGF
+HHGFF
+GFFGE
+DDEEE
+
+[blade_r.0.top 1x2 @ 66,0]
+K
+B
+
+[blade_r.0.bottom 1x2 @ 67,0]
+A
+B
+
+[blade_r.0.right 2x5 @ 64,2]
+BK
+CK
+CL
+DK
+BD
+
+[blade_r.0.front 1x5 @ 66,2]
+B
+K
+L
+M
+L
+
+[blade_r.0.left 2x5 @ 67,2]
+AB
+BC
+BK
+CL
+AK
+
+[blade_r.0.back 1x5 @ 69,2]
+A
+B
+C
+B
+A
+
+[blade_l.0.top 1x2 @ 72,0]
+K
+B
+
+[blade_l.0.bottom 1x2 @ 73,0]
+B
+A
+
+[blade_l.0.right 2x5 @ 70,2]
+BA
+CB
+LB
+KC
+KA
+
+[blade_l.0.front 1x5 @ 72,2]
+C
+K
+M
+L
+L
+
+[blade_l.0.left 2x5 @ 73,2]
+KB
+KC
+LD
+KC
+DB
+
+[blade_l.0.back 1x5 @ 75,2]
+B
+B
+C
+B
+A
+
+[crown.0.top 1x1 @ 13,0]
+L
+
+[crown.0.bottom 1x1 @ 14,0]
+K
+
+[crown.0.right 1x9 @ 12,1]
+K
+C
+L
+K
+C
+L
+M
+K
+D
+
+[crown.0.front 1x9 @ 13,1]
+M
+K
+M
+L
+C
+M
+I
+L
+E
+
+[crown.0.left 1x9 @ 14,1]
+L
+C
+M
+K
+C
+L
+M
+K
+D
+
+[crown.0.back 1x9 @ 15,1]
+K
+B
+L
+K
+B
+K
+L
+K
+C
+
+[inner_r.0.top 1x1 @ 49,0]
+K
+
+[inner_r.0.bottom 1x1 @ 50,0]
+D
+
+[inner_r.0.right 1x8 @ 48,1]
+C
+L
+K
+C
+M
+L
+D
+E
+
+[inner_r.0.front 1x8 @ 49,1]
+K
+M
+L
+K
+I
+M
+K
+G
+
+[inner_r.0.left 1x8 @ 50,1]
+B
+L
+L
+C
+M
+L
+K
+F
+
+[inner_r.0.back 1x8 @ 51,1]
+B
+K
+K
+B
+L
+K
+C
+D
+
+[inner_l.0.top 1x1 @ 53,0]
+L
+
+[inner_l.0.bottom 1x1 @ 54,0]
+E
+
+[inner_l.0.right 1x8 @ 52,1]
+K
+L
+C
+C
+L
+M
+K
+D
+
+[inner_l.0.front 1x8 @ 53,1]
+L
+M
+K
+C
+M
+I
+L
+F
+
+[inner_l.0.left 1x8 @ 54,1]
+K
+M
+K
+C
+L
+M
+K
+E
+
+[inner_l.0.back 1x8 @ 55,1]
+C
+K
+C
+B
+K
+L
+C
+D
+
+[outer_r.0.top 1x1 @ 57,0]
+L
+
+[outer_r.0.bottom 1x1 @ 58,0]
+D
+
+[outer_r.0.right 1x7 @ 56,1]
+K
+C
+L
+M
+K
+D
+E
+
+[outer_r.0.front 1x7 @ 57,1]
+M
+K
+M
+I
+K
+L
+F
+
+[outer_r.0.left 1x7 @ 58,1]
+L
+K
+L
+M
+C
+K
+D
+
+[outer_r.0.back 1x7 @ 59,1]
+K
+B
+K
+L
+B
+K
+C
+
+[outer_l.0.top 1x1 @ 61,0]
+M
+
+[outer_l.0.bottom 1x1 @ 62,0]
+D
+
+[outer_l.0.right 1x7 @ 60,1]
+L
+K
+C
+M
+L
+K
+D
+
+[outer_l.0.front 1x7 @ 61,1]
+M
+L
+K
+I
+M
+K
+F
+
+[outer_l.0.left 1x7 @ 62,1]
+M
+K
+C
+M
+L
+C
+E
+
+[outer_l.0.back 1x7 @ 63,1]
+K
+C
+B
+L
+K
+B
+D

@@ -1,0 +1,37 @@
+@art 1
+@name mountain_goat_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style A snowy white shell with a pair of slim coal horns, dark eyes and a small ash-grey cleft muzzle. Short creamy beard.
+
+[palette base]
+a = 302c28 edge
+b = 433e34 horn.dark
+c = 696155 horn.light
+d = 857964 shadow
+e = a29984 wool.deep
+f = bcb29f wool.grey
+g = d9d3c1 wool.silver
+h = f7f4e8 wool.sun
+i = ece7d8 wool.lit
+j = c5b393 wool.warm
+K = 100f0c eye
+
+[mountain_goat_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aahhaa.....
+....ahbiibga....
+...ahhcigciia...
+...ahihhhiiga...
+..agiihhiigfea..
+..aigKihigKfea..
+..ahhgihiggiea..
+..aighfggfggfa..
+..aggibffbgfea..
+..afigeaadegda..
+..afgfeffeeeda..
+...aefgiifeda...
+....adfgfeda....
+.....addeea.....
+......aaaa......

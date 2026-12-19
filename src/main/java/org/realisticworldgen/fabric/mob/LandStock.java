@@ -295,6 +295,33 @@ public final class LandStock {
         rows.add(row("african_jacana",()->org.realisticworldgen.fabric.fauna.JacanaContent.TYPE,
                 org.realisticworldgen.fabric.fauna.RiverHunt::margin,6,3,3,3,1,FAR_MIN,FAR_MAX));
 
+        rows.add(row("bearded_vulture",()->org.realisticworldgen.fabric.fauna.VultureContent.TYPE,
+                MobSpawns::cragColumn,2,1,1,1,1,FAR_MIN,FAR_MAX));
+
+        rows.add(row("american_pika",()->org.realisticworldgen.fabric.fauna.PikaContent.TYPE,
+                MobSpawns::cragColumn,6,3,1,3,3,NEAR_MIN,NEAR_MAX));
+
+        rows.add(row("mountain_goat",()->org.realisticworldgen.fabric.fauna.MountainGoatContent.TYPE,
+                MobSpawns::cragColumn,4,2,2,2,2,FAR_MIN,FAR_MAX));
+
+        rows.add(row("atlantic_puffin",()->org.realisticworldgen.fabric.fauna.PuffinContent.TYPE,
+                org.realisticworldgen.fabric.fauna.Puffin::coast,6,3,1,3,3,FAR_MIN,FAR_MAX));
+
+        rows.add(row("star_nosed_mole",()->org.realisticworldgen.fabric.fauna.StarMoleContent.TYPE,
+                org.realisticworldgen.fabric.fauna.StarMole::marsh,3,2,1,2,3,NEAR_MIN,NEAR_MAX));
+
+        rows.add(new Row("texas_horned_lizard",()->org.realisticworldgen.fabric.fauna.HornedLizardContent.TYPE,
+                org.realisticworldgen.fabric.fauna.HornedLizard::range,When.DAY,4,2,1,2,3,NEAR_MIN,NEAR_MAX));
+
+        rows.add(new Row("thorny_devil",()->org.realisticworldgen.fabric.fauna.ThornyDevilContent.TYPE,
+                org.realisticworldgen.fabric.fauna.ThornyDevil::range,When.DAY,3,2,1,2,3,NEAR_MIN,NEAR_MAX));
+
+        rows.add(new Row("greater_roadrunner",()->org.realisticworldgen.fabric.fauna.RoadrunnerContent.TYPE,
+                org.realisticworldgen.fabric.fauna.Roadrunner::range,When.DAY,3,1,1,1,2,FAR_MIN,FAR_MAX));
+
+        rows.add(new Row("lesser_egyptian_jerboa",()->org.realisticworldgen.fabric.fauna.JerboaContent.TYPE,
+                org.realisticworldgen.fabric.fauna.Jerboa::range,When.NIGHT,5,3,1,3,4,NEAR_MIN,NEAR_MAX));
+
         // SLOT red_deer (MF-B1)
         rows.add(row("red deer",()->org.realisticworldgen.fabric.fauna.RedDeerContent.RED_DEER,
                 org.realisticworldgen.fabric.fauna.RedDeerContent::redDeerColumn,8,6,3,6,FLOCK_SPREAD,FAR_MIN,FAR_MAX));
@@ -578,7 +605,7 @@ public final class LandStock {
                 var cells=group(row,first,Math.max(1,size),probe,random);
                 // A lone free slot would keep replacing the father without ever placing his brood.
                 if(cells.size()<2&&switch(row.name()) {
-                    case "southern_cassowary","red_crowned_crane","african_jacana" -> true;
+                    case "southern_cassowary","red_crowned_crane","african_jacana","mountain_goat" -> true;
                     default -> false;
                 })continue;
                 out.add(new Placement(row,cells));

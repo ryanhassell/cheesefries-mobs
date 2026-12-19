@@ -1,0 +1,38 @@
+@art 1
+@name decorator_crab_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Ochre carapace with an off-centre olive sponge and pale coral claws.
+
+[palette base]
+a = 261927 edge
+b = 51282c joint
+c = 7d3a2c shell.deep
+d = a65531 shell.rust
+e = c77d3a shell.honey
+f = ebab59 shell.lit
+g = f5d89b tip
+h = 484733 growth.deep
+i = 747743 growth.olive
+j = 9f9f55 growth.green
+k = cbc57e growth.pale
+l = e67d65 pincer
+
+[decorator_crab_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....akkkja.....
+....ajgkijia....
+...afkjiiijha...
+...agfjjiihda...
+..afgfihhhdeca..
+..aeffeedddcba..
+..adgefedcglla..
+..allcdedcldca..
+..adllcddcbbca..
+..acdccbcdedba..
+..abceffedccba..
+...abddddccba...
+....abcccbba....
+.....abbbaa.....
+......aaaa......

@@ -1,0 +1,38 @@
+@art 1
+@name bobbit_worm_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Bronze annuli with a violet-blue gleam below a pale jaw rim.
+
+[palette base]
+a = 170f1b edge
+b = 342025 blade
+c = 572a22 shadow
+d = 814114 copper
+e = a4591c amber
+f = ce882e ridge
+g = f3b64a ridge.sun
+h = f6dd93 collar
+i = 8a7840 blade.lit
+j = 663257 line
+k = 2a587f sea
+l = 37c6d0 glint
+
+[bobbit_worm_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....aibcia.....
+....ahbbbbia....
+...aihibbiiia...
+...abihhhhcba...
+..aceffggfedca..
+..addefggfdbba..
+..achjkddbcdba..
+..aegllccdefca..
+..acckjggedbba..
+..adffkdcbdcca..
+..acjkeffedbba..
+...acccdddcba...
+....abcddcba....
+.....abcbba.....
+......aaaa......
