@@ -1,0 +1,163 @@
+{
+ "name": "midnight_parrotfish",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "reference": "person",
+ "units_per_block": 16,
+ "budget": 8,
+ "join_focus": [
+  "face",
+  "wrist",
+  "fork",
+  "dorsal",
+  "anal",
+  "port",
+  "starboard"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 3, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-2, 0, -4],
+     "size": [4, 6, 7],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "face",
+   "parent": "body",
+   "pivot": [0, 3, -3.8],
+   "rotation": [-8, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 0.55, -6.5],
+     "size": [3, 5, 3],
+     "inflate": 0.14,
+     "uv": [30, 0]
+    }
+   ]
+  },
+  {
+   "name": "wrist",
+   "parent": "body",
+   "pivot": [0, 3.2, 2.52],
+   "rotation": [-2, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 1.2, 2.38],
+     "size": [3, 4, 3],
+     "uv": [0, 13]
+    }
+   ]
+  },
+  {
+   "name": "fork",
+   "parent": "wrist",
+   "pivot": [0, 3.2, 5.04],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [0, 0.7, 5.04],
+     "size": [0, 5, 4],
+     "uv": [22, 0]
+    }
+   ]
+  },
+  {
+   "name": "dorsal",
+   "parent": "body",
+   "pivot": [0, 5.95, -2],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [0, 5.33, -2],
+     "size": [0, 2, 6],
+     "uv": [42, 0]
+    }
+   ]
+  },
+  {
+   "name": "anal",
+   "parent": "body",
+   "pivot": [0, 0.14, 0.1],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [0, -1.1, 0.1],
+     "size": [0, 2, 4],
+     "uv": [12, 13]
+    }
+   ]
+  },
+  {
+   "name": "port",
+   "parent": "body",
+   "pivot": [-1.92, 2.67, -3.6],
+   "rotation": [16, -23, 0],
+   "boxes": [
+    {
+     "from": [-1.92, 1.67, -3.6],
+     "size": [0, 2, 4],
+     "uv": [20, 13]
+    }
+   ]
+  },
+  {
+   "name": "starboard",
+   "parent": "body",
+   "pivot": [1.92, 2.67, -3.6],
+   "rotation": [16, 23, 0],
+   "boxes": [
+    {
+     "from": [1.92, 1.67, -3.6],
+     "size": [0, 2, 4],
+     "uv": [28, 13]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "wrist": {
+    "rotation": [-2, 16, 0]
+   },
+   "fork": {
+    "rotation": [0, 28, 0]
+   },
+   "port": {
+    "rotation": [10, -46, 0]
+   },
+   "starboard": {
+    "rotation": [15, 12, 0]
+   }
+  },
+  "graze": {
+   "body": {
+    "rotation": [-33, 0, 0],
+    "offset": [0, 3, 0]
+   },
+   "face": {
+    "rotation": [-13, 0, 0]
+   },
+   "wrist": {
+    "rotation": [7, -14, 0]
+   },
+   "fork": {
+    "rotation": [3, -17, 0]
+   },
+   "starboard": {
+    "rotation": [9, 45, 0]
+   },
+   "port": {
+    "rotation": [9, -45, 0]
+   }
+  }
+ }
+}

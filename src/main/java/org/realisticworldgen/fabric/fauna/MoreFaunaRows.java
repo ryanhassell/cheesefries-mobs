@@ -92,6 +92,9 @@ public final class MoreFaunaRows {
         rows.add(row("ocean_sunfish",Pool.SHARED,Spot.WATER,Sunfish::range,
                 Sunfish::water,Rules.ANY,2,1,1,1,16,36,56));
 
+        rows.add(row("midnight_parrotfish",Pool.SHARED,Spot.WATER,ReefSharkContent::reefSharkColumn,
+                ParrotfishContent::canSpawn,Rules.DAY,10,6,3,6,10,27,48));
+
         rows.add(row("marine_hatchetfish",Pool.SHARED,Spot.WATER,Hatchetfish::range,
                 Hatchetfish::water,Rules.ANY,12,6,4,6,10,27,48));
 

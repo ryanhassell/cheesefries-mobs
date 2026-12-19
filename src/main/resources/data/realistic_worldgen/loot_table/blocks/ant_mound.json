@@ -1,0 +1,62 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:wheat_seeds"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "realistic_worldgen:garnet",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "realistic_worldgen:ant_mound",
+            "state": {
+              "garnets": "1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 2,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "realistic_worldgen:garnet",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "realistic_worldgen:ant_mound",
+            "state": {
+              "garnets": "2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 3,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "realistic_worldgen:garnet",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "realistic_worldgen:ant_mound",
+            "state": {
+              "garnets": "3"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

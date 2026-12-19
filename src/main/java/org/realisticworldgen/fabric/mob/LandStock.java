@@ -566,16 +566,33 @@ public final class LandStock {
             return eligible==null||Math.floorDiv(blockX,CELL)!=cellX||Math.floorDiv(blockZ,CELL)!=cellZ
                     ||tick-at>=DOMAIN_EVERY;
         }
+        private static final int[][] SAMPLES={{0,0},{SAMPLE_OFFSET,0},{-SAMPLE_OFFSET,0},{0,SAMPLE_OFFSET},{0,-SAMPLE_OFFSET}};
+        private int cursor,originX,originZ,firstSide;
+
+        /** Check every species at the player's feet before exploring the four neighbouring
+         * columns. Continue the sweep on later looks in this cell, skipping known matches.
+         * Change the leading side between cells so a traveller samples all four directions. */
         public void refresh(List<Row> rows,int blockX,int blockZ,long tick,Field field) {
-            cellX=Math.floorDiv(blockX,CELL);cellZ=Math.floorDiv(blockZ,CELL);at=tick;refreshes++;
-            int[][] samples={{0,0},{SAMPLE_OFFSET,0},{-SAMPLE_OFFSET,0},{0,SAMPLE_OFFSET},{0,-SAMPLE_OFFSET}};
-            var out=new boolean[rows.size()];
-            for(int i=0;i<rows.size();i++) {
-                if(!live(rows.get(i))) continue;   // a MORE-FAUNA row stays out until its animal is live, whatever the field says
-                for(var s:samples)
-                    if(field.domain(rows.get(i),blockX+s[0],blockZ+s[1])) {out[i]=true;break;}
+            cellX=Math.floorDiv(blockX,CELL);
+            cellZ=Math.floorDiv(blockZ,CELL);
+            at=tick;
+            originX=blockX;
+            originZ=blockZ;
+            firstSide=refreshes++%4;
+            cursor=0;
+            eligible=new boolean[rows.size()];
+            advance(rows,field);
+        }
+        void advance(List<Row> rows,Field field) {
+            int left=StockBudget.CELL_READS_MAX;
+            while(cursor<SAMPLES.length*rows.size()&&left>0) {
+                int sample=cursor/rows.size();
+                int index=cursor++%rows.size();
+                if(eligible[index]||!live(rows.get(index)))continue;
+                int[] offset=SAMPLES[sample==0?0:1+(sample-1+firstSide)%4];
+                eligible[index]=field.domain(rows.get(index),originX+offset[0],originZ+offset[1]);
+                left--;
             }
-            eligible=out;
         }
         public boolean[] eligible() {return eligible;}
         public boolean any() {
@@ -690,6 +707,7 @@ public final class LandStock {
         int room=live.room();
         if(room<=0) return List.of();
         if(cache.stale(at.getX(),at.getZ(),tick)) cache.refresh(ROWS,at.getX(),at.getZ(),tick,field);
+        else cache.advance(ROWS,field);
         if(!cache.any()) return List.of();
         return plan(ROWS,count.get(),cache.eligible(),dark,room,at,probe,random,rotation(tick,ROWS.size()));
     }

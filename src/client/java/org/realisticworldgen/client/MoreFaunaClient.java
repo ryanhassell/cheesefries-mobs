@@ -157,7 +157,9 @@ public final class MoreFaunaClient {
         sink.layer(DecoratorCrabRenderer::registerLayers);
         sink.renderer("peacock_mantis_shrimp",MantisShrimpRenderer::new);
         sink.layer(MantisShrimpRenderer::registerLayers);
+        sink.renderer("midnight_parrotfish",ParrotfishRenderer::new);
         sink.renderer("marine_hatchetfish",HatchetfishRenderer::new);
+        sink.layer(ParrotfishRenderer::registerLayers);
         sink.layer(HatchetfishRenderer::registerLayers);
         sink.renderer("ocean_sunfish",SunfishRenderer::new);
         sink.layer(SunfishRenderer::registerLayers);

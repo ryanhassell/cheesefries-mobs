@@ -31,6 +31,7 @@ public final class FaunaTwoClient {
         iceWorm();
         moleCrab();
         starfish();
+        FlatSpriteRenderer.register(org.realisticworldgen.fabric.fauna.AntContent.TRAIL,FlatSpriteRenderer.HARVESTER);
         seahorse();
         seaSlug();
         octopus();

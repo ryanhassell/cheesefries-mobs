@@ -69,6 +69,8 @@ public final class BowerbirdRenderer extends MobRenderer<Bowerbird,BowerbirdRend
             var chip=switch(s.stone) {
                 case 1 -> Items.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.RED);
                 case 2 -> Items.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.GREEN);
+                case 4 -> Items.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.YELLOW);
+                case 5 -> Items.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.WHITE);
                 default -> Items.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.BLUE);
             };
             items.updateForLiving(s.hint,new ItemStack(chip),ItemDisplayContext.NONE,e);

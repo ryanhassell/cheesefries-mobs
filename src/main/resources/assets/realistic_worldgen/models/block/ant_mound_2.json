@@ -1,0 +1,6 @@
+{
+  "parent": "realistic_worldgen:block/ant_mound",
+  "textures": {
+    "top": "realistic_worldgen:block/ant_mound_2"
+  }
+}

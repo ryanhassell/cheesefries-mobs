@@ -645,7 +645,10 @@ public final class SmallFaunaStock {
         if(forced==null&&moleRow!=null&&moleRow.filled())
             MoleWorks.onLook(level,player,planet,near.holds(TABLE.indexOf(moleRow),()->domainNear(planet,moleRow,at)));
         // PF-D2b: the pocket gopher's mounds are laid whenever its plains are round the player (no stock row; the works drive it)
-        if(forced==null) GopherWorks.onLook(level,player,planet);
+        if(forced==null) {
+            GopherWorks.onLook(level,player,planet);
+            AntTrail.stock(level,planet,at);
+        }
         var counts=count(level,at,live.values());
         List<Species> order;
         if(forced==null) {

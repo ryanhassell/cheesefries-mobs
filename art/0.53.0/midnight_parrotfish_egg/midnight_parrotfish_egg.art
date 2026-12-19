@@ -1,0 +1,38 @@
+@art 1
+@name midnight_parrotfish_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style midnight and reef blues
+
+[palette base]
+a = 080e22 rim
+b = 101c39 ink
+c = 182854 shade
+d = 1a3767 deep
+e = 214883 flank
+f = 2c5ea4 scale
+g = 3479bc sapphire
+h = 4e9dd4 blue
+i = 7ac6de crest
+j = bbdfe9 ice
+k = 8eabb6 beak.shade
+l = e9eee2 beak
+
+[midnight_parrotfish_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....afghda.....
+....ahiigfea....
+...agjihdfgca...
+...ahihecdfda...
+..afihecdfebba..
+..aggddfggdbca..
+..ahedcffeceea..
+..afdcefdcdfea..
+..acdfgdcceeca..
+..abegfdccdcba..
+..adhedcbbccba..
+...ahikdbcaba...
+....aklcbbba....
+.....abcbaa.....
+......aaaa......

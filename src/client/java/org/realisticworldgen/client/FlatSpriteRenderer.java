@@ -64,6 +64,7 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
     /** What the quad is drawn from. */
     public static final class State extends EntityRenderState {
         public int frame;
+        private float travel;
         public boolean alt;
         public float yaw;
         public Direction face=Direction.UP;
@@ -166,6 +167,8 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
     /** 2.17: eight frames (0-5 the wriggle loop, ping-pong, 3 ticks each; 6-7 leaving), a half-out-of-its-hole alternate strip, a
      *  .75 block quad, lit by the world. The picked look (SF-31, look A: plain bands, a pale saddle) is in the strips; the quad lies
      *  at a multiple of 90 degrees so the worm's two texel rows are never shredded by the sampler. */
+    public static final Strip HARVESTER=new Strip(texture("harvester_ant.png"),null,1,1,false,0,1,2F,true,true);
+
     public static final Strip EARTHWORM=new Strip(texture("earthworm/earthworm.png"),texture("earthworm/earthworm_half.png"),8,6,true,2,3,.75F,true,true);
 
     /** SF2-5. A burrow mouth (2.0.4 item 4): one frame, a one block quad so the hole's texels match the bank's, lit by the world,
@@ -208,6 +211,7 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
     @Override public void extractRenderState(FlatSprite sprite,State state,float partialTicks) {
         super.extractRenderState(sprite,state,partialTicks);
         state.alt=sprite.alt();
+        state.travel=(Math.floorMod(sprite.age()+sprite.phase(),80)+partialTicks)/80F;
         state.face=sprite.face();
         state.variant=sprite instanceof FlatSpriteVariant v?variantIndex(v.spriteVariant(),strips.length):0;
         state.yaw=strip.snapYaw()?snapYaw(sprite.lieYaw()):sprite.lieYaw();
@@ -234,12 +238,32 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
         }
         pose.rotate(new Quaternionf().rotationY((float)Math.toRadians(-state.yaw)));
         collector.submitCustomGeometry(pose,RenderTypes.entityCutout(texture),(at,buffer)->{
+            if(picked==HARVESTER) {
+                // One shared strip. Walk the seed carriers back along the second lane.
+                lane(buffer,at,-.5F,0,state.travel,light);
+                lane(buffer,at,0,.5F,1-state.travel,light);
+                return;
+            }
             vertex(buffer,at,-half,0,-half,0,v0,light);
             vertex(buffer,at,-half,0,half,0,v1,light);
             vertex(buffer,at,half,0,half,1,v1,light);
             vertex(buffer,at,half,0,-half,1,v0,light);
         });
         pose.popPose();
+    }
+
+    private static void lane(VertexConsumer buffer,PoseStack.Pose at,float x,float u,float travel,int light) {
+        float seam=2*travel-1;
+        if(travel>0)lanePart(buffer,at,x,u,-1,seam,1-travel,1,light);
+        if(travel<1)lanePart(buffer,at,x,u,seam,1,0,1-travel,light);
+    }
+
+    private static void lanePart(VertexConsumer buffer,PoseStack.Pose at,float x,float u,
+                                 float start,float end,float v0,float v1,int light) {
+        vertex(buffer,at,x,0,start,u,v0,light);
+        vertex(buffer,at,x,0,end,u,v1,light);
+        vertex(buffer,at,x+.5F,0,end,u+.5F,v1,light);
+        vertex(buffer,at,x+.5F,0,start,u+.5F,v0,light);
     }
 
     private static void vertex(VertexConsumer buffer,PoseStack.Pose pose,float x,float y,float z,float u,float v,int light) {

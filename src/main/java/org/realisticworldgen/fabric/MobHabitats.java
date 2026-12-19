@@ -27,6 +27,7 @@ final class MobHabitats extends AnimalHabitats {
      *  gravel on the grass at each burrow mouth, and 1 to 3 lean gilded gravel blocks of a fan whose burrow line meets a gold body. GEN: it changes blocks. No biome
      *  gate (the colony plan's own column rule is montane grass); a chunk no colony reaches costs a few cached cell lookups. */
     @Override void buildMarmotColonies(ChunkAccess chunk,PlanetModel model) {
+        org.realisticworldgen.fabric.fauna.AntHills.lay(chunk,model);
         var pos=new BlockPos.MutableBlockPos();
         int minX=chunk.getPos().getMinBlockX(),minZ=chunk.getPos().getMinBlockZ();
         org.realisticworldgen.fabric.fauna.MarmotColonies.of(model).lay(minX,minZ,new org.realisticworldgen.fabric.fauna.MarmotColonies.Store() {

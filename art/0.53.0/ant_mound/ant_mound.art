@@ -1,0 +1,89 @@
+@art 1
+@name ant_mound
+@kind flat
+@size 32x32
+@palette-limit 12
+@style dry buff desert gravel, four states of one hill
+
+[palette base]
+a = 291d18 shaft
+b = 483124 deep
+c = 674632 shadow
+d = 865d40 clay
+e = 9e7450 dirt
+f = b38a64 gravel
+g = c99f76 grit
+h = d9b88e stone
+i = edd1a7 light
+X = 70252a garnet.dark
+Y = ae3030 garnet.red
+Z = ef5d42 garnet.glint
+
+[ant_mound_0 16x16 @ 0,0]
+eeefffeedefffgee
+deeffgggheeefggf
+fffeeghhiheddfff
+ggfddefgggeffeed
+efffhhdeedfffgfe
+geehiggfghhhggfe
+fdgghccbcghfghfe
+edhfcaaabedeggef
+eggfcaabdgcffedd
+fddebcbgihhhhfge
+eghfefhhiigffedf
+fhgfeegggeefffee
+eeffffeddfgghhfe
+eeffdeeeghhgggfe
+ddfggffeeggdeeff
+eefffdeeddddeffe
+[ant_mound_1 16x16 @ 16,0]
+eefggfeedeffffee
+effghhggffedddef
+ffeeefhiihffggff
+gfddeeggggeZYgff
+effhhfeddefYXcfe
+geehiggfghgcbfee
+fdgghccbcghfghfe
+edhfcaaabedeggef
+eggfcaabdgcffedd
+fddebcbgihhhhfge
+eghfefhhiigffedf
+ffgfeegggfefffee
+efhhffeedfffgfee
+effgiheedghhhgfe
+deeegggfeegfddde
+eeefddeefffeeefe
+[ant_mound_2 16x16 @ 0,16]
+eefffeeffggfeeee
+gffgghhfffgfeddf
+ffeeghhigeddghhf
+gfddefggffhZYgfe
+eeffhhdddefYXcfe
+geehiggfghgcbfee
+fdgghccbcghfghfe
+edhfcaaabedeggef
+eggfcaabdgcffedd
+fddebcbgihhhhfge
+eghfefhhiigffedf
+fhgffegggfeffgfe
+effZYghhdeeffffe
+effYXcggdffgghhe
+ddfcbdeefgghigge
+eeefeeffdeeggdee
+[ant_mound_3 16x16 @ 16,16]
+eeffgfeeeedfffee
+effggheeefggffef
+ffedggfhihffggef
+geddefghgfhZYgfe
+eeffhhfddefYXcfe
+geehiggfghgcbfee
+fdgghccbcghfghfe
+edhfcaaabedeggef
+eggfcaabdgcffedd
+fddebcbgihhhhfge
+eghfefhhiigffZYf
+fhgeefggffeddXXd
+effZYhhdefgghcbe
+effYXcfeehihgeee
+ddfcbdeefgggdeef
+eeefffedddeeeffe

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "garnets=0": {
+      "model": "realistic_worldgen:block/ant_mound_0"
+    },
+    "garnets=1": {
+      "model": "realistic_worldgen:block/ant_mound_1"
+    },
+    "garnets=2": {
+      "model": "realistic_worldgen:block/ant_mound_2"
+    },
+    "garnets=3": {
+      "model": "realistic_worldgen:block/ant_mound_3"
+    }
+  }
+}

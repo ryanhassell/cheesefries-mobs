@@ -1,0 +1,53 @@
+package org.realisticworldgen.fabric.mob;
+import org.junit.jupiter.api.Test;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+class LandStockBudgetTests {
+    @Test void distantHabitatCannotExceedOneLooksBudget() {
+        var cache=new LandStock.DomainCache();
+        var rows=LandStock.rows();
+        var visited=new HashSet<String>();
+        int[] calls={0};
+        LandStock.DomainCache.Field empty=(r,x,z)->{
+            assertTrue(visited.add(r.name()+":"+x+":"+z));
+            calls[0]++;
+            return false;
+        };
+        cache.refresh(rows,0,0,0,empty);
+        int size=(int)rows.stream().filter(LandStock::live).count();
+        assertTrue(calls[0]<=StockBudget.CELL_READS_MAX);
+        for(var row:rows)if(LandStock.live(row))assertTrue(visited.contains(row.name()+":0:0"));
+        for(int n=0;n<5;n++) {
+            calls[0]=0;
+            cache.advance(rows,empty);
+            assertTrue(calls[0]<=StockBudget.CELL_READS_MAX);
+        }
+        assertEquals(5*size,visited.size());
+        assertFalse(cache.any());
+        assertEquals(0,calls[0]);
+        System.out.println("LAND_CACHE live="+size+" columns="+visited.size()+" max="+StockBudget.CELL_READS_MAX);
+    }
+    @Test void localMatchesShortCircuitAndMovingResets() {
+        var cache=new LandStock.DomainCache();
+        var rows=LandStock.rows();
+        int[] calls={0};
+        cache.refresh(rows,-1,-1,0,(row,x,z)->{calls[0]++;return true;});
+        assertEquals(rows.stream().filter(LandStock::live).count(),calls[0]);
+        assertTrue(cache.any());
+        assertTrue(cache.stale(0,0,1));
+        cache.refresh(rows,0,0,1,(row,x,z)->false);
+        assertFalse(cache.any());
+        assertFalse(cache.stale(2,2,LandStock.DOMAIN_EVERY));
+        assertTrue(cache.stale(2,2,LandStock.DOMAIN_EVERY+1));
+    }
+    @Test void completeSweepFindsEveryCardinalNeighbour() {
+        var rows=LandStock.rows();
+        var cache=new LandStock.DomainCache();
+        LandStock.DomainCache.Field east=(row,x,z)->x==77+LandStock.SAMPLE_OFFSET&&z==-14;
+        for(int cycle=0;cycle<4;cycle++) {
+            cache.refresh(rows,77,-14,cycle*LandStock.DOMAIN_EVERY,east);
+            for(int i=1;i<5;i++)cache.advance(rows,east);
+            for(int i=0;i<rows.size();i++)assertEquals(LandStock.live(rows.get(i)),cache.eligible()[i]);
+        }
+    }
+}

@@ -19,6 +19,7 @@ public final class FaunaTwoContent {
         hedgehog();
         mole();
         pocketGopher();
+        AntContent.register();
         gardenSnail();
         pondSnail();
         garterSnake();

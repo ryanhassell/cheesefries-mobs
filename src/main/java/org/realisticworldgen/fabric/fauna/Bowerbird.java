@@ -16,11 +16,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 /** A temporary twig avenue at the courting male's feet. No item is created or consumed. */
 public final class Bowerbird extends ForestBird {
@@ -29,7 +27,7 @@ public final class Bowerbird extends ForestBird {
     private static final EntityDataAccessor<Integer> STONE=SynchedEntityData.defineId(Bowerbird.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACTION=SynchedEntityData.defineId(Bowerbird.class,EntityDataSerializers.INT);
     private static final int REST=0,PLACE=1,COURT=2;
-    private int survey;
+    private final BowerStones stones=new BowerStones();
     public float bend,bendO,dance,danceO;
     public Bowerbird(EntityType<? extends Bowerbird> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return birdAttributes(7,.25);}
@@ -54,10 +52,11 @@ public final class Bowerbird extends ForestBird {
             bendO=bend;danceO=dance;
             bend=Mth.approach(bend,entityData.get(ACTION)==PLACE?1:0,.21F);
             dance=Mth.approach(dance,courting()?1:0,.14F);
-        } else if(site()!=null&&tickCount%20==0&&(!clear(site())||distanceToSqr(Vec3.atBottomCenterOf(site()))>256)) {
+        } else if(site()!=null&&tickCount%20==0&&(!allowed()||!clear(site())||!clear(site().north())||distanceToSqr(Vec3.atBottomCenterOf(site()))>256)) {
             entityData.set(SITE,Optional.empty());
             entityData.set(TWIGS,0);
             entityData.set(STONE,0);
+            stones.reset();
         }
     }
     private boolean clear(BlockPos at) {
@@ -68,32 +67,13 @@ public final class Bowerbird extends ForestBird {
         return !level().getEntitiesOfClass(Bowerbird.class,new AABB(at).inflate(17,6,17),
                 b->b!=this&&b.site()!=null&&b.site().distSqr(at)<256).isEmpty();
     }
-    /** A coloured pebble hints at a surface exposure the bird could see in a loaded column. */
+    private boolean allowed() {
+        return ((ServerLevel)level()).getGameRules().get(GameRules.MOB_GRIEFING);
+    }
     private void scout(BlockPos base) {
-        if(stone()!=0||tickCount%5!=0)return;
-        var level=(ServerLevel)level();
-        for(int i=0;i<5;i++) {
-            int sample=survey++%9417;
-            int dx,dz;
-            if(sample<8) {
-                // Check the immediate ring, then spread observations across the wider forest.
-                dx=Math.round(Mth.cos(sample*Mth.PI/4));
-                dz=Math.round(Mth.sin(sample*Mth.PI/4));
-            } else {
-                int k=(sample-8)*487%9409;
-                dx=k%97-48;
-                dz=k/97-48;
-            }
-            if(dx*dx+dz*dz>48*48)continue;
-            var column=base.offset(dx,0,dz);
-            if(!level.hasChunkAt(column))continue;
-            var top=level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,column).below();
-            if(base.distSqr(top)>2304||!level.getBlockState(top.above()).isAir())continue;
-            var name=BuiltInRegistries.BLOCK.getKey(level.getBlockState(top).getBlock()).getPath();
-            int colour=name.contains("garnet")?1:name.contains("malachite")||name.endsWith("copper_ore")?2:
-                    name.endsWith("lapis_ore")?3:0;
-            if(colour!=0) {entityData.set(STONE,colour);return;}
-        }
+        if(stone()!=0)return;
+        int colour=stones.next(base,twigs()>=8,(home,x,z)->BowerStones.surface((ServerLevel)level(),home,x,z));
+        if(colour!=0)entityData.set(STONE,colour);
     }
     private boolean blue(ItemEntity item) {
         var stack=item.getItem();
@@ -108,7 +88,7 @@ public final class Bowerbird extends ForestBird {
         Vec3 mark;
         Avenue() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean canUse() {
-            if(!onGround()||isPassenger()||isLeashed()||tickCount<checkAt)return false;
+            if(!allowed()||!onGround()||isPassenger()||isLeashed()||tickCount<checkAt)return false;
             checkAt=tickCount+40;
             if(male()) {
                 home=site();
@@ -132,7 +112,7 @@ public final class Bowerbird extends ForestBird {
             navigation.stop();
         }
         @Override public boolean canContinueToUse() {
-            return !isPassenger()&&!isLeashed()&&!isInWater()&&clear(home)&&clear(home.north())&&beat<440&&(!male()||site()!=null);
+            return allowed()&&!isPassenger()&&!isLeashed()&&!isInWater()&&clear(home)&&clear(home.north())&&beat<440&&(!male()||site()!=null);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void stop() {
@@ -173,8 +153,7 @@ public final class Bowerbird extends ForestBird {
             }
             var visitors=level().getEntitiesOfClass(Bowerbird.class,new AABB(home).inflate(4,2,4),b->!b.male()&&b.isAlive());
             boolean seen=!visitors.isEmpty();
-            boolean move=((ServerLevel)level()).getGameRules().get(GameRules.MOB_GRIEFING);
-            if(move&&beat%56==0) {
+            if(beat%56==0) {
                 token=null;
                 for(var item:level().getEntitiesOfClass(ItemEntity.class,new AABB(home).inflate(1.5,.5,1.5),Bowerbird.this::blue)) {
                     if(!hasLineOfSight(item)||item.distanceToSqr(front)>2.25)continue;
@@ -183,7 +162,7 @@ public final class Bowerbird extends ForestBird {
                     break;
                 }
             }
-            if(move&&token!=null&&blue(token)&&token.distanceToSqr(front)<=2.25&&hasLineOfSight(token)
+            if(token!=null&&blue(token)&&token.distanceToSqr(front)<=2.25&&hasLineOfSight(token)
                     &&beat%56<20) {
                 Vec3 to=mark.subtract(token.position()).multiply(1,0,1);
                 if(to.lengthSqr()>.018) {

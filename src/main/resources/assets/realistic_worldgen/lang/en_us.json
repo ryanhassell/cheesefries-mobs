@@ -740,5 +740,11 @@
   "subtitles.realistic_worldgen.mob.ostrich.boom": "Ostrich booms",
   "subtitles.realistic_worldgen.mob.ostrich.hiss": "Ostrich hisses",
   "subtitles.realistic_worldgen.mob.ostrich.chick.peep": "Ostrich chick peeps",
-  "subtitles.realistic_worldgen.mob.ostrich.footfall_run": "Ostrich runs"
+  "subtitles.realistic_worldgen.mob.ostrich.footfall_run": "Ostrich runs",
+  "entity.realistic_worldgen.harvester_ant": "Harvester Ant Trail",
+  "block.realistic_worldgen.ant_mound": "Harvester Ant Mound",
+  "entity.realistic_worldgen.midnight_parrotfish": "Midnight Parrotfish",
+  "item.realistic_worldgen.midnight_parrotfish_spawn_egg": "Midnight Parrotfish Spawn Egg",
+  "item.realistic_worldgen.raw_midnight_parrotfish": "Raw Midnight Parrotfish",
+  "item.realistic_worldgen.cooked_midnight_parrotfish": "Cooked Midnight Parrotfish"
 }
