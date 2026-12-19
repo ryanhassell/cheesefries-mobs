@@ -1,0 +1,383 @@
+@art 1
+@name blue_yellow_macaw
+@kind model
+@size 64x64
+@model blue_yellow_macaw.model.json
+@palette-limit 16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = 080a12 eye
+d = 646372 beak.lit
+c = 373949 beak.mid
+b = 1b2030 beak.deep
+f = fff3da mask.lit
+e = b9bcc1 mask.low
+i = 57b77b green.lit
+h = 308e67 green.mid
+g = 175751 green.deep
+m = 3899b5 wing.lit
+l = 226e9b wing.mid
+k = 24477c wing.low
+j = 192747 wing.deep
+p = ffda4b gold.lit
+o = eda41b gold.mid
+n = b26421 gold.low
+
+[body.0.top 5x8 @ 8,15]
+llklk
+lmmll
+lmmlm
+mmlll
+mmmlm
+lmlmm
+mlmmm
+llllm
+
+[body.0.bottom 5x8 @ 13,15]
+nnonn
+nonon
+nonoo
+nooon
+ooooo
+ooopo
+noooo
+nnnon
+
+[body.0.right 8x5 @ 0,23]
+kllmmllm
+kllmlomm
+jjknoopp
+nnoooppp
+nnooooop
+
+[body.0.front 5x5 @ 8,23]
+obbbp
+ppbpp
+ppppo
+poppp
+oppoo
+
+[body.0.left 8x5 @ 13,23]
+mmlmmllk
+mmollllk
+ppponkkj
+pppoonnn
+ppoooonn
+
+[body.0.back 5x5 @ 21,23]
+lmmml
+llllk
+kkllk
+nnkkn
+nnonn
+
+[head.0.top 5x5 @ 5,28]
+llmlm
+lmlmm
+mmhmm
+hhihi
+ihhii
+
+[head.0.bottom 5x5 @ 10,28]
+glllg
+nooon
+ooboo
+nbbbn
+bbbbb
+
+[head.0.right 5x5 @ 0,33]
+mlhii
+mmfff
+lefaf
+loefb
+koobb
+
+[head.0.front 5x5 @ 5,33]
+ihiih
+fghgf
+fecef
+ecbce
+bbbbb
+
+[head.0.left 5x5 @ 10,33]
+ihhlm
+ffemm
+faffl
+bfeol
+bbokk
+
+[head.0.back 5x5 @ 15,33]
+mlmml
+mllmm
+lllll
+kkllk
+oklko
+
+[bill.0.top 3x3 @ 37,28]
+cdc
+dcd
+dcd
+
+[bill.0.bottom 3x3 @ 40,28]
+bbb
+bbc
+cbb
+
+[bill.0.right 3x2 @ 34,31]
+cdd
+bcc
+
+[bill.0.front 3x2 @ 37,31]
+dcc
+ccb
+
+[bill.0.left 3x2 @ 40,31]
+ddc
+ccb
+
+[bill.0.back 3x2 @ 43,31]
+ccc
+bbb
+
+[hook.0.top 2x1 @ 11,38]
+cc
+
+[hook.0.bottom 2x1 @ 13,38]
+bb
+
+[hook.0.right 1x2 @ 10,39]
+c
+b
+
+[hook.0.front 2x2 @ 11,39]
+cb
+bb
+
+[hook.0.left 1x2 @ 13,39]
+c
+b
+
+[hook.0.back 2x2 @ 14,39]
+bc
+bb
+
+[wing_l.0.top 1x10 @ 10,0]
+j
+k
+l
+l
+m
+m
+l
+m
+m
+l
+
+[wing_l.0.bottom 1x10 @ 11,0]
+j
+j
+k
+k
+n
+n
+n
+o
+o
+o
+
+[wing_l.0.right 10x5 @ 0,10]
+jknnoooopp
+jknnnooopp
+jjknnnonoo
+jjkknnnooo
+jjjkkknnon
+
+[wing_l.0.front 1x5 @ 10,10]
+m
+m
+l
+l
+k
+
+[wing_l.0.left 10x5 @ 11,10]
+mmmllmllkk
+lmmlmlllkk
+llmlmllkkj
+lklmllkkkj
+kllkkkkjjj
+
+[wing_l.0.back 1x5 @ 21,10]
+k
+k
+k
+j
+j
+
+[wing_r.0.top 1x10 @ 32,0]
+j
+k
+l
+l
+m
+m
+l
+m
+m
+m
+
+[wing_r.0.bottom 1x10 @ 33,0]
+j
+j
+k
+k
+k
+n
+n
+n
+o
+o
+
+[wing_r.0.right 10x5 @ 22,10]
+kkllmmlmmm
+kklllmmlml
+jkkllmlmll
+jkkkllmlkl
+jjjkkkkllk
+
+[wing_r.0.front 1x5 @ 32,10]
+m
+l
+m
+l
+k
+
+[wing_r.0.left 10x5 @ 33,10]
+ppoooonnkj
+ppooonnnkj
+oononnnkkj
+oooonnkkjj
+nonnnkkjjj
+
+[wing_r.0.back 1x5 @ 43,10]
+k
+k
+j
+j
+j
+
+[tail.0.top 3x9 @ 35,15]
+klk
+klk
+klk
+lll
+lml
+lmm
+mml
+lml
+llk
+
+[tail.0.bottom 3x9 @ 38,15]
+jnj
+jnj
+jnj
+knk
+knk
+non
+non
+nno
+nnn
+
+[tail.0.right 9x1 @ 26,24]
+kkkkllmlk
+
+[tail.0.front 3x1 @ 35,24]
+lll
+
+[tail.0.left 9x1 @ 38,24]
+klmllkkkk
+
+[tail.0.back 3x1 @ 47,24]
+jkj
+
+[pennant.0.top 2x5 @ 25,28]
+jj
+jk
+kk
+kl
+ll
+
+[pennant.0.bottom 2x5 @ 27,28]
+jj
+jj
+jn
+nn
+nn
+
+[pennant.0.right 5x1 @ 20,33]
+jjkkk
+
+[pennant.0.front 2x1 @ 25,33]
+kl
+
+[pennant.0.left 5x1 @ 27,33]
+kkkjj
+
+[pennant.0.back 2x1 @ 32,33]
+jj
+
+[foot_l.0.top 2x3 @ 49,28]
+bc
+cc
+dc
+
+[foot_l.0.bottom 2x3 @ 51,28]
+bb
+cb
+bb
+
+[foot_l.0.right 3x2 @ 46,31]
+bcc
+cbb
+
+[foot_l.0.front 2x2 @ 49,31]
+dc
+bb
+
+[foot_l.0.left 3x2 @ 51,31]
+dcc
+bcb
+
+[foot_l.0.back 2x2 @ 54,31]
+cc
+bb
+
+[foot_r.0.top 2x3 @ 3,38]
+cb
+cc
+cd
+
+[foot_r.0.bottom 2x3 @ 5,38]
+bb
+bc
+bb
+
+[foot_r.0.right 3x2 @ 0,41]
+ccd
+bcb
+
+[foot_r.0.front 2x2 @ 3,41]
+cd
+bb
+
+[foot_r.0.left 3x2 @ 5,41]
+ccb
+bbc
+
+[foot_r.0.back 2x2 @ 8,41]
+cc
+bb

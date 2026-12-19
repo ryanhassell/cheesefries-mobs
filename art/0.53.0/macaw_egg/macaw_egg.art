@@ -1,0 +1,38 @@
+@art 1
+@name macaw_egg
+@kind flat
+@size 16x16
+@palette-limit 12
+@style Scarlet shoulder, tapering gold band and blue wing
+
+[palette base]
+a = 161729 outline
+e = 59bfd1 blue.lit
+d = 2b8ebe blue.mid
+c = 225799 blue.low
+b = 23366a blue.deep
+h = ffe36b yellow.lit
+g = f6b72b yellow.mid
+f = cb741e yellow.low
+l = ff8044 red.lit
+k = e94020 red.mid
+j = ba2926 red.low
+i = 85232c red.deep
+
+[macaw_spawn_egg 16x16 @ 0,0]
+......aaaa......
+.....alkkja.....
+....allkkjja....
+...alkkkjjjia...
+...alkkkkjjia...
+..ahhlkkkjjjia..
+..ahhhhgkkjjia..
+..aehhhgggjjia..
+..aeedhgggffia..
+..aeddddgggfia..
+..adddddcggffa..
+..adcddcccffba..
+...acccbccbba...
+....acccbbba....
+.....abbbba.....
+......aaaa......

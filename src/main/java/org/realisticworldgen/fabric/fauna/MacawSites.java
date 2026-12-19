@@ -1,0 +1,95 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import org.realisticworldgen.fabric.Heights;
+import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.planet.PlanetModel;
+import org.realisticworldgen.planet.RiverMargins;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Daily choice of an exposed bank, independent of where the flock finds a nest. */
+public final class MacawSites {
+    private MacawSites() {}
+    public record Landing(BlockPos air,Direction face) {}
+    public static final int MIN_CLAY=5;
+    static boolean jungle(PlanetModel model,int x,int z) {
+        if(!MobSpawns.jungleColumn(model,x,z))return false;
+        var s=model.column(x,z);
+        return s.riverWater()>model.config.seaLevel()+1&&s.channelDistance()<=5;
+    }
+    static boolean habitat(ServerLevel level,BlockPos at) {
+        var model=MobSpawns.planet(level);
+        if(model==null||canopy(level,at)==null)return false;
+        for(int r=0;r<=60;r+=6)for(var side:Direction.Plane.HORIZONTAL) {
+            var p=at.relative(side,r);
+            var s=model.column(p.getX(),p.getZ());
+            if(s.channelDistance()<.95&&s.riverWater()>model.config.seaLevel()+1&&Double.isFinite(s.water()))return true;
+        }
+        return false;
+    }
+    static BlockPos canopy(ServerLevel level,BlockPos from) {
+        for(int r=0;r<=10;r+=2)for(int x=-r;x<=r;x+=2)for(int z=-r;z<=r;z+=2) {
+            if(Math.max(Math.abs(x),Math.abs(z))!=r)continue;
+            var p=from.offset(x,0,z);
+            if(!level.hasChunkAt(p))continue;
+            int y=Heights.top(level,Heightmap.Types.MOTION_BLOCKING,p.getX(),p.getZ());
+            var leaf=p.atY(y);
+            if(level.getBlockState(leaf).is(BlockTags.LEAVES)&&level.isEmptyBlock(leaf.above()))return leaf.above();
+        }
+        return null;
+    }
+    private static Landing exposed(Level level,BlockPos pos) {
+        if(!level.hasChunkAt(pos)||!level.getBlockState(pos).is(Blocks.CLAY))return null;
+        for(var side:Direction.Plane.HORIZONTAL) {
+            var air=pos.relative(side);
+            if(level.hasChunkAt(air)&&level.isEmptyBlock(air)&&level.isEmptyBlock(air.above()))
+                return new Landing(air,side.getOpposite());
+        }
+        return null;
+    }
+    /** Limit both validation and rendering to the clay actually still present around the landing point. */
+    public static List<Landing> faces(Level level,BlockPos centre) {
+        var out=new ArrayList<Landing>();
+        for(int r=0;r<=6;r++)for(int i=-r;i<=r;i++)for(int j=-r;j<=r;j++) {
+            if(Math.max(Math.abs(i),Math.abs(j))!=r)continue;
+            for(int h=-3;h<=3;h++) {
+                if(i*i+j*j+h*h>36)continue;
+                var face=exposed(level,centre.offset(i,h,j));
+                if(face!=null)out.add(face);
+            }
+        }
+        return List.copyOf(out);
+    }
+    public static boolean holds(Level level,Landing site) {
+        if(site==null||!level.hasChunkAt(site.air())||!level.isEmptyBlock(site.air()))return false;
+        var centre=site.air().relative(site.face());
+        return level.getBlockState(centre).is(Blocks.CLAY)&&faces(level,centre).size()>=MIN_CLAY;
+    }
+    /** Loaded columns only. Check the existing river margin before descending through up to eight surface blocks. */
+    public static Landing bank(ServerLevel level,BlockPos from) {
+        var model=MobSpawns.planet(level);
+        if(model==null)return null;
+        for(int r=0;r<=40;r++)for(int i=-r;i<=r;i++)for(int j=-r;j<=r;j++) {
+            if(Math.max(Math.abs(i),Math.abs(j))!=r||i*i+j*j>1600)continue;
+            var p=from.offset(i,0,j);
+            if(!level.hasChunkAt(p))continue;
+            int x=p.getX(),z=p.getZ();
+            var s=model.column(x,z);
+            if(!RiverMargins.margin(model,s,x,z))continue;
+            int top=Heights.top(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+            for(int y=top;y>Math.max(top-8,(int)Math.floor(s.riverWater()));y--) {
+                var candidate=exposed(level,p.atY(y));
+                if(candidate!=null&&level.canSeeSky(candidate.air().above())&&holds(level,candidate))return candidate;
+            }
+        }
+        return null;
+    }
+}

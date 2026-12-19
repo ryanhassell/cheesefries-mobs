@@ -13,4 +13,6 @@ public final class FlockRenderState extends LivingEntityRenderState {
     public Direction face=Direction.UP;
     /** SF2-54: the plumage byte of a species that has two (the snow bunting: 0 winter, 1 breeding); the swiftlet ignores it. */
     public int plumage;
+    public java.util.List<org.realisticworldgen.fabric.fauna.MacawSites.Landing> perches=java.util.List.of();
+    public net.minecraft.core.BlockPos origin=net.minecraft.core.BlockPos.ZERO;
 }

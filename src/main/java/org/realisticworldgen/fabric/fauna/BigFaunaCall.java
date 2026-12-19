@@ -242,6 +242,7 @@ public enum BigFaunaCall {
     YAK_GRUNT("mob.yak.grunt"),
     MALEO_WHISTLE("mob.maleo.whistle"),
     ROCK_DOVE_COO("mob.rock_dove.coo"),
+    MACAW_RASP("mob.macaw.rasp"),
     YAK_SNORT("mob.yak.snort"),
     YAK_CALF_GRUNT("mob.yak.calf.grunt"),
     YAK_SHAKE("mob.yak.shake"),

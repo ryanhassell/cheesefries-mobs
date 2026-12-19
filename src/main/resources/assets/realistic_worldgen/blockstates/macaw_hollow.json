@@ -1,0 +1,1020 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "wood": "oak",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_oak"
+      }
+    },
+    {
+      "when": {
+        "wood": "oak",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "oak",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "oak",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "oak",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_oak_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "oak",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_oak_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "oak",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_oak_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "oak",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_oak_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "spruce",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_spruce"
+      }
+    },
+    {
+      "when": {
+        "wood": "spruce",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_spruce",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "spruce",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_spruce",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "spruce",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_spruce",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "spruce",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_spruce_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "spruce",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_spruce_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "spruce",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_spruce_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "spruce",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_spruce_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "birch",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_birch"
+      }
+    },
+    {
+      "when": {
+        "wood": "birch",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_birch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "birch",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_birch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "birch",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_birch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "birch",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_birch_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "birch",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_birch_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "birch",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_birch_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "birch",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_birch_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "jungle",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_jungle"
+      }
+    },
+    {
+      "when": {
+        "wood": "jungle",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_jungle",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "jungle",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_jungle",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "jungle",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_jungle",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "jungle",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_jungle_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "jungle",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_jungle_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "jungle",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_jungle_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "jungle",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_jungle_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "acacia",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_acacia"
+      }
+    },
+    {
+      "when": {
+        "wood": "acacia",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_acacia",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "acacia",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_acacia",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "acacia",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_acacia",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "acacia",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_acacia_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "acacia",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_acacia_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "acacia",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_acacia_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "acacia",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_acacia_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "cherry",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_cherry"
+      }
+    },
+    {
+      "when": {
+        "wood": "cherry",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_cherry",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "cherry",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_cherry",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "cherry",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_cherry",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "cherry",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_cherry_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "cherry",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_cherry_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "cherry",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_cherry_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "cherry",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_cherry_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "dark_oak",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_dark_oak"
+      }
+    },
+    {
+      "when": {
+        "wood": "dark_oak",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_dark_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "dark_oak",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_dark_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "dark_oak",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_dark_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "dark_oak",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_dark_oak_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "dark_oak",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_dark_oak_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "dark_oak",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_dark_oak_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "dark_oak",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_dark_oak_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "pale_oak",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_pale_oak"
+      }
+    },
+    {
+      "when": {
+        "wood": "pale_oak",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_pale_oak",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "pale_oak",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_pale_oak",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "pale_oak",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_pale_oak",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "pale_oak",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_pale_oak_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "pale_oak",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_pale_oak_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "pale_oak",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_pale_oak_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "pale_oak",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_pale_oak_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "mangrove",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_mangrove"
+      }
+    },
+    {
+      "when": {
+        "wood": "mangrove",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_mangrove",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "mangrove",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_mangrove",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "mangrove",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_mangrove",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "mangrove",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_mangrove_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "mangrove",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_mangrove_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "mangrove",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_mangrove_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "mangrove",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_mangrove_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "poplar",
+        "bare": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_poplar"
+      }
+    },
+    {
+      "when": {
+        "wood": "poplar",
+        "bare": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_poplar",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "poplar",
+        "bare": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_poplar",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "poplar",
+        "bare": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_poplar",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "wood": "poplar",
+        "bare": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_poplar_bare"
+      }
+    },
+    {
+      "when": {
+        "wood": "poplar",
+        "bare": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_poplar_bare",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "wood": "poplar",
+        "bare": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_poplar_bare",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "wood": "poplar",
+        "bare": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_open_poplar_bare",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stage": "0"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stage": "3"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/macaw_nestling"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stage": "1"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_crack_1_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "stage": "2"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_crack_2_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stage": "0"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stage": "3"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/macaw_nestling",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stage": "1"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_crack_1_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "stage": "2"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_crack_2_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stage": "0"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stage": "3"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/macaw_nestling",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stage": "1"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_crack_1_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "stage": "2"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_crack_2_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stage": "0"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stage": "3"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/macaw_nestling",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stage": "1"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_crack_1_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "stage": "2"
+      },
+      "apply": {
+        "model": "realistic_worldgen:block/tree_hollow_eggs_crack_2_1",
+        "y": 270
+      }
+    }
+  ]
+}

@@ -33,7 +33,9 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
     }
 
     private final boolean bunting;
-    private final boolean dove,butterfly;
+    private final boolean dove,butterfly,macaw;
+    private static final Identifier SCARLET=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/macaw/scarlet.png");
+    private static final Identifier BLUE=SCARLET.withPath("textures/entity/macaw/blue_yellow.png");
     private static final Identifier BUTTERFLIES=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/puddling_butterflies.png");
     private static final Identifier DOVE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/rock_dove/adult.png");
 
@@ -41,9 +43,10 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
         super(context,model,model instanceof ButterflyModel?0F:.3F);
         this.butterfly=model instanceof ButterflyModel;
         this.bunting=bunting;
+        this.macaw=model instanceof MacawModel;
         this.dove=model instanceof RockDoveModel;
     }
-    @Override public Identifier getTextureLocation(FlockRenderState state) {return butterfly?BUTTERFLIES:dove?DOVE:skin(bunting,state.plumage);}
+    @Override public Identifier getTextureLocation(FlockRenderState state) {return macaw?((state.seed&1)==0?SCARLET:BLUE):butterfly?BUTTERFLIES:dove?DOVE:skin(bunting,state.plumage);}
     /** The members are placed in the world frame ({@link FlockDraw}), so the model is not turned by the entity's body yaw as well. */
     @Override protected void setupRotations(FlockRenderState state,com.mojang.blaze3d.vertex.PoseStack pose,float bodyRot,float scale) {
         super.setupRotations(state,pose,FlockDraw.bodyRot(bodyRot),scale);
@@ -54,6 +57,10 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
         float speed=(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo);
         FlockRenderer.fill(state,entity.mode(),entity.count(),entity.seed(),entity.patchSide(),entity.roostFace(),entity.getYRot(),
                 Mth.wrapDegrees(entity.getYRot()-entity.yRotO),speed);
+        if(entity instanceof org.realisticworldgen.fabric.fauna.MacawFlock parrots) {
+            state.perches=parrots.perches();
+            state.origin=parrots.blockPosition();
+        }
         state.plumage=entity instanceof BuntingFlock b?b.plumage().ordinal():0;
         if(entity instanceof org.realisticworldgen.fabric.fauna.RockDoveFlock flock&&flock.confused())
             state.mode=BirdFlock.Mode.WHEEL; // spread the members out while the route itself drifts
@@ -67,6 +74,9 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
     }
     public static <T extends BirdFlock> void registerButterflies(EntityType<T> type) {
         register(type,ButterflyModel.LAYER,ButterflyModel::createBodyLayer,ButterflyModel::new,false);
+    }
+    public static <T extends BirdFlock> void registerMacaw(EntityType<T> type) {
+        register(type,MacawModel.LAYER,MacawModel::createBodyLayer,MacawModel::new,false);
     }
     public static <T extends BirdFlock> void registerDove(EntityType<T> type) {
         register(type,RockDoveModel.LAYER,RockDoveModel::createBodyLayer,RockDoveModel::new,false);

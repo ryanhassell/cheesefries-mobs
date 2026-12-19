@@ -2276,5 +2276,6 @@
       }
     ],
     "subtitle": "subtitles.realistic_worldgen.mob.maleo.whistle"
-  }
+  },
+  "mob.macaw.rasp": {"subtitle": "subtitles.realistic_worldgen.mob.macaw.rasp", "sounds": [{"name": "realistic_worldgen:ambient/mob_macaw_rasp", "stream": false}]}
 }

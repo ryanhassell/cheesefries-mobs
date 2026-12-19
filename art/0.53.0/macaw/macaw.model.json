@@ -1,0 +1,513 @@
+{
+ "name": "macaw",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "person",
+ "budget": 10,
+ "join_focus": [
+  "head",
+  "tail"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [
+    0,
+    4.2,
+    0
+   ],
+   "rotation": [
+    12,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -2.5,
+      1.7,
+      -4
+     ],
+     "size": [
+      5,
+      5,
+      8
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [
+    0,
+    5.18,
+    -2.45
+   ],
+   "rotation": [
+    -12,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -2.5,
+      4.86,
+      -6.38
+     ],
+     "size": [
+      5,
+      5,
+      5
+     ],
+     "inflate": 0.18,
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "bill",
+   "parent": "head",
+   "pivot": [
+    0,
+    6.78,
+    -6.11
+   ],
+   "rotation": [
+    -10,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -1.5,
+      6.24,
+      -8.43
+     ],
+     "size": [
+      3,
+      2,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "hook",
+   "parent": "bill",
+   "pivot": [
+    0,
+    6.63,
+    -7.8
+   ],
+   "rotation": [
+    -8,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -1,
+      5.02,
+      -8.55
+     ],
+     "size": [
+      2,
+      2,
+      1
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "wing_l",
+   "parent": "body",
+   "pivot": [
+    -2.4,
+    6.29,
+    -2.83
+   ],
+   "rotation": [
+    -7,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -3.4,
+      1.29,
+      -2.83
+     ],
+     "size": [
+      1,
+      5,
+      10
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "wing_r",
+   "parent": "body",
+   "pivot": [
+    2.4,
+    6.29,
+    -2.83
+   ],
+   "rotation": [
+    -7,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      2.4,
+      1.29,
+      -2.83
+     ],
+     "size": [
+      1,
+      5,
+      10
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [
+    0,
+    4.65,
+    2.42
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -1.5,
+      4.15,
+      2.65
+     ],
+     "size": [
+      3,
+      1,
+      9
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "pennant",
+   "parent": "tail",
+   "pivot": [
+    0,
+    4.65,
+    11.65
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -1,
+      4.15,
+      11.65
+     ],
+     "size": [
+      2,
+      1,
+      5
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "foot_l",
+   "parent": "body",
+   "pivot": [
+    -1.26,
+    2.13,
+    0.17
+   ],
+   "rotation": [
+    -12,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      -2.26,
+      0.03,
+      -1.83
+     ],
+     "size": [
+      2,
+      2,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  },
+  {
+   "name": "foot_r",
+   "parent": "body",
+   "pivot": [
+    1.26,
+    2.13,
+    0.17
+   ],
+   "rotation": [
+    -12,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "from": [
+      0.26,
+      0.03,
+      -1.83
+     ],
+     "size": [
+      2,
+      2,
+      3
+     ],
+     "uv": "auto"
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "head": {
+    "rotation": [
+     -12,
+     26,
+     0
+    ]
+   }
+  },
+  "bite": {
+   "body": {
+    "rotation": [
+     -12,
+     0,
+     0
+    ],
+    "offset": [
+     0,
+     0.55,
+     0
+    ]
+   },
+   "head": {
+    "rotation": [
+     -32,
+     0,
+     0
+    ]
+   },
+   "bill": {
+    "rotation": [
+     -18,
+     0,
+     0
+    ]
+   },
+   "foot_l": {
+    "rotation": [
+     12,
+     0,
+     0
+    ]
+   },
+   "foot_r": {
+    "rotation": [
+     12,
+     0,
+     0
+    ]
+   },
+   "tail": {
+    "rotation": [
+     4,
+     0,
+     0
+    ]
+   }
+  },
+  "flight": {
+   "body": {
+    "rotation": [
+     -2,
+     0,
+     0
+    ],
+    "offset": [
+     0,
+     6,
+     0
+    ]
+   },
+   "head": {
+    "rotation": [
+     -16,
+     0,
+     0
+    ]
+   },
+   "wing_l": {
+    "rotation": [
+     90,
+     0,
+     -116
+    ],
+    "offset": [
+     0,
+     0,
+     5
+    ]
+   },
+   "wing_r": {
+    "rotation": [
+     90,
+     0,
+     116
+    ],
+    "offset": [
+     0,
+     0,
+     5
+    ]
+   },
+   "tail": {
+    "rotation": [
+     4,
+     0,
+     0
+    ]
+   },
+   "pennant": {
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "foot_l": {
+    "rotation": [
+     -62,
+     0,
+     0
+    ]
+   },
+   "foot_r": {
+    "rotation": [
+     -62,
+     0,
+     0
+    ]
+   }
+  },
+  "downstroke": {
+   "body": {
+    "rotation": [
+     4,
+     0,
+     0
+    ],
+    "offset": [
+     0,
+     7,
+     0
+    ]
+   },
+   "head": {
+    "rotation": [
+     -15,
+     0,
+     0
+    ]
+   },
+   "wing_l": {
+    "rotation": [
+     90,
+     0,
+     -62
+    ],
+    "offset": [
+     0,
+     0,
+     5
+    ]
+   },
+   "wing_r": {
+    "rotation": [
+     90,
+     0,
+     62
+    ],
+    "offset": [
+     0,
+     0,
+     5
+    ]
+   },
+   "tail": {
+    "rotation": [
+     8,
+     0,
+     0
+    ]
+   },
+   "pennant": {
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "foot_l": {
+    "rotation": [
+     -67,
+     0,
+     0
+    ]
+   },
+   "foot_r": {
+    "rotation": [
+     -67,
+     0,
+     0
+    ]
+   }
+  }
+ }
+}
