@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -93,7 +95,7 @@ public class SwiftletFlock extends BirdFlock {
             }
             @Override public boolean stone(int x,int y,int z) {return org.realisticworldgen.fabric.mob.MobSpawns.wallStone(level.getBlockState(m.set(x,y,z)));}
             @Override public boolean sky(int x,int y,int z) {return level.canSeeSky(m.set(x,y,z));}
-            @Override public int surface(int x,int z) {return level.getHeight(Heightmap.Types.MOTION_BLOCKING,x,z);}
+            @Override public int surface(int x,int z) {return Heights.free(level,Heightmap.Types.MOTION_BLOCKING,x,z);}
         };
     }
 

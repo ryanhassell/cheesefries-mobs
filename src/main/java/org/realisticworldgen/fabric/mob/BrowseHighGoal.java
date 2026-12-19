@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -153,7 +155,7 @@ public final class BrowseHighGoal extends Goal {
             lastLook=now;
             var l=(LevelReader)level;
             var cells=find(mob.getBlockX(),mob.getBlockZ(),mob.getBlockY(),
-                    (x,z)->l.getHeight(Heightmap.Types.MOTION_BLOCKING,x,z),(x,z)->l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z),
+                    (x,z)->Heights.free(l,Heightmap.Types.MOTION_BLOCKING,x,z),(x,z)->Heights.free(l,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z),
                     c->l.getBlockState(c).is(BlockTags.LEAVES),mob.getRandom(),null);
             keep(level,anchor,cells,now);
             if(cells.isEmpty()) {mind.ate(null,SCRUB_SHARE);cool=AFTER_NOTHING/20;return false;}
@@ -173,7 +175,7 @@ public final class BrowseHighGoal extends Goal {
     @Override public void start() {
         browsed=0;gaveUp=false;
         length=BROWSE_MIN+mob.getRandom().nextInt(BROWSE_MAX-BROWSE_MIN+1);
-        int ground=mob.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,cell.getX(),cell.getZ());
+        int ground=Heights.free(mob.level(),Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,cell.getX(),cell.getZ());
         approach=Spots.approach(mob,new Vec3(cell.getX()+.5,ground,cell.getZ()+.5),speed);
     }
     @Override public void stop() {

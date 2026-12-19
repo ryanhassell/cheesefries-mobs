@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -175,7 +177,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
         }
         if(best==null) return null;
         for(var m:best.mouths()) if(!server.hasChunkAt(new BlockPos(m.x(),0,m.z()))) return null;
-        var site=siteOf(best,(x,z)->server.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z)-1);
+        var site=siteOf(best,(x,z)->Heights.top(server,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z));
         owner=adoptOwner(server,site);
         return site;
     }

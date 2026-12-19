@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -279,7 +281,7 @@ public final class Fennec extends Fox implements SmallFauna {
     /** The surface height at a column (the cell above the top block), or {@link Integer#MIN_VALUE} when its chunk is not loaded. */
     private static int surface(LevelReader level,BlockPos near,int x,int z) {
         if(!level.hasChunkAt(new BlockPos(x,near.getY(),z))) return Integer.MIN_VALUE;
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+        return Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
     }
 
     /** Finds and keeps a den: one scan, at most every {@value #NO_DEN_WAIT} ticks when none is found. */

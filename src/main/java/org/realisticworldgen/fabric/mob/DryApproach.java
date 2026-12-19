@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -41,7 +43,7 @@ record DryApproach(double x,double z) {
     static boolean clear(ServerLevel level,double x,double z,double endX,double endZ) {
         return passable(x,z,endX,endZ,(bx,bz)->{
             if(!level.hasChunkAt(new BlockPos(bx,0,bz)))return false;
-            int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,bx,bz);
+            int y=Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,bx,bz);
             return !level.getFluidState(new BlockPos(bx,y-1,bz)).isEmpty();
         });
     }

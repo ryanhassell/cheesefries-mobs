@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -70,7 +72,7 @@ final class ColonyWalk extends Goal {
         var pos=BlockPos.containing(step[0],animal.getY(),step[1]);
         var level=animal.level();
         if(!level.hasChunkAt(pos)) {defer();return;}
-        int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX(),pos.getZ());
+        int y=Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX(),pos.getZ());
         Spots.Mover.of(animal).pathTo(Math.abs(y-animal.getY())<=6?pos.atY(y):pos,speed);
         legTicks=LEG_LIMIT;
     }

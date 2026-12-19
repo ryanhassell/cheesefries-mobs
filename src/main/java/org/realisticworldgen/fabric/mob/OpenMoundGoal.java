@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -391,7 +393,7 @@ public final class OpenMoundGoal extends Goal {
         double lx=next[0],lz=next[1];
         var spot=BlockPos.containing(lx,mob.getY(),lz);
         if(!level.hasChunkAt(spot)) {dropPlan();return;}
-        int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,spot.getX(),spot.getZ());
+        int y=Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,spot.getX(),spot.getZ());
         Spots.Mover.of(mob).pathTo(Math.abs(y-mob.getY())<=6?spot.atY(y):spot,speed);
     }
 

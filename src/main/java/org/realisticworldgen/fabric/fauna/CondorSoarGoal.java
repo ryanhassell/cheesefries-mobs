@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -185,7 +187,7 @@ public final class CondorSoarGoal extends Goal {
     /** The live level as the soaring's {@link Soar.Ground}: the heightmap that counts leaves, none for a chunk that is not loaded. */
     record LevelGround(ServerLevel level) implements Soar.Ground {
         @Override public int groundY(int x,int z) {
-            return level.hasChunk(x>>4,z>>4)?level.getHeight(Heightmap.Types.MOTION_BLOCKING,x,z):Integer.MIN_VALUE;
+            return level.hasChunk(x>>4,z>>4)?Heights.free(level,Heightmap.Types.MOTION_BLOCKING,x,z):Integer.MIN_VALUE;
         }
         @Override public boolean sunlit(int x,int z,int groundY) {
             return level.canSeeSky(new BlockPos(x,groundY,z));

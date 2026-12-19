@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.Heights;
+
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -78,7 +80,7 @@ public final class Gemsbok extends SavannaGrazer {
                 if(dx*dx+dz*dz>81)continue;
                 int x=home.getX()+dx,z=home.getZ()+dz;
                 if(!level().hasChunkAt(home.offset(dx,0,dz)))continue;
-                int y=level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+                int y=Heights.free(level(),Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
                 if(Math.abs(y-home.getY())>1)continue;
                 double score=distanceToSqr(x+.5,y,z+.5);
                 if(score>=best)continue;

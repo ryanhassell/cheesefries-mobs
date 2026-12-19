@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -175,7 +177,7 @@ public final class DigSeepGoal extends Goal {
         return findSpot(from,random,(x,z)->{
             if(!env.loaded(new BlockPos(x,from.getY(),z)))return null;
             int y=env instanceof Spots.LevelEnv live?
-                    live.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z):from.getY();
+                    Heights.free(live.level(),Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z):from.getY();
             if(Math.abs(y-from.getY())>DY)return null;
             var c=new BlockPos(x,y,z);
             return valid.test(c)&&claims.claim(c,CLAIM,who,CAPACITY,now)?c:null;

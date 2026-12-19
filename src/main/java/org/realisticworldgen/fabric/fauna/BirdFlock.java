@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -241,7 +243,7 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
         return Mth.clamp((target-y)*.12,-.1,.1);
     }
     /** The terrain height at a column: the first free block above {@code MOTION_BLOCKING}. A test replaces it. */
-    protected int surfaceAt(int x,int z) {return level().getHeight(Heightmap.Types.MOTION_BLOCKING,x,z);}
+    protected int surfaceAt(int x,int z) {return Heights.free(level(),Heightmap.Types.MOTION_BLOCKING,x,z);}
     private void readGround() {
         double dx=Math.cos(heading),dz=Math.sin(heading);
         int best=Integer.MIN_VALUE;

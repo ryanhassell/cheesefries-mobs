@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.Heights;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -120,7 +122,7 @@ public final class Condor extends PerchBird implements MobBehaviour.Busy {
     void comeDown() {
         roost=null;
         if(!(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
-        int ground=server.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,getBlockX(),getBlockZ());
+        int ground=Heights.free(server,net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,getBlockX(),getBlockZ());
         var from=new BlockPos(getBlockX(),ground,getBlockZ());
         var cell=CondorSpots.findRoost(new CondorSpots.LevelWorld(server),org.realisticworldgen.fabric.mob.Spots.Claims.of(server),getUUID(),from,random,
                 server.getGameTime());
