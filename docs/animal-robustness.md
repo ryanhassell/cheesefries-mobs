@@ -62,6 +62,27 @@ free to attack it. The hunt now checks eligibility between selector passes.
 Stopping clears only the target this hunt chose. The test covers a name tag,
 an interrupted chase and repeated cleanup after another target takes over.
 
+## Kingfisher dives
+
+A kingfisher discarded a sculpin named after takeoff. The bird now rechecks
+the original prey at splashdown, including its current level, water depth,
+passenger status and protection. The seeded test uses a small sculpin that
+fits the bird's bill. It checks a successful catch, naming the fish, removing
+the water and moving the fish into a boat. Every dive releases its claim.
+
+## Sugar glider shoulder rides
+
+On 26.3 `Entity.startRiding` rejects a player as a vehicle on the server.
+The mapped bytecode checks `EntityType.canSerialize()` even on forced rides,
+and players have `noSave()`. A glider tried to board again every tick while
+its goal held movement, look and jump controls. It could also dismount a
+glider from a boat when the shoulder goal stopped.
+
+The goal now checks its original owner and willingness before boarding. A
+rejected ride ends the attempt and uses the existing cooldown. Stopping can
+only dismount the glider from that owner. Both tests failed before the fix.
+Actual player shoulder rides remain unavailable under that vanilla restriction.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
@@ -70,7 +91,8 @@ Fabric GameTest world with cached dependencies, JDK 25 and two active processors
 Tests are in the existing `WildlifeBreedingGameTests` class. The three ant and
 crab tests, three heron interruption tests, snow leopard test and fox test
 failed before their respective fixes. The isolated run with recompiled animals
-passed all 11 checks including the reload control, the existing
+passed all 14 checks including the kingfisher and glider cases, the heron
+reload control, the existing
 `showersBringCollectibleWorms` test and Fabric's built-in check.
 Other suites were outside this run.
 

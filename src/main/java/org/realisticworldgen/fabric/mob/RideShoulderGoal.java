@@ -44,7 +44,8 @@ public final class RideShoulderGoal extends Goal {
     /** Whether it is willing to be carried at all: not asleep, not frightened, not ordered to stay. */
     private final BooleanSupplier willing;
     private int wait,restless;
-    /** Set when it lets go of the shoulder: the goal ends at the next continue check and tick() does nothing meanwhile. */
+    private LivingEntity shoulder;
+    /** Set on launch or failed boarding, until the next selector pass stops the goal. */
     private boolean letGo;
 
     public RideShoulderGoal(PathfinderMob mob,MobBehaviour.Busy busy,Supplier<LivingEntity> owner,double speed,
@@ -60,12 +61,13 @@ public final class RideShoulderGoal extends Goal {
         return rideable(on)&&mob.distanceToSqr(on)<(double)RANGE*RANGE;
     }
     @Override public boolean canContinueToUse() {
-        return !letGo&&willing.getAsBoolean()&&rideable(owner.get())
-                &&(mob.isPassenger()||mob.distanceToSqr(owner.get())<(double)RANGE*RANGE);
+        return !letGo&&willing.getAsBoolean()&&shoulder==owner.get()&&rideable(shoulder)
+                &&(mob.isPassenger()||mob.distanceToSqr(shoulder)<(double)RANGE*RANGE);
     }
-    @Override public void start() {restless=RESTLESS_EVERY;letGo=false;}
+    @Override public void start() {shoulder=owner.get();restless=RESTLESS_EVERY;letGo=false;}
     @Override public void stop() {
-        if(mob.isPassenger()) mob.stopRiding();
+        if(shoulder!=null&&mob.getVehicle()==shoulder) mob.stopRiding();
+        shoulder=null;
         busy.setDoing(MobBehaviour.Doing.IDLE);
         mob.getNavigation().stop();
         wait=COOLDOWN;
@@ -75,16 +77,16 @@ public final class RideShoulderGoal extends Goal {
     @Override public void tick() {
         // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so after letting go the next tick must
         // not climb straight back on (force-boarding would defeat the glide that follows).
-        if(letGo) return;
-        var on=owner.get();
-        if(on==null) return;
+        if(!canContinueToUse()) return;
+        var on=shoulder;
         if(!mob.isPassenger()) {
             // THE CLIMB ON. It runs up the player the same way it runs up a tree, which is why the state is CLIMB and
             // not IDLE: the last stride before it is on the shoulder is an animal going up something vertical.
             busy.setDoing(mob.distanceToSqr(on)<9?MobBehaviour.Doing.CLIMB:MobBehaviour.Doing.IDLE);
             if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(on,speed);
             mob.getLookControl().setLookAt(on,30,30);
-            if(mob.distanceToSqr(on)<CLIMB_ON*CLIMB_ON&&on.getPassengers().isEmpty()) mob.startRiding(on,true,true);
+            // Even forced boarding can fail, e.g. when vanilla disallows a non-serializable vehicle.
+            if(mob.distanceToSqr(on)<CLIMB_ON*CLIMB_ON&&!mob.startRiding(on,true,true)) letGo=true;
             return;
         }
         // ON THE SHOULDER. It rides; it does not steer, it does not path, and its own navigation is off.
@@ -105,9 +107,9 @@ public final class RideShoulderGoal extends Goal {
     /** A shoulder a small animal could actually hold on to: a player who is standing in the world rather than
      *  swimming, flying, spectating or already carrying something. */
     private boolean rideable(LivingEntity on) {
-        if(!(on instanceof Player player)||!player.isAlive()) return false;
+        if(!(on instanceof Player player)||!player.isAlive()||player.level()!=mob.level()) return false;
         if(player.isSpectator()||player.getAbilities().flying||player.isInWater()||player.isInPowderSnow) return false;
-        return mob.isPassenger()||player.getPassengers().isEmpty();
+        return mob.isPassenger()?mob.getVehicle()==player:player.getPassengers().isEmpty();
     }
     /** How far the ground is under the owner, up to what a launch needs. */
     private int clearBelow(LivingEntity on) {

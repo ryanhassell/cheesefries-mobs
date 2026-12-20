@@ -20,16 +20,108 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.HermitCrab;
 import org.realisticworldgen.fabric.Heron;
 import org.realisticworldgen.fabric.HeronContent;
 import org.realisticworldgen.fabric.SeaOtterContent;
 import org.realisticworldgen.fabric.SeaShellsBlock;
 import org.realisticworldgen.fabric.ShoreLife;
+import org.realisticworldgen.fabric.mob.RideShoulderGoal;
+import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    @GameTest
+    public void gliderGivesUpAfterRejectedBoarding(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3))));
+        var glider=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+        glider.snapTo(owner.position());
+        var ride=new RideShoulderGoal(glider,glider,()->owner,1.2,()->!glider.isOrderedToSit());
+        helper.assertTrue(ride.canUse(),"owner in reach");
+        ride.start();
+        ride.tick();
+        helper.assertTrue(glider.getVehicle()==owner||!ride.canContinueToUse(),"rejected boarding frees the movement goal");
+        ride.stop();
+        helper.assertFalse(glider.isPassenger(),"shoulder released");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void gliderShoulderLeavesOtherVehiclesAlone(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3))));
+        var glider=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+        glider.snapTo(owner.position());
+        var ride=new RideShoulderGoal(glider,glider,()->owner,1.2,()->true);
+        helper.assertTrue(ride.canUse(),"owner in reach");
+        ride.start();
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        boat.snapTo(glider.position());
+        helper.assertTrue(glider.startRiding(boat,true,false),"glider boarded a boat before climbing");
+        ride.tick();
+        ride.stop();
+        ride.stop();
+        helper.assertTrue(glider.getVehicle()==boat,"shoulder cleanup leaves glider aboard");
+        var fresh=new RideShoulderGoal(glider,glider,()->owner,1.2,()->true);
+        helper.assertFalse(fresh.canUse(),"boat is not the owner's shoulder");
+        glider.stopRiding();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void kingfisherChecksTheFishAtSplashdown(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var perch=helper.absolutePos(new BlockPos(3,4,3));
+        var water=perch.below(2).east();
+        level.setBlockAndUpdate(perch.below(),Blocks.STONE.defaultBlockState());
+        var claims=Spots.Claims.of(level);
+        for(String change:new String[]{"wild","named","dry","riding"}) {
+            level.setBlockAndUpdate(water,Blocks.WATER.defaultBlockState());
+            var fish=SculpinContent.SCULPIN.create(level,EntitySpawnReason.NATURAL);
+            fish.getAttribute(Attributes.SCALE).setBaseValue(.75);
+            fish.snapTo(Vec3.atBottomCenterOf(water));
+            fish.setNoAi(true);
+            helper.assertTrue(level.addFreshEntity(fish),"sculpin added");
+            var bird=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.COMMAND);
+            try {
+                fish.tick();
+                fish.snapTo(Vec3.atCenterOf(water));
+                bird.snapTo(Vec3.atBottomCenterOf(perch));
+                bird.setOnGround(true);
+                bird.getGoalSelector().removeAllGoals(goal->true);
+                bird.relieved();
+                bird.tickCount=PlungeRules.SCAN_EVERY;
+                bird.getRandom().setSeed(43);
+                for(int i=0;i<3&&claims.free(water,PlungeRules.CLAIM,fish.getUUID(),1,level.getGameTime());i++) {
+                    bird.tickCount++;bird.aiStep();
+                }
+                helper.assertFalse(claims.free(water,PlungeRules.CLAIM,fish.getUUID(),1,level.getGameTime()),"dive started "+change);
+                switch(change) {
+                    case "named"->fish.setCustomName(Component.literal("Pebble"));
+                    case "dry"->level.setBlockAndUpdate(water,Blocks.AIR.defaultBlockState());
+                    case "riding"->{
+                        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+                        boat.snapTo(fish.position());
+                        helper.assertTrue(fish.startRiding(boat,true,false),"sculpin in boat");
+                    }
+                }
+                for(int i=0;i<PlungeRules.DIVE_MOST;i++) {bird.tickCount++;bird.aiStep();}
+                helper.assertTrue(claims.free(water,PlungeRules.CLAIM,fish.getUUID(),1,level.getGameTime()),"dive released its claim");
+                if(change.equals("wild"))helper.assertTrue(bird.carrying()&&fish.isRemoved(),"control dive caught the sculpin");
+                else helper.assertTrue(!bird.carrying()&&fish.isAlive(),"abandoned "+change+" fish");
+            } finally {
+                claims.release(water,PlungeRules.CLAIM,bird.getUUID());
+                if(!fish.isRemoved())fish.discard();
+            }
+        }
+        helper.succeed();
+    }
+
     private static Heron strikingHeron(GameTestHelper helper,AbstractFish fish) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(3,3,3));
