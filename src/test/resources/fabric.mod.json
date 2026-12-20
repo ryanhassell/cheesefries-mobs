@@ -32,6 +32,8 @@
     "org.realisticworldgen.fabric.fauna.RainMemoryGameTests",
     "org.realisticworldgen.fabric.OrcaSpyhopGameTests",
     "org.realisticworldgen.fabric.fauna.ElephantSprayGameTests",
+    "org.realisticworldgen.fabric.WalrusShelterGameTests",
+    "org.realisticworldgen.fabric.fauna.GiraffeBrowseLessonGameTests",
     "org.realisticworldgen.fabric.fauna.SharedStockGameTests"
   ]}
 }
