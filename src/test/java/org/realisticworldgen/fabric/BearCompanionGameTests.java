@@ -224,8 +224,8 @@ public class BearCompanionGameTests {
                 helper.assertTrue(bear.isTame()&&bear.isOwnedBy(owner)&&bear.isPersistenceRequired()&&!LandStock.stocked(bear),"persistent owner");
                 helper.assertFalse(bear.isInLove()||bear.angry()||bear.retreating()||bear.canAttack(owner)
                         ||bear.provoked(owner)!=null||bear.getTarget()!=null,"no lingering wild behavior");
-                helper.assertFalse(bear.getGoalSelector().getAvailableGoals().stream()
-                        .anyMatch(goal->goal.getGoal() instanceof RaidNestGoal),"tamed bear leaves apiaries alone");
+                helper.assertTrue(bear.getGoalSelector().getAvailableGoals().stream()
+                        .filter(goal->goal.getGoal() instanceof RaidNestGoal).count()==1,"one companion hive goal");
                 stranger.setItemInHand(MAIN_HAND,new ItemStack(food));
                 helper.assertFalse(use(bear,stranger,MAIN_HAND)||stranger.getMainHandItem().isEmpty(),"no retaming");
                 stranger.setItemInHand(MAIN_HAND,ItemStack.EMPTY);

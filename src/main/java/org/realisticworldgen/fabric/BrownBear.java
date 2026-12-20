@@ -67,7 +67,6 @@ import org.realisticworldgen.fabric.mob.PlayFightGoal;
 import org.realisticworldgen.fabric.mob.RaidNestGoal;
 import org.realisticworldgen.fabric.mob.RestGoal;
 import org.realisticworldgen.fabric.mob.RoamGoal;
-import org.realisticworldgen.fabric.mob.MarkTreeGoal;
 import org.realisticworldgen.fabric.mob.RubTreeGoal;
 import org.realisticworldgen.fabric.mob.SniffAirGoal;
 import org.realisticworldgen.fabric.mob.StripBerriesGoal;
@@ -110,7 +109,7 @@ import java.util.UUID;
  *      GRAZES -- grass, sedge, ferns, forbs and the roots in soft ground, head down and drifting over a meadow
  *      ({@link GrazeGoal}), with the ground left as it was. No digging and no churned earth.</li>
  *  <li>SCRATCHES A TREE, now and then, and the same tree: rears with its back to the trunk and works itself up and
- *      down it, or stands to it and rakes it with its claws ({@link RubTreeGoal}). A back rub leaves the tree as it was; a rake strips the log it works ({@link org.realisticworldgen.fabric.mob.BarkStrip}).</li>
+ *      down it, or stands to it and rakes it with its claws ({@link RubTreeGoal}). Both leave the tree unchanged.</li>
  *  <li>STANDS UP TO SCENT THE AIR when it catches something it cannot place, or just to check the wind
  *      ({@link SniffAirGoal}); once it has placed a player it is no longer surprised by them, and walks away.</li>
  *  <li>LIES UP in a day bed it keeps under cover, in the heat of the day and through part of the night
@@ -195,6 +194,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     /** How many fish the fishing goal has landed since this bear spawned (a report, not saved). */
     public int fishLanded() {return fishing==null?0:fishing.landed();}
     private boolean foraging;
+    private int honeyRest;
+    private static final int HONEY_REST=20*90;
     private int angry,seen,near=Integer.MAX_VALUE;
     private int warning,retreat,afterHit;
     private UUID frightenedBy;
@@ -203,6 +204,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     public boolean blackBear() {return getType()==BrownBearContent.BLACK_BEAR;}
     private EntityType<BrownBear> familyType() {return blackBear()?BrownBearContent.BLACK_BEAR:BrownBearContent.BROWN_BEAR;}
     public boolean retreating() {return retreat>0;}
+    boolean pursuing() {return warning==0&&!retreating()&&getTarget()!=null&&canAttack(getTarget());}
 
     private void backDown() {
         angry=warning=denCharge=0;
@@ -304,6 +306,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         goalSelector.addGoal(0,new FloatGoal(this));
         // Winter first: a denned bear does nothing else, and the goal holds MOVE, LOOK and JUMP so nothing can start.
         goalSelector.addGoal(1,denGoal);
+        goalSelector.addGoal(1,new BearClimbing(this));
         goalSelector.addGoal(1,new AvoidEntityGoal<>(this,Player.class,24F,1.5,1.65,
                 living->retreat>0&&living.getUUID().equals(frightenedBy)));
         goalSelector.addGoal(2,new MeleeAttackGoal(this,1.35,true) {
@@ -314,15 +317,13 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         });
         // A CUB keeps up with its mother before anything else.
         goalSelector.addGoal(2,new FollowMotherGoal(this,this::motherOf,7,3.5,1.0,1.35));
+        registerTreeGoals(false);
         // THE FOOD, while it is hungry, the easiest first.
         fishing=new FishTheShallowsGoal(this,this,1.0,()->grown()&&(hungry()||gorging()),this::tookFish,this::tookRoe);
         goalSelector.addGoal(3,fishing);
         goalSelector.addGoal(4,new org.realisticworldgen.fabric.mob.ScavengeGoal(this,1.0,32,true,
                 ()->grown()&&hungry(),()->ate(BELLY_CARRION)));
         goalSelector.addGoal(4,new StripBerriesGoal(this,this,1.0,()->grown()&&hungry()&&berrySeason(),this::ateBerries));
-        var climbing=new BearClimbing(this);
-        goalSelector.addGoal(5,new RaidNestGoal(this,this,1.0,()->!isTame()&&grown()&&hungry(),this::ateComb).climbing(climbing));
-        goalSelector.addGoal(9,climbing);
         goalSelector.addGoal(6,new GrazeGoal(this,this,.7,()->grown()?hungry():motherFeeding(),GrazeGoal::forage,this::grazed));
         // "Otherwise wants nothing to do with a player": it walks away, and only while it has no reason to stand.
         goalSelector.addGoal(7,new AvoidEntityGoal<>(this,Player.class,(float)AVOID,1.0,1.3,
@@ -332,18 +333,6 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         goalSelector.addGoal(8,new SniffAirGoal(this,this,BrownBear::worthScenting,SURPRISE+2,24,70,500,120,
                 ()->grown()&&!foraging&&!resting(),this::placed));
         goalSelector.addGoal(8,new PlayFightGoal(this,this,1.1,this::playful));
-        // The tree: a back rubbed on it (the tree unchanged), or a claw sharpening down it, which strips the log it rakes.
-        goalSelector.addGoal(9,new RubTreeGoal(this,this,kept(()->tree,p->tree=p),.85,
-                ()->grown()&&belly>.3F&&!resting()&&random.nextInt(12)==0,2400).onRake(this::scratch));
-        // R304: "it rakes claw marks down a tree at the edge of its range AND RETURNS TO THE SAME TREE". The second
-        // half is the requirement, so this goal keeps the SAME tree the rub goal keeps -- one landmark an animal, not
-        // two -- and leaves CLAW MARKS on the face it reared against, deepening them a level on every return, so an
-        // old bear's tree looks like an old bear's tree. Until this was wired the rake animation played (RubTreeGoal
-        // sets Doing.MARK) and nothing was ever left on the world: the block was registered and placed by nothing.
-        goalSelector.addGoal(9,new MarkTreeGoal(this,this,kept(()->tree,p->tree=p),.85,
-                ()->grown()&&!resting(),
-                (trunk,side)->ClawMarksBlock.deepen(level().getBlockState(trunk.relative(side)),
-                        WorldgenContent.CLAW_MARKS.defaultBlockState(),side)).onRake(this::scratch));
         goalSelector.addGoal(10,new RestGoal(this,this,kept(()->bed,p->bed=p),.8,this::drowsy,this::disturbed,
                 this::spell,900));
         goalSelector.addGoal(11,new RoamGoal(this,.8,12,28,()->roamRange(ownDen&&den!=null),()->home,500,this::free));
@@ -732,7 +721,20 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         berryFaceTicks=berryPawsTicks=HONEY_TICKS;
         syncResidue();
     }
+    // A full hive is a treat even after a meal. Keep an owned bear near its player and let
+    // sitting, breeding and combat interrupt. A change of ownership cancels the old goal.
+    private void registerTreeGoals(boolean companion) {
+        var climb=new BearClimbing(this);
+        goalSelector.addGoal(3,new RaidNestGoal(this,this,1.0,
+                ()->isTame()==companion&&grown()&&honeyRest==0&&waitingForGround==0&&climb.canSeekHoney(),
+                this::ateComb).climbing(climb));
+        goalSelector.addGoal(companion?5:9,new RubTreeGoal(this,this,this,.85,
+                ()->grown()&&climb.canSeekHoney()&&(companion?distanceToSqr(getOwner())<16:belly>.3F)
+                        &&random.nextInt(8)==0,2400).onRake(this::scratch));
+    }
+
     private void ateComb(ItemStack comb) {
+        honeyRest=HONEY_REST;
         ate(BELLY_COMB*comb.getCount());
         takeComb();
     }
@@ -989,6 +991,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     @Override public void aiStep() {
         super.aiStep();
         if(!level().isClientSide()) {
+            if(honeyRest>0) honeyRest--;
             if(entityData.get(RESIDUE)!=0) {
                 if(isInWater()) stickyTicks=honeyPawsTicks=berryFaceTicks=berryPawsTicks=0;
                 else {
@@ -1159,7 +1162,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             return;
         }
         goalSelector.addGoal(0,new FloatGoal(this));
-        goalSelector.addGoal(1,new MeleeAttackGoal(this,1.35,true));
+        goalSelector.addGoal(1,new BearClimbing(this));
+        goalSelector.addGoal(2,new MeleeAttackGoal(this,1.35,true));
         // A wild raid already holds MOVE during feeding. Hand-fed companions sit until finished or called to fight.
         goalSelector.addGoal(2,new Goal() {
             {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
@@ -1175,7 +1179,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
             @Override public boolean canContinueToUse() {return freeToFollow()&&super.canContinueToUse();}
         });
-        goalSelector.addGoal(5,new BearClimbing(this));
+        registerTreeGoals(true);
         goalSelector.addGoal(6,new LookAtPlayerGoal(this,Player.class,8) {
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
         });
@@ -1401,6 +1405,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         super.addAdditionalSaveData(out);
         out.putFloat("Condition",condition);
         out.putFloat("Belly",belly);
+        if(honeyRest>0) out.putInt("HoneyRest",honeyRest);
         if(stickyTicks>0) out.putInt("HoneyTicks",stickyTicks);
         if(honeyPawsTicks>0) out.putInt("HoneyPawsTicks",honeyPawsTicks);
         if(berryFaceTicks>0) out.putInt("BerryFaceTicks",berryFaceTicks);
@@ -1424,6 +1429,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         super.readAdditionalSaveData(in);
         condition=Math.clamp(in.getFloatOr("Condition",.55F),0,1);
         belly=Math.clamp(in.getFloatOr("Belly",.6F),0,1);
+        honeyRest=Math.clamp(in.getIntOr("HoneyRest",0),0,HONEY_REST);
         stickyTicks=Math.clamp(in.getIntOr("HoneyTicks",0),0,HONEY_TICKS);
         honeyPawsTicks=Math.clamp(in.getIntOr("HoneyPawsTicks",0),0,HONEY_TICKS);
         berryFaceTicks=Math.clamp(in.getIntOr("BerryFaceTicks",0),0,HONEY_TICKS);

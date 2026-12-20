@@ -20,6 +20,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.RaidNestGoal;
+import org.realisticworldgen.fabric.mob.RubTreeGoal;
 
 import java.util.List;
 
@@ -130,14 +131,14 @@ public class BearClimbingGameTests {
             for(int i=0;i<30;i++) {bear.tickCount++;bear.aiStep();}
             helper.assertTrue(bear.isEatingComb()&&bear.onGround()&&bear.getHealth()==bear.getMaxHealth(),"land and eat");
             helper.assertTrue(level.getBlockState(hive)==full&&bear.getGoalSelector().getAvailableGoals().stream()
-                    .noneMatch(g->g.getGoal() instanceof RaidNestGoal),"pet abandons the raid");
+                    .noneMatch(g->g.isRunning()&&g.getGoal() instanceof RaidNestGoal),"pet abandons its wild raid");
             level.setBlockAndUpdate(hive,Blocks.AIR.defaultBlockState());
         }
         helper.succeed();
     }
 
     @GameTest
-    public void petsClimbOnlyWhenFree(GameTestHelper helper) {
+    public void petsNeverClimbAtRandom(GameTestHelper helper) {
         var at=tree(helper);
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);
         for(var type:SPECIES) for(boolean cub:new boolean[]{false,true}) {
@@ -160,7 +161,7 @@ public class BearClimbingGameTests {
                 bear.aiStep();
                 climbed|=bear.isTreeClimbing()&&bear.getY()>at.getY()+1.8;
             }
-            helper.assertTrue(climbed&&!bear.isTreeClimbing()&&bear.onGround(),"free pet climbed and returned");
+            helper.assertFalse(climbed||bear.isTreeClimbing(),"no idle climbing");
         }
         helper.succeed();
     }
@@ -171,6 +172,11 @@ public class BearClimbingGameTests {
         var at=tree(helper);
         var bear=bear(helper,at,BrownBearContent.BLACK_BEAR);
         var climb=new BearClimbing(bear);
+        helper.assertFalse(climb.canUse(),"wild bears do not climb at random");
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(bear.position().add(2,0,0));
+        bear.hurtServer(level,player.damageSources().playerAttack(player),1);
+        helper.assertTrue(bear.retreating(),"black bear flees");
         var log=at.north().above();
         for(var block:List.of(Blocks.STONE.defaultBlockState(),Blocks.OAK_LOG.defaultBlockState()
                 .setValue(BlockStateProperties.AXIS,Direction.Axis.X))) {
@@ -180,13 +186,131 @@ public class BearClimbingGameTests {
         }
         level.setBlockAndUpdate(log,Blocks.OAK_LOG.defaultBlockState());
         bear.tickCount+=1000;
-        helper.assertTrue(climb.canUse(),"wild climb");
+        helper.assertTrue(climb.canUse(),"escape up the tree");
         climb.start();
         climb.tick();
         helper.assertTrue(bear.isTreeClimbing(),"latched");
         level.setBlockAndUpdate(log,Blocks.AIR.defaultBlockState());
         climb.tick();
         helper.assertFalse(bear.isTreeClimbing()||climb.canContinueToUse(),"loss of support releases grip");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void fullBearsSeekHoneyAndComeDown(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=tree(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at.east()));
+        for(int x=-1;x<=1;x++) for(int z=2;z<=4;z++)
+            level.setBlockAndUpdate(at.offset(x,-1,z),Blocks.GRASS_BLOCK.defaultBlockState());
+        for(var type:SPECIES) for(boolean pet:new boolean[]{true,false}) for(int height:new int[]{1,5}) {
+            var pos=at.above(height);
+            var full=(height==1?Blocks.BEEHIVE:Blocks.BEE_NEST).defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+            level.setBlockAndUpdate(pos,full);
+            var bear=bear(helper,at.south(4),type);
+            var data=new CompoundTag();
+            data.putFloat("Belly",1F);
+            bear.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+            if(pet) bear.tame(owner);
+            boolean climbed=false;
+            for(int tick=1;tick<=380&&!bear.isEatingComb();tick++) {
+                bear.tickCount=tick;
+                bear.aiStep();
+                climbed|=bear.isTreeClimbing();
+            }
+            helper.assertTrue(bear.isEatingComb()&&bear.hasHoneyPaws()&&bear.honeyed()&&bear.onGround()
+                    &&climbed==(height==5),"full "+type+" pet="+pet+" height="+height+" at "+bear.position()+" doing "+bear.doing());
+            helper.assertTrue(level.getBlockState(pos)==full.setValue(BeehiveBlock.HONEY_LEVEL,0),"harvest leaves colony");
+            level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void petRaidRespectsCommandsAndSmoke(GameTestHelper helper) {
+        var at=tree(helper);
+        var level=helper.getLevel();
+        var pos=at.above(2);
+        var full=Blocks.BEEHIVE.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var pet=bear(helper,at.south(),BrownBearContent.BLACK_BEAR);
+        owner.snapTo(pet.position().add(1,0,0));
+        pet.tame(owner);
+        var raid=pet.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(RaidNestGoal.class::isInstance).findFirst().orElseThrow();
+        level.setBlockAndUpdate(pos,full);
+        pet.setOrderedToSit(true);
+        helper.assertFalse(raid.canUse(),"stay");
+        pet.setOrderedToSit(false);
+        owner.snapTo(pet.position().add(12,0,0));
+        helper.assertFalse(raid.canUse(),"distant owner");
+        owner.snapTo(pet.position().add(1,0,0));
+        level.setBlockAndUpdate(at,Blocks.CAMPFIRE.defaultBlockState());
+        helper.assertFalse(raid.canUse(),"smoke");
+        level.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
+        pet.tickCount+=RaidNestGoal.LOOK_EVERY;
+        helper.assertTrue(raid.canUse(),"unprotected hive");
+        raid.start();
+        pet.setOrderedToSit(true);
+        helper.assertFalse(raid.canContinueToUse(),"stay interrupts raid");
+        raid.stop();
+        helper.assertTrue(level.getBlockState(pos)==full,"hive intact");
+        level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
+    @GameTest
+    public void scratchingKeepsBarkAndAir(GameTestHelper helper) {
+        var at=tree(helper);
+        var level=helper.getLevel();
+        var trunk=at.north();
+        for(var type:SPECIES) {
+            var animal=bear(helper,at,type);
+            animal.keep(trunk);
+            var goal=new RubTreeGoal(animal,animal,animal,.85,()->true,0);
+            int[] hits={0};
+            goal.onRake(i->hits[0]++);
+            for(int trial=0;trial<50&&hits[0]==0;trial++) {
+                helper.assertTrue(goal.canUse(),"trunk reachable");
+                goal.start();
+                for(int i=0;i<210&&goal.canContinueToUse();i++) goal.tick();
+                goal.stop();
+            }
+            helper.assertTrue(hits[0]==5,"all five strikes");
+            for(int h=0;h<=5;h++) helper.assertTrue(level.getBlockState(trunk.above(h)).is(Blocks.OAK_LOG)
+                    &&level.getBlockState(at.above(h)).isAir(),"unchanged trunk and empty space at "+h);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void climbToPursueOnlyAnExistingElevatedTarget(GameTestHelper helper) {
+        var at=tree(helper);
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at.east()));
+        for(var type:SPECIES) {
+            var bear=bear(helper,at,type);
+            bear.tame(owner);
+            var climb=bear.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(BearClimbing.class::isInstance).map(BearClimbing.class::cast).findFirst().orElseThrow();
+            var zombie=net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level,EntitySpawnReason.COMMAND);
+            zombie.snapTo(bear.position().add(.4,0,0));
+            bear.setTarget(zombie);
+            helper.assertFalse(climb.canUse(),"ground target stays a normal chase");
+            zombie.snapTo(bear.position().add(5,3,0));
+            helper.assertFalse(climb.canUse(),"unrelated trunk ignored");
+            bear.tickCount+=30;
+            zombie.snapTo(bear.position().add(.3,3,0));
+            boolean reached=false;
+            for(int i=0;i<60&&zombie.getHealth()==zombie.getMaxHealth();i++) {
+                bear.tickCount++;
+                bear.aiStep();
+                reached|=bear.isTreeClimbing()&&bear.getY()>at.getY()+1;
+            }
+            helper.assertTrue(reached&&zombie.getHealth()<zombie.getMaxHealth(),"climb to reach opponent");
+        }
         helper.succeed();
     }
 }

@@ -36,13 +36,10 @@ import java.util.EnumSet;
  *  answering one of ours -- and it is done by setting a target on the bees that are already there rather than by any
  *  change to the Bee class. Bees from another colony stay out of it. Campfire smoke protects both kinds of hive.
  *
- *  <h2>Cheap</h2>
- *  The search is a block scan, so it happens at most once every {@link #LOOK_EVERY} ticks and only when the animal is
- *  hungry enough to want it; between searches the goal costs one integer decrement. The scan itself is a shell walk
- *  out from the animal rather than a cube, so a nest three blocks away costs a handful of block reads. */
+ *  Only loaded chunks are inspected. Search their block entities, keeping the nearest eligible colony. */
 public final class RaidNestGoal extends Goal {
     /** How often the animal may LOOK for a nest, in ticks. */
-    public static final int LOOK_EVERY=200;
+    public static final int LOOK_EVERY=40;
     /** How far it will look, and how close it has to be to work at one. */
     public static final int RANGE=16,REACH=3;
     /** Passes it takes to open a nest, and the ticks a pass takes. R304: it TEARS the nest open, which is work, and a
@@ -57,20 +54,20 @@ public final class RaidNestGoal extends Goal {
     private final PathfinderMob mob;
     private final MobBehaviour.Busy busy;
     private final double speed;
-    private final java.util.function.BooleanSupplier hungry;
+    private final java.util.function.BooleanSupplier willing;
     private final java.util.function.Consumer<ItemStack> ate;
     private BearClimbing climbing;
     private BlockPos nest;
     private BeehiveBlockEntity colony;
-    private int look,pass,timer,fed,walking;
+    private int nextSearch,pass,timer,fed,walking;
     /** How long it will walk at a nest it cannot reach before it gives it up. */
     public static final int WALK_LIMIT=300;
 
-    /** @param hungry the cheap question asked before any search: an animal that has just fed does not rob a nest.
+    /** @param willing the cheap question asked before any search: an animal that has just fed does not rob a nest.
      *  @param ate what it got, handed to the animal so a bear can gorge and a badger can carry it off. */
     public RaidNestGoal(PathfinderMob mob,MobBehaviour.Busy busy,double speed,
-                        java.util.function.BooleanSupplier hungry,java.util.function.Consumer<ItemStack> ate) {
-        this.mob=mob;this.busy=busy;this.speed=speed;this.hungry=hungry;this.ate=ate;
+                        java.util.function.BooleanSupplier willing,java.util.function.Consumer<ItemStack> ate) {
+        this.mob=mob;this.busy=busy;this.speed=speed;this.willing=willing;this.ate=ate;
         setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.LOOK));
     }
 
@@ -80,9 +77,9 @@ public final class RaidNestGoal extends Goal {
     @Override public boolean canUse() {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
         if(!(mob.level() instanceof ServerLevel level)) return false;
-        if(--look>0) return false;
-        look=LOOK_EVERY;
-        if(!hungry.getAsBoolean()||!NaturalSite.griefing(level)) return false;
+        if(mob.tickCount<nextSearch) return false;
+        if(!willing.getAsBoolean()||!NaturalSite.griefing(level)) return false;
+        nextSearch=mob.tickCount+LOOK_EVERY;
         colony=find(level);
         if(colony==null) return false;
         nest=colony.getBlockPos();
@@ -166,23 +163,28 @@ public final class RaidNestGoal extends Goal {
     /** A ripe hive or nest, nearest first. Never load a chunk to look for food. */
     private BeehiveBlockEntity find(ServerLevel level) {
         var from=mob.blockPosition();
-        var cursor=new BlockPos.MutableBlockPos();
-        for(int r=0;r<=RANGE;r++) {
-            for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
-                if(r>0&&Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
-                cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz);
-                if(!level.hasChunk(cursor.getX()>>4,cursor.getZ()>>4)) continue;
-                for(int dy=-4;dy<=6;dy++) {
-                    cursor.setY(from.getY()+dy);
-                    var hive=available(level,cursor);
-                    if(hive!=null) return hive;
+        BeehiveBlockEntity nearest=null;
+        double best=Double.POSITIVE_INFINITY;
+        for(int cx=(from.getX()-RANGE)>>4;cx<=(from.getX()+RANGE)>>4;cx++)
+            for(int cz=(from.getZ()-RANGE)>>4;cz<=(from.getZ()+RANGE)>>4;cz++) {
+                var chunk=level.getChunkSource().getChunkNow(cx,cz);
+                if(chunk==null) continue;
+                for(var entity:chunk.getBlockEntities().values()) {
+                    if(!(entity instanceof BeehiveBlockEntity hive)||hive.isRemoved()) continue;
+                    var pos=hive.getBlockPos();
+                    int dy=pos.getY()-from.getY();
+                    if(dy< -4||dy>6||Math.abs(pos.getX()-from.getX())>RANGE||Math.abs(pos.getZ()-from.getZ())>RANGE) continue;
+                    double distance=pos.distToCenterSqr(mob.position());
+                    if(distance>=best||climbing!=null&&!climbing.withinOwnerRange(pos)||available(level,pos)!=hive) continue;
+                    nearest=hive;
+                    best=distance;
                 }
             }
-        }
-        return null;
+        return nearest;
     }
     private boolean mayRaid(ServerLevel level) {
-        return !LandStock.stocked(mob)&&hungry.getAsBoolean()&&NaturalSite.griefing(level)
+        return !LandStock.stocked(mob)&&willing.getAsBoolean()&&NaturalSite.griefing(level)
+                &&(climbing==null||climbing.withinOwnerRange(nest))
                 &&level.hasChunk(nest.getX()>>4,nest.getZ()>>4)&&available(level,nest)==colony;
     }
 
