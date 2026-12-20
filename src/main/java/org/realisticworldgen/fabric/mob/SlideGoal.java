@@ -57,6 +57,7 @@ public final class SlideGoal extends Goal {
     private final double speed;
     private Direction downhill;
     private int think,since,run,timer;
+    private final OtterBank.Approach walk=new OtterBank.Approach();
     /** OTTER-SWIM 2.3. An animal's own say on whether it feels like a slide now, and the least gap between two sessions in
      *  ticks. Both off by default (every other user of this goal is unchanged). */
     private java.util.function.BooleanSupplier gate;
@@ -80,6 +81,7 @@ public final class SlideGoal extends Goal {
         think=THINK_EVERY;
         if(since<WANT_EVERY) return false;
         var top=keeps.kept();
+        if(top!=null&&!mob.level().isLoaded(top)) return false;
         if(top==null||(downhill=wayDown(mob.level(),top))==null) {
             var found=find();
             if(found==null) return false;
@@ -91,7 +93,7 @@ public final class SlideGoal extends Goal {
     }
     @Override public boolean canContinueToUse() {return keeps.kept()!=null&&run<RUNS;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
-    @Override public void start() {run=0;timer=0;busy.setDoing(MobBehaviour.Doing.IDLE);}
+    @Override public void start() {run=0;timer=0;walk.begin(mob.tickCount);busy.setDoing(MobBehaviour.Doing.IDLE);}
     @Override public void stop() {
         lastEnd=mob.tickCount;
         since=0;run=0;timer=0;busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();
@@ -101,23 +103,27 @@ public final class SlideGoal extends Goal {
         var top=keeps.kept();
         if(top==null||downhill==null) return;
         var level=(ServerLevel)mob.level();
+        if(!level.isLoaded(top)||gate!=null&&!gate.getAsBoolean()) {run=RUNS;return;}
         // Up the bank to the top of the chute, every time: an otter walks back up to slide down again, which is the
         // half of the behaviour that makes it read as play rather than as travel.
         if(timer==0&&!mob.blockPosition().closerThan(top.above(),2)) {
             busy.setDoing(MobBehaviour.Doing.IDLE);
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(top.getX()+.5,top.getY()+1,top.getZ()+.5,speed);
+            if(walk.expired(mob.tickCount)) {run=RUNS;return;}
+            if(mob.getNavigation().isDone()&&walk.tryPath(mob.tickCount))
+                mob.getNavigation().moveTo(top.getX()+.5,top.getY()+1,top.getZ()+.5,speed);
             return;
         }
         mob.getNavigation().stop();
         busy.setDoing(MobBehaviour.Doing.SLIDE);
         busy.setDoingPhase(timer/(float)RUN_TICKS);
         if(timer==0) {
+            if(wayDown(level,top)!=downhill) {run=RUNS;return;}
             MobBehaviour.faceAway(mob,mob);
             float yaw=downhill.toYRot();
             mob.setYRot(yaw);mob.yBodyRot=yaw;mob.yHeadRot=yaw;
             level.playSound(null,top,org.realisticworldgen.fabric.AtmosphereContent.voice("river_otter","slide"),
                     SoundSource.NEUTRAL,.9F,.95F+mob.getRandom().nextFloat()*.1F);
-            wear(level,top);
+            if(OtterBank.mayAlter(LandStock.stocked(mob),NaturalSite.griefing(level))) wear(level,top);
         }
         // On its belly, going down: the shove is along the chute and the animal is not allowed to stop until it is in
         // the water, which is what the chute's own friction does for anything else that steps on one.
@@ -125,6 +131,7 @@ public final class SlideGoal extends Goal {
         if(++timer<RUN_TICKS&&!mob.isInWater()) return;
         timer=0;
         run++;
+        walk.begin(mob.tickCount);
     }
 
     /** Lays and deepens the chute: from the top of the bank, down the line, following the ground until the water. */
@@ -134,16 +141,19 @@ public final class SlideGoal extends Goal {
             var state=level.getBlockState(at);
             if(level.getFluidState(at).is(FluidTags.WATER)) break;
             if(MudChuteBlock.wearable(state)||state.getBlock() instanceof MudChuteBlock) {
-                level.setBlock(at,MudChuteBlock.worn(state,downhill),Block.UPDATE_ALL);
+                var worn=MudChuteBlock.worn(state,downhill);
+                if(worn!=state&&!level.setBlock(at,worn,Block.UPDATE_ALL)) break;
+                if(level.getBlockState(at)!=worn) break;
                 // The turf over a chute goes: that is what worn means.
                 // The turf and the plants on it -- never water, which is replaceable too, and never a plant a pond's
                 // edge stands against (RunningWater).
                 var over=level.getBlockState(at.above());
-                if(!over.isAir()&&over.canBeReplaced()&&over.getFluidState().isEmpty()
+                if(OtterBank.turf(over)&&over.canBeReplaced()&&over.getFluidState().isEmpty()
                         &&!org.realisticworldgen.fabric.RunningWater.releases(level,at.above()))
                     level.setBlock(at.above(),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),Block.UPDATE_ALL);
             }
             var next=at.relative(downhill);
+            if(!level.isLoaded(next)) break;
             // Follow the ground down, at most a block a step.
             if(level.getBlockState(next).isSolid()) next=next.above();
             else if(!level.getBlockState(next.below()).isSolid()&&!level.getFluidState(next.below()).is(FluidTags.WATER))
@@ -163,6 +173,7 @@ public final class SlideGoal extends Goal {
             var at=top;
             for(int step=1;step<=RUN_MOST+DROP_MOST;step++) {
                 at=at.relative(way);
+                if(!level.hasChunkAt(at)) break;
                 // Down at most a block a step, and never up: a chute goes one way.
                 int fell=0;
                 while(fell<2&&!level.getBlockState(at.below()).isSolid()
@@ -184,6 +195,7 @@ public final class SlideGoal extends Goal {
         for(int r=1;r<=RANGE;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                if(!level.isLoaded(cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz))) continue;
                 for(int dy=DROP_MOST;dy>=0;dy--) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
                     if(!level.getBlockState(cursor.above()).isAir()) continue;
