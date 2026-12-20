@@ -10,12 +10,52 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    @GameTest
+    public void leafcuttersLoseTheirSharedLeafBetweenGoalChecks(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var home=helper.absolutePos(new BlockPos(1,3,3));
+        var leaf=home.east(4);
+        for(int i=0;i<=4;i++)level.setBlockAndUpdate(home.east(i).below(),Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(leaf,Blocks.OAK_LEAVES.defaultBlockState());
+
+        var cutter=LeafcutterContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        var scout=LeafcutterContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        var carrier=LeafcutterContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        SpawnGroupData group=null;
+        for(var ant:new Leafcutter[]{cutter,scout,carrier}) {
+            ant.snapTo(Vec3.atBottomCenterOf(home));
+            group=ant.finalizeSpawn(level,level.getCurrentDifficultyAt(home),EntitySpawnReason.NATURAL,group);
+            ant.tickCount=40;
+            ant.setOnGround(true);
+        }
+        for(var ant:new Leafcutter[]{cutter,carrier}) {
+            ant.getGoalSelector().tick();
+            ant.snapTo(Vec3.atBottomCenterOf(leaf.west()));
+            for(int i=0;i<11;i++)ant.getGoalSelector().tick();
+        }
+        helper.assertTrue(cutter.task()==Leafcutter.CUT,"one tick left to cut");
+        carrier.getGoalSelector().tick();
+        helper.assertTrue(carrier.laden(),"the other ant has finished cutting");
+
+        level.removeBlock(leaf,false);
+        scout.getGoalSelector().tick(); // Clears the shared target while the next scan is on cooldown.
+        cutter.getGoalSelector().tickRunningGoals(false);
+        helper.assertFalse(cutter.laden(),"no load from a missing leaf");
+        cutter.getGoalSelector().tick();
+        helper.assertTrue(cutter.task()==Leafcutter.SEARCH&&cutter.deliveries()==0,"abandoned the cut");
+        carrier.snapTo(Vec3.atBottomCenterOf(home));
+        for(int i=0;i<9;i++)carrier.getGoalSelector().tick();
+        helper.assertTrue(cutter.deliveries()==1,"the colony still receives the finished load");
+        helper.succeed();
+    }
+
     @GameTest
     public void everyDietCanRaiseYoung(GameTestHelper helper) {
         var level=helper.getLevel();
@@ -91,8 +131,8 @@ public class WildlifeBreedingGameTests {
                 for(int y=chunk.getSectionIndex(at.getY()-6);y<=chunk.getSectionIndex(at.getY()+10);y++) {
                     var section=chunk.getSection(y);
                     var original=section.copy();
-                    restore.add(()->section.fillBiome(original::getBiome,0,0,0));
-                    section.fillBiome((a,b,c)->plains,0,0,0);
+                    restore.add(()->section.fillBiomesFromNoise(original::getNoiseBiome,0,0,0));
+                    section.fillBiomesFromNoise((a,b,c)->plains,0,0,0);
                 }
             }
             level.environmentAttributes().invalidateTickCache();
