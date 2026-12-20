@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -14,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.CanaryAir;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 
@@ -67,12 +70,16 @@ public final class CanaryContent {
         @Override public InteractionResult interactLivingEntity(ItemStack stack,Player player,LivingEntity target,InteractionHand hand) {
             if(!(target instanceof Canary canary)||canary.isBaby()||!canary.isAlive()) return InteractionResult.PASS;
             if(player.level() instanceof ServerLevel level) {
+                var caged=new ItemStack(CAGED_CANARY);
+                Bucketable.saveDefaultDataToBucketTag(canary,caged);
                 canary.discard();
                 level.playSound(null,canary.getX(),canary.getY(),canary.getZ(),SoundEvents.PARROT_IMITATE_PHANTOM,SoundSource.NEUTRAL,.6F,1.8F);
-                stack.shrink(1);
-                var caged=new ItemStack(CAGED_CANARY);
-                if(stack.isEmpty()) player.setItemInHand(hand,caged);
-                else if(!player.getInventory().add(caged)) player.drop(caged,false,net.minecraft.util.Prediction.SERVER_ONLY);
+                // Player.interactOn clears the hand if the original stack becomes empty.
+                if(stack.getCount()==1) player.setItemInHand(hand,caged);
+                else {
+                    stack.shrink(1);
+                    if(!player.getInventory().add(caged)) player.drop(caged,false,net.minecraft.util.Prediction.SERVER_ONLY);
+                }
             }
             return InteractionResult.SUCCESS;
         }
@@ -83,10 +90,18 @@ public final class CanaryContent {
         @Override public InteractionResult useOn(UseOnContext context) {
             if(!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
             var at=context.getClickedPos().relative(context.getClickedFace());
-            var bird=CANARY.spawn(level,at,EntitySpawnReason.SPAWN_ITEM_USE);
+            if(!level.isInWorldBounds(at)||!level.getWorldBorder().isWithinBounds(at)||!level.hasChunkAt(at)
+                    ||!level.getFluidState(at).isEmpty()||!level.noCollision(CANARY.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(at))))
+                return InteractionResult.FAIL;
+            var bird=CANARY.create(level,null,at,EntitySpawnReason.SPAWN_ITEM_USE,false,false);
             if(bird==null) return InteractionResult.FAIL;
             var player=context.getPlayer();
             var stack=context.getItemInHand();
+            var name=stack.get(DataComponents.CUSTOM_NAME);
+            if(name!=null) bird.setCustomName(name);
+            var saved=stack.get(DataComponents.BUCKET_ENTITY_DATA);
+            if(saved!=null) Bucketable.loadDefaultDataFromBucketTag(bird,saved.copyTag());
+            if(!bird.isAlive()||!level.addFreshEntity(bird)) return InteractionResult.FAIL;
             var empty=new ItemStack(CANARY_CAGE);
             stack.shrink(1);
             if(player!=null) {

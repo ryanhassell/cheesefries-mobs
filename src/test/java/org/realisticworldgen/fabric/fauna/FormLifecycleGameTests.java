@@ -197,6 +197,62 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void cagedCanaryCannotBeReleasedIntoStone(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        var hand=InteractionHand.MAIN_HAND;
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos.above(),Blocks.STONE.defaultBlockState());
+        player.setItemInHand(hand,new ItemStack(CanaryContent.CAGED_CANARY));
+        var result=player.getItemInHand(hand).useOn(new net.minecraft.world.item.context.UseOnContext(player,hand,hit));
+        helper.assertTrue(!result.consumesAction()&&player.getItemInHand(hand).is(CanaryContent.CAGED_CANARY)
+                &&level.getEntitiesOfClass(Canary.class,player.getBoundingBox().inflate(3)).isEmpty(),
+                "obstructed release must leave bird in hand");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void canaryCaptureKeepsNameHealthAndOneCage(GameTestHelper helper) {
+        for(var hand:InteractionHand.values()) captureAndRelease(helper,hand);
+        helper.succeed();
+    }
+
+    private void captureAndRelease(GameTestHelper helper,InteractionHand hand) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        for(int slot=0;slot<net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE;slot++)
+            player.getInventory().setItem(slot,new ItemStack(Items.STONE,64));
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
+        bird.snapTo(center(helper).add(0,1,0));
+        bird.setCustomName(net.minecraft.network.chat.Component.literal("Pip"));
+        bird.setHealth(bird.getMaxHealth()-1);
+        float health=bird.getHealth();
+        helper.assertTrue(level.addFreshEntity(bird),"named bird present");
+        player.setItemInHand(hand,new ItemStack(CanaryContent.CANARY_CAGE));
+        player.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(!bird.isAlive()&&player.getItemInHand(hand).is(CanaryContent.CAGED_CANARY),
+                "capture "+hand+" bird alive="+bird.isAlive()+" hand="+player.getItemInHand(hand));
+        player.getItemInHand(hand).useOn(new net.minecraft.world.item.context.UseOnContext(player,hand,hit));
+        var birds=level.getEntitiesOfClass(Canary.class,player.getBoundingBox().inflate(3));
+        helper.assertTrue(player.getItemInHand(hand).is(CanaryContent.CANARY_CAGE)&&birds.size()==1,"one returned cage and one bird");
+        var released=birds.getFirst();
+        helper.assertTrue(released.hasCustomName()&&released.getCustomName().getString().equals("Pip")
+                &&released.getHealth()==health&&released.shouldBeSaved(),"released name "+released.getName().getString()
+                +" health "+released.getHealth()+" expected "+health+" saved "+released.shouldBeSaved());
+        var restored=(Canary)reload(helper,released);
+        helper.assertTrue(restored.hasCustomName()&&restored.getCustomName().getString().equals("Pip")
+                &&restored.getHealth()==health,"released canary survives a save/load");
+        released.discard();
+    }
+
+    @GameTest
     public void oneFullLodgePaysOnlyOnePairOfShears(GameTestHelper helper) {
         var level=helper.getLevel();
         var pos=BlockPos.containing(center(helper));
