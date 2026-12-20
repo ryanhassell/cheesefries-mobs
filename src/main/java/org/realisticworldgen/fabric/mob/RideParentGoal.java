@@ -41,7 +41,7 @@ public class RideParentGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if(!young.isBaby()) return false;
+        if(!young.isAlive()||!young.isBaby()||young.isLeashed()) return false;
         if(young.isPassenger()) {
             parent=young.getVehicle() instanceof LivingEntity riding&&riding instanceof Carrier
                     &&MobBehaviour.sameKind(young,riding)?riding:null;
@@ -50,14 +50,17 @@ public class RideParentGoal extends Goal {
         if(look>0) {look--;return false;}
         look=MobBehaviour.SEARCH_EVERY/2;
         parent=find();
-        return parent!=null&&ready(parent);
+        return canContinueToUse();
     }
     /** Its own parent by id, or failing that the nearest grown one of its kind that will carry it, which then becomes its
      *  parent: an orphan is taken up. */
     private LivingEntity find() {
         if(young instanceof Young y&&y.parent()!=null&&young.level() instanceof ServerLevel server) {
             Entity own=server.getEntity(y.parent());
-            if(own instanceof LivingEntity living&&living.isAlive()&&living.distanceToSqr(young)<range*range*4) return living;
+            // Preserve a real parent whose seat is temporarily occupied, but do not let an invalid saved
+            // link (including a self-link) prevent an orphan from finding an adult.
+            if(own instanceof LivingEntity living&&living instanceof Carrier&&living.isAlive()&&!living.isBaby()
+                    &&MobBehaviour.sameKind(young,living)&&living.distanceToSqr(young)<range*range*4) return living;
         }
         LivingEntity best=null;double closest=range*range;
         for(var e:young.level().getEntities(young,young.getBoundingBox().inflate(range),
@@ -69,25 +72,25 @@ public class RideParentGoal extends Goal {
         return best;
     }
     private boolean ready(LivingEntity p) {
-        return p instanceof Carrier carrier&&carrier.willCarry(young)&&(p.getPassengers().isEmpty()||p.hasPassenger(young));
+        return p.isAlive()&&p instanceof Carrier carrier&&carrier.willCarry(young)&&(p.getPassengers().isEmpty()||p.hasPassenger(young));
     }
 
     @Override public boolean canContinueToUse() {
-        if(parent==null||!parent.isAlive()||!young.isBaby()) return false;
+        if(parent==null||!parent.isAlive()||parent.level()!=young.level()||!young.isAlive()||!young.isBaby()||young.isLeashed()) return false;
         if(young.isPassenger()) return young.getVehicle()==parent&&parent instanceof Carrier carrier&&carrier.willCarry(young);
-        return ready(parent)&&parent.distanceToSqr(young)<range*range;
+        if(young instanceof Young y&&!parent.getUUID().equals(y.parent())) return false;
+        return parent.distanceToSqr(young)<range*range&&ready(parent);
     }
     @Override public void start() {repath=0;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void tick() {
-        if(parent==null) return;
-        if(young.isPassenger()) {young.getNavigation().stop();return;}
+        if(parent==null||young.isPassenger()) return;
+        // This goal also ticks between selector checks. Boarding a newly leashed pup would drop its lead.
+        if(!canContinueToUse()) {young.getNavigation().stop();return;}
         young.getLookControl().setLookAt(parent,30,30);
         if(young.distanceToSqr(parent)<1.6*1.6) {
             young.getNavigation().stop();
-            // requiresUpdateEveryTick: on an odd tick the continue check is skipped, and force-boarding skips the seat
-            // rule, so the parent is asked again here (alive, willing, seat free) before the young climbs on.
-            if(parent.isAlive()&&ready(parent)) young.startRiding(parent,true,true);
+            young.startRiding(parent,true,true);
             return;
         }
         if(--repath<=0) {repath=10;young.getNavigation().moveTo(parent,speed);}
@@ -95,7 +98,7 @@ public class RideParentGoal extends Goal {
     @Override public void stop() {
         // A replacement vehicle may already have picked up the child by the time the selector stops this goal.
         if(parent!=null&&young.getVehicle()==parent&&!(parent instanceof Carrier carrier&&carrier.willCarry(young))) young.stopRiding();
-        young.getNavigation().stop();
+        if(!young.isPassenger()) young.getNavigation().stop();
         parent=null;
     }
 }

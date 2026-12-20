@@ -320,6 +320,23 @@ including Fabric's built-in check. The isolated runner calls each
 public scenario in `InterruptedWildlifeChecks` through a temporary
 GameTest class. Each rule change is restored in a finally block.
 
+## Parent links, leads and passenger transfers
+
+An opossum could lose a lead attached during the approach. The mapped
+26.3 `Mob.startRiding` drops the leash after a successful mount. The
+ride goal now rechecks the lead, parent identity, level and range before
+boarding. A self-link or a link to another species used to prevent
+adoption. A temporarily busy parent still keeps its family link.
+
+Transferring a young opossum or gorilla to another eligible adult and
+saving the passenger tree restored the old parent UUID. The carrier now
+records its ID on the young animal when boarding succeeds, including
+when loading passengers. Other vehicles cannot change this ID.
+
+Six cases failed in the initial 23-check run. Two more cases cover the
+start of the approach with a lead or a distant parent. All 25 checks
+passed, including passenger-tree reloads and Fabric's built-in check.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
