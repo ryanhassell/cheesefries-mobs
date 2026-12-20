@@ -401,6 +401,11 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
         super.addAdditionalSaveData(output);
         mind().save(output);
         output.putLong("LastHunt",lastHunt);
+        output.putLong("LastFeed",lastFeed);
+        if(followed!=null&&followUntil>level().getGameTime()&&trustOf(followed)>=TRUST_FULL) {
+            output.putString("Followed",followed.toString());
+            output.putLong("FollowUntil",followUntil);
+        }
         if(den!=null) {output.putInt("DenX",den.getX());output.putInt("DenY",den.getY());output.putInt("DenZ",den.getZ());}
         if(motherId!=null) output.putString("Mother",motherId.toString());
         var list=output.childrenList("Trust");
@@ -423,6 +428,16 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
             catch(IllegalArgumentException malformed) {/* a face that cannot be read is a face forgotten */}
         }
         while(trust.size()>TRUST_FACES) trust.remove(trust.keySet().iterator().next());
+        long now=level().getGameTime();
+        lastFeed=Math.min(now,input.getLongOr("LastFeed",-FEED_GAP));
+        followed=null;
+        followUntil=Math.min(now+FOLLOWS_FOR,input.getLongOr("FollowUntil",0));
+        if(followUntil>now) {
+            try {
+                var id=UUID.fromString(input.getStringOr("Followed",""));
+                if(trustOf(id)>=TRUST_FULL)followed=id;
+            } catch(IllegalArgumentException ignored) {}
+        }
         alarm=0;setFlag(ALARMED,false);
     }
 

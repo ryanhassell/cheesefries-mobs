@@ -237,6 +237,28 @@ acting. Only the existing 12,000-tick cooldown is saved as `FedUntil`.
 The shared scraps stay temporary, and saves without the field load with
 no cooldown.
 
+## Visitors leaving during a warning or a follow
+
+An adult giraffe kicked after the attacker was removed or changed levels
+on the last warning tick. It also cleared a newer attacker when the original
+goal stopped. It now checks the original attacker on the kick tick, and
+cleanup releases only that attacker. A nearby survival player still receives
+the usual response.
+
+A sable followed the wrong player after another friend fed it or the
+original visitor changed levels. It looked at a removed visitor on the
+intervening tick. Reload retained trust but lost both the active follow
+period and the short feeding interval. A sable now checks the current
+trusted visitor before looking or walking. It saves the latest feeding
+time and the remaining follow period as an absolute expiry. Loading a
+missing or unreadable player ID leaves the animal free to choose again.
+
+The dimension checks switch a mock server player's level while keeping
+coordinates fixed, then restore it. They exercise the state after transfer,
+without generating a portal. The giraffe checks observe the kick state.
+Eight cases failed before the changes. All 11 checks passed afterward,
+including the two ordinary interactions and Fabric's built-in check.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
@@ -254,6 +276,10 @@ test and Fabric's built-in check. The next isolated run omitted the rain
 test and added the seven nest defence checks. All 67 passed, including the
 five regressions. All 71 passed with the four hyena checks added. Other
 suites were outside these runs.
+
+The later `SocialHabitatChecks` cases run separately. A temporary test
+class calls each public static method with its own `GameTestHelper`.
+These cases do not change the shared test entrypoints.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and
 `fillBiomesFromNoise`. The rain test uses those methods both to set the test

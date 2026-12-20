@@ -477,6 +477,10 @@ public final class SableGoals {
         private int look,repath;
 
         public FollowTrusted(Sable sable) {this.sable=sable;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean current(Player p) {
+            return p!=null&&p.isAlive()&&p.level()==sable.level()&&!p.isSpectator()
+                    &&p.getUUID().equals(sable.followed)&&sable.trustOf(p)>=Sable.TRUST_FULL;
+        }
         @Override public boolean canUse() {
             if(sable.level().isClientSide()||sable.isBaby()||sable.alarmed()||sable.followed==null) return false;
             if(sable.level().getGameTime()>=sable.followUntil) return false;
@@ -484,19 +488,20 @@ public final class SableGoals {
             look=MobBehaviour.SEARCH_EVERY;
             player=null;
             for(var p:sable.level().players()) {
-                if(!p.getUUID().equals(sable.followed)||p.isSpectator()) continue;
+                if(!current(p))continue;
                 if(sable.distanceToSqr(p)>FAR*(double)FAR||sable.distanceToSqr(p)<=NEAR*(double)NEAR) continue;
                 player=p;
             }
             return player!=null;
         }
         @Override public boolean canContinueToUse() {
-            return player!=null&&player.isAlive()&&!sable.alarmed()&&sable.level().getGameTime()<sable.followUntil
+            return current(player)&&sable.isAlive()&&!sable.isBaby()&&!sable.alarmed()&&sable.level().getGameTime()<sable.followUntil
                     &&sable.distanceToSqr(player)>NEAR*(double)NEAR&&sable.distanceToSqr(player)<(FAR+8)*(double)(FAR+8);
         }
         @Override public void start() {repath=0;}
         @Override public void stop() {player=null;sable.getNavigation().stop();}
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             sable.getLookControl().setLookAt(player,30,30);
             if(--repath>0) return;
             repath=10;
