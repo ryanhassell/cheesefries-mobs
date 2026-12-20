@@ -575,7 +575,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         // ---- over the blended pose: the year's fat (a thin bear is a narrower one), and where the animal is looking
         condition(s.fat);
         boolean stepping=(drive>0&&sum<1)||wk[K_DEN]>0||wk[K_PLAY]>0;
-        if(stepping||wk[K_SLEEP]>0||wk[K_GROGGY]>0||wk[K_CHARGE]>0) clearFloor();
+        if(stepping||wk[K_SLEEP]>0||wk[K_REST]>0||wk[K_GROGGY]>0||wk[K_CHARGE]>0) clearFloor();
         // The head follows the eyes, except where the pose has put it (asleep, lying up, at the bark, striking).
         float freeLook=(1-wk[K_SLEEP])*(1-.7F*wk[K_REST])*(1-wk[K_RAKE])*(1-wk[K_RUB])*(1-wk[K_SWIPE]*.7F);
         freeLook*=1-Math.min(1F,wk[K_DEN]*.82F+wk[K_CHARGE]*.85F+wk[K_GROGGY]);
@@ -601,7 +601,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
      *  the body, and reserve vertical adjustment for the last fraction of a texel. */
     private void clearFloor() {
         hipBasis.rotationZYX(body.zRot,body.yRot,body.xRot).scale(body.xScale,1,1);
-        float fold=ramp(wk[K_SLEEP],0,.15F);
+        float fold=ramp(wk[K_SLEEP]+wk[K_REST],0,.15F);
         for(var l:legs) {
             l.y=Mth.lerp(fold,l.y,Math.max(0,l.y));
             float hip=body.y+hipBasis.m01()*l.x+hipBasis.m11()*l.y+hipBasis.m21()*l.z;
