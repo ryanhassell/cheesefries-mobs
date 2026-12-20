@@ -192,6 +192,44 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void vicunaFleeceDropsOncePerRegrowth(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper));
+        var tool=new ItemStack(Items.SHEARS);
+        player.setItemInHand(InteractionHand.MAIN_HAND,tool);
+        var animal=VicunaContent.VICUNA.create(level,EntitySpawnReason.COMMAND);
+        animal.snapTo(center(helper));
+        for(int pass=1;pass<=2;pass++) {
+            helper.assertTrue(animal.readyForShearing(),"fleece ready");
+            player.interactOn(animal,InteractionHand.MAIN_HAND,Vec3.ZERO);
+            int wool=collectWool(animal);
+            helper.assertTrue(animal.shorn()&&tool.getDamageValue()==pass&&wool>=1&&wool<=2,
+                    "one shear should produce 1–2 brown wool, got "+wool+" tool wear "+tool.getDamageValue());
+            animal=(Vicuna)reload(helper,animal);
+            animal.shear(level,SoundSource.PLAYERS,tool);
+            helper.assertTrue(collectWool(animal)==0,"shorn animal cannot produce a second fleece");
+            for(int bite=0;bite<6;bite++) animal.bite(1);
+            helper.assertTrue(animal.regrowIfDue(animal.shornAt()+24000),"six meals and a day regrow fleece");
+        }
+        animal.setBaby(true);
+        animal.shear(level,SoundSource.PLAYERS,tool);
+        helper.assertTrue(!animal.shorn()&&collectWool(animal)==0,"young animal stays clothed");
+        helper.succeed();
+    }
+
+    private static int collectWool(Vicuna animal) {
+        int count=0;
+        for(var drop:animal.level().getEntitiesOfClass(ItemEntity.class,animal.getBoundingBox().inflate(2))) {
+            if(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drop.getItem().getItem()).getPath().equals("brown_wool")) {
+                count+=drop.getItem().getCount();
+                drop.discard();
+            }
+        }
+        return count;
+    }
+
+    @GameTest
     public void yakPackKeepsContentsAndDropsThemOnce(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);
