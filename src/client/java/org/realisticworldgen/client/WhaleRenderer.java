@@ -40,6 +40,7 @@ public final class WhaleRenderer extends MobRenderer<Whale,WhaleRenderState,Whal
     static void copyMotion(Whale entity,WhaleRenderState state,float partialTicks) {
         state.work=entity.working();
         state.phase=entity.visualPhase(partialTicks);
+        state.release=entity.release(partialTicks);
         state.up=Mth.lerp(partialTicks,entity.upO,entity.up);
         state.roll=Mth.lerp(partialTicks,entity.rollO,entity.roll);
         state.leap=Mth.lerp(partialTicks,entity.leapO,entity.leap);

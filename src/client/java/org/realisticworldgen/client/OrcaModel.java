@@ -152,10 +152,33 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         tipRight.zRot=DEG*sample(TIP_R,cycle)+.08F*turn;
         tipLeft.zRot=DEG*sample(TIP_L,cycle)+.08F*turn;
         if(s.kelpBrush!=0) brushPast(s.kelpBrush);
+        else if(s.familyRoll!=0&&(s.work==Orca.Work.FAMILY_LEFT||s.work==Orca.Work.FAMILY_RIGHT
+                ||s.work==Orca.Work.CRUISE)) showBelly(s);
         if(blowing&&s.spyhop!=0) lookAround(s,up,cycle);
         float available=s.floorDistance/(s.scale*s.ageScale);
         if(available<4) clearance.apply(body,available);
         CetaceanMotion.scaleCalf(body,s.ageScale);
+    }
+
+    /** Bank away, exposing the white belly to the other swimmer. Bring the
+     * near paddle forward and unwind down the spine while the flukes beat. */
+    private void showBelly(OrcaRenderState s) {
+        float lift=Math.clamp(s.familyRoll,-1,1);
+        float roll=(s.isBaby?1.07F:.86F)*lift;
+        body.zRot-=roll;
+        head.yRot-=.12F*lift;
+        mid.zRot+=.38F*roll;
+        tail.zRot+=.35F*roll;
+        stock.zRot+=.18F*roll;
+        float glide=1-.35F*Math.abs(lift);
+        mid.xRot*=glide;
+        tail.xRot*=glide;
+        stock.xRot*=glide;
+        var near=lift>0?pecLeft:pecRight;
+        var wrist=lift>0?tipLeft:tipRight;
+        near.yRot+=.42F*lift;
+        near.zRot-=.20F*lift;
+        wrist.zRot-=.23F*lift*Math.abs(lift);
     }
 
     /** Roll the near shoulder up, trail its paddle through the fronds and

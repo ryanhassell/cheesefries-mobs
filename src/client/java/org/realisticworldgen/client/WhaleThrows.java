@@ -38,8 +38,8 @@ import java.util.List;
  *  </ul>
  *  A ROLL throws nothing: it is slow, and the flipper coming out is the model's to show. */
 final class WhaleThrows extends AnimalThrows {
-    /** Adult offsets in blocks. The fluke centre follows the posed tail. */
-    static final double BLOWHOLE=3.6,FLUKE_SPAN=2.4;
+    /** Half the span of the flukes on an adult. */
+    static final double FLUKE_SPAN=2.4;
     /** How deep an animal can be and still be breathing at the surface: its back within this of the water's top. */
     static final double AT_SURFACE=1.0,NEAR_SURFACE=2.5;
 
@@ -115,7 +115,27 @@ final class WhaleThrows extends AnimalThrows {
         }
     }
 
-    // One scratch rig for the fluke curtain and the first frame of a release.
+    // The baked head already includes the age scale. Apply the independent
+    // entity scale exactly once before rotating into the whale's body frame.
+    static Vec3 ventPosition(Vec3 feet,double fx,double fz,float scale,Vector3f vent) {
+        return feet.add((fz*vent.x-fx*vent.z)*scale,(1.501-vent.y)*scale,(-fx*vent.x-fz*vent.z)*scale);
+    }
+
+    @FunctionalInterface interface Surface {double at(int x,int z);}
+    record Blow(double surface,double from) {}
+    static Blow exposed(LevelReader level,Surface water,Vec3 vent,double top) {
+        var column=BlockPos.containing(vent);
+        int x=column.getX(),z=column.getZ();
+        if(!level.hasChunk(x>>4,z>>4)) return null;
+        double surface=water.at(x,z);
+        if(!Double.isFinite(surface)||top<surface-AT_SURFACE||vent.y<surface-AT_SURFACE) return null;
+        // A waterlogged lid can report fluid at the top of the column.
+        var cap=new BlockPos(x,(int)Math.ceil(surface)-1,z);
+        if(!level.getBlockState(cap).is(Blocks.WATER)||!level.getBlockState(cap.above()).isAir()) return null;
+        return new Blow(surface,Math.max(surface+.15,vent.y));
+    }
+
+    // One scratch rig for the spout, fluke curtain and first frame of a release.
     // Never read a renderer's mutable pose from the game tick.
     private WhaleModel sounding;
     private final WhaleRenderState motion=new WhaleRenderState();
@@ -150,8 +170,10 @@ final class WhaleThrows extends AnimalThrows {
         for(var whale:whales) {
             if(whale.isRemoved()) continue;
             var was=watched.get(whale.getId());
-            byte blows=whale.blows(),work=(byte)whale.working().ordinal();
-            boolean out=work==(byte)Whale.Work.BREACH.ordinal()&&WhaleModel.breachRise(whale.phase())>.5F;
+            var action=whale.working();
+            byte blows=whale.blows(),work=(byte)action.ordinal();
+            boolean out=(action==Whale.Work.BREACH||was!=null&&was.out)
+                    &&WhaleModel.breachRise(action,whale.visualPhase(1),whale.release(1))>.5F;
             if(was==null) {
                 // The first sighting is not a breath.
                 was=new Watch();was.blows=blows;was.work=work;was.out=out;
@@ -161,15 +183,7 @@ final class WhaleThrows extends AnimalThrows {
             float size=whale.getScale()*whale.getAgeScale();
             double yaw=Math.toRadians(whale.yBodyRot),fx=-Math.sin(yaw),fz=Math.cos(yaw);
             double top=whale.getY()+whale.getBbHeight();
-            if(blows!=was.blows) {
-                double bx=whale.getX()+fx*BLOWHOLE*size,bz=whale.getZ()+fz*BLOWHOLE*size;
-                double surface=s.waterSurface((int)Math.floor(bx),(int)Math.floor(bz));
-                if(surface>Air.DRY&&top>=surface-AT_SURFACE) {
-                    // From the water's top face, or from the back where the drawn animal stands out of it.
-                    double from=Math.clamp(whale.getY()+whale.getBbHeight()*.85,surface+.15,surface+1.6);
-                    add(new Throw(SPOUT,bx,bz,fx,fz,surface,from,AirThrows.HUMPBACK.particles()));
-                }
-            }
+            boolean blowing=blows!=was.blows;
             if(out!=was.out) {
                 double surface=s.waterSurface(whale.getBlockX(),whale.getBlockZ());
                 if(surface>Air.DRY&&top>=surface-NEAR_SURFACE)
@@ -181,7 +195,7 @@ final class WhaleThrows extends AnimalThrows {
             boolean net=work==(byte)Whale.Work.BUBBLES.ordinal()&&s.distanceSqr(whale.getX(),whale.getY(),whale.getZ())<56*56;
             if(!net) was.release=null;
             boolean start=net&&was.release==null&&whale.phase()<=.15F;
-            if(was.fluke>=0||start) {
+            if(was.fluke>=0||start||blowing) {
                 if(sounding==null) sounding=new WhaleModel(WhaleModel.createBodyLayer().bakeRoot());
                 WhaleRenderer.copyMotion(whale,motion,1);
                 motion.scale=whale.getScale();
@@ -189,10 +203,15 @@ final class WhaleThrows extends AnimalThrows {
                 motion.boundingBoxHeight=whale.getBbHeight();
                 sounding.setupAnim(motion);
             }
-            if(start) {
+            if(blowing||start) {
                 sounding.vent(stack,left);
-                var vent=whale.position().add(fz*left.x-fx*left.z,1.501-left.y,-fx*left.x-fz*left.z);
-                was.release=new Plume(vent,new Vec3(fx,0,fz),whale.tickCount);
+                var vent=ventPosition(whale.position(),fx,fz,motion.scale,left);
+                if(blowing) {
+                    var blow=exposed(s.level,s::waterSurface,vent,top);
+                    if(blow!=null) add(new Throw(SPOUT,vent.x,vent.z,fx,fz,blow.surface(),blow.from(),
+                            AirThrows.HUMPBACK.particles()));
+                }
+                if(start) was.release=new Plume(vent,new Vec3(fx,0,fz),whale.tickCount);
             }
             if(was.release!=null&&whale.tickCount-was.release.started<40) {
                 was.release.phase=whale.phase();

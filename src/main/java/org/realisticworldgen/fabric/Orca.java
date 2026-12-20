@@ -20,6 +20,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -43,6 +44,7 @@ import org.realisticworldgen.fabric.mob.OrcaSealChaseGoal;
 import org.realisticworldgen.fabric.mob.WashFloeGoal;
 
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -69,7 +71,7 @@ import java.util.UUID;
  *  what the requirement asks for and what actually happens. */
 public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,BaitBallGoal.Pod,FollowLeaderGoal.Follower {
     /** Everything one can be caught doing. */
-    public enum Work {CRUISE,RISE,BLOW,BALL,PASS,LINE,HARRY,DIVE,KELP_LEFT,KELP_RIGHT}
+    public enum Work {CRUISE,RISE,BLOW,BALL,PASS,LINE,HARRY,DIVE,KELP_LEFT,KELP_RIGHT,FAMILY_LEFT,FAMILY_RIGHT}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Orca.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Orca.class,EntityDataSerializers.BYTE);
     /** Whether this one is a calf's mother -- a cow with a calf beside her -- which is drawn nowhere but is what the
@@ -92,7 +94,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     public static final int LOYALTY=600;
     /** How far a calf holds off its mother's flank, and which side: the side is the calf's own and never changes, so a
      *  pod read from above is not mirror-symmetric. */
-    public static final double FLANK=2.2;
+    // Leave room for independent fluke strokes and the raised inner paddle in a bank.
+    public static final double FLANK=3.35;
 
     /** R432. Client only: how it is really moving (see {@link org.realisticworldgen.fabric.mob.SwimMotion}). A hard turn
      *  is six degrees a tick, working speed a fifth of a block a tick, and the tail beats from once in ninety ticks at rest
@@ -130,6 +133,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     private float spyhopO,spyhop;
     private final OrcaKelpBrush fronds=new OrcaKelpBrush();
     private float brushO,brush;
+    private final OrcaFamilyRoll family=new OrcaFamilyRoll();
+    private float rollO,roll;
 
     /** R433. What it knows, wants and fears ({@link Mind}): made on first asking, because the goals that read it are
      *  built inside the Mob constructor, before this class's own fields are. Server-side only in use. */
@@ -178,7 +183,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         // TRAVELLING IN FORMATION. The shared follow goal is already a line held at a distance; a calf overrides it
         // below by holding its mother's flank instead, which is the formation R333 actually describes.
         follow=new FollowLeaderGoal(this,1.0,POD,BEHIND,LOYALTY).steady();
-        goalSelector.addGoal(6,follow);
+        goalSelector.addGoal(6,new HoldFlank());
+        goalSelector.addGoal(7,follow);
         goalSelector.addGoal(8,new RandomSwimmingGoal(this,1.0,30));
         // THE ONLY WAY A PLAYER IS EVER A TARGET. HurtByTargetGoal cannot pick anything that has not hurt this animal,
         // so R333's "never attack a player unprovoked" is a property of the goal list and not of a condition somewhere
@@ -300,12 +306,58 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     float raised() {
         return working()==Work.BLOW?OrcaSpyhop.lift(Math.round(phase()*UP),entityData.get(LOOKOUT),isBaby()):0;
     }
+    public float familyRoll(float partial) {return Mth.lerp(partial,rollO,roll);}
     public float kelpBrush(float partial) {return Mth.lerp(partial,brushO,brush);}
     public float spyhop(float partial) {return Mth.lerp(partial,spyhopO,spyhop);}
 
     @Override public void onRemoval(RemovalReason reason) {
+        family.finish();
         lookout.finish();
         super.onRemoval(reason);
+    }
+
+    // SwimControl can keep a destination across goals. A calf may replace the ordinary
+    // formation order, but never an order to breathe, retaliate or join a hunt.
+    private boolean freeSwim() {
+        return isAlive()&&isInWater()&&!isNoAi()&&!isPassenger()&&!isVehicle()
+                &&getTarget()==null&&breath!=null&&!breath.canUse()&&breath.breath()==BlowGoal.Breath.DOWN
+                &&(floe==null||floe.phase()==WashFloeGoal.Phase.NONE)
+                &&(harry==null||harry.quarry()==null)&&(baitball==null||baitball.ball()==null)
+                &&(sealChase==null||!sealChase.pursuing());
+    }
+
+    private int flankSide() {return (getUUID().getLeastSignificantBits()&1)==0?-1:1;}
+
+    // Claim MOVE before the ordinary pod line and random navigation can
+    // replace this order on the next tick. Release it on a blocked approach.
+    private final class HoldFlank extends Goal {
+        private int retry;
+        HoldFlank() {setFlags(EnumSet.of(Flag.MOVE));}
+
+        @Override public boolean canUse() {
+            return mother!=null&&tickCount>=retry&&teacher()==mother&&freeSwim();
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void start() {getNavigation().stop();}
+        @Override public void stop() {releaseFlank();}
+        @Override public void tick() {
+            if(!canUse()) {stop();return;}
+            var target=OrcaFamilyRoll.flank(mother.position(),mother.yBodyRot,flankSide());
+            if(!OrcaFamilyRoll.openFlank(level(),position(),target,getBbWidth(),getBbHeight())) {
+                retry=tickCount+OrcaFamilyRoll.CHECK;
+                stop();
+                return;
+            }
+            flankTarget=target;
+            getMoveControl().setWantedPosition(target.x,target.y,target.z,1.1);
+        }
+    }
+
+    private boolean calm() {
+        return freeSwim()&&!lookout.active()&&hurtTime==0&&getLastHurtByMob()==null
+                &&!horizontalCollision&&!verticalCollision&&isUnderWater()&&getScale()==1
+                &&Math.abs(getXRot())<=5&&Math.abs(Mth.wrapDegrees(yBodyRot-yBodyRotO))<=.9F
+                &&OrcaFamilyRoll.cruising(working(),getAirSupply(),getMaxAirSupply());
     }
 
     // ---------------------------------------------------------------- the tick
@@ -321,6 +373,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             brushO=brush;
             brush=OrcaKelpBrush.ease(brush,work);
             float p=phase();
+            rollO=roll;
+            roll=OrcaFamilyRoll.ease(roll,work,p,isBaby());
             float rising=work==Work.BLOW?1:work==Work.RISE?.6F:0;
             up+=Math.clamp(rising-up,-.05F,.05F);
             boolean line=work==Work.LINE;
@@ -336,8 +390,10 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         }
         var previousMother=mother;
         updateFamily();
-        if(mother!=previousMother) releaseFlank();
         lookout.tick();
+        if(mother!=previousMother||flankTarget!=null&&!freeSwim()) releaseFlank();
+        long now=level().getGameTime();
+        if(family.active()&&(!calm()||!family.renew(now,isBaby()))) family.finish();
         if(floe!=null&&floe.phase()!=WashFloeGoal.Phase.NONE) {
             setWork(Work.LINE,switch(floe.phase()) {
                 case LINE->.2F;case RUN->.6F;case DIVE->.85F;default->1F;});
@@ -354,13 +410,17 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         if(sealChase!=null&&sealChase.pursuing()) {setWork(Work.PASS,0);return;}
         // A CALF HOLDS ITS MOTHER'S FLANK. This is the formation R333 names, and it is worth being a special case:
         // a calf in the pod's ordinary line would be somewhere behind an aunt, which is not what a player sees.
-        if(mother!=null) {
-            var side=mother.getLookAngle();
-            double sign=(getUUID().getLeastSignificantBits()&1)==0?1:-1;
-            flankTarget=new Vec3(
-                    mother.getX()-side.z*FLANK*sign-side.x*1.4,mother.getY(),
-                    mother.getZ()+side.x*FLANK*sign-side.z*1.4);
-            getMoveControl().setWantedPosition(flankTarget.x,flankTarget.y,flankTarget.z,1.1);
+        if(isBaby()&&family.due(now)) {
+            if(mother==null||flankTarget==null) family.finish();
+            else {
+                boolean linked=mother.getUUID().equals(motherId)&&teacher()==mother;
+                family.meet(level(),now,mother.family,flankSide(),linked&&calm()&&mother.calm(),
+                        OrcaFamilyRoll.Swim.of(mother),OrcaFamilyRoll.Swim.of(this));
+            }
+        }
+        if(family.active()) {
+            setWork(family.work(),family.phase(now));
+            return;
         }
         // Only a free cruise reaches here. Keep the actual speed and the calf's flank target.
         setWork(fronds.tick(this),(float)Math.min(1,getDeltaMovement().length()*4));
@@ -431,6 +491,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        family.finish();
         releaseFlank();
         motherId=isBaby()?input.read("Mother",UUIDUtil.CODEC).orElse(null):null;
         mother=null;

@@ -58,14 +58,14 @@ public final class MacawModel extends EntityModel<FlockRenderState> {
             boolean air=!roost||waiting;
             FlockDraw.place(waiting?BirdFlock.Mode.WHEEL:s.mode,s.seed,i,s.ageInTicks,s.fx,s.fz,s.speed,s.turn,s.patchSide,s.face,out);
             float peek=(float)Math.sin(s.ageInTicks*.115F+phase);
-            float nibble=wall&&!waiting?Math.max(0,(float)Math.sin(.29F*s.ageInTicks+phase)):0;
             if(waiting)out[FlockDraw.Y]+=3;
             else if(wall) {
                 var seat=s.perches.get(i);
                 var face=seat.face();
-                out[FlockDraw.X]=seat.air().getX()-s.origin.getX()+face.getStepX()*.22F;
-                out[FlockDraw.Z]=seat.air().getZ()-s.origin.getZ()+face.getStepZ()*.22F;
-                out[FlockDraw.Y]=seat.air().getY()-s.origin.getY()+.14F;
+                // Pin the pivot to the mineral face. Body pitch changes about the gripping feet.
+                out[FlockDraw.X]=seat.air().getX()-s.origin.getX()+face.getStepX()*.5F;
+                out[FlockDraw.Z]=seat.air().getZ()-s.origin.getZ()+face.getStepZ()*.5F;
+                out[FlockDraw.Y]=seat.air().getY()-s.origin.getY()+.66F;
                 out[FlockDraw.YAW]=(float)Math.atan2(-face.getStepX(),-face.getStepZ());
             } else if(roost) {
                 out[FlockDraw.X]=(i%5-2)*.59F;
@@ -84,19 +84,40 @@ public final class MacawModel extends EntityModel<FlockRenderState> {
             var left=body.getChild("wing_l");
             var right=body.getChild("wing_r");
             float beat=(float)Math.sin(s.ageInTicks*.96F+phase),unit=Mth.DEG_TO_RAD;
-            body.xRot=unit*(air?-1+3*beat:-12+24*nibble);
-            body.y-=.55F*nibble;
+            body.xRot=unit*(air?-1+3*beat:-12);
             body.zRot=air?Math.clamp(-s.turn*2,-.42F,.42F)+peek*.06F:0;
-            head.xRot=unit*(air?16:12+20*nibble);
-            head.yRot=peek*(air?.08F:wall?.13F:.44F);
-            bill.xRot=(10+8*nibble)*unit;
+            head.xRot=unit*(air?16:12);
+            head.yRot=peek*(air?.08F:.44F);
+            bill.xRot=10*unit;
             bill.getChild("hook").xRot=8*unit;
-            body.getChild("tail").xRot=unit*(air?-6-2*beat:-4*nibble);
+            body.getChild("tail").xRot=unit*(air?-6-2*beat:0);
             left.xRot=right.xRot=air?-Mth.HALF_PI:7*unit;
             left.zRot=air?(89-27*beat)*unit:0;
             right.zRot=-left.zRot;
             if(air){left.z+=5;right.z+=5;}
-            body.getChild("foot_l").xRot=body.getChild("foot_r").xRot=unit*(air?64:12-24*nibble);
+            body.getChild("foot_l").xRot=body.getChild("foot_r").xRot=unit*(air?64:12);
+            if(wall&&!waiting) cling(body,s.ageInTicks,phase,peek,s.perches.get(i).laterite());
         }
+    }
+
+    /** A slow bite in soft clay, a pair of quick scrapes at the harder red bank. */
+    private static void cling(ModelPart body,float time,float phase,float peek,boolean laterite) {
+        float beat=time*.18F+phase;
+        float bite=laterite?(Mth.cos(beat)>0?0:Math.max(0,Mth.cos(beat*3))):Math.max(0,Mth.sin(beat));
+        bite*=bite;
+        float pitch=(-73+10*bite)*Mth.DEG_TO_RAD;
+        body.xRot=pitch;
+        var left=body.getChild("foot_l");
+        var right=body.getChild("foot_r");
+        left.z=right.z=-2.4F;
+        left.xRot=right.xRot=-Mth.PI/4-pitch;
+        // The sole projects 2.1 units down and 2 towards the bank at 45 degrees.
+        body.y=left.z*Mth.sin(pitch)-left.y*Mth.cos(pitch);
+        body.z=2.93F-left.z*Mth.cos(pitch)-left.y*Mth.sin(pitch);
+        var head=body.getChild("head");
+        head.xRot=(-37+20*bite)*Mth.DEG_TO_RAD-pitch;
+        head.yRot=.17F*peek*(1-bite);
+        head.getChild("bill").xRot=(15-6*bite)*Mth.DEG_TO_RAD;
+        body.getChild("tail").xRot=(-4+4*bite)*Mth.DEG_TO_RAD;
     }
 }

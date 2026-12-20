@@ -2,6 +2,7 @@ package org.realisticworldgen.client;
 
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.Whale;
+import org.realisticworldgen.fabric.WhaleDisplay;
 
 /** R319. What the whale model needs of one animal this frame. */
 public final class WhaleRenderState extends LivingEntityRenderState {
@@ -12,6 +13,7 @@ public final class WhaleRenderState extends LivingEntityRenderState {
     public float up;
     /** How far through a roll, and how far through a breach. */
     public float roll,leap;
+    public WhaleDisplay.Release release=WhaleDisplay.Release.NONE;
     /** R349. How far into a lunge through a baitball -- nose up, jaws wide -- and how full the throat is after it. */
     public float lunging,gulp;
     /** R432. How it is really moving (see {@link org.realisticworldgen.fabric.mob.SwimMotion}): the tail stroke's own

@@ -27,6 +27,34 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public class WildlifeProtectionGameTests {
     @GameTest
+    public void macawBanksUseOnlyRegisteredMinerals(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(3,86,3));
+        var old=level.getBlockState(at);
+        var registry=net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        var id=net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","laterite");
+        try {
+            level.setBlockAndUpdate(at,Blocks.STONE.defaultBlockState());
+            h.assertTrue(org.realisticworldgen.fabric.fauna.MacawSites.faces(level,at).isEmpty(),
+                    "checking ordinary rock must not initialize an absent mineral");
+            level.setBlockAndUpdate(at,Blocks.CLAY.defaultBlockState());
+            var clay=org.realisticworldgen.fabric.fauna.MacawSites.faces(level,at);
+            h.assertTrue(!clay.isEmpty()&&clay.stream().noneMatch(site->site.laterite()),"clay remains available");
+            var optional=registry.getValue(id);
+            boolean paired=net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("cheesefries_worldgen");
+            h.assertTrue((optional!=null&&optional!=Blocks.AIR)==paired,"laterite belongs only to Worldgen");
+            if(paired) {
+                level.setBlockAndUpdate(at,optional.defaultBlockState());
+                var faces=org.realisticworldgen.fabric.fauna.MacawSites.faces(level,at);
+                h.assertTrue(!faces.isEmpty()&&faces.stream().allMatch(site->site.laterite()),"exposed laterite accepted");
+            }
+        } finally {
+            level.setBlockAndUpdate(at,old);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void nestExchangeKeepsOneClutch(GameTestHelper h) {
         var level=h.getLevel();
         var pos=h.absolutePos(new BlockPos(2,78,3));

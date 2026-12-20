@@ -66,12 +66,12 @@ public final class Porcupine extends PathfinderMob {
         private Vec3 rear;
         Warn() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         private boolean dangerous(LivingEntity e) {
-            if(!e.isAlive()||e.isSpectator()||!hasLineOfSight(e))return false;
+            if(!e.isAlive()||e.level()!=level()||e.isSpectator()||!hasLineOfSight(e))return false;
             if(e instanceof Player p)return !p.isCreative()&&!p.isShiftKeyDown();
             return e instanceof Lion&&!e.isBaby()||e instanceof Hyena||e==getLastHurtByMob();
         }
         @Override public boolean canUse() {
-            if(tickCount<cooldown||isPassenger()||isInWater()||!onGround())return false;
+            if(tickCount<cooldown||!isAlive()||isPassenger()||isInWater()||!onGround())return false;
             cooldown=tickCount+6;
             threat=null;
             double best=16;
@@ -91,10 +91,11 @@ public final class Porcupine extends PathfinderMob {
             playSound(BigFaunaCall.CRESTED_PORCUPINE_RATTLE.event(),.44F,1);
         }
         @Override public boolean canContinueToUse() {
-            return tickCount-started<60&&!isPassenger()&&!isInWater()
-                    &&(work()==Work.ESCAPE||dangerous(threat)&&distanceToSqr(threat)<25);
+            return threat!=null&&isAlive()&&tickCount-started<60&&!isPassenger()&&!isInWater()
+                    &&(work()==Work.ESCAPE||distanceToSqr(threat)<25&&dangerous(threat));
         }
         @Override public void stop() {
+            if(threat==null)return;
             cooldown=tickCount+85;
             navigation.stop();
             threat=null;
@@ -107,6 +108,7 @@ public final class Porcupine extends PathfinderMob {
             navigation.moveTo(dest.x,dest.y,dest.z,1.36);
         }
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             if(work()==Work.ESCAPE)return;
             int age=tickCount-started;
             var delta=threat.position().subtract(position());

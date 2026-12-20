@@ -167,6 +167,7 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
         return DismountHelper.canDismountTo(level,passenger,box)
                 &&level.getBlockStates(box.deflate(1.0E-6)).noneMatch(state->
                     !state.getFluidState().isEmpty()||state.is(BlockTags.INVALID_SPAWN_INSIDE)
+                    ||passenger instanceof BearMount&&state.is(BlockTags.PORTALS)
                     ||passenger.getType().isBlockDangerous(state));
     }
 }

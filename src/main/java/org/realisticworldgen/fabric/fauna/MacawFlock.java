@@ -17,7 +17,7 @@ import org.realisticworldgen.fabric.wood.TreeHollowBlock;
 
 import java.util.List;
 
-/** One flock, one canopy and at most one clay expedition each morning. */
+/** One flock, one canopy and at most one mineral bank expedition each morning. */
 public final class MacawFlock extends BirdFlock {
     private static final BirdEggs.Species MACAW=BirdEggs.Species.MACAW;
     private BlockPos home;
@@ -116,7 +116,7 @@ public final class MacawFlock extends BirdFlock {
         if(tickCount%20!=0)return;
         if(Math.floorMod(clock,24000)<12500&&random.nextInt(600)==0)spawnAtLocation(server,Items.FEATHER);
         if(onBank()) {
-            if(bank==null)bank=new MacawSites.Landing(blockPosition(),roostFace());
+            if(bank==null)bank=MacawSites.restore(server,blockPosition(),roostFace());
             if(!morning(clock)||!MacawSites.holds(server,bank))returnHome();
             return;
         }

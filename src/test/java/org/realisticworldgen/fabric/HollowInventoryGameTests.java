@@ -5,6 +5,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import org.realisticworldgen.fabric.bird.BirdBurrowBlock;
+import org.realisticworldgen.fabric.bird.BirdContent;
+import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.bird.BirdNestBlock;
+import org.realisticworldgen.fabric.bird.WallNestBlock;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,6 +26,70 @@ import org.realisticworldgen.fabric.wood.TreeHollowBlock;
 import org.realisticworldgen.fabric.wood.TreeHollowBlock.Held;
 
 public class HollowInventoryGameTests {
+    @GameTest
+    public void sharedNestChecksBothHandsAndPermissions(GameTestHelper h) {
+        var level=h.getLevel();
+        var player=h.makeMockServerPlayerInLevel();
+        var at=h.absolutePos(new BlockPos(3,81,3));
+        var wall=at.north();
+        var priorWall=level.getBlockState(wall);
+        var prior=level.getBlockState(at);
+        var hit=new BlockHitResult(Vec3.atCenterOf(at),Direction.SOUTH,at,false);
+        var off=InteractionHand.OFF_HAND;
+        player.snapTo(Vec3.atBottomCenterOf(at.south()));
+        try {
+            level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+            for(var species:java.util.List.of(BirdEggs.Species.CAVE_SWIFTLET,BirdEggs.Species.KINGFISHER,
+                    BirdEggs.Species.WOODPECKER)) {
+                var empty=switch(species) {
+                    case CAVE_SWIFTLET -> BirdContent.WALL_NEST.defaultBlockState()
+                            .setValue(WallNestBlock.FACING,Direction.NORTH)
+                            .setValue(WallNestBlock.BUILT,BirdNestBlock.STAGES);
+                    case KINGFISHER -> BirdBurrowBlock.carved(Blocks.DIRT.defaultBlockState(),Direction.SOUTH,species);
+                    default -> TreeHollowBlock.of(Blocks.OAK_LOG.defaultBlockState(),Direction.SOUTH,Held.NEST);
+                };
+                level.setBlockAndUpdate(at,empty);
+                player.setGameMode(GameType.SURVIVAL);
+                player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+                var offer=BirdEggs.egg(species);
+                var other=offer.copy();
+                player.setItemInHand(off,other);
+                h.assertTrue(empty.useItemOn(offer,level,player,off,hit)==InteractionResult.FAIL,
+                        "cancelled hand change "+species);
+                h.assertTrue(level.getBlockState(at)==empty&&offer.getCount()==1,"no stale charge "+species);
+                h.assertTrue(empty.useItemOn(player.getMainHandItem(),level,player,InteractionHand.MAIN_HAND,hit)
+                        ==InteractionResult.PASS,"offhand priority "+species);
+                player.setGameMode(GameType.ADVENTURE);
+                h.assertTrue(empty.useItemOn(other,level,player,off,hit)==InteractionResult.FAIL
+                        &&other.getCount()==1&&level.getBlockState(at)==empty,"protected deposit "+species);
+                player.setGameMode(GameType.SURVIVAL);
+                h.assertTrue(empty.useItemOn(other,level,player,off,hit).consumesAction()&&other.isEmpty(),
+                        "offhand egg placed "+species);
+                var full=level.getBlockState(at);
+                h.assertTrue(full!=empty,"clutch changed "+species);
+                player.setGameMode(GameType.ADVENTURE);
+                h.assertTrue(full.useWithoutItem(level,player,hit)==InteractionResult.FAIL&&level.getBlockState(at)==full,
+                        "protected withdrawal "+species);
+                player.setGameMode(GameType.SURVIVAL);
+                h.assertTrue(full.useWithoutItem(level,player,hit).consumesAction(),"withdrawal "+species);
+                var after=species==BirdEggs.Species.KINGFISHER
+                        ?empty.setValue(BirdBurrowBlock.HATCH,BirdBurrowBlock.USED):empty;
+                h.assertTrue(level.getBlockState(at)==after,"nest reset "+species);
+                h.assertFalse(full.useWithoutItem(level,player,hit).consumesAction(),"no second withdrawal "+species);
+                var drops=level.getEntitiesOfClass(ItemEntity.class,new AABB(at).inflate(1.5),
+                        e->e.getItem().is(BirdContent.BIRD_EGG));
+                int count=drops.stream().mapToInt(e->e.getItem().getCount()).sum();
+                drops.forEach(ItemEntity::discard);
+                h.assertTrue(player.getInventory().countItem(BirdContent.BIRD_EGG)+count==1,"one payout "+species);
+                player.getInventory().clearContent();
+            }
+        } finally {
+            level.setBlockAndUpdate(at,prior);
+            level.setBlockAndUpdate(wall,priorWall);
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void woodpeckerExcavationRespectsBuiltSupportsAndGriefing(GameTestHelper h) {
         var level=h.getLevel();

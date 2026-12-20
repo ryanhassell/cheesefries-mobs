@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.Hedgehog;
 
@@ -61,8 +62,9 @@ public final class HedgehogShoulder {
                 var feet=DismountHelper.findSafeDismountLocation(pet.getType(),level,cell,true);
                 if(feet==null) continue;
                 var box=size.makeBoundingBox(feet);
+                // A released pet can use a Nether portal immediately. Its empty collision shape passes vanilla dismount checks.
                 if(!DismountHelper.canDismountTo(level,pet,box)||level.getBlockStates(box.deflate(1.0E-6)).anyMatch(state->
-                        !state.getFluidState().isEmpty()||state.is(BlockTags.INVALID_SPAWN_INSIDE)
+                        !state.getFluidState().isEmpty()||state.is(BlockTags.INVALID_SPAWN_INSIDE)||state.is(BlockTags.PORTALS)
                                 ||pet.getType().isBlockDangerous(state))) continue;
                 if(anchor!=pet&&box.intersects(anchor.getBoundingBox())) {
                     if(underOwner==null) underOwner=feet;
@@ -73,24 +75,48 @@ public final class HedgehogShoulder {
         }
         if(underOwner!=null) return underOwner;
         // Collision alone also accepts lava. Prefer the surface of nearby water to unsupported air.
-        Vec3 open=null;
+        Vec3 open=null,submerged=null;
         for(var cell:BlockPos.spiralAround(origin,2,Direction.EAST,Direction.SOUTH)) {
             if(!level.isInWorldBounds(cell)||!level.isLoaded(cell)) continue;
             var state=level.getBlockState(cell);
             var below=level.getBlockState(cell.below());
             if(!fallbackSpace(state,below)||pet.getType().isBlockDangerous(state)
                     ||pet.getType().isBlockDangerous(below)) continue;
+            // The owner's feet can already be underwater when the shoulder releases.
+            // Look up through water only, never through ice or a low ceiling.
+            if(state.is(Blocks.WATER)) {
+                for(int up=1;up<=2;up++) {
+                    var above=cell.above(up);
+                    if(!level.isInWorldBounds(above)) break;
+                    var next=level.getBlockState(above);
+                    if(next.is(Blocks.WATER)) continue;
+                    var surface=Vec3.atBottomCenterOf(above);
+                    if(next.isAir()&&fallbackClear(pet,size.makeBoundingBox(surface))) return surface;
+                    break;
+                }
+            }
             var spot=Vec3.atBottomCenterOf(cell);
-            if(!DismountHelper.canDismountTo(level,pet,size.makeBoundingBox(spot))) continue;
-            if(state.is(Blocks.WATER)||below.is(Blocks.WATER)) return spot;
+            if(!fallbackClear(pet,size.makeBoundingBox(spot))) continue;
+            if(state.is(Blocks.WATER)) {
+                if(submerged==null) submerged=spot;
+                continue;
+            }
+            if(below.is(Blocks.WATER)) return spot;
             if(open==null) open=spot;
         }
         // In a fully enclosed hazard stay where the pet was, never snap it into the owner's lava cell.
+        if(submerged!=null) return submerged;
         return open!=null?open:pet.position();
     }
 
+    private static boolean fallbackClear(TamableAnimal pet,AABB box) {
+        return DismountHelper.canDismountTo(pet.level(),pet,box)
+                &&pet.level().getBlockStates(box.deflate(1.0E-6)).noneMatch(state->
+                        state.is(BlockTags.PORTALS)||pet.getType().isBlockDangerous(state));
+    }
+
     static boolean fallbackSpace(BlockState state,BlockState below) {
-        return (state.isAir()||state.is(Blocks.WATER))&&!below.is(Blocks.LAVA)
+        return (state.isAir()||state.is(Blocks.WATER))&&!below.is(BlockTags.PORTALS)&&!below.is(Blocks.LAVA)
                 &&!below.is(Blocks.MAGMA_BLOCK)&&!below.is(Blocks.POWDER_SNOW);
     }
 }

@@ -64,7 +64,7 @@ public final class ManedWolf extends PathfinderMob {
         int checkAt,until,moveAt,listen,airborne,settle;
         Pounce() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean canUse() {
-            if(tickCount<checkAt||!onGround()||isLeashed()||isPassenger())return false;
+            if(tickCount<checkAt||!isAlive()||!onGround()||isInWater()||isLeashed()||isPassenger())return false;
             checkAt=tickCount+26;
             mouse=level().getEntitiesOfClass(GrassMouse.class,getBoundingBox().inflate(14,2,14),
                     m->m.exposed()&&m.onGround()&&hasLineOfSight(m)&&distanceToSqr(m)>1.1).stream()
@@ -77,11 +77,12 @@ public final class ManedWolf extends PathfinderMob {
             show(Work.STALK);
         }
         @Override public boolean canContinueToUse() {
-            if(isLeashed()||isInWater()||isPassenger()||tickCount>until)return false;
+            if(mouse==null||!isAlive()||isLeashed()||isInWater()||isPassenger()||tickCount>until)return false;
             if(work()==Work.LAND)return settle<14;
             return work()==Work.LEAP||mouse.exposed()&&mouse.level()==level()&&distanceToSqr(mouse)<256;
         }
         @Override public void stop() {
+            if(mouse==null)return;
             navigation.stop();
             checkAt=tickCount+(airborne>0?1200:80);
             show(Work.ROAM);
@@ -89,6 +90,7 @@ public final class ManedWolf extends PathfinderMob {
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             if(work()==Work.LAND) {settle++;return;}
             if(work()==Work.LEAP) {
                 airborne++;

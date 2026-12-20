@@ -5,21 +5,31 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.Heights;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
 import org.realisticworldgen.planet.RiverMargins;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /** Daily choice of an exposed bank, independent of where the flock finds a nest. */
 public final class MacawSites {
     private MacawSites() {}
-    public record Landing(BlockPos air,Direction face) {}
+    public record Landing(BlockPos air,Direction face,boolean laterite) {
+        public Landing(BlockPos air,Direction face) {this(air,face,false);}
+    }
     public static final int MIN_CLAY=5;
+    // Standalone Wildlife has clay but never registers the optional Worldgen mineral.
+    private static final Identifier LATERITE=Identifier.fromNamespaceAndPath("realistic_worldgen","laterite");
     static boolean jungle(PlanetModel model,int x,int z) {
         if(!MobSpawns.jungleColumn(model,x,z))return false;
         var s=model.column(x,z);
@@ -46,50 +56,91 @@ public final class MacawSites {
         }
         return null;
     }
-    private static Landing exposed(Level level,BlockPos pos) {
-        if(!level.hasChunkAt(pos)||!level.getBlockState(pos).is(Blocks.CLAY))return null;
+    private static Block mineral(Level level,BlockPos pos) {
+        if(!level.hasChunkAt(pos))return null;
+        var block=level.getBlockState(pos).getBlock();
+        return block==Blocks.CLAY||LATERITE.equals(BuiltInRegistries.BLOCK.getKey(block))?block:null;
+    }
+    private static boolean space(Level level,BlockPos air) {
+        return level.hasChunkAt(air)&&level.isEmptyBlock(air)&&level.isEmptyBlock(air.above());
+    }
+    /** A saved flock remembers the wall direction. Read its mineral from the current bank. */
+    static Landing restore(Level level,BlockPos air,Direction face) {
+        if(!face.getAxis().isHorizontal()||!space(level,air))return null;
+        var block=mineral(level,air.relative(face));
+        return block==null?null:new Landing(air,face,block!=Blocks.CLAY);
+    }
+    private static Landing exposed(Level level,BlockPos pos,Block block) {
         for(var side:Direction.Plane.HORIZONTAL) {
             var air=pos.relative(side);
-            if(level.hasChunkAt(air)&&level.isEmptyBlock(air)&&level.isEmptyBlock(air.above()))
-                return new Landing(air,side.getOpposite());
+            if(space(level,air))return new Landing(air,side.getOpposite(),block!=Blocks.CLAY);
         }
         return null;
     }
-    /** Limit both validation and rendering to the clay actually still present around the landing point. */
+    /** A patch needs five places on the same material. Two walls at a corner can share one air cell. */
     public static List<Landing> faces(Level level,BlockPos centre) {
+        var block=mineral(level,centre);
+        return block==null?List.of():faces(level,centre,block,Integer.MAX_VALUE);
+    }
+    private static List<Landing> faces(Level level,BlockPos centre,Block block,int limit) {
         var out=new ArrayList<Landing>();
+        var occupied=new HashSet<BlockPos>();
         for(int r=0;r<=6;r++)for(int i=-r;i<=r;i++)for(int j=-r;j<=r;j++) {
             if(Math.max(Math.abs(i),Math.abs(j))!=r)continue;
             for(int h=-3;h<=3;h++) {
                 if(i*i+j*j+h*h>36)continue;
-                var face=exposed(level,centre.offset(i,h,j));
-                if(face!=null)out.add(face);
+                var pos=centre.offset(i,h,j);
+                if(!level.hasChunkAt(pos)||!level.getBlockState(pos).is(block))continue;
+                var face=exposed(level,pos,block);
+                if(face!=null&&occupied.add(face.air())) {
+                    out.add(face);
+                    if(out.size()>=limit)return out;
+                }
             }
         }
         return List.copyOf(out);
     }
     public static boolean holds(Level level,Landing site) {
-        if(site==null||!level.hasChunkAt(site.air())||!level.isEmptyBlock(site.air()))return false;
+        if(site==null||!site.equals(restore(level,site.air(),site.face()))||!level.canSeeSky(site.air().above()))return false;
         var centre=site.air().relative(site.face());
-        return level.getBlockState(centre).is(Blocks.CLAY)&&faces(level,centre).size()>=MIN_CLAY;
+        var block=level.getBlockState(centre).getBlock();
+        return faces(level,centre,block,MIN_CLAY).size()>=MIN_CLAY;
+    }
+    static Landing candidate(Level level,BlockPos pos,boolean clayOnly) {
+        var block=mineral(level,pos);
+        if(block==null||clayOnly&&block!=Blocks.CLAY)return null;
+        var site=exposed(level,pos,block);
+        return holds(level,site)?site:null;
     }
     /** Loaded columns only. Check the existing river margin before descending through up to eight surface blocks. */
     public static Landing bank(ServerLevel level,BlockPos from) {
         var model=MobSpawns.planet(level);
         if(model==null)return null;
+        return find(from,p->{
+            if(!level.hasChunkAt(p))return null;
+            int x=p.getX(),z=p.getZ();
+            var s=model.column(x,z);
+            if(!RiverMargins.margin(model,s,x,z))return null;
+            return new Cut(Heights.top(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z),(int)Math.floor(s.riverWater()));
+        },(pos,clayOnly)->candidate(level,pos,clayOnly));
+    }
+    record Cut(int top,int water) {}
+    static Landing find(BlockPos from,Function<BlockPos,Cut> river,BiFunction<BlockPos,Boolean,Landing> check) {
+        // PF-V2. Keep the first good laterite cut in reserve. A traditional clay visit wins
+        // anywhere in the existing search without a second pass over the river margin.
+        Landing fallback=null;
         for(int r=0;r<=40;r++)for(int i=-r;i<=r;i++)for(int j=-r;j<=r;j++) {
             if(Math.max(Math.abs(i),Math.abs(j))!=r||i*i+j*j>1600)continue;
             var p=from.offset(i,0,j);
-            if(!level.hasChunkAt(p))continue;
-            int x=p.getX(),z=p.getZ();
-            var s=model.column(x,z);
-            if(!RiverMargins.margin(model,s,x,z))continue;
-            int top=Heights.top(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
-            for(int y=top;y>Math.max(top-8,(int)Math.floor(s.riverWater()));y--) {
-                var candidate=exposed(level,p.atY(y));
-                if(candidate!=null&&level.canSeeSky(candidate.air().above())&&holds(level,candidate))return candidate;
+            var cut=river.apply(p);
+            if(cut==null)continue;
+            for(int y=cut.top();y>Math.max(cut.top()-8,cut.water());y--) {
+                var candidate=check.apply(p.atY(y),fallback!=null);
+                if(candidate==null)continue;
+                if(!candidate.laterite())return candidate;
+                fallback=candidate;
             }
         }
-        return null;
+        return fallback;
     }
 }

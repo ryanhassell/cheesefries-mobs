@@ -72,9 +72,9 @@ public final class Secretarybird extends PathfinderMob {
         private int start,ready;
         Escape() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean canUse() {
-            if(tickCount<ready||isLeashed()||isPassenger()||!onGround())return false;
+            if(tickCount<ready||!isAlive()||isLeashed()||isPassenger()||!onGround())return false;
             var danger=getLastHurtByMob();
-            if(danger==null||!danger.isAlive()||tickCount-getLastHurtByMobTimestamp()>40) {
+            if(danger==null||!danger.isAlive()||danger.level()!=level()||tickCount-getLastHurtByMobTimestamp()>40) {
                 danger=level().getNearestPlayer(Secretarybird.this,4);
                 if(!(danger instanceof Player p)||p.isSpectator()||p.isCreative()||p.isShiftKeyDown())return false;
             }
@@ -90,10 +90,16 @@ public final class Secretarybird extends PathfinderMob {
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canContinueToUse() {
-            return !isLeashed()&&!isPassenger()&&tickCount-start<80&&(tickCount-start<3||!onGround());
+            return away!=null&&isAlive()&&!isLeashed()&&!isPassenger()&&tickCount-start<80&&(tickCount-start<3||!onGround());
         }
-        @Override public void stop() {entityData.set(FLY,false);ready=tickCount+80;}
+        @Override public void stop() {
+            if(away==null)return;
+            away=null;
+            entityData.set(FLY,false);
+            ready=tickCount+80;
+        }
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             int age=tickCount-start;
             if(horizontalCollision)away=new Vec3(-away.z,0,away.x);
             face(away);
@@ -106,11 +112,11 @@ public final class Secretarybird extends PathfinderMob {
         private GarterSnake snake;
         Stalk() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         private boolean prey(GarterSnake s) {
-            return s.isAlive()&&!s.isInWater()&&!s.hasCustomName()&&!s.isLeashed()&&!s.isPassenger()
+            return s.isAlive()&&s.level()==level()&&!s.isInWater()&&!s.hasCustomName()&&!s.isLeashed()&&!s.isPassenger()
                     &&!SmallFaunaStock.persistent(s)&&hasLineOfSight(s);
         }
         @Override public boolean canUse() {
-            if(tickCount<ready||!onGround()||isLeashed()||isInWater())return false;
+            if(tickCount<ready||!isAlive()||!onGround()||isPassenger()||isLeashed()||isInWater())return false;
             ready=tickCount+26;
             double nearest=144;
             snake=null;
@@ -130,11 +136,12 @@ public final class Secretarybird extends PathfinderMob {
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canContinueToUse() {
-            if(isLeashed()||isInWater()||tickCount-start>160)return false;
+            if(snake==null||!isAlive()||isPassenger()||isLeashed()||isInWater()||tickCount-start>160)return false;
             if(stamping()>0)return stamping()<17;
-            return prey(snake)&&distanceToSqr(snake)<225;
+            return distanceToSqr(snake)<225&&prey(snake);
         }
         @Override public void stop() {
+            if(snake==null)return;
             ready=tickCount+(stamping()>0?1200+random.nextInt(900):80);
             entityData.set(TRACK,false);
             entityData.set(STAMP,0);
@@ -145,6 +152,7 @@ public final class Secretarybird extends PathfinderMob {
             return distanceToSqr(snake)<.72&&Math.abs(getY()-snake.getY())<.47&&onGround();
         }
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             if(stamping()==0&&!close()) {
                 if(distanceToSqr(snake)<4&&Math.abs(getY()-snake.getY())<.47) {
                     navigation.stop();

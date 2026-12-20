@@ -55,6 +55,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | By shallow sand, clay or mud | A disturbed upside-down jellyfish steers its last few pulses toward a soft landing. |
 | Near coral | A cuttlefish aims ahead of a swimming fish and snaps its tentacles forward. A fish can escape around the reef. |
 | At a burrow during the day | A pangolin turns around at the entrance and backs inside to sleep facing out. |
+| Near an orca family | A mother rolls gently underwater. Her calf mirrors the roll a moment later. Both can break away to breathe. |
+| On an exposed riverbank | Macaws seek out clay. Where laterite is available, they can scrape it if they find no suitable clay. |
 | By a pool at dusk | Two capybaras sharing a dusk bath may turn their ears and take turns purring. This can happen in thermal springs too. |
 | Beside a tree | A calm adult wild boar may turn sideways and rub its shoulder against the trunk. The bark stays intact. |
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |

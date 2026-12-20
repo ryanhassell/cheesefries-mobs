@@ -601,23 +601,48 @@ public class WildlifeBreedingGameTests {
         helper.succeed();
     }
 
-    private static Heron strikingHeron(GameTestHelper helper,AbstractFish fish) {
+    // This is a catch-transfer fixture. Keep the heron away from players and predators in
+    // adjacent tests, and run it in daylight so a roost search cannot interrupt the strike.
+    private static final class Shallows implements AutoCloseable {
+        private final GameTestHelper helper;
+        private final BlockPos at;
+        private final net.minecraft.world.level.block.state.BlockState floor,water;
+        private final long clock;
+
+        Shallows(GameTestHelper helper) {
+            this.helper=helper;
+            var level=helper.getLevel();
+            at=helper.absolutePos(new BlockPos(3,147,3));
+            floor=level.getBlockState(at.below());
+            water=level.getBlockState(at.east());
+            clock=level.getDefaultClockTime();
+        }
+        @Override public void close() {
+            helper.setTime(clock);
+            helper.getLevel().setBlock(at.east(),water,18);
+            helper.getLevel().setBlock(at.below(),floor,18);
+        }
+    }
+
+    private static Heron strikingHeron(GameTestHelper helper,AbstractFish fish,BlockPos at) {
         var level=helper.getLevel();
-        var at=helper.absolutePos(new BlockPos(3,3,3));
+        helper.setTime(6000);
         level.setBlockAndUpdate(at.below(),Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(at.east(),Blocks.WATER.defaultBlockState());
         fish.snapTo(Vec3.atBottomCenterOf(at.east()));
         fish.setNoAi(true);
         helper.assertTrue(level.addFreshEntity(fish),"fish in the shallows");
         fish.tick();
+        helper.assertTrue(fish.isInWater(),"cod submerged before the hunt");
         var bird=HeronContent.HERON.create(level,EntitySpawnReason.COMMAND);
+        bird.getRandom().setSeed(43);
         var data=new CompoundTag();
         data.putInt("Fed",0);
         bird.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
         bird.snapTo(Vec3.atBottomCenterOf(at));
         bird.getGoalSelector().removeAllGoals(goal->true);
         for(int i=0;i<=Heron.LOOK_EVERY&&bird.working()==Heron.Work.STAND;i++)bird.aiStep();
-        helper.assertTrue(bird.working()==Heron.Work.STRIKE,"hungry heron found the fish");
+        helper.assertTrue(bird.working()==Heron.Work.STRIKE,"hungry heron found the fish, state "+bird.working()+", in water "+fish.isInWater());
         return bird;
     }
 
@@ -626,8 +651,8 @@ public class WildlifeBreedingGameTests {
         var level=helper.getLevel();
         var fish=EntityTypes.COD.create(level,EntitySpawnReason.NATURAL);
         var other=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
-        try {
-            var bird=strikingHeron(helper,fish);
+        try(var pool=new Shallows(helper)) {
+            var bird=strikingHeron(helper,fish,pool.at);
             for(int i=0;i<Heron.STRIKE_TICKS;i++)bird.aiStep();
             helper.assertTrue(fish.getVehicle()==bird,"heron caught wild cod");
             other.snapTo(fish.position());
@@ -642,8 +667,8 @@ public class WildlifeBreedingGameTests {
     public void reloadedHeronReleasesTheSavedFish(GameTestHelper helper) {
         var level=helper.getLevel();
         var fish=EntityTypes.COD.create(level,EntitySpawnReason.NATURAL);
-        try {
-            var bird=strikingHeron(helper,fish);
+        try(var pool=new Shallows(helper)) {
+            var bird=strikingHeron(helper,fish,pool.at);
             for(int i=0;i<Heron.STRIKE_TICKS;i++)bird.aiStep();
             helper.assertTrue(fish.getVehicle()==bird,"fish held before save");
             var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
@@ -661,8 +686,8 @@ public class WildlifeBreedingGameTests {
     @GameTest
     public void heronDropsItsCatchWhenCalledToTheNest(GameTestHelper helper) {
         var fish=EntityTypes.COD.create(helper.getLevel(),EntitySpawnReason.NATURAL);
-        try {
-            var bird=strikingHeron(helper,fish);
+        try(var pool=new Shallows(helper)) {
+            var bird=strikingHeron(helper,fish,pool.at);
             for(int i=0;i<Heron.STRIKE_TICKS;i++)bird.aiStep();
             helper.assertTrue(fish.getVehicle()==bird,"fish was in the beak");
             bird.goTo(bird.blockPosition().above(6));
@@ -675,8 +700,8 @@ public class WildlifeBreedingGameTests {
     public void heronRespectsNameTagsDuringStrikeAndHold(GameTestHelper helper) {
         for(int tagAt:new int[]{0,Heron.STRIKE_TICKS,-1}) {
             var fish=EntityTypes.COD.create(helper.getLevel(),EntitySpawnReason.NATURAL);
-            try {
-                var bird=strikingHeron(helper,fish);
+            try(var pool=new Shallows(helper)) {
+                var bird=strikingHeron(helper,fish,pool.at);
                 float health=fish.getHealth();
                 for(int i=0;i<Heron.STRIKE_TICKS+Heron.HOLD_TICKS+Heron.TURN_TICKS;i++) {
                     if(i==tagAt)fish.setCustomName(Component.literal("Fin"));

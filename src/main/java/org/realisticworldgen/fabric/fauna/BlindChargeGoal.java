@@ -165,10 +165,10 @@ public final class BlindChargeGoal extends Goal {
         long now=level.getGameTime();
         // any hit by a player that counts, from near enough to answer
         for(var player:level.players()) {
-            if(!counts(player)||player.distanceToSqr(rhino)>16*16) continue;
+            if(player.distanceToSqr(rhino)>16*16||!GuardTarget.present(rhino,player)) continue;
             if(hitCounts(rhino.hitAt(player),now)) {target=player;return true;}
         }
-        var player=level.getNearestPlayer(rhino.getX(),rhino.getY(),rhino.getZ(),NOTICE,p->p instanceof Player pl&&counts(pl));
+        var player=level.getNearestPlayer(rhino.getX(),rhino.getY(),rhino.getZ(),NOTICE,p->p instanceof Player pl&&GuardTarget.present(rhino,pl));
         if(player==null) {watch.reset();trackedId=null;return false;}
         if(!player.getUUID().equals(trackedId)) {trackedId=player.getUUID();lastAt=player.position();lastTime=now;watch.reset();return false;}
         int dt=(int)Math.max(1,now-lastTime);
@@ -180,7 +180,9 @@ public final class BlindChargeGoal extends Goal {
         target=player;
         return true;
     }
-    @Override public boolean canContinueToUse() {return round!=null&&target!=null&&target.isAlive()&&!over;}
+    @Override public boolean canContinueToUse() {
+        return round!=null&&!over&&!peaceful()&&GuardTarget.present(rhino,target);
+    }
 
     @Override public void start() {
         over=false;
@@ -191,7 +193,8 @@ public final class BlindChargeGoal extends Goal {
         rhino.getNavigation().stop();
     }
     @Override public void stop() {
-        if(round!=null) round.tell().cancel();
+        if(round==null) return;
+        round.tell().cancel();
         rhino.setTell(null);
         rhino.setCharging(false);
         rhino.setLost(false);
@@ -200,8 +203,9 @@ public final class BlindChargeGoal extends Goal {
         rhino.getNavigation().stop();
     }
     @Override public void tick() {
+        // Running goals can tick between selector checks, even after the player changed levels.
+        if(!canContinueToUse()) {stop();return;}
         var r=round;var player=target;
-        if(r==null||player==null) return;
         var level=(ServerLevel)rhino.level();
         double ran=Math.hypot(rhino.getX()-startX,rhino.getZ()-startZ);
         double reach=rhino.getBbWidth()*.5+player.getBbWidth()*.5+1.2;

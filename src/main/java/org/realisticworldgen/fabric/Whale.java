@@ -308,12 +308,14 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         entityData.set(BREATHS,(byte)(entityData.get(BREATHS)+1));
     }
 
-    private Work previousAction;
-    private float previousPhase,currentPhase;
+    private final WhaleDisplay display=new WhaleDisplay();
+    public WhaleDisplay.Release release(float partialTick) {
+        return display.release(working(),partialTick);
+    }
 
     /** Interpolate within one activity. Each activity owns its own clock. */
     public float visualPhase(float partialTick) {
-        return previousAction==working()?Mth.lerp(partialTick,previousPhase,currentPhase):phase();
+        return display.phase(working(),phase(),partialTick);
     }
 
     private void ease() {
@@ -324,15 +326,13 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         // the swallow and empties over several seconds, which is a rorqual straining the water back out.
         boolean lungingNow=work==Work.LUNGE;
         float p=phase();
-        previousPhase=previousAction==work?currentPhase:p;
-        currentPhase=p;
-        previousAction=work;
         lunging=Math.clamp(lunging+Math.clamp((lungingNow&&p<.85F?1:0)-lunging,-.035F,.14F),0,1);
         gulp=Math.clamp(gulp+Math.clamp((lungingNow&&p>=.5F?1:0)-gulp,-.012F,.2F),0,1);
         float rising=work==Work.BLOW?1:work==Work.RISE?.6F:0;
         up=Math.clamp(up+Math.clamp(rising-up,-.03F,.03F),0,1);
         float rolling=work==Work.ROLL?1:0;
         roll=Math.clamp(roll+Math.clamp(rolling-roll,-.03F,.03F),0,1);
+        display.tick(work,p,roll);
         float leaping=work==Work.BREACH?1:0;
         leap=Math.clamp(leap+Math.clamp(leaping-leap,-.12F,.12F),0,1);
     }

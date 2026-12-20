@@ -14,6 +14,7 @@ import org.joml.Vector3f;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.SwimWave;
 import org.realisticworldgen.fabric.Whale;
+import org.realisticworldgen.fabric.WhaleDisplay;
 
 import static org.realisticworldgen.client.CetaceanMotion.pulse;
 import static org.realisticworldgen.client.CetaceanMotion.sample;
@@ -126,6 +127,12 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         return pulse(phase,.03F,.26F,.53F);
     }
 
+    // The breach splash and the model share this exact water crossing.
+    static float breachRise(Whale.Work work,float phase,WhaleDisplay.Release release) {
+        if(work==Whale.Work.BREACH) return breachRise(phase);
+        return release.work()==Whale.Work.BREACH?release.weight()*breachRise(release.phase()):0;
+    }
+
     @Override public void setupAnim(WhaleRenderState s) {
         super.setupAnim(s);
         float p=Math.clamp(s.phase,0,1),up=Math.clamp(s.up,0,1);
@@ -133,9 +140,13 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         float turn=Math.clamp(s.turn,-1,1)*(1-up);
         boolean sounding=s.work==Whale.Work.SOUND,breach=s.work==Whale.Work.BREACH;
         float dive=sounding?pulse(p,.03F,.50F,1):0;
-        float bow=breach?breachRise(p):0;
-        float twist=breach?pulse(p,.10F,.44F,.95F):0;
-        float side=s.work==Whale.Work.ROLL?roll*MobAnimations.stroke(p,.45F):0;
+        float bow=breachRise(s.work,p,s.release);
+        float arc=breach?p:s.release.phase();
+        float weight=breach?1:s.release.amount(Whale.Work.BREACH);
+        float twist=weight>0?weight*pulse(arc,.10F,.44F,.95F):0;
+        float bankPhase=s.work==Whale.Work.ROLL?p:s.release.phase();
+        float bank=s.work==Whale.Work.ROLL?roll:s.release.amount(Whale.Work.ROLL);
+        float side=bank>0?bank*MobAnimations.stroke(bankPhase,.45F):0;
         float steer=Math.clamp(s.pitch,-PITCH,PITCH)*(1-Math.max(Math.max(up,lunge),Math.max(dive,bow)));
 
         // The server supplies phase in radians and effort independently. A
@@ -143,7 +154,10 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         float phase=s.stroke/Mth.TWO_PI+s.individual;
         float cycle=phase-Mth.floor(phase);
         float power=(.28F+.72F*Math.clamp(s.effort,0,1))*(1-.70F*up)*(1-.92F*dive);
-        if(breach) power=1.18F*(1-SwimWave.ramp(p,.04F,.24F))+.4F*SwimWave.ramp(p,.56F,.94F);
+        if(weight>0) {
+            float kick=1.18F*(1-SwimWave.ramp(arc,.04F,.24F))+.4F*SwimWave.ramp(arc,.56F,.94F);
+            power=Mth.lerp(weight,power,kick);
+        }
         power+=lunge*.14F*(1-gulp);
         float breath=p*Whale.BLOWS;
         float exhale=s.work==Whale.Work.BLOW?up*pulse(breath-Mth.floor(breath),0,.16F,.72F):0;
@@ -154,10 +168,13 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         // water on each breath, followed by the back and then the flukes.
         float surface=SURFACE_LIFT*.30F+CetaceanMotion.surfaceCorrection(s,BOX,Whale.SURFACED);
         body.y=CRUISE_Y-surface*rise-3.5F*exhale-SCALE*power*sample(HEAVE,cycle);
-        body.xRot=steer+.35F*dive-1.02F*bow-.57F*lunge-.07F*exhale-DEG*power*sample(CHEST,cycle);
+        // A feeding lunge can interrupt the arc. Hand the pitch to the lunge
+        // as the bow relaxes while the jaw follows the new action immediately.
+        float climb=lunge*(1-bow);
+        body.xRot=steer+.35F*dive-1.02F*bow-.57F*climb-.07F*exhale-DEG*power*sample(CHEST,cycle);
         body.yRot=10*DEG*turn;
         body.zRot=-BANK*turn+ROLL*side+twist+.18F*lunge;
-        head.xRot=.11F*dive-.13F*bow-.10F*lunge*(1-gulp)-DEG*power*sample(HEAD,cycle);
+        head.xRot=.11F*dive-.13F*bow-.10F*climb*(1-gulp)-DEG*power*sample(HEAD,cycle);
         head.yRot=11*DEG*turn;
         head.zRot=.04F*side;
 
@@ -184,7 +201,7 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         // All sweep comes from the shoulder. A local Z rotation leaves
         // the complete leading-to-trailing edge fixed at the wrist.
         float spread=Math.max(bow,lunge);
-        float slap=side*MobAnimations.stroke(p*3,.7F);
+        float slap=side>0?side*MobAnimations.stroke(bankPhase*3,.7F):0;
         float trim=-.8F*body.zRot;
         float flare=.30F*up+.54F*spread;
         pecRight.xRot=-DEG*sample(PITCH_R,cycle)+.5F*steer+.23F*lunge+.16F*Math.max(0,turn);
