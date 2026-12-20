@@ -181,7 +181,7 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
     /** 0 afloat to {@link #SETTLE_TICKS} flat. */
     public int settle() {return entityData.get(SETTLE);}
     private void setSettle(int settle) {if(settle!=settle()) entityData.set(SETTLE,settle);}
-    public Mode mode() {return Mode.values()[Mth.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
+    public Mode mode() {return Mode.values()[Math.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
     private void setMode(Mode mode) {if(mode()!=mode) entityData.set(MODE,(byte)mode.ordinal());}
     /** Fully flat: out of the reach of a diving or scooping bird. */
     @Override public boolean bottomBound() {return settle()>=SETTLE_TICKS;}
@@ -328,7 +328,7 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
     /** Keeps it a hand's width over the bed: the vertical velocity that reaches the hover height. */
     private double hover(BlockPos bed) {
         if(bed==null) return 0;
-        return Mth.clamp((bedTop(bed)+HOVER-getY())*.35,-.06,.06);
+        return Math.clamp((bedTop(bed)+HOVER-getY())*.35,-.06,.06);
     }
 
     /** Low over the bed, along the heading, 4 to 6 blocks (more over a hard bed), then it lies down again. */
@@ -376,10 +376,10 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
     /** The client eases the contract rather than switching it, so it lies down and gets up instead of snapping. */
     private void ease() {
         settledO=settled;swimO=swim;fleeO=flee;rippleO=ripple;
-        settled=Mth.clamp(settle()/(float)SETTLE_TICKS,0,1);
+        settled=Math.clamp(settle()/(float)SETTLE_TICKS,0,1);
         var mode=mode();
-        swim=Mth.clamp(swim+Mth.clamp((mode==Mode.REST?0F:1F)-swim,-.1F,.1F),0,1);
-        flee=Mth.clamp(flee+Mth.clamp((mode==Mode.FLEE?1F:0F)-flee,-.3F,.3F),0,1);
+        swim=Math.clamp(swim+Math.clamp((mode==Mode.REST?0F:1F)-swim,-.1F,.1F),0,1);
+        flee=Math.clamp(flee+Math.clamp((mode==Mode.FLEE?1F:0F)-flee,-.3F,.3F),0,1);
         ripple+=.12F+.9F*swim;
         boolean striking=entityData.get(STRIKING);
         strikeO=strike;

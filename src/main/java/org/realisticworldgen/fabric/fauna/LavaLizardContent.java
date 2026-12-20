@@ -31,7 +31,7 @@ public final class LavaLizardContent {
             .sized(.35F,.15F).eyeHeight(.1F).clientTrackingRange(8).fireImmune()
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("lava_lizard")));
     public static final Item LAVA_LIZARD_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("lava_lizard_spawn_egg"))).spawnEgg(LAVA_LIZARD));
+            .setId(ResourceKey.create(Registries.ITEM,id("lava_lizard_spawn_egg"))).spawns(LAVA_LIZARD).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     public static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("lava_lizard"),LAVA_LIZARD);

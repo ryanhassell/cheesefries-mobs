@@ -105,7 +105,7 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
 
     public Variant variant() {
         int i=entityData.get(VARIANT);
-        return Variant.values()[Mth.clamp(i,0,Variant.values().length-1)];
+        return Variant.values()[Math.clamp(i,0,Variant.values().length-1)];
     }
     public void setVariant(Variant variant) {entityData.set(VARIANT,variant.ordinal());}
     @Override public int spriteVariant() {return variant().ordinal();}
@@ -123,7 +123,7 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
     /** Whether the block of {@code state} is rock a wall starfish may stand on. A seam: a test overrides it. */
     protected boolean rock(BlockState state) {return ROCK.contains(state.getBlock())||state.is(BlockTags.BASE_STONE_OVERWORLD);}
     /** Whether the cell {@code pos} holds water. A seam (fluid identity, so a bare test registry answers). */
-    protected boolean wetAt(BlockPos pos) {return level().getFluidState(pos).getType().isSame(Fluids.WATER);}
+    protected boolean wetAt(BlockPos pos) {return level().getFluidState(pos).is(Fluids.WATER);}
     /** Whether the block under {@code pos} still carries a ground starfish, or the rock beside it still carries a wall one. */
     protected boolean heldAt(BlockPos pos) {
         var level=level();

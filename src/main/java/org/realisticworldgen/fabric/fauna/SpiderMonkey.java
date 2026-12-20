@@ -150,7 +150,7 @@ public final class SpiderMonkey extends PathfinderMob implements SmallFauna {
             }
             if(action()==Action.HANG&&tickCount>=rest)show(Action.DESCEND);
             if(action()==Action.DESCEND&&getY()-foot.getY()<=.04) {limit=0;return;}
-            double dy=action()==Action.DESCEND?Math.max(-.125,foot.getY()-getY()):Mth.clamp(gap,-.1,.133);
+            double dy=action()==Action.DESCEND?Math.max(-.125,foot.getY()-getY()):Math.clamp(gap,-.1,.133);
             setDeltaMovement(dx*.31,dy,dz*.31);
         }
         @Override public void stop() {

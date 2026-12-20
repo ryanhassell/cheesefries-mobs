@@ -42,7 +42,7 @@ public final class PikeContent {
             .sized(PikeRules.WIDTH,PikeRules.HEIGHT).eyeHeight(.15F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("pike")));
     public static final Item PIKE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("pike_spawn_egg"))).spawnEgg(PIKE));
+            .setId(ResourceKey.create(Registries.ITEM,id("pike_spawn_egg"))).spawns(PIKE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Food (pike.md 7): raw 2 and .1 as a raw salmon, cooked 6 and .8 as a cooked salmon. */
     public static final Item RAW_PIKE=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_pike")))
             .food(FoodRules.plain(2, .1F)));

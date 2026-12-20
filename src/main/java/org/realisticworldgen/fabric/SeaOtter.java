@@ -206,9 +206,9 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
 
     // ---------------------------------------------------------------- what the client reads
 
-    public Act act() {return Act.values()[Mth.clamp(entityData.get(ACT),(byte)0,(byte)(Act.values().length-1))];}
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
-    public Prey prey() {return Prey.values()[Mth.clamp(entityData.get(PREY),(byte)0,(byte)(Prey.values().length-1))];}
+    public Act act() {return Act.values()[Math.clamp(entityData.get(ACT),(byte)0,(byte)(Act.values().length-1))];}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
+    public Prey prey() {return Prey.values()[Math.clamp(entityData.get(PREY),(byte)0,(byte)(Prey.values().length-1))];}
     public boolean hasStone() {return entityData.get(STONE);}
     public boolean wrapped() {return entityData.get(WRAPPED);}
     public byte blows() {return entityData.get(BLOWS);}
@@ -281,7 +281,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         };
     }
     @Override public void setDoingPhase(float phase) {
-        byte b=(byte)Mth.clamp((int)(phase*100),0,100);
+        byte b=(byte)Math.clamp((int)(phase*100),0,100);
         if(entityData.get(PHASE)!=b) entityData.set(PHASE,b);
     }
     @Override public BlockPos kept() {return haulSpot;}
@@ -427,7 +427,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         if(!holdsSurface()) return;
         double target=surface()-FLOAT_SINK*(isBaby()?.5:1);
         var v=getDeltaMovement();
-        setDeltaMovement(v.x,v.y*.5+Mth.clamp((target-getY())*.3,-.08,.08),v.z);
+        setDeltaMovement(v.x,v.y*.5+Math.clamp((target-getY())*.3,-.08,.08),v.z);
     }
     @Override public boolean canBreatheUnderwater() {return true;}
 
@@ -678,7 +678,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
             else strike=Math.max(0,strike-.11F);
             seenBlows=now;seen=true;
         }
-        private static float approach(float from,float to,float rate) {return from+Mth.clamp(to-from,-rate,rate);}
+        private static float approach(float from,float to,float rate) {return from+Math.clamp(to-from,-rate,rate);}
         public float raftSide(float p) {return Mth.lerp(p,raftSideO,raftSide);}
         public float back(float p) {return Mth.lerp(p,backO,back);}
         public float land(float p) {return Mth.lerp(p,landO,land);}

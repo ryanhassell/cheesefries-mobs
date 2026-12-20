@@ -39,21 +39,21 @@ public final class FlamingoRenderer extends MobRenderer<Flamingo,FlamingoRenderS
     public static float flyBlend(boolean aloft,float launch,float land) {
         if(aloft) {
             if(launch>0&&launch<1) {
-                float k=Mth.clamp((launch-.25F)/.40F,0F,1F);
+                float k=Math.clamp((launch-.25F)/.40F,0F,1F);
                 return k*k*(3-2*k);
             }
             return 1F;
         }
-        return Mth.clamp(land,0F,1F);
+        return Math.clamp(land,0F,1F);
     }
 
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(FlamingoRenderState s,boolean aloft,float launch,float land,float feed,float sweep,float flag,boolean oneLeg,
                             boolean tuck,boolean running,boolean baby,float age,float individual) {
         s.fly=flyBlend(aloft,launch,land);
-        s.feed=Mth.clamp(feed,0F,1F);
-        s.cycle=s.feed>.01F?Mth.clamp(sweep,0F,1F):Mth.frac(age*FLAG_RATE);
-        s.flagging=Mth.clamp(flag,0F,1F);
+        s.feed=Math.clamp(feed,0F,1F);
+        s.cycle=s.feed>.01F?Math.clamp(sweep,0F,1F):Mth.frac(age*FLAG_RATE);
+        s.flagging=Math.clamp(flag,0F,1F);
         s.oneLeg=oneLeg?1F:0F;
         s.tuck=tuck?1F:0F;
         s.run=running&&!aloft?RUNNING:0F;

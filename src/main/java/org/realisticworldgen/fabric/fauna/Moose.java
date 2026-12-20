@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -144,11 +143,11 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
 
     public Work work() {
         int i=entityData.get(WORK);
-        return Work.values()[Mth.clamp(i,0,Work.values().length-1)];
+        return Work.values()[Math.clamp(i,0,Work.values().length-1)];
     }
     public MooseRack rack() {
         int i=entityData.get(RACK);
-        return MooseRack.values()[Mth.clamp(i,0,MooseRack.values().length-1)];
+        return MooseRack.values()[Math.clamp(i,0,MooseRack.values().length-1)];
     }
     /** Whether it is a bull (calves are decided when they grow, by their sex at birth). */
     public boolean male() {return entityData.get(MALE);}
@@ -188,7 +187,7 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
     @Override public double stand() {return isBaby()?CALF_STAND:GROWN_STAND;}
     @Override public double gallop() {
         double health=getHealth()/Math.max(1,getMaxHealth());
-        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Math.clamp(health,0,1));
     }
     /** A grown moose that has seen the pack stands and faces it. */
     @Override public boolean holding() {return !isBaby()&&alarm>0;}
@@ -217,7 +216,7 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
         }
         if(work==Work.WADE_FEED&&work()!=work&&!isBaby())BigFaunaCall.MOOSE_CHEW_SPLASH.say(this);
         entityData.set(WORK,(byte)work.ordinal());
-        entityData.set(FEED,(byte)Mth.clamp((int)(feedPhase*100),0,100));
+        entityData.set(FEED,(byte)Math.clamp((int)(feedPhase*100),0,100));
         // The rack follows the local month, read now and then (a month is days long).
         if(tickCount%100==1) {
             var rack=male()&&!isBaby()?MooseRack.at(Seasons.localPhase(level(),blockPosition())):MooseRack.NONE;

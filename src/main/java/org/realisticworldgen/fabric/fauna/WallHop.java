@@ -120,7 +120,7 @@ public final class WallHop {
     /** The body's middle {@code t} (0 to 1) of the way through a hop: an ease along the plane of the face, bulging out by up to
      *  {@link #BUMP} in the middle of the hop and never nearer the rock than at rest. */
     public static Vec3 along(Vec3 from,Vec3 to,Direction face,float t) {
-        float k=Mth.clamp(t,0F,1F);
+        float k=Math.clamp(t,0F,1F);
         double eased=k*k*(3-2*k);
         double bump=Math.sin(Math.PI*k)*BUMP;
         return new Vec3(Mth.lerp(eased,from.x,to.x)+face.getStepX()*bump,Mth.lerp(eased,from.y,to.y),Mth.lerp(eased,from.z,to.z)+face.getStepZ()*bump);

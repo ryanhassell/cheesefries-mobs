@@ -4,7 +4,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.MantaRay;
@@ -93,7 +92,7 @@ public final class MantaRayRenderer extends AgeableMobRenderer<MantaRay,MantaRay
 
     /** Moves each number toward the target by {@code dt / EASE_TICKS} of the way (never past it). Pure. */
     public static void ease(float[] pose,float[] target,float dt) {
-        float k=Mth.clamp(dt/EASE_TICKS,0F,1F);
+        float k=Math.clamp(dt/EASE_TICKS,0F,1F);
         for(int i=0;i<target.length;i++) pose[i]+=(target[i]-pose[i])*k;
     }
 }

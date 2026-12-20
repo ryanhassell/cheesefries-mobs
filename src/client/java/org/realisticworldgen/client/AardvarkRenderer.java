@@ -89,15 +89,15 @@ public final class AardvarkRenderer extends MobRenderer<Aardvark,AardvarkRendere
             float free=1-Math.max(rest,Math.max(feed,dig));
             float move=Gait.settle(s.walkAnimationSpeed)*free;
             float stride=s.walkAnimationPos;
-            float trot=Mth.clamp((s.walkAnimationSpeed-.47F)*4,0,1);
+            float trot=Math.clamp((s.walkAnimationSpeed-.47F)*4,0,1);
             float sniff=free*(1-move)*Math.max(0,Mth.sin(.076F*t+p));
             float breath=Mth.sin(.14F*t+p);
             body.xRot=.1396F;
             body.y+=.13F*move*Mth.cos(3.35F*stride)+.045F*breath+1.26F*rest;
-            float look=Mth.clamp(s.yRot,-34,34)*Mth.DEG_TO_RAD*free;
+            float look=Math.clamp(s.yRot,-34,34)*Mth.DEG_TO_RAD*free;
             head.yRot=look+.068F*feed*Mth.sin(.71F*t+p);
             head.xRot=.244F-.46F*sniff+.109F*dig+.069F*feed-.21F*rest
-                    +.075F*move*Mth.sin(stride*1.68F)+free*Mth.clamp(s.xRot,-15,4)*Mth.DEG_TO_RAD;
+                    +.075F*move*Mth.sin(stride*1.68F)+free*Math.clamp(s.xRot,-15,4)*Mth.DEG_TO_RAD;
             nose.xRot=.087F+.038F*feed*Mth.sin(.95F*t+p)+.018F*breath;
             float back=.62F*rest+.41F*dig;
             earR.zRot=.349F+.21F*dig+.15F*sniff;

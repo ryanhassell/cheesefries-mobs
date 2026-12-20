@@ -133,7 +133,7 @@ public final class HuntingOwlModel extends EntityModel<HuntingOwlModel.State> {
         // Reach over the back for the first stroke and open the primaries before touchdown.
         if(s.launch>0&&s.launch<1) {
             // The first power stroke belongs to the jump, even for a short hop during the glide phase.
-            float first=Mth.clamp((s.launch-.41F)/.55F,0,1)*.66F;
+            float first=Math.clamp((s.launch-.41F)/.55F,0,1)*.66F;
             float join=MobAnimations.ease((s.launch-.78F)/.22F);
             arm=BirdAnimations.mix(BirdAnimations.beat(first,1.74F,.46F),arm,join);
             wrist=BirdAnimations.mix(BirdAnimations.beat(first-.09F,1.74F,.46F),wrist,join);
@@ -151,7 +151,7 @@ public final class HuntingOwlModel extends EntityModel<HuntingOwlModel.State> {
         head.zRot=perch*turn*(snowy?.08F:.22F)+bob*(snowy?-.18F:.33F);
         tail.xRot=-.175F*perch-.48F*cup+.08F*lift;
         tail.xScale=1+.25F*fly+.31F*cup;
-        float walk=Mth.clamp(s.walkAnimationSpeed*2,0,1)*perch;
+        float walk=Math.clamp(s.walkAnimationSpeed*2,0,1)*perch;
         for(int i=0;i<2;i++) {
             int side=i==0?1:-1;
             var wing=wings[i];

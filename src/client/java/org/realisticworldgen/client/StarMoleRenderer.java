@@ -106,7 +106,7 @@ public final class StarMoleRenderer extends MobRenderer<StarMole,StarMoleRendere
             float sweep=Mth.sin(.47F*t);
             angle(body,0,0,2*walk);
             angle(head,-4-4*feel+11*dig+(s.chew?13:0),
-                    Mth.clamp(s.yRot,-26,26)*(1-feel)+11*feel*sweep,-3*stroke);
+                    Math.clamp(s.yRot,-26,26)*(1-feel)+11*feel*sweep,-3*stroke);
             angle(muzzle,6+3*feel+2*twitch,4*twitch,0);
             angle(star,12*feel,4*twitch,4+(3+13*feel)*twitch);
             angle(scoop_r,-18+19*walk+37*stroke,-17+22*stroke-23*dig,-21+4*stroke);

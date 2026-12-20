@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import java.util.HashMap;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Tiger;
@@ -52,7 +51,7 @@ public final class TigerRenderer extends AgeableMobRenderer<Tiger,TigerRenderer.
         else if(action==Tiger.Motion.IDLE&&s.walkAnimationSpeed>.035F)action=Tiger.Motion.WALK;
         s.action=action.key;
         float phase=(s.ageInTicks-e.started())/action.period;
-        s.phase=action.once?Mth.clamp(phase,0,1):phase-(float)Math.floor(phase);
+        s.phase=action.once?Math.clamp(phase,0,1):phase-(float)Math.floor(phase);
     }
     interface Pose {void set(String state,float phase,float look);}
     static final class Model extends EntityModel<State> {
@@ -66,7 +65,7 @@ public final class TigerRenderer extends AgeableMobRenderer<Tiger,TigerRenderer.
         }
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
-            pose.set(s.action,s.phase,rad(Mth.clamp(s.yRot,-54,54)));
+            pose.set(s.action,s.phase,rad(Math.clamp(s.yRot,-54,54)));
             if(s.grounded&&!s.action.equals("pounce"))contact.settle(trunk);
         }
     }

@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Lynx;
 
@@ -52,7 +51,7 @@ public final class LynxRenderer extends AgeableMobRenderer<Lynx,LynxRenderState,
         state.pose=poseFor(work,walkSpeed);
         state.winter=winter;
         state.baby=baby;
-        state.individual=Mth.clamp(individual,0F,1F);
+        state.individual=Math.clamp(individual,0F,1F);
         state.gait=walkSpeed>TROT_AT?1:0;
     }
 

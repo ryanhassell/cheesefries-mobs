@@ -236,7 +236,7 @@ public final class SquatLobster extends PathfinderMob implements Bucketable,Squa
     private void ease() {
         freezeO=freeze;scatterO=scatter;
         byte pose=pose();
-        freeze+=Mth.clamp((pose==POSE_FREEZE?1F:0F)-freeze,-.12F,.12F);
+        freeze+=Math.clamp((pose==POSE_FREEZE?1F:0F)-freeze,-.12F,.12F);
         scatter=pose==POSE_SCATTER?Math.min(1F,scatter+1F/SCATTER_TICKS):0F;
     }
     @Override public void onRemoval(Entity.RemovalReason reason) {
@@ -274,7 +274,7 @@ public final class SquatLobster extends PathfinderMob implements Bucketable,Squa
         return SquatLobsterPool.nearHeat((x,y,z)->hot(level.getBlockState(pos.set(x,y,z))),at.getX(),at.getY(),at.getZ(),HEAT_REACH);
     }
     public static boolean hot(BlockState state) {var fluid=state.getFluidState().getType();
-        return state.is(Blocks.MAGMA_BLOCK)||fluid==Fluids.LAVA||fluid==Fluids.FLOWING_LAVA;}
+        return state.is(Blocks.MAGMA_BLOCK)||fluid==Fluids.LAVA;}
 
     // ---------------------------------------------------------------- where it lives
 

@@ -4,7 +4,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Lizard;
@@ -37,9 +36,9 @@ public final class LizardRenderer extends MobRenderer<Lizard,LizardRenderState,L
 
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(LizardRenderState state,float bask,float bob,float tail,boolean regrown,boolean sandy,float individual) {
-        state.bask=Mth.clamp(bask,0F,1F);
-        state.bob=bob>0F?Mth.clamp(bob,0F,.999F):-1F;
-        state.tail=Mth.clamp(tail,0F,1F);state.regrown=regrown;
+        state.bask=Math.clamp(bask,0F,1F);
+        state.bob=bob>0F?Math.clamp(bob,0F,.999F):-1F;
+        state.tail=Math.clamp(tail,0F,1F);state.regrown=regrown;
         state.sandy=sandy;state.individual=individual;
     }
 

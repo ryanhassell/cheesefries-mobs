@@ -62,8 +62,8 @@ public final class Sunfish extends PelagicFish {
                 if(++still==1)playSound(BigFaunaCall.OCEAN_SUNFISH_SPLASH.event(),.19F,.92F);
             } else still=0;
             if(still>170)rest=425;
-            entityData.set(DISPLAY,Mth.clamp(display()+(still>=24?3:-4),0,100));
-            swim(getYRot(),still>0?.001:.018,Mth.clamp((target-getY())*.18,-.09,.15),1);
+            entityData.set(DISPLAY,Math.clamp(display()+(still>=24?3:-4),0,100));
+            swim(getYRot(),still>0?.001:.018,Math.clamp((target-getY())*.18,-.09,.15),1);
         } else {
             still=0;
             entityData.set(DISPLAY,Math.max(0,display()-5));

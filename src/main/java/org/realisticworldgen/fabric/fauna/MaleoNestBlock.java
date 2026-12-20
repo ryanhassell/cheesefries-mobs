@@ -43,7 +43,7 @@ public final class MaleoNestBlock extends Block {
             var egg=BirdEggs.egg(BirdEggs.Species.MALEO);
             if(!player.addItem(egg))popResource(server,pos.above(),egg);
             hand.hurtAndBreak(1,player,slot);
-            server.playSound(null,pos,net.minecraft.sounds.SoundEvents.GRAVEL_BREAK,
+            server.playSound(null,pos,net.minecraft.sounds.SoundEvents.GRAVEL.breakSound().orElseThrow().value(),
                     net.minecraft.sounds.SoundSource.BLOCKS,.35F,.9F);
         }
         return InteractionResult.SUCCESS;

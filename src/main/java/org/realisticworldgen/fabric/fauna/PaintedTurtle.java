@@ -183,11 +183,11 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
 
     // ---------------------------------------------------------------- what the goals set and the model reads
 
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),0,Work.values().length-1)];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
     /** 0 to 100 through the slide. */
     public int phase() {return entityData.get(PHASE);}
     private void work(Work w) {if(w!=working()) entityData.set(WORK,(byte)w.ordinal());}
-    private void setPhase(int p) {if(p!=phase()) entityData.set(PHASE,(byte)Mth.clamp(p,0,100));}
+    private void setPhase(int p) {if(p!=phase()) entityData.set(PHASE,(byte)Math.clamp(p,0,100));}
 
     /** {@link BaskGoal.Basker}: lying out on its log, legs out and neck stretched. */
     @Override public void bask(boolean on) {
@@ -211,7 +211,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
     /** 0..1: the swim cycle's speed. */
-    public float swim() {return isInWater()?Mth.clamp((float)getDeltaMovement().horizontalDistance()/.08F,0F,1F):0F;}
+    public float swim() {return isInWater()?Math.clamp((float)getDeltaMovement().horizontalDistance()/.08F,0F,1F):0F;}
     /** 0..1: 1 through the slide off the log. */
     public float flee() {return working()==Work.SLIDE?1F:0F;}
     public int variant() {return 0;}
@@ -351,7 +351,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         neck=approach(neck,w==Work.BASK?1:w==Work.FORAGE?.5F:0,.08F);
         slide=w==Work.SLIDE?phase()/100F:approach(slide,0,.2F);
     }
-    private static float approach(float value,float target,float rate) {return value+Mth.clamp(target-value,-rate,rate);}
+    private static float approach(float value,float target,float rate) {return value+Math.clamp(target-value,-rate,rate);}
 
     // ---------------------------------------------------------------- the swim
 
@@ -448,7 +448,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
                     work(Work.IDLE);setPhase(0);
                 }
             } else {
-                double dy=Mth.clamp((bed-getY())*.2,-.07,.07);
+                double dy=Math.clamp((bed-getY())*.2,-.07,.07);
                 setDeltaMovement(v.x*.8,dy,v.z*.8);
             }
         }

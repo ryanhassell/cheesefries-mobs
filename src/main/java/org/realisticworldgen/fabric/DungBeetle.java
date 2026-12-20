@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -111,7 +110,7 @@ public final class DungBeetle extends PathfinderMob implements Mind.Holder {
     public static final float BALL_RADIUS=BALL_BLOCKS/2;
 
     private static float approach(float value,float target,float rate) {
-        return value+Mth.clamp(target-value,-rate,rate);
+        return value+Math.clamp(target-value,-rate,rate);
     }
 
     @Override public int getMaxHeadYRot() {return 35;}

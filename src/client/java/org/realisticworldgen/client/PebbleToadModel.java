@@ -57,7 +57,7 @@ public final class PebbleToadModel extends EntityModel<PebbleToadRenderState> {
     @Override public void setupAnim(PebbleToadRenderState st) {
         super.setupAnim(st);
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
-        float c=Mth.clamp(st.ball,0,1);
+        float c=Math.clamp(st.ball,0,1);
         float speed=Math.min(1,st.walkAnimationSpeed);
         float drive=Gait.settle(speed)*(1-c);
         float gait=st.walkAnimationPos/WALK.stride();

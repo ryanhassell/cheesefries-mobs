@@ -98,8 +98,8 @@ public final class OpossumRenderer extends MobRenderer<Opossum,OpossumRenderer.S
                 bridge.zScale=.85F;
                 base.zScale=.83F;
             }
-            head.xRot=.15F+awake*Mth.clamp(s.xRot,-23,5)*Mth.DEG_TO_RAD+.105F*sniff;
-            head.yRot=awake*Mth.clamp(s.yRot,-33,33)*Mth.DEG_TO_RAD-.08F*rest;
+            head.xRot=.15F+awake*Math.clamp(s.xRot,-23,5)*Mth.DEG_TO_RAD+.105F*sniff;
+            head.yRot=awake*Math.clamp(s.yRot,-33,33)*Mth.DEG_TO_RAD-.08F*rest;
             bridge.xRot=.12F+.06F*sniff;
             nose.xRot=.09F*sniff*Mth.sin(t*.86F);
             earR.zRot=.08F+.19F*awake*Math.max(0,Mth.sin(t*.21F+s.phase));

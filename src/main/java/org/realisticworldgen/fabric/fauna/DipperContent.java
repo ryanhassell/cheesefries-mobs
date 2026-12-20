@@ -108,7 +108,7 @@ public final class DipperContent {
             .sized(.3F,.3F).eyeHeight(.25F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"dipper")));
     public static final Item DIPPER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"dipper_spawn_egg"))).spawnEgg(DIPPER));
+            .setId(ResourceKey.create(Registries.ITEM,Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"dipper_spawn_egg"))).spawns(DIPPER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     public static void register() {
         var ns=RealisticWorldgen.ID;

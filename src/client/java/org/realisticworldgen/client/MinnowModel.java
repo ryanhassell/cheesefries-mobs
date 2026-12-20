@@ -52,7 +52,7 @@ public final class MinnowModel extends EntityModel<MinnowRenderState> {
      *  far into the coast it is. All three are zero at both ends, so the loop closes. */
     static float[] burst(float c) {
         if(c<=0) return new float[]{0,0,0};
-        float up=Mth.clamp(c/.28F,0,1),rel=Mth.clamp((c-.28F)/.18F,0,1),after=Mth.clamp((c-.46F)/.54F,0,1);
+        float up=Math.clamp(c/.28F,0,1),rel=Math.clamp((c-.28F)/.18F,0,1),after=Math.clamp((c-.46F)/.54F,0,1);
         return new float[]{smooth(up)*(1-smooth(rel)),Mth.sin(rel*Mth.PI)*(1-after),after};
     }
     static float smooth(float x) {return x*x*(3-2*x);}

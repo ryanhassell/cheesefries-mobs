@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.bird.BirdFlight;
@@ -36,26 +35,26 @@ public final class KingfisherRenderer extends MobRenderer<Kingfisher,KingfisherR
     public static float flyBlend(boolean aloft,float launch,float land) {
         if(aloft) {
             if(launch>0&&launch<1) {
-                float k=Mth.clamp((launch-.25F)/.40F,0F,1F);
+                float k=Math.clamp((launch-.25F)/.40F,0F,1F);
                 return k*k*(3-2*k);
             }
             return 1F;
         }
-        return Mth.clamp(land,0F,1F);
+        return Math.clamp(land,0F,1F);
     }
 
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(KingfisherRenderState s,boolean aloft,float hover,float plunge,boolean carrying,float beat,float bob,
                             PerchBird.Act act,int actTicks,float partial,boolean crouching,float launch,float land,boolean baby,
                             boolean begging,float individual) {
-        s.hover=Mth.clamp(hover,0F,1F);
-        s.plunge=Mth.clamp(plunge,0F,1F);
+        s.hover=Math.clamp(hover,0F,1F);
+        s.plunge=Math.clamp(plunge,0F,1F);
         s.fly=flyBlend(aloft||s.hover>0||s.plunge>0,launch,land);
         s.carry=carrying?1F:0F;
         s.beating=carrying&&beat>.001F?1F:0F;
-        s.swing=Mth.clamp(beat,0F,1F);
-        s.bob=Mth.clamp(bob,0F,1F);
-        s.preen=act==PerchBird.Act.PREEN?Mth.clamp((actTicks+partial)/PerchBird.Act.PREEN.ticks,0F,1F):-1F;
+        s.swing=Math.clamp(beat,0F,1F);
+        s.bob=Math.clamp(bob,0F,1F);
+        s.preen=act==PerchBird.Act.PREEN?Math.clamp((actTicks+partial)/PerchBird.Act.PREEN.ticks,0F,1F):-1F;
         s.crouch=crouching?1F:0F;
         s.launch=launch;
         s.land=land;

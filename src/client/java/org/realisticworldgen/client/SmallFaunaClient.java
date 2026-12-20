@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 
 /** SMALL FAUNA (SF-1). The client half of the animals' slots: one empty renderer method per animal, called from
@@ -38,83 +39,83 @@ public final class SmallFaunaClient {
     // SLOT flounder (SF-4)
     static void flounder() {
         ModelLayerRegistry.registerModelLayer(FlounderRenderer.LAYER,FlounderModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.SmallFaunaContent.FLOUNDER,FlounderRenderer::new);
     }
 
     // SLOT minnow (SF-5)
     static void minnow() {
         ModelLayerRegistry.registerModelLayer(MinnowRenderer.LAYER,MinnowModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.MINNOW,MinnowRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.MINNOW,MinnowRenderer::new);
     }
 
     // SLOT brook_trout (SF-6)
     static void brookTrout() {
         ModelLayerRegistry.registerModelLayer(BrookTroutRenderer.LAYER,BrookTroutModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.BrookTroutContent.BROOK_TROUT,BrookTroutRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.BrookTroutContent.BROOK_TROUT,BrookTroutRenderer::new);
     }
 
     // SLOT yellow_perch (SF-7)
     static void yellowPerch() {
         ModelLayerRegistry.registerModelLayer(YellowPerchRenderer.LAYER,YellowPerchModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.YELLOW_PERCH,YellowPerchRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.YELLOW_PERCH,YellowPerchRenderer::new);
     }
 
     // SLOT bluegill (SF-8)
     static void bluegill() {
         ModelLayerRegistry.registerModelLayer(BluegillRenderer.LAYER,BluegillModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.BLUEGILL,BluegillRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.BLUEGILL,BluegillRenderer::new);
     }
 
     // SLOT catfish (SF-9)
     static void catfish() {
         ModelLayerRegistry.registerModelLayer(CatfishRenderer.LAYER,CatfishModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.CatfishContent.CATFISH,CatfishRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.CatfishContent.CATFISH,CatfishRenderer::new);
     }
 
     // SLOT herring (SF-10)
     static void herring() {
         ModelLayerRegistry.registerModelLayer(HerringRenderer.LAYER,HerringModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.HerringContent.HERRING,HerringRenderer::new);
     }
 
     // SLOT mudskipper (SF-11)
     static void mudskipper() {
         ModelLayerRegistry.registerModelLayer(MudskipperRenderer.LAYER,MudskipperModel::createBodyLayer);
-        EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.MUDSKIPPER,MudskipperRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.MUDSKIPPER,MudskipperRenderer::new);
     }
 
     // SLOT eel (SF-12)
     static void eel() {
         // SF-26: the picked look B (EelModel, the dry and the wet skin).
         ModelLayerRegistry.registerModelLayer(EelRenderer.LAYER,EelModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.EelContent.EEL,EelRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.EelContent.EEL,EelRenderer::new);
     }
 
     // SLOT sculpin (SF-13)
     static void sculpin() {
         ModelLayerRegistry.registerModelLayer(SculpinRenderer.LAYER,SculpinModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SculpinContent.SCULPIN,SculpinRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SculpinContent.SCULPIN,SculpinRenderer::new);
     }
 
     // SLOT archerfish (SF-14)
     static void archerfish() {
         ModelLayerRegistry.registerModelLayer(ArcherfishRenderer.LAYER,ArcherfishModel::createBodyLayer);
-        EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.ARCHERFISH,ArcherfishRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.ARCHERFISH,ArcherfishRenderer::new);
     }
 
     // SLOT shrimp (SF-15)
     static void shrimp() {
         // SF-26: the picked look A (ShrimpSwarmModel: twelve shrimp in one model, the cap and the cull of SwarmDraw).
         ModelLayerRegistry.registerModelLayer(ShrimpSwarmModel.LAYER,ShrimpSwarmModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.SHRIMP_SWARM,ShrimpSwarmRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.SHRIMP_SWARM,ShrimpSwarmRenderer::new);
     }
 
     // SLOT newt (SF-16)
     static void newt() {
         ModelLayerRegistry.registerModelLayer(NewtRenderer.LAYER,NewtModel::createBodyLayer);
-        EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.NEWT,NewtRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.NEWT,NewtRenderer::new);
     }
 
     // SLOT earthworm (SF-17)
@@ -123,20 +124,20 @@ public final class SmallFaunaClient {
     // SLOT lizard (SF-18)
     static void lizard() {
         ModelLayerRegistry.registerModelLayer(LizardRenderer.LAYER,LizardModel::createBodyLayer);
-        EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.LIZARD,LizardRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.LIZARD,LizardRenderer::new);
         LavaLizardRenderer.register();
     }
 
     // SLOT painted_turtle (SF-19)
     static void paintedTurtle() {
         ModelLayerRegistry.registerModelLayer(PaintedTurtleRenderer.LAYER,PaintedTurtleModel::createBodyLayer);
-        EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.PAINTED_TURTLE,PaintedTurtleRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.PAINTED_TURTLE,PaintedTurtleRenderer::new);
     }
 
     // SLOT sable (SF-20)
     static void sable() {
         ModelLayerRegistry.registerModelLayer(SableRenderer.LAYER,SableModel::createBodyLayer);
-        EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.SmallFaunaContent.SABLE,SableRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.SmallFaunaContent.SABLE,SableRenderer::new);
     }
 
     // SF2-4: the shared temporary flock model (each flock species registers its renderer type with FlockRenderer.register).
@@ -148,7 +149,7 @@ public final class SmallFaunaClient {
     static void canary() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(CanaryRenderer.LAYER,CanaryModel::createBodyLayer);
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(CanaryRenderer.CHICK_LAYER,CanaryModel::createChickLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.CanaryContent.CANARY,CanaryRenderer::new);
     }
 }

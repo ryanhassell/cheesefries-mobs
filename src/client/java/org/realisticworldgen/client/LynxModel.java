@@ -168,7 +168,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
         else if(st.pose!=e.cur) {e.prev=e.cur;e.cur=st.pose;e.since=st.ageInTicks;}
         e.last=st.ageInTicks;
         float ticks=st.ageInTicks-e.since;
-        pose(st,e.prev,Mth.clamp(ticks/easeTicks(e.cur),0F,1F),ticks);
+        pose(st,e.prev,Math.clamp(ticks/easeTicks(e.cur),0F,1F),ticks);
     }
 
     /** Poses the model for {@code st.pose}, eased {@code blend} (0..1) from {@code from}, the current pose having run {@code poseTicks}. */
@@ -262,7 +262,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
     public float heel(int leg) {return heel(legs[leg].xRot,legs[leg].zRot,leg);}
     private float hip(int i,float drop) {return (i<2?foreLen:hindLen)-drop;}
 
-    static float bell(float s) {return (float)Math.pow(Math.max(0F,Mth.sin(Mth.PI*Mth.clamp(s,0F,1F))),.8);}
+    static float bell(float s) {return (float)Math.pow(Math.max(0F,Mth.sin(Mth.PI*Math.clamp(s,0F,1F))),.8);}
 
     /** One pose as offsets from the rest pose. {@code drop} is how far the whole body is lowered; every leg then reaches the floor. */
     private void compute(LynxRenderState.Pose pose,LynxRenderState st,float poseTicks,float[] o) {
@@ -283,7 +283,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
 
         switch(pose) {
             case IDLE -> {
-                headYaw=.30F*Mth.clamp(Mth.sin(t*Mth.PI/70F+own)*3F,-1,1)*still;
+                headYaw=.30F*Math.clamp(Mth.sin(t*Mth.PI/70F+own)*3F,-1,1)*still;
                 headX=.03F*breath*still;
                 headRoll=.07F*Mth.sin(t*.017F+own*3.3F)*still;
                 tailYaw=.12F*Mth.sin(t*.043F+own*1.9F);
@@ -328,7 +328,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
                 tailX=.12F*Mth.sin(t*.083F+own*2)+.15F;
             }
             case POUNCE -> {
-                float u=Mth.clamp(poseTicks/POUNCE_TICKS,0F,1F);
+                float u=Math.clamp(poseTicks/POUNCE_TICKS,0F,1F);
                 gaited=false;
                 for(int i=0;i<4;i++) given[i]=true;
                 if(u<GATHER) {

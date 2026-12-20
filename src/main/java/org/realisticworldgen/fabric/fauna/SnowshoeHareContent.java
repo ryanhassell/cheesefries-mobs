@@ -43,7 +43,7 @@ public final class SnowshoeHareContent {
             .sized(.25F,.3F).eyeHeight(.26F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item SNOWSHOE_HARE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id(ID+"_spawn_egg"))).spawnEgg(SNOWSHOE_HARE));
+            .setId(ResourceKey.create(Registries.ITEM,id(ID+"_spawn_egg"))).spawns(SNOWSHOE_HARE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn: weight 4, a lone hare or a pair. */
     public static final int WEIGHT=4,LEAST=1,MOST=2;

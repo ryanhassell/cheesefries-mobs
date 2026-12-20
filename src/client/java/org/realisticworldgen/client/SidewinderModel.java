@@ -74,21 +74,21 @@ public final class SidewinderModel extends EntityModel<SidewinderRenderState> {
     }
 
     static float sin(double x) {return (float)Math.sin(x);}
-    static float ss(float x) {x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
+    static float ss(float x) {x=Math.clamp(x,0,1);return x*x*(3-2*x);}
     /** 0 outside [lo,hi], a smooth hump inside. */
     static float bump(float x,float lo,float hi) {return x<=lo||x>=hi?0:sin(Math.PI*(x-lo)/(hi-lo));}
     static float frac(float x) {return x-Mth.floor(x);}
 
     /** The strike's lunge, 0..1, from the render value (.5 is the cock, 1 the lunge). Pure. */
-    public static float lunge(float strike) {return Mth.clamp((strike-.5F)*2F,0F,1F);}
+    public static float lunge(float strike) {return Math.clamp((strike-.5F)*2F,0F,1F);}
     /** The strike's weight in the blend, 0..1: full from the aimed cock on. Pure. */
-    public static float strikeWeight(float strike) {return Mth.clamp(strike*2F,0F,1F);}
+    public static float strikeWeight(float strike) {return Math.clamp(strike*2F,0F,1F);}
 
     @Override public void setupAnim(SidewinderRenderState s) {
         super.setupAnim(s);
         float age=s.ageInTicks,ind=s.individual;
-        float mv=Mth.clamp(s.moving,0,1),coil=Math.max(Mth.clamp(s.coil,0,1),Mth.clamp(s.bury,0,1));
-        float rat=Mth.clamp(s.rattle,0,1),sw=strikeWeight(s.strike),e=lunge(s.strike);
+        float mv=Math.clamp(s.moving,0,1),coil=Math.max(Math.clamp(s.coil,0,1),Math.clamp(s.bury,0,1));
+        float rat=Math.clamp(s.rattle,0,1),sw=strikeWeight(s.strike),e=lunge(s.strike);
         float wind=s.wind;
         float ip=frac(age/80F+ind),bp=frac(age/120F+ind),rp=frac(age/8F+ind);
         float cock=1-e,wobble=sin(TAU*age/8F+ind*4);
@@ -132,7 +132,7 @@ public final class SidewinderModel extends EntityModel<SidewinderRenderState> {
     /** Lays the ten parts along the angles {@code a} (per part, the absolute tangent yaw) and the joint heights {@code h}. */
     private void pose() {
         float[] beta=new float[8];
-        for(int i=0;i<8;i++) beta[i]=(float)Math.asin(Mth.clamp((h[i+1]-h[i])/LEN[i],-.75F,.75F));
+        for(int i=0;i<8;i++) beta[i]=(float)Math.asin(Math.clamp((h[i+1]-h[i])/LEN[i],-.75F,.75F));
         // Each part's ABSOLUTE attitude is "pitch inside, heading outside" (Ry * Rx), so a joint's height really is the sum of length x
         // sin(pitch) however far the body has turned; a part's own rotation is its parent's inverse times that, handed back in the ZYX
         // order a ModelPart composes. Subtracting angles instead is only right while nothing is both turned and tilted, and a

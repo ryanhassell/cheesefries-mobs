@@ -130,7 +130,7 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
 
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
-    public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/(float)SeahorseRules.SWIM_TOP,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/(float)SeahorseRules.SWIM_TOP,0F,1F);}
     /** 0..1: holding a blade (eased on the client over about half a second; the server's is the flag). */
     public float hold(float partial) {return level().isClientSide()?Mth.lerp(partial,holdAmtO,holdAmt):(holding()?1F:0F);}
     public boolean holding() {return entityData.get(HOLDING);}
@@ -159,9 +159,9 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     }
     private void clientTick() {
         holdAmtO=holdAmt;
-        holdAmt=Mth.clamp(holdAmt+(holding()?.1F:-.1F),0F,1F);
+        holdAmt=Math.clamp(holdAmt+(holding()?.1F:-.1F),0F,1F);
         greetAmtO=greetAmt;
-        greetAmt=Mth.clamp(greetAmt+(skin()==Skin.BRIGHT?.1F:-.1F),0F,1F);
+        greetAmt=Math.clamp(greetAmt+(skin()==Skin.BRIGHT?.1F:-.1F),0F,1F);
         finPhaseO=finPhase;
         finPhase+=.25F+.9F*fin();
         if(snickAge>=0&&++snickAge>SNICK_LEN) snickAge=-1;
@@ -409,7 +409,7 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
         Bucketable.loadDefaultDataFromBucketTag(this,tag);
-        setVariant(Variant.values()[Mth.clamp(tag.getIntOr("Variant",0),0,Variant.values().length-1)]);
+        setVariant(Variant.values()[Math.clamp(tag.getIntOr("Variant",0),0,Variant.values().length-1)]);
         setMale(tag.getBooleanOr("Male",false));
     }
     @Override public ItemStack getBucketItemStack() {return new ItemStack(SeahorseContent.BUCKET_OF_SEAHORSE);}
@@ -426,7 +426,7 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     @Override protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         fromBucket=input.getBooleanOr("FromBucket",false);
-        setVariant(Variant.values()[Mth.clamp(input.getIntOr("Variant",0),0,Variant.values().length-1)]);
+        setVariant(Variant.values()[Math.clamp(input.getIntOr("Variant",0),0,Variant.values().length-1)]);
         setMale(input.getBooleanOr("Male",false));
         lastGreetDay=input.getLongOr("LastGreet",Long.MIN_VALUE);
         var p=input.getStringOr("Pair","");

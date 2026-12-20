@@ -78,7 +78,7 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
         chest.xRot=-sit*.69F+swim*-.085F+pack*.054F;
         chest.y-=sit*.64F;
         head.xRot=sit*.51F+bite*.23F+haul*.055F+pack*.11F-.08F*swim+.023F*breath;
-        head.yRot=(1-s.work)*(1-haul)*Mth.clamp(s.yRot,-26,26)*Mth.DEG_TO_RAD;
+        head.yRot=(1-s.work)*(1-haul)*Math.clamp(s.yRot,-26,26)*Mth.DEG_TO_RAD;
         head.z-=bite*.7F+pack*.4F;
         muzzle.xRot=.23F*bite+.12F*pack;
         muzzle.y+=.36F*bite;

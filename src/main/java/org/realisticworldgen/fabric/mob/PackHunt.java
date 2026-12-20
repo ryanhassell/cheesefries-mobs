@@ -1,6 +1,5 @@
 package org.realisticworldgen.fabric.mob;
 
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
@@ -118,7 +117,7 @@ public final class PackHunt {
         if(sheltered) return -1;
         double score=3.0-stand;
         if(baby) score+=3.0;
-        score+=(1-Mth.clamp(health,0,1))*2.5;
+        score+=(1-Math.clamp(health,0,1))*2.5;
         // The edge counts, but it saturates: an animal twelve blocks out and one thirty blocks out are both simply
         // separated, and treating thirty as worth two and a half times twelve sent packs past a lame calf at their feet
         // to chase a healthy bull that happened to be grazing furthest away.
@@ -224,7 +223,7 @@ public final class PackHunt {
      *  @param ran        how long the chase has gone on, in ticks. */
     public static boolean caught(double gallop,double packSpeed,int ran) {
         if(ran<MIN_RUN) return false;
-        double tired=gallop*(1-TIRES*Mth.clamp(ran/(float)RUN_TICKS,0,1));
+        double tired=gallop*(1-TIRES*Math.clamp(ran/(float)RUN_TICKS,0,1));
         return tired<=packSpeed;
     }
     /** Whether the quarry is away and the pack should give up on the chase. */

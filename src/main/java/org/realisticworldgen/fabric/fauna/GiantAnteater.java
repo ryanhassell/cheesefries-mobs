@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -321,7 +320,7 @@ public final class GiantAnteater extends Animal implements Mind.Holder,MobBehavi
     /** One tick of the sated spell. */
     void tickSated() {if(sated>0) sated--;}
     private static float approach(float value,float target,float rate) {
-        return value+Mth.clamp(target-value,-rate,rate);
+        return value+Math.clamp(target-value,-rate,rate);
     }
 
     /** A blow is what unlocks the swipe: noted when it lands, whoever dealt it. */

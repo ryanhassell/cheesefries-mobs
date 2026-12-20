@@ -91,8 +91,8 @@ public final class PorcupineRenderer extends MobRenderer<Porcupine,PorcupineRend
             float stride=s.walkAnimationPos*(s.backing?-1.67F:1.67F);
             float bob=.09F*move*Mth.sin(stride*3.35F)+.04F*Mth.sin(t*.23F+p);
             body.y+=bob;
-            head.xRot=.227F-.296F*fan+(1-fan)*Mth.clamp(s.xRot,-16,15)*Mth.DEG_TO_RAD;
-            head.yRot=(1-fan)*Mth.clamp(s.yRot,-28,28)*Mth.DEG_TO_RAD+.06F*fan*Mth.sin(t*.19F+p);
+            head.xRot=.227F-.296F*fan+(1-fan)*Math.clamp(s.xRot,-16,15)*Mth.DEG_TO_RAD;
+            head.yRot=(1-fan)*Math.clamp(s.yRot,-28,28)*Mth.DEG_TO_RAD+.06F*fan*Mth.sin(t*.19F+p);
             mane.xRot=.105F+.192F*fan;
             cape.xRot=.105F+.611F*fan+.043F*buzz;
             tail.xRot=-.14F+.315F*fan+.11F*buzz;

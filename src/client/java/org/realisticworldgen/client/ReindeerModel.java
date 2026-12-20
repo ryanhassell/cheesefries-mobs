@@ -241,7 +241,7 @@ public final class ReindeerModel extends EntityModel<ReindeerRenderState> {
     @Override public void setupAnim(ReindeerRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float dig=Mth.clamp(state.dig,0,1),alert=Mth.clamp(state.alert,0,1),run=Mth.clamp(state.run,0,1);
+        float dig=Math.clamp(state.dig,0,1),alert=Math.clamp(state.alert,0,1),run=Math.clamp(state.run,0,1);
         float speed=Math.min(1,state.walkAnimationSpeed);
         float still=(1-speed)*(1-run);
         float breath=MobAnimations.breathe(t,.058F,own)*(1-alert*.6F);
@@ -250,7 +250,7 @@ public final class ReindeerModel extends EntityModel<ReindeerRenderState> {
         // the animal is actually running. The blend moves the PATTERN, the DUTY and the STRIDE together, which is what
         // makes these three gaits rather than three speeds of one -- and it is the whole of R334's "walk and run are
         // different gaits, not the same cycle played faster".
-        float up=Mth.clamp((speed-.34F)/.34F,0,1);
+        float up=Math.clamp((speed-.34F)/.34F,0,1);
         var cycle=Gait.Cycle.between(run,Gait.Cycle.between(up,WALK,TROT),GALLOP);
         float pos=BabyWalk.pos(state.walkAnimationPos,state.isBaby);   // gold standard pass, 2026-11-10: vanilla runs a baby's walk position at BabyWalk.SCALE; the calf cycles in the adult's ticks
         // How much of the gait is SHOWN, which is not how fast it is going: see Gait.SETTLE. The stride is full length
@@ -310,7 +310,7 @@ public final class ReindeerModel extends EntityModel<ReindeerRenderState> {
         // THE WITHERS (see WITHERS): where the neck's top rear edge is for this pitch, and where it is held instead.
         float pitch=neck.xRot,cos=Mth.cos(pitch),sin=Mth.sin(pitch);
         float edgeY=-withers[2]*cos-withers[3]*sin,edgeZ=-withers[2]*sin+withers[3]*cos;
-        float pin=Mth.clamp((pitch-.35F)/.60F,0,1);pin=pin*pin*(3-2*pin);
+        float pin=Math.clamp((pitch-.35F)/.60F,0,1);pin=pin*pin*(3-2*pin);
         neck.y=withers[0]+pin*(withers[4]-withers[0]-edgeY);
         neck.z=withers[1]+pin*(withers[5]-withers[1]-edgeZ);
         if(neck.y+edgeY<withers[4]) neck.y=withers[4]-edgeY;

@@ -89,17 +89,17 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
             float swim=s.wet;
-            float feed=(1-swim)*(1-speed)*Mth.clamp(3*Mth.sin(.051F*t)-1.82F,0,1);
+            float feed=(1-swim)*(1-speed)*Math.clamp(3*Mth.sin(.051F*t)-1.82F,0,1);
             float stride=Mth.sin(.79F*s.walkAnimationPos)*speed*(1-swim);
             float paddle=swim*Mth.sin(.36F*t)*(1-.75F*s.soak);
             float flick=13*Math.max(0,8*Mth.sin(.16F*t)-7);
-            float look=Mth.clamp(s.yRot,-26,26)*(1-.71F*feed);
+            float look=Math.clamp(s.yRot,-26,26)*(1-.71F*feed);
             body.y+=.32F*swim*Mth.sin(.15F*t);
             angle(body,1.1F*stride,0,1.6F*stride+2*paddle);
             angle(rump,-2,-2*stride,0);
             angle(chest,1-37*feed-10*swim,look*.36F,0);
             angle(head,-2-6*feed+22*swim-8*s.soak-4*feed*Mth.sin(.7F*t)
-                    -Mth.clamp(s.xRot,-12,12)*.5F,look*.64F,3*feed);
+                    -Math.clamp(s.xRot,-12,12)*.5F,look*.64F,3*feed);
             angle(muzzle,-7+2*Mth.sin(.23F*t),0,0);
             angle(ear_r,13+flick,0,-22);
             angle(ear_l,15+flick*.4F+14*s.soak,0,22+9*s.soak);

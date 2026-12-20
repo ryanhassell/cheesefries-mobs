@@ -107,7 +107,7 @@ public final class Basilisk extends PathfinderMob {
             setYBodyRot(getYRot());
             setYHeadRot(getYRot());
             boolean water=wet(position());
-            double lift=age==1?.14:water?Mth.clamp(surface-.06-getY(),-.27,.16):-.09;
+            double lift=age==1?.14:water?Math.clamp(surface-.06-getY(),-.27,.16):-.09;
             // The waterline is just below the bank. Push off before the
             // front of the hitbox meets the last block.
             if(water&&launch==0&&steps>0) {

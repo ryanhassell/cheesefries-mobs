@@ -1,8 +1,91 @@
-# Cheesefries' Mobs
+# Cheesefries’ Mobs 0.62.0
+
+For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters forage along the coast and herds move through open country. The mod adds animal behaviors, food webs, habitat rules, spawn eggs, drops and volcanic creatures.
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
+
+## Install
+
+Use Core 0.14.0 and World Generator 0.15.0. Biomes 0.6.0 is optional. Keep the standalone Wildlife pack in its own profile.
+
+Place `cheesefries-mobs-0.62.0.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+
+## Build from source
+
+Build Core first. Build World Generator next. Place the matching dependency JARs together and run `./gradlew build -PlocalMods=/absolute/path/to/jars`. On Windows use `.\gradlew.bat build "-PlocalMods=C:\path\to\jars"` with JDK 25. The resulting JAR is in `build/libs/`.
+
+## Compatibility
+
+Animal sound coverage varies by species. Some creatures use shared sounds or lack distinct hurt and death calls.
+
+## Wildlife game test
+
+On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes five bear encounters, a provoked snow leopard and both penguin displays, checks render states for 202 entries including the red panda, the dragonfly, the spotted garden eel, the whale shark, the platypus, the Lurker, black bears and both hunting owls, checks all five hollow woods, a sable choosing and leaving its den, anglerfish cooking and lure scans, player and predator sculpin catches and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
+
+Use `./gradlew -PmercuryTest runClientGameTest` for the dedicated Lurker test. It checks pursuit, hit rejection, poison duration, damage and expiration. It also checks that the surface excludes Lurkers. With Biomes present it runs Minecraft’s spawn routine in a generated chamber. With the base pair alone it verifies the same location excludes Lurkers.
+
+Run `./gradlew -PplatypusTest runClientGameTest` to check the sequence from dry land to a five-block dive, bottom feeding, surfacing and recovery in a test pond. Run each suite separately.
+
+Run `./gradlew -PotterTest runClientGameTest` to check a family group, following, swimming with a fish, the change to the adult skin and breeding.
+
+Run `./gradlew -PsharkTest runClientGameTest` to check surface patrol, the swimmer boost, filter feeding with and without krill and diving away from a hit.
+
+Run `./gradlew -PeelTest runClientGameTest` to check separate burrows, the retreat wave, sand removal and the return to full height.
+
+Run `./gradlew -PflyTest runClientGameTest` to observe the dragonfly patrol a pond, settle on a bank and take flight when approached.
+
+Run `./gradlew -PpandaTest runClientGameTest` to check branch rests, loss of support, descent and feeding.
+
+Run `./gradlew -PbeaverTest runClientGameTest` to check beaver kits, both coats, log carrying, work, warning slaps and a save reload.
+
+Run `./gradlew -PwolverineTest runClientGameTest` for scavenging and `./gradlew -PopossumTest runClientGameTest` for recovery, riding and growth.
+
+Run `./gradlew -PlemurTest runClientGameTest` for sunbathing, group alarms and regrouping.
+
+Run `./gradlew -PgorillaTest runClientGameTest` for infant riding, visits, bluff charges and defence.
+
+Run `./gradlew -PchimpTest runClientGameTest` for tree drumming or `./gradlew -PspiderTest runClientGameTest` for the canopy climb and release.
+
+Run `./gradlew -PzebraTest runClientGameTest` for foal protection or `./gradlew -PspringbokTest runClientGameTest` for the leap and overhead clearance checks.
+
+Run `./gradlew -PgerenukTest runClientGameTest` to check feeding and branch removal or `./gradlew -PoryxTest runClientGameTest` for the moving shade test.
+
+Run `./gradlew -PsecretaryTest runClientGameTest` to check stalking, two strikes and flight or `./gradlew -PhyenaTest runClientGameTest` for the clan retreat and return.
+
+Run `./gradlew -PaardvarkTest runClientGameTest` to check digging and shelter or `./gradlew -PquillTest runClientGameTest` for the rattle and counterattack.
+
+Run `./gradlew -PpackTest runClientGameTest` to check the pack chase and reunion or `./gradlew -PmaneTest runClientGameTest` for the pounce, overhead clearance and rare coat.
+
+Run `./gradlew -PbowerTest runClientGameTest` to check bower construction and courtship or `./gradlew -PlyreTest runClientGameTest` for the echo, fan and flight.
+
+Run `./gradlew -PslothTest runClientGameTest` to check handholds and release or `./gradlew -PcolugoTest runClientGameTest` for the glide and trunk landing. Run `./gradlew -PbatTest runClientGameTest` for the dusk colony.
+
+Run `./gradlew -PcassTest runClientGameTest` to check the warning and retreat or `./gradlew -PkakapoTest runClientGameTest` for the bark climb and descent. Run `./gradlew -PhornbillTest runClientGameTest` for the fruit delivery.
+
+Run `./gradlew -PjagTest runClientGameTest` to check the fishing ambush or `./gradlew -PleafTest runClientGameTest` for the ant trail and garden.
+
+Run `./gradlew -PshoeTest runClientGameTest` to check the shoebill strike or `./gradlew -PbasilTest runClientGameTest` for the water sprint. Run `./gradlew -PgharTest runClientGameTest` for the gharial sweep.
+
+Run `./gradlew -PpeliTest runClientGameTest` to check the pelican drive or `./gradlew -PsnapTest runClientGameTest` for the riverbed lure. Run `./gradlew -PlungTest runClientGameTest` to compare the open and covered pools.
+
+Run `./gradlew -PdanceTest runClientGameTest` for the crane duet. Use `-PhookTest` for the fishing cat, `-PclutchTest` for the glass frog and `-PbroodTest` for the jacana family.
+
+Run `./gradlew -PvultureTest runClientGameTest` to check the bone drop and iron clue. Other test options for this update include `-PpikaTest`, `-PgoatTest`, `-PpuffTest`, `-PmoleTest`, `-PhornTest`, `-PdewTest`, `-PpaceTest`, `-PzigTest`, `-PoarTest`, `-PbaskTest`, `-PlampTest`, `-PclubTest`, `-PdressTest`, `-PambushTest`, `-PsailTest`, `-PsoarTest`, `-PjetTest`.
+
+Run `./gradlew -PbatheTest runClientGameTest` to check the dusk bath and return to shore. Other test options for this update include `-PfordTest`, `-PcoilTest`, `-PvenomTest`.
+
+Run `./gradlew -PwatchTest runClientGameTest` to check the tiger encounter and protection for named tapirs. Other test options for this update include `-PslipTest`.
+
+Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleece and calf protection. Other test options for this update include `-PboundTest`.
+
+## Matching versions for 26.4.1
+
+Core 0.14.0 · World Generator 0.15.0 · Biomes 0.6.0 · Mobs 0.62.0 · Weather & Effects 0.1.0
+
+<details>
+<summary>Previous release notes and historical version requirements</summary>
 
 ## Beetle shells and hides in 0.58.0
 
@@ -726,88 +809,6 @@ are included with the source.
 
 </details>
 
-## Install 0.57.0
-
-**Start a new generation 243 planet.** This set still targets Minecraft Java 26.3. It removes custom content and does not add the vanilla 26.4 biome. Keep generation 242 worlds on Core 0.12.0 and World Generator 0.13.0, with Biomes 0.4.3 and Mobs 0.56.0 if installed. Keep older worlds on their original versions. Back up saves and use matching client and server versions.
-
-Download [`cheesefries-mobs-0.57.0.jar`](https://github.com/ryanhassell/cheesefries-mobs/releases/download/v0.57.0/cheesefries-mobs-0.57.0.jar) and place it in the instance’s `mods` folder. Remove the previous jar and any old combined Realistic Worldgen jar.
-
-Requires [Core 0.13.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.13.0) and [World Generator 0.14.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.14.0). [Biomes 0.5.0](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.5.0) is optional. Use Minecraft Java Edition **26.3**, Java **25**, Fabric Loader **0.19.5** and Fabric API **0.160.5+26.3**.
-
-Open **Create New World → World** and choose a Planet type. Medium is the default. For a dedicated server use a fresh level name and set `level-type=realistic_worldgen:small` in `server.properties`. The other supported suffixes are `medium`, `large` and `very_large`.
-
-## Compatibility
-
-Animal sound coverage varies by species. Some creatures use shared sounds or lack distinct hurt and death calls.
-
-## Build from source
-
-With JDK 25, run `./gradlew build` or `.\gradlew.bat build` on Windows. The installable jar is in `build/libs/`. The build runs the tests and checks the packaged Fabric metadata.
-
-Gradle fetches the matching Cheesefries dependencies from their GitHub releases. For local development, put their versioned jars in one folder and pass `-PlocalMods=/absolute/path/to/jars` to Gradle.
-
-## Wildlife game test
-
-On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes five bear encounters, a provoked snow leopard and both penguin displays, checks render states for 202 entries including the red panda, the dragonfly, the spotted garden eel, the whale shark, the platypus, the Lurker, black bears and both hunting owls, checks all five hollow woods, a sable choosing and leaving its den, anglerfish cooking and lure scans, player and predator sculpin catches and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
-
-Use `./gradlew -PmercuryTest runClientGameTest` for the dedicated Lurker test. It checks pursuit, hit rejection, poison duration, damage and expiration. It also checks that the surface excludes Lurkers. With Biomes present it runs Minecraft’s spawn routine in a generated chamber. With the base pair alone it verifies the same location excludes Lurkers.
-
-Run `./gradlew -PplatypusTest runClientGameTest` to check the sequence from dry land to a five-block dive, bottom feeding, surfacing and recovery in a test pond. Run each suite separately.
-
-Run `./gradlew -PotterTest runClientGameTest` to check a family group, following, swimming with a fish, the change to the adult skin and breeding.
-
-Run `./gradlew -PsharkTest runClientGameTest` to check surface patrol, the swimmer boost, filter feeding with and without krill and diving away from a hit.
-
-Run `./gradlew -PeelTest runClientGameTest` to check separate burrows, the retreat wave, sand removal and the return to full height.
-
-Run `./gradlew -PflyTest runClientGameTest` to observe the dragonfly patrol a pond, settle on a bank and take flight when approached.
-
-Run `./gradlew -PpandaTest runClientGameTest` to check branch rests, loss of support, descent and feeding.
-
-Run `./gradlew -PbeaverTest runClientGameTest` to check beaver kits, both coats, log carrying, work, warning slaps and a save reload.
-
-Run `./gradlew -PwolverineTest runClientGameTest` for scavenging and `./gradlew -PopossumTest runClientGameTest` for recovery, riding and growth.
-
-Run `./gradlew -PlemurTest runClientGameTest` for sunbathing, group alarms and regrouping.
-
-Run `./gradlew -PgorillaTest runClientGameTest` for infant riding, visits, bluff charges and defence.
-
-Run `./gradlew -PchimpTest runClientGameTest` for tree drumming or `./gradlew -PspiderTest runClientGameTest` for the canopy climb and release.
-
-Run `./gradlew -PzebraTest runClientGameTest` for foal protection or `./gradlew -PspringbokTest runClientGameTest` for the leap and overhead clearance checks.
-
-Run `./gradlew -PgerenukTest runClientGameTest` to check feeding and branch removal or `./gradlew -PoryxTest runClientGameTest` for the moving shade test.
-
-Run `./gradlew -PsecretaryTest runClientGameTest` to check stalking, two strikes and flight or `./gradlew -PhyenaTest runClientGameTest` for the clan retreat and return.
-
-Run `./gradlew -PaardvarkTest runClientGameTest` to check digging and shelter or `./gradlew -PquillTest runClientGameTest` for the rattle and counterattack.
-
-Run `./gradlew -PpackTest runClientGameTest` to check the pack chase and reunion or `./gradlew -PmaneTest runClientGameTest` for the pounce, overhead clearance and rare coat.
-
-Run `./gradlew -PbowerTest runClientGameTest` to check bower construction and courtship or `./gradlew -PlyreTest runClientGameTest` for the echo, fan and flight.
-
-Run `./gradlew -PslothTest runClientGameTest` to check handholds and release or `./gradlew -PcolugoTest runClientGameTest` for the glide and trunk landing. Run `./gradlew -PbatTest runClientGameTest` for the dusk colony.
-
-Run `./gradlew -PcassTest runClientGameTest` to check the warning and retreat or `./gradlew -PkakapoTest runClientGameTest` for the bark climb and descent. Run `./gradlew -PhornbillTest runClientGameTest` for the fruit delivery.
-
-Run `./gradlew -PjagTest runClientGameTest` to check the fishing ambush or `./gradlew -PleafTest runClientGameTest` for the ant trail and garden.
-
-Run `./gradlew -PshoeTest runClientGameTest` to check the shoebill strike or `./gradlew -PbasilTest runClientGameTest` for the water sprint. Run `./gradlew -PgharTest runClientGameTest` for the gharial sweep.
-
-Run `./gradlew -PpeliTest runClientGameTest` to check the pelican drive or `./gradlew -PsnapTest runClientGameTest` for the riverbed lure. Run `./gradlew -PlungTest runClientGameTest` to compare the open and covered pools.
-
-Run `./gradlew -PdanceTest runClientGameTest` for the crane duet. Use `-PhookTest` for the fishing cat, `-PclutchTest` for the glass frog and `-PbroodTest` for the jacana family.
-
-Run `./gradlew -PvultureTest runClientGameTest` to check the bone drop and iron clue. Other test options for this update include `-PpikaTest`, `-PgoatTest`, `-PpuffTest`, `-PmoleTest`, `-PhornTest`, `-PdewTest`, `-PpaceTest`, `-PzigTest`, `-PoarTest`, `-PbaskTest`, `-PlampTest`, `-PclubTest`, `-PdressTest`, `-PambushTest`, `-PsailTest`, `-PsoarTest`, `-PjetTest`.
-
-Run `./gradlew -PbatheTest runClientGameTest` to check the dusk bath and return to shore. Other test options for this update include `-PfordTest`, `-PcoilTest`, `-PvenomTest`.
-
-Run `./gradlew -PwatchTest runClientGameTest` to check the tiger encounter and protection for named tapirs. Other test options for this update include `-PslipTest`.
-
-Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleece and calf protection. Other test options for this update include `-PboundTest`.
-
-## Related mods
-
-[Core 0.13.0](https://github.com/ryanhassell/cheesefries-core/releases/tag/v0.13.0) · [World Generator 0.14.0](https://github.com/ryanhassell/cheesefries-worldgen/releases/tag/v0.14.0) · [Biomes 0.5.0](https://github.com/ryanhassell/cheesefries-biomes/releases/tag/v0.5.0)
+</details>
 
 Released under the [MIT license](LICENSE).

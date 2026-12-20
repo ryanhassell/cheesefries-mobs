@@ -47,7 +47,7 @@ public final class IbexHornItem extends Item {
                 new ItemStack(WorldgenContent.SALT,1+server.getRandom().nextInt(2)));
         server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,state),
                 at.getX()+.5,at.getY()+.9,at.getZ()+.5,9,.35,.2,.35,.01);
-        server.playSound(null,at,SoundEvents.CALCITE_BREAK,SoundSource.PLAYERS,.7F,1.3F);
+        server.playSound(null,at,SoundEvents.CALCITE.breakSound().orElseThrow().value(),SoundSource.PLAYERS,.7F,1.3F);
         var player=context.getPlayer();
         if(player!=null) stack.hurtAndBreak(WEAR,player,
                 context.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND?EquipmentSlot.MAINHAND:EquipmentSlot.OFFHAND);

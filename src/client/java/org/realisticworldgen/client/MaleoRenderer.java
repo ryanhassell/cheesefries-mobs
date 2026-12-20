@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -28,7 +29,7 @@ public final class MaleoRenderer extends MobRenderer<Maleo,MaleoRenderer.State,M
     }
     static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,Model::layer);
-        EntityRendererRegistry.register(MaleoContent.MALEO,MaleoRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,MaleoContent.MALEO,MaleoRenderer::new);
     }
     public MaleoRenderer(EntityRendererProvider.Context context) {super(context,new Model(context.bakeLayer(LAYER)),.19F);}
     @Override public State createRenderState() {return new State();}
@@ -90,8 +91,8 @@ public final class MaleoRenderer extends MobRenderer<Maleo,MaleoRenderer.State,M
             body.xRot=unit*(s.flight?6:24*tip);
             body.y-=.134F*tip;
             neck.xRot=unit*(s.flight?46:19+46*tip+(watch?-6:2)*(float)Math.sin(phase*.16F));
-            head.xRot=unit*(s.flight?-49:-19+2*tip+Mth.clamp(s.xRot,-15,15)*(1-tip));
-            head.yRot=unit*Mth.clamp(s.yRot+(watch?18*(float)Math.sin(phase*.13F):0),-29,29)*(1-tip);
+            head.xRot=unit*(s.flight?-49:-19+2*tip+Math.clamp(s.xRot,-15,15)*(1-tip));
+            head.yRot=unit*Math.clamp(s.yRot+(watch?18*(float)Math.sin(phase*.13F):0),-29,29)*(1-tip);
             head.getChild("bill").xRot=16*unit;
             head.getChild("casque").visible=!s.isBaby;
             tail.xRot=unit*(s.flight?6:40-23*tip+3*(float)Math.sin(.16F*phase));

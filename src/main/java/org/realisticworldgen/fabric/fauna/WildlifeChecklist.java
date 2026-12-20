@@ -1,6 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -27,9 +27,9 @@ final class WildlifeChecklist {
                 var id=sub.equals("rare")?rare:ordinary;
                 guide.then(Commands.literal(sub)
                         .executes(ctx->show(ctx.getSource().getPlayerOrException(),id,sub,1))
-                        .then(Commands.argument("page",IntegerArgumentType.integer(1))
+                        .then(Commands.argument("page",IntegerArgument.integer(1))
                                 .executes(ctx->show(ctx.getSource().getPlayerOrException(),id,sub,
-                                        IntegerArgumentType.getInteger(ctx,"page")))));
+                                        IntegerArgument.getInteger(ctx,"page")))));
             }
             dispatcher.register(guide);
         });

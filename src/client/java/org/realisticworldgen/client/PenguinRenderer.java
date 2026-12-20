@@ -65,7 +65,7 @@ public final class PenguinRenderer extends AgeableMobRenderer<Penguin,PenguinRen
     }
     /** A chick's size, from a hatchling to a chick ready to go. Applied here, where the pose stack's origin is the
      *  bird's own feet, so a small chick still stands on the ground (see ReindeerRenderer). */
-    public static float chickScale(float growth) {return Mth.lerp(Mth.clamp(growth,0,1),HATCHLING,FLEDGLING);}
+    public static float chickScale(float growth) {return Mth.lerp(Math.clamp(growth,0,1),HATCHLING,FLEDGLING);}
     @Override protected void scale(PenguinRenderState state,PoseStack poseStack) {
         super.scale(state,poseStack);
         if(state.isBaby) {float s=chickScale(state.growth);poseStack.scale(s,s,s);}

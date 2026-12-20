@@ -54,7 +54,7 @@ public final class OtterHoltBlockEntity extends Lodging {
         var otter=(RiverOtter)mob;
         otter.goneHome(getBlockPos());
         var pos=getBlockPos();
-        if(level!=null) level.playSound(null,pos,SoundEvents.ROOTED_DIRT_BREAK,SoundSource.NEUTRAL,.35F,1.4F);
+        if(level!=null) level.playSound(null,pos,SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(),SoundSource.NEUTRAL,.35F,1.4F);
         return new Stay(save(otter,RealisticWorldgen.LOGGER),0,LIE,false);
     }
 

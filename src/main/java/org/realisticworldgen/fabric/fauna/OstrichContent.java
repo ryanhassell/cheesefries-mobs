@@ -32,7 +32,7 @@ public final class OstrichContent {
             .sized(Ostrich.WIDE,Ostrich.TALL).eyeHeight(2.0F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("ostrich")));
     public static final Item OSTRICH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("ostrich_spawn_egg"))).spawnEgg(OSTRICH));
+            .setId(ResourceKey.create(Registries.ITEM,id("ostrich_spawn_egg"))).spawns(OSTRICH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The stock row (the page): 6 most, 6 at once, groups of 3 to 6, a flock's spread, the far ring. HEAVY (.9 wide). */
     public static final int STOCK_MOST=6,STOCK_AT_ONCE=6,STOCK_GROUP_MIN=3,STOCK_GROUP_MAX=6;

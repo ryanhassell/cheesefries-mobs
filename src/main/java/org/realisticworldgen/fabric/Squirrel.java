@@ -177,8 +177,8 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         data.define(DOWN,false);
         data.define(HELD,(byte)0);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     /** What it is carrying, or null. */
     public Wood.Nut carrying() {int c=entityData.get(CARRY);return c==1?Wood.Nut.ACORN:c==2?Wood.Nut.CONE:null;}
     public boolean headDown() {return entityData.get(DOWN);}
@@ -188,7 +188,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         if(work!=next) {timer=0;entityData.set(PHASE,(byte)0);}
         work=next;
     }
-    private void setPhase(int now,int of) {entityData.set(PHASE,(byte)Mth.clamp(now*100/Math.max(1,of),0,100));}
+    private void setPhase(int now,int of) {entityData.set(PHASE,(byte)Math.clamp(now*100/Math.max(1,of),0,100));}
 
     @Override public boolean isFood(ItemStack stack) {return stack.is(WoodlandContent.ACORN)||stack.is(WoodlandContent.SPRUCE_CONE);}
     /** R433. FED BY A PLAYER'S HAND: remembered, as a friend it lets come much nearer than a stranger (Mind#fedBy). */
@@ -698,9 +698,9 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     private void leapTo(Vec3 to,boolean toBark,BlockPos trunk,Direction face) {
         leapFrom=position();leapTo=to;leapToBark=toBark;leapTrunk=trunk;leapFace=face;
         double span=leapFrom.distanceTo(to);
-        leapTicks=Mth.clamp((int)Math.round(span*3.2),5,14);leapT=0;
+        leapTicks=Math.clamp((int)Math.round(span*3.2),5,14);leapT=0;
         setWork(Work.LEAP);
-        playSound(net.minecraft.sounds.SoundEvents.AZALEA_LEAVES_STEP,.4F,1.4F);
+        playSound(net.minecraft.sounds.SoundEvents.AZALEA_LEAVES.stepSound().orElseThrow().value(),.4F,1.4F);
     }
     /** A LEAP: a real arc, steered tick by tick and stopped by whatever it hits. */
     private void leaping() {
@@ -978,7 +978,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         flick=jerk?1:approach(flick,0,.12F);
     }
     private static float approach(float value,float target,float rate) {
-        return Mth.clamp(value+Mth.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
+        return Math.clamp(value+Math.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
     }
 
     // ---------------------------------------------------------------- physics and the rest

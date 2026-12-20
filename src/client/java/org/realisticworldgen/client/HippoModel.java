@@ -145,7 +145,7 @@ public final class HippoModel extends EntityModel<HippoRenderState> {
         float breath=MobAnimations.breathe(t,.11F,own);
         float bob=walking?Mth.abs(Mth.sin(cyc))*.25F*(calf?.5F:1F)*bobMul:0;
         float env=0;
-        if(yawning) env=Mth.clamp(Math.min(state.tell/.18F,(1-state.tell)/.18F),0,1);
+        if(yawning) env=Math.clamp(Math.min(state.tell/.18F,(1-state.tell)/.18F),0,1);
         env=env*env*(3-2*env);
 
         barrel.y=r(barrel)[1]-bob+.05F*breath;
@@ -187,14 +187,14 @@ public final class HippoModel extends EntityModel<HippoRenderState> {
             case SUBMERGE->{
                 // only the top plane shows: the head sits down to the waterline (water over the feet 1.4 blocks puts the eyes, ears and nostrils at the surface),
                 // the ears turning and flicking harder, the breath slow
-                float dive=Mth.clamp((org.realisticworldgen.fabric.fauna.Hippo.EYES-state.waterline)*16F*k,0F,3F*k);
+                float dive=Math.clamp((org.realisticworldgen.fabric.fauna.Hippo.EYES-state.waterline)*16F*k,0F,3F*k);
                 head.y+=dive;
                 float turn=Math.max(0,sin(t*.083F+own*1.7F))*Math.max(0,sin(t*.047F+own-2));
                 earL.zRot+=.3F*turn;earR.zRot-=.25F*turn;
                 head.xRot+=.05F;}
             case SURFACE->{
                 // up for air: the head lifts, the nostrils blow in a pulse, the jaw cracks for the breath
-                float up=Mth.clamp((t%34F)/34F,0F,1F);
+                float up=Math.clamp((t%34F)/34F,0F,1F);
                 float pulse=Math.max(0,sin(up*Mth.PI));
                 head.xRot-=.22F*pulse;head.y-=1.2F*pulse*k;jaw.xRot+=.28F*pulse;
                 earL.zRot+=.2F*pulse;earR.zRot-=.2F*pulse;}

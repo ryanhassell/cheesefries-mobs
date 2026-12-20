@@ -37,7 +37,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -185,7 +185,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         });
         // The bulls' business: a bellow, and a spar.
         goalSelector.addGoal(6,new SparGoal(this,8,1.0,2000,()->!foraging&&!isInWater()&&random.nextInt(2)==0,
-                p->sparPhase=p,SoundType.BONE_BLOCK.getHitSound()));
+                p->sparPhase=p,SoundEvents.BONE_BLOCK.hitSound().orElseThrow().value()));
         goalSelector.addGoal(6,new CallGoal(this,this::wantsToBellow,70,1400,16,
                 AtmosphereContent.voice("walrus","bellow"),1.4F,p->bellowPhase=p));
         shelter=new WalrusShelter(this);
@@ -265,12 +265,12 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         data.define(PHASE,(byte)0);
         data.define(SHELTER,(byte)0);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public float phase() {return entityData.get(PHASE)/100F;}
     private void setWork(Work next,float phase) {
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
         work=next;
-        byte hundredths=(byte)Mth.clamp(Math.round(phase*100),0,100);
+        byte hundredths=(byte)Math.clamp(Math.round(phase*100),0,100);
         if(entityData.get(PHASE)!=hundredths) entityData.set(PHASE,hundredths);
     }
     @Override public BlockPos kept() {return kept;}
@@ -404,7 +404,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     public float divePose,divePoseO,rootPose,rootPoseO,threatPose,threatPoseO;
 
     private static float approach(float old,boolean active,float rate) {
-        return Mth.clamp(old+(active?rate:-rate),0,1);
+        return Math.clamp(old+(active?rate:-rate),0,1);
     }
 
     private void ease() {
@@ -421,11 +421,11 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         var w=working();
         boolean dry=!isInWater();
         float out=w==Work.HAUL||w==Work.SHOVE||w==Work.SPAR||(w==Work.BELLOW||w==Work.FLEE)&&dry?1:0;
-        hauled=Mth.clamp(hauled+Mth.clamp(out-hauled,-.05F,.05F),0,1);
-        lever=Mth.clamp(lever+Mth.clamp((w==Work.LEVER?1:0)-lever,-.12F,.12F),0,1);
-        shove=Mth.clamp(shove+Mth.clamp((w==Work.SHOVE?1:0)-shove,-.09F,.09F),0,1);
-        bellow=Mth.clamp(bellow+Mth.clamp((w==Work.BELLOW?1:0)-bellow,-.08F,.08F),0,1);
-        spar=Mth.clamp(spar+Mth.clamp((w==Work.SPAR?1:0)-spar,-.10F,.10F),0,1);
+        hauled=Math.clamp(hauled+Math.clamp(out-hauled,-.05F,.05F),0,1);
+        lever=Math.clamp(lever+Math.clamp((w==Work.LEVER?1:0)-lever,-.12F,.12F),0,1);
+        shove=Math.clamp(shove+Math.clamp((w==Work.SHOVE?1:0)-shove,-.09F,.09F),0,1);
+        bellow=Math.clamp(bellow+Math.clamp((w==Work.BELLOW?1:0)-bellow,-.08F,.08F),0,1);
+        spar=Math.clamp(spar+Math.clamp((w==Work.SPAR?1:0)-spar,-.10F,.10F),0,1);
     }
 
     /** What the behaviour harness hears it doing, where the synced work does not say: which goal is walking it. */

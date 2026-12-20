@@ -25,7 +25,7 @@ public final class Soar {
     /** What the bird is doing in the air; the ordinal is the byte the server sends (0 is "not soaring"). */
     public enum Mode {
         NONE,GLIDE,RIDGE,THERMAL,FLAP;
-        public static Mode of(int code) {return values()[Mth.clamp(code,0,values().length-1)];}
+        public static Mode of(int code) {return values()[Math.clamp(code,0,values().length-1)];}
     }
     /** The world as the soaring reads it. */
     public interface Ground {
@@ -156,7 +156,7 @@ public final class Soar {
         if(inside!=null&&agl<CEILING) {
             mode=Mode.THERMAL;
             double radial=Math.atan2(pos.z-inside.z(),pos.x-inside.x());
-            double err=Mth.clamp((dist-inside.radius())/inside.radius(),-.8,.8);
+            double err=Math.clamp((dist-inside.radius())/inside.radius(),-.8,.8);
             want=radial+spin*(Math.PI/2+err*Math.PI/2);
             speed=CIRCLE_SPEED;
             vy=THERMAL_LIFT*thermalLift(inside,dist)*sun-SINK;
@@ -181,9 +181,9 @@ public final class Soar {
             else {vy=-SINK;speed=GLIDE_SPEED;}
             want=seek(pos,wind,sun,home);
         }
-        double turn=Mth.clamp(wrap(want-heading),-TURN_MAX,TURN_MAX);
+        double turn=Math.clamp(wrap(want-heading),-TURN_MAX,TURN_MAX);
         heading=wrap(heading+turn);
-        bank=Mth.clamp(turn/TURN_MAX,-1,1)*(mode==Mode.THERMAL?1:.5);
+        bank=Math.clamp(turn/TURN_MAX,-1,1)*(mode==Mode.THERMAL?1:.5);
         return new Vec3(Math.cos(heading)*speed,vy,Math.sin(heading)*speed);
     }
 
@@ -210,7 +210,7 @@ public final class Soar {
             groundUpwind=ground.groundY(Mth.floor(pos.x+ux*RIDGE_REACH),Mth.floor(pos.z+uz*RIDGE_REACH));readLog.addLast(now);
             if(groundHere!=Integer.MIN_VALUE&&groundUpwind!=Integer.MIN_VALUE) {
                 int rise=groundUpwind-groundHere;
-                if(rise>=RIDGE_RISE_LEAST) ridge=Mth.clamp(rise/(double)RIDGE_RISE_FULL,.3,1);
+                if(rise>=RIDGE_RISE_LEAST) ridge=Math.clamp(rise/(double)RIDGE_RISE_FULL,.3,1);
             }
         }
         thermal=sun(dayTime)>.15&&sunlit?thermalNear(seed,pos.x,pos.z,THERMAL_SEEK):null;

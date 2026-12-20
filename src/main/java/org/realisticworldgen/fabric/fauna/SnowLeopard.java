@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -120,7 +119,7 @@ public final class SnowLeopard extends Animal implements Mind.Holder,MobBehaviou
 
     public Work work() {
         int i=entityData.get(WORK);
-        return Work.values()[Mth.clamp(i,0,Work.values().length-1)];
+        return Work.values()[Math.clamp(i,0,Work.values().length-1)];
     }
     /** The synced hiss number ({@link Tell#sync}): 0, or 1 plus the ticks the hiss has run. */
     public int hissSync() {return entityData.get(HISS);}

@@ -47,7 +47,7 @@ public final class SturgeonContent {
             .sized(SturgeonRules.WIDTH,SturgeonRules.HEIGHT).eyeHeight(.15F).clientTrackingRange(5)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("sturgeon")));
     public static final Item STURGEON_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("sturgeon_spawn_egg"))).spawnEgg(STURGEON));
+            .setId(ResourceKey.create(Registries.ITEM,id("sturgeon_spawn_egg"))).spawns(STURGEON).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Food as raw and cooked salmon (2 and .1, 6 and .8; NOT VERIFIED: the 26.3 values). */
     public static final Item RAW_STURGEON=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_sturgeon")))
             .food(FoodRules.plain(2, .1F)));

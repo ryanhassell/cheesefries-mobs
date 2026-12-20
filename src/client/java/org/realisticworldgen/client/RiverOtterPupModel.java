@@ -58,14 +58,14 @@ final class RiverOtterPupModel extends RiverOtterRig {
     @Override public void setupAnim(RiverOtterRenderState s) {
         super.setupAnim(s);
         float t=s.ageInTicks, offset=s.individual*Mth.TWO_PI;
-        float slide=Mth.clamp(s.slide,0,1), water=Mth.clamp(s.swim,0,1)*(1-slide);
+        float slide=Math.clamp(s.slide,0,1), water=Math.clamp(s.swim,0,1)*(1-slide);
         float land=1-slide-water, drive=land*Gait.settle(s.walkAnimationSpeed);
         float stride=BabyWalk.pos(s.walkAnimationPos,true)*Mth.TWO_PI;
         float wave=t*(.31F+.11F*s.chase)+offset;
         float idle=land-drive, sniff=idle*Mth.square(Math.max(0,Mth.cos(t*.093F+offset)));
         float eat=s.doing==MobBehaviour.Doing.BROWSE?1:0;
         float groom=s.doing==MobBehaviour.Doing.GROOM?1:0;
-        float dive=water*(1-s.surfaced)*Mth.clamp(s.xRot,-55,55)*.8F*Mth.DEG_TO_RAD;
+        float dive=water*(1-s.surfaced)*Math.clamp(s.xRot,-55,55)*.8F*Mth.DEG_TO_RAD;
         float hop=drive*Mth.square(Mth.sin(stride));
         body.y+=1.16F*slide+.72F*water-.29F*hop-Math.abs(Mth.sin(dive))*(dive>0?5.9F:7.1F);
         body.xRot=dive+.055F*water*Mth.sin(wave)+.038F*drive*Mth.cos(stride);

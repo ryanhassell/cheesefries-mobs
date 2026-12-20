@@ -115,7 +115,7 @@ public final class JacanaRenderer extends AgeableMobRenderer<Jacana,JacanaRender
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
             float stride=Mth.sin(s.walkAnimationPos*.91F)*speed;
-            float look=Mth.clamp(s.yRot,-32,32);
+            float look=Math.clamp(s.yRot,-32,32);
             float breath=Mth.sin(t*.15F);
             body.skipDraw=false;
             head.visible=true;

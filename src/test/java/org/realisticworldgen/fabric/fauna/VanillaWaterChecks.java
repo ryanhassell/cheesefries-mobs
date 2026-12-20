@@ -131,6 +131,11 @@ final class VanillaWaterChecks implements AutoCloseable {
     static void river(GameTestHelper helper) {
         try(var c=new VanillaWaterChecks(helper)) {
             c.put(-1,Blocks.GRAVEL.defaultBlockState());
+            for(int above=1;above<=4;above++) {
+                c.water(above+1);
+                c.put(0,Blocks.AIR.defaultBlockState());
+                c.check(Biomes.RIVER,0,false,"freshwater_mussel");
+            }
             c.water(4);
             c.check(Biomes.RIVER,0,true,"freshwater_mussel","crayfish","sculpin","sturgeon");
             c.check(Biomes.RIVER,2,true,"brook_trout","pike","minnow");

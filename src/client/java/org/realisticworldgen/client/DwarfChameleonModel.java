@@ -78,8 +78,8 @@ public final class DwarfChameleonModel extends EntityModel<DwarfChameleonRenderS
         super.setupAnim(s);
         float t=s.ageInTicks,own=s.individual*Mth.TWO_PI;
         float speed=Math.min(1,s.walkAnimationSpeed);
-        float perch=Mth.clamp(s.perch,0,1),sleep=Mth.clamp(s.sleep,0,1),puff=Mth.clamp(s.puff,0,1);
-        float hide=Mth.clamp(s.hide,0,1),out=Mth.clamp(s.tongue,0,1),hiss=Mth.clamp(s.hiss,0,1);
+        float perch=Math.clamp(s.perch,0,1),sleep=Math.clamp(s.sleep,0,1),puff=Math.clamp(s.puff,0,1);
+        float hide=Math.clamp(s.hide,0,1),out=Math.clamp(s.tongue,0,1),hiss=Math.clamp(s.hiss,0,1);
         float drive=Gait.settle(speed),still=1-drive;
         float breath=MobAnimations.breathe(t,.10F,own);
         float pos=s.walkAnimationPos;

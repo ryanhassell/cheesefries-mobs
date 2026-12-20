@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
@@ -37,6 +38,6 @@ public final class WildebeestRenderer extends AgeableMobRenderer<Wildebeest,Wild
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,WildebeestModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CALF_LAYER,WildebeestModel::createCalfLayer);
-        EntityRendererRegistry.register(WildebeestContent.WILDEBEEST,WildebeestRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,WildebeestContent.WILDEBEEST,WildebeestRenderer::new);
     }
 }

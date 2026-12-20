@@ -31,7 +31,7 @@ public final class WildebeestContent {
             .sized(Wildebeest.WIDE,Wildebeest.TALL).eyeHeight(1.2F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("wildebeest")));
     public static final Item WILDEBEEST_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("wildebeest_spawn_egg"))).spawnEgg(WILDEBEEST));
+            .setId(ResourceKey.create(Registries.ITEM,id("wildebeest_spawn_egg"))).spawns(WILDEBEEST).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The stock row's numbers (page 4): most 14, 14 at once, groups of 8 to 14. */
     public static final int STOCK_MOST=14,STOCK_AT_ONCE=14,STOCK_GROUP_MIN=8,STOCK_GROUP_MAX=14;

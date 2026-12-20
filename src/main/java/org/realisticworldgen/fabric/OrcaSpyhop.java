@@ -20,7 +20,7 @@ final class OrcaSpyhop {
     private int elapsed() {return clock()-began;}
 
     private static float ease(float x) {
-        float f=Mth.clamp(x,0,1);
+        float f=Math.clamp(x,0,1);
         return f*f*(3-2*f);
     }
     static float lift(int tick,int signedStart,boolean calf) {

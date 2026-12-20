@@ -48,9 +48,9 @@ public final class PlatypusModel extends EntityModel<PlatypusRenderer.State> {
     @Override public void setupAnim(PlatypusRenderer.State state) {
         super.setupAnim(state);
         float t = state.ageInTicks, phase = state.phase;
-        float speed = Mth.clamp(state.walkAnimationSpeed * 2.6F, 0, 1);
+        float speed = Math.clamp(state.walkAnimationSpeed * 2.6F, 0, 1);
         head.yRot = state.steering;
-        head.xRot = Mth.clamp(state.xRot * Mth.DEG_TO_RAD, -.23F, .18F);
+        head.xRot = Math.clamp(state.xRot * Mth.DEG_TO_RAD, -.23F, .18F);
         tail.yRot = -.58F * state.steering;
         if (state.swimming) {
             float stroke = t * .38F + phase;
@@ -68,7 +68,7 @@ public final class PlatypusModel extends EntityModel<PlatypusRenderer.State> {
             tail.xRot = .1F + .09F * Mth.sin(stroke - .8F);
             tail.yRot -= .15F * sweep;
             body.zRot = .06F * recovery;
-            if (!state.probing && !state.chewing) body.xRot = Mth.clamp(state.xRot * Mth.DEG_TO_RAD, -.45F, .45F);
+            if (!state.probing && !state.chewing) body.xRot = Math.clamp(state.xRot * Mth.DEG_TO_RAD, -.45F, .45F);
         } else {
             float step = Mth.sin(state.walkAnimationPos * 1.35F) * speed;
             float lift = Mth.cos(state.walkAnimationPos * 1.35F) * speed;

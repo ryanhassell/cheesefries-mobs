@@ -1,13 +1,13 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.bird.BirdFlight;
@@ -65,14 +65,14 @@ public final class CondorRenderer extends MobRenderer<Condor,CondorRenderState,C
     public static void fill(CondorRenderState s,Condor.Work work,BirdFlight.Phase phase,float launch,float land,boolean perched,PerchBird.Act act,int actTicks,float partial,
                             MobBehaviour.Doing doing,float doingPhase,float bank,float individual) {
         float feed=doing==MobBehaviour.Doing.SCAVENGE?smooth(doingPhase,0F,.35F):0F;
-        s.launch=launch;s.land=land;s.bank=Mth.clamp(bank,-1F,1F);s.feed=feed;s.individual=individual;
+        s.launch=launch;s.land=land;s.bank=Math.clamp(bank,-1F,1F);s.feed=feed;s.individual=individual;
         s.aloft=phase!=BirdFlight.Phase.GROUNDED||work.ordinal()>=Condor.Work.TAKE_OFF.ordinal();
-        s.preen=act==PerchBird.Act.PREEN?Mth.clamp((actTicks+partial)/PerchBird.Act.PREEN.ticks,0F,1F):-1F;
+        s.preen=act==PerchBird.Act.PREEN?Math.clamp((actTicks+partial)/PerchBird.Act.PREEN.ticks,0F,1F):-1F;
         s.pose=pose(work,phase,launch,land,perched,act,s.walkAnimationSpeed,feed);
     }
 
     private static float smooth(float x,float a,float b) {
-        float k=Mth.clamp((x-a)/(b-a),0F,1F);
+        float k=Math.clamp((x-a)/(b-a),0F,1F);
         return k*k*(3-2*k);
     }
 
@@ -97,6 +97,6 @@ public final class CondorRenderer extends MobRenderer<Condor,CondorRenderState,C
     /** The one call the {@code // SLOT BF-I9} block of {@link BigFaunaClient} makes: the layer and the renderer. */
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,CondorModel::createBodyLayer);
-        EntityRendererRegistry.register(CondorContent.CONDOR,CondorRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,CondorContent.CONDOR,CondorRenderer::new);
     }
 }

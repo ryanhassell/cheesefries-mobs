@@ -8,7 +8,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -164,7 +163,7 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
         data.define(STRIKE,(byte)0);
         data.define(KIT,false);
     }
-    public Pose pose() {return Pose.values()[Mth.clamp(entityData.get(POSE),0,Pose.values().length-1)];}
+    public Pose pose() {return Pose.values()[Math.clamp(entityData.get(POSE),0,Pose.values().length-1)];}
     /** 0 rest, .5 the aim, 1 the grab. */
     public float strike() {return entityData.get(STRIKE)/100F;}
     public boolean isKit() {return entityData.get(KIT);}
@@ -315,7 +314,7 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
     }
     void setStrike(float amount) {
         strike=amount;
-        byte b=(byte)Mth.clamp(Math.round(amount*100F),0,100);
+        byte b=(byte)Math.clamp(Math.round(amount*100F),0,100);
         if(entityData.get(STRIKE)!=b) entityData.set(STRIKE,b);
     }
 

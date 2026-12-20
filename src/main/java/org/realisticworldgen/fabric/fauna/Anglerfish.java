@@ -205,7 +205,7 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
 
     public Pose pose() {
         int i=entityData.get(POSE);
-        return Pose.values()[Mth.clamp(i,0,Pose.values().length-1)];
+        return Pose.values()[Math.clamp(i,0,Pose.values().length-1)];
     }
     /** The game tick of the last gulp, -1 when none (the model times the jaw from it). */
     public int gulpTick() {return entityData.get(GULP);}
@@ -213,5 +213,5 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
     /** 0..1: the swim cycle's speed. */
-    public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.06F,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/.06F,0F,1F);}
 }

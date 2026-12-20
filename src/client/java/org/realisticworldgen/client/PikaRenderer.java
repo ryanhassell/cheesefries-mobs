@@ -94,7 +94,7 @@ public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,Pika
             float blink=Mth.sin(t*.94F)*Math.max(0,Mth.sin(.173F*t)-.68F);
             angle(body,6-clip+7*bound,0,step*1.9F);
             angle(head,-9-30*clip-6*bound-.55F*s.xRot*(1-clip)+3*clip*Mth.sin(.89F*t),
-                    Mth.clamp(s.yRot,-31,31)*(1-clip)-4*clip,0);
+                    Math.clamp(s.yRot,-31,31)*(1-clip)-4*clip,0);
             angle(ear_r,-13-17*clip-36*blink,-6+7*clip,-19-4*clip);
             angle(ear_l,-13+21*blink,6,19+18*blink);
             angle(fore_r,-6+21*step+23*bound,0,3*clip);

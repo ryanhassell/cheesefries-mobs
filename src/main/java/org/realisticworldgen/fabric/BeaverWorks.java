@@ -167,7 +167,7 @@ public final class BeaverWorks {
                 .setValue(BeaverDamBlock.LOGS,0)
                 .setValue(BeaverDamBlock.WATERLOGGED,level.getFluidState(at).isSourceOfType(net.minecraft.world.level.material.Fluids.WATER)),
                 Block.UPDATE_ALL);
-        if(wet) level.playSound(null,at,net.minecraft.sounds.SoundEvents.MUD_PLACE,
+        if(wet) level.playSound(null,at,net.minecraft.sounds.SoundEvents.MUD.placeSound().orElseThrow().value(),
                 net.minecraft.sounds.SoundSource.NEUTRAL,.8F,.9F);
         return true;
     }
@@ -204,7 +204,7 @@ public final class BeaverWorks {
     public static boolean layCap(LevelAccessor level,Site site,int crest,BlockPos at) {
         if(!mayBuild(level)||at==null||!at.equals(nextCap(level,site,crest))) return false;
         level.setBlock(at,StreamLife.BEAVER_DAM_CAP.defaultBlockState(),Block.UPDATE_ALL);
-        level.playSound(null,at,net.minecraft.sounds.SoundEvents.WOOD_PLACE,net.minecraft.sounds.SoundSource.NEUTRAL,.7F,.9F);
+        level.playSound(null,at,net.minecraft.sounds.SoundEvents.WOOD.placeSound().orElseThrow().value(),net.minecraft.sounds.SoundSource.NEUTRAL,.7F,.9F);
         return true;
     }
 

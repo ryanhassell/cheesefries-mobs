@@ -148,7 +148,7 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
     }
     private static long gcd(long a,long b) {return b==0?a:gcd(b,a%b);}
 
-    private static float c(float v) {return Mth.clamp(v,0,1);}
+    private static float c(float v) {return Math.clamp(v,0,1);}
     private static final float TAU=Mth.TWO_PI;
 
     /** One dig stroke of one forepaw, 0 at rest to 1 at the held reach: ease out, HOLD, rake back and recover. {@code u} is the paw's own
@@ -334,7 +334,7 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
             Gait.intoBody(solved,pitch);
             Gait.solveOne(solved,length,ankle);
             float gaitAngle=solved.upper,gy=hipY[i]+solved.slideY,gz=hipZ[i]+solved.slideZ;
-            float f=Mth.clamp(free[i],0F,1F);
+            float f=Math.clamp(free[i],0F,1F);
             float angle=Mth.lerp(f,gaitAngle,pose[i]);
             leg[i].xRot=angle;
             leg[i].y=Mth.lerp(f,gy,hipY[i]);
@@ -357,11 +357,11 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
 
         // ---- the head, the ears, the snout and the tail ----
         boolean looks=st==BadgerRenderState.State.IDLE||walks;
-        headPitch+=Mth.clamp(s.xRot,-35F,35F)*Mth.DEG_TO_RAD*lookScale*.6F*(looks?1F:.25F);
-        headYaw+=Mth.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD*lookScale*(looks?1F:.3F);
+        headPitch+=Math.clamp(s.xRot,-35F,35F)*Mth.DEG_TO_RAD*lookScale*.6F*(looks?1F:.25F);
+        headYaw+=Math.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD*lookScale*(looks?1F:.3F);
         if(cub) head.xScale=head.yScale=head.zScale=CUB_HEAD;
-        head.xRot=Mth.clamp(headPitch,-HEAD_MAX_PITCH,HEAD_MAX_PITCH);
-        head.yRot=Mth.clamp(headYaw,-HEAD_MAX_YAW,HEAD_MAX_YAW);
+        head.xRot=Math.clamp(headPitch,-HEAD_MAX_PITCH,HEAD_MAX_PITCH);
+        head.yRot=Math.clamp(headYaw,-HEAD_MAX_YAW,HEAD_MAX_YAW);
         head.zRot=headRoll;
         snout.xRot=snoutPitch;
         boolean flat=st==BadgerRenderState.State.DISPLAY||st==BadgerRenderState.State.BITE;

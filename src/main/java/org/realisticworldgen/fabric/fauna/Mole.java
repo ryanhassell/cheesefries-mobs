@@ -95,7 +95,7 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
     /** 0..1: the speed of the walk cycle. */
-    public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.1F,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/.1F,0F,1F);}
     /** 0..1: the common "flee" of 2.3 is the dig. */
     public float flee() {return dig();}
     /** 0..1: popping out of the soil. */

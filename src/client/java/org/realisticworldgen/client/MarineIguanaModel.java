@@ -211,8 +211,8 @@ public final class MarineIguanaModel extends EntityModel<MarineIguanaRenderState
     /** NEW (the sneeze is not in the pick; it is the bask with the head thrown back and snapped forward over the 14 ticks of the salt puff): the head lifts
      *  and the jaw gapes over the first 60%, the snap forward takes the next 12%, and it settles back by the end. Nothing else leaves the bask. */
     private void sneeze(float u) {
-        float up=Mth.clamp(u/.6F,0F,1F);up=up*up*(3-2*up);
-        float snap=Mth.clamp((u-.6F)/.12F,0F,1F),settle=Mth.clamp((u-.72F)/.28F,0F,1F);
+        float up=Math.clamp(u/.6F,0F,1F);up=up*up*(3-2*up);
+        float snap=Math.clamp((u-.6F)/.12F,0F,1F),settle=Math.clamp((u-.72F)/.28F,0F,1F);
         float toss=up*(1F-snap)+(-.25F)*snap*(1F-settle);   // 1 = thrown back, -.25 = the snap's dip
         head.xRot-=.38F*toss;front.xRot-=.1F*toss;
         jaw.xRot+=.25F*up*(1F-snap)+.2F*snap*(1F-settle);

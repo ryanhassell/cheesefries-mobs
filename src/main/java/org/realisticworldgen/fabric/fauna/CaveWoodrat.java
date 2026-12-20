@@ -165,8 +165,8 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
     }
     private void ease() {
         alertO=alert;carryO=carry;drumO=drum;
-        alert+=Mth.clamp((isAlert()?1:0)-alert,-.15F,.15F);
-        carry+=Mth.clamp((carrying()?1:0)-carry,-.1F,.1F);
+        alert+=Math.clamp((isAlert()?1:0)-alert,-.15F,.15F);
+        carry+=Math.clamp((carrying()?1:0)-carry,-.1F,.1F);
         if(isAlert()) drum=(drum+1F/DRUM_LOOP)%1F;
     }
 
@@ -207,7 +207,7 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
     /** Whether lava lies within {@code reach} blocks (a box of fluid reads, stopping at the first). */
     public static boolean lavaWithin(LevelAccessor level,BlockPos pos,int reach) {
         for(var at:BlockPos.betweenClosed(pos.offset(-reach,-2,-reach),pos.offset(reach,2,reach)))
-            {var fluid=level.getFluidState(at);if(fluid.is(net.minecraft.world.level.material.Fluids.LAVA)||fluid.is(net.minecraft.world.level.material.Fluids.FLOWING_LAVA)) return true;}
+            {var fluid=level.getFluidState(at);if(fluid.is(net.minecraft.world.level.material.Fluids.LAVA)) return true;}
         return false;
     }
 

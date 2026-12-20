@@ -112,7 +112,7 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
         float launching=state.launch>0&&state.launch<1?1:0;
         float[] off=BirdAnimations.takeOff(state.launch);
         float crouch=off[0]*launching,spring=off[1]*launching,stroke=off[2]*launching;
-        float settled=launching>0?MobAnimations.ease(Mth.clamp((state.launch-.55F)/.45F,0,1)):1;
+        float settled=launching>0?MobAnimations.ease(Math.clamp((state.launch-.55F)/.45F,0,1)):1;
         float[] flare=BirdAnimations.flare(state.land);
         float air=Math.max(fly,spring),cruising=fly*settled;
         float still=(1-drive)*(1-air)*(1-brood)*(1-tip);
@@ -131,7 +131,7 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
         body.yRot=(1-air)*(1-tip)*.05F*Mth.sin(t*.02F+own);
 
         // ---- THE TAIL, which WAGS, and the drake's curl ----
-        float wag=.28F*Mth.sin(t*.35F+own*3.1F)*Mth.clamp(Mth.sin(t*.04F+own)*2,0,1)*(1-air)+.1F*tip*Mth.sin(t*.5F);
+        float wag=.28F*Mth.sin(t*.35F+own*3.1F)*Math.clamp(Mth.sin(t*.04F+own)*2,0,1)*(1-air)+.1F*tip*Mth.sin(t*.5F);
         for(int i=0;i<TAIL;i++) {
             float side=i==0?0:i==1?1:-1;
             tail[i].xRot=.35F-.25F*tip+.10F*air-.35F*flare[1]*fly;
@@ -159,7 +159,7 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
         // Neck lean already points the head forward. Keep the bill level in flight.
         float pitchWorld=Mth.lerp(air,.05F,.02F)+tip*.4F+.5F*preening*preen[0]+swim*.03F*Mth.sin(t*.21F+own);
         head.xRot=pitchWorld-column;
-        head.yRot=look*.7F+(1-air)*(1-tip)*(1-preening)*.45F*Mth.sin(t*.013F+own*2.3F)*Mth.clamp(Mth.sin(t*.005F+own)*3,0,1)
+        head.yRot=look*.7F+(1-air)*(1-tip)*(1-preening)*.45F*Mth.sin(t*.013F+own*2.3F)*Math.clamp(Mth.sin(t*.005F+own)*3,0,1)
                 +preening*preen[1]*1.1F;
         head.zRot=preening*preen[1]*.3F;
         // Dabbling, the bill works: a duck sieves the surface with it.
@@ -177,7 +177,7 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
         handBeat=BirdAnimations.mix(handBeat,BirdAnimations.glide(t,own),flare[0]*.6F);
         if(launching>0) {
             float raised=-1.2F*Math.max(crouch,spring);
-            float into=MobAnimations.ease(Mth.clamp((state.launch-.8F)/.2F,0,1));
+            float into=MobAnimations.ease(Math.clamp((state.launch-.8F)/.2F,0,1));
             armBeat=BirdAnimations.mix(new BirdAnimations.Beat(Mth.lerp(MobAnimations.ease(stroke),raised,.35F),
                     .30F*stroke,.20F*(1-stroke),1,-.22F*stroke,stroke),armBeat,into);
             handBeat=BirdAnimations.mix(new BirdAnimations.Beat(Mth.lerp(MobAnimations.ease(stroke-.08F),raised*1.1F,.32F),

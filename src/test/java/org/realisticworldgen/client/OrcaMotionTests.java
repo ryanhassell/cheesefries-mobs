@@ -164,7 +164,7 @@ class OrcaMotionTests {
 
     @Test void authoredLengthAndTwoSidedCutoutsSurviveBaking() {
         var r=new Rig();
-        assertTrue(r.model.renderType(OrcaRenderer.TEXTURE).pipeline().isCull());
+        assertSame(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutCull(OrcaRenderer.TEXTURE),r.model.renderType(OrcaRenderer.TEXTURE));
         float[] range={100,-100};
         r.root.visit(new PoseStack(),(pose,path,id,cube)->{
             if(path.contains("/pec_")||path.contains("/fluke_")) assertEquals(cube.minY,cube.maxY);

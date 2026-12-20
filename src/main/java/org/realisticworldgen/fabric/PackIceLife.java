@@ -45,7 +45,7 @@ public final class PackIceLife {
             .sized(1.7F,1.5F).eyeHeight(1.15F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("walrus")));
     public static final Item WALRUS_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("walrus_spawn_egg"))).spawnEgg(WALRUS));
+            .setId(ResourceKey.create(Registries.ITEM,id("walrus_spawn_egg"))).spawns(WALRUS).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** R364. Four metres of whale and another two of tusk in front of it. Water creature, like the dolphin: a
      *  narwhal a player is watching through a hole must not despawn while they watch it. */
@@ -53,7 +53,7 @@ public final class PackIceLife {
             .sized(1.1F,.9F).eyeHeight(.7F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("narwhal")));
     public static final Item NARWHAL_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("narwhal_spawn_egg"))).spawnEgg(NARWHAL));
+            .setId(ResourceKey.create(Registries.ITEM,id("narwhal_spawn_egg"))).spawns(NARWHAL).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The coarse filter: the frozen sea and the shores beside it. */
     static final java.util.List<ResourceKey<Biome>> FROZEN_COASTS=java.util.List.of(

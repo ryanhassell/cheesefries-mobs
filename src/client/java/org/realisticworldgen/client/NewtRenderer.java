@@ -40,8 +40,8 @@ public final class NewtRenderer extends MobRenderer<Newt,NewtRenderState,NewtMod
      *  {@link Newt#GULP_TICKS}); falling is the dive (.78 to 1). */
     public static float rise(float breathe,float delta,float ageInTicks) {
         if(breathe<=.001F) return -1F;
-        if(delta>.001F) return .62F*Mth.clamp(breathe,0F,1F);
-        if(delta<-.001F) return .78F+.22F*(1F-Mth.clamp(breathe,0F,1F));
+        if(delta>.001F) return .62F*Math.clamp(breathe,0F,1F);
+        if(delta<-.001F) return .78F+.22F*(1F-Math.clamp(breathe,0F,1F));
         float u=ageInTicks/Newt.GULP_TICKS;
         return .64F+.14F*(u-Mth.floor(u));
     }
@@ -49,8 +49,8 @@ public final class NewtRenderer extends MobRenderer<Newt,NewtRenderState,NewtMod
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(NewtRenderState state,float walk,float swim,float bed,float breathe,float breatheDelta,boolean eft,float individual) {
         state.stride=walk;
-        state.moving=Mth.clamp(swim*2.5F,0F,1F);
-        state.bed=eft?0F:Mth.clamp(bed,0F,1F);
+        state.moving=Math.clamp(swim*2.5F,0F,1F);
+        state.bed=eft?0F:Math.clamp(bed,0F,1F);
         float r=rise(breathe,breatheDelta,state.ageInTicks);
         state.rising=r>=0F;state.rise=Math.max(0F,r);
         state.eft=eft;state.individual=individual;

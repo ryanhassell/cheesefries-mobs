@@ -101,7 +101,7 @@ public final class GharialRenderer extends MobRenderer<Gharial,GharialRenderer.S
             float pulse=t*.29F;
             float travel=swim*(.25F+.75F*speed);
             float bend=travel*Mth.sin(pulse);
-            float look=Mth.clamp(s.yRot,-36,36)*(1-Math.abs(swipe));
+            float look=Math.clamp(s.yRot,-36,36)*(1-Math.abs(swipe));
             angle(body,0,8*bend+5*stride,1.6F*stride);
             angle(neck,4-3*swim,look*.47F+25*swipe-8*bend,0);
             angle(head,2-3*swim,look*.53F+24*swipe,0);

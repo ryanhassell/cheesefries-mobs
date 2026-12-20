@@ -100,7 +100,7 @@ public final class Albatross extends PathfinderMob implements SmallFauna {
         Vec3 outward=radius<.1?PelagicFish.forward(getYRot()):radial.normalize();
         Vec3 along=new Vec3(-outward.z*side,0,outward.x*side);
         double speed=wind.length();
-        Vec3 path=along.add(outward.scale(Mth.clamp((13-radius)*.26,-1.9,1.9))).normalize();
+        Vec3 path=along.add(outward.scale(Math.clamp((13-radius)*.26,-1.9,1.9))).normalize();
         double headwind=-path.dot(wind.normalize());
         double height=getY()-centre.y;
         boolean landing=flight>445&&boat==null||flight>1250;
@@ -112,9 +112,9 @@ public final class Albatross extends PathfinderMob implements SmallFauna {
         }
         boolean power=!landing&&Flight.needsStroke(speed,height,flight);
         double target=landing?-.6:5.6+headwind*Math.min(3,speed*.58);
-        double rise=Mth.clamp((target-height)*.13,-.16,power?.23:.12);
+        double rise=Math.clamp((target-height)*.13,-.16,power?.23:.12);
         if(!landing&&!power&&speed<2.5)rise=-.047;
-        Vec3 travel=path.scale(.34+Mth.clamp(-headwind*speed*.013,-.06,.095)).add(0,rise,0);
+        Vec3 travel=path.scale(.34+Math.clamp(-headwind*speed*.013,-.06,.095)).add(0,rise,0);
         if(!level().hasChunkAt(BlockPos.containing(position().add(path.scale(3))))||
                 !level().noCollision(this,getBoundingBox().expandTowards(path.scale(1.8)))) {
             travel=path.scale(-.12).add(0,.17,0);

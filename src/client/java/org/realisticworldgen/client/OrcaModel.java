@@ -93,16 +93,16 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
 
     @Override public void setupAnim(OrcaRenderState s) {
         super.setupAnim(s);
-        float p=Mth.clamp(s.phase,0,1);
-        float up=Mth.clamp(s.up,0,1),dash=Mth.clamp(s.dash,0,1),plunge=Mth.clamp(s.plunge,0,1);
-        float press=Mth.clamp(s.press,0,1),ball=Mth.clamp(s.ball,0,1)*(1-dash);
+        float p=Math.clamp(s.phase,0,1);
+        float up=Math.clamp(s.up,0,1),dash=Math.clamp(s.dash,0,1),plunge=Math.clamp(s.plunge,0,1);
+        float press=Math.clamp(s.press,0,1),ball=Math.clamp(s.ball,0,1)*(1-dash);
         boolean line=s.work==Orca.Work.LINE,blowing=s.work==Orca.Work.BLOW;
         float arch=s.work==Orca.Work.DIVE?pulse(p,0,.47F,1):0;
-        float turn=line?0:Mth.clamp(s.turn,-1,1)*(1-up);
-        float steering=Mth.clamp(s.pitch,-PITCH,PITCH)*(1-Math.max(up,arch));
+        float turn=line?0:Math.clamp(s.turn,-1,1)*(1-up);
+        float steering=Math.clamp(s.pitch,-PITCH,PITCH)*(1-Math.max(up,arch));
         float phase=s.stroke/Mth.TWO_PI+(line?0:s.individual);
         float cycle=phase-Mth.floor(phase);
-        float effort=Math.max(dash,Mth.clamp(s.effort,0,1));
+        float effort=Math.max(dash,Math.clamp(s.effort,0,1));
         float power=(.23F+.77F*effort)*(1-.65F*up)*(1-.72F*arch);
         float bank=turn*Mth.lerp(ball,-.37F,.92F);
         // The baitball and seal goals send PASS with phase zero. The dash already
@@ -122,7 +122,7 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         body.yRot=12*DEG*turn;
         body.zRot=bank+DEG*((line?0:power*sample(ROLL,cycle))+11*pass+9*press);
         head.xRot=.1F*arch-.05F*dash-DEG*power*sample(HEAD,cycle);
-        head.yRot=DEG*(20*turn+press*Mth.clamp(s.yRot,-16,16));
+        head.yRot=DEG*(20*turn+press*Math.clamp(s.yRot,-16,16));
         jaw.xRot=DEG*(22*bite+14*press*pulse(cycle,0,.30F,.58F));
 
         // Each link inherits the previous one's bend. The lobes share both
@@ -160,7 +160,7 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
     /** A slow head-first lift. The calf rises less far. The lower spine bows back
      * and the flukes scull while the pectorals steady the animal at the top. */
     private void lookAround(OrcaRenderState s,float up,float cycle) {
-        float look=Mth.clamp(s.spyhop,-1F,1F)*up;
+        float look=Math.clamp(s.spyhop,-1F,1F)*up;
         float height=Math.abs(look);
         float scull=Mth.sin(cycle*Mth.TWO_PI)*height;
         body.y-=4.3F*height;

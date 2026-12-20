@@ -251,7 +251,7 @@ public class FreshwaterMussel extends Crawler {
         if(level==null) return;
         if(level.isClientSide()) clientTick(); else serverTick();
         buryO=bury;
-        bury+=Mth.clamp(buryTarget(withdrawn(),winter())-bury,-BURY_EASE,BURY_EASE);
+        bury+=Math.clamp(buryTarget(withdrawn(),winter())-bury,-BURY_EASE,BURY_EASE);
     }
 
     /** The server's six small pieces. Public so a test drives a mussel without waiting on the entity manager. */

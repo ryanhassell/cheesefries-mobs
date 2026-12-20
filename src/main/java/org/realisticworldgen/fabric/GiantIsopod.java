@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -141,7 +140,7 @@ public final class GiantIsopod extends PathfinderMob implements Mind.Holder,MobB
         if(doing()!=doing) entityData.set(DOING,(byte)doing.ordinal());
     }
     @Override public MobBehaviour.Doing doing() {
-        return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),(byte)0,(byte)(MobBehaviour.Doing.values().length-1))];
+        return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,(byte)(MobBehaviour.Doing.values().length-1))];
     }
     @Override public void setDoingPhase(float phase) {entityData.set(PHASE,phase);}
     public float phase() {return entityData.get(PHASE);}
@@ -181,7 +180,7 @@ public final class GiantIsopod extends PathfinderMob implements Mind.Holder,MobB
     private void ease() {
         curledO=curled;
         float want=withdrawn()?1:0;
-        curled=Mth.clamp(curled+Mth.clamp(want-curled,-.055F,.14F),0,1);
+        curled=Math.clamp(curled+Math.clamp(want-curled,-.055F,.14F),0,1);
     }
 
     @Override protected SoundEvent getAmbientSound() {return null;}

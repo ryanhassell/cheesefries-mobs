@@ -19,7 +19,7 @@ final class SnowMonkeyWarmthGoal extends Goal {
 
     // Ground acceleration includes this factor twice (speed and forward input).
     // Taper by its square root so the last centimetres still fit the approach time.
-    static double pace(double distance) {return Mth.clamp(Math.sqrt(distance*1.5),.20,.92);}
+    static double pace(double distance) {return Math.clamp(Math.sqrt(distance*1.5),.20,.92);}
     private final Member self;
     private SnowMonkeyWarmthGoal candidate,mate;
     private long deadline,nextSearch,available;

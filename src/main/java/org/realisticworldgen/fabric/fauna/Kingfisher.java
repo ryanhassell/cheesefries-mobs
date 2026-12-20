@@ -174,7 +174,7 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     }
     /** 0..1: a head-bob on the perch (the perch bird's BOB act). */
     public float bob(float partial) {
-        return perchAct()==Act.BOB?Mth.clamp((actTicks()+partial)/Act.BOB.ticks,0F,1F):0F;
+        return perchAct()==Act.BOB?Math.clamp((actTicks()+partial)/Act.BOB.ticks,0F,1F):0F;
     }
     /** 0..1: how far into the dive (an ease-in; 0 when it is not diving). */
     public float plunge(float partial) {return Mth.lerp(partial,plungeO,plunge);}
@@ -371,7 +371,7 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     private void beating(ServerLevel server) {
         if(frightened(server)) {swallow();return;}
         int swing=fishTicks/PlungeRules.BEAT_SWING_TICKS;
-        if(fishTicks%PlungeRules.BEAT_SWING_TICKS==0&&fishTicks>0) playSound(SoundEvents.BAMBOO_HIT,.3F,1.6F);
+        if(fishTicks%PlungeRules.BEAT_SWING_TICKS==0&&fishTicks>0) playSound(SoundEvents.BAMBOO.hitSound().orElseThrow().value(),.3F,1.6F);
         setSynced(BEAT,Math.round(PlungeRules.beatAt(fishTicks)*100));
         fishTicks++;
         if(!PlungeRules.beatOver(fishTicks)||swing<PlungeRules.BEAT_SWINGS-1) return;
@@ -393,7 +393,7 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     }
 
     private void setSynced(EntityDataAccessor<Byte> key,int value) {
-        byte v=(byte)Mth.clamp(value,0,100);
+        byte v=(byte)Math.clamp(value,0,100);
         if(entityData.get(key)!=v) entityData.set(key,v);
     }
 

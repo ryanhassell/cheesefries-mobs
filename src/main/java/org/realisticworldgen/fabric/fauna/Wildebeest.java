@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -150,7 +149,7 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
 
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     /** 0 to 1 from the UUID: puts the breath, the ear flick and the stride out of step with the next wildebeest. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
     /** Ticks into the plunge (0 when it is not plunging), counted on both sides from the synced state. */
@@ -176,7 +175,7 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     @Override public double stand() {return isBaby()?CALF_STAND:GROWN_STAND;}
     @Override public double gallop() {
         double health=getHealth()/Math.max(1,getMaxHealth());
-        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Math.clamp(health,0,1));
     }
     /** A wildebeest never holds anything. */
     @Override public boolean holding() {return false;}

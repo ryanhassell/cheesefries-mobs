@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -44,7 +45,11 @@ public final class MoreFaunaClient {
                 var type=BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,id)).orElse(null);
                 if(type==null) throw new IllegalStateException("MORE FAUNA renderer for an entity type that is not registered: "+id);
                 @SuppressWarnings("unchecked") EntityType<? extends T> typed=(EntityType<? extends T>)type;
-                EntityRendererRegistry.register(typed,provider);
+                EntityRenderers.register(ENTITY_RENDERER,typed,new EntityRendererProvider<T>() {
+                    @Override public net.minecraft.client.renderer.entity.EntityRenderer<T,?> create(EntityRendererProvider.Context context) {
+                        return provider.create(context);
+                    }
+                });
             }
             @Override public void layer(Runnable registration) {registration.run();}
         });

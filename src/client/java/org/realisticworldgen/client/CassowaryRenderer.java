@@ -118,7 +118,7 @@ public final class CassowaryRenderer extends AgeableMobRenderer<Cassowary,Cassow
             float step=s.walkAnimationPos*(young?1.57F:.88F);
             float pace=Math.min(1,s.walkAnimationSpeed*1.75F);
             float swing=Mth.sin(step)*pace,lift=Mth.cos(step)*pace;
-            float watch=Mth.clamp(s.yRot,-40,40);
+            float watch=Math.clamp(s.yRot,-40,40);
             float breath=Mth.sin(t*.105F);
             float chirp=young?Math.max(0,9*Mth.sin(t*.16F)-4):0;
             float pitch=(young?10:12)+breath*.8F+pace*2*Mth.cos(step*2);

@@ -332,7 +332,8 @@ public final class OpenMoundGoal extends Goal {
             if(real&&org.realisticworldgen.fabric.RunningWater.releases(level,at)) {if(plan!=null) skip=plan.mound().seed();retarget();return;}
             tear(grid,at.getX(),at.getY(),at.getZ(),real,wall,scarred.get());
             afterTear(level,at);
-            level.playSound(null,at,real?SoundEvents.PACKED_MUD_BREAK:SoundEvents.PACKED_MUD_PLACE,SoundSource.NEUTRAL,.9F,.75F);
+            var sound=real?SoundEvents.PACKED_MUD.breakSound():SoundEvents.PACKED_MUD.placeSound();
+            level.playSound(null,at,sound.orElseThrow().value(),SoundSource.NEUTRAL,.9F,.75F);
             through=true;
             return;
         }
@@ -349,7 +350,7 @@ public final class OpenMoundGoal extends Goal {
             }
         }
         fed.fed(took!=null?took:at,real);
-        level.playSound(null,at,SoundEvents.NETHER_WART_BREAK,SoundSource.NEUTRAL,.7F,1.1F);
+        level.playSound(null,at,SoundEvents.NETHER_WART_BREAK.value(),SoundSource.NEUTRAL,.7F,1.1F);
         opened++;through=false;
         retarget();
     }

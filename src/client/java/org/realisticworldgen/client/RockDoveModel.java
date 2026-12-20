@@ -82,7 +82,7 @@ public final class RockDoveModel extends EntityModel<FlockRenderState> {
             float beat=stroke(s.ageInTicks,phase);
             body.xRot=(air?9:37*peck)*Mth.DEG_TO_RAD;
             body.y-=.83F*peck;
-            body.zRot=air?Mth.clamp(-s.turn*2,-.42F,.42F)+peek*.06F:0;
+            body.zRot=air?Math.clamp(-s.turn*2,-.42F,.42F)+peek*.06F:0;
             neck.xRot=(air?45:9+39*peck+peek*3)*Mth.DEG_TO_RAD;
             head.xRot=-(air?51:9+9*peck)*Mth.DEG_TO_RAD;
             head.yRot=peek*(air?.08F:.41F);

@@ -116,7 +116,7 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
     private static float glance(float age,float ind) {
         float s=Mth.sin(age*.06F+ind*9F)+Mth.sin(age*.0431F+ind*3F)*.6F;
         float over=Math.max(0,Math.abs(s)-.55F);
-        return Mth.clamp(Math.signum(s)*over*2.4F,-1,1);
+        return Math.clamp(Math.signum(s)*over*2.4F,-1,1);
     }
     private static float flick(float age,float ind) {
         float f=frac(age*.021F+ind);
@@ -180,7 +180,7 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
     static Pose sing(float phase,float age,float ind) {
         var p=perch(age,ind);
         float up=phase<.1F?phase/.1F:phase>.9F?(1F-phase)/.1F:1F;
-        float notes=Mth.clamp(phase/.9F,0,1)*6F;
+        float notes=Math.clamp(phase/.9F,0,1)*6F;
         float pulse=phase<.9F?(float)Math.pow(Mth.sin(Mth.PI*frac(notes)),.8):0F;
         p.headWorld=-.26F*up;
         p.bodyPitch+=-.1F*up;
@@ -212,19 +212,19 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
     /** The whole frame, pure: which poses the state asks for and how they blend. */
     static Pose pose(DipperRenderState s) {
         float walk=stride(s);
-        if(s.chick>.5F) return nestling(s.ageInTicks,s.beg>.5F,walk,Mth.clamp(s.moving,0F,1F));
+        if(s.chick>.5F) return nestling(s.ageInTicks,s.beg>.5F,walk,Math.clamp(s.moving,0F,1F));
         Pose stand=s.sing>=0?sing(s.sing,s.ageInTicks,s.individual):s.bob>=0?bob(s.bob,s.ageInTicks,s.individual):perch(s.ageInTicks,s.individual);
         // feet stepping on a bank: the legs only, so a walking bird does not row its wings
         stand.legR+=.5F*Mth.sin(walk)*s.moving;stand.legL-=.5F*Mth.sin(walk)*s.moving;
-        Pose out=s.under>0F?mix(stand,bedWalk(walk),Mth.clamp(s.under,0F,1F)):stand;
-        return s.fly>0F?mix(out,fly(s.beat),Mth.clamp(s.fly,0F,1F)):out;
+        Pose out=s.under>0F?mix(stand,bedWalk(walk),Math.clamp(s.under,0F,1F)):stand;
+        return s.fly>0F?mix(out,fly(s.beat),Math.clamp(s.fly,0F,1F)):out;
     }
 
     @Override public void setupAnim(DipperRenderState s) {
         super.setupAnim(s);
         root().getAllParts().forEach(ModelPart::resetPose);
         var p=pose(s);
-        float look=young?0F:BirdAnimations.look(s.yRot,70)*(1F-Mth.clamp(s.under,0F,1F))*(1F-Mth.clamp(s.fly,0F,1F));
+        float look=young?0F:BirdAnimations.look(s.yRot,70)*(1F-Math.clamp(s.under,0F,1F))*(1F-Math.clamp(s.fly,0F,1F));
         body.setPos(body.x,baseY+p.bodyY,body.z);body.xRot=p.bodyPitch;
         float pitch=p.headWorld-p.bodyPitch,yaw=p.headYaw+look*.6F;
         neck.xRot=.4F*pitch;head.xRot=.6F*pitch;
@@ -233,7 +233,7 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
         if(tail!=null) {tail.xRot=p.tailWorld-p.bodyPitch;tail.yRot=p.tailYaw;}
         float fold=young?.05F:.12F;
         wingR.zRot=-p.wingOpen+fold;wingR.xRot=p.wingBeat;wingR.yRot=p.wingYaw;
-        float flight=young?0:Mth.clamp(s.fly,0,1);
+        float flight=young?0:Math.clamp(s.fly,0,1);
         wingL.zRot=p.wingOpenL-fold;wingL.xRot=Mth.lerp(flight,-.9F,1)*p.wingBeat;wingL.yRot=-p.wingYaw;
         wingL.yScale=wingR.yScale=1+flight*(1+.55F*p.wingBeat);
         legR.xRot=-p.bodyPitch+p.legR;legL.xRot=-p.bodyPitch+p.legL;

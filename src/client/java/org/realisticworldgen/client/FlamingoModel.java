@@ -108,7 +108,7 @@ public final class FlamingoModel extends EntityModel<FlamingoRenderState> {
         float fly=s.fly,run=s.run,feed=s.feed,one=s.oneLeg,tuck=s.tuck,flag=s.flagging;
         float speed=Math.min(1,s.walkAnimationSpeed),pos=s.walkAnimationPos;
         float drive=Gait.settle(speed);
-        float lift=Mth.clamp((run-.55F)/.45F,0,1);
+        float lift=Math.clamp((run-.55F)/.45F,0,1);
         float air=Math.max(fly,lift);
         float still=(1-air)*(1-drive)*(1-feed)*(1-one*.5F);
         float breath=MobAnimations.breathe(t,.055F,own);
@@ -161,7 +161,7 @@ public final class FlamingoModel extends EntityModel<FlamingoRenderState> {
         billTip.xRot=Mth.lerp(chick,BEND,BEND_CHICK)+.09F*feed*Mth.sin(t*.9F+own)+.03F*breath;
 
         // ---- THE WINGS ----
-        float open=Math.max(fly,run>0?MobAnimations.ease(Mth.clamp(run*1.6F,0,1)):0);
+        float open=Math.max(fly,run>0?MobAnimations.ease(Math.clamp(run*1.6F,0,1)):0);
         float ph=s.beat;
         BirdAnimations.Beat armBeat,handBeat;
         if(fly>0) {
@@ -179,7 +179,7 @@ public final class FlamingoModel extends EntityModel<FlamingoRenderState> {
         }
 
         // ---- THE LEGS ----
-        float trail=Mth.clamp(fly+MobAnimations.ease(Mth.clamp(lift*1.5F-.3F,0,1)),0,1);
+        float trail=Math.clamp(fly+MobAnimations.ease(Math.clamp(lift*1.5F-.3F,0,1)),0,1);
         for(int s2=0;s2<2;s2++) {
             float side=s2==0?1:-1;
             float stand=Gait.toGround(body.y,LEG_X[s2],HIP_Y,LEG_Z[s2],body.xRot,body.zRot,SOLE);

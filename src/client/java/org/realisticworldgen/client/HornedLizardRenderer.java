@@ -95,7 +95,7 @@ public final class HornedLizardRenderer extends MobRenderer<HornedLizard,HornedL
             float stride=Mth.sin(2*s.walkAnimationPos)*speed*(1-depth);
             float sweep=19*stride+32*shuffle;
             angle(body,0,5*shuffle,4*shuffle);
-            angle(head,4+7*depth-3*shuffle+1.4F*Mth.sin(t*.09F),Mth.clamp(s.yRot,-24,24)*(1-depth),0);
+            angle(head,4+7*depth-3*shuffle+1.4F*Mth.sin(t*.09F),Math.clamp(s.yRot,-24,24)*(1-depth),0);
             angle(horn_r,39,12,-14);
             angle(horn_l,39,-12,14);
             angle(rim_r,52,21,-27);

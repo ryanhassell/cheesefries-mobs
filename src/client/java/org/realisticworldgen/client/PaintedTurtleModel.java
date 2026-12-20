@@ -21,7 +21,7 @@ public final class PaintedTurtleModel extends EntityModel<PaintedTurtleRenderSta
     public static final float STRIDE=2F;
     static final float BREATH=Mth.TWO_PI/40,LOOK=Mth.TWO_PI/80,STROKE=Mth.TWO_PI/20;
 
-    static float smooth(float a,float b,float x) {float t=Mth.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+    static float smooth(float a,float b,float x) {float t=Math.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
     final ModelPart all,body,neck,head,tail;
     /** Front +x, front -x, hind +x, hind -x. */
@@ -59,7 +59,7 @@ public final class PaintedTurtleModel extends EntityModel<PaintedTurtleRenderSta
         super.setupAnim(s);
         float t=s.ageInTicks,own=s.individual*Mth.TWO_PI;
         float speed=Math.min(1,s.walkAnimationSpeed),gait=s.walkAnimationPos/STRIDE;
-        float drive=Mth.clamp(speed/.35F,0,1);
+        float drive=Math.clamp(speed/.35F,0,1);
         // The slide: gather (legs pulled in, neck drawn back), the push over the edge, the splash into the swim.
         float sl=s.slide;
         float gather=smooth(0,.22F,sl),travel=smooth(.2F,.78F,sl),drop=smooth(.40F,.90F,sl),enter=smooth(.6F,1,sl);

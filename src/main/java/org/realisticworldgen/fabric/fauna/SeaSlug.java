@@ -122,7 +122,7 @@ public class SeaSlug extends Crawler {
         if(server&&!decided) {decided=true;setVariant(pickVariant(rng(),coralNear()));}
         super.tick();
         if(server) watch();
-        else if(level!=null) {withdrawAmtO=withdrawAmt;withdrawAmt=net.minecraft.util.Mth.clamp(withdrawAmt+(withdrawn()?.12F:-.12F),0F,1F);}
+        else if(level!=null) {withdrawAmtO=withdrawAmt;withdrawAmt=Math.clamp(withdrawAmt+(withdrawn()?.12F:-.12F),0F,1F);}
     }
 
     /** The server's part of a tick, after the crawl. Public so a test drives it. */

@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
@@ -40,11 +41,11 @@ public final class DipperRenderer extends AgeableMobRenderer<Dipper,DipperRender
     public static void fill(DipperRenderState s,boolean aloft,float under,float bob,PerchBird.Act act,int actTicks,float partial,
                             boolean singing,float launch,float land,boolean baby,boolean begging,float walkSpeed,float ageInTicks,float individual) {
         s.fly=aloft&&under<=0F?KingfisherRenderer.flyBlend(aloft,launch,land):0F;
-        s.under=Mth.clamp(under,0F,1F);
-        s.bob=bob>0F?Mth.clamp(bob,0F,1F):-1F;
-        s.sing=act==PerchBird.Act.SING?Mth.clamp((actTicks+partial)/PerchBird.Act.SING.ticks,0F,1F)
+        s.under=Math.clamp(under,0F,1F);
+        s.bob=bob>0F?Math.clamp(bob,0F,1F):-1F;
+        s.sing=act==PerchBird.Act.SING?Math.clamp((actTicks+partial)/PerchBird.Act.SING.ticks,0F,1F)
                 :singing?Mth.frac(ageInTicks/PerchBird.Act.SING.ticks):-1F;
-        s.moving=aloft?0F:Mth.clamp(walkSpeed*2.5F,0F,1F);
+        s.moving=aloft?0F:Math.clamp(walkSpeed*2.5F,0F,1F);
         s.beat=Mth.frac(ageInTicks/BEAT_TICKS);
         s.chick=baby?1F:0F;
         s.beg=baby&&begging?1F:0F;
@@ -65,6 +66,6 @@ public final class DipperRenderer extends AgeableMobRenderer<Dipper,DipperRender
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,DipperModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CHICK_LAYER,DipperModel::createChickLayer);
-        EntityRendererRegistry.register(DipperContent.DIPPER,DipperRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,DipperContent.DIPPER,DipperRenderer::new);
     }
 }

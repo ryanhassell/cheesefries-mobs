@@ -180,7 +180,7 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
     /** 0..1: the swim cycle's speed. */
-    public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.12F,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/.12F,0F,1F);}
     /** 0..1: 1 in a ball or a fright. */
     public float flee() {return entityData.get(FLEE)/100F;}
     public int variant() {return 0;}
@@ -189,7 +189,7 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
     /** Whether it is in a bait ball or any shoal at all (the client does not see the field, so this reads the server only). */
     public boolean inShoal() {return shoal!=null;}
     private void setFlee(float value) {
-        byte b=(byte)Math.round(Mth.clamp(value,0F,1F)*100);
+        byte b=(byte)Math.round(Math.clamp(value,0F,1F)*100);
         if(entityData.get(FLEE)!=b) entityData.set(FLEE,b);
     }
 
@@ -203,6 +203,6 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
     /** How frightened the render should show it: 1 in a ball, otherwise the free fish's own fear (0 in any other shoal). */
     public static float fright(boolean balled,boolean inShoal,float fear) {
         if(balled) return 1F;
-        return inShoal?0F:Mth.clamp(fear,0F,1F);
+        return inShoal?0F:Math.clamp(fear,0F,1F);
     }
 }

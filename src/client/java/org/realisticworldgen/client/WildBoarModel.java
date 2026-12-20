@@ -181,7 +181,7 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
                 c[FORE_X]=.012F*breath;
                 c[BODY_Y]=.08F*u*breath;
                 c[SKULL_X]=.04F*Mth.sin(t*BREATH-.8F+own);
-                c[SKULL_YAW]=.25F*Mth.clamp(Mth.sin(t*.023F+own*1.3F)*2.5F,-1F,1F);
+                c[SKULL_YAW]=.25F*Math.clamp(Mth.sin(t*.023F+own*1.3F)*2.5F,-1F,1F);
                 c[TAIL_YAW]=.28F*amp*Mth.sin(t*TAIL_RATE+own);
                 c[TAIL_X]=.10F*Mth.sin(t*TAIL_RATE*2F-1F+own);
                 c[EAR_Z]=.14F*Math.max(0F,Mth.sin(t*EAR_RATE+own));
@@ -203,7 +203,7 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
             case ROOT -> {
                 float tr=t*Mth.TWO_PI/ROOT_TICKS+own;
                 // The rooting stroke: the disc is pressed to the ground and held (a plateau), then lifted a little and set down again.
-                float press=Mth.clamp(Mth.sin(tr*2F)*3F,-1F,1F);
+                float press=Math.clamp(Mth.sin(tr*2F)*3F,-1F,1F);
                 c[BODY_Y]=1.2F*u;c[HIND_Y]=.3F*u;
                 c[FORE_X]=.22F*(young?.5F:1F);c[HIND_X]=.09F*(young?.5F:1F);
                 c[SKULL_Y]=(young?.8F:1.1F);
@@ -279,11 +279,11 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
         super.setupAnim(st);
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
         float amp=.85F+.3F*st.individual;
-        float speed=Mth.clamp(st.walkAnimationSpeed,0F,1F),pos=st.walkAnimationPos;
+        float speed=Math.clamp(st.walkAnimationSpeed,0F,1F),pos=st.walkAnimationPos;
         var cycle=cycle(speed,young);
         float phase=pos/cycle.stride();
-        float tell=Mth.clamp(st.tell,0F,1F);
-        float blend=Mth.clamp(st.blend,0F,1F);
+        float tell=Math.clamp(st.tell,0F,1F);
+        float blend=Math.clamp(st.blend,0F,1F);
         channels(st.from,from,t,own,phase,tell,amp);
         channels(st.pose,to,t,own,phase,tell,amp);
         float k=MobAnimations.ease(blend);

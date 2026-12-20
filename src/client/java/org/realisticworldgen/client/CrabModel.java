@@ -167,7 +167,7 @@ public final class CrabModel extends EntityModel<CrabRenderState> {
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float speed=Math.min(1,state.walkAnimationSpeed),alarm=state.alarm,threat=state.threat,buried=state.buried;
         float pos=state.walkAnimationPos;
-        var cycle=Gait.Cycle.between(Mth.clamp((speed-.40F)/.34F,0,1),WALK,SCUTTLE);
+        var cycle=Gait.Cycle.between(Math.clamp((speed-.40F)/.34F,0,1),WALK,SCUTTLE);
         float drive=Gait.settle(speed)*(1-threat)*(1-buried*.8F);
         float gait=pos/cycle.stride();
 

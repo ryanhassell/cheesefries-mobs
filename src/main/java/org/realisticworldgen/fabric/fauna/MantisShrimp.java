@@ -37,7 +37,7 @@ public final class MantisShrimp extends ReefForager {
     }
     private float look(net.minecraft.world.entity.LivingEntity target) {
         float yaw=bearing(target.position().subtract(position()));
-        return net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(yaw-getYRot()),-45,45);
+        return Math.clamp(net.minecraft.util.Mth.wrapDegrees(yaw-getYRot()),-45,45);
     }
     @Override int contact() {return 28;}
     @Override int duration() {return 46;}

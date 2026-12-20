@@ -145,7 +145,7 @@ public final class Pupfish extends AbstractFish implements Mind.Holder,SmallFaun
     public float flee() {return level().isClientSide()?fleeAmt:(scattering()?1F:0F);}
     public float swim() {
         if(level().isClientSide()) return swimAmt;
-        return Mth.clamp((float)getDeltaMovement().horizontalDistance()*10F,0F,1F);
+        return Math.clamp((float)getDeltaMovement().horizontalDistance()*10F,0F,1F);
     }
     /** 0..1 through the model's dart (the coil, the snap, the chase, the brake), eased on the client; 0 when it is not darting. A phase that has just
      *  wrapped to 0 is not lerped back. */
@@ -169,9 +169,9 @@ public final class Pupfish extends AbstractFish implements Mind.Holder,SmallFaun
         if(darting()) dartP=Math.min(DART_HOLD,dartP+1F/12F);
         else if(dartP>0F) dartP=dartP+1F/6F>=1F?0F:dartP+1F/6F;
         scatterP=scattering()?Math.min(1F,scatterP+1F/PupfishRules.FLEE_FOR):0F;
-        dartAmt=Mth.clamp(dartAmt+(darting()?.35F:-.2F),0F,1F);
-        fleeAmt=Mth.clamp(fleeAmt+(scattering()?.4F:-.15F),0F,1F);
-        swimAmt+=(Mth.clamp((float)getDeltaMovement().horizontalDistance()*10F,0F,1F)-swimAmt)*.2F;
+        dartAmt=Math.clamp(dartAmt+(darting()?.35F:-.2F),0F,1F);
+        fleeAmt=Math.clamp(fleeAmt+(scattering()?.4F:-.15F),0F,1F);
+        swimAmt+=(Math.clamp((float)getDeltaMovement().horizontalDistance()*10F,0F,1F)-swimAmt)*.2F;
         if(pickAge>=0&&++pickAge>PupfishRules.PICK_LEN) pickAge=-1;
     }
     @Override public void handleEntityEvent(byte event) {

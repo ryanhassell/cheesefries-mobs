@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -330,7 +329,7 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
         chase=approach(chase,(flag(ALARMED)&&speed>.12)||d==MobBehaviour.Doing.CHASE?1:0,.12F);
         eat=approach(eat,d==MobBehaviour.Doing.SCAVENGE||d==MobBehaviour.Doing.BROWSE?1:0,.10F);
     }
-    private static float approach(float value,float target,float rate) {return value+Mth.clamp(target-value,-rate,rate);}
+    private static float approach(float value,float target,float rate) {return value+Math.clamp(target-value,-rate,rate);}
 
     // ---------------------------------------------------------------- the kit and its mother
 
@@ -424,7 +423,7 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
         catch(IllegalArgumentException malformed) {motherId=null;}
         trust.clear();
         for(var child:input.childrenListOrEmpty("Trust")) {
-            try {trust.put(UUID.fromString(child.getStringOr("Face","")),Mth.clamp(child.getIntOr("Feeds",0),0,TRUST_FULL));}
+            try {trust.put(UUID.fromString(child.getStringOr("Face","")),Math.clamp(child.getIntOr("Feeds",0),0,TRUST_FULL));}
             catch(IllegalArgumentException malformed) {/* a face that cannot be read is a face forgotten */}
         }
         while(trust.size()>TRUST_FACES) trust.remove(trust.keySet().iterator().next());

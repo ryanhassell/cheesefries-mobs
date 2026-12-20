@@ -161,7 +161,7 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         float t=state.ageInTicks*Mth.TWO_PI/IDLE_LOOP+(state.individual-REF_INDIVIDUAL)*Mth.TWO_PI;
         switch(pose) {
             case WALK,AMBLE->walk(cycle(pose,state.walkAnimationPos,calf),pose==ElephantRenderState.Pose.AMBLE,k);
-            case DIG->dig(Mth.clamp(state.digPhase,0F,1F));
+            case DIG->dig(Math.clamp(state.digPhase,0F,1F));
             default->{
                 idle(t);
                 extras(state,pose,k);
@@ -270,7 +270,7 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         float curl=smooth((t-ElephantSaltGoal.SECOND-2F)/16F);
         float lift=1.5F*Math.abs(sin((t-ElephantSaltGoal.FIRST)*Mth.PI/(ElephantSaltGoal.SECOND-ElephantSaltGoal.FIRST)));
         boolean wall=s.saltHeight>.65F;
-        float high=Mth.clamp((s.saltHeight-3F)/16F,0,1);
+        float high=Math.clamp((s.saltHeight-3F)/16F,0,1);
         float pitch=wall?.35F-.25F*high:.25F;
         float y=wall?-6F-4F*high:-8F;
         // Undo head rotation and scale before solving the eleven-pixel base and the
@@ -282,7 +282,7 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         float down=(dy*c+dz*sn)/head.yScale-tr1.y;
         float back=(dz*c-dy*sn)/head.zScale-tr1.z;
         float base=tr2.y,end=tr3.y+9F*tr3.yScale;
-        float bend=(float)Math.acos(Mth.clamp((down*down+back*back-base*base-end*end)/(2*base*end),-1,1));
+        float bend=(float)Math.acos(Math.clamp((down*down+back*back-base*base-end*end)/(2*base*end),-1,1));
         if(wall) bend=-bend;
         float reach=(float)(Math.atan2(back,down)-Math.atan2(end*Mth.sin(bend),base+end*Mth.cos(bend)));
         float dip=active*active*active;

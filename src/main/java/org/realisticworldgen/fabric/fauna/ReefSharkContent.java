@@ -44,7 +44,7 @@ public final class ReefSharkContent {
                 .sized(ReefShark.WIDTH,ReefShark.HEIGHT).eyeHeight(.2F).clientTrackingRange(8)
                 .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
         static final Item EGG=new SpawnEggItem(new Item.Properties()
-                .setId(ResourceKey.create(Registries.ITEM,id(ID+"_spawn_egg"))).spawnEgg(TYPE));
+                .setId(ResourceKey.create(Registries.ITEM,id(ID+"_spawn_egg"))).spawns(TYPE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     }
     public static EntityType<ReefShark> type() {return Holder.TYPE;}
     public static Item spawnEgg() {return Holder.EGG;}

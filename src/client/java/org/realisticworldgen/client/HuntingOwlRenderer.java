@@ -1,13 +1,13 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.bird.BirdFlight;
@@ -31,7 +31,7 @@ public final class HuntingOwlRenderer extends MobRenderer<HuntingOwl,HuntingOwlM
     private static void bind(String name,boolean snowy) {
         var layer=new ModelLayerLocation(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,name),"main");
         ModelLayerRegistry.registerModelLayer(layer,snowy?HuntingOwlModel::snowy:HuntingOwlModel::barn);
-        EntityRendererRegistry.register(snowy?HuntingOwls.SNOWY:HuntingOwls.BARN,
+        EntityRenderers.register(ENTITY_RENDERER,snowy?HuntingOwls.SNOWY:HuntingOwls.BARN,
                 context->new HuntingOwlRenderer(context,layer,snowy,name));
     }
     @Override public Identifier getTextureLocation(HuntingOwlModel.State state) {return skin;}
@@ -43,7 +43,7 @@ public final class HuntingOwlRenderer extends MobRenderer<HuntingOwl,HuntingOwlM
         s.fly=BurrowingOwlRenderer.flyBlend(owl.flightPhase()!=BirdFlight.Phase.GROUNDED,s.launch,s.land);
         s.individual=MobAnimations.individual(owl.getUUID());
         s.act=owl.perchAct();
-        s.progress=s.act.ticks==0?0:Mth.clamp((owl.actTicks()+partial)/s.act.ticks,0,1);
+        s.progress=s.act.ticks==0?0:Math.clamp((owl.actTicks()+partial)/s.act.ticks,0,1);
     }
     @Override protected void scale(HuntingOwlModel.State state,PoseStack pose) {
         super.scale(state,pose);

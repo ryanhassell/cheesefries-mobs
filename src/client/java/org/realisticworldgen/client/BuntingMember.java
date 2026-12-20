@@ -4,7 +4,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.ModelShapes;
 import org.realisticworldgen.fabric.fauna.BirdFlock;
 
@@ -66,12 +65,12 @@ public final class BuntingMember {
         BuntingMotion.P p;
         if(fly>.99F) {
             p=BuntingMotion.fly(BuntingMotion.frac(age/14F+phaseOffset),individual,0F);
-            float bank=Mth.clamp(dyaw*10F,-1F,1F);
+            float bank=Math.clamp(dyaw*10F,-1F,1F);
             p.roll=.8F*bank;
             if(out[FlockDraw.FLASH]>.5F) {p.spread=1F;p.sweep=.15F;p.flapL*=.4F;p.flapR*=.4F;}
         } else if(fly>.01F) {
             // a hop between two feeding spots: the arc is the lift FlockDraw drew, the wings flicked as in the look's hop
-            float arc=Mth.clamp(out[FlockDraw.Y]/FlockDraw.HOP_HEIGHT,0F,1F);
+            float arc=Math.clamp(out[FlockDraw.Y]/FlockDraw.HOP_HEIGHT,0F,1F);
             p=BuntingMotion.stand(BuntingMotion.frac(age/100F+phaseOffset),individual);
             p.spread=.5F*arc;p.flapL=.55F*arc;p.flapR=.4F*arc*(1+.2F*individual);
             p.pitch=-.10F-.25F*arc;

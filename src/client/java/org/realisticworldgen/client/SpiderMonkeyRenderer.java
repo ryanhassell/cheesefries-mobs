@@ -79,8 +79,8 @@ public final class SpiderMonkeyRenderer extends MobRenderer<SpiderMonkey,SpiderM
             float hang=s.hang,climb=s.climb*(1-hang),free=(1-s.climb)*(1-hang);
             float walk=Gait.settle(s.walkAnimationSpeed)*free;
             float swing=Mth.sin(t*.101F+s.phase);
-            head.yRot=Mth.clamp(s.yRot,-19,19)*Mth.DEG_TO_RAD*(1-climb);
-            head.xRot=.035F*swing+Mth.clamp(s.xRot,-18,18)*Mth.DEG_TO_RAD*free+1.06F*climb-.56F*hang;
+            head.yRot=Math.clamp(s.yRot,-19,19)*Mth.DEG_TO_RAD*(1-climb);
+            head.xRot=.035F*swing+Math.clamp(s.xRot,-18,18)*Mth.DEG_TO_RAD*free+1.06F*climb-.56F*hang;
             body.xRot=-1.22F*climb+(.733F+.135F*swing)*hang;
             body.z+=climb*1.26F;
             tail.xRot=(.2F+.075F*swing)*free+1.56F*climb+(.751F-.135F*swing)*hang;

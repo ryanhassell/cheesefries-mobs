@@ -146,15 +146,15 @@ public final class Archerfish extends AbstractFish implements Mind.Holder,SmallF
         if(Double.isNaN(surface)) return 0D;
         double d=surface-HANG_DEPTH-y;
         if(Math.abs(d)<=DEADBAND) return 0D;
-        return Mth.clamp(d*PULL_GAIN,-PULL_MAX,PULL_MAX);
+        return Math.clamp(d*PULL_GAIN,-PULL_MAX,PULL_MAX);
     }
     /** 0..1: how near the top its back is (1 at the surface, 0 a block or more down). */
     public static float nearness(double y,double surface,double height) {
         if(Double.isNaN(surface)) return 0F;
-        return Mth.clamp((float)(1D-(surface-(y+height))/BAND),0F,1F);
+        return Math.clamp((float)(1D-(surface-(y+height))/BAND),0F,1F);
     }
-    public static byte pack(float surface) {return (byte)Math.round(Mth.clamp(surface,0F,1F)*SURFACE_STEPS);}
-    public static float unpack(byte step) {return Mth.clamp(step,(byte)0,(byte)SURFACE_STEPS)/(float)SURFACE_STEPS;}
+    public static byte pack(float surface) {return (byte)Math.round(Math.clamp(surface,0F,1F)*SURFACE_STEPS);}
+    public static float unpack(byte step) {return Math.clamp(step,(byte)0,(byte)SURFACE_STEPS)/(float)SURFACE_STEPS;}
 
     // ---------------------------------------------------------------- the render contract (server truth where it has one)
 
@@ -162,12 +162,12 @@ public final class Archerfish extends AbstractFish implements Mind.Holder,SmallF
     public int variant() {return 0;}
     public float swim() {
         double dx=getX()-xo,dz=getZ()-zo;
-        return Mth.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
+        return Math.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
     }
-    public Phase phase() {return Phase.values()[Mth.clamp(entityData.get(PHASE),(byte)0,(byte)(Phase.values().length-1))];}
+    public Phase phase() {return Phase.values()[Math.clamp(entityData.get(PHASE),(byte)0,(byte)(Phase.values().length-1))];}
     public void setPhase(Phase phase) {if(phase()!=phase) entityData.set(PHASE,(byte)phase.ordinal());}
     /** 0..1 while it flees (the contract's {@code flee}). */
-    public float flee() {return level().isClientSide()?flee:Mth.clamp(fleeing/(float)FLEE_FOR,0F,1F);}
+    public float flee() {return level().isClientSide()?flee:Math.clamp(fleeing/(float)FLEE_FOR,0F,1F);}
     /** The eased show on a client; the server's truth (phase) elsewhere. */
     public float aim() {return level().isClientSide()?aim:(phase()==Phase.AIM?1F:0F);}
     public float spit() {return level().isClientSide()?spit:(phase()==Phase.SPIT?1F:0F);}
@@ -220,10 +220,10 @@ public final class Archerfish extends AbstractFish implements Mind.Holder,SmallF
     private void ease() {
         aimO=aim;spitO=spit;surfaceO=surface;fleeO=flee;
         var now=phase();
-        aim=Mth.clamp(aim+Mth.clamp((now==Phase.AIM?1F:0F)-aim,-.15F,.08F),0F,1F);
-        spit=Mth.clamp(spit+Mth.clamp((now==Phase.SPIT?1F:0F)-spit,-.25F,.6F),0F,1F);
-        surface=Mth.clamp(surface+Mth.clamp(unpack(entityData.get(SURFACE))-surface,-.1F,.1F),0F,1F);
-        flee=Mth.clamp(flee+Mth.clamp((now==Phase.FLEE?1F:0F)-flee,-.1F,.4F),0F,1F);
+        aim=Math.clamp(aim+Math.clamp((now==Phase.AIM?1F:0F)-aim,-.15F,.08F),0F,1F);
+        spit=Math.clamp(spit+Math.clamp((now==Phase.SPIT?1F:0F)-spit,-.25F,.6F),0F,1F);
+        surface=Math.clamp(surface+Math.clamp(unpack(entityData.get(SURFACE))-surface,-.1F,.1F),0F,1F);
+        flee=Math.clamp(flee+Math.clamp((now==Phase.FLEE?1F:0F)-flee,-.1F,.4F),0F,1F);
         swimEO=swimE;beatO=beat;
         swimE+=(swim()-swimE)*.2F;
         beat+=.15F+.45F*swimE+.3F*flee;

@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.AgeableMob;
@@ -96,7 +95,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     /** What a meal does to the belly, pure: fed rises by the worth handed over and tops out at full. */
     public static float feed(float fed,float worth) {return Math.min(1,fed+worth);}
     /** ABUNDANCE 2.1 D. The belly of a fresh spawn for a roll in [0,1): uniform over {@link #SPAWN_FED_MIN} to {@link #SPAWN_FED_MAX}. */
-    public static float spawnFed(float roll) {return SPAWN_FED_MIN+Mth.clamp(roll,0F,1F)*(SPAWN_FED_MAX-SPAWN_FED_MIN);}
+    public static float spawnFed(float roll) {return SPAWN_FED_MIN+Math.clamp(roll,0F,1F)*(SPAWN_FED_MAX-SPAWN_FED_MIN);}
     /** ABUNDANCE 2.1 D. Whether it refuses crayfish at game time {@code now}, the rest ending at {@code freeAt}. */
     public static boolean refusesCrayfish(long now,long freeAt) {return now<freeAt;}
     /** ABUNDANCE 2.1 D. When crayfish are free again after a meal: a crayfish meal starts a {@link #CRAYFISH_REST}, any
@@ -250,12 +249,12 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         data.define(PHASE,(byte)0);
     }
     @Override public MobBehaviour.Doing doing() {
-        return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),(byte)0,
+        return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
                 (byte)(MobBehaviour.Doing.values().length-1))];
     }
     @Override public void setDoing(MobBehaviour.Doing doing) {if(doing()!=doing) entityData.set(DOING,(byte)doing.ordinal());}
-    @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Mth.clamp((int)(phase*100),0,100));}
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Math.clamp((int)(phase*100),0,100));}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
 
     /** The middle of the day: an otter is a dawn and dusk animal and lies up in the holt between. */
     private boolean resting() {
@@ -370,12 +369,12 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     public static float playBank(boolean pup,float phase) {
         float tick=phase*PLAY_TICKS-(pup?7:0);
         float distance=Math.min(Math.abs(tick-12),Math.abs(tick-30));
-        float k=Mth.clamp(1-distance/9F,0,1);
+        float k=Math.clamp(1-distance/9F,0,1);
         return k*k*(3-2*k);
     }
     public static final int PLAY_TICKS=48;
     public static float easeBank(float current,float target) {
-        return current+Mth.clamp(target-current,-.19F,.19F);
+        return current+Math.clamp(target-current,-.19F,.19F);
     }
 
     private void ease() {
@@ -437,7 +436,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     public static double holdTarget(double surface,double eyeHeight) {return surface-(eyeHeight-EYE_OUT);}
     /** The hold's vertical velocity: half the old one plus a clamped pull toward the target. */
     public static double holdVelocity(double vy,double y,double target) {
-        return vy*.5+Mth.clamp((target-y)*HOLD_GAIN,-HOLD_CLAMP,HOLD_CLAMP);
+        return vy*.5+Math.clamp((target-y)*HOLD_GAIN,-HOLD_CLAMP,HOLD_CLAMP);
     }
     /** Set by the goals that need the eyes out (OT-2's breath, OT-4's meal at the surface); false by default. */
     private boolean surfaceWanted;

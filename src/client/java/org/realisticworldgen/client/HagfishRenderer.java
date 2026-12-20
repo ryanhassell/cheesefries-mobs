@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Hagfish;
 
@@ -55,7 +54,7 @@ public final class HagfishRenderer extends MobRenderer<Hagfish,HagfishRenderStat
     }
 
     /** Pure: how far a change of pose has run after {@code ticks}. */
-    public static float blendOf(float ticks) {return Mth.clamp(ticks/HagfishModel.EASE_TICKS,0F,1F);}
+    public static float blendOf(float ticks) {return Math.clamp(ticks/HagfishModel.EASE_TICKS,0F,1F);}
 
     @Override protected void setupRotations(HagfishRenderState state,PoseStack pose,float bodyRot,float scale) {
         super.setupRotations(state,pose,bodyRot,scale);

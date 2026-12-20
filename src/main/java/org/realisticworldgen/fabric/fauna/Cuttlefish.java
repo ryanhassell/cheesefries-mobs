@@ -124,7 +124,7 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
         SkinStates.init(data,SKIN);
         data.define(MODE,(byte)Mode.HOVER.ordinal());
     }
-    public Mode mode() {return Mode.values()[Mth.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
+    public Mode mode() {return Mode.values()[Math.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
     void setMode(Mode mode) {
         if(mode()==mode) return;
         entityData.set(MODE,(byte)mode.ordinal());
@@ -255,8 +255,8 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
         if(mode!=clientMode) {clientMode=mode;modeAge=0;} else modeAge++;
         armRaiseO=armRaiseV;flattenO=flattenV;finO=finV;
         boolean hunting=mode==Mode.STALK||mode==Mode.STRIKE;
-        armRaiseV=Mth.clamp(armRaiseV+(hunting?.15F:-.15F),0F,1F);
-        flattenV=Mth.clamp(flattenV+(mode==Mode.DEIMATIC?.2F:-.2F),0F,1F);
+        armRaiseV=Math.clamp(armRaiseV+(hunting?.15F:-.15F),0F,1F);
+        flattenV=Math.clamp(flattenV+(mode==Mode.DEIMATIC?.2F:-.2F),0F,1F);
         // The fin wave: a phase that runs faster the faster it swims, and is tucked (stopped) in a jet.
         finV+=mode==Mode.JET?0F:.2F+(float)(getDeltaMovement().horizontalDistance()/SWIM_TOP)*.6F;
         if(clientInkAge>=0&&++clientInkAge>CuttlefishRules.INK_FOR) clientInkAge=-1;

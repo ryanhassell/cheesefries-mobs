@@ -6,7 +6,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.bird.BirdFlight;
@@ -55,11 +54,11 @@ public final class HummingbirdRenderer extends MobRenderer<Hummingbird,Hummingbi
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(HummingbirdRenderState s,boolean aloft,float hover,float sip,boolean torpid,float display,float launch,
                             float land,boolean baby,boolean begging,float individual) {
-        s.hover=Mth.clamp(hover,0F,1F);
+        s.hover=Math.clamp(hover,0F,1F);
         s.fly=KingfisherRenderer.flyBlend(aloft||s.hover>.5F,launch,land);
-        s.sip=Mth.clamp(sip,0F,1F);
+        s.sip=Math.clamp(sip,0F,1F);
         s.fluff=torpid?1F:0F;
-        s.display=Mth.clamp(display,0F,1F);
+        s.display=Math.clamp(display,0F,1F);
         s.launch=launch;
         s.land=land;
         s.chick=baby?1F:0F;

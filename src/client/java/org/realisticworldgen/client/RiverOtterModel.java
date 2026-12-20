@@ -167,12 +167,12 @@ public final class RiverOtterModel extends RiverOtterRig {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float speed=Math.min(1,state.walkAnimationSpeed);
-        float swim=Mth.clamp(state.swim,0,1),slide=Mth.clamp(state.slide,0,1),chase=Mth.clamp(state.chase,0,1);
+        float swim=Math.clamp(state.swim,0,1),slide=Math.clamp(state.slide,0,1),chase=Math.clamp(state.chase,0,1);
         boolean eating=state.doing==MobBehaviour.Doing.BROWSE;
         // OT-5. EATING IS TWO POSES. On a rock it is the haunches-and-paws BROWSE pose (eat, scaled away as the animal
         // is in the water); at the surface it floats level with the head up, working the catch (surfaceEat). The bite
         // itself is the same stroke in both.
-        float eatLand=eating?1-swim:0,surfaceEat=eating?swim*Mth.clamp(state.surfaced,0,1):0;
+        float eatLand=eating?1-swim:0,surfaceEat=eating?swim*Math.clamp(state.surfaced,0,1):0;
         float groom=state.doing==MobBehaviour.Doing.GROOM?1:0;
         float eat=eatLand;
         // STILL IS NOT "SLOW": it is read off the same settle band the gait is, for the reason the beaver's model
@@ -188,7 +188,7 @@ public final class RiverOtterModel extends RiverOtterRig {
         // bound's own declared rate reports a walk speed of .15, the blend came back zero, and the model drew the
         // SHAMBLE's stride over the BOUND's walk position -- one and seven tenths of a cycle in a loop meant to be
         // one, which is a gait that does not close and which the check caught as a two-unit jump at the wrap.
-        var cycle=Gait.Cycle.between(Mth.clamp((speed-.075F)/.05F,0,1),SHAMBLE,BOUND);
+        var cycle=Gait.Cycle.between(Math.clamp((speed-.075F)/.05F,0,1),SHAMBLE,BOUND);
         float pos=state.walkAnimationPos;
         float drive=Gait.settle(speed)*(1-swim*.96F)*(1-slide*.98F)*(1-eat*.9F);
         float sink=Gait.sink(cycle,pos,4,UPPER+LOWER)*drive;
@@ -214,8 +214,8 @@ public final class RiverOtterModel extends RiverOtterRig {
         body.xRot=nose*.05F+still*.04F*breath-eat*.55F+swim*.06F*Mth.sin(wave*2);
         // OT-5. UNDER WATER THE BODY TAKES THE ENTITY'S PITCH: SwimControl.Look keeps the pitch the swim control steers
         // it to, so an otter going down is drawn going down, nose first. At the surface it stays level (swimDeep).
-        float swimDeep=swim*(1-Mth.clamp(state.surfaced,0,1));
-        float dive=swimDeep*Mth.clamp(state.xRot,-PITCH_MAX,PITCH_MAX)*Mth.DEG_TO_RAD*PITCH_SHARE;
+        float swimDeep=swim*(1-Math.clamp(state.surfaced,0,1));
+        float dive=swimDeep*Math.clamp(state.xRot,-PITCH_MAX,PITCH_MAX)*Mth.DEG_TO_RAD*PITCH_SHARE;
         body.xRot+=dive;
         // A pitched body swings its nose (8 units ahead of the pivot) or its tail (14 behind it) below the floor of its
         // own box, and a head that dips a third of a block through a river bed is the first thing a player would see. The
@@ -266,7 +266,7 @@ public final class RiverOtterModel extends RiverOtterRig {
         // OT-5. GROOMING: the head goes round to the flank, to one side and then the other every 60 ticks, nodding as it
         // works the fur. SURFACE EATING: body level, neck -.20 and head -.25 (up, the catch held clear of the water),
         // a small roll, and the same bite stroke.
-        float side=Mth.clamp(Mth.sin(t*Mth.PI/60F+own)*3F,-1,1);
+        float side=Math.clamp(Mth.sin(t*Mth.PI/60F+own)*3F,-1,1);
         neck.xRot=.04F-slide*.62F+swim*.10F-chase*.12F+eat*.40F+still*.03F*breath-dive*NECK_GIVES_BACK
                 +surfaceEat*(-.20F-(.04F+swim*.10F));
         neck.yRot=still*.07F*Mth.sin(t*.020F+own*1.6F)+swim*(1-chase)*.10F*Mth.sin(wave*.5F)*(1-groom)+groom*.7F*side;

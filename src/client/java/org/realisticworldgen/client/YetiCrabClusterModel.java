@@ -154,8 +154,8 @@ public final class YetiCrabClusterModel extends EntityModel<YetiCrabClusterRende
             if(d>=0) {
                 crouch=d<.2F?Mth.sin(d/.2F*Mth.PI):0;
                 r=MobAnimations.ease((d-.15F)/.2F)*(1-MobAnimations.ease((d-.78F)/.22F));
-                hop=Mth.sin(Mth.clamp((d-.15F)/.65F,0,1)*Mth.PI);
-                pre=Mth.sin(Mth.clamp((d-.45F)/.4F,0,1)*Mth.PI);
+                hop=Mth.sin(Math.clamp((d-.15F)/.65F,0,1)*Mth.PI);
+                pre=Mth.sin(Math.clamp((d-.45F)/.4F,0,1)*Mth.PI);
             }
             body.y+=.18F*breath*(1-w*.5F)+.3F*crouch-5F*hop;
             body.zRot+=.03F*Mth.sin(t*K+own*1.7F)+.35F*hop*flip+.04F*sh*Mth.sin(clock);

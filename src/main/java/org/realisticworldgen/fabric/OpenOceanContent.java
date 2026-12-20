@@ -40,7 +40,7 @@ public final class OpenOceanContent {
             .sized(.35F,.25F).eyeHeight(.15F).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("flying_fish")));
     public static final Item FLYING_FISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("flying_fish_spawn_egg"))).spawnEgg(FLYING_FISH));
+            .setId(ResourceKey.create(Registries.ITEM,id("flying_fish_spawn_egg"))).spawns(FLYING_FISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** R302, the use. A flying fish is food, and it is the food a player gets for working out the trick with the light: raw
      *  it is a cod's two points, cooked it is a cod's five. Nothing rarer than that -- the point is that a lantern lashed to

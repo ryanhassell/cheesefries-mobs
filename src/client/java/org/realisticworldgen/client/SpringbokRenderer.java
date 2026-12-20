@@ -92,7 +92,7 @@ public final class SpringbokRenderer extends MobRenderer<Springbok,SpringbokRend
             float t=s.ageInTicks,phase=s.phase,leap=s.flare;
             float stride=s.walkAnimationPos*(s.isBaby?Gait.babyGround(s.ageScale):1);
             float move=Gait.settle(s.walkAnimationSpeed)*(1-leap);
-            float trot=Mth.clamp((s.walkAnimationSpeed-.54F)*4,0,1);
+            float trot=Math.clamp((s.walkAnimationSpeed-.54F)*4,0,1);
             float bob=move*.3F*Mth.sin(stride*3.35F)+.08F*Mth.cos(.14F*t+phase);
             body.y+=bob;
             hornR.visible=hornL.visible=!s.isBaby;
@@ -102,10 +102,10 @@ public final class SpringbokRenderer extends MobRenderer<Springbok,SpringbokRend
             }
             crest.y-=2.05F*leap;
             neck.xRot=.471F+.96F*leap+.08F*move*Mth.cos(stride*1.68F);
-            float look=(1-leap)*Mth.clamp(s.yRot,-47,47)*Mth.DEG_TO_RAD;
+            float look=(1-leap)*Math.clamp(s.yRot,-47,47)*Mth.DEG_TO_RAD;
             neck.yRot=look*.37F;
             head.yRot=look*.63F;
-            head.xRot=-.122F-.262F*leap+(1-leap)*Mth.clamp(s.xRot,-12,22)*Mth.DEG_TO_RAD;
+            head.xRot=-.122F-.262F*leap+(1-leap)*Math.clamp(s.xRot,-12,22)*Mth.DEG_TO_RAD;
             hornR.xRot=hornL.xRot=-.506F;
             hornR.zRot=.314F;hornL.zRot=-.314F;
             tipR.xRot=tipL.xRot=.401F;

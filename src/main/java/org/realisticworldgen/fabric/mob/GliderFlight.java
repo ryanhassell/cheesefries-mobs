@@ -128,7 +128,7 @@ public final class GliderFlight {
                 // THE ARRIVAL. The forward speed is thrown away fast and the sink is arrested, so the last thing the
                 // animal does is rise slightly and stop. Anything else reads as a collision.
                 flare=Math.min(1,flare+.22F);
-                glider.setDeltaMovement(v.x*.66,Mth.clamp(v.y*.55+.035,-.12,.09),v.z*.66);
+                glider.setDeltaMovement(v.x*.66,Math.clamp(v.y*.55+.035,-.12,.09),v.z*.66);
                 if(flat<1.0&&Math.abs(dy)<1.2||glider.horizontalCollision||glider.onGround()) {
                     phase=Phase.GROUNDED;arrived=true;to=null;
                 }
@@ -149,14 +149,14 @@ public final class GliderFlight {
         // It TURNS toward its line rather than snapping to it, because the turn is the thing the tail is doing.
         glider.setYRot(glider.getYRot()+Mth.degreesDifference(glider.getYRot(),yaw)*.35F);
         glider.yBodyRot=glider.getYRot();glider.yHeadRot=glider.getYRot();
-        glider.setXRot((float)Mth.clamp(-glider.getDeltaMovement().y*70,-30,40));
+        glider.setXRot((float)Math.clamp(-glider.getDeltaMovement().y*70,-30,40));
     }
     /** How far off its line it is, as a signed share of a half turn: the tail's own job. */
     private float turn(Vec3 v,double dx,double dz,double flat) {
         if(flat<.01||v.horizontalDistanceSqr()<1e-4) return 0;
         float want=(float)(Mth.atan2(dz,dx)*Mth.RAD_TO_DEG)-90;
         float going=(float)(Mth.atan2(v.z,v.x)*Mth.RAD_TO_DEG)-90;
-        return Mth.clamp(Mth.degreesDifference(going,want)/45F,-1,1);
+        return Math.clamp(Mth.degreesDifference(going,want)/45F,-1,1);
     }
     private static double sign(double part,double whole) {return whole<.01?0:part/whole;}
 }

@@ -31,7 +31,7 @@ public final class MantaRayContent {
             .sized(MantaRay.WIDE,MantaRay.TALL).eyeHeight(MantaRay.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("manta_ray")));
     public static final Item MANTA_RAY_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("manta_ray_spawn_egg"))).spawnEgg(MANTA_RAY));
+            .setId(ResourceKey.create(Registries.ITEM,id("manta_ray_spawn_egg"))).spawns(MANTA_RAY).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     // ---------------------------------------------------------------- the column rule
 

@@ -102,14 +102,14 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
     @Override public void setupAnim(CanaryRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float fly=Mth.clamp(state.fly,0,1),perch=1-fly;
-        float sing=Mth.clamp(state.sing,0,1)*perch,peck=Mth.clamp(state.peck,0,1)*perch;
-        float beg=Mth.clamp(state.beg,0,1)*(young?1:0)*perch;
+        float fly=Math.clamp(state.fly,0,1),perch=1-fly;
+        float sing=Math.clamp(state.sing,0,1)*perch,peck=Math.clamp(state.peck,0,1)*perch;
+        float beg=Math.clamp(state.beg,0,1)*(young?1:0)*perch;
         float standPitch=standPitch(young),standY=standY(young);
         float breath=MobAnimations.breathe(t,.11F,own);
         // The hop: a young bird's walk position has vanilla's baby scale taken out first.
         float walk=BabyWalk.pos(state.walkAnimationPos,state.isBaby)/WALK_RATE;
-        float moving=perch*Mth.clamp(state.walkAnimationSpeed/.35F,0,1);
+        float moving=perch*Math.clamp(state.walkAnimationSpeed/.35F,0,1);
         float hop=moving*Math.abs(Mth.sin(walk*Mth.PI));
         float cyc=(t/15F)%1F;
         // ---- body
@@ -127,13 +127,13 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
         tail.xRot=tailWorld-body.xRot;
         float bob=Mth.sin(cyc*Mth.TWO_PI*3F);
         float rel=-body.xRot*(1-sing)*(1-beg)+sing*(.12F-.04F*bob)+.75F*peck+beg*(.08F-.10F*bob);
-        neck.xRot=Mth.clamp(.4F*rel,-.26F,.35F);
-        head.xRot=Mth.clamp(rel-neck.xRot,-.38F,.52F);
+        neck.xRot=Math.clamp(.4F*rel,-.26F,.35F);
+        head.xRot=Math.clamp(rel-neck.xRot,-.38F,.52F);
         float yaw=-.35F*perch*BirdAnimations.headTurn(t*.013F+own,1)*(1-sing)*(1-beg)*(1-peck);
-        neck.yRot=Mth.clamp(.4F*yaw,-.21F,.21F);
-        head.yRot=Mth.clamp(yaw-neck.yRot,-.31F,.31F);
+        neck.yRot=Math.clamp(.4F*yaw,-.21F,.21F);
+        head.yRot=Math.clamp(yaw-neck.yRot,-.31F,.31F);
         head.zRot=0;
-        float note=sing*Mth.clamp(bob*3F,0,1);
+        float note=sing*Math.clamp(bob*3F,0,1);
         if(lower!=null) lower.xRot=.52F*note;
         upper.xRot=-.10F*note-.30F*beg;
         float blink=BirdAnimations.blink(t*.011F+own*1.9F);

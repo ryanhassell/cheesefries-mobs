@@ -82,13 +82,13 @@ public final class CaveOlmModel extends EntityModel<CaveOlmRenderState> {
 
     @Override public void setupAnim(CaveOlmRenderState state) {
         super.setupAnim(state);
-        float swim=Mth.clamp(state.stir,0,1);
+        float swim=Math.clamp(state.stir,0,1);
         float rest=1-swim;
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         // Blend two continuous waves. Changing the frequency of a clock that has run for hours
         // would cause jumps during takeoff and settling.
         float drift=.037F*t+own, wave=.148F*t+own;
-        float take=Mth.clamp(state.take,0,1);
+        float take=Math.clamp(state.take,0,1);
         float gather=Mth.sin(take*Mth.PI);
         float reach=gather*gather;
         body.y-=1.08F*swim+.32F*reach;

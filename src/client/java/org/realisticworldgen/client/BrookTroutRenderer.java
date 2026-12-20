@@ -31,11 +31,11 @@ public final class BrookTroutRenderer extends MobRenderer<BrookTrout,BrookTroutR
     /** The whole mapping from the animal's contract to the model's state, pure. {@code dartDelta} is how much {@code dart} rose over the last tick. */
     public static void fill(BrookTroutRenderState s,float walkPos,float speed,float flee,float hold,float leap,float dart,float dartDelta,
                             float rise,float climb,float individual) {
-        s.beat=walkPos*BEAT_PER_STEP+s.ageInTicks*BEAT_PER_TICK*(1F+2F*Mth.clamp(dart,0F,1F));
-        s.swim=Mth.clamp(speed/.12F,0F,1F);
-        s.flee=Mth.clamp(flee,0F,1F);
+        s.beat=walkPos*BEAT_PER_STEP+s.ageInTicks*BEAT_PER_TICK*(1F+2F*Math.clamp(dart,0F,1F));
+        s.swim=Math.clamp(speed/.12F,0F,1F);
+        s.flee=Math.clamp(flee,0F,1F);
         s.hold=hold;s.leap=leap;s.dart=dart;s.rise=rise;
-        s.dartRise=Mth.clamp(dartDelta*4F,0F,1F);
+        s.dartRise=Math.clamp(dartDelta*4F,0F,1F);
         s.climb=climb;
         s.individual=individual;
     }

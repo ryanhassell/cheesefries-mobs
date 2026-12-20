@@ -159,7 +159,7 @@ public class Lizard extends PathfinderMob implements Mind.Holder,SmallFauna,Bask
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
     /** 0..1: the speed of the walk cycle. */
-    public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.2F,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/.2F,0F,1F);}
     /** 0..1: the burst (the common "flee" of 2.3 is the dart). */
     public float flee() {return dart();}
     public int variant() {return entityData.get(VARIANT);}
@@ -176,7 +176,7 @@ public class Lizard extends PathfinderMob implements Mind.Holder,SmallFauna,Bask
     /** 0..1: through a burst of darting. */
     public float dart() {return entityData.get(DART)/100F;}
 
-    private static byte pct(float v) {return (byte)Mth.clamp(Math.round(v*100F),0,100);}
+    private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
         byte b=pct(value);
         if(entityData.get(key)!=b) entityData.set(key,b);

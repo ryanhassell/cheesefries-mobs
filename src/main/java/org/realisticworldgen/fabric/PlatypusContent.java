@@ -25,7 +25,7 @@ public final class PlatypusContent {
     public static final EntityType<Platypus> PLATYPUS = EntityType.Builder.of(Platypus::new, MobCategory.CREATURE)
             .sized(.55F, .31F).eyeHeight(.19F).clientTrackingRange(8).build(ResourceKey.create(Registries.ENTITY_TYPE, ID));
     public static final Item EGG = new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM, EGG_ID)).spawnEgg(PLATYPUS));
+            .setId(ResourceKey.create(Registries.ITEM, EGG_ID)).spawns(PLATYPUS).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, ID, PLATYPUS);

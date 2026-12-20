@@ -42,7 +42,7 @@ public final class GiraffeContent {
             .sized(WIDE,TALL).eyeHeight(EYES).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item GIRAFFE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("giraffe_spawn_egg"))).spawnEgg(GIRAFFE));
+            .setId(ResourceKey.create(Registries.ITEM,id("giraffe_spawn_egg"))).spawns(GIRAFFE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The land stock row: most 5, 5 at once, groups of 3 to 5 within the flock spread of the first, put down far (24 to 40). */
     public static final int STOCK_MOST=5,STOCK_AT_ONCE=5,STOCK_GROUP_MIN=3,STOCK_GROUP_MAX=5;

@@ -91,7 +91,7 @@ public final class AnglerfishModel extends EntityModel<AnglerfishRenderState> {
     public static LayerDefinition createBodyLayer() {return LayerDefinition.create(mesh(),TEX_W,TEX_H);}
 
     // ---------------------------------------------------------------------------------------------- the poses, pure
-    private static float smooth(float x) {x=Mth.clamp(x,0F,1F);return x*x*(3F-2F*x);}
+    private static float smooth(float x) {x=Math.clamp(x,0F,1F);return x*x*(3F-2F*x);}
     private static float sin(float cycles) {return Mth.sin(cycles*Mth.TWO_PI);}
 
     /** Ticks a change into {@code to} takes to run. */
@@ -166,7 +166,7 @@ public final class AnglerfishModel extends EntityModel<AnglerfishRenderState> {
                 o[JAW]=swallowJaw(g);
                 o[ROD_X]=o[ROD_X0]=REST_ROD-35F*back;
                 o[BODY_Z]=-2.5F*back;
-                o[BODY_PITCH]=6F*sin(Mth.clamp(g,0F,12F)/24F);
+                o[BODY_PITCH]=6F*sin(Math.clamp(g,0F,12F)/24F);
                 o[PEC_L]=o[PEC_R]=REST_PEC+20F*back;
                 o[TAIL_YAW]=6F*back*sin(g/5F+own);
             }
@@ -198,7 +198,7 @@ public final class AnglerfishModel extends EntityModel<AnglerfishRenderState> {
         channels(s.pose,t,age,s.individual,s.swim,b);
         if(s.blend>=1F||s.prior==s.pose) {System.arraycopy(b,0,o,0,N);return;}
         channels(s.prior,t,age+(s.prior==Pose.GULP?GULP_EASE_TICKS*2F:0F)+10F,s.individual,s.swim,a);
-        float k=Mth.clamp(s.blend,0F,1F);
+        float k=Math.clamp(s.blend,0F,1F);
         for(int i=0;i<N;i++) o[i]=Mth.lerp(k,a[i],b[i]);
     }
 

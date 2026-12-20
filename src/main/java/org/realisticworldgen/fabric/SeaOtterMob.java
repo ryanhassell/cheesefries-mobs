@@ -33,7 +33,7 @@ public final class SeaOtterMob {
             .sized(.9F,.6F).eyeHeight(.45F).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("sea_otter")));
     public static final Item SEA_OTTER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("sea_otter_spawn_egg"))).spawnEgg(SEA_OTTER));
+            .setId(ResourceKey.create(Registries.ITEM,id("sea_otter_spawn_egg"))).spawns(SEA_OTTER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("sea_otter"),SEA_OTTER);

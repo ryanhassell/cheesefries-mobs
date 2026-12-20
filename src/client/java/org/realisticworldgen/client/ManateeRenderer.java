@@ -60,8 +60,8 @@ public final class ManateeRenderer extends AgeableMobRenderer<Manatee,ManateeRen
         float dt=now-w[n];
         if(dt<0F||dt>40F) {Arrays.fill(w,0,n,0F);w[state.pose.ordinal()]=1F;w[n+1]=0F;dt=0F;}
         easeTo(w,state.pose,dt);
-        float raw=Mth.clamp(Mth.wrapDegrees(entity.yBodyRot-entity.yBodyRotO)/6F,-1F,1F);
-        w[n+1]+=(raw-w[n+1])*Mth.clamp(dt/10F,0F,1F);
+        float raw=Math.clamp(Mth.wrapDegrees(entity.yBodyRot-entity.yBodyRotO)/6F,-1F,1F);
+        w[n+1]+=(raw-w[n+1])*Math.clamp(dt/10F,0F,1F);
         w[n]=now;
         state.weight=Arrays.copyOf(w,n);
         state.turn=w[n+1];
@@ -72,7 +72,7 @@ public final class ManateeRenderer extends AgeableMobRenderer<Manatee,ManateeRen
 
     /** Moves each weight toward the one-hot of {@code target} by {@code dt / EASE_TICKS} of the way. Pure; the sum stays 1. */
     public static void easeTo(float[] w,Manatee.Pose target,float dt) {
-        float k=Mth.clamp(dt/EASE_TICKS,0F,1F);
+        float k=Math.clamp(dt/EASE_TICKS,0F,1F);
         int n=Manatee.Pose.values().length;
         for(int i=0;i<n;i++) w[i]+=((i==target.ordinal()?1F:0F)-w[i])*k;
     }

@@ -90,9 +90,9 @@ public final class PlainsZebraRenderer extends MobRenderer<PlainsZebra,PlainsZeb
             float low=s.graze,guard=s.guard,free=(1-low)*(1-guard);
             float stride=s.walkAnimationPos*(s.isBaby?Gait.babyGround(s.ageScale):1);
             float move=Gait.settle(s.walkAnimationSpeed)*free;
-            float trot=Mth.clamp((s.walkAnimationSpeed-.55F)*4,0,1);
+            float trot=Math.clamp((s.walkAnimationSpeed-.55F)*4,0,1);
             float bob=move*.25F*Mth.sin(stride*2.18F)+.075F*Mth.cos(.094F*t+phase);
-            float stamp=guard*Mth.sin(Mth.PI*Mth.clamp((s.stamp-11)/12,0,1));
+            float stamp=guard*Mth.sin(Mth.PI*Math.clamp((s.stamp-11)/12,0,1));
             body.y+=bob;
             if(s.isBaby) {
                 head.xScale=head.yScale=head.zScale=1.13F;
@@ -100,10 +100,10 @@ public final class PlainsZebraRenderer extends MobRenderer<PlainsZebra,PlainsZeb
                 tail.yScale=.8F;
             }
             neck.xRot=.454F+1.434F*low-.215F*guard+.064F*move*Mth.cos(stride*1.19F);
-            neck.yRot=free*.3F*Mth.clamp(s.yRot,-38,38)*Mth.DEG_TO_RAD;
+            neck.yRot=free*.3F*Math.clamp(s.yRot,-38,38)*Mth.DEG_TO_RAD;
             head.xRot=.087F-.64F*low+.08F*guard+.047F*low*Mth.sin(.55F*t)
-                    +free*Mth.clamp(s.xRot,-13,17)*Mth.DEG_TO_RAD;
-            head.yRot=free*.7F*Mth.clamp(s.yRot,-38,38)*Mth.DEG_TO_RAD+.47F*guard+.09F*low*Mth.sin(.12F*t+phase);
+                    +free*Math.clamp(s.xRot,-13,17)*Mth.DEG_TO_RAD;
+            head.yRot=free*.7F*Math.clamp(s.yRot,-38,38)*Mth.DEG_TO_RAD+.47F*guard+.09F*low*Mth.sin(.12F*t+phase);
             earR.xRot=earL.xRot=-.506F+.65F*low-.83F*guard;
             earR.zRot=.21F+.28F*guard+.34F*(float)Math.pow(Math.max(0,Mth.cos(.21F*t+phase)),16);
             earL.zRot=-.21F-.28F*guard-.31F*(float)Math.pow(Math.max(0,Mth.sin(.17F*t+phase)),18);

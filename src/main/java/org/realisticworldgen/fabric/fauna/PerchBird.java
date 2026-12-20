@@ -211,11 +211,11 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
     /** 0..1: a peck's phase. */
     public float peck(float partial) {return Mth.lerp(partial,peckO,peck);}
     /** The perching act (BN-11's {@link BirdBehaviour.Nester#act} is the byte code of the shared routine; this is the perch bird's own). */
-    public Act perchAct() {return Act.values()[Mth.clamp(entityData.get(ACT),0,Act.values().length-1)];}
+    public Act perchAct() {return Act.values()[Math.clamp(entityData.get(ACT),0,Act.values().length-1)];}
     /** Ticks into the current act. */
     public int actTicks() {return entityData.get(ACT_TICKS);}
     /** 0..1: a courtship display. */
-    public float display() {return Mth.clamp(entityData.get(DISPLAY)/100F,0,1);}
+    public float display() {return Math.clamp(entityData.get(DISPLAY)/100F,0,1);}
     public boolean beg() {return entityData.get(BEG);}
     public boolean crouching() {return entityData.get(CROUCH)||sitting();}
     // ---- Brood.Chick: a nestling pinned in its hollow or burrow until it can fly (BN-12)
@@ -240,12 +240,12 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
         entityData.set(ACT_TICKS,0);
         actLeft=act.ticks;
     }
-    protected void setDisplay(float v) {entityData.set(DISPLAY,(byte)Mth.clamp(Math.round(v*100),0,100));}
+    protected void setDisplay(float v) {entityData.set(DISPLAY,(byte)Math.clamp(Math.round(v*100),0,100));}
     protected void setBeg(boolean beg) {entityData.set(BEG,beg);}
     protected void setCrouch(boolean crouch) {entityData.set(CROUCH,crouch);}
     protected void setCarrying(boolean carrying) {entityData.set(CARRY,carrying);}
     /** Drive the peck value (0..1) from a card's own goal. */
-    protected void setPeck(float phase) {entityData.set(PECK,(byte)Mth.clamp(Math.round(phase*100),0,100));}
+    protected void setPeck(float phase) {entityData.set(PECK,(byte)Math.clamp(Math.round(phase*100),0,100));}
 
     // ---------------------------------------------------------------- hover
 
@@ -284,7 +284,7 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
     private void ease() {
         hoverO=hover;peckO=peck;
         hover=Hover.ease(hover,hovering());
-        peck=Mth.clamp(entityData.get(PECK)/100F,0,1);
+        peck=Math.clamp(entityData.get(PECK)/100F,0,1);
         motion.tick(flightPhase()!=BirdFlight.Phase.GROUNDED,onGround()||perched(),flightPhase());
     }
 

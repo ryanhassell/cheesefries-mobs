@@ -95,7 +95,7 @@ public final class KakapoRenderer extends MobRenderer<Kakapo,KakapoRenderer.Stat
             float pitch=12+7*glide+(62+4*pull)*climb+breath*ground;
             angle(body,pitch,0,step*6+pull*4+glide*breath*.6F);
             if(!s.landed)body.y-=1.25F*climb;
-            angle(head,-14-31*glide+9*pull+7*step-s.xRot*.44F,Mth.clamp(s.yRot,-28,28)*ground,breath*3);
+            angle(head,-14-31*glide+9*pull+7*step-s.xRot*.44F,Math.clamp(s.yRot,-28,28)*ground,breath*3);
             angle(bill,-22-5*pull,0,0);
             angle(tail,9-30*glide-10*climb+6*step,breath*4,0);
             float fan=6+glide*(85+15*beat)+10*climb;

@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.RockHyraxRenderState.Pose;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.RockHyrax;
@@ -65,8 +64,8 @@ public final class RockHyraxRenderer extends AgeableMobRenderer<RockHyrax,RockHy
     /** The phase of a hop from the vertical speed, pure: rising from the spring to the top (.3 to .5), falling from the top to the reach (.5 to
      *  .8). {@code rise} is the speed at take-off. */
     public static float hopPhase(double vy,double rise) {
-        if(vy>=0) return .3F+.2F*(1F-(float)Mth.clamp(vy/Math.max(.05,rise),0,1));
-        return .5F+.3F*(float)Mth.clamp(-vy/FALL,0,1);
+        if(vy>=0) return .3F+.2F*(1F-(float)Math.clamp(vy/Math.max(.05,rise),0,1));
+        return .5F+.3F*(float)Math.clamp(-vy/FALL,0,1);
     }
 
     /** The weights of the poses of one animal and the little it remembers of its hop. */
@@ -77,12 +76,12 @@ public final class RockHyraxRenderer extends AgeableMobRenderer<RockHyrax,RockHy
 
         /** Moves the weights toward {@code target} by the ticks since the last call; the first call snaps. */
         public void ease(Pose target,float now) {
-            float dt=Float.isNaN(last)?EASE_TICKS:Mth.clamp(now-last,0F,EASE_TICKS);
+            float dt=Float.isNaN(last)?EASE_TICKS:Math.clamp(now-last,0F,EASE_TICKS);
             last=now;
             float step=dt/EASE_TICKS,total=0F;
             for(int i=0;i<weight.length;i++) {
                 float to=i==target.ordinal()?1F:0F;
-                weight[i]+=Mth.clamp(to-weight[i],-step,step);
+                weight[i]+=Math.clamp(to-weight[i],-step,step);
                 total+=weight[i];
             }
             for(int i=0;i<weight.length;i++) weight[i]/=total;
@@ -107,7 +106,7 @@ public final class RockHyraxRenderer extends AgeableMobRenderer<RockHyrax,RockHy
         blend.ease(target,now);
         System.arraycopy(blend.weight,0,state.weight,0,state.weight.length);
         state.pose=target;
-        state.hop=air?hopPhase(vy,blend.rise):.8F+.2F*Mth.clamp((now-blend.landedAt)/LANDING_TICKS,0F,1F);
+        state.hop=air?hopPhase(vy,blend.rise):.8F+.2F*Math.clamp((now-blend.landedAt)/LANDING_TICKS,0F,1F);
         state.flare=hyrax.flare();
         state.male=hyrax.male();
         state.individual=hyrax.individual();
@@ -116,7 +115,7 @@ public final class RockHyraxRenderer extends AgeableMobRenderer<RockHyrax,RockHy
     /** The mapping from the animal's contract to the render state, pure (the tests and the studio call it). */
     public static void fill(RockHyraxRenderState s,Pose pose,float flare,boolean male,float individual) {
         s.set(pose);
-        s.flare=Mth.clamp(flare,0F,1F);
+        s.flare=Math.clamp(flare,0F,1F);
         s.male=male;
         s.individual=individual;
     }

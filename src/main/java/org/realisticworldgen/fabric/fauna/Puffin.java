@@ -153,11 +153,11 @@ public final class Puffin extends ForestBird {
                     var delta=prey.position().subtract(position());
                     if(delta.horizontalDistanceSqr()<.91)enter(DIVE);
                     else if(age>79)enter(CLIMB);
-                    else steer(prey.position(),.422,Mth.clamp((home.y+1.6-getY())*.32,-.11,.31));
+                    else steer(prey.position(),.422,Math.clamp((home.y+1.6-getY())*.32,-.11,.31));
                 }
                 case DIVE -> {
                     if(age==1)playSound(BigFaunaCall.ATLANTIC_PUFFIN_SPLASH.event(),.17F,1);
-                    steer(prey.position(),.31,Mth.clamp((prey.getY()-getY())*.56,-.54,.28));
+                    steer(prey.position(),.31,Math.clamp((prey.getY()-getY())*.56,-.54,.28));
                     if(isInWater()&&distanceToSqr(prey)<1.82&&hasLineOfSight(prey)) {
                         RiverHunt.bite(Puffin.this,prey);
                         if(!prey.isAlive())entityData.set(LOAD,fish()+1);
@@ -172,7 +172,7 @@ public final class Puffin extends ForestBird {
                 }
                 case HOME -> {
                     double distance=home.subtract(position()).horizontalDistanceSqr();
-                    steer(home,.396,distance<.42?-.21:Mth.clamp((home.y+1.3-getY())*.25,-.2,.21));
+                    steer(home,.396,distance<.42?-.21:Math.clamp((home.y+1.3-getY())*.25,-.2,.21));
                     if(distance<.24&&onGround()) {
                         setDeltaMovement(Vec3.ZERO);
                         if(fish()>0&&nest!=null&&sheltered(nest))enter(FEED);

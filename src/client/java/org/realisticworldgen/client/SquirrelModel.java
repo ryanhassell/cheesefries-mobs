@@ -64,8 +64,8 @@ public final class SquirrelModel extends EntityModel<SquirrelRenderState> {
     @Override public void setupAnim(SquirrelRenderState s) {
         super.setupAnim(s);
         float t=s.ageInTicks,own=s.individual*Mth.TWO_PI;
-        float bark=Mth.clamp(s.bark,0,1),den=Mth.clamp(s.den,0,1);
-        float leap=Mth.clamp(s.leaping,0,1);
+        float bark=Math.clamp(s.bark,0,1),den=Math.clamp(s.den,0,1);
+        float leap=Math.clamp(s.leaping,0,1);
         float ground=Math.max(0,1-bark-den-leap);
         float chew=s.chew*ground,dig=s.dig*ground;
         // A pause lifts the nose. Only eating and stripping a cone raise the forepaws.

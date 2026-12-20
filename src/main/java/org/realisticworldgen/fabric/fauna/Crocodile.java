@@ -150,7 +150,7 @@ public final class Crocodile extends Animal implements Mind.Holder,MobBehaviour.
 
     public Work work() {
         int i=entityData.get(WORK);
-        return Work.values()[Mth.clamp(i,0,Work.values().length-1)];
+        return Work.values()[Math.clamp(i,0,Work.values().length-1)];
     }
     /** The synced tell number ({@link Tell#sync}): 0, or 1 plus the ticks the wind-up has run. */
     public int tellSync() {return entityData.get(TELL);}

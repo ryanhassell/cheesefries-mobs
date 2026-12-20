@@ -197,7 +197,7 @@ public final class RockHyraxModel extends EntityModel<RockHyraxRenderState> {
         float gr=Math.max(0F,Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[2]+own*2.2F+2F))*Math.max(0F,Mth.sin(t*Mth.TWO_PI/277F+own*1.9F+1F));
         p[EAR_LZ]+=.55F*ears*gl;p[EAR_LX]+=-.25F*ears*gl;
         p[EAR_RZ]-=.45F*ears*gr;p[EAR_RX]+=-.2F*ears*gr;
-        p[HEAD_YAW]+=.30F*look*Mth.clamp(Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[3]+own*2F)*3F,-1F,1F);
+        p[HEAD_YAW]+=.30F*look*Math.clamp(Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[3]+own*2F)*3F,-1F,1F);
         p[HEAD_ROLL]+=.04F*look*Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[4]+own*3F);
     }
 

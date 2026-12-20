@@ -103,7 +103,7 @@ public final class DabbleGoal extends Goal {
 
     /** Water, still or flowing (by the fluid itself, so it holds where tags are not loaded). */
     static boolean isWater(net.minecraft.world.level.material.FluidState fluid) {
-        return fluid.is(net.minecraft.world.level.material.Fluids.WATER)||fluid.is(net.minecraft.world.level.material.Fluids.FLOWING_WATER);
+        return fluid.is(net.minecraft.world.level.material.Fluids.WATER);
     }
     /** How deep the water is at a cell that holds some: the water blocks counted down to a bed (3 is "3 or more"). */
     public static int waterDepth(LevelReader level,BlockPos water) {

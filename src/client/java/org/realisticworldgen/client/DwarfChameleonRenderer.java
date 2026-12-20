@@ -29,7 +29,7 @@ public final class DwarfChameleonRenderer extends MobRenderer<DwarfChameleon,Dwa
 
     /** The skin of a colour state (a bad index draws the calm, the first). */
     public static Identifier texture(int skin) {
-        String name=SKINS[Mth.clamp(skin,0,SKINS.length-1)];
+        String name=SKINS[Math.clamp(skin,0,SKINS.length-1)];
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/dwarf_chameleon/dwarf_chameleon_"+name+".png");
     }
 
@@ -44,11 +44,11 @@ public final class DwarfChameleonRenderer extends MobRenderer<DwarfChameleon,Dwa
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(DwarfChameleonRenderState state,int skin,float perch,float tongue,float puff,float hide,boolean asleep,
                             boolean stressed,float individual) {
-        state.skin=Mth.clamp(skin,0,SKINS.length-1);
-        state.perch=Mth.clamp(perch,0F,1F);
-        state.tongue=Mth.clamp(tongue,0F,1F);
-        state.puff=Mth.clamp(puff,0F,1F);
-        state.hide=Mth.clamp(hide,0F,1F);
+        state.skin=Math.clamp(skin,0,SKINS.length-1);
+        state.perch=Math.clamp(perch,0F,1F);
+        state.tongue=Math.clamp(tongue,0F,1F);
+        state.puff=Math.clamp(puff,0F,1F);
+        state.hide=Math.clamp(hide,0F,1F);
         state.sleep=asleep?1F:0F;
         state.individual=individual;
         state.sway=sway(state.ageInTicks,individual);

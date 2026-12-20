@@ -30,7 +30,7 @@ public final class DartFrogRenderer extends MobRenderer<DartFrog,DartFrogRenderS
 
     /** The skin of a morph (a bad id draws the strawberry, the first). */
     public static Identifier texture(int variant) {
-        String name=SKINS[Mth.clamp(variant,0,SKINS.length-1)];
+        String name=SKINS[Math.clamp(variant,0,SKINS.length-1)];
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/poison_dart_frog/poison_dart_frog_"+name+".png");
     }
 
@@ -43,13 +43,13 @@ public final class DartFrogRenderer extends MobRenderer<DartFrog,DartFrogRenderS
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(DartFrogRenderState state,float hop,float call,float callHold,float tongue,int tadpoles,
                             float individual,int variant) {
-        state.hop=Mth.clamp(hop,0F,1F);
-        state.call=Mth.clamp(call,0F,1F);
-        state.callHold=Mth.clamp(callHold,0F,1F);
-        state.tongue=Mth.clamp(tongue,0F,1F);
-        state.tadpoles=Mth.clamp(tadpoles,0,DartFrog.CARRY_MOST);
+        state.hop=Math.clamp(hop,0F,1F);
+        state.call=Math.clamp(call,0F,1F);
+        state.callHold=Math.clamp(callHold,0F,1F);
+        state.tongue=Math.clamp(tongue,0F,1F);
+        state.tadpoles=Math.clamp(tadpoles,0,DartFrog.CARRY_MOST);
         state.individual=individual;
-        state.variant=Mth.clamp(variant,0,SKINS.length-1);
+        state.variant=Math.clamp(variant,0,SKINS.length-1);
     }
 
     @Override public Identifier getTextureLocation(DartFrogRenderState state) {return texture(state.variant);}

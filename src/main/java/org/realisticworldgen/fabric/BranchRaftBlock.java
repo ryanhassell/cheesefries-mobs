@@ -59,7 +59,7 @@ public final class BranchRaftBlock extends Block implements SimpleWaterloggedBlo
         return state.canSurvive(level,pos)?state:Blocks.AIR.defaultBlockState();
     }
     @Override protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED)?Fluids.WATER.getSource(false):super.getFluidState(state);
+        return state.getValue(WATERLOGGED)?Fluids.WATER.getSource():super.getFluidState(state);
     }
 
     /** One more branch pushed under: the autumn store growing. */

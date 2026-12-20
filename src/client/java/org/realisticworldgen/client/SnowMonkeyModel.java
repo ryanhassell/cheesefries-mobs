@@ -102,7 +102,7 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
     /** Which of the four feet is which in the pattern: the fore feet are swapped so a hind foot lands, then the OPPOSITE hand. */
     private static float footPhase(float pos,int leg) {return WALK.phase(pos,leg<2?1-leg:leg,4);}
 
-    private static float smooth(float a,float b,float x) {float t=Mth.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+    private static float smooth(float a,float b,float x) {float t=Math.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 
     private void save(float[][] into) {
         for(int i=0;i<blended.size();i++) {
@@ -119,7 +119,7 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
         float breath=Mth.sin(t*.075F+own);
         float speed=Math.min(1,s.walkAnimationSpeed);
         float drive=Gait.settle(speed),still=1-drive;
-        float sit=Mth.clamp(s.sit,0,1);
+        float sit=Math.clamp(s.sit,0,1);
         float pos=s.walkAnimationPos;
 
         // ---- THE STAND / THE WALK (always computed; the sit is blended over it) ----
@@ -135,8 +135,8 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
             muzzle.yScale=1+.6F*bark;
             muzzle.y+=.7F*bark;
         }
-        float ph=1-Mth.clamp(s.shake,0,1);
-        float snow=Mth.clamp(s.snow,0,1);
+        float ph=1-Math.clamp(s.shake,0,1);
+        float snow=Math.clamp(s.snow,0,1);
         if(s.shake>.001F) {
             float decay=1-smooth(.1F,.9F,ph);
             float rattle=Mth.sin(ph*Mth.TWO_PI*5)*decay;
@@ -150,7 +150,7 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
         }
 
         // ---- THE SNOWBALL pushed along: the hands reach to it ----
-        float ballSize=Mth.clamp(s.snowball,0,1);
+        float ballSize=Math.clamp(s.snowball,0,1);
         if(ballSize>.02F) {
             float sz=.35F+.65F*ballSize;
             ball.visible=true;
@@ -183,7 +183,7 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
                 lidShut=1;
             } else if(s.grooming) {
                 tail.xRot=.75F;
-                float turn=Mth.clamp(s.groom,0,1)*Mth.TWO_PI*3;
+                float turn=Math.clamp(s.groom,0,1)*Mth.TWO_PI*3;
                 float pick=Mth.sin(turn*3);
                 arm[0].xRot=-.45F+.30F*pick;
                 fore[0].xRot=-.55F+.50F*pick;
@@ -197,7 +197,7 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
                 arm[1].xRot-=.06F*Mth.sin(t*.043F+1.2F);
                 head.xRot+=.07F+.06F*Mth.sin(t*.021F+own);
                 head.yRot=.16F*Mth.sin(t*.017F+own);
-                lidShut=Mth.clamp(s.bathe,0,1);
+                lidShut=Math.clamp(s.bathe,0,1);
             }
             save(sitPose);
             for(int i=0;i<blended.size();i++) {

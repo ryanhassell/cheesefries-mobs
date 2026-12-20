@@ -184,13 +184,13 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises 
         data.define(PHASE,(byte)0);
         data.define(BREATHS,(byte)0);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public float phase() {return entityData.get(PHASE)/100F;}
     /** The breath count. It wraps; only its CHANGING means anything. */
     public byte blows() {return entityData.get(BREATHS);}
     private void setWork(Work next,float phase) {
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
-        byte hundredths=(byte)Mth.clamp(Math.round(phase*100),0,100);
+        byte hundredths=(byte)Math.clamp(Math.round(phase*100),0,100);
         if(entityData.get(PHASE)!=hundredths) entityData.set(PHASE,hundredths);
     }
 
@@ -314,14 +314,14 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises 
         previousPhase=previousAction==work?currentPhase:p;
         currentPhase=p;
         previousAction=work;
-        lunging=Mth.clamp(lunging+Mth.clamp((lungingNow&&p<.85F?1:0)-lunging,-.035F,.14F),0,1);
-        gulp=Mth.clamp(gulp+Mth.clamp((lungingNow&&p>=.5F?1:0)-gulp,-.012F,.2F),0,1);
+        lunging=Math.clamp(lunging+Math.clamp((lungingNow&&p<.85F?1:0)-lunging,-.035F,.14F),0,1);
+        gulp=Math.clamp(gulp+Math.clamp((lungingNow&&p>=.5F?1:0)-gulp,-.012F,.2F),0,1);
         float rising=work==Work.BLOW?1:work==Work.RISE?.6F:0;
-        up=Mth.clamp(up+Mth.clamp(rising-up,-.03F,.03F),0,1);
+        up=Math.clamp(up+Math.clamp(rising-up,-.03F,.03F),0,1);
         float rolling=work==Work.ROLL?1:0;
-        roll=Mth.clamp(roll+Mth.clamp(rolling-roll,-.03F,.03F),0,1);
+        roll=Math.clamp(roll+Math.clamp(rolling-roll,-.03F,.03F),0,1);
         float leaping=work==Work.BREACH?1:0;
-        leap=Mth.clamp(leap+Mth.clamp(leaping-leap,-.12F,.12F),0,1);
+        leap=Math.clamp(leap+Math.clamp(leaping-leap,-.12F,.12F),0,1);
     }
 
     // ---------------------------------------------------------------- spawning and dying

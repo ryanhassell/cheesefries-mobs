@@ -121,7 +121,7 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         data.define(ACTION,(byte)Action.WATER.ordinal());
         data.define(SCULLING,false);
     }
-    public Action action() {return Action.values()[Mth.clamp(entityData.get(ACTION),(byte)0,(byte)(Action.values().length-1))];}
+    public Action action() {return Action.values()[Math.clamp(entityData.get(ACTION),(byte)0,(byte)(Action.values().length-1))];}
     public boolean sculling() {return entityData.get(SCULLING);}
     private void setAction(Action action) {if(action()!=action) entityData.set(ACTION,(byte)action.ordinal());}
     private void setSculling(boolean sculling) {if(sculling()!=sculling) entityData.set(SCULLING,sculling);}
@@ -156,9 +156,9 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
     private void ease() {
         glideO=glide;scullO=scull;flopO=flop;
         float wantGlide=action()==Action.AIR?1:0,wantScull=sculling()?1:0,wantFlop=action()==Action.FLOP?1:0;
-        glide=Mth.clamp(glide+Mth.clamp(wantGlide-glide,-.16F,.16F),0,1);
-        scull=Mth.clamp(scull+Mth.clamp(wantScull-scull,-.34F,.34F),0,1);
-        flop=Mth.clamp(flop+Mth.clamp(wantFlop-flop,-.12F,.12F),0,1);
+        glide=Math.clamp(glide+Math.clamp(wantGlide-glide,-.16F,.16F),0,1);
+        scull=Math.clamp(scull+Math.clamp(wantScull-scull,-.34F,.34F),0,1);
+        flop=Math.clamp(flop+Math.clamp(wantFlop-flop,-.12F,.12F),0,1);
     }
 
     /** In the water: it holds at a depth it has chosen, wanders, and watches for what would lift it.
@@ -177,7 +177,7 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         // The surface of the open sea is sea level, which is one field read rather than a walk up the water column, and
         // this animal lives nowhere else. Depth is positive downwards, so a fish shallower than it wants is pushed DOWN.
         double depth=level().getSeaLevel()-getY();
-        double up=Mth.clamp((depth-wantDepth)*.014,-HOLD,HOLD);
+        double up=Math.clamp((depth-wantDepth)*.014,-HOLD,HOLD);
         if(depth<.35) up=-HOLD;
         if(--wander<=0) {
             wander=30+random.nextInt(50);
@@ -274,7 +274,7 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         setDeltaMovement(vx,vy,vz);
         float yaw=(float)(Mth.atan2(vz,vx)*Mth.RAD_TO_DEG)-90;
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
-        setXRot((float)Mth.clamp(-Mth.atan2(vy,Math.sqrt(vx*vx+vz*vz))*Mth.RAD_TO_DEG,-55,55));
+        setXRot((float)Math.clamp(-Mth.atan2(vy,Math.sqrt(vx*vx+vz*vz))*Mth.RAD_TO_DEG,-55,55));
         move(MoverType.SELF,getDeltaMovement());
         // It came down on something that is not water: a deck, a shore, a block. Looked at only on a collision.
         if(verticalCollision||horizontalCollision) {

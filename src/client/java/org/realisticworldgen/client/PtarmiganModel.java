@@ -97,8 +97,8 @@ public final class PtarmiganModel extends EntityModel<PtarmiganRenderState> {
     @Override public void setupAnim(PtarmiganRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float fly=Mth.clamp(state.fly,0,1),crouch=Mth.clamp(state.crouch,0,1),roost=Mth.clamp(state.roost,0,1);
-        float peck=Mth.clamp(state.peck,0,1)*(1-fly),display=Mth.clamp(state.display,0,1),chick=state.chick;
+        float fly=Math.clamp(state.fly,0,1),crouch=Math.clamp(state.crouch,0,1),roost=Math.clamp(state.roost,0,1);
+        float peck=Math.clamp(state.peck,0,1)*(1-fly),display=Math.clamp(state.display,0,1),chick=state.chick;
         float low=Math.max(crouch,roost);
         float speed=Math.min(1,state.walkAnimationSpeed),pos=state.walkAnimationPos;
         float drive=Gait.settle(speed)*(1-fly)*(1-low);
@@ -106,7 +106,7 @@ public final class PtarmiganModel extends EntityModel<PtarmiganRenderState> {
         float launching=state.launch>0&&state.launch<1?1:0;
         float[] off=BirdAnimations.takeOff(state.launch);
         float crouchL=off[0]*launching,spring=off[1]*launching,stroke=off[2]*launching;
-        float settled=launching>0?MobAnimations.ease(Mth.clamp((state.launch-.55F)/.45F,0,1)):1;
+        float settled=launching>0?MobAnimations.ease(Math.clamp((state.launch-.55F)/.45F,0,1)):1;
         float[] flare=BirdAnimations.flare(state.land);
         float air=Math.max(fly,spring),cruising=fly*settled;
         float still=(1-drive)*(1-air)*(1-peck)*(1-low);
@@ -121,8 +121,8 @@ public final class PtarmiganModel extends EntityModel<PtarmiganRenderState> {
         body.yRot=still*.04F*Mth.sin(t*.02F+own);
 
         // ---- THE TAIL: cocked a little, flicked now and then, cocked higher as the head dips, a fan for the flush and the display ----
-        float flick=still*Mth.clamp(Mth.sin(t*.043F+own*2)*5-4,0,1);
-        float fan=Mth.clamp(Math.max(air*.65F,display)+.5F*flare[1]*fly+.1F*peck,0,1);
+        float flick=still*Math.clamp(Mth.sin(t*.043F+own*2)*5-4,0,1);
+        float fan=Math.clamp(Math.max(air*.65F,display)+.5F*flare[1]*fly+.1F*peck,0,1);
         for(int i=0;i<TAIL;i++) {
             float side=i==0?0:i==1?1:-1;
             tail[i].xRot=TAIL_REST*(1-air)+.34F*peck+.18F*flick-.45F*crouch-.35F*roost+.10F*air-.30F*flare[1]*fly+.35F*display;
@@ -142,7 +142,7 @@ public final class PtarmiganModel extends EntityModel<PtarmiganRenderState> {
         head.xRot=pitchWorld-lean;
         head.yRot=look*.6F+(jerk*.45F+freezeLook)*(1-roost);
         head.zRot=still*.12F*ModelShapes.jitter(Mth.floor(t/13F+own*5),9);
-        float call=Mth.clamp(Mth.sin(t*.06F+own*3)*4-3,0,1)*still;
+        float call=Math.clamp(Mth.sin(t*.06F+own*3)*4-3,0,1)*still;
         billUpper.xRot=-.05F*call-.12F*display*Mth.abs(Mth.sin(t*.7F));
         billLower.xRot=.20F*call+.30F*display*Mth.abs(Mth.sin(t*.7F));
         float blink=BirdAnimations.blink(t*.011F+own*1.9F);
@@ -157,14 +157,14 @@ public final class PtarmiganModel extends EntityModel<PtarmiganRenderState> {
         var whirrHand=BirdAnimations.beat(cycle-.06F,SWING,FOLD_AT);
         var boundArm=BirdAnimations.flapGlide(cycle/BOUT,.55F,BOUT,SWING,FOLD_AT,t,own);
         var boundHand=BirdAnimations.flapGlide(cycle/BOUT-.008F,.55F,BOUT,SWING,FOLD_AT,t,own);
-        float whirr=Mth.clamp(state.climb+.5F*display,0,1);
+        float whirr=Math.clamp(state.climb+.5F*display,0,1);
         var armBeat=BirdAnimations.mix(boundArm,whirrArm,whirr);
         var handBeat=BirdAnimations.mix(boundHand,whirrHand,whirr);
         armBeat=BirdAnimations.mix(armBeat,BirdAnimations.glide(t,own),flare[0]*.7F);
         handBeat=BirdAnimations.mix(handBeat,BirdAnimations.glide(t,own),flare[0]*.7F);
         if(launching>0) {
             float raised=-1.2F*Math.max(crouchL,spring);
-            float into=MobAnimations.ease(Mth.clamp((state.launch-.8F)/.2F,0,1));
+            float into=MobAnimations.ease(Math.clamp((state.launch-.8F)/.2F,0,1));
             armBeat=BirdAnimations.mix(new BirdAnimations.Beat(Mth.lerp(MobAnimations.ease(stroke),raised,.35F),
                     .30F*stroke,.20F*(1-stroke),1,-.22F*stroke,stroke),armBeat,into);
             handBeat=BirdAnimations.mix(new BirdAnimations.Beat(Mth.lerp(MobAnimations.ease(stroke-.08F),raised*1.1F,.32F),

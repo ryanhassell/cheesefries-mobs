@@ -167,10 +167,10 @@ public final class Crab extends PathfinderMob implements Mind.Holder,MobBehaviou
     }
     private static float rotlerp(float from,float to,float most) {
         float difference=Mth.wrapDegrees(to-from);
-        return from+Mth.clamp(difference,-most,most);
+        return from+Math.clamp(difference,-most,most);
     }
     private static float approach(float value,float target,float rate) {
-        return value+Mth.clamp(target-value,-rate,rate);
+        return value+Math.clamp(target-value,-rate,rate);
     }
     /** A buried crab is not there to be hit or pushed: it is under the sand. */
     @Override public boolean isInvulnerableTo(net.minecraft.server.level.ServerLevel level,DamageSource source) {

@@ -31,7 +31,7 @@ public final class HuntingOwls {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id,type);
         var eggId=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,path+"_spawn_egg");
         var egg=Registry.register(BuiltInRegistries.ITEM,eggId,new SpawnEggItem(
-                new Item.Properties().setId(ResourceKey.create(Registries.ITEM,eggId)).spawnEgg(type)));
+                new Item.Properties().setId(ResourceKey.create(Registries.ITEM,eggId)).spawns(type).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG)));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries->entries.accept(egg));
         SmallFaunaStock.bind(path,type);
     }

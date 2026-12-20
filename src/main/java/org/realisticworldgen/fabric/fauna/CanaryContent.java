@@ -56,7 +56,7 @@ public final class CanaryContent {
             .sized(.3F,.3F).eyeHeight(.22F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("canary")));
     public static final Item CANARY_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("canary_spawn_egg"))).spawnEgg(CANARY));
+            .setId(ResourceKey.create(Registries.ITEM,id("canary_spawn_egg"))).spawns(CANARY).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The empty cage: copper and sticks. Used on a wild canary it catches the bird. */
     public static final Item CANARY_CAGE=new CageItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("canary_cage"))).stacksTo(1));

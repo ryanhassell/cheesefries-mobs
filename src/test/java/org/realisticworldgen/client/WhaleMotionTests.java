@@ -119,7 +119,7 @@ class WhaleMotionTests {
     @Test void eachFinIsATwoSidedPlaneWithIndependentPaint() {
         var root=WhaleModel.createBodyLayer().bakeRoot();
         var model=new WhaleModel(root);
-        assertTrue(model.renderType(WhaleRenderer.TEXTURE).pipeline().isCull());
+        assertSame(net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutCull(WhaleRenderer.TEXTURE),model.renderType(WhaleRenderer.TEXTURE));
         var body=root.getChild("body");
         var mid=body.getChild("mid");
         var fan=mid.getChild("stock").getChild("peduncle").getChild("flukes");

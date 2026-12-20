@@ -186,7 +186,7 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
     }
     /** The back-flip's pitch at {@code age} ticks into LOOP, unwrapped: 0 to a full turn in {@link #LOOP_TICKS}, slow at both ends. */
     public static float loopPitch(float age) {
-        float x=Mth.clamp(age/LOOP_TICKS,0F,1F);
+        float x=Math.clamp(age/LOOP_TICKS,0F,1F);
         return Mth.TWO_PI*(x-Mth.sin(x*Mth.TWO_PI)/Mth.TWO_PI);
     }
     /** The slap of SPLASH (rad, negative is down) at {@code age}: down and back to flat in {@link #SPLASH_TICKS}. */

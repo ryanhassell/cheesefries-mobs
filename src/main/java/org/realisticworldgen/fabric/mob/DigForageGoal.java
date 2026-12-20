@@ -158,7 +158,7 @@ public final class DigForageGoal extends Goal {
         if(diggable(was)&&!was.is(churned.get().getBlock())) {
             wrote=write(level,at,was,churned.get());
             if(wrote) {
-                level.playSound(null,at,SoundEvents.ROOTED_DIRT_BREAK,SoundSource.NEUTRAL,.8F,.8F);
+                level.playSound(null,at,SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(),SoundSource.NEUTRAL,.8F,.8F);
                 // MF-V1: the boar's snuffle is laid under the break (wild_boar.md 8).
                 if(mob instanceof org.realisticworldgen.fabric.fauna.WildBoar) org.realisticworldgen.fabric.fauna.FaunaVoice.say(mob,"wild_boar","root",1F);
                 var found=finds.apply(at);

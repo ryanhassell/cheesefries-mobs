@@ -174,7 +174,7 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float speed=Math.min(1,state.walkAnimationSpeed),gait=BabyWalk.pos(state.walkAnimationPos,state.kid)/STRIDE;
-        float down=Mth.clamp(state.lick,0,1),up=Mth.clamp(state.rear,0,1),hit=Mth.clamp(state.struck,0,1);
+        float down=Math.clamp(state.lick,0,1),up=Math.clamp(state.rear,0,1),hit=Math.clamp(state.struck,0,1);
         boolean climb=state.work==Ibex.Work.CLIMB;
         boolean charge=state.work==Ibex.Work.CHARGE;
         float still=(1-speed)*(1-down)*(1-up);

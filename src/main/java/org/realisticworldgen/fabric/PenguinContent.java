@@ -49,9 +49,9 @@ public final class PenguinContent {
             .sized(.7F,1.25F).eyeHeight(1.1F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("emperor_penguin")));
     public static final Item ADELIE_PENGUIN_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("adelie_penguin_spawn_egg"))).spawnEgg(ADELIE_PENGUIN));
+            .setId(ResourceKey.create(Registries.ITEM,id("adelie_penguin_spawn_egg"))).spawns(ADELIE_PENGUIN).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     public static final Item EMPEROR_PENGUIN_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("emperor_penguin_spawn_egg"))).spawnEgg(EMPEROR_PENGUIN));
+            .setId(ResourceKey.create(Registries.ITEM,id("emperor_penguin_spawn_egg"))).spawns(EMPEROR_PENGUIN).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static final int ADELIE_WEIGHT=12,ADELIE_LEAST=6,ADELIE_MOST=12;
     // Chunk generation can place the full group. Match the ten-bird stock target on ocean ice.

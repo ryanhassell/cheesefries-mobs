@@ -41,7 +41,7 @@ public final class CuttlefishContent {
             .sized(.45F,.2F).eyeHeight(.12F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item CUTTLEFISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id(ID+"_spawn_egg"))).spawnEgg(CUTTLEFISH));
+            .setId(ResourceKey.create(Registries.ITEM,id(ID+"_spawn_egg"))).spawns(CUTTLEFISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     // ---------------------------------------------------------------- the column rule (the pure form is CuttlefishRules.cuttleBed)
 

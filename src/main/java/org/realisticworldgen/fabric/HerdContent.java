@@ -57,7 +57,7 @@ public final class HerdContent {
             .sized(1.35F,1.45F).eyeHeight(1.28F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("musk_ox")));
     public static final Item MUSK_OX_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("musk_ox_spawn_egg"))).spawnEgg(MUSK_OX));
+            .setId(ResourceKey.create(Registries.ITEM,id("musk_ox_spawn_egg"))).spawns(MUSK_OX).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** R300. Taller than the musk ox and much narrower, and the extra height is antler: a reindeer's silhouette is a
      *  deer with a tree on its head, and the hitbox has to hold the tree or a player's arrow goes through it. */
@@ -65,7 +65,7 @@ public final class HerdContent {
             .sized(.95F,1.85F).eyeHeight(1.52F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("reindeer")));
     public static final Item REINDEER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("reindeer_spawn_egg"))).spawnEgg(REINDEER));
+            .setId(ResourceKey.create(Registries.ITEM,id("reindeer_spawn_egg"))).spawns(REINDEER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** R298, R302. Coarse wool: the qiviut and guard hair a musk ox sheds, and the only wool above the treeline. */
     public static final Item COARSE_WOOL=new Item(new Item.Properties()

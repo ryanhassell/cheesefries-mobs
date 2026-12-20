@@ -147,7 +147,7 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
         return LayerDefinition.create(mesh,TEX_W,TEX_H);
     }
 
-    private static float c(float v) {return Mth.clamp(v,0,1);}
+    private static float c(float v) {return Math.clamp(v,0,1);}
     /** Piecewise-eased through (phase,value) pairs; the first phase is 0 and the last is 1. */
     static float key(float p,float... kv) {
         p-=Mth.floor(p);
@@ -180,7 +180,7 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
         float pY=0,pPitch=0,pHead=0,pTail=0,pFore=0,pHind=0,air=0,pTuck=0;
         if(pounce>0) {
             pY=key(p, 0,0, .14F,.6F, .30F,.9F, .42F,-1.6F, .56F,-6.0F, .70F,-5.4F, .82F,-5.0F, .92F,-2.2F, 1,0);
-            pPitch=Mth.clamp(key(p, 0,0, .14F,.06F, .30F,.10F, .42F,-.30F, .56F,.05F, .70F,.60F, .82F,.9F, .92F,.35F, 1,0),-.4F,1.0F);
+            pPitch=Math.clamp(key(p, 0,0, .14F,.06F, .30F,.10F, .42F,-.30F, .56F,.05F, .70F,.60F, .82F,.9F, .92F,.35F, 1,0),-.4F,1.0F);
             pFore=key(p, 0,0, .30F,.20F, .42F,-.85F, .56F,-1.15F, .70F,-1.0F, .82F,-1.2F, .92F,-.3F, 1,0);
             pHind=key(p, 0,0, .30F,0, .42F,.95F, .56F,.95F, .70F,.55F, .82F,-.2F, .92F,0, 1,0);
             pHead=key(p, 0,0, .30F,.12F, .42F,-.30F, .56F,.10F, .70F,.40F, .82F,.50F, .92F,.15F, 1,0);
@@ -258,9 +258,9 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
         // the whole front of the head grey-brown and darker than the chest. Rejected on its sheet: -.04, the underside of the head
         // showed from the front as a grey bar under the chin.)
         float pitch=.03F*breath+level+dig*.20F+pounce*pHead+sleep*.18F+headListen*.05F+.04F*Mth.sin(wp*2)*drive
-                +Mth.clamp(s.xRot,-40F,40F)*Mth.DEG_TO_RAD*lookOn;
+                +Math.clamp(s.xRot,-40F,40F)*Mth.DEG_TO_RAD*lookOn;
         float yaw=.20F*Mth.sin(t*.031F+own)*calm+headListen*.28F*Mth.sin(turns)+side*.10F*(1-pose)
-                +Mth.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD*lookOn;
+                +Math.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD*lookOn;
         neck.xRot=NECK_REST+NECK_SHARE*pitch+dig*.35F+sleep*.30F+pounce*pTuck*.45F;
         neck.yRot=NECK_SHARE*yaw+side*sleep*.5F;
         head.xRot=-NECK_REST+HEAD_SHARE*pitch-sleep*.15F;

@@ -98,14 +98,14 @@ public final class Sailfish extends PelagicFish {
                 breakOff();
             } else {
                 double radius=line.horizontalDistance();
-                double lift=Mth.clamp(line.y*.12,-.16,.16);
+                double lift=Math.clamp(line.y*.12,-.16,.16);
                 if(elapsed<=140&&radius>6.4) {
                     swim(bearing(line),.28,lift,2);
                 } else if(elapsed<=140) {
                     if(turn()==0)playSound(BigFaunaCall.SAILFISH_SWEEP.event(),.18F,1.06F);
                     entityData.set(TURN,side);
                     school.hunted(this);
-                    float tangent=90+Mth.clamp((float)(3.8-radius)*13,-35,35);
+                    float tangent=90+Math.clamp((float)(3.8-radius)*13,-35,35);
                     swim(bearing(line)+side*tangent,.21,lift,1.9);
                 } else {
                     entityData.set(TURN,0);

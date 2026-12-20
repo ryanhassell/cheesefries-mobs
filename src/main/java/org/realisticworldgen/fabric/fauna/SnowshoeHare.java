@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -221,10 +220,10 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
         if(entityData.get(DOING)!=(byte)doing.ordinal()) entityData.set(DOING,(byte)doing.ordinal());
     }
     @Override public MobBehaviour.Doing doing() {
-        return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),0,MobBehaviour.Doing.values().length-1)];
+        return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),0,MobBehaviour.Doing.values().length-1)];
     }
     @Override public void setDoingPhase(float phase) {
-        byte v=(byte)Mth.clamp((int)(phase*100),0,100);
+        byte v=(byte)Math.clamp((int)(phase*100),0,100);
         if(entityData.get(PHASE)!=v) entityData.set(PHASE,v);
     }
     public float phase() {return entityData.get(PHASE)/100F;}
@@ -233,7 +232,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     /** Per-animal asymmetry in 0..1 (the common render field). */
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     /** The synced render state (page 9). */
-    public State state() {return State.values()[Mth.clamp(entityData.get(STATE),0,State.values().length-1)];}
+    public State state() {return State.values()[Math.clamp(entityData.get(STATE),0,State.values().length-1)];}
     /** -1, 0 or 1: which way the body leans into a jink. */
     public int jink() {return switch(entityData.get(JINK)) {case 1->-1;case 2->1;default->0;};}
 
@@ -251,7 +250,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
 
     /** The period of a hare's jink: 8 to 14 ticks, its own (pure on its individual number 0..1). */
     public static int jinkPeriod(float individual) {
-        return Mth.clamp(JINK_LEAST+(int)(individual*(JINK_MOST-JINK_LEAST+1)),JINK_LEAST,JINK_MOST);
+        return Math.clamp(JINK_LEAST+(int)(individual*(JINK_MOST-JINK_LEAST+1)),JINK_LEAST,JINK_MOST);
     }
     /** Which side the bolt pushes on this tick of the bolt: +1 then -1 then +1, each run {@link #jinkPeriod} ticks. Over a whole
      *  number of pairs of runs it sums to zero. */

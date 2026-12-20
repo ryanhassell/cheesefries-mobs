@@ -50,7 +50,7 @@ public final class CondorContent {
             .sized(Condor.WIDE,Condor.TALL).eyeHeight(Condor.EYES).clientTrackingRange(16)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("andean_condor")));
     public static final Item CONDOR_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("andean_condor_spawn_egg"))).spawnEgg(CONDOR));
+            .setId(ResourceKey.create(Registries.ITEM,id("andean_condor_spawn_egg"))).spawns(CONDOR).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn: a scarce pair or single; the land stock tops it up (1.0: 3 / 2 / 1-2). */
     static final int WEIGHT=2,LEAST=1,MOST=2;

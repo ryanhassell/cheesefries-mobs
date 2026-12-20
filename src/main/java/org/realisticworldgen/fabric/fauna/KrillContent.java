@@ -27,7 +27,7 @@ public final class KrillContent {
             .sized(KrillSwarm.WIDTH,KrillSwarm.HEIGHT).eyeHeight(KrillSwarm.HEIGHT/2).clientTrackingRange(4)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("krill_swarm")));
     public static final Item KRILL_SWARM_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("krill_swarm_spawn_egg"))).spawnEgg(KRILL_SWARM));
+            .setId(ResourceKey.create(Registries.ITEM,id("krill_swarm_spawn_egg"))).spawns(KRILL_SWARM).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("krill_swarm"),KRILL_SWARM);

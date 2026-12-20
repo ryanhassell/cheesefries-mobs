@@ -110,7 +110,7 @@ public final class Jacana extends Animal {
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         // Passengers reload independently of the escape goal. Keep its remaining timeout bounded.
-        releaseAt=tickCount+Mth.clamp(in.getIntOr("ShelterTicks",0),0,SHELTER_TICKS);
+        releaseAt=tickCount+Math.clamp(in.getIntOr("ShelterTicks",0),0,SHELTER_TICKS);
     }
     private void face(Vec3 to) {
         setYRot((float)(Mth.atan2(to.z,to.x)*Mth.RAD_TO_DEG)-90);

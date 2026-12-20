@@ -78,7 +78,7 @@ public final class PikeRenderer extends MobRenderer<Pike,PikeRenderState,PikeMod
 
     /** Moves each weight toward the one-hot of {@code target} by {@code dt / easeTicks} of the way. Pure; the sum stays 1. */
     public static void easeTo(float[] w,Pike.Mode target,float dt) {
-        float k=Mth.clamp(dt/easeTicks(target),0F,1F);
+        float k=Math.clamp(dt/easeTicks(target),0F,1F);
         int n=Pike.Mode.values().length;
         for(int i=0;i<n;i++) w[i]+=((i==target.ordinal()?1F:0F)-w[i])*k;
     }

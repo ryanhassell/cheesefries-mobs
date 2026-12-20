@@ -74,8 +74,8 @@ public final class FreshwaterMusselModel extends EntityModel<FreshwaterMusselRen
     @Override public void setupAnim(FreshwaterMusselRenderState st) {
         super.setupAnim(st);
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
-        float tau=Mth.TWO_PI,calm=Mth.clamp(st.gape,0F,1F)*Mth.clamp(st.siphon,0F,1F);
-        float rock=Mth.clamp(st.rock,0F,1F);
+        float tau=Mth.TWO_PI,calm=Math.clamp(st.gape,0F,1F)*Math.clamp(st.siphon,0F,1F);
+        float rock=Math.clamp(st.rock,0F,1F);
 
         // ---- the stand: the pick's pose, sunk by the eased bury (3 open, 4 shut, one more in winter) ----
         float breath=Mth.sin(t*tau/IDLE_PERIODS[0]+own);
@@ -96,7 +96,7 @@ public final class FreshwaterMusselModel extends EntityModel<FreshwaterMusselRen
         siphon.x=siphonX(st.siphon,lag);
         siphon.y=0F;siphon.z=0F;
         float tw=window(t,IDLE_PERIODS[1],st.individual*.77F,.1F);
-        float wig=tw<0F?0F:Mth.sin(tw*Mth.PI)*Mth.clamp(st.siphon,0F,1F)*(1F-rock);
+        float wig=tw<0F?0F:Mth.sin(tw*Mth.PI)*Math.clamp(st.siphon,0F,1F)*(1F-rock);
         siphon.yRot=.5F*wig;siphon.zRot=.25F*wig;siphon.xRot=0F;
     }
 }

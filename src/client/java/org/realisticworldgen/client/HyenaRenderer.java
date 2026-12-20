@@ -86,16 +86,16 @@ public final class HyenaRenderer extends MobRenderer<Hyena,HyenaRenderer.State,H
             float t=s.ageInTicks,p=s.phase,chew=s.lower*s.lower*(3-2*s.lower);
             float move=Gait.settle(s.walkAnimationSpeed)*(1-chew);
             float stride=s.walkAnimationPos;
-            float trot=Mth.clamp((s.walkAnimationSpeed-.48F)*4,0,1);
+            float trot=Math.clamp((s.walkAnimationSpeed-.48F)*4,0,1);
             float bite=Mth.sin(.73F*t+p)*chew;
             body.xRot=-.1571F;
             body.y+=.19F*move*Mth.cos(3.35F*stride)+.05F*Mth.sin(.14F*t+p);
-            float look=Mth.clamp(s.yRot,-50,50)*Mth.DEG_TO_RAD*(1-chew);
+            float look=Math.clamp(s.yRot,-50,50)*Mth.DEG_TO_RAD*(1-chew);
             neck.yRot=.36F*look;
             head.yRot=.64F*look+.04F*bite;
             neck.xRot=.035F+.778F*chew-.38F*s.alert+.029F*bite+.05F*move*Mth.sin(stride*1.67F);
             head.xRot=.332F-.10F*chew+.09F*s.alert+.041F*bite
-                    +(1-Math.max(chew,s.alert))*Mth.clamp(s.xRot,-18,19)*Mth.DEG_TO_RAD;
+                    +(1-Math.max(chew,s.alert))*Math.clamp(s.xRot,-18,19)*Mth.DEG_TO_RAD;
             earR.zRot=.401F+.42F*s.ears+.25F*s.alert;
             earL.zRot=-.454F-.42F*s.ears;
             earR.xRot=-.14F-.72F*s.ears;

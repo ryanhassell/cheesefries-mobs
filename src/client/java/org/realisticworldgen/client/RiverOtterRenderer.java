@@ -52,5 +52,5 @@ public final class RiverOtterRenderer extends AgeableMobRenderer<RiverOtter,Rive
         return surfacedFor((float)otter.getFluidHeight(FluidTags.WATER)-otter.getEyeHeight());
     }
     /** The pure part: the eye's depth below the surface (zero or less is out of the water). */
-    static float surfacedFor(float eyeDepth) {return Mth.clamp(1-eyeDepth/EASE,0,1);}
+    static float surfacedFor(float eyeDepth) {return Math.clamp(1-eyeDepth/EASE,0,1);}
 }

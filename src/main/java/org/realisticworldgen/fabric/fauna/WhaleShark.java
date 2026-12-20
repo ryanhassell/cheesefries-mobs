@@ -122,7 +122,7 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
         return !scared&&hungry&&feedingTime(clock)&&depth>=(juvenile?4:9);
     }
     public static float pose(float tick) {
-        float ramp=Mth.clamp(Math.min(tick,MEAL-tick)/70F,0,1);
+        float ramp=Math.clamp(Math.min(tick,MEAL-tick)/70F,0,1);
         return ramp*ramp*(3-2*ramp);
     }
     public static float pitch(float tick) {
@@ -177,7 +177,7 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
         }
         double drop=retreat>0?Math.min(4,retreat*.11):dip(meal,pup());
         double target=Math.max(col.bed()+1.2,col.surface()-getBbHeight()-.12-drop);
-        double vy=Mth.clamp((target-getY())*.24,-.13,.12);
+        double vy=Math.clamp((target-getY())*.24,-.13,.12);
         setDeltaMovement(velocity.x,vy,velocity.z);
         SwimControl.swim(this,new Vec3(input.x,0,input.z));
     }
@@ -187,7 +187,7 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
             diveO=dive;
             dive+=((diving()?1:0)-dive)*.12F;
             bendO=bend;
-            bend+=(Mth.clamp(Mth.wrapDegrees(getYRot()-yRotO)/3,-1F,1F)-bend)*.22F;
+            bend+=(Math.clamp(Mth.wrapDegrees(getYRot()-yRotO)/3,-1F,1F)-bend)*.22F;
             beatO=beat;
             beat+=(pup()?.15F:.089F)*(1+dive*.8F-.5F*pose(feedingTicks()));
         }

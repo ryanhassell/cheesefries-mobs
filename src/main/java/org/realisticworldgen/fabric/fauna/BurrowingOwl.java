@@ -150,7 +150,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     }
     /** 0..1: a deep head-bob (the perch bird's BOB act). */
     public float bob(float partial) {
-        return perchAct()==Act.BOB?Mth.clamp((actTicks()+partial)/Act.BOB.ticks,0F,1F):0F;
+        return perchAct()==Act.BOB?Math.clamp((actTicks()+partial)/Act.BOB.ticks,0F,1F):0F;
     }
     /** 0..1: how far into the drop (an ease-in; 0 when it is not dropping). */
     public float drop(float partial) {return Mth.lerp(partial,dropO,drop);}
@@ -352,7 +352,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     }
 
     private void setDropSynced(int value) {
-        byte v=(byte)Mth.clamp(value,0,100);
+        byte v=(byte)Math.clamp(value,0,100);
         if(entityData.get(DROP)!=v) entityData.set(DROP,v);
     }
     private void faceTo(Vec3 point) {

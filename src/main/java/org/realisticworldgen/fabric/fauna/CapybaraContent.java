@@ -26,7 +26,7 @@ public final class CapybaraContent {
             .sized(.77F,.92F).eyeHeight(.76F).clientTrackingRange(5)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,ID));
     public static final Item EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,EGG_ID)).spawnEgg(TYPE));
+            .setId(ResourceKey.create(Registries.ITEM,EGG_ID)).spawns(TYPE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         if(BuiltInRegistries.ENTITY_TYPE.containsKey(ID))return;

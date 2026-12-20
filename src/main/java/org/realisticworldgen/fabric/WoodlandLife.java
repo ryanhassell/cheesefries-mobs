@@ -46,9 +46,9 @@ public final class WoodlandLife {
             .sized(.4F,.45F).eyeHeight(.34F).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("squirrel")));
     public static final Item WOODPECKER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("woodpecker_spawn_egg"))).spawnEgg(WOODPECKER));
+            .setId(ResourceKey.create(Registries.ITEM,id("woodpecker_spawn_egg"))).spawns(WOODPECKER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     public static final Item SQUIRREL_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("squirrel_spawn_egg"))).spawnEgg(SQUIRREL));
+            .setId(ResourceKey.create(Registries.ITEM,id("squirrel_spawn_egg"))).spawns(SQUIRREL).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** A woodpecker holds a territory, so it comes alone or as a pair; squirrels are commoner and come in twos and
      *  threes, because a wood with one squirrel in it has nobody to steal caches from. */

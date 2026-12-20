@@ -165,7 +165,7 @@ public final class GarterSnake extends PathfinderMob implements Mind.Holder,Smal
         data.define(THRASH,(byte)0);
         data.define(STRIKE,(byte)0);
     }
-    private static byte pct(float v) {return (byte)Mth.clamp(Math.round(v*100F),0,100);}
+    private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
         byte b=pct(value);
         if(entityData.get(key)!=b) entityData.set(key,b);
@@ -177,7 +177,7 @@ public final class GarterSnake extends PathfinderMob implements Mind.Holder,Smal
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
     /** 0..1: how fast it is moving now. */
-    public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.12F,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/.12F,0F,1F);}
     /** 0..1: the run for cover (the common burst). */
     public float flee() {return threat()!=null||fleeing?1F:0F;}
     public int variant() {return 0;}

@@ -159,7 +159,7 @@ public final class HornbillRenderer extends MobRenderer<Hornbill,HornbillRendere
             float beat=Mth.sin(t*.48F);
             float step=Mth.sin(s.walkAnimationPos*1.6F)*s.walkAnimationSpeed*ground;
             float breath=Mth.sin(t*.11F);
-            float look=Mth.clamp(s.yRot,-39,39)*ground;
+            float look=Math.clamp(s.yRot,-39,39)*ground;
             float lift=s.action==Hornbill.PICK?1:0;
             angle(body,18-14*f+breath*ground,0,4*step);
             angle(neck,-37-24*f+2*breath*ground+lift*23,look*.66F,0);

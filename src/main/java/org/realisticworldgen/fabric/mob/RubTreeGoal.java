@@ -180,7 +180,7 @@ public final class RubTreeGoal extends Goal {
         // where the animal is against it. The tree is not changed.
         var bark=level.getBlockState(tree.above());
         if(timer%16==0) {
-            level.playSound(null,tree,SoundEvents.WOOD_STEP,SoundSource.NEUTRAL,.45F,.6F+mob.getRandom().nextFloat()*.1F);
+            level.playSound(null,tree,SoundEvents.WOOD.stepSound().orElseThrow().value(),SoundSource.NEUTRAL,.45F,.6F+mob.getRandom().nextFloat()*.1F);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,bark),hx,tree.getY()+1.2,hz,
                     3,.15,.35,.15,.02);
         }

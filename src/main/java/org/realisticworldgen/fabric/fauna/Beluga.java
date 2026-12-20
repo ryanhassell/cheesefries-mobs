@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
@@ -304,7 +303,7 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
         data.define(MOULTED,false);
         data.define(CALF,false);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public float phase() {return entityData.get(PHASE)/100F;}
     private void setWork(Work next,float phase) {
         if(working()!=next) {
@@ -312,7 +311,7 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
             if(next==Work.FEED&&!level().isClientSide()) FaunaVoice.say(this,"beluga","click",1F);
             entityData.set(WORK,(byte)next.ordinal());
         }
-        byte hundredths=(byte)Mth.clamp(Math.round(phase*100),0,100);
+        byte hundredths=(byte)Math.clamp(Math.round(phase*100),0,100);
         if(entityData.get(PHASE)!=hundredths) entityData.set(PHASE,hundredths);
     }
     /** The summer mouth it keeps, or null. */
@@ -405,7 +404,7 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
         else if(breathing!=null&&breathing.surfacing()) {work=Work.BLOW;phase=1;}
         else if(feeding()) {work=Work.FEED;phase=(tickCount-ateAt)/(float)FEED_TICKS;}
         else if(getDeltaMovement().lengthSqr()<1e-4) work=Work.IDLE;
-        setWork(work,Mth.clamp(phase,0,1));
+        setWork(work,Math.clamp(phase,0,1));
     }
 
     // ---------------------------------------------------------------- spawning

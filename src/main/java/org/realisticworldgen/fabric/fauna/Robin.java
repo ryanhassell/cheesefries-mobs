@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -177,7 +176,7 @@ public final class Robin extends PerchBird implements SmallFauna {
     /** The head cock through a stop: up over the first six ticks, held, and let go in the last four. */
     public static float cockAt(int stoppedFor,int stopLength) {
         if(stopLength<=0) return 0F;
-        float up=Mth.clamp(stoppedFor/6F,0F,1F),down=Mth.clamp((stopLength-stoppedFor)/4F,0F,1F);
+        float up=Math.clamp(stoppedFor/6F,0F,1F),down=Math.clamp((stopLength-stoppedFor)/4F,0F,1F);
         return Math.min(up,down);
     }
     /** The worm in the bill through a pull: {@link #TUGS} tugs, each 0 to 1 to 0 over a third of {@link #PULL_TICKS}; 0 outside it. */
@@ -215,7 +214,7 @@ public final class Robin extends PerchBird implements SmallFauna {
         data.define(COCK,(byte)0);
         data.define(PULL,(byte)0);
     }
-    private static byte pct(float v) {return (byte)Mth.clamp(Math.round(v*100F),0,100);}
+    private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
         byte b=pct(value);
         if(entityData.get(key)!=b) entityData.set(key,b);
@@ -328,7 +327,7 @@ public final class Robin extends PerchBird implements SmallFauna {
             if(mode==Mode.STOP) {
                 stopped++;
                 sync(COCK,cockAt(stopped,stopLength));
-                if(stab>0) {stab--;setPeck(Mth.clamp(1F-Math.abs(stab-4F)/4F,0F,1F));}
+                if(stab>0) {stab--;setPeck(Math.clamp(1F-Math.abs(stab-4F)/4F,0F,1F));}
                 else if(stopped==stopLength-8&&random.nextInt(3)==0) stab=8;
                 if(stopped>=stopLength) {
                     if(--runsLeft<=0) return;

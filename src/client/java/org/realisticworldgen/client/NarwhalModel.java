@@ -108,7 +108,7 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
     @Override public void setupAnim(NarwhalRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float rise=Mth.clamp(state.up,0,1),swing=Mth.clamp(state.sweep,0,1);
+        float rise=Math.clamp(state.up,0,1),swing=Math.clamp(state.sweep,0,1);
         boolean spar=state.work==Narwhal.Work.SPAR;
         boolean stun=state.work==Narwhal.Work.STUN;
 

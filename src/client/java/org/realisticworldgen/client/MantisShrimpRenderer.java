@@ -94,8 +94,8 @@ public final class MantisShrimpRenderer extends MobRenderer<MantisShrimp,MantisS
             super.setupAnim(s);
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
-            float lock=Mth.clamp(Math.min((s.step-13)/7,(41-s.step)/8),0,1);
-            float hit=Mth.clamp(Math.min((s.step-25)/3,(40-s.step)/10),0,1);
+            float lock=Math.clamp(Math.min((s.step-13)/7,(41-s.step)/8),0,1);
+            float hit=Math.clamp(Math.min((s.step-25)/3,(40-s.step)/10),0,1);
             float walk=Mth.sin(3*s.walkAnimationPos)*speed;
             angle(shield,5+2*hit,0,0);
             angle(stalk_r,6-22*lock+6*Mth.sin(t*.118F),Mth.lerp(lock,s.right+4*Mth.sin(t*.21F),8),-8);

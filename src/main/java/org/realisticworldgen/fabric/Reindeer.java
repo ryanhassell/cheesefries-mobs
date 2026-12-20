@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -146,7 +145,7 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
      *  and that is the whole of why "singles out the weak" works without a special case for it anywhere. */
     @Override public double gallop() {
         double health=getHealth()/Math.max(1,getMaxHealth());
-        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Math.clamp(health,0,1));
     }
     /** A reindeer never holds anything. */
     @Override public boolean holding() {return false;}
@@ -182,15 +181,15 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
         if(alarm>0) alarm--;
         entityData.set(ALERT,alarm>0);
         entityData.set(RUNNING,(byte)(scatter!=null&&scatter.running()?1:0));
-        entityData.set(DIG,(byte)(crater==null?0:Mth.clamp((int)(crater.digging()*100),0,100)));
+        entityData.set(DIG,(byte)(crater==null?0:Math.clamp((int)(crater.digging()*100),0,100)));
     }
     private void ease() {
         runO=run;digO=dig;alertO=alert;
-        run=Mth.clamp(run+Mth.clamp((runningNow()?1:0)-run,-.10F,.10F),0,1);
+        run=Math.clamp(run+Math.clamp((runningNow()?1:0)-run,-.10F,.10F),0,1);
         // The dig is the server's own phase and is not eased across it: the head has to be down at the moment the
         // powder flies, not a quarter of a second after.
         dig=diggingNow();
-        alert=Mth.clamp(alert+Mth.clamp((alarmed()?1:0)-alert,-.05F,.05F),0,1);
+        alert=Math.clamp(alert+Math.clamp((alarmed()?1:0)-alert,-.05F,.05F),0,1);
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

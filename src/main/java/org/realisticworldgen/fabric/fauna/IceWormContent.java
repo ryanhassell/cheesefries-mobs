@@ -25,7 +25,7 @@ public final class IceWormContent {
             .sized(.4F,.1F).clientTrackingRange(2).updateInterval(100).noSave()
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("ice_worm")));
     public static final Item ICE_WORM_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("ice_worm_spawn_egg"))).spawnEgg(ICE_WORM));
+            .setId(ResourceKey.create(Registries.ITEM,id("ice_worm_spawn_egg"))).spawns(ICE_WORM).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("ice_worm"),ICE_WORM);

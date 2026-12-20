@@ -100,7 +100,7 @@ public final class JerboaRenderer extends MobRenderer<Jerboa,JerboaRenderer.Stat
             float twitch=Math.max(0,Mth.sin(t*.18F)-.79F)*53;
             angle(body,24-16*leap,0,4*s.bank);
             angle(head,-21+14*leap+.9F*Mth.sin(t*.12F)-s.xRot*.4F,
-                    Mth.clamp(s.yRot,-28,28),0);
+                    Math.clamp(s.yRot,-28,28),0);
             angle(ear_r,29-twitch+13*leap,14,-21);
             angle(ear_l,26+twitch+11*leap,-15,21);
             angle(paw_r,20-16*leap,0,-36+22*leap);

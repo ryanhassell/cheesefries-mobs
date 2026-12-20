@@ -121,7 +121,7 @@ public final class Roadrunner extends ForestBird {
             }
             face(heading);
             double lead=position().subtract(mount.position()).dot(heading);
-            double speed=Mth.clamp(toward.length()+(8-lead)*.045,.21,.55);
+            double speed=Math.clamp(toward.length()+(8-lead)*.045,.21,.55);
             // Keep downward contact so the next tick can still identify a grounded stride.
             setDeltaMovement(heading.scale(speed).add(0,-.08,0));
         }

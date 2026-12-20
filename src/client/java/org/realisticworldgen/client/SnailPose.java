@@ -16,7 +16,7 @@ public final class SnailPose {
     /** How high the surface film stands over the box floor so the inverted studio snail hangs from it, per variant. */
     public static final float[] SURFACE={6F,6F,6.5F,6F};
 
-    static float smooth(float x) {x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
+    static float smooth(float x) {x=Math.clamp(x,0,1);return x*x*(3-2*x);}
     /** The body goes in after the stalks have gone, and comes out before they do. */
     static float bodyIn(float w) {return smooth((w-.12F)/.88F);}
     static float stalksIn(float w) {return smooth(w*2.5F);}

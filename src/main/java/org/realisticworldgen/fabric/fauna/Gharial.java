@@ -99,7 +99,7 @@ public final class Gharial extends PathfinderMob {
                 if(isInWater()&&delta.horizontalDistanceSqr()<=4.45&&Math.abs(delta.y)<.66&&hasLineOfSight(fish)) {
                     age=1;
                 } else {
-                    double lift=isInWater()?Mth.clamp(delta.y*.18+.021,-.11,.12):getDeltaMovement().y;
+                    double lift=isInWater()?Math.clamp(delta.y*.18+.021,-.11,.12):getDeltaMovement().y;
                     setDeltaMovement(aim.scale(isInWater()?.153:.088).add(0,lift,0));
                     return;
                 }

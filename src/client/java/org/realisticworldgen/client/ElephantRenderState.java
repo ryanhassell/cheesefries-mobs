@@ -48,7 +48,7 @@ public final class ElephantRenderState extends LivingEntityRenderState {
         male=elephant.male();
         pose=Pose.values()[elephant.work().ordinal()];
         if(pose==Pose.SALT) salt(elephant.saltTick(),partialTicks,elephant.saltOffset());
-        sprayTime=pose==Pose.SPRAY?elephant.sprayTick()+Mth.clamp(partialTicks,0F,1F):0;
+        sprayTime=pose==Pose.SPRAY?elephant.sprayTick()+Math.clamp(partialTicks,0F,1F):0;
         scoop=pose==Pose.SPRAY&&elephant.scooping();
         digTick=elephant.digTick();pushTick=elephant.pushTick();
         digPhase=progress(digTick,DigSeepGoal.DIG_TICKS,partialTicks);

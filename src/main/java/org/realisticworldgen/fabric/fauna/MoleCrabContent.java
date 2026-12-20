@@ -25,7 +25,7 @@ public final class MoleCrabContent {
             .sized(.4F,.1F).clientTrackingRange(2).updateInterval(100).noSave().noSummon()
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("mole_crab")));
     public static final Item MOLE_CRAB_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("mole_crab_spawn_egg"))).spawnEgg(MOLE_CRAB));
+            .setId(ResourceKey.create(Registries.ITEM,id("mole_crab_spawn_egg"))).spawns(MOLE_CRAB).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** 2.0.5: picked off the sand by hand; bait in {@code #realistic_worldgen:fishing_bait}; not food. */
     public static final Item MOLE_CRAB_ITEM=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("mole_crab"))));
 

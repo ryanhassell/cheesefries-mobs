@@ -127,7 +127,7 @@ public final class MountainGoatRenderer extends AgeableMobRenderer<MountainGoat,
             }
             angle(neck,(young?-32:-51)-(young?23:25)*rise+.83F*Mth.sin(.082F*t),0,0);
             angle(head,(young?19:17)+(young?11:17)*rise-19*edge-.56F*s.xRot*(1-edge),
-                    Mth.clamp(s.yRot,-34,34)*(1-edge)-24*side,-5*side);
+                    Math.clamp(s.yRot,-34,34)*(1-edge)-24*side,-5*side);
             angle(ear_r,0,young?4:-18,(young?-20:-63)+twitch);
             angle(ear_l,0,young?-4:18,(young?24:63)-.36F*twitch);
             angle(tail,(young?-16:-27)-28*rise+4*Mth.sin(.14F*t),6*stride,0);

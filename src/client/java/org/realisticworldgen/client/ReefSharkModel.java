@@ -181,7 +181,7 @@ public final class ReefSharkModel extends EntityModel<ReefSharkRenderState> {
         mix(st.weight,st.act,mix);
         float stranded=weightOf(st,ReefShark.Act.STRANDED);
         // the tell holds its pose for as long as it runs: its progress, not the (synced every 5 ticks) act, says how far it is in
-        float tell=Math.max(Mth.clamp(st.tell,0F,1F),weightOf(st,ReefShark.Act.TELL));
+        float tell=Math.max(Math.clamp(st.tell,0F,1F),weightOf(st,ReefShark.Act.TELL));
         float held=Math.max(0F,tell-weightOf(st,ReefShark.Act.TELL));
         for(int k:new int[]{JAW,DROP,HEAD_TURN}) mix[k]+=POSE[ReefShark.Act.TELL.ordinal()][k]*held;
 
@@ -190,12 +190,12 @@ public final class ReefSharkModel extends EntityModel<ReefSharkRenderState> {
         float phase=st.stroke+own*.5F;
         SwimWave.lateral(spine,SwimWave.stroke(spine,SHAPE,phase,size),yaw,pitchOut);
         // a turn bends the spine into an arc (the head into the turn, the tail swept round behind) and banks the body into it
-        float turn=Mth.clamp(st.turn,-1F,1F)*(1F-stranded);
+        float turn=Math.clamp(st.turn,-1F,1F)*(1F-stranded);
         SwimWave.bends(spine,turn,BEND,yawTurn);
         for(int i=0;i<4;i++) yaw[i]+=yawTurn[i];
 
         // ---- idle life: the gills' gape, the pectoral trim, the head's look, the body's slow sway (IDLE_PERIODS, each moved by the UUID)
-        float still=(1F-Math.min(1F,mix[AMP]*.5F+Math.abs(mix[SHAKE])*2F))*Mth.clamp(st.idle,0F,1F);
+        float still=(1F-Math.min(1F,mix[AMP]*.5F+Math.abs(mix[SHAKE])*2F))*Math.clamp(st.idle,0F,1F);
         float gape=Math.max(0F,Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[0]+own));
         float trim=Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[1]+own*1.7F);
         float look=Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[2]+own*2.3F);
@@ -204,9 +204,9 @@ public final class ReefSharkModel extends EntityModel<ReefSharkRenderState> {
 
         // ---- body_front is the root link: the whole animal yaws about it, banks into a turn, pitches as the entity does, rolls onto its side
         // when stranded and is thrown up by a flop
-        body.yRot=rest[0][4]+yaw[1]+(1F-stranded)*.02F*sway*Mth.clamp(st.idle,0F,1F);
+        body.yRot=rest[0][4]+yaw[1]+(1F-stranded)*.02F*sway*Math.clamp(st.idle,0F,1F);
         body.zRot=rest[0][5]-BANK*turn+mix[ROLL]*(1F+.18F*Mth.sin(st.stroke*2F+own))*(own>Mth.PI?-1F:1F);
-        body.xRot=rest[0][3]+Mth.clamp(st.pitch,-.5F,.5F)*(1F-stranded);
+        body.xRot=rest[0][3]+Math.clamp(st.pitch,-.5F,.5F)*(1F-stranded);
         float flop=Math.max(0F,Mth.sin(st.stroke+own));
         // an open jaw is held up by the lunge (its tip must not sink below the box floor); a stranded shark is held up off its side's pectoral tips
         body.y=rest[0][1]-(mix[LIFT]*flop+mix[RAISE]+mix[JAW]*2.2F)*u;
@@ -223,7 +223,7 @@ public final class ReefSharkModel extends EntityModel<ReefSharkRenderState> {
         dorsal.yRot=rest[5][4]+.4F*(yaw[2]-yaw[1]);
         // the two sides are never the same: the right trims a beat later, and each shark carries a little lean of its own
         float trimL=still*.06F*trim,trimR=still*.06F*Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[1]+own*1.7F+1.1F);
-        float lean=(st.individual-.5F)*.08F*Mth.clamp(st.idle,0F,1F);
+        float lean=(st.individual-.5F)*.08F*Math.clamp(st.idle,0F,1F);
         pecL.zRot=rest[6][5]+mix[DROP]+trimL;
         pecR.zRot=rest[7][5]-mix[DROP]-trimR+lean;
         pecL.yRot=rest[6][4]-mix[SWEEP]+.03F*sway*still;

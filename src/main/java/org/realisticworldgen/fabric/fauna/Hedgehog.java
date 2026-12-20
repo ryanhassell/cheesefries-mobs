@@ -10,7 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -150,7 +149,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     /** The ball after one tick toward {@code target}: closing takes {@link #CLOSE_TICKS}, opening {@link #OPEN_TICKS}. */
     public static float easeBall(float ball,float target) {
         float step=target>ball?1F/CLOSE_TICKS:1F/OPEN_TICKS;
-        return ball+Mth.clamp(target-ball,-step,step);
+        return ball+Math.clamp(target-ball,-step,step);
     }
     /** The damage it takes: half while rolled. */
     public static float damageTaken(boolean rolled,float amount) {return rolled?amount*SPINE_FACTOR:amount;}
@@ -187,7 +186,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         data.define(SNOUT,(byte)30);
         data.define(SHOULDER,false);
     }
-    private static byte pct(float v) {return (byte)Mth.clamp(Math.round(v*100F),0,100);}
+    private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
         byte b=pct(value);
         if(entityData.get(key)!=b) entityData.set(key,b);
@@ -202,12 +201,12 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     /** 0 head up .. 1 nose to the ground. */
     public float snout() {return entityData.get(SNOUT)/100F;}
     /** 0..1: how fast it is going. */
-    public float walk() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.1F,0F,1F);}
+    public float walk() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/.1F,0F,1F);}
 
     /** Server: the spines are up (it has rolled or is rolling; a peek keeps them). */
     public boolean rolled() {return ballTarget>=PEEK;}
     public float ballTarget() {return ballTarget;}
-    public void setBallTarget(float target) {ballTarget=Mth.clamp(target,0F,1F);}
+    public void setBallTarget(float target) {ballTarget=Math.clamp(target,0F,1F);}
     @Override public void setWithdrawn(boolean withdrawn) {setBallTarget(withdrawn?1F:0F);}
     @Override public boolean withdrawn() {return rolled();}
     /** Something hit it (or a test says so): the roll goal picks this up on its next test. */
@@ -632,7 +631,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(chewLeft>0) snoutTarget=chewSnout(chewLeft);
         else if(ball>.05F) snoutTarget=0F;
         else snoutTarget=getDeltaMovement().horizontalDistanceSqr()>1e-5?1F:.35F;
-        snoutEased+=Mth.clamp(snoutTarget-snoutEased,-.15F,.15F);
+        snoutEased+=Math.clamp(snoutTarget-snoutEased,-.15F,.15F);
         sync(SNOUT,snoutEased);
         // A stocked hedgehog reads the week every 200 ticks (a cell read, cached per cell), spread by id.
         if(stocked&&(tickCount+getId())%200==0&&level() instanceof ServerLevel server) {

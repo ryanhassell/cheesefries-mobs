@@ -110,7 +110,7 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
     @Override public void setupAnim(HedgehogRenderState st) {
         super.setupAnim(st);
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
-        float b=Mth.clamp(st.ball,0,1),open=1-b,sn=st.snout,peek=st.peek;
+        float b=Math.clamp(st.ball,0,1),open=1-b,sn=st.snout,peek=st.peek;
         float speed=Math.min(1,st.walkAnimationSpeed),pos=st.walkAnimationPos;
         float drive=Gait.settle(speed)*open*open;
         float gait=pos/WALK.stride();

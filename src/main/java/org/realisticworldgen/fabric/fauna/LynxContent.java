@@ -47,7 +47,7 @@ public final class LynxContent {
             .sized(Lynx.WIDE,Lynx.TALL).eyeHeight(Lynx.EYES).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item LYNX_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("lynx_spawn_egg"))).spawnEgg(LYNX));
+            .setId(ResourceKey.create(Registries.ITEM,id("lynx_spawn_egg"))).spawns(LYNX).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn: a solitary animal or a mother and her kitten (1 to 2), rare in the list. */
     static final int WEIGHT=2,LEAST=1,MOST=2;

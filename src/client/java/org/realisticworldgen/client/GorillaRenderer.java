@@ -104,8 +104,8 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
             float rear=s.rise,rest=s.rest*(1-rear);
             float eating=s.feed*(.5F+.5F*Mth.cos(t*.24F+s.phase));
             float walk=Gait.settle(s.walkAnimationSpeed)*(1-Math.max(rest,rear));
-            head.yRot=Mth.clamp(s.yRot,-22,22)*Mth.DEG_TO_RAD*(1-rear);
-            head.xRot=Mth.clamp(s.xRot,-18,16)*Mth.DEG_TO_RAD+.02F*breath;
+            head.yRot=Math.clamp(s.yRot,-22,22)*Mth.DEG_TO_RAD*(1-rear);
+            head.xRot=Math.clamp(s.xRot,-18,16)*Mth.DEG_TO_RAD+.02F*breath;
             if(young&&s.riding) {
                 body.y+=1.6F;
                 body.xRot=-.122F+.02F*breath;

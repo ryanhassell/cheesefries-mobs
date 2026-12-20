@@ -107,7 +107,7 @@ public final class CaveWoodratModel extends EntityModel<CaveWoodratRenderState> 
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
         float speed=Math.min(1,st.walkAnimationSpeed),pos=st.walkAnimationPos;
         float drive=Gait.settle(speed),still=1-drive;
-        float alert=Mth.clamp(st.alert,0,1),carry=Mth.clamp(st.carry,0,1);
+        float alert=Math.clamp(st.alert,0,1),carry=Math.clamp(st.carry,0,1);
         float gait=pos/WALK.stride();
         float breath=MobAnimations.breathe(t,.12F,own);
         // The drum: six beats a loop, the left and the right hind foot in turn.
@@ -127,7 +127,7 @@ public final class CaveWoodratModel extends EntityModel<CaveWoodratRenderState> 
         body.zScale=1+still*.015F*breath;
 
         // ---- THE HEAD: looking about, nose working; up when alarmed; lifted with a trinket in the teeth ----
-        float look=Mth.clamp(Mth.sin(t*Mth.PI/70F+own)*3F,-1,1);
+        float look=Math.clamp(Mth.sin(t*Mth.PI/70F+own)*3F,-1,1);
         float twitch=Mth.sin(t*.62F+own)*Mth.sin(t*.07F+own*2)*still;
         head.xRot=.05F+.04F*breath*still-.30F*alert-.14F*carry-.05F*bob*Mth.sin(gait*Mth.TWO_PI*2)+.03F*twitch;
         head.yRot=.30F*look*still*(1-alert)+.08F*Mth.sin(gait*Mth.TWO_PI)*drive;

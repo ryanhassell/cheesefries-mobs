@@ -42,7 +42,7 @@ public final class DeepFloorLife {
             .sized(1.0F,.55F).eyeHeight(.22F).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("giant_isopod")));
     public static final Item GIANT_ISOPOD_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("giant_isopod_spawn_egg"))).spawnEgg(GIANT_ISOPOD));
+            .setId(ResourceKey.create(Registries.ITEM,id("giant_isopod_spawn_egg"))).spawns(GIANT_ISOPOD).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** R302, the use. Under the shell is a plate of white meat, and cooked it is worth what a steak is worth: this is
      *  the best food in the game that grows on nothing and is farmed by nobody, and it is forty metres under the sea on

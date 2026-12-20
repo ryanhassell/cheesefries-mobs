@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -190,7 +189,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     /** One tick of moisture: up in water (a full wetting in {@link #WET_TICKS}), up slowly in rain, down on dry land. */
     public static float moistStep(float moist,boolean inWater,boolean rain) {
         float next=inWater?moist+1F/WET_TICKS:rain?moist+1F/RAIN_TICKS:moist-1F/DRY_TICKS;
-        return Mth.clamp(next,0F,1F);
+        return Math.clamp(next,0F,1F);
     }
     /** The moisture below which it wants water again, rolled each time it is wet: {@code WET_AFTER_MIN..MAX} ticks out of
      *  the water at the dry-out rate. {@code roll} is a uniform draw in [0,1). */
@@ -263,7 +262,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
         data.define(MOIST,(byte)100);
     }
 
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),0,Work.values().length-1)];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
     public void work(Work w) {if(w!=work()) entityData.set(WORK,(byte)w.ordinal());}
 
     /** The thing it runs from, among the players near it (every {@link #PLAYER_EVERY} ticks), or null. */
@@ -451,7 +450,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
         Bucketable.loadDefaultDataFromBucketTag(this,tag);
-        moist=Mth.clamp(tag.getFloatOr("Moist",1F),0F,1F);
+        moist=Math.clamp(tag.getFloatOr("Moist",1F),0F,1F);
     }
     @Override public ItemStack getBucketItemStack() {return new ItemStack(SmallFaunaContent.BUCKET_OF_MUDSKIPPER);}
     @Override public SoundEvent getPickupSound() {return SoundEvents.BUCKET_FILL_FISH;}
@@ -478,7 +477,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     /** 0..1: how fast it is moving now (a client estimate from how far it moved last tick). */
     public float swim() {
         double dx=getX()-xo,dz=getZ()-zo;
-        return Mth.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
+        return Math.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
     }
     public float flee() {return level().isClientSide()?flee:(work()==Work.FLEE?1F:0F);}
     /** 0..1 in the air of a skip or a leap (eased on the client). */
@@ -486,7 +485,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     /** 0..1 the dorsal raised (a displaying male). */
     public float dorsal() {return level().isClientSide()?dorsal:(male()&&work()==Work.DISPLAY?1F:0F);}
     /** Sets the server's moisture and the bar it wants water below (a test seam, and a bucket's restore). */
-    public void setMoist(float moist,float wetBelow) {this.moist=Mth.clamp(moist,0F,1F);this.wetBelow=wetBelow;}
+    public void setMoist(float moist,float wetBelow) {this.moist=Math.clamp(moist,0F,1F);this.wetBelow=wetBelow;}
     public float moist() {return level().isClientSide()?moistClient:moist;}
     /** The walk phase, 0..1 per stride of the pectoral crutches. */
     public float crutch() {return crutch;}
@@ -530,9 +529,9 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     private void ease() {
         hopO=hop;dorsalO=dorsal;fleeO=flee;crutchO=crutch;
         var w=work();
-        hop+=Mth.clamp((!onGround()&&!isInWater()?1F:0F)-hop,-.25F,.5F);
-        dorsal+=Mth.clamp((male()&&w==Work.DISPLAY?1F:0F)-dorsal,-.1F,.2F);
-        flee+=Mth.clamp((w==Work.FLEE?1F:0F)-flee,-.1F,.4F);
+        hop+=Math.clamp((!onGround()&&!isInWater()?1F:0F)-hop,-.25F,.5F);
+        dorsal+=Math.clamp((male()&&w==Work.DISPLAY?1F:0F)-dorsal,-.1F,.2F);
+        flee+=Math.clamp((w==Work.FLEE?1F:0F)-flee,-.1F,.4F);
         double dx=getX()-xo,dz=getZ()-zo;
         crutch=(crutch+(float)Math.sqrt(dx*dx+dz*dz)*2.2F)%1F;
         moistClient=entityData.get(MOIST)/100F;
@@ -540,7 +539,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
         displayT=w==Work.DISPLAY?displayT+1:0;
         peckT=w==Work.PECK?peckT+1:0;
         if(air) {
-            if(airT==0) hopTotal=(int)Mth.clamp(Math.round(getDeltaMovement().y/.04D),4L,14L);
+            if(airT==0) hopTotal=(int)Math.clamp(Math.round(getDeltaMovement().y/.04D),4L,14L);
             airT++;landLeft=0;
         } else {
             if(airT>0) landLeft=LAND_TICKS;else if(landLeft>0) landLeft--;
@@ -564,7 +563,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     @Override protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         fromBucket=input.getBooleanOr("FromBucket",false);
-        moist=Mth.clamp(input.getFloatOr("Moist",1F),0F,1F);
+        moist=Math.clamp(input.getFloatOr("Moist",1F),0F,1F);
         mind().load(input);
     }
 }

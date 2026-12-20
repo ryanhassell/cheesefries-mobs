@@ -145,7 +145,7 @@ public final class Sculpin extends AbstractFish implements Mind.Holder,SmallFaun
         data.define(HOP_TICK,0);
         data.define(MODE,(byte)Mode.HOLD.ordinal());
     }
-    public Mode mode() {return Mode.values()[Mth.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
+    public Mode mode() {return Mode.values()[Math.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
     private void setMode(Mode mode) {if(mode()!=mode) entityData.set(MODE,(byte)mode.ordinal());}
     /** Ticks into the current hop or dart, 0 when sitting. */
     public int hopTicks() {return entityData.get(HOP_TICK);}
@@ -241,7 +241,7 @@ public final class Sculpin extends AbstractFish implements Mind.Holder,SmallFaun
                 &&SculpinRules.canSitAt(level(),getX()+vx,getY(),getZ()+vz,fleeBed,SculpinRules.FLEE_BAND);
         if(!wet) {vx=0;vz=0;}
         double bed=stepBed(getX(),getZ(),vx,vz,LOOK_AHEAD);
-        double lift=SculpinRules.FLEE_LIFT*Math.sin(Math.PI*Mth.clamp((t+1)/(double)SculpinRules.FLEE_FOR,0,1));
+        double lift=SculpinRules.FLEE_LIFT*Math.sin(Math.PI*Math.clamp((t+1)/(double)SculpinRules.FLEE_FOR,0,1));
         drive(vx,vz,want(bed)+lift);
         faceAlong(fleeX,fleeZ);
         if(fleeing==0) holdLeft=SculpinRules.holdTicks(random);
@@ -319,9 +319,9 @@ public final class Sculpin extends AbstractFish implements Mind.Holder,SmallFaun
     private void ease() {
         hopO=hop;finsO=fins;swimO=swim;fleeO=flee;
         var mode=mode();
-        hop=mode==Mode.HOLD?0F:Mth.clamp(hopTicks()/(float)SculpinRules.HOP_TICKS,0F,1F);
+        hop=mode==Mode.HOLD?0F:Math.clamp(hopTicks()/(float)SculpinRules.HOP_TICKS,0F,1F);
         fins=SculpinRules.fins(fins,mode==Mode.HOLD);
-        swim=Mth.clamp(swim+Mth.clamp((mode==Mode.HOLD?0F:1F)-swim,-.2F,.2F),0,1);
-        flee=Mth.clamp(flee+Mth.clamp((mode==Mode.FLEE?1F:0F)-flee,-.3F,.3F),0,1);
+        swim=Math.clamp(swim+Math.clamp((mode==Mode.HOLD?0F:1F)-swim,-.2F,.2F),0,1);
+        flee=Math.clamp(flee+Math.clamp((mode==Mode.FLEE?1F:0F)-flee,-.3F,.3F),0,1);
     }
 }

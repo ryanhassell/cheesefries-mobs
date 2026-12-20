@@ -110,7 +110,7 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
     @Override public void setupAnim(WoodpeckerRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float cling=Mth.clamp(state.clung,0,1),fly=Mth.clamp(state.fly,0,1),hole=Mth.clamp(state.hole,0,1);
+        float cling=Math.clamp(state.clung,0,1),fly=Math.clamp(state.fly,0,1),hole=Math.clamp(state.hole,0,1);
         // Flight, bark and cavity ease at different rates. Overlap must not add a second share of body height.
         float total=cling+fly+hole;
         if(total>1) {
@@ -119,12 +119,12 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
             hole/=total;
         }
         float perch=Math.max(0,1-total);
-        float drum=Mth.clamp(state.drum,0,1),peck=Mth.clamp(state.peck,0,1),hop=Mth.clamp(state.hop,0,1);
-        float chick=state.chick,beg=Mth.clamp(state.beg,0,1)*chick;
+        float drum=Math.clamp(state.drum,0,1),peck=Math.clamp(state.peck,0,1),hop=Math.clamp(state.hop,0,1);
+        float chick=state.chick,beg=Math.clamp(state.beg,0,1)*chick;
         float breath=MobAnimations.breathe(t,.11F,own);
         float work=Math.max(drum,peck);
         // Ease idle turns, calls and preening out with the catch and back in after delivery.
-        float carry=Mth.clamp(state.grub,0,1);
+        float carry=Math.clamp(state.grub,0,1);
         float still=(1-work)*(1-fly)*(1-carry);
         float launching=state.launch>0&&state.launch<1?1:0;
         float[] off=BirdAnimations.takeOff(state.launch);
@@ -138,7 +138,7 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
         body.z=cling*CLING_Z+hole*HOLE_Z;
         // A HITCH: the tail comes off the bark and the body kicks out and up, and settles back as the feet take hold
         // again -- a woodpecker going up a tree, in one short arc.
-        float kick=Mth.sin(hop*Mth.PI),kickLate=Mth.sin(Mth.clamp(hop-.2F,0,1)*Mth.PI);
+        float kick=Mth.sin(hop*Mth.PI),kickLate=Mth.sin(Math.clamp(hop-.2F,0,1)*Mth.PI);
         body.xRot-=cling*.10F*kick;
         body.z+=cling*.7F*kick;
         // Drumming, the body is RIGID and the whole of it drives a hair into each blow; chiselling, it rocks.
@@ -147,7 +147,7 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
         body.zRot=.03F*Mth.sin(t*.031F+own)*still+.012F*BirdAnimations.shift(t,own)*perch;
 
         // ---- THE TAIL: braced, spread as it takes the weight, cocked on a perch, a closed blade in the air ----
-        float fan=Mth.clamp(cling*(1-kickLate)*.7F+perch*.2F,0,1);
+        float fan=Math.clamp(cling*(1-kickLate)*.7F+perch*.2F,0,1);
         for(int i=0;i<TAIL;i++) {
             float side=i==0?0:i==1?1:-1;
             tail[i].xRot=cling*(TAIL_BRACE+.55F*kickLate)+perch*TAIL_COCK+fly*(.06F+.05F*Mth.sin(t*.5F+i))
@@ -173,7 +173,7 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
         head.yRot=.40F*jerk+preening*preen[1]*1.0F+BirdAnimations.look(state.yRot,70)*.6F*(1-cling);
         head.zRot=still*.14F*ModelShapes.jitter(Mth.floor(t/11F+own*5),9)+preening*preen[1]*.3F;
         // The mandibles: shut, parted for a call now and then, and wide open for a begging chick.
-        float call=Mth.clamp(Mth.sin(t*.07F+own*3)*4-3,0,1)*still;
+        float call=Math.clamp(Mth.sin(t*.07F+own*3)*4-3,0,1)*still;
         billUpper.xRot=-.05F*call-.30F*beg;
         billLower.xRot=.20F*call+.60F*beg*(.6F+.4F*Mth.sin(t*1.3F))+preening*preen[2]*.2F;
         // The nape lifts as the head strikes and settles a beat later.
@@ -189,8 +189,8 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
         float b=state.beat-Mth.floor(state.beat);
         boolean bursting=b<BURST;
         float folded=Math.max(0,Math.min(b-BURST,1-b));
-        float spread=1-MobAnimations.ease(Mth.clamp(folded/.14F,0,1));
-        float open=Mth.clamp(fly*spread+cling*.25F*kick+crouch+spring,0,1);
+        float spread=1-MobAnimations.ease(Math.clamp(folded/.14F,0,1));
+        float open=Math.clamp(fly*spread+cling*.25F*kick+crouch+spring,0,1);
         float phase=bursting?(b/BURST)*BEATS:0;
         var beat=BirdAnimations.beat(phase,BEAT_SWING,BEAT_FOLD);
         var handBeat=BirdAnimations.beat(phase-.06F,BEAT_SWING,BEAT_FOLD);

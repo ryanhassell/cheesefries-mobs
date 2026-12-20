@@ -267,7 +267,8 @@ public final class VanillaWildlife {
             case "spotted_garden_eel": return GardenEelContent.onSand(level,pos);
             case "bobbit_worm": return BobbitWorm.water(level,pos);
             case "decorator_crab","peacock_mantis_shrimp": return ReefAnimal.water(level,pos);
-            case "freshwater_mussel": return FreshwaterMusselContent.bedBlock(level.getBlockState(pos.below()))
+            case "freshwater_mussel": return level.getFluidState(pos).is(FluidTags.WATER)
+                    &&FreshwaterMusselContent.bedBlock(level.getBlockState(pos.below()))
                     &&SmallFaunaStock.Rules.depthIn(level,pos,FreshwaterMusselContent.DEPTH_LEAST,FreshwaterMusselContent.DEPTH_MOST);
             case "crayfish": return level.getFluidState(pos).is(FluidTags.WATER)&&bedBelow(level,pos);
         }

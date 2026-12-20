@@ -81,7 +81,7 @@ public abstract class SwarmEntity extends WaterAnimal implements MobBehaviour.Pr
         }
         public boolean contains(double depth) {return depth>=top&&depth<=bottom;}
         /** The depth in the band nearest {@code depth}: where a body at {@code depth} should be heading (itself, when it is inside). */
-        public double nearest(double depth) {return Mth.clamp(depth,top,bottom);}
+        public double nearest(double depth) {return Math.clamp(depth,top,bottom);}
         public double centre() {return (top+bottom)/2;}
     }
 
@@ -117,7 +117,7 @@ public abstract class SwarmEntity extends WaterAnimal implements MobBehaviour.Pr
 
     /** How many members the swarm stands for. */
     public int count() {return entityData.get(COUNT);}
-    public void setCount(int count) {entityData.set(COUNT,(byte)Mth.clamp(count,0,maxCount()));}
+    public void setCount(int count) {entityData.set(COUNT,(byte)Math.clamp(count,0,maxCount()));}
     @Override public int swarmCount() {return count();}
     /** 0 at rest to 1 in a scatter, easing back to 0 over {@link #SCATTER_TICKS}. */
     @Override public float swarmFlee() {return flee();}
@@ -128,7 +128,7 @@ public abstract class SwarmEntity extends WaterAnimal implements MobBehaviour.Pr
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
     /** 0..1: how fast it is moving (the drawing's swim cycle). */
-    public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.06F,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/.06F,0F,1F);}
 
     // ---------------------------------------------------------------- the step
 
@@ -285,7 +285,7 @@ public abstract class SwarmEntity extends WaterAnimal implements MobBehaviour.Pr
                 tag->tag.putInt("Count",count));
     }
     /** A bucket's count made sane for a swarm of at most {@code max}: one to {@code max}. */
-    public static int clampCount(int count,int max) {return Mth.clamp(count,1,max);}
+    public static int clampCount(int count,int max) {return Math.clamp(count,1,max);}
 
     // ---------------------------------------------------------------- sounds (silent; a hurt and a death are a fish's)
 

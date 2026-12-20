@@ -2,7 +2,8 @@ package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -74,6 +75,11 @@ public final class PupfishRenderer extends MobRenderer<Pupfish,PupfishRenderStat
     /** The one line the pupfish's slot in {@link FaunaTwoClient} calls: the model layer and the renderer. */
     public static void register(EntityType<Pupfish> type) {
         ModelLayerRegistry.registerModelLayer(LAYER,PupfishModel::createBodyLayer);
-        EntityRendererRegistry.register(type,PupfishRenderer::new);
+        // A constructor reference can be the same object on every call. Each registry entry needs its own provider.
+        EntityRenderers.register(ENTITY_RENDERER,type,new EntityRendererProvider<Pupfish>() {
+            @Override public PupfishRenderer create(EntityRendererProvider.Context context) {
+                return new PupfishRenderer(context);
+            }
+        });
     }
 }

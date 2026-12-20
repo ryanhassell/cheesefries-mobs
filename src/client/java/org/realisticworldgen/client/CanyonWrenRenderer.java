@@ -39,14 +39,14 @@ public final class CanyonWrenRenderer extends MobRenderer<CanyonWren,CanyonWrenR
                             float partial,boolean singing,float launch,float land,boolean crouching,boolean baby,boolean begging,
                             float walkSpeed,float walkPos,float ageInTicks,float individual) {
         s.fly=KingfisherRenderer.flyBlend(aloft,launch,land);
-        s.cling=aloft?0F:Mth.clamp(cling,0F,1F);
-        s.hop=Mth.clamp(hop,0F,1F);
-        s.probe=Mth.clamp(probe,0F,1F);
-        s.bob=bob>0F?Mth.clamp(bob,0F,1F):-1F;
-        s.sing=act==PerchBird.Act.SING?Mth.clamp((actTicks+partial)/PerchBird.Act.SING.ticks,0F,1F)
+        s.cling=aloft?0F:Math.clamp(cling,0F,1F);
+        s.hop=Math.clamp(hop,0F,1F);
+        s.probe=Math.clamp(probe,0F,1F);
+        s.bob=bob>0F?Math.clamp(bob,0F,1F):-1F;
+        s.sing=act==PerchBird.Act.SING?Math.clamp((actTicks+partial)/PerchBird.Act.SING.ticks,0F,1F)
                 :singing?Mth.frac(ageInTicks/PerchBird.Act.SING.ticks):-1F;
-        s.preen=act==PerchBird.Act.PREEN?Mth.clamp((actTicks+partial)/PerchBird.Act.PREEN.ticks,0F,1F):-1F;
-        s.moving=s.cling>.5F||aloft?0F:Mth.clamp(walkSpeed*2.5F,0F,1F);
+        s.preen=act==PerchBird.Act.PREEN?Math.clamp((actTicks+partial)/PerchBird.Act.PREEN.ticks,0F,1F):-1F;
+        s.moving=s.cling>.5F||aloft?0F:Math.clamp(walkSpeed*2.5F,0F,1F);
         s.hopPhase=Mth.frac(walkPos/HOP_WALK);
         s.crouch=crouching?1F:0F;
         s.beat=Mth.frac(ageInTicks/BEAT_TICKS);

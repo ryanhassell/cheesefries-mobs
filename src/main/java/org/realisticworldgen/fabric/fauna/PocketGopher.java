@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
@@ -58,15 +57,15 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna {
     public static float surface(int age,int retreatAt) {
         float up=smooth(age/(float)RISE_TICKS);
         float down=smooth((age-retreatAt)/(float)RETREAT_TICKS);
-        return Mth.clamp(up*(1F-down),0F,1F);
+        return Math.clamp(up*(1F-down),0F,1F);
     }
     /** 0..1: round once per {@link #PUSH_TICKS}, only while out and not yet retreating. */
     public static float pushPhase(int age,int retreatAt) {
         return age<RISE_TICKS||age>=retreatAt?0F:((age-RISE_TICKS)%PUSH_TICKS)/(float)PUSH_TICKS;
     }
     /** 0..1: the scoot back. */
-    public static float retreatPhase(int age,int retreatAt) {return Mth.clamp((age-retreatAt)/(float)RETREAT_TICKS,0F,1F);}
-    private static float smooth(float x) {x=Mth.clamp(x,0F,1F);return x*x*(3F-2F*x);}
+    public static float retreatPhase(int age,int retreatAt) {return Math.clamp((age-retreatAt)/(float)RETREAT_TICKS,0F,1F);}
+    private static float smooth(float x) {x=Math.clamp(x,0F,1F);return x*x*(3F-2F*x);}
     /** The age at which the scoot back starts when something sends it back at {@code age}: now, but never before it has risen. */
     public static int retreatFrom(int age,int retreatAt) {return Math.min(retreatAt,Math.max(age,RISE_TICKS));}
 
@@ -76,7 +75,7 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna {
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
 
     private void sync(EntityDataAccessor<Byte> key,float value) {
-        byte b=(byte)Math.round(Mth.clamp(value,0F,1F)*255F);
+        byte b=(byte)Math.round(Math.clamp(value,0F,1F)*255F);
         if(entityData.get(key)!=b) entityData.set(key,b);
     }
 

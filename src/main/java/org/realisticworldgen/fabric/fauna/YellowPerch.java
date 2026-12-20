@@ -8,7 +8,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySelector;
@@ -90,21 +89,21 @@ public final class YellowPerch extends AbstractSchoolingFish implements SmallFau
     /** One tick of easing the rest toward 1 (night, calm, in water) or 0, a full change in {@link #REST_TICKS}. */
     public static float easeRest(float rest,boolean wantRest) {
         float target=wantRest?1F:0F,step=1F/REST_TICKS;
-        return Mth.clamp(target,rest-step,rest+step);
+        return Math.clamp(target,rest-step,rest+step);
     }
     /** The share of its day speed it swims at while resting: 1 awake, {@link #REST_SPEED} fully asleep. */
-    public static double speedFactor(float rest) {return 1D-(1D-REST_SPEED)*Mth.clamp(rest,0F,1F);}
+    public static double speedFactor(float rest) {return 1D-(1D-REST_SPEED)*Math.clamp(rest,0F,1F);}
     /** The vertical nudge of a tick that settles a resting perch toward {@link #REST_HEIGHT} above the bed's top surface:
      *  nothing awake, nothing without a bed (NaN), nothing inside the dead band round the resting height. */
     public static double pull(double y,double bedTop,float rest) {
         if(rest<=0F||Double.isNaN(bedTop)) return 0D;
         double want=bedTop+REST_HEIGHT,d=want-y;
         if(Math.abs(d)<=DEADBAND) return 0D;
-        return Mth.clamp(d*PULL_GAIN,-PULL_MAX,PULL_MAX)*rest;
+        return Math.clamp(d*PULL_GAIN,-PULL_MAX,PULL_MAX)*rest;
     }
     /** The synced step of a rest value, and back. */
-    public static byte pack(float rest) {return (byte)Math.round(Mth.clamp(rest,0F,1F)*REST_STEPS);}
-    public static float unpack(byte step) {return Mth.clamp(step,(byte)0,(byte)REST_STEPS)/(float)REST_STEPS;}
+    public static byte pack(float rest) {return (byte)Math.round(Math.clamp(rest,0F,1F)*REST_STEPS);}
+    public static float unpack(byte step) {return Math.clamp(step,(byte)0,(byte)REST_STEPS)/(float)REST_STEPS;}
     /** Whether a perch rests now: dark, in water, and not alarmed. */
     public static boolean wantsRest(boolean night,boolean inWater,boolean alarmed) {return night&&inWater&&!alarmed;}
     /** Whether a player at {@code distance} alarms it. */
@@ -161,7 +160,7 @@ public final class YellowPerch extends AbstractSchoolingFish implements SmallFau
     /** 0..1: how fast it is swimming now (a client estimate from how far it moved last tick). */
     public float swim() {
         double dx=getX()-xo,dz=getZ()-zo;
-        return Mth.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
+        return Math.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
     }
     /** Night rest, 0..1 (eased). */
     public float rest() {return level().isClientSide()?rest:restNow;}
@@ -235,8 +234,8 @@ public final class YellowPerch extends AbstractSchoolingFish implements SmallFau
     private void ease() {
         restO=rest;dorsalO=dorsal;
         float wantRest=unpack(entityData.get(REST)),wantDorsal=entityData.get(ALARMED)?1F:0F;
-        rest=Mth.clamp(rest+Mth.clamp(wantRest-rest,-1F/REST_TICKS,1F/REST_TICKS),0F,1F);
-        dorsal=Mth.clamp(dorsal+Mth.clamp(wantDorsal-dorsal,-.2F,.2F),0F,1F);
-        flee=Mth.clamp(flee+Mth.clamp(wantDorsal-flee,-.1F,.4F),0F,1F);
+        rest=Math.clamp(rest+Math.clamp(wantRest-rest,-1F/REST_TICKS,1F/REST_TICKS),0F,1F);
+        dorsal=Math.clamp(dorsal+Math.clamp(wantDorsal-dorsal,-.2F,.2F),0F,1F);
+        flee=Math.clamp(flee+Math.clamp(wantDorsal-flee,-.1F,.4F),0F,1F);
     }
 }

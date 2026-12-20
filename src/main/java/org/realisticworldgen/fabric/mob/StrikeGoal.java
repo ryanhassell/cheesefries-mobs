@@ -1,6 +1,5 @@
 package org.realisticworldgen.fabric.mob;
 
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -79,7 +78,7 @@ public class StrikeGoal extends Goal {
     /** The wait after a lunge, in [{@link #COOLDOWN_MIN}, {@link #COOLDOWN_MAX}] ticks. */
     public static int rollCooldown(RandomSource random) {return COOLDOWN_MIN+random.nextInt(COOLDOWN_MAX-COOLDOWN_MIN+1);}
     /** The strike amount at aim tick {@code tick} of {@code aim}: a rise from 0 to {@link #AIMED}. */
-    public static float aimAmount(int tick,int aim) {return aim<=0?AIMED:AIMED*Mth.clamp((float)tick/aim,0F,1F);}
+    public static float aimAmount(int tick,int aim) {return aim<=0?AIMED:AIMED*Math.clamp((float)tick/aim,0F,1F);}
     /** The velocity of one lunge tick: toward {@code to} along the ground, {@link #LUNGE_DISTANCE} over {@link #LUNGE_TICKS},
      *  never more than the distance left (so it does not shoot past a prey it is already touching). */
     public static Vec3 lungeVelocity(Vec3 from,Vec3 to) {

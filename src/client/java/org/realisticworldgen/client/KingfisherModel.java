@@ -95,7 +95,7 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
     }
 
     private static float smooth(float x,float a,float b) {
-        float k=Mth.clamp((x-a)/(b-a),0F,1F);
+        float k=Math.clamp((x-a)/(b-a),0F,1F);
         return k*k*(3-2*k);
     }
     /** 0 outside a..d, up over a..b, held to c, down over c..d. */
@@ -104,16 +104,16 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
     @Override public void setupAnim(KingfisherRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float hover=Mth.clamp(state.hover,0,1),dive=MobAnimations.ease(Mth.clamp(state.plunge*5F,0,1));
-        float fly=Math.max(Mth.clamp(state.fly,0,1),Math.max(hover,dive));
+        float hover=Math.clamp(state.hover,0,1),dive=MobAnimations.ease(Math.clamp(state.plunge*5F,0,1));
+        float fly=Math.max(Math.clamp(state.fly,0,1),Math.max(hover,dive));
         float perch=1-fly;
-        float chick=state.chick,beg=Mth.clamp(state.beg,0,1)*chick;
-        float sit=Mth.clamp(state.crouch,0,1)*perch;
+        float chick=state.chick,beg=Math.clamp(state.beg,0,1)*chick;
+        float sit=Math.clamp(state.crouch,0,1)*perch;
         float breath=MobAnimations.breathe(t,.11F,own);
-        float carry=Mth.clamp(state.carry,0,1);
-        float bob=carry>0?0:Mth.clamp(state.bob,0,1);
+        float carry=Math.clamp(state.carry,0,1);
+        float bob=carry>0?0:Math.clamp(state.bob,0,1);
         float dip=bob>0?Math.max(0,Mth.sin(bob*4*Mth.PI)):0;
-        float swing=Mth.clamp(state.swing,0,1);
+        float swing=Math.clamp(state.swing,0,1);
         float wind=state.beating*bump(swing,0F,.22F,.34F,.50F),strike=state.beating*bump(swing,.46F,.58F,.66F,.86F);
         float launching=state.launch>0&&state.launch<1?1:0;
         float[] off=BirdAnimations.takeOff(state.launch);
@@ -134,7 +134,7 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
         body.zRot=perch*(.03F*Mth.sin(t*.031F+own)+.012F*BirdAnimations.shift(t,own));
 
         // ---- THE TAIL: pumped with the bob and the blow, fanned up to hover, closed to dive ----
-        float fan=Mth.clamp(hover*.9F+state.land*.8F+perch*.1F,0,1)*(1-dive);
+        float fan=Math.clamp(hover*.9F+state.land*.8F+perch*.1F,0,1)*(1-dive);
         for(int i=0;i<TAIL;i++) {
             float side=i==0?-1:1;
             tail[i].xRot=perch*(.12F+.45F*dip+.5F*strike+.03F*breath)
@@ -158,7 +158,7 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
         head.xRot=pitchWorld-lean;
         head.yRot=perch*(.40F*jerk+pr*preen[1]*1.0F+.35F*wind-.30F*strike)+look*.6F;
         head.zRot=perch*(pr*preen[1]*.3F-.15F*strike)+still*.10F*ModelShapes.jitter(Mth.floor(t/11F+own*5),9);
-        float call=Mth.clamp(Mth.sin(t*.07F+own*3)*4-3,0,1)*still;
+        float call=Math.clamp(Mth.sin(t*.07F+own*3)*4-3,0,1)*still;
         billUpper.xRot=-.05F*call-.15F*beg;
         billLower.xRot=.20F*call+.40F*beg*(.6F+.4F*Mth.sin(t*1.3F))+pr*preen[2]*.2F;
         float blink=BirdAnimations.blink(t*.011F+own*1.9F);
@@ -170,7 +170,7 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
         fish.zRot=.12F*Mth.sin(t*.9F)*fly;
 
         // ---- THE WINGS: put away on the flank, a blur to hover, short quick strokes to fly, swept back to dive ----
-        float open=Mth.clamp(fly*(1-.92F*dive)+crouch*.3F+spring*.6F,0,1);
+        float open=Math.clamp(fly*(1-.92F*dive)+crouch*.3F+spring*.6F,0,1);
         float rate=Mth.lerp(hover,.42F,.55F);
         float cycle=launching>0?Math.max(0F,state.launch-.34F)*2.4F:t*rate+own;
         float swingAmp=launching>0?.9F:Mth.lerp(hover,.95F,1.0F);
@@ -185,7 +185,7 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
         }
 
         // ---- THE FEET: standing, hopping, tucked up in the air ----
-        float hop=Mth.sin(state.walkAnimationPos*.6662F)*Mth.clamp(state.walkAnimationSpeed*2,0,1);
+        float hop=Mth.sin(state.walkAnimationPos*.6662F)*Math.clamp(state.walkAnimationSpeed*2,0,1);
         for(int s=0;s<2;s++) {
             float side=s==0?1:-1;
             thighs[s].xRot=perch*(-PERCH_PITCH*.85F+side*hop*.5F)+fly*1.35F-.35F*crouch;

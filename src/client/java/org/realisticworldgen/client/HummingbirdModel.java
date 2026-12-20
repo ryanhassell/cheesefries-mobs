@@ -86,7 +86,7 @@ public final class HummingbirdModel extends EntityModel<HummingbirdRenderState> 
         return 24F-scale*(TAIL_DOWN*Mth.cos(pitch)-TAIL_BACK*Mth.sin(pitch));
     }
 
-    private static float clamp01(float v) {return Mth.clamp(v,0F,1F);}
+    private static float clamp01(float v) {return Math.clamp(v,0F,1F);}
 
     @Override public void setupAnim(HummingbirdRenderState state) {
         super.setupAnim(state);
@@ -123,11 +123,11 @@ public final class HummingbirdModel extends EntityModel<HummingbirdRenderState> 
         float flick=Math.max(0F,Mth.sin(t*.157F+own)-.55F);
         float pump=Mth.lerp(hover,-.10F,.12F+.18F*s8)+sip*(.02F+.12F*Mth.sin(t*.785F+own+.8F));
         tail.xRot=perch*(.32F*flick*(1-fluff)-.20F*fluff)+fly*pump;
-        float spread=Mth.clamp(fly*.2F+hover*.3F+sip*.1F+display+state.land*.8F,0F,1F);
+        float spread=Math.clamp(fly*.2F+hover*.3F+sip*.1F+display+state.land*.8F,0F,1F);
         tail.xScale=1+.45F*spread;
 
         // ---- THE HEAD: look A's glance (it dwells, then snaps round), chin up to a viewer, bill to the sky in a nest ----
-        float glance=Mth.clamp(Mth.sin(t*.0524F+own)*2.4F,-1F,1F)*(1-fluff)*(1-chin);
+        float glance=Math.clamp(Mth.sin(t*.0524F+own)*2.4F,-1F,1F)*(1-fluff)*(1-chin);
         float perchHead=Mth.lerp(fluff,.95F+.10F*Mth.sin(t*.105F+own+1F),.30F);
         perchHead=Mth.lerp(chin,perchHead,.25F);
         perchHead=Mth.lerp(beg,perchHead,-.05F-.20F*Math.abs(Mth.sin(t*.9F)));
@@ -142,7 +142,7 @@ public final class HummingbirdModel extends EntityModel<HummingbirdRenderState> 
         // Sweep fore and aft while the wrist turns over. A second harmonic crosses the two arcs in hover.
         float phase=t*2.33F+own;
         float sweepPhase=Mth.sin(phase),turnover=Mth.cos(phase);
-        float open=Mth.clamp(fly+spring,0F,1F);
+        float open=Math.clamp(fly+spring,0F,1F);
         float fold=1-open*(1-.25F*(1-hover));
         float mean=-.5F*(1-hover);
         float sweep=Mth.lerp(hover,.40F,.82F)-.04F*sip,twist=Mth.lerp(hover,.35F,.45F),flap=Mth.lerp(hover,.76F,.70F)-.04F*sip;
@@ -154,7 +154,7 @@ public final class HummingbirdModel extends EntityModel<HummingbirdRenderState> 
             arms[s].xRot=Mth.lerp(fold,turnover*twist,FOLD_ROLL);
             arms[s].zRot=-side*Mth.lerp(fold,lift*flap,0F);
             arms[s].zScale=Mth.lerp(fold,1F,.55F);
-            shoulders[s].x+=side*.1F*Mth.clamp((fold-.8F)/.2F,0F,1F);   // a folded wing stands off the flank a hair
+            shoulders[s].x+=side*.1F*Math.clamp((fold-.8F)/.2F,0F,1F);   // a folded wing stands off the flank a hair
             shoulders[s].xScale=shoulders[s].yScale=shoulders[s].zScale=1-.55F*chick;
         }
 

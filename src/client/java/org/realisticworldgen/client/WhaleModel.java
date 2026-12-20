@@ -119,21 +119,21 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
 
     @Override public void setupAnim(WhaleRenderState s) {
         super.setupAnim(s);
-        float p=Mth.clamp(s.phase,0,1),up=Mth.clamp(s.up,0,1);
-        float roll=Mth.clamp(s.roll,0,1),lunge=Mth.clamp(s.lunging,0,1),gulp=Mth.clamp(s.gulp,0,1);
-        float turn=Mth.clamp(s.turn,-1,1)*(1-up);
+        float p=Math.clamp(s.phase,0,1),up=Math.clamp(s.up,0,1);
+        float roll=Math.clamp(s.roll,0,1),lunge=Math.clamp(s.lunging,0,1),gulp=Math.clamp(s.gulp,0,1);
+        float turn=Math.clamp(s.turn,-1,1)*(1-up);
         boolean sounding=s.work==Whale.Work.SOUND,breach=s.work==Whale.Work.BREACH;
         float dive=sounding?pulse(p,.03F,.50F,1):0;
         float bow=breach?breachRise(p):0;
         float twist=breach?pulse(p,.10F,.44F,.95F):0;
         float side=s.work==Whale.Work.ROLL?roll*MobAnimations.stroke(p,.45F):0;
-        float steer=Mth.clamp(s.pitch,-PITCH,PITCH)*(1-Math.max(Math.max(up,lunge),Math.max(dive,bow)));
+        float steer=Math.clamp(s.pitch,-PITCH,PITCH)*(1-Math.max(Math.max(up,lunge),Math.max(dive,bow)));
 
         // The server supplies phase in radians and effort independently. A
         // travelling stroke stays continuous as the animal slows or surfaces.
         float phase=s.stroke/Mth.TWO_PI+s.individual;
         float cycle=phase-Mth.floor(phase);
-        float power=(.28F+.72F*Mth.clamp(s.effort,0,1))*(1-.70F*up)*(1-.92F*dive);
+        float power=(.28F+.72F*Math.clamp(s.effort,0,1))*(1-.70F*up)*(1-.92F*dive);
         if(breach) power=1.18F*(1-SwimWave.ramp(p,.04F,.24F))+.4F*SwimWave.ramp(p,.56F,.94F);
         power+=lunge*.14F*(1-gulp);
         float breath=p*Whale.BLOWS;

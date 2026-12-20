@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -194,12 +193,12 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         data.define(SLAPS,(byte)0);
     }
     @Override public MobBehaviour.Doing doing() {
-        return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),(byte)0,
+        return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
                 (byte)(MobBehaviour.Doing.values().length-1))];
     }
     @Override public void setDoing(MobBehaviour.Doing doing) {if(doing()!=doing) entityData.set(DOING,(byte)doing.ordinal());}
-    @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Mth.clamp((int)(phase*100),0,100));}
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Math.clamp((int)(phase*100),0,100));}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     @Override public boolean carrying() {return entityData.get(CARRYING);}
     @Override public void carry(boolean carrying) {entityData.set(CARRYING,carrying);}
     /** How lately it slapped its tail, 1 on the tick and falling away: the client draws the slap and the ring. */

@@ -1,6 +1,5 @@
 package org.realisticworldgen.fabric;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -8,6 +7,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -116,7 +117,7 @@ public final class Baitballs {
             if(!Shoal.live(level).isEmpty()) for(var player:level.players()) fishing(player);
         });
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment)->dispatcher.register(
-                Commands.literal("planet").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(command())));
+                Commands.literal("planet").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).then(command())));
     }
 
     /** R302, R349. THE BEST FISHING IN THE GAME IS UNDER THE CHURN. A hook cast into a shoal -- within its fish, near
@@ -228,7 +229,7 @@ public final class Baitballs {
         while(y>level.getMinY()&&level.getFluidState(cursor.set(x,y-1,z)).is(FluidTags.WATER)) y--;
         double floor=y,depth=surface-floor;
         if(depth<6) return null;
-        return new double[]{surface,floor,Math.max(floor+2,surface-Mth.clamp(depth*.4,2.5,9))};
+        return new double[]{surface,floor,Math.max(floor+2,surface-Math.clamp(depth*.4,2.5,9))};
     }
 
     // ---------------------------------------------------------------- the life of an event
@@ -539,17 +540,17 @@ public final class Baitballs {
     static LiteralArgumentBuilder<CommandSourceStack> command() {
         return Commands.literal("shoal")
                 .then(Commands.literal("start").executes(c->start(c,MOST))
-                        .then(Commands.argument("fish",IntegerArgumentType.integer(Shoal.END+1,400)).executes(c->start(c,IntegerArgumentType.getInteger(c,"fish")))))
+                        .then(Commands.argument("fish",IntegerArgument.integer(Shoal.END+1,400)).executes(c->start(c,IntegerArgument.getInteger(c,"fish")))))
                 .then(Commands.literal("arrive").executes(Baitballs::arriveNow))
                 .then(Commands.literal("status").executes(Baitballs::status))
                 .then(Commands.literal("sites").executes(Baitballs::sites))
                 .then(Commands.literal("bench")
-                        .then(Commands.argument("fish",IntegerArgumentType.integer(1,2000))
-                                .then(Commands.argument("ticks",IntegerArgumentType.integer(20,20000))
-                                        .executes(c->bench(c,IntegerArgumentType.getInteger(c,"fish"),IntegerArgumentType.getInteger(c,"ticks"),3))
-                                        .then(Commands.argument("rounds",IntegerArgumentType.integer(1,20))
-                                                .executes(c->bench(c,IntegerArgumentType.getInteger(c,"fish"),IntegerArgumentType.getInteger(c,"ticks"),
-                                                        IntegerArgumentType.getInteger(c,"rounds")))))));
+                        .then(Commands.argument("fish",IntegerArgument.integer(1,2000))
+                                .then(Commands.argument("ticks",IntegerArgument.integer(20,20000))
+                                        .executes(c->bench(c,IntegerArgument.getInteger(c,"fish"),IntegerArgument.getInteger(c,"ticks"),3))
+                                        .then(Commands.argument("rounds",IntegerArgument.integer(1,20))
+                                                .executes(c->bench(c,IntegerArgument.getInteger(c,"fish"),IntegerArgument.getInteger(c,"ticks"),
+                                                        IntegerArgument.getInteger(c,"rounds")))))));
     }
     private static int start(CommandContext<CommandSourceStack> context,int fish) {
         var source=context.getSource();var level=source.getLevel();var at=source.getPosition();

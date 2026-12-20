@@ -6,7 +6,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Meerkat;
 import org.realisticworldgen.client.mob.Gait;
@@ -51,13 +50,13 @@ public final class MeerkatRenderer extends AgeableMobRenderer<Meerkat,MeerkatRen
     /** How far the drawing is lowered, in blocks, for a burrow amount: {@code sink} 1 hides the whole body, PEEK's .6 leaves the head and
      *  shoulders out. A pup is drawn at .3 against the adult's .4 and sinks .6 as far. Pure. */
     public static float sinkBlocks(float sink,boolean baby) {
-        return Mth.clamp(sink,0F,1F)*MeerkatModel.SINK_UNITS*(baby?.6F:1F)/16F;
+        return Math.clamp(sink,0F,1F)*MeerkatModel.SINK_UNITS*(baby?.6F:1F)/16F;
     }
 
     /** One step of the ease: every weight moves toward its target by {@code ticks / EASE_TICKS} at most. Pure. */
     public static void ease(float[] value,float[] target,float ticks) {
         float step=ticks/EASE_TICKS;
-        for(int i=0;i<value.length;i++) value[i]=Mth.clamp(value[i]+Mth.clamp(target[i]-value[i],-step,step),0F,1F);
+        for(int i=0;i<value.length;i++) value[i]=Math.clamp(value[i]+Math.clamp(target[i]-value[i],-step,step),0F,1F);
     }
 
     @Override public Identifier getTextureLocation(MeerkatRenderState state) {return state.isBaby?PUP_TEXTURE:TEXTURE;}

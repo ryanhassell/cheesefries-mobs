@@ -4,7 +4,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Beluga;
@@ -88,7 +87,7 @@ public final class BelugaRenderer extends AgeableMobRenderer<Beluga,BelugaRender
 
     /** Moves each weight toward the one-hot of {@code target} by {@code dt / EASE_TICKS} of the way. Pure; the sum stays 1. */
     public static void easeTo(float[] w,BelugaRenderState.Pose target,float dt) {
-        float k=Mth.clamp(dt/EASE_TICKS,0F,1F);
+        float k=Math.clamp(dt/EASE_TICKS,0F,1F);
         int n=BelugaRenderState.Pose.values().length;
         for(int i=0;i<n;i++) w[i]+=((i==target.ordinal()?1F:0F)-w[i])*k;
     }

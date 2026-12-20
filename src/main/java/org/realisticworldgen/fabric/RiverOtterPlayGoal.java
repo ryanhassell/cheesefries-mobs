@@ -189,7 +189,7 @@ final class RiverOtterPlayGoal extends Goal {
 
     /** Let the water carry the last strokes away. Never snap position or velocity. */
     static double pace(int tick) {
-        return .34*Mth.clamp(Math.min((tick+1)/5.0,(STROKES-tick)/6.0),0,1);
+        return .34*Math.clamp(Math.min((tick+1)/5.0,(STROKES-tick)/6.0),0,1);
     }
 
     /** The pup starts on the adult's left. Steer down two parallel lanes with

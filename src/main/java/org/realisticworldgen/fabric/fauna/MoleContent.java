@@ -26,7 +26,7 @@ public final class MoleContent {
             .sized(.35F,.2F).eyeHeight(.12F).clientTrackingRange(6)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("mole")));
     public static final Item MOLE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("mole_spawn_egg"))).spawnEgg(MOLE));
+            .setId(ResourceKey.create(Registries.ITEM,id("mole_spawn_egg"))).spawns(MOLE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     public static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("mole"),MOLE);

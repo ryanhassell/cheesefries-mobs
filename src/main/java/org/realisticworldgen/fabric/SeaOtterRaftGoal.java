@@ -105,7 +105,7 @@ final class SeaOtterRaftGoal extends Goal {
             pair.update();
         }
         int side=pair.first==this?pair.side:-pair.side;
-        double gap=pair.width*(GAP+.85*Mth.clamp((pair.rest-HOLD)/32.0,0,1));
+        double gap=pair.width*(GAP+.85*Math.clamp((pair.rest-HOLD)/32.0,0,1));
         double dx=other.otter.getX()-otter.getX()-side*pair.ux*gap;
         double dz=other.otter.getZ()-otter.getZ()-side*pair.uz*gap;
         // Share drift and ease off as the paws meet. Keep the existing surface buoyancy.
@@ -115,7 +115,7 @@ final class SeaOtterRaftGoal extends Goal {
         double ax=(w.x-v.x)*.5+dx*gain,az=(w.z-v.z)*.5+dz*gain;
         double step=Math.min(.36,.012/Math.max(.001,Math.hypot(ax,az)));
         otter.setDeltaMovement(v.x+ax*step,v.y,v.z+az*step);
-        float turn=Mth.clamp(Mth.wrapDegrees(pair.yaw-otter.getYRot()),-6,6);
+        float turn=Math.clamp(Mth.wrapDegrees(pair.yaw-otter.getYRot()),-6,6);
         otter.setYRot(otter.getYRot()+turn);
         otter.yBodyRot=otter.yHeadRot=otter.getYRot();
     }
@@ -136,7 +136,7 @@ final class SeaOtterRaftGoal extends Goal {
             // Keep the axis-aligned collision boxes apart even on a diagonal approach.
             double direction=Math.atan2(b.getZ()-a.getZ(),b.getX()-a.getX());
             double axis=Math.rint(direction/(Math.PI/2))*(Math.PI/2);
-            double angle=axis+Mth.clamp(direction-axis,-.16,.16);
+            double angle=axis+Math.clamp(direction-axis,-.16,.16);
             side=Math.cos(angle-Math.toRadians(a.getYRot()))>=0?1:-1;
             yaw=(float)Math.toDegrees(angle)+(side<0?180:0);
             ux=side*Math.cos(angle);

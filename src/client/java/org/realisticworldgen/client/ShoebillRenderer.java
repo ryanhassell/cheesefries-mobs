@@ -100,7 +100,7 @@ public final class ShoebillRenderer extends MobRenderer<Shoebill,ShoebillRendere
             float stride=Mth.sin(s.walkAnimationPos*.69F)*speed*(1-fly)*(1-fall);
             float beat=Mth.sin(.46F*t);
             float breathe=Mth.sin(.094F*t);
-            float look=Mth.clamp(s.yRot,-38,38)*(1-fall)*(1-fly);
+            float look=Math.clamp(s.yRot,-38,38)*(1-fall)*(1-fly);
             float pitch=22-17*fly-49*fall;
             angle(body,pitch,0,1.4F*stride);
             angle(neck,-31+5*fly-12*fall+.85F*breathe,look*.55F,0);

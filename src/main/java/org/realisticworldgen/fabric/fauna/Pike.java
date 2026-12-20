@@ -293,7 +293,7 @@ public final class Pike extends AbstractFish implements Mind.Holder,SmallFauna,C
         data.define(MODE,(byte)Mode.HOVER.ordinal());
         data.define(COIL_SIDE,(byte)0);
     }
-    public Mode mode() {return Mode.values()[Mth.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
+    public Mode mode() {return Mode.values()[Math.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
     private void setMode(Mode mode) {if(mode()!=mode) entityData.set(MODE,(byte)mode.ordinal());}
     /** 0 when the prey lies to its left, 1 to its right: the side the S bends toward. */
     public int coilSide() {return entityData.get(COIL_SIDE);}

@@ -145,12 +145,12 @@ public final class Fennec extends Fox implements SmallFauna {
     public static float digAt(int left) {
         if(left<=0||left>DIG_TICKS) return 0F;
         int done=DIG_TICKS-left;
-        return Mth.clamp(Math.min(done+1,left)/8F,0F,1F);
+        return Math.clamp(Math.min(done+1,left)/8F,0F,1F);
     }
     /** Where the ears point: -1 (hard left) to 1 (hard right) from the body yaw to a sound at {@code dx,dz}; 90 degrees is the full swivel. */
     public static float earsFor(float bodyYaw,double dx,double dz) {
         float toSound=(float)(Mth.atan2(dz,dx)*Mth.RAD_TO_DEG)-90F;
-        return Mth.clamp(Mth.wrapDegrees(toSound-bodyYaw)/90F,-1F,1F);
+        return Math.clamp(Mth.wrapDegrees(toSound-bodyYaw)/90F,-1F,1F);
     }
     /** Whether a sleeper at the den wakes: dusk has come, it has a target or was hurt, it is in water, or a player is near. */
     public static boolean wakesAtDen(boolean day,boolean hasTarget,boolean inWater,boolean hurt,double playerDistance,boolean sneaking) {
@@ -188,7 +188,7 @@ public final class Fennec extends Fox implements SmallFauna {
         data.define(EARS,(byte)0);
     }
     private void sync(EntityDataAccessor<Byte> key,float value,float scale,int low) {
-        byte b=(byte)Mth.clamp(Math.round(value*scale),low,100);
+        byte b=(byte)Math.clamp(Math.round(value*scale),low,100);
         if(entityData.get(key)!=b) entityData.set(key,b);
     }
 

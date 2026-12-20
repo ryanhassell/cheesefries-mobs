@@ -54,14 +54,14 @@ public final class GreatWhales {
             .sized(3.4F,3.4F).eyeHeight(2.4F).clientTrackingRange(16)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("whale")));
     public static final Item WHALE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("whale_spawn_egg"))).spawnEgg(WHALE));
+            .setId(ResourceKey.create(Registries.ITEM,id("whale_spawn_egg"))).spawns(WHALE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** R333. Eight metres, and built like a torpedo with a sail on it. */
     public static final EntityType<Orca> ORCA=EntityType.Builder.of(Orca::new,MobCategory.WATER_CREATURE)
             .sized(1.9F,1.9F).eyeHeight(1.25F).clientTrackingRange(14)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("orca")));
     public static final Item ORCA_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("orca_spawn_egg"))).spawnEgg(ORCA));
+            .setId(ResourceKey.create(Registries.ITEM,id("orca_spawn_egg"))).spawns(ORCA).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The whole run of ocean a great whale crosses, cold to warm: the coarse gate, refined by the road rule. */
     static final List<ResourceKey<Biome>> OPEN_SEA=List.of(

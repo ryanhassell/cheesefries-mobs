@@ -154,7 +154,7 @@ public class WhaleRouteGoal extends Goal {
         double acrossX=-dirZ,acrossZ=dirX;
         double along=at.getX()*acrossX+at.getZ()*acrossZ;
         double centre=Math.round(along/LANE)*(double)LANE;
-        double off=Mth.clamp((centre-along)/LANE,-1,1);
+        double off=Math.clamp((centre-along)/LANE,-1,1);
         double wantX=dirX+acrossX*off*LANE_PULL,wantZ=dirZ+acrossZ*off*LANE_PULL;
         double length=Math.hypot(wantX,wantZ);
         if(length<1e-6) {courseX=dirX;courseZ=dirZ;} else {courseX=wantX/length;courseZ=wantZ/length;}

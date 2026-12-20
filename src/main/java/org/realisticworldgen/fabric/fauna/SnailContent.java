@@ -26,9 +26,9 @@ public final class SnailContent {
             .build(Crawler.typeKey("pond_snail"));
 
     public static final Item GARDEN_SNAIL_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("garden_snail_spawn_egg"))).spawnEgg(GARDEN_SNAIL));
+            .setId(ResourceKey.create(Registries.ITEM,id("garden_snail_spawn_egg"))).spawns(GARDEN_SNAIL).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     public static final Item POND_SNAIL_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("pond_snail_spawn_egg"))).spawnEgg(POND_SNAIL));
+            .setId(ResourceKey.create(Registries.ITEM,id("pond_snail_spawn_egg"))).spawns(POND_SNAIL).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The garden snail slot of {@code FaunaTwoContent.register()}. */
     static void registerGarden() {

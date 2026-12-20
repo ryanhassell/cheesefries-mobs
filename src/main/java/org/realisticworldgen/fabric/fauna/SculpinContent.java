@@ -31,7 +31,7 @@ public final class SculpinContent {
             .sized(Sculpin.WIDTH,Sculpin.HEIGHT).eyeHeight(.12F).clientTrackingRange(4)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("sculpin")));
     public static final Item SCULPIN_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("sculpin_spawn_egg"))).spawnEgg(SCULPIN));
+            .setId(ResourceKey.create(Registries.ITEM,id("sculpin_spawn_egg"))).spawns(SCULPIN).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Vanilla's own mob bucket: the fish comes back as it left, and a bucketed one stays (it is the player's). */
     public static final Item BUCKET_OF_SCULPIN=new MobBucketItem(SCULPIN,Fluids.WATER,SoundEvents.BUCKET_EMPTY_FISH,
             new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("bucket_of_sculpin"))).stacksTo(1));

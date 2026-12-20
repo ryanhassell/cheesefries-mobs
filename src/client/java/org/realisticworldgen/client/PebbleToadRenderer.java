@@ -30,13 +30,13 @@ public final class PebbleToadRenderer extends MobRenderer<PebbleToad,PebbleToadR
 
     /** The whole mapping from the animal's contract to the model's state, pure. {@code gaitBlocks} is the distance walked in blocks. */
     public static void fill(PebbleToadRenderState state,float ball,float rollDegrees,float peep,float individual,float gaitBlocks,float walk) {
-        state.ball=Mth.clamp(ball,0F,1F);
+        state.ball=Math.clamp(ball,0F,1F);
         state.roll=rollDegrees*Mth.DEG_TO_RAD;
-        state.peep=Mth.clamp(peep,0F,1F);
+        state.peep=Math.clamp(peep,0F,1F);
         state.individual=individual;
         state.hop=0F;
         state.walkAnimationPos=gaitBlocks*16F;
-        state.walkAnimationSpeed=Mth.clamp(walk*DRIVE_PER_WALK,0F,1F);
+        state.walkAnimationSpeed=Math.clamp(walk*DRIVE_PER_WALK,0F,1F);
     }
 
     @Override public Identifier getTextureLocation(PebbleToadRenderState state) {return TEXTURE;}

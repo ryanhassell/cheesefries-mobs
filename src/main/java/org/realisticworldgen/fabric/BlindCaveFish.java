@@ -111,7 +111,7 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
         super.defineSynchedData(data);
         data.define(ACTION,(byte)Action.DRIFT.ordinal());
     }
-    public Action action() {return Action.values()[Mth.clamp(entityData.get(ACTION),(byte)0,(byte)(Action.values().length-1))];}
+    public Action action() {return Action.values()[Math.clamp(entityData.get(ACTION),(byte)0,(byte)(Action.values().length-1))];}
     private void setAction(Action action) {if(action()!=action) entityData.set(ACTION,(byte)action.ordinal());}
 
     @Override public ItemStack getBucketItemStack() {return new ItemStack(CaveWaterLife.BUCKET_OF_BLIND_CAVE_FISH);}
@@ -161,8 +161,8 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
     private void ease() {
         holdO=hold;startleO=startle;
         float wantHold=action()==Action.HOLD?1:0,wantStartle=action()==Action.FLINCH?1:0;
-        hold=Mth.clamp(hold+Mth.clamp(wantHold-hold,-.09F,.09F),0,1);
-        startle=Mth.clamp(startle+Mth.clamp(wantStartle-startle,-.30F,.30F),0,1);
+        hold=Math.clamp(hold+Math.clamp(wantHold-hold,-.09F,.09F),0,1);
+        startle=Math.clamp(startle+Math.clamp(wantStartle-startle,-.30F,.30F),0,1);
     }
 
     /** WHICH WATER THIS IS. One model read every {@link #READ} ticks: where the halocline is here, or NaN where the
@@ -216,7 +216,7 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
     private double sinkUnderTheLayer() {
         double above=aboveHalocline();
         if(above<=-UNDER) return 0;
-        return -Mth.clamp((above+UNDER)*.02,0,SINK);
+        return -Math.clamp((above+UNDER)*.02,0,SINK);
     }
 
     /** A light it will not sit in. The block light at its own head, and -- only if that is lit at all -- four samples

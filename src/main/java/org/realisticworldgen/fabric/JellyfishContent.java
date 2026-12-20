@@ -27,7 +27,7 @@ public final class JellyfishContent {
             .sized(.5F,.25F).eyeHeight(.15F).clientTrackingRange(6)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("upside_down_jellyfish")));
     public static final Item UPSIDE_DOWN_JELLYFISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("upside_down_jellyfish_spawn_egg"))).spawnEgg(UPSIDE_DOWN_JELLYFISH));
+            .setId(ResourceKey.create(Registries.ITEM,id("upside_down_jellyfish_spawn_egg"))).spawns(UPSIDE_DOWN_JELLYFISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("upside_down_jellyfish"),UPSIDE_DOWN_JELLYFISH);

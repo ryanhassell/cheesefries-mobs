@@ -1,6 +1,5 @@
 package org.realisticworldgen.fabric.fauna;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -8,7 +7,10 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -769,11 +771,12 @@ public final class SmallFaunaStock {
                     }
                     return 1;
                 }))
-                .then(Commands.literal("stock").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("species",StringArgumentType.word())
-                                .suggests((context,builder)->SharedSuggestionProvider.suggest(TABLE.stream().map(s->s.id),builder))
+                .then(Commands.literal("stock").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                        .then(Commands.argument("species",StringArgument.word())
+                                .suggests(SuggestionProviders.serverOnly((server,context,builder)->
+                                        SuggestionContext.suggest(TABLE.stream().map(s->s.id),builder)))
                                 .executes(context->{
-                                    var species=byId(StringArgumentType.getString(context,"species"));
+                                    var species=byId(StringArgument.getString(context,"species"));
                                     if(species==null) {
                                         context.getSource().sendFailure(Component.literal("no such species"));
                                         return 0;

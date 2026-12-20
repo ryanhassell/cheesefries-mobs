@@ -146,7 +146,7 @@ final class WalrusShelter extends Goal {
                 var delta=to.subtract(self.position());
                 float heading=(float)(Mth.atan2(delta.z,delta.x)*Mth.RAD_TO_DEG)-90;
                 if(Mth.degreesDifferenceAbs(self.getYRot(),heading)>14) turn(heading);
-                else self.getMoveControl().setWantedPosition(to.x,to.y,to.z,Mth.clamp(.55+.8*delta.length(),.9,1.20));
+                else self.getMoveControl().setWantedPosition(to.x,to.y,to.z,Math.clamp(.55+.8*delta.length(),.9,1.20));
                 return;
             }
         }

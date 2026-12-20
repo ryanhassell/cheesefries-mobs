@@ -125,7 +125,7 @@ public final class HagfishModel extends EntityModel<HagfishRenderState> {
         for(int i=-3;i<8;i++) sum+=(float)Math.exp(-((i-2F)*(i-2F))/LOOP_WIDTH);
         return sum;
     }
-    private static float smooth(float x) {x=Mth.clamp(x,0F,1F);return x*x*(3-2*x);}
+    private static float smooth(float x) {x=Math.clamp(x,0F,1F);return x*x*(3-2*x);}
 
     /** The links' absolute headings of the travelling wave at this phase, into relative yaws: {@code yaw[0..4]} seg0 to seg4, {@code yaw[5]} the
      *  fin fold's own small extra flex, and the head's yaw returned. */
@@ -167,7 +167,7 @@ public final class HagfishModel extends EntityModel<HagfishRenderState> {
             }
             case BURIED -> {
                 // lowered into the bed: the head level on the bed line, half of seg0 out, everything else under it
-                float b=Mth.clamp(st.buried,0F,1F);
+                float b=Math.clamp(st.buried,0F,1F);
                 float[] under={1.5F,2.1F,2.7F,3F,3F,3F};
                 float[] drift=new float[6];
                 float head=wave(phase,.12F,drift);
@@ -191,8 +191,8 @@ public final class HagfishModel extends EntityModel<HagfishRenderState> {
             }
             case FEED -> {
                 // snout to the food, the tooth plate out and back on each bite, a crossing braced behind the head
-                float bite=Mth.sin(Mth.PI*Mth.clamp(st.bite,0F,1F));
-                float k=Mth.clamp(st.knot,0F,1F);
+                float bite=Mth.sin(Mth.PI*Math.clamp(st.bite,0F,1F));
+                float k=Math.clamp(st.knot,0F,1F);
                 loop(FEED_LOOP,smooth(k*4F),f.yaw,f.lift);
                 for(int i=0;i<6;i++) f.lift[i]+=.5F;
                 f.yaw[0]+=.15F*Mth.sin(w);
@@ -212,7 +212,7 @@ public final class HagfishModel extends EntityModel<HagfishRenderState> {
             }
             case KNOT -> {
                 // 40 ticks: a loop forms near the tail and slides to the head, then the body runs straight
-                float k=Mth.clamp(st.knot,0F,1F);
+                float k=Math.clamp(st.knot,0F,1F);
                 float fade=Math.min(1F,k*5F)*Math.min(1F,(1F-k)*5F);
                 loop(loopAt(k),fade,f.yaw,f.lift);
                 f.headYaw=-.5F*f.yaw[0];

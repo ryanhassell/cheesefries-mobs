@@ -48,7 +48,7 @@ public final class BisonContent {
             .sized(Bison.WIDE,Bison.TALL).eyeHeight(1.45F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("bison")));
     public static final Item BISON_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("bison_spawn_egg"))).spawnEgg(BISON));
+            .setId(ResourceKey.create(Registries.ITEM,id("bison_spawn_egg"))).spawns(BISON).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The coarse biome list (BIG-FAUNA 1.0): the plains, and the mod's prairie potholes. */
     static final List<ResourceKey<Biome>> BISON_BIOMES=List.of(Biomes.PLAINS,Biomes.SUNFLOWER_PLAINS,FaunaBiomes.PRAIRIE_POTHOLES);

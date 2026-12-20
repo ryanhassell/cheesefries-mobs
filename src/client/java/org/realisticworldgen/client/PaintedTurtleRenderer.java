@@ -28,8 +28,8 @@ public final class PaintedTurtleRenderer extends MobRenderer<PaintedTurtle,Paint
 
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(PaintedTurtleRenderState state,float bask,float slide,float swim,float neck,float individual) {
-        state.bask=Mth.clamp(bask,0F,1F);state.slide=Mth.clamp(slide,0F,1F);
-        state.swim=Mth.clamp(swim,0F,1F);state.neck=Mth.clamp(neck,0F,1F);
+        state.bask=Math.clamp(bask,0F,1F);state.slide=Math.clamp(slide,0F,1F);
+        state.swim=Math.clamp(swim,0F,1F);state.neck=Math.clamp(neck,0F,1F);
         state.individual=individual;
     }
 

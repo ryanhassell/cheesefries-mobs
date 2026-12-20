@@ -1,12 +1,12 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Marmot;
 import org.realisticworldgen.fabric.fauna.MarmotContent;
@@ -34,7 +34,7 @@ public final class MarmotRenderer extends AgeableMobRenderer<Marmot,MarmotRender
     public static boolean upright(Marmot.Work work) {return work==Marmot.Work.SENTRY||work==Marmot.Work.WHISTLE;}
     /** One step of the easing, pure: {@code stand} toward the target by {@code dt} ticks. */
     public static float ease(float stand,boolean up,float dt) {
-        return Mth.clamp(stand+(up?1F:-1F)*Mth.clamp(dt,0F,EASE_TICKS)/EASE_TICKS,0F,1F);
+        return Math.clamp(stand+(up?1F:-1F)*Math.clamp(dt,0F,EASE_TICKS)/EASE_TICKS,0F,1F);
     }
 
     private final WeakHashMap<Marmot,float[]> stands=new WeakHashMap<>();
@@ -55,6 +55,6 @@ public final class MarmotRenderer extends AgeableMobRenderer<Marmot,MarmotRender
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,MarmotModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(YOUNG_LAYER,MarmotModel::createYoungLayer);
-        EntityRendererRegistry.register(MarmotContent.MARMOT,MarmotRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,MarmotContent.MARMOT,MarmotRenderer::new);
     }
 }

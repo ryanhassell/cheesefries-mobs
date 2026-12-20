@@ -217,7 +217,7 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     /** 0 afloat to {@link #SETTLE_TICKS} lying. */
     public int settle() {return entityData.get(SETTLE);}
     private void setSettle(int settle) {if(settle!=settle()) entityData.set(SETTLE,settle);}
-    public Mode mode() {return Mode.values()[Mth.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
+    public Mode mode() {return Mode.values()[Math.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
     private void setMode(Mode mode) {if(mode()!=mode) entityData.set(MODE,(byte)mode.ordinal());}
     /** Lying in its hole. */
     public boolean lying() {return settle()>=SETTLE_TICKS;}
@@ -241,7 +241,7 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     // ---------------------------------------------------------------- pure rules (the tests read these)
 
     /** The vertical velocity that reaches {@code want} from {@code y}: eased, climbing at most {@link #CLIMB}, sinking at most {@link #SINK}. */
-    public static double vertical(double want,double y) {return Mth.clamp((want-y)*.35,-SINK,CLIMB);}
+    public static double vertical(double want,double y) {return Math.clamp((want-y)*.35,-SINK,CLIMB);}
     /** The settle counter one tick on: up while it lies, down {@link #UNSETTLE_STEP} a tick once it is up. */
     public static int settleStep(int settle,boolean lying) {
         return lying?Math.min(SETTLE_TICKS,settle+1):Math.max(0,settle-UNSETTLE_STEP);
@@ -396,10 +396,10 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     /** The client eases the contract rather than switching it, so it lies down and gets up instead of snapping. */
     private void ease() {
         settledO=settled;swimO=swim;fleeO=flee;barbelsO=barbels;
-        settled=Mth.clamp(settle()/(float)SETTLE_TICKS,0,1);
+        settled=Math.clamp(settle()/(float)SETTLE_TICKS,0,1);
         var mode=mode();
-        swim=Mth.clamp(swim+Mth.clamp((mode==Mode.SETTLED?0F:1F)-swim,-.1F,.1F),0,1);
-        flee=Mth.clamp(flee+Mth.clamp((mode==Mode.FLEE?1F:0F)-flee,-.3F,.3F),0,1);
+        swim=Math.clamp(swim+Math.clamp((mode==Mode.SETTLED?0F:1F)-swim,-.1F,.1F),0,1);
+        flee=Math.clamp(flee+Math.clamp((mode==Mode.FLEE?1F:0F)-flee,-.3F,.3F),0,1);
         barbels+=barbelRate(settled,mode==Mode.ROAM||mode==Mode.FLEE);
     }
 }

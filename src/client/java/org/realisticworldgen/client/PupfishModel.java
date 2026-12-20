@@ -63,14 +63,14 @@ public final class PupfishModel extends EntityModel<PupfishRenderState> {
 
     // ---------------------------------------------------------------- the poses
 
-    static float smooth(float x) {x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
+    static float smooth(float x) {x=Math.clamp(x,0,1);return x*x*(3-2*x);}
     public static float seg(float t,float a,float b) {return smooth((t-a)/(b-a));}
 
     /** The C-start through one scatter (c, 0..1): [0] the bend of the C, [1] the counter-flick that snaps it straight, [2] how
      *  far into the coast it is. All zero at both ends, so the loop closes. */
     public static float[] burst(float c) {
         if(c<=0) return new float[]{0,0,0};
-        float up=Mth.clamp(c/.26F,0,1),rel=Mth.clamp((c-.26F)/.16F,0,1),after=Mth.clamp((c-.42F)/.58F,0,1);
+        float up=Math.clamp(c/.26F,0,1),rel=Math.clamp((c-.26F)/.16F,0,1),after=Math.clamp((c-.42F)/.58F,0,1);
         return new float[]{smooth(up)*(1-smooth(rel)),Mth.sin(rel*Mth.PI)*(1-after),after};
     }
 
@@ -79,7 +79,7 @@ public final class PupfishModel extends EntityModel<PupfishRenderState> {
     public static float[] dart(float d) {
         if(d<=0) return new float[4];
         float coil=seg(d,0,.2F)*(1-seg(d,.2F,.3F));
-        float snap=Mth.sin(Mth.PI*Mth.clamp((d-.2F)/.12F,0,1));
+        float snap=Mth.sin(Mth.PI*Math.clamp((d-.2F)/.12F,0,1));
         float chase=seg(d,.3F,.38F)*(1-seg(d,.72F,.80F));
         float brake=seg(d,.72F,.82F)*(1-seg(d,.92F,1F));
         return new float[]{coil,snap,chase,brake};

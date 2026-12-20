@@ -12,7 +12,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -220,7 +219,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
         data.define(STAGE,(byte)Stage.EFT.ordinal());
         data.define(WORK,(byte)Work.IDLE.ordinal());
     }
-    public Stage stage() {return Stage.values()[Mth.clamp(entityData.get(STAGE),0,Stage.values().length-1)];}
+    public Stage stage() {return Stage.values()[Math.clamp(entityData.get(STAGE),0,Stage.values().length-1)];}
     public void setStage(Stage stage) {
         if(stage!=stage()) entityData.set(STAGE,(byte)stage.ordinal());
         applyStage(stage);
@@ -232,7 +231,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
         setPathfindingMalus(PathType.WATER,eft?6F:0F);
         setPathfindingMalus(PathType.WATER_BORDER,eft?2F:0F);
     }
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),0,Work.values().length-1)];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
     public void work(Work w) {if(w!=work()) entityData.set(WORK,(byte)w.ordinal());}
     /** Ticks of life as an eft (or the adult's constant). Saved and kept in the bucket. */
     public int grown() {return grown;}
@@ -463,7 +462,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     @Override public void loadFromBucketTag(CompoundTag tag) {
         Bucketable.loadDefaultDataFromBucketTag(this,tag);
         setGrown(tag.getIntOr("Grown",0));
-        setStage(Stage.values()[Mth.clamp(tag.getIntOr("Stage",Stage.ADULT.ordinal()),0,Stage.values().length-1)]);
+        setStage(Stage.values()[Math.clamp(tag.getIntOr("Stage",Stage.ADULT.ordinal()),0,Stage.values().length-1)]);
     }
     @Override public ItemStack getBucketItemStack() {return new ItemStack(SmallFaunaContent.BUCKET_OF_NEWT);}
     @Override public SoundEvent getPickupSound() {return SoundEvents.BUCKET_FILL_FISH;}
@@ -484,7 +483,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     /** 0..1: how fast it is moving now (a client estimate from how far it moved last tick). */
     public float swim() {
         double dx=getX()-xo,dz=getZ()-zo;
-        return Mth.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
+        return Math.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
     }
     /** A newt does not run: the burst is always 0. */
     public float flee() {return 0F;}
@@ -530,8 +529,8 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     /** The client eases the shows so the rise and the gait do not snap. */
     private void ease() {
         breatheO=breathe;walkO=walk;bedO=bed;
-        bed+=Mth.clamp((isInWater()?1F:0F)-bed,-.1F,.1F);   // SF-32: the pond-bed gait eases in and out of the water
-        breathe+=Mth.clamp((work()==Work.BREATHE?1F:0F)-breathe,-.05F,.1F);
+        bed+=Math.clamp((isInWater()?1F:0F)-bed,-.1F,.1F);   // SF-32: the pond-bed gait eases in and out of the water
+        breathe+=Math.clamp((work()==Work.BREATHE?1F:0F)-breathe,-.05F,.1F);
         double dx=getX()-xo,dz=getZ()-zo;
         walk=(walk+(float)Math.sqrt(dx*dx+dz*dz)*(eft()?3.0F:2.2F))%1F;
     }
@@ -549,7 +548,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
         super.readAdditionalSaveData(input);
         fromBucket=input.getBooleanOr("FromBucket",false);
         grown=Math.max(0,input.getIntOr("Grown",0));
-        setStage(Stage.values()[Mth.clamp(input.getIntOr("Stage",Stage.EFT.ordinal()),0,Stage.values().length-1)]);
+        setStage(Stage.values()[Math.clamp(input.getIntOr("Stage",Stage.EFT.ordinal()),0,Stage.values().length-1)]);
         mind().load(input);
     }
 }

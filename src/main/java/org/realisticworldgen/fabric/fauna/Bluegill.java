@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -234,7 +233,7 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
     /** 0..1: how fast it is swimming now (a client estimate from how far it moved last tick). */
     public float swim() {
         double dx=getX()-xo,dz=getZ()-zo;
-        return Mth.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
+        return Math.clamp((float)Math.sqrt(dx*dx+dz*dz)*8F,0F,1F);
     }
     /** The tail sweep phase, 0..1 (from the clock and the synced flag, the same on both sides). */
     public float fan() {return fanPhase(tickCount+stagger(),entityData.get(FANNING));}
@@ -421,9 +420,9 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
     /** The client eases the guard so the dart reads as a dart, and the flee burst after a hit. */
     private void ease() {
         guardO=guard;fanShowO=fanShow;
-        fanShow=Mth.clamp(fanShow+Mth.clamp((entityData.get(FANNING)?1F:0F)-fanShow,-.1F,.15F),0F,1F);
+        fanShow=Math.clamp(fanShow+Math.clamp((entityData.get(FANNING)?1F:0F)-fanShow,-.1F,.15F),0F,1F);
         float want=entityData.get(GUARDING)?1F:0F;
-        guard=Mth.clamp(guard+Mth.clamp(want-guard,-.15F,.5F),0F,1F);
-        flee=Mth.clamp(flee+Mth.clamp((hurtTime>0?1F:0F)-flee,-.1F,.4F),0F,1F);
+        guard=Math.clamp(guard+Math.clamp(want-guard,-.15F,.5F),0F,1F);
+        flee=Math.clamp(flee+Math.clamp((hurtTime>0?1F:0F)-flee,-.1F,.4F),0F,1F);
     }
 }

@@ -94,8 +94,8 @@ public final class OkapiRenderer extends MobRenderer<Okapi,OkapiRenderer.State,O
             float motion=1-s.still;
             float eat=s.reach*motion;
             float stride=Mth.sin(.62F*s.walkAnimationPos)*speed*motion;
-            float look=Mth.clamp(s.yRot,-29,29)*motion*(1-eat);
-            float listen=Mth.clamp(4*Mth.sin(.094F*t)-2.94F,0,1)*motion;
+            float look=Math.clamp(s.yRot,-29,29)*motion*(1-eat);
+            float listen=Math.clamp(4*Mth.sin(.094F*t)-2.94F,0,1)*motion;
             float chew=eat*Mth.sin(t*.41F);
             float breath=Mth.sin(.093F*t)*motion;
             angle(body,5+stride,0,1.2F*stride);

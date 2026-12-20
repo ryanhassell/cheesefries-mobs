@@ -112,7 +112,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
 
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     /** The tick of the wallow roll ({@code WallowGoal.TOTAL} long), or -1. */
     public int wallowTick() {return entityData.get(WALLOW);}
     /** The synced tell counter of the charge (0 when none; {@link Tell#winding}, {@link Tell#ticks}). */

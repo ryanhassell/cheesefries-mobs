@@ -9,7 +9,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -194,15 +193,15 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         data.define(GRUB,false);
         data.define(HELD,(byte)0);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     public boolean hasGrub() {return entityData.get(GRUB);}
     private void setWork(Work next) {
         if(work!=next||working()!=next) entityData.set(WORK,(byte)next.ordinal());
         if(work!=next) {timer=0;entityData.set(PHASE,(byte)0);}
         work=next;
     }
-    private void setPhase(int now,int of) {entityData.set(PHASE,(byte)Mth.clamp(now*100/Math.max(1,of),0,100));}
+    private void setPhase(int now,int of) {entityData.set(PHASE,(byte)Math.clamp(now*100/Math.max(1,of),0,100));}
 
     /** R202, R307. Dead wood: a wood the model says is old and rotten enough to be hollow. */
     public static boolean checkSpawnRules(EntityType<Woodpecker> type,LevelAccessor level,EntitySpawnReason reason,
@@ -384,7 +383,7 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
     private void hitchTowards(double feet) {
         double d=feet-cling.y();
         if(Math.abs(d)<.08) return;
-        cling.climb(level(),Mth.clamp(d,-.08,.08));
+        cling.climb(level(),Math.clamp(d,-.08,.08));
         setWork(Work.HITCH);
         setPhase(tickCount%HITCH_TICKS,HITCH_TICKS);
     }
@@ -603,7 +602,7 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         motion.tick(state==Work.FLY,onGround()||clung>.5F,BirdFlight.phase(entityData.get(FLIGHT)));
     }
     private static float approach(float value,float target,float rate) {
-        return Mth.clamp(value+Mth.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
+        return Math.clamp(value+Math.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
     }
 
     // ---------------------------------------------------------------- physics and the rest

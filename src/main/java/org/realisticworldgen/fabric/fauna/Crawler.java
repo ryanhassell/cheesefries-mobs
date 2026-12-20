@@ -15,7 +15,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -229,8 +228,8 @@ public abstract class Crawler extends Entity implements MobBehaviour.Prey {
      *  the client counts the distance the position packets carried it, for the foot ripple. */
     public final void advance(boolean server) {
         age++;
-        shutO=shut;shut=Mth.clamp(shut+(withdrawn()?EASE:-EASE),0F,1F);
-        flipO=flip;flip=Mth.clamp(flip+(flipped()?EASE:-EASE),0F,1F);
+        shutO=shut;shut=Math.clamp(shut+(withdrawn()?EASE:-EASE),0F,1F);
+        flipO=flip;flip=Math.clamp(flip+(flipped()?EASE:-EASE),0F,1F);
         if(!getDeltaMovement().equals(Vec3.ZERO)) setDeltaMovement(Vec3.ZERO);
         if(!Double.isNaN(lastX)) crawled+=Math.hypot(getX()-lastX,getZ()-lastZ);
         lastX=getX();lastZ=getZ();

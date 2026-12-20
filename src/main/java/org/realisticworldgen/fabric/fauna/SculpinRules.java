@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.CollisionGetter;
@@ -65,14 +64,14 @@ public final class SculpinRules {
     public static double hopLength(RandomSource random) {return HOP_MIN+random.nextDouble()*(HOP_MAX-HOP_MIN);}
     /** The height of the arc {@code tick} ticks into a hop of {@link #HOP_TICKS}: 0 at both ends, {@code lift} at the top. */
     public static double arc(int tick,double lift) {
-        return lift*Math.sin(Math.PI*Mth.clamp(tick/(double)HOP_TICKS,0D,1D));
+        return lift*Math.sin(Math.PI*Math.clamp(tick/(double)HOP_TICKS,0D,1D));
     }
     /** The vertical velocity that reaches {@code want} from {@code y}: eased, up at most a fifth of a block a tick (it holds the
      *  bed, it never climbs the water), down at most a quarter (it drops back to the bed at once if something moved it off). */
-    public static double vertical(double want,double y) {return Mth.clamp((want-y)*.5,-.25D,.2D);}
+    public static double vertical(double want,double y) {return Math.clamp((want-y)*.5,-.25D,.2D);}
     /** The pectoral spread one tick on: spread flat while still, folded back while it moves. */
     public static float fins(float fins,boolean still) {
-        return Mth.clamp(fins+Mth.clamp((still?1F:0F)-fins,-FIN_RATE,FIN_RATE),0F,1F);
+        return Math.clamp(fins+Math.clamp((still?1F:0F)-fins,-FIN_RATE,FIN_RATE),0F,1F);
     }
 
     // ---------------------------------------------------------------- refuge

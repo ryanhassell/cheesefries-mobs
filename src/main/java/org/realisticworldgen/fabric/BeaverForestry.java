@@ -290,7 +290,7 @@ public final class BeaverForestry {
         var lying=wood.hasProperty(RotatedPillarBlock.AXIS)?wood.setValue(RotatedPillarBlock.AXIS,way.getAxis()):wood;
         var path=layPath(level,stump,tall,way,true);
         for(var at:path) level.setBlock(at,lying,Block.UPDATE_ALL);
-        level.playSound(null,stump,SoundEvents.WOOD_BREAK,SoundSource.NEUTRAL,1.4F,.6F);
+        level.playSound(null,stump,SoundEvents.WOOD.breakSound().orElseThrow().value(),SoundSource.NEUTRAL,1.4F,.6F);
         return new BeaverForestryLedger.Felling(stump.asLong(),way,path.size(),species(wood),gameTime,0);
     }
 

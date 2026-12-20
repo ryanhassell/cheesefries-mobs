@@ -23,11 +23,11 @@ public final class MobAnimations {
     // ---------------------------------------------------------------- easing
 
     /** Smooth at both ends, 0 to 1. */
-    public static float ease(float t) {float p=Mth.clamp(t,0,1);return p*p*(3-2*p);}
+    public static float ease(float t) {float p=Math.clamp(t,0,1);return p*p*(3-2*p);}
     /** Slow to start. */
-    public static float easeIn(float t) {float p=Mth.clamp(t,0,1);return p*p;}
+    public static float easeIn(float t) {float p=Math.clamp(t,0,1);return p*p;}
     /** Slow to stop -- what most animal motion does, because most of it is braking. */
-    public static float easeOut(float t) {float p=Mth.clamp(t,0,1);return 1-(1-p)*(1-p);}
+    public static float easeOut(float t) {float p=Math.clamp(t,0,1);return 1-(1-p)*(1-p);}
     /** Out fast and back slowly, 0 to 1 to 0 over one cycle: a stroke and its recovery. */
     public static float stroke(float phase,float out) {
         float p=phase-Mth.floor(phase);
@@ -50,7 +50,7 @@ public final class MobAnimations {
     }
     /** A value eased toward a target at a bounded rate: what turns a flag that snaps into a motion that swells. */
     public static float approach(float value,float target,float rate) {
-        return Mth.clamp(value+Mth.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
+        return Math.clamp(value+Math.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
     }
 
     // ---------------------------------------------------------------- lag

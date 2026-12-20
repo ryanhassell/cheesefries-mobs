@@ -83,7 +83,7 @@ public final class SecretarybirdRenderer extends MobRenderer<Secretarybird,Secre
             return LayerDefinition.create(mesh,64,64);
         }
         private static float ramp(float t) {
-            t=Mth.clamp(t,0,1);
+            t=Math.clamp(t,0,1);
             return t*t*(3-2*t);
         }
         @Override public void setupAnim(State s) {
@@ -99,12 +99,12 @@ public final class SecretarybirdRenderer extends MobRenderer<Secretarybird,Secre
             float stride=s.walkAnimationPos*1.12F;
             float bob=.21F*move*Mth.cos(2*stride)+.08F*Mth.cos(.16F*t+p);
             body.y+=Mth.lerp(fly,bob+.21F*hit,.44F*Mth.sin(flap-.65F));
-            float look=(1-Math.max(stalk,fly))*Mth.clamp(s.yRot,-60,60)*Mth.DEG_TO_RAD;
+            float look=(1-Math.max(stalk,fly))*Math.clamp(s.yRot,-60,60)*Mth.DEG_TO_RAD;
             neck.xRot=Mth.lerp(fly,.332F+.35F*stalk+.19F*brace+.11F*hit+.082F*move*Mth.sin(2*stride),1.118F+.07F*stroke);
             neck.yRot=look*.28F;
             head.yRot=look*.72F;
             head.xRot=.07F-neck.xRot+.54F*stalk+.18F*brace+.14F*hit
-                    +(1-Math.max(fly,stalk))*Mth.clamp(s.xRot,-24,29)*Mth.DEG_TO_RAD;
+                    +(1-Math.max(fly,stalk))*Math.clamp(s.xRot,-24,29)*Mth.DEG_TO_RAD;
             head.getChild("bill").xRot=.209F;
             var plume=head.getChild("quill");
             plume.xRot=.471F+.065F*move*Mth.cos(2*stride)+.12F*lift;

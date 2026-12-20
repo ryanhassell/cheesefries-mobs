@@ -25,7 +25,7 @@ public final class YetiCrabContent {
             .sized(YetiCrabCluster.WIDTH,YetiCrabCluster.HEIGHT).eyeHeight(YetiCrabCluster.HEIGHT/2).clientTrackingRange(4)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("yeti_crab_cluster")));
     public static final Item YETI_CRAB_CLUSTER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("yeti_crab_cluster_spawn_egg"))).spawnEgg(YETI_CRAB_CLUSTER));
+            .setId(ResourceKey.create(Registries.ITEM,id("yeti_crab_cluster_spawn_egg"))).spawns(YETI_CRAB_CLUSTER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("yeti_crab_cluster"),YETI_CRAB_CLUSTER);

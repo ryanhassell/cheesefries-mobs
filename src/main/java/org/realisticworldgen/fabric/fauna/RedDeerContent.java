@@ -52,7 +52,7 @@ public final class RedDeerContent {
             .sized(RedDeer.WIDE,RedDeer.TALL).eyeHeight(RedDeer.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item RED_DEER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("red_deer_spawn_egg"))).spawnEgg(RED_DEER));
+            .setId(ResourceKey.create(Registries.ITEM,id("red_deer_spawn_egg"))).spawns(RED_DEER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn: weight 4, groups of 2 to 4 (red_deer.md 4). */
     static final int WEIGHT=4,LEAST=2,MOST=4;

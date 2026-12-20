@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -219,8 +218,8 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     /** The client eases the ring and the graze, so the head comes down rather than snapping down. */
     private void ease() {
         ringO=ring;grazeO=graze;
-        ring=Mth.clamp(ring+Mth.clamp((displaying()?1:0)-ring,-.045F,.045F),0,1);
-        graze=Mth.clamp(graze+Mth.clamp((grazingNow()?1:0)-graze,-.035F,.035F),0,1);
+        ring=Math.clamp(ring+Math.clamp((displaying()?1:0)-ring,-.045F,.045F),0,1);
+        graze=Math.clamp(graze+Math.clamp((grazingNow()?1:0)-graze,-.035F,.035F),0,1);
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

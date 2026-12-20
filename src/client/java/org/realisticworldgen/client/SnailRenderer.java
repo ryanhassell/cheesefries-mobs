@@ -1,7 +1,8 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -58,7 +59,12 @@ public final class SnailRenderer extends EntityRenderer<Snail,SnailRenderState> 
             ModelLayerRegistry.registerModelLayer(LAYER,SnailModel::createBodyLayer);
             layerRegistered=true;
         }
-        EntityRendererRegistry.register(type,SnailRenderer::new);
+        // A constructor reference can be the same object on every call. Each registry entry needs its own provider.
+        EntityRenderers.register(ENTITY_RENDERER,type,new EntityRendererProvider<Snail>() {
+            @Override public SnailRenderer create(EntityRendererProvider.Context context) {
+                return new SnailRenderer(context);
+            }
+        });
     }
 
     @Override public SnailRenderState createRenderState() {return new SnailRenderState();}
@@ -70,7 +76,7 @@ public final class SnailRenderer extends EntityRenderer<Snail,SnailRenderState> 
         state.inverted=Mth.lerp(partialTicks,snail.flipO,snail.flip);
         state.surface=snail.getBbHeight()*16F;
         state.glide=snail.glide();
-        state.speed=Mth.clamp((float)Math.hypot(snail.getX()-snail.xo,snail.getZ()-snail.zo)*160F,0F,1F);
+        state.speed=Math.clamp((float)Math.hypot(snail.getX()-snail.xo,snail.getZ()-snail.zo)*160F,0F,1F);
         state.individual=MobAnimations.individual(snail.getUUID());
         state.yaw=Mth.rotLerp(partialTicks,snail.yRotO,snail.getYRot());
         if(snail.leavesGlisten()&&snail.level() instanceof ClientLevel client) {

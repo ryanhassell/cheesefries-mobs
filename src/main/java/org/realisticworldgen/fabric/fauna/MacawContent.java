@@ -26,10 +26,10 @@ public final class MacawContent {
             .sized(.4F,.4F).eyeHeight(.3F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("macaw")));
     public static final Item MACAW_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("macaw_spawn_egg"))).spawnEgg(MACAW));
+            .setId(ResourceKey.create(Registries.ITEM,id("macaw_spawn_egg"))).spawns(MACAW).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     public static final MacawNestBlock CLUTCH=new MacawNestBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties
-            .of().strength(2F).sound(net.minecraft.world.level.block.SoundType.WOOD).ignitedByLava()
+            .of().strength(2F).sound(net.minecraft.world.level.block.sounds.BlockSoundSets.WOOD).ignitedByLava()
             .setId(ResourceKey.create(Registries.BLOCK,id("macaw_hollow"))).noOcclusion().randomTicks());
 
     static void register() {

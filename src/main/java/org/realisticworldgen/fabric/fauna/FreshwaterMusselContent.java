@@ -62,7 +62,7 @@ public final class FreshwaterMusselContent {
     public static final EntityType<FreshwaterMussel> FRESHWATER_MUSSEL=Crawler.<FreshwaterMussel>typeBuilder(FreshwaterMussel::new,.3F,.2F)
             .build(Crawler.typeKey(ID));
     public static final Item FRESHWATER_MUSSEL_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("freshwater_mussel_spawn_egg"))).spawnEgg(FRESHWATER_MUSSEL));
+            .setId(ResourceKey.create(Registries.ITEM,id("freshwater_mussel_spawn_egg"))).spawns(FRESHWATER_MUSSEL).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** The pearl a player gets for opening one (a beacon payment: {@code data/minecraft/tags/item/beacon_payment_items.json}). */
     public static final Item FRESHWATER_PEARL=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("freshwater_pearl"))));
 

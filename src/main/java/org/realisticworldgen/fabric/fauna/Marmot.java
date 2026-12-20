@@ -9,7 +9,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -143,7 +142,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
 
     // ---------------------------------------------------------------- the render contract
 
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),0,Work.values().length-1)];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
     /** 0 (out) to 1 (under the ground). */
     public float sink() {return entityData.get(SINK)/100F;}
     /** 0 to 1 from the UUID: puts its breath, ear flick and glance out of step with the next marmot. */
@@ -151,7 +150,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
 
     // ---------------------------------------------------------------- the colony
 
-    @Override public void setBurrowing(float amount) {sinkAmount=Mth.clamp(amount,0F,1F);}
+    @Override public void setBurrowing(float amount) {sinkAmount=Math.clamp(amount,0F,1F);}
     @Override public float burrowed() {return sinkAmount;}
     @Override public boolean canBurrowInto(net.minecraft.world.level.block.state.BlockState state) {return MarmotColonies.bareable(state)||state.is(Blocks.GRAVEL);}
     @Override public Sett.Site sett() {return sett;}
@@ -265,7 +264,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
         byte w=(byte)work.ordinal();
         if(entityData.get(WORK)!=w) entityData.set(WORK,w);
         if(sinkAmount>0F&&!getNavigation().isDone()) getNavigation().stop();
-        byte sink=(byte)Mth.clamp(Math.round(sinkAmount*100F),0,100);
+        byte sink=(byte)Math.clamp(Math.round(sinkAmount*100F),0,100);
         if(entityData.get(SINK)!=sink) entityData.set(SINK,sink);
     }
 

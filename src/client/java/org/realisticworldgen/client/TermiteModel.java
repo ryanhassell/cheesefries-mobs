@@ -76,7 +76,7 @@ public final class TermiteModel extends EntityModel<TermiteRenderState> {
     private static void put(ModelPart p,float[] r,float dx,float dy,float dz,float rx,float ry,float rz) {
         p.x=r[0]+dx;p.y=r[1]+dy;p.z=r[2]+dz;p.xRot=r[3]+rx;p.yRot=r[4]+ry;p.zRot=r[5]+rz;
     }
-    static float c01(float v) {return Mth.clamp(v,0,1);}
+    static float c01(float v) {return Math.clamp(v,0,1);}
     /** Walk weight: nothing while still, full from the slowest walk a body keeps (about .12 of the game's speed number). */
     static float settle(float speed) {return c01(speed*8F);}
 

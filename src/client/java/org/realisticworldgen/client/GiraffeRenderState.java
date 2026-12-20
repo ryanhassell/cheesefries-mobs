@@ -23,7 +23,7 @@ public final class GiraffeRenderState extends LivingEntityRenderState {
 
     float lessonWeight() {
         if(lesson<0||kick!=0||(isBaby?work!=Giraffe.Work.IDLE||stoop:work!=Giraffe.Work.BROWSE_HIGH||!stoop)) return 0;
-        float t=Mth.clamp(Math.min(lesson/10F,(GiraffeBrowseLessonGoal.DURATION-lesson)/9F),0,1);
+        float t=Math.clamp(Math.min(lesson/10F,(GiraffeBrowseLessonGoal.DURATION-lesson)/9F),0,1);
         return t*t*(3-2*t);
     }
 

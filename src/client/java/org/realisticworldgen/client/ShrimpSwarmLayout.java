@@ -88,9 +88,9 @@ public final class ShrimpSwarmLayout {
         float driftYaw=(float)Mth.atan2(-(d1[0]-d0[0]),-(d1[1]-d0[1]));
         var aw=away(seed,i,k,threatX,threatZ);
         float threatYaw=(float)Mth.atan2(aw[0],aw[1]);   // facing the threat: it flicks backwards, away from it
-        float yaw=angleLerp(driftYaw,threatYaw,Mth.clamp(e*3,0,1));
+        float yaw=angleLerp(driftYaw,threatYaw,Math.clamp(e*3,0,1));
         float speed=Mth.sqrt((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1]))/2;
-        float swim=Mth.clamp(speed/.3F,0,1);
+        float swim=Math.clamp(speed/.3F,0,1);
         // The pick: a bump eight ticks long every 20 to 40 ticks (in the preview, 18, 30, 45 or 90).
         float period=loop?new float[]{18,30,45,90}[(int)(h(seed,i,4)*4)%4]:20+20*h(seed,i,4);
         float u=((t+h(seed,i,5)*period)%period)/8F;

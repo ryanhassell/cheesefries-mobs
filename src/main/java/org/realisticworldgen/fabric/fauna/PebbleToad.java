@@ -158,7 +158,7 @@ public final class PebbleToad extends PathfinderMob implements Mind.Holder,Small
     /** The angle (degrees) rolled by {@code distance} blocks on the ball. */
     public static float rollDegrees(double distance) {return (float)Math.toDegrees(distance/BALL_RADIUS);}
     /** 0..1: a walk of {@code speed} blocks a tick. */
-    public static float walkAt(double speed) {return Mth.clamp((float)(speed/WALK_FULL),0F,1F);}
+    public static float walkAt(double speed) {return Math.clamp((float)(speed/WALK_FULL),0F,1F);}
     /** A stocked toad that nobody is near goes at once, beyond 64 blocks. */
     public static boolean goesWhenFar(boolean stocked,boolean persistent,boolean playerWithin64) {return stocked&&!persistent&&!playerWithin64;}
 
@@ -371,7 +371,7 @@ public final class PebbleToad extends PathfinderMob implements Mind.Holder,Small
         float target=curled?1F:0F;
         if(ballAmount!=target) {
             ballAmount=target>ballAmount?Math.min(target,ballAmount+1F/BALL_TICKS):Math.max(target,ballAmount-1F/BALL_TICKS);
-            byte b=(byte)Mth.clamp(Math.round(ballAmount*100F),0,100);
+            byte b=(byte)Math.clamp(Math.round(ballAmount*100F),0,100);
             if(entityData.get(BALL)!=b) entityData.set(BALL,b);
         }
         boolean landed=onGround()&&airborne;

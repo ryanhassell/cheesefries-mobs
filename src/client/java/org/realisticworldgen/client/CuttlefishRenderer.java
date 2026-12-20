@@ -4,7 +4,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.CuttlefishRenderState.Pose;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Cuttlefish;
@@ -35,7 +34,7 @@ public final class CuttlefishRenderer extends MobRenderer<Cuttlefish,CuttlefishR
 
     /** The skin of a cuttlefish, without the folder: {@code sand|rock|mud|weed|pale}, or {@code clouds_<frame>} for CLOUDS. */
     public static String skinName(Skin skin,int cloudsFrame) {
-        return skin==Skin.CLOUDS?"clouds_"+Mth.clamp(cloudsFrame,0,2):skin.name().toLowerCase(java.util.Locale.ROOT);
+        return skin==Skin.CLOUDS?"clouds_"+Math.clamp(cloudsFrame,0,2):skin.name().toLowerCase(java.util.Locale.ROOT);
     }
     public static Identifier skin(String name) {
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/cuttlefish/cuttlefish_"+name+".png");
@@ -53,9 +52,9 @@ public final class CuttlefishRenderer extends MobRenderer<Cuttlefish,CuttlefishR
         state.skin=skin;
         state.individual=individual;
         state.fin=fin;
-        state.armRaise=Mth.clamp(armRaise,0F,1F);
-        state.flatten=Mth.clamp(flatten,0F,1F);
-        state.tentacle=Mth.clamp(tentacle,0F,1F);
+        state.armRaise=Math.clamp(armRaise,0F,1F);
+        state.flatten=Math.clamp(flatten,0F,1F);
+        state.tentacle=Math.clamp(tentacle,0F,1F);
         state.settleAge=Math.max(0,settleAge);
         state.inkAge=inkAge;
     }
@@ -82,7 +81,7 @@ public final class CuttlefishRenderer extends MobRenderer<Cuttlefish,CuttlefishR
 
     /** Moves each weight toward the one-hot of {@code target} by {@code dt / EASE_TICKS} of the way. Pure; the sum stays 1. */
     public static void easeTo(float[] w,Pose target,float dt) {
-        float k=Mth.clamp(dt/EASE_TICKS,0F,1F);
+        float k=Math.clamp(dt/EASE_TICKS,0F,1F);
         int n=Pose.values().length;
         for(int i=0;i<n;i++) w[i]+=((i==target.ordinal()?1F:0F)-w[i])*k;
     }

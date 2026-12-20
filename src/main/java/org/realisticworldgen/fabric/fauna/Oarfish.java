@@ -51,7 +51,7 @@ public final class Oarfish extends PelagicFish {
             rest=136;
             up=false;
         }
-        int height=Mth.clamp(display()+(up?3:-5),0,100);
+        int height=Math.clamp(display()+(up?3:-5),0,100);
         entityData.set(DISPLAY,height);
         if(up) {
             swim(getYRot(),.006+.044*(1-height*.01),.007*Math.sin(tickCount*.09),.75);

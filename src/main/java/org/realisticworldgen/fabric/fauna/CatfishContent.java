@@ -39,7 +39,7 @@ public final class CatfishContent {
             .sized(CatfishRules.WIDTH,CatfishRules.HEIGHT).eyeHeight(.2F).clientTrackingRange(4)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("catfish")));
     public static final Item CATFISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("catfish_spawn_egg"))).spawnEgg(CATFISH));
+            .setId(ResourceKey.create(Registries.ITEM,id("catfish_spawn_egg"))).spawns(CATFISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Food (2.0.6): raw 2 and .2, cooked 6 and .7 (design 2.0.6). */
     public static final Item RAW_CATFISH=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_catfish")))
             .food(FoodRules.plain(2, .2F)));

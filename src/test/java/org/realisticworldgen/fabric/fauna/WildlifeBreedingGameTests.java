@@ -916,8 +916,8 @@ public class WildlifeBreedingGameTests {
                 for(int y=chunk.getSectionIndex(at.getY()-6);y<=chunk.getSectionIndex(at.getY()+10);y++) {
                     var section=chunk.getSection(y);
                     var original=section.copy();
-                    restore.add(()->section.fillBiomesFromNoise(original::getNoiseBiome,0,0,0));
-                    section.fillBiomesFromNoise((a,b,c)->plains,0,0,0);
+                    restore.add(()->section.fillBiome(original::getBiome,0,0,0));
+                    section.fillBiome((a,b,c)->plains,0,0,0);
                 }
             }
             level.environmentAttributes().invalidateTickCache();

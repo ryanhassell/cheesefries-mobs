@@ -1,12 +1,12 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Octopus;
@@ -44,14 +44,14 @@ public final class OctopusRenderer extends MobRenderer<Octopus,OctopusRenderStat
     public static void fill(OctopusRenderState state,Octopus.Skin skin,float den,float crawl,float walkSpeed,float pounce,float jet,
             float reach,float individual) {
         state.skin=skin;
-        state.den=Mth.clamp(den,0F,1F);
+        state.den=Math.clamp(den,0F,1F);
         state.crawl=crawl/Octopus.CRAWL_PER_BLOCK*(16F/OctopusModel.STRIDE);
-        state.walk=Mth.clamp(walkSpeed/CRAWL_SPEED,0F,1F);
-        state.pounce=Mth.clamp(pounce,0F,1F);
-        float j=Mth.clamp(jet,0F,1F);
+        state.walk=Math.clamp(walkSpeed/CRAWL_SPEED,0F,1F);
+        state.pounce=Math.clamp(pounce,0F,1F);
+        float j=Math.clamp(jet,0F,1F);
         state.jetPhase=j;
-        state.jetting=Mth.clamp(Math.min(j*8F,(1F-j)*8F),0F,1F);
-        state.reach=Mth.clamp(reach,0F,1F);
+        state.jetting=Math.clamp(Math.min(j*8F,(1F-j)*8F),0F,1F);
+        state.reach=Math.clamp(reach,0F,1F);
         state.individual=individual;
     }
 
@@ -66,6 +66,11 @@ public final class OctopusRenderer extends MobRenderer<Octopus,OctopusRenderStat
     /** The one line the octopus's slot in {@link FaunaTwoClient} calls: the layer, then the renderer. */
     public static void register(EntityType<Octopus> type) {
         ModelLayerRegistry.registerModelLayer(LAYER,OctopusModel::createBodyLayer);
-        EntityRendererRegistry.register(type,OctopusRenderer::new);
+        // A constructor reference can be the same object on every call. Each registry entry needs its own provider.
+        EntityRenderers.register(ENTITY_RENDERER,type,new EntityRendererProvider<Octopus>() {
+            @Override public OctopusRenderer create(EntityRendererProvider.Context context) {
+                return new OctopusRenderer(context);
+            }
+        });
     }
 }

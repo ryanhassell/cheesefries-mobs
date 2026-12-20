@@ -113,4 +113,115 @@ public class HuntInterruptionGameTests {
     @GameTest public void hornbillDeliversOneFruit(GameTestHelper helper) {
         HuntInterruptionChecks.hornbillDeliversOneFruit(helper);
     }
+    @GameTest public void hummingbirdLosesFlowerInFlight(GameTestHelper helper) {
+        HuntInterruptionChecks.hummingbirdLosesFlowerInFlight(helper);
+    }
+    @GameTest public void hummingbirdLosesFlowerWhileSipping(GameTestHelper helper) {
+        HuntInterruptionChecks.hummingbirdLosesFlowerWhileSipping(helper);
+    }
+    @GameTest public void hummingbirdLeavesRivalBloom(GameTestHelper helper) {
+        HuntInterruptionChecks.hummingbirdLeavesRivalBloom(helper);
+    }
+    @GameTest public void hummingbirdStopsAfterDisplacement(GameTestHelper helper) {
+        HuntInterruptionChecks.hummingbirdStopsAfterDisplacement(helper);
+    }
+    @GameTest public void hummingbirdStopsOnBoat(GameTestHelper helper) {
+        HuntInterruptionChecks.hummingbirdStopsOnBoat(helper);
+    }
+    @GameTest public void hummingbirdFinishesRealVisit(GameTestHelper helper) {
+        HuntInterruptionChecks.hummingbirdFinishesRealVisit(helper);
+    }
+    @GameTest public void pikaRefusesReplacedFlower(GameTestHelper helper) {
+        HuntInterruptionChecks.pikaRefusesReplacedFlower(helper);
+    }
+    @GameTest public void pikaAbandonsLostCache(GameTestHelper helper) {
+        HuntInterruptionChecks.pikaAbandonsLostCache(helper);
+    }
+    @GameTest public void pikaCannotFinishOnLead(GameTestHelper helper) {
+        HuntInterruptionChecks.pikaCannotFinishOnLead(helper);
+    }
+    @GameTest public void pikaStopsWhenHurt(GameTestHelper helper) {
+        HuntInterruptionChecks.pikaStopsWhenHurt(helper);
+    }
+    @GameTest public void pikaCannotFinishAfterStop(GameTestHelper helper) {
+        HuntInterruptionChecks.pikaCannotFinishAfterStop(helper);
+    }
+    @GameTest public void pikaKeepsClippedSprig(GameTestHelper helper) {
+        HuntInterruptionChecks.pikaKeepsClippedSprig(helper);
+    }
+    @GameTest public void gerenukStopsAtMissingLeaves(GameTestHelper helper) {
+        HuntInterruptionChecks.gerenukStopsAtMissingLeaves(helper);
+    }
+    @GameTest public void gerenukStopsAtMissingTrunk(GameTestHelper helper) {
+        HuntInterruptionChecks.gerenukStopsAtMissingTrunk(helper);
+    }
+    @GameTest public void gerenukStopsAtMissingFloor(GameTestHelper helper) {
+        HuntInterruptionChecks.gerenukStopsAtMissingFloor(helper);
+    }
+    @GameTest public void gerenukStopsAtBlockedGap(GameTestHelper helper) {
+        HuntInterruptionChecks.gerenukStopsAtBlockedGap(helper);
+    }
+    @GameTest public void gerenukStopsWhenHurt(GameTestHelper helper) {
+        HuntInterruptionChecks.gerenukStopsWhenHurt(helper);
+    }
+    @GameTest public void gerenukCannotBrowseAfterStop(GameTestHelper helper) {
+        HuntInterruptionChecks.gerenukCannotBrowseAfterStop(helper);
+    }
+    @GameTest public void gerenukFinishesValidBite(GameTestHelper helper) {
+        HuntInterruptionChecks.gerenukFinishesValidBite(helper);
+    }
+    @GameTest public void dipperIgnoresTickAfterStop(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperIgnoresTickAfterStop(helper);
+    }
+    @GameTest public void dipperKeepsItsOnlySpot(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperKeepsItsOnlySpot(helper);
+    }
+    @GameTest public void dipperLeavesRivalSpot(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperLeavesRivalSpot(helper);
+    }
+    @GameTest public void dipperStopsOnDryBed(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperStopsOnDryBed(helper);
+    }
+    @GameTest public void dipperStopsForInjury(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperStopsForInjury(helper);
+    }
+    @GameTest public void dipperStopsAfterAgeChange(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperStopsAfterAgeChange(helper);
+    }
+    @GameTest public void dipperKeepsBoatPosition(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperKeepsBoatPosition(helper);
+    }
+    @GameTest public void dipperStopsFlyingToDryBed(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperStopsFlyingToDryBed(helper);
+    }
+    @GameTest public void dipperKeepsEscapeFlight(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperKeepsEscapeFlight(helper);
+    }
+    @GameTest public void dipperReturnsFromRiverbed(GameTestHelper helper) {
+        HuntInterruptionChecks.dipperReturnsFromRiverbed(helper);
+    }
+    @GameTest public void lynxHuntRestUsesGameTime(GameTestHelper helper) {
+        HuntInterruptionChecks.lynxHuntRestUsesGameTime(helper);
+    }
+    @GameTest public void lynxStopsAtMissingCover(GameTestHelper helper) {
+        HuntInterruptionChecks.lynxStopsAtMissingCover(helper);
+    }
+    @GameTest public void lynxLeavesMissingCover(GameTestHelper helper) {
+        HuntInterruptionChecks.lynxLeavesMissingCover(helper);
+    }
+    @GameTest public void lynxLeavesMissingGround(GameTestHelper helper) {
+        HuntInterruptionChecks.lynxLeavesMissingGround(helper);
+    }
+    @GameTest public void lynxLeavesRivalClaim(GameTestHelper helper) {
+        HuntInterruptionChecks.lynxLeavesRivalClaim(helper);
+    }
+    @GameTest public void lynxLosesConcealmentWhenMoved(GameTestHelper helper) {
+        HuntInterruptionChecks.lynxLosesConcealmentWhenMoved(helper);
+    }
+    @GameTest public void kittenCannotKeepAmbushing(GameTestHelper helper) {
+        HuntInterruptionChecks.kittenCannotKeepAmbushing(helper);
+    }
+    @GameTest public void lynxKeepsIntactCover(GameTestHelper helper) {
+        HuntInterruptionChecks.lynxKeepsIntactCover(helper);
+    }
 }

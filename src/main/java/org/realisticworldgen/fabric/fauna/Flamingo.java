@@ -161,15 +161,15 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         data.define(SITTING,false);
         data.define(FLIGHT,(byte)0);
     }
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),0,Work.values().length-1)];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
     private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
     public BirdFlight.Phase flightPhase() {return BirdFlight.phase(entityData.get(FLIGHT));}
-    public Kind variant() {return Kind.values()[Mth.clamp(entityData.get(VARIANT),0,Kind.values().length-1)];}
+    public Kind variant() {return Kind.values()[Math.clamp(entityData.get(VARIANT),0,Kind.values().length-1)];}
     public void setVariant(Kind kind) {entityData.set(VARIANT,(byte)kind.ordinal());}
     /** The head down and inverted. */
     public boolean feeding() {return work()==Work.FEED;}
     /** The sweep of the bill, 0 to 100 as 0 to 1 over a feed. */
-    public float sweepPhase() {return Mth.clamp(entityData.get(SWEEP)/100F,0,1);}
+    public float sweepPhase() {return Math.clamp(entityData.get(SWEEP)/100F,0,1);}
     public float feed(float partial) {return Mth.lerp(partial,feedO,feed);}
     public float sweep(float partial) {return Mth.lerp(partial,sweepO,sweep);}
     /** Resting: one leg up. */
@@ -192,7 +192,7 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         leg=approach(leg,oneLeg()?1:0,.05F);
         tuck=approach(tuck,tuck()?1:0,.04F);
     }
-    private static float approach(float value,float target,float rate) {return value+Mth.clamp(target-value,-rate,rate);}
+    private static float approach(float value,float target,float rate) {return value+Math.clamp(target-value,-rate,rate);}
 
     // ---------------------------------------------------------------- goals
 
@@ -630,7 +630,7 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         life.load(input);
-        setVariant(Kind.values()[Mth.clamp(input.getIntOr("Variant",0),0,Kind.values().length-1)]);
+        setVariant(Kind.values()[Math.clamp(input.getIntOr("Variant",0),0,Kind.values().length-1)]);
         int y=input.getIntOr("NestY",Integer.MIN_VALUE);
         nestAt=y==Integer.MIN_VALUE?null:new BlockPos(input.getIntOr("NestX",0),y,input.getIntOr("NestZ",0));
         wings.stop();

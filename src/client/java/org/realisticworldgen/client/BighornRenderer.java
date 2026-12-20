@@ -134,7 +134,7 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
             body.y+=1.1F*lick-1.05F*rear;
             angle(neck,-2-64*lick+10*rear-23*brace+breath+4*climb,0,0);
             angle(head,-9-18*lick-19*brace+16*s.struck+2*step+lick*2*Mth.sin(.39F*t),
-                    Mth.clamp(s.yRot,-25,25)*(1-lick)*(1-brace),3*s.struck);
+                    Math.clamp(s.yRot,-25,25)*(1-lick)*(1-brace),3*s.struck);
             angle(muzzle,lick*3*Mth.sin(.54F*t),0,0);
             angle(front_l,(24+7*climb)*step-30*rear+13*lick,0,0);
             angle(front_r,-(24+7*climb)*step-26*rear-13*lick,0,0);

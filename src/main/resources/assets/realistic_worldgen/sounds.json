@@ -3069,121 +3069,19 @@
       }
     ]
   },
-  "mob.anglerfish.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.anglerfish.death",
+  "mob.blind_cave_fish.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.blind_cave_fish.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_anglerfish_death_1",
+        "name": "realistic_worldgen:ambient/mob_blind_cave_fish_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_anglerfish_death_2",
+        "name": "realistic_worldgen:ambient/mob_blind_cave_fish_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_anglerfish_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.anglerfish.flop": {
-    "subtitle": "subtitles.realistic_worldgen.mob.anglerfish.flop",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_anglerfish_flop_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_anglerfish_flop_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_anglerfish_flop_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.anglerfish.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.anglerfish.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_anglerfish_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_anglerfish_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_anglerfish_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.archerfish.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.archerfish.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_archerfish_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_archerfish_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_archerfish_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.archerfish.flop": {
-    "subtitle": "subtitles.realistic_worldgen.mob.archerfish.flop",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_archerfish_flop_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_archerfish_flop_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_archerfish_flop_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.archerfish.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.archerfish.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_archerfish_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_archerfish_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_archerfish_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.badger.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.badger.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_badger_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_badger_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_badger_death_3",
+        "name": "realistic_worldgen:ambient/mob_blind_cave_fish_hurt_3",
         "stream": false
       }
     ]
@@ -3222,23 +3120,6 @@
       }
     ]
   },
-  "mob.blind_cave_fish.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.blind_cave_fish.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_blind_cave_fish_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_blind_cave_fish_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_blind_cave_fish_hurt_3",
-        "stream": false
-      }
-    ]
-  },
   "mob.blind_cave_fish.swim": {
     "subtitle": "subtitles.realistic_worldgen.mob.blind_cave_fish.swim",
     "sounds": [
@@ -3256,6 +3137,23 @@
         "name": "realistic_worldgen:ambient/mob_blind_cave_fish_swim_3",
         "stream": false,
         "attenuation_distance": 8
+      }
+    ]
+  },
+  "mob.bluegill.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.bluegill.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_bluegill_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_bluegill_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_bluegill_hurt_3",
+        "stream": false
       }
     ]
   },
@@ -3293,19 +3191,19 @@
       }
     ]
   },
-  "mob.bluegill.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.bluegill.hurt",
+  "mob.brine_shrimp_swarm.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.brine_shrimp_swarm.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_bluegill_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_brine_shrimp_swarm_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_bluegill_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_brine_shrimp_swarm_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_bluegill_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_brine_shrimp_swarm_hurt_3",
         "stream": false
       }
     ]
@@ -3327,19 +3225,19 @@
       }
     ]
   },
-  "mob.brine_shrimp_swarm.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.brine_shrimp_swarm.hurt",
+  "mob.brook_trout.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.brook_trout.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_brine_shrimp_swarm_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_brook_trout_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_brine_shrimp_swarm_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_brook_trout_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_brine_shrimp_swarm_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_brook_trout_hurt_3",
         "stream": false
       }
     ]
@@ -3378,40 +3276,6 @@
       }
     ]
   },
-  "mob.brook_trout.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.brook_trout.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_brook_trout_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_brook_trout_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_brook_trout_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.brook_trout.splash": {
-    "subtitle": "subtitles.realistic_worldgen.mob.brook_trout.splash",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_brook_trout_splash_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_brook_trout_splash_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_brook_trout_splash_3",
-        "stream": false
-      }
-    ]
-  },
   "mob.brook_trout.swim": {
     "subtitle": "subtitles.realistic_worldgen.mob.brook_trout.swim",
     "sounds": [
@@ -3432,36 +3296,19 @@
       }
     ]
   },
-  "mob.burrowing_owl.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.burrowing_owl.death",
+  "mob.brook_trout.splash": {
+    "subtitle": "subtitles.realistic_worldgen.mob.brook_trout.splash",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_burrowing_owl_death_1",
+        "name": "realistic_worldgen:ambient/mob_brook_trout_splash_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_burrowing_owl_death_2",
+        "name": "realistic_worldgen:ambient/mob_brook_trout_splash_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_burrowing_owl_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.burrowing_owl.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.burrowing_owl.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_burrowing_owl_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_burrowing_owl_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_burrowing_owl_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_brook_trout_splash_3",
         "stream": false
       }
     ]
@@ -3483,19 +3330,19 @@
       }
     ]
   },
-  "mob.canary.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.canary.death",
+  "mob.canary.song": {
+    "subtitle": "subtitles.realistic_worldgen.mob.canary.song",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_canary_death_1",
+        "name": "realistic_worldgen:ambient/mob_canary_song_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_canary_death_2",
+        "name": "realistic_worldgen:ambient/mob_canary_song_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_canary_death_3",
+        "name": "realistic_worldgen:ambient/mob_canary_song_3",
         "stream": false
       }
     ]
@@ -3517,104 +3364,19 @@
       }
     ]
   },
-  "mob.canary.song": {
-    "subtitle": "subtitles.realistic_worldgen.mob.canary.song",
+  "mob.canary.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.canary.death",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_canary_song_1",
+        "name": "realistic_worldgen:ambient/mob_canary_death_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_canary_song_2",
+        "name": "realistic_worldgen:ambient/mob_canary_death_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_canary_song_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.canyon_wren.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.canyon_wren.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_canyon_wren_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_canyon_wren_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_canyon_wren_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.canyon_wren.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.canyon_wren.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_canyon_wren_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_canyon_wren_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_canyon_wren_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.catfish.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.catfish.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_catfish_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_catfish_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_catfish_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.catfish.flop": {
-    "subtitle": "subtitles.realistic_worldgen.mob.catfish.flop",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_catfish_flop_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_catfish_flop_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_catfish_flop_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.cave_olm.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.cave_olm.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_cave_olm_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_cave_olm_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_cave_olm_death_3",
+        "name": "realistic_worldgen:ambient/mob_canary_death_3",
         "stream": false
       }
     ]
@@ -3636,6 +3398,23 @@
       }
     ]
   },
+  "mob.cave_olm.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.cave_olm.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_cave_olm_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_cave_olm_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_cave_olm_death_3",
+        "stream": false
+      }
+    ]
+  },
   "mob.cave_olm.sip": {
     "subtitle": "subtitles.realistic_worldgen.mob.cave_olm.sip",
     "sounds": [
@@ -3653,23 +3432,6 @@
       }
     ]
   },
-  "mob.comb_jelly.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.comb_jelly.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_comb_jelly_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_comb_jelly_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_comb_jelly_death_3",
-        "stream": false
-      }
-    ]
-  },
   "mob.comb_jelly.hurt": {
     "subtitle": "subtitles.realistic_worldgen.mob.comb_jelly.hurt",
     "sounds": [
@@ -3683,6 +3445,23 @@
       },
       {
         "name": "realistic_worldgen:ambient/mob_comb_jelly_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.comb_jelly.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.comb_jelly.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_comb_jelly_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_comb_jelly_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_comb_jelly_death_3",
         "stream": false
       }
     ]
@@ -3707,53 +3486,19 @@
       }
     ]
   },
-  "mob.dart_frog.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.dart_frog.death",
+  "mob.dipper.song": {
+    "subtitle": "subtitles.realistic_worldgen.mob.dipper.song",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_dart_frog_death_1",
+        "name": "realistic_worldgen:ambient/mob_dipper_song_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_dart_frog_death_2",
+        "name": "realistic_worldgen:ambient/mob_dipper_song_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_dart_frog_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.dart_frog.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.dart_frog.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_dart_frog_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_dart_frog_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_dart_frog_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.dipper.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.dipper.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_dipper_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_dipper_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_dipper_death_3",
+        "name": "realistic_worldgen:ambient/mob_dipper_song_3",
         "stream": false
       }
     ]
@@ -3775,189 +3520,19 @@
       }
     ]
   },
-  "mob.dipper.song": {
-    "subtitle": "subtitles.realistic_worldgen.mob.dipper.song",
+  "mob.dipper.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.dipper.death",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_dipper_song_1",
+        "name": "realistic_worldgen:ambient/mob_dipper_death_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_dipper_song_2",
+        "name": "realistic_worldgen:ambient/mob_dipper_death_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_dipper_song_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.dwarf_chameleon.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.dwarf_chameleon.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.dwarf_chameleon.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.dwarf_chameleon.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.eel.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.eel.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_eel_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_eel_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_eel_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.eel.flop": {
-    "subtitle": "subtitles.realistic_worldgen.mob.eel.flop",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_eel_flop_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_eel_flop_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_eel_flop_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.eel.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.eel.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_eel_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_eel_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_eel_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.fennec.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.fennec.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_fennec_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_fennec_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_fennec_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.fennec.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.fennec.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_fennec_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_fennec_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_fennec_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.flamingo.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.flamingo.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_flamingo_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_flamingo_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_flamingo_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.flamingo.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.flamingo.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_flamingo_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_flamingo_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_flamingo_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.flounder.flop": {
-    "subtitle": "subtitles.realistic_worldgen.mob.flounder.flop",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_flounder_flop_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_flounder_flop_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_flounder_flop_3",
+        "name": "realistic_worldgen:ambient/mob_dipper_death_3",
         "stream": false
       }
     ]
@@ -3982,6 +3557,43 @@
       }
     ]
   },
+  "mob.pond_snail.withdraw": {
+    "subtitle": "subtitles.realistic_worldgen.mob.pond_snail.withdraw",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_pond_snail_withdraw_1",
+        "stream": false,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_pond_snail_withdraw_2",
+        "stream": false,
+        "attenuation_distance": 8
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_pond_snail_withdraw_3",
+        "stream": false,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "mob.garter_snake.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.garter_snake.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_garter_snake_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_garter_snake_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_garter_snake_hurt_3",
+        "stream": false
+      }
+    ]
+  },
   "mob.garter_snake.death": {
     "subtitle": "subtitles.realistic_worldgen.mob.garter_snake.death",
     "sounds": [
@@ -3999,19 +3611,19 @@
       }
     ]
   },
-  "mob.garter_snake.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.garter_snake.hurt",
+  "mob.giant_isopod.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.giant_isopod.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_garter_snake_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_giant_isopod_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_garter_snake_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_giant_isopod_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_garter_snake_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_giant_isopod_hurt_3",
         "stream": false
       }
     ]
@@ -4033,19 +3645,19 @@
       }
     ]
   },
-  "mob.giant_isopod.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.giant_isopod.hurt",
+  "mob.hagfish.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.hagfish.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_giant_isopod_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_hagfish_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_giant_isopod_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_hagfish_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_giant_isopod_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_hagfish_hurt_3",
         "stream": false
       }
     ]
@@ -4084,40 +3696,6 @@
       }
     ]
   },
-  "mob.hagfish.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.hagfish.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_hagfish_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_hagfish_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_hagfish_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.hagfish.slime": {
-    "subtitle": "subtitles.realistic_worldgen.mob.hagfish.slime",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_hagfish_slime_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_hagfish_slime_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_hagfish_slime_3",
-        "stream": false
-      }
-    ]
-  },
   "mob.hagfish.swim": {
     "subtitle": "subtitles.realistic_worldgen.mob.hagfish.swim",
     "sounds": [
@@ -4138,36 +3716,36 @@
       }
     ]
   },
-  "mob.hedgehog.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.hedgehog.death",
+  "mob.hagfish.slime": {
+    "subtitle": "subtitles.realistic_worldgen.mob.hagfish.slime",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_hedgehog_death_1",
+        "name": "realistic_worldgen:ambient/mob_hagfish_slime_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_hedgehog_death_2",
+        "name": "realistic_worldgen:ambient/mob_hagfish_slime_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_hedgehog_death_3",
+        "name": "realistic_worldgen:ambient/mob_hagfish_slime_3",
         "stream": false
       }
     ]
   },
-  "mob.hedgehog.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.hedgehog.hurt",
+  "mob.herring.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.herring.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_hedgehog_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_herring_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_hedgehog_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_herring_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_hedgehog_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_herring_hurt_3",
         "stream": false
       }
     ]
@@ -4206,23 +3784,6 @@
       }
     ]
   },
-  "mob.herring.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.herring.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_herring_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_herring_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_herring_hurt_3",
-        "stream": false
-      }
-    ]
-  },
   "mob.ice_worm.release": {
     "subtitle": "subtitles.realistic_worldgen.mob.ice_worm.release",
     "sounds": [
@@ -4243,36 +3804,19 @@
       }
     ]
   },
-  "mob.kingfisher.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.kingfisher.death",
+  "mob.krill_swarm.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.krill_swarm.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_kingfisher_death_1",
+        "name": "realistic_worldgen:ambient/mob_krill_swarm_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_kingfisher_death_2",
+        "name": "realistic_worldgen:ambient/mob_krill_swarm_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_kingfisher_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.kingfisher.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.kingfisher.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_kingfisher_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_kingfisher_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_kingfisher_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_krill_swarm_hurt_3",
         "stream": false
       }
     ]
@@ -4294,19 +3838,19 @@
       }
     ]
   },
-  "mob.krill_swarm.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.krill_swarm.hurt",
+  "mob.manta_ray.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.manta_ray.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_krill_swarm_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_manta_ray_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_krill_swarm_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_manta_ray_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_krill_swarm_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_manta_ray_hurt_3",
         "stream": false
       }
     ]
@@ -4324,23 +3868,6 @@
       },
       {
         "name": "realistic_worldgen:ambient/mob_manta_ray_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.manta_ray.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.manta_ray.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_manta_ray_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_manta_ray_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_manta_ray_hurt_3",
         "stream": false
       }
     ]
@@ -4382,6 +3909,23 @@
       }
     ]
   },
+  "mob.marmot.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.marmot.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_marmot_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_marmot_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_marmot_hurt_3",
+        "stream": false
+      }
+    ]
+  },
   "mob.marmot.death": {
     "subtitle": "subtitles.realistic_worldgen.mob.marmot.death",
     "sounds": [
@@ -4399,19 +3943,19 @@
       }
     ]
   },
-  "mob.marmot.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.marmot.hurt",
+  "mob.minnow.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.minnow.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_marmot_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_minnow_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_marmot_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_minnow_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_marmot_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_minnow_hurt_3",
         "stream": false
       }
     ]
@@ -4446,23 +3990,6 @@
       },
       {
         "name": "realistic_worldgen:ambient/mob_minnow_flop_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.minnow.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.minnow.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_minnow_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_minnow_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_minnow_hurt_3",
         "stream": false
       }
     ]
@@ -4507,36 +4034,19 @@
       }
     ]
   },
-  "mob.mudskipper.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.mudskipper.death",
+  "mob.newt.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.newt.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_mudskipper_death_1",
+        "name": "realistic_worldgen:ambient/mob_newt_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_mudskipper_death_2",
+        "name": "realistic_worldgen:ambient/mob_newt_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_mudskipper_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.mudskipper.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.mudskipper.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_mudskipper_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_mudskipper_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_mudskipper_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_newt_hurt_3",
         "stream": false
       }
     ]
@@ -4558,19 +4068,19 @@
       }
     ]
   },
-  "mob.newt.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.newt.hurt",
+  "mob.octopus.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.octopus.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_newt_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_octopus_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_newt_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_octopus_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_newt_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_octopus_hurt_3",
         "stream": false
       }
     ]
@@ -4592,23 +4102,6 @@
       }
     ]
   },
-  "mob.octopus.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.octopus.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_octopus_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_octopus_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_octopus_hurt_3",
-        "stream": false
-      }
-    ]
-  },
   "mob.octopus.jet": {
     "subtitle": "subtitles.realistic_worldgen.mob.octopus.jet",
     "sounds": [
@@ -4626,70 +4119,19 @@
       }
     ]
   },
-  "mob.painted_turtle.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.painted_turtle.death",
+  "mob.pike.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.pike.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_painted_turtle_death_1",
+        "name": "realistic_worldgen:ambient/mob_pike_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_painted_turtle_death_2",
+        "name": "realistic_worldgen:ambient/mob_pike_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_painted_turtle_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.painted_turtle.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.painted_turtle.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_painted_turtle_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_painted_turtle_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_painted_turtle_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.pebble_toad.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.pebble_toad.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_pebble_toad_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_pebble_toad_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_pebble_toad_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.pebble_toad.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.pebble_toad.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_pebble_toad_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_pebble_toad_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_pebble_toad_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_pike_hurt_3",
         "stream": false
       }
     ]
@@ -4724,23 +4166,6 @@
       },
       {
         "name": "realistic_worldgen:ambient/mob_pike_flop_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.pike.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.pike.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_pike_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_pike_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_pike_hurt_3",
         "stream": false
       }
     ]
@@ -4785,56 +4210,19 @@
       }
     ]
   },
-  "mob.pond_snail.withdraw": {
-    "subtitle": "subtitles.realistic_worldgen.mob.pond_snail.withdraw",
+  "mob.pupfish.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.pupfish.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_pond_snail_withdraw_1",
-        "stream": false,
-        "attenuation_distance": 8
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_pond_snail_withdraw_2",
-        "stream": false,
-        "attenuation_distance": 8
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_pond_snail_withdraw_3",
-        "stream": false,
-        "attenuation_distance": 8
-      }
-    ]
-  },
-  "mob.ptarmigan.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.ptarmigan.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_ptarmigan_death_1",
+        "name": "realistic_worldgen:ambient/mob_pupfish_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_ptarmigan_death_2",
+        "name": "realistic_worldgen:ambient/mob_pupfish_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_ptarmigan_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.ptarmigan.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.ptarmigan.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_ptarmigan_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_ptarmigan_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_ptarmigan_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_pupfish_hurt_3",
         "stream": false
       }
     ]
@@ -4873,19 +4261,19 @@
       }
     ]
   },
-  "mob.pupfish.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.pupfish.hurt",
+  "mob.sculpin.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.sculpin.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_pupfish_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_sculpin_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_pupfish_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_sculpin_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_pupfish_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_sculpin_hurt_3",
         "stream": false
       }
     ]
@@ -4920,23 +4308,6 @@
       },
       {
         "name": "realistic_worldgen:ambient/mob_sculpin_flop_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.sculpin.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.sculpin.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_sculpin_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_sculpin_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_sculpin_hurt_3",
         "stream": false
       }
     ]
@@ -4981,36 +4352,19 @@
       }
     ]
   },
-  "mob.seahorse.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.seahorse.death",
+  "mob.shrimp_swarm.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.shrimp_swarm.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_seahorse_death_1",
+        "name": "realistic_worldgen:ambient/mob_shrimp_swarm_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_seahorse_death_2",
+        "name": "realistic_worldgen:ambient/mob_shrimp_swarm_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_seahorse_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.seahorse.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.seahorse.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_seahorse_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_seahorse_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_seahorse_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_shrimp_swarm_hurt_3",
         "stream": false
       }
     ]
@@ -5032,74 +4386,6 @@
       }
     ]
   },
-  "mob.shrimp_swarm.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.shrimp_swarm.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_shrimp_swarm_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_shrimp_swarm_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_shrimp_swarm_hurt_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.sidewinder.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.sidewinder.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_sidewinder_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_sidewinder_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_sidewinder_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.snow_monkey.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.snow_monkey.death",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_snow_monkey_death_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_snow_monkey_death_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_snow_monkey_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.snow_monkey.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.snow_monkey.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_snow_monkey_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_snow_monkey_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_snow_monkey_hurt_3",
-        "stream": false
-      }
-    ]
-  },
   "mob.starfish.release": {
     "subtitle": "subtitles.realistic_worldgen.mob.starfish.release",
     "sounds": [
@@ -5117,6 +4403,23 @@
         "name": "realistic_worldgen:ambient/mob_starfish_release_3",
         "stream": false,
         "attenuation_distance": 8
+      }
+    ]
+  },
+  "mob.sturgeon.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.sturgeon.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_sturgeon_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_sturgeon_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_sturgeon_hurt_3",
+        "stream": false
       }
     ]
   },
@@ -5154,23 +4457,6 @@
       }
     ]
   },
-  "mob.sturgeon.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.sturgeon.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_sturgeon_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_sturgeon_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_sturgeon_hurt_3",
-        "stream": false
-      }
-    ]
-  },
   "mob.sturgeon.swim": {
     "subtitle": "subtitles.realistic_worldgen.mob.sturgeon.swim",
     "sounds": [
@@ -5188,6 +4474,40 @@
         "name": "realistic_worldgen:ambient/mob_sturgeon_swim_3",
         "stream": false,
         "attenuation_distance": 8
+      }
+    ]
+  },
+  "mob.termite.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.termite.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_termite_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_termite_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_termite_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.termite.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.termite.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_termite_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_termite_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_termite_death_3",
+        "stream": false
       }
     ]
   },
@@ -5211,36 +4531,19 @@
       }
     ]
   },
-  "mob.termite.death": {
-    "subtitle": "subtitles.realistic_worldgen.mob.termite.death",
+  "mob.upside_down_jellyfish.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.upside_down_jellyfish.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_termite_death_1",
+        "name": "realistic_worldgen:ambient/mob_upside_down_jellyfish_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_termite_death_2",
+        "name": "realistic_worldgen:ambient/mob_upside_down_jellyfish_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_termite_death_3",
-        "stream": false
-      }
-    ]
-  },
-  "mob.termite.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.termite.hurt",
-    "sounds": [
-      {
-        "name": "realistic_worldgen:ambient/mob_termite_hurt_1",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_termite_hurt_2",
-        "stream": false
-      },
-      {
-        "name": "realistic_worldgen:ambient/mob_termite_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_upside_down_jellyfish_hurt_3",
         "stream": false
       }
     ]
@@ -5262,19 +4565,19 @@
       }
     ]
   },
-  "mob.upside_down_jellyfish.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.upside_down_jellyfish.hurt",
+  "mob.yellow_perch.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.yellow_perch.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_upside_down_jellyfish_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_yellow_perch_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_upside_down_jellyfish_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_yellow_perch_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_upside_down_jellyfish_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_yellow_perch_hurt_3",
         "stream": false
       }
     ]
@@ -5313,19 +4616,19 @@
       }
     ]
   },
-  "mob.yellow_perch.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.yellow_perch.hurt",
+  "mob.yeti_crab_cluster.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.yeti_crab_cluster.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_yellow_perch_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_yeti_crab_cluster_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_yellow_perch_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_yeti_crab_cluster_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_yellow_perch_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_yeti_crab_cluster_hurt_3",
         "stream": false
       }
     ]
@@ -5347,19 +4650,716 @@
       }
     ]
   },
-  "mob.yeti_crab_cluster.hurt": {
-    "subtitle": "subtitles.realistic_worldgen.mob.yeti_crab_cluster.hurt",
+  "mob.burrowing_owl.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.burrowing_owl.hurt",
     "sounds": [
       {
-        "name": "realistic_worldgen:ambient/mob_yeti_crab_cluster_hurt_1",
+        "name": "realistic_worldgen:ambient/mob_burrowing_owl_hurt_1",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_yeti_crab_cluster_hurt_2",
+        "name": "realistic_worldgen:ambient/mob_burrowing_owl_hurt_2",
         "stream": false
       },
       {
-        "name": "realistic_worldgen:ambient/mob_yeti_crab_cluster_hurt_3",
+        "name": "realistic_worldgen:ambient/mob_burrowing_owl_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.burrowing_owl.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.burrowing_owl.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_burrowing_owl_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_burrowing_owl_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_burrowing_owl_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.canyon_wren.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.canyon_wren.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_canyon_wren_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_canyon_wren_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_canyon_wren_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.canyon_wren.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.canyon_wren.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_canyon_wren_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_canyon_wren_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_canyon_wren_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.flamingo.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.flamingo.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_flamingo_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_flamingo_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_flamingo_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.flamingo.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.flamingo.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_flamingo_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_flamingo_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_flamingo_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.kingfisher.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.kingfisher.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_kingfisher_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_kingfisher_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_kingfisher_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.kingfisher.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.kingfisher.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_kingfisher_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_kingfisher_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_kingfisher_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.ptarmigan.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.ptarmigan.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_ptarmigan_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_ptarmigan_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_ptarmigan_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.ptarmigan.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.ptarmigan.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_ptarmigan_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_ptarmigan_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_ptarmigan_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.fennec.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.fennec.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_fennec_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_fennec_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_fennec_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.fennec.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.fennec.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_fennec_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_fennec_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_fennec_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.snow_monkey.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.snow_monkey.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_snow_monkey_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_snow_monkey_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_snow_monkey_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.snow_monkey.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.snow_monkey.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_snow_monkey_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_snow_monkey_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_snow_monkey_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.badger.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.badger.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_badger_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_badger_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_badger_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.hedgehog.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.hedgehog.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_hedgehog_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_hedgehog_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_hedgehog_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.hedgehog.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.hedgehog.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_hedgehog_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_hedgehog_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_hedgehog_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.dart_frog.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.dart_frog.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_dart_frog_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_dart_frog_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_dart_frog_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.dart_frog.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.dart_frog.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_dart_frog_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_dart_frog_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_dart_frog_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.dwarf_chameleon.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.dwarf_chameleon.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.dwarf_chameleon.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.dwarf_chameleon.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_dwarf_chameleon_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.pebble_toad.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.pebble_toad.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_pebble_toad_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_pebble_toad_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_pebble_toad_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.pebble_toad.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.pebble_toad.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_pebble_toad_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_pebble_toad_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_pebble_toad_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.painted_turtle.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.painted_turtle.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_painted_turtle_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_painted_turtle_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_painted_turtle_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.painted_turtle.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.painted_turtle.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_painted_turtle_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_painted_turtle_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_painted_turtle_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.anglerfish.flop": {
+    "subtitle": "subtitles.realistic_worldgen.mob.anglerfish.flop",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_anglerfish_flop_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_anglerfish_flop_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_anglerfish_flop_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.anglerfish.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.anglerfish.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_anglerfish_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_anglerfish_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_anglerfish_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.anglerfish.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.anglerfish.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_anglerfish_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_anglerfish_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_anglerfish_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.archerfish.flop": {
+    "subtitle": "subtitles.realistic_worldgen.mob.archerfish.flop",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_archerfish_flop_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_archerfish_flop_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_archerfish_flop_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.archerfish.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.archerfish.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_archerfish_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_archerfish_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_archerfish_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.archerfish.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.archerfish.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_archerfish_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_archerfish_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_archerfish_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.eel.flop": {
+    "subtitle": "subtitles.realistic_worldgen.mob.eel.flop",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_eel_flop_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_eel_flop_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_eel_flop_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.eel.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.eel.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_eel_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_eel_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_eel_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.eel.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.eel.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_eel_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_eel_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_eel_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.mudskipper.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.mudskipper.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_mudskipper_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_mudskipper_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_mudskipper_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.mudskipper.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.mudskipper.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_mudskipper_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_mudskipper_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_mudskipper_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.seahorse.hurt": {
+    "subtitle": "subtitles.realistic_worldgen.mob.seahorse.hurt",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_seahorse_hurt_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_seahorse_hurt_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_seahorse_hurt_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.seahorse.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.seahorse.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_seahorse_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_seahorse_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_seahorse_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.catfish.flop": {
+    "subtitle": "subtitles.realistic_worldgen.mob.catfish.flop",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_catfish_flop_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_catfish_flop_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_catfish_flop_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.catfish.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.catfish.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_catfish_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_catfish_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_catfish_death_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.flounder.flop": {
+    "subtitle": "subtitles.realistic_worldgen.mob.flounder.flop",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_flounder_flop_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_flounder_flop_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_flounder_flop_3",
+        "stream": false
+      }
+    ]
+  },
+  "mob.sidewinder.death": {
+    "subtitle": "subtitles.realistic_worldgen.mob.sidewinder.death",
+    "sounds": [
+      {
+        "name": "realistic_worldgen:ambient/mob_sidewinder_death_1",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_sidewinder_death_2",
+        "stream": false
+      },
+      {
+        "name": "realistic_worldgen:ambient/mob_sidewinder_death_3",
         "stream": false
       }
     ]

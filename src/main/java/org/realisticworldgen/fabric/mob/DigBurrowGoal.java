@@ -236,7 +236,7 @@ public final class DigBurrowGoal extends Goal {
         if(diggable.test(was)&&!org.realisticworldgen.fabric.RunningWater.releases(level,next)) {
             level.removeBlock(next,false);
             level.setBlock(next,Blocks.AIR.defaultBlockState(),3);
-            level.playSound(null,next,SoundEvents.ROOTED_DIRT_BREAK,SoundSource.NEUTRAL,.8F,.7F);
+            level.playSound(null,next,SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(),SoundSource.NEUTRAL,.8F,.7F);
             if(site!=null) site.cut(level,next,was);
         } else if(diggable.test(was)) {finish(level);return;}
         if(++cut>shape.count) finish(level);

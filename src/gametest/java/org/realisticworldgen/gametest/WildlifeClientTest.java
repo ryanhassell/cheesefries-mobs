@@ -229,7 +229,9 @@ public final class WildlifeClientTest implements FabricClientGameTest {
             server.runCommand("tp @a "+(x+.5)+" "+y+" "+(z-3.5)+" 0 0");
             context.waitTicks(5);
             var heard=new java.util.concurrent.ConcurrentHashMap<String,Integer>();
-            net.minecraft.client.sounds.SoundEventListener monitor=(sound,event,range)->{
+            net.minecraft.client.sounds.SoundEventListener monitor=(sound,event,range,engineLoaded)->{
+                // 26.4.1 also sends callbacks before the engine can actually start playback.
+                if(!engineLoaded)return;
                 var id=sound.getIdentifier();
                 if(id.getNamespace().equals("realistic_worldgen"))heard.merge(id.getPath(),1,Integer::sum);
             };

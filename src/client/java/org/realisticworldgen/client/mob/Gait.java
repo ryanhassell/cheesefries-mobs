@@ -94,7 +94,7 @@ public final class Gait {
          *  duty and the stride cross over smoothly, so a reindeer breaking from a trot into a gallop lengthens its
          *  stride as it goes rather than jumping to a new one. */
         public static Cycle between(float t,Cycle slow,Cycle fast) {
-            float p=Mth.clamp(t,0,1);
+            float p=Math.clamp(t,0,1);
             return new Cycle(p<.5F?slow.pattern():fast.pattern(),
                     Mth.lerp(p,slow.duty(),fast.duty()),Mth.lerp(p,slow.ground(),fast.ground()));
         }
@@ -179,13 +179,13 @@ public final class Gait {
         float most=upperLength+lowerLength,least=Math.abs(upperLength-lowerLength);
         // Never dead straight and never folded flat: both are singular, and a leg that snaps through either reads as a
         // knee popping. A hair inside each end costs nothing and removes the pop entirely.
-        float d=Mth.clamp(want,least+.02F,most-.02F);
+        float d=Math.clamp(want,least+.02F,most-.02F);
         out.over=want-d;
         out.slideZ=out.over*Mth.sin(aim);out.slideY=out.over*Mth.cos(aim);
         float k=kneeForward?1:-1;
-        float hip=(float)Math.acos(Mth.clamp((upperLength*upperLength+d*d-lowerLength*lowerLength)
+        float hip=(float)Math.acos(Math.clamp((upperLength*upperLength+d*d-lowerLength*lowerLength)
                 /(2*upperLength*d),-1,1));
-        float knee=(float)Math.acos(Mth.clamp((upperLength*upperLength+lowerLength*lowerLength-d*d)
+        float knee=(float)Math.acos(Math.clamp((upperLength*upperLength+lowerLength*lowerLength-d*d)
                 /(2*upperLength*lowerLength),-1,1));
         out.upper=aim-k*hip;
         out.lower=k*(Mth.PI-knee);
@@ -235,14 +235,14 @@ public final class Gait {
      *  second of coming to a stop. */
     public static final float SETTLE=.045F;
     /** How much of the gait to show, given the game's {@code walkAnimationSpeed}: see {@link #SETTLE}. */
-    public static float settle(float walkSpeed) {return Mth.clamp(walkSpeed/SETTLE,0,1);}
+    public static float settle(float walkSpeed) {return Math.clamp(walkSpeed/SETTLE,0,1);}
 
     /** The whole step for one leg of a quadruped in one call: where the foot goes, and what the two links must do.
      *
      *  @param amount {@link #settle} of the game's walk speed -- NOT the walk speed itself. */
     public static Foot step(Foot out,Cycle cycle,int index,int legs,float pos,float amount,
             float upperLength,float lowerLength,float stand,float clear,boolean kneeForward) {
-        float a=Mth.clamp(amount,0,1);
+        float a=Math.clamp(amount,0,1);
         path(out,cycle.phase(pos,index,legs),cycle.duty(),cycle.reach()*a,stand,clear*a);
         return solve(out,upperLength,lowerLength,kneeForward);
     }

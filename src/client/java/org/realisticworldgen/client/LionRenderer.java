@@ -1,7 +1,8 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -47,6 +48,6 @@ public final class LionRenderer extends MobRenderer<Lion,LionRenderState,LionMod
         ModelLayerRegistry.registerModelLayer(FEMALE,LionModel::lioness);
         ModelLayerRegistry.registerModelLayer(MALE,LionModel::male);
         ModelLayerRegistry.registerModelLayer(CUB,LionModel::cub);
-        EntityRendererRegistry.register(LionContent.LION,LionRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,LionContent.LION,LionRenderer::new);
     }
 }

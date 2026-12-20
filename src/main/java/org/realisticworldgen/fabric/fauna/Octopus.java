@@ -172,7 +172,7 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
         SkinStates.init(data,SKIN);
         data.define(MODE,(byte)Mode.REST.ordinal());
     }
-    public Mode mode() {return Mode.values()[Mth.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
+    public Mode mode() {return Mode.values()[Math.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
     void setMode(Mode mode) {
         if(mode()==mode) return;
         entityData.set(MODE,(byte)mode.ordinal());
@@ -491,7 +491,7 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     private double hover(BlockPos bed) {
         if(bed==null) return 0;
         double top=bed.getY()+level().getBlockState(bed).getCollisionShape(level(),bed).max(Direction.Axis.Y);
-        return Mth.clamp((top+.02-getY())*.35,-.06,.06);
+        return Math.clamp((top+.02-getY())*.35,-.06,.06);
     }
     private boolean onSand() {
         var bed=bedPos();
@@ -506,7 +506,7 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
         var mode=mode();
         if(mode!=lastMode) {lastMode=mode;modeAge=0;}
         modeAge++;
-        denV=Mth.clamp(denV+Mth.clamp((mode==Mode.DEN?1F:0F)-denV,-.08F,.08F),0,1);
+        denV=Math.clamp(denV+Math.clamp((mode==Mode.DEN?1F:0F)-denV,-.08F,.08F),0,1);
         crawl+=(float)Math.hypot(getX()-xo,getZ()-zo)*CRAWL_PER_BLOCK;
         pounceV=mode==Mode.POUNCE?Math.min(1F,modeAge/(float)POUNCE_TICKS):0F;
         jetV=mode==Mode.JET?Math.min(1F,modeAge/(float)JET_TICKS):0F;

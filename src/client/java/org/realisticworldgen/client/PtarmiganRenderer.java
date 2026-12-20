@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.bird.BirdFlight;
@@ -37,7 +36,7 @@ public final class PtarmiganRenderer extends MobRenderer<Ptarmigan,PtarmiganRend
 
     /** The skin for a coat index (the enum's ordinal) and age. */
     public static Identifier textureFor(int coat,boolean chick) {
-        return chick?CHICK_SKIN:SKINS[Mth.clamp(coat,0,SKINS.length-1)];
+        return chick?CHICK_SKIN:SKINS[Math.clamp(coat,0,SKINS.length-1)];
     }
 
     /** The whole mapping from the animal's contract to the model's state, pure. */

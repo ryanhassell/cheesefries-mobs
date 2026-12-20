@@ -94,7 +94,7 @@ public final class GerenukRenderer extends MobRenderer<Gerenuk,GerenukRenderer.S
             float rear=s.reach*s.reach*(3-2*s.reach);
             float stride=s.walkAnimationPos*(s.isBaby?Gait.babyGround(s.ageScale):1);
             float move=Gait.settle(s.walkAnimationSpeed)*(1-rear);
-            float trot=Mth.clamp((s.walkAnimationSpeed-.54F)*4,0,1);
+            float trot=Math.clamp((s.walkAnimationSpeed-.54F)*4,0,1);
             float bob=move*.21F*Mth.sin(stride*3.35F)+(1-rear)*.07F*Mth.cos(.142F*t+p);
             hornR.visible=hornL.visible=s.horned&&!s.isBaby;
             if(s.isBaby) {
@@ -110,10 +110,10 @@ public final class GerenukRenderer extends MobRenderer<Gerenuk,GerenukRenderer.S
             float cos=Mth.cos(body.xRot),sin=Mth.sin(body.xRot);
             body.y=24-(2*cos-5*sin)-rest+bob;
             neck.xRot=.227F+1.152F*rear+.05F*move*Mth.cos(stride*1.68F)+.025F*bite;
-            float look=(1-rear)*Mth.clamp(s.yRot,-53,53)*Mth.DEG_TO_RAD;
+            float look=(1-rear)*Math.clamp(s.yRot,-53,53)*Mth.DEG_TO_RAD;
             neck.yRot=look*.3F;
             head.yRot=look*.7F+.04F*bite;
-            head.xRot=.035F-1.089F*rear+.04F*bite+(1-rear)*Mth.clamp(s.xRot,-12,21)*Mth.DEG_TO_RAD;
+            head.xRot=.035F-1.089F*rear+.04F*bite+(1-rear)*Math.clamp(s.xRot,-12,21)*Mth.DEG_TO_RAD;
             hornR.xRot=hornL.xRot=-.628F;
             hornR.zRot=.384F;hornL.zRot=-.384F;
             tipR.xRot=tipL.xRot=1.012F;

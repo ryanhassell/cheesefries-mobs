@@ -135,7 +135,7 @@ public final class PuffinRenderer extends MobRenderer<Puffin,PuffinRenderer.Stat
             float pitch=37-33*fly-42*dive-27*bow;
             angle(body,pitch,0,3*stride);
             angle(head,-37+30*fly-7*dive+5*bow-.54F*s.xRot*(1-fly)*(1-bow)+1.5F*breath,
-                    Mth.clamp(s.yRot,-36,36)*(1-fly)*(1-bow),0);
+                    Math.clamp(s.yRot,-36,36)*(1-fly)*(1-bow),0);
             angle(bill,-7-8*bow,0,0);
             angle(tip,-22,0,0);
             angle(tail,-4+3*breath-8*dive,0,0);

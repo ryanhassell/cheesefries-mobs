@@ -49,7 +49,7 @@ public final class HippoContent {
             .sized(Hippo.WIDE,Hippo.TALL).eyeHeight(Hippo.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("hippo")));
     public static final Item HIPPO_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("hippo_spawn_egg"))).spawnEgg(HIPPO));
+            .setId(ResourceKey.create(Registries.ITEM,id("hippo_spawn_egg"))).spawns(HIPPO).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn: a pod of 2 to 4, fairly common in the river lists; the land stock tops it up (1.0: 6 / 6 / 3-6). */
     static final int WEIGHT=6,LEAST=2,MOST=4;

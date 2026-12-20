@@ -153,7 +153,7 @@ public final class CondorSoarGoal extends Goal {
         if(Math.hypot(v.x,v.z)<.01) return;
         float yaw=(float)(Mth.atan2(v.z,v.x)*Mth.RAD_TO_DEG)-90;
         bird.setYRot(yaw);bird.yBodyRot=yaw;bird.yHeadRot=yaw;
-        bird.setXRot((float)Mth.clamp(-v.y*90,-35,35));
+        bird.setXRot((float)Math.clamp(-v.y*90,-35,35));
     }
 
     /** The wind at the bird, read every {@link #WIND_EVERY} ticks (the weather sample is not free); calm when there is none. */

@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -132,7 +131,7 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
         data.define(BODY,(byte)1);
         data.define(SHUT,false);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public byte shell() {return entityData.get(SHELL);}
     public byte body() {return entityData.get(BODY);}
     /** Whether the animal no longer fits what it is wearing, which is what starts everything else. */
@@ -179,9 +178,9 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
     private void ease() {
         hideO=hide;bareO=bare;reachO=reach;
         var state=working();
-        hide=Mth.clamp(hide+Mth.clamp((withdrawn()?1:0)-hide,-.09F,.09F),0,1);
-        bare=Mth.clamp(bare+Mth.clamp((state==Work.SWAP?1:0)-bare,-.10F,.10F),0,1);
-        reach=Mth.clamp(reach+Mth.clamp((state==Work.REACH?1:0)-reach,-.07F,.07F),0,1);
+        hide=Math.clamp(hide+Math.clamp((withdrawn()?1:0)-hide,-.09F,.09F),0,1);
+        bare=Math.clamp(bare+Math.clamp((state==Work.SWAP?1:0)-bare,-.10F,.10F),0,1);
+        reach=Math.clamp(reach+Math.clamp((state==Work.REACH?1:0)-reach,-.07F,.07F),0,1);
     }
 
     /** Walking about. Only a crab that has outgrown its shell looks for another, and it looks at most once every
@@ -344,8 +343,8 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
-        entityData.set(SHELL,(byte)Mth.clamp(input.getIntOr("Shell",1),NAKED,BIGGEST));
-        entityData.set(BODY,(byte)Mth.clamp(input.getIntOr("Body",1),0,BIGGEST));
+        entityData.set(SHELL,(byte)Math.clamp(input.getIntOr("Shell",1),NAKED,BIGGEST));
+        entityData.set(BODY,(byte)Math.clamp(input.getIntOr("Body",1),0,BIGGEST));
         grow=input.getIntOr("Grow",GROW);
         mind().load(input);
         // Nothing is resumed mid-swap: a crab loaded out of a shell it was halfway into starts again where it stands.

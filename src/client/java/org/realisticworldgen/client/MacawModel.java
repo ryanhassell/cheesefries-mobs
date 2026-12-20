@@ -86,7 +86,7 @@ public final class MacawModel extends EntityModel<FlockRenderState> {
             float beat=(float)Math.sin(s.ageInTicks*.96F+phase),unit=Mth.DEG_TO_RAD;
             body.xRot=unit*(air?-1+3*beat:-12+24*nibble);
             body.y-=.55F*nibble;
-            body.zRot=air?Mth.clamp(-s.turn*2,-.42F,.42F)+peek*.06F:0;
+            body.zRot=air?Math.clamp(-s.turn*2,-.42F,.42F)+peek*.06F:0;
             head.xRot=unit*(air?16:12+20*nibble);
             head.yRot=peek*(air?.08F:wall?.13F:.44F);
             bill.xRot=(10+8*nibble)*unit;

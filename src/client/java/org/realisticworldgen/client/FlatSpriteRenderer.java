@@ -2,7 +2,8 @@ package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -155,12 +156,12 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
 
     /** Registers the one renderer for a sprite type with its strip. */
     public static <T extends FlatSprite> void register(EntityType<T> type,Strip strip) {
-        EntityRendererRegistry.register(type,context->new FlatSpriteRenderer(context,strip));
+        EntityRenderers.register(ENTITY_RENDERER,type,context->new FlatSpriteRenderer(context,strip));
     }
 
     /** SF2-26: registers the one renderer for a sprite type that has several strips (the starfish). */
     public static <T extends FlatSprite> void register(EntityType<T> type,Strip[] variants) {
-        EntityRendererRegistry.register(type,context->new FlatSpriteRenderer(context,variants));
+        EntityRenderers.register(ENTITY_RENDERER,type,context->new FlatSpriteRenderer(context,variants));
     }
 
     /** The sprites of this build (the earthworm registers its own from SF-17). */

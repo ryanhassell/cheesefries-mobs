@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -161,7 +160,7 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
 
     // ---------------------------------------------------------------- the render contract
 
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),0,Work.values().length-1)];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
     /** Whether the fleece is off: a skin flag, not a state. */
     public boolean shorn() {return entityData.get(SHORN);}
     /** Whether it is a male (the only sex that leads). */
@@ -272,7 +271,7 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
     @Override public double stand() {return isBaby()?CRIA_STAND:GROWN_STAND;}
     @Override public double gallop() {
         double health=getHealth()/Math.max(1,getMaxHealth());
-        return (isBaby()?CRIA_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+        return (isBaby()?CRIA_GALLOP:GROWN_GALLOP)*(.55+.45*Math.clamp(health,0,1));
     }
     @Override public boolean holding() {return false;}
     /** Told the pack is on the herd: it knows, at once, and the wary goal bunches and runs it. */

@@ -34,7 +34,7 @@ public final class PerchersContent {
     }
     private static Item egg(String id,Supplier<EntityType<? extends Mob>> type) {
         return new SpawnEggItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,
-                Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,id+"_spawn_egg"))).spawnEgg(type.get()));
+                Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,id+"_spawn_egg"))).spawns(type.get()).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     }
 
     /** 2.1: ptarmigan .45 x .55. */

@@ -164,7 +164,7 @@ public final class Dragonfly extends PathfinderMob implements SmallFauna {
         setDeltaMovement(velocity);
         if(velocity.horizontalDistanceSqr()>.00025) {
             float heading=(float)(Math.atan2(velocity.z,velocity.x)*Mth.RAD_TO_DEG)-90;
-            float turn=Mth.clamp(Mth.wrapDegrees(heading-getYRot()),-27F,27F);
+            float turn=Math.clamp(Mth.wrapDegrees(heading-getYRot()),-27F,27F);
             setYRot(getYRot()+turn);
             yHeadRot=yBodyRot=getYRot();
         }
@@ -180,7 +180,7 @@ public final class Dragonfly extends PathfinderMob implements SmallFauna {
         super.aiStep();
         if(level().isClientSide()) {
             airO=air;
-            air=Mth.clamp(air+(flight()==Flight.PERCH?-.16F:.25F),0,1);
+            air=Math.clamp(air+(flight()==Flight.PERCH?-.16F:.25F),0,1);
         }
     }
 }

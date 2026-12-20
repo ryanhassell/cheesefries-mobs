@@ -266,14 +266,14 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
     @Override public void setupAnim(PenguinRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float up=Mth.clamp(state.upright,0,1),flat=Mth.clamp(state.belly,0,1),wet=Mth.clamp(state.wet,0,1);
-        float brood=Mth.clamp(state.brood,0,1),stone=Mth.clamp(state.pebble,0,1);
-        float huddle=Mth.clamp(state.huddle,0,1),call=Mth.clamp(state.call,0,1),hop=Mth.clamp(state.hop,0,1);
-        float arc=Mth.clamp(state.arc,0,1),dive=Mth.clamp(state.dive,0,1);
-        float beg=Mth.clamp(state.beg,0,1),shelter=Mth.clamp(state.shelter,0,1),pouch=Mth.clamp(state.pouch,0,1);
+        float up=Math.clamp(state.upright,0,1),flat=Math.clamp(state.belly,0,1),wet=Math.clamp(state.wet,0,1);
+        float brood=Math.clamp(state.brood,0,1),stone=Math.clamp(state.pebble,0,1);
+        float huddle=Math.clamp(state.huddle,0,1),call=Math.clamp(state.call,0,1),hop=Math.clamp(state.hop,0,1);
+        float arc=Math.clamp(state.arc,0,1),dive=Math.clamp(state.dive,0,1);
+        float beg=Math.clamp(state.beg,0,1),shelter=Math.clamp(state.shelter,0,1),pouch=Math.clamp(state.pouch,0,1);
         float speed=Math.min(1,state.walkAnimationSpeed),pos=state.walkAnimationPos;
-        var cycle=Gait.Cycle.between(Mth.clamp((speed-.10F)/.12F,0,1),WADDLE,HURRY);
-        float hurry=Mth.clamp((cycle.ground()-WADDLE.ground())/(HURRY.ground()-WADDLE.ground()),0,1);
+        var cycle=Gait.Cycle.between(Math.clamp((speed-.10F)/.12F,0,1),WADDLE,HURRY);
+        float hurry=Math.clamp((cycle.ground()-WADDLE.ground())/(HURRY.ground()-WADDLE.ground()),0,1);
         float drive=Gait.settle(speed)*up*(1-huddle*.7F);
         float still=up*(1-drive)*(1-brood)*(1-beg)*(1-shelter);
         float breath=MobAnimations.breathe(t,young?.09F:.062F,own);
@@ -294,7 +294,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         // ---- THE HOP OUT: nose up out of the water, stood on end by the leap, feet first onto the ice ----
         float leap=hop>0&&hop<1?1:0;
         float rise=leap*MobAnimations.ease(Math.min(hop/.35F,1));
-        float land=leap*MobAnimations.ease(Mth.clamp((hop-.65F)/.35F,0,1));
+        float land=leap*MobAnimations.ease(Math.clamp((hop-.65F)/.35F,0,1));
 
         // ---- THE BODY ----
         float roll=Gait.roll(cycle,pos,2)*drive;
@@ -355,7 +355,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         pebble.xScale=pebble.yScale=pebble.zScale=stone;
         pebble.zRot=stone*.22F*Mth.sin(t*.14F+own);
         if(egg!=null) {
-            float carried=Mth.clamp(state.egg,0,1)*up;
+            float carried=Math.clamp(state.egg,0,1)*up;
             egg.xScale=egg.yScale=egg.zScale=carried;
             egg.visible=carried>.01F;
         }
@@ -365,9 +365,9 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         // bulges and the hand straightened back down it, the blade tipped a little back. Out walking for balance, out
         // and rowing on a toboggan, beating in the water, flung out in the leap, waving slowly in the display, and
         // fluttering in a chick that begs.
-        float open=Mth.clamp(.04F*BirdAnimations.ruffle(t*.0045F+own)*still
+        float open=Math.clamp(.04F*BirdAnimations.ruffle(t*.0045F+own)*still
                 +drive*(.10F+.12F*hurry)+flat*.55F+wet*.95F+arc*.3F+rise*.45F+land*.20F+call*.40F+beg*.30F,0,1);
-        float lying=1-Mth.clamp(open*1.6F,0,1);
+        float lying=1-Math.clamp(open*1.6F,0,1);
         for(int s=0;s<2;s++) {
             int side=s==0?1:-1;
             var f=flippers[s];

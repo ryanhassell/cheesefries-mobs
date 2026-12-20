@@ -74,7 +74,7 @@ public class CraterSnowGoal extends Goal {
         if(mob.level() instanceof ServerLevel server&&timer%6==0)
             server.sendParticles(ParticleTypes.SNOWFLAKE,at.getX()+.5,at.getY()+.35,at.getZ()+.5,
                     6,.35,.12,.35,.02);
-        if(timer%18==0) mob.playSound(SoundEvents.SNOW_BREAK,.45F,1.1F+mob.getRandom().nextFloat()*.3F);
+        if(timer%18==0) mob.playSound(SoundEvents.SNOW.breakSound().orElseThrow().value(),.45F,1.1F+mob.getRandom().nextFloat()*.3F);
         if(timer>=DIG_TICKS) {
             crater((ServerLevel)mob.level(),at);
             fed=FED+mob.getRandom().nextInt(FED_SPREAD);
@@ -124,7 +124,7 @@ public class CraterSnowGoal extends Goal {
                 break;
             }
         }
-        level.playSound(null,middle,SoundEvents.SNOW_BREAK,net.minecraft.sounds.SoundSource.NEUTRAL,.7F,.8F);
+        level.playSound(null,middle,SoundEvents.SNOW.breakSound().orElseThrow().value(),net.minecraft.sounds.SoundSource.NEUTRAL,.7F,.8F);
     }
     /** One column of the dish. A drift (a full snow block or powder snow) is cut down to a layer first, because a
      *  crater in a metre of snow is still a crater and not a pit to the bedrock. */
