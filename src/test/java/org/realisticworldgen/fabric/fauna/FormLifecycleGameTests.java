@@ -192,6 +192,118 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void yakPackKeepsContentsAndDropsThemOnce(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        var yak=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        yak.snapTo(center(helper));
+        yak.tameWithName(owner);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.CHEST,2));
+        owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(yak.hasChest()&&owner.getMainHandItem().getCount()==1,"one chest attached");
+        helper.assertTrue(yak.getSlot(500).set(new ItemStack(Items.DIAMOND,7)),"pack loaded");
+        owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(owner.getMainHandItem().getCount()==1,"spare chest preserved");
+        var restored=(Yak)reload(helper,yak);
+        helper.assertTrue(restored.hasChest()&&restored.getOwnerReference().matches(owner)
+                &&restored.getSlot(500).get().getCount()==7,"pack and owner restored");
+        helper.assertTrue(level.addFreshEntity(restored),"restored yak added");
+        restored.hurtServer(level,level.damageSources().genericKill(),1000);
+        int chests=0,diamonds=0;
+        for(var drop:level.getEntitiesOfClass(ItemEntity.class,restored.getBoundingBox().inflate(3))) {
+            var stack=drop.getItem();
+            if(stack.is(Items.CHEST)) chests+=stack.getCount();
+            if(stack.is(Items.DIAMOND)) diamonds+=stack.getCount();
+            drop.discard();
+        }
+        helper.assertTrue(chests==1&&diamonds==7,"chests "+chests+" diamonds "+diamonds);
+        restored.discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void chestDoesNotBlockTheYaksOffhandMeal(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        var yak=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        yak.snapTo(center(helper));
+        yak.tameWithName(owner);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.CHEST));
+        owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(yak.hasChest(),"pack attached");
+        owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.WHEAT,2));
+        boolean blocked=owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction();
+        if(!blocked) owner.interactOn(yak,InteractionHand.OFF_HAND,Vec3.ZERO);
+        helper.assertTrue(!blocked&&yak.isInLove()&&owner.getOffhandItem().getCount()==1,
+                "offhand wheat reaches packed yak, blocked="+blocked+" love="+yak.isInLove()+" left="+owner.getOffhandItem().getCount());
+        helper.succeed();
+    }
+
+    @GameTest
+    public void boardingOnTheLastTickCancelsYakBirth(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper));
+        var first=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var second=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        first.snapTo(center(helper));
+        second.snapTo(center(helper).add(1.5,0,0));
+        for(var yak:new Yak[]{first,second}) {
+            helper.assertTrue(level.addFreshEntity(yak),"parent added");
+            yak.tameWithName(player);
+            yak.setInLove(player);
+        }
+        var goal=first.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(net.minecraft.world.entity.ai.goal.BreedGoal.class::isInstance).findFirst().orElseThrow();
+        helper.assertTrue(goal.canUse(),"courtship begins");
+        goal.start();
+        // BreedGoal runs every other tick. Its adjusted 60-tick delay is 30 calls.
+        for(int i=0;i<29;i++) goal.tick();
+        helper.assertTrue(first.isInLove()&&second.isInLove(),"both still courting before boarding");
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        boat.snapTo(second.position());
+        helper.assertTrue(second.startRiding(boat),"one parent boarded");
+        goal.tick();
+        goal.stop();
+        helper.assertTrue(first.isInLove()&&second.isInLove()
+                &&level.getEntitiesOfClass(Yak.class,first.getBoundingBox().inflate(3),Yak::isBaby).isEmpty(),
+                "boarding prevents a last-tick birth and cooldown");
+        second.stopRiding();
+        second.snapTo(first.position().add(1.5,0,0));
+        helper.assertTrue(goal.canUse(),"courtship can resume on land");
+        goal.start();
+        for(int i=0;i<30;i++) goal.tick();
+        goal.stop();
+        helper.assertTrue(level.getEntitiesOfClass(Yak.class,first.getBoundingBox().inflate(3),Yak::isBaby).size()==1,
+                "one calf on land");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void boardingABoatInterruptsYakBreeding(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper));
+        var first=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var second=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        for(var yak:new Yak[]{first,second}) {
+            yak.snapTo(center(helper));
+            yak.tameWithName(player);
+            yak.setInLove(player);
+        }
+        helper.assertTrue(first.canMate(second),"two tamed adults ready");
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        boat.snapTo(center(helper));
+        helper.assertTrue(second.startRiding(boat),"adult boarded");
+        helper.assertFalse(first.canMate(second)||second.canMate(first),"neither parent can mate during transport");
+        helper.succeed();
+    }
+
+    @GameTest
     public void distantWoodratKeepsItsTrinketUntilReleased(GameTestHelper helper) {
         var level=helper.getLevel();
         var watcher=helper.makeMockServerPlayerInLevel();
