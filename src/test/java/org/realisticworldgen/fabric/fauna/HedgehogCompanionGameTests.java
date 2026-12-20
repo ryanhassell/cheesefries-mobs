@@ -242,6 +242,39 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void aPassengerCannotPrickFeetOnTheGround(GameTestHelper helper) {
+        var at=floor(helper);
+        var hog=add(helper,at);
+        var walker=player(helper,at);
+        curl(hog);
+        var boat=EntityTypes.OAK_BOAT.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        boat.snapTo(at);
+        helper.assertTrue(hog.startRiding(boat),"pet boarded");
+        var health=walker.getHealth();
+        hog.playerTouch(walker);
+        helper.assertTrue(walker.getHealth()==health,"boarded hedgehog is no longer underfoot");
+        hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void curledOwnerAndStrangerContactsAreIndependent(GameTestHelper helper) {
+        var at=floor(helper);
+        var hog=add(helper,at);
+        var owner=player(helper,at);
+        var guest=player(helper,at);
+        hog.tame(owner);
+        curl(hog);
+        for(var walker:List.of(owner,guest)) {
+            float health=walker.getHealth();
+            hog.playerTouch(walker);
+            helper.assertTrue(walker.getHealth()==health-Hedgehog.THORNS_DAMAGE,"one prick per walker");
+        }
+        hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
     public void onlyFeetOnCurledSpinesHurt(GameTestHelper helper) {
         var at=floor(helper);
         var hog=add(helper,at);

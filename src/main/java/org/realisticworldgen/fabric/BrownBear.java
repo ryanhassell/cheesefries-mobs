@@ -1086,6 +1086,15 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         } else if(!grounded||combProgress(0)>=1) putDownComb();
     }
 
+    @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
+        // Vanilla handles leads, leash transfers and shears before mobInteract sees the click.
+        if(isTame()&&!isOwnedBy(player)) {
+            var stack=player.getItemInHand(hand);
+            if(stack.is(Items.LEAD)||stack.is(Items.SHEARS)||player.isSecondaryUseActive()) return InteractionResult.PASS;
+        }
+        return super.interact(player,hand,location);
+    }
+
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         ItemStack held=player.getItemInHand(hand);

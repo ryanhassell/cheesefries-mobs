@@ -513,6 +513,15 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         }
     }
 
+    @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
+        // Vanilla handles leads, leash transfers and shears before mobInteract sees the click.
+        if(isTame()&&!isOwnedBy(player)) {
+            var stack=player.getItemInHand(hand);
+            if(stack.is(Items.LEAD)||stack.is(Items.SHEARS)||player.isSecondaryUseActive()) return InteractionResult.PASS;
+        }
+        return super.interact(player,hand,location);
+    }
+
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         var held=player.getItemInHand(hand);
@@ -649,7 +658,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
 
     @Override public void playerTouch(Player player) {
         super.playerTouch(player);
-        if(!(level() instanceof ServerLevel server)||!isAlive()||!player.isAlive()||player.isSpectator()
+        if(!(level() instanceof ServerLevel server)||!isAlive()||isPassenger()||!player.isAlive()||player.isSpectator()
                 ||player.isCreative()||player.isPassenger()||player.getAbilities().flying) return;
         if(touchesSpines(rolled(),ball(),onShoulder(),onGround()&&player.onGround(),getBoundingBox(),player.getBoundingBox())
                 &&contacts.touch(player.getUUID(),tickCount))

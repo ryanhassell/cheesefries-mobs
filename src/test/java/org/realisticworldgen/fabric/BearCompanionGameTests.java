@@ -429,6 +429,35 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void anotherPlayerCannotLeadOrUnleashAPet(GameTestHelper helper) {
+        var at=floor(helper);
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at);guest.snapTo(at);
+        for(var pet:List.<net.minecraft.world.entity.TamableAnimal>of(
+                BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.COMMAND),
+                BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND),
+                org.realisticworldgen.fabric.fauna.FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.COMMAND))) {
+            pet.snapTo(at.add(1,0,0));
+            pet.tame(owner);
+            guest.setItemInHand(MAIN_HAND,new ItemStack(Items.LEAD));
+            guest.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(!pet.isLeashed()&&guest.getMainHandItem().getCount()==1,"guest cannot lead "+pet.getType());
+            owner.setItemInHand(MAIN_HAND,new ItemStack(Items.LEAD));
+            owner.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(pet.getLeashHolder()==owner&&owner.getMainHandItem().isEmpty(),"owner can lead pet");
+            guest.setItemInHand(MAIN_HAND,new ItemStack(Items.SHEARS));
+            guest.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(pet.getLeashHolder()==owner&&guest.getMainHandItem().getDamageValue()==0,
+                    "guest cannot cut owner's lead");
+            owner.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertFalse(pet.isLeashed(),"owner can release pet");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void onlyOwnerCanSpendHoneyOnABear(GameTestHelper helper) {
         var at=floor(helper);
         var owner=helper.makeMockServerPlayer(GameType.SURVIVAL);
