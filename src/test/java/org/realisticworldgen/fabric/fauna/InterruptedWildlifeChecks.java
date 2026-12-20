@@ -140,6 +140,73 @@ public final class InterruptedWildlifeChecks {
         helper.succeed();
     }
 
+    public static void jacanaShelterReloads(GameTestHelper helper) {shelter(helper,"reload");}
+    public static void jacanaKeepsSmallerSibling(GameTestHelper helper) {shelter(helper,"grown");}
+    public static void jacanaStopsWhenLeashed(GameTestHelper helper) {shelter(helper,"lead");}
+    public static void jacanaDoesNotTakeLeashedChick(GameTestHelper helper) {shelter(helper,"chick");}
+    public static void jacanaCarriesAndReleasesBoth(GameTestHelper helper) {shelter(helper,"normal");}
+
+    private static void shelter(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var adult=JacanaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        adult.snapTo(at);
+        adult.setOnGround(true);
+        var visitor=helper.makeMockPlayer(GameType.SURVIVAL);
+        visitor.snapTo(at.add(3,0,0));
+        var first=JacanaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var second=JacanaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var collect=adult.getGoalSelector().getAvailableGoals().stream().filter(g->g.getPriority()==1)
+                .findFirst().orElseThrow().getGoal();
+        try {
+            helper.assertTrue(level.addFreshEntity(visitor),"survival visitor in world");
+            for(var chick:java.util.List.of(first,second)) {
+                chick.setAge(-500);
+                chick.snapTo(at);
+                helper.assertTrue(level.addFreshEntity(chick),"chick in world");
+            }
+            helper.assertTrue(collect.canUse(),"visitor nearby");
+            collect.start();
+            if(change.equals("lead"))adult.setLeashedTo(visitor,false);
+            if(change.equals("chick"))first.setLeashedTo(visitor,false);
+            collect.tick();
+            if(change.equals("lead")) {
+                helper.assertFalse(adult.isVehicle(),"leashed parent cannot collect chicks");
+            } else if(change.equals("chick")) {
+                helper.assertTrue(first.isLeashed()&&!first.isPassenger()&&second.getVehicle()==adult,"leave tethered chick alone");
+            } else {
+                helper.assertTrue(adult.getPassengers().size()==2,"both chicks under wings");
+                adult.setNoAi(true);
+                if(change.equals("grown")) {
+                    first.setAge(0);
+                    adult.aiStep();
+                    helper.assertTrue(!first.isPassenger()&&second.getVehicle()==adult,"growing up only releases that chick");
+                } else if(change.equals("reload")) {
+                    adult.tickCount+=40;
+                    var copy=(Jacana)reload(helper,adult);
+                    helper.assertTrue(copy.getPassengers().size()==2,"both chick passengers restored");
+                    copy.aiStep();
+                    helper.assertTrue(copy.getPassengers().size()==2,"shelter continues on first loaded tick");
+                    copy.tickCount+=63;
+                    copy.aiStep();
+                    helper.assertTrue(copy.getPassengers().size()==2,"shelter keeps both chicks for the remaining time");
+                    copy.tickCount+=2;
+                    copy.aiStep();
+                    helper.assertFalse(copy.isVehicle(),"remaining shelter time runs out without a new goal");
+                } else {
+                    collect.stop();
+                    helper.assertFalse(first.isPassenger()||second.isPassenger(),"shelter ended");
+                }
+            }
+        } finally {
+            collect.stop();
+            first.discard();
+            second.discard();
+            visitor.discard();
+        }
+        helper.succeed();
+    }
+
     public static void wolfStopsForRuleChange(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"rule");}
     public static void wolfLeavesNamedMeat(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"name");}
     public static void wolfRespectsReturningOwner(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"owner");}

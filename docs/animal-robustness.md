@@ -337,6 +337,21 @@ Six cases failed in the initial 23-check run. Two more cases cover the
 start of the approach with a lead or a distant parent. All 25 checks
 passed, including passenger-tree reloads and Fabric's built-in check.
 
+## Jacana chicks sheltering under a wing
+
+The first server tick after a passenger-tree reload ejected both
+chicks because the release time was missing. Saving now preserves
+the remaining shelter time, capped at 104 ticks. Saves without this
+field keep the previous immediate release. A chick that grows up
+leaves independently. Attaching a lead to the adult before pickup
+stops the gathering tick.
+
+Three of five new tests failed before the change. The isolated
+30-check run passed, including a save 40 ticks into shelter and
+checks immediately after loading and on both sides of the timeout.
+The fixture uses a survival player in the test level because the 26.3
+in-level server mock always reports creative mode.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
