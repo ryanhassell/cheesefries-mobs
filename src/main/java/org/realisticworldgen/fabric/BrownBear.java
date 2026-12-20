@@ -989,17 +989,19 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     // ---------------------------------------------------------------- the client's easing
 
     @Override public void aiStep() {
+        // Age only marks that existed before this step. A raid or berry harvest during AI
+        // starts with the same full lifetime as food handed to the bear between steps.
+        if(!level().isClientSide()&&entityData.get(RESIDUE)!=0) {
+            if(stickyTicks>0) stickyTicks--;
+            if(honeyPawsTicks>0) honeyPawsTicks--;
+            if(berryFaceTicks>0) berryFaceTicks--;
+            if(berryPawsTicks>0) berryPawsTicks--;
+        }
         super.aiStep();
         if(!level().isClientSide()) {
             if(honeyRest>0) honeyRest--;
             if(entityData.get(RESIDUE)!=0) {
                 if(isInWater()) stickyTicks=honeyPawsTicks=berryFaceTicks=berryPawsTicks=0;
-                else {
-                    if(stickyTicks>0) stickyTicks--;
-                    if(honeyPawsTicks>0) honeyPawsTicks--;
-                    if(berryFaceTicks>0) berryFaceTicks--;
-                    if(berryPawsTicks>0) berryPawsTicks--;
-                }
                 syncResidue();
             }
             if(waitingForGround>0||isEatingComb()) updateComb();
