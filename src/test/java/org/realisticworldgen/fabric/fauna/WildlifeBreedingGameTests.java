@@ -35,11 +35,27 @@ import org.realisticworldgen.fabric.bird.NestClaims;
 import org.realisticworldgen.fabric.bird.NestingGoal;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
+import org.realisticworldgen.fabric.mob.ScavengeChecks;
 import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    @GameTest
+    public void wolvesEatOnlyThePieceTheyTook(GameTestHelper helper) {ScavengeChecks.meal(helper,"occupied");}
+    @GameTest
+    public void removedMouthfulCannotFeedAWolf(GameTestHelper helper) {ScavengeChecks.meal(helper,"removed");}
+    @GameTest
+    public void replacementMeatSurvivesInterruptedChewing(GameTestHelper helper) {ScavengeChecks.meal(helper,"replacement");}
+    @GameTest
+    public void deadWolfCannotFinishEating(GameTestHelper helper) {ScavengeChecks.meal(helper,"dead");}
+    @GameTest
+    public void tamedWolfLeavesMeatOnTheGround(GameTestHelper helper) {ScavengeChecks.meal(helper,"tamed");}
+    @GameTest
+    public void wolfCannotEatAPlayersPickup(GameTestHelper helper) {ScavengeChecks.meal(helper,"pickup");}
+    @GameTest
+    public void wildWolfCanStillEat(GameTestHelper helper) {ScavengeChecks.meal(helper,"ordinary");}
+
     @GameTest
     public void wolvesStopForNamedPrey(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"named");}
     @GameTest
