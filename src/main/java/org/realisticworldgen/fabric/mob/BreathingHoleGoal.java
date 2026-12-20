@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import org.realisticworldgen.fabric.RunningWater;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -84,6 +85,7 @@ public class BreathingHoleGoal extends Goal {
      *  lid on it. Written here rather than read off a heightmap because a heightmap answers for the whole column and
      *  this question is about the water the animal is actually in. */
     public static BlockPos lid(LevelReader level,BlockPos from) {
+        if(!level.hasChunkAt(from.getX(),from.getZ())) return null;
         var cursor=new BlockPos.MutableBlockPos().set(from);
         for(int i=0;i<CEILING;i++) {
             cursor.move(0,1,0);
@@ -94,7 +96,7 @@ public class BreathingHoleGoal extends Goal {
     /** Whether a column is an open hole: water at the surface with ice round it. This is the thing a player sees
      *  from the ice and the thing another animal of the pod looks for. */
     public static boolean open(LevelReader level,BlockPos at) {
-        if(!level.getFluidState(at).is(FluidTags.WATER)) return false;
+        if(!RunningWater.loaded(level,at)||!level.getFluidState(at).is(FluidTags.WATER)) return false;
         if(!level.getBlockState(at.above()).isAir()) return false;
         for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL)
             if(level.getBlockState(at.relative(side)).is(BlockTags.ICE)) return true;
@@ -107,10 +109,17 @@ public class BreathingHoleGoal extends Goal {
         if(--search>0) return false;
         search=MobBehaviour.SEARCH_EVERY;
         // The pod's own hole first, then any open hole within reach, and only then a new one.
-        if(mob instanceof MobBehaviour.Keeps keeps&&keeps.kept()!=null
-                &&keeps.kept().closerThan(mob.blockPosition(),reach*2)) {hole=keeps.kept();return true;}
+        if(mob instanceof MobBehaviour.Keeps keeps&&keeps.kept()!=null) {
+            var saved=keeps.kept();
+            if(saved.closerThan(mob.blockPosition(),reach*2)&&(open(mob.level(),saved)||mayCut(saved))) {
+                hole=saved;
+                return true;
+            }
+            keeps.keep(null);
+        }
         hole=found(mob.level(),mob.blockPosition(),reach);
-        if(hole==null) hole=choose(mob.level(),mob.blockPosition(),reach);
+        if(hole==null&&mob.level() instanceof ServerLevel level&&NaturalSite.griefing(level))
+            hole=choose(level,mob.blockPosition(),reach);
         if(hole==null) return false;
         if(mob instanceof MobBehaviour.Keeps keeps) keeps.keep(hole);
         return true;
@@ -119,6 +128,8 @@ public class BreathingHoleGoal extends Goal {
      *  this is a ring walk and not a volume scan. */
     private static BlockPos found(Level level,BlockPos from,int reach) {
         var cursor=new BlockPos.MutableBlockPos();
+        var above=lid(level,from);
+        if(above!=null&&open(level,above.below())) return above.below();
         for(int r=2;r<=reach;r+=2) {
             for(int k=0;k<12;k++) {
                 double angle=k*Math.PI/6;
@@ -133,37 +144,45 @@ public class BreathingHoleGoal extends Goal {
     /** Somewhere to cut a new one: a lid of ICE over water deep enough to be worth surfacing in. Anything that is
      *  not ice -- a floe of packed ice, a boat, the underside of a cliff -- is left alone, because R364's animal
      *  breaks a skin of ice and is not a tunnelling machine. */
-    private static BlockPos choose(Level level,BlockPos from,int reach) {
+    private boolean mayCut(BlockPos at) {
+        return mob.level() instanceof ServerLevel level&&NaturalSite.griefing(level)
+                &&canOpen(level,at)&&level.getWorldBorder().isWithinBounds(at)
+                &&mob.mayInteract(level,at)&&level.mayInteract(mob,at);
+    }
+    private BlockPos choose(Level level,BlockPos from,int reach) {
         var cursor=new BlockPos.MutableBlockPos();
         for(int r=1;r<=reach;r+=2) for(int k=0;k<8;k++) {
             double angle=k*Math.PI/4+r;
             cursor.set(from.getX()+(int)Math.round(Math.cos(angle)*r),from.getY(),from.getZ()+(int)Math.round(Math.sin(angle)*r));
             var top=lid(level,cursor);
             if(top==null) continue;
-            if(canOpen(level,top)) return top;
+            if(mayCut(top)) return top;
         }
         return null;
     }
     /** Whether a lid may be opened: ice, with standing water under it, in loaded ground, and turned to water it would
      *  stand -- nothing beside or under it the game would run it into. */
     public static boolean canOpen(LevelReader level,BlockPos lid) {
-        if(!level.getBlockState(lid).is(BlockTags.ICE)) return false;
-        if(!org.realisticworldgen.fabric.RunningWater.loaded(level,lid)) return false;
+        if(!RunningWater.loaded(level,lid)||!level.getBlockState(lid).is(Blocks.ICE)) return false;
+        var above=level.getBlockState(lid.above());
+        if(!above.isAir()&&!(above.is(Blocks.SNOW)&&level.getBlockState(lid.above(2)).isAir())) return false;
         if(!level.getFluidState(lid.below()).isSourceOfType(net.minecraft.world.level.material.Fluids.WATER)) return false;
-        return !org.realisticworldgen.fabric.RunningWater.wouldRun(level,lid);
+        return !RunningWater.wouldRun(level,lid);
     }
     /** Opens a lid if it may be opened ({@link #canOpen}), and says whether it did: the ice becomes water, level with
      *  the water under it, and a skin of snow over it goes so the hole reads as a hole from on top of the ice. */
     public static boolean open(ServerLevel level,BlockPos lid) {
-        if(!canOpen(level,lid)) return false;
+        if(!NaturalSite.griefing(level)||!canOpen(level,lid)) return false;
         // Water, not air: the hole is a hole in the sheet and the sea is still under it.
-        level.setBlock(lid,Blocks.WATER.defaultBlockState(),3);
+        if(!level.setBlock(lid,Blocks.WATER.defaultBlockState(),3)) return false;
         var over=lid.above();
         if(level.getBlockState(over).is(Blocks.SNOW)) level.setBlock(over,Blocks.AIR.defaultBlockState(),3);
         return true;
     }
 
-    @Override public boolean canContinueToUse() {return hole!=null&&(staying>0||!mob.getNavigation().isDone());}
+    @Override public boolean canContinueToUse() {
+        return hole!=null&&mob.isInWater()&&(staying>0||!mob.getNavigation().isDone());
+    }
     @Override public void start() {
         staying=0;
         mob.getNavigation().moveTo(hole.getX()+.5,hole.getY(),hole.getZ()+.5,speed);
@@ -182,8 +201,19 @@ public class BreathingHoleGoal extends Goal {
             return;
         }
         mob.getNavigation().stop();
+        // Another animal may have opened the hole first, or a player may
+        // have capped it. Only give air while a real opening is overhead.
+        if(!open(mob.level(),hole)) {
+            if(staying==0&&mayCut(hole)) cut();
+            if(!open(mob.level(),hole)) {
+                if(mob instanceof MobBehaviour.Keeps keeps) keeps.keep(null);
+                hole=null;
+                staying=0;
+                surfacing.accept(false);
+                return;
+            }
+        }
         if(staying==0) {
-            cut();
             staying=stay;
             surfacing.accept(true);
             if(blow!=null) mob.level().playSound(null,hole.getX()+.5,hole.getY()+.5,hole.getZ()+.5,blow,

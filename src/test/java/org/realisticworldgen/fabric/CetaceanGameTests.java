@@ -8,10 +8,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.BelugaContent;
 import org.realisticworldgen.fabric.fauna.GreySealContent;
+import org.realisticworldgen.fabric.mob.BreathingHoleGoal;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.OrcaSealChaseGoal;
 import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
 
@@ -95,6 +99,69 @@ public class CetaceanGameTests {
             }
         } finally {
             for(var p:pool) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void iceBreathRequiresOpenAir(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3)).above(16);
+        var pool=BlockPos.betweenClosed(at.offset(-2,-3,-2),at.offset(2,0,2));
+        var rules=level.getGameRules();
+        boolean old=rules.get(GameRules.MOB_GRIEFING);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            for(var p:pool) level.setBlock(p,(p.getY()==at.getY()?Blocks.ICE:Blocks.WATER).defaultBlockState(),18);
+            level.setBlock(at.above(),Blocks.ICE.defaultBlockState(),18);
+            helper.assertFalse(BreathingHoleGoal.canOpen(level,at),"never cut into the underside of thick ice");
+            level.setBlock(at.above(),Blocks.AIR.defaultBlockState(),18);
+            for(var type:java.util.List.of(PackIceLife.NARWHAL,BelugaContent.BELUGA)) {
+                var swimmer=type.create(level,EntitySpawnReason.COMMAND);
+                swimmer.setNoAi(true);
+                swimmer.snapTo(Vec3.atBottomCenterOf(at.below(2)));
+                swimmer.tick();
+                var kept=(MobBehaviour.Keeps)swimmer;
+                kept.keep(at);
+                var goal=new BreathingHoleGoal(swimmer,1,3,1,20,s->{},null);
+                helper.assertTrue(goal.canUse(),"remembered thin ice");
+                goal.start();
+                level.setBlock(at,Blocks.STONE.defaultBlockState(),18);
+                goal.tick();
+                helper.assertFalse(goal.surfacing()||kept.kept()!=null,"a blocked opening cannot give air");
+                goal.stop();
+                rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+                level.setBlock(at,Blocks.ICE.defaultBlockState(),18);
+                kept.keep(at);
+                goal=new BreathingHoleGoal(swimmer,1,3,1,20,s->{},null);
+                helper.assertFalse(goal.canUse(),"protected sheet stays closed");
+                level.setBlock(at,Blocks.WATER.defaultBlockState(),18);
+                kept.keep(at);
+                goal=new BreathingHoleGoal(swimmer,1,3,1,20,s->{},null);
+                helper.assertTrue(goal.canUse(),"an open hole still works");
+                goal.start();
+                goal.tick();
+                helper.assertTrue(goal.surfacing(),"animal breathes at opening");
+                level.setBlock(at.above(),Blocks.STONE.defaultBlockState(),18);
+                goal.tick();
+                helper.assertFalse(goal.surfacing(),"a new roof interrupts the breath");
+                goal.stop();
+                rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+                level.setBlock(at.above(),Blocks.AIR.defaultBlockState(),18);
+                level.setBlock(at,Blocks.ICE.defaultBlockState(),18);
+                kept.keep(at);
+                goal=new BreathingHoleGoal(swimmer,1,3,1,20,s->{},null);
+                helper.assertTrue(goal.canUse(),"reopen thin ice");
+                goal.start();
+                goal.tick();
+                helper.assertTrue(goal.surfacing()&&level.getBlockState(at).is(Blocks.WATER),"maintained breathing hole");
+                goal.stop();
+                level.setBlock(at,Blocks.ICE.defaultBlockState(),18);
+            }
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,old,level.getServer());
+            for(var p:pool) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(at.above(),Blocks.AIR.defaultBlockState(),18);
         }
         helper.succeed();
     }
