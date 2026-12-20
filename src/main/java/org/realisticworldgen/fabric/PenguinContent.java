@@ -54,7 +54,8 @@ public final class PenguinContent {
             .setId(ResourceKey.create(Registries.ITEM,id("emperor_penguin_spawn_egg"))).spawnEgg(EMPEROR_PENGUIN));
 
     static final int ADELIE_WEIGHT=12,ADELIE_LEAST=6,ADELIE_MOST=12;
-    static final int EMPEROR_WEIGHT=10,EMPEROR_LEAST=8,EMPEROR_MOST=16;
+    // Chunk generation can place the full group. Match the ten-bird stock target on ocean ice.
+    static final int EMPEROR_WEIGHT=10,EMPEROR_LEAST=8,EMPEROR_MOST=10;
     /** The coarse filters: the cold rocky shores, and the frozen sea. The column rules do the real placing. */
     static final java.util.List<ResourceKey<Biome>> COLD_SHORES=java.util.List.of(Biomes.SNOWY_BEACH,Biomes.STONY_SHORE);
     static final java.util.List<ResourceKey<Biome>> FROZEN_SEA=java.util.List.of(Biomes.FROZEN_OCEAN,Biomes.DEEP_FROZEN_OCEAN);

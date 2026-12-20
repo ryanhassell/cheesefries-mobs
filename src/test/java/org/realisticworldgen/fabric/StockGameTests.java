@@ -2,11 +2,15 @@ package org.realisticworldgen.fabric;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.biome.Biomes;
 import org.realisticworldgen.fabric.fauna.Newt;
 import org.realisticworldgen.fabric.fauna.SmallFaunaStock;
 import org.realisticworldgen.fabric.mob.LandStock;
@@ -17,6 +21,22 @@ import java.util.Map;
 
 /** Uses the actual Fabric registry, level entity query and save mixins. Run with stockGameTest. */
 public class StockGameTests {
+    @GameTest
+    public void emperorGroupsOnOceanIce(GameTestHelper helper) {
+        var registry=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
+        for(var key:List.of(Biomes.FROZEN_OCEAN,Biomes.DEEP_FROZEN_OCEAN)) {
+            var settings=registry.getOrThrow(key).value().getAttributes().applyModifier(spawns,spawns.defaultValue());
+            var entries=settings.getMobsToSpawn(MobCategory.CREATURE).unwrap().stream()
+                    .filter(entry->entry.value().type()==PenguinContent.EMPEROR_PENGUIN).toList();
+            check(entries.size()==1,"one emperor entry in "+key);
+            var entry=entries.getFirst();
+            var group=entry.value().count();
+            check(entry.weight()==10&&group.minInclusive()==8&&group.maxInclusive()==10,"emperor group in "+key);
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void chargeLiveAnimalsOnceAcrossScanBoundaries(GameTestHelper helper) {
         var level=helper.getLevel();
