@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
@@ -12,6 +13,10 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import org.realisticworldgen.fabric.BeaverLodgeVentBlock;
+import org.realisticworldgen.fabric.StreamLife;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -188,6 +193,67 @@ public class FormLifecycleGameTests {
         }
         var range=java.util.Set.of(0,1,2);
         helper.assertTrue(feathers.equals(range)&&hides.equals(range),"maleo feathers "+feathers+" kangaroo leather "+hides);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void oneFullLodgePaysOnlyOnePairOfShears(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var state=StreamLife.BEAVER_LODGE_VENT.defaultBlockState().setValue(BeaverLodgeVentBlock.STORE,5);
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        level.setBlockAndUpdate(pos,state);
+        for(int click=0;click<2;click++) {
+            var player=helper.makeMockPlayer(GameType.SURVIVAL);
+            player.snapTo(center(helper).add(1,0,0));
+            var tool=new ItemStack(Items.SHEARS);
+            player.setItemInHand(InteractionHand.MAIN_HAND,tool);
+            state.useItemOn(tool,level,player,InteractionHand.MAIN_HAND,hit);
+            int scent=0;
+            for(var drop:level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3))) {
+                if(drop.getItem().is(StreamLife.CASTOREUM)) scent+=drop.getItem().getCount();
+                drop.discard();
+            }
+            helper.assertTrue(click==0?scent>0&&tool.getDamageValue()==1:scent==0&&tool.getDamageValue()==0,
+                    "harvest "+click+" castoreum "+scent+" tool wear "+tool.getDamageValue());
+        }
+        helper.assertTrue(level.getBlockState(pos).getValue(BeaverLodgeVentBlock.STORE)==0,"store emptied");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void staleBrushCannotRecreateAMaleoNest(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var state=MaleoContent.GROUND.defaultBlockState().setValue(MaleoNestBlock.STAGE,1);
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        var tool=new ItemStack(Items.BRUSH);
+        player.setItemInHand(InteractionHand.MAIN_HAND,tool);
+        level.setBlockAndUpdate(pos,state);
+        state.useItemOn(tool,level,player,InteractionHand.MAIN_HAND,hit);
+        helper.assertTrue(tool.getDamageValue()==1&&level.getBlockState(pos).getValue(MaleoNestBlock.STAGE)==0,"first egg collected");
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        state.useItemOn(tool,level,player,InteractionHand.MAIN_HAND,hit);
+        helper.assertTrue(tool.getDamageValue()==1&&level.getBlockState(pos).is(Blocks.STONE),"replacement survives stale brush");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void staleEggClickCannotRecreateAMacawHollow(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var state=MacawContent.CLUTCH.defaultBlockState().setValue(MacawNestBlock.STAGE,1);
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        level.setBlockAndUpdate(pos,state);
+        state.useWithoutItem(level,player,hit);
+        helper.assertTrue(level.getBlockState(pos)==MacawNestBlock.original(state),"first egg collected");
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        state.useWithoutItem(level,player,hit);
+        helper.assertTrue(level.getBlockState(pos).is(Blocks.STONE),"replacement survives stale macaw click");
         helper.succeed();
     }
 

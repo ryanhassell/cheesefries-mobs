@@ -61,7 +61,8 @@ public final class MacawNestBlock extends Block {
         return level.setBlock(pos,trunk(level.getBlockState(pos),MacawContent.CLUTCH.defaultBlockState()).setValue(STAGE,0),3);
     }
     @Override protected InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,Player player,BlockHitResult hit) {
-        if(state.getValue(STAGE)==3)return InteractionResult.PASS;
+        if(state.getValue(STAGE)==3
+                ||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state)return InteractionResult.PASS;
         if(level instanceof ServerLevel server&&server.setBlock(pos,original(state),3)) {
             var egg=BirdEggs.egg(BirdEggs.Species.MACAW);
             if(!player.addItem(egg))popResource(server,pos.relative(state.getValue(FACING)),egg);
