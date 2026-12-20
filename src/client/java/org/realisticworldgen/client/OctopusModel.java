@@ -93,11 +93,11 @@ public class OctopusModel extends EntityModel<OctopusRenderState> {
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
         float breath=Mth.sin(t*.09F+own);
         float pn=st.pounce;
-        float web=pn>0?MobAnimations.easeOut(Mth.clamp((pn-.35F)/.15F,0,1))*(1-MobAnimations.ease((pn-.75F)/.25F)):0;
+        float web=pn>0?MobAnimations.easeOut(Math.clamp((pn-.35F)/.15F,0,1))*(1-MobAnimations.ease((pn-.75F)/.25F)):0;
         float gather=pn>0?MobAnimations.ease(Math.min(1,pn/.35F))*(1-MobAnimations.ease((pn-.8F)/.2F))*(1-web):0;
         float jb=st.jetting,dn=st.den;
         // the entity's reach is already one smooth out-and-back (0 at both ends, 1 half way)
-        float r=MobAnimations.ease(Mth.clamp(st.reach,0F,1F));
+        float r=MobAnimations.ease(Math.clamp(st.reach,0F,1F));
         float walk=st.walk*(1-dn)*(1-jb);
         float idle=(1-walk)*(1-jb)*(1-dn)*(1-gather)*(1-web)*(1-Math.min(1,r*3));
         // the mantle's pulse in a jet: a slow refill, then a hard squeeze
@@ -139,7 +139,7 @@ public class OctopusModel extends EntityModel<OctopusRenderState> {
                 float px=pl*Mth.sin(yaw),py=-10F*len*cf*Mth.sin(lift),pz=pl*Mth.cos(yaw);
                 float bx=Mth.lerp(walk,px,tx),by=Mth.lerp(walk,py,ty),bz=Mth.lerp(walk,pz,tz);
                 float l=Mth.sqrt(bx*bx+by*by+bz*bz);
-                yaw=(float)Math.atan2(bx,bz);lift=-(float)Math.asin(Mth.clamp(by/l,-1F,1F));len=l/(10F*cf);
+                yaw=(float)Math.atan2(bx,bz);lift=-(float)Math.asin(Math.clamp(by/l,-1F,1F));len=l/(10F*cf);
                 swing=footRaw.clearance/(2.4F*cf);
             }
             var arm=arms[k];

@@ -100,10 +100,10 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
         super.defineSynchedData(data);
         data.define(ACTION,(byte)Action.FREE.ordinal());
     }
-    public Action action() {return Action.values()[Mth.clamp(entityData.get(ACTION),(byte)0,(byte)(Action.values().length-1))];}
+    public Action action() {return Action.values()[Math.clamp(entityData.get(ACTION),(byte)0,(byte)(Action.values().length-1))];}
     public void setAction(Action action) {if(action()!=action) entityData.set(ACTION,(byte)action.ordinal());}
     /** 0..1 while it flees (the render contract's {@code flee}). */
-    public float flee() {return Mth.clamp(fleeing/(float)FLEE_FOR,0F,1F);}
+    public float flee() {return Math.clamp(fleeing/(float)FLEE_FOR,0F,1F);}
 
     @Override public ItemStack getBucketItemStack() {return new ItemStack(BrookTroutContent.BUCKET_OF_BROOK_TROUT);}
     // Silent but for vanilla's flop, swim and hurt (design 2.0.7: SF-22 may point these at a voice later).
@@ -149,10 +149,10 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
     private void ease() {
         holdO=hold;leapO=leap;dartO=dart;riseO=rise;
         var now=action();
-        hold=Mth.clamp(hold+Mth.clamp((now==Action.HOLD?1F:0F)-hold,-.09F,.09F),0,1);
-        leap=Mth.clamp(leap+Mth.clamp((now==Action.LEAP?1F:0F)-leap,-.25F,.25F),0,1);
-        dart=Mth.clamp(dart+Mth.clamp((now==Action.DART?1F:0F)-dart,-.25F,.25F),0,1);
-        rise=Mth.clamp(rise+Mth.clamp((now==Action.RISE?1F:0F)-rise,-.12F,.12F),0,1);
+        hold=Math.clamp(hold+Math.clamp((now==Action.HOLD?1F:0F)-hold,-.09F,.09F),0,1);
+        leap=Math.clamp(leap+Math.clamp((now==Action.LEAP?1F:0F)-leap,-.25F,.25F),0,1);
+        dart=Math.clamp(dart+Math.clamp((now==Action.DART?1F:0F)-dart,-.25F,.25F),0,1);
+        rise=Math.clamp(rise+Math.clamp((now==Action.RISE?1F:0F)-rise,-.12F,.12F),0,1);
     }
 
     // ---------------------------------------------------------------- facing the current (slow water)
@@ -321,7 +321,7 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
                 vx+=upZ*side*.03;vz-=upX*side*.03;
                 vx-=(-upZ)*((v.x*(-upZ)+v.z*upX))*.25;vz-=upX*((v.x*(-upZ)+v.z*upX))*.25;
             }
-            vy+=Mth.clamp((station.y-fish.getY())*.06,-.03,.03);
+            vy+=Math.clamp((station.y-fish.getY())*.06,-.03,.03);
             fish.setDeltaMovement(vx,vy,vz);
             fish.setXRot(0);
         }

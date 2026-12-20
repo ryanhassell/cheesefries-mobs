@@ -33,7 +33,7 @@ public final class HermitCrabRenderer extends MobRenderer<HermitCrab,HermitCrabR
         state.shell=shell==HermitCrab.NAKED?0:shell/(float)HermitCrab.BIGGEST;
         // Not a flag: how far past its shell the animal has grown, so a crab one size over rides a little proud of it
         // and one three sizes over cannot get in at all.
-        state.outgrown=shell==HermitCrab.NAKED?0:Mth.clamp((body-shell)/2F,0,1);
+        state.outgrown=shell==HermitCrab.NAKED?0:Math.clamp((body-shell)/2F,0,1);
         state.hide=Mth.lerp(partialTicks,entity.hideO,entity.hide);
         state.bare=Mth.lerp(partialTicks,entity.bareO,entity.bare);
         state.reach=Mth.lerp(partialTicks,entity.reachO,entity.reach);

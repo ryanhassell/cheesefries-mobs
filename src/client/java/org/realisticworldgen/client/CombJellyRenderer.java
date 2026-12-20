@@ -1,7 +1,8 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -57,7 +58,7 @@ public final class CombJellyRenderer extends MobRenderer<CombJelly,CombJellyRend
         fill(state,jelly.beat(partial),jelly.flash(partial),jelly.night(),jelly.tickCount);
         state.individual=jelly.individual();
         state.inWater=jelly.inWater();
-        state.turn=Mth.clamp(Mth.wrapDegrees(jelly.yBodyRot-jelly.yBodyRotO)/10F,-1F,1F);
+        state.turn=Math.clamp(Mth.wrapDegrees(jelly.yBodyRot-jelly.yBodyRotO)/10F,-1F,1F);
     }
 
     /** One glow sheet over the same model, fully lit: {@code phase} 0..5 is a rainbow phase, -1 the flash sheet. */
@@ -74,6 +75,6 @@ public final class CombJellyRenderer extends MobRenderer<CombJelly,CombJellyRend
     /** The one line the comb jelly's slot in {@link FaunaTwoClient} calls: the model layer and the renderer. */
     public static void register(EntityType<CombJelly> type) {
         ModelLayerRegistry.registerModelLayer(CombJellyModel.LAYER,CombJellyModel::createBodyLayer);
-        EntityRendererRegistry.register(type,CombJellyRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,type,CombJellyRenderer::new);
     }
 }

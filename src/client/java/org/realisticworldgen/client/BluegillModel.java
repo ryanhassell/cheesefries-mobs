@@ -56,13 +56,13 @@ public final class BluegillModel extends EntityModel<BluegillRenderState> {
     @Override public void setupAnim(BluegillRenderState s) {
         super.setupAnim(s);
         float t=s.ageInTicks,own=s.individual*Mth.TWO_PI;
-        float fanning=Mth.clamp(s.fanning,0,1),guard=Mth.clamp(s.guard,0,1),flare=guard;
+        float fanning=Math.clamp(s.fanning,0,1),guard=Math.clamp(s.guard,0,1),flare=guard;
         // Cruising or hovering: the flee burst lifts the swim, the nest and the guard take the free poses over.
-        float swim=Mth.clamp(s.swim+.6F*Mth.clamp(s.flee,0,1),0,1),idle=1-swim;
+        float swim=Math.clamp(s.swim+.6F*Math.clamp(s.flee,0,1),0,1),idle=1-swim;
         float calm=(1-fanning)*(1-guard);
         float cs=t*Mth.TWO_PI/SWIM_TICKS,ci=t*Mth.TWO_PI/IDLE_TICKS;
         // The nest sweep: one big stroke each way, continuous at both ends (0 between sweeps).
-        float c=Mth.clamp(s.fan,0,1)*Mth.TWO_PI;
+        float c=Math.clamp(s.fan,0,1)*Mth.TWO_PI;
         float stroke=Mth.sin(c)+.28F*(Mth.sin(2*c+.3F)-Mth.sin(.3F));
         float fanT=t*Mth.TWO_PI/40F,gt=t*Mth.TWO_PI;
 

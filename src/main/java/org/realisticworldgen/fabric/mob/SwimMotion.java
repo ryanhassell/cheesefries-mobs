@@ -36,23 +36,23 @@ public final class SwimMotion {
     public void tick(Entity animal) {
         turnO=turn;effortO=effort;strokeO=stroke;pitchO=pitch;
         float yaw=Mth.wrapDegrees(animal.getYRot()-animal.yRotO);
-        turn+=Mth.clamp(Mth.clamp(yaw/hardestTurn,-1,1)-turn,-.06F,.06F);
+        turn+=Math.clamp(Math.clamp(yaw/hardestTurn,-1,1)-turn,-.06F,.06F);
         double dx=animal.getX()-animal.xo,dy=animal.getY()-animal.yo,dz=animal.getZ()-animal.zo;
         float going=(float)Math.min(1,Math.sqrt(dx*dx+dy*dy+dz*dz)/working);
         // Up to speed a little faster than it comes off it: a stroke starts the moment it is wanted, and a big animal
         // coasts.
-        effort+=Mth.clamp(going-effort,-.02F,.04F);
+        effort+=Math.clamp(going-effort,-.02F,.04F);
         stroke+=restRate+(fullRate-restRate)*effort;
         // Kept small, and both ends moved together so the eased value never sees the wrap.
         if(stroke>1000) {stroke-=Mth.TWO_PI*150;strokeO-=Mth.TWO_PI*150;}
-        pitch+=Mth.clamp(animal.getXRot()*Mth.DEG_TO_RAD-pitch,-.04F,.04F);
+        pitch+=Math.clamp(animal.getXRot()*Mth.DEG_TO_RAD-pitch,-.04F,.04F);
     }
 
     /** Draws the stroke toward a phase the caller shares with others -- a pod coming in abreast beats as one -- at
      *  most this many radians a tick, so it slides into step rather than jumping. */
     public void pull(float shared,float most) {
         float gap=Mth.wrapDegrees((shared-stroke)*Mth.RAD_TO_DEG)*Mth.DEG_TO_RAD;
-        stroke+=Mth.clamp(gap,-most,most);
+        stroke+=Math.clamp(gap,-most,most);
     }
 
     public float turn(float partial) {return Mth.lerp(partial,turnO,turn);}

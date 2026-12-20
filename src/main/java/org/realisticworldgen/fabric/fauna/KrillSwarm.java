@@ -121,7 +121,7 @@ public final class KrillSwarm extends SwarmEntity {
     /** Pure: 0 at the day band's middle to 1 at the night band's middle, by where the middle of the cloud is. */
     public static float bandOf(Shape.Volume volume,double surfaceY,double centreY) {
         double day=volume.day().centre(),nightDepth=volume.night().centre();
-        return (float)Mth.clamp((day-(surfaceY-centreY))/(day-nightDepth),0,1);
+        return (float)Math.clamp((day-(surfaceY-centreY))/(day-nightDepth),0,1);
     }
 
     // ---------------------------------------------------------------- the steering
@@ -134,7 +134,7 @@ public final class KrillSwarm extends SwarmEntity {
         double len=Math.hypot(wx,wz);
         double pull=Math.min(len,DRIFT_SPEED);
         double vx=len<1e-9?0:wx/len*pull,vz=len<1e-9?0:wz/len*pull;
-        double vy=Mth.clamp(targetCentreY-centreY,-RISE,RISE);
+        double vy=Math.clamp(targetCentreY-centreY,-RISE,RISE);
         return new Vec3(vx,vy,vz);
     }
     /** The circle point's lap: ticks over {@link #DRIFT_PERIOD}. */
@@ -204,7 +204,7 @@ public final class KrillSwarm extends SwarmEntity {
 
     /** Pure: how many krill a penguin's strike removes: {@link #STRIKE_MIN} to {@link #STRIKE_MAX} (roll in [0,1)), never more than are there. */
     public static int strikeLoss(int count,float roll) {
-        int loss=STRIKE_MIN+(int)(Mth.clamp(roll,0F,.999999F)*(STRIKE_MAX-STRIKE_MIN+1));
+        int loss=STRIKE_MIN+(int)(Math.clamp(roll,0F,.999999F)*(STRIKE_MAX-STRIKE_MIN+1));
         return Math.max(0,Math.min(loss,count));
     }
     /** Pure: whether this hunter lunges (takes whole swarms) rather than strikes. */

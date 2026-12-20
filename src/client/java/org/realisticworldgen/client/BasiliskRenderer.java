@@ -98,7 +98,7 @@ public final class BasiliskRenderer extends MobRenderer<Basilisk,BasiliskRendere
             float wave=14*sidle+run*7*sprint;
             float right=run*(.5F-.5F*sprint),left=run-right;
             angle(body,9+28*run,wave*.37F,run*4*sprint);
-            angle(head,5-35*run+Mth.sin(t*.15F)*2,Mth.clamp(s.yRot,-34,34)-wave*.4F,0);
+            angle(head,5-35*run+Mth.sin(t*.15F)*2,Math.clamp(s.yRot,-34,34)-wave*.4F,0);
             angle(crest,-25,0,0);
             angle(arm_r,-26-75*run-29*sidle,0,9+15*run);
             angle(arm_l,-26-69*run+29*sidle,0,-9-15*run);

@@ -4,7 +4,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.GarterSnake;
@@ -29,7 +28,7 @@ public final class GarterSnakeRenderer extends MobRenderer<GarterSnake,GarterSna
                             float strike,float individual) {
         state.speed=swim;state.inWater=inWater;state.wave=wave;state.coil=coil;state.tongue=tongue;state.thrash=thrash;
         state.strike=strike;state.individual=individual;
-        state.lift=Mth.clamp(tongue*2.5F,0F,1F);
+        state.lift=Math.clamp(tongue*2.5F,0F,1F);
     }
 
     @Override public Identifier getTextureLocation(GarterSnakeRenderState state) {return TEXTURE;}

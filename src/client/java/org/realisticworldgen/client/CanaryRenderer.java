@@ -4,7 +4,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.bird.BirdFlight;
@@ -41,7 +40,7 @@ public final class CanaryRenderer extends AgeableMobRenderer<Canary,CanaryRender
         super.extractRenderState(entity,state,partialTicks);
         float now=entity.level().getGameTime()+partialTicks;
         var e=eased.computeIfAbsent(entity.getId(),k->new Eased());
-        float dt=e.time<0?100:Mth.clamp(now-e.time,0,100);
+        float dt=e.time<0?100:Math.clamp(now-e.time,0,100);
         e.time=now;
         boolean aloft=entity.flightPhase()!=BirdFlight.Phase.GROUNDED;
         e.fly=dt>=100?(aloft?1:0):approach(e.fly,aloft?1:0,.20F*dt,.12F*dt);

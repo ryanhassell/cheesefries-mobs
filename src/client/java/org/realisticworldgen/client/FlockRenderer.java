@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.core.Direction;
@@ -48,6 +49,6 @@ public final class FlockRenderer<T extends BirdFlock> extends MobRenderer<T,Floc
 
     /** The one line a species card adds in its slot of the client entry point. */
     public static <T extends BirdFlock> void register(EntityType<T> type,int tintArgb) {
-        EntityRendererRegistry.register(type,context->new FlockRenderer<T>(context,tintArgb));
+        EntityRenderers.register(ENTITY_RENDERER,type,context->new FlockRenderer<T>(context,tintArgb));
     }
 }

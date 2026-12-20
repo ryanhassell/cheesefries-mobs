@@ -273,7 +273,7 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
         data.define(ROLL,0F);
         data.define(BREACH,(byte)0);
     }
-    public State state() {return State.values()[Mth.clamp(entityData.get(STATE),(byte)0,(byte)(State.values().length-1))];}
+    public State state() {return State.values()[Math.clamp(entityData.get(STATE),(byte)0,(byte)(State.values().length-1))];}
     private void setState(State state) {if(state()!=state) entityData.set(STATE,(byte)state.ordinal());}
     public int settle() {return entityData.get(SETTLE);}
     private void setSettle(int settle) {if(settle!=settle()) entityData.set(SETTLE,settle);}
@@ -357,9 +357,9 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
     /** The client eases the contract rather than switching it. */
     private void ease() {
         settledO=settled;rollO=roll;breachO=breach;
-        settled=Mth.clamp(settle()/(float)SETTLE_TICKS,0,1);
-        roll+=Mth.clamp(rollDegrees()-roll,-6F,6F);
+        settled=Math.clamp(settle()/(float)SETTLE_TICKS,0,1);
+        roll+=Math.clamp(rollDegrees()-roll,-6F,6F);
         float want=breachByte()/95F;
-        breach+=Mth.clamp(want-breach,-.2F,.2F);
+        breach+=Math.clamp(want-breach,-.2F,.2F);
     }
 }

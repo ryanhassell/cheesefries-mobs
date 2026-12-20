@@ -145,7 +145,7 @@ public final class Maleo extends PerchBird implements SmallFauna {
             if(distanceToSqr(guard)>12||!onGround())return;
             work++;
             task(work<88?Task.DIG:Task.COVER);
-            if(work%16==1)playSound(net.minecraft.sounds.SoundEvents.GRAVEL_STEP,.23F,1.18F);
+            if(work%16==1)playSound(net.minecraft.sounds.SoundEvents.GRAVEL.stepSound().orElseThrow().value(),.23F,1.18F);
             if(work==130&&level() instanceof ServerLevel server) MaleoNestBlock.bury(server,pit);
         }
         @Override public void stop() {

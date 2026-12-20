@@ -118,12 +118,12 @@ public final class SeaOtterModel extends EntityModel<SeaOtterRenderState> {
         float groom=state.groom,gp=state.groomPhase;
         float breath=MobAnimations.breathe(t,.072F-.03F*sleep,own);
         float paddle=state.effort,wave=state.stroke;
-        float dive=Mth.clamp(state.pitch+.36F*state.forage,-.95F,1.25F);
+        float dive=Math.clamp(state.pitch+.36F*state.forage,-.95F,1.25F);
         float roll=state.rollSide*(Mth.PI*state.back+2*Mth.TWO_PI*MobAnimations.ease(wrapping)
-                +(state.carrying?0:Mth.TWO_PI*groom*MobAnimations.ease(Mth.clamp((gp-.34F)/.32F,0,1))));
+                +(state.carrying?0:Mth.TWO_PI*groom*MobAnimations.ease(Math.clamp((gp-.34F)/.32F,0,1))));
         float tuck=wet*Math.abs(Mth.sin(roll));
         float walk=Gait.settle(state.walkAnimationSpeed)*stand*(1-shake);
-        var cycle=Gait.Cycle.between(Mth.clamp((state.walkAnimationSpeed-.07F)/.05F,0,1),SHAMBLE,BOUND);
+        var cycle=Gait.Cycle.between(Math.clamp((state.walkAnimationSpeed-.07F)/.05F,0,1),SHAMBLE,BOUND);
         float pos=BabyWalk.pos(state.walkAnimationPos,state.isBaby);
         float phase=pos/cycle.stride()*Mth.TWO_PI;
 

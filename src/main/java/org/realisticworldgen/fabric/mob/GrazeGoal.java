@@ -96,7 +96,8 @@ public final class GrazeGoal extends Goal {
         var state=level.getBlockState(at);
         // A bite: the tear and the bits of the plant coming off it, which is all that happens to the plant.
         if(timer%15==7) {
-            level.playSound(null,at,state.isAir()?SoundEvents.GRASS_HIT:state.getSoundType().getHitSound(),SoundSource.NEUTRAL,.5F,.7F+mob.getRandom().nextFloat()*.2F);
+            var hit=state.isAir()?SoundEvents.GRASS.hitSound():state.getSounds(level).hitSound();
+            hit.ifPresent(sound->level.playSound(null,at,sound.value(),SoundSource.NEUTRAL,.5F,.7F+mob.getRandom().nextFloat()*.2F));
             var shown=state.isAir()?level.getBlockState(at.below()):state;
             if(!shown.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,shown),
                     at.getX()+.5,at.getY()+.15,at.getZ()+.5,3,.2,.05,.2,.01);

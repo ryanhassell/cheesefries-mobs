@@ -9,7 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.ambient.BatModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -73,8 +74,8 @@ public final class CaveColonyRenderer extends EntityRenderer<CaveColony,CaveColo
     }
     public static void register() {
         ModelLayerRegistry.registerModelLayer(OilbirdModel.LAYER,OilbirdModel::layer);
-        EntityRendererRegistry.register(CaveColonyContent.BATS,CaveColonyRenderer::new);
-        EntityRendererRegistry.register(CaveColonyContent.OILBIRDS,CaveColonyRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,CaveColonyContent.BATS,CaveColonyRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,CaveColonyContent.OILBIRDS,CaveColonyRenderer::new);
     }
     CaveColonyRenderer(EntityRendererProvider.Context context) {
         super(context);

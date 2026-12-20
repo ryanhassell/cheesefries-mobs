@@ -101,7 +101,7 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
         return (2.07F+y)*Mth.sin(bodyPitch)+z*Mth.cos(bodyPitch);
     }
     private static float smooth(float x,float a,float b) {
-        float k=Mth.clamp((x-a)/(b-a),0F,1F);
+        float k=Math.clamp((x-a)/(b-a),0F,1F);
         return k*k*(3-2*k);
     }
 
@@ -149,7 +149,7 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
         switch(pose) {
             case WALK,HOP -> {
                 float ang=BabyWalk.pos(state.walkAnimationPos,state.isBaby)/WALK_RATE;
-                float w=Mth.clamp(state.walkAnimationSpeed*2,0,1);
+                float w=Math.clamp(state.walkAnimationSpeed*2,0,1);
                 float s=Mth.sin(ang);
                 if(pose==CondorRenderState.Pose.WALK) {
                     legSwing=.55F*s*w;bob=.35F*Math.abs(Mth.sin(ang))*w;
@@ -183,7 +183,7 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
                 float crouch=off[0],spring=off[1],stroke=off[2];
                 pitch=PERCH_PITCH*(1-spring)+.10F*stroke;
                 height=PERCH_HEIGHT+7F*spring;
-                open=Mth.clamp(crouch+spring+stroke,0,1);
+                open=Math.clamp(crouch+spring+stroke,0,1);
                 if(p>.3F) {
                     arm=BirdAnimations.beat(p*2.2F,.9F,.35F);
                     hand=BirdAnimations.beat(p*2.2F-.06F,.9F,.35F);
@@ -206,11 +206,11 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
                 // LAND (new): from the soar (aloft, coming down) into the perch (settling after touchdown), by how far into the arrival it is. The two ends are
                 // two sets of channels, blended by GROUND (0 in the air, then eased up to 1 from the moment of touchdown), so a bird that touches down part way through
                 // its arrival (a short last leg: land is below 1) carries on from the pose it was in instead of jumping to the settled one.
-                float k=Mth.clamp(state.land,0,1);
-                float g=state.aloft?0F:Mth.clamp(state.ground,0,1);
+                float k=Math.clamp(state.land,0,1);
+                float g=state.aloft?0F:Math.clamp(state.ground,0,1);
                 // THE ALOFT END IS HELD WHERE IT TOUCHED DOWN: once it is down land falls again, and an aloft end read at the falling value played the arrival backwards while
                 // it blended out (the wing reopened, the height rose). So the aloft end's channels are read at the value latched at touchdown (kA); the settled end keeps k.
-                float kA=state.aloft?k:Mth.clamp(state.touchdown,0,1);
+                float kA=state.aloft?k:Math.clamp(state.touchdown,0,1);
                 float[] flA=BirdAnimations.flare(kA),flG=BirdAnimations.flare(k);
                 float[] fl={Mth.lerp(g,flA[0],flG[0]),Mth.lerp(g,flA[1],flG[1]),Mth.lerp(g,flA[2],flG[2])};
                 cup=fl[0];
@@ -245,7 +245,7 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
             }
             case FEED -> {
                 // FEED (new): grounded, the body tipped forward, the neck reaching down to the meat, the bill tearing.
-                float f=Mth.clamp(state.feed,0,1);
+                float f=Math.clamp(state.feed,0,1);
                 pitch=Mth.lerp(f,PERCH_PITCH,.05F);
                 height=PERCH_HEIGHT-.8F*f;
                 l0=Mth.lerp(f,rad(60),rad(118));l1=l0;

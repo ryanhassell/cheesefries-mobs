@@ -77,7 +77,7 @@ public final class GarterSnakeModel extends EntityModel<GarterSnakeRenderState> 
     }
 
     public static float bump(float p,float a,float b) {return p<=a||p>=b?0F:Mth.sin((p-a)/(b-a)*Mth.PI);}
-    static float sm(float a,float b,float x) {float t=Mth.clamp((x-a)/(b-a),0F,1F);return t*t*(3-2*t);}
+    static float sm(float a,float b,float x) {float t=Math.clamp((x-a)/(b-a),0F,1F);return t*t*(3-2*t);}
     static float lerp(float a,float b,float t) {return a+(b-a)*t;}
 
     /** The strike pose parameter (the loop of the studio's strike) for the entity's strike value: .5 is the aimed S, 1 the lunge. */
@@ -212,15 +212,15 @@ public final class GarterSnakeModel extends EntityModel<GarterSnakeRenderState> 
         float t=st.ageInTicks,ind=st.individual;
         var f=frame("idle",(t/80F)%1F,ind);
         float gape=0;
-        float move=Mth.clamp(st.speed,0F,1F);
+        float move=Math.clamp(st.speed,0F,1F);
         if(move>.001F) f=mix(f,frame(st.inWater?"swim":"slither",st.wave,ind),move);
-        if(st.coil>.001F) f=mix(f,frame("coil",(t/90F)%1F,ind),Mth.clamp(st.coil,0F,1F));
+        if(st.coil>.001F) f=mix(f,frame("coil",(t/90F)%1F,ind),Math.clamp(st.coil,0F,1F));
         if(st.lift>.001F) {
             var fl=frame("flick",(t/50F)%1F,ind);
-            f=mix(f,fl,Mth.clamp(st.lift,0F,1F)*(1F-Mth.clamp(st.coil,0F,1F)));
+            f=mix(f,fl,Math.clamp(st.lift,0F,1F)*(1F-Math.clamp(st.coil,0F,1F)));
         }
         if(st.strike>.001F) {
-            float s=Mth.clamp(st.strike,0F,1F);
+            float s=Math.clamp(st.strike,0F,1F);
             var fs=frame("strike",strikeP(s),ind);
             f=mix(f,fs,Math.min(1F,s*3F));
             gape=fs.gape;
@@ -228,11 +228,11 @@ public final class GarterSnakeModel extends EntityModel<GarterSnakeRenderState> 
         }
         if(st.thrash>.001F) {
             var ft=frame("thrash",(t/20F)%1F,ind);
-            f=mix(f,ft,Mth.clamp(st.thrash,0F,1F));
-            gape=Math.max(gape,ft.gape*Mth.clamp(st.thrash,0F,1F));
+            f=mix(f,ft,Math.clamp(st.thrash,0F,1F));
+            gape=Math.max(gape,ft.gape*Math.clamp(st.thrash,0F,1F));
         }
-        f.gape=Math.max(gape,.10F*Mth.clamp(st.tongue,0F,1F));
-        f.tongue=Mth.clamp(st.tongue,0F,1F);
+        f.gape=Math.max(gape,.10F*Math.clamp(st.tongue,0F,1F));
+        f.tongue=Math.clamp(st.tongue,0F,1F);
         return f;
     }
 

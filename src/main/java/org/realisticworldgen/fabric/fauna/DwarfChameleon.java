@@ -494,14 +494,14 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
             default->{}
         }
         if(stage!=Stage.PERCHED&&hideAmount>0F) hideAmount=Math.max(0F,hideAmount-1F/EASE_TICKS);
-        setPerchAmount(stage==Stage.PERCHED?1F:perchPlant?(float)Mth.clamp((getY()-floorY)/PLANT_TOP,0,1):0F);
+        setPerchAmount(stage==Stage.PERCHED?1F:perchPlant?(float)Math.clamp((getY()-floorY)/PLANT_TOP,0,1):0F);
     }
     private void setPerchAmount(float amount) {
-        byte b=(byte)Mth.clamp(Math.round(amount*100F),0,100);
+        byte b=(byte)Math.clamp(Math.round(amount*100F),0,100);
         if(entityData.get(PERCH)!=b) entityData.set(PERCH,b);
     }
     private void easeByte(EntityDataAccessor<Byte> accessor,float value) {
-        byte b=(byte)Mth.clamp(Math.round(value*100F),0,100);
+        byte b=(byte)Math.clamp(Math.round(value*100F),0,100);
         if(entityData.get(accessor)!=b) entityData.set(accessor,b);
     }
 
@@ -515,7 +515,7 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
         float yaw=(float)(Math.toDegrees(Math.atan2(dz,dx))-90.0);
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
         double reach=new Vec3(getX(),getY()+getEyeHeight(),getZ()).distanceTo(flower);
-        entityData.set(REACH,(byte)Mth.clamp(Math.round(reach*10.0),0,15));
+        entityData.set(REACH,(byte)Math.clamp(Math.round(reach*10.0),0,15));
         tongueT=1;
         entityData.set(TONGUE,(byte)1);
     }
@@ -548,7 +548,7 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
     public void stepMotion() {
         rockPhaseO=rockPhase;walkO=walk;
         double moved=Math.sqrt((getX()-xo)*(getX()-xo)+(getZ()-zo)*(getZ()-zo));
-        walk=Mth.clamp((float)(moved/.07),0F,1F);
+        walk=Math.clamp((float)(moved/.07),0F,1F);
         rockPhase+=moved>1e-4?(float)(moved/ROCK_STRIDE):(float)ROCK_IDLE;
         if(rockPhase>1000F) {rockPhase-=1000F;rockPhaseO-=1000F;}
     }

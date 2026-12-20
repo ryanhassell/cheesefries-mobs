@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -144,7 +143,7 @@ public abstract class CliffGrazer extends Animal implements Mind.Holder,MobBehav
         data.define(WORK,(byte)Work.STAND.ordinal());
         data.define(MALE,false);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public boolean male() {return entityData.get(MALE);}
     private void setWork(Work next) {if(working()!=next) entityData.set(WORK,(byte)next.ordinal());}
     @Override public BlockPos kept() {return kept;}
@@ -192,9 +191,9 @@ public abstract class CliffGrazer extends Animal implements Mind.Holder,MobBehav
     private void ease() {
         lickO=lick;rearO=rear;struckO=struck;
         float down=working()==Work.LICK?1:0;
-        lick=Mth.clamp(lick+Mth.clamp(down-lick,-.045F,.045F),0,1);
+        lick=Math.clamp(lick+Math.clamp(down-lick,-.045F,.045F),0,1);
         float up=working()==Work.REAR?1:working()==Work.CHARGE?.35F:0;
-        rear=Mth.clamp(rear+Mth.clamp(up-rear,-.11F,.11F),0,1);
+        rear=Math.clamp(rear+Math.clamp(up-rear,-.11F,.11F),0,1);
         // The hit is the one thing that must snap on and fall off slowly: a recoil that eased IN would land late.
         struck=working()==Work.STRUCK?1:Math.max(0,struck-.055F);
     }

@@ -50,7 +50,7 @@ public final class CrayfishContent {
             .sized(.5F,.25F).eyeHeight(.15F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("crayfish")));
     public static final Item CRAYFISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("crayfish_spawn_egg"))).spawnEgg(CRAYFISH));
+            .setId(ResourceKey.create(Registries.ITEM,id("crayfish_spawn_egg"))).spawns(CRAYFISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** Food (2.7): a crayfish is a small meal, vanilla tropical fish's size raw (1 and .1), and cooked a little over
      *  half a cooked cod (3 and .6). Both are in {@code realistic_worldgen:meat}. */

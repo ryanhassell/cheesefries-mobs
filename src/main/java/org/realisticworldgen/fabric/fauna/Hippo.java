@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
@@ -137,7 +136,7 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
 
     public Work work() {
         int i=entityData.get(WORK);
-        return Work.values()[Mth.clamp(i,0,Work.values().length-1)];
+        return Work.values()[Math.clamp(i,0,Work.values().length-1)];
     }
     /** The synced tell number ({@link Tell#sync}): 0, or 1 plus the ticks the yawn or the charge's tell has run. */
     public int tellSync() {return entityData.get(TELL);}
@@ -214,7 +213,7 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
         // A calf floats where a grown hippo sinks.
         var buoyancy=(isBaby()?calfWade:sink).tick(this,breath!=null&&breath.active());
         double depth=isInWater()?(isBaby()?calfWade:sink).depth():0;
-        entityData.set(WATERLINE,(byte)Mth.clamp((int)Math.round(depth*WATERLINE_UNIT),0,127));
+        entityData.set(WATERLINE,(byte)Math.clamp((int)Math.round(depth*WATERLINE_UNIT),0,127));
         Work next=decide(buoyancy);
         if(next==Work.YAWN&&work()!=next&&!isBaby())BigFaunaCall.HIPPO_YAWN.say(this);
         entityData.set(WORK,(byte)next.ordinal());

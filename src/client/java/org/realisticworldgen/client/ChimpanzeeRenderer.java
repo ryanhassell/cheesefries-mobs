@@ -93,8 +93,8 @@ public final class ChimpanzeeRenderer extends MobRenderer<Chimpanzee,ChimpanzeeR
             float shift=rise*(s.answering?0:1.167F);
             body.z+=shift;
             shoulder.y-=.09F*breath;
-            head.xRot=rear+.025F*breath+(1-rise)*Mth.clamp(s.xRot,-23,19)*Mth.DEG_TO_RAD;
-            head.yRot=Mth.clamp(s.yRot,-29,29)*Mth.DEG_TO_RAD*(1-rise);
+            head.xRot=rear+.025F*breath+(1-rise)*Math.clamp(s.xRot,-23,19)*Mth.DEG_TO_RAD;
+            head.yRot=Math.clamp(s.yRot,-29,29)*Mth.DEG_TO_RAD*(1-rise);
             if(s.answering)head.xRot-=rise*(.36F+.087F*Mth.sin(t*1.45F));
             for(int i=0;i<4;i++) {
                 boolean arm=i<2;

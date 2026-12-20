@@ -113,7 +113,7 @@ public final class YakRenderer extends MobRenderer<Yak,YakRenderer.State,YakRend
             float step=Mth.sin(.57F*s.walkAnimationPos)*speed*active;
             float sway=s.shake*Mth.sin(.81F*t);
             float settle=1-.8F*s.close;
-            float glance=Mth.clamp(s.yRot,-24,24)*settle*active*(1-graze);
+            float glance=Math.clamp(s.yRot,-24,24)*settle*active*(1-graze);
             float chew=Mth.sin(.48F*t)*graze;
             float breath=Mth.sin(.093F*t);
             base_l.visible=base_r.visible=!s.isBaby;

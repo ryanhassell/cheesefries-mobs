@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -22,7 +22,7 @@ public final class AntContent {
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("harvester_ant")));
     public static final AntMoundBlock MOUND=new AntMoundBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("ant_mound"))).mapColor(MapColor.DIRT).strength(.15F)
-            .sound(SoundType.GRAVEL).noOcclusion().pushReaction(PushReaction.POPPED));
+            .sound(BlockSoundSets.GRAVEL).noOcclusion().pushReaction(PushReaction.POPPED));
 
     public static void register() {
         Registry.register(BuiltInRegistries.BLOCK,id("ant_mound"),MOUND);

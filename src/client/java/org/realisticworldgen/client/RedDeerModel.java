@@ -98,7 +98,7 @@ public final class RedDeerModel extends EntityModel<RedDeerRenderState> {
     // ------------------------------------------------------------------------------------------------------ the poses
     private static final int PITCH=0,DROP=1,NECK=2,HEAD=3,YAW=4,TILT=5,JAW=6,EARF=7,TAIL=8,GAIT=9,STAMP=10,LIE=11,PADDLE=12,CHEW=13,N=14;
 
-    static float c01(float v) {return Mth.clamp(v,0,1);}
+    static float c01(float v) {return Math.clamp(v,0,1);}
     private static float tossCurve(float tp) {return Mth.sin(Mth.PI*c01(tp));}
 
     /** One state's pose, in {@code out}: PITCH the body's nose-down turn, DROP its sink (adult units), NECK and HEAD the angles added to the
@@ -224,7 +224,7 @@ public final class RedDeerModel extends EntityModel<RedDeerRenderState> {
     private float spine(Gait.Cycle c,float pos) {
         // the fore and hind legs' loading, plus the body's own rise and fall over the feet (a trot's diagonals load both ends alike and pitch nothing)
         float lift=Gait.sink(c,pos,4,foreLen)/foreLen*.35F;
-        return Mth.clamp((float)Math.atan(Gait.pitch(c,pos,4,foreLen)/wheel)+lift,-.14F,.14F);
+        return Math.clamp((float)Math.atan(Gait.pitch(c,pos,4,foreLen)/wheel)+lift,-.14F,.14F);
     }
 
     @Override public void setupAnim(RedDeerRenderState st) {
@@ -340,7 +340,7 @@ public final class RedDeerModel extends EntityModel<RedDeerRenderState> {
                     foot.down-=gaitW*(calf?1F:1.5F)*Mth.sin(Math.min(tilt,1.2F));
                 }
             }
-            slideY=Mth.clamp(foot.slideY,-2.5F*u,2F*u);slideZ=foot.slideZ*(Math.abs(foot.slideY)>2.5F*u?0F:1F);
+            slideY=Math.clamp(foot.slideY,-2.5F*u,2F*u);slideZ=foot.slideZ*(Math.abs(foot.slideY)>2.5F*u?0F:1F);
             // free: folded under a lying deer, or paddling
             float side=i%2==0?1F:-1F;
             float freeU,freeL=0F;

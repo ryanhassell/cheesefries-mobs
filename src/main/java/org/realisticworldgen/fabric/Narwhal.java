@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -147,13 +146,13 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
         data.define(PHASE,(byte)0);
         data.define(TUSKED,false);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public float phase() {return entityData.get(PHASE)/100F;}
     /** Whether this one carries the tusk. A male's tooth, so about half of a pod. */
     public boolean tusked() {return entityData.get(TUSKED);}
     private void setWork(Work next,float phase) {
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
-        byte hundredths=(byte)Mth.clamp(Math.round(phase*100),0,100);
+        byte hundredths=(byte)Math.clamp(Math.round(phase*100),0,100);
         if(entityData.get(PHASE)!=hundredths) entityData.set(PHASE,hundredths);
     }
     @Override public BlockPos kept() {return hole;}
@@ -238,9 +237,9 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
     private void ease() {
         upO=up;sweepO=sweep;
         float breathing=working()==Work.BREATHE?1:working()==Work.RISE?.5F:0;
-        up=Mth.clamp(up+Mth.clamp(breathing-up,-.06F,.06F),0,1);
+        up=Math.clamp(up+Math.clamp(breathing-up,-.06F,.06F),0,1);
         float tusking=working()==Work.STUN||working()==Work.SPAR?1:0;
-        sweep=Mth.clamp(sweep+Mth.clamp(tusking-sweep,-.16F,.16F),0,1);
+        sweep=Math.clamp(sweep+Math.clamp(tusking-sweep,-.16F,.16F),0,1);
     }
 
     // ---------------------------------------------------------------- spawning and dying

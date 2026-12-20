@@ -29,7 +29,7 @@ public final class CombJellyContent {
             .sized(.35F,(float)CombJellyRules.HEIGHT).eyeHeight(.3F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("comb_jelly")));
     public static final Item COMB_JELLY_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("comb_jelly_spawn_egg"))).spawnEgg(COMB_JELLY));
+            .setId(ResourceKey.create(Registries.ITEM,id("comb_jelly_spawn_egg"))).spawns(COMB_JELLY).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("comb_jelly"),COMB_JELLY);

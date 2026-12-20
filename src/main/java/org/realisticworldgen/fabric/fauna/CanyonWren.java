@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -162,7 +161,7 @@ public final class CanyonWren extends PerchBird implements SmallFauna {
         data.define(HOP,(byte)0);
         data.define(PROBE,(byte)0);
     }
-    private static byte pct(float v) {return (byte)Mth.clamp(Math.round(v*100F),0,100);}
+    private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
         byte b=pct(value);
         if(entityData.get(key)!=b) entityData.set(key,b);
@@ -175,7 +174,7 @@ public final class CanyonWren extends PerchBird implements SmallFauna {
     public float hop(float partial) {return entityData.get(HOP)/100F;}
     /** 0..1: a bob on a perch (the perch bird's BOB act). */
     public float bob(float partial) {
-        return perchAct()==Act.BOB?Mth.clamp((actTicks()+partial)/Act.BOB.ticks,0F,1F):0F;
+        return perchAct()==Act.BOB?Math.clamp((actTicks()+partial)/Act.BOB.ticks,0F,1F):0F;
     }
     /** 0..1: singing (the bill open, the throat up): the song or a courtship display. */
     public float sing() {return perchAct()==Act.SING||display()>0F?1F:0F;}

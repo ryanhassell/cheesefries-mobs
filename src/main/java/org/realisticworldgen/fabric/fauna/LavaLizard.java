@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -98,7 +97,7 @@ public final class LavaLizard extends Lizard {
     /** The render phase 0..1 across the four push-ups (never 0 while it runs: 0 means "off" to the renderer). */
     @Override protected float displayPhase(int t) {
         if(t<0||t>=DISPLAY_TICKS) return 0F;
-        return Mth.clamp((t+1)/(float)DISPLAY_TICKS,.01F,1F);
+        return Math.clamp((t+1)/(float)DISPLAY_TICKS,.01F,1F);
     }
     /** Male or female: a bit of the UUID. */
     public boolean male() {return (getUUID().getLeastSignificantBits()&1L)==0L;}

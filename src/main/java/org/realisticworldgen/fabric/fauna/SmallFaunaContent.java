@@ -101,7 +101,7 @@ public final class SmallFaunaContent {
             .sized(.7F,.15F).eyeHeight(.08F).clientTrackingRange(8)
             .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,id("flounder")));
     public static final net.minecraft.world.item.Item FLOUNDER_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(new net.minecraft.world.item.Item.Properties()
-            .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("flounder_spawn_egg"))).spawnEgg(FLOUNDER));
+            .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("flounder_spawn_egg"))).spawns(FLOUNDER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Food (2.0.6): raw 2 and .1, cooked 5 and .6; both fishes (and so meat, which includes {@code #minecraft:fishes}). */
     public static final net.minecraft.world.item.Item RAW_FLOUNDER=new net.minecraft.world.item.Item(new net.minecraft.world.item.Item.Properties()
             .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("raw_flounder")))
@@ -147,7 +147,7 @@ public final class SmallFaunaContent {
             .sized(.3F,.2F).eyeHeight(.1F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("minnow")));
     public static final Item MINNOW_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("minnow_spawn_egg"))).spawnEgg(MINNOW));
+            .setId(ResourceKey.create(Registries.ITEM,id("minnow_spawn_egg"))).spawns(MINNOW).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** 2.0.6: raw 1 and .1, no cooked one. It is bait (the tags {@code fishing_bait} and {@code crayfish_bait}) and a fish, so meat. */
     public static final Item RAW_MINNOW=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("minnow")))
             .food(FoodRules.plain(1, .1F)));
@@ -184,7 +184,7 @@ public final class SmallFaunaContent {
             .sized(.45F,.3F).eyeHeight(.15F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("yellow_perch")));
     public static final Item YELLOW_PERCH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("yellow_perch_spawn_egg"))).spawnEgg(YELLOW_PERCH));
+            .setId(ResourceKey.create(Registries.ITEM,id("yellow_perch_spawn_egg"))).spawns(YELLOW_PERCH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** 2.0.6: raw 2 and .1, cooked 5 and .6 (cooked by smelting, smoking and campfire). */
     public static final Item RAW_YELLOW_PERCH=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_yellow_perch")))
             .food(FoodRules.plain(2, .1F)));
@@ -223,7 +223,7 @@ public final class SmallFaunaContent {
             .sized(.4F,.35F).eyeHeight(.17F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("bluegill")));
     public static final Item BLUEGILL_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("bluegill_spawn_egg"))).spawnEgg(BLUEGILL));
+            .setId(ResourceKey.create(Registries.ITEM,id("bluegill_spawn_egg"))).spawns(BLUEGILL).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** 2.0.6: raw 1 and .1, cooked 4 and .5 (cooked by smelting, smoking and campfire). */
     public static final Item RAW_BLUEGILL=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_bluegill")))
             .food(FoodRules.plain(1, .1F)));
@@ -270,7 +270,7 @@ public final class SmallFaunaContent {
             .sized(.35F,.3F).eyeHeight(.22F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("mudskipper")));
     public static final Item MUDSKIPPER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("mudskipper_spawn_egg"))).spawnEgg(MUDSKIPPER));
+            .setId(ResourceKey.create(Registries.ITEM,id("mudskipper_spawn_egg"))).spawns(MUDSKIPPER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** 2.0.6: a bucket and nothing to eat (no raw, no cooked). */
     public static final Item BUCKET_OF_MUDSKIPPER=new MobBucketItem(MUDSKIPPER,Fluids.WATER,SoundEvents.BUCKET_EMPTY_FISH,
             new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("bucket_of_mudskipper"))).stacksTo(1));
@@ -308,7 +308,7 @@ public final class SmallFaunaContent {
             .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,id("archerfish")));
     public static final net.minecraft.world.item.Item ARCHERFISH_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("archerfish_spawn_egg")))
-                    .spawnEgg(ARCHERFISH));
+                    .spawns(ARCHERFISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** 2.0.6: raw 2 and .1, cooked 5 and .6 (cooked by smelting, smoking and campfire). */
     public static final net.minecraft.world.item.Item RAW_ARCHERFISH=new net.minecraft.world.item.Item(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("raw_archerfish")))
@@ -354,7 +354,7 @@ public final class SmallFaunaContent {
             .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,id("shrimp_swarm")));
     public static final net.minecraft.world.item.Item SHRIMP_SWARM_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties()
-                    .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("shrimp_swarm_spawn_egg"))).spawnEgg(SHRIMP_SWARM));
+                    .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("shrimp_swarm_spawn_egg"))).spawns(SHRIMP_SWARM).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** 2.0.6: no raw or cooked item; the bucket holds the whole swarm, its count kept. */
     public static final net.minecraft.world.item.Item BUCKET_OF_SHRIMP=new net.minecraft.world.item.MobBucketItem(SHRIMP_SWARM,
             net.minecraft.world.level.material.Fluids.WATER,net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH,
@@ -387,7 +387,7 @@ public final class SmallFaunaContent {
             .sized(.35F,.15F).eyeHeight(.1F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("newt")));
     public static final Item NEWT_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("newt_spawn_egg"))).spawnEgg(NEWT));
+            .setId(ResourceKey.create(Registries.ITEM,id("newt_spawn_egg"))).spawns(NEWT).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** 2.0.6: a bucket (the stage kept) and nothing to eat (no raw, no cooked). */
     public static final Item BUCKET_OF_NEWT=new MobBucketItem(NEWT,Fluids.WATER,SoundEvents.BUCKET_EMPTY_FISH,
             new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("bucket_of_newt"))).stacksTo(1));
@@ -436,7 +436,7 @@ public final class SmallFaunaContent {
             .sized(.35F,.15F).eyeHeight(.1F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("lizard")));
     public static final Item LIZARD_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("lizard_spawn_egg"))).spawnEgg(LIZARD));
+            .setId(ResourceKey.create(Registries.ITEM,id("lizard_spawn_egg"))).spawns(LIZARD).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void lizard() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("lizard"),LIZARD);
         Registry.register(BuiltInRegistries.ITEM,id("lizard_spawn_egg"),LIZARD_SPAWN_EGG);
@@ -456,7 +456,7 @@ public final class SmallFaunaContent {
     /** 2.0.6: a spawn egg and nothing else. A turtle has no raw item, no cooked one, no bucket and no drops. */
     public static final net.minecraft.world.item.Item PAINTED_TURTLE_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties()
-                    .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("painted_turtle_spawn_egg"))).spawnEgg(PAINTED_TURTLE));
+                    .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("painted_turtle_spawn_egg"))).spawns(PAINTED_TURTLE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void paintedTurtle() {
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,id("painted_turtle"),PAINTED_TURTLE);
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ITEM,id("painted_turtle_spawn_egg"),PAINTED_TURTLE_SPAWN_EGG);
@@ -483,7 +483,7 @@ public final class SmallFaunaContent {
     /** 2.0.6: a spawn egg and nothing else (no raw item, no cooked one, no bucket, no drops beyond the vanilla ones of any animal). */
     public static final net.minecraft.world.item.Item SABLE_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties()
-                    .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("sable_spawn_egg"))).spawnEgg(SABLE));
+                    .setId(net.minecraft.resources.ResourceKey.create(Registries.ITEM,id("sable_spawn_egg"))).spawns(SABLE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** The boreal selector (vanilla's taiga family and the grove): the coarse filter; the fine rule is {@code Sable.checkSpawnRules}. */
     static final java.util.List<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> SABLE_BIOMES=java.util.List.of(
             net.minecraft.world.level.biome.Biomes.TAIGA,net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA,

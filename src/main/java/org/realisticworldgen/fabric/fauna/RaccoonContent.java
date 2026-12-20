@@ -47,7 +47,7 @@ public final class RaccoonContent {
             .sized(Raccoon.WIDTH,Raccoon.HEIGHT).eyeHeight(.3F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("raccoon")));
     public static final Item RACCOON_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("raccoon_spawn_egg"))).spawnEgg(RACCOON));
+            .setId(ResourceKey.create(Registries.ITEM,id("raccoon_spawn_egg"))).spawns(RACCOON).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** What it takes off the ground (data: {@code data/realistic_worldgen/tags/item/raccoon_food.json}). */
     public static final TagKey<Item> RACCOON_FOOD=TagKey.create(Registries.ITEM,id("raccoon_food"));
 

@@ -29,7 +29,8 @@ public final class Lyrebird extends ForestBird {
     static void listenForAxes() {
         PlayerBlockBreakEvents.AFTER.register((world,player,pos,state,blockEntity)->{
             if(world instanceof ServerLevel level&&!player.isSpectator()&&state.is(BlockTags.LOGS)
-                    &&player.getMainHandItem().is(ItemTags.AXES))heard(level,pos,state.getSoundType().getBreakSound());
+                    &&player.getMainHandItem().is(ItemTags.AXES))
+                state.getSounds(level).breakSound().ifPresent(sound->heard(level,pos,sound.value()));
         });
     }
     static void heard(ServerLevel level,BlockPos pos,SoundEvent sound) {

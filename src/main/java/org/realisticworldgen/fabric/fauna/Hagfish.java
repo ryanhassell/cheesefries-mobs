@@ -183,7 +183,7 @@ public final class Hagfish extends AbstractFish implements Mind.Holder,SmallFaun
 
     @Override public void setDoing(MobBehaviour.Doing doing) {if(doing()!=doing) entityData.set(DOING,(byte)doing.ordinal());}
     @Override public MobBehaviour.Doing doing() {
-        return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),(byte)0,(byte)(MobBehaviour.Doing.values().length-1))];
+        return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,(byte)(MobBehaviour.Doing.values().length-1))];
     }
     @Override public void setDoingPhase(float phase) {entityData.set(PHASE,phase);}
 
@@ -253,7 +253,7 @@ public final class Hagfish extends AbstractFish implements Mind.Holder,SmallFaun
         if(into>=0&&into<HagfishRules.KNOT_TICKS) return into/(float)HagfishRules.KNOT_TICKS;
         return feeding?.7F:0F;
     }
-    public Pose pose() {return Pose.values()[Mth.clamp(entityData.get(POSE),(byte)0,(byte)(Pose.values().length-1))];}
+    public Pose pose() {return Pose.values()[Math.clamp(entityData.get(POSE),(byte)0,(byte)(Pose.values().length-1))];}
     private void setPose(Pose pose) {if(pose()!=pose) entityData.set(POSE,(byte)pose.ordinal());}
     /** 0..1 from the UUID. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFFL)/65535F;}
@@ -293,9 +293,9 @@ public final class Hagfish extends AbstractFish implements Mind.Holder,SmallFaun
         buriedO=buried;knotO=knot;waveO=wave;
         var pose=pose();
         float wantBuried=pose==Pose.BURIED?1F:0F;
-        buried=Mth.clamp(buried+Mth.clamp(wantBuried-buried,-1F/BURY_TICKS,1F/BURY_TICKS),0F,1F);
+        buried=Math.clamp(buried+Math.clamp(wantBuried-buried,-1F/BURY_TICKS,1F/BURY_TICKS),0F,1F);
         float wantKnot=pose==Pose.KNOT?1F:pose==Pose.FEED?.7F:0F;
-        knot=Mth.clamp(knot+Mth.clamp(wantKnot-knot,-1F/HagfishRules.KNOT_TICKS,1F/HagfishRules.KNOT_TICKS*2),0F,1F);
+        knot=Math.clamp(knot+Math.clamp(wantKnot-knot,-1F/HagfishRules.KNOT_TICKS,1F/HagfishRules.KNOT_TICKS*2),0F,1F);
         float rate=switch(pose) {case FLEE->.5F;case SWIM->.22F;case SLIME->.9F;case FLOP->.6F;case BURIED->.03F;default->.08F;};
         wave+=rate;
     }

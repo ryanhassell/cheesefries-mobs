@@ -31,7 +31,7 @@ public final class EelRenderer extends MobRenderer<Eel,EelRenderState,EelModel> 
     public static Identifier texture(float land) {return land>.5F?WET:DRY;}
     /** The jaw's gape from the eel's speed (blocks a tick) while it hunts: the snap goal's lunge is the only thing that moves a roaming eel that fast. */
     public static float snapOf(boolean roaming,float speed) {
-        return roaming?Mth.clamp((speed-LUNGE_FROM)/(LUNGE_FULL-LUNGE_FROM),0F,1F):0F;
+        return roaming?Math.clamp((speed-LUNGE_FROM)/(LUNGE_FULL-LUNGE_FROM),0F,1F):0F;
     }
     /** The whole mapping from the animal's contract to the model's state, pure. {@code wave} is the sine phase in radians. */
     public static void fill(EelRenderState state,float individual,float wave,float effort,float buried,float land,float snap) {

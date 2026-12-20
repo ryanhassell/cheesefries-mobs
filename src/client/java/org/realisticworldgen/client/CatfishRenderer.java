@@ -32,7 +32,7 @@ public final class CatfishRenderer extends MobRenderer<Catfish,CatfishRenderStat
 
     /** How hard the barbels sweep (0..1) from the rate the entity advances their phase: slow on the bed, quick on the night roam. */
     public static float sweepOf(float settled,boolean roaming) {
-        return Mth.clamp(Catfish.barbelRate(settled,roaming)/Catfish.barbelRate(0F,true),.2F,1F);
+        return Math.clamp(Catfish.barbelRate(settled,roaming)/Catfish.barbelRate(0F,true),.2F,1F);
     }
 
     /** The whole mapping from the animal's contract to the model's state, pure. {@code barbelRadians} is the entity's sweep

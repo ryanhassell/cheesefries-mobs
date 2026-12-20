@@ -114,7 +114,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item HEDGEHOG_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"hedgehog_spawn_egg")))
-                    .spawnEgg(HEDGEHOG));
+                    .spawns(HEDGEHOG).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void hedgehog() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -160,7 +160,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item GARTER_SNAKE_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"garter_snake_spawn_egg")))
-                    .spawnEgg(GARTER_SNAKE));
+                    .spawns(GARTER_SNAKE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void garterSnake() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -190,7 +190,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item KINGFISHER_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"kingfisher_spawn_egg")))
-                    .spawnEgg(KINGFISHER));
+                    .spawns(KINGFISHER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void kingfisher() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -222,7 +222,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item HUMMINGBIRD_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"hummingbird_spawn_egg")))
-                    .spawnEgg(HUMMINGBIRD));
+                    .spawns(HUMMINGBIRD).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void hummingbird() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -253,7 +253,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item CANYON_WREN_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"canyon_wren_spawn_egg")))
-                    .spawnEgg(CANYON_WREN));
+                    .spawns(CANYON_WREN).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void canyonWren() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -284,7 +284,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item BURROWING_OWL_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"burrowing_owl_spawn_egg")))
-                    .spawnEgg(BURROWING_OWL));
+                    .spawns(BURROWING_OWL).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void burrowingOwl() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -368,7 +368,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item FLAMINGO_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"flamingo_spawn_egg")))
-                    .spawnEgg(FLAMINGO));
+                    .spawns(FLAMINGO).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void flamingo() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -406,7 +406,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item SIDEWINDER_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"sidewinder_spawn_egg")))
-                    .spawnEgg(SIDEWINDER));
+                    .spawns(SIDEWINDER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void sidewinder() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -438,7 +438,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item DART_FROG_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"dart_frog_spawn_egg")))
-                    .spawnEgg(DART_FROG));
+                    .spawns(DART_FROG).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void dartFrog() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -468,7 +468,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item PEBBLE_TOAD_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"pebble_toad_spawn_egg")))
-                    .spawnEgg(PEBBLE_TOAD));
+                    .spawns(PEBBLE_TOAD).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void pebbleToad() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -498,7 +498,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item DWARF_CHAMELEON_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"dwarf_chameleon_spawn_egg")))
-                    .spawnEgg(DWARF_CHAMELEON));
+                    .spawns(DWARF_CHAMELEON).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void dwarfChameleon() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,
@@ -528,7 +528,7 @@ public final class FaunaTwoContent {
     public static final net.minecraft.world.item.Item SNOW_MONKEY_SPAWN_EGG=new net.minecraft.world.item.SpawnEggItem(
             new net.minecraft.world.item.Item.Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath(org.realisticworldgen.fabric.RealisticWorldgen.ID,"snow_monkey_spawn_egg")))
-                    .spawnEgg(SNOW_MONKEY));
+                    .spawns(SNOW_MONKEY).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     static void snowMonkey() {
         var ns=org.realisticworldgen.fabric.RealisticWorldgen.ID;
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE,

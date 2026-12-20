@@ -76,7 +76,7 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
         private final int id;
         Variant(int id) {this.id=id;}
         public int id() {return id;}
-        public static Variant byId(int id) {return values()[Mth.clamp(id,0,values().length-1)];}
+        public static Variant byId(int id) {return values()[Math.clamp(id,0,values().length-1)];}
     }
 
     // ---------------------------------------------------------------- the numbers of section 2.30
@@ -206,7 +206,7 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
         return 1F-Math.abs(2F*t-1F);
     }
     /** The flight phase after {@code air} ticks off the ground: 0 on the ground, then 0..1 up to the flight's length. */
-    public static float hopPhase(int air) {return air<=0?0F:Mth.clamp((float)air/airTicks(LAUNCH_FLAT,0),0F,1F);}
+    public static float hopPhase(int air) {return air<=0?0F:Math.clamp((float)air/airTicks(LAUNCH_FLAT,0),0F,1F);}
     /** A stocked frog that nobody is near goes at once, beyond 64 blocks. */
     public static boolean goesWhenFar(boolean stocked,boolean persistent,boolean playerWithin64) {return stocked&&!persistent&&!playerWithin64;}
 
@@ -247,7 +247,7 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
         data.define(TONGUE,(byte)0);
         data.define(MALE,false);
     }
-    private static byte pct(float v) {return (byte)Mth.clamp(Math.round(v*100F),0,100);}
+    private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
         byte b=pct(value);
         if(entityData.get(key)!=b) entityData.set(key,b);
@@ -259,7 +259,7 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
     /** 0..1: how fast it is moving now. */
-    public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.12F,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/.12F,0F,1F);}
     /** 1 while it hops away from a player. */
     public float flee() {return fleeing?1F:0F;}
     public int variant() {return entityData.get(VARIANT);}
@@ -276,7 +276,7 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
     public float callHoldO() {return callHoldO;}
     /** 0..3: tadpoles on its back. */
     public int tadpoles() {return entityData.get(TADPOLES);}
-    public void setTadpoles(int count) {entityData.set(TADPOLES,(byte)Mth.clamp(count,0,CARRY_MOST));}
+    public void setTadpoles(int count) {entityData.set(TADPOLES,(byte)Math.clamp(count,0,CARRY_MOST));}
     /** 0..1: through a flick of the tongue. */
     public float tongue() {return entityData.get(TONGUE)/100F;}
     public boolean male() {return entityData.get(MALE);}

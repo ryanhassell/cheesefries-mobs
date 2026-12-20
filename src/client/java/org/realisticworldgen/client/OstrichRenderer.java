@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
@@ -39,6 +40,6 @@ public final class OstrichRenderer extends AgeableMobRenderer<Ostrich,OstrichRen
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,OstrichModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CHICK_LAYER,OstrichModel::createChickLayer);
-        EntityRendererRegistry.register(OstrichContent.OSTRICH,OstrichRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,OstrichContent.OSTRICH,OstrichRenderer::new);
     }
 }

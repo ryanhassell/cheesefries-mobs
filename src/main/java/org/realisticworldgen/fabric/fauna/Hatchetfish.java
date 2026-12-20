@@ -47,7 +47,7 @@ public final class Hatchetfish extends PelagicFish {
         int sky=level.getBrightness(LightLayer.SKY,above);
         if(!level.canSeeSky(above))sky=0;
         long t=Math.floorMod(level.getDefaultClockTime(),24000);
-        float sun=Mth.clamp(.5F+.5F*(float)Math.cos((t-6000)*Math.PI/12000),0,1);
+        float sun=Math.clamp(.5F+.5F*(float)Math.cos((t-6000)*Math.PI/12000),0,1);
         int natural=Math.round((8+sun*(level.isRaining()?53:92))*sky/15F*(1-depth/63F));
         return Math.max(natural,level.getBrightness(LightLayer.BLOCK,p.above())*6);
     }
@@ -75,8 +75,8 @@ public final class Hatchetfish extends PelagicFish {
                     .subtract(forward(leader.getYRot()).scale(1.18+.42*(getId()%3)));
             var to=target.subtract(position());
             yaw=to.horizontalDistanceSqr()>.36?bearing(to):leader.getYRot();
-            speed=Mth.clamp(.043+.039*to.horizontalDistance(),.045,.134);
-            rise=Mth.clamp(to.y*.11,-.068,.068);
+            speed=Math.clamp(.043+.039*to.horizontalDistance(),.045,.134);
+            rise=Math.clamp(to.y*.11,-.068,.068);
         }
         if(!open(level,p.below(3)))rise=.05;
         else if(!open(level,p.above(8)))rise=-.056;

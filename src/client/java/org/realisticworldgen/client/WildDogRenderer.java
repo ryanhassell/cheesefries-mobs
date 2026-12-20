@@ -85,15 +85,15 @@ public final class WildDogRenderer extends MobRenderer<WildDog,WildDogRenderer.S
             super.setupAnim(s);
             float t=s.ageInTicks,p=s.phase,wag=s.greet;
             float move=Gait.settle(s.walkAnimationSpeed),stride=s.walkAnimationPos;
-            float trot=Mth.clamp((s.walkAnimationSpeed-.42F)*4,0,1);
+            float trot=Math.clamp((s.walkAnimationSpeed-.42F)*4,0,1);
             float run=s.sprint*move;
             float hop=Mth.sin(.68F*t+p)*wag;
             body.y+=.14F*move*Mth.cos(3.35F*stride)+.05F*Mth.sin(.14F*t+p)+.18F*hop;
-            float look=Mth.clamp(s.yRot,-48,48)*Mth.DEG_TO_RAD;
+            float look=Math.clamp(s.yRot,-48,48)*Mth.DEG_TO_RAD;
             neck.yRot=.36F*look;
             head.yRot=.64F*look+.11F*hop;
             neck.xRot=-.506F+.41F*run-.19F*wag+.059F*hop+.056F*move*Mth.sin(stride*1.67F);
-            head.xRot=.506F-.32F*run+.075F*wag+Mth.clamp(s.xRot,-16,18)*Mth.DEG_TO_RAD;
+            head.xRot=.506F-.32F*run+.075F*wag+Math.clamp(s.xRot,-16,18)*Mth.DEG_TO_RAD;
             earR.zRot=.436F+.27F*wag+.13F*hop;
             earL.zRot=-.436F-.22F*wag+.11F*hop;
             earR.xRot=.105F-.61F*run;

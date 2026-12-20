@@ -53,7 +53,7 @@ public final class KangarooRenderer extends MobRenderer<Kangaroo,KangarooRendere
         s.carry=e.isVehicle();
         s.fast=e.action()==Kangaroo.Action.BOUND;
         s.sleeping=e.action()==Kangaroo.Action.SLEEP;
-        s.rise=Mth.clamp((float)e.getDeltaMovement().y*2.6F,-1,1);
+        s.rise=Math.clamp((float)e.getDeltaMovement().y*2.6F,-1,1);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -113,8 +113,8 @@ public final class KangarooRenderer extends MobRenderer<Kangaroo,KangarooRendere
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
             float sniff=Mth.sin(.16F*t);
-            float look=Mth.clamp(s.yRot,-25,25);
-            float twitch=Mth.clamp(5*Mth.sin(.117F*t)-4,0,1);
+            float look=Math.clamp(s.yRot,-25,25);
+            float twitch=Math.clamp(5*Mth.sin(.117F*t)-4,0,1);
             body.skipDraw=chest.skipDraw=s.pouched;
             thigh_l.visible=thigh_r.visible=tail.visible=arm_l.visible=arm_r.visible=!s.pouched;
             if(s.isBaby)head.xScale=head.yScale=head.zScale=1.3F;

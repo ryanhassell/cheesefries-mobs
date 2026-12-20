@@ -59,7 +59,7 @@ public final class EelModel extends EntityModel<EelRenderState> {
     @Override public void setupAnim(EelRenderState st) {
         super.setupAnim(st);
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI,b=st.buried,land=st.land;
-        float drive=Math.max(Mth.clamp(st.effort,0,1)*(1-b),land);
+        float drive=Math.max(Math.clamp(st.effort,0,1)*(1-b),land);
         float lag=Mth.lerp(land,2.0F,2.3F);
         float sway=(.30F+.70F*drive)*(1+.4F*land)*(1-.8F*b);
         for(int i=0;i<3;i++) seg[i].yRot=AMP[i]*sway*wave(st.swim,own,i,lag);

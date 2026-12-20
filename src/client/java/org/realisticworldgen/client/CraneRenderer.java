@@ -95,7 +95,7 @@ public final class CraneRenderer extends MobRenderer<Crane,CraneRenderer.State,C
             float fly=s.spread,bow=s.bow*(1-fly),leap=s.lift*(1-fly);
             float stride=Mth.sin(s.walkAnimationPos*.54F)*speed*(1-fly)*(1-leap)*(1-bow);
             float breathe=Mth.sin(.083F*t);
-            float look=Mth.clamp(s.yRot,-37,37)*(1-bow)*(1-fly);
+            float look=Math.clamp(s.yRot,-37,37)*(1-bow)*(1-fly);
             float pitch=20-17*fly-33*bow+6*leap;
             angle(body,pitch,0,1.28F*stride);
             angle(base,-47-57*fly-21*bow+8*leap,0,0);

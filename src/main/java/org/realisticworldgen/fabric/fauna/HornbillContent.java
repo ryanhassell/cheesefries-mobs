@@ -26,7 +26,7 @@ public final class HornbillContent {
             .sized(.68F,1.17F).eyeHeight(.94F).clientTrackingRange(5)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,ID));
     public static final Item EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,EGG_ID)).spawnEgg(TYPE));
+            .setId(ResourceKey.create(Registries.ITEM,EGG_ID)).spawns(TYPE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         if(BuiltInRegistries.ENTITY_TYPE.containsKey(ID))return;

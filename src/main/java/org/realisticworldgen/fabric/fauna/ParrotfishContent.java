@@ -29,7 +29,7 @@ public final class ParrotfishContent {
             .sized(.8F,.5F).eyeHeight(.32F).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,ID));
     public static final Item EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,EGG_ID)).spawnEgg(TYPE));
+            .setId(ResourceKey.create(Registries.ITEM,EGG_ID)).spawns(TYPE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     private static final Identifier RAW=ID.withPrefix("raw_"),COOKED=ID.withPrefix("cooked_");
     public static final Item FISH=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,RAW))

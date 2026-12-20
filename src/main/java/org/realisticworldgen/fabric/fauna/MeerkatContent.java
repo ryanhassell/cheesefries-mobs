@@ -52,7 +52,7 @@ public final class MeerkatContent {
             .sized(WIDE,TALL).eyeHeight(EYES).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item MEERKAT_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("meerkat_spawn_egg"))).spawnEgg(MEERKAT));
+            .setId(ResourceKey.create(Registries.ITEM,id("meerkat_spawn_egg"))).spawns(MEERKAT).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The land stock's row (4): most 8, all at once, groups of 4 to 8 within 3 blocks of the first, put down 24 to 40 away. */
     public static final int STOCK_MOST=8,STOCK_AT_ONCE=8,STOCK_GROUP_MIN=4,STOCK_GROUP_MAX=8,STOCK_SPREAD=3;

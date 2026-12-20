@@ -54,11 +54,11 @@ public final class BrookTroutModel extends EntityModel<BrookTroutRenderState> {
     @Override public void setupAnim(BrookTroutRenderState s) {
         super.setupAnim(s);
         float t=s.ageInTicks,own=s.individual*Mth.TWO_PI;
-        float sw=Mth.clamp(Math.max(s.swim,s.flee),0,1);
-        float hit=Mth.clamp(Math.max(s.dart,s.flee*.7F),0,1);
+        float sw=Math.clamp(Math.max(s.swim,s.flee),0,1);
+        float hit=Math.clamp(Math.max(s.dart,s.flee*.7F),0,1);
         float b=s.beat+own;
-        float side=s.individual<.5F?1F:-1F,c=Mth.clamp(s.dartRise,0,1)*side;
-        float leap=Mth.clamp(s.leap,0,1),rise=Mth.clamp(s.rise,0,1),hold=Mth.clamp(s.hold,0,1);
+        float side=s.individual<.5F?1F:-1F,c=Math.clamp(s.dartRise,0,1)*side;
+        float leap=Math.clamp(s.leap,0,1),rise=Math.clamp(s.rise,0,1),hold=Math.clamp(s.hold,0,1);
         // how far the pectoral plane is spread: furled swimming, fanned holding and in a leap, half open rising
         float spread=Mth.lerp(hold,.2F,.55F+.2F*Mth.sin(t*.1F+own));
         spread=Mth.lerp(rise,spread,.7F);
@@ -66,7 +66,7 @@ public final class BrookTroutModel extends EntityModel<BrookTroutRenderState> {
         float gulp=Math.max(0,Mth.sin(t*.35F+own));
 
         // nose up is a negative pitch: up on the way out of a leap, down on the way back in, tipped to the surface rising
-        float tip=Mth.clamp(s.climb*3.5F,-.9F,.9F);
+        float tip=Math.clamp(s.climb*3.5F,-.9F,.9F);
         front.xRot=-.04F*hold-.42F*rise-tip*leap;
         // Out of the water the whole fish rides above its box (the entity is in the air); lifted by what the tipped nose or tail would
         // otherwise sink under the floor of it, and by the arch, so a leap never puts a texel through the bed.

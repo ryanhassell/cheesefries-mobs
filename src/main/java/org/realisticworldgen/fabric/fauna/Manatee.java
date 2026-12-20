@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -164,12 +163,12 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         data.define(POSE,(byte)Pose.IDLE.ordinal());
         data.define(PHASE,(byte)0);
     }
-    public Pose pose() {return Pose.values()[Mth.clamp(entityData.get(POSE),(byte)0,(byte)(Pose.values().length-1))];}
+    public Pose pose() {return Pose.values()[Math.clamp(entityData.get(POSE),(byte)0,(byte)(Pose.values().length-1))];}
     /** 0 to 1 through the current state's cycle (the graze's work, the duck's roll, the nurse). */
     public float phase() {return entityData.get(PHASE)/100F;}
     private void setPose(Pose next,float phase) {
         if(pose()!=next) entityData.set(POSE,(byte)next.ordinal());
-        byte hundredths=(byte)Mth.clamp(Math.round(phase*100),0,100);
+        byte hundredths=(byte)Math.clamp(Math.round(phase*100),0,100);
         if(entityData.get(PHASE)!=hundredths) entityData.set(PHASE,hundredths);
     }
     /** A number of its own, 0 to 1, from the UUID: puts its breath and its flipper drift out of step with the next. */
@@ -379,12 +378,12 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         float phase=0;
         Pose next;
         if(!isInWater()&&onGround()) next=Pose.STRANDED;
-        else if(duckFor>0) {next=Pose.DUCK;phase=Mth.clamp((tickCount-duckSince)/(float)DUCK_TICKS,0,1);}
+        else if(duckFor>0) {next=Pose.DUCK;phase=Math.clamp((tickCount-duckSince)/(float)DUCK_TICKS,0,1);}
         else if(nurseFor>0&&isBaby()) {next=Pose.NURSE;phase=1-nurseFor/(float)Math.max(1,nurseLen);}
         else if(breathing) next=Pose.BREATHE;
         else if(stage==DiveForageGoal.Stage.UP) next=Pose.RISE;
         else if(stage==DiveForageGoal.Stage.DOWN) next=Pose.DESCEND;
-        else if(stage==DiveForageGoal.Stage.WORK) {next=Pose.GRAZE;phase=Mth.clamp((tickCount-stageSince)/(float)WORK_TICKS,0,1);}
+        else if(stage==DiveForageGoal.Stage.WORK) {next=Pose.GRAZE;phase=Math.clamp((tickCount-stageSince)/(float)WORK_TICKS,0,1);}
         else if(restFor>0&&getDeltaMovement().horizontalDistanceSqr()<4e-4) next=Pose.REST;
         else next=getDeltaMovement().horizontalDistanceSqr()>4e-4?Pose.SWIM:Pose.IDLE;
         setPose(next,phase);
@@ -399,7 +398,7 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         var v=getDeltaMovement();
         // the back just awash: the nostrils above the water, the back at most a block under it
         double target=top-(getEyeHeight()-.15);
-        setDeltaMovement(v.x,v.y*.5+Mth.clamp((target-getY())*.3,-.08,.08),v.z);
+        setDeltaMovement(v.x,v.y*.5+Math.clamp((target-getY())*.3,-.08,.08),v.z);
     }
 
     // ---------------------------------------------------------------- spawning and saving

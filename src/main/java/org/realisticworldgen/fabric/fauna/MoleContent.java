@@ -15,7 +15,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
@@ -34,12 +34,12 @@ public final class MoleContent {
             .sized(.35F,.2F).eyeHeight(.12F).clientTrackingRange(6)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("mole")));
     public static final Item MOLE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("mole_spawn_egg"))).spawnEgg(MOLE));
+            .setId(ResourceKey.create(Registries.ITEM,id("mole_spawn_egg"))).spawns(MOLE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** Loose dark earth: no tool, no drop, any block placed into its cell replaces it, and it is walked over. */
     public static final MolehillBlock MOLEHILL=new MolehillBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("molehill"))).mapColor(MapColor.DIRT).strength(.1F)
-            .sound(SoundType.GRAVEL).noOcclusion().randomTicks().replaceable().pushReaction(PushReaction.POPPED));
+            .sound(BlockSoundSets.GRAVEL).noOcclusion().randomTicks().replaceable().pushReaction(PushReaction.POPPED));
 
     public static void register() {
         Registry.register(BuiltInRegistries.BLOCK,id("molehill"),MOLEHILL);

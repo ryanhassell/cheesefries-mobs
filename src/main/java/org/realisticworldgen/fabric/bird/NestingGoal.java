@@ -181,7 +181,9 @@ public class NestingGoal extends Goal {
             var fresh=Nests.holds(level,nest,at)?Nests.fresh(level,nest,at,kind.species()):null;
             if(fresh==null) {forget(level);phase=Phase.SITE;return;}
             level.setBlock(nest,fresh,3);
-            bird.playSound(at==BirdNestBlock.Kind.HOLLOW?SoundEvents.WOOD_HIT:at==BirdNestBlock.Kind.BURROW?SoundEvents.GRAVEL_BREAK:SoundEvents.AZALEA_LEAVES_PLACE,.5F,1.2F);
+            var sound=at==BirdNestBlock.Kind.HOLLOW?SoundEvents.WOOD.hitSound()
+                    :at==BirdNestBlock.Kind.BURROW?SoundEvents.GRAVEL.breakSound():SoundEvents.AZALEA_LEAVES.placeSound();
+            sound.ifPresent(event->bird.playSound(event,.5F,1.2F));
             nester.usedMaterial();
             return;
         }

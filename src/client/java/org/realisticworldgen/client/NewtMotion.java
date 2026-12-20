@@ -21,10 +21,10 @@ final class NewtMotion {
     }
 
     static float frac(float v) {return v-Mth.floor(v);}
-    static float smooth(float u) {u=Mth.clamp(u,0,1);return u*u*(3-2*u);}
+    static float smooth(float u) {u=Math.clamp(u,0,1);return u*u*(3-2*u);}
     /** A smooth path through keyed values given as x,y pairs: the value at {@code p} in 0..1. */
     static float key(float p,float... kv) {
-        p=Mth.clamp(p,0,1);
+        p=Math.clamp(p,0,1);
         for(int i=2;i<kv.length;i+=2) if(p<=kv[i]) return Mth.lerp(smooth((p-kv[i-2])/(kv[i]-kv[i-2])),kv[i-1],kv[i+1]);
         return kv[kv.length-1];
     }

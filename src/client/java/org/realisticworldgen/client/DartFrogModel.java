@@ -85,7 +85,7 @@ public final class DartFrogModel extends EntityModel<DartFrogRenderState> {
     /** How high the hop's arc carries the frog, model units, at hop phase {@code h}. The ENTITY's own jump supplies this height in
      *  the game; the studio applies it to the root so the pose can be judged in the air, and the legs use it to stay off the floor. */
     public static float hopLift(float h) {
-        return 2.6F*Mth.sin(Mth.PI*Mth.clamp((h-.22F)/.52F,0,1));
+        return 2.6F*Mth.sin(Mth.PI*Math.clamp((h-.22F)/.52F,0,1));
     }
 
     /** The lowest a hind slab (1 x 2 x 3, hinged at its rear, running forward) reaches below its hip at angle {@code th}. */
@@ -98,14 +98,14 @@ public final class DartFrogModel extends EntityModel<DartFrogRenderState> {
         super.setupAnim(st);
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
         float breath=Mth.sin(t*.15F+own);
-        float h=Mth.clamp(st.hop,0,1);
+        float h=Math.clamp(st.hop,0,1);
         float crouch=0,lift=hopLift(h),dip=0,f=0;
         if(h>0.001F) {
             crouch=MobAnimations.ease(h/.2F)*(1-MobAnimations.ease((h-.2F)/.08F));
-            f=Mth.clamp((h-.22F)/.52F,0,1);
-            dip=.7F*Mth.sin(Mth.PI*Mth.clamp((h-.74F)/.2F,0,1));
+            f=Math.clamp((h-.22F)/.52F,0,1);
+            dip=.7F*Mth.sin(Mth.PI*Math.clamp((h-.74F)/.2F,0,1));
         }
-        float air=Mth.clamp(lift/1.0F,0,1),contact=1-air;
+        float air=Math.clamp(lift/1.0F,0,1),contact=1-air;
         float call=st.call,hold=st.callHold;
 
         // ---- THE BODY: breathes, drops into the crouch, rises in an arc, nose up leaving and down arriving ----
@@ -115,8 +115,8 @@ public final class DartFrogModel extends EntityModel<DartFrogRenderState> {
         pitch+=.12F*dip/.7F;
         pitch+=.05F*st.tongue;
         body.xRot=pitch;
-        body.zRot=.03F*Mth.sin(t*.037F+own)*(1-Mth.clamp(h*20,0,1));
-        body.yRot=.05F*Mth.sin(t*.021F+own*2)*(1-Mth.clamp(h*20,0,1))+.025F*Mth.sin(t*.9F)*call;
+        body.zRot=.03F*Mth.sin(t*.037F+own)*(1-Math.clamp(h*20,0,1));
+        body.yRot=.05F*Mth.sin(t*.021F+own*2)*(1-Math.clamp(h*20,0,1))+.025F*Mth.sin(t*.9F)*call;
 
         // ---- THE HEAD: glances, tilts up to call, dips to the litter for the tongue; the throat pouch swells with the call ----
         float glance=Mth.sin(t*.045F+own)*.28F+Mth.sin(t*.113F+own*3)*.10F;
@@ -140,14 +140,14 @@ public final class DartFrogModel extends EntityModel<DartFrogRenderState> {
             leg.xRot=Mth.lerp(air,contactRot,flightRot);
             float hipAbs=body.y+FY-lift;
             float bound=(24.3F-hipAbs)/(LEG*Math.max(.2F,Mth.cos(leg.xRot)));
-            leg.yScale=Math.min(Mth.lerp(air,Mth.clamp(stand/LEG,.3F,1.5F),.78F),bound);
+            leg.yScale=Math.min(Mth.lerp(air,Math.clamp(stand/LEG,.3F,1.5F),.78F),bound);
             leg.zRot=FORE_SPLAY[i]-(i==0?.05F:-.05F)*air;
             leg.y=FY;
             pads[i].xRot=.10F*Mth.sin(t*.12F+own+i)+.45F*air*(1-f)-.2F*crouch;
         }
 
         // ---- THE HIND SLABS: folded along the flank at rest, unfolding backwards as the frog rises, trailing in flight ----
-        float s=MobAnimations.ease(Mth.clamp(lift/1.4F,0,1));
+        float s=MobAnimations.ease(Math.clamp(lift/1.4F,0,1));
         for(int i=0;i<2;i++) {
             var leg=hind[i];
             float theta=HIND_REST[i]+.30F*crouch+(2.42F-HIND_REST[i])*s;

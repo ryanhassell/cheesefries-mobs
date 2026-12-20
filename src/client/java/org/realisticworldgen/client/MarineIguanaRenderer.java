@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
@@ -43,6 +44,6 @@ public final class MarineIguanaRenderer extends AgeableMobRenderer<MarineIguana,
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,MarineIguanaModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(HATCHLING_LAYER,MarineIguanaModel::createHatchlingLayer);
-        EntityRendererRegistry.register(MarineIguanaContent.MARINE_IGUANA,MarineIguanaRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,MarineIguanaContent.MARINE_IGUANA,MarineIguanaRenderer::new);
     }
 }

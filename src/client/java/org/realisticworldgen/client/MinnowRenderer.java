@@ -36,7 +36,7 @@ public final class MinnowRenderer extends MobRenderer<Minnow,MinnowRenderState,M
     public static float scaleOf(float individual) {return .92F+.16F*individual;}
     /** The roll of a fish turning with its school: its yaw rate in degrees a tick, scaled by how tight the school is (0..1). */
     public static float rollOf(float yawRate,float school) {
-        return Mth.clamp(yawRate*ROLL_PER_DEGREE,-MAX_ROLL,MAX_ROLL)*Mth.clamp(school,0F,1F);
+        return Math.clamp(yawRate*ROLL_PER_DEGREE,-MAX_ROLL,MAX_ROLL)*Math.clamp(school,0F,1F);
     }
     /** The scatter phase the model takes: the C-start's progress, 0 once it is over (the dash that follows is an ordinary beat). */
     public static float scatterOf(float burst) {return burst>=1F?0F:Math.max(0F,burst);}
@@ -44,7 +44,7 @@ public final class MinnowRenderer extends MobRenderer<Minnow,MinnowRenderState,M
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(MinnowRenderState s,float walkPos,float swim,float burst,float yawRate,float school,float individual) {
         s.beat=walkPos*BEAT_PER_STEP+s.ageInTicks*BEAT_PER_TICK;
-        s.swim=Mth.clamp(swim,0F,1F);
+        s.swim=Math.clamp(swim,0F,1F);
         s.scatter=scatterOf(burst);
         s.roll=rollOf(yawRate,school);
         s.turn=0F;

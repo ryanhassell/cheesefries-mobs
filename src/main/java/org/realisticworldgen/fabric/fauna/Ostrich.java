@@ -147,7 +147,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
 
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     /** The cock (black, white plumes); the hen is the same grid in the grey-brown palette. */
     public boolean male() {return entityData.get(MALE);}
     public void setMale(boolean male) {entityData.set(MALE,male);}
@@ -161,7 +161,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
     @Override public double stand() {return isBaby()?CHICK_STAND:GROWN_STAND;}
     @Override public double gallop() {
         double health=getHealth()/Math.max(1,getMaxHealth());
-        return (isBaby()?CHICK_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+        return (isBaby()?CHICK_GALLOP:GROWN_GALLOP)*(.55+.45*Math.clamp(health,0,1));
     }
     @Override public boolean holding() {return false;}
     @Override public void tested(Entity by) {setAlarm(true);alarm=Math.max(alarm,MobBehaviour.SEARCH_EVERY*3);}

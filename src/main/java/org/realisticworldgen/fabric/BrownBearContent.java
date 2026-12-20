@@ -65,13 +65,13 @@ public final class BrownBearContent {
             .sized(.95F,1.25F).eyeHeight(.95F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("black_bear")));
     public static final Item BLACK_BEAR_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("black_bear_spawn_egg"))).spawnEgg(BLACK_BEAR));
+            .setId(ResourceKey.create(Registries.ITEM,id("black_bear_spawn_egg"))).spawns(BLACK_BEAR).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** A cub: half the animal, and the reason the widest of R304's three guard distances exists. */
     public static final EntityDimensions CUB_SIZE=EntityDimensions.scalable(.75F,.7F).withEyeHeight(.6F);
 
     public static final Item BROWN_BEAR_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("brown_bear_spawn_egg"))).spawnEgg(BROWN_BEAR));
+            .setId(ResourceKey.create(Registries.ITEM,id("brown_bear_spawn_egg"))).spawns(BROWN_BEAR).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** Bears are FEW. A bear holds a range of several hundred blocks and a wood with a dozen of them in it would be a
      *  wood with no bears in it, because meeting one would stop meaning anything. */

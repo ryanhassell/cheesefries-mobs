@@ -99,7 +99,7 @@ public final class NaturalSite {
     public static boolean natural(BlockState state) {
         if(state.isAir()) return true;
         Block block=state.getBlock();
-        if(block instanceof LiquidBlock) return state.getFluidState().getType().isSame(Fluids.WATER);
+        if(block instanceof LiquidBlock) return state.getFluidState().is(Fluids.WATER);
         var key=BuiltInRegistries.BLOCK.getKey(block);
         String path=key.getPath();
         if(key.getNamespace().equals("minecraft")) {

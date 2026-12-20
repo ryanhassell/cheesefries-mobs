@@ -261,7 +261,7 @@ public final class PangolinModel extends EntityModel<PangolinRenderState> {
         // measured at 3.4 to 5.4 units under it across four attempts at the easing. Folded upward the same chain
         // sweeps over the shoulders, and the tail coming over the top closes on it there. Which is also what the
         // animal does: in a pangolin's ball the head is in the middle with the tail wrapped over it.
-        float fold=MobAnimations.ease(Mth.clamp((tuck-.12F)/.88F,0,1));
+        float fold=MobAnimations.ease(Math.clamp((tuck-.12F)/.88F,0,1));
         neck.xRot+=.22F*Mth.sin(t*.05F+own)*(1-work)*(1-curl)+.30F*work-1.55F*fold;
         neck.yRot+=.30F*Mth.sin(t*.037F+own*1.3F)*(1-work)*(1-curl);
         head.xRot+=.18F*Mth.cos(t*.06F+own*2.3F)*(1-curl)+.16F*work-.95F*tuck-.14F*alarm;
@@ -286,7 +286,7 @@ public final class PangolinModel extends EntityModel<PangolinRenderState> {
             // of tail out as a rigid bar before any of it coils, and a bar that long cannot stay inside the animal
             // while it does. Given its own start, the tip is already coiled before the root has begun, so what swings
             // in at the end is a coil and not a bar -- which is both the smaller motion and the one a real tail makes.
-            float own2=MobAnimations.ease(Mth.clamp((tuck-(1-along)*.42F)/.58F,0,1));
+            float own2=MobAnimations.ease(Math.clamp((tuck-(1-along)*.42F)/.58F,0,1));
             tail[i].xRot+=CURL_TURN*own2*(1+along*.5F)
                     +.05F*MobAnimations.breathe(lag,.075F,own)*(1-curl);
             tail[i].yRot+=(.16F*Mth.sin(lag*.055F+own+i*.5F)*(1-speed)

@@ -40,7 +40,7 @@ public final class ShoreLife {
             .sized(.9F,.5F).eyeHeight(.42F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("crab")));
     public static final Item CRAB_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("crab_spawn_egg"))).spawnEgg(CRAB));
+            .setId(ResourceKey.create(Registries.ITEM,id("crab_spawn_egg"))).spawns(CRAB).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** R289. Crab meat, raw and cooked. A coastal food that needs no farm: the cooked piece feeds as well as cooked cod
      *  and no better, so a shore is worth walking without being worth staying on. */
@@ -58,7 +58,7 @@ public final class ShoreLife {
             .sized(.7F,.6F).eyeHeight(.4F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("hermit_crab")));
     public static final Item HERMIT_CRAB_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("hermit_crab_spawn_egg"))).spawnEgg(HERMIT_CRAB));
+            .setId(ResourceKey.create(Registries.ITEM,id("hermit_crab_spawn_egg"))).spawns(HERMIT_CRAB).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** How many crabs a roll puts down, and the weight against the other creatures of a shore. Crabs are common on a
      *  shore but do not carpet it, and the strand is a thin strip, so the weight is modest and the group small. */

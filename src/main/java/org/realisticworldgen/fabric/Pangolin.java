@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -215,7 +214,7 @@ public final class Pangolin extends PathfinderMob implements Mind.Holder,MobBeha
         if(withdrawn()) setDeltaMovement(getDeltaMovement().multiply(.3,1,.3));
     }
     private static float approach(float value,float target,float rate) {
-        return value+Mth.clamp(target-value,-rate,rate);
+        return value+Math.clamp(target-value,-rate,rate);
     }
 
     /** The armour, doing its job. A rolled pangolin takes a fraction of a blow; an unrolled one is an ordinary

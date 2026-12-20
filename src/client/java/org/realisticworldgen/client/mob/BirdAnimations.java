@@ -82,7 +82,7 @@ public final class BirdAnimations {
         if(at<0) {
             // Ease into the glide and raise the arm again before the first power stroke.
             float c=cycle-Mth.floor(cycle);
-            float into=Mth.clamp(Math.min(c-share,1-c)/Math.max(.02F,(1-share)*.24F),0,1);
+            float into=Math.clamp(Math.min(c-share,1-c)/Math.max(.02F,(1-share)*.24F),0,1);
             return mix(beat(0,swing,foldAt),held,MobAnimations.ease(into));
         }
         return beat(at*beats,swing,foldAt);
@@ -114,8 +114,8 @@ public final class BirdAnimations {
         // does the hand swing out. Opened all at once, the whole extended wing swings DOWN and out through a half-open
         // pose -- which on a short-legged bird put the tips through the ground it was taking off from. Shutting runs the
         // same road back: the hand folds in, then the arm comes down onto the flank.
-        float o=MobAnimations.ease(Mth.clamp(open*1.6F,0,1)),shut=1-o;
-        float oh=MobAnimations.ease(Mth.clamp((open-.35F)/.65F,0,1));
+        float o=MobAnimations.ease(Math.clamp(open*1.6F,0,1)),shut=1-o;
+        float oh=MobAnimations.ease(Math.clamp((open-.35F)/.65F,0,1));
         // THE SHOULDER'S YAW: swept forward on the downstroke and forward again to cup a landing. Never tucked: a yaw
         // at the shoulder swings the whole back half of a folded wing INTO the body, and the primaries vanish into it.
         w.root().yRot=side*(arm.sweep()*oh+.55F*cup);
@@ -148,20 +148,20 @@ public final class BirdAnimations {
     /** A TAKE-OFF, 0 to 1: {@code {crouch, spring, stroke}} -- the legs gathered, the push off them, and the first and
      *  biggest downstroke. A bird does not open its wings and rise; it sinks, throws itself up, and then beats. */
     public static float[] takeOff(float p) {
-        float x=Mth.clamp(p,0,1);
+        float x=Math.clamp(p,0,1);
         float crouch=x<.30F?MobAnimations.ease(x/.30F):Math.max(0,1-(x-.30F)/.22F);
-        float spring=x<.30F?0:MobAnimations.easeOut(Mth.clamp((x-.30F)/.34F,0,1));
-        float stroke=x<.38F?0:MobAnimations.ease(Mth.clamp((x-.38F)/.46F,0,1));
+        float spring=x<.30F?0:MobAnimations.easeOut(Math.clamp((x-.30F)/.34F,0,1));
+        float stroke=x<.38F?0:MobAnimations.ease(Math.clamp((x-.38F)/.46F,0,1));
         return new float[]{crouch,spring,stroke};
     }
 
     /** A LANDING, 0 to 1: {@code {cup, brake, reach}} -- the wings cupped forward, the tail spread and the body pitched
      *  up, and the feet brought forward LAST and fast, which is the order a bird arrives in. */
     public static float[] flare(float p) {
-        float x=Mth.clamp(p,0,1);
-        return new float[]{MobAnimations.ease(Mth.clamp(x/.55F,0,1)),
-                MobAnimations.ease(Mth.clamp((x-.12F)/.5F,0,1)),
-                MobAnimations.easeIn(Mth.clamp((x-.42F)/.42F,0,1))};
+        float x=Math.clamp(p,0,1);
+        return new float[]{MobAnimations.ease(Math.clamp(x/.55F,0,1)),
+                MobAnimations.ease(Math.clamp((x-.12F)/.5F,0,1)),
+                MobAnimations.easeIn(Math.clamp((x-.42F)/.42F,0,1))};
     }
 
     /** THE SPEED A WING OPENS AND SHUTS AT, a share a tick: thrown out, gathered back. Feed to {@link #blend}. */
@@ -185,16 +185,16 @@ public final class BirdAnimations {
         int step=(int)(p*4);
         float within=p*4-step;
         float from=ModelShapes.jitter(step,17),to=ModelShapes.jitter(step+1,17);
-        return Mth.lerp(MobAnimations.ease(Mth.clamp((within-.72F)/.28F,0,1)),from,to)*reach;
+        return Mth.lerp(MobAnimations.ease(Math.clamp((within-.72F)/.28F,0,1)),from,to)*reach;
     }
 
     /** A PREEN, 0 to 1 over one bout: {@code {reach, side, work}} -- the head brought down and back to the body, which
      *  shoulder (it changes partway, passing through the front), and the quick worrying of the bill once it is there. */
     public static float[] preen(float p) {
-        float x=Mth.clamp(p,0,1);
-        float reach=MobAnimations.ease(Mth.clamp(x/.18F,0,1))*MobAnimations.ease(Mth.clamp((1-x)/.16F,0,1));
+        float x=Math.clamp(p,0,1);
+        float reach=MobAnimations.ease(Math.clamp(x/.18F,0,1))*MobAnimations.ease(Math.clamp((1-x)/.16F,0,1));
         float side=x<.5F?1:-1;
-        float cross=Mth.clamp(Math.abs(x-.5F)/.08F,0,1);
+        float cross=Math.clamp(Math.abs(x-.5F)/.08F,0,1);
         float work=reach*cross*(.5F+.5F*Mth.sin(x*Mth.TWO_PI*11));
         // The side is scaled by the reach: the head only goes round to a shoulder as far as it has come down to it.
         return new float[]{reach,side*cross*reach,work};
@@ -221,7 +221,7 @@ public final class BirdAnimations {
      *  the rest spread down the links, so a turn starts at the bill and runs back into the body. Clamped to what a neck
      *  can turn. */
     public static float look(float yRotDegrees,float most) {
-        return Mth.clamp(yRotDegrees,-most,most)*Mth.DEG_TO_RAD;
+        return Math.clamp(yRotDegrees,-most,most)*Mth.DEG_TO_RAD;
     }
 
     // ================================================================ the walk
@@ -237,6 +237,6 @@ public final class BirdAnimations {
      *  arrived at full extension. */
     public static float foldNeck(float out,int link,int links,float lag) {
         float late=out*(1+lag*(links-1))-lag*(links-1-link);
-        return Mth.clamp(late,0,1);
+        return Math.clamp(late,0,1);
     }
 }

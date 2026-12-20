@@ -31,7 +31,7 @@ public final class SeahorseContent {
             .sized(.3F,.85F).eyeHeight(.7F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("seahorse")));
     public static final Item SEAHORSE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("seahorse_spawn_egg"))).spawnEgg(SEAHORSE));
+            .setId(ResourceKey.create(Registries.ITEM,id("seahorse_spawn_egg"))).spawns(SEAHORSE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Vanilla's mob bucket: the seahorse comes back as it left (colour and sex kept) and stays, a bucketed animal being persistent.
      *  No raw or cooked item: it drops the bucket only (2.21). */
     public static final Item BUCKET_OF_SEAHORSE=new MobBucketItem(SEAHORSE,Fluids.WATER,SoundEvents.BUCKET_EMPTY_FISH,

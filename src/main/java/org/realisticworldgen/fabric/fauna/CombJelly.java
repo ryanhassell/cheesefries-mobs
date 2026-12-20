@@ -7,7 +7,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -83,7 +82,7 @@ public final class CombJelly extends WaterAnimal implements SmallFauna {
 
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
-    public float swim() {return Mth.clamp((float)getDeltaMovement().length()/(float)CombJellyRules.DRIFT,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().length()/(float)CombJellyRules.DRIFT,0F,1F);}
     /** The comb beat's phase 0..1; a function of the age and the UUID, so both sides agree. */
     public float beat(float partial) {return CombJellyRules.beat(tickCount+partial,individual());}
     /** The disturbance flash 0..1 (client: from the event; server: from its own count). */

@@ -32,7 +32,7 @@ public final class PupfishContent {
             .sized(PupfishRules.WIDTH,PupfishRules.HEIGHT).eyeHeight(.08F).clientTrackingRange(4)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("pupfish")));
     public static final Item PUPFISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("pupfish_spawn_egg"))).spawnEgg(PUPFISH));
+            .setId(ResourceKey.create(Registries.ITEM,id("pupfish_spawn_egg"))).spawns(PUPFISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Vanilla's mob bucket: the pupfish comes back as it left (sex kept) and stays, a bucketed animal being persistent.
      *  No raw or cooked item: it drops the bucket only (2.27, 2.0.5). */
     public static final Item BUCKET_OF_PUPFISH=new MobBucketItem(PUPFISH,Fluids.WATER,SoundEvents.BUCKET_EMPTY_FISH,

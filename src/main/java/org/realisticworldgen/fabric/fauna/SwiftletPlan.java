@@ -181,7 +181,7 @@ public final class SwiftletPlan {
                 if(!w.air(mouth.getX()+(int)Math.round(Math.cos(a)*r),mouth.getY()+1,mouth.getZ()+(int)Math.round(Math.sin(a)*r))) {near=Math.min(near,r);break;}
             }
         }
-        return Mth.clamp(near-1,0,3);
+        return Math.clamp(near-1,0,3);
     }
 
     /** A roost and its way: of {@code from}'s roost cells those with a way out, one by a soft pick on headroom and nearness, never one
@@ -246,7 +246,7 @@ public final class SwiftletPlan {
         var out=new ArrayList<Vec3>();
         double cx=way.shaft().getX()+.5,cz=way.shaft().getZ()+.5,floor=way.mouth().getY();
         double drop=Math.max(0,top-floor);
-        int turns=Mth.clamp((int)Math.round(drop/12),1,4);
+        int turns=Math.clamp((int)Math.round(drop/12),1,4);
         int n=turns*8;
         for(int i=1;i<=n;i++) {
             double s=(double)i/n,a=s*turns*Math.PI*2;

@@ -54,7 +54,7 @@ public final class MarineIguanaContent {
             .sized(MarineIguana.WIDE,MarineIguana.TALL).eyeHeight(MarineIguana.EYES).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("marine_iguana")));
     public static final Item MARINE_IGUANA_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("marine_iguana_spawn_egg"))).spawnEgg(MARINE_IGUANA));
+            .setId(ResourceKey.create(Registries.ITEM,id("marine_iguana_spawn_egg"))).spawns(MARINE_IGUANA).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static final int WEIGHT=6,LEAST=2,MOST=4;
     /** The coarse filter: the stony shore, and the mod's volcano, caldera and obsidian-flow biomes (1.0). Never {@code lava_tubes}, a cave

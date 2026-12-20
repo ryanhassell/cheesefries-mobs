@@ -113,7 +113,7 @@ public final class JaguarRenderer extends MobRenderer<Jaguar,JaguarRenderer.Stat
             float stroke=Mth.sin(t*.54F)*swim;
             float breath=Mth.sin(t*.106F);
             float flick=Mth.sin(t*.237F);
-            float look=Mth.clamp(s.yRot,-38,38);
+            float look=Math.clamp(s.yRot,-38,38);
             angle(body,-18*leap-4*low+5*swim+step*1.4F,0,1.8F*step+stroke*3);
             angle(neck,-8+5*swim-12*low+3*step+breath,look*.44F,0);
             angle(head,8+15*leap-11*low-s.xRot*.6F-2*step,look*.56F,breath*1.4F);

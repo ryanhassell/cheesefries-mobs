@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.SnowshoeHare;
@@ -58,7 +57,7 @@ public final class SnowshoeHareRenderer extends AgeableMobRenderer<SnowshoeHare,
 
     /** The skin NAME for a coat, age and whether the eyes are shut. */
     public static String skinName(SeasonCoat.Coat coat,boolean leveret,boolean asleep) {
-        String base=leveret?(coat==SeasonCoat.Coat.WINTER?LEVERET_WINTER:LEVERET_SUMMER):COATS[Mth.clamp(coat.ordinal(),0,COATS.length-1)];
+        String base=leveret?(coat==SeasonCoat.Coat.WINTER?LEVERET_WINTER:LEVERET_SUMMER):COATS[Math.clamp(coat.ordinal(),0,COATS.length-1)];
         return asleep?base+SLEEP:base;
     }
 
@@ -67,7 +66,7 @@ public final class SnowshoeHareRenderer extends AgeableMobRenderer<SnowshoeHare,
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(SnowshoeHareRenderState s,SnowshoeHare.State state,SeasonCoat.Coat coat,int jink,float individual,boolean leveret,
                             SnowshoeHare.State from,float mix,float ageInTicks) {
-        s.state=state;s.coat=coat;s.jink=Mth.clamp(jink,-1,1);s.individual=individual;s.leveret=leveret;
+        s.state=state;s.coat=coat;s.jink=Math.clamp(jink,-1,1);s.individual=individual;s.leveret=leveret;
         s.from=from;s.mix=mix;
         float beat=ageInTicks/THUMP_TICKS;
         s.phase=beat-(float)Math.floor(beat);

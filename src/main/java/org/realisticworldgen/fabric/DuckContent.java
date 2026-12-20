@@ -37,7 +37,7 @@ public final class DuckContent {
             .sized(.5F,.7F).eyeHeight(.62F).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("duck")));
     public static final Item DUCK_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("duck_spawn_egg"))).spawnEgg(DUCK));
+            .setId(ResourceKey.create(Registries.ITEM,id("duck_spawn_egg"))).spawns(DUCK).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("duck"),DUCK);

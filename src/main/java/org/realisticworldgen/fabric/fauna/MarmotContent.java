@@ -38,7 +38,7 @@ public final class MarmotContent {
             .sized(WIDE,TALL).eyeHeight(EYES).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item MARMOT_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("marmot_spawn_egg"))).spawnEgg(MARMOT));
+            .setId(ResourceKey.create(Registries.ITEM,id("marmot_spawn_egg"))).spawns(MARMOT).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The land stock's row: most 8, 5 at once, groups of 3 to 5 within 3 blocks of the first, put down 16 to 32 away, by day. */
     public static final int STOCK_MOST=8,STOCK_AT_ONCE=5,STOCK_GROUP_MIN=3,STOCK_GROUP_MAX=5,STOCK_SPREAD=3;

@@ -90,7 +90,7 @@ public final class GemsbokRenderer extends MobRenderer<Gemsbok,GemsbokRenderer.S
             float t=s.ageInTicks,p=s.phase,rest=s.shade;
             float stride=s.walkAnimationPos*(s.isBaby?Gait.babyGround(s.ageScale):1);
             float move=Gait.settle(s.walkAnimationSpeed);
-            float trot=Mth.clamp((s.walkAnimationSpeed-.54F)*4,0,1);
+            float trot=Math.clamp((s.walkAnimationSpeed-.54F)*4,0,1);
             float bob=move*.24F*Mth.sin(stride*2.96F)+.09F*Mth.cos(.092F*t+p);
             body.y+=bob;
             if(s.isBaby) {
@@ -100,10 +100,10 @@ public final class GemsbokRenderer extends MobRenderer<Gemsbok,GemsbokRenderer.S
             }
             float twitch=(float)Math.pow(Math.max(0,Mth.cos(.155F*t+p)),14);
             neck.xRot=.925F+.244F*rest+.058F*move*Mth.cos(stride*1.48F);
-            float look=Mth.clamp(s.yRot,-43,43)*Mth.DEG_TO_RAD;
+            float look=Math.clamp(s.yRot,-43,43)*Mth.DEG_TO_RAD;
             neck.yRot=look*.35F;
             head.yRot=look*.65F+.11F*rest*Mth.sin(.073F*t+p);
-            head.xRot=-.367F-.104F*rest+Mth.clamp(s.xRot,-13,15)*Mth.DEG_TO_RAD+.021F*rest*Mth.sin(.12F*t);
+            head.xRot=-.367F-.104F*rest+Math.clamp(s.xRot,-13,15)*Mth.DEG_TO_RAD+.021F*rest*Mth.sin(.12F*t);
             hornR.xRot=hornL.xRot=-1.152F;
             hornR.zRot=.105F;hornL.zRot=-.105F;
             earR.xRot=-.559F-.58F*rest+.28F*twitch;

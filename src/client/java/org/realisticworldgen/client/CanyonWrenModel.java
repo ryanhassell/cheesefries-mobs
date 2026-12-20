@@ -107,7 +107,7 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
         float s=Mth.sin(age*.06F+ind*9F)+Mth.sin(age*.0431F+ind*3F)*.6F;
         // A dead zone: most of the time the head is square on, and now and then it turns, holds and comes back.
         float over=Math.max(0,Math.abs(s)-.55F);
-        return Mth.clamp(Math.signum(s)*over*2.4F,-1,1);
+        return Math.clamp(Math.signum(s)*over*2.4F,-1,1);
     }
     /** A tail flick: mostly still, a quick up-and-settle now and then. 0 to 1. */
     static float flick(float age,float ind) {
@@ -119,7 +119,7 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
     /** The whole pose of one state: the one place the render contract is read (pure, for the tests and the studio). */
     static Pose pose(CanyonWrenRenderState st) {
         float age=st.ageInTicks,ind=st.individual;
-        float fly=Mth.clamp(st.fly,0,1);
+        float fly=Math.clamp(st.fly,0,1);
         boolean clung=st.cling>.5F;
         Pose ground=clung?wall(st,age,ind):st.sing>=0?sing(st):st.bob>=0?bob(st,age,ind):st.moving>.02F?groundHop(st,age,ind):perch(age,ind);
         if(!clung) {
@@ -132,7 +132,7 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
         if(chick>0) {
             // A nestling: a big head, stub wings (setupAnim scales them), begging with the head thrown up and the bill open.
             ground.headScale*=1+.35F*chick;ground.headScaleZ*=1+.35F*chick;
-            float beg=Mth.clamp(st.beg,0,1)*chick;
+            float beg=Math.clamp(st.beg,0,1)*chick;
             if(beg>0) {
                 ground.headPitch=Mth.lerp(beg,ground.headPitch,-.9F-.2F*Math.abs(Mth.sin(age*.9F)));
                 ground.billOpen+=beg*(.35F+.15F*Math.abs(Mth.sin(age*1.3F)));
@@ -177,13 +177,13 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
     /** THE CASCADE: head thrown back and bill open on a note, each of the eight notes a little lower than the last. */
     static Pose sing(CanyonWrenRenderState st) {
         var p=new Pose();
-        float phase=Mth.clamp(st.sing,0,1);
-        float song=Mth.clamp(phase/.82F,0,1);
+        float phase=Math.clamp(st.sing,0,1);
+        float song=Math.clamp(phase/.82F,0,1);
         float up=phase<.82F?1F:1F-MobAnimations.ease((phase-.82F)/.18F);
         float notes=song*8F;
         float local=notes-Mth.floor(notes);
-        float pulse=phase<.82F?(float)Math.pow(Mth.sin(Mth.PI*Mth.clamp(local*1.15F,0,1)),.8):0F;
-        float lead=MobAnimations.ease(Mth.clamp(phase/.06F,0,1));
+        float pulse=phase<.82F?(float)Math.pow(Mth.sin(Mth.PI*Math.clamp(local*1.15F,0,1)),.8):0F;
+        float lead=MobAnimations.ease(Math.clamp(phase/.06F,0,1));
         float rise=lead*up;
         p.bodyPitch-=.34F*rise;
         p.bodyY-=.4F*rise;
@@ -200,13 +200,13 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
     /** THE GROUND HOP: both feet together; two hops and a pause, each a crouch, a spring with the legs trailing and the wings flicked, and a landing. */
     static Pose groundHop(CanyonWrenRenderState st,float age,float ind) {
         var p=new Pose();
-        float phase=frac(st.hopPhase),amp=Mth.clamp(st.moving,0,1);
+        float phase=frac(st.hopPhase),amp=Math.clamp(st.moving,0,1);
         boolean on=phase<.8F;
         float h=on?frac(phase/.4F):0F;
-        float crouch=on?MobAnimations.ease(Mth.clamp(h/.18F,0,1))*(1F-MobAnimations.ease(Mth.clamp((h-.18F)/.08F,0,1))):0F;
-        float flight=on?Mth.clamp((h-.22F)/.56F,0,1):0F;
+        float crouch=on?MobAnimations.ease(Math.clamp(h/.18F,0,1))*(1F-MobAnimations.ease(Math.clamp((h-.18F)/.08F,0,1))):0F;
+        float flight=on?Math.clamp((h-.22F)/.56F,0,1):0F;
         float arc=Mth.sin(Mth.PI*flight);
-        float land=on&&h>.78F?Mth.sin(Mth.PI*Mth.clamp((h-.78F)/.22F,0,1)):0F;
+        float land=on&&h>.78F?Mth.sin(Mth.PI*Math.clamp((h-.78F)/.22F,0,1)):0F;
         crouch*=amp;arc*=amp;land*=amp;
         float dip=crouch*.7F+land*.5F;
         p.bodyY+=dip-arc*2F;
@@ -236,12 +236,12 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
         p.tailPitch+=flick(age,ind)*.3F;
         if(st.hop>0) {
             // Crouch against the rock, spring, a hand's width of flight with the wings snapped open, catch, settle.
-            float phase=Mth.clamp(st.hop,0,1);
+            float phase=Math.clamp(st.hop,0,1);
             float crouch=MobAnimations.ease(phase/.2F)*(1F-MobAnimations.ease((phase-.2F)/.07F));
-            float flight=Mth.clamp((phase-.24F)/.34F,0,1);
+            float flight=Math.clamp((phase-.24F)/.34F,0,1);
             float arc=Mth.sin(Mth.PI*flight);
             float land=phase>.58F?(1F-MobAnimations.ease((phase-.58F)/.22F)):0F;
-            float settle=Mth.sin(Mth.PI*Mth.clamp((phase-.58F)/.2F,0,1));
+            float settle=Mth.sin(Mth.PI*Math.clamp((phase-.58F)/.2F,0,1));
             p.bodyY+=crouch*1.1F-arc*3.2F+settle*.7F;
             p.bodyZ+=crouch*.9F-arc*.6F;
             p.bodyPitch+=crouch*.18F-arc*.12F;
@@ -253,7 +253,7 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
             p.wingBeat=beat*arc;
             p.legL+=crouch*.9F-arc*.7F+land*.35F;p.legR+=crouch*.7F-arc*.8F+land*.3F;
         }
-        float probe=Mth.clamp(st.probe,0,1);
+        float probe=Math.clamp(st.probe,0,1);
         if(probe>0) {
             // The head goes square to the rock, its bill at a crack, and the bill goes in; the body still. The head slides toward the
             // wall along the body's own y, never out of the neck.
@@ -285,7 +285,7 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
 
     /** A preen bout: the head round to the flank, the bill nibbling. */
     static void preen(Pose p,float progress) {
-        float s=Mth.sin(Mth.PI*Mth.clamp(progress,0,1));
+        float s=Mth.sin(Mth.PI*Math.clamp(progress,0,1));
         p.headYaw=1.15F*s;p.headPitch=.2F+.55F*s;p.headRoll=.25F*s;
         float nib=Mth.sin(progress*Mth.TWO_PI*5F);
         p.billOpen=.12F*nib*nib*s;
@@ -294,7 +294,7 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
     @Override public void setupAnim(CanyonWrenRenderState st) {
         super.setupAnim(st);
         var p=pose(st);
-        float clung=Mth.clamp(st.cling,0,1)*(1-Mth.clamp(st.fly,0,1));
+        float clung=Math.clamp(st.cling,0,1)*(1-Math.clamp(st.fly,0,1));
         float look=BirdAnimations.look(st.yRot,70)*(1-clung);
         body.setPos(0,p.bodyY,p.bodyZ);body.xRot=p.bodyPitch;
         body.zRot=st.sing>=0?Mth.sin(Mth.TWO_PI*st.sing*2F)*.03F:0F;
@@ -307,7 +307,7 @@ public final class CanyonWrenModel extends EntityModel<CanyonWrenRenderState> {
         // Wings: hinged at the shoulder; open = out from the flank on z and the tip swept up on x. A chick's are stubs.
         float stub=1-.55F*st.chick;
         // wing_right is the +x wing: look A's wing_l.
-        float air=Mth.clamp(st.fly,0,1)*(1-st.chick);
+        float air=Math.clamp(st.fly,0,1)*(1-st.chick);
         float sweep=.12F-.19F*p.wingBeat;
         wings[0].zRot=-p.wingOpenL*.9F+.13F;
         wings[1].zRot=p.wingOpenR*.9F-.15F;

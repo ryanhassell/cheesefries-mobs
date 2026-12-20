@@ -52,7 +52,7 @@ public final class CaveWaterLife {
             .sized(.5F,.3F).eyeHeight(.16F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("blind_cave_fish")));
     public static final Item BLIND_CAVE_FISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("blind_cave_fish_spawn_egg"))).spawnEgg(BLIND_CAVE_FISH));
+            .setId(ResourceKey.create(Registries.ITEM,id("blind_cave_fish_spawn_egg"))).spawns(BLIND_CAVE_FISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** R302. A bucket of blind cave fish, which is vanilla's own bucket behaviour and not a second copy of it: the
      *  animal is {@link net.minecraft.world.entity.Bucketable} through {@code AbstractFish}, and this is the item.
      *  Poured out, the fish keeps every habit it had -- it will still face the current and still flinch from a torch --
@@ -67,7 +67,7 @@ public final class CaveWaterLife {
             .sized(1.0F,.32F).eyeHeight(.18F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("cave_olm")));
     public static final Item CAVE_OLM_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("cave_olm_spawn_egg"))).spawnEgg(CAVE_OLM));
+            .setId(ResourceKey.create(Registries.ITEM,id("cave_olm_spawn_egg"))).spawns(CAVE_OLM).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** R292, R302. The brewing ingredient the search is worth. An olm regrows a lost limb, so what its mucus brews is
      *  REGENERATION -- the same potion a ghast tear gives, reached by a different and entirely Overworld road: find a
      *  thing that lies on the bottom of a black pool and hold a glass bottle against it. The recipe is data, under

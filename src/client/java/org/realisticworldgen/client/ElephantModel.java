@@ -159,7 +159,7 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         float t=state.ageInTicks*Mth.TWO_PI/IDLE_LOOP+(state.individual-REF_INDIVIDUAL)*Mth.TWO_PI;
         switch(pose) {
             case WALK,AMBLE->walk(cycle(pose,state.walkAnimationPos,calf),pose==ElephantRenderState.Pose.AMBLE,k);
-            case DIG->dig(Mth.clamp(state.digPhase,0F,1F));
+            case DIG->dig(Math.clamp(state.digPhase,0F,1F));
             default->{
                 idle(t);
                 extras(state,pose,k);

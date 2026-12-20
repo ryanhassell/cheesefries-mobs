@@ -136,7 +136,7 @@ public final class DesertTortoiseModel extends EntityModel<DesertTortoiseRenderS
     /** A breath with its pause: 0 for the first part of the cycle, then a rise and fall (so the animal rests between breaths). */
     private static float breathe(float ticks,float period,float phase) {
         float s=Mth.sin(ticks*Mth.TWO_PI/period+phase);
-        return Mth.clamp(s*1.25F-.25F,0F,1F);
+        return Math.clamp(s*1.25F-.25F,0F,1F);
     }
     /** Pitches a part about the ground point under the shell's centre, nose down for positive {@code a}. */
     private static void pitch(ModelPart p,float a) {

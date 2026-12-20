@@ -38,7 +38,7 @@ public final class EelContent {
             .sized(EelRules.WIDTH,EelRules.HEIGHT).eyeHeight(.1F).clientTrackingRange(4)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("eel")));
     public static final Item EEL_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("eel_spawn_egg"))).spawnEgg(EEL));
+            .setId(ResourceKey.create(Registries.ITEM,id("eel_spawn_egg"))).spawns(EEL).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Food (2.0.6): raw 2 and .1, cooked 6 and .7. */
     public static final Item RAW_EEL=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_eel")))
             .food(FoodRules.plain(2, .1F)));

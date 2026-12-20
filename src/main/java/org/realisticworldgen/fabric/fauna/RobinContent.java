@@ -33,7 +33,7 @@ public final class RobinContent {
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("robin")));
     /** 2.0.5: no raw item, no bucket; a spawn egg only. */
     public static final Item ROBIN_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("robin_spawn_egg"))).spawnEgg(ROBIN));
+            .setId(ResourceKey.create(Registries.ITEM,id("robin_spawn_egg"))).spawns(ROBIN).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("robin"),ROBIN);

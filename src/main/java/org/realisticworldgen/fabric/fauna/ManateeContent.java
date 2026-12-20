@@ -43,7 +43,7 @@ public final class ManateeContent {
             .sized(Manatee.WIDE,Manatee.TALL).eyeHeight(Manatee.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item MANATEE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("manatee_spawn_egg"))).spawnEgg(MANATEE));
+            .setId(ResourceKey.create(Registries.ITEM,id("manatee_spawn_egg"))).spawns(MANATEE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     // ---------------------------------------------------------------- the spawn rows
 

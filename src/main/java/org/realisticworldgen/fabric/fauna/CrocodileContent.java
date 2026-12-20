@@ -46,7 +46,7 @@ public final class CrocodileContent {
             .sized(Crocodile.WIDE,Crocodile.TALL).eyeHeight(Crocodile.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("crocodile")));
     public static final Item CROCODILE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("crocodile_spawn_egg"))).spawnEgg(CROCODILE));
+            .setId(ResourceKey.create(Registries.ITEM,id("crocodile_spawn_egg"))).spawns(CROCODILE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn: a lone one or a pair, scarce in the list; the land stock tops it up. */
     static final int WEIGHT=2,LEAST=1,MOST=2;

@@ -1,7 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -114,7 +113,7 @@ public final class PlungeRules {
     }
     /** The model's {@code plunge} (0..1) at dive tick {@code tick} of {@code dive}: an ease-in (it falls faster as it goes). */
     public static float plungeAt(int tick,int dive) {
-        float t=Mth.clamp((float)tick/Math.max(1,dive),0F,1F);
+        float t=Math.clamp((float)tick/Math.max(1,dive),0F,1F);
         return t*t;
     }
     /** The velocity for the next dive tick: the rest of the way over the ticks left, so the dive ends ON the splash point. */

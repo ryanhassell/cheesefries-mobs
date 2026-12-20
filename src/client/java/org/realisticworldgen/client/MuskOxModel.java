@@ -227,13 +227,13 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
     @Override public void setupAnim(MuskOxRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float ring=Mth.clamp(state.ring,0,1),graze=Mth.clamp(state.graze,0,1),charge=Mth.clamp(state.charge,0,1);
+        float ring=Math.clamp(state.ring,0,1),graze=Math.clamp(state.graze,0,1),charge=Math.clamp(state.charge,0,1);
         float speed=Math.min(1,state.walkAnimationSpeed);
         float still=(1-speed)*(1-charge);
         // WHICH GAIT: the plod up to half pace, the heavy trot above it, and the charge always in the trot. The blend
         // moves the pattern, the duty and the stride together, so changing up lengthens the stride rather than
         // spinning the same one faster.
-        float up=Math.max(charge,Mth.clamp((speed-.40F)/.34F,0,1));
+        float up=Math.max(charge,Math.clamp((speed-.40F)/.34F,0,1));
         var cycle=Gait.Cycle.between(up,dims.plod(),dims.heavy());
         float pos=BabyWalk.pos(state.walkAnimationPos,state.isBaby);   // vanilla hands a baby 3x the position; the calf's gait is declared for the true one
         // A RINGED OX DOES NOT MOVE ITS FEET. R298's ring is held, and a ring whose animals shuffle reads as a crowd,

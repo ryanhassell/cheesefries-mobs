@@ -174,13 +174,13 @@ public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
     /** How far up out of its hole it is for a burrow amount: 0 on the ground, 1 at PEEK's .6, 0 again fully under (hidden: the rest pose
      *  is the smallest thing to hide). Pure. */
     public static float holeStand(float sink) {
-        float s=Mth.clamp(sink,0F,1F);
+        float s=Math.clamp(sink,0F,1F);
         float up=Math.min(1F,s/.6F);
         float down=MobAnimations.ease((s-.6F)/.4F);
         return up*(1F-down);
     }
 
-    private static float c(float v) {return Mth.clamp(v,0F,1F);}
+    private static float c(float v) {return Math.clamp(v,0F,1F);}
 
     /** Carries the renderer's eased pose mix on the render state (the contract class has no field for it). */
     public static final RenderStateDataKey<float[]> POSE=RenderStateDataKey.create(()->"realistic_worldgen:meerkat_pose");

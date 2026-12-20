@@ -2,7 +2,6 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import org.realisticworldgen.fabric.Heights;
-import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -76,7 +75,7 @@ public final class AntHills {
         if(h==null)return;
         int x=h.x,z=h.z;
         int y=Heights.top(chunk,Heightmap.Types.OCEAN_FLOOR_WG,x-minX,z-minZ);
-        var biome=chunk.getNoiseBiome(QuartPos.fromBlock(x),QuartPos.fromBlock(y),QuartPos.fromBlock(z));
+        var biome=chunk.getBiome(x,y,z);
         String habitat=biome.unwrapKey().orElseThrow().identifier().toString();
         var colonies=TermiteMounds.of(model);
         if(!hillColumn(habitat,colonies.at(x+.5,z+.5)!=null))return;

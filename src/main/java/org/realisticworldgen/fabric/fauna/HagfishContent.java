@@ -48,7 +48,7 @@ public final class HagfishContent {
             .sized(WIDTH,HEIGHT).eyeHeight(.1F).clientTrackingRange(4)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("hagfish")));
     public static final Item HAGFISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("hagfish_spawn_egg"))).spawnEgg(HAGFISH));
+            .setId(ResourceKey.create(Registries.ITEM,id("hagfish_spawn_egg"))).spawns(HAGFISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Food as the herring's: raw 2 and .1, cooked 5 and .6. */
     public static final Item RAW_HAGFISH=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_hagfish")))
             .food(FoodRules.plain(2, .1F)));

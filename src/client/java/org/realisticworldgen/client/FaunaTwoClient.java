@@ -1,5 +1,8 @@
 package org.realisticworldgen.client;
 
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
+
 /** SMALL FAUNA 2 (SF2-1a). The client half of programs 2 and 3's slots: one empty renderer method per animal, called from
  *  {@link SmallFaunaClient#register()}. An animal's card fills ONLY its own method with one line,
  *  {@code FaunaTempRenderer.register(id, TYPE)} (swarms: {@code FaunaSwarmRenderer.register(TYPE)}); an install card (GATE: LOOK)
@@ -56,27 +59,27 @@ public final class FaunaTwoClient {
     // the installed look B on the woodpecker's model (SF2-50)
     static void robin() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(RobinRenderer.LAYER,RobinModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.RobinContent.ROBIN,RobinRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.RobinContent.ROBIN,RobinRenderer::new);
     }
 
     // SLOT hedgehog (SF2-11)
     // the installed look A (SF2-50)
     static void hedgehog() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(HedgehogRenderer.LAYER,HedgehogModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.FaunaTwoContent.HEDGEHOG,HedgehogRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.FaunaTwoContent.HEDGEHOG,HedgehogRenderer::new);
     }
 
     // PF-D2c: the pocket gopher (the picked look A)
     static void pocketGopher() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(PocketGopherRenderer.LAYER,PocketGopherModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.GopherContent.POCKET_GOPHER,PocketGopherRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.GopherContent.POCKET_GOPHER,PocketGopherRenderer::new);
     }
 
     // SLOT mole (SF2-12)
     // the installed look B (SF2-50)
     static void mole() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(MoleRenderer.LAYER,MoleModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.MoleContent.MOLE,MoleRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.MoleContent.MOLE,MoleRenderer::new);
     }
 
     // SLOT garden_snail (SF2-13)
@@ -89,20 +92,20 @@ public final class FaunaTwoClient {
     // the installed look B (SF2-51)
     static void garterSnake() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(GarterSnakeRenderer.LAYER,GarterSnakeModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.FaunaTwoContent.GARTER_SNAKE,GarterSnakeRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.FaunaTwoContent.GARTER_SNAKE,GarterSnakeRenderer::new);
     }
 
     // SLOT kingfisher (SF2-15): the installed look B, built on the woodpecker (SF2-52)
     static void kingfisher() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(KingfisherRenderer.LAYER,KingfisherModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.KINGFISHER,KingfisherRenderer::new);
     }
 
     // SLOT hummingbird (SF2-16): the installed look A, built on the woodpecker and shrunk toward the design size (SF2-52)
     static void hummingbird() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(HummingbirdRenderer.LAYER,HummingbirdModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.HUMMINGBIRD,HummingbirdRenderer::new);
     }
 
@@ -112,7 +115,7 @@ public final class FaunaTwoClient {
     // SLOT canyon_wren (SF2-17): the installed look A, exactly, on the woodpecker's part names (SF2-52)
     static void canyonWren() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(CanyonWrenRenderer.LAYER,CanyonWrenModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.CANYON_WREN,CanyonWrenRenderer::new);
     }
 
@@ -120,7 +123,7 @@ public final class FaunaTwoClient {
     // the installed look B on the woodpecker's bird body (SF2-53)
     static void burrowingOwl() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(BurrowingOwlRenderer.LAYER,BurrowingOwlModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.BURROWING_OWL,BurrowingOwlRenderer::new);
     }
 
@@ -128,7 +131,7 @@ public final class FaunaTwoClient {
     // the installed look B on the woodpecker's bird body (SF2-53)
     static void ptarmigan() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(PtarmiganRenderer.LAYER,PtarmiganModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.PerchersContent.PTARMIGAN,PtarmiganRenderer::new);
     }
 
@@ -141,7 +144,7 @@ public final class FaunaTwoClient {
     // SLOT krill_swarm (SF2-22): the picked look B in a model of 48 krill (installed by SF2-55)
     static void krillSwarm() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(KrillSwarmModel.LAYER,KrillSwarmModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.KrillContent.KRILL_SWARM,KrillSwarmRenderer::new);
     }
 
@@ -149,7 +152,7 @@ public final class FaunaTwoClient {
     // Installed by SF2-55: the picked look B (round 2) in a model of 16 shrimp, belly up
     static void brineShrimpSwarm() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(BrineShrimpSwarmModel.LAYER,BrineShrimpSwarmModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.BrineShrimpContent.BRINE_SHRIMP_SWARM,BrineShrimpSwarmRenderer::new);
     }
 
@@ -178,7 +181,7 @@ public final class FaunaTwoClient {
     // SLOT seahorse (SF2-27): the picked look D, installed (SF2-56)
     static void seahorse() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(SeahorseRenderer.LAYER,SeahorseModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.SeahorseContent.SEAHORSE,SeahorseRenderer::new);
     }
 
@@ -191,7 +194,7 @@ public final class FaunaTwoClient {
     // SLOT yeti_crab_cluster (SF2-30): the installed render (the picked look C, up to five crabs on one model, clinging to the wall)
     static void yetiCrabCluster() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(YetiCrabClusterModel.LAYER,YetiCrabClusterModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.YetiCrabContent.YETI_CRAB_CLUSTER,YetiCrabClusterRenderer::new);
     }
 
@@ -202,7 +205,7 @@ public final class FaunaTwoClient {
     // the installed look D on the woodpecker's bird body (SF2-58)
     static void flamingo() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(FlamingoRenderer.LAYER,FlamingoModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.FLAMINGO,FlamingoRenderer::new);
     }
 
@@ -215,35 +218,35 @@ public final class FaunaTwoClient {
     // SLOT sidewinder (SF2-35)
     static void sidewinder() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(SidewinderRenderer.LAYER,SidewinderModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.SIDEWINDER,SidewinderRenderer::new);
     }
 
     // SLOT dart_frog (SF2-36)
     static void dartFrog() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(DartFrogRenderer.LAYER,DartFrogModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.DART_FROG,DartFrogRenderer::new);
     }
 
     // SLOT pebble_toad (SF2-37)
     static void pebbleToad() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(PebbleToadRenderer.LAYER,PebbleToadModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.PEBBLE_TOAD,PebbleToadRenderer::new);
     }
 
     // SLOT dwarf_chameleon (SF2-38)
     static void dwarfChameleon() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(DwarfChameleonRenderer.LAYER,DwarfChameleonModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.DWARF_CHAMELEON,DwarfChameleonRenderer::new);
     }
 
     // SLOT snow_monkey (SF2-39)
     static void snowMonkey() {
         net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry.registerModelLayer(SnowMonkeyRenderer.LAYER,SnowMonkeyModel::createBodyLayer);
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+        EntityRenderers.register(ENTITY_RENDERER,
                 org.realisticworldgen.fabric.fauna.FaunaTwoContent.SNOW_MONKEY,SnowMonkeyRenderer::new);
     }
 

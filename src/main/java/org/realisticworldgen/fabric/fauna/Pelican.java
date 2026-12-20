@@ -122,7 +122,7 @@ public final class Pelican extends PathfinderMob {
     private double buoyancy() {
         var p=blockPosition();
         if(PoolLife.water(level(),p.above()))return .11;
-        return Mth.clamp((p.getY()+.59-getY())*.29+.005,-.08,.08);
+        return Math.clamp((p.getY()+.59-getY())*.29+.005,-.08,.08);
     }
     private Vec3 bay(BlockPos prey) {
         int best=5;

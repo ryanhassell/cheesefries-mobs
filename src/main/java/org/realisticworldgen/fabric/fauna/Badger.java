@@ -8,7 +8,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
@@ -281,7 +280,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
     }
     public float phase() {return entityData.get(PHASE);}
     @Override public void setBurrowing(float amount) {
-        byte b=(byte)Mth.clamp(Math.round(amount*100F),0,100);
+        byte b=(byte)Math.clamp(Math.round(amount*100F),0,100);
         if(entityData.get(BURROW)!=b) entityData.set(BURROW,b);
     }
     @Override public float burrowed() {return entityData.get(BURROW)/100F;}

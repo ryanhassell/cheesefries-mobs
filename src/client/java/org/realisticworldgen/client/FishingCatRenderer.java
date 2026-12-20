@@ -99,7 +99,7 @@ public final class FishingCatRenderer extends MobRenderer<FishingCat,FishingCatR
             float breath=Mth.sin(.088F*t);
             float ear=Mth.sin(t*.8F)*Math.max(0,Mth.sin(t*.14F)-.82F)*36;
             angle(body,0,0,2.6F*tap-2*hook);
-            angle(head,-5-18*tap-7*hook+breath-.51F*s.xRot*wait,-9*tap+14*hook+Mth.clamp(s.yRot,-33,33)*wait,0);
+            angle(head,-5-18*tap-7*hook+breath-.51F*s.xRot*wait,-9*tap+14*hook+Math.clamp(s.yRot,-33,33)*wait,0);
             angle(ear_r,-8+ear,0,-24);
             angle(ear_l,-8,0,24+.4F*ear);
             angle(tail,32-16*tap-28*hook+4*breath,-21*tap+15*hook+13*Mth.sin(.17F*t),0);

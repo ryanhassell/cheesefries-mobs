@@ -32,7 +32,7 @@ public final class OctopusContent {
             .sized(.8F,.5F).eyeHeight(.3F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("octopus")));
     public static final Item OCTOPUS_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("octopus_spawn_egg"))).spawnEgg(OCTOPUS));
+            .setId(ResourceKey.create(Registries.ITEM,id("octopus_spawn_egg"))).spawns(OCTOPUS).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     public static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("octopus"),OCTOPUS);

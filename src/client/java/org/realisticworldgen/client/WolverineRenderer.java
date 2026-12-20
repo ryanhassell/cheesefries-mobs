@@ -97,10 +97,10 @@ public final class WolverineRenderer extends MobRenderer<Wolverine,WolverineRend
                 case LIFT -> .21F;
                 case CARRY -> -.17F;
                 case TEAR -> -.09F+.34F*pull;
-                case WANDER -> .017F+Mth.clamp(s.xRot,-28,8)*Mth.DEG_TO_RAD;
+                case WANDER -> .017F+Math.clamp(s.xRot,-28,8)*Mth.DEG_TO_RAD;
             };
             head.yRot=track?.29F*Mth.sin(t*.24F+s.phase):tear?.12F*Mth.sin(t*.63F)
-                    :Mth.clamp(s.yRot,-25,25)*Mth.DEG_TO_RAD;
+                    :Math.clamp(s.yRot,-25,25)*Mth.DEG_TO_RAD;
             head.z+=.56F*pull;
             muzzle.xRot=.13F*pull;
             earR.zRot=.11F+.18F*Math.max(0,Mth.sin(t*.18F+s.phase));

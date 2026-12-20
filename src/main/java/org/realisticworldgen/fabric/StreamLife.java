@@ -21,7 +21,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
@@ -73,29 +73,29 @@ public final class StreamLife {
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("river_otter")));
 
     public static final Item BEAVER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("beaver_spawn_egg"))).spawnEgg(BEAVER));
+            .setId(ResourceKey.create(Registries.ITEM,id("beaver_spawn_egg"))).spawns(BEAVER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     public static final Item RIVER_OTTER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("river_otter_spawn_egg"))).spawnEgg(RIVER_OTTER));
+            .setId(ResourceKey.create(Registries.ITEM,id("river_otter_spawn_egg"))).spawns(RIVER_OTTER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     // ---------------------------------------------------------------- what they leave in the world
 
     /** R301. The gnawed trunk and the pointed stump. Wood's own strength and sound: it is a tree, half cut. */
     public static final GnawedStumpBlock GNAWED_STUMP=new GnawedStumpBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("gnawed_stump")))
-            .mapColor(MapColor.WOOD).strength(1.6F).sound(SoundType.WOOD).noOcclusion());
+            .mapColor(MapColor.WOOD).strength(1.6F).sound(BlockSoundSets.WOOD).noOcclusion());
     /** R301. The dam. Harder than the wood it is made of, because it is packed with mud, and NOT so hard that a
      *  player cannot open it: the whole repair behaviour depends on a player being able to knock a hole in it. */
     public static final BeaverDamBlock BEAVER_DAM=new BeaverDamBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("beaver_dam")))
-            .mapColor(MapColor.DIRT).strength(2.0F).sound(SoundType.WOOD).randomTicks());
+            .mapColor(MapColor.DIRT).strength(2.0F).sound(BlockSoundSets.WOOD).randomTicks());
     /** BV-3. The cap: a bundle of sticks on the crest (BeaverDamCapBlock), decoration and never a course. Sticks' strength. */
     public static final BeaverDamCapBlock BEAVER_DAM_CAP=new BeaverDamCapBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("beaver_dam_cap")))
-            .mapColor(MapColor.WOOD).strength(1.0F).sound(SoundType.WOOD).noOcclusion());
+            .mapColor(MapColor.WOOD).strength(1.0F).sound(BlockSoundSets.WOOD).noOcclusion());
     /** R301. The lodge: the same material, a little tougher, because it is a metre of packed stick and mud. */
     public static final BeaverLodgeBlock BEAVER_LODGE=new BeaverLodgeBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("beaver_lodge")))
-            .mapColor(MapColor.DIRT).strength(2.6F).sound(SoundType.WOOD));
+            .mapColor(MapColor.DIRT).strength(2.6F).sound(BlockSoundSets.WOOD));
     /** RL-19a. The lodge's doorway: the lodge's own stuff, always under water, nothing places it yet (RL-19b does). */
     public static final BeaverLodgeEntranceBlock BEAVER_LODGE_ENTRANCE=new BeaverLodgeEntranceBlock(BeaverLodgeEntranceBlock.lodgeProperties()
             .setId(ResourceKey.create(Registries.BLOCK,id("beaver_lodge_entrance"))));
@@ -103,27 +103,27 @@ public final class StreamLife {
      *  player harvests. The wall's own strength: it is the same sticks, left loose. */
     public static final BeaverLodgeVentBlock BEAVER_LODGE_VENT=new BeaverLodgeVentBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("beaver_lodge_vent")))
-            .mapColor(MapColor.WOOD).strength(2.0F).sound(SoundType.WOOD));
+            .mapColor(MapColor.WOOD).strength(2.0F).sound(BlockSoundSets.WOOD));
     /** The beavers kept in a lodge, as bees are kept in a hive. */
     public static final net.minecraft.world.level.block.entity.BlockEntityType<BeaverLodgeBlockEntity> LODGE_ENTITY=
             new net.minecraft.world.level.block.entity.BlockEntityType<>(BeaverLodgeBlockEntity::new,java.util.Set.of(BEAVER_LODGE_VENT));
     /** R301. The winter store, floating beside the lodge. */
     public static final BranchRaftBlock BRANCH_RAFT=new BranchRaftBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("branch_raft")))
-            .mapColor(MapColor.WOOD).strength(.6F).sound(SoundType.WOOD).noOcclusion());
+            .mapColor(MapColor.WOOD).strength(.6F).sound(BlockSoundSets.WOOD).noOcclusion());
     /** R301. The grey dead timber. Brittle: it has been standing in water for years. */
     public static final DrownedWoodBlock DROWNED_WOOD=new DrownedWoodBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("drowned_wood")))
-            .mapColor(MapColor.STONE).strength(1.4F).sound(SoundType.WOOD));
+            .mapColor(MapColor.STONE).strength(1.4F).sound(BlockSoundSets.WOOD));
     /** R365. The otter's slide. Ice's own friction, mud's own sound. */
     public static final MudChuteBlock MUD_CHUTE=new MudChuteBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("mud_chute")))
-            .mapColor(MapColor.TERRACOTTA_BROWN).strength(.6F).sound(SoundType.MUD)
+            .mapColor(MapColor.TERRACOTTA_BROWN).strength(.6F).sound(BlockSoundSets.MUD)
             .friction(MudChuteBlock.SLIP));
     /** R365. The hole in the bank. */
     public static final OtterHoltBlock OTTER_HOLT=new OtterHoltBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("otter_holt")))
-            .mapColor(MapColor.DIRT).strength(.7F).sound(SoundType.ROOTED_DIRT).noOcclusion());
+            .mapColor(MapColor.DIRT).strength(.7F).sound(BlockSoundSets.ROOTED_DIRT).noOcclusion());
     /** R365, from play: "the river otters should do the same beehive like behavior". The holt keeps its family, on the
      *  same housing the beavers' lodge uses ({@link org.realisticworldgen.fabric.mob.Lodging}). */
     public static final net.minecraft.world.level.block.entity.BlockEntityType<OtterHoltBlockEntity> HOLT_ENTITY=

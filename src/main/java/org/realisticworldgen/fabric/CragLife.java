@@ -40,7 +40,7 @@ public final class CragLife {
             .sized(Ibex.WIDE,Ibex.TALL).eyeHeight(1.0F).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("ibex")));
     public static final Item IBEX_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("ibex_spawn_egg"))).spawnEgg(IBEX));
+            .setId(ResourceKey.create(Registries.ITEM,id("ibex_spawn_egg"))).spawns(IBEX).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** R331, R302. The horn ({@link IbexHornItem}): a scraper that works salt off rock the way the animal's tongue
      *  does, and wears out doing it. */

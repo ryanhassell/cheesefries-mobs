@@ -142,14 +142,14 @@ public final class Dipper extends PerchBird implements SmallFauna {
         data.define(UNDER,(byte)0);
     }
     private void sync(float value) {
-        byte b=(byte)Mth.clamp(Math.round(value*100F),0,100);
+        byte b=(byte)Math.clamp(Math.round(value*100F),0,100);
         if(entityData.get(UNDER)!=b) entityData.set(UNDER,b);
     }
     /** 0..1: how far into the water it is (1 walking the bed). */
     public float under() {return entityData.get(UNDER)/100F;}
     /** 0..1: a bob on a perch (the perch bird's BOB act). */
     public float bob(float partial) {
-        return perchAct()==Act.BOB?Mth.clamp((actTicks()+partial)/Act.BOB.ticks,0F,1F):0F;
+        return perchAct()==Act.BOB?Math.clamp((actTicks()+partial)/Act.BOB.ticks,0F,1F):0F;
     }
     /** 0..1: singing (the bill open, the head up): the song or a courtship display. */
     public float sing() {return perchAct()==Act.SING||display()>0F?1F:0F;}
@@ -280,7 +280,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
                 }
                 case DOWN->{
                     stepTo(spot.getX()+.5,spot.getZ()+.5,DIVE_SPEED,DIVE_SPEED);
-                    sync(Mth.clamp((float)((top+1-getY())/Math.max(.5,top+1-bedY())),0F,1F)*.9F);
+                    sync(Math.clamp((float)((top+1-getY())/Math.max(.5,top+1-bedY())),0F,1F)*.9F);
                     if(Math.abs(getY()-bedY())<.05) {mode=Mode.WALK;left=DipperForage.walkTicks(random);sync(1F);}
                 }
                 case WALK->{
@@ -292,7 +292,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
                     if(!water(blockPosition())) mode=Mode.UP;
                 }
                 case UP->{
-                    sync(Mth.clamp((float)((top+1.2-getY())/Math.max(.5,top+1.2-bedY())),0F,1F)*.9F);
+                    sync(Math.clamp((float)((top+1.2-getY())/Math.max(.5,top+1.2-bedY())),0F,1F)*.9F);
                     setDeltaMovement(Vec3.ZERO);
                     setPos(getX(),getY()+DIVE_SPEED,getZ());
                     if(getY()>=top+1.0) {

@@ -100,7 +100,7 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
     private static final int NECK=0,SKULL=1,CHEST=2,ABD=3,ST0=4,ST1=5,FLUKE=6,
             CHEST_Y=7,CHEST_Z=8,MELON_Z=9,MELON_X=10,JAW=11,FL_Z=12,FR_Z=13,FL_Y=14,FR_Y=15,ROLL=16,NECK_YAW=17,SKULL_YAW=18,N=19;
 
-    static float c01(float v) {return Mth.clamp(v,0,1);}
+    static float c01(float v) {return Math.clamp(v,0,1);}
     /** A 0..1 envelope over a state's progress: it rises over the first {@code edge} of it, holds, and falls over the last {@code edge}. */
     static float hold(float p,float edge) {
         float e=Math.min(c01(p/edge),c01((1-p)/edge));
@@ -238,14 +238,14 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
         }
         apply(mix);
         // a turn: the head yaws on the neck AHEAD of the chest (the chest stays on the body's heading), and the inside flipper drops
-        float yaw=Mth.clamp(st.yRot,-45F,45F);
+        float yaw=Math.clamp(st.yRot,-45F,45F);
         float turn=rad(yaw);
         if(calf) skull.yRot+=turn;
         else {neck.yRot+=turn*.4F;skull.yRot+=turn*.6F;}
         flipperL.zRot+=rad(14F)*Math.max(0F,yaw/30F);
         flipperR.zRot-=rad(14F)*Math.max(0F,-yaw/30F);
         // the pitch of the look (the game's head pitch), small: a swimmer lifts its head on the neck
-        float look=Mth.clamp(st.xRot,-30F,30F);
+        float look=Math.clamp(st.xRot,-30F,30F);
         skull.xRot+=rad(look)*.3F;
         keepOffTheBed();
     }

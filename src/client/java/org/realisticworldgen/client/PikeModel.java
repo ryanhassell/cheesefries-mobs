@@ -111,7 +111,7 @@ public final class PikeModel extends EntityModel<PikeRenderState> {
     }
 
     // ------------------------------------------------------------------------------------------------------------------ the poses
-    private static float smooth(float x) {x=Mth.clamp(x,0F,1F);return x*x*(3F-2F*x);}
+    private static float smooth(float x) {x=Math.clamp(x,0F,1F);return x*x*(3F-2F*x);}
 
     /** The jaw's opening through the strike, radians: wide in a tick and a half, held, then shutting from the fourth tick. */
     public static float strikeJaw(float since) {
@@ -151,7 +151,7 @@ public final class PikeModel extends EntityModel<PikeRenderState> {
         float gill=Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[1]+2F*own);
         float rip=Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[2]+1.7F*own);
         float trim=Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[3]+3F*own);
-        float speed=Mth.clamp(s.walkAnimationSpeed*SPEED_GAIN,0F,1F);
+        float speed=Math.clamp(s.walkAnimationSpeed*SPEED_GAIN,0F,1F);
         switch(mode) {
             case SWIM->{
                 wave(o,s.walkAnimationPos/STRIDE*Mth.TWO_PI,SWIM_AMPLITUDE*speed);

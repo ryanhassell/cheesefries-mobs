@@ -25,7 +25,7 @@ public final class ButterflyContent {
             .sized(1F,.25F).eyeHeight(.12F).clientTrackingRange(4).noSave()
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("puddling_butterflies")));
     public static final Item PUDDLING_BUTTERFLIES_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("puddling_butterflies_spawn_egg"))).spawnEgg(PUDDLING_BUTTERFLIES));
+            .setId(ResourceKey.create(Registries.ITEM,id("puddling_butterflies_spawn_egg"))).spawns(PUDDLING_BUTTERFLIES).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("puddling_butterflies"),PUDDLING_BUTTERFLIES);

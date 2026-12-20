@@ -77,8 +77,8 @@ public final class RingTailedLemurRenderer extends MobRenderer<RingTailedLemur,R
             float walk=Gait.settle(s.walkAnimationSpeed)*stand;
             float wave=Mth.sin(t*.126F+s.phase);
             body.xRot=-62*seat*Mth.DEG_TO_RAD;
-            head.xRot=(39*seat+stand*Mth.clamp(s.xRot,-23,20))*Mth.DEG_TO_RAD+.023F*wave;
-            head.yRot=stand*Mth.clamp(s.yRot,-32,32)*Mth.DEG_TO_RAD+.06F*seat*wave;
+            head.xRot=(39*seat+stand*Math.clamp(s.xRot,-23,20))*Mth.DEG_TO_RAD+.023F*wave;
+            head.yRot=stand*Math.clamp(s.yRot,-32,32)*Mth.DEG_TO_RAD+.06F*seat*wave;
             earR.zRot=30*Mth.DEG_TO_RAD+.1F*Math.max(0,Mth.sin(t*.21F+s.phase));
             earL.zRot=-24*Mth.DEG_TO_RAD-.09F*Math.max(0,Mth.cos(t*.14F+s.phase));
             // Bring the flag down behind the rump before settling, then curl it sideways.
@@ -94,7 +94,7 @@ public final class RingTailedLemurRenderer extends MobRenderer<RingTailedLemur,R
                 var foot=legs[i];
                 boolean arm=i<2;
                 Gait.path(step,PACE.phase(s.walkAnimationPos,i,4),PACE.duty(),PACE.reach(),0,1.55F);
-                float height=arm?9:10,back=Mth.clamp(step.back,-1.65F,1.65F)*walk;
+                float height=arm?9:10,back=Math.clamp(step.back,-1.65F,1.65F)*walk;
                 float pitch=back/height;
                 foot.xRot=pitch+(arm?24:-18)*seat*Mth.DEG_TO_RAD;
                 foot.zRot=(i%2==0?-1:1)*(arm?75:10)*seat*Mth.DEG_TO_RAD;

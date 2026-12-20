@@ -99,7 +99,7 @@ public final class CrayfishModel extends EntityModel<CrayfishRenderState> {
         float gait=(st.backing?-1:1)*pos/cycle.stride();
         float breath=MobAnimations.breathe(t,.12F,own);
         float bob=Mth.sin(gait*Mth.TWO_PI*3)*drive;
-        float lunge=snapShut(pinch)>0||(pinch>.5F&&pinch<.72F)?Mth.clamp(1-Math.abs(pinch-.62F)/.12F,0,1):0;
+        float lunge=snapShut(pinch)>0||(pinch>.5F&&pinch<.72F)?Math.clamp(1-Math.abs(pinch-.62F)/.12F,0,1):0;
 
         // ---- THE BODY ----
         body.y=BODY_Y+.10F*breath*(1-speed)+.5F*hide+1.6F*burrow-FLIP_RISE*rise-.35F*display+.10F*bob;
@@ -163,7 +163,7 @@ public final class CrayfishModel extends EntityModel<CrayfishRenderState> {
             float length=Mth.sqrt(fx*fx+fy*fy+fz*fz);
             leg.xScale=length/LEG*(1-.35F*hide);
             leg.zRot=side*(float)Math.atan2(fy,fx);
-            leg.yRot=side*-(float)Math.asin(Mth.clamp(fz/length,-1F,1F));
+            leg.yRot=side*-(float)Math.asin(Math.clamp(fz/length,-1F,1F));
             leg.xRot=side*ModelShapes.vary(.5F,.3F,i,s+4);
         }
     }

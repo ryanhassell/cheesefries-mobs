@@ -35,7 +35,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         return out;
     }
     /** How far up the gaits a walk speed is, 0 (the walk) to 1 (the run). */
-    static float upGait(float moving) {return Mth.clamp((moving-SLOW_AT)/(FAST_AT-SLOW_AT),0,1);}
+    static float upGait(float moving) {return Math.clamp((moving-SLOW_AT)/(FAST_AT-SLOW_AT),0,1);}
     /** The cycle the model walks in at a walk speed: the studio lays its feet on this one. */
     public static Gait.Cycle gait(boolean cub,float moving) {
         return (cub?CUB_CYCLES:CYCLES)[Math.round(upGait(moving)*STEPS)];
@@ -216,7 +216,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
     }
 
     private static float ramp(float t,float lo,float hi) {
-        float u=Mth.clamp((t-lo)/(hi-lo),0F,1F);
+        float u=Math.clamp((t-lo)/(hi-lo),0F,1F);
         return u*u*(3-2*u);
     }
 
@@ -300,7 +300,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         else if(u<.44F) world=Mth.lerp(MobAnimations.easeIn((u-.32F)/.12F),-2.2F,-.15F);
         else world=Mth.lerp(MobAnimations.ease((u-.44F)/.56F),-.15F,-.6F);
         f[FX+1]=world-p;
-        f[FZR+1]=Mth.lerp(MobAnimations.ease(Mth.clamp((u-.32F)/.12F,0,1)),.5F,-.45F)*(u>.6F?1-MobAnimations.ease((u-.6F)/.4F):1);
+        f[FZR+1]=Mth.lerp(MobAnimations.ease(Math.clamp((u-.32F)/.12F,0,1)),.5F,-.45F)*(u>.6F?1-MobAnimations.ease((u-.6F)/.4F):1);
         float strike=u>.3F&&u<.55F?Mth.sin((u-.3F)/.25F*Mth.PI):0;
         f[HEADX]=.32F+.35F*strike;f[HEADY]=-.3F*strike;f[ROLL]=-.05F*strike;f[EARL]=-.15F*strike;
         f[TAILY]=.15F*Mth.sin(t);
@@ -432,9 +432,9 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         // The head follows the eyes, except where the pose has put it (asleep, lying up, at the bark, striking).
         float freeLook=(1-wk[K_SLEEP])*(1-.7F*wk[K_REST])*(1-wk[K_RAKE])*(1-wk[K_RUB])*(1-wk[K_SWIPE]*.7F);
         freeLook*=1-Math.min(1F,wk[K_DEN]*.82F+wk[K_CHARGE]*.85F+wk[K_GROGGY]);
-        float yaw=Mth.clamp((s.yRot-s.bodyRot)*(Mth.PI/180F),-.9F,.9F);
+        float yaw=Math.clamp((s.yRot-s.bodyRot)*(Mth.PI/180F),-.9F,.9F);
         head.yRot+=yaw*.5F*freeLook;
-        head.xRot+=Mth.clamp(s.xRot*(Mth.PI/180F),-.8F,.8F)*.5F*freeLook;
+        head.xRot+=Math.clamp(s.xRot*(Mth.PI/180F),-.8F,.8F)*.5F*freeLook;
         // The salmon is drawn only while it is a salmon being eaten.
         salmon.visible=s.salmon&&wk[K_EAT]>.3F;
         if(salmon.visible) {salmon.yRot=.7F+.15F*Mth.sin(out[HEADY]*3);salmon.zRot=.1F;}

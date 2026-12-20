@@ -1,5 +1,13 @@
 # Cheesefries' Mobs
 
+## Local port for Minecraft Java 26.4.1
+
+This source builds a local test jar with the Preview 5 version number. Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Keep this set separate from the 26.3 jars with the same filenames. Use a fresh test world. Existing saves have not been tested on this port.
+
+This build requires the matching Core and World Generator jars. Biomes remains optional.
+
+The release notes and download links below describe earlier public versions.
+
 Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters forage along the coast and herds move through open country. The mod adds animal behaviors, food webs, habitat rules, spawn eggs, drops and volcanic creatures.
 
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
@@ -726,7 +734,7 @@ are included with the source.
 
 </details>
 
-## Install 0.57.0
+## Previous release installation for 0.57.0
 
 **Start a new generation 243 planet.** This set still targets Minecraft Java 26.3. It removes custom content and does not add the vanilla 26.4 biome. Keep generation 242 worlds on Core 0.12.0 and World Generator 0.13.0, with Biomes 0.4.3 and Mobs 0.56.0 if installed. Keep older worlds on their original versions. Back up saves and use matching client and server versions.
 
@@ -744,7 +752,7 @@ Animal sound coverage varies by species. Some creatures use shared sounds or lac
 
 With JDK 25, run `./gradlew build` or `.\gradlew.bat build` on Windows. The installable jar is in `build/libs/`. The build runs the tests and checks the packaged Fabric metadata.
 
-Gradle fetches the matching Cheesefries dependencies from their GitHub releases. For local development, put their versioned jars in one folder and pass `-PlocalMods=/absolute/path/to/jars` to Gradle.
+Use the local 26.4.1 dependency jars for this preview. Pass `-PlocalMods=/absolute/path/to/jars` to Gradle. The preview dependencies are not published.
 
 ## Wildlife game test
 

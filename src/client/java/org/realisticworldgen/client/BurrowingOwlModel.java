@@ -110,16 +110,16 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
     @Override public void setupAnim(BurrowingOwlRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float hover=Mth.clamp(state.hover,0,1),drop=Mth.clamp(state.drop,0,1);
-        float fly=Math.max(Mth.clamp(state.fly,0,1),Math.max(hover,drop));
+        float hover=Math.clamp(state.hover,0,1),drop=Math.clamp(state.drop,0,1);
+        float fly=Math.max(Math.clamp(state.fly,0,1),Math.max(hover,drop));
         float ground=1-fly;
-        float chick=state.chick,beg=Mth.clamp(state.beg,0,1)*chick;
-        float sit=Mth.clamp(state.crouch,0,1)*ground;
+        float chick=state.chick,beg=Math.clamp(state.beg,0,1)*chick;
+        float sit=Math.clamp(state.crouch,0,1)*ground;
         float breath=MobAnimations.breathe(t,.11F,own);
-        float bobK=Mth.clamp(state.bob,0,1);
+        float bobK=Math.clamp(state.bob,0,1);
         float dip=bobK>0?(float)Math.pow(Math.max(0,Mth.sin(bobK*3*Mth.PI)),1.4):0;
-        float peck=Mth.clamp(state.peck,0,1)*ground;
-        float callK=Mth.clamp(state.call,0,1);
+        float peck=Math.clamp(state.peck,0,1)*ground;
+        float callK=Math.clamp(state.call,0,1);
         float pulse=callK>0?sq(Math.max(0,Mth.sin(callK*3*Mth.PI))):0;
         float pr=state.preen>=0?1:0;
         float[] preen=pr>0?BirdAnimations.preen(state.preen):new float[3];
@@ -144,8 +144,8 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
         body.yScale=1+.04F*pulse;
 
         // ---- THE TAIL: hung down behind, flicked now and then, pumped with the bob, fanned to hover and to land ----
-        float flick=still*Mth.clamp(Mth.sin(t*.047F+own*2)*5-4,0,1);
-        float fan=Mth.clamp(hover*.9F+brake*.8F+drop*.4F,0,1);
+        float flick=still*Math.clamp(Mth.sin(t*.047F+own*2)*5-4,0,1);
+        float fan=Math.clamp(hover*.9F+brake*.8F+drop*.4F,0,1);
         for(int i=0;i<TAIL;i++) {
             float side=i==0?0:i==1?1:-1;
             tail[i].xRot=TAIL_REST+.30F*flick-.45F*dip+.04F*breath+fly*(.18F-.2F*hover)+.25F*peck+.2F*pulse;
@@ -171,7 +171,7 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
         head.zRot=ground*(.06F*jerk*jerk*Math.signum(jerk)*(1-beg)+.20F*dip+pr*preen[1]*.3F)
                 +still*.02F*ModelShapes.jitter(Mth.floor(t/11F+own*5),9)+.15F*hover*Mth.sin(t*.1F+own);
         head.y=headRestY+.7F*dip;
-        float call=Mth.clamp(Mth.sin(t*.07F+own*3)*4-3,0,1)*still*.5F;
+        float call=Math.clamp(Mth.sin(t*.07F+own*3)*4-3,0,1)*still*.5F;
         billUpper.xRot=-.06F*call-.20F*pulse-.20F*beg;
         billLower.xRot=.22F*call+.30F*pulse+.45F*beg*(.6F+.4F*Mth.sin(t*1.3F))+pr*preen[2]*.2F;
         float blink=BirdAnimations.blink(t*.011F+own*1.9F);
@@ -181,7 +181,7 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
         brow.xScale=brow.yScale=brow.zScale=1;
 
         // ---- THE WINGS: put away on the flank; round and quick in flight; a blur to hover; thrown up in a V to drop ----
-        float open=Mth.clamp(fly*(1-.08F*drop)+crouchL*.3F+spring*.6F,0,1);
+        float open=Math.clamp(fly*(1-.08F*drop)+crouchL*.3F+spring*.6F,0,1);
         float rate=Mth.lerp(hover,.36F,.78F);
         float cycle=launching>0?Math.max(0F,state.launch-.34F)*2.4F:t*rate+own;
         float swingAmp=launching>0?.9F:Mth.lerp(hover,1.05F,.95F);

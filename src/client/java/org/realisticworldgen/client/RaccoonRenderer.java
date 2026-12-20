@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Raccoon;
 
@@ -64,7 +63,7 @@ public final class RaccoonRenderer extends AgeableMobRenderer<Raccoon,RaccoonRen
 
     @Override public void extractRenderState(Raccoon entity,RaccoonRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
-        state.state=RaccoonRenderState.State.values()[Mth.clamp(entity.pose().ordinal(),0,RaccoonRenderState.State.values().length-1)];
+        state.state=RaccoonRenderState.State.values()[Math.clamp(entity.pose().ordinal(),0,RaccoonRenderState.State.values().length-1)];
         state.strike=entity.strike();
         state.kit=entity.isKit();
         state.isBaby=state.kit;
@@ -87,7 +86,7 @@ public final class RaccoonRenderer extends AgeableMobRenderer<Raccoon,RaccoonRen
 
     /** Moves each weight toward the one-hot of {@code target} by {@code dt / EASE_TICKS} of the way. Pure; the sum stays 1. */
     public static void easeTo(float[] w,RaccoonRenderState.State target,float dt) {
-        float k=Mth.clamp(dt/EASE_TICKS,0F,1F);
+        float k=Math.clamp(dt/EASE_TICKS,0F,1F);
         int n=RaccoonRenderState.State.values().length;
         for(int i=0;i<n;i++) w[i]+=((i==target.ordinal()?1F:0F)-w[i])*k;
     }

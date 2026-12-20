@@ -31,7 +31,7 @@ public final class BrineShrimpContent {
             .sized(BrineShrimpSwarm.WIDTH,BrineShrimpSwarm.HEIGHT).eyeHeight(BrineShrimpSwarm.HEIGHT/2).clientTrackingRange(4)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("brine_shrimp_swarm")));
     public static final Item BRINE_SHRIMP_SWARM_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("brine_shrimp_swarm_spawn_egg"))).spawnEgg(BRINE_SHRIMP_SWARM));
+            .setId(ResourceKey.create(Registries.ITEM,id("brine_shrimp_swarm_spawn_egg"))).spawns(BRINE_SHRIMP_SWARM).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Vanilla's mob bucket: the swarm comes back as it left, its count kept, and stays (a bucketed animal being persistent). No raw or
      *  cooked item and no drops (2.17: "Drops: bucket only"). */
     public static final Item BUCKET_OF_BRINE_SHRIMP=new MobBucketItem(BRINE_SHRIMP_SWARM,Fluids.WATER,SoundEvents.BUCKET_EMPTY_FISH,

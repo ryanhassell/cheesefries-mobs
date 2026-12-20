@@ -47,7 +47,7 @@ public final class ThornyDevilRenderer extends MobRenderer<ThornyDevil,ThornyDev
                 pose.pushPose();
                 m.body.translateAndRotate(pose);
                 for(int i=0;i<2;i++) {
-                    float t=Mth.clamp(s.flow*1.14F-.14F*i,0,1);
+                    float t=Math.clamp(s.flow*1.14F-.14F*i,0,1);
                     if(t<=0||t>=1)continue;
                     pose.pushPose();
                     float side=i==0?1:-1;
@@ -133,12 +133,12 @@ public final class ThornyDevilRenderer extends MobRenderer<ThornyDevil,ThornyDev
             super.setupAnim(s);
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
-            float drink=Mth.clamp(Math.min(s.flow*6,(1.18F-s.flow)*6),0,1);
+            float drink=Math.clamp(Math.min(s.flow*6,(1.18F-s.flow)*6),0,1);
             float stride=Mth.sin(s.walkAnimationPos*2.4F)*speed*(1-drink);
             float rock=5*Mth.sin(t*.23F)*(1-drink);
             angle(body,-4+rock,0,3*stride);
             angle(head,-12-rock-15*drink+4*Mth.sin(t*1.4F)*Math.max(0,s.flow-.74F),
-                    Mth.clamp(s.yRot,-25,25)*(1-drink),0);
+                    Math.clamp(s.yRot,-25,25)*(1-drink),0);
             angle(crest,-15,0,0);
             angle(spur_r,-14,-3,-27);
             angle(spur_l,-14,3,27);

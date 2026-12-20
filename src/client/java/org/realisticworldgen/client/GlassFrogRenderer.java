@@ -112,7 +112,7 @@ public final class GlassFrogRenderer extends AgeableMobRenderer<GlassFrog,GlassF
             float pulse=Mth.sin(.21F*t);
             angle(body,6+9*jump,0,180*guard);
             body.y-=.4F*guard;
-            angle(head,-9-.43F*s.xRot*(1-guard)+2*pulse,Mth.clamp(s.yRot,-21,21)+guard*12*Mth.sin(.13F*t),0);
+            angle(head,-9-.43F*s.xRot*(1-guard)+2*pulse,Math.clamp(s.yRot,-21,21)+guard*12*Mth.sin(.13F*t),0);
             angle(arm_r,15+7*jump,0,36+11*jump+7*guard);
             angle(arm_l,15+7*jump,0,-36-11*jump-7*guard);
             angle(hand_r,-20-17*jump,-19+2*jump,-36-6*jump);

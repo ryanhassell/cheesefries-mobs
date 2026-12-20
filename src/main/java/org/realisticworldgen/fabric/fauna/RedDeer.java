@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -169,12 +168,12 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
 
     public Work work() {
         int i=entityData.get(WORK);
-        return Work.values()[Mth.clamp(i,0,Work.values().length-1)];
+        return Work.values()[Math.clamp(i,0,Work.values().length-1)];
     }
     /** The rack stage a stag shows (never read for a hind or a calf). */
     public Stage rack() {
         int i=entityData.get(STAGE);
-        return Stage.values()[Mth.clamp(i,0,Stage.values().length-1)];
+        return Stage.values()[Math.clamp(i,0,Stage.values().length-1)];
     }
     /** In HALF the antler that has fallen is on this side (true: the left); the other is still on. */
     public boolean castsLeftFirst() {return AntlerYear.leftCastFirst(getUUID());}
@@ -242,7 +241,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
     @Override public double stand() {return stand(isBaby(),male(),rack());}
     @Override public double gallop() {
         double health=getHealth()/Math.max(1,getMaxHealth());
-        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Math.clamp(health,0,1));
     }
     /** A deer never holds a ring. */
     @Override public boolean holding() {return false;}
@@ -323,7 +322,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         }
         entityData.set(WORK,(byte)work.ordinal());
         entityData.set(BEAT,(byte)(beat==null?0:beat.ordinal()+1));
-        entityData.set(PHASE,(byte)Mth.clamp((int)(phase*100),0,100));
+        entityData.set(PHASE,(byte)Math.clamp((int)(phase*100),0,100));
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

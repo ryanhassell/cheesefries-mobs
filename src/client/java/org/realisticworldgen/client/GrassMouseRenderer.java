@@ -83,7 +83,7 @@ public final class GrassMouseRenderer extends MobRenderer<GrassMouse,GrassMouseR
             float twitch=Mth.sin(1.36F*t+p);
             body.xRot=-.27925F*sniff;
             body.y-=.67F*sniff+.125F*move*Math.abs(Mth.cos(stride));
-            head.yRot=Mth.clamp(s.yRot,-29,29)*Mth.DEG_TO_RAD+.14F*sniff*Mth.sin(t*.31F+p);
+            head.yRot=Math.clamp(s.yRot,-29,29)*Mth.DEG_TO_RAD+.14F*sniff*Mth.sin(t*.31F+p);
             head.xRot=.14F*sniff+.043F*twitch+.05F*move*Mth.cos(stride);
             nose.xRot=.175F+.069F*twitch;
             earR.zRot=.437F+.087F*twitch*sniff;

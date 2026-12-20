@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -164,7 +163,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     /** The huddle's chill 0..1: nothing by day, and at night it rises as the air falls under {@link #CHILL_ZERO_C} over
      *  {@link #CHILL_SPAN_C}. {@link HuddleGoal#START} (.62) is therefore about -2.2 C. */
     public static float chill(double airC,boolean night) {
-        return night?(float)Mth.clamp((CHILL_ZERO_C-airC)/CHILL_SPAN_C,0,1):0F;
+        return night?(float)Math.clamp((CHILL_ZERO_C-airC)/CHILL_SPAN_C,0,1):0F;
     }
     /** A sprinting player within {@link #ALARM_AT}. A walking or sneaking one does not alarm it. */
     public static boolean alarmedBy(boolean sprinting,double distance) {return sprinting&&distance<=ALARM_AT;}
@@ -251,7 +250,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         data.define(PHASE,0F);
         data.define(FLAGS,(byte)0);
     }
-    private static byte pct(float v) {return (byte)Mth.clamp(Math.round(v*100F),0,100);}
+    private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
         byte b=pct(value);
         if(entityData.get(key)!=b) entityData.set(key,b);
@@ -271,7 +270,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     /** 1 to 0 through a shake of the snow off. */
     public float shake() {return entityData.get(SHAKE)/100F;}
     /** 0..1 through a grooming bout. */
-    public float groom() {return doing()==MobBehaviour.Doing.GROOM?Mth.clamp(entityData.get(PHASE),0F,1F):0F;}
+    public float groom() {return doing()==MobBehaviour.Doing.GROOM?Math.clamp(entityData.get(PHASE),0F,1F):0F;}
     public boolean huddle() {return (entityData.get(FLAGS)&HUDDLING)!=0;}
     /** 0..1: the size of the snowball in a juvenile's hands (0 none). */
     public float snowball() {return entityData.get(SNOWBALL)/100F;}
@@ -285,7 +284,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     public SnowMonkey leader() {return leader;}
 
     @Override public void setDoing(MobBehaviour.Doing doing) {entityData.set(DOING,(byte)doing.ordinal());}
-    @Override public MobBehaviour.Doing doing() {return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),0,MobBehaviour.Doing.values().length-1)];}
+    @Override public MobBehaviour.Doing doing() {return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),0,MobBehaviour.Doing.values().length-1)];}
     @Override public void setDoingPhase(float phase) {entityData.set(PHASE,phase);}
 
     @Override public EntityDimensions getDefaultDimensions(Pose pose) {
@@ -588,7 +587,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         super.aiStep();
         // SF2-61: the client-side ease of the sitting posture (the render contract): bathing, huddling and grooming all sit it down.
         sitO=sit;
-        sit+=Mth.clamp(Math.max(bathe(),huddle()||grooming()?1F:0F)-sit,-.1F,.1F);
+        sit+=Math.clamp(Math.max(bathe(),huddle()||grooming()?1F:0F)-sit,-.1F,.1F);
         if(level().isClientSide()) return;
         tickOwn();
     }
@@ -614,7 +613,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         // The bath: eased in over about a second, out as fast; steam at the head once a second.
         int bathe=entityData.get(BATHE);
         int want=bathing?100:0;
-        if(bathe!=want) entityData.set(BATHE,(byte)Mth.clamp(bathe+(want>bathe?5:-5),0,100));
+        if(bathe!=want) entityData.set(BATHE,(byte)Math.clamp(bathe+(want>bathe?5:-5),0,100));
         if(bathing&&tickCount%STEAM_EVERY==0&&level() instanceof ServerLevel server)
             server.sendParticles(ParticleTypes.CLOUD,getX(),getEyeY(),getZ(),1,.1,.05,.1,.01);
         // The cap: rises only while it snows and the monkey is still; shaken off the moment it moves.

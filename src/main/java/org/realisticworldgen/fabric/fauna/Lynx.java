@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -143,7 +142,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
 
     public Work work() {
         int i=entityData.get(WORK);
-        return Work.values()[Mth.clamp(i,0,Work.values().length-1)];
+        return Work.values()[Math.clamp(i,0,Work.values().length-1)];
     }
     /** Whether it wears the winter coat now. */
     public boolean winter() {return entityData.get(WINTER);}

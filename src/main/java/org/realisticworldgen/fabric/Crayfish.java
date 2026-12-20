@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.nbt.CompoundTag;
@@ -177,7 +176,7 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
 
     // ---------------------------------------------------------------- what the goals set and the model reads
 
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),0,Work.values().length-1)];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
     /** 0 to 100 through the current piece of work (a flip). */
     public int phase() {return entityData.get(PHASE);}
     public CrayfishVariant variant() {return CrayfishVariant.byId(entityData.get(VARIANT));}
@@ -199,7 +198,7 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
                 var sound=flipSound();
                 if(sound!=null) playSound(sound,.3F,1F+random.nextFloat()*.3F);
             }
-            work(Work.FLIP);setPhase(Math.round(Mth.clamp(progress,0F,1F)*100));
+            work(Work.FLIP);setPhase(Math.round(Math.clamp(progress,0F,1F)*100));
         } else workDone(Work.FLIP);
     }
     @Override public boolean tucked() {var w=working();return w==Work.HIDE||w==Work.DIG;}
@@ -341,7 +340,7 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
         forage=approach(forage,w==Work.FORAGE||w==Work.EAT?1:0,.12F);
         pinch=approach(pinch,w==Work.PINCH?1:0,.5F);
     }
-    private static float approach(float value,float target,float rate) {return value+Mth.clamp(target-value,-rate,rate);}
+    private static float approach(float value,float target,float rate) {return value+Math.clamp(target-value,-rate,rate);}
 
     // ---------------------------------------------------------------- the small goals only this animal has
 

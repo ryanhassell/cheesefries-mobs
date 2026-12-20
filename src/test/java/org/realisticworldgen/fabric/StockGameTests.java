@@ -2,15 +2,23 @@ package org.realisticworldgen.fabric;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import org.realisticworldgen.fabric.fauna.StarMoleContent;
 import org.realisticworldgen.fabric.fauna.Newt;
 import org.realisticworldgen.fabric.fauna.SmallFaunaStock;
 import org.realisticworldgen.fabric.mob.LandStock;
@@ -21,6 +29,50 @@ import java.util.Map;
 
 /** Uses the actual Fabric registry, level entity query and save mixins. Run with stockGameTest. */
 public class StockGameTests {
+    @GameTest
+    public void keepVanillaIceCaveSpawns(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var caves=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.ICE_CAVES).value();
+        var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
+        var settings=caves.getAttributes().applyModifier(spawns,spawns.defaultValue());
+        var monsters=settings.getMobsToSpawn(MobCategory.MONSTER).unwrap();
+        for(var type:List.of(EntityTypes.STRAY,EntityTypes.FROSTBITE)) {
+            check(monsters.stream().anyMatch(entry->entry.value().type()==type),"missing ice cave monster "+type);
+        }
+        // A broad Overworld selector may include this biome. A cave floor must not act as a wet bank.
+        var at=helper.absolutePos(new BlockPos(1,2,1));
+        level.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
+        for(var floor:List.of(Blocks.PACKED_ICE,Blocks.CALCITE)) {
+            level.setBlockAndUpdate(at.below(),floor.defaultBlockState());
+            check(!SpawnPlacements.checkSpawnRules(StarMoleContent.TYPE,level,EntitySpawnReason.NATURAL,
+                    at,level.getRandom()),"star-nosed mole on "+floor);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void spawnEggsHaveEntityAndDispenserBehavior(GameTestHelper helper) {
+        int count=0;
+        for(var item:BuiltInRegistries.ITEM) {
+            if(!(item instanceof SpawnEggItem))continue;
+            var id=BuiltInRegistries.ITEM.getKey(item);
+            if(!RealisticWorldgen.ID.equals(id.getNamespace()))continue;
+            var egg=item.getDefaultInstance();
+            var data=egg.get(DataComponents.ENTITY_DATA);
+            check(data!=null&&BuiltInRegistries.ENTITY_TYPE.getKey(data.type()).getNamespace().equals(RealisticWorldgen.ID),
+                    "missing wildlife entity for "+id);
+            var behavior=egg.get(DataComponents.DISPENSE_BEHAVIOR);
+            check(behavior!=null&&behavior.is(DispenseBehaviorIds.SPAWN_EGG),"missing egg dispenser behavior for "+id);
+            count++;
+        }
+        check(count>0,"no wildlife eggs registered");
+        check(SpawnEggItem.spawnsEntity(BrownBearContent.BLACK_BEAR_SPAWN_EGG.getDefaultInstance(),BrownBearContent.BLACK_BEAR),
+                "black bear egg");
+        check(SpawnEggItem.spawnsEntity(BrownBearContent.BROWN_BEAR_SPAWN_EGG.getDefaultInstance(),BrownBearContent.BROWN_BEAR),
+                "brown bear egg");
+        helper.succeed();
+    }
+
     @GameTest
     public void emperorGroupsOnOceanIce(GameTestHelper helper) {
         var registry=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);

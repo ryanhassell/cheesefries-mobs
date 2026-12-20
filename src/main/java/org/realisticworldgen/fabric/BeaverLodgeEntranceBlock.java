@@ -9,7 +9,7 @@ import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -42,7 +42,7 @@ public final class BeaverLodgeEntranceBlock extends Block {
     }
     /** The lodge's properties, less the id (the registry key is the caller's: the game's and a unit test's differ). */
     public static BlockBehaviour.Properties lodgeProperties() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(STRENGTH).sound(SoundType.WOOD);
+        return BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(STRENGTH).sound(BlockSoundSets.WOOD);
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) {builder.add(FACING);}
     /** A player who places it faces the wall, so the mouth looks back at the player. */
@@ -56,5 +56,5 @@ public final class BeaverLodgeEntranceBlock extends Block {
         ticks.scheduleTick(pos,Fluids.WATER,Fluids.WATER.getTickDelay(level));
         return super.updateShape(state,level,ticks,pos,direction,neighbourPos,neighbour,random);
     }
-    @Override protected FluidState getFluidState(BlockState state) {return Fluids.WATER.getSource(false);}
+    @Override protected FluidState getFluidState(BlockState state) {return Fluids.WATER.getSource();}
 }

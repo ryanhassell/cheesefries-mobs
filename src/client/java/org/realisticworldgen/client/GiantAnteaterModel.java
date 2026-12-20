@@ -105,7 +105,7 @@ public final class GiantAnteaterModel extends EntityModel<GiantAnteaterRenderSta
     private static void put(ModelPart p,float[] r,float dx,float dy,float dz,float rx,float ry,float rz) {
         p.x=r[0]+dx;p.y=r[1]+dy;p.z=r[2]+dz;p.xRot=r[3]+rx;p.yRot=r[4]+ry;p.zRot=r[5]+rz;
     }
-    static float c01(float v) {return Mth.clamp(v,0,1);}
+    static float c01(float v) {return Math.clamp(v,0,1);}
 
     /** The tongue's reach, 0 to 1, at a point of a sip: three flicks between the first sixth and the end. Pure. */
     public static float flick(float phase) {

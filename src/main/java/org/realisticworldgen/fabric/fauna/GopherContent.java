@@ -15,7 +15,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -34,7 +34,7 @@ public final class GopherContent {
     /** Spoil of the rock below: no tool, a low chance of the family's cobble (the loot table), replaced by any block placed into its cell. */
     public static final GopherMoundBlock MOUND=new GopherMoundBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("gopher_mound"))).mapColor(MapColor.DIRT).strength(.1F)
-            .sound(SoundType.GRAVEL).noOcclusion().randomTicks().replaceable().pushReaction(PushReaction.POPPED));
+            .sound(BlockSoundSets.GRAVEL).noOcclusion().randomTicks().replaceable().pushReaction(PushReaction.POPPED));
 
     /** The cell rule of the page, {@code moundColumn}: the cell and the one above it are air, grass or dirt under it, sky over it (so farmland, a path and a plant refuse). */
     public static boolean moundColumn(Level level,BlockPos cell) {

@@ -2,7 +2,8 @@ package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -40,7 +41,7 @@ public final class SeaSlugRenderer extends EntityRenderer<SeaSlug,SeaSlugRenderS
     /** Registers the layer and the renderer for the sea slug type. */
     public static <T extends SeaSlug> void register(EntityType<T> type) {
         ModelLayerRegistry.registerModelLayer(LAYER,SeaSlugModel::createBodyLayer);
-        EntityRendererRegistry.register(type,SeaSlugRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,type,SeaSlugRenderer::new);
     }
 
     /** The skin of a variant (the entity's {@code variant()}). */
@@ -52,7 +53,7 @@ public final class SeaSlugRenderer extends EntityRenderer<SeaSlug,SeaSlugRenderS
     /** The whole mapping from the animal's contract to the model's state, pure. {@code speed} is the blocks it moved last tick. */
     public static void fill(SeaSlugRenderState state,int variant,float yaw,float individual,float glidePhase,float speed,float withdraw) {
         state.variant=variant;state.yaw=yaw;state.individual=individual;
-        state.glide=Mth.clamp(speed/FULL_GLIDE,0F,1F);
+        state.glide=Math.clamp(speed/FULL_GLIDE,0F,1F);
         state.wave=glidePhase*Mth.TWO_PI;
         state.withdraw=withdraw;
         // the cerata always sway a little, and harder while it creeps

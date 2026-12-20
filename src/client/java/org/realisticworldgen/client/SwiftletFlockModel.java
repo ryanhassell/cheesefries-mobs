@@ -53,7 +53,7 @@ public final class SwiftletFlockModel extends EntityModel<FlockRenderState> {
     static String stateOf(BirdFlock.Mode mode,float[] out,float dyaw,float age,float offset,float[] phaseOut) {
         if(out[FlockDraw.CLING]>.5F) {phaseOut[0]=BuntingMotion.frac(age/80F+offset);return "fold";}
         if(mode==BirdFlock.Mode.STREAM) {phaseOut[0]=BuntingMotion.frac(age/16F+offset);return "stream";}
-        float bank=Mth.clamp(dyaw*10F*BANK_SIGN,-1F,1F);
+        float bank=Math.clamp(dyaw*10F*BANK_SIGN,-1F,1F);
         if(Math.abs(bank)>.35F) {phaseOut[0]=BuntingMotion.frac(age/50F+offset);return bank>0?"wheel":"wheel-r";}
         // a straight stretch: beats and glides, each member at its own point of the cycle
         float c=BuntingMotion.frac(age/90F+offset);

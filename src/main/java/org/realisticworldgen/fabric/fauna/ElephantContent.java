@@ -46,7 +46,7 @@ public final class ElephantContent {
             .sized(Elephant.WIDE,Elephant.TALL).eyeHeight(Elephant.EYES).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("elephant")));
     public static final Item ELEPHANT_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("elephant_spawn_egg"))).spawnEgg(ELEPHANT));
+            .setId(ResourceKey.create(Registries.ITEM,id("elephant_spawn_egg"))).spawns(ELEPHANT).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The coarse biome list (BIG-FAUNA 1.0): the savannas. */
     static final List<ResourceKey<Biome>> BIOMES=List.of(Biomes.SAVANNA,Biomes.SAVANNA_PLATEAU,Biomes.WINDSWEPT_SAVANNA);

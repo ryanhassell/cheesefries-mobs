@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -85,7 +84,7 @@ public final class UpsideDownJellyfish extends WaterAnimal {
             pulse+=1F/period(drifting());
             if(pulse>=1) {pulse-=1;pulseO-=1;}
             flightO=flight;
-            flight=Mth.clamp(flight+Mth.clamp((drifting()?1:0)-flight,-.06F,.06F),0,1);
+            flight=Math.clamp(flight+Math.clamp((drifting()?1:0)-flight,-.06F,.06F),0,1);
             return;
         }
         if(!isLocalInstanceAuthoritative()) return;

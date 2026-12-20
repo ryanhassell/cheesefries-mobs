@@ -1,6 +1,5 @@
 package org.realisticworldgen.fabric.fauna;
 
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** SF2-7. HOVER: a bird that holds a point in the air (hummingbird at a flower head, kingfisher over water, owl over prey)
@@ -36,6 +35,6 @@ public final class Hover {
     /** The model's {@code hover} value (0..1), eased one tick towards {@code hovering}. */
     public static float ease(float level,boolean hovering) {
         float step=1F/EASE_TICKS;
-        return Mth.clamp(level+(hovering?step:-step),0,1);
+        return Math.clamp(level+(hovering?step:-step),0,1);
     }
 }

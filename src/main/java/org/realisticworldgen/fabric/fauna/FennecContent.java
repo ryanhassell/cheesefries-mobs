@@ -27,7 +27,7 @@ public final class FennecContent {
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("fennec")));
     /** 2.0.5: no item, no bucket; a spawn egg only. */
     public static final Item FENNEC_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("fennec_spawn_egg"))).spawnEgg(FENNEC));
+            .setId(ResourceKey.create(Registries.ITEM,id("fennec_spawn_egg"))).spawns(FENNEC).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("fennec"),FENNEC);

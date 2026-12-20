@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -136,9 +135,9 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
 
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     /** The coat it wears now, by the local month (one rig, two coats). */
-    public SaigaCoat coat() {return SaigaCoat.values()[Mth.clamp(entityData.get(COAT),(byte)0,(byte)(SaigaCoat.values().length-1))];}
+    public SaigaCoat coat() {return SaigaCoat.values()[Math.clamp(entityData.get(COAT),(byte)0,(byte)(SaigaCoat.values().length-1))];}
     /** Whether it is a male (set at birth; only a grown male carries horns). */
     public boolean male() {return entityData.get(MALE);}
     /** 0 to 1 from the UUID: puts the nose breath, the ear flick and the stride out of step with the next saiga. */
@@ -160,7 +159,7 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
     @Override public double stand() {return isBaby()?CALF_STAND:GROWN_STAND;}
     @Override public double gallop() {
         double health=getHealth()/Math.max(1,getMaxHealth());
-        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Math.clamp(health,0,1));
     }
     /** A saiga never holds anything. */
     @Override public boolean holding() {return false;}

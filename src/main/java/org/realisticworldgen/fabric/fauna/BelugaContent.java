@@ -53,7 +53,7 @@ public final class BelugaContent {
             .sized(.9F,.9F).eyeHeight(.7F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item BELUGA_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("beluga_spawn_egg"))).spawnEgg(BELUGA));
+            .setId(ResourceKey.create(Registries.ITEM,id("beluga_spawn_egg"))).spawns(BELUGA).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The vanilla spawner entry: the narwhal's 6 / 3-6 plus two (8 / 3-6). "Fairly common near its habitat", never cut. */
     static final int WEIGHT=8,LEAST=3,MOST=6;

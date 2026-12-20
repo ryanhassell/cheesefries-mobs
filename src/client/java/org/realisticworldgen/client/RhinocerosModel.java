@@ -144,17 +144,17 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
         else if(trot) cyc=pos*TROT_K;
         else if(charge) cyc=pos*CHARGE_K;
         else if(graze) cyc=t*Mth.TWO_PI/(GRAZE_TICKS*stretch);
-        else if(tell) cyc=Mth.clamp(s.tell,0F,TELL_TICKS)/TELL_TICKS*Mth.TWO_PI;
+        else if(tell) cyc=Math.clamp(s.tell,0F,TELL_TICKS)/TELL_TICKS*Mth.TWO_PI;
         else if(lost) cyc=t*Mth.TWO_PI/(LOST_TICKS*stretch);
         else cyc=t*Mth.TWO_PI/(IDLE_TICKS*stretch);
         float breath=MobAnimations.breathe(t,sleep?.07F:.11F,own);
         float bob=walk?Mth.abs(Mth.sin(cyc))*.3F*sc*sp:gait?Mth.abs(Mth.sin(cyc))*.8F*sc*sp:0;
         float amp=(walk?25:trot?35:40)*DEG*sp;
         // lying: 1 when the animal is down on its folded legs; the roll rocks 22, 8, 22, 8, 22 degrees (the plan caps it at 40)
-        float lie=sleep?1:0,roll=0,rock=0,phase=Mth.clamp(s.wallow,0F,1F);
+        float lie=sleep?1:0,roll=0,rock=0,phase=Math.clamp(s.wallow,0F,1F);
         if(wallow) {
-            lie=Mth.clamp(Math.min(phase/.2F,(1-phase)/.2F),0,1);lie=lie*lie*(3-2*lie);
-            float in=Mth.clamp((phase-.2F)/.1F,0,1)*Mth.clamp((.8F-phase)/.1F,0,1);
+            lie=Math.clamp(Math.min(phase/.2F,(1-phase)/.2F),0,1);lie=lie*lie*(3-2*lie);
+            float in=Math.clamp((phase-.2F)/.1F,0,1)*Math.clamp((.8F-phase)/.1F,0,1);
             rock=in;
             roll=in*(15F+7F*Mth.cos((phase-.2F)/.6F*4*Mth.PI))*DEG;
         }
@@ -170,11 +170,11 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
         if(graze) {n=24+1.5F*Mth.sin(cyc*3);h=18+2*Mth.sin(cyc*3);nYaw=3*Mth.sin(cyc);}
         else if(tell) {n=22;h=13+4*(.5F-.5F*Mth.cos(cyc*2));}
         else if(charge) {n=10;h=20+1.5F*Mth.sin(cyc*2);}
-        else if(lost) {n=-5;h=10;float look=40*Mth.sin(cyc);nYaw=Mth.clamp(look,-20,20);hYaw=Mth.clamp(look-nYaw,-25,25);}
+        else if(lost) {n=-5;h=10;float look=40*Mth.sin(cyc);nYaw=Math.clamp(look,-20,20);hYaw=Math.clamp(look-nYaw,-25,25);}
         else if(wallow) {n=Mth.lerp(lie,d.neck(),d.lieNeck());h=Mth.lerp(lie,d.head(),d.lieHead())-15*rock;nYaw=-15*rock;}
         else if(sleep) {n=d.sleepNeck();h=d.sleepHead()+.6F*breath;}
         else if(gait) {n=d.neck()+3*Mth.sin(cyc*2);h=d.head();}
-        else {n=d.neck()+3*Mth.sin(cyc);h=d.head();float look=12*Mth.sin(cyc*2);nYaw=Mth.clamp(look,-20,20);hYaw=Mth.clamp(look-nYaw,-25,25);}
+        else {n=d.neck()+3*Mth.sin(cyc);h=d.head();float look=12*Mth.sin(cyc*2);nYaw=Math.clamp(look,-20,20);hYaw=Math.clamp(look-nYaw,-25,25);}
         neck.xRot=n*DEG;neck.yRot=nYaw*DEG;head.xRot=h*DEG;head.yRot=hYaw*DEG;
 
         float flickL=Math.max(0,Mth.sin(t*.113F+own))*Math.max(0,Mth.sin(t*.031F+own*1.3F-1));

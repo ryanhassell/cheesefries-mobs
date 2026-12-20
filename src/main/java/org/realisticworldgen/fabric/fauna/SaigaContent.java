@@ -53,7 +53,7 @@ public final class SaigaContent {
             .sized(Saiga.WIDE,Saiga.TALL).eyeHeight(.75F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("saiga")));
     public static final Item SAIGA_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("saiga_spawn_egg"))).spawnEgg(SAIGA));
+            .setId(ResourceKey.create(Registries.ITEM,id("saiga_spawn_egg"))).spawns(SAIGA).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The coarse biome list (BIG-FAUNA 1.0): the plains and the snowy plains. */
     static final List<ResourceKey<Biome>> SAIGA_BIOMES=List.of(Biomes.PLAINS,Biomes.SNOWY_PLAINS);

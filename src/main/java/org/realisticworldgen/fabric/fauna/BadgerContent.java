@@ -47,7 +47,7 @@ public final class BadgerContent {
             .sized(.4F,.4F).eyeHeight(.3F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item BADGER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("badger_spawn_egg"))).spawnEgg(BADGER));
+            .setId(ResourceKey.create(Registries.ITEM,id("badger_spawn_egg"))).spawns(BADGER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn: weight 3, a group of 1 to 2 (badger.md 4). */
     static final int WEIGHT=3,LEAST=1,MOST=2;

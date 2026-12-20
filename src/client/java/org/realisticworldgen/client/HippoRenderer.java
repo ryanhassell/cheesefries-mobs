@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
@@ -41,6 +42,6 @@ public final class HippoRenderer extends AgeableMobRenderer<Hippo,HippoRenderSta
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,HippoModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CALF_LAYER,HippoModel::createCalfLayer);
-        EntityRendererRegistry.register(HippoContent.HIPPO,HippoRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,HippoContent.HIPPO,HippoRenderer::new);
     }
 }

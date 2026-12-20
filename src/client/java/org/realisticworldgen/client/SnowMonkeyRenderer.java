@@ -27,15 +27,15 @@ public final class SnowMonkeyRenderer extends MobRenderer<SnowMonkey,SnowMonkeyR
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(SnowMonkeyRenderState state,float sit,float bathe,float snow,float shake,float groom,boolean grooming,
                             boolean huddle,boolean alarm,float snowball,float individual) {
-        state.sit=Mth.clamp(sit,0F,1F);
-        state.bathe=Mth.clamp(bathe,0F,1F);
-        state.snow=Mth.clamp(snow,0F,1F);
-        state.shake=Mth.clamp(shake,0F,1F);
-        state.groom=Mth.clamp(groom,0F,1F);
+        state.sit=Math.clamp(sit,0F,1F);
+        state.bathe=Math.clamp(bathe,0F,1F);
+        state.snow=Math.clamp(snow,0F,1F);
+        state.shake=Math.clamp(shake,0F,1F);
+        state.groom=Math.clamp(groom,0F,1F);
         state.grooming=grooming;
         state.huddle=huddle;
         state.alarm=alarm;
-        state.snowball=Mth.clamp(snowball,0F,1F);
+        state.snowball=Math.clamp(snowball,0F,1F);
         state.individual=individual;
     }
 

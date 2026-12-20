@@ -24,7 +24,7 @@ public final class StarfishContent {
             .sized(Starfish.SIZE,.05F).clientTrackingRange(2).updateInterval(100).noSave()
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("starfish")));
     public static final Item STARFISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("starfish_spawn_egg"))).spawnEgg(STARFISH));
+            .setId(ResourceKey.create(Registries.ITEM,id("starfish_spawn_egg"))).spawns(STARFISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("starfish"),STARFISH);

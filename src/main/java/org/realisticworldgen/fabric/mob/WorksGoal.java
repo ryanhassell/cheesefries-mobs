@@ -198,7 +198,7 @@ public final class WorksGoal extends Goal {
             BeaverWorks.take(level,target);
             works.carry(true);
             works.keepFelling(target);
-            level.playSound(null,target,SoundEvents.WOOD_BREAK,SoundSource.NEUTRAL,.7F,1.3F);
+            level.playSound(null,target,SoundEvents.WOOD.breakSound().orElseThrow().value(),SoundSource.NEUTRAL,.7F,1.3F);
             target=worksAt();
             timer=0;
             return;
@@ -207,7 +207,7 @@ public final class WorksGoal extends Goal {
         // appearing, and the phase is synced so the client's mud and splash go out on the same tick the block does.
         busy.setDoing(MobBehaviour.Doing.BUILD);
         busy.setDoingPhase(timer/(float)PLACE_TICKS);
-        if(timer%10==0) level.playSound(null,target,SoundEvents.MUD_PLACE,SoundSource.NEUTRAL,.6F,.8F);
+        if(timer%10==0) level.playSound(null,target,SoundEvents.MUD.placeSound().orElseThrow().value(),SoundSource.NEUTRAL,.6F,.8F);
         if(++timer<PLACE_TICKS) return;
         timer=0;
         deliver(level);

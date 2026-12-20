@@ -50,7 +50,7 @@ public final class GliderContent {
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("sugar_glider")));
 
     public static final Item SUGAR_GLIDER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("sugar_glider_spawn_egg"))).spawnEgg(SUGAR_GLIDER));
+            .setId(ResourceKey.create(Registries.ITEM,id("sugar_glider_spawn_egg"))).spawns(SUGAR_GLIDER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** A colony's worth per roll, and a low weight, because a wood has a colony or it has nothing. */
     static final int WEIGHT=8,LEAST=3,MOST=6;

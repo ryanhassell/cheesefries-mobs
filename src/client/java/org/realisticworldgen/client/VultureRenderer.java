@@ -103,14 +103,14 @@ public final class VultureRenderer extends MobRenderer<Vulture,VultureRenderer.S
             float stride=Mth.sin(.68F*s.walkAnimationPos)*speed*(1-fly);
             float breath=Mth.sin(.074F*t);
             float pitch=23-22*fly+8*open;
-            float look=Mth.clamp(s.yRot,-38,38)*(1-fly);
+            float look=Math.clamp(s.yRot,-38,38)*(1-fly);
             angle(body,pitch,0,1.7F*stride);
             angle(neck,-38-40*fly+4*open+.73F*breath,look*.39F,0);
             angle(head,6+54*fly-29*open-.52F*s.xRot*(1-fly),look*.61F,0);
             angle(beard,-21-11*fly+3*Mth.sin(.22F*t),0,0);
             angle(tail,-4+3*breath-7*open,5*Mth.sin(.11F*t)*fly,0);
             float beat=.366F*t;
-            float flap=1-Mth.clamp(1.8F*Mth.sin(t*.089F)-.58F,0,1)*.96F;
+            float flap=1-Math.clamp(1.8F*Mth.sin(t*.089F)-.58F,0,1)*.96F;
             float stroke=5+fly*(98+flap*57*Mth.sin(beat))*(1-open)+142*open;
             float lag=-2+fly*(-6+flap*31*Mth.sin(beat-.92F))*(1-open)+13*open;
             angle(wing_r,-5-3*fly,0,stroke);

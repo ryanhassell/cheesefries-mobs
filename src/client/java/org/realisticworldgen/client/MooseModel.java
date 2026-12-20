@@ -150,7 +150,7 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
         float cyc=pos/cycle.stride()*Mth.TWO_PI;
         float breath=MobAnimations.breathe(t,.11F,own);
         // wade_feed: the pick's dip, from the loop's phase (the render state's feed is that phase); graze is the same dip held (the mouth at the grass)
-        float feed=pose==MooseRenderState.Pose.WADE_FEED?Mth.clamp(Mth.sin(state.feed*Mth.PI)*1.6F,0,1):0;
+        float feed=pose==MooseRenderState.Pose.WADE_FEED?Math.clamp(Mth.sin(state.feed*Mth.PI)*1.6F,0,1):0;
         if(pose==MooseRenderState.Pose.GRAZE) feed=GRAZE_FEED+.04F*Mth.sin(t*.05F+own);   // never past the pick's deepest dip (feed 1), body level, legs full length
         float bob=Mth.abs(Mth.sin(cyc))*drive;
 

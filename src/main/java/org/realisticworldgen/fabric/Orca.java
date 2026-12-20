@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityDimensions;
@@ -199,13 +198,13 @@ public final class Orca extends WaterAnimal implements Mind.Holder,BlowGoal.Rise
     }
     /** The breath count. It wraps; only its CHANGING means anything. */
     public byte blows() {return entityData.get(BREATHS);}
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public float phase() {return entityData.get(PHASE)/100F;}
     /** Whether this one has a calf on her flank. */
     public boolean cow() {return entityData.get(COW);}
     private void setWork(Work next,float phase) {
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
-        byte hundredths=(byte)Mth.clamp(Math.round(phase*100),0,100);
+        byte hundredths=(byte)Math.clamp(Math.round(phase*100),0,100);
         if(entityData.get(PHASE)!=hundredths) entityData.set(PHASE,hundredths);
     }
 
@@ -219,12 +218,12 @@ public final class Orca extends WaterAnimal implements Mind.Holder,BlowGoal.Rise
             var work=working();
             float p=phase();
             float rising=work==Work.BLOW?1:work==Work.RISE?.6F:0;
-            up+=Mth.clamp(rising-up,-.05F,.05F);
+            up+=Math.clamp(rising-up,-.05F,.05F);
             boolean line=work==Work.LINE;
-            dash+=Mth.clamp((work==Work.PASS||line&&p>.4F&&p<.7F?1:0)-dash,-.05F,.08F);
-            plunge+=Mth.clamp((line&&p>.7F&&p<.95F?1:0)-plunge,-.04F,.08F);
-            press+=Mth.clamp((work==Work.HARRY?p:0)-press,-.04F,.06F);
-            ball+=Mth.clamp((work==Work.BALL||work==Work.PASS?1:0)-ball,-.03F,.05F);
+            dash+=Math.clamp((work==Work.PASS||line&&p>.4F&&p<.7F?1:0)-dash,-.05F,.08F);
+            plunge+=Math.clamp((line&&p>.7F&&p<.95F?1:0)-plunge,-.04F,.08F);
+            press+=Math.clamp((work==Work.HARRY?p:0)-press,-.04F,.06F);
+            ball+=Math.clamp((work==Work.BALL||work==Work.PASS?1:0)-ball,-.03F,.05F);
             // A POD IN LINE BEATS AS ONE: every animal coming in abreast is drawn into the same stroke, off the
             // world's own clock, over a few seconds. (3307 ticks of .19 is a hundred whole strokes, so the clock is
             // kept small without a jump where it wraps.)

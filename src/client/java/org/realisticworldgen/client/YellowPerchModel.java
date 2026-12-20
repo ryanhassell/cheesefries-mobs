@@ -61,9 +61,9 @@ public final class YellowPerchModel extends EntityModel<YellowPerchRenderState> 
     @Override public void setupAnim(YellowPerchRenderState st) {
         super.setupAnim(st);
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
-        float rest=Mth.clamp(st.rest,0,1),alarm=Mth.clamp(st.dorsal,0,1),flee=Mth.clamp(st.flee,0,1);
+        float rest=Math.clamp(st.rest,0,1),alarm=Math.clamp(st.dorsal,0,1),flee=Math.clamp(st.flee,0,1);
         // A fleeing perch beats hard even with its spines up: the flee burst lifts the swim and cancels the alarm's damping.
-        float swim=Mth.clamp(st.speed+.6F*flee,0,1)*(1-rest)*(1-.7F*alarm*(1-flee));
+        float swim=Math.clamp(st.speed+.6F*flee,0,1)*(1-rest)*(1-.7F*alarm*(1-flee));
         float loose=1-rest-alarm*.5F;
 
         // THE WAVE: three hinges, each beating further than the last and a little later than the one before it. The head

@@ -124,22 +124,22 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float speed=Math.min(1,state.walkAnimationSpeed);
-        float spread=Mth.clamp(state.spread,0,1),climb=Mth.clamp(state.climb,0,1);
-        float asleep=Mth.clamp(state.sleep,0,1),alarm=Mth.clamp(state.alarm,0,1);
+        float spread=Math.clamp(state.spread,0,1),climb=Math.clamp(state.climb,0,1);
+        float asleep=Math.clamp(state.sleep,0,1),alarm=Math.clamp(state.alarm,0,1);
         boolean grooming=state.doing==MobBehaviour.Doing.GROOM;
         float groom=grooming?1:0;
         float feeding=state.doing==MobBehaviour.Doing.BROWSE?1:0;
         // The three poses are exclusive in the order they matter: in the air, then on bark, then on the ground.
         float air=spread,bark=climb*(1-spread),floor=Math.max(0,1-air-bark);
         // THE FLARE lifts the whole animal as its feet come forward, which is what arresting a sink IS.
-        float flare=Mth.clamp(state.phase,0,1)*air;
+        float flare=Math.clamp(state.phase,0,1)*air;
         // STILL is read off the same settle band the gait is: an idle term applied to a leg holding a planted foot
         // moves that foot, which is the note the beaver's model records at length.
         float still=(1-Gait.settle(speed))*floor*(1-asleep);
         float breath=MobAnimations.breathe(t,asleep>.5F?.055F:.16F,own);
 
         // ---- THE GAIT ----
-        var cycle=Gait.Cycle.between(Mth.clamp((speed-.06F)/.06F,0,1),SCAMPER,BOUND);
+        var cycle=Gait.Cycle.between(Math.clamp((speed-.06F)/.06F,0,1),SCAMPER,BOUND);
         float pos=state.walkAnimationPos;
         float drive=Gait.settle(speed)*floor*(1-asleep)*(1-groom*.9F);
         float sink=Gait.sink(cycle,pos,4,UPPER+LOWER)*drive;
@@ -155,7 +155,7 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
                 // THE CLIMB stands it up. Head DOWN is the same animal turned over, which is how it comes down a trunk.
                 +bark*(state.headDown?1.32F:-1.34F)
                 // In the air it is level and very slightly nose down, and the flare brings the nose UP.
-                +air*(-.10F-.50F*Mth.clamp(state.phase,0,1))
+                +air*(-.10F-.50F*Math.clamp(state.phase,0,1))
                 +asleep*.02F+groom*-.62F+feeding*.30F
                 // AT REST the shoulders come down a shade and the hips a good deal more (below), so the back is a HUMP
                 // -- a glider sitting is a hunched little loaf with its head raised off it on the neck, and a level
@@ -290,7 +290,7 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
             // 3. IN THE AIR. All four go OUT to the corners and hold the membrane open, and they are the only thing
             //    holding it: the fore pair forward and wide, the hind pair back and wide, and the flare brings them
             //    all forward to take the trunk.
-            float land=Mth.clamp(state.phase,0,1)*air;
+            float land=Math.clamp(state.phase,0,1)*air;
             float airUpper=(fore?-.38F:.28F)+land*(fore?.55F:-1.05F);
             float airLower=(fore?-.06F:.05F)+land*.55F;
             float airAnkle=(fore?.30F:-.20F)+land*.45F;

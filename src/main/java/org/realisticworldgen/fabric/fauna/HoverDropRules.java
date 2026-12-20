@@ -1,7 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.phys.AABB;
@@ -72,7 +71,7 @@ public final class HoverDropRules {
     /** 0..1 through a drop of {@code total} ticks: an ease-in (it falls faster as it goes). */
     public static float dropAt(int tick,int total) {
         if(total<=0) return 1F;
-        float t=Mth.clamp(tick/(float)total,0F,1F);
+        float t=Math.clamp(tick/(float)total,0F,1F);
         return t*t;
     }
     /** One tick of the drop: the step that lands on {@code target} when {@code remaining} ticks are left (this one included). */

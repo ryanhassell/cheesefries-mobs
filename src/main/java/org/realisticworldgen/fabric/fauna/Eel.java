@@ -185,7 +185,7 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
     /** 0 afloat to {@link EelRules#BURY_TICKS} buried. */
     public int bury() {return entityData.get(BURY);}
     void setBury(int bury) {if(bury!=bury()) entityData.set(BURY,bury);}
-    public Mode mode() {return Mode.values()[Mth.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
+    public Mode mode() {return Mode.values()[Math.clamp(entityData.get(MODE),(byte)0,(byte)(Mode.values().length-1))];}
     void setMode(Mode mode) {if(mode()!=mode) entityData.set(MODE,(byte)mode.ordinal());}
     public boolean isBuried() {return bury()>=EelRules.BURY_TICKS;}
     /** Crossing land (the synchronised mode, so the client knows it too). */
@@ -217,7 +217,7 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
     // ---------------------------------------------------------------- pure rules (the tests read these)
 
     /** The vertical velocity that reaches {@code want} from {@code y}: eased, climbing at most {@link #CLIMB}, sinking at most {@link #SINK}. */
-    public static double vertical(double want,double y) {return Mth.clamp((want-y)*.35,-SINK,CLIMB);}
+    public static double vertical(double want,double y) {return Math.clamp((want-y)*.35,-SINK,CLIMB);}
     /** The bury counter one tick on: up while it lies in a hiding place, down {@link EelRules#UNBURY_STEP} a tick once it is up. */
     public static int buryStep(int bury,boolean burying) {
         return burying?Math.min(EelRules.BURY_TICKS,bury+1):Math.max(0,bury-EelRules.UNBURY_STEP);
@@ -496,11 +496,11 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
     /** The client eases the contract rather than switching it, so it buries itself and comes up instead of snapping. */
     private void ease() {
         buriedO=buried;swimO=swim;fleeO=flee;waveO=wave;landO=land;
-        buried=Mth.clamp(bury()/(float)EelRules.BURY_TICKS,0,1);
+        buried=Math.clamp(bury()/(float)EelRules.BURY_TICKS,0,1);
         var mode=mode();
-        swim=Mth.clamp(swim+Mth.clamp((mode==Mode.REST?0F:1F)-swim,-.1F,.1F),0,1);
-        flee=Mth.clamp(flee+Mth.clamp((mode==Mode.FLEE?1F:0F)-flee,-.3F,.3F),0,1);
+        swim=Math.clamp(swim+Math.clamp((mode==Mode.REST?0F:1F)-swim,-.1F,.1F),0,1);
+        flee=Math.clamp(flee+Math.clamp((mode==Mode.FLEE?1F:0F)-flee,-.3F,.3F),0,1);
         wave+=waveRate(mode,buried);
-        land=Mth.clamp(land+Mth.clamp((onLand()?1F:0F)-land,-.15F,.15F),0,1);
+        land=Math.clamp(land+Math.clamp((onLand()?1F:0F)-land,-.15F,.15F),0,1);
     }
 }

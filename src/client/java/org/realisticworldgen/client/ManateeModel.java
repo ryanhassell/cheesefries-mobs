@@ -152,10 +152,10 @@ public final class ManateeModel extends EntityModel<ManateeRenderState> {
 
     @Override public void setupAnim(ManateeRenderState state) {
         super.setupAnim(state);
-        float t=state.ageInTicks,own=state.individual*Mth.TWO_PI,p=Mth.clamp(state.phase,0,1);
+        float t=state.ageInTicks,own=state.individual*Mth.TWO_PI,p=Math.clamp(state.phase,0,1);
         float[] m=mix(state.pose,state.weight);
         float amp=m[AMP]*(.9F+.2F*state.individual);
-        float turn=Mth.clamp(state.turn,-1,1)*Mth.clamp(m[AMP],0,1);
+        float turn=Math.clamp(state.turn,-1,1)*Math.clamp(m[AMP],0,1);
 
         // ---- THE STROKE: one wave up the spine, the paddle most of a cycle behind the head
         float wave=t/STROKE_TICKS*Mth.TWO_PI+own;
@@ -168,7 +168,7 @@ public final class ManateeModel extends EntityModel<ManateeRenderState> {
         float sway=Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[2]+own*.7F);
         float look=Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[3]+own*1.9F);
         // the idle life goes quiet while the flippers walk the bed or the lips work: that cycle has its own clock
-        float calm=(1-Mth.clamp(m[AMP],0,1))*(1-Mth.clamp(m[WALK]+m[BITE],0,1));
+        float calm=(1-Math.clamp(m[AMP],0,1))*(1-Math.clamp(m[WALK]+m[BITE],0,1));
 
         // ---- THE BODY
         float roll=m[ROLL]*.45F*Mth.sin(p*Mth.TWO_PI);

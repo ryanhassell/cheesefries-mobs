@@ -95,7 +95,7 @@ public final class Kakapo extends CanopyMob {
             playSound(BigFaunaCall.KAKAPO_SCRAPE.event(),.23F,1.05F);
         }
         face(new Vec3(wall.getStepX(),0,wall.getStepZ()));
-        int up=Mth.clamp((int)Math.ceil(-delta.y),0,rise);
+        int up=Math.clamp((int)Math.ceil(-delta.y),0,rise);
         if(-delta.y>=rise-.08||!wood(level,foot.above(up).relative(wall))||!room(foot.above(up))||verticalCollision&&age>4) {
             drift=new Vec3(-wall.getStepX()*.129,0,-wall.getStepZ()*.129);
             age=0;

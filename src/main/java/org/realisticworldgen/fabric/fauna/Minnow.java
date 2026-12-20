@@ -176,18 +176,18 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public boolean inWater() {return isInWater();}
     /** 0..1: the swim cycle's speed. */
-    public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.12F,0F,1F);}
+    public float swim() {return Math.clamp((float)getDeltaMovement().horizontalDistance()/.12F,0F,1F);}
     /** 0..1: 1 through the burst, easing to 0 as the school mills about. */
     public float flee() {return entityData.get(FLEE)/100F;}
     public int variant() {return 0;}
     /** 0..1: how tight the school is (0 scattered or alone-and-wary, 1 holding station on a leader). */
     public float school() {return entityData.get(SCHOOL)/100F;}
     private void setFlee(float value) {
-        byte b=(byte)Math.round(Mth.clamp(value,0F,1F)*100);
+        byte b=(byte)Math.round(Math.clamp(value,0F,1F)*100);
         if(entityData.get(FLEE)!=b) entityData.set(FLEE,b);
     }
     private void setSchool(float value) {
-        byte b=(byte)Math.round(Mth.clamp(value,0F,1F)*100);
+        byte b=(byte)Math.round(Math.clamp(value,0F,1F)*100);
         if(entityData.get(SCHOOL)!=b) entityData.set(SCHOOL,b);
     }
 
@@ -270,7 +270,7 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
         if((tickCount+getId())%10==0) {
             float want=tightness(hasFollowers(),isFollower(),isFollower()&&inRangeOfLeader());
             float now=school();
-            setSchool(now+Mth.clamp(want-now,-.2F,.2F));
+            setSchool(now+Math.clamp(want-now,-.2F,.2F));
         }
     }
 

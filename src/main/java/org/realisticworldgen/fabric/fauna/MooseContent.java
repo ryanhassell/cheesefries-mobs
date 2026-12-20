@@ -46,7 +46,7 @@ public final class MooseContent {
             .sized(Moose.WIDE,Moose.TALL).eyeHeight(Moose.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("moose")));
     public static final Item MOOSE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("moose_spawn_egg"))).spawnEgg(MOOSE));
+            .setId(ResourceKey.create(Registries.ITEM,id("moose_spawn_egg"))).spawns(MOOSE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn: a solitary or paired animal (1 to 2), uncommon in the list; the land stock tops it up. */
     static final int WEIGHT=3,LEAST=1,MOST=2;

@@ -250,13 +250,13 @@ public final class WadeFeedGoal extends Goal {
             if(NaturalSite.claim(level,p,QUOTA).ok()) {
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,state),p.getX()+.5,p.getY()+.1,p.getZ()+.5,10,.3,.05,.3,.02);
                 level.removeBlock(p,false);
-                level.playSound(null,p,SoundEvents.GRASS_HIT,SoundSource.NEUTRAL,.6F,.7F+mob.getRandom().nextFloat()*.2F);
+                level.playSound(null,p,SoundEvents.GRASS.hitSound().orElseThrow().value(),SoundSource.NEUTRAL,.6F,.7F+mob.getRandom().nextFloat()*.2F);
                 mind.ate(p,DUCKWEED_SHARE);
             }
         },target,()->{
             // The pad stays, bobbing: a few green bits and a sound, nothing more.
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,state),target.getX()+.5,target.getY()+.1,target.getZ()+.5,4,.25,.03,.25,.01);
-            level.playSound(null,target,SoundEvents.GRASS_HIT,SoundSource.NEUTRAL,.5F,.8F+mob.getRandom().nextFloat()*.2F);
+            level.playSound(null,target,SoundEvents.GRASS.hitSound().orElseThrow().value(),SoundSource.NEUTRAL,.5F,.8F+mob.getRandom().nextFloat()*.2F);
             mind.ate(target,PAD_SHARE);
         });
         if(bite==Bite.NONE) return;

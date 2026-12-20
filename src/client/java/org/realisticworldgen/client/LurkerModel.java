@@ -44,17 +44,17 @@ public final class LurkerModel extends EntityModel<LurkerRenderer.State> {
 
     @Override public void setupAnim(LurkerRenderer.State state) {
         super.setupAnim(state);
-        float flow = Mth.clamp(state.walkAnimationSpeed, 0, 1);
+        float flow = Math.clamp(state.walkAnimationSpeed, 0, 1);
         float ripple = state.ageInTicks * .14F + state.phase;
         float wave = Mth.sin(ripple + state.walkAnimationPos * .85F);
-        float strike = Mth.sin(Mth.PI * Mth.clamp(state.swing, 0, 1));
+        float strike = Mth.sin(Mth.PI * Math.clamp(state.swing, 0, 1));
         float lift = (.04F + .07F * flow) * wave;
         pool.xScale = 1 - lift * .5F - .08F * strike;
         pool.zScale = 1 + lift * .5F + .1F * strike;
         core.yScale = 1 + lift + .1F * strike;
         core.z -= .55F * flow + 1.1F * strike;
-        head.yRot = Mth.clamp(Mth.wrapDegrees(state.yRot - state.bodyRot), -24F, 24F) * Mth.DEG_TO_RAD;
-        head.xRot = Mth.clamp(state.xRot, -13F, 13F) * Mth.DEG_TO_RAD + .18F * strike;
+        head.yRot = Math.clamp(Mth.wrapDegrees(state.yRot - state.bodyRot), -24F, 24F) * Mth.DEG_TO_RAD;
+        head.xRot = Math.clamp(state.xRot, -13F, 13F) * Mth.DEG_TO_RAD + .18F * strike;
         head.y += .17F * Mth.sin(ripple - .45F);
         bead.y += .24F * Mth.sin(ripple - .95F);
         left.z -= flow * wave + .75F * strike;

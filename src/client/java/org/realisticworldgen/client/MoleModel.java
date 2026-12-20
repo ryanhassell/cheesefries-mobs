@@ -13,7 +13,7 @@ public final class MoleModel extends EntityModel<MoleRenderState> {
             HL_X=14,HL_L=15,HR_X=16,HR_L=17,SINK=18,SIZE=19;
 
     private static float smooth(float x,float a,float b) {
-        float t=Mth.clamp((x-a)/(b-a),0F,1F);
+        float t=Math.clamp((x-a)/(b-a),0F,1F);
         return t*t*(3-2*t);
     }
 
@@ -24,11 +24,11 @@ public final class MoleModel extends EntityModel<MoleRenderState> {
         float[] o=new float[SIZE];
         float t=s.ageInTicks,own=s.individual*Mth.TWO_PI;
         float cyc=s.phase*Mth.TWO_PI+own*.1F;
-        float m=Mth.clamp(s.move,0F,1F),sn=Mth.clamp(s.sniff,0F,1F);
-        float dig=Mth.clamp(s.dig,0F,1F),pop=1-Mth.clamp(s.surface,0F,1F);
+        float m=Math.clamp(s.move,0F,1F),sn=Math.clamp(s.sniff,0F,1F);
+        float dig=Math.clamp(s.dig,0F,1F),pop=1-Math.clamp(s.surface,0F,1F);
 
         // IDLE: a breath, bursts of nose twitching with stillness between, one spade slowly resettling.
-        float gate=Mth.clamp(Mth.sin(t*.06F+own*1.7F)*2.2F,0F,1F);
+        float gate=Math.clamp(Mth.sin(t*.06F+own*1.7F)*2.2F,0F,1F);
         float twitch=Mth.sin(t*.9F+own)*gate;
         o[LIFT]-=Mth.sin(t*.11F+own)*.12F;
         o[SNOUT_P]=-.04F+twitch*.13F;

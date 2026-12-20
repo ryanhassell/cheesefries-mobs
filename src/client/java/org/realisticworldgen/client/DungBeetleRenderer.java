@@ -34,7 +34,7 @@ public final class DungBeetleRenderer extends MobRenderer<DungBeetle,DungBeetleR
         state.individual=individual;
         state.size=size;
         state.ball=1F;
-        state.rolling=Mth.clamp(rolling,0F,1F);
+        state.rolling=Math.clamp(rolling,0F,1F);
         state.spin=spin;
     }
 }

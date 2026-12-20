@@ -145,7 +145,8 @@ public class PackHuntGoal extends Goal {
     private void gathering() {
         if(!howled) {
             howled=true;
-            mob.playSound(SoundEvents.WOLF_AMBIENT_BABY.value(),1.4F,.42F+mob.getRandom().nextFloat()*.06F);
+            SoundEvents.BABY_WOLF_SOUND_SET.ambientSound().ifPresent(sound->
+                    mob.playSound(sound,1.4F,.42F+mob.getRandom().nextFloat()*.06F));
         }
         walkTo(middleX,middleZ,testSpeed);
         lookAtHerd();

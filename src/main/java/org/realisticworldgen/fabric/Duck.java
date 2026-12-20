@@ -167,8 +167,8 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         data.define(SITTING,false);
         data.define(FLIGHT,(byte)0);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     private void setWork(Work next) {
         if(next==Work.FLY) life.stopWalk(this);
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
@@ -287,7 +287,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         life.stopWalk(this);
         getNavigation().stop();
         setDeltaMovement(getDeltaMovement().multiply(.5,1,.5));
-        entityData.set(PHASE,(byte)Mth.clamp(timer*100/Math.max(1,span),0,100));
+        entityData.set(PHASE,(byte)Math.clamp(timer*100/Math.max(1,span),0,100));
         // SF-2b: halfway through the dip, a prey afloat within a bill's reach is taken (two pecks). One look per dabble.
         if(timer==span/2&&startAtHand()) return;
         if(!onPond()||timer>=span) setWork(Work.PADDLE);
@@ -365,7 +365,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
             case PECK->{
                 getNavigation().stop();
                 setDeltaMovement(getDeltaMovement().multiply(.5,1,.5));
-                entityData.set(PHASE,(byte)Mth.clamp(Math.round(forage.peckPhase()*100),0,100));
+                entityData.set(PHASE,(byte)Math.clamp(Math.round(forage.peckPhase()*100),0,100));
             }
             case TAKE->{
                 getNavigation().stop();
@@ -441,7 +441,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         if(flight>.02F) beat=(beat+.16F)%1;
     }
     private static float approach(float value,float target,float rate) {
-        return Mth.clamp(value+Mth.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
+        return Math.clamp(value+Math.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
     }
 
     // ---------------------------------------------------------------- the nest

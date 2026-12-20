@@ -4,7 +4,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Hedgehog;
@@ -27,7 +26,7 @@ public final class HedgehogRenderer extends MobRenderer<Hedgehog,HedgehogRenderS
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(HedgehogRenderState state,float ball,float snout,float individual) {
         state.ball=ball;
-        state.peek=Mth.clamp(1F-Math.abs(ball-Hedgehog.PEEK)/.05F,0F,1F);
+        state.peek=Math.clamp(1F-Math.abs(ball-Hedgehog.PEEK)/.05F,0F,1F);
         state.snout=snout;
         state.individual=individual;
     }

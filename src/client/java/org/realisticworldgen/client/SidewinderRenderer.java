@@ -39,17 +39,17 @@ public final class SidewinderRenderer extends MobRenderer<Sidewinder,SidewinderR
     public static void fill(SidewinderRenderState state,float wind,float swim,float buried,float coil,float rattle,float strike,int side,
                             float individual) {
         state.wind=wind;
-        state.moving=Mth.clamp(swim*1.5F,0F,1F);
-        state.bury=Mth.clamp(buried/Sidewinder.BURIED_DEPTH,0F,1F);
-        state.coil=Mth.clamp(coil,0F,1F);
-        state.rattle=Mth.clamp(rattle,0F,1F);
-        state.strike=Mth.clamp(strike,0F,1F);
+        state.moving=Math.clamp(swim*1.5F,0F,1F);
+        state.bury=Math.clamp(buried/Sidewinder.BURIED_DEPTH,0F,1F);
+        state.coil=Math.clamp(coil,0F,1F);
+        state.rattle=Math.clamp(rattle,0F,1F);
+        state.strike=Math.clamp(strike,0F,1F);
         state.side=side<0?-1:1;
         state.individual=individual;
     }
 
     /** How far the drawing is lowered into the sand, in blocks: the body's full {@link SidewinderPose#SINK} at the full burial. */
-    public static float sink(float bury) {return (float)(Mth.clamp(bury,0F,1F)*SidewinderPose.SINK);}
+    public static float sink(float bury) {return (float)(Math.clamp(bury,0F,1F)*SidewinderPose.SINK);}
 
     /** The turn of the drawing off the heading, degrees: {@link SidewinderPose#bodyAngle}, none while it rests. Pure. */
     public static float turn(SidewinderRenderState state) {return SidewinderPose.bodyAngle(state.moving,state.side);}

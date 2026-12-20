@@ -37,7 +37,7 @@ public final class HerringContent {
             .sized(Herring.WIDTH,Herring.HEIGHT).eyeHeight(.12F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("herring")));
     public static final Item HERRING_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("herring_spawn_egg"))).spawnEgg(HERRING));
+            .setId(ResourceKey.create(Registries.ITEM,id("herring_spawn_egg"))).spawns(HERRING).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Food (2.0.6): raw 2 and .1, cooked 5 and .6 (a cod's numbers). */
     public static final Item RAW_HERRING=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_herring")))
             .food(FoodRules.plain(2, .1F)));

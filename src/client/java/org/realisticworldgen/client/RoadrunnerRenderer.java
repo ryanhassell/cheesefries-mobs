@@ -105,7 +105,7 @@ public final class RoadrunnerRenderer extends MobRenderer<Roadrunner,RoadrunnerR
             angle(body,pitch,0,2*swift*run);
             angle(neck,reach,0,0);
             angle(head,-reach-pitch-s.xRot*.43F*(1-run)+Mth.sin(t*.17F)*2,
-                    Mth.clamp(s.yRot,-32,32)*(1-run),0);
+                    Math.clamp(s.yRot,-32,32)*(1-run),0);
             angle(bill,-4,0,0);
             angle(crest,-34-24*stop+22*run+23*fly,0,0);
             angle(tail,-28-28*stop+23*run+20*fly,7*swift*run,0);

@@ -29,12 +29,12 @@ public final class MudskipperRenderer extends MobRenderer<Mudskipper,MudskipperR
 
     /** Progress 0..1 (just under 1) through a show that has run {@code ticks} whole ticks of {@code total}, or -1 when it is not on. */
     public static float progress(int ticks,float partial,int total) {
-        return ticks<=0?-1F:Mth.clamp((ticks+partial)/total,0F,.999F);
+        return ticks<=0?-1F:Math.clamp((ticks+partial)/total,0F,.999F);
     }
     /** The skip's progress: the air takes the first .78 of the show; the landing the last .2; -1 on the mud. */
     public static float hopProgress(int airTicks,int total,int landLeft,float partial,int landTicks) {
-        if(airTicks>0) return .78F*Mth.clamp((airTicks+partial)/Math.max(1,total),0F,1F);
-        if(landLeft>0) return .78F+.2F*(1F-Mth.clamp((landLeft-partial)/landTicks,0F,1F));
+        if(airTicks>0) return .78F*Math.clamp((airTicks+partial)/Math.max(1,total),0F,1F);
+        if(landLeft>0) return .78F+.2F*(1F-Math.clamp((landLeft-partial)/landTicks,0F,1F));
         return -1F;
     }
     /** A phase 0..1 eased between two ticks along the shorter way round. */
@@ -47,7 +47,7 @@ public final class MudskipperRenderer extends MobRenderer<Mudskipper,MudskipperR
     public static void fill(MudskipperRenderState state,float crutch,float walkSpeed,boolean onGround,float hop,float display,float peck,
                             float slide,float flee,float swim,float beat,float moist,float individual) {
         state.walkAnimationPos=crutch;
-        state.walkAnimationSpeed=onGround&&!state.isInWater?Mth.clamp(walkSpeed,0F,1F):0F;
+        state.walkAnimationSpeed=onGround&&!state.isInWater?Math.clamp(walkSpeed,0F,1F):0F;
         state.display=display;
         state.hop=display>=0?-1F:hop;
         state.peck=peck;state.slide=slide;state.bask=-1F;
@@ -58,7 +58,7 @@ public final class MudskipperRenderer extends MobRenderer<Mudskipper,MudskipperR
     @Override public MudskipperRenderState createRenderState() {return new MudskipperRenderState();}
     @Override public void extractRenderState(Mudskipper entity,MudskipperRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
-        fill(state,lerpPhase(entity.crutchO,entity.crutch,partialTicks),Mth.clamp(Mth.lerp(partialTicks,entity.swimEO,entity.swimE)*2.5F,0F,1F),
+        fill(state,lerpPhase(entity.crutchO,entity.crutch,partialTicks),Math.clamp(Mth.lerp(partialTicks,entity.swimEO,entity.swimE)*2.5F,0F,1F),
                 entity.onGround(),
                 hopProgress(entity.airT,entity.hopTotal,entity.landLeft,partialTicks,Mudskipper.LAND_TICKS),
                 progress(entity.displayT,partialTicks,MudskipperModel.DISPLAY_TICKS),

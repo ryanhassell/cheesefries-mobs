@@ -28,7 +28,7 @@ public final class BuntingMotion {
 
     static float sin(float x) {return (float)Math.sin(x);}
     static float cos(float x) {return (float)Math.cos(x);}
-    static float sm(float a,float b,float x) {float t=Mth.clamp((x-a)/(b-a),0F,1F);return t*t*(3-2*t);}
+    static float sm(float a,float b,float x) {float t=Math.clamp((x-a)/(b-a),0F,1F);return t*t*(3-2*t);}
     static float pulse(float x,float a,float b,float c,float d) {return sm(a,b,x)*(1-sm(c,d,x));}
     public static float frac(float x) {return x-(float)Math.floor(x);}
     static float rnd(int i,int k) {double v=Math.sin(i*12.9898+k*78.233)*43758.5453;return (float)(v-Math.floor(v));}

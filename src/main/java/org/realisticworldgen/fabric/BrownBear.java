@@ -7,7 +7,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -342,17 +341,17 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         data.define(WAKE,(byte)0);
     }
     @Override public MobBehaviour.Doing doing() {
-        return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),(byte)0,
+        return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
                 (byte)(MobBehaviour.Doing.values().length-1))];
     }
     @Override public void setDoing(MobBehaviour.Doing doing) {
         if(doing()!=doing) entityData.set(DOING,(byte)doing.ordinal());
     }
-    @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Mth.clamp((int)(phase*100),0,100));}
+    @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Math.clamp((int)(phase*100),0,100));}
     /** How far through the current piece of work it is, 0 to 1. */
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     /** How fat it is, 0 to 1: the client narrows the animal with it. */
-    public float condition() {return Mth.clamp(entityData.get(CONDITION)/100F,0,1);}
+    public float condition() {return Math.clamp(entityData.get(CONDITION)/100F,0,1);}
     public boolean reared() {return entityData.get(REARED);}
     /** Whether it is in its den and under. A client reads the synced work, which the den goal holds at SLEEP for exactly
      *  as long as the animal is under; goals are made on the server only. */
@@ -603,7 +602,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         if(m.sex()!=BearDenFamilies.Sex.ANY) setFemale(m.sex()==BearDenFamilies.Sex.FEMALE);
         expecting=m.expecting();
         if(m.condition()>=0F) {
-            condition=Mth.clamp(m.condition(),0,1);
+            condition=Math.clamp(m.condition(),0,1);
             entityData.set(CONDITION,(byte)Math.round(condition*100));
         }
         if(m.baby()) setBaby(true);
@@ -663,7 +662,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     /** A mouthful: into the belly, and a share of it onto the year's fat at the season's rate. */
     private void ate(float amount) {
         belly=Math.min(1,belly+amount);
-        condition=Mth.clamp(condition+amount*CONDITION_SHARE*worth(),0,1);
+        condition=Math.clamp(condition+amount*CONDITION_SHARE*worth(),0,1);
         entityData.set(CONDITION,(byte)Math.round(condition*100));
         if(belly>=FULL) foraging=false;
     }
@@ -830,7 +829,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
             } else {warmDays=0F;noDenHere=false;}
         }
         entityData.set(WAKE,(byte)(denCharge>0?denCharge:-groggy));
-        condition=Mth.clamp(condition-(under?BURN_ASLEEP:BURN_AWAKE),0,1);
+        condition=Math.clamp(condition-(under?BURN_ASLEEP:BURN_AWAKE),0,1);
         if(!under) {
             float at=season();
             float appetite=1+(AUTUMN_APPETITE-1)*Year.autumn(at)+(SPRING_APPETITE-1)*Year.spring(at);
@@ -943,7 +942,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         swipe=doing==MobBehaviour.Doing.SWIPE?p:Math.max(0,swipe-.12F);
     }
     private static float approach(float value,float target,float rate) {
-        return Mth.clamp(value+Mth.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
+        return Math.clamp(value+Math.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
     }
 
     // ---------------------------------------------------------------- the animal's own business
@@ -1001,7 +1000,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         var result=super.finalizeSpawn(level,difficulty,reason,data);
         float at=Seasons.localPhase(level,blockPosition());
         // Condition follows the season it was spawned in: a bear met in October is fat and one met in April is not.
-        condition=Mth.clamp(.30F+.55F*Year.autumn(at)+.25F*Year.summer(at),.18F,.95F);
+        condition=Math.clamp(.30F+.55F*Year.autumn(at)+.25F*Year.summer(at),.18F,.95F);
         belly=.35F+random.nextFloat()*.6F;
         home=blockPosition();
         entityData.set(CONDITION,(byte)Math.round(condition*100));
@@ -1041,8 +1040,8 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
-        condition=Mth.clamp(in.getFloatOr("Condition",.55F),0,1);
-        belly=Mth.clamp(in.getFloatOr("Belly",.6F),0,1);
+        condition=Math.clamp(in.getFloatOr("Condition",.55F),0,1);
+        belly=Math.clamp(in.getFloatOr("Belly",.6F),0,1);
         foraging=in.getBooleanOr("Foraging",false);
         angry=in.getIntOr("Angry",0);
         entityData.set(CONDITION,(byte)Math.round(condition*100));

@@ -52,7 +52,7 @@ public final class VicunaContent {
             .sized(Vicuna.WIDE,Vicuna.TALL).eyeHeight(Vicuna.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("vicuna")));
     public static final Item VICUNA_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("vicuna_spawn_egg"))).spawnEgg(VICUNA));
+            .setId(ResourceKey.create(Registries.ITEM,id("vicuna_spawn_egg"))).spawns(VICUNA).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** The shearing table: {@code data/realistic_worldgen/loot_table/shearing/vicuna.json}, brown wool 1 to 2. */
     public static final ResourceKey<LootTable> SHEARING=ResourceKey.create(Registries.LOOT_TABLE,id("shearing/vicuna"));
 

@@ -1,13 +1,13 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Fennec;
@@ -46,14 +46,14 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
     /** How far through the pounce a fennec is, 0..1, read off the body: {@code .3} at the end of the crouch (the rump up), {@code .42}
      *  as it leaves the ground rising, {@code .92} falling in the dive, and {@code .94} for the landing. Pure. */
     public static float pouncePhase(boolean crouching,float crouchAmount,boolean pouncing,boolean onGround,double verticalSpeed) {
-        if(pouncing&&!onGround) return .42F+.5F*Mth.clamp((float)(.55-verticalSpeed)/1.1F,0F,1F);
+        if(pouncing&&!onGround) return .42F+.5F*Math.clamp((float)(.55-verticalSpeed)/1.1F,0F,1F);
         if(pouncing) return .94F;
-        if(crouching) return .30F*Mth.clamp(crouchAmount,0F,1F);
+        if(crouching) return .30F*Math.clamp(crouchAmount,0F,1F);
         return 0F;
     }
     /** How much of a pounce it is in, 0..1: the crouch grows into it, the flight is all of it. Pure. */
     public static float pounceAmount(boolean crouching,float crouchAmount,boolean pouncing) {
-        return pouncing?1F:crouching?Mth.clamp(crouchAmount,0F,1F):0F;
+        return pouncing?1F:crouching?Math.clamp(crouchAmount,0F,1F):0F;
     }
 
     /** The whole mapping from the fox's flags and the contract to the model's state, pure. */
@@ -61,10 +61,10 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
                             boolean faceplanted,boolean onGround,double verticalSpeed,float dig,float ears,boolean atDen,float individual) {
         state.sit=sitting&&!sleeping?1F:0F;
         state.sleep=sleeping?1F:0F;
-        state.dig=Mth.clamp(Math.max(dig,faceplanted?.6F:0F),0F,1F);
+        state.dig=Math.clamp(Math.max(dig,faceplanted?.6F:0F),0F,1F);
         state.pounce=pounceAmount(crouching,crouchAmount,pouncing);
         state.phase=pouncePhase(crouching,crouchAmount,pouncing,onGround,verticalSpeed);
-        state.listen=Mth.clamp(ears,0F,1F);
+        state.listen=Math.clamp(ears,0F,1F);
         state.fast=state.walkAnimationSpeed>TROT_SPEED?1F:0F;
         state.atDen=atDen;
         state.individual=individual;
@@ -108,6 +108,6 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
     /** The one line the {@code fennec} slot of {@link FaunaTwoClient} calls. */
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,FennecModel::createBodyLayer);
-        EntityRendererRegistry.register(FennecContent.FENNEC,FennecRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,FennecContent.FENNEC,FennecRenderer::new);
     }
 }

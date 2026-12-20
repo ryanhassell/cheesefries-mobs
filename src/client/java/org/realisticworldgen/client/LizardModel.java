@@ -39,7 +39,7 @@ public final class LizardModel extends EntityModel<LizardRenderState> {
         final float[] legYaw=new float[4],legRoll=new float[4],legY=new float[4];
     }
 
-    static float ease(float x) {x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
+    static float ease(float x) {x=Math.clamp(x,0,1);return x*x*(3-2*x);}
     static float win(float x,float a,float b) {return ease((x-a)/(b-a));}
 
     /** The legs at a trot, from the gait's own foot path. Leg order: fore +x, fore -x, hind +x, hind -x. */
@@ -49,8 +49,8 @@ public final class LizardModel extends EntityModel<LizardRenderState> {
             int side=i%2==0?1:-1;
             float rest=fore?.32F:-.30F;
             Gait.path(foot,cycle.phase(pos,i,4),cycle.duty(),cycle.reach(),0,CLEAR);
-            float ang=(float)Math.asin(Mth.clamp(Mth.sin(rest)-foot.back/LEG,-.97F,.97F));
-            float lift=(float)Math.asin(Mth.clamp(foot.clearance/LEG,0,.97F));
+            float ang=(float)Math.asin(Math.clamp(Mth.sin(rest)-foot.back/LEG,-.97F,.97F));
+            float lift=(float)Math.asin(Math.clamp(foot.clearance/LEG,0,.97F));
             p.legYaw[i]=Mth.lerp(amount,p.legYaw[i],side*ang);
             // the whole stick comes up off the ground through the swing (the hip rides up with it), the toe a little more
             p.legY[i]=Mth.lerp(amount,p.legY[i],-foot.clearance);
@@ -82,9 +82,9 @@ public final class LizardModel extends EntityModel<LizardRenderState> {
             float rest=i<2?.32F:-.30F;
             p.legYaw[i]=side*(rest+.05F*Mth.sin(own*(i+1)*1.7F));
         }
-        float v1=Mth.clamp((Mth.sin(t*.037F+own*5)-.86F)/.14F,0,1);
+        float v1=Math.clamp((Mth.sin(t*.037F+own*5)-.86F)/.14F,0,1);
         p.legRoll[1]+=.35F*v1;p.legYaw[1]-=.30F*v1;p.legY[1]-=.8F*v1;     // the right fore picked up and set down ahead
-        float v2=Mth.clamp((Mth.sin(t*.029F+own*3+1)-.9F)/.1F,0,1);
+        float v2=Math.clamp((Mth.sin(t*.029F+own*3+1)-.9F)/.1F,0,1);
         p.legRoll[2]-=.30F*v2;p.legYaw[2]-=.25F*v2;p.legY[2]-=.7F*v2;
 
         // ---- BASK: down flat, the legs splayed out and pressed to the rock, the head just lifted to the sun, the tail laid out
@@ -184,7 +184,7 @@ public final class LizardModel extends EntityModel<LizardRenderState> {
         if(s.regrown) {
             p.tipVisible&=s.tail>.02F;
             p.endVisible&=s.tail>.60F;
-            p.tipScale=.72F*Mth.clamp(s.tail,.1F,1);
+            p.tipScale=.72F*Math.clamp(s.tail,.1F,1);
         } else if(s.tail<=.02F) {
             p.tipVisible=false;p.endVisible=false;
         }

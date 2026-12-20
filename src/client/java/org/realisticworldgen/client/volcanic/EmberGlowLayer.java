@@ -1,15 +1,11 @@
 package org.realisticworldgen.client.volcanic;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.CompareOp;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -22,26 +18,16 @@ import net.minecraft.resources.Identifier;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 
 public class EmberGlowLayer<S extends LivingEntityRenderState,M extends EntityModel<? super S>> extends RenderLayer<S,M> {
-    /** The EYES pipeline of 26.3 (RenderPipelines.EYES = ENTITY_NO_LIGHTMAP plus the EYES snippet) with the blend swapped from
-     *  TRANSLUCENT to ADDITIVE. Every other part is vanilla's own: the core/entity shaders with the three eyes defines, the
-     *  entity vertex format, quads, and a depth test that passes on the skin's own depth without writing. */
-    static final RenderPipeline ADDITIVE=RenderPipeline.builder()
-            .withLocation(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"pipeline/ember_glow_additive"))
-            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
-            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
-            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-            .withBindGroupLayout(BindGroupLayouts.FOG)
-            .withVertexShader(Identifier.withDefaultNamespace("core/entity"))
-            .withFragmentShader(Identifier.withDefaultNamespace("core/entity"))
-            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-            .withVertexBinding(0,DefaultVertexFormat.ENTITY)
-            .withPrimitiveTopology(PrimitiveTopology.QUADS)
-            .withShaderDefine("EMISSIVE")
-            .withShaderDefine("NO_OVERLAY")
-            .withShaderDefine("NO_CARDINAL_LIGHTING")
-            .withColorTargetState(new ColorTargetState(BlendFunction.ADDITIVE))
-            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL,false))
-            .build();
+    // Retain the vanilla eyes shader and depth test, including the order-independent transparency passes.
+    static final EntityRenderPipelineVariant ADDITIVE=additiveEyes();
+
+    private static EntityRenderPipelineVariant additiveEyes() {
+        var eyes=EntityRenderPipelineVariant.EYES;
+        return new EntityRenderPipelineVariant(RealisticWorldgen.ID+"_ember_glow_additive",
+                new ColorTargetState(BlendFunction.ADDITIVE),eyes.nonOitDepthStencilState(),eyes.lighting(),
+                eyes.supportsOit(),eyes.hasOverlay(),eyes.hasAlphaCutout(),eyes.hasBackFaceCulling(),
+                eyes.hasGlint(),eyes.isEmissive(),eyes.applyTextureMatrix(),eyes.dissolve(),true);
+    }
 
     private final RenderType type;
     private final RenderType babyType;
@@ -62,7 +48,8 @@ public class EmberGlowLayer<S extends LivingEntityRenderState,M extends EntityMo
 
     private static RenderType glow(Identifier texture,boolean additive) {
         if(!additive) return RenderTypes.eyes(texture);
-        var setup=RenderSetup.builder(ADDITIVE).withTexture("Sampler0",texture).sortOnUpload().createRenderSetup();
+        var setup=RenderSetup.builder(stage->RenderPipelines.entity(new RenderPipelines.EntityParameters(ADDITIVE,stage)))
+                .withTexture("Sampler0",texture).sortOnUpload().createRenderSetup();
         return RenderType.create("realistic_worldgen_ember_glow_additive_"+texture.getPath(),setup);
     }
 

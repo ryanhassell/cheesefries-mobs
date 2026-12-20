@@ -40,7 +40,7 @@ public final class SquatLobsterContent {
             .sized(SquatLobster.WIDTH,SquatLobster.HEIGHT).eyeHeight(.2F).clientTrackingRange(6)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("squat_lobster")));
     public static final Item SQUAT_LOBSTER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("squat_lobster_spawn_egg"))).spawnEgg(SQUAT_LOBSTER));
+            .setId(ResourceKey.create(Registries.ITEM,id("squat_lobster_spawn_egg"))).spawns(SQUAT_LOBSTER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Vanilla's own mob bucket, one item per colour variant so each shows its own sprite: the animal comes back as it left
      *  (the entity data in the stack names the variant; an item given from the creative tab carries its variant by default),
      *  and a bucketed one stays (it is the player's). Index is the variant's ordinal. */

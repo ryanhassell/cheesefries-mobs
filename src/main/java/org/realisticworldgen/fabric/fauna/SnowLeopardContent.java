@@ -40,7 +40,7 @@ public final class SnowLeopardContent {
             .sized(SnowLeopard.WIDE,SnowLeopard.TALL).eyeHeight(SnowLeopard.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("snow_leopard")));
     public static final Item SNOW_LEOPARD_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("snow_leopard_spawn_egg"))).spawnEgg(SNOW_LEOPARD));
+            .setId(ResourceKey.create(Registries.ITEM,id("snow_leopard_spawn_egg"))).spawns(SNOW_LEOPARD).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn: a lone cat (1), rare in the list; the land stock tops it up. */
     static final int WEIGHT=2,LEAST=1,MOST=1;

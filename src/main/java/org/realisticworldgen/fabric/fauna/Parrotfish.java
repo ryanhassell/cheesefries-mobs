@@ -116,7 +116,7 @@ public final class Parrotfish extends PelagicFish {
                 return;
             }
             entityData.set(ACTION,0);
-            swim(bearing(to),Math.min(.085,to.horizontalDistance()*.19),Mth.clamp(to.y*.16,-.062,.062),.41);
+            swim(bearing(to),Math.min(.085,to.horizontalDistance()*.19),Math.clamp(to.y*.16,-.062,.062),.41);
             return;
         }
         entityData.set(ACTION,0);
@@ -125,7 +125,7 @@ public final class Parrotfish extends PelagicFish {
         if(leader!=null&&leader!=this&&leader.isAlive()&&distanceToSqr(leader)<100) {
             var to=leader.position().subtract(position());
             yaw=to.horizontalDistanceSqr()>3?bearing(to):leader.getYRot();
-            rise=Mth.clamp(to.y*.055,-.036,.036);
+            rise=Math.clamp(to.y*.055,-.036,.036);
         }
         if(!open(level,blockPosition().below()))rise=.03;
         else if(!open(level,blockPosition().above()))rise=-.036;
@@ -138,6 +138,6 @@ public final class Parrotfish extends PelagicFish {
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
-        untilSand=Mth.clamp(in.getIntOr("UntilSand",untilSand),0,SAND_INTERVAL);
+        untilSand=Math.clamp(in.getIntOr("UntilSand",untilSand),0,SAND_INTERVAL);
     }
 }

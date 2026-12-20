@@ -182,8 +182,8 @@ public final class Shoal {
         // Along the body, front-heavy: more fish near the head than trailing at the tail.
         along[i]=(float)(Math.pow(random.nextDouble(),1.3)*LAG);
         double gauss=random.nextGaussian()*.45;
-        across[i]=(float)Mth.clamp(gauss,-1,1);
-        up[i]=(float)Mth.clamp(random.nextGaussian()*.45,-1,1);
+        across[i]=(float)Math.clamp(gauss,-1,1);
+        up[i]=(float)Math.clamp(random.nextGaussian()*.45,-1,1);
         phase[i]=(float)(random.nextDouble()*Math.PI*2);
         // A place in a sphere, uniformly: a direction and the cube root of a draw.
         double u=random.nextDouble()*2-1,a=random.nextDouble()*Math.PI*2,r=Math.cbrt(.15+.85*random.nextDouble());
@@ -322,7 +322,7 @@ public final class Shoal {
         boolean hunting=ticks-lastHunted<CALM;
         if(state==State.BALL&&fish.size()<=END) {scatter();return;}
         state=hunting&&fish.size()>END?State.BALL:State.SCHOOL;
-        balled=Mth.clamp(balled+(state==State.BALL?.035:-.012),0,1);
+        balled=Math.clamp(balled+(state==State.BALL?.035:-.012),0,1);
         steerLead(hunting);
         middle();
         if(balled>0) steerBall();
@@ -384,11 +384,11 @@ public final class Shoal {
     private void steerLead(boolean hunting) {
         if(ticks%LEAD_PROBE==0) probe();
         double turn=Mth.wrapDegrees((headingGoal-heading)*Mth.RAD_TO_DEG)*Mth.DEG_TO_RAD;
-        heading+=Mth.clamp(turn,-TURN,TURN);
+        heading+=Math.clamp(turn,-TURN,TURN);
         double speed=(hunting||!near.isEmpty()?HURRY:CRUISE)*(1-.85*balled);
         lx+=Math.cos(heading)*speed;
         lz+=Math.sin(heading)*speed;
-        ly+=Mth.clamp(wantY-ly,-.05,.05);
+        ly+=Math.clamp(wantY-ly,-.05,.05);
         if(balled>.5) {
 
             lx+=(bx-lx)*.05;lz+=(bz-lz)*.05;ly+=(by-ly)*.05;
@@ -412,7 +412,7 @@ public final class Shoal {
         }
         if(Double.isFinite(surface)&&Double.isFinite(floor)) {
             double depth=surface-floor;
-            double under=Mth.clamp(depth*.4,2.5,9);
+            double under=Math.clamp(depth*.4,2.5,9);
             wantY=Math.max(floor+2,surface-under);
         }
     }
@@ -437,7 +437,7 @@ public final class Shoal {
         if(Double.isFinite(surface)) {
             double want=surface-r-BALL_UNDER;
             if(Double.isFinite(floor)) want=Math.max(want,floor+r+.5);
-            by+=Mth.clamp(want-by,-.04,.04);
+            by+=Math.clamp(want-by,-.04,.04);
         }
         // Edged off the nearest hunter, slowly: a ball is pushed about the sea by what is eating it.
         LivingEntity closest=null;double best=12*12;
@@ -522,7 +522,7 @@ public final class Shoal {
             // body's line, and the push decays once its place is water again -- so the body parts round a pillar and closes.
             if(((i+ticks)%PROBE)==0) {
                 boolean blocked=balled<.5&&!level.getFluidState(BlockPos.containing(tx,ty,tz)).is(FluidTags.WATER);
-                if(blocked) aside[i]=(float)Mth.clamp(aside[i]+(across[i]>=0?1.4:-1.4),-6,6);
+                if(blocked) aside[i]=(float)Math.clamp(aside[i]+(across[i]>=0?1.4:-1.4),-6,6);
                 else aside[i]*=.7F;
                 lost[i]=(short)(dx*dx+dy*dy+dz*dz>14*14?lost[i]+PROBE:Math.max(0,lost[i]-PROBE));
             }
@@ -542,7 +542,7 @@ public final class Shoal {
             float yaw=(float)(Mth.atan2(vz,vx)*Mth.RAD_TO_DEG)-90;
             f.setYRot(yaw);f.yBodyRot=yaw;f.yHeadRot=yaw;
         }
-        f.setXRot((float)Mth.clamp(-Mth.atan2(vy,Math.max(.01,flat))*Mth.RAD_TO_DEG,-50,50));
+        f.setXRot((float)Math.clamp(-Mth.atan2(vy,Math.max(.01,flat))*Mth.RAD_TO_DEG,-50,50));
     }
 
     /** A fish of this shoal takes its step: the velocity {@link #steerFish} gave it, moved with its own collision. This is

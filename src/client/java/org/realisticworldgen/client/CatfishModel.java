@@ -66,16 +66,16 @@ public final class CatfishModel extends EntityModel<CatfishRenderState> {
 
     @Override public void setupAnim(CatfishRenderState st) {
         super.setupAnim(st);
-        float rest=Mth.clamp(st.settled,0,1);
-        float flee=Mth.clamp(st.flee,0,1)*(1-rest);
-        float speed=Mth.clamp(st.walkAnimationSpeed,0,1)*(1-rest);
+        float rest=Math.clamp(st.settled,0,1);
+        float flee=Math.clamp(st.flee,0,1)*(1-rest);
+        float speed=Math.clamp(st.walkAnimationSpeed,0,1)*(1-rest);
         float drive=Math.max(speed,.75F*flee);
         float t=st.ageInTicks, own=st.individual*Mth.TWO_PI;
         float phase=st.walkAnimationPos/STRIDE*Mth.TWO_PI;
         float breath=Mth.sin(t*.235F+own);
         float drift=Mth.sin(t*.09F+own);
         float scan=st.barbels*Mth.TWO_PI+own;
-        float seek=Mth.clamp(st.sweep,0,1)*(1-flee)*(1-rest);
+        float seek=Math.clamp(st.sweep,0,1)*(1-flee)*(1-rest);
         float curl=(st.individual<.5F?1:-1)*rest;
         // Over the bottom the flank is still and the tail lies curled. A startled fish tucks its fins.
         front.y=front.getInitialPose().y()-.38F*drive-.08F*seek;

@@ -97,7 +97,7 @@ public final class RedPandaRenderer extends MobRenderer<RedPanda,RedPandaRendere
             body.zRot=Mth.PI*d;
             body.y+=2.8F*r+.1F*breath-.38F*walk*Math.abs(Mth.sin(gait));
             head.xRot=idle*s.xRot*Mth.DEG_TO_RAD+.19F*r+.88F*m+.07F*chew-.15F*c;
-            head.yRot=idle*Mth.clamp(s.yRot,-42,42)*Mth.DEG_TO_RAD+.17F*r;
+            head.yRot=idle*Math.clamp(s.yRot,-42,42)*Mth.DEG_TO_RAD+.17F*r;
             muzzle.y+=.14F*chew;
             right.zRot=.095F+.24F*Math.max(0,Mth.sin(t*.28F)-.84F)*5;
             left.zRot=-.12F-.14F*Math.max(0,Mth.cos(t*.25F)-.86F)*6;

@@ -116,11 +116,14 @@ public final class FishingWater {
     // ---------------------------------------------------------------- the loot condition and the hook
 
     /** {@code realistic_worldgen:fishing_water}: true when the hook (the loot origin) floats in this class of water. */
-    public record Condition(WaterClass water) implements LootItemCondition {
+    public record Condition(WaterClass water) implements LootItemCondition.ContextUser {
         public static final MapCodec<Condition> CODEC=RecordCodecBuilder.mapCodec(i->i.group(
                 WaterClass.CODEC.fieldOf("class").forGetter(Condition::water)).apply(i,Condition::new));
         @Override public MapCodec<Condition> codec() {return CODEC;}
-        @Override public Set<net.minecraft.util.context.ContextKey<?>> getReferencedContextParams() {return Set.of(LootContextParams.ORIGIN);}
+        @Override public Set<net.minecraft.util.context.ContextKey<?>> requiredContextParams() {return Set.of(LootContextParams.ORIGIN);}
+        @Override public void validate(net.minecraft.world.level.storage.loot.ValidationContext context) {
+            validateConstantConditions(context);
+        }
         @Override public boolean test(LootContext context) {
             Vec3 origin=context.getOptional(LootContextParams.ORIGIN);
             return origin!=null&&classify(context.getLevel(),BlockPos.containing(origin))==water;

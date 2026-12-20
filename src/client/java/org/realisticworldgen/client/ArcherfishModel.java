@@ -76,7 +76,7 @@ public final class ArcherfishModel extends EntityModel<ArcherfishRenderState> {
         if(p<=a||p>=c) return 0;
         return p<b?MobAnimations.ease((p-a)/(b-a)):1-MobAnimations.ease((p-b)/(c-b));
     }
-    private static float clamp01(float v) {return Mth.clamp(v,0,1);}
+    private static float clamp01(float v) {return Math.clamp(v,0,1);}
 
     /** The pose as numbers: pure over the state, so it is tested and drawn from one place. */
     public static final class Motion {

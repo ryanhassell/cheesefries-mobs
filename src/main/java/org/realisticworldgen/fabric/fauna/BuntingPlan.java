@@ -1,6 +1,5 @@
 package org.realisticworldgen.fabric.fauna;
 
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -15,7 +14,7 @@ public final class BuntingPlan {
     public enum Plumage {
         WINTER,BREEDING;
         public static Plumage of(boolean breeding) {return breeding?BREEDING:WINTER;}
-        public static Plumage from(int ordinal) {return values()[Mth.clamp(ordinal,0,values().length-1)];}
+        public static Plumage from(int ordinal) {return values()[Math.clamp(ordinal,0,values().length-1)];}
     }
 
     /** 2.15: a breeding flock is 6 to 10 birds, a winter flock 10 to 20. */

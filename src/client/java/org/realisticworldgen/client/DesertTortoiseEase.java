@@ -1,6 +1,5 @@
 package org.realisticworldgen.client;
 
-import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.fauna.DesertTortoise;
 
 /** MF-I7. The desert tortoise's EASED channels (design/more-fauna/desert_tortoise.md 9, Must 5): the entity's state and its
@@ -34,7 +33,7 @@ public final class DesertTortoiseEase {
             float left=dt;
             if(wait[i]>0) {float w=Math.min(wait[i],left);wait[i]-=w;left-=w;}
             float goal=target[i]?1F:0F;
-            value[i]=Mth.clamp(value[i]+Math.signum(goal-value[i])*left/TICKS[i],0F,1F);
+            value[i]=Math.clamp(value[i]+Math.signum(goal-value[i])*left/TICKS[i],0F,1F);
             if(Math.abs(goal-value[i])<1e-4F) value[i]=goal;
         }
     }

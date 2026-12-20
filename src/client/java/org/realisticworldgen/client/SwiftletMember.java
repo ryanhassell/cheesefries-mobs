@@ -113,7 +113,7 @@ public final class SwiftletMember {
                 // THE TURN: banked hard (the lower wing is the inner one), the outer wing a little more swept, the tail fanned wide,
                 // a burst of quick beats between held glides.
                 float bank=state.equals("wheel")?1F:-1F;
-                float burst=Mth.clamp(Mth.sin(tau)*1.6F,0F,1F);
+                float burst=Math.clamp(Mth.sin(tau)*1.6F,0F,1F);
                 float beat=Mth.sin(tau*3F+o)*burst;
                 p.bodyY=-1.25F-Math.abs(beat)*.2F;
                 p.bodyRoll=bank*(.62F+.08F*Mth.sin(tau+o));p.bodyX=-.14F;
@@ -136,7 +136,7 @@ public final class SwiftletMember {
                 // CLINGING: the wings FOLDED flat back over the back with the hands crossed over the tail, a slow breath, and every so
                 // often the quick tick of a click.
                 float breath=Mth.sin(tau*2F)*.025F;
-                float twitch=Mth.clamp((Mth.sin(tau-2.0F)-.88F)*8F,0F,1F);
+                float twitch=Math.clamp((Mth.sin(tau-2.0F)-.88F)*8F,0F,1F);
                 p.bodyX=breath;p.bodyYaw=twitch*.18F;
                 p.fold=true;
                 p.tailPitch=0F;p.tailSpread=.8F;

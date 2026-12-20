@@ -310,7 +310,7 @@ public final class SnowshoeHareModel extends EntityModel<SnowshoeHareRenderState
         super.setupAnim(s);
         State cur=s.state==null?State.IDLE:s.state;
         pose(cur,s,now);
-        float mix=Mth.clamp(s.mix,0F,1F);
+        float mix=Math.clamp(s.mix,0F,1F);
         State was=s.from==null?cur:s.from;
         if(mix<1F&&was!=cur) {
             pose(was,s,from);

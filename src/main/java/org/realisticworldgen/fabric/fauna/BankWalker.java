@@ -106,7 +106,7 @@ abstract class BankWalker extends PathfinderMob {
             setDeltaMovement(drift.x,rise,drift.z);
         }
         final double lift(double y) {
-            return Mth.clamp(.049+(y-getY())*.26,-.11,.16);
+            return Math.clamp(.049+(y-getY())*.26,-.11,.16);
         }
         final void land() {
             if(!isInWater()&&onGround()&&range(finish)<.86) {

@@ -90,6 +90,6 @@ public final class BirdMotion {
     public float ground(float partial) {return Mth.lerp(partial,groundO,ground);}
 
     private static float approach(float value,float target,float rate) {
-        return Mth.clamp(value+Mth.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
+        return Math.clamp(value+Math.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
     }
 }

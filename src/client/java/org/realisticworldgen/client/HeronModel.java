@@ -130,7 +130,7 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
         // How much of the bird is in the air: the take-off hands over to the flight number as it goes. SETTLED is how
         // far the take-off has handed over to the flying pose, so nothing snaps on the tick the launch ends.
         float air=Math.max(fly,spring);
-        float settled=launching>0?MobAnimations.ease(Mth.clamp((state.launch-.55F)/.45F,0,1)):1;
+        float settled=launching>0?MobAnimations.ease(Math.clamp((state.launch-.55F)/.45F,0,1)):1;
         float cruising=fly*settled;
         float still=(1-air)*(1-drive)*(1-brood);
         float breath=MobAnimations.breathe(t,.055F,own)*(1-alert*.8F);
@@ -160,16 +160,16 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
         neck[0].y+=.37F*heave;
 
         // ---- THE TAIL ----
-        float fan=Mth.clamp(.08F+.85F*flare[1]*fly+.30F*air+.25F*strike,0,1);
+        float fan=Math.clamp(.08F+.85F*flare[1]*fly+.30F*air+.25F*strike,0,1);
         tail.xScale=1+.28F*fan;
         tail.xRot=-.122F+.12F*air-.55F*flare[1]*fly+.18F*crouch+.05F*Mth.sin(t*.06F+own)*still;
 
         // ---- THE NECK ----
         // Out of the fold toward TALL by how far the server has it reaching; into the strike by the strike; back into
         // the TUCK roosting, sitting and flying. Every lean is in the WORLD, so the body's own pitch is taken out.
-        float out=Mth.clamp(state.neck+alert*.8F,0,1);
-        float tuck=Mth.clamp(roost*.9F+brood+Mth.lerp(settled,.35F*air,air)-strike,0,1);
-        float extend=Mth.clamp(strike*1.1F,0,1);
+        float out=Math.clamp(state.neck+alert*.8F,0,1);
+        float tuck=Math.clamp(roost*.9F+brood+Mth.lerp(settled,.35F*air,air)-strike,0,1);
+        float extend=Math.clamp(strike*1.1F,0,1);
         float prev=body.xRot,column=0;
         // A TURN STARTS AT THE BILL: the game's head yaw, carried mostly by the head and the rest down the neck.
         float look=BirdAnimations.look(state.yRot,75)*(1-brood);
@@ -200,7 +200,7 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
             lumps[i].visible=lump>.04F;
             lumps[i].xScale=lumps[i].zScale=lump;
             lumps[i].yScale=.6F+.4F*lump;
-            lumps[i].y=-LENGTH[i]*Mth.clamp(at-i+.5F,0,1);
+            lumps[i].y=-LENGTH[i]*Math.clamp(at-i+.5F,0,1);
         }
 
         // ---- THE HEAD ----
@@ -243,7 +243,7 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
             var first=new BirdAnimations.Beat(Mth.lerp(down,raised,.42F),.35F*stroke,.25F*(1-stroke),1,-.25F*stroke,stroke);
             var firstHand=new BirdAnimations.Beat(Mth.lerp(MobAnimations.ease(stroke-.08F),raised*1.1F,.40F),.35F*stroke,
                     .30F*(1-stroke),1,-.2F*stroke,stroke);
-            float into=MobAnimations.ease(Mth.clamp((state.launch-.84F)/.16F,0,1));
+            float into=MobAnimations.ease(Math.clamp((state.launch-.84F)/.16F,0,1));
             armBeat=BirdAnimations.mix(first,armBeat,into);
             handBeat=BirdAnimations.mix(firstHand,handBeat,into);
         }

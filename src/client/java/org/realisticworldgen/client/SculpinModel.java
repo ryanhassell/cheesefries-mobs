@@ -76,13 +76,13 @@ public final class SculpinModel extends EntityModel<SculpinRenderState> {
         tail.zScale=.9F+.1F*o.fan;
         d1.yScale=.35F+.65F*o.erect;
         // The soft dorsal follows the spiny one by a beat and ripples along its length.
-        d2.yScale=.35F+.65F*Mth.clamp(o.erect-.10F*Mth.sin(t*.2F+own),0,1);
+        d2.yScale=.35F+.65F*Math.clamp(o.erect-.10F*Mth.sin(t*.2F+own),0,1);
         d2.xRot=.10F*Mth.sin(t*.2F+own+1F)*o.erect;
         for(int s=0;s<2;s++) {
             float side=s==0?1:-1;
             pec[s].yRot=-side*o.sweep[s];
             pec[s].zRot=-side*o.lift[s];
-            float fold=Mth.clamp((o.sweep[s]-.4F)/.85F,0,1);
+            float fold=Math.clamp((o.sweep[s]-.4F)/.85F,0,1);
             pec[s].xScale=1-.28F*fold;pec[s].zScale=1-.2F*fold;
         }
     }

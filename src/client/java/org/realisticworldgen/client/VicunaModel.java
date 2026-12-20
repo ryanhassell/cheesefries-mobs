@@ -194,7 +194,7 @@ public final class VicunaModel extends EntityModel<VicunaRenderState> {
                 float c=((t/120F+s.individual)%1F+1F)%1F;                          // looped on the clock: the pose has no start time
                 float kneel=MobAnimations.ease(c/.18F)*(1F-MobAnimations.ease((c-.88F)/.12F));
                 float roll=MobAnimations.ease((c-.18F)/.14F)*(1F-MobAnimations.ease((c-.78F)/.12F));
-                float kick=Mth.sin((c-.3F)*Mth.TWO_PI*4F)*Mth.clamp((c-.3F)/.05F,0,1)*Mth.clamp((.78F-c)/.05F,0,1);
+                float kick=Mth.sin((c-.3F)*Mth.TWO_PI*4F)*Math.clamp((c-.3F)/.05F,0,1)*Math.clamp((.78F-c)/.05F,0,1);
                 foldFore=kneel;foldHind=roll*.8F;
                 theta=side*(roll*1.45F+.3F*kick*roll);
                 n=Mth.lerp(roll,LEAN,.6F)+.15F*kick;h=Mth.lerp(roll,HEAD,-.25F);
@@ -222,7 +222,7 @@ public final class VicunaModel extends EntityModel<VicunaRenderState> {
         put(bib,0,0,0,0,0,phi,theta,down);
         // ---- the neck and head
         put(neck,0,rig.neckY(),rig.neckZ(),n,0,phi,theta,down);
-        float look_x=look?Mth.clamp(s.xRot,-35F,35F)*Mth.DEG_TO_RAD:0F,look_y=look?Mth.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD:0F;
+        float look_x=look?Math.clamp(s.xRot,-35F,35F)*Mth.DEG_TO_RAD:0F,look_y=look?Math.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD:0F;
         head.xRot=h+look_x*.7F;head.yRot=headYaw+look_y*.7F;head.zRot=headRoll;
         ears.xRot=earX;ears.zRot=.07F*Mth.sin(t*.05F+own+1F)*(pose==Pose.ALARM?0F:1F);
         put(tail,0,rig.tailY(),rig.tailZ(),tailX,tailYaw,phi,theta,down);

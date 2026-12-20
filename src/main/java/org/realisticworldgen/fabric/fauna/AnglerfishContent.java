@@ -49,7 +49,7 @@ public final class AnglerfishContent {
             .sized(Anglerfish.WIDTH,Anglerfish.HEIGHT).eyeHeight(.2F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("anglerfish")));
     public static final Item ANGLERFISH_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("anglerfish_spawn_egg"))).spawnEgg(ANGLERFISH));
+            .setId(ResourceKey.create(Registries.ITEM,id("anglerfish_spawn_egg"))).spawns(ANGLERFISH).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Food as the herring's: raw 2 and .1, cooked 5 and .6. */
     public static final Item RAW_ANGLERFISH=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_anglerfish")))
             .food(FoodRules.plain(2, .1F)));

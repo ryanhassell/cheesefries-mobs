@@ -136,8 +136,8 @@ public final class DecoratorCrabRenderer extends MobRenderer<DecoratorCrab,Decor
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
             float walk=18*Mth.sin(2*s.walkAnimationPos)*speed;
-            float snip=Mth.clamp(Math.min(s.step/14,(32-s.step)/10),0,1);
-            float tuck=Mth.clamp(Math.min((s.step-25)/21,(72-s.step)/15),0,1);
+            float snip=Math.clamp(Math.min(s.step/14,(32-s.step)/10),0,1);
+            float tuck=Math.clamp(Math.min((s.step-25)/21,(72-s.step)/15),0,1);
             angle(face,-7-5*snip+15*tuck,-7*snip-12*tuck,0);
             angle(claw_r,-10-11*snip+82*tuck,-18-7*snip-26*tuck,0);
             angle(pincer_r,20-21*snip+57*tuck,38+9*snip-19*tuck,9*snip+5*tuck);

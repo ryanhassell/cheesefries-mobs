@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -70,7 +71,7 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
     private static <T extends BirdFlock> void register(EntityType<T> type,ModelLayerLocation layer,Supplier<LayerDefinition> definition,
             Function<ModelPart,EntityModel<FlockRenderState>> model,boolean bunting) {
         ModelLayerRegistry.registerModelLayer(layer,definition::get);
-        EntityRendererRegistry.register(type,context->new BirdFlockRenderer<T>(context,model.apply(context.bakeLayer(layer)),bunting));
+        EntityRenderers.register(ENTITY_RENDERER,type,context->new BirdFlockRenderer<T>(context,model.apply(context.bakeLayer(layer)),bunting));
     }
     public static <T extends BirdFlock> void registerButterflies(EntityType<T> type) {
         register(type,ButterflyModel.LAYER,ButterflyModel::createBodyLayer,ButterflyModel::new,false);

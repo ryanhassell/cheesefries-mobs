@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -745,7 +746,7 @@ public final class LandStock {
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->clearOwner(handler.player.getUUID()));
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment)->dispatcher.register(
             Commands.literal("rwg").then(Commands.literal("fauna").then(Commands.literal("land")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(LandStock::report)))));
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(LandStock::report)))));
     }
 
     private static void forget(UUID body) {

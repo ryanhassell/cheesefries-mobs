@@ -35,7 +35,7 @@ public final class CaveWoodratContent {
             .sized(CaveWoodrat.WIDTH,CaveWoodrat.HEIGHT).eyeHeight(.3F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("cave_woodrat")));
     public static final Item CAVE_WOODRAT_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("cave_woodrat_spawn_egg"))).spawnEgg(CAVE_WOODRAT));
+            .setId(ResourceKey.create(Registries.ITEM,id("cave_woodrat_spawn_egg"))).spawns(CAVE_WOODRAT).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** What it trades for: amethyst shard, iron nugget, gold nugget, flint, charcoal, bone. */
     public static final TagKey<Item> TRINKETS=TagKey.create(Registries.ITEM,id("woodrat_trinkets"));
 

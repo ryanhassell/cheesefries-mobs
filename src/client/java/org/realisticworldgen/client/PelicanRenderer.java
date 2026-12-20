@@ -100,7 +100,7 @@ public final class PelicanRenderer extends MobRenderer<Pelican,PelicanRenderer.S
             float stride=Mth.sin(s.walkAnimationPos*.63F)*speed*(1-fly);
             float beat=Mth.sin(.329F*t);
             float breath=Mth.sin(.094F*t);
-            float look=Mth.clamp(s.yRot,-34,34)*(1-dip)*(1-fly);
+            float look=Math.clamp(s.yRot,-34,34)*(1-dip)*(1-fly);
             angle(body,8-5*fly-21*dip,0,1.8F*stride+1.4F*water*breath);
             angle(breast,-38-22*fly-9*dip,0,0);
             angle(neck,52+45*fly-23*dip+.82F*breath,look*.64F,0);

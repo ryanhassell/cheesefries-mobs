@@ -38,7 +38,7 @@ public final class BrookTroutContent {
             .sized(BrookTrout.WIDTH,BrookTrout.HEIGHT).eyeHeight(.2F).clientTrackingRange(4)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("brook_trout")));
     public static final Item BROOK_TROUT_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("brook_trout_spawn_egg"))).spawnEgg(BROOK_TROUT));
+            .setId(ResourceKey.create(Registries.ITEM,id("brook_trout_spawn_egg"))).spawns(BROOK_TROUT).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     /** Food (2.0.6): raw 2 and .1 (a cod), cooked 6 and .8 (better than a cooked cod's 5 and .6: a trout is the table fish). */
     public static final Item RAW_BROOK_TROUT=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("raw_brook_trout")))
             .food(FoodRules.plain(2, .1F)));

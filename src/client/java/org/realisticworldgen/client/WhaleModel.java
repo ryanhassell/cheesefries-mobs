@@ -171,11 +171,11 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
     /** One loop of the studio's, or one frame of the game's: see the class note for what each part of it is. */
     @Override public void setupAnim(WhaleRenderState state) {
         super.setupAnim(state);
-        float t=state.ageInTicks,own=state.individual*Mth.TWO_PI,p=Mth.clamp(state.phase,0,1);
+        float t=state.ageInTicks,own=state.individual*Mth.TWO_PI,p=Math.clamp(state.phase,0,1);
         var work=state.work;
-        float up=Mth.clamp(state.up,0,1),rollState=Mth.clamp(state.roll,0,1);
-        float lunge=Mth.clamp(state.lunging,0,1),gulp=Mth.clamp(state.gulp,0,1);
-        float effort=Mth.clamp(state.effort,0,1),turn=Mth.clamp(state.turn,-1,1)*(1-up);
+        float up=Math.clamp(state.up,0,1),rollState=Math.clamp(state.roll,0,1);
+        float lunge=Math.clamp(state.lunging,0,1),gulp=Math.clamp(state.gulp,0,1);
+        float effort=Math.clamp(state.effort,0,1),turn=Math.clamp(state.turn,-1,1)*(1-up);
         boolean blowing=work==Whale.Work.BLOW,sounding=work==Whale.Work.SOUND,breaching=work==Whale.Work.BREACH;
 
         // ---- WHERE IN EACH SEQUENCE IT IS
@@ -231,7 +231,7 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         // A dive hands the body back to the entity's own pitch over its last part, so there is no snap when it ends.
         float sequence=breaching?SwimWave.bump(p,0,.90F):sounding?1-SwimWave.ramp(p,.6F,1F):0;
         float steer=Math.max(Math.max(up,lunge),sequence);
-        float entity=Mth.clamp(state.pitch,-PITCH,PITCH)*(1-steer);
+        float entity=Math.clamp(state.pitch,-PITCH,PITCH)*(1-steer);
         float bodyPitch=entity-.62F*lunge;
         if(sounding) bodyPitch+=.12F*SwimWave.bump(p,.45F,1F);
         if(breaching) bodyPitch+=-1.0F*(SwimWave.ramp(p,0,.12F)-SwimWave.ramp(p,.30F,.52F))-.12F*SwimWave.bump(p,.52F,.85F);
@@ -274,7 +274,7 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         peduncle.yRot=.43F*yawBend;
         flukes.xRot=bend-peduncle.xRot;
         flukes.yRot=yawBend-peduncle.yRot;
-        float cup=Mth.clamp(flex*.5F,-.16F,.16F);
+        float cup=Math.clamp(flex*.5F,-.16F,.16F);
         flukeRight.xRot=.03F+cup*.25F;
         flukeLeft.xRot=.025F-cup*.25F;
         flukeRight.yRot=-.40F;
@@ -310,7 +310,7 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         float spread=Math.max(air,lunge);
         float plane=.6F*entity;
         float level=-.8F*bodyRoll;
-        float lowRight=Mth.clamp(bodyRoll/ROLL,0,1.4F),lowLeft=Mth.clamp(-bodyRoll/ROLL,0,1.4F);
+        float lowRight=Math.clamp(bodyRoll/ROLL,0,1.4F),lowLeft=Math.clamp(-bodyRoll/ROLL,0,1.4F);
         float slap=Math.abs(rolled)/ROLL*MobAnimations.stroke(p*3,.7F);
         float trail=.09F+.12F*effort+.13F*gulp;
         wristRight.yRot=-trail+.04F*scullOther;

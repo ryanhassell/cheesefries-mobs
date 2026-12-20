@@ -58,7 +58,7 @@ public final class WildBoarContent {
             .sized(WildBoar.WIDE,WildBoar.TALL).eyeHeight(WildBoar.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item WILD_BOAR_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("wild_boar_spawn_egg"))).spawnEgg(WILD_BOAR));
+            .setId(ResourceKey.create(Registries.ITEM,id("wild_boar_spawn_egg"))).spawns(WILD_BOAR).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The truffle (spec 7): a food, nutrition 3 and saturation modifier .8, and the boar's breeding food. Its art is MF-A2 / MF-I2. */
     public static final Item TRUFFLE=new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM,id("truffle")))

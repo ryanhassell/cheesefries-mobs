@@ -22,7 +22,7 @@ public final class SeaSlugContent {
     public static final EntityType<SeaSlug> SEA_SLUG=Crawler.<SeaSlug>typeBuilder(SeaSlug::new,.25F,.1F).build(Crawler.typeKey("sea_slug"));
 
     public static final Item SEA_SLUG_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("sea_slug_spawn_egg"))).spawnEgg(SEA_SLUG));
+            .setId(ResourceKey.create(Registries.ITEM,id("sea_slug_spawn_egg"))).spawns(SEA_SLUG).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The sea slug slot of {@code FaunaTwoContent.register()}. */
     static void register() {

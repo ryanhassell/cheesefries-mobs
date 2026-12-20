@@ -131,7 +131,7 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
 
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public boolean male() {return entityData.get(MALE);}
     /** The tick of the wallow roll ({@code WallowGoal.TOTAL} long), or -1. */
     public int wallowTick() {return entityData.get(WALLOW);}
@@ -159,7 +159,7 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     @Override public double stand() {return isBaby()?CALF_STAND:GROWN_STAND;}
     @Override public double gallop() {
         double health=getHealth()/Math.max(1,getMaxHealth());
-        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+        return (isBaby()?CALF_GALLOP:GROWN_GALLOP)*(.55+.45*Math.clamp(health,0,1));
     }
     @Override public boolean holding() {return ringing;}
     @Override public void tested(Entity by) {setAlarm(true);alarm=Math.max(alarm,MobBehaviour.SEARCH_EVERY*3);}
@@ -217,8 +217,8 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     }
     private void ease() {
         ringO=ring;wallowO=wallow;
-        ring=Mth.clamp(ring+Mth.clamp((work()==Work.RING?1:0)-ring,-.06F,.06F),0,1);
-        wallow=wallowTick()<0?0:Mth.clamp(wallowTick()/(float)WallowGoal.TOTAL,0,1);
+        ring=Math.clamp(ring+Math.clamp((work()==Work.RING?1:0)-ring,-.06F,.06F),0,1);
+        wallow=wallowTick()<0?0:Math.clamp(wallowTick()/(float)WallowGoal.TOTAL,0,1);
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

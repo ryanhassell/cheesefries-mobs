@@ -105,9 +105,9 @@ public final class KomodoRenderer extends MobRenderer<Komodo,KomodoRenderer.Stat
             float walk=Math.max(speed,.18F*s.trail);
             float stride=Mth.sin(s.walkAnimationPos*.51F)*walk;
             float sway=Mth.sin(s.walkAnimationPos*.51F-1.15F)*walk;
-            float look=Mth.clamp(s.yRot,-32,32);
+            float look=Math.clamp(s.yRot,-32,32);
             float tongueBeat=Math.max(0,Mth.sin(t*(.15F+.12F*s.trail)));
-            float sample=Mth.clamp(3*tongueBeat-1.9F,0,1)*(1-threat)*(1-bite);
+            float sample=Math.clamp(3*tongueBeat-1.9F,0,1)*(1-threat)*(1-bite);
             float tracking=s.trail*(1-threat);
             body.z-=1.3F*bite;
             angle(body,0,4*stride,1.7F*sway);

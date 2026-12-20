@@ -147,12 +147,12 @@ public final class BowerbirdRenderer extends MobRenderer<Bowerbird,BowerbirdRend
             float walk=Gait.settle(s.walkAnimationSpeed)*(1-fly)*(1-show);
             float flap=t*.81F+p,stroke=Mth.sin(flap);
             float quiver=Mth.sin(t*1.15F+p)*show;
-            float look=Mth.clamp(s.yRot,-48,48)*Mth.DEG_TO_RAD;
+            float look=Math.clamp(s.yRot,-48,48)*Mth.DEG_TO_RAD;
             float bob=walk*.13F*Mth.sin(2*step)+.041F*Mth.sin(.22F*t+p);
             float nod=Math.max(0,Mth.sin(t*.24F+p))*show;
             body.y+=Mth.lerp(fly,bob+.27F*nod,.29F*Mth.sin(flap-.6F));
             head.yRot=look+.11F*Mth.cos(.36F*t+p)*show;
-            head.xRot=.07F+.12F*walk*Mth.sin(step)+Mth.clamp(s.xRot,-18,18)*Mth.DEG_TO_RAD*(1-show)
+            head.xRot=.07F+.12F*walk*Mth.sin(step)+Math.clamp(s.xRot,-18,18)*Mth.DEG_TO_RAD*(1-show)
                     +.55F*nod+.81F*s.place;
             bill.xRot=.157F+.085F*quiver;
             bill.getChild("point").xRot=.10472F;

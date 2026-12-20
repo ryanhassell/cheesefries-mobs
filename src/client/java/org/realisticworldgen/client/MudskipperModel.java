@@ -60,7 +60,7 @@ public final class MudskipperModel extends EntityModel<MudskipperRenderState> {
 
         // ---- THE CRUTCH WALK: both arms swing forward together (a beat apart), PLANT, and the body is vaulted up and over them
         //      (the prop does the vault); in the swing the chest drops back onto its belly and the tail shoves
-        float sp=wet?0:Mth.clamp(s.walkAnimationSpeed,0,1);
+        float sp=wet?0:Math.clamp(s.walkAnimationSpeed,0,1);
         if(sp>0) {
             float c=s.walkAnimationPos;
             for(int i=0;i<2;i++) {
@@ -100,7 +100,7 @@ public final class MudskipperModel extends EntityModel<MudskipperRenderState> {
             p.caudalYaw=side*.55F*curl;
             p.yaw=-side*.22F*curl;
             p.air=5.5F*air;
-            float airT=Mth.clamp((h-.24F)/.54F,0,1);
+            float airT=Math.clamp((h-.24F)/.54F,0,1);
             p.spin=air>0?-.35F*Mth.cos(Mth.PI*airT)*air:0;
             p.chest+=.15F*crouch;
             p.prop=1-Math.max(air,land*.5F);
@@ -156,7 +156,7 @@ public final class MudskipperModel extends EntityModel<MudskipperRenderState> {
         }
 
         // ---- SWIMMING: the arms swept back along the flanks, the sails down, the body level, and the tail beating in a wave
-        float sw=wet?Mth.clamp(s.swim*2.5F,0,1):0;
+        float sw=wet?Math.clamp(s.swim*2.5F,0,1):0;
         if(sw>0) {
             float b=s.beat;
             p.prop*=1-sw;
@@ -188,7 +188,7 @@ public final class MudskipperModel extends EntityModel<MudskipperRenderState> {
         }
 
         // ---- FLEEING and DRY: the sails go down (a fleeing fish is streamlined; a dry one droops), the gills labour
-        float dry=Mth.clamp(1-s.moist*2.5F,0,1);
+        float dry=Math.clamp(1-s.moist*2.5F,0,1);
         float low=Math.max(s.flee,.8F*dry);
         if(low>0) {
             p.sail1*=1-low;p.sail2*=1-.5F*low;
@@ -267,9 +267,9 @@ public final class MudskipperModel extends EntityModel<MudskipperRenderState> {
     /** The trunk is one piece: the body follows the chest (a small bend only), the tail bends at its joint by TAIL_BEND at
      *  most toward lying flat, the head rides the chest. The fans are laid back near flat on the mud whatever the arm does. */
     void pitches(Pose p,float v) {
-        float c=p.chest+v,b=Mth.clamp(p.body,-.05F,.30F);
+        float c=p.chest+v,b=Math.clamp(p.body,-.05F,.30F);
         chest.xRot=c+p.spin;body.xRot=b;
-        tail.xRot=Mth.clamp(p.tail-c-b,-TAIL_BEND,TAIL_BEND);
+        tail.xRot=Math.clamp(p.tail-c-b,-TAIL_BEND,TAIL_BEND);
         head.xRot=p.head;
         for(int i=0;i<2;i++) {
             float sg=i==0?1:-1;
@@ -307,7 +307,7 @@ public final class MudskipperModel extends EntityModel<MudskipperRenderState> {
             pitches(p,v+.02F);place(p);
             float d=(Math.max(armLow(0),armLow(1))-target-f)/.02F;
             if(Math.abs(d)<1e-3F) break;
-            v=Mth.clamp(v-f/d,-.9F,.7F);
+            v=Math.clamp(v-f/d,-.9F,.7F);
         }
         lastProp=v;
         pitches(p,v*p.prop);place(p);

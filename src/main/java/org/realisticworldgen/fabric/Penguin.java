@@ -263,8 +263,8 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         data.define(POUCH,false);
         data.define(GROWTH,(byte)100);
     }
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     /** Whether a pebble is drawn in its bill. */
     public boolean pebble() {return entityData.get(PEBBLE);}
     /** Whether an egg is on its feet. */
@@ -272,20 +272,20 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
     /** Whether it is on its heels over what it carries on its feet. */
     public boolean pouching() {return entityData.get(POUCH);}
     /** How grown it is, 0 hatched to 1 grown: what the client draws a chick's size from. */
-    public float growth() {return Mth.clamp(entityData.get(GROWTH)/100F,0,1);}
+    public float growth() {return Math.clamp(entityData.get(GROWTH)/100F,0,1);}
     void setWork(Work next) {
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
         if(work!=next) {timer=0;entityData.set(PHASE,(byte)0);}
         work=next;
     }
-    void setPhase(int now,int of) {entityData.set(PHASE,(byte)Mth.clamp(now*100/Math.max(1,of),0,100));}
+    void setPhase(int now,int of) {entityData.set(PHASE,(byte)Math.clamp(now*100/Math.max(1,of),0,100));}
     private void setCarrying(boolean has) {carrying=has;entityData.set(PEBBLE,has);}
 
     // ---------------------------------------------------------------- what it wants (R433's shape)
 
     /** How hungry, 0 fed to 1 starving: it goes to sea over {@link #HUNGRY} and comes out under {@link #SATED}. A chick
      *  is never hungry in this sense -- it is fed, and does not go to sea. */
-    public float hunger() {return isBaby()?0:1-Mth.clamp(fed/(float)FED,0,1);}
+    public float hunger() {return isBaby()?0:1-Math.clamp(fed/(float)FED,0,1);}
     /** HOW COLD, 0 to 1: nothing on a warm shore; on a cold coast a little by day, a good deal at night, and a
      *  blizzard -- snow falling in a cold place -- is the worst there is. An emperor on the winter ice is colder again:
      *  the polar winter is what its huddle is for. What it huddles against. */
@@ -294,23 +294,23 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
             chillAt=tickCount/20;
             var pos=blockPosition();
             var biome=level().getBiome(pos).value();
-            float cold=biome.coldEnoughToSnow(pos,level().getSeaLevel())?1:Mth.clamp((.45F-biome.getBaseTemperature())*2.5F,0,1);
+            float cold=biome.coldEnoughToSnow(pos,level().getSeaLevel())?1:Math.clamp((.45F-biome.getBaseTemperature())*2.5F,0,1);
             // The planet's own climate as well as the biome's: a penguin's cold coast is cold because of its sea.
             var planet=MobSpawns.planet(level());
-            if(planet!=null) cold=Math.max(cold,Mth.clamp((float)(.35-planet.column(pos.getX(),pos.getZ()).temperature())/.25F,0,1));
+            if(planet!=null) cold=Math.max(cold,Math.clamp((float)(.35-planet.column(pos.getX(),pos.getZ()).temperature())/.25F,0,1));
             float night=level().isBrightOutside()?0:1;
             float storm=PlanetGlobalWeather.precipitatingOver(level(),pos)?1:0;
             float winter=emperor()&&BirdSeason.season(level(),pos)==BirdSeason.Season.WINTER?1:0;
-            chilled=Mth.clamp(cold*(.30F+.45F*night+.50F*storm+.25F*winter),0,1);
+            chilled=Math.clamp(cold*(.30F+.45F*night+.50F*storm+.25F*winter),0,1);
         }
         return chilled;
     }
     private int chillAt=-1;
     private float chilled;
     /** How tired, 0 to 1: a long swim tires it, and a tired bird rests ashore before it goes to sea again. */
-    public float fatigue() {return Mth.clamp(tired/600F,0,1);}
+    public float fatigue() {return Math.clamp(tired/600F,0,1);}
     /** How frightened, 0 to 1, falling away over a few seconds after whatever did it. */
-    public float fear() {return Mth.clamp(afraid/100F,0,1);}
+    public float fear() {return Math.clamp(afraid/100F,0,1);}
     /** Told by a neighbour's alarm, or by something it saw, to be afraid. */
     void frighten(int ticks) {afraid=Math.max(afraid,ticks);}
     /** Whether it is carrying something on its feet it must not leave -- an egg, or a small chick -- and so stays where
@@ -352,7 +352,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         if(fed>0&&!tethered()) fed--;
         if(afraid>0) afraid--;
         if(tickCount%20==0) {
-            entityData.set(GROWTH,(byte)(isBaby()?Mth.clamp((getAge()+AgeableMob.BABY_START_AGE*-1)*100/-AgeableMob.BABY_START_AGE,0,99):100));
+            entityData.set(GROWTH,(byte)(isBaby()?Math.clamp((getAge()+AgeableMob.BABY_START_AGE*-1)*100/-AgeableMob.BABY_START_AGE,0,99):100));
             entityData.set(POUCH,tethered());
         }
         if(emperor()&&!isBaby()) {emperorYear();if(tickCount%20==11) fetchChick();}
@@ -733,7 +733,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
             float yaw=(float)(Mth.atan2(moving.z,moving.x)*Mth.RAD_TO_DEG)-90;
             setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
         }
-        setXRot((float)Mth.clamp(-moving.y*70,-60,60));
+        setXRot((float)Math.clamp(-moving.y*70,-60,60));
         if(!isInWater()&&leaping) setWork(Work.PORPOISE);
         else setWork(moving.y<-.08||aim.y<-.4||surface-getY()>2.5?Work.DIVE:Work.SWIM);
     }
@@ -1056,7 +1056,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         if(wet>.02F) beat=(beat+.115F+.04F*dive)%1; else if(belly>.02F) beat=(beat+.052F)%1;
     }
     private static float approach(float value,float target,float rate) {
-        return Mth.clamp(value+Mth.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
+        return Math.clamp(value+Math.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
     }
 
     // ---------------------------------------------------------------- R336: the nest (the Adelie)

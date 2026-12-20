@@ -75,14 +75,14 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
     @Override public void setupAnim(WalrusRenderState s) {
         super.setupAnim(s);
         float t=s.ageInTicks,own=s.individual*8;
-        float land=s.hauled,wet=1-land,speed=Mth.clamp(s.walkAnimationSpeed,0,1);
+        float land=s.hauled,wet=1-land,speed=Math.clamp(s.walkAnimationSpeed,0,1);
         float stride=s.walkAnimationPos*8/STRIDE,haul=speed*land;
         float pull=haul*sample(PULL,stride);
         float stroke=t*.19F+own;
         float beat=sample(SWEEP,stroke),follow=sample(SWEEP,stroke-.85F);
         float push=s.shove*sample(PULL,t*.34F+own),jab=s.spar*sample(JAB,t*.31F+own);
         float breath=sample(SWEEP,t*.068F+own);
-        float nap=s.doze>=0?s.doze:Mth.clamp(sample(PULL,t*.011F+own)*1.35F-.22F,0,1);
+        float nap=s.doze>=0?s.doze:Math.clamp(sample(PULL,t*.011F+own)*1.35F-.22F,0,1);
         nap*=land*(1-speed)*(1-s.shove)*(1-s.spar)*(1-s.bellow);
         float lean=(s.heaped?land:0)*(s.individual<.5F?-1:1);
         float scan=sample(SWEEP,t*.052F+own)*(1-nap);

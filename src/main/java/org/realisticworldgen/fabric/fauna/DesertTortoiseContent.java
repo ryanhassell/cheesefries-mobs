@@ -54,7 +54,7 @@ public final class DesertTortoiseContent {
             .sized(DesertTortoise.WIDE,DesertTortoise.TALL).eyeHeight(DesertTortoise.EYES).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item DESERT_TORTOISE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id(ID+"_spawn_egg"))).spawnEgg(DESERT_TORTOISE));
+            .setId(ResourceKey.create(Registries.ITEM,id(ID+"_spawn_egg"))).spawns(DESERT_TORTOISE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn (rule S): weight 6, one or two. The vanilla lists keep at least half of their weight. */
     static final int WEIGHT=6,LEAST=1,MOST=2;

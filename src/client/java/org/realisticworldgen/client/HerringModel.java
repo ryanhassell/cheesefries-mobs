@@ -63,8 +63,8 @@ public final class HerringModel extends EntityModel<HerringRenderState> {
      *  (two sines added, so the phase never jumps when a fish is balled); {@code lag} is a delay in radians of the swim beat. */
     public static Pose pose(HerringRenderState st) {
         float tau=Mth.TWO_PI,t=st.ageInTicks;
-        float ind=Mth.clamp(st.individual,0,1);
-        float swim=Mth.clamp(st.swim,0,1),fold=Mth.clamp(st.flee,0,1),flash=Mth.clamp(st.flash,0,1);
+        float ind=Math.clamp(st.individual,0,1);
+        float swim=Math.clamp(st.swim,0,1),fold=Math.clamp(st.flee,0,1),flash=Math.clamp(st.flash,0,1);
         float side=ind<.5F?1F:-1F;
         float beat=BEAT*t+ind*tau;
         // A fish out of water thrashes harder, as vanilla's do.

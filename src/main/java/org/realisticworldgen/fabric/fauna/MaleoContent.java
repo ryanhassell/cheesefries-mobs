@@ -25,7 +25,7 @@ public final class MaleoContent {
             .sized(.4F,.6F).eyeHeight(.51F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("maleo")));
     public static final Item MALEO_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("maleo_spawn_egg"))).spawnEgg(MALEO));
+            .setId(ResourceKey.create(Registries.ITEM,id("maleo_spawn_egg"))).spawns(MALEO).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     public static final MaleoNestBlock GROUND=new MaleoNestBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties
             .ofFullCopy(net.minecraft.world.level.block.Blocks.COARSE_DIRT)

@@ -36,7 +36,7 @@ public final class LionContent {
             .sized(.9F,1.1F).eyeHeight(.95F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("lion")));
     public static final Item LION_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("lion_spawn_egg"))).spawnEgg(LION));
+            .setId(ResourceKey.create(Registries.ITEM,id("lion_spawn_egg"))).spawns(LION).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     public static boolean prideColumn(PlanetModel planet,int x,int z) {
         return GiraffeContent.giraffeColumn(planet,x,z);

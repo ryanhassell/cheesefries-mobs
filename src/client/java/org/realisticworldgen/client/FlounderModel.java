@@ -58,14 +58,14 @@ public final class FlounderModel extends EntityModel<FlounderRenderState> {
         return LayerDefinition.create(mesh,64,32);
     }
 
-    static float smooth(float x) {x=Mth.clamp(x,0,1);return x*x*(3-2*x);}
+    static float smooth(float x) {x=Math.clamp(x,0,1);return x*x*(3-2*x);}
 
     /** The pose of one frame. Pure over the render state (the tests read it). */
     public static Pose pose(FlounderRenderState st) {
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
-        float s=Mth.clamp(st.settled,0,1),k=Mth.clamp(st.strike,0,1),r=st.ripple;
-        float flee=Mth.clamp(st.flee,0,1);
-        float g=Mth.clamp(Math.max(st.glide,flee),0,1);
+        float s=Math.clamp(st.settled,0,1),k=Math.clamp(st.strike,0,1),r=st.ripple;
+        float flee=Math.clamp(st.flee,0,1);
+        float g=Math.clamp(Math.max(st.glide,flee),0,1);
         // Out of water it lies where it fell: no hover, a limp fringe.
         float wet=st.inWater?1F:0F,limp=st.inWater?1F:.35F;
         // The strike's two beats: the head and shoulders cock up and back (wind), then the body slams forward (lunge).
@@ -74,7 +74,7 @@ public final class FlounderModel extends EntityModel<FlounderRenderState> {
         float up=Math.max(wind,lunge);
         float free=1-s;
         float breath=Mth.sin(t*.11F+own);
-        float buried=Mth.clamp(st.buried,0,.4F)*(1-up);
+        float buried=Math.clamp(st.buried,0,.4F)*(1-up);
 
         float lift=wet*free*(1.4F+.9F*g)+2.2F*wind+1.0F*lunge;
         float sink=buried*2F;

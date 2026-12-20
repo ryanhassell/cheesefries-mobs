@@ -126,7 +126,7 @@ public final class BrineShrimpSwarm extends SwarmEntity implements Bucketable {
         double dx=toX-x,dz=toZ-z,len=Math.hypot(dx,dz);
         double pull=Math.min(len,speed);
         double vx=len<1e-9?0:dx/len*pull,vz=len<1e-9?0:dz/len*pull;
-        return new Vec3(vx,Mth.clamp(targetCentreY-centreY,-RISE,RISE),vz);
+        return new Vec3(vx,Math.clamp(targetCentreY-centreY,-RISE,RISE),vz);
     }
     /** A spot within {@link #WANDER_REACH} of here and inside the leash that is water at the cloud's height, from {@link #WANDER_TRIES}
      *  random candidates; null after the tries find none (the swarm then lets the next look pick again). Public for the tests. */
@@ -210,7 +210,7 @@ public final class BrineShrimpSwarm extends SwarmEntity implements Bucketable {
 
     /** Pure: how many shrimp a flamingo's feed takes: {@link #FEED_MIN} to {@link #FEED_MAX} (roll in [0,1)), never more than are there. */
     public static int feedLoss(int count,float roll) {
-        int loss=FEED_MIN+(int)(Mth.clamp(roll,0F,.999999F)*(FEED_MAX-FEED_MIN+1));
+        int loss=FEED_MIN+(int)(Math.clamp(roll,0F,.999999F)*(FEED_MAX-FEED_MIN+1));
         return Math.max(0,Math.min(loss,count));
     }
     /** Pure: how many shrimp a meal by {@code hunterId} removes: a flamingo's filter-feed 2 to 4 ({@link #feedLoss}), anything else the food web's

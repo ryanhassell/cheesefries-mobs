@@ -144,16 +144,16 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
 
     @Override public void setupAnim(OrcaRenderState state) {
         super.setupAnim(state);
-        float t=state.ageInTicks,own=state.individual*Mth.TWO_PI,p=Mth.clamp(state.phase,0,1);
+        float t=state.ageInTicks,own=state.individual*Mth.TWO_PI,p=Math.clamp(state.phase,0,1);
         var work=state.work;
-        float up=Mth.clamp(state.up,0,1),dash=Mth.clamp(state.dash,0,1),plunge=Mth.clamp(state.plunge,0,1);
-        float press=Mth.clamp(state.press,0,1),ball=Mth.clamp(state.ball,0,1);
-        float effort=Math.max(Mth.clamp(state.effort,0,1),dash);
+        float up=Math.clamp(state.up,0,1),dash=Math.clamp(state.dash,0,1),plunge=Math.clamp(state.plunge,0,1);
+        float press=Math.clamp(state.press,0,1),ball=Math.clamp(state.ball,0,1);
+        float effort=Math.max(Math.clamp(state.effort,0,1),dash);
         boolean blowing=work==Orca.Work.BLOW,diving=work==Orca.Work.DIVE,line=work==Orca.Work.LINE;
         boolean passing=work==Orca.Work.PASS;
         // IN LINE the pod comes in dead level and dead straight: no wander, no turn, no bank, and in step.
         float steady=line?1-plunge:0;
-        float turn=Mth.clamp(state.turn,-1,1)*(1-up)*(1-steady);
+        float turn=Math.clamp(state.turn,-1,1)*(1-up)*(1-steady);
 
         // ---- WHERE IN EACH SEQUENCE IT IS
         float breath=blowing?p*Orca.BLOWS-Mth.floor(p*Orca.BLOWS):0;
@@ -198,17 +198,17 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
 
         // ---- THE WHOLE ANIMAL'S PITCH
         float steer=Math.max(up,diving?1-SwimWave.ramp(p,.6F,1F):0);
-        float entity=Mth.clamp(state.pitch,-PITCH,PITCH)*(1-steer);
+        float entity=Math.clamp(state.pitch,-PITCH,PITCH)*(1-steer);
         float bodyPitch=entity+(diving?.10F*SwimWave.bump(p,.45F,1.2F):0)+.25F*plunge-(line?.06F*dash:0);
 
         // ---- THE TURN AND THE ROLL: banked into a turn, over on its side round a ball with the white of its belly to
         // the fish, a pass that rolls a little, and harrying something big, rolling to keep an eye on it.
         SwimWave.bends(SPINE,turn,BEND,yaw);
         // Harrying, the head is turned to keep the quarry in sight; otherwise it goes where the body goes.
-        yaw[HEAD]+=press*Mth.clamp(state.yRot*Mth.DEG_TO_RAD,-.35F,.35F);
+        yaw[HEAD]+=press*Math.clamp(state.yRot*Mth.DEG_TO_RAD,-.35F,.35F);
         // Round a ball it rolls with its BELLY TO THE FISH, which is to the inside of the circle: left side down in a
         // turn to the right. So the bank of an ordinary turn is replaced by the opposite lean, not added to it.
-        float onSide=ball*(1-dash)*.95F*Mth.clamp(turn*4+(own>Mth.PI?.3F:-.3F),-1,1);
+        float onSide=ball*(1-dash)*.95F*Math.clamp(turn*4+(own>Mth.PI?.3F:-.3F),-1,1);
         float bodyRoll=-BANK*turn*(1-ball*(1-dash))+onSide+(passing?.25F*Mth.sin(t*.12F+own+.7F):0)+press*.25F*Mth.sin(t*.07F+own)
                 +(1-up)*(1-steady)*.03F*Mth.sin(t*.041F+own*1.6F);
 

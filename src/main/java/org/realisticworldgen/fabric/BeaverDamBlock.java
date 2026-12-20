@@ -75,7 +75,7 @@ public final class BeaverDamBlock extends Block implements SimpleWaterloggedBloc
         builder.add(TOWARD,KEYSTONE,FAILING,LOGS,WATERLOGGED);
     }
     @Override protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED)?Fluids.WATER.getSource(false):super.getFluidState(state);
+        return state.getValue(WATERLOGGED)?Fluids.WATER.getSource():super.getFluidState(state);
     }
     @Override protected BlockState updateShape(BlockState state,LevelReader level,ScheduledTickAccess ticks,BlockPos pos,
                                                Direction direction,BlockPos neighbourPos,BlockState neighbour,RandomSource random) {

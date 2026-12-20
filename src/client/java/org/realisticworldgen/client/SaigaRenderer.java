@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
@@ -41,6 +42,6 @@ public final class SaigaRenderer extends AgeableMobRenderer<Saiga,SaigaRenderSta
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,SaigaModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(LAMB_LAYER,SaigaModel::createLambLayer);
-        EntityRendererRegistry.register(SaigaContent.SAIGA,SaigaRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,SaigaContent.SAIGA,SaigaRenderer::new);
     }
 }

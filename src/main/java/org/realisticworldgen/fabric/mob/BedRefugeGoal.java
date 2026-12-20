@@ -55,7 +55,7 @@ public class BedRefugeGoal extends Goal {
 
     /** A cell of water on the bed: water, with a solid block under it. */
     public static boolean bedCell(LevelReader level,BlockPos pos) {
-        return level.getFluidState(pos).getType().isSame(Fluids.WATER)&&level.getBlockState(pos.below()).isSolid();
+        return level.getFluidState(pos).is(Fluids.WATER)&&level.getBlockState(pos.below()).isSolid();
     }
     /** Whether {@code pos} is a refuge: a bed cell with two or more of its four sides, or the block above, in the tag. */
     public static boolean isRefuge(LevelReader level,BlockPos pos,Predicate<BlockState> inTag) {

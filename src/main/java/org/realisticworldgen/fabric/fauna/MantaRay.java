@@ -9,7 +9,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityDimensions;
@@ -125,7 +124,7 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
     public static boolean feedingHours(long clock) {return FaunaTwoRows.Gate.twilightOrNight(clock);}
     /** The loop a manta turns after this many passes: every 2 to 4 ({@code roll} in [0,1)). */
     public static int passesPerLoop(float roll) {
-        return LOOP_EVERY_MIN+(int)(Mth.clamp(roll,0F,.999999F)*(LOOP_EVERY_MAX-LOOP_EVERY_MIN+1));
+        return LOOP_EVERY_MIN+(int)(Math.clamp(roll,0F,.999999F)*(LOOP_EVERY_MAX-LOOP_EVERY_MIN+1));
     }
     /** Whether a manta may take this swarm: wild (not named, not leashed), a swarm the tag lists it for, and one the food web lets it
      *  eat (which refuses a kept swarm, the manta being a discarder). */
@@ -217,7 +216,7 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
         super.onSyncedDataUpdated(accessor);
         if(PUP.equals(accessor)) refreshDimensions();
     }
-    public State state() {return State.values()[Mth.clamp(entityData.get(STATE),(byte)0,(byte)(State.values().length-1))];}
+    public State state() {return State.values()[Math.clamp(entityData.get(STATE),(byte)0,(byte)(State.values().length-1))];}
     /** Ticks it has been in its current state (kept on both sides: the client reads the synced byte, the server writes it). */
     public int stateTicks() {return stateTicks;}
     private void setState(State next) {

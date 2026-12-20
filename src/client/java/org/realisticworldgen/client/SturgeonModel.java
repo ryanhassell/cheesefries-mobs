@@ -88,7 +88,7 @@ public final class SturgeonModel extends EntityModel<SturgeonRenderState> {
     /** BREACH: the body pitch in degrees, nose UP positive, from the eased breach phase (DIVE .105 nose down, RISE .32, AIRBORNE .63 held at
      *  75, SPLASH 1.0 falling back nose-down). */
     public static float breachPitch(float b) {
-        b=Mth.clamp(b,0F,1F);
+        b=Math.clamp(b,0F,1F);
         if(b<=.105F) return -22F*(b/.105F);
         if(b<=.316F) return Mth.lerp((b-.105F)/(.316F-.105F),-22F,40F);
         if(b<=.63F) return Mth.lerp((b-.316F)/(.63F-.316F),40F,75F);
@@ -98,7 +98,7 @@ public final class SturgeonModel extends EntityModel<SturgeonRenderState> {
     }
     /** BREACH: the roll of the side smack, degrees (0 until the splash, then onto its side). */
     public static float breachRoll(float b) {
-        float u=Mth.clamp((b-.82F)/.18F,0F,1F);
+        float u=Math.clamp((b-.82F)/.18F,0F,1F);
         return 85F*u*u*(3F-2F*u);
     }
     /** FORAGE: how far the body is lifted (model units) so the snout's lowest point is .5 above the bed at the given nose-down pitch (degrees);
@@ -121,7 +121,7 @@ public final class SturgeonModel extends EntityModel<SturgeonRenderState> {
         State state=st.state;
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
         float dir=st.individual<.5F?1F:-1F;
-        float r=Mth.clamp(st.settled,0,1);
+        float r=Math.clamp(st.settled,0,1);
         float speed=Math.min(1,st.walkAnimationSpeed);
 
         // ---- idle life: three channels with periods 18 (the gills), 25 (the whiskers) and 45 (the tail's drift) ticks, lcm 450 ----
@@ -174,7 +174,7 @@ public final class SturgeonModel extends EntityModel<SturgeonRenderState> {
         body.y-=lift;
         if(state==State.BREACH) {
             // the links curve with the leap: each trails a little more level than the one before
-            float p=breachPitch(st.breach),arc=Math.signum(p)*Mth.clamp(Math.abs(p)/75F,0F,1F);
+            float p=breachPitch(st.breach),arc=Math.signum(p)*Math.clamp(Math.abs(p)/75F,0F,1F);
             rear.xRot+=5F*DEG*arc;
             stalk.xRot+=6F*DEG*arc;
             tail.xRot+=6F*DEG*arc;

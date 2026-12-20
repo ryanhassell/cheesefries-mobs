@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -87,7 +86,7 @@ public final class Condor extends PerchBird implements MobBehaviour.Busy {
         return switch(act) {case PREEN->4;case STRETCH->3;case BOB->1;default->0;};
     }
     /** The higher the perch the better. */
-    @Override protected double perchWeight(PerchFinder.Perch perch) {return Mth.clamp((perch.point().y-getY())*.2,-1,2);}
+    @Override protected double perchWeight(PerchFinder.Perch perch) {return Math.clamp((perch.point().y-getY())*.2,-1,2);}
     @Override protected int dwellTicks() {
         return night(level().getDefaultClockTime())?NIGHT_DWELL+random.nextInt(NIGHT_DWELL):DAY_DWELL+random.nextInt(DAY_DWELL_SPREAD);
     }
@@ -155,20 +154,20 @@ public final class Condor extends PerchBird implements MobBehaviour.Busy {
         data.define(DOING,(byte)0);
         data.define(DOING_PHASE,(byte)0);
     }
-    public Work work() {return Work.values()[Mth.clamp(entityData.get(WORK),0,Work.values().length-1)];}
+    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
     void setWork(Work work) {if(work()!=work) entityData.set(WORK,(byte)work.ordinal());}
     /** -1 to 1: how far the wings bank into the turn (negative left). */
     public float bank() {return entityData.get(BANK)/100F;}
-    void setBank(double bank) {byte b=(byte)Math.round(Mth.clamp(bank,-1,1)*100);if(entityData.get(BANK)!=b) entityData.set(BANK,b);}
+    void setBank(double bank) {byte b=(byte)Math.round(Math.clamp(bank,-1,1)*100);if(entityData.get(BANK)!=b) entityData.set(BANK,b);}
     /** Whether the server holds it in the air itself (soaring or climbing out): no gravity, no walking physics. */
     public boolean soaring() {return work().ordinal()>=Work.TAKE_OFF.ordinal();}
 
     @Override public MobBehaviour.Doing doing() {
         int i=entityData.get(DOING);
-        return MobBehaviour.Doing.values()[Mth.clamp(i,0,MobBehaviour.Doing.values().length-1)];
+        return MobBehaviour.Doing.values()[Math.clamp(i,0,MobBehaviour.Doing.values().length-1)];
     }
     @Override public void setDoing(MobBehaviour.Doing next) {doing=next;entityData.set(DOING,(byte)next.ordinal());}
-    @Override public void setDoingPhase(float phase) {entityData.set(DOING_PHASE,(byte)Mth.clamp(Math.round(phase*100),0,100));}
+    @Override public void setDoingPhase(float phase) {entityData.set(DOING_PHASE,(byte)Math.clamp(Math.round(phase*100),0,100));}
     /** 0 to 1 through the current piece of work (the head down at the meat). */
     public float doingPhase() {return entityData.get(DOING_PHASE)/100F;}
 

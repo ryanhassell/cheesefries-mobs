@@ -41,7 +41,7 @@ final class SculpinMotion {
 
     /** A smooth path through keyed values: the value at {@code p} in 0..1. */
     static float key(float p,float[] xs,float[] ys) {
-        p=Mth.clamp(p,0,1);
+        p=Math.clamp(p,0,1);
         for(int i=1;i<xs.length;i++) if(p<=xs[i]) {
             float u=(p-xs[i-1])/(xs[i]-xs[i-1]);
             u=u*u*(3-2*u);
@@ -91,8 +91,8 @@ final class SculpinMotion {
             // The second fan follows the first by a beat in a settle, so the flare is never a mirror.
             float fs=settling&&s==1?key(Math.max(0,settle-.14F),SET_X,SET_FINS):f;
             float flutter=Mth.sin(t*.17F+own+s*2.3F)*(settling||hopping?0:1);
-            o.sweep[s]=Mth.lerp(Mth.clamp(fs,0,1.15F),1.25F,.40F)+.07F*Mth.sin(own+s*1.7F)*Mth.clamp(fs,0,1)+.05F*flutter;
-            o.lift[s]=Math.max(0,.6F*(1-Mth.clamp(fs,0,1)))+.045F*flutter*Mth.clamp(fs,0,1)+.03F*Mth.clamp(fs,0,1);
+            o.sweep[s]=Mth.lerp(Math.clamp(fs,0,1.15F),1.25F,.40F)+.07F*Mth.sin(own+s*1.7F)*Math.clamp(fs,0,1)+.05F*flutter;
+            o.lift[s]=Math.max(0,.6F*(1-Math.clamp(fs,0,1)))+.045F*flutter*Math.clamp(fs,0,1)+.03F*Math.clamp(fs,0,1);
         }
         return o;
     }

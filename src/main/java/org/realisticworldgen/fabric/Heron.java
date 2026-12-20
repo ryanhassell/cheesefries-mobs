@@ -225,15 +225,15 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     }
     /** R430. The part of its flight it is in, on either side. */
     public BirdFlight.Phase flightPhase() {return BirdFlight.phase(entityData.get(FLIGHT));}
-    public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     /** How far through the current state it is, 0 to 1. */
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     private void setWork(Work next) {
         if(next!=Work.WADE&&next!=Work.NEST) life.stopWalk(this);
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
         work=next;timer=0;entityData.set(PHASE,(byte)0);
     }
-    private void setPhase(int now,int of) {entityData.set(PHASE,(byte)Mth.clamp(now*100/Math.max(1,of),0,100));}
+    private void setPhase(int now,int of) {entityData.set(PHASE,(byte)Math.clamp(now*100/Math.max(1,of),0,100));}
 
     /** R202, R314. The shared fresh-margin rule ({@link MobSpawns#freshMarginColumn}): a river's own bank, a lake's
      *  edge, a reed bed or an estuary, read from the planet model at the column rather than from a biome, because
@@ -349,7 +349,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         if(flight>.02F) beat=(beat+Mth.lerp(motion.climb,.042F,.075F))%1;
     }
     private static float approach(float value,float target,float rate) {
-        return Mth.clamp(value+Mth.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
+        return Math.clamp(value+Math.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
     }
 
     // ---------------------------------------------------------------- the hunt

@@ -123,7 +123,7 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
     }
 
     // ------------------------------------------------------------------------------------------------------ the poses
-    static float c01(float v) {return Mth.clamp(v,0,1);}
+    static float c01(float v) {return Math.clamp(v,0,1);}
 
     /** One state's pose, in {@code out}: PITCH the trunk's swing about the haunch (positive nose down), PIVOT_Z where that haunch is,
      *  DROP the trunk's sink in units, HEAD and HEAD_YAW the head's own turn on top, TAIL/TAIL_YAW/TAIL_CURL/BUSH the tail, GAIT how
@@ -196,7 +196,7 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
         float speed=Math.min(1,st.walkAnimationSpeed),drive=Gait.settle(speed);
         float gait=mix[GAIT]*drive,still=1-gait;
         float pos=st.walkAnimationPos;
-        var cycle=Gait.Cycle.between(Mth.clamp((speed-.2F)/.15F,0,1),AMBLE,LOPE).scaled(kit?.6F:1F);
+        var cycle=Gait.Cycle.between(Math.clamp((speed-.2F)/.15F,0,1),AMBLE,LOPE).scaled(kit?.6F:1F);
         float phase=pos/cycle.stride(),turn=Mth.TWO_PI;
 
         // ---- idle life: breath, ear flick, tail sway, a look, the hands fidgeting (periods in IDLE_PERIODS, all moved by the UUID)
@@ -263,7 +263,7 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
                 Gait.path(foot,cycle.phase(pos,i,4),cycle.duty(),cycle.reach()*(kit?2F:1F),24F-leg.y-(fore?0:mix[HIND_DROP]*u),1.1F*u);
                 Gait.solveOne(foot,len,0);
                 walk=foot.upper;
-                slideY=Mth.clamp(foot.slideY,-2F,1F);slideZ=foot.slideZ;
+                slideY=Math.clamp(foot.slideY,-2F,1F);slideZ=foot.slideZ;
             }
             float own0=fore?mix[FORE_X]:mix[HIND_X];
             float pdl=paddle*(.85F*Mth.sin(t*.42F+(fore?0:Mth.PI)+(i%2)*Mth.PI*.5F+own));

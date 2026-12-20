@@ -45,7 +45,7 @@ public final class MercuryContent {
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, LURKER_ID));
     private static final Identifier EGG_ID = id("quicksilver_lurker_spawn_egg");
     public static final Item EGG = new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM, EGG_ID)).spawnEgg(LURKER));
+            .setId(ResourceKey.create(Registries.ITEM, EGG_ID)).spawns(LURKER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
     public static Holder<MobEffect> POISONING;
 
     public static void register() {

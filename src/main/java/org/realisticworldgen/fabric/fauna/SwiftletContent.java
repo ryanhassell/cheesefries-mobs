@@ -35,7 +35,7 @@ public final class SwiftletContent {
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("cave_swiftlet")));
     /** 2.0.5: no raw item, no bucket; a spawn egg only. */
     public static final Item CAVE_SWIFTLET_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("cave_swiftlet_spawn_egg"))).spawnEgg(CAVE_SWIFTLET));
+            .setId(ResourceKey.create(Registries.ITEM,id("cave_swiftlet_spawn_egg"))).spawns(CAVE_SWIFTLET).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("cave_swiftlet"),CAVE_SWIFTLET);

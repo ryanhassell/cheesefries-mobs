@@ -101,17 +101,17 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
     @Override public void setupAnim(RobinRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float fly=Mth.clamp(state.fly,0,1),perch=1-fly;
-        float chick=state.chick,beg=Mth.clamp(state.beg,0,1)*chick;
+        float fly=Math.clamp(state.fly,0,1),perch=1-fly;
+        float chick=state.chick,beg=Math.clamp(state.beg,0,1)*chick;
         float breath=MobAnimations.breathe(t,.11F,own);
-        float moving=perch*Mth.clamp(state.walkAnimationSpeed/.35F,0,1);
+        float moving=perch*Math.clamp(state.walkAnimationSpeed/.35F,0,1);
         float still=perch*(1-moving);
-        float pulling=Mth.clamp(state.pulling,0,1)*perch,tug=Mth.clamp(state.pull,0,1)*perch;
-        float cock=Mth.clamp(state.cock,0,1)*still*(1-pulling);
-        float sing=Mth.clamp(state.sing,0,1)*still*(1-pulling);
-        float peck=Mth.clamp(state.peck,0,1)*perch*(1-pulling);
-        float drink=Mth.clamp(state.drink,0,1)*still,preen=Mth.clamp(state.preen,0,1)*still,stretch=Mth.clamp(state.stretch,0,1)*still;
-        float crouch=Mth.clamp(state.crouch,0,1)*perch;
+        float pulling=Math.clamp(state.pulling,0,1)*perch,tug=Math.clamp(state.pull,0,1)*perch;
+        float cock=Math.clamp(state.cock,0,1)*still*(1-pulling);
+        float sing=Math.clamp(state.sing,0,1)*still*(1-pulling);
+        float peck=Math.clamp(state.peck,0,1)*perch*(1-pulling);
+        float drink=Math.clamp(state.drink,0,1)*still,preen=Math.clamp(state.preen,0,1)*still,stretch=Math.clamp(state.stretch,0,1)*still;
+        float crouch=Math.clamp(state.crouch,0,1)*perch;
         float launching=state.launch>0&&state.launch<1?1:0;
         float[] off=BirdAnimations.takeOff(state.launch);
         float cr=off[0]*launching,spring=off[1]*launching;
@@ -135,7 +135,7 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
 
         // ---- THE TAIL: cocked on a perch (and flicked now and then), a closed blade in the air, fanned to brake ----
         float flick=Math.max(0,Mth.sin(t*.083F+own*3F)-.88F)*5F*still;
-        float fan=Mth.clamp(.10F+.80F*flare[1]*fly+.35F*sing+.25F*flick,0,1);
+        float fan=Math.clamp(.10F+.80F*flare[1]*fly+.35F*sing+.25F*flick,0,1);
         for(int i=0;i<TAIL;i++) {
             float side=i==0?0:i==1?1:-1;
             float world=perch*(TAIL_WORLD+.30F*flick+.12F*sing+.28F*pulling+.08F*moving*Mth.sin(gait*Mth.TWO_PI*2F)-.10F*peck)
@@ -162,7 +162,7 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         neck[0].yRot=.25F*jerk+.15F*glance*(1-fly*.7F);
         // The head HOLDS an angle and SNAPS to the next (a robin looks with one eye at a time) -- and at the stop it cocks:
         // rolled to one side, the eye to the ground, held, then to the other.
-        float side=Mth.clamp(Mth.sin(t*.045F+own*5F)*3F,-1,1);
+        float side=Math.clamp(Mth.sin(t*.045F+own*5F)*3F,-1,1);
         float pitch=.12F;
         pitch=Mth.lerp(moving,pitch,.04F);
         pitch=Mth.lerp(cock,pitch,.30F);
@@ -175,17 +175,17 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         head.yRot=.35F*jerk+.40F*cock*side+.55F*preen*Mth.sin(t*.12F+own)+.5F*glance*(1-fly*.7F);
         head.zRot=.50F*cock*side+still*.10F*BirdAnimationsJitter.of(t,own)+.30F*preen*Mth.sin(t*.12F+own);
         // The throat pulses with each note.
-        float note=Mth.clamp(Mth.sin(t*.38F+own)*3F,0,1);
+        float note=Math.clamp(Mth.sin(t*.38F+own)*3F,0,1);
         neck[0].xScale=neck[0].zScale=1+.14F*note*sing;
         // The bill: shut, parted for a note, wide open for a begging chick, working at a preen.
         float call=sing*note;
         billUpper.xRot=-.16F*call-.30F*beg;
         billLower.xRot=.55F*call+.60F*beg*(.6F+.4F*Mth.sin(t*1.3F))+.15F*preen*Math.abs(Mth.sin(t*.5F))+.30F*drink*Math.abs(Mth.sin(t*.4F));
         // The worm: held at the bill tip, stretched by each tug, a wriggle as it comes.
-        float vis=Mth.clamp(state.pulling*2F-.2F,0,1);
+        float vis=Math.clamp(state.pulling*2F-.2F,0,1);
         float len=.5F+.6F*tug;
         grub.zScale=Math.max(.001F,vis*len);
-        grub.xScale=grub.yScale=Math.max(.001F,vis*Mth.clamp(1F/Mth.sqrt(Math.max(len,.3F)),.5F,1.3F));
+        grub.xScale=grub.yScale=Math.max(.001F,vis*Math.clamp(1F/Mth.sqrt(Math.max(len,.3F)),.5F,1.3F));
         grub.yRot=.25F*Mth.sin(t*1.4F)*tug;
         grub.xRot=-.80F;
         float blink=BirdAnimations.blink(t*.011F+own*1.9F);
@@ -197,7 +197,7 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         float cyc=t/15F+state.individual;
         var beat=BirdAnimations.flapGlide(cyc,.62F,5,1.0F,.8F,t,own);
         var handBeat=BirdAnimations.flapGlide(cyc-.03F,.62F,5,1.0F,.8F,t,own);
-        float open=Mth.clamp(fly+.45F*cr+spring+.85F*stretch,0,1);
+        float open=Math.clamp(fly+.45F*cr+spring+.85F*stretch,0,1);
         float cup=fly*flare[0];
         float settle=still*BirdAnimations.ruffle(t*.0061F+own*2.4F)+.55F*sing;
         for(int s=0;s<2;s++) {
@@ -239,18 +239,18 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
     /** The two-bone solution (the knee forward, the ankle back, as a bird's), blended into the tucked leg of a flying bird. */
     private void solve(int s,float hy,float hz,float tz,float ty,float pitch,float fly,RobinRenderState state,float reach) {
         float dy=ty-hy,dz=tz-hz;
-        float d=Mth.clamp(Mth.sqrt(dy*dy+dz*dz),.7F,UPPER+LOWER-.02F);
+        float d=Math.clamp(Mth.sqrt(dy*dy+dz*dz),.7F,UPPER+LOWER-.02F);
         float ang=(float)Math.atan2(dz,dy);
-        float a=(float)Math.acos(Mth.clamp((UPPER*UPPER+d*d-LOWER*LOWER)/(2*UPPER*d),-1,1));
-        float b=(float)Math.acos(Mth.clamp((LOWER*LOWER+d*d-UPPER*UPPER)/(2*LOWER*d),-1,1));
+        float a=(float)Math.acos(Math.clamp((UPPER*UPPER+d*d-LOWER*LOWER)/(2*UPPER*d),-1,1));
+        float b=(float)Math.acos(Math.clamp((LOWER*LOWER+d*d-UPPER*UPPER)/(2*LOWER*d),-1,1));
         float a1=ang-a,a2=ang+b;
         float side=s==0?1:-1;
         // Tucked in flight (trailing back under the tail); brought forward LAST in a landing.
-        float tuckThigh=Mth.lerp(reach*Mth.clamp(state.land*1.4F,0,1),1.55F,-.55F);
-        float tuckShank=Mth.lerp(reach*Mth.clamp(state.land*1.4F,0,1),-.55F,-.30F);
-        float tuckFoot=Mth.lerp(reach*Mth.clamp(state.land*1.4F,0,1),.90F,-.20F);
+        float tuckThigh=Mth.lerp(reach*Math.clamp(state.land*1.4F,0,1),1.55F,-.55F);
+        float tuckShank=Mth.lerp(reach*Math.clamp(state.land*1.4F,0,1),-.55F,-.30F);
+        float tuckFoot=Mth.lerp(reach*Math.clamp(state.land*1.4F,0,1),.90F,-.20F);
         // The legs stay solved to the ground through the crouch and the spring, and tuck only once the bird is well up.
-        float tuck=MobAnimations.ease(Mth.clamp((fly-.40F)/.50F,0,1));
+        float tuck=MobAnimations.ease(Math.clamp((fly-.40F)/.50F,0,1));
         thighs[s].xRot=Mth.lerp(tuck,a1-pitch,tuckThigh);
         shanks[s].xRot=Mth.lerp(tuck,a2-a1,tuckShank);
         feet[s].xRot=Mth.lerp(tuck,-a2,tuckFoot);

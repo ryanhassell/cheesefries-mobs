@@ -26,7 +26,7 @@ public final class ReefSharkMotion {
     public int lastTick=Integer.MIN_VALUE;
 
     /** The stroke's rate in radians a tick at this beat. */
-    public static float rate(float beat) {return RATE_REST+RATE_GAIN*Mth.clamp(beat,0F,1F);}
+    public static float rate(float beat) {return RATE_REST+RATE_GAIN*Math.clamp(beat,0F,1F);}
 
     /** One game tick toward this act at this synced beat. */
     public void tick(ReefShark.Act act,float beatTarget) {
@@ -39,7 +39,7 @@ public final class ReefSharkMotion {
         for(int i=0;i<weight.length;i++) {
             float target=i==act.ordinal()?1F:0F;
             float ease=(i==ReefShark.Act.STRIKE.ordinal()&&target>weight[i])?LUNGE_TICKS:EASE_TICKS;
-            weight[i]+=(target-weight[i])*Mth.clamp(1F/ease,0F,1F);
+            weight[i]+=(target-weight[i])*Math.clamp(1F/ease,0F,1F);
         }
         beat+=(beatTarget-beat)*.2F;
         stroke+=rate(beat);

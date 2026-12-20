@@ -1,12 +1,12 @@
 package org.realisticworldgen.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.LavaLizard;
@@ -26,7 +26,7 @@ public final class LavaLizardRenderer extends MobRenderer<LavaLizard,LavaLizardR
     /** Called from {@code SmallFaunaClient.register()}. */
     static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,LavaLizardModel::createBodyLayer);
-        EntityRendererRegistry.register(LavaLizardContent.LAVA_LIZARD,LavaLizardRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,LavaLizardContent.LAVA_LIZARD,LavaLizardRenderer::new);
     }
 
     /** The skin of a look (its synced ordinal; out of range is look A, as the entity's own {@code byId} does) and a sex. */
@@ -36,9 +36,9 @@ public final class LavaLizardRenderer extends MobRenderer<LavaLizard,LavaLizardR
 
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(LavaLizardRenderState state,float bask,float display,float tail,boolean regrown,boolean male,int look,float individual) {
-        state.bask=Mth.clamp(bask,0F,1F);
-        state.display=display>0F?Mth.clamp(display,0F,.999F):-1F;
-        state.tail=Mth.clamp(tail,0F,1F);state.regrown=regrown;
+        state.bask=Math.clamp(bask,0F,1F);
+        state.display=display>0F?Math.clamp(display,0F,.999F):-1F;
+        state.tail=Math.clamp(tail,0F,1F);state.regrown=regrown;
         state.male=male;state.look=look;state.individual=individual;
     }
     @Override public Identifier getTextureLocation(LavaLizardRenderState state) {return texture(state.look,state.male);}

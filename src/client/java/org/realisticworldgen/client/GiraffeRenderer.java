@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
@@ -40,6 +41,6 @@ public final class GiraffeRenderer extends AgeableMobRenderer<Giraffe,GiraffeRen
     public static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,GiraffeModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(CALF_LAYER,GiraffeModel::createBodyLayer);
-        EntityRendererRegistry.register(GiraffeContent.GIRAFFE,GiraffeRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,GiraffeContent.GIRAFFE,GiraffeRenderer::new);
     }
 }

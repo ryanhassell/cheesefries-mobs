@@ -1,5 +1,8 @@
 package org.realisticworldgen.client;
 
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
+
 /** BIG FAUNA (BF-G0). The client half of the ten big animals' slots, called once from {@link PlanetClient}. It is empty on
  *  purpose: a big animal reaches the client only with its install card (BF-I<n>), which adds ONE line here, in a block opened by
  *  a {@code // SLOT BF-I<n>} comment and separated by a blank line (the {@link SmallFaunaClient} way), registering its model
@@ -20,7 +23,7 @@ public final class BigFaunaClient {
 
         // SLOT BF-I4: the grey seal's picked look A, its model layers and its renderer.
         GreySealRenderer.registerLayers();
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(org.realisticworldgen.fabric.fauna.GreySealContent.GREY_SEAL,GreySealRenderer::new);
+        EntityRenderers.register(ENTITY_RENDERER,org.realisticworldgen.fabric.fauna.GreySealContent.GREY_SEAL,GreySealRenderer::new);
 
         // SLOT BF-I5: the saiga's picked look B (both model layers and the renderer; no temporary renderer existed).
         SaigaRenderer.register();

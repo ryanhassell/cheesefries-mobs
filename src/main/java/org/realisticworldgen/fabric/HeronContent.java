@@ -48,7 +48,7 @@ public final class HeronContent {
             .sized(.7F,1.5F).eyeHeight(1.35F).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("heron")));
     public static final Item HERON_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("heron_spawn_egg"))).spawnEgg(HERON));
+            .setId(ResourceKey.create(Registries.ITEM,id("heron_spawn_egg"))).spawns(HERON).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** ONES AND TWOS, and rarely. A heron holds a territory along a reach of water and does not flock to feed; the
      *  colony is at the roost, at night, and it is built by the birds flying to one another rather than by the spawner

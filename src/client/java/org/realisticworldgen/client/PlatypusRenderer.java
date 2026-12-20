@@ -31,6 +31,6 @@ public final class PlatypusRenderer extends MobRenderer<Platypus, PlatypusRender
         state.probing = entity.probing();
         state.chewing = entity.chewing();
         state.phase = (entity.getId() & 15) * .53F;
-        state.steering = Mth.clamp(Mth.wrapDegrees(state.yRot - state.bodyRot) * Mth.DEG_TO_RAD, -.42F, .42F);
+        state.steering = Math.clamp(Mth.wrapDegrees(state.yRot - state.bodyRot) * Mth.DEG_TO_RAD, -.42F, .42F);
     }
 }

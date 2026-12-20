@@ -162,11 +162,11 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
         if(level().isClientSide()) {
             roostO=roostEased;
             float target=entityData.get(ROOST)/100F;
-            roostEased+=Mth.clamp(target-roostEased,-.05F,.05F);
+            roostEased+=Math.clamp(target-roostEased,-.05F,.05F);
             // SF2-53: the render contract's eased flags, so the wings open and the body drops over a few ticks and never in one frame.
             flyO=flyEased;crouchO=crouchEased;
-            flyEased+=Mth.clamp((flightPhase()!=org.realisticworldgen.fabric.bird.BirdFlight.Phase.GROUNDED?1F:0F)-flyEased,-.12F,.12F);
-            crouchEased+=Mth.clamp((crouching()?1F:0F)-crouchEased,-.10F,.10F);
+            flyEased+=Math.clamp((flightPhase()!=org.realisticworldgen.fabric.bird.BirdFlight.Phase.GROUNDED?1F:0F)-flyEased,-.12F,.12F);
+            crouchEased+=Math.clamp((crouching()?1F:0F)-crouchEased,-.10F,.10F);
             return;
         }
         coatStep();

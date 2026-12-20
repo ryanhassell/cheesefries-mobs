@@ -166,7 +166,7 @@ public final class SquatLobsterModel extends EntityModel<SquatLobsterRenderState
             float length=Mth.sqrt(fx*fx+fy*fy+fz*fz);
             leg.xScale=length/LEG;
             leg.zRot=side*(float)Math.atan2(fy,fx);
-            leg.yRot=side*-(float)Math.asin(Mth.clamp(fz/length,-1F,1F));
+            leg.yRot=side*-(float)Math.asin(Math.clamp(fz/length,-1F,1F));
             leg.xRot=side*ModelShapes.vary(.5F,.3F,i,s+4);
         }
     }

@@ -64,9 +64,9 @@ public final class PocketGopherModel extends EntityModel<PocketGopherRenderState
     @Override public void setupAnim(PocketGopherRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
-        float s=Mth.clamp(state.surface,0F,1F),back=Mth.clamp(state.retreat,0F,1F);
+        float s=Math.clamp(state.surface,0F,1F),back=Math.clamp(state.retreat,0F,1F);
         float phase=state.push*Mth.TWO_PI,beat=Mth.sin(phase);
-        float f=Mth.clamp((s-.75F)*4F,0F,1F);
+        float f=Math.clamp((s-.75F)*4F,0F,1F);
         float out=f*f*(3F-2F*f)*(1F-back);
         float slide=Mth.sin(back*Mth.PI);
 

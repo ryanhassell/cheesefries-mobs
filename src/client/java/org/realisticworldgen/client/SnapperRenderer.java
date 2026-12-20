@@ -120,7 +120,7 @@ public final class SnapperRenderer extends MobRenderer<Snapper,SnapperRenderer.S
             angle(mid_r,-14,0,-15);
             angle(rear_r,-11,0,-14);
             angle(body,2*reach,0,2*reach);
-            angle(head,1+31*wait+Mth.sin(.076F*t),Mth.clamp(s.yRot,-23,23),0);
+            angle(head,1+31*wait+Mth.sin(.076F*t),Math.clamp(s.yRot,-23,23),0);
             angle(beak,-22,0,0);
             angle(jaw,-2-38*wait,0,0);
             lure.visible=wait>.34F;

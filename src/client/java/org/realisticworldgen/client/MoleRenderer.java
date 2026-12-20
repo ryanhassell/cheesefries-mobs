@@ -26,13 +26,13 @@ public final class MoleRenderer extends MobRenderer<Mole,MoleRenderState,MoleMod
 
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(MoleRenderState state,float swim,float paddle,float dig,float surface,float individual) {
-        state.move=Mth.clamp(swim*2F,0F,1F);
+        state.move=Math.clamp(swim*2F,0F,1F);
         state.phase=paddle;
         state.dig=dig;
         state.surface=surface;
         state.individual=individual;
-        float gate=Mth.clamp(Mth.sin(state.ageInTicks*.025F+individual*Mth.TWO_PI*3F)*3F-1.8F,0F,1F);
-        state.sniff=gate*(1F-state.move)*(1F-Mth.clamp(dig*4F,0F,1F))*surface;
+        float gate=Math.clamp(Mth.sin(state.ageInTicks*.025F+individual*Mth.TWO_PI*3F)*3F-1.8F,0F,1F);
+        state.sniff=gate*(1F-state.move)*(1F-Math.clamp(dig*4F,0F,1F))*surface;
     }
 
     @Override public Identifier getTextureLocation(MoleRenderState state) {return TEXTURE;}

@@ -110,7 +110,7 @@ public final class LeafcutterRenderer extends MobRenderer<Leafcutter,LeafcutterR
             float stride=Mth.sin(cycle)*speed,up=Mth.cos(cycle)*speed;
             float wag=Mth.sin(t*.43F);
             leaf.visible=s.loaded;
-            angle(head,9+13*s.snip+stride*2,Mth.clamp(s.yRot,-24,24),0);
+            angle(head,9+13*s.snip+stride*2,Math.clamp(s.yRot,-24,24),0);
             angle(bite,Math.abs(s.snip)*9*Mth.sin(t*1.4F),0,0);
             angle(gaster,-8-19*Math.max(s.snip,0)+stride*5,wag*4,0);
             angle(leaf,-24-14*s.snip+stride*4,18+wag*5,-3+stride*7);

@@ -1,6 +1,5 @@
 package org.realisticworldgen.fabric.fauna;
 
-import net.minecraft.util.Mth;
 
 /** SMALL FAUNA 2.29 (SF2-35). The sidewinder's body as a CHAIN OF POINTS, pure: the head, six segments and the rattle, laid out
  *  in the animal's own frame (x forward, y up, z to its left), for any state of the render contract. The renderer draws a tinted
@@ -54,7 +53,7 @@ public final class SidewinderPose {
 
     /** The angle the body makes with the heading: {@link #BODY_ANGLE} to the snake's side while it moves, none while it rests.
      *  {@code moving} is 0..1 and {@code side} is +1 or -1 (a snake sidewinds to one hand). */
-    public static float bodyAngle(float moving,int side) {return BODY_ANGLE*Mth.clamp(moving,0F,1F)*(side<0?-1:1);}
+    public static float bodyAngle(float moving,int side) {return BODY_ANGLE*Math.clamp(moving,0F,1F)*(side<0?-1:1);}
 
     /** One point of the chain: {@code {x, y, z}} in blocks, in the snake's frame. */
     public static double[] point(int point,double wind,float coil,float buried,float rattle,float strike,float moving,double tick) {

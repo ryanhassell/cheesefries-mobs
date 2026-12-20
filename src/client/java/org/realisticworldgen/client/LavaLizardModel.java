@@ -68,7 +68,7 @@ public final class LavaLizardModel extends EntityModel<LavaLizardRenderState> {
     @Override public void setupAnim(LavaLizardRenderState s) {
         super.setupAnim(s);
         var p=LizardModel.pose(s,foot);
-        if(s.display>=0&&s.bask<.5F) display(p,Mth.clamp(s.display,0F,.9999F),s.individual*Mth.TWO_PI);
+        if(s.display>=0&&s.bask<.5F) display(p,Math.clamp(s.display,0F,.9999F),s.individual*Mth.TWO_PI);
         body.y=LizardModel.BODY_Y+p.rootY;body.xRot=p.bodyPitch;body.yRot=p.bodyYaw;body.zRot=p.bodyRoll;
         LizardModel.neckAndHead(neck,head,p);
         t1.xRot=p.tail1Pitch;t1.yRot=p.tail1Yaw;

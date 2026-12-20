@@ -71,7 +71,7 @@ public final class SableModel extends EntityModel<SableRenderState> {
         return LayerDefinition.create(mesh,64,32);
     }
 
-    static float c01(float v) {return Mth.clamp(v,0,1);}
+    static float c01(float v) {return Math.clamp(v,0,1);}
 
     @Override public void setupAnim(SableRenderState st) {
         super.setupAnim(st);
@@ -82,7 +82,7 @@ public final class SableModel extends EntityModel<SableRenderState> {
         float speed=Math.min(1,st.walkAnimationSpeed);
         float still=(1-Gait.settle(speed))*grounded*(1-eat);
         float breath=MobAnimations.breathe(t,.10F,own);
-        var cycle=Gait.Cycle.between(chase,Gait.Cycle.between(Mth.clamp((speed-.075F)/.05F,0,1),SHAMBLE,BOUND),CHASE);
+        var cycle=Gait.Cycle.between(chase,Gait.Cycle.between(Math.clamp((speed-.075F)/.05F,0,1),SHAMBLE,BOUND),CHASE);
         float pos=st.walkAnimationPos;
         float drive=Gait.settle(speed)*grounded*(1-eat*.9F);
         float sink=Gait.sink(cycle,pos,4,LEG)*drive;
@@ -144,7 +144,7 @@ public final class SableModel extends EntityModel<SableRenderState> {
             Gait.intoBody(foot,gp);
             Gait.solveOne(foot,LEG,0);
             float shift=still*.04F*Mth.sin(t*.0125F+own*3.1F+i*1.9F);
-            float xr=foot.upper+shift,yy=HIP_Y+Mth.clamp(foot.slideY*drive,-1F,.8F),zz=LEG_Z[i]+foot.slideZ*drive;
+            float xr=foot.upper+shift,yy=HIP_Y+Math.clamp(foot.slideY*drive,-1F,.8F),zz=LEG_Z[i]+foot.slideZ*drive;
             float zr=(i%2==0?1:-1)*(fore?.05F:.09F);
             // sat up: the fore paws hang before the chest, the haunches are folded forward along the ground
             float sx=fore?1.15F+.12F*Mth.sin(t*.08F+own+i):-.35F;

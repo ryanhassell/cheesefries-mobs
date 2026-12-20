@@ -92,16 +92,16 @@ public final class ManedWolfRenderer extends MobRenderer<ManedWolf,ManedWolfRend
             float t=s.ageInTicks,p=s.phase,air=s.air;
             float bend=Math.max(s.crouch,.74F*s.land)*(1-air);
             float move=Gait.settle(s.walkAnimationSpeed)*(1-Math.max(air,bend)),stride=s.walkAnimationPos;
-            float trot=Mth.clamp((s.walkAnimationSpeed-.45F)*4,0,1);
+            float trot=Math.clamp((s.walkAnimationSpeed-.45F)*4,0,1);
             float tap=s.tap*(1-air);
             float scan=Mth.sin(.31F*t+p)*s.crouch;
             body.y+=.13F*move*Mth.cos(3.35F*stride)+.07F*Mth.sin(.14F*t+p)+2.04F*bend;
-            float look=Mth.clamp(s.yRot,-52,52)*Mth.DEG_TO_RAD;
+            float look=Math.clamp(s.yRot,-52,52)*Mth.DEG_TO_RAD;
             neck.yRot=.4F*look;
             head.yRot=.6F*look+.067F*scan;
             neck.xRot=-.4014F+.55F*s.crouch+.26F*air+.81F*s.land+.039F*move*Mth.sin(stride*1.67F);
             head.xRot=.4014F-.23F*s.crouch+.29F*air-.18F*s.land
-                    +(1-Math.max(air,bend))*Mth.clamp(s.xRot,-15,16)*Mth.DEG_TO_RAD;
+                    +(1-Math.max(air,bend))*Math.clamp(s.xRot,-15,16)*Mth.DEG_TO_RAD;
             muzzle.xRot=.20944F;
             neck.getChild("ruff").xRot=.01745F;
             earR.zRot=.227F+.12F*scan+.14F*air;

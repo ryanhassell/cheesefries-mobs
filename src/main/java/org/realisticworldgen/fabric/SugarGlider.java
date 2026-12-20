@@ -171,7 +171,7 @@ public final class SugarGlider extends TamableAnimal
         return Mth.lerp(t,KEEP_AWAY_WILD,KEEP_AWAY_TAME);
     }
     /** Trust, 0 to 1. */
-    public float trust() {return Mth.clamp(entityData.get(TRUST)/100F,0,1);}
+    public float trust() {return Math.clamp(entityData.get(TRUST)/100F,0,1);}
     public boolean tamedEnoughToRide() {return isTame();}
     public int pollinations() {return pollinations;}
     /** True while an owl has a wood on the ground: what a report reads to say the alarm fired. */
@@ -251,14 +251,14 @@ public final class SugarGlider extends TamableAnimal
         data.define(FLAGS,(byte)0);
     }
     @Override public MobBehaviour.Doing doing() {
-        return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),(byte)0,
+        return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
                 (byte)(MobBehaviour.Doing.values().length-1))];
     }
     @Override public void setDoing(MobBehaviour.Doing doing) {
         if(doing()!=doing) entityData.set(DOING,(byte)doing.ordinal());
     }
-    @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Mth.clamp((int)(phase*100),0,100));}
-    public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
+    @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Math.clamp((int)(phase*100),0,100));}
+    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     /** Its kept place is its DEN, because that is the one a player comes looking for and the one the colony shares. */
     @Override public BlockPos kept() {return den;}
     @Override public void keep(BlockPos pos) {den=pos;}
@@ -331,7 +331,7 @@ public final class SugarGlider extends TamableAnimal
         // The tail's steer, read from the turn the client can SEE. The flight lives only on the server: registerGoals,
         // where it is made, is never called on a client, so reading it here was a null on the first tick of every glider
         // a player came near ("Ticking entity", SugarGlider.ease, 2026-09-21). A glider banks as hard as it is turning.
-        float turning=glidingNow()?net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(getYRot()-yRotO)/6F,-1F,1F):0F;
+        float turning=glidingNow()?Math.clamp(net.minecraft.util.Mth.wrapDegrees(getYRot()-yRotO)/6F,-1F,1F):0F;
         steer+=(turning-steer)*.20F;
     }
 
@@ -427,7 +427,7 @@ public final class SugarGlider extends TamableAnimal
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         fed=input.getFloatOr("Fed",.6F);
-        trustScore=Mth.clamp(input.getIntOr("Trust",0),0,100);
+        trustScore=Math.clamp(input.getIntOr("Trust",0),0,100);
         entityData.set(TRUST,(byte)trustScore);
         pollinations=input.getIntOr("Pollinations",0);
         den=get(input,"Den");trunk=get(input,"Trunk");pollenFrom=get(input,"Pollen");

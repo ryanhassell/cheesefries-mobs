@@ -5,7 +5,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.DesertTortoise;
 
@@ -51,7 +50,7 @@ public final class DesertTortoiseRenderer extends AgeableMobRenderer<DesertTorto
                             boolean juvenile,float individual) {
         s.state=state;
         s.withdrawn=withdrawn;
-        s.phase=Mth.clamp(phase,0F,1F);
+        s.phase=Math.clamp(phase,0F,1F);
         s.male=male;
         s.juvenile=juvenile;
         s.individual=individual;

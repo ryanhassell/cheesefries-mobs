@@ -71,7 +71,7 @@ public final class RockHyraxContent {
             .sized(RockHyrax.WIDE,RockHyrax.TALL).eyeHeight(RockHyrax.EYES).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id(ID)));
     public static final Item ROCK_HYRAX_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("rock_hyrax_spawn_egg"))).spawnEgg(ROCK_HYRAX));
+            .setId(ResourceKey.create(Registries.ITEM,id("rock_hyrax_spawn_egg"))).spawns(ROCK_HYRAX).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     // ---------------------------------------------------------------- the biome list (design 4, rule S)
 

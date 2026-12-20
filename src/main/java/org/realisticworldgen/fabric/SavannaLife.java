@@ -45,7 +45,7 @@ public final class SavannaLife {
             .sized(.90F,.85F).eyeHeight(.45F).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("pangolin")));
     public static final Item PANGOLIN_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("pangolin_spawn_egg"))).spawnEgg(PANGOLIN));
+            .setId(ResourceKey.create(Registries.ITEM,id("pangolin_spawn_egg"))).spawns(PANGOLIN).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** TM-B1. The giant anteater: about .9 wide and .95 tall (a body about a sheep's, its tail as long again), young half that.
      *  Abroad by day at the termite mounds; it sips and takes nothing. A creature, tracked like the pangolin. Held on tm/anteater
@@ -55,7 +55,7 @@ public final class SavannaLife {
             .sized(.90F,.95F).eyeHeight(.70F).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("giant_anteater")));
     public static final Item GIANT_ANTEATER_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("giant_anteater_spawn_egg"))).spawnEgg(GIANT_ANTEATER));
+            .setId(ResourceKey.create(Registries.ITEM,id("giant_anteater_spawn_egg"))).spawns(GIANT_ANTEATER).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** R321, R302, FR-B1. The dung beetle, drawn over life size but SMALL (user 2026-10-27: "make it smaller too"): a
      *  body about {@link DungBeetle#BODY_BLOCKS} blocks long behind a ball {@link DungBeetle#BALL_BLOCKS} across, and a
@@ -67,7 +67,7 @@ public final class SavannaLife {
     public static final Item BEETLE_SHELL=new Item(new Item.Properties()
             .setId(ResourceKey.create(Registries.ITEM,id("beetle_shell"))));
     public static final Item DUNG_BEETLE_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("dung_beetle_spawn_egg"))).spawnEgg(DUNG_BEETLE));
+            .setId(ResourceKey.create(Registries.ITEM,id("dung_beetle_spawn_egg"))).spawns(DUNG_BEETLE).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** TM-M1, TERMITE-OVERHAUL 3A. THE TERMITE BODY: a baby bee's size (the bee is .55 by .5, a baby bee half that: .275 by .25, eye
      *  .15), a grown body with no age scale. {@code MISC}: {@code NaturalSpawner.createState} skips the category (javap, 26.3), so a

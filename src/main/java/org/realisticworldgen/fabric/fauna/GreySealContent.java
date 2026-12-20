@@ -44,7 +44,7 @@ public final class GreySealContent {
             .sized(GreySeal.WIDE,GreySeal.TALL).eyeHeight(GreySeal.EYES).clientTrackingRange(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("grey_seal")));
     public static final Item GREY_SEAL_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("grey_seal_spawn_egg"))).spawnEgg(GREY_SEAL));
+            .setId(ResourceKey.create(Registries.ITEM,id("grey_seal_spawn_egg"))).spawns(GREY_SEAL).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The biome spawn (1.0: 6 / 3-6): a colony of 3 to 6, common in the list; the land stock tops it up. */
     static final int WEIGHT=6,LEAST=3,MOST=6;

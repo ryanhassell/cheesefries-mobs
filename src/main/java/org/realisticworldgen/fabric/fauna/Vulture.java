@@ -197,7 +197,7 @@ public final class Vulture extends ForestBird {
             Vec3 move=to.normalize().scale(Math.min(to.length(),action()==LIFT?.135:.32));
             if(action()==RETURN&&height>3)move=new Vec3(Math.cos(time*.14)*.24,0,Math.sin(time*.14)*.24);
             if(move.lengthSqr()>.001)face(move);
-            double speed=action()==LIFT?.364:action()==RETURN?-.215:Mth.clamp((10.5-height)*.16,-.12,.12);
+            double speed=action()==LIFT?.364:action()==RETURN?-.215:Math.clamp((10.5-height)*.16,-.12,.12);
             setDeltaMovement(move.x,speed,move.z);
         }
     }

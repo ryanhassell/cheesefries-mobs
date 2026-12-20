@@ -91,7 +91,7 @@ public final class SeaSlugModel extends EntityModel<SeaSlugRenderState> {
         tail.xRot=.04F*Mth.sin(t*.05F+own)+g*.07F*Mth.sin(wave-2F);
 
         // ---- THE HORNS: two stalks, never alike -- different tilts, different beats, the right a beat late to draw in ----
-        float wl=w,wr=Mth.clamp(w*1.25F-.12F,0,1);
+        float wl=w,wr=Math.clamp(w*1.25F-.12F,0,1);
         hornL.xRot=-.12F+.12F*Mth.sin(t*.12F+own)-.16F*g;
         hornL.yRot=.75F+.10F*Mth.sin(t*.06F+own+1.3F)*(1-wl);
         hornL.zRot=-.20F+.06F*Mth.sin(t*.08F+own+1F);

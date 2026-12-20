@@ -86,8 +86,8 @@ public final class BobbitWormRenderer extends MobRenderer<BobbitWorm,BobbitWormR
             super.setupAnim(s);
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
-            float rise=Mth.clamp(Math.min(s.step/3,(23-s.step)/13),0,1);
-            float snap=Mth.clamp(Math.min((s.step-3)/2,(13-s.step)/6),0,1);
+            float rise=Math.clamp(Math.min(s.step/3,(23-s.step)/13),0,1);
+            float snap=Math.clamp(Math.min((s.step-3)/2,(13-s.step)/6),0,1);
             float wave=Mth.sin(t*.11F);
             base.y+=s.sand?16.1F*(1-rise):0;
             angle(neck,-4-9*snap,4*wave,1.2F*wave);

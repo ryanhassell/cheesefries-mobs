@@ -31,7 +31,7 @@ public final class RhinoContent {
             .sized(WhiteRhinoceros.WIDE,WhiteRhinoceros.TALL).eyeHeight(WhiteRhinoceros.EYES).clientTrackingRange(12)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("white_rhinoceros")));
     public static final Item WHITE_RHINOCEROS_SPAWN_EGG=new SpawnEggItem(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM,id("white_rhinoceros_spawn_egg"))).spawnEgg(WHITE_RHINOCEROS));
+            .setId(ResourceKey.create(Registries.ITEM,id("white_rhinoceros_spawn_egg"))).spawns(WHITE_RHINOCEROS).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.SPAWN_EGG));
 
     /** The most live rhinoceroses one player holds, for the land stock's ledger (BIG: a body 1.7 wide). */
     public static final int STOCK_MOST=3;

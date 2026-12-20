@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -142,7 +141,7 @@ public final class CaveOlm extends WaterAnimal implements Mind.Holder,MobBehavio
         if(doing()!=doing) entityData.set(DOING,(byte)doing.ordinal());
     }
     @Override public MobBehaviour.Doing doing() {
-        return MobBehaviour.Doing.values()[Mth.clamp(entityData.get(DOING),(byte)0,(byte)(MobBehaviour.Doing.values().length-1))];
+        return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,(byte)(MobBehaviour.Doing.values().length-1))];
     }
     @Override public void setDoingPhase(float phase) {entityData.set(PHASE,phase);}
     public float phase() {return entityData.get(PHASE);}
@@ -220,7 +219,7 @@ public final class CaveOlm extends WaterAnimal implements Mind.Holder,MobBehavio
     private void ease() {
         stirO=stir;
         float want=stirred()?1:0;
-        stir=Mth.clamp(stir+Mth.clamp(want-stir,-.045F,.045F),0,1);
+        stir=Math.clamp(stir+Math.clamp(want-stir,-.045F,.045F),0,1);
     }
 
     @Override protected SoundEvent getAmbientSound() {return null;}

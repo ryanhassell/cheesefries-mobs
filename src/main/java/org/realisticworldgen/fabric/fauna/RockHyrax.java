@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -140,7 +139,7 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
 
     public Work work() {
         int i=entityData.get(WORK);
-        return Work.values()[Mth.clamp(i,0,Work.values().length-1)];
+        return Work.values()[Math.clamp(i,0,Work.values().length-1)];
     }
     /** 0 to 1: the dorsal hair raised (part raised on watch, full in the call). */
     public float flare() {return entityData.get(FLARE)/100F;}
@@ -231,7 +230,7 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
     @Override public double stand() {return stand(isBaby(),sheltered,WildPrey.ok(this));}
     @Override public double gallop() {
         double health=getHealth()/Math.max(1,getMaxHealth());
-        return (isBaby()?YOUNG_GALLOP:GROWN_GALLOP)*(.55+.45*Mth.clamp(health,0,1));
+        return (isBaby()?YOUNG_GALLOP:GROWN_GALLOP)*(.55+.45*Math.clamp(health,0,1));
     }
     @Override public boolean holding() {return false;}
     /** A pack is testing the colony: it knows, and runs for a crack. */
@@ -274,7 +273,7 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
         else if(doing==MobBehaviour.Doing.GRAZE) work=Work.FEED;
         entityData.set(WORK,(byte)work.ordinal());
         float target=work==Work.ALARM||work==Work.SING?1F:work==Work.SENTRY?.4F:0F;
-        int next=Mth.clamp(Math.round((flare()+Mth.clamp(target-flare(),-.1F,.1F))*100),0,100);
+        int next=Math.clamp(Math.round((flare()+Math.clamp(target-flare(),-.1F,.1F))*100),0,100);
         if(next!=entityData.get(FLARE)) entityData.set(FLARE,(byte)next);
     }
     /** Its home crevice: the best crack of a small box about where it stands, else where it stands. Once, at its first tick. */

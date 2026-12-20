@@ -94,9 +94,9 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
             float lift=s.wet*(1-.59F*s.ford);
-            float browse=(1-speed)*(1-s.wet)*Mth.clamp(3.2F*Mth.sin(t*.055F)-2,0,1);
+            float browse=(1-speed)*(1-s.wet)*Math.clamp(3.2F*Mth.sin(t*.055F)-2,0,1);
             float stride=Mth.lerp(s.ford,Mth.sin(.64F*s.walkAnimationPos)*speed,Mth.sin(.37F*t));
-            float look=Mth.clamp(s.yRot,-24,24)*(1-.63F*browse);
+            float look=Math.clamp(s.yRot,-24,24)*(1-.63F*browse);
             float scent=Mth.sin(.24F*t);
             float shake=Math.max(0,9*Mth.sin(.11F*t)-8);
             angle(body,1.2F*stride,0,1.8F*stride);
@@ -104,7 +104,7 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
             angle(tail,-15-16*shake,0,21*Mth.sin(.14F*t)*shake);
             angle(neck,3+9*lift-25*browse,look*.47F,0);
             angle(crest,6,0,0);
-            angle(head,-20+6*lift-4*browse-.41F*Mth.clamp(s.xRot,-14,14),look*.53F,2*browse);
+            angle(head,-20+6*lift-4*browse-.41F*Math.clamp(s.xRot,-14,14),look*.53F,2*browse);
             angle(ear_r,6+17*shake,23,-29);
             angle(ear_l,6+3*scent,-23,29+shake*6);
             angle(bridge,-9+18*lift+2*scent,0,0);

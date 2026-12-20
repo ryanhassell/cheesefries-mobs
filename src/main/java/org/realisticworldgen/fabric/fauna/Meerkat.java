@@ -153,7 +153,7 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
 
     // ---------------------------------------------------------------- the render contract
 
-    public State state() {return State.values()[Mth.clamp(entityData.get(STATE),0,State.values().length-1)];}
+    public State state() {return State.values()[Math.clamp(entityData.get(STATE),0,State.values().length-1)];}
     /** 0 up to 1 fully under (PEEK holds {@code .6}). */
     @Override public float burrowed() {return sinkAmount;}
     public float sink() {return sinkAmount;}
@@ -167,7 +167,7 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
 
     // ---------------------------------------------------------------- the shared goals' hooks
 
-    @Override public void setBurrowing(float amount) {sinkAmount=Mth.clamp(amount,0F,1F);}
+    @Override public void setBurrowing(float amount) {sinkAmount=Math.clamp(amount,0F,1F);}
     @Override public boolean canBurrowInto(BlockState state) {return MeerkatContent.WARREN_GROUND.test(state);}
     @Override public Sett.Site sett() {return sett;}
     @Override public void setSett(Sett.Site site) {this.sett=site;}
@@ -298,7 +298,7 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
         warren(server,now);
         sync(State.values()[stateNow().ordinal()]);
         if(sinkAmount>0F&&!getNavigation().isDone()) getNavigation().stop();
-        byte sinkByte=(byte)Mth.clamp(Math.round(sinkAmount*100F),0,100);
+        byte sinkByte=(byte)Math.clamp(Math.round(sinkAmount*100F),0,100);
         if(entityData.get(SINK)!=sinkByte) entityData.set(SINK,sinkByte);
         boolean watching=sentinel!=null&&sentinel.watch().holds()&&state()==State.SENTRY;
         if(watching) {

@@ -42,7 +42,7 @@ public final class RobinRenderer extends MobRenderer<Robin,RobinRenderState,Robi
         super.extractRenderState(entity,state,partialTicks);
         float now=entity.level().getGameTime()+partialTicks;
         var e=eased.computeIfAbsent(entity.getId(),k->new Eased());
-        float dt=e.time<0?100:Mth.clamp(now-e.time,0,100);
+        float dt=e.time<0?100:Math.clamp(now-e.time,0,100);
         e.time=now;
         boolean aloft=entity.flightPhase()!=BirdFlight.Phase.GROUNDED;
         float launch=entity.motion.launch(partialTicks);
@@ -61,7 +61,7 @@ public final class RobinRenderer extends MobRenderer<Robin,RobinRenderState,Robi
         state.peck=entity.peck(partialTicks);
         // The routine acts, each a bout: 0 to 1 to 0 over the act's own length.
         var act=entity.perchAct();
-        float bout=act==PerchBird.Act.NONE?0:Mth.sin(Mth.PI*Mth.clamp(entity.actTicks()/(float)Math.max(1,act.ticks),0,1));
+        float bout=act==PerchBird.Act.NONE?0:Mth.sin(Mth.PI*Math.clamp(entity.actTicks()/(float)Math.max(1,act.ticks),0,1));
         state.preen=act==PerchBird.Act.PREEN?bout:0;
         state.drink=act==PerchBird.Act.DRINK?bout:0;
         state.stretch=act==PerchBird.Act.STRETCH?bout:0;

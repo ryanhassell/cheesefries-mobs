@@ -134,10 +134,10 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
     /** How many birds the flock stands for (6 to 40). */
     public int count() {return entityData.get(COUNT);}
     protected int memberLimit() {return COUNT_MAX;}
-    public void setCount(int count) {entityData.set(COUNT,(byte)Mth.clamp(count,COUNT_MIN,memberLimit()));}
+    public void setCount(int count) {entityData.set(COUNT,(byte)Math.clamp(count,COUNT_MIN,memberLimit()));}
     /** Young birds join the flock: the count goes up, capped at 40 (BIRDS-NESTS 2.4). */
     public void fledge(int n) {setCount(count()+Math.max(0,n));}
-    public Mode mode() {return Mode.values()[Mth.clamp(entityData.get(MODE),0,Mode.values().length-1)];}
+    public Mode mode() {return Mode.values()[Math.clamp(entityData.get(MODE),0,Mode.values().length-1)];}
     protected final void setMode(Mode mode) {if(mode!=mode()) entityData.set(MODE,(byte)mode.ordinal());}
     /** A number every member's place is cut from: the same on both sides. */
     public int seed() {return getUUID().hashCode();}
@@ -234,13 +234,13 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
     /** Pure: {@code from} turned toward {@code to} by at most {@code step} radians (the short way). */
     public static double approachAngle(double from,double to,double step) {
         double d=Math.atan2(Math.sin(to-from),Math.cos(to-from));
-        return from+Mth.clamp(d,-step,step);
+        return from+Math.clamp(d,-step,step);
     }
     /** Pure: the vertical speed that eases height {@code y} toward {@code groundY + CLEARANCE + band} and never lets the flock sink
      *  toward the ground: at most .1 a tick either way. */
     public static double climb(double y,int groundY,double band) {
         double target=groundY+CLEARANCE+Math.max(.5,band);
-        return Mth.clamp((target-y)*.12,-.1,.1);
+        return Math.clamp((target-y)*.12,-.1,.1);
     }
     /** The terrain height at a column: the first free block above {@code MOTION_BLOCKING}. A test replaces it. */
     protected int surfaceAt(int x,int z) {return Heights.free(level(),Heightmap.Types.MOTION_BLOCKING,x,z);}
@@ -279,7 +279,7 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
         double vy;
         if(settleAt!=null) {
             double above=getY()-settleAt.y;
-            vy=Mth.clamp(-above*.12,-.1,.1);
+            vy=Math.clamp(-above*.12,-.1,.1);
             if(Math.hypot(settleAt.x-getX(),settleAt.z-getZ())>3) vy=Math.max(vy,climb(getY(),groundY,band));
         } else vy=climb(getY(),groundY,band);
         var v=new Vec3(Math.cos(heading)*speed,vy,Math.sin(heading)*speed);
@@ -455,7 +455,7 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
 
     /** A count rolled evenly in {@code min..max} and kept inside 6..40. */
     public static int rollCount(RandomSource random,int min,int max) {
-        int lo=Mth.clamp(min,COUNT_MIN,COUNT_MAX),hi=Mth.clamp(max,lo,COUNT_MAX);
+        int lo=Math.clamp(min,COUNT_MIN,COUNT_MAX),hi=Math.clamp(max,lo,COUNT_MAX);
         return lo+random.nextInt(hi-lo+1);
     }
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,
@@ -486,8 +486,8 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
     @Override protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         setCount(input.getIntOr("Count",12));
-        entityData.set(FACE,(byte)Mth.clamp(input.getIntOr("Face",1),0,5));
-        entityData.set(PATCH,(byte)Mth.clamp(input.getIntOr("Patch",PATCH_MIN),PATCH_MIN,PATCH_MAX));
+        entityData.set(FACE,(byte)Math.clamp(input.getIntOr("Face",1),0,5));
+        entityData.set(PATCH,(byte)Math.clamp(input.getIntOr("Patch",PATCH_MIN),PATCH_MIN,PATCH_MAX));
         Mode saved;
         try {saved=Mode.valueOf(input.getStringOr("Mode","FEED"));} catch(IllegalArgumentException e) {saved=Mode.FEED;}
         setMode(saved==Mode.STREAM?Mode.WHEEL:saved);
