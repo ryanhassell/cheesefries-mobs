@@ -26,6 +26,7 @@ import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.VanillaLandSpawns;
 import org.realisticworldgen.planet.PlanetModel;
+import org.realisticworldgen.planet.WhaleRoads;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -229,9 +230,31 @@ public final class VanillaWildlife {
             for(var row:a.small)if(location(row,level,pos))return true;
             return false;
         }
+        if(reason==EntitySpawnReason.NATURAL) {
+            if(a.id.equals("whale")) return deepWater(level,pos,WhaleRoads.ROAD_DEEP);
+            if(a.id.equals("orca")) return deepWater(level,pos,WhaleRoads.ORCA_DEEP);
+        }
         if(a.water())return level.getFluidState(pos).is(FluidTags.WATER);
         return level.getFluidState(pos).isEmpty()&&level.getBlockState(pos.below()).isSolid()
                 &&(CAVE.contains(a.id)||level.getRawBrightness(pos,0)>8);
+    }
+
+    // In a vanilla ocean there is no model column. Count contiguous, swimmable
+    // water on both sides of the candidate, stopping as soon as the animal fits.
+    // Only a single vertical column is read. The surface is a valid swim depth.
+    private static boolean deepWater(ServerLevelAccessor level,BlockPos pos,double minimum) {
+        var cursor=pos.mutable();
+        if(!swimmable(level,cursor)) return false;
+        int depth=1;
+        while(depth<minimum&&swimmable(level,cursor.move(net.minecraft.core.Direction.UP))) depth++;
+        cursor.set(pos);
+        while(depth<minimum&&swimmable(level,cursor.move(net.minecraft.core.Direction.DOWN))) depth++;
+        return depth>=minimum;
+    }
+
+    private static boolean swimmable(ServerLevelAccessor level,BlockPos pos) {
+        var state=level.getBlockState(pos);
+        return state.getFluidState().is(FluidTags.WATER)&&state.getCollisionShape(level,pos).isEmpty();
     }
 
     @SuppressWarnings("unchecked")
