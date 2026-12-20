@@ -143,6 +143,21 @@ Two of the four focused checks failed before this change. All four passed
 afterward, including the Fabric check and a control that exercises a real
 player pickup before impact and successful bone breaking after reload.
 
+## Wolf pack pursuits
+
+Two wolves singled out an injured adult reindeer beside another adult.
+On the last chase tick, a name tag, a leash, or moving the quarry beyond the
+herd search box still allowed the wolf to set it as a vanilla melee target.
+Taming the wolf or giving it a new target on that tick also failed to prevent
+the handoff. A name tag just after handoff left the old target in place.
+
+The chase now rechecks the same search box and wild prey rules on the chosen
+animal, without a fresh herd scan. At handoff the wolf must still be free and
+have no other target. The cooldown check only clears a disqualified target
+that the hunt itself handed to melee. These six cases failed before the fix.
+All 11 focused checks passed afterward, including an ordinary wild catch and
+the vulture cases.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

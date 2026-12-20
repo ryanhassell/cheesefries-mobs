@@ -41,6 +41,21 @@ import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
     @GameTest
+    public void wolvesStopForNamedPrey(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"named");}
+    @GameTest
+    public void wolvesStopForLeashedPrey(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"leashed");}
+    @GameTest
+    public void wolvesLoseDistantPrey(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"distant");}
+    @GameTest
+    public void wolvesCatchWildPrey(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"wild");}
+    @GameTest
+    public void newlyTamedWolfLeavesPackHunt(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"tamed");}
+    @GameTest
+    public void wolvesReleaseProtectedMeleeTargets(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"handoff");}
+    @GameTest
+    public void wolfHuntLeavesAnotherTargetAlone(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"replacement");}
+
+    @GameTest
     public void vultureLosesItsStoneDuringFlight(GameTestHelper helper) {AnimalCarryChecks.missingStone(helper);}
     @GameTest
     public void vultureKeepsReplacementItems(GameTestHelper helper) {AnimalCarryChecks.replacedBone(helper);}
