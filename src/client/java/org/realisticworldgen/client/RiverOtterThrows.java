@@ -27,7 +27,7 @@ import java.util.List;
  *  </ul>
  *  The chase, the fish on a rock and the holt throw nothing: the chase is under water and the fish in the mouth is drawn
  *  by the model, which is the better sign of the two. */
-final class RiverOtterThrows implements AirEffect {
+final class RiverOtterThrows extends AnimalThrows {
     /** How far into a run the phase has to have got for its end to be a slide and not a stumble at the top. */
     static final int REAL_RUN=10;
     /** How far back up the run the lip is looked for. */
@@ -43,7 +43,11 @@ final class RiverOtterThrows implements AirEffect {
     @Override public String name() {return "river otter throws";}
     @Override public double cap() {return AirThrows.OTTER_CAP;}
 
-    @Override public double want(Air.State s) {
+    @Override void forget() {
+        watched.clear();throwing.clear();total=0;
+    }
+
+    @Override double survey(Air.State s) {
         throwing.clear();total=0;
         byte slide=(byte)MobBehaviour.Doing.SLIDE.ordinal();
         for(var entity:s.entities) {

@@ -35,7 +35,7 @@ import java.util.List;
  *  holds.
  *
  *  Nothing is drawn for {@code STUNG}: the bees doing the stinging are vanilla's own and are already in the air. */
-final class BearThrows implements AirEffect {
+final class BearThrows extends AnimalThrows {
     /** How far off a bear's work is worth drawing. It is {@link Air}'s own shared list of things nearby that really
      *  bounds this -- that list reaches 36 blocks and no further -- so this is that reach and not a wish. */
     static final double FAR=36;
@@ -56,7 +56,11 @@ final class BearThrows implements AirEffect {
     @Override public String name() {return "bear throws";}
     @Override public double cap() {return 26;}
 
-    @Override public double want(Air.State s) {
+    @Override void forget() {
+        was.clear();phase.clear();did.clear();here.clear();total=0;
+    }
+
+    @Override double survey(Air.State s) {
         did.clear();here.clear();total=0;
         for(var entity:s.entities) {
             if(!(entity instanceof BrownBear bear)) continue;

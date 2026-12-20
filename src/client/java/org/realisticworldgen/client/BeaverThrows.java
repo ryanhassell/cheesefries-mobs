@@ -28,7 +28,7 @@ import java.util.List;
  *  Putting a log INTO the dam throws nothing: the block appearing in the dam is the thing a player reads, and the mud
  *  sound is on the same beat. The tree COMING DOWN throws nothing either: the trunk vanishing and the logs lying toward
  *  the water are block changes a player sees for themselves, and the crack is heard. */
-final class BeaverThrows implements AirEffect {
+final class BeaverThrows extends AnimalThrows {
     /** Where the teeth are: out in front of the animal's middle along its head, and up off the ground. */
     static final double MOUTH=.55,MOUTH_UP=.30;
     /** How far behind the middle the tail is, and how far behind a towing beaver its wake is laid. */
@@ -51,7 +51,11 @@ final class BeaverThrows implements AirEffect {
      *  stands for is rounded UP -- which lands on the bite itself rather than a tick short of it. */
     static int bite(float phase) {return (int)Math.ceil(phase*GnawTreeGoal.PASS_TICKS-1e-6)/GnawTreeGoal.BITE_EVERY;}
 
-    @Override public double want(Air.State s) {
+    @Override void forget() {
+        watched.clear();throwing.clear();total=0;
+    }
+
+    @Override double survey(Air.State s) {
         throwing.clear();total=0;
         for(var entity:s.entities) {
             if(!(entity instanceof Beaver beaver)) continue;

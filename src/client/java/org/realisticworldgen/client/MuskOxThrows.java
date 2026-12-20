@@ -31,7 +31,7 @@ import java.util.List;
  *  And the powder is only thrown where there is snow to throw: the block under the hooves is asked, so a ring that
  *  closes on bare tundra gravel kicks grit and one in a drift comes up white, without either being named here --
  *  {@link GroundParticle} takes its colour from the ground it was born over. */
-final class MuskOxThrows implements AirEffect {
+final class MuskOxThrows extends AnimalThrows {
     /** How far off a charge is worth drawing: {@link Air}'s shared list of things nearby reaches 36 blocks, so a herd
      *  further off than that is not in it and nothing here can reach one. */
     static final double FAR=36;
@@ -50,7 +50,11 @@ final class MuskOxThrows implements AirEffect {
     @Override public String name() {return "musk ox powder";}
     @Override public double cap() {return 18;}
 
-    @Override public double want(Air.State s) {
+    @Override void forget() {
+        last.clear();charging.clear();force.clear();total=0;
+    }
+
+    @Override double survey(Air.State s) {
         charging.clear();force.clear();total=0;
         for(var entity:s.entities) {
             if(!(entity instanceof MuskOx ox)) continue;

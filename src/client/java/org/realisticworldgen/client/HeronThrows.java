@@ -19,7 +19,7 @@ import java.util.List;
  *  tick the phase passes half way -- or, if the client was not told that tick, on the tick the strike ends -- once a
  *  strike and never twice. It is drawn at the water's own surface in front of the head, asked of the block (R399): a
  *  heron that struck at a frog on the mud throws nothing. */
-final class HeronThrows implements AirEffect {
+final class HeronThrows extends AnimalThrows {
     /** How far in front of the bird the bill reaches at the bottom of a strike, in blocks. */
     static final double REACH=1.1;
     /** Half way through the strike, in hundredths: where the bill meets the water. */
@@ -34,7 +34,11 @@ final class HeronThrows implements AirEffect {
     @Override public String name() {return "heron throws";}
     @Override public double cap() {return AirThrows.HERON_CAP;}
 
-    @Override public double want(Air.State s) {
+    @Override void forget() {
+        watched.clear();throwing.clear();
+    }
+
+    @Override double survey(Air.State s) {
         throwing.clear();
         byte strike=(byte)Heron.Work.STRIKE.ordinal();
         for(var entity:s.entities) {

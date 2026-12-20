@@ -19,7 +19,7 @@ import org.realisticworldgen.fabric.SeaOtter;
  *
  *  A dive throws its own splash at the surface the otter has just gone through, which is the other thing a player reads
  *  an otter by: the ring of water where one was a moment ago. */
-final class OtterThrows implements AirEffect {
+final class OtterThrows extends AnimalThrows {
     static final double FAR=48;
     /** Fragments and splash droplets one blow throws, and what a dive throws. */
     static final double FRAGMENTS=5,DROPS=4,DIVE=7;
@@ -35,7 +35,11 @@ final class OtterThrows implements AirEffect {
     @Override public String name() {return "otter throws";}
     @Override public double cap() {return 24;}
 
-    @Override public double want(Air.State s) {
+    @Override void forget() {
+        blows.clear();work.clear();did.clear();total=0;
+    }
+
+    @Override double survey(Air.State s) {
         did.clear();total=0;
         for(var entity:s.entities) {
             if(!(entity instanceof SeaOtter otter)) continue;

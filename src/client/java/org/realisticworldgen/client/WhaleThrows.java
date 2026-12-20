@@ -33,7 +33,7 @@ import java.util.List;
  *      leaves, a fluke print, spreads where it went.</li>
  *  </ul>
  *  A ROLL throws nothing: it is slow, and the flipper coming out is the model's to show. */
-final class WhaleThrows implements AirEffect {
+final class WhaleThrows extends AnimalThrows {
     /** How far ahead of the animal's middle its blowhole is, and how far behind it its flukes are, in blocks: the head is
      *  a third of fourteen blocks and the blowhole sits behind the rostrum; the flukes are the far end of the spine. */
     static final double BLOWHOLE=3.6,FLUKES=6.4,FLUKE_SPAN=2.4;
@@ -53,8 +53,13 @@ final class WhaleThrows implements AirEffect {
     @Override public String name() {return "whale throws";}
     @Override public double cap() {return AirThrows.WHALE_CAP;}
 
-    @Override public double want(Air.State s) {
+    @Override void forget() {
+        whales.clear();watched.clear();throwing.clear();search=0;total=0;
+    }
+
+    @Override double survey(Air.State s) {
         throwing.clear();total=0;
+        if(s.level==null)return 0;
         if(--search<=0) {
             search=AirThrows.SEARCH_EVERY;
             whales.clear();

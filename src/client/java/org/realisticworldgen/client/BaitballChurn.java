@@ -42,7 +42,7 @@ final class BaitballChurn implements AirEffect {
 
     /** A ball the server has told this client of. Written on the client thread by the receiver, read by the tick. */
     static final class Seen {
-        int id;double x,y,z,radius;int fish;float packed;long until;
+        int id;double x,y,z,radius;int fish;float packed;long received;
     }
     private static final Map<Integer,Seen> BALLS=new HashMap<>();
 
@@ -50,10 +50,14 @@ final class BaitballChurn implements AirEffect {
     static void receive(BaitballPackets.Ball packet,long now) {
         var seen=BALLS.computeIfAbsent(packet.id(),k->new Seen());
         seen.id=packet.id();seen.x=packet.x();seen.y=packet.y();seen.z=packet.z();
-        seen.radius=packet.radius();seen.fish=packet.fish();seen.packed=packet.packed();seen.until=now+KEEP;
+        seen.radius=packet.radius();seen.fish=packet.fish();seen.packed=packet.packed();seen.received=now;
     }
     /** A ball in one world must not be drawn in the next. */
     static void forget() {BALLS.clear();}
+
+    static boolean expired(long now,long received) {
+        return now<received||now-received>KEEP;
+    }
 
     private record Bid(Seen ball,double weight,double distance) {}
     private final List<Bid> bids=new ArrayList<>();
@@ -65,7 +69,7 @@ final class BaitballChurn implements AirEffect {
     @Override public double want(Air.State s) {
         bids.clear();total=0;
         if(BALLS.isEmpty()) return 0;
-        BALLS.values().removeIf(ball->ball.until<s.time);
+        BALLS.values().removeIf(ball->expired(s.time,ball.received));
         for(var ball:BALLS.values()) {
             double d=Math.sqrt((ball.x-s.x)*(ball.x-s.x)+(ball.z-s.z)*(ball.z-s.z));
             double far=Air.fade(d,NEAR,FAR);

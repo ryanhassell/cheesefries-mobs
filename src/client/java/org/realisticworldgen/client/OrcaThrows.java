@@ -30,7 +30,7 @@ import java.util.List;
  *  </ul>
  *  The baitball and the harrying of a whale throw nothing: both happen under water round animals whose own movement is
  *  the picture, and a churn of particles over a baitball would stand where a player cannot see the ball at all. */
-final class OrcaThrows implements AirEffect {
+final class OrcaThrows extends AnimalThrows {
     /** How far ahead of the middle an orca's blowhole is, in blocks: behind its head, about a quarter of eight metres. */
     static final double BLOWHOLE=1.6;
     /** Phases of a floe run, in hundredths, as {@code Orca} sends them: the run, the dive and the wash. */
@@ -53,8 +53,13 @@ final class OrcaThrows implements AirEffect {
     @Override public String name() {return "orca throws";}
     @Override public double cap() {return AirThrows.ORCA_CAP;}
 
-    @Override public double want(Air.State s) {
+    @Override void forget() {
+        orcas.clear();watched.clear();throwing.clear();search=0;total=0;
+    }
+
+    @Override double survey(Air.State s) {
         throwing.clear();total=0;
+        if(s.level==null)return 0;
         if(--search<=0) {
             search=AirThrows.SEARCH_EVERY;
             orcas.clear();

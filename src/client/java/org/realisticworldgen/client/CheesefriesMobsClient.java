@@ -139,15 +139,21 @@ public final class CheesefriesMobsClient implements ClientModInitializer {
         // R401. The sugar glider of the warm wooded country.
         ModelLayerRegistry.registerModelLayer(SugarGliderRenderer.LAYER,SugarGliderModel::createBodyLayer);
         EntityRendererRegistry.register(org.realisticworldgen.fabric.GliderContent.SUGAR_GLIDER,SugarGliderRenderer::new);
-        Air.install(new OtterThrows(),new BearThrows(),new MuskOxThrows(),new WhaleThrows(),new OrcaThrows(),
-                new BeaverThrows(),new RiverOtterThrows(),new HeronThrows(),new BaitballChurn(),new AnimalVoices());
+        AirEffect[] effects={new OtterThrows(),new BearThrows(),new MuskOxThrows(),new WhaleThrows(),new OrcaThrows(),
+                new BeaverThrows(),new RiverOtterThrows(),new HeronThrows(),new BaitballChurn(),new AnimalVoices()};
+        Air.install(effects);
         // R349. Where the balls are, twice a second; remembered for a second and a half after the server last said so.
         ClientPlayNetworking.registerGlobalReceiver(org.realisticworldgen.fabric.BaitballPackets.Ball.TYPE,(packet,context)->{
             var level=context.client().level;
             if(level!=null) BaitballChurn.receive(packet,level.getGameTime());
         });
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register(
-                (client,level)->BaitballChurn.forget());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->BaitballChurn.forget());
+                (client,level)->forgetEffects(effects));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->forgetEffects(effects));
+    }
+
+    private static void forgetEffects(AirEffect[] effects) {
+        for(var effect:effects)if(effect instanceof AnimalThrows animals)animals.forget();
+        BaitballChurn.forget();
     }
 }
