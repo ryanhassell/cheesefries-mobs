@@ -14,6 +14,7 @@
     "org.realisticworldgen.fabric.StockGameTests",
     "org.realisticworldgen.fabric.fauna.WildlifeJournalGameTests",
     "org.realisticworldgen.fabric.fauna.AquaticBoundaryGameTests",
+    "org.realisticworldgen.fabric.fauna.FormLifecycleGameTests",
     "org.realisticworldgen.fabric.fauna.MoleBurrowGameTests",
     "org.realisticworldgen.fabric.fauna.GopherBurrowGameTests",
     "org.realisticworldgen.fabric.fauna.HedgehogCompanionGameTests",
