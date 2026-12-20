@@ -27,6 +27,96 @@ import org.realisticworldgen.fabric.mob.StalkGoal;
 public final class HuntInterruptionChecks {
     private HuntInterruptionChecks() {}
 
+    public static void dipperIgnoresTickAfterStop(GameTestHelper helper) {bedWalk(helper,"stop");}
+    public static void dipperKeepsItsOnlySpot(GameTestHelper helper) {bedWalk(helper,"claim");}
+    public static void dipperLeavesRivalSpot(GameTestHelper helper) {bedWalk(helper,"rival");}
+    public static void dipperStopsOnDryBed(GameTestHelper helper) {bedWalk(helper,"dry");}
+    public static void dipperStopsForInjury(GameTestHelper helper) {bedWalk(helper,"hurt");}
+    public static void dipperStopsAfterAgeChange(GameTestHelper helper) {bedWalk(helper,"baby");}
+    public static void dipperKeepsBoatPosition(GameTestHelper helper) {bedWalk(helper,"boat");}
+    public static void dipperStopsFlyingToDryBed(GameTestHelper helper) {bedWalk(helper,"approach");}
+    public static void dipperKeepsEscapeFlight(GameTestHelper helper) {bedWalk(helper,"escape");}
+    public static void dipperReturnsFromRiverbed(GameTestHelper helper) {bedWalk(helper,"normal");}
+
+    private static void bedWalk(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var water=helper.absolutePos(new BlockPos(3,18,3));
+        var original=level.getBlockState(water);
+        var ground=level.getBlockState(water.below());
+        var bird=DipperContent.DIPPER.create(level,EntitySpawnReason.COMMAND);
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        var attacker=EntityTypes.ZOMBIE.create(level,EntitySpawnReason.COMMAND);
+        var claims=Spots.Claims.of(level);
+        long now=level.getGameTime();
+        var rival=java.util.UUID.randomUUID();
+        var columns=java.util.List.of(water);
+        var walk=bird.goalOf(Dipper.BedWalkGoal.class);
+        try {
+            level.setBlock(water.below(),Blocks.STONE.defaultBlockState(),18);
+            level.setBlock(water,Blocks.WATER.defaultBlockState(),18);
+            for(var p:DipperForage.spots(columns))if(!p.equals(water))
+                helper.assertTrue(claims.claim(p,DipperForage.CLAIM,rival,1,now),"reserve surrounding spots");
+            bird.setForageForTest(new DipperForage.Columns(columns,0));
+            boolean airborne=change.equals("approach")||change.equals("escape");
+            bird.snapTo(Vec3.atBottomCenterOf(airborne?water.west(6):water));
+            bird.tickCount=19;
+            walk.start();
+            helper.assertTrue(walk.canContinueToUse()&&(airborne?bird.flight().flying():bird.bedActive()),"bird starts foraging");
+            switch(change) {
+                case "stop" -> walk.stop();
+                case "rival" -> {
+                    claims.release(water,DipperForage.CLAIM,bird.getUUID());
+                    helper.assertTrue(claims.claim(water,DipperForage.CLAIM,rival,1,now),"rival now has the spot");
+                }
+                case "dry","approach" -> level.setBlock(water,Blocks.AIR.defaultBlockState(),18);
+                case "escape" -> bird.flight().flyTo(water.north(8));
+                case "hurt" -> {
+                    attacker.snapTo(bird.position().add(1,0,0));
+                    helper.assertTrue(bird.hurtServer(level,bird.damageSources().mobAttack(attacker),1),"hit during dive");
+                }
+                case "baby" -> bird.setBaby(true);
+                case "boat" -> {
+                    boat.snapTo(bird.position().add(2,0,0));
+                    helper.assertTrue(bird.startRiding(boat,true,true),"bird riding");
+                    bird.snapTo(boat.position());
+                }
+            }
+            var before=bird.position();
+            bird.tickCount++;
+            walk.tick();
+            if(change.equals("claim")||change.equals("normal")) {
+                bird.tickCount++;
+                walk.tick();
+                if(change.equals("claim")) {
+                    helper.assertTrue(walk.canContinueToUse()&&claims.refresh(water,DipperForage.CLAIM,bird.getUUID(),now),
+                            "reselecting the same spot keeps its claim");
+                } else {
+                    for(int i=0;i<110&&walk.canContinueToUse();i++) {bird.tickCount++;walk.tick();}
+                    helper.assertFalse(walk.canContinueToUse()||bird.bedActive(),"bird came up");
+                }
+            } else {
+                helper.assertTrue(before.equals(bird.position()),"no movement from the old dive after "+change);
+                helper.assertFalse(walk.canContinueToUse(),"walk cancelled after "+change);
+            }
+            walk.stop();
+            if(change.equals("approach"))helper.assertFalse(bird.flight().flying(),"stale destination dropped");
+            if(change.equals("escape"))helper.assertTrue(bird.flight().flying()&&water.north(8).equals(bird.flight().target()),
+                    "the newer flight survives");
+            helper.assertFalse(bird.bedActive(),"normal travel restored");
+            helper.assertTrue(claims.holders(water,DipperForage.CLAIM,null,now)==(change.equals("rival")?1:0),
+                    "released only the bird's spot");
+        } finally {
+            claims.releaseAll(bird.getUUID());
+            claims.releaseAll(rival);
+            bird.discard();
+            boat.discard();
+            attacker.discard();
+            level.setBlock(water,original,18);
+            level.setBlock(water.below(),ground,18);
+        }
+        helper.succeed();
+    }
+
     public static void lynxHuntRestUsesGameTime(GameTestHelper helper) {ambush(helper,"rest");}
     public static void lynxStopsAtMissingCover(GameTestHelper helper) {ambush(helper,"walk");}
     public static void lynxLeavesMissingCover(GameTestHelper helper) {ambush(helper,"fern");}

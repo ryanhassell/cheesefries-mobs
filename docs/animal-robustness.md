@@ -514,6 +514,22 @@ Seven of eight new cases failed before the patch. The intact fern control
 passed throughout. All 45 checks passed in the isolated hunting run,
 including Fabric's built-in check.
 
+## Dipper riverbed interruptions
+
+A late goal tick after `stop()` dereferenced a cleared spot at
+`Dipper.BedWalkGoal.tick`. The old dive could also move a bird after
+it boarded a boat, keep walking after injury, a change to a chick or a
+lost claim, and fly toward a drained bed. Picking the same spot twice
+released the newly renewed claim.
+
+The walk now closes once, releases only its own reservation and cancels
+only a flight still headed to its landing. The bird retains any newer
+escape flight. The tests use one stream cell with all eight neighboring
+spots reserved, forcing repeat selection without relying on chance.
+Nine cases failed before the change, including the null pointer. The
+normal dive and return control passed. All 55 checks passed afterward
+in the isolated 26.3 hunting run with Fabric's built-in check.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

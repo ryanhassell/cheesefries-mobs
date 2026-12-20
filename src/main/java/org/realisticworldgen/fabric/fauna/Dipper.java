@@ -234,27 +234,34 @@ public final class Dipper extends PerchBird implements SmallFauna {
     final class BedWalkGoal extends Goal {
         private enum Mode {FLY_IN,DOWN,WALK,UP}
         private Mode mode=Mode.FLY_IN;
-        private BlockPos spot,home;
+        private BlockPos spot,home,landing;
         private int wait,left,top;
-        private boolean over;
+        private boolean over=true;
         BedWalkGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
 
+        private boolean ready() {
+            return isAlive()&&!isBaby()&&!isPassenger()&&hurtTime<=0&&!nestBusy()&&mind().fear()<.2F;
+        }
         @Override public boolean canUse() {
-            if(level().isClientSide()||tickCount<restUntil||isBaby()||nestBusy()||flying()||hovering()||mind().fear()>=.2F) return false;
+            if(level().isClientSide()||tickCount<restUntil||!ready()||flying()||hovering()) return false;
             if(!songHours(level().getDefaultClockTime())||random.nextInt(40)!=0) return false;
             if(forage==null&&level() instanceof ServerLevel server) acquireForage(server);
             return forage!=null&&!forage.isEmpty();
         }
-        @Override public boolean canContinueToUse() {return !over&&isAlive();}
+        private boolean approaching() {
+            return mode==Mode.FLY_IN&&landing!=null&&landing.equals(flight().target());
+        }
+        @Override public boolean canContinueToUse() {return !over&&ready()&&(!flying()||approaching());}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
             over=false;mode=Mode.FLY_IN;wait=0;home=blockPosition();
             spot=DipperForage.claim(Spots.Claims.of(level()),getUUID(),forage.columns(),position0(),random,level().getGameTime());
-            if(spot==null) {over=true;return;}
+            if(spot==null||!level().hasChunkAt(spot)) {stop();return;}
             top=waterTop(level(),spot.getX(),spot.getY(),spot.getZ());
-            if(top==Integer.MIN_VALUE||Double.isNaN(bedFeet(level(),spot.getX(),top,spot.getZ()))) {over=true;return;}
+            if(top==Integer.MIN_VALUE||Double.isNaN(bedFeet(level(),spot.getX(),top,spot.getZ()))) {stop();return;}
+            landing=new BlockPos(spot.getX(),top+1,spot.getZ());
             if(near()) dive();
-            else flight().flyTo(new BlockPos(spot.getX(),top+1,spot.getZ()));
+            else flight().flyTo(landing);
         }
         private BlockPos position0() {return blockPosition();}
         /** On the ground within three blocks of the spot and no more than three off the water surface: it goes down from here. */
@@ -270,13 +277,17 @@ public final class Dipper extends PerchBird implements SmallFauna {
 
         @Override public void tick() {
             if(over) return;
+            if(!canContinueToUse()) {stop();return;}
             long now=level().getGameTime();
-            if(spot!=null&&tickCount%20==0) Spots.Claims.of(level()).refresh(spot,DipperForage.CLAIM,getUUID(),now);
+            if(mode!=Mode.UP&&(!level().hasChunkAt(spot)||!water(new BlockPos(spot.getX(),top,spot.getZ()))
+                    ||tickCount%20==0&&!Spots.Claims.of(level()).refresh(spot,DipperForage.CLAIM,getUUID(),now))) {
+                stop();return;
+            }
             switch(mode) {
                 case FLY_IN->{
                     if(++wait>300) {over=true;return;}
                     if(near()) dive();
-                    else if(!flying()&&wait>40) flight().flyTo(new BlockPos(spot.getX(),top+1,spot.getZ()));
+                    else if(!flying()&&wait>40) flight().flyTo(landing);
                 }
                 case DOWN->{
                     stepTo(spot.getX()+.5,spot.getZ()+.5,DIVE_SPEED,DIVE_SPEED);
@@ -307,9 +318,11 @@ public final class Dipper extends PerchBird implements SmallFauna {
         private void nextSpot(long now) {
             var old=spot;
             var next=DipperForage.claim(Spots.Claims.of(level()),getUUID(),forage.columns(),blockPosition(),random,now);
-            if(old!=null) Spots.Claims.of(level()).release(old,DipperForage.CLAIM,getUUID());
+            // A bird can pick its own cell again. In that case the renewed claim is the same claim.
+            if(old!=null&&!old.equals(next)) Spots.Claims.of(level()).release(old,DipperForage.CLAIM,getUUID());
+            spot=null;
             if(next==null) {mode=Mode.UP;return;}
-            int t=waterTop(level(),next.getX(),next.getY(),next.getZ());
+            int t=level().hasChunkAt(next)?waterTop(level(),next.getX(),next.getY(),next.getZ()):Integer.MIN_VALUE;
             if(t==Integer.MIN_VALUE||Double.isNaN(bedFeet(level(),next.getX(),t,next.getZ()))) {Spots.Claims.of(level()).release(next,DipperForage.CLAIM,getUUID());mode=Mode.UP;return;}
             spot=next;top=t;
         }
@@ -333,10 +346,13 @@ public final class Dipper extends PerchBird implements SmallFauna {
             fallDistance=0;
         }
         @Override public void stop() {
+            if(home==null) return;
+            over=true;
+            if(flying()&&approaching()) flight().stop();
             if(spot!=null) Spots.Claims.of(level()).release(spot,DipperForage.CLAIM,getUUID());
-            if(bedActive) {bedActive=false;if(home!=null&&!flying()) flight().flyTo(home);}
+            if(bedActive) {bedActive=false;if(ready()&&!flying()) flight().flyTo(home);}
             sync(0F);
-            spot=null;
+            spot=home=landing=null;
             restUntil=tickCount+restIn(random);
         }
     }
