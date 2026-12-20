@@ -25,6 +25,7 @@ public final class WildlifeJournal {
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/"+path);}
 
     public static void install() {
+        WildlifeChecklist.install(COMMON,ALL);
         ServerTickEvents.END_LEVEL_TICK.register(level->{
             for(var player:level.players()) {
                 if((player.tickCount+player.getId())%10==0) observe(level,player);
@@ -41,7 +42,7 @@ public final class WildlifeJournal {
         var ray=contact.getLocation().subtract(start);
         var hit=ProjectileUtil.getEntityHitResult(player,start,contact.getLocation(),
                 player.getBoundingBox().expandTowards(ray).inflate(1),
-                e->e.isPickable()&&e.isAlive()&&!e.isInvisibleTo(player),ray.lengthSqr());
+                e->observable(e)&&!e.isInvisibleTo(player),ray.lengthSqr());
         if(hit==null||!VanillaWildlife.managed(hit.getEntity().getType())) return;
         var mob=hit.getEntity();
         var path=BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
@@ -50,6 +51,11 @@ public final class WildlifeJournal {
             record(level,player,FIRST,"first");
             record(level,player,ALL,path);
         } else record(level,player,COMMON,path+"."+form);
+    }
+
+    // Ant trails are visible, but intentionally cannot be attacked or picked up.
+    static boolean observable(Entity entity) {
+        return entity.isAlive()&&(entity.isPickable()||entity instanceof AntTrail trail&&!trail.leaving());
     }
 
     static String form(String path,Entity mob) {

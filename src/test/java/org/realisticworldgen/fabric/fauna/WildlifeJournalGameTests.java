@@ -23,6 +23,7 @@ public class WildlifeJournalGameTests {
         for(var key:VanillaHabitats.ids()) {
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(id(key)).orElseThrow();
             var mob=type.create(level,EntitySpawnReason.COMMAND);
+            helper.assertTrue(WildlifeJournal.observable(mob),"not visible to observers "+key);
             mob.setUUID(new UUID(1,1));
             String form=WildlifeJournal.form(key,mob);
             helper.assertTrue(common.containsKey(key+"."+form),"missing field entry "+key+"."+form);
@@ -31,6 +32,28 @@ public class WildlifeJournalGameTests {
         }
         for(var key:rare.keySet()) helper.assertTrue(VanillaHabitats.ids().contains(key),"unknown rare "+key);
         for(var key:common.keySet()) helper.assertTrue(VanillaHabitats.ids().contains(key.split("\\.")[0]),"unknown "+key);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void visibleAntTrailsCountWithoutMakingThemAttackable(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        var pos=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,2,1)));
+        player.snapTo(pos,0,0);
+        player.setYHeadRot(0);
+        var ants=AntContent.TRAIL.create(level,EntitySpawnReason.COMMAND);
+        ants.snapTo(pos.add(0,player.getEyeHeight()-.01,2));
+        helper.assertTrue(level.addFreshEntity(ants),"ants added");
+        helper.assertTrue(VanillaWildlife.managed(ants.getType()),"managed ants");
+        helper.assertTrue(WildlifeJournal.observable(ants)&&!ants.isInvisibleTo(player),"ants visible");
+        try {
+            helper.assertFalse(ants.isPickable(),"leave interaction unchanged");
+            WildlifeJournal.observe(level,player);
+            var guide=level.getServer().getAdvancements().get(id("wildlife/field_guide"));
+            helper.assertTrue(player.getAdvancements().getOrStartProgress(guide)
+                    .getCriterion("harvester_ant.base").isDone(),"sighting of ants");
+        } finally {ants.discard();}
         helper.succeed();
     }
 
@@ -78,8 +101,12 @@ public class WildlifeJournalGameTests {
                 String last=entry==common?"black_bear.coat_1":"yak";
                 for(var key:keys) if(!key.equals(last)) data.award(entry,key);
                 helper.assertFalse(data.getOrStartProgress(entry).isDone(),"one missing form blocks completion");
+                helper.assertTrue(WildlifeChecklist.missing(player,entry.id()).equals(java.util.List.of(last)),
+                        "show the actual last missing variant");
+                if(entry==common)helper.assertTrue(WildlifeChecklist.label(last).equals("cinnamon"),"player-facing coat name");
                 helper.assertTrue(data.award(entry,last)&&data.getOrStartProgress(entry).isDone(),"last form completes collection");
                 helper.assertFalse(data.award(entry,last),"duplicate credit ignored");
+                helper.assertTrue(WildlifeChecklist.missing(player,entry.id()).isEmpty(),"completed list is empty");
             }
         } finally {
             mob.discard();
