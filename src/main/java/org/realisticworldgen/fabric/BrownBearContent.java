@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric;
 
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.biome.v1.ModificationPhase;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -10,6 +11,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.valueproviders.WeightedListInt;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -74,7 +79,11 @@ public final class BrownBearContent {
 
     /** Bears are FEW. A bear holds a range of several hundred blocks and a wood with a dozen of them in it would be a
      *  wood with no bears in it, because meeting one would stop meaning anything. */
-    static final int WEIGHT=3,LEAST=1,MOST=1;
+    static final int WEIGHT=3;
+
+    /** One adult alone (40%), with one cub (40%) or with twins (20%). Each member needs its own valid spawn. */
+    public static final IntProvider NATURAL_GROUP=new WeightedListInt(WeightedList.<IntProvider>builder()
+            .add(ConstantInt.of(1),2).add(ConstantInt.of(2),2).add(ConstantInt.of(3),1).build());
 
     /** The coarse filter: the biomes a bear can be rolled in at all. */
     static final java.util.List<ResourceKey<Biome>> WOODS=java.util.List.of(
@@ -99,10 +108,12 @@ public final class BrownBearContent {
     }
     /** The biome modification needs Fabric's mixins, so the initializer registers it separately. */
     public static void registerSpawns() {
-        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.FOREST,Biomes.BIRCH_FOREST,
-                Biomes.OLD_GROWTH_BIRCH_FOREST,Biomes.DARK_FOREST,Biomes.TAIGA,Biomes.OLD_GROWTH_PINE_TAIGA),
-                MobCategory.CREATURE,BLACK_BEAR,2,1,1);
-        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(WOODS),MobCategory.CREATURE,BROWN_BEAR,WEIGHT,LEAST,MOST);
+        BiomeModifications.create(id("black_bear")).add(ModificationPhase.ADDITIONS,BiomeSelectors.includeByKey(
+                Biomes.FOREST,Biomes.BIRCH_FOREST,Biomes.OLD_GROWTH_BIRCH_FOREST,Biomes.DARK_FOREST,
+                Biomes.TAIGA,Biomes.OLD_GROWTH_PINE_TAIGA),ctx->ctx.getMobSpawnSettings().addSpawn(
+                        MobCategory.CREATURE,new MobSpawnSettings.SpawnerData(BLACK_BEAR,NATURAL_GROUP),2));
+        BiomeModifications.create(id("brown_bear")).add(ModificationPhase.ADDITIONS,BiomeSelectors.includeByKey(WOODS),
+                ctx->ctx.getMobSpawnSettings().addSpawn(MobCategory.CREATURE,spawnerData(),WEIGHT));
     }
     public static void registerAttributes() {
         FabricDefaultAttributeRegistry.register(BLACK_BEAR,BrownBear.createAttributes());
@@ -110,6 +121,6 @@ public final class BrownBearContent {
     }
     /** Named so a test can hold the spawner entry the biome list gives without loading the biome registry. */
     public static MobSpawnSettings.SpawnerData spawnerData() {
-        return new MobSpawnSettings.SpawnerData(BROWN_BEAR,net.minecraft.util.valueproviders.UniformInt.of(LEAST,MOST));
+        return new MobSpawnSettings.SpawnerData(BROWN_BEAR,NATURAL_GROUP);
     }
 }

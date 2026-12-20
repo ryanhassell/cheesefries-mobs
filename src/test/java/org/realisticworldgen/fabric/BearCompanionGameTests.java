@@ -2,13 +2,18 @@ package org.realisticworldgen.fabric;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -16,13 +21,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LocalMobCapCalculator;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.VanillaWildlife;
+import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.RaidNestGoal;
+import org.realisticworldgen.fabric.season.Seasons;
 
 import java.util.List;
 
@@ -55,6 +66,105 @@ public class BearCompanionGameTests {
         var copy=type.create(level,EntitySpawnReason.LOAD);
         copy.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
         return copy;
+    }
+
+    @GameTest
+    public void naturalFamilyWeights(GameTestHelper helper) {
+        var registry=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
+        var forest=registry.getOrThrow(Biomes.FOREST).value().getAttributes().applyModifier(spawns,spawns.defaultValue())
+                .getMobsToSpawn(MobCategory.CREATURE);
+        var extra=VanillaWildlife.biomeChoices("dappled_forest",MobCategory.CREATURE,WeightedList.of(),true);
+        for(var type:SPECIES) for(var entries:List.of(forest,extra)) {
+            var matches=entries.unwrap().stream().filter(entry->entry.value().type()==type).toList();
+            helper.assertTrue(matches.size()==1,"one spawn entry per species");
+            var entry=matches.getFirst();
+            int weight=entries==extra?1:type==BrownBearContent.BROWN_BEAR?3:2;
+            helper.assertTrue(entry.weight()==weight,"unchanged species weight");
+            var random=RandomSource.create(87341L);
+            int[] sizes=new int[4];
+            for(int i=0;i<10000;i++) sizes[entry.value().count().sample(random)]++;
+            helper.assertTrue(sizes[0]==0&&Math.abs(sizes[1]-4000)<150&&Math.abs(sizes[2]-4000)<150
+                    &&Math.abs(sizes[3]-2000)<150,"solo / single cub / twins "+java.util.Arrays.toString(sizes));
+        }
+        helper.succeed();
+    }
+
+    private static int creatures(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var chunk=level.getChunkAt(helper.absolutePos(CENTER));
+        return NaturalSpawner.createState(289,level,(key,consumer)->consumer.accept(chunk),
+                new LocalMobCapCalculator(level.getChunkSource().chunkMap)).getMobCategoryCounts().getInt(MobCategory.CREATURE);
+    }
+
+    @GameTest
+    public void wildPacksCountAndRememberTheirMother(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(at);
+        for(var type:SPECIES) for(var reason:List.of(EntitySpawnReason.NATURAL,EntitySpawnReason.CHUNK_GENERATION)) {
+            int before=creatures(helper);
+            var sow=type.create(level,reason);
+            sow.snapTo(at);
+            var difficulty=level.getCurrentDifficultyAt(sow.blockPosition());
+            boolean generation=reason==EntitySpawnReason.CHUNK_GENERATION;
+            if(generation) helper.assertTrue(sow.prepareGeneratedFamily(null,3),"generated adult");
+            var group=sow.finalizeSpawn(level,difficulty,reason,null);
+            if(generation) helper.assertTrue(load(helper,type,save(sow)).isFemale(),"mother saved before cubs");
+            helper.assertTrue(!sow.isBaby()&&!sow.isTame()&&level.addFreshEntity(sow),"wild adult");
+            var first=type.create(level,reason);
+            var second=type.create(level,reason);
+            for(var cub:List.of(first,second)) {
+                if(generation) {
+                    cub.snapTo(cub==first?at:first.position());
+                    helper.assertFalse(cub.prepareGeneratedFamily(group,3),"retry occupied family position");
+                    cub.snapTo(at.add(1,5,0));
+                    helper.assertFalse(cub.prepareGeneratedFamily(group,3),"retry steep drop");
+                }
+                cub.snapTo(at.add(cub==first?-1:1,0,0));
+                helper.assertTrue(cub.checkSpawnObstruction(level)&&(!generation||cub.prepareGeneratedFamily(group,3)),"clear spot");
+                group=cub.finalizeSpawn(level,difficulty,reason,group);
+                helper.assertTrue(cub.isBaby()&&!cub.isTame()&&cub.getAge()==BrownBear.cubSpawnAge(
+                        Seasons.localPhase(level,cub.blockPosition()))&&level.addFreshEntity(cub),"seasonal wild cub");
+                var data=save(cub);
+                helper.assertTrue(data.getStringOr("Mother","").equals(sow.getUUID().toString()),"saved family bond");
+                var restored=load(helper,type,data);
+                restored.snapTo(at.add(8,0,0));
+                helper.assertTrue(restored.getGoalSelector().getAvailableGoals().stream()
+                        .anyMatch(goal->goal.getGoal() instanceof FollowMotherGoal follow&&follow.canUse()),"find mother on reload");
+            }
+            helper.assertTrue(creatures(helper)==before+3,"one creature charge per bear, no extra litter");
+            helper.assertTrue(sow.isFemale()&&sow.provoked(player)==BrownBear.Provocation.CUB,"mother guards cubs");
+            first.discard();second.discard();sow.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlyWildNaturalGroupsHaveCubs(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var difficulty=level.getCurrentDifficultyAt(helper.absolutePos(CENTER));
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        int before=creatures(helper);
+        for(var type:SPECIES) {
+            for(var reason:List.of(EntitySpawnReason.SPAWN_ITEM_USE,EntitySpawnReason.COMMAND,EntitySpawnReason.BREEDING,
+                    EntitySpawnReason.LOAD,EntitySpawnReason.NATURAL)) {
+                var sow=type.create(level,EntitySpawnReason.NATURAL);
+                sow.snapTo(at);
+                var group=sow.finalizeSpawn(level,difficulty,EntitySpawnReason.NATURAL,null);
+                var bear=type.create(level,reason);
+                bear.snapTo(at);
+                if(reason==EntitySpawnReason.NATURAL) bear.tame(owner);
+                if(reason==EntitySpawnReason.BREEDING) bear.setBaby(true);
+                bear.finalizeSpawn(level,difficulty,reason,group);
+                helper.assertTrue(bear.isBaby()==(reason==EntitySpawnReason.BREEDING)
+                        &&!save(bear).contains("Mother"),"no wild adoption for "+reason);
+            }
+        }
+        helper.assertTrue(creatures(helper)==before,"finalizeSpawn never inserts extra bears");
+        helper.succeed();
     }
 
     @GameTest

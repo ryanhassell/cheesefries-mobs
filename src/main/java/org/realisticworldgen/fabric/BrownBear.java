@@ -1224,30 +1224,43 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     /** The cub's own sounds are already a cub's; no more pitch is added on top of them. */
     @Override public float getVoicePitch() {return .94F+random.nextFloat()*.12F;}
 
-    /** A sow with cubs, one bear in three: one cub, two (most often), or three, which is a brown bear's litter. */
+    /** Keep one adult per natural pack. Disable AgeableMob's independent baby roll. */
+    private static final class WildFamily extends AgeableMobGroupData {
+        final BrownBear sow;
+        WildFamily(BrownBear sow) {super(false);this.sow=sow;}
+    }
+
+    /** A protochunk serializes the adult immediately and cannot see earlier members in collision queries.
+     *  Record her sex before that save and let worldgen retry occupied or cliff-separated spots. */
+    public boolean prepareGeneratedFamily(SpawnGroupData group,int count) {
+        if(group==null&&count>1&&!isTame()&&!isBaby()) setFemale(true);
+        if(!(group instanceof WildFamily family)) return true;
+        var sow=family.sow;
+        if(sow.distanceToSqr(this)>12*12||Math.abs(sow.getY()-getY())>3
+                ||sow.getBoundingBox().intersects(getBoundingBox())) return false;
+        for(var sibling:sow.cubsSeen) if(sibling.getBoundingBox().intersects(getBoundingBox())) return false;
+        return true;
+    }
+
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
                                                   EntitySpawnReason reason,SpawnGroupData data) {
+        boolean wild=(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION)
+                &&!isTame()&&!isBaby();
+        if(wild&&data==null) data=new WildFamily(this);
         var result=super.finalizeSpawn(level,difficulty,reason,data);
         float at=Seasons.localPhase(level,blockPosition());
         // Condition follows the season it was spawned in: a bear met in October is fat and one met in April is not.
         condition=Math.clamp(.30F+.55F*Year.autumn(at)+.25F*Year.summer(at),.18F,.95F);
         belly=.35F+random.nextFloat()*.6F;
         home=blockPosition();
-        entityData.set(CONDITION,(byte)Math.round(condition*100));
-        if(reason==EntitySpawnReason.NATURAL&&!isBaby()&&random.nextInt(3)==0) {
-            int litter=litterOf(random.nextInt(20));
-            setFemale(true);
-            for(int i=0;i<litter;i++) {
-                var cub=familyType().create(level.getLevel(),EntitySpawnReason.NATURAL);
-                if(cub==null) continue;
-                cub.setBaby(true);
-                // A natural-spawn cub stays a cub until the second spring, like a born one (5.1), not for a day.
-                cub.setAge(cubSpawnAge(at));
-                cub.snapTo(getX()+(i-1)*.6,getY(),getZ()+.4,getYRot(),0);
-                adopt(cub);
-                level.addFreshEntity(cub);
-            }
+        // Only turn a successfully placed pack member into a cub. NaturalSpawner counts each one normally.
+        if(wild&&data instanceof WildFamily family&&family.getGroupSize()<=3&&family.sow!=this
+                &&family.sow.getType()==getType()&&!family.sow.isTame()&&!family.sow.isBaby()) {
+            family.sow.setFemale(true);
+            setAge(cubSpawnAge(at));
+            family.sow.adopt(this);
         }
+        entityData.set(CONDITION,(byte)Math.round(condition*100));
         return result;
     }
 

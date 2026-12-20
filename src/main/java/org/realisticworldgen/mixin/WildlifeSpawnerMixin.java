@@ -12,10 +12,12 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.MobSpawnSettings;
+import org.realisticworldgen.fabric.BrownBear;
 import org.realisticworldgen.fabric.fauna.VanillaWildlife;
 import org.realisticworldgen.fabric.mob.WaterSpawn;
 import org.spongepowered.asm.mixin.Mixin;
@@ -55,6 +57,14 @@ abstract class WildlifeSpawnerMixin {
     private static boolean cheesefries$habitat(EntityType<?> type,ServerLevelAccessor level,EntitySpawnReason reason,
             BlockPos pos,RandomSource random,Operation<Boolean> original) {
         return VanillaWildlife.rules(type,level,reason,pos,random,()->original.call(type,level,reason,pos,random));
+    }
+
+    @WrapOperation(method="spawnMobsForChunkGeneration",at=@At(value="INVOKE",
+            target="Lnet/minecraft/world/entity/Mob;checkSpawnObstruction(Lnet/minecraft/world/level/LevelReader;)Z"))
+    private static boolean cheesefries$bearFamily(Mob mob,LevelReader level,Operation<Boolean> original,
+                                                  @Local SpawnGroupData group,@Local(ordinal=2) int count) {
+        // The first two ints are the chunk's minimum X and Z. The third is the sampled pack size.
+        return original.call(mob,level)&&(!(mob instanceof BrownBear bear)||bear.prepareGeneratedFamily(group,count));
     }
 
     @WrapOperation(method="isValidPositionForMob",at=@At(value="INVOKE",
