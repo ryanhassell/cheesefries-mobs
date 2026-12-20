@@ -33,6 +33,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -274,7 +276,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
      *  a forest; sand, gravel and mud hold clams; any other rock hides a crab or a mussel under it. */
     @Override public Prey prey(ServerLevel level,BlockPos floor) {
         var state=level.getBlockState(floor);
-        if(state.is(KelpForestContent.SEA_URCHIN)) return Prey.URCHIN;
+        if(state.is(KelpForestContent.SEA_URCHIN)) return level.getGameRules().get(GameRules.MOB_GRIEFING)?Prey.URCHIN:null;
         // SF2-40: a starfish or an octopus on the floor is a better meal than whatever the floor is made of.
         var meal=floorMeal(level,floor);
         if(meal!=null) return mealPrey(meal);
@@ -311,23 +313,34 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
      *  paws. A taken meal is discarded (no drop), eaten from the paws as an urchin, and counted by the food web. */
     public void takeMeal(Level level,BlockPos floor,Prey prey) {
         var meal=floorMeal(level,floor);
-        if(meal==null||mealPrey(meal)!=prey) {setWork(Act.RISE);setPrey(Prey.NONE);return;}
+        if(meal==null||mealPrey(meal)!=prey||meal.isPassenger()||distanceToSqr(meal)>2.5*2.5||!hasLineOfSight(meal)) {
+            setWork(Act.RISE);setPrey(Prey.NONE);return;
+        }
         if(meal instanceof org.realisticworldgen.fabric.fauna.Starfish star) star.taken(this);else meal.discard();
         org.realisticworldgen.fabric.fauna.FoodWeb.ate(this,meal);
         setWork(Act.RISE);
         setPrey(prey);
         playSound(AtmosphereContent.voice("otter","squeak"),.4F,1.4F);
     }
+    static boolean harvestUrchin(boolean griefing,boolean present,java.util.function.BooleanSupplier remove) {
+        return griefing&&present&&remove.getAsBoolean();
+    }
     @Override public void take(ServerLevel level,BlockPos floor,Prey prey) {
         if(prey==Prey.STARFISH||prey==Prey.OCTOPUS) {takeMeal(level,floor,prey);return;}
-        if(prey==Prey.URCHIN&&level.getBlockState(floor).is(KelpForestContent.SEA_URCHIN)) {
-            level.destroyBlock(floor,false);
-            if(random.nextInt(3)==0&&level.getFluidState(floor).is(FluidTags.WATER)
-                    &&level.getBlockState(floor.below()).isFaceSturdy(level,floor.below(),Direction.UP))
-                level.setBlock(floor,Blocks.KELP_PLANT.defaultBlockState(),3);
+        if(prey==Prey.URCHIN) {
+            if(!harvestUrchin(level.getGameRules().get(GameRules.MOB_GRIEFING),
+                    level.getBlockState(floor).is(KelpForestContent.SEA_URCHIN),()->level.destroyBlock(floor,false))) {
+                setWork(Act.RISE);setPrey(Prey.NONE);return;
+            }
+            var kelp=Blocks.KELP.defaultBlockState();
+            if(random.nextInt(3)==0&&level.getBlockState(floor).is(Blocks.WATER)
+                    &&level.getFluidState(floor).isSourceOfType(Fluids.WATER)&&kelp.canSurvive(level,floor))
+                level.setBlock(floor,kelp,3);
         }
         if(prey==Prey.CRAB) {
-            var crabs=level.getEntities(this,getBoundingBox().inflate(2.5),e->e instanceof Crab&&e.isInWater());
+            var crabs=level.getEntities(this,getBoundingBox().inflate(2.5),e->e instanceof Crab crab
+                    &&crab.isAlive()&&crab.isInWater()&&!crab.hasCustomName()&&!crab.isPersistenceRequired()
+                    &&!crab.isPassenger()&&!crab.isLeashed()&&distanceToSqr(crab)<=2.5*2.5&&hasLineOfSight(crab));
             if(!crabs.isEmpty()) crabs.getFirst().discard();
         }
         var ground=level.getBlockState(prey==Prey.URCHIN?floor.below():floor);
@@ -481,7 +494,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
     /** The empty shell. It goes to the floor under the otter, or one in {@link #ASHORE} a few blocks toward the shallower
      *  side, and it gathers: a shell laid on shells adds to them, so a raft that has fed all day leaves a bed of them. */
     void dropShell() {
-        if(!(level() instanceof ServerLevel server)) return;
+        if(!(level() instanceof ServerLevel server)||!server.getGameRules().get(GameRules.MOB_GRIEFING)) return;
         int x=Mth.floor(getX()),z=Mth.floor(getZ());
         if(random.nextInt(ASHORE)==0) {
             int[] best=null;double high=Double.NEGATIVE_INFINITY;
@@ -502,14 +515,18 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
             if(shells<SeaShellsBlock.MAX) server.setBlock(pos,state.setValue(SeaShellsBlock.SHELLS,shells+1),3);
             return;
         }
-        if(!state.isAir()&&!state.getFluidState().is(FluidTags.WATER)) return;
+        if(!shellSpace(state)) return;
         // Waterlogged in STANDING water only: in a running block it would make a source where the water ran.
         var shells=SeaShellsBlock.laid(1,state.getFluidState().isSourceOfType(Fluids.WATER),random);
         if(shells.canSurvive(level(),pos)) server.setBlock(pos,shells,3);
     }
+    static boolean shellSpace(BlockState state) {
+        return state.isAir()||state.is(Blocks.WATER)&&state.getFluidState().isSourceOfType(Fluids.WATER);
+    }
     /** The first free block over the bed under a column, walked down from the otter, or none within a dive of it. */
     private int bedAt(int x,int z) {
         var cursor=new BlockPos.MutableBlockPos();
+        if(!level().isLoaded(cursor.set(x,getBlockY(),z))) return Integer.MIN_VALUE;
         for(int y=Mth.floor(getY());y>getY()-DEEPEST;y--) {
             var state=level().getBlockState(cursor.set(x,y,z));
             if(state.is(SeaOtterContent.SEA_SHELLS)) return y;
