@@ -621,6 +621,22 @@ public class FormLifecycleGameTests {
         released.discard();
     }
 
+    @GameTest public void rescuedPiebaldBeaverKeepsItsSighting(GameTestHelper helper) {
+        BeaverSightingChecks.rescue(helper,true);
+    }
+    @GameTest public void rescuedOrdinaryBeaverKeepsItsSighting(GameTestHelper helper) {
+        BeaverSightingChecks.rescue(helper,false);
+    }
+    @GameTest public void lodgeCannotReadmitADiscardedBeaver(GameTestHelper helper) {
+        BeaverSightingChecks.staleEntry(helper);
+    }
+    @GameTest public void replacedLodgeCannotSwallowAResident(GameTestHelper helper) {
+        BeaverSightingChecks.replaced(helper);
+    }
+    @GameTest public void beaverKitGrowsWithoutAnotherSighting(GameTestHelper helper) {
+        BeaverSightingChecks.breed(helper);
+    }
+
     @GameTest
     public void oneFullLodgePaysOnlyOnePairOfShears(GameTestHelper helper) {
         var level=helper.getLevel();

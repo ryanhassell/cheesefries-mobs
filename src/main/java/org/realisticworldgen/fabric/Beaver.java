@@ -34,6 +34,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.DifficultyInstance;
+import org.realisticworldgen.fabric.fauna.RareCoat;
 import org.realisticworldgen.fabric.mob.GnawTreeGoal;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
@@ -650,6 +651,11 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        // Only the lodge writes this flag. Ordinary saves and legacy residents keep their own ID.
+        var id=getUUID();
+        boolean piebald=RareCoat.present(id);
+        boolean stored=input.getBooleanOr(BeaverLodgeBlockEntity.LODGED_PIEBALD,piebald);
+        if(stored!=piebald) setUUID(RareCoat.forRelease(id,stored));
         int x=input.getIntOr("DamX",Integer.MIN_VALUE);
         if(x==Integer.MIN_VALUE) site=null;
         else {
