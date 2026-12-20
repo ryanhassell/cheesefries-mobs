@@ -466,7 +466,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
                 calf.snapTo(getX()+.8,getY(),getZ()+.4,getYRot(),0);
                 calf.mother=getUUID();calf.motherSeen=this;
                 LandStock.inherit(this,null,calf);
-                level.addFreshEntity(calf);
+                if(!LandStock.deferYoung(this,calf))level.addFreshEntity(calf);
             }
         }
         return result;

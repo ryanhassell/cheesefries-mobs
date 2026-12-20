@@ -121,6 +121,16 @@ class SpawnPressureTests {
         assertTrue(LandStock.plan(rows,counts,eligible,false,0,AT,probe,random).isEmpty());
     }
 
+    @Test void dependentYoungNeedSpeciesAndAreaRoomAfterTheirParent() {
+        for(String name:List.of("walrus","giant anteater","lynx")) {
+            var row=LandStock.rows().stream().filter(r->r.name().equals(name)).findFirst().orElseThrow();
+            assertTrue(LandStock.fitsYoung(row,new int[]{1,LandStock.AREA_LIMIT-2},0),name);
+            assertFalse(LandStock.fitsYoung(row,new int[]{1,LandStock.AREA_LIMIT-1},0),name);
+            assertFalse(LandStock.fitsYoung(row,new int[]{Math.max(2,row.most()),0},0),name);
+            if(name.equals("giant anteater"))assertEquals(0,LandStock.wanted(row,1,10),"second adult");
+        }
+    }
+
     @Test void ledgerStillBoundsTravellingOwnersAndDoesNotCountEachSpeciesAsAPool() {
         SmallFaunaBudget.registerPools();
         var pools=StockBudget.pools();

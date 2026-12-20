@@ -797,9 +797,41 @@ public final class LandStock {
         for(var placement:plans) put(level,player,placement,random);
     }
 
+    /** A natural group can roll a dependent during finalizeSpawn. Only custom stock defers that
+     * addition until the planned adults are present and the remaining room is known. */
+    private record Family(Mob parent,List<Mob> young) {}
+    private static final ScopedValue<Family> FAMILY=ScopedValue.newInstance();
+
+    public static boolean deferYoung(Mob parent,Mob child) {
+        if(!FAMILY.isBound()||FAMILY.get().parent()!=parent)return false;
+        FAMILY.get().young().add(child);
+        return true;
+    }
+
+    static boolean fitsYoung(Row row,int[] counts,int index) {
+        // The solitary anteater row admits one adult. Its dependent is allowed alongside it,
+        // never in place of a second adult or beyond the shared ceiling.
+        int limit=row.name().equals("giant anteater")?2:row.most();
+        return fits(counts,index,limit,1);
+    }
+
+    private static void addYoung(ServerLevel level,ServerPlayer owner,Row row,Mob child) {
+        if(STOCK.live(level,owner.getUUID()).room()==0)return;
+        var at=owner.blockPosition();
+        int index=index().get(child.getType());
+        if(!area(at).intersects(child.getBoundingBox())||!fitsYoung(row,count(level,at),index))return;
+        for(var peer:level.players()) {
+            var other=peer.blockPosition();
+            if(!peer.isAlive()||peer.isSpectator()||other.equals(at))continue;
+            if(area(other).intersects(child.getBoundingBox())&&!fitsYoung(row,count(level,other),index))return;
+        }
+        if(level.addFreshEntity(child))STOCK.add(level,owner.getUUID(),child);
+    }
+
     @SuppressWarnings({"unchecked","rawtypes"})
     private static void put(ServerLevel level,ServerPlayer player,Placement placement,RandomSource random) {
         var type=(EntityType)placement.row().type().get();
+        var families=new ArrayList<Family>();
         chain(placement.cells(),(BiFunction<BlockPos,SpawnGroupData,SpawnGroupData>)(cell,data)->{
             if(!(type.create(level,EntitySpawnReason.NATURAL) instanceof Mob mob)) return data;
             mob.snapTo(cell.getX()+.5,cell.getY(),cell.getZ()+.5,random.nextFloat()*360,0);
@@ -807,15 +839,19 @@ public final class LandStock {
                 mob.discard();
                 return data;
             }
-            // The tag goes on BEFORE finalizeSpawn, so an extra entity a NATURAL finalizeSpawn makes (a walrus calf) can
-            // read it and inherit it.
+            // A dependent must see its parent's tag before finalizeSpawn.
             mob.addTag(TAG);
-            var next=mob.finalizeSpawn(level,level.getCurrentDifficultyAt(cell),EntitySpawnReason.NATURAL,data);
+            var family=new Family(mob,new ArrayList<>(1));
+            var next=ScopedValue.where(FAMILY,family).call(()->
+                    mob.finalizeSpawn(level,level.getCurrentDifficultyAt(cell),EntitySpawnReason.NATURAL,data));
             level.addFreshEntityWithPassengers(mob);
-            if(mob.isRemoved()) return data;
+            if(mob.isRemoved()||level.getEntity(mob.getUUID())!=mob) return data;
             STOCK.add(level,player.getUUID(),mob);
+            if(!family.young().isEmpty())families.add(family);
             return next;
         });
+        for(var family:families)if(family.parent().isAlive())
+            for(var child:family.young())addYoung(level,player,placement.row(),child);
     }
 
     /** The probe over a real level. */
