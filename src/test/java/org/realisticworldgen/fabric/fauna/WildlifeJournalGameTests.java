@@ -58,6 +58,52 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void twoObserversShareASightingButNeverProgress(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var registry=level.getServer().getAdvancements();
+        var common=registry.get(id("wildlife/field_guide"));
+        var rare=registry.get(id("wildlife/rare_sightings"));
+        var first=registry.get(id("wildlife/one_in_a_thousand"));
+        var a=helper.makeMockServerPlayerInLevel();
+        var b=helper.makeMockServerPlayerInLevel();
+        var from=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1,2,1)));
+        a.snapTo(from,0,0);
+        a.setYHeadRot(0);
+        b.snapTo(from.add(3,0,3),90,0);
+        b.setYHeadRot(90);
+        var type=BuiltInRegistries.ENTITY_TYPE.getOptional(id("beaver")).orElseThrow();
+        var distant=type.create(level,EntitySpawnReason.COMMAND);
+        var near=type.create(level,EntitySpawnReason.COMMAND);
+        distant.setUUID(new UUID(8451,1000));
+        near.setUUID(new UUID(8451,1001));
+        distant.snapTo(from.add(0,a.getEyeHeight()-.2,3));
+        near.snapTo(from.add(0,a.getEyeHeight()-.2,1.5));
+        try {
+            helper.assertTrue(level.addFreshEntity(distant)&&level.addFreshEntity(near),"both beavers placed");
+            var pa=a.getAdvancements();
+            var pb=b.getAdvancements();
+            WildlifeJournal.observe(level,a);
+            helper.assertTrue(pa.getOrStartProgress(common).getCriterion("beaver.base").isDone(),"nearest ordinary animal");
+            helper.assertFalse(pa.getOrStartProgress(first).isDone(),"nearer animal hides the rare one");
+            helper.assertFalse(pb.getOrStartProgress(common).hasProgress(),"no shared ordinary progress");
+            WildlifeJournal.observe(level,b);
+            helper.assertTrue(pb.getOrStartProgress(first).isDone()
+                    &&pb.getOrStartProgress(rare).getCriterion("beaver").isDone(),"second observer sees rare animal from the side");
+            helper.assertFalse(pa.getOrStartProgress(rare).hasProgress()||pa.getOrStartProgress(first).isDone(),
+                    "no shared rare progress");
+            near.discard();
+            WildlifeJournal.observe(level,a);
+            helper.assertTrue(pa.getOrStartProgress(first).isDone()
+                    &&pa.getOrStartProgress(rare).getCriterion("beaver").isDone(),"both can earn credit from one individual");
+            helper.assertFalse(pb.getOrStartProgress(common).hasProgress(),"rare never counts as ordinary");
+        } finally {
+            near.discard();
+            distant.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void lookingThroughAWallDoesNotCount(GameTestHelper helper) {
         var level=helper.getLevel();
         var registry=level.getServer().getAdvancements();
