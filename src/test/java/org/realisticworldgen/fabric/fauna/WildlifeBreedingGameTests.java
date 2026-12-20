@@ -4,19 +4,89 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.HermitCrab;
+import org.realisticworldgen.fabric.SeaOtterContent;
+import org.realisticworldgen.fabric.SeaShellsBlock;
+import org.realisticworldgen.fabric.ShoreLife;
 
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    private static HermitCrab beginSwap(GameTestHelper helper,BlockPos at) {
+        var level=helper.getLevel();
+        var crab=ShoreLife.HERMIT_CRAB.create(level,EntitySpawnReason.COMMAND);
+        var data=new CompoundTag();
+        data.putInt("Body",2);
+        crab.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        crab.snapTo(Vec3.atBottomCenterOf(at));
+        crab.getGoalSelector().removeAllGoals(goal->true); // Keep the crab at the shell during the swap.
+        for(int i=0;i<HermitCrab.REACH_TICKS+2;i++)crab.aiStep();
+        helper.assertTrue(crab.working()==HermitCrab.Work.SWAP,"crab began changing shells");
+        return crab;
+    }
+
+    @GameTest
+    public void hermitCrabNeedsTheShellAtTheEndOfTheSwap(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        level.setBlockAndUpdate(at.below(),Blocks.SAND.defaultBlockState());
+        for(boolean removed:new boolean[]{true,false}) {
+            var shells=new ItemEntity(level,at.getX()+.5,at.getY(),at.getZ()+.5,new ItemStack(SeaOtterContent.SEA_SHELL,2));
+            helper.assertTrue(level.addFreshEntity(shells),"dropped two shells");
+            try {
+                var crab=beginSwap(helper,at);
+                if(removed)shells.discard();
+                for(int i=0;i<HermitCrab.SWAP_TICKS;i++)crab.aiStep();
+                helper.assertTrue(crab.working()==HermitCrab.Work.WANDER,"swap ended");
+                if(removed) {
+                    helper.assertTrue(crab.shell()==1&&level.isEmptyBlock(at),"missing shell leaves the old shell on the crab");
+                } else {
+                    helper.assertTrue(crab.shell()==2&&shells.getItem().getCount()==1,"one shell taken");
+                    helper.assertTrue(level.getBlockState(at).is(SeaOtterContent.SEA_SHELLS),"old shell laid down");
+                }
+            } finally {
+                if(!shells.isRemoved())shells.discard();
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void hermitCrabLeavesADepletedShellBedAlone(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        var bed=at.east();
+        level.setBlockAndUpdate(at.below(),Blocks.SAND.defaultBlockState());
+        level.setBlockAndUpdate(bed.below(),Blocks.SAND.defaultBlockState());
+        var pair=SeaShellsBlock.laid(2,false,level.getRandom());
+        level.setBlockAndUpdate(bed,pair);
+        var crab=beginSwap(helper,at);
+        var lastShell=SeaShellsBlock.laid(1,false,level.getRandom());
+        level.setBlockAndUpdate(bed,lastShell);
+        for(int i=0;i<HermitCrab.SWAP_TICKS;i++)crab.aiStep();
+        helper.assertTrue(crab.shell()==1&&level.isEmptyBlock(at),"kept the old shell");
+        helper.assertTrue(level.getBlockState(bed)==lastShell,"left the smaller shell in place");
+        level.setBlockAndUpdate(bed,pair);
+        crab=beginSwap(helper,at);
+        for(int i=0;i<HermitCrab.SWAP_TICKS;i++)crab.aiStep();
+        helper.assertTrue(crab.shell()==2&&level.getBlockState(bed).getValue(SeaShellsBlock.SHELLS)==1,
+                "a full bed supplies exactly one shell");
+        helper.succeed();
+    }
+
     @GameTest
     public void leafcuttersLoseTheirSharedLeafBetweenGoalChecks(GameTestHelper helper) {
         var level=helper.getLevel();
