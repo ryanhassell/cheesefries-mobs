@@ -120,7 +120,8 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
 
         // Float near the surface with the wings level. The crown breaks the
         // water on each breath, followed by the back and then the flukes.
-        body.y=CRUISE_Y-SURFACE_LIFT*.30F*rise-3.5F*exhale-SCALE*power*sample(HEAVE,cycle);
+        float surface=SURFACE_LIFT*.30F+CetaceanMotion.surfaceCorrection(s,BOX,Whale.SURFACED);
+        body.y=CRUISE_Y-surface*rise-3.5F*exhale-SCALE*power*sample(HEAVE,cycle);
         body.xRot=steer+.35F*dive-1.02F*bow-.57F*lunge-.07F*exhale-DEG*power*sample(CHEST,cycle);
         body.yRot=10*DEG*turn;
         body.zRot=-BANK*turn+ROLL*side+twist+.18F*lunge;
@@ -163,5 +164,6 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         wristRight.zRot=DEG*sample(TIP_R,cycle)+.15F*turn+.21F*spread;
         wristLeft.zRot=DEG*sample(TIP_L,cycle)+.15F*turn-.21F*spread-.26F*slap;
         clearance.apply(body,0);
+        CetaceanMotion.scaleCalf(body,s.ageScale);
     }
 }

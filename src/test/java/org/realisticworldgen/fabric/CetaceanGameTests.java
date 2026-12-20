@@ -211,6 +211,90 @@ public class CetaceanGameTests {
         helper.succeed();
     }
 
+    private static CompoundTag save(Cetacean animal) {
+        var output=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,animal.registryAccess());
+        animal.saveWithoutId(output);
+        return output.buildResult();
+    }
+
+    private static void reload(Cetacean animal,CompoundTag data) {
+        animal.load(TagValueInput.create(ProblemReporter.DISCARDING,animal.registryAccess(),data));
+    }
+
+    @GameTest
+    public void calfGrowthSurvivesReloadAndRestoresAdultCollision(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3)).above(24);
+        for(var type:java.util.List.of(GreatWhales.WHALE,GreatWhales.ORCA)) {
+            var young=type.create(level,EntitySpawnReason.BREEDING);
+            young.snapTo(Vec3.atBottomCenterOf(at));
+            young.setNoAi(true);
+            float adult=young.getBbWidth();
+            young.setAge(-24000);
+            helper.assertTrue(young.isBaby()&&young.getAgeScale()==.5F,"ageable newborn "+type);
+            helper.assertTrue(young.getScale()==1,"no second reduction by attribute");
+            if(young instanceof Orca orca) helper.assertTrue(orca.learner(),"newborn watches the pod");
+            var data=save(young);
+            if(young instanceof Whale) helper.assertTrue(data.getLongOr("WhaleAge",-1)==0,"newborn lifespan starts at zero");
+            var copy=type.create(level,EntitySpawnReason.LOAD);
+            reload(copy,data);
+            boolean whale=copy instanceof Whale;
+            helper.assertTrue(copy.getAge()==-24000&&copy.isBaby(),"growth saved "+type);
+            helper.assertTrue(Math.abs(copy.getBbWidth()-(whale?1.8F:1.1F))<.001F
+                    &&Math.abs(copy.getBbHeight()-(whale?1.8F:.9F))<.001F,"calf dimensions "+type);
+            var ceiling=at.above(whale?2:1);
+            try {
+                level.setBlock(ceiling,Blocks.STONE.defaultBlockState(),18);
+                helper.assertTrue(level.noCollision(copy,copy.getBoundingBox()),"calf fits below shelf");
+                copy.setAge(-1);
+                copy.aiStep();
+                copy.snapTo(Vec3.atBottomCenterOf(at));
+                helper.assertTrue(!copy.isBaby()&&copy.getBbWidth()==adult,"growth updates the box");
+                helper.assertFalse(level.noCollision(copy,copy.getBoundingBox()),"adult too tall for shelf");
+            } finally {
+                level.setBlock(ceiling,Blocks.AIR.defaultBlockState(),18);
+            }
+            copy.setAge(6000);
+            reload(young,save(copy));
+            helper.assertTrue(!young.isBaby()&&young.getAge()==6000,"parent cooldown survives reload");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void oldLifetimesAndGrowingTagsMigrateOnce(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var adult=GreatWhales.WHALE.create(level,EntitySpawnReason.COMMAND);
+        var data=save(adult);
+        data.remove("WhaleAge");
+        data.putLong("Age",87654L);
+        data.putLong("Lifespan",Whale.OLD_AGE);
+        var copy=GreatWhales.WHALE.create(level,EntitySpawnReason.LOAD);
+        reload(copy,data);
+        helper.assertTrue(copy.getAge()==0&&!copy.isBaby(),"legacy lifetime is not a breeding cooldown");
+        var migrated=save(copy);
+        helper.assertTrue(migrated.getLongOr("WhaleAge",-1)==87654L
+                &&migrated.getLongOr("Lifespan",-1)==Whale.OLD_AGE,"lifetime and death threshold retained");
+        for(var type:java.util.List.of(GreatWhales.WHALE,GreatWhales.ORCA)) {
+            var animal=type.create(level,EntitySpawnReason.COMMAND);
+            var tag="cf_growing_"+(level.getGameTime()+321);
+            animal.addTag(tag);
+            animal.addTag("cf_growing_other");
+            var old=save(animal);
+            old.remove("WhaleAge");
+            old.putLong("Age",12345L);
+            var calf=type.create(level,EntitySpawnReason.LOAD);
+            reload(calf,old);
+            helper.assertTrue(calf.getAge()==-321&&calf.isBaby(),"remaining growth clock "+type);
+            helper.assertTrue(!calf.entityTags().contains(tag)&&calf.entityTags().contains("cf_growing_other"),
+                    "only the valid legacy timer was consumed");
+            reload(animal,save(calf));
+            helper.assertTrue(animal.getAge()==-321&&animal.getScale()==1,"no compounded age scaling");
+        }
+        helper.succeed();
+    }
+
+
     private static OrcaSealChaseGoal chase(Orca orca) {
         return orca.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
                 .filter(OrcaSealChaseGoal.class::isInstance).map(OrcaSealChaseGoal.class::cast).findFirst().orElseThrow();

@@ -19,7 +19,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
-import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
@@ -61,7 +60,7 @@ import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
  *  <h2>Cheap</h2>
  *  The route samples the sea every few seconds. The breath has one box query per dive,
  *  and the spout is client-side particles near a player. */
-public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Rises {
+public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises {
     /** Everything the animal can be caught doing, which is also the list of animation states R334 asks for. */
     public enum Work {CRUISE,SOUND,RISE,BLOW,ROLL,BREACH,LUNGE}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Whale.class,EntityDataSerializers.BYTE);
@@ -108,7 +107,7 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
     private int rollIn,rollFor,breachIn,breachFor;
     /** Ticks lived, and ticks this one will live. A spawned whale starts somewhere in its first year, so a world's
      *  whales do not all come to the end of their lives on the same day. */
-    private long age,lifespan;
+    private long livedTicks,lifespan;
     /** Client only, eased: how far up it is, how far through a roll, how far through a breach, and how far into a
      *  lunge -- nose up and jaws wide -- and how swollen its throat is with what it took. */
     public float up,upO,roll,rollO,leap,leapO,lunging,lungingO,gulp,gulpO;
@@ -140,7 +139,7 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
         rollIn=random.nextInt(ROLL_EVERY);
         breachIn=random.nextInt(BREACH_EVERY);
         lifespan=OLD_AGE+(long)(random.nextDouble()*OLD_AGE_SPREAD);
-        age=(long)(random.nextDouble()*OLD_AGE);
+        livedTicks=(long)(random.nextDouble()*OLD_AGE);
     }
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
@@ -202,7 +201,7 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
         if(level().isClientSide()) {ease();return;}
         // OLD AGE. A whale that has never met a player dies eventually and leaves a fall, which is the only way a
         // world that is being played in keeps making them. One decrement a tick and one comparison.
-        if(++age>lifespan) {hurt(damageSources().starve(),getMaxHealth()*2);return;}
+        if(++livedTicks>lifespan) {hurt(damageSources().starve(),getMaxHealth()*2);return;}
         // R349. The lunge: the phase is the model's, and the jaw closes on the tick it swallowed.
         if(lunge!=null&&(lunge.phase()==org.realisticworldgen.fabric.mob.LungeGoal.Phase.LUNGE
                 ||lunge.phase()==org.realisticworldgen.fabric.mob.LungeGoal.Phase.SETTLE)) {
@@ -371,6 +370,12 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
     @Override protected SoundEvent getDeathSound() {return AtmosphereContent.voice("whale","death");}
     @Override protected float getSoundVolume() {return 2.4F;}
     @Override public int getAmbientSoundInterval() {return 340;}
+    @Override protected void ageBoundaryReached() {
+        super.ageBoundaryReached();
+        // The constructor picks a random lifetime for wild adults only.
+        if(isBaby()) livedTicks=0;
+    }
+
     /** A calf is about half the animal and swims beside its mother. */
     private static final EntityDimensions CALF=EntityDimensions.scalable(1.8F,1.8F).withEyeHeight(1.3F);
     @Override public EntityDimensions getDefaultDimensions(Pose pose) {
@@ -378,13 +383,17 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
     }
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
-        output.putLong("Age",age);
+        output.putLong("WhaleAge",livedTicks);
         output.putLong("Lifespan",lifespan);
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
-        age=input.getLongOr("Age",0L);
+        // Before calves used vanilla Age, this species stored its lifetime there.
+        // Preserve that long counter without turning old adults into resting parents.
+        boolean legacy=input.getLong("WhaleAge").isEmpty()&&input.getLong("Lifespan").isPresent();
+        if(legacy&&getAge()>0) setAge(0);
+        livedTicks=legacy&&!isBaby()?Math.max(0,input.getLongOr("Age",0L)):input.getLongOr("WhaleAge",0L);
         lifespan=input.getLongOr("Lifespan",OLD_AGE+OLD_AGE_SPREAD/2);
         mind().load(input);
         rollFor=0;breachFor=0;

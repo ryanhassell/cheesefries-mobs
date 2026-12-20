@@ -2,12 +2,31 @@ package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.SwimWave;
 
 /** Shared playback for the hand-keyed whale and orca rigs. */
 final class CetaceanMotion {
     private CetaceanMotion() {}
+
+    /** Apply the calf scale once, about the collision floor. The renderer already
+     * applies the independent SCALE attribute to the entire pose stack. */
+    static void scaleCalf(ModelPart body,float ageScale) {
+        if(ageScale==1) return;
+        body.xScale*=ageScale;
+        body.yScale*=ageScale;
+        body.zScale*=ageScale;
+        body.y=24+(body.y-24)*ageScale;
+    }
+
+    // BlowGoal holds the top of the actual box a fixed depth below the surface,
+    // even for calves with a custom box and for animals with a scale modifier.
+    static float surfaceCorrection(LivingEntityRenderState s,float adultHeight,double depth) {
+        if(s.boundingBoxHeight<=0) return 0;
+        double water=(s.boundingBoxHeight+depth)/(s.scale*s.ageScale);
+        return (float)((water-adultHeight-depth)*16);
+    }
 
     /** Periodic cubic interpolation with the same centred tangents as the authored loop. */
     static float sample(float[] keys,float cycle) {
