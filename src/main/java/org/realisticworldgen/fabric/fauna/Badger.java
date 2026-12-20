@@ -488,7 +488,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         public BlockPos cell() {return cell;}
 
         private boolean free() {
-            return awake()&&burrowed()<.05F&&getTarget()==null&&!isInWater()&&!displaying()&&!isPassenger();
+            return isAlive()&&awake()&&burrowed()<.05F&&getTarget()==null&&!isInWater()&&!displaying()&&!isPassenger();
         }
         @Override public boolean canUse() {
             if(level().isClientSide()||!free()) return false;
@@ -542,11 +542,20 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void tick() {
+            if(!canContinueToUse())return;
             trip++;
             long now=level().getGameTime();
             switch(mode) {
                 case MOUTH -> digTick();
                 case DRY -> {
+                    // A dry dig only feeds the animal while it still holds a reachable patch of earth.
+                    if(!level().hasChunkAt(cell)||!level().getBlockState(cell).isAir()
+                            ||!DigBurrowGoal.earth(level().getBlockState(floor))
+                            ||(dig!=null&&!Spots.arrived(position(),Vec3.atBottomCenterOf(cell),GroundForage.TAKE_REACH))
+                            ||!Spots.Claims.of(level()).refresh(cell,LooseSpots.ROOT,getUUID(),now)) {
+                        mode=Mode.NONE;
+                        return;
+                    }
                     if(dig==null) {
                         if(approach!=null&&approach.tick()==Spots.State.ARRIVED) {
                             dig=new CosmeticDig(DRY_DIG);dig.start();getNavigation().stop();

@@ -14,14 +14,100 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.LooseSpots;
 import org.realisticworldgen.fabric.mob.Mind;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.Spots;
 import org.realisticworldgen.fabric.mob.StalkGoal;
 
 /** Independent scenarios for a temporary Fabric GameTest world. */
 public final class HuntInterruptionChecks {
     private HuntInterruptionChecks() {}
+
+    public static void badgerStopsAtReplacedFloor(GameTestHelper helper) {dig(helper,false,"floor");}
+    public static void badgerYieldsDigToRival(GameTestHelper helper) {dig(helper,false,"claim");}
+    public static void badgerCannotDigFromAfar(GameTestHelper helper) {dig(helper,false,"moved");}
+    public static void badgerStopsOnThreatDisplay(GameTestHelper helper) {dig(helper,false,"alarm");}
+    public static void badgerFinishesDryDig(GameTestHelper helper) {dig(helper,false,"normal");}
+    public static void meerkatStopsAtReplacedFloor(GameTestHelper helper) {dig(helper,true,"floor");}
+    public static void meerkatYieldsDigToRival(GameTestHelper helper) {dig(helper,true,"claim");}
+    public static void meerkatCannotDigFromAfar(GameTestHelper helper) {dig(helper,true,"moved");}
+    public static void meerkatStopsOnAlarm(GameTestHelper helper) {dig(helper,true,"alarm");}
+    public static void meerkatFinishesDryDig(GameTestHelper helper) {dig(helper,true,"normal");}
+
+    private static void dig(GameTestHelper helper,boolean meerkat,String change) {
+        var level=helper.getLevel();
+        var cell=helper.absolutePos(new BlockPos(3,24,3));
+        var at=Vec3.atBottomCenterOf(cell);
+        var old=level.getBlockState(cell.below());
+        long clock=level.getDefaultClockTime();
+        var claims=Spots.Claims.of(level);
+        var rival=java.util.UUID.randomUUID();
+        var badger=BadgerContent.BADGER.create(level,EntitySpawnReason.COMMAND);
+        var scout=MeerkatContent.MEERKAT.create(level,EntitySpawnReason.COMMAND);
+        var animal=meerkat?scout:badger;
+        animal.snapTo(at);
+        animal.setOnGround(true);
+        animal.getRandom().setSeed(42);
+        var forage=new MeerkatForageGoal(scout);
+        var snuffle=badger.new SnuffleGoal();
+        var goal=meerkat?forage:snuffle;
+        try {
+            helper.setTime(meerkat?6000:18000);
+            level.setBlockAndUpdate(cell.below(),Blocks.DIRT.defaultBlockState());
+            if(meerkat)hungry(scout);else hungry(badger);
+            int attempts=0;
+            while(!goal.canUse())helper.assertTrue(++attempts<200,"available dry patch");
+            goal.start();
+            helper.assertTrue(claims.held(cell,LooseSpots.ROOT,level.getGameTime()),"dig site claimed");
+            goal.tick();
+            var move=animal.getMoveControl();
+            if(move.hasWanted()) {
+                animal.snapTo(new Vec3(move.getWantedX(),at.y,move.getWantedZ()));
+                goal.tick();
+            }
+            if(meerkat)helper.assertTrue(forage.digPose()>0,"meerkat started digging");
+            else {
+                helper.assertTrue(snuffle.mode()==Badger.SnuffleGoal.Mode.DRY,"dry dig started");
+                goal.tick();
+                helper.assertTrue(badger.doing()==MobBehaviour.Doing.DIG,"badger arrived at dig site");
+                for(int n=2;n<Badger.DRY_DIG;n++)goal.tick();
+            }
+            float before=animal.mind().hunger();
+            switch(change) {
+                case "floor"->level.setBlockAndUpdate(cell.below(),Blocks.STONE.defaultBlockState());
+                case "moved"->animal.snapTo(at.add(7,0,0));
+                case "alarm"->{if(meerkat)scout.setAlarm(true);else badger.setDisplaying(true);}
+                case "claim"->{
+                    claims.release(cell,LooseSpots.ROOT,animal.getUUID());
+                    helper.assertTrue(claims.claim(cell,LooseSpots.ROOT,rival,1,level.getGameTime()),"rival took patch");
+                }
+                case "normal"->{}
+                default->throw new IllegalArgumentException(change);
+            }
+            goal.tick();
+            if(change.equals("normal")) {
+                if(meerkat) {
+                    helper.assertTrue(forage.phase()==MeerkatForageGoal.Phase.DIG,"ordinary dig continues");
+                    for(int i=0;i<MeerkatForageGoal.DIG_MAX;i++)goal.tick();
+                    helper.assertTrue(forage.phase()!=MeerkatForageGoal.Phase.DIG,"ordinary dig completes");
+                } else helper.assertTrue(animal.mind().hunger()<before,"ordinary dig gives food");
+                helper.assertTrue(level.getBlockState(cell.below()).is(Blocks.DIRT),"soil stays intact");
+            } else helper.assertTrue(!goal.canContinueToUse()&&animal.mind().hunger()==before,"no further digging or food");
+            goal.stop();
+            helper.assertTrue(claims.held(cell,LooseSpots.ROOT,level.getGameTime())==change.equals("claim"),
+                    "release only the original claim");
+        } finally {
+            goal.stop();
+            claims.release(cell,LooseSpots.ROOT,rival);
+            helper.setTime(clock);
+            level.setBlockAndUpdate(cell.below(),old);
+        }
+        helper.succeed();
+    }
 
     public static void lionHandlesStopInsideDamage(GameTestHelper helper) {lion(helper,"stop",0);}
     public static void lionAbandonsPounceForAlarm(GameTestHelper helper) {lion(helper,"alarm",1);}

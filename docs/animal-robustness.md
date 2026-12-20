@@ -447,6 +447,20 @@ use an animal test double with the ostrich type to exercise the damage
 callback without installing a global listener. They restore the
 test clock in the same tick as the initial prey selection.
 
+## Interrupted badger and meerkat digs
+
+Badgers received food from a replaced floor, a distant dig or a patch
+reclaimed by another animal. A threat display on the last tick also
+failed to stop the meal. Meerkats continued digging across the same
+three site changes and through an alarm. Both species now recheck
+the dig site, claim and animal between selector passes.
+
+Eight of ten new cases failed before the changes. All 31 checks
+passed afterwards. The controls complete real dry digs on dirt and
+verify that the cosmetic digging leaves the ground intact. Cleanup
+retains a rival's claim. The isolated compile includes the unmodified
+sound definitions needed by the current badger class.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
