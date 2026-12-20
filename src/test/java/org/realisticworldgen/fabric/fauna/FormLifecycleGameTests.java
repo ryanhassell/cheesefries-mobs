@@ -143,6 +143,55 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void rareAndCommonLandFormsRemainEligibleAfterReload(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var registry=level.getServer().getAdvancements();
+        var rare=registry.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/rare_sightings")).value().criteria();
+        var common=registry.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide")).value().criteria();
+        for(var path:rare.keySet()) {
+            if(path.equals("sea_otter")||path.equals("atlantic_puffin")) continue;
+            var type=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen",path)).orElseThrow();
+            for(int roll:new int[]{0,1}) {
+                var animal=type.create(level,EntitySpawnReason.COMMAND);
+                animal.snapTo(center(helper));
+                animal.setUUID(new UUID(0x80000000L,Long.MIN_VALUE+roll));
+                String before=WildlifeJournal.form(path,animal);
+                var restored=reload(helper,animal);
+                helper.assertTrue(VanillaWildlife.managed(type)&&WildlifeJournal.observable(restored)
+                        &&before.equals(WildlifeJournal.form(path,restored))
+                        &&(roll==0?before.equals("shiny"):common.containsKey(path+"."+before)),
+                        "observable registered coat "+path+" "+before);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void maleoAndKangarooLootCanRollZeroOneOrTwo(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var feathers=new HashSet<Integer>();
+        var hides=new HashSet<Integer>();
+        for(int i=0;i<48;i++) for(boolean bird:new boolean[]{true,false}) {
+            var mob=bird?MaleoContent.MALEO.create(level,EntitySpawnReason.COMMAND)
+                    :KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+            mob.snapTo(center(helper));
+            helper.assertTrue(level.addFreshEntity(mob),"animal added");
+            mob.hurtServer(level,level.damageSources().genericKill(),1000);
+            int count=0;
+            for(var drop:level.getEntitiesOfClass(ItemEntity.class,mob.getBoundingBox().inflate(2))) {
+                if(drop.getItem().is(bird?Items.FEATHER:Items.LEATHER)) count+=drop.getItem().getCount();
+                drop.discard();
+            }
+            (bird?feathers:hides).add(count);
+            mob.discard();
+        }
+        var range=java.util.Set.of(0,1,2);
+        helper.assertTrue(feathers.equals(range)&&hides.equals(range),"maleo feathers "+feathers+" kangaroo leather "+hides);
+        helper.succeed();
+    }
+
+    @GameTest
     public void woodratTrinketDropsOnlyOnce(GameTestHelper helper) {
         var level=helper.getLevel();
         for(var coat:CaveWoodratVariant.values()) {
