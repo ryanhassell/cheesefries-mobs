@@ -181,7 +181,8 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
         super.dropCustomDeathLoot(level,source,killedByPlayer);
         if(!carried().isEmpty()) {spawnAtLocation(level,carried().copy());setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);}
     }
-    @Override public boolean removeWhenFarAway(double distance) {return true;}
+    // Discarding the carrier skips its death drops. Protect the trinket only while it is held.
+    @Override public boolean removeWhenFarAway(double distance) {return carried().isEmpty();}
 
     // ---------------------------------------------------------------- where it lives
 

@@ -67,7 +67,7 @@ public class FormLifecycleGameTests {
         var level=helper.getLevel();
         var tool=new ItemStack(Items.SHEARS);
         var seen=new HashSet<Integer>();
-        for(int i=0;i<32;i++) {
+        for(int i=0;i<48;i++) {
             var yak=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
             yak.setUUID(new UUID(i,Long.MIN_VALUE+(i%2)));
             yak.snapTo(center(helper));
@@ -81,7 +81,7 @@ public class FormLifecycleGameTests {
             seen.add(drops.getFirst().getItem().getCount());
             drops.getFirst().discard();
         }
-        helper.assertTrue(seen.equals(java.util.Set.of(1,2,3)),"fleece stack sizes in 32 shearings "+seen);
+        helper.assertTrue(seen.equals(java.util.Set.of(1,2,3)),"fleece stack sizes in 48 shearings "+seen);
         helper.succeed();
     }
 
@@ -188,6 +188,30 @@ public class FormLifecycleGameTests {
         }
         var range=java.util.Set.of(0,1,2);
         helper.assertTrue(feathers.equals(range)&&hides.equals(range),"maleo feathers "+feathers+" kangaroo leather "+hides);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void distantWoodratKeepsItsTrinketUntilReleased(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var watcher=helper.makeMockServerPlayerInLevel();
+        watcher.snapTo(center(helper));
+        var far=center(helper).add(0,160,0);
+        var empty=CaveWoodratContent.CAVE_WOODRAT.create(level,EntitySpawnReason.COMMAND);
+        empty.snapTo(far);
+        empty.checkDespawn();
+        helper.assertTrue(empty.isRemoved(),"empty wild woodrat is far enough to despawn");
+        var carrier=CaveWoodratContent.CAVE_WOODRAT.create(level,EntitySpawnReason.COMMAND);
+        carrier.snapTo(far);
+        carrier.setVariant(CaveWoodratVariant.CINNAMON);
+        carrier.carry(new ItemStack(Items.AMETHYST_SHARD));
+        var copy=(CaveWoodrat)reload(helper,carrier);
+        copy.checkDespawn();
+        helper.assertTrue(copy.isAlive()&&copy.variant()==CaveWoodratVariant.CINNAMON
+                &&copy.carried().is(Items.AMETHYST_SHARD),"distance cannot erase a carried trinket");
+        copy.carry(ItemStack.EMPTY);
+        copy.checkDespawn();
+        helper.assertTrue(copy.isRemoved(),"ordinary despawn resumes once empty");
         helper.succeed();
     }
 
