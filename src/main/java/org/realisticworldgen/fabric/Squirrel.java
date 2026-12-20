@@ -2,6 +2,8 @@ package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -193,7 +195,10 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     @Override public net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand) {
         boolean food=isFood(player.getItemInHand(hand));
         var result=super.mobInteract(player,hand);
-        if(food&&result.consumesAction()&&!level().isClientSide()) mind().fedBy(this,player);
+        if(food&&result.consumesAction()&&!level().isClientSide()) {
+            mind().fedBy(this,player);
+            if(!isBaby()) fed=Math.max(fed,FED);
+        }
         return result;
     }
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob partner) {
@@ -467,6 +472,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     /** EATING: sat up on its haunches, the nut turned in its forepaws. */
     private void eating() {
         setPhase(++timer%8,8);
+        crumbs();
         if(timer%20==0) playSound(AtmosphereContent.voice("squirrel","gnaw"),.35F,1F+random.nextFloat()*.3F);
         if(timer<EAT_TICKS) return;
         setCarrying(null);
@@ -482,6 +488,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
             return;
         }
         setPhase(++timer%12,12);
+        crumbs();
         if(timer%16==0) playSound(AtmosphereContent.voice("squirrel","gnaw"),.4F,.9F+random.nextFloat()*.2F);
         if(timer<STRIP_TICKS) return;
         if(level() instanceof ServerLevel server&&canChangeWoodland()) {
@@ -495,6 +502,24 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         mind().ate(blockPosition(),.5F);
         errand=Errand.NONE;
         setWork(Work.SIT);
+    }
+
+    static boolean biteAt(Work work,Wood.Nut held,int tick) {
+        if(held==null) return false;
+        return switch(work) {
+            case EAT->tick==20||tick==40;
+            case STRIP->held==Wood.Nut.CONE&&(tick==32||tick==80);
+            default->false;
+        };
+    }
+
+    private void crumbs() {
+        var held=carrying();
+        if(!biteAt(work,held,timer)||!(level() instanceof ServerLevel server)) return;
+        var food=held==Wood.Nut.ACORN?WoodlandContent.ACORN:WoodlandContent.SPRUCE_CONE;
+        var paws=getEyePosition().add(getLookAngle().scale(.16));
+        server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,food),
+                paws.x,paws.y-.08,paws.z,2,.03,.02,.03,.01);
     }
 
     // ---------------------------------------------------------------- on a trunk

@@ -2,6 +2,8 @@ package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,6 +28,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -167,6 +171,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         // No lodge, or no room in it: lie up on the bank through the day.
         goalSelector.addGoal(5,new org.realisticworldgen.fabric.mob.RestGoal(this,this,kept(()->bed,p->bed=p),.8,
                 ()->!outHours(level())&&!roomAtHome(),()->alarmed>0,()->1200+random.nextInt(1200),200));
+        goalSelector.addGoal(5,new BrowseGoal());
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.7));
         goalSelector.addGoal(7,new LookAtPlayerGoal(this,Player.class,7F));
         goalSelector.addGoal(8,new RandomLookAroundGoal(this));
@@ -372,6 +377,66 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         return spot!=null;
     }
     public boolean peeking() {return peekAt!=null;}
+
+    static boolean bankFood(BlockState state) {
+        return state.is(Blocks.SUGAR_CANE)||state.is(Blocks.LILY_PAD)||state.is(Blocks.SEAGRASS);
+    }
+
+    static boolean withinBite(BlockPos feet,BlockPos food) {
+        return food!=null&&feet.getY()==food.getY()&&feet.distManhattan(food)==1;
+    }
+
+    /** A short browse within reach of the bank. No path, harvest, drops or changes to the colony's supply. */
+    private final class BrowseGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private BlockPos food;
+        private BlockState plant;
+        private int checkAt,elapsed;
+
+        BrowseGoal() {setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean available() {
+            return !isBaby()&&!housed&&!peeking()&&exitTicks==0&&!carrying()&&!homing()
+                    &&!isPassenger()&&!isVehicle()&&!isLeashed()&&!isInLove()&&!isOnFire()&&!isUnderWater();
+        }
+        @Override public boolean canUse() {
+            if(level().isClientSide()||tickCount<checkAt) return false;
+            checkAt=tickCount+80;
+            if(!available()) return false;
+            for(var side:Direction.Plane.HORIZONTAL) {
+                var at=blockPosition().relative(side);
+                if(!level().isLoaded(at)) continue;
+                var state=level().getBlockState(at);
+                if(bankFood(state)) {food=at;plant=state;return true;}
+            }
+            return false;
+        }
+        @Override public boolean canContinueToUse() {
+            return elapsed<40&&available()&&withinBite(blockPosition(),food)
+                    &&level().isLoaded(food)&&level().getBlockState(food)==plant;
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void start() {
+            checkAt=tickCount+1200;
+            elapsed=0;
+            getNavigation().stop();
+            // The gnaw pose works for a nibble. Keep its phase still so it doesn't throw wood chips.
+            setDoingPhase(0);
+            setDoing(MobBehaviour.Doing.GNAW);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {elapsed=40;return;}
+            getLookControl().setLookAt(food.getX()+.5,food.getY()+.2,food.getZ()+.5);
+            elapsed++;
+            if((elapsed==14||elapsed==30)&&level() instanceof ServerLevel server) {
+                var mouth=getEyePosition().add(getLookAngle().scale(.5));
+                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,plant),
+                        mouth.x,mouth.y-.06,mouth.z,2,.05,.03,.05,.01);
+            }
+        }
+        @Override public void stop() {
+            food=null;plant=null;
+            if(doing()==MobBehaviour.Doing.GNAW) setDoing(MobBehaviour.Doing.IDLE);
+        }
+    }
 
     /** The peek itself: swim to the spot, sit in the gnaw pose eating a stick, and let go (homing is then true by day). */
     private final class PeekGoal extends net.minecraft.world.entity.ai.goal.Goal {
