@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -13,7 +14,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import org.realisticworldgen.fabric.AtmosphereContent;
 
 /** SMALL FAUNA 2.22 (SF2-28). The sea slug (a nudibranch): a {@link Crawler} (ONE cheap non-living entity, no AI, no goals, no
  *  navigation, never saved) that creeps at {@link Crawler#SEA_SLUG} (.003 blocks a tick) over the bed of a reef or a kelp forest,
@@ -138,26 +138,9 @@ public class SeaSlug extends Crawler {
     @Override public boolean takeableBy(PathfinderMob hunter) {return false;}
     @Override public float worth() {return 0F;}
 
-    // ---------------------------------------------------------------- voice hook (SF2-41 fills it)
 
-    /** HOOK ({@code mob.sea_slug.withdraw}): null until the sound exists. */
-    public SoundEvent withdrawSound() {
-        if(!withdrawResolved) {
-            // Resolved once per JVM: a voice that is not there is remembered as absent, so the exception is thrown at most once, not on every withdraw.
-            withdrawLookups++;
-            try {withdrawVoice=AtmosphereContent.voice("sea_slug","withdraw");}
-            catch(IllegalArgumentException notYet) {withdrawVoice=null;}
-            withdrawResolved=true;
-        }
-        return withdrawVoice;
-    }
-    private static volatile SoundEvent withdrawVoice;
-    private static volatile boolean withdrawResolved;
-    private static volatile int withdrawLookups;
-    /** Test hook: how many times the voice was looked up since the last reset. */
-    static int withdrawLookups() {return withdrawLookups;}
-    /** Test hook: forgets the resolved voice so the next use looks it up again. */
-    static void resetWithdrawVoice() {withdrawVoice=null;withdrawResolved=false;withdrawLookups=0;}
+    public SoundEvent withdrawSound() {return WildlifeSounds.SEA_SLUG_WITHDRAW;}
+
     @Override public void withdraw(int ticks) {
         boolean was=withdrawn();
         super.withdraw(ticks);

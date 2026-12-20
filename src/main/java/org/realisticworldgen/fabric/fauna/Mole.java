@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -139,7 +140,12 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
             wander();
         } else if(mover.moving()) mover.stop();
         if(before!=MoleMoves.Phase.DIG&&now==MoleMoves.Phase.DIG&&level() instanceof ServerLevel server)
-            BurrowSoil.dig(server,blockPosition());
+            {
+                var soil=server.getBlockState(blockPosition().below());
+                if(soil.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)||soil.is(net.minecraft.world.level.block.Blocks.DIRT))
+                    playSound(WildlifeSounds.MOLE_DIG,.42F,.94F+random.nextFloat()*.12F);
+                BurrowSoil.dig(server,blockPosition());
+            }
         sync(SURFACE,(byte)Math.round(c.surface()*100F));
         sync(DIG,(byte)Math.round(c.dig()*100F));
         sync(PADDLE,(byte)Math.round(stride*255D));

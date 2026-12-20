@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -9,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -425,10 +425,10 @@ public final class CanyonWren extends PerchBird implements SmallFauna {
         if(!level().isClientSide()) playSound(songSound(),songVolume(clock),.97F+random.nextFloat()*.06F);
     }
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return voice("canyon_wren","hurt",SoundEvents.PARROT_HURT);}
-    @Override protected SoundEvent getDeathSound() {return voice("canyon_wren","hurt",SoundEvents.PARROT_DEATH);}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.CANYON_WREN_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.CANYON_WREN_DEATH;}
     @Override protected float getSoundVolume() {return .5F;}
-    @Override public float getVoicePitch() {return isBaby()?1.8F:1.5F+random.nextFloat()*.1F;}
+    @Override public float getVoicePitch() {return isBaby()?1.13F:.97F+random.nextFloat()*.08F;}
 
     // ---------------------------------------------------------------- saved
 

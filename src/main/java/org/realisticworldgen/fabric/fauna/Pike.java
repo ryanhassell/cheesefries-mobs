@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -8,7 +9,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -274,11 +274,11 @@ public final class Pike extends AbstractFish implements Mind.Holder,SmallFauna,C
     @Override public ItemStack getBucketItemStack() {return new ItemStack(PikeContent.BUCKET_OF_PIKE);}
 
     // A fish has no voice (pike.md 8): vanilla's cod sounds, as the perch does.
-    @Override protected SoundEvent getFlopSound() {return SoundEvents.COD_FLOP;}
-    @Override protected SoundEvent getSwimSound() {return SoundEvents.FISH_SWIM;}
+    @Override protected SoundEvent getFlopSound() {return WildlifeSounds.PIKE_FLOP;}
+    @Override protected SoundEvent getSwimSound() {return WildlifeSounds.PIKE_SWIM;}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.COD_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.PIKE_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.PIKE_DEATH;}
     @Override public int getMaxSpawnClusterSize() {return 1;}
 
     /** Where a pike may be PLACED outside the stock: an egg, a command, a bucket anywhere in water. */

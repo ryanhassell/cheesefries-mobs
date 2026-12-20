@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
@@ -219,4 +220,9 @@ public final class ShrimpSwarm extends SwarmEntity implements Bucketable {
     public static int clampCount(int count) {return clampCount(count,COUNT_MAX);}
     @Override public ItemStack getBucketItemStack() {return new ItemStack(SmallFaunaContent.BUCKET_OF_SHRIMP);}
     @Override public SoundEvent getPickupSound() {return SoundEvents.BUCKET_FILL_FISH;}
+
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return WildlifeSounds.SHRIMP_SWARM_HURT;
+    }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() {return WildlifeSounds.SHRIMP_SWARM_DEATH;}
 }

@@ -22,6 +22,10 @@ public final class CallGoal extends Goal {
     private final float volume;
     private final Consumer<Float> working;
     private int timer,check;
+    private boolean repeat=true;
+
+    /** A long recording can already span both beats of the pose. */
+    public CallGoal singleCall() {repeat=false;return this;}
     private long last=Long.MIN_VALUE/2;
 
     /** @param chance one look in this many (a look every second) turns into a call once the cool-down is over
@@ -44,7 +48,7 @@ public final class CallGoal extends Goal {
     @Override public void tick() {
         mob.setDeltaMovement(mob.getDeltaMovement().multiply(.6,1,.6));
         working.accept(timer/(float)length);
-        if(call!=null&&(timer==length/8||timer==length*5/8))
+        if(call!=null&&(timer==length/8||repeat&&timer==length*5/8))
             mob.level().playSound(null,mob.getX(),mob.getY(),mob.getZ(),call,SoundSource.NEUTRAL,volume,
                     .85F+mob.getRandom().nextFloat()*.15F);
         timer++;

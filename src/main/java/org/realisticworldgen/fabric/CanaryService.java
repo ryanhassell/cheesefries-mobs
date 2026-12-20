@@ -2,7 +2,6 @@ package org.realisticworldgen.fabric;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -83,8 +82,8 @@ public final class CanaryService {
                 boolean changed=false;
                 for(var cage:cages) changed|=setState(cage,state);
                 if(state==CanaryAir.State.SINGING&&player.getRandom().nextInt(4)==0) {
-                    player.level().playSound(null,player.getX(),player.getEyeY(),player.getZ(),SoundEvents.PARROT_IMITATE_PHANTOM,
-                            SoundSource.NEUTRAL,.4F,1.9F+player.getRandom().nextFloat()*.1F);
+                    player.level().playSound(null,player.getX(),player.getEyeY(),player.getZ(),WildlifeSounds.CANARY_SONG,
+                            SoundSource.NEUTRAL,.4F,1F+player.getRandom().nextFloat()*.065F);
                 }
                 if(changed) player.containerMenu.broadcastChanges();
             }

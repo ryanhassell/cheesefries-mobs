@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -259,4 +260,9 @@ public final class KrillSwarm extends SwarmEntity {
         var box=new net.minecraft.world.phys.AABB(pos).inflate(SwarmEntity.PATCH_RADIUS);
         return level.getEntitiesOfClass(KrillSwarm.class,box,KrillSwarm::isAlive).size()<PATCH_MAX;
     }
+
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return WildlifeSounds.KRILL_SWARM_HURT;
+    }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() {return WildlifeSounds.KRILL_SWARM_DEATH;}
 }

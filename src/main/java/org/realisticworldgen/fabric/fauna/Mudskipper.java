@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -462,8 +463,8 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     /** The plop into the water after a flight (SF-22: {@code mudskipper.plop}). */
     protected SoundEvent plopSound() {return org.realisticworldgen.fabric.AtmosphereContent.voice("mudskipper","plop");}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.COD_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.MUDSKIPPER_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.MUDSKIPPER_DEATH;}
     @Override protected float getSoundVolume() {return .5F;}
 
     // ---------------------------------------------------------------- the render contract

@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -264,6 +265,9 @@ public final class YetiCrabCluster extends SwarmEntity {
     /** One crab falls off: count minus one and one vanilla bubble burst; at none the cluster is gone. No scatter, no fleeing. */
     public void dropOne() {
         int left=count()-1;
+        // These losses bypass ordinary damage. Play once before the last crab is discarded.
+        if(!level().isClientSide()) playSound(left<=0?WildlifeSounds.YETI_CRAB_CLUSTER_DEATH:
+                WildlifeSounds.YETI_CRAB_CLUSTER_HURT,.42F,.95F+random.nextFloat()*.1F);
         if(level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.BUBBLE,getX(),getY()+HEIGHT/2.0,getZ(),6,.4,.4,.4,0);
         if(left<=0) {setCount(0);discard();return;}
         setCount(left);
@@ -327,4 +331,9 @@ public final class YetiCrabCluster extends SwarmEntity {
         super.readAdditionalSaveData(input);
         setFace(Direction.from2DDataValue(input.getIntOr("Face",Direction.NORTH.get2DDataValue())));
     }
+
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return WildlifeSounds.YETI_CRAB_CLUSTER_HURT;
+    }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() {return WildlifeSounds.YETI_CRAB_CLUSTER_DEATH;}
 }

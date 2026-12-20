@@ -1,10 +1,10 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -165,7 +165,7 @@ public final class Canary extends PerchBird implements SmallFauna {
     @Override public void setMale(boolean male) {life.setMale(male);}
     @Override public byte act() {return life.act();}
     @Override public void setAct(byte act,int ticks) {life.setAct(act,ticks);}
-    @Override public SoundEvent callSound() {return voice("canary","call",SoundEvents.PARROT_AMBIENT);}
+    @Override public SoundEvent callSound() {return WildlifeSounds.CANARY_CALL;}
 
     @Override public void goTo(BlockPos pos) {
         var at=pos==null?null:mouthPoint(pos);
@@ -232,13 +232,13 @@ public final class Canary extends PerchBird implements SmallFauna {
     // ---------------------------------------------------------------- the voices
 
     private void song() {
-        if(!level().isClientSide()) playSound(voice("canary","song",SoundEvents.PARROT_IMITATE_PHANTOM),.8F,1.9F+random.nextFloat()*.1F);
+        if(!level().isClientSide()) playSound(WildlifeSounds.CANARY_SONG,.8F,1F+random.nextFloat()*.065F);
     }
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return voice("canary","call",SoundEvents.PARROT_HURT);}
-    @Override protected SoundEvent getDeathSound() {return voice("canary","call",SoundEvents.PARROT_DEATH);}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.CANARY_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.CANARY_DEATH;}
     @Override protected float getSoundVolume() {return .5F;}
-    @Override public float getVoicePitch() {return isBaby()?1.9F:1.6F+random.nextFloat()*.12F;}
+    @Override public float getVoicePitch() {return isBaby()?1.13F:.97F+random.nextFloat()*.08F;}
 
     // ---------------------------------------------------------------- saved
 

@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -470,8 +471,8 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     // ---------------------------------------------------------------- the voices (2.0.7): a newt is silent but for vanilla's flop and splash
 
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.COD_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.NEWT_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.NEWT_DEATH;}
     @Override protected float getSoundVolume() {return .4F;}
 
     // ---------------------------------------------------------------- the render contract

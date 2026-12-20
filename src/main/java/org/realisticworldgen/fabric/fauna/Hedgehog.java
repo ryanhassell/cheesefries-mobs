@@ -1,12 +1,12 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -551,8 +551,8 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
         if(!level().isClientSide()) playSound(snuffleSound(),.4F,.9F+random.nextFloat()*.2F);
     }
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.RABBIT_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.RABBIT_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.HEDGEHOG_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.HEDGEHOG_DEATH;}
     @Override protected float getSoundVolume() {return .4F;}
 
     // ---------------------------------------------------------------- saved

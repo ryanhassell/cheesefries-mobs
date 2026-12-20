@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import org.realisticworldgen.fabric.Heights;
 
 import net.minecraft.core.BlockPos;
@@ -493,4 +494,9 @@ public final class Fennec extends Fox implements SmallFauna {
         if(input.getIntOr("DenY",Integer.MIN_VALUE)!=Integer.MIN_VALUE)
             den=new BlockPos(input.getIntOr("DenX",0),input.getIntOr("DenY",0),input.getIntOr("DenZ",0));
     }
+
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return WildlifeSounds.FENNEC_HURT;
+    }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() {return WildlifeSounds.FENNEC_DEATH;}
 }

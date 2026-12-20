@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -197,7 +196,7 @@ public final class CaveOlm extends WaterAnimal implements Mind.Holder,MobBehavio
             entityData.set(GIVEN,true);
             disturb();
         }
-        playSound(SoundEvents.BOTTLE_FILL,1F,1.4F+random.nextFloat()*.2F);
+        playSound(WildlifeSounds.CAVE_OLM_SIP,1F,1.4F+random.nextFloat()*.2F);
         return InteractionResult.SUCCESS;
     }
     @Override public void playerTouch(Player player) {}
@@ -224,8 +223,8 @@ public final class CaveOlm extends WaterAnimal implements Mind.Holder,MobBehavio
     }
 
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.AXOLOTL_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.AXOLOTL_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.CAVE_OLM_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.CAVE_OLM_DEATH;}
     @Override public void playSound(SoundEvent sound,float volume,float pitch) {
         // Half the volume of anything else in the cave: it is a small soft animal in a big quiet room.
         level().playSound(null,getX(),getY(),getZ(),sound,SoundSource.NEUTRAL,volume*.5F,pitch);

@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -68,7 +69,10 @@ public class IceWorm extends FlatSprite {
     /** A hit from a player discards it (no item); nothing else can hurt a picture. */
     @Override public boolean skipAttackInteraction(Entity attacker) {
         if(attacker instanceof Player) {
-            if(!level().isClientSide()) discard();
+            if(!level().isClientSide()) {
+                playSound(WildlifeSounds.ICE_WORM_RELEASE,.34F,1F);
+                discard();
+            }
             return true;
         }
         return false;

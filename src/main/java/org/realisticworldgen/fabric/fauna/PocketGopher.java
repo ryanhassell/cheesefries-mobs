@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -87,7 +88,12 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna {
     boolean visitTick(boolean playerNear) {
         if(playerNear) frighten();
         age++;
-        if(age==1&&level() instanceof ServerLevel server) BurrowSoil.dig(server,blockPosition());
+        if(age==1&&level() instanceof ServerLevel server) {
+                var soil=server.getBlockState(blockPosition().below());
+                if(soil.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK)||soil.is(net.minecraft.world.level.block.Blocks.DIRT))
+                    playSound(WildlifeSounds.POCKET_GOPHER_DIG,.42F,.94F+random.nextFloat()*.12F);
+                BurrowSoil.dig(server,blockPosition());
+            }
         sync(SURFACE,surface(age,retreatAt));
         sync(PUSH,pushPhase(age,retreatAt));
         sync(RETREAT,retreatPhase(age,retreatAt));

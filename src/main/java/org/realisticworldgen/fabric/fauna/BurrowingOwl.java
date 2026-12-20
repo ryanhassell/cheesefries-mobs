@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -534,8 +535,8 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     /** HOOK ({@code burrowing_owl.chatter}): the chatter at an intruder. */
     protected SoundEvent chatterVoice() {return org.realisticworldgen.fabric.AtmosphereContent.voice("burrowing_owl","chatter");}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.PARROT_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.PARROT_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.BURROWING_OWL_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.BURROWING_OWL_DEATH;}
     @Override public SoundEvent callSound() {return cooVoice();}
 
     // ---------------------------------------------------------------- the nest contract (BIRD NESTS)

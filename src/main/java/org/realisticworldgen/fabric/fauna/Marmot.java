@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import org.realisticworldgen.fabric.Heights;
 
 import net.minecraft.core.BlockPos;
@@ -8,7 +9,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -200,7 +200,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
 
     @Override public void alarm(boolean on) {whistling=on;if(on) whistleTicks=WHISTLE_POSE;}
     /** The sentinel's call: a high whistle (a stand-in voice from the game's own events until the voice card). */
-    @Override public void voice() {playSound(SoundEvents.FOX_SCREECH,.7F,1.9F);}
+    @Override public void voice() {playSound(WildlifeSounds.MARMOT_ALARM,.57F,1F);}
     @Override public void setDoing(MobBehaviour.Doing doing) {this.doing=doing;}
     @Override public MobBehaviour.Doing doing() {return doing;}
     @Override public void setDoingPhase(float phase) {}
@@ -274,8 +274,8 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
     @Override public boolean isInvulnerableTo(ServerLevel level,DamageSource source) {
         return SettGoal.invulnerable(sinkAmount,source.isCreativePlayer())||super.isInvulnerableTo(level,source);
     }
-    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {return SoundEvents.RABBIT_HURT;}
-    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() {return SoundEvents.RABBIT_DEATH;}
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.MARMOT_HURT;}
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() {return WildlifeSounds.MARMOT_DEATH;}
 
     // ---------------------------------------------------------------- where it comes from
 

@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -213,7 +214,7 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
     // ---------------------------------------------------------------- items, sounds, spawning
 
     @Override public ItemStack getBucketItemStack() {return new ItemStack(SmallFaunaContent.BUCKET_OF_FLOUNDER);}
-    @Override protected SoundEvent getFlopSound() {return SoundEvents.COD_FLOP;}
+    @Override protected SoundEvent getFlopSound() {return WildlifeSounds.FLOUNDER_FLOP;}
     @Override protected SoundEvent getAmbientSound() {return null;}
     @Override protected SoundEvent getSwimSound() {return SoundEvents.FISH_SWIM;}
     @Override public int getMaxSpawnClusterSize() {return 1;}
