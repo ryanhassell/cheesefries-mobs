@@ -354,6 +354,15 @@ public final class SugarGlider extends TamableAnimal
                 ||stack.is(Items.MELON_SLICE);
     }
 
+    @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
+        // Vanilla attaches, transfers and cuts leads before mobInteract runs.
+        if(isTame()&&!isOwnedBy(player)) {
+            var held=player.getItemInHand(hand);
+            if(held.is(Items.LEAD)||held.is(Items.SHEARS)||player.isSecondaryUseActive()) return InteractionResult.PASS;
+        }
+        return super.interact(player,hand,location);
+    }
+
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         var held=player.getItemInHand(hand);
         if(!isFood(held)) {

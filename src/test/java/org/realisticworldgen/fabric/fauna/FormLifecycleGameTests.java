@@ -339,6 +339,33 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void guestCannotLeadAwayATameGlider(GameTestHelper helper) {
+        gliderLead(helper,false);
+    }
+    @GameTest public void guestCannotCutTheGliderOwnersLead(GameTestHelper helper) {
+        gliderLead(helper,true);
+    }
+    private void gliderLead(GameTestHelper helper,boolean cut) {
+        var pet=glider(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        pet.tame(owner);
+        var hand=InteractionHand.MAIN_HAND;
+        var tool=cut?Items.SHEARS:Items.LEAD;
+        if(cut) pet.setLeashedTo(owner,false);
+        guest.setItemInHand(hand,new ItemStack(tool));
+        guest.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(pet.getLeashHolder()==(cut?owner:null)&&guest.getMainHandItem().is(tool)
+                &&guest.getMainHandItem().getDamageValue()==0,
+                "guest changed pet's lead, held by guest="+(pet.getLeashHolder()==guest)+" tool="+guest.getMainHandItem());
+        owner.setItemInHand(hand,new ItemStack(tool));
+        owner.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(pet.getLeashHolder()==(cut?null:owner),"owner can still manage the lead");
+        helper.succeed();
+    }
+
     @GameTest public void gliderReturnsLastHoneyBottle(GameTestHelper helper) {
         gliderHoney(helper,InteractionHand.OFF_HAND,1,GameType.SURVIVAL);
     }
