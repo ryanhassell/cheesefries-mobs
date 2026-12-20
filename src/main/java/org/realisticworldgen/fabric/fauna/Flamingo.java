@@ -577,7 +577,10 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         var out=super.finalizeSpawn(level,difficulty,reason,group);
         life.spawned(this,level,reason);
         // By domain: James's on a salar, the lesser on a natron or soda lake (and anywhere else).
-        setVariant(level.getBiome(blockPosition()).is(FaunaBiomes.SALAR)?Kind.JAMES:Kind.LESSER);
+        boolean james=level.getBiome(blockPosition()).is(FaunaBiomes.SALAR);
+        if(org.realisticworldgen.fabric.mob.MobSpawns.planet(level)==null)
+            james=random.nextInt(4)==0;
+        setVariant(james?Kind.JAMES:Kind.LESSER);
         return out;
     }
 

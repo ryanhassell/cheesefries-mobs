@@ -90,7 +90,8 @@ public final class Tiger extends Animal implements MobBehaviour.Busy,MobBehaviou
             EntitySpawnReason reason,SpawnGroupData data) {
         var out=super.finalizeSpawn(world,difficulty,reason,data);
         var p=MobSpawns.planet(world);
-        entityData.set(COLD,p!=null&&LynxContent.lynxWoodColumn(p,getBlockX(),getBlockZ()));
+        entityData.set(COLD,p!=null?LynxContent.lynxWoodColumn(p,getBlockX(),getBlockZ())
+                :world.getBiome(blockPosition()).is(net.minecraft.tags.BiomeTags.IS_TAIGA));
         if(reason==EntitySpawnReason.NATURAL&&out instanceof AgeableMobGroupData group)setBaby(group.getGroupSize()>1);
         return out;
     }

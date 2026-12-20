@@ -478,7 +478,13 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
      *  cave water), unless it was already set (a bucket carries its own). */
     @Override public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
             net.minecraft.world.DifficultyInstance difficulty,EntitySpawnReason reason,net.minecraft.world.entity.SpawnGroupData group) {
-        if(reason!=EntitySpawnReason.BUCKET) setVariant(CrayfishVariant.pick(MobSpawns.crayfishHabitatAt(level,blockPosition()),random));
+        if(reason!=EntitySpawnReason.BUCKET) {
+            var habitat=MobSpawns.crayfishHabitatAt(level,blockPosition());
+            // Vanilla rivers can run underground, but have no planet column to classify cave water.
+            if(MobSpawns.planet(level)==null&&!level.canSeeSkyFromBelowWater(blockPosition())
+                    &&getY()<level.getSeaLevel()-5) habitat=CrayfishVariant.Habitat.CAVE;
+            setVariant(CrayfishVariant.pick(habitat,random));
+        }
         float yaw=random.nextFloat()*360;
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
         return super.finalizeSpawn(level,difficulty,reason,group);
