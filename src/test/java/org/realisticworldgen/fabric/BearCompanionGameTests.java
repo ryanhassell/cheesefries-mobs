@@ -298,7 +298,13 @@ public class BearCompanionGameTests {
             helper.assertFalse(copy.honeyed(),"honey expires");
             var creative=helper.makeMockServerPlayer(GameType.CREATIVE);
             creative.setItemInHand(MAIN_HAND,new ItemStack(Items.HONEY_BOTTLE));
-            helper.assertTrue(use(copy,creative,MAIN_HAND)&&copy.honeyed()&&creative.getMainHandItem().is(Items.HONEY_BOTTLE)
+            helper.assertFalse(use(copy,creative,MAIN_HAND)||copy.honeyed(),"creative guest cannot feed another player's pet");
+            var pet=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            pet.setBaby(cub);
+            pet.snapTo(at);
+            creative.setPos(at);
+            pet.tame(creative);
+            helper.assertTrue(use(pet,creative,MAIN_HAND)&&pet.honeyed()&&creative.getMainHandItem().is(Items.HONEY_BOTTLE)
                     &&creative.getInventory().countItem(Items.GLASS_BOTTLE)==0,"creative leaves stack intact");
             helper.assertTrue(copy.getOwnerReference().matches(player),"bottles cannot transfer ownership");
         }
@@ -419,6 +425,52 @@ public class BearCompanionGameTests {
             data.remove("CoatVariant");
             helper.assertTrue(load(helper,type,data).coatVariant()==0,"legacy bears keep original fur");
         }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlyOwnerCanSpendHoneyOnABear(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockServerPlayer(GameType.SURVIVAL);
+        helper.assertFalse(owner.getUUID().equals(guest.getUUID()),"different players");
+        for(var player:List.of(owner,guest)) {
+            player.setPos(at);
+            for(int slot=0;slot<Inventory.INVENTORY_SIZE;slot++)
+                player.getInventory().setItem(slot,new ItemStack(Items.STONE,64));
+        }
+        for(var type:SPECIES) for(var hand:List.of(MAIN_HAND,OFF_HAND)) {
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            bear.snapTo(at);
+            bear.tame(owner);
+            for(var player:List.of(owner,guest)) player.setItemInHand(hand,new ItemStack(Items.HONEY_BOTTLE,2));
+            boolean accepted=use(bear,guest,hand);
+            boolean coated=bear.honeyed();
+            helper.assertTrue(use(bear,owner,hand)&&bear.honeyed()&&bear.isInLove(),"owner meal");
+            var glass=helper.getLevel().getEntitiesOfClass(ItemEntity.class,owner.getBoundingBox().inflate(3),
+                    item->item.getItem().is(Items.GLASS_BOTTLE));
+            int count=glass.stream().mapToInt(item->item.getItem().getCount()).sum();
+            helper.assertTrue(!accepted&&!coated&&bear.isOwnedBy(owner)&&guest.getItemInHand(hand).getCount()==2
+                    &&owner.getItemInHand(hand).getCount()==1&&count==1,
+                    "only the owner spends honey and receives glass, dropped "+count);
+            glass.forEach(ItemEntity::discard);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void carriedCubRejectsLateFoodClick(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at);
+        var cub=BrownBearContent.BROWN_BEAR.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        cub.snapTo(at);
+        cub.setBaby(true);
+        cub.tame(owner);
+        helper.assertTrue(use(cub,owner,MAIN_HAND)&&cub.onShoulder(),"cub already picked up");
+        owner.setItemInHand(MAIN_HAND,new ItemStack(Items.HONEYCOMB));
+        helper.assertFalse(use(cub,owner,MAIN_HAND)||owner.getMainHandItem().isEmpty()||cub.honeyed(),
+                "late click on a carried cub cannot consume food");
         helper.succeed();
     }
 

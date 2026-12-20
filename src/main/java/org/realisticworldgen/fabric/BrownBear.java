@@ -1087,12 +1087,12 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
 
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
-        if(!isAlive()||!player.isAlive()||player.isSpectator()) return InteractionResult.PASS;
+        if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         ItemStack held=player.getItemInHand(hand);
         boolean bottle=held.is(Items.HONEY_BOTTLE);
         float food=portion(held);
         if(bottle||food>0) {
-            if(!bottle&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
+            if(isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
             if(!level().isClientSide()) {
                 boolean comb=held.is(Items.HONEYCOMB);
                 boolean berries=held.is(Items.SWEET_BERRIES)||held.is(Items.GLOW_BERRIES);
