@@ -1,11 +1,11 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -361,8 +361,8 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     static SoundEvent croakSound() {return org.realisticworldgen.fabric.AtmosphereContent.voice("ptarmigan","croak");}
     static SoundEvent flushSound() {return org.realisticworldgen.fabric.AtmosphereContent.voice("ptarmigan","flush");}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return voice("ptarmigan","hurt",SoundEvents.PARROT_HURT);}
-    @Override protected SoundEvent getDeathSound() {return voice("ptarmigan","death",SoundEvents.PARROT_DEATH);}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.PTARMIGAN_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.PTARMIGAN_DEATH;}
     @Override protected float getSoundVolume() {return .7F;}
     @Override public float getVoicePitch() {return isBaby()?1.5F:.8F+random.nextFloat()*.1F;}
 }

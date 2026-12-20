@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -192,7 +193,10 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
     /** A hit from a player discards it (no item); nothing else can hurt a picture. */
     @Override public boolean skipAttackInteraction(Entity attacker) {
         if(attacker instanceof Player) {
-            if(!level().isClientSide()) discard();
+            if(!level().isClientSide()) {
+                playSound(WildlifeSounds.STARFISH_RELEASE,.34F,1F);
+                discard();
+            }
             return true;
         }
         return false;

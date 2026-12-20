@@ -5,7 +5,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -116,9 +115,9 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
     private void setAction(Action action) {if(action()!=action) entityData.set(ACTION,(byte)action.ordinal());}
 
     @Override public ItemStack getBucketItemStack() {return new ItemStack(CaveWaterLife.BUCKET_OF_BLIND_CAVE_FISH);}
-    @Override protected SoundEvent getFlopSound() {return SoundEvents.COD_FLOP;}
+    @Override protected SoundEvent getFlopSound() {return WildlifeSounds.BLIND_CAVE_FISH_FLOP;}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getSwimSound() {return SoundEvents.FISH_SWIM;}
+    @Override protected SoundEvent getSwimSound() {return WildlifeSounds.BLIND_CAVE_FISH_SWIM;}
     /** It is a cave animal and it never goes home: one that has swum out of the cave a player carried it to should
      *  still be there tomorrow, which is what makes a bucket of them a thing worth carrying. */
     @Override public boolean removeWhenFarAway(double distance) {return !fromBucket()&&super.removeWhenFarAway(distance);}
@@ -259,4 +258,9 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
         float yaw=(float)(Mth.atan2(headingZ,headingX)*(180/Math.PI))-90;
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
     }
+
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return WildlifeSounds.BLIND_CAVE_FISH_HURT;
+    }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() {return WildlifeSounds.BLIND_CAVE_FISH_DEATH;}
 }

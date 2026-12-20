@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -7,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
@@ -485,7 +485,7 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
     protected SoundEvent hissVoice() {return org.realisticworldgen.fabric.AtmosphereContent.voice("sidewinder","hiss");}
     @Override protected SoundEvent getAmbientSound() {return null;}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return hissVoice();}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.SIDEWINDER_DEATH;}
     @Override protected float getSoundVolume() {return .4F;}
 
     // ---------------------------------------------------------------- saved

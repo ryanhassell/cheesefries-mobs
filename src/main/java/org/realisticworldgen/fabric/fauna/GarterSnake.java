@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -7,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -432,8 +432,8 @@ public final class GarterSnake extends PathfinderMob implements Mind.Holder,Smal
     // ---------------------------------------------------------------- the voices (2.0.6): silent but for vanilla's splash and step
 
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.COD_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.GARTER_SNAKE_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.GARTER_SNAKE_DEATH;}
     @Override protected float getSoundVolume() {return .4F;}
 
     // ---------------------------------------------------------------- saved

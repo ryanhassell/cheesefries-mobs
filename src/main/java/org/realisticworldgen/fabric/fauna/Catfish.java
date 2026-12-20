@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -190,14 +191,14 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
 
     // ---------------------------------------------------------------- sounds (SF-22 points the grunt at catfish.grunt)
 
-    @Override protected SoundEvent getFlopSound() {return SoundEvents.COD_FLOP;}
+    @Override protected SoundEvent getFlopSound() {return WildlifeSounds.CATFISH_FLOP;}
     @Override protected SoundEvent getSwimSound() {return SoundEvents.FISH_SWIM;}
     @Override protected SoundEvent getAmbientSound() {return null;}
     /** The bucket interaction plays this only on successful capture. */
     @Override public SoundEvent getPickupSound() {return gruntSound();}
     protected SoundEvent gruntSound() {return org.realisticworldgen.fabric.AtmosphereContent.voice("catfish","grunt");}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return gruntSound();}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.CATFISH_DEATH;}
     @Override public int getMaxSpawnClusterSize() {return 1;}
 
     /** Where a catfish may be PLACED outside the stock: an egg, a command, a bucket anywhere in water; the stock has its own

@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.Spots;
@@ -201,7 +201,7 @@ public class MoleCrab extends FlatSprite {
     @Override public float worth() {return .15F;}
 
     /** HOOK: the soft sand sound of a pick-up (vanilla's, no voice of its own: 2.0.6). */
-    public static SoundEvent pickSound() {return SoundEvents.SAND.stepSound().orElseThrow().value();}
+    public static SoundEvent pickSound() {return WildlifeSounds.MOLE_CRAB_PICK;}
 
     /** The item a pick-up gives. */
     public static ItemStack picked() {return new ItemStack(MoleCrabContent.MOLE_CRAB_ITEM);}

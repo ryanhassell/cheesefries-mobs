@@ -1,11 +1,11 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -166,13 +166,13 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
 
     // ---------------------------------------------------------------- sounds (2.0.7: silent but for the vanilla flop; SF-22 hooks)
 
-    @Override protected SoundEvent getFlopSound() {return SoundEvents.COD_FLOP;}
+    @Override protected SoundEvent getFlopSound() {return WildlifeSounds.HERRING_FLOP;}
     @Override protected SoundEvent getAmbientSound() {return null;}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return hurtVoice();}
     @Override protected SoundEvent getDeathSound() {return deathVoice();}
     /** HOOKS: a vanilla event until SF-22 points them at a voice. */
-    protected SoundEvent hurtVoice() {return SoundEvents.COD_HURT;}
-    protected SoundEvent deathVoice() {return SoundEvents.COD_DEATH;}
+    protected SoundEvent hurtVoice() {return WildlifeSounds.HERRING_HURT;}
+    protected SoundEvent deathVoice() {return WildlifeSounds.HERRING_DEATH;}
 
     // ---------------------------------------------------------------- the render contract (2.3, 2.10)
 

@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -161,8 +160,8 @@ public final class UpsideDownJellyfish extends WaterAnimal {
         return hurt;
     }
     @Override protected double getDefaultGravity() {return .08;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.TROPICAL_FISH_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.TROPICAL_FISH_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.UPSIDE_DOWN_JELLYFISH_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.UPSIDE_DOWN_JELLYFISH_DEATH;}
     @Override protected float getSoundVolume() {return .4F;}
     @Override protected Entity.MovementEmission getMovementEmission() {return Entity.MovementEmission.EVENTS;}
     @Override public float getVoicePitch() {return super.getVoicePitch()*1.3F;}

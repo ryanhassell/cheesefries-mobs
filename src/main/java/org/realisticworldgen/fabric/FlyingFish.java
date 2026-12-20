@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -248,7 +247,8 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         reach=REACH_MIN+random.nextDouble()*(REACH_MAX-REACH_MIN);
         setDeltaMovement(headingX*SPEED,UP,headingZ*SPEED);
         faceHeading();
-        playSound(AtmosphereContent.voice("flyingfish","break"),.5F,1.6F+random.nextFloat()*.3F);
+        // One breaking wave per school, even when the whole group takes flight.
+        if(wake) playSound(AtmosphereContent.voice("flyingfish","break"),.44F,.97F+random.nextFloat()*.12F);
         if(!wake) return;
         for(var e:level().getEntities(this,getBoundingBox().inflate(SCHOOL),e->e instanceof FlyingFish f&&f.action()==Action.WATER&&f.launchIn==0&&f.rest==0)) {
             var other=(FlyingFish)e;
@@ -312,7 +312,7 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         if((onGround()||carried!=null)&&random.nextInt(14)==0) {
             setDeltaMovement(getDeltaMovement().add((random.nextDouble()-.5)*.14,.18,(random.nextDouble()-.5)*.14));
             setYRot(getYRot()+(random.nextFloat()-.5F)*60);
-            playSound(AtmosphereContent.voice("flyingfish","flop"),.25F,1.5F+random.nextFloat()*.4F);
+            playSound(AtmosphereContent.voice("flyingfish","flop"),.2F,1F+random.nextFloat()*.12F);
         }
     }
 
@@ -342,6 +342,6 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
     @Override protected SoundEvent getHurtSound(DamageSource source) {return AtmosphereContent.voice("flyingfish","hurt");}
     @Override protected SoundEvent getDeathSound() {return AtmosphereContent.voice("flyingfish","death");}
     @Override protected float getSoundVolume() {return .3F;}
-    @Override public float getVoicePitch() {return super.getVoicePitch()*1.5F;}
+    @Override public float getVoicePitch() {return super.getVoicePitch();}
     @Override protected Entity.MovementEmission getMovementEmission() {return Entity.MovementEmission.EVENTS;}
 }

@@ -1,12 +1,12 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -443,7 +443,7 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
         } else if(tickCount>=nextCall&&callsNow(male(),night(),onGround(),fleeing,true)) {
             callLeft=CALL_TICKS;
             nextCall=tickCount+rollCall(random,raining);
-            level().playSound(null,getX(),getY(),getZ(),buzzVoice(),SoundSource.NEUTRAL,.3F,1.9F);
+            level().playSound(null,getX(),getY(),getZ(),buzzVoice(),SoundSource.NEUTRAL,.3F,1.02F);
         } else if(tickCount>=nextCall) {
             nextCall=tickCount+rollCall(random,raining);
         }
@@ -489,8 +489,8 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
     /** The male's call. A vanilla frog croak, pitched up, until SF2-41a's {@code dart_frog.buzz} replaces it. */
     protected SoundEvent buzzVoice() {return org.realisticworldgen.fabric.AtmosphereContent.voice("dart_frog","buzz");}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.FROG_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.FROG_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.DART_FROG_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.DART_FROG_DEATH;}
     @Override protected float getSoundVolume() {return .3F;}
 
     // ---------------------------------------------------------------- saved

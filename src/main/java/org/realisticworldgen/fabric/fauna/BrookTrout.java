@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -7,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -107,11 +107,11 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
 
     @Override public ItemStack getBucketItemStack() {return new ItemStack(BrookTroutContent.BUCKET_OF_BROOK_TROUT);}
     // Silent but for vanilla's flop, swim and hurt (design 2.0.7: SF-22 may point these at a voice later).
-    @Override protected SoundEvent getFlopSound() {return SoundEvents.COD_FLOP;}
-    @Override protected SoundEvent getSwimSound() {return SoundEvents.FISH_SWIM;}
+    @Override protected SoundEvent getFlopSound() {return WildlifeSounds.BROOK_TROUT_FLOP;}
+    @Override protected SoundEvent getSwimSound() {return WildlifeSounds.BROOK_TROUT_SWIM;}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.COD_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.BROOK_TROUT_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.BROOK_TROUT_DEATH;}
 
     /** Where a trout may be PLACED outside the stock: an egg, a command, a bucket anywhere in water; the stock has its own rules
      *  (the table row) and the vanilla spawner never rolls for it (no biome lists it). */
@@ -390,7 +390,7 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
             leapUntil=now+LEAP_TICKS;leapPendingUntil=0;
             fish.setAction(Action.LEAP);
             if(fish.level() instanceof ServerLevel server) {
-                server.playSound(null,fish.blockPosition(),SoundEvents.PLAYER_SPLASH_HIGH_SPEED,SoundSource.NEUTRAL,.3F,1.5F);
+                server.playSound(null,fish.blockPosition(),WildlifeSounds.BROOK_TROUT_SPLASH,SoundSource.NEUTRAL,.3F,1.5F);
                 server.sendParticles(ParticleTypes.SPLASH,fish.getX(),fish.getY()+.2,fish.getZ(),8,.15,.05,.15,.1);
             }
         }

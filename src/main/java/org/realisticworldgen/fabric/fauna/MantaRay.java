@@ -1,11 +1,11 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -264,8 +264,8 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
     @Override public boolean isPushable() {return true;}
     @Override public boolean canBeLeashed() {return false;}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {return SoundEvents.SQUID_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.SQUID_DEATH;}
+    @Override protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {return WildlifeSounds.MANTA_RAY_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.MANTA_RAY_DEATH;}
 
     // ---------------------------------------------------------------- the tick
 
@@ -338,7 +338,7 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
         } else {dx=random.nextDouble()*2-1;dz=random.nextDouble()*2-1;}
         setDeltaMovement(dx*.18,.22,dz*.18);
         setYRot((float)(Math.toDegrees(Math.atan2(dz,dx))-90));
-        playSound(SoundEvents.FISH_SWIM,.4F,.7F);
+        playSound(WildlifeSounds.MANTA_RAY_SWIM,.4F,.7F);
     }
     private BlockPos nearestWater() {
         var here=blockPosition();
@@ -484,7 +484,7 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
             int took=Math.max(0,before-(target.isAlive()?target.count():0));
             krillTaken+=took;
             mind().ate(blockPosition(),.25F);
-            level().playSound(null,blockPosition(),SoundEvents.FISH_SWIM,SoundSource.NEUTRAL,.35F,.8F);
+            level().playSound(null,blockPosition(),WildlifeSounds.MANTA_RAY_SWIM,SoundSource.NEUTRAL,.35F,.8F);
             if(meal.took(level().getGameTime())||target==swarm&&!target.isAlive()) swarm=null;
             return took;
         }

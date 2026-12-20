@@ -133,8 +133,8 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,1.5,null);
         clash=new ClashGoal(this,1.2,()->rutNow,RedDeer::weight,this::showing,FaunaVoice.of("red_deer","clash"));
         goalSelector.addGoal(2,clash);
-        goalSelector.addGoal(3,new CallGoal(this,()->rutNow&&!isBaby()&&beat==null,ROAR_TICKS,ROAR_COOL,ROAR_CHANCE,FaunaVoice.of("red_deer","roar"),1.6F,
-                phase->roar=phase));
+        goalSelector.addGoal(3,new CallGoal(this,()->rutNow&&!isBaby()&&beat==null,ROAR_TICKS,ROAR_COOL,ROAR_CHANCE,FaunaVoice.of("red_deer","roar"),1F,
+                phase->roar=phase).singleCall());
         goalSelector.addGoal(3,new BreedGoal(this,1.0));
         goalSelector.addGoal(4,new FollowMotherGoal(this,this::mother,8,3,1.0,1.3));
         goalSelector.addGoal(5,new GrazeGoal(this,this,.7,()->mind().hunger()>.35F&&!isBaby(),GrazeGoal::forage,

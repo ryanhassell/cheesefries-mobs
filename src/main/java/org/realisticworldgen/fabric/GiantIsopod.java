@@ -6,7 +6,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -185,8 +184,8 @@ public final class GiantIsopod extends PathfinderMob implements Mind.Holder,MobB
     }
 
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.TURTLE_EGG_CRACK;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.TURTLE_EGG_BREAK;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.GIANT_ISOPOD_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.GIANT_ISOPOD_DEATH;}
     @Override protected void playStepSound(BlockPos pos,net.minecraft.world.level.block.state.BlockState state) {}
     /** A few at a time on one patch of floor, which is what makes the convergence at a body worth watching. */
     @Override public int getMaxSpawnClusterSize() {return 3;}

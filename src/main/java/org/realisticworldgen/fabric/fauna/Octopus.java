@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -9,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntitySelector;
@@ -205,8 +205,8 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     // ---------------------------------------------------------------- items, sounds, spawning
 
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {return SoundEvents.SQUID_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.SQUID_DEATH;}
+    @Override protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {return WildlifeSounds.OCTOPUS_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.OCTOPUS_DEATH;}
     @Override public int getMaxSpawnClusterSize() {return 1;}
 
     /** Water over a rock bed; an egg may put it anywhere. */
@@ -312,7 +312,7 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
         double a=Math.atan2(az,ax)+(random.nextDouble()-.5)*(den!=null&&Math.hypot(getX()-(den.pos().getX()+.5),getZ()-(den.pos().getZ()+.5))<1.2?0:.6);
         headingX=Math.cos(a);headingZ=Math.sin(a);
         faceToward(-headingX,-headingZ);
-        playSound(SoundEvents.SQUID_SQUIRT,.5F,1F);
+        playSound(WildlifeSounds.OCTOPUS_JET,.5F,1F);
         if(level() instanceof ServerLevel server)
             server.sendParticles(ParticleTypes.SQUID_INK,getX(),getY()+.3,getZ(),INK,.3,.2,.3,.05);
     }

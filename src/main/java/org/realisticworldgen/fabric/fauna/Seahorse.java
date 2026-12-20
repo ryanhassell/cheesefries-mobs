@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -437,6 +438,6 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     /** HOOK: a vanilla bubble pop until SF2-41a points it at {@code seahorse.click}. */
     protected SoundEvent snickVoice() {return org.realisticworldgen.fabric.AtmosphereContent.voice("seahorse","click");}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.COD_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.SEAHORSE_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.SEAHORSE_DEATH;}
 }

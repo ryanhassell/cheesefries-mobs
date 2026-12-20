@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -154,11 +155,11 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
 
     // ---------------------------------------------------------------- sounds (SF-22 points the slither at eel.slither)
 
-    @Override protected SoundEvent getFlopSound() {return SoundEvents.COD_FLOP;}
+    @Override protected SoundEvent getFlopSound() {return WildlifeSounds.EEL_FLOP;}
     @Override protected SoundEvent getSwimSound() {return SoundEvents.FISH_SWIM;}
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.COD_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.COD_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.EEL_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.EEL_DEATH;}
     /** Hook: the wet slither on grass, land only. {@code eel.slither}. */
     protected SoundEvent slitherSound() {return org.realisticworldgen.fabric.AtmosphereContent.voice("eel","slither");}
     @Override public int getMaxSpawnClusterSize() {return 1;}

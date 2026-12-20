@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -574,11 +575,11 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     static SoundEvent plungeSound() {return AtmosphereContent.voice("kingfisher","plunge");}
     /** HOOK ({@code kingfisher.whistle}): the shrill "tee" of a fast, low flight. */
     private void whistle() {
-        playSound(whistleSound(),.6F,1.5F+random.nextFloat()*.2F);
+        playSound(whistleSound(),.5F,.96F+random.nextFloat()*.08F);
     }
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return SoundEvents.PARROT_HURT;}
-    @Override protected SoundEvent getDeathSound() {return SoundEvents.PARROT_DEATH;}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.KINGFISHER_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.KINGFISHER_DEATH;}
     @Override public SoundEvent callSound() {return whistleSound();}
 
     // ---------------------------------------------------------------- the nest contract (BIRD NESTS)

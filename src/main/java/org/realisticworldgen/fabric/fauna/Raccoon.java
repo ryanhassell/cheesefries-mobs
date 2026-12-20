@@ -353,9 +353,6 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
         boolean hurt=super.hurtServer(level,source,damage);
         if(hurt) {
             hissUntil=tickCount+HISS_TICKS;
-            // MF-V1: hit or cornered it hisses; a growl runs under the hiss when the blow was a player's.
-            FaunaVoice.say(this,"raccoon","hiss",1F);
-            if(source.getEntity() instanceof net.minecraft.world.entity.player.Player) FaunaVoice.say(this,"raccoon","growl",1F);
         }
         return hurt;
     }
@@ -370,7 +367,8 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
         boolean kitNear=!level().getEntitiesOfClass(Raccoon.class,getBoundingBox().inflate(8),r->r!=this&&r.isKit()).isEmpty();
         return kitNear?voice("churr",null):null;
     }
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return voice("hurt",SoundEvents.FOX_HURT);}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {if(source.getEntity() instanceof net.minecraft.world.entity.player.Player) return voice("growl",SoundEvents.FOX_HURT);
+        return voice(random.nextBoolean()?"hurt":"hiss",SoundEvents.FOX_HURT);}
     @Override protected SoundEvent getDeathSound() {return voice("death",SoundEvents.FOX_DEATH);}
     @Override protected float getSoundVolume() {return .4F;}
     /** What it carries falls where it dies, as a real item. */

@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -635,8 +636,8 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
     // ---------------------------------------------------------------- voices (honk and gabble are SF2-41b-ii's; hurt and death stay vanilla)
 
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return PerchBird.voice("flamingo","hurt",SoundEvents.PARROT_HURT);}
-    @Override protected SoundEvent getDeathSound() {return PerchBird.voice("flamingo","death",SoundEvents.PARROT_DEATH);}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.FLAMINGO_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.FLAMINGO_DEATH;}
     @Override protected float getSoundVolume() {return .7F;}
     @Override public float getVoicePitch() {return isBaby()?1.4F:.55F+random.nextFloat()*.1F;}
 }

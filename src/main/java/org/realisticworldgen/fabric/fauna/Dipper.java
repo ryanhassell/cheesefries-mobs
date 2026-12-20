@@ -1,12 +1,12 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -73,7 +73,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
     public static final double FLUSH=7;
     /** The song comes every 1200 to 2400 ticks by day, and carries 24 blocks (volume 1.5: a sound's range is 16 x volume). */
     public static final int SONG_LEAST=1200,SONG_MOST=2400;
-    public static final float SONG_VOLUME=1.5F;
+    public static final float SONG_VOLUME=.65F;
     /** A stocked dipper that nobody is near goes at once, beyond this many blocks. */
     public static final double FAR=64;
     /** Ticks it rests on its stone between two bed walks. */
@@ -424,16 +424,15 @@ public final class Dipper extends PerchBird implements SmallFauna {
 
     // ---------------------------------------------------------------- the voices: the song carries 24 blocks; hurt and death stay vanilla
 
-    /** HOOK ({@code dipper.song}): the mod's own {@code mob.dipper.song} when the soundscape registers it; until then a vanilla bird call. */
-    static SoundEvent songSound() {return voice("dipper","song",SoundEvents.PARROT_AMBIENT);}
+    static SoundEvent songSound() {return WildlifeSounds.DIPPER_SONG;}
     private void song() {
-        if(!level().isClientSide()) playSound(songSound(),SONG_VOLUME,1.6F+random.nextFloat()*.1F);
+        if(!level().isClientSide()) playSound(songSound(),SONG_VOLUME,1F+random.nextFloat()*.07F);
     }
     @Override protected SoundEvent getAmbientSound() {return null;}
-    @Override protected SoundEvent getHurtSound(DamageSource source) {return voice("dipper","hurt",SoundEvents.PARROT_HURT);}
-    @Override protected SoundEvent getDeathSound() {return voice("dipper","hurt",SoundEvents.PARROT_DEATH);}
+    @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.DIPPER_HURT;}
+    @Override protected SoundEvent getDeathSound() {return WildlifeSounds.DIPPER_DEATH;}
     @Override protected float getSoundVolume() {return .5F;}
-    @Override public float getVoicePitch() {return isBaby()?1.8F:1.5F+random.nextFloat()*.1F;}
+    @Override public float getVoicePitch() {return isBaby()?1.13F:.97F+random.nextFloat()*.08F;}
 
     // ---------------------------------------------------------------- saved
 

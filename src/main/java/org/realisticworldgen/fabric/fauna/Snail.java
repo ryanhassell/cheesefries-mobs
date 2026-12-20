@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -9,7 +10,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
-import org.realisticworldgen.fabric.AtmosphereContent;
 
 import java.util.UUID;
 
@@ -22,7 +22,7 @@ import java.util.UUID;
  *  safe ({@link Crawler#takeableBy} says no while withdrawn);</li>
  *  <li>it does not live for ever: a snail leaves after {@link #MAX_AGE} ticks, and at once when no player is within
  *  {@link SmallFaunaStock#FAR_GONE} blocks (the stock's own far rule, checked every {@link #WATCH_EVERY} ticks, never per tick);</li>
- *  <li>it has voice hooks ({@link #withdrawSound()}) that SF2-41 fills; until then they are null and nothing plays.</li></ul>
+ *  <li>a short wet click accompanies the first withdrawal.</li></ul>
  *
  *  BUDGET: nothing here runs per tick except the {@code snailTick} counter test; the watch is one comparison every 40 ticks
  *  and one nearest-player read. The subclasses add their own rule to the watch ({@link GardenSnail}: drying out;
@@ -129,12 +129,8 @@ public abstract class Snail extends Crawler {
     }
     @Override public float worth() {return garden()?.15F:.10F;}
 
-    // ---------------------------------------------------------------- voice hooks (SF2-41 fills them)
-
-    /** HOOK ({@code mob.<snail>.withdraw}): the small wet click of the foot pulling into the shell; null until the sound exists. */
     public SoundEvent withdrawSound() {
-        try {return AtmosphereContent.voice(garden()?"garden_snail":"pond_snail","withdraw");}
-        catch(IllegalArgumentException notYet) {return null;}
+        return garden()?WildlifeSounds.GARDEN_SNAIL_WITHDRAW:WildlifeSounds.POND_SNAIL_WITHDRAW;
     }
 
     @Override public void withdraw(int ticks) {
