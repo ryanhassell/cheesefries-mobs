@@ -29,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -48,6 +49,7 @@ import org.realisticworldgen.fabric.wood.Wood;
 import org.realisticworldgen.fabric.wood.WoodlandContent;
 
 import java.util.ArrayDeque;
+import java.util.function.Function;
 
 /** R306. The squirrel of the nut woods: a small quick body, a tail as big as the rest of it, and a year spent planting.
  *
@@ -256,11 +258,22 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         // A trunk is reached by standing beside it, on the side the tree has room on.
         var goal=at;
         if(next==Errand.FLEE||next==Errand.GATHER||next==Errand.HOARD||next==Errand.DEN||next==Errand.CANOPY||next==Errand.RAID) {
-            var face=Hollows.openFace(level(),at);
+            var face=trunkFace(next,at);
             if(face==null) {errand=Errand.NONE;return;}
             goal=at.relative(face);
+            // Already at the foot of this tree. A zero-length path may report no route.
+            if(next==Errand.GATHER&&!isBaby()&&blockPosition().equals(goal)) {arrive();return;}
         }
         if(!bursts.go(goal,speed)) {errand=Errand.NONE;errandAt=null;}
+    }
+
+    private Direction trunkFace(Errand purpose,BlockPos base) {
+        if(purpose==Errand.GATHER&&!isBaby()) {
+            for(var side:Direction.Plane.HORIZONTAL) {
+                if(base.relative(side).equals(blockPosition())&&Hollows.room(level(),blockPosition())) return side;
+            }
+        }
+        return Hollows.openFace(level(),base);
     }
 
     /** WHAT TO DO NEXT, which is where the year is. */
@@ -272,10 +285,13 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
             if(home!=null) {start(Errand.DEN,trunkUnder(home),DASH);return;}
         }
         var nut=carrying();
+        boolean canChange=canChangeWoodland();
         if(nut!=null) {
             float roll=random.nextFloat();
-            // A cone is eaten on the stump, and the stump is what the midden marks.
+            // A cone can still be eaten on a stump even when the midden is disabled.
             if(nut==Wood.Nut.CONE&&roll<.35F&&stump()!=null) {start(Errand.STRIP,stump.above(),DASH);return;}
+            // Hungry adults eat before storing food. Skip trips to a cache we cannot make.
+            if(mealFirst(isBaby(),fed,canChange)) {setWork(Work.EAT);return;}
             if(roll<.25F&&den()!=null&&stored(den)) {start(Errand.HOARD,trunkUnder(den),DASH);return;}
             if(roll<.85F||season==BirdSeason.Season.AUTUMN) {
                 var spot=scatter();
@@ -285,14 +301,14 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         }
         boolean hungry=fed<=0;
         // WINTER, and hungry: the caches it remembers.
-        if(hungry&&season==BirdSeason.Season.WINTER&&!caches.isEmpty()) {start(Errand.RECOVER,caches.peekLast(),DASH);return;}
+        if(canChange&&hungry&&season==BirdSeason.Season.WINTER&&!caches.isEmpty()) {start(Errand.RECOVER,caches.peekLast(),DASH);return;}
         // Anybody's cache it happens across is fair game, in any season.
-        if(hungry||random.nextInt(5)==0) {
+        if(canChange&&(hungry||random.nextInt(5)==0)) {
             var found=pilferable();
             if(found!=null) {start(Errand.PILFER,found,DASH);return;}
         }
         // BN-10: a nest of eggs in a tree the ledger knows of: up the trunk, one egg (EggRaidGoal's rules, at most one a day per nest).
-        if(!LandStock.stocked(this)&&level().getGameTime()>=nextRaid&&random.nextInt(hungry?3:6)==0) {
+        if(canChange&&level().getGameTime()>=nextRaid&&random.nextInt(hungry?3:6)==0) {
             var nest=raidNest();
             if(nest!=null) {raid=nest;start(Errand.RAID,trunkFor(nest),DASH);return;}
             nextRaid=level().getGameTime()+400;
@@ -320,7 +336,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         if(at==null) return;
         switch(was) {
             case FLEE,GATHER,HOARD,DEN,CANOPY,RAID->{
-                var face=Hollows.openFace(level(),at);
+                var face=trunkFace(was,at);
                 // To a den, up the side the hole is on, so it arrives at the opening rather than round the back of it.
                 if((was==Errand.DEN||was==Errand.HOARD)&&den!=null&&level().getBlockState(den).getBlock() instanceof TreeHollowBlock) {
                     var opening=level().getBlockState(den).getValue(TreeHollowBlock.FACING);
@@ -350,11 +366,22 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
 
     // ---------------------------------------------------------------- work on the ground
 
+    static boolean mealFirst(boolean baby,int fed,boolean canChange) {
+        return !canChange||!baby&&fed<=0;
+    }
+
+    static boolean mayChangeWoodland(boolean stocked,boolean mobGriefing) {
+        return !stocked&&mobGriefing;
+    }
+    private boolean canChangeWoodland() {
+        return level() instanceof ServerLevel server&&mayChangeWoodland(LandStock.stocked(this),server.getGameRules().get(GameRules.MOB_GRIEFING));
+    }
+
     /** DIGGING: a cache going in, or coming out. */
     private void digging() {
-        // AB-2b: a stocked squirrel buries and digs up no cache (a block); it eats the nut instead.
-        if(LandStock.stocked(this)) {
-            setCarrying(null);errand=Errand.NONE;errandAt=null;setWork(Work.SIT);
+        // A rule can change on the way here. Keep the nut until eating() has actually fed it.
+        if(!canChangeWoodland()) {
+            errand=Errand.NONE;errandAt=null;setWork(carrying()!=null?Work.EAT:Work.SIT);
             return;
         }
         setPhase(++timer%10,10);
@@ -408,10 +435,10 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         setPhase(++timer%12,12);
         if(timer%16==0) playSound(AtmosphereContent.voice("squirrel","gnaw"),.4F,.9F+random.nextFloat()*.2F);
         if(timer<STRIP_TICKS) return;
-        if(level() instanceof ServerLevel server&&stump!=null) {
+        if(level() instanceof ServerLevel server&&stump!=null&&canChangeWoodland()) {
             for(var side:Direction.Plane.HORIZONTAL) {
                 var foot=LitterBlock.foot(server,stump.relative(side));
-                if(foot!=null&&!LandStock.stocked(this)&&LitterBlock.add(server,foot,WoodlandContent.CONE_MIDDEN)) break; // AB-2b: stocked leaves no midden
+                if(foot!=null&&LitterBlock.add(server,foot,WoodlandContent.CONE_MIDDEN)) break;
             }
         }
         setCarrying(null);
@@ -511,7 +538,11 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
                 den=null;down();
             }
             case RAID->{
-                if(raid==null||LandStock.stocked(this)||!(level() instanceof ServerLevel server)) {raid=null;down();return;}
+                if(raid==null||!(level() instanceof ServerLevel server)) {raid=null;down();return;}
+                if(!canChangeWoodland()) {
+                    org.realisticworldgen.fabric.mob.Spots.Claims.of(server).release(raid,org.realisticworldgen.fabric.mob.EggRaidGoal.CLAIM,getUUID());
+                    raid=null;down();return;
+                }
                 setWork(Work.CLING);
                 // Not within reach of the nest from the bark: the tree was no way to it, and it gives the raid up.
                 if(position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(raid))>9) {
@@ -527,7 +558,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
                 raid=null;down();
             }
             case HOARD->{
-                if(den!=null&&cling.onColumn(den)&&!LandStock.stocked(this)&&level() instanceof ServerLevel server) {
+                if(den!=null&&cling.onColumn(den)&&canChangeWoodland()&&level() instanceof ServerLevel server) {
                     var state=server.getBlockState(den);
                     if(state.getBlock() instanceof TreeHollowBlock) {
                         if(cling.face()!=state.getValue(TreeHollowBlock.FACING)) {
@@ -677,7 +708,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         setPhase(threat!=null?100:0,100);
         // Hungry in its den with a store beside it: it eats from the store.
         if(fed<=0&&state.getValue(TreeHollowBlock.HELD).store()&&level() instanceof ServerLevel server&&random.nextInt(200)==0) {
-            if(!LandStock.stocked(this)) TreeHollowBlock.empty(server,den,state); // AB-2b: a stocked squirrel eats without emptying the store
+            if(canChangeWoodland()) TreeHollowBlock.empty(server,den,state);
             fed=FED;
         }
         if(level().isBrightOutside()&&!PlanetGlobalWeather.precipitatingOver(level(),blockPosition())&&random.nextInt(40)==0) {
@@ -757,18 +788,42 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     }
     /** A tree that bears what it caches, with a crown on it. */
     private BlockPos nutTree() {
+        boolean closeFirst=!isBaby()&&fed<=0;
+        if(closeFirst) {
+            var close=besideTrunk(blockPosition(),this::nutBaseAt);
+            if(close!=null) return close;
+        }
         var cursor=new BlockPos.MutableBlockPos();
-        for(int k=0;k<20;k++) {
-            var trunk=Hollows.trunkNear(level(),cursor,getBlockX()+random.nextInt(29)-14,getBlockY(),getBlockZ()+random.nextInt(29)-14);
-            if(trunk==null) continue;
-            var wood=Wood.of(level().getBlockState(trunk));
-            if(wood==null||wood.nut()==null) continue;
-            var base=Hollows.base(level(),trunk);
-            if(base==null||Hollows.height(level(),base)<Hollows.TRUNK_LEAST||Hollows.openFace(level(),base)==null) continue;
-            if(Hollows.dying(level(),base)) continue;
-            return base;
+        for(int k=closeFirst?1:0;k<20;k++) {
+            int x=getBlockX()+random.nextInt(29)-14,z=getBlockZ()+random.nextInt(29)-14;
+            if(!level().isLoaded(cursor.set(x,getBlockY(),z))) continue;
+            var trunk=Hollows.trunkNear(level(),cursor,x,getBlockY(),z);
+            if(trunk!=null) {
+                var base=nutBaseAt(trunk);
+                if(base!=null) return base;
+            }
         }
         return null;
+    }
+    /** Trade one random 17-block vertical probe for the eight neighbours at foot and head height. */
+    static BlockPos besideTrunk(BlockPos here,Function<BlockPos,BlockPos> check) {
+        for(var cell:BlockPos.spiralAround(here,1,Direction.EAST,Direction.SOUTH)) {
+            if(cell.equals(here)) continue;
+            var base=check.apply(cell);
+            if(base==null) base=check.apply(cell.above());
+            if(base!=null) return base;
+        }
+        return null;
+    }
+    private BlockPos nutBaseAt(BlockPos trunk) {
+        if(!level().isLoaded(trunk)) return null;
+        var state=level().getBlockState(trunk);
+        if(!Hollows.trunk(state)) return null;
+        var wood=Wood.of(state);
+        if(wood==null||wood.nut()==null) return null;
+        var base=Hollows.base(level(),trunk);
+        if(base==null||Hollows.height(level(),base)<Hollows.TRUNK_LEAST||Hollows.openFace(level(),base)==null) return null;
+        return Hollows.dying(level(),base)?null:base.immutable();
     }
     /** A WIDE SCATTER: a patch of earth well out from here, in a fresh direction, and clear of the caches it remembers. */
     private BlockPos scatter() {

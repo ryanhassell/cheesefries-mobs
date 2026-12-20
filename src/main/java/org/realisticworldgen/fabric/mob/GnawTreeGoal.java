@@ -76,7 +76,7 @@ public final class GnawTreeGoal extends Goal {
     /** Trees the forestry rules refused, by stump, until a game time: the shy-of scan is about five thousand block reads,
      *  so a refused tree is not re-scanned every eighty ticks. Bounded. */
     private final java.util.HashMap<Long,Long> refused=new java.util.HashMap<>();
-    private int think,pass,timer;
+    private int think,pass,timer,walked;
 
     public GnawTreeGoal(PathfinderMob mob,MobBehaviour.Busy busy,MobBehaviour.Keeps keeps,double speed,
                         BooleanSupplier wanted,java.util.function.Consumer<BlockPos> felled,java.util.function.LongSupplier colony) {
@@ -89,7 +89,8 @@ public final class GnawTreeGoal extends Goal {
         if(--think>0) return false;
         think=THINK_EVERY;
         var tree=keeps.kept();
-        if(tree!=null&&gnawable(mob.level().getBlockState(tree))) return true;
+        if(tree!=null&&gnawable(mob.level().getBlockState(tree)))
+            return refused.getOrDefault(tree.asLong(),0L)<=mob.level().getGameTime();
         tree=find();
         if(tree==null) return false;
         keeps.keep(tree);
@@ -98,27 +99,38 @@ public final class GnawTreeGoal extends Goal {
     }
     @Override public boolean canContinueToUse() {
         var tree=keeps.kept();
-        return wanted.getAsBoolean()&&tree!=null&&gnawable(mob.level().getBlockState(tree));
+        return !gaveUp()&&wanted.getAsBoolean()&&tree!=null&&gnawable(mob.level().getBlockState(tree));
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
-    @Override public void start() {timer=0;busy.setDoing(MobBehaviour.Doing.GNAW);}
+    @Override public void start() {timer=walked=0;busy.setDoing(MobBehaviour.Doing.GNAW);}
     @Override public void stop() {
         timer=0;busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();
     }
 
     @Override public void tick() {
         var tree=keeps.kept();
-        if(tree==null) return;
+        if(tree==null||gaveUp()) return;
         var level=(ServerLevel)mob.level();
         // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so a log that was broken or replaced
         // since must not be overwritten with a gnawed stump.
         if(!gnawable(level.getBlockState(tree))) return;
         mob.getLookControl().setLookAt(tree.getX()+.5,tree.getY()+.5,tree.getZ()+.5);
         if(!mob.blockPosition().closerThan(tree,2)) {
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(tree.getX()+.5,tree.getY(),tree.getZ()+.5,speed);
+            // A failed path can finish immediately. Don't ask for the same path every tick
+            // or block the colony's other goals on a tree across an impassable bank.
+            var step=approach(mob.isBaby(),walked++,pass);
+            if(step==Approach.OTHER_TREE||step==Approach.PAUSE) {
+                remember(tree,level.getGameTime());
+                if(step==Approach.OTHER_TREE) keeps.keep(null);
+                mob.getNavigation().stop();
+                return;
+            }
+            if(step==Approach.PATH&&mob.getNavigation().isDone())
+                mob.getNavigation().moveTo(tree.getX()+.5,tree.getY(),tree.getZ()+.5,speed);
             busy.setDoing(MobBehaviour.Doing.IDLE);
             return;
         }
+        walked=0;
         mob.getNavigation().stop();
         busy.setDoing(MobBehaviour.Doing.GNAW);
         busy.setDoingPhase(timer/(float)PASS_TICKS);
@@ -128,6 +140,8 @@ public final class GnawTreeGoal extends Goal {
                 SoundSource.NEUTRAL,.48F,.92F+mob.getRandom().nextFloat()*.16F);
         if(++timer<PASS_TICKS) return;
         timer=0;
+        // The selector can skip canContinueToUse on the very tick a rule or quota changes.
+        if(!wanted.getAsBoolean()) return;
         // The pass leaves its mark: a deeper waist and another layer of chips.
         // The waist deepens over the passes but never reaches the FELLED state before the tree is down: FELLED is what
         // ends gnawable(), and the old deeper-per-pass hit it on pass four of eight and dropped the tree.
@@ -151,6 +165,16 @@ public final class GnawTreeGoal extends Goal {
         var felling=BeaverForestry.fell(level,tree,way,level.getGameTime());
         BeaverForestry.ledger(level).record(key,level.getGameTime(),felling);
         felled.accept(tree);
+    }
+
+    private boolean gaveUp() {return walked>StripLogGoal.WALK_TICKS&&!mob.isBaby();}
+
+    enum Approach {PATH,WAIT,OTHER_TREE,PAUSE}
+    static Approach approach(boolean baby,int walked,int passes) {
+        if(baby) return Approach.PATH;
+        // A partial stump isn't a fresh log. Keep its location so work can resume after the refusal.
+        if(walked>=StripLogGoal.WALK_TICKS) return passes==0?Approach.OTHER_TREE:Approach.PAUSE;
+        return walked%20==0?Approach.PATH:Approach.WAIT;
     }
 
     /** The waist after {@code done} passes (1 to PASSES) of a trunk whose stump is at {@code was} (0 for a bare log):
@@ -210,9 +234,9 @@ public final class GnawTreeGoal extends Goal {
                     for(int up=1;up<=TALLEST;up++) if(level.getBlockState(cursor.above(up)).is(BlockTags.LOGS)) tall++; else break;
                     if(tall<SHORTEST-1) continue;
                     var here=cursor.immutable();
-                    if(MobBehaviour.nearestWater(level,here,FROM_WATER,5,2)==null) continue;
                     // Natural trees only, and only where nobody lives (RIVER-LIFE 3.11); refused trees are not re-scanned.
                     if(refused.getOrDefault(here.asLong(),0L)>now) continue;
+                    if(MobBehaviour.nearestWater(level,here,FROM_WATER,5,2)==null) continue;
                     if(!BeaverForestry.judgeAt(server,here,wayFor(server,here)).ok()) {remember(here,now);continue;}
                     return here;
                 }
