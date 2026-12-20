@@ -4,12 +4,53 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.realisticworldgen.fabric.wood.Wood;
 
 import java.util.HashSet;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.realisticworldgen.fabric.Squirrel.Errand.*;
 
 class SquirrelForagingTests {
+    @Test void cacheTripsRequireTheExactCellIncludingAfterDisplacement() {
+        var spot=new BlockPos(24,72,-16);
+        for(var job:new Squirrel.Errand[]{CACHE,RECOVER,PILFER}) {
+            var held=job==CACHE?Wood.Nut.ACORN:null;
+            assertEquals(0,job.accuracy());
+            assertTrue(Squirrel.digHere(job,spot,spot,held));
+            assertFalse(Squirrel.digHere(job,spot.east(),spot,held));
+            assertFalse(Squirrel.digHere(job,spot.above(),spot,held));
+            assertFalse(Squirrel.digHere(job,spot.north(14),spot,held));
+            assertFalse(Squirrel.digHere(job,spot,spot,held==null?Wood.Nut.CONE:null));
+        }
+        assertEquals(1,FLEE.accuracy());
+        assertFalse(Squirrel.digHere(NONE,spot,spot,null));
+    }
+
+    @Test void noNeighbourSubstitutionOrFreeFoodWhenRemovalFails() {
+        var target=BlockPos.ZERO;
+        var ground=new java.util.HashMap<BlockPos,Wood.Nut>();
+        ground.put(target.west(),Wood.Nut.ACORN);
+        assertNull(Squirrel.unearth(target,ground::get,pos->fail("no target to dig")));
+        ground.put(target,Wood.Nut.CONE);
+        assertNull(Squirrel.unearth(target,ground::get,pos->false));
+        assertEquals(2,ground.size());
+        assertEquals(Wood.Nut.CONE,Squirrel.unearth(target,ground::get,pos->ground.remove(pos)!=null));
+        assertNull(Squirrel.unearth(target,ground::get,pos->fail("already dug")));
+        assertEquals(Wood.Nut.ACORN,ground.get(target.west()));
+    }
+
+    @Test void anUnreachableSourceLeavesOtherFoodAvailableAndCanBeRetried() {
+        var at=new BlockPos(-1,60,19);
+        var miss=new Squirrel.MissedFood();
+        miss.mark(at,800);
+        miss.mark(at.north(),850);
+        assertTrue(miss.skip(at,999));
+        assertFalse(miss.skip(at.south(),820));
+        assertFalse(miss.skip(at,1000));
+        assertTrue(miss.skip(at.north(),1000));
+    }
+
     @BeforeAll static void bootstrap() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
