@@ -31,6 +31,34 @@ import java.util.Map;
 /** Uses the actual Fabric registry, level entity query and save mixins. Run with stockGameTest. */
 public class StockGameTests {
     @GameTest
+    public void minnowScatterDuringFollowCleanup(GameTestHelper helper) {
+        var type=org.realisticworldgen.fabric.fauna.SmallFaunaContent.MINNOW;
+        var level=helper.getLevel();
+        var leader=type.create(level,EntitySpawnReason.COMMAND);
+        var follower=type.create(level,EntitySpawnReason.COMMAND);
+        var other=type.create(level,EntitySpawnReason.COMMAND);
+        var follow=follower.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(net.minecraft.world.entity.ai.goal.FollowFlockLeaderGoal.class::isInstance)
+                .findFirst().orElseThrow();
+        follower.startFollowing(leader);
+        other.startFollowing(leader);
+        follow.start();
+        helper.assertTrue(follow.canContinueToUse()&&leader.hasFollowers(),"active school");
+        helper.assertTrue(follower.startle(1,1)&&!follow.canContinueToUse(),"flee before goal cleanup");
+        follow.stop();
+        helper.assertTrue(leader.hasFollowers()&&!follower.isFollower(),"only one fish left");
+        other.stopFollowing();
+        helper.assertFalse(leader.hasFollowers(),"last fish left");
+        for(int i=0;i<500&&follower.scattering();i++) follower.scatterTick();
+        follower.startFollowing(leader);
+        helper.assertTrue(leader.hasFollowers()&&follower.isFollower(),"rejoins school");
+        leader.discard();
+        follow.stop();
+        helper.assertFalse(leader.hasFollowers()||follower.isFollower(),"dead leader released");
+        helper.succeed();
+    }
+
+    @GameTest
     public void ordinaryBiomeListsKeepVanillaWeightsAndDropIneligiblePlanetRows(GameTestHelper helper) {
         var registry=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
         var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
