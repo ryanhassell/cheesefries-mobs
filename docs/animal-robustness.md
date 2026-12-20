@@ -380,6 +380,28 @@ Six of eight new checks failed before these changes. All 45 checks
 passed afterwards. The joey cases include an actual alarm from a hit,
 an absent mother and a busy mother whose pouch is already occupied.
 
+## Grazing on a changed patch
+
+A kangaroo rerolled its one-in-fourteen chance to start on every
+continuation check, interrupting a 60-tick bite. `GrazeGoal.startWhen`
+now handles the initial roll. An alarm still interrupts a meal.
+
+Grazers received food after a grass block was replaced with dirt,
+covered by stone or left five blocks below them. They also received
+food if they boarded a boat, lost the claim or stopped being hungry on
+the final tick. The goal checks the patch with the same rules as the
+initial search, verifies the claim and resets the bite when out of
+reach. Ordinary grazing leaves the blocks intact even with mob griefing
+disabled.
+
+Six of the first seven grazing cases failed before the fix. A separate
+claim-transfer check failed before the claim refresh was checked at
+the bite. The combined isolated run passed 83 checks, comprising
+52 from `InterruptedWildlifeChecks`, 30 from `SocialHabitatChecks` and
+Fabric's built-in check. Across the interrupted feeding, family and
+grazing runs, 35 distinct scenarios failed before their fixes. The
+shared test registration and production server were untouched.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

@@ -22,9 +22,11 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
+import org.realisticworldgen.fabric.mob.GrazeGoal;
 import org.realisticworldgen.fabric.mob.Meat;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
 import org.realisticworldgen.fabric.mob.ScavengeChecks;
+import org.realisticworldgen.fabric.mob.Spots;
 
 /** Scenarios invoked independently in a temporary GameTest world. */
 public final class InterruptedWildlifeChecks {
@@ -424,6 +426,84 @@ public final class InterruptedWildlifeChecks {
             flower.discard();
             level.setBlockAndUpdate(base,old);
             level.setBlockAndUpdate(base.north(),north);
+        }
+        helper.succeed();
+    }
+
+    public static void kangarooCanFinishGrazing(GameTestHelper helper) {graze(helper,"kangaroo");}
+    public static void grazerLosesPatch(GameTestHelper helper) {graze(helper,"empty");}
+    public static void grazerCannotEatThroughStone(GameTestHelper helper) {graze(helper,"covered");}
+    public static void grazerCannotEatFromAbove(GameTestHelper helper) {graze(helper,"high");}
+    public static void grazerStopsOnBoarding(GameTestHelper helper) {graze(helper,"boat");}
+    public static void grazerStopsWhenSated(GameTestHelper helper) {graze(helper,"full");}
+    public static void grazerYieldsClaimedPatch(GameTestHelper helper) {graze(helper,"claim");}
+    public static void grazerLeavesGrassIntact(GameTestHelper helper) {graze(helper,"ordinary");}
+
+    private static void graze(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var patch=helper.absolutePos(new BlockPos(3,12,3));
+        var before=level.getBlockState(patch);
+        var oldBase=level.getBlockState(patch.below());
+        var animal=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var at=Vec3.atBottomCenterOf(patch);
+        animal.snapTo(at);
+        animal.getRandom().setSeed(42);
+        boolean[] hungry={true};
+        int[] eaten={0};
+        boolean registered=change.equals("kangaroo");
+        var goal=registered?animal.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(GrazeGoal.class::isInstance).map(GrazeGoal.class::cast).findFirst().orElseThrow()
+                :new GrazeGoal(animal,animal,.48,()->hungry[0],GrazeGoal::forage,worth->eaten[0]+=worth);
+        byte kind=103;
+        var rival=java.util.UUID.randomUUID();
+        var claims=Spots.Claims.of(level);
+        if(!registered)goal.claim(kind,1);
+        var rules=level.getGameRules();
+        var previous=rules.get(GameRules.MOB_GRIEFING);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+            level.setBlockAndUpdate(patch.below(),Blocks.GRASS_BLOCK.defaultBlockState());
+            int attempts=0;
+            while(!goal.canUse())helper.assertTrue(++attempts<10000,"found grass block");
+            if(!registered)helper.assertTrue(claims.held(patch,kind,level.getGameTime()),"patch held");
+            goal.start();
+            for(int i=0;i<GrazeGoal.BITE_TICKS-1;i++) {
+                animal.tickCount++;
+                if(i%2==0)helper.assertTrue(goal.canContinueToUse(),"can finish a bite after starting");
+                goal.tick();
+            }
+            switch(change) {
+                case "empty"->level.setBlockAndUpdate(patch.below(),Blocks.DIRT.defaultBlockState());
+                case "covered"->level.setBlockAndUpdate(patch,Blocks.STONE.defaultBlockState());
+                case "high"->animal.snapTo(at.add(0,5,0));
+                case "full"->hungry[0]=false;
+                case "claim"->{
+                    claims.release(patch,kind,animal.getUUID());
+                    helper.assertTrue(claims.claim(patch,kind,rival,1,level.getGameTime()),"patch acquired by rival");
+                }
+                case "boat"->{
+                    var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+                    boat.snapTo(at);
+                    helper.assertTrue(animal.startRiding(boat,true,false),"animal boarded");
+                }
+                case "kangaroo","ordinary"->{}
+                default->throw new IllegalArgumentException(change);
+            }
+            goal.tick();
+            if(registered)helper.assertFalse(goal.canContinueToUse(),"finished the only patch");
+            else if(change.equals("ordinary"))helper.assertTrue(eaten[0]==1&&level.getBlockState(patch.below()).is(Blocks.GRASS_BLOCK),
+                    "one bite leaves the turf intact with griefing off");
+            else helper.assertTrue(eaten[0]==0,"interrupted bite gives no food");
+            goal.stop();
+            if(!registered)helper.assertTrue(claims.held(patch,kind,level.getGameTime())==change.equals("claim"),
+                    "stopping releases only the grazer's own claim");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,previous,level.getServer());
+            goal.stop();
+            claims.release(patch,kind,rival);
+            animal.stopRiding();
+            level.setBlockAndUpdate(patch,before);
+            level.setBlockAndUpdate(patch.below(),oldBase);
         }
         helper.succeed();
     }

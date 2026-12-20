@@ -126,8 +126,9 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         goalSelector.addGoal(5,new SparGoal(this,14,.87,1700,()->random.nextInt(12)==0,f->boxing=f>0,null));
         goalSelector.addGoal(6,new RestGoal(this,this,this,.76,this::restTime,
                 ()->mind().fear()>.28F||isVehicle()||alert(),()->360+random.nextInt(380),1100));
-        goalSelector.addGoal(8,new GrazeGoal(this,this,.48,()->!alert()&&random.nextInt(14)==0,
-                GrazeGoal::forage,worth->mind().ate(blockPosition(),.13F*Math.max(1,worth))));
+        goalSelector.addGoal(8,new GrazeGoal(this,this,.48,()->!alert(),
+                GrazeGoal::forage,worth->mind().ate(blockPosition(),.13F*Math.max(1,worth)))
+                .startWhen(()->random.nextInt(14)==0));
         goalSelector.addGoal(9,new WaterAvoidingRandomStrollGoal(this,.82,105));
         goalSelector.addGoal(10,new RandomLookAroundGoal(this));
     }
