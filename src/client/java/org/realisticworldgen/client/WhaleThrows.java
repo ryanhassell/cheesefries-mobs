@@ -1,8 +1,10 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.AABB;
+import org.joml.Vector3f;
 import org.realisticworldgen.fabric.AtmosphereContent;
 import org.realisticworldgen.fabric.Whale;
 import java.util.ArrayList;
@@ -23,10 +25,7 @@ import java.util.List;
  *      It is shaped as a humpback's is, one bushy column ({@link AirThrows#HUMPBACK}), leaning with the wind, and it
  *      stands at the WATER'S OWN SURFACE over the blowhole -- R399's first rule -- or not at all: a whale breathing
  *      under ice, or one whose rise timed out below the surface, throws nothing.</li>
- *  <li>THE BREACH reads {@code Whale.leap}, the eased value the model itself draws the leap from, so the water goes up
- *      as the drawn body rises through half-way and comes down, as a long white crash along the whole body, as the drawn
- *      body falls back through it. A throw timed off the server's breach state would crash three seconds before the
- *      model had finished standing on its tail.</li>
+ *  <li>The breach splash follows the model’s upward arc and return to the water.</li>
  *  <li>THE FLUKE: on the tick the work turns from blowing to sounding, the model puts the flukes up, and water pours off
  *      their trailing edge -- R378's "a whale's fluke drags a curtain of water as it sounds" -- for as long as the tail
  *      is actually above the water, which is measured, not assumed; and when it has gone under, the flat slick a tail
@@ -34,15 +33,40 @@ import java.util.List;
  *  </ul>
  *  A ROLL throws nothing: it is slow, and the flipper coming out is the model's to show. */
 final class WhaleThrows extends AnimalThrows {
-    /** How far ahead of the animal's middle its blowhole is, and how far behind it its flukes are, in blocks: the head is
-     *  a third of fourteen blocks and the blowhole sits behind the rostrum; the flukes are the far end of the spine. */
-    static final double BLOWHOLE=3.6,FLUKES=6.4,FLUKE_SPAN=2.4;
+    /** Adult offsets in blocks. The fluke centre follows the posed tail. */
+    static final double BLOWHOLE=3.6,FLUKE_SPAN=2.4;
     /** How deep an animal can be and still be breathing at the surface: its back within this of the water's top. */
     static final double AT_SURFACE=1.0,NEAR_SURFACE=2.5;
 
-    private static final byte SPOUT=0,LEAVE=1,CRASH=2,CURTAIN=3,PRINT=4;
+    private static final byte SPOUT=0,LEAVE=1,CRASH=2;
     private record Throw(byte kind,double x,double z,double fx,double fz,double surface,double high,double rate) {}
-    private static final class Watch {byte blows,work;boolean out;int fluke=-1;}
+    static final byte NONE=-1,CURTAIN=3,PRINT=4;
+    static final class Watch {
+        byte blows,work;
+        boolean out;
+        int fluke=-1;
+
+        byte drain(boolean wet,double clearance,float size) {
+            if(fluke<0) return NONE;
+            if(wet&&clearance>.3*size) {
+                if(fluke>=AirThrows.FLUKE_TICKS) return NONE;
+                fluke++;
+                return CURTAIN;
+            }
+            // The first few sounding frames are still submerged. Wait for the
+            // tail to emerge before deciding it has gone back below the surface.
+            if(fluke==0) return NONE;
+            fluke=-1;
+            return wet?PRINT:NONE;
+        }
+    }
+
+    // One scratch rig for this effect, evaluated only while a whale is sounding.
+    // Never read a renderer's mutable pose from the game tick.
+    private WhaleModel sounding;
+    private final WhaleRenderState motion=new WhaleRenderState();
+    private final PoseStack stack=new PoseStack();
+    private final Vector3f left=new Vector3f(),right=new Vector3f();
 
     private final List<Whale> whales=new ArrayList<>();
     private final Int2ObjectOpenHashMap<Watch> watched=new Int2ObjectOpenHashMap<>();
@@ -71,7 +95,7 @@ final class WhaleThrows extends AnimalThrows {
             if(whale.isRemoved()) continue;
             var was=watched.get(whale.getId());
             byte blows=whale.blows(),work=(byte)whale.working().ordinal();
-            boolean out=whale.leap>.5F;
+            boolean out=work==(byte)Whale.Work.BREACH.ordinal()&&WhaleModel.breachRise(whale.phase())>.5F;
             if(was==null) {
                 // The first sighting is not a breath.
                 was=new Watch();was.blows=blows;was.work=work;was.out=out;
@@ -96,21 +120,28 @@ final class WhaleThrows extends AnimalThrows {
                     add(new Throw(out?LEAVE:CRASH,whale.getX(),whale.getZ(),fx,fz,surface,0,
                             out?AirThrows.BREACH_OUT:AirThrows.BREACH_IN));
             }
-            if(work==(byte)Whale.Work.SOUND.ordinal()&&was.work==(byte)Whale.Work.BLOW.ordinal()) was.fluke=0;
+            if(work!=(byte)Whale.Work.SOUND.ordinal()) was.fluke=-1;
+            else if(was.work==(byte)Whale.Work.BLOW.ordinal()) was.fluke=0;
             if(was.fluke>=0) {
-                double tx=whale.getX()-fx*FLUKES*size,tz=whale.getZ()-fz*FLUKES*size;
+                if(sounding==null) sounding=new WhaleModel(WhaleModel.createBodyLayer().bakeRoot());
+                WhaleRenderer.copyMotion(whale,motion,1);
+                motion.scale=whale.getScale();
+                motion.ageScale=whale.getAgeScale();
+                motion.boundingBoxHeight=whale.getBbHeight();
+                sounding.setupAnim(motion);
+                sounding.flukeEdges(stack,left,right);
+                double across=(left.x+right.x)*.5*motion.scale;
+                double aft=(left.z+right.z)*.5*motion.scale;
+                double tx=whale.getX()+fz*across-fx*aft,tz=whale.getZ()-fx*across-fz*aft;
                 double surface=s.waterSurface((int)Math.floor(tx),(int)Math.floor(tz));
-                // How far the tail stands out of the water: the back's height over the surface, and the flukes a little
-                // over that as the model pitches the animal down and lifts them. Measured every tick, so the curtain
-                // stops when the tail has actually gone under rather than when a count runs out.
-                double up=surface>Air.DRY?Math.min(2.6,top-surface+.6):-1;
-                if(up>.3&&was.fluke<AirThrows.FLUKE_TICKS) {
-                    add(new Throw(CURTAIN,tx,tz,fx,fz,surface,up,AirThrows.CURTAIN));
-                    was.fluke++;
-                } else {
-                    if(surface>Air.DRY&&was.fluke>0) add(new Throw(PRINT,tx,tz,fx,fz,surface,0,AirThrows.PRINT));
-                    was.fluke=-1;
-                }
+                double up=whale.getY()+(1.501-(left.y+right.y)*.5)*motion.scale-surface;
+                byte drain=was.drain(surface>Air.DRY,up,size);
+                if(drain==CURTAIN) {
+                    // The sample points are three blocks apart on a level adult.
+                    // Rotate the particle strip with the bent stock and shorten it on a bank.
+                    double dx=(left.x-right.x)*motion.scale/3,dz=(left.z-right.z)*motion.scale/3;
+                    add(new Throw(CURTAIN,tx,tz,fx*dx+fz*dz,fz*dx-fx*dz,surface,up,AirThrows.CURTAIN));
+                } else if(drain==PRINT) add(new Throw(PRINT,tx,tz,fx,fz,surface,0,AirThrows.PRINT));
             }
             was.blows=blows;was.work=work;was.out=out;
         }

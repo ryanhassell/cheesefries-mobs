@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -9,6 +10,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
+import org.joml.Vector3f;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.SwimWave;
 import org.realisticworldgen.fabric.Whale;
@@ -94,6 +96,27 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
 
     private final CetaceanMotion.Clearance clearance=new CetaceanMotion.Clearance();
 
+    /** Positions on the painted trailing edges, in blocks in the model frame. */
+    void flukeEdges(PoseStack stack,Vector3f left,Vector3f right) {
+        stack.pushPose();
+        body.translateAndRotate(stack);
+        mid.translateAndRotate(stack);
+        stock.translateAndRotate(stack);
+        peduncle.translateAndRotate(stack);
+        flukes.translateAndRotate(stack);
+        stack.pushPose();
+        flukeLeft.translateAndRotate(stack);
+        stack.last().pose().transformPosition(9/16F,0,4/16F,left);
+        stack.popPose();
+        flukeRight.translateAndRotate(stack);
+        stack.last().pose().transformPosition(-9/16F,0,4/16F,right);
+        stack.popPose();
+    }
+
+    static float breachRise(float phase) {
+        return pulse(phase,.03F,.26F,.53F);
+    }
+
     @Override public void setupAnim(WhaleRenderState s) {
         super.setupAnim(s);
         float p=Mth.clamp(s.phase,0,1),up=Mth.clamp(s.up,0,1);
@@ -101,7 +124,7 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         float turn=Mth.clamp(s.turn,-1,1)*(1-up);
         boolean sounding=s.work==Whale.Work.SOUND,breach=s.work==Whale.Work.BREACH;
         float dive=sounding?pulse(p,.03F,.50F,1):0;
-        float bow=breach?pulse(p,.03F,.26F,.53F):0;
+        float bow=breach?breachRise(p):0;
         float twist=breach?pulse(p,.10F,.44F,.95F):0;
         float side=s.work==Whale.Work.ROLL?roll*MobAnimations.stroke(p,.45F):0;
         float steer=Mth.clamp(s.pitch,-PITCH,PITCH)*(1-Math.max(Math.max(up,lunge),Math.max(dive,bow)));

@@ -154,4 +154,70 @@ class WhaleMotionTests {
             assertTrue(1.501F-crown.y>=s.boundingBoxHeight+Whale.SURFACED-.12,"blowhole at the surface");
         }
     }
+
+    @Test void curtainWaitsForTheTailAndLeavesOnePrintAsItSubmerges() {
+        var root=WhaleModel.createBodyLayer().bakeRoot();
+        var model=new WhaleModel(root);
+        var stack=new PoseStack();
+        var left=new Vector3f();
+        var right=new Vector3f();
+        for(float size:new float[]{1,.5F}) {
+            var s=new WhaleRenderState();
+            s.work=Whale.Work.SOUND;
+            s.ageScale=size;
+            s.isBaby=size<1;
+            s.boundingBoxHeight=s.isBaby?1.8F:3.4F;
+            s.effort=.3F;
+            var watch=new WhaleThrows.Watch();
+            watch.fluke=0;
+            int wetTicks=0,prints=0;
+            for(int tick=0;tick<=Whale.RISE_TICKS;tick++) {
+                s.phase=tick/(float)Whale.RISE_TICKS;
+                s.up=Math.max(0,1-.03F*tick);
+                s.stroke=.093F*tick;
+                model.setupAnim(s);
+                model.flukeEdges(stack,left,right);
+                // The rendered surface of a still source block lies 1/9 below its top.
+                double water=s.boundingBoxHeight+Whale.SURFACED-1D/9;
+                double height=1.501-(left.y+right.y)*.5-water;
+                byte event=watch.drain(true,height,size);
+                if(tick==0) {
+                    assertTrue(height<0);
+                    assertEquals(0,watch.fluke);
+                }
+                if(event==WhaleThrows.CURTAIN) {
+                    assertTrue(height>.3*size);
+                    wetTicks++;
+                }
+                if(tick==Whale.RISE_TICKS/2) {
+                    assertTrue(height>3*size);
+                    assertTrue((left.z+right.z)/2<5.2*size,"spray follows the curling stock");
+                    assertTrue(wetTicks>0);
+                }
+                if(event==WhaleThrows.PRINT) {
+                    assertTrue(wetTicks>0&&height<=.3*size);
+                    prints++;
+                }
+                assertTrue(stack.isEmpty());
+            }
+            assertEquals(AirThrows.FLUKE_TICKS,wetTicks);
+            assertEquals(1,prints);
+            assertEquals(-1,watch.fluke);
+        }
+    }
+
+    @Test void drySurfaceCannotProduceACurtainOrPrint() {
+        var watch=new WhaleThrows.Watch();
+        watch.fluke=0;
+        assertEquals(WhaleThrows.NONE,watch.drain(false,100,1));
+        assertEquals(WhaleThrows.CURTAIN,watch.drain(true,1,1));
+        assertEquals(WhaleThrows.NONE,watch.drain(false,100,1));
+        assertEquals(WhaleThrows.NONE,watch.drain(true,.1,1));
+    }
+
+    @Test void breachSprayReturnsWithTheBowingBody() {
+        assertTrue(WhaleModel.breachRise(.26F)>.9F);
+        assertTrue(WhaleModel.breachRise(.53F)<.05F);
+        assertEquals(0,WhaleModel.breachRise(1),.001F);
+    }
 }
