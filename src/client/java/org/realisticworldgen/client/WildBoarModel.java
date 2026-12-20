@@ -223,12 +223,23 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
                 c[SKULL_YAW]=.05F*Mth.sin(t*.12F+own);
             }
             case RUB -> {
-                float sway=Mth.sin(t*.45F+own);
-                c[BODY_SWAY]=.9F*u*sway;c[ROLL]=.10F*sway;c[BODY_YAW]=.10F*sway;
-                c[SKULL_X]=-.08F;c[SKULL_YAW]=.15F*Mth.sin(t*.45F+own+1F);
-                c[TAIL_YAW]=.3F*Mth.sin(t*.9F+own);c[TAIL_X]=.15F;
-                c[EAR_Z]=-.08F;
-                c[HLEG]=.12F*Mth.sin(t*.45F+own+2F);
+                // The upper left shoulder works up the bark, releases slightly and presses again.
+                // Its outside corner reaches just inside the .35-block half width, including the
+                // shoulder's resting pitch. A sow's collision box scales with the same rig.
+                float beat=t*Mth.TWO_PI/20F+own;
+                float lift=Mth.sin(beat),press=Mth.cos(beat);
+                float lean=.235F+.085F*press;
+                c[ROLL]=lean;
+                float rim=3.5F*Mth.cos(lean)+(4F*Mth.cos(foreX)-4.5F*Mth.sin(foreX))*Mth.sin(lean);
+                c[BODY_SWAY]=5.55F-rim-.17F*(1-press);
+                c[BODY_Y]=.32F+.74F*lift;
+                c[HIND_Y]=.64F+.21F*Mth.sin(beat-.8F);
+                c[SKULL_Y]=.53F*Mth.sin(beat-.45F);
+                c[SKULL_X]=-.12F+.09F*lift;
+                c[SKULL_YAW]=.17F+.09F*Mth.sin(beat+1F);
+                c[TAIL_YAW]=.3F*Mth.sin(beat*2F);c[TAIL_X]=.15F;
+                c[EAR_Z]=-.08F+.07F*press;
+                c[HLEG]=.08F*Mth.sin(beat+2F);
             }
             case ALARM -> {
                 c[SKULL_X]=-.5F;c[SKULL_Y]=-.8F*u;
@@ -291,6 +302,8 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
         float walking=Mth.lerp(k,travels(st.from)?1F:0F,travels(st.pose)?1F:0F);
         float drive=Gait.settle(speed)*walking;
         boolean stillIdle=drive==0F&&(st.from==Pose.IDLE||k==1F)&&(st.pose==Pose.IDLE||k==0F);
+        boolean rubbing=st.pose==Pose.RUB||st.from==Pose.RUB&&k<1F;
+        boolean braced=drive==0F&&(st.pose==Pose.ALARM||st.pose==Pose.WALK);
 
         fore.y=foreY+mix[BODY_Y];fore.xRot=foreX+mix[FORE_X];fore.x=mix[BODY_SWAY];fore.zRot=mix[ROLL];fore.yRot=mix[BODY_YAW];
         hind.y=hindY+mix[HIND_Y];hind.xRot=hindX+mix[HIND_X];hind.x=mix[BODY_SWAY]*.6F;hind.zRot=mix[ROLL]*.7F;hind.yRot=-mix[BODY_YAW]*.6F;
@@ -314,7 +327,7 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
             legs[leg].z=legZ[leg]+foot.slideZ*drive;
             legs[leg].x=legX[leg]+mix[BODY_SWAY]*.3F;
             legs[leg].zRot=Mth.sin(t*.0125F+own*3F+leg*1.9F)*.012F*(1F-drive)+0F;
-            if(mix[LEG_DROP]>0||stillIdle) {
+            if(mix[LEG_DROP]>0||stillIdle||rubbing||braced) {
                 // A folding hoof rests on its leading corner. Account for both pitch and lateral roll
                 // after blending, preserving any remaining lift from a step into or out of sleep.
                 double pitch=legs[leg].xRot,roll=legs[leg].zRot;

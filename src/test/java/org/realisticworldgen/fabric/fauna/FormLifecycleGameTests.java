@@ -51,6 +51,50 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void pouchRiderKeepsOnlyTheUnspentAlarmAfterReload(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var mother=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var young=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var threat=EntityTypes.ZOMBIE.create(level,EntitySpawnReason.COMMAND);
+        var at=center(helper).add(0,32,0);
+        mother.snapTo(at);
+        young.snapTo(at);
+        threat.snapTo(at.add(2,0,0));
+        mother.setMale(false);
+        young.setAge(-500);
+        young.setParent(mother.getUUID());
+        try {
+            helper.assertTrue(level.addFreshEntity(mother)&&level.addFreshEntity(young),"family loaded");
+            helper.assertTrue(mother.hurtServer(level,level.damageSources().mobAttack(threat),1),"family alerted");
+            helper.assertTrue(young.startRiding(mother),"mother accepts her joey");
+            helper.assertFalse(young.canControlVehicle(),"joey leaves movement to mother");
+            mother.tickCount+=90;
+            young.tickCount+=90;
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            helper.assertTrue(mother.save(out),"mother and rider serialized");
+            var loaded=net.minecraft.world.entity.EntityType.loadEntityRecursive(
+                    TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()),
+                    level,EntitySpawnReason.LOAD,entity->entity);
+            helper.assertTrue(loaded instanceof Kangaroo&&loaded.getPassengers().size()==1,"one restored joey");
+            var dam=(Kangaroo)loaded;
+            var joey=(Kangaroo)dam.getFirstPassenger();
+            helper.assertTrue(young.getUUID().equals(joey.getUUID())&&dam.getUUID().equals(joey.parent()),"family link");
+            helper.assertFalse(joey.canControlVehicle(),"rider still leaves navigation to mother");
+            dam.tickCount+=59;
+            joey.tickCount+=59;
+            helper.assertTrue(dam.willCarry(joey),"one tick of alarm remains");
+            dam.tickCount++;
+            joey.tickCount++;
+            helper.assertFalse(dam.willCarry(joey),"loading never restarts the alarm");
+        } finally {
+            young.stopRiding();
+            young.discard();
+            mother.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void woodratOffspringUseAllThreeCoats(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);

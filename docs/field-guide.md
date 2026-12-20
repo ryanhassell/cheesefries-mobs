@@ -29,3 +29,23 @@ The game saves each player's sightings as regular Minecraft advancement progress
 | Black bear | Charcoal | Cinnamon, slate | Spirit |
 
 The rare chance is 1 in 1,000 per eligible individual. Reloading the world or growing up keeps the same roll. There are no sparkle particles. For ordinary squirrels, sea otters and capybaras the color split is 70%, 15%, 15%. Ordinary bears use a 60%, 20%, 20% split on new rolls.
+
+## Bringing a companion along
+
+**Bears.** Offer raw or cooked salmon, honeycomb, sweet berries or glow berries to tame a bear. A honey bottle leaves honey on its face. Once the bear is yours, sneak and use an empty hand to tell it to sit. It will curl up to sleep. Use an empty hand again to wake it before you try to ride it or pick it up.
+
+**Hedgehogs.** Offer cooked chicken or an earthworm. A hedgehog investigating a closed snail shell may draw back and sniff. Give a curled hedgehog room so you don't step on its spines.
+
+**Shoulder rides.** Stand on dry ground, stop sneaking and empty both hands. Remove the lead, then right-click your tamed cub or hedgehog. The cub uses your left shoulder and the hedgehog uses your right. A parrot on that side needs to hop off first. Sneak near a clear patch of ground to let your companion down.
+
+## Behaviors to watch for
+
+| Where to look | What to watch for |
+| --- | --- |
+| Near a kangaroo family | When startled, a mother can carry her joey in her pouch while she flees. |
+| Beside a tree | A calm adult wild boar may turn sideways and rub its shoulder against the trunk. The bark stays intact. |
+| Near a badger sett | A well-fed badger may pause to groom beside the entrance. |
+| On the water | Look for a sea otter grooming a pup as the pair float together. |
+| Under the ice | Listen for a nearby narwhal to turn toward a calling podmate and whistle back. |
+| In a kelp forest | Watch an orca brush a stalk with a flipper. It may roll and sweep the flipper back, even as a calf. |
+| In open ocean | An adult humpback approaching a tight school of fish can send up a curtain of bubbles before lunging. |

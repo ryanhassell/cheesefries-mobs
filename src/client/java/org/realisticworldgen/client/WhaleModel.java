@@ -113,6 +113,15 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         stack.popPose();
     }
 
+    /** Just clear of the crown of the posed head, 3.6 blocks forward at rest. */
+    void vent(PoseStack stack,Vector3f out) {
+        stack.pushPose();
+        body.translateAndRotate(stack);
+        head.translateAndRotate(stack);
+        stack.last().pose().transformPosition(0,-6.55F/16,-3.6F/16,out);
+        stack.popPose();
+    }
+
     static float breachRise(float phase) {
         return pulse(phase,.03F,.26F,.53F);
     }
@@ -186,6 +195,17 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         pecLeft.zRot=DEG*sample(DROP_L,cycle)+trim-flare+.62F*slap;
         wristRight.zRot=DEG*sample(TIP_R,cycle)+.15F*turn+.21F*spread;
         wristLeft.zRot=DEG*sample(TIP_L,cycle)+.15F*turn-.21F*spread-.26F*slap;
+        // Brace the long flippers as the head dips and the bubbles escape.
+        // Leave both wrists and the swimming stroke in their original cycles.
+        if(s.work==Whale.Work.BUBBLES) {
+            float brace=pulse(p,0,.32F,1);
+            head.xRot+=.07F*brace;
+            body.xRot+=.035F*brace;
+            pecLeft.yRot+=.21F*brace;
+            pecRight.yRot-=.21F*brace;
+            pecLeft.zRot-=.12F*brace;
+            pecRight.zRot+=.12F*brace;
+        }
         clearance.apply(body,0);
         CetaceanMotion.scaleCalf(body,s.ageScale);
     }

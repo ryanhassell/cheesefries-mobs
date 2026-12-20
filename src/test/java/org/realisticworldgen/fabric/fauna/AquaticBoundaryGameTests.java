@@ -20,6 +20,33 @@ public class AquaticBoundaryGameTests {
     }
 
     @GameTest
+    public void starfishNeedAFullSupportFaceEvenOnAWetBed(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var water=helper.absolutePos(new BlockPos(3,3,3));
+        var bed=water.below();
+        var priorWater=level.getBlockState(water);
+        var priorBed=level.getBlockState(bed);
+        var slab=Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true);
+        try {
+            level.setBlock(water,Blocks.WATER.defaultBlockState(),18);
+            level.setBlock(bed,Blocks.STONE.defaultBlockState(),18);
+            helper.assertTrue(Starfish.bedHolds(level,water),"stone seabed supports starfish");
+            level.setBlock(bed,slab.setValue(BlockStateProperties.SLAB_TYPE,
+                    net.minecraft.world.level.block.state.properties.SlabType.BOTTOM),18);
+            helper.assertFalse(Starfish.bedHolds(level,water),"bottom slab leaves an unsupported gap");
+            level.setBlock(bed,slab.setValue(BlockStateProperties.SLAB_TYPE,
+                    net.minecraft.world.level.block.state.properties.SlabType.TOP),18);
+            helper.assertTrue(Starfish.bedHolds(level,water),"wet upper slab reaches the cell above");
+            level.setBlock(bed,Blocks.WATER.defaultBlockState(),18);
+            helper.assertFalse(Starfish.bedHolds(level,water),"floating in open water");
+        } finally {
+            level.setBlock(water,priorWater,18);
+            level.setBlock(bed,priorBed,18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void fishNeedContiguousWaterAtTheirOwnDepth(GameTestHelper helper) {
         var level=helper.getLevel();
         // The flat GameTest generator's sea level is -63, immediately above its bottom row.

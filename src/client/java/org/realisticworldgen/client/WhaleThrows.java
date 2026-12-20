@@ -3,7 +3,12 @@ package org.realisticworldgen.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BubbleColumnUpParticleOptions;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.realisticworldgen.fabric.AtmosphereContent;
 import org.realisticworldgen.fabric.Whale;
@@ -45,6 +50,7 @@ final class WhaleThrows extends AnimalThrows {
         byte blows,work;
         boolean out;
         int fluke=-1;
+        Plume release;
 
         byte drain(boolean wet,double clearance,float size) {
             if(fluke<0) return NONE;
@@ -61,7 +67,55 @@ final class WhaleThrows extends AnimalThrows {
         }
     }
 
-    // One scratch rig for this effect, evaluated only while a whale is sounding.
+    // Freeze the origin when the air leaves the animal. The arc can then rise
+    // behind a moving whale without following its turn or the eventual lunge.
+    static final class Plume {
+        final Vec3 origin,forward;
+        final int started;
+        float phase;
+
+        Plume(Vec3 origin,Vec3 forward,int started) {
+            this.origin=origin;
+            this.forward=forward;
+            this.started=started;
+        }
+
+        Vec3 column(double side,double rise) {
+            double angle=1.12*side;
+            double along=(.35+2.8*(1-Math.cos(angle)))*rise;
+            double across=2.8*Math.sin(angle)*rise;
+            return origin.add(forward.scale(along)).add(forward.z*across,0,-forward.x*across);
+        }
+
+        static boolean open(LevelReader level,Vec3 point,double surface) {
+            if(!Double.isFinite(surface)||surface<point.y+3||surface>point.y+24) return false;
+            int top=(int)Math.ceil(surface)-1;
+            var p=new BlockPos.MutableBlockPos();
+            if(!level.hasChunkAt(p.set(point.x,top,point.z))) return false;
+            for(int y=(int)Math.floor(point.y);y<=top;y++)
+                if(!level.getBlockState(p.setY(y)).is(Blocks.WATER)) return false;
+            return level.getBlockState(p.setY(top+1)).isAir();
+        }
+
+        void emit(Air.State s,int count) {
+            for(int i=0;i<count;i++) {
+                double rise=Math.clamp((phase-.14*s.random.nextDouble())/.85,0,1);
+                double side=2*(i+s.random.nextDouble())/count-1;
+                var base=column(side,rise);
+                var block=BlockPos.containing(base);
+                if(!s.level.hasChunkAt(block)) continue;
+                double surface=s.waterSurface(block.getX(),block.getZ());
+                if(!open(s.level,base,surface)) continue;
+                double y=base.y+(surface-.18-base.y)*rise;
+                if(!Air.inSight(s,base.x,y,base.z)) continue;
+                if(i==0&&rise>=1)
+                    Air.draw(s,AtmosphereContent.RIPPLE,base.x,surface+.01,base.z,0,.65,0);
+                else Air.draw(s,BubbleColumnUpParticleOptions.HALF_POP,base.x,y,base.z,0,.25,0);
+            }
+        }
+    }
+
+    // One scratch rig for the fluke curtain and the first frame of a release.
     // Never read a renderer's mutable pose from the game tick.
     private WhaleModel sounding;
     private final WhaleRenderState motion=new WhaleRenderState();
@@ -71,6 +125,8 @@ final class WhaleThrows extends AnimalThrows {
     private final List<Whale> whales=new ArrayList<>();
     private final Int2ObjectOpenHashMap<Watch> watched=new Int2ObjectOpenHashMap<>();
     private final List<Throw> throwing=new ArrayList<>();
+    private final List<Plume> plumes=new ArrayList<>();
+    private static final int BUBBLES=4;
     private int search;
     private double total;
 
@@ -78,11 +134,11 @@ final class WhaleThrows extends AnimalThrows {
     @Override public double cap() {return AirThrows.WHALE_CAP;}
 
     @Override void forget() {
-        whales.clear();watched.clear();throwing.clear();search=0;total=0;
+        whales.clear();watched.clear();throwing.clear();plumes.clear();search=0;total=0;
     }
 
     @Override double survey(Air.State s) {
-        throwing.clear();total=0;
+        throwing.clear();plumes.clear();total=0;
         if(s.level==null)return 0;
         if(--search<=0) {
             search=AirThrows.SEARCH_EVERY;
@@ -122,13 +178,28 @@ final class WhaleThrows extends AnimalThrows {
             }
             if(work!=(byte)Whale.Work.SOUND.ordinal()) was.fluke=-1;
             else if(was.work==(byte)Whale.Work.BLOW.ordinal()) was.fluke=0;
-            if(was.fluke>=0) {
+            boolean net=work==(byte)Whale.Work.BUBBLES.ordinal()&&s.distanceSqr(whale.getX(),whale.getY(),whale.getZ())<56*56;
+            if(!net) was.release=null;
+            boolean start=net&&was.release==null&&whale.phase()<=.15F;
+            if(was.fluke>=0||start) {
                 if(sounding==null) sounding=new WhaleModel(WhaleModel.createBodyLayer().bakeRoot());
                 WhaleRenderer.copyMotion(whale,motion,1);
                 motion.scale=whale.getScale();
                 motion.ageScale=whale.getAgeScale();
                 motion.boundingBoxHeight=whale.getBbHeight();
                 sounding.setupAnim(motion);
+            }
+            if(start) {
+                sounding.vent(stack,left);
+                var vent=whale.position().add(fz*left.x-fx*left.z,1.501-left.y,-fx*left.x-fz*left.z);
+                was.release=new Plume(vent,new Vec3(fx,0,fz),whale.tickCount);
+            }
+            if(was.release!=null&&whale.tickCount-was.release.started<40) {
+                was.release.phase=whale.phase();
+                plumes.add(was.release);
+                total+=BUBBLES;
+            }
+            if(was.fluke>=0) {
                 sounding.flukeEdges(stack,left,right);
                 double across=(left.x+right.x)*.5*motion.scale;
                 double aft=(left.z+right.z)*.5*motion.scale;
@@ -151,7 +222,8 @@ final class WhaleThrows extends AnimalThrows {
     private void add(Throw thrown) {throwing.add(thrown);total+=thrown.rate();}
 
     @Override public void emit(Air.State s,double share) {
-        if(throwing.isEmpty()||share<=0||total<=0) return;
+        if(share<=0||total<=0) return;
+        for(var plume:plumes) plume.emit(s,Math.min(BUBBLES,Air.count(s,share*BUBBLES/total)));
         var random=s.random;
         for(var thrown:throwing) {
             int count=Air.count(s,share*thrown.rate()/total);

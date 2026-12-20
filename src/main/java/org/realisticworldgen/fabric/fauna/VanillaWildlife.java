@@ -266,6 +266,7 @@ public final class VanillaWildlife {
             case "ocean_sunfish": return Sunfish.water(level,pos);
             case "spotted_garden_eel": return GardenEelContent.onSand(level,pos);
             case "bobbit_worm": return BobbitWorm.water(level,pos);
+            case "starfish": return level.getFluidState(pos).is(FluidTags.WATER)&&Starfish.bedHolds(level,pos);
             case "decorator_crab","peacock_mantis_shrimp": return ReefAnimal.water(level,pos);
             case "pond_snail","sea_slug": {
                 // Crawlers treat a climbable stem as support. Starting inside it fails their first footing check.

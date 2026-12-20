@@ -66,7 +66,7 @@ import java.util.UUID;
  *  <li>THE COAT follows the LOCAL season ({@link #coatAt}): the winter coat from local phase {@link #WINTER_FROM} round to
  *      {@link #WINTER_UNTIL}, each lynx a little out of step, the far side of the equator half a year out, the summer coat when the
  *      seasons are off.</li>
- *  <li>A KITTEN follows its mother and lies down when she crouches. One group in three has one.</li>
+ *  <li>A KITTEN follows its mother and lies down when she crouches. A vanilla biome pair is a mother and kitten.</li>
  *  </ul>
  *  The render contract is {@link #work()}, {@link #winter()}, {@link #isBaby()} and {@link #individual()}; the client reads them in
  *  {@code LynxRenderState}. The animal is dark (no spawn, no stock, no egg in the tab) until its install lists it in
@@ -87,7 +87,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
     public static final double WINTER_FROM=.70,WINTER_UNTIL=.12,COAT_JITTER=.03;
     /** The rut call: local phase .85 to .99 (late winter), at dusk, rare. */
     public static final double CALL_FROM=.85,CALL_UNTIL=.99;
-    /** One group in this many has a kitten. */
+    /** One planet group in this many rolls a dependent. */
     public static final int KITTEN_ONE_IN=3;
     public static final int CALL_TICKS=40;
 
@@ -298,11 +298,27 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         if(level instanceof net.minecraft.server.level.WorldGenRegion) return true;
         return level.getEntitiesOfClass(Lynx.class,new net.minecraft.world.phys.AABB(pos).inflate(APART),l->!l.isBaby()).isEmpty();
     }
+    /** The vanilla spawner places and counts each member. Suppress AgeableMob's independent baby roll. */
+    private static final class WildFamily extends AgeableMobGroupData {
+        final UUID motherId;
+        WildFamily(UUID motherId) {super(false);this.motherId=motherId;}
+    }
+
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,
                                                   SpawnGroupData data) {
-        boolean first=data==null;
+        boolean wild=reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION;
+        if(wild&&!LandStock.stocked(this)&&MobSpawns.planet(level)==null) {
+            if(data==null&&!isBaby()) data=new WildFamily(getUUID());
+            var group=super.finalizeSpawn(level,difficulty,reason,data);
+            if(group instanceof WildFamily family&&family.getGroupSize()==2&&!getUUID().equals(family.motherId)) {
+                setBaby(true);
+                motherId=family.motherId;
+            }
+            return group;
+        }
+        // Planet placements enforce adult separation. Custom stock also budgets dependents separately.
         var out=super.finalizeSpawn(level,difficulty,reason,data);
-        if(first&&!isBaby()&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION)&&kittenGroup(random)) {
+        if(wild&&data==null&&!isBaby()&&kittenGroup(random)) {
             var kitten=LynxContent.LYNX.create(level.getLevel(),EntitySpawnReason.BREEDING);
             if(kitten!=null) {
                 kitten.setBaby(true);
@@ -314,7 +330,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         }
         return out;
     }
-    /** One group in {@link #KITTEN_ONE_IN} has a kitten. */
+    /** One planet group in {@link #KITTEN_ONE_IN} requests a kitten. */
     public static boolean kittenGroup(RandomSource random) {return random.nextInt(KITTEN_ONE_IN)==0;}
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {

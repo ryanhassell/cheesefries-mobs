@@ -30,7 +30,7 @@ public final class TakeToWaterGoal extends Goal {
         setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.JUMP));
     }
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()||mob.isInWater()) return false;
+        if(mob.level().isClientSide()||!mob.isAlive()||mob.isPassenger()||mob.isInWater()) return false;
         if(--look>0) return false;
         look=LOOK_EVERY;
         if(!wants.getAsBoolean()) return false;
@@ -38,11 +38,25 @@ public final class TakeToWaterGoal extends Goal {
         return water!=null;
     }
     @Override public boolean canContinueToUse() {
-        return water!=null&&!mob.isInWater()&&walking<WALK_LIMIT;
+        return water!=null&&walking<WALK_LIMIT&&mob.isAlive()&&!mob.isPassenger()&&!mob.isInWater()
+                &&water.distChessboard(mob.blockPosition())<=FAR&&wants.getAsBoolean()
+                &&mob.level().hasChunkAt(water)&&swimmable(water);
     }
-    @Override public void start() {walking=0;mob.getNavigation().moveTo(water.getX()+.5,water.getY(),water.getZ()+.5,speed);}
-    @Override public void stop() {water=null;}
+    @Override public void start() {
+        walking=0;
+        if(!canContinueToUse()) {water=null;return;}
+        mob.getNavigation().moveTo(water.getX()+.5,water.getY(),water.getZ()+.5,speed);
+    }
+    @Override public void stop() {
+        if(water!=null&&!mob.isPassenger()) {
+            mob.getNavigation().stop();
+            mob.getMoveControl().setWait();
+        }
+        water=null;
+    }
     @Override public void tick() {
+        // The shore can freeze or drain between the selector check and the final push.
+        if(!canContinueToUse()) {stop();return;}
         walking++;
         if(mob.getNavigation().isDone()) {
             // The last step in is a slide off the edge, which navigation will not always take by itself.
@@ -59,20 +73,30 @@ public final class TakeToWaterGoal extends Goal {
         var near=find(1,RANGE,2);
         return near!=null?near:find(RANGE,FAR,4);
     }
+    private boolean swimmable(BlockPos surface) {
+        var level=mob.level();
+        var above=surface.above();
+        var head=level.getBlockState(above);
+        if(!head.getFluidState().isEmpty()||!head.getCollisionShape(level,above).isEmpty()) return false;
+        for(int d=0;d<DEEP;d++) {
+            var cell=surface.below(d);
+            var state=level.getBlockState(cell);
+            if(!state.getFluidState().is(FluidTags.WATER)||!state.getCollisionShape(level,cell).isEmpty()) return false;
+        }
+        return true;
+    }
     private BlockPos find(int from0,int to,int step) {
         var level=mob.level();
         var from=mob.blockPosition();
         var cursor=new BlockPos.MutableBlockPos();
         for(int r=from0;r<=to;r++) for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
             if(Math.max(Math.abs(dx),Math.abs(dz))!=r||Math.floorMod(dx+dz,step)!=0||Math.floorMod(dx,step/2)!=0) continue;
+            if(!level.hasChunkAt(cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz))) continue;
             // Down as far as a bluff: a haul-out can stand five or six blocks over the sea.
             for(int dy=1;dy>=-9;dy--) {
                 cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
                 if(!level.getFluidState(cursor).is(FluidTags.WATER)) continue;
-                if(!level.getFluidState(cursor.above()).isEmpty()) continue;       // the surface, not below it
-                boolean deep=true;
-                for(int d=1;d<DEEP;d++) if(!level.getFluidState(cursor.below(d)).is(FluidTags.WATER)) {deep=false;break;}
-                if(deep) return cursor.immutable();
+                if(swimmable(cursor)) return cursor.immutable();
                 break;
             }
         }

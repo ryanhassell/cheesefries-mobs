@@ -23,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.BreathGoal;
+import org.realisticworldgen.fabric.mob.DiveRhythm;
 import org.realisticworldgen.fabric.mob.SwimControl;
 import org.realisticworldgen.fabric.mob.TakeToWaterGoal;
 
@@ -110,24 +111,34 @@ public final class Platypus extends PathfinderMob implements BreathGoal.Diver {
 
     /** Sample only a handful of nearby water columns. Never dig up the bed or force a chunk load. */
     private final class Forage extends Goal {
+        private static final int SCAN_DEPTH = 8;
         private BlockPos bed;
         private int deadline;
         private int sweeps;
 
         Forage() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
 
+        private boolean canDive() {
+            return isAlive() && !isPassenger() && isInWater() && chewTicks == 0
+                    && (submerged < 0 || !DiveRhythm.mustRise(tickCount - submerged, diveBudget(), getAirSupply(), getMaxAirSupply()));
+        }
+
+        private boolean openWater(BlockPos cell) {
+            var state = level().getBlockState(cell);
+            return state.getFluidState().is(FluidTags.WATER) && state.getCollisionShape(level(), cell).isEmpty();
+        }
+
         @Override public boolean canUse() {
-            if (!isInWater() || tickCount < nextDive || chewTicks > 0 || getAirSupply() < 900) return false;
+            if (tickCount < nextDive || getAirSupply() < 900 || !canDive()) return false;
             nextDive = tickCount + 40;
             var start = blockPosition();
             for (int i = 0; i < 6; i++) {
                 var p = start.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3);
                 if (!level().hasChunkAt(p)) continue;
                 if (!level().getFluidState(p).is(FluidTags.WATER)) p = p.below();
-                for (int j = 0; j < 8 && level().getFluidState(p).is(FluidTags.WATER); j++, p = p.below()) {
+                for (int j = 0; j < SCAN_DEPTH && openWater(p); j++, p = p.below()) {
                     if (!level().getBlockState(p.below()).isSolid()) continue;
-                    if (!level().getFluidState(p.above()).is(FluidTags.WATER)) break;
-                    if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) break;
+                    if (!openWater(p.above())) break;
                     bed = p;
                     return true;
                 }
@@ -136,18 +147,21 @@ public final class Platypus extends PathfinderMob implements BreathGoal.Diver {
         }
 
         @Override public boolean canContinueToUse() {
-            return isInWater() && tickCount < deadline && chewTicks == 0 && level().hasChunkAt(bed)
-                    && level().getFluidState(bed).is(FluidTags.WATER) && level().getBlockState(bed.below()).isSolid();
+            return bed != null && tickCount < deadline && canDive()
+                    && bed.distChessboard(blockPosition()) <= SCAN_DEPTH && level().hasChunkAt(bed)
+                    && openWater(bed) && openWater(bed.above()) && level().getBlockState(bed.below()).isSolid();
         }
 
         @Override public boolean requiresUpdateEveryTick() { return true; }
         @Override public void start() {
-            getNavigation().stop();
             deadline = tickCount + 160;
             sweeps = 0;
+            if (!canContinueToUse()) { bed = null; return; }
+            getNavigation().stop();
         }
 
         @Override public void tick() {
+            if (!canContinueToUse()) { stop(); return; }
             double x = bed.getX() + .5, y = bed.getY() + .13, z = bed.getZ() + .5;
             if (distanceToSqr(x, y, z) > .36 || !isUnderWater()) {
                 if (probing()) entityData.set(ACTIVITY, IDLE);
@@ -163,6 +177,8 @@ public final class Platypus extends PathfinderMob implements BreathGoal.Diver {
         }
 
         @Override public void stop() {
+            if (bed == null) return;
+            if (!isPassenger()) getMoveControl().setWait();
             if (probing()) entityData.set(ACTIVITY, IDLE);
             nextDive = tickCount + 40;
             bed = null;

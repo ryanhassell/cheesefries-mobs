@@ -62,7 +62,8 @@ import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
  *  and the spout is client-side particles near a player. */
 public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises {
     /** Everything the animal can be caught doing, which is also the list of animation states R334 asks for. */
-    public enum Work {CRUISE,SOUND,RISE,BLOW,ROLL,BREACH,LUNGE}
+    public enum Work {CRUISE,SOUND,RISE,BLOW,ROLL,BREACH,LUNGE,BUBBLES}
+    private final WhaleBubbleCurtain curtain=new WhaleBubbleCurtain();
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Whale.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Whale.class,EntityDataSerializers.BYTE);
     /** R378. How many breaths it has blown, counted and sent, so the client puts the spout up on the tick of the breath
@@ -202,6 +203,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises 
         // OLD AGE. A whale that has never met a player dies eventually and leaves a fall, which is the only way a
         // world that is being played in keeps making them. One decrement a tick and one comparison.
         if(++livedTicks>lifespan) {hurt(damageSources().starve(),getMaxHealth()*2);return;}
+        float bubbles=curtain.tick(this,breachFor>0||rollFor>0);
         // R349. The lunge: the phase is the model's, and the jaw closes on the tick it swallowed.
         if(lunge!=null&&(lunge.phase()==org.realisticworldgen.fabric.mob.LungeGoal.Phase.LUNGE
                 ||lunge.phase()==org.realisticworldgen.fabric.mob.LungeGoal.Phase.SETTLE)) {
@@ -248,7 +250,8 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises 
             rollFor=ROLL_TICKS;
             return;
         }
-        setWork(Work.CRUISE,(float)Math.min(1,getDeltaMovement().length()*5));
+        if(bubbles>=0) setWork(Work.BUBBLES,bubbles);
+        else setWork(Work.CRUISE,(float)Math.min(1,getDeltaMovement().length()*5));
     }
 
     /** A pocket under ice reads as a surface to a fluid-only test. Require open

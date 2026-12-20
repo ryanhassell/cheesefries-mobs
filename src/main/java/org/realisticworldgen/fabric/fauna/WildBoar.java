@@ -18,7 +18,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -58,6 +57,7 @@ import java.util.UUID;
  *  <li>THE SOUNDER: wary as one ({@code Mind.Style.BUNCH}), roams about its first sow, the piglets follow their mother.</li>
  *  <li>WOLVES meet it through {@link Herd} (SCATTER): a male is hard to pull down ({@link #MALE_STAND}), a sow less, a piglet barely.</li>
  *  <li>A SOW WITH PIGLETS charges ({@link WildBoarGuardGoal}): a 20-tick tell, one rush, one strike; a male only after he was hurt.</li>
+ *  <li>Between meals calm adults work a shoulder against a tree without marking it ({@link WildBoarRubGoal}).</li>
  *  </ul>
  *  The render contract is {@link #work()}, {@link #male()}, {@link #tellSync()} and {@link #individual()}; the client reads them in
  *  {@code WildBoarRenderState}. The sow is the SAME type at {@code Attributes.SCALE} {@link #SOW_SCALE}. */
@@ -108,8 +108,7 @@ public final class WildBoar extends Animal implements Mind.Holder,Herd,MobBehavi
         return mind().faces.friendOf(player.getUUID(),level().getGameTime());
     }
 
-    /** Nine goals of its own (the rest of the ten of the spec is the back rub, which waits on a rub-only flag in {@code RubTreeGoal}):
-     *  float, the guard, the wary bunch, breeding, a piglet following its mother, rooting, the day bed, the roam and a look at a player.
+    /** Ten goals of its own: float, guard, wary bunch, breeding, follow mother, rooting, a rub, the day bed, roam and watch a player.
      *  The floor {@code Minds.wire} adds (the mind ticked, surfacing and choking) is not counted. */
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
@@ -120,10 +119,17 @@ public final class WildBoar extends Animal implements Mind.Holder,Herd,MobBehavi
         goalSelector.addGoal(3,new FollowMotherGoal(this,this::mother,6,3.0,1.0,1.4));
         goalSelector.addGoal(4,new DigForageGoal(this,this,.8,()->!isBaby()&&mind().hunger()>.3F,
                 WorldgenContent.CHURNED_EARTH::defaultBlockState,this::dug,this::turnedUp));
+        goalSelector.addGoal(5,new WildBoarRubGoal(this));
         goalSelector.addGoal(6,new RestGoal(this,this,this,.8,this::drowsy,this::disturbed,this::spell,2400));
         goalSelector.addGoal(7,new RoamGoal(this,.8,10,24,28,()->home(),400,()->!isBaby()));
         goalSelector.addGoal(8,new LookAtPlayerGoal(this,Player.class,8F));
-        goalSelector.addGoal(9,new RandomLookAroundGoal(this));
+    }
+    /** The idle model still glances around. Give grooming time only between meals and before the day bed. */
+    boolean canRub() {
+        return isAlive()&&!isBaby()&&!isInLove()&&!disturbed()&&!drowsy()&&chew==0&&hurtTime==0&&getTarget()==null
+                &&!isPassenger()&&!isVehicle()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isInPowderSnow
+                &&mind().hunger()<=.3F&&mind().fear()<.25F&&mind().need()!=Mind.Need.SAFETY
+                &&mind().need()!=Mind.Need.THIRST&&mind().need()!=Mind.Need.REST;
     }
     /** A boar's dig fed it a fifth of a meal. */
     private void dug(BlockPos at) {
@@ -230,7 +236,7 @@ public final class WildBoar extends Animal implements Mind.Holder,Herd,MobBehavi
         else if(Tell.winding(entityData.get(TELL))) work=Work.ALARM;
         else switch(doing) {
             case DIG->work=Work.ROOT;
-            case RUB->work=Work.RUB;
+            case RUB->{if(alarm>0) work=Work.ALARM;else if(canRub()&&onGround()) work=Work.RUB;}
             case REST->work=Work.SLEEP;
             default->{
                 if(chew>0) work=Work.CHEW;

@@ -15,6 +15,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -124,15 +125,19 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
     protected boolean rock(BlockState state) {return ROCK.contains(state.getBlock())||state.is(BlockTags.BASE_STONE_OVERWORLD);}
     /** Whether the cell {@code pos} holds water. A seam (fluid identity, so a bare test registry answers). */
     protected boolean wetAt(BlockPos pos) {return level().getFluidState(pos).is(Fluids.WATER);}
+    /** The sampled bed must carry the picture even when the UUID chooses no wall. */
+    static boolean bedHolds(LevelReader level,BlockPos pos) {
+        var on=pos.below();
+        return level.getBlockState(on).isFaceSturdy(level,on,Direction.UP);
+    }
     /** Whether the block under {@code pos} still carries a ground starfish, or the rock beside it still carries a wall one. */
     protected boolean heldAt(BlockPos pos) {
         var level=level();
         Direction face=face();
-        if(face==Direction.UP) {
-            BlockPos on=pos.below();
-            return level.getBlockState(on).isFaceSturdy(level,on,Direction.UP);
-        }
-        return rock(level.getBlockState(pos.relative(face.getOpposite())));
+        if(face==Direction.UP)return bedHolds(level,pos);
+        var wall=pos.relative(face.getOpposite());
+        // A neighbouring chunk unloading is not evidence that the wall was removed.
+        return !level.hasChunkAt(wall)||rock(level.getBlockState(wall));
     }
     /** The thermal of the column it is put down in, or NaN where there is no planet model. A seam. */
     protected double thermalHere(ServerLevel level) {
@@ -156,7 +161,9 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
             setPos(wallCentre(cell,face));
         }
     }
-    private void settleIn(ServerLevel level) {settle(thermalHere(level),at->rock(level.getBlockState(at)));}
+    private void settleIn(ServerLevel level) {
+        settle(thermalHere(level),at->level.hasChunkAt(at)&&rock(level.getBlockState(at)));
+    }
     /** Whether {@link #settle} has run. */
     public boolean settled() {return settled;}
 
@@ -177,8 +184,10 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
     @Override protected void periodic() {
         var level=level();
         BlockPos cell=cell();
+        // A picture on the chunk boundary can be tracked from the rock side.
+        boolean waterUnknown=onWall()&&!level.hasChunkAt(cell);
         boolean near=age()>=MAX_AGE&&level.getNearestPlayer(getX(),getY(),getZ(),WATCH,false)!=null;
-        if(!stays(wetAt(cell),heldAt(cell),age(),near)) leave();
+        if(!stays(waterUnknown||wetAt(cell),heldAt(cell),age(),near)) leave();
     }
     /** No leaving frames: a starfish that must go is simply gone. */
     @Override protected int leaveTicks() {return 0;}

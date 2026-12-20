@@ -64,7 +64,7 @@ import java.util.List;
  *  what the requirement asks for and what actually happens. */
 public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,BaitBallGoal.Pod,FollowLeaderGoal.Follower {
     /** Everything one can be caught doing. */
-    public enum Work {CRUISE,RISE,BLOW,BALL,PASS,LINE,HARRY,DIVE}
+    public enum Work {CRUISE,RISE,BLOW,BALL,PASS,LINE,HARRY,DIVE,KELP_LEFT,KELP_RIGHT}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Orca.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Orca.class,EntityDataSerializers.BYTE);
     /** Whether this one is a calf's mother -- a cow with a calf beside her -- which is drawn nowhere but is what the
@@ -121,6 +121,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     private int motherSearch;
     private final OrcaSpyhop lookout=new OrcaSpyhop(this);
     private float spyhopO,spyhop;
+    private final OrcaKelpBrush fronds=new OrcaKelpBrush();
+    private float brushO,brush;
 
     /** R433. What it knows, wants and fears ({@link Mind}): made on first asking, because the goals that read it are
      *  built inside the Mob constructor, before this class's own fields are. Server-side only in use. */
@@ -224,6 +226,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     float raised() {
         return working()==Work.BLOW?OrcaSpyhop.lift(Math.round(phase()*UP),entityData.get(LOOKOUT),isBaby()):0;
     }
+    public float kelpBrush(float partial) {return Mth.lerp(partial,brushO,brush);}
     public float spyhop(float partial) {return Mth.lerp(partial,spyhopO,spyhop);}
 
     @Override public void onRemoval(RemovalReason reason) {
@@ -241,6 +244,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             spyhop=Mth.approach(spyhop,raised(),.18F);
             upO=up;dashO=dash;plungeO=plunge;pressO=press;ballO=ball;
             var work=working();
+            brushO=brush;
+            brush=OrcaKelpBrush.ease(brush,work);
             float p=phase();
             float rising=work==Work.BLOW?1:work==Work.RISE?.6F:0;
             up+=Math.clamp(rising-up,-.05F,.05F);
@@ -287,7 +292,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
                         mother.getZ()+side.x*FLANK*sign-side.z*1.4,1.1);
             }
         }
-        setWork(Work.CRUISE,(float)Math.min(1,getDeltaMovement().length()*4));
+        // Only a free cruise reaches here. Keep the actual speed and the calf's flank target.
+        setWork(fronds.tick(this),(float)Math.min(1,getDeltaMovement().length()*4));
     }
 
     /** The blow. Smaller and lower than a great whale's, and the pod does it together, which is the thing R333 asks a

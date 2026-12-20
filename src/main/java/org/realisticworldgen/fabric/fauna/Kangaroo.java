@@ -48,6 +48,7 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
     private BlockPos bed;
     private PathfinderMob opponent;
     private MobBehaviour.Doing work=MobBehaviour.Doing.IDLE;
+    private static final int ALARM_TICKS=150;
     private int alertUntil,thumpUntil,answerUntil,hitUntil,hitCooldown;
     private boolean boxing,fleeing;
     private Player offender;
@@ -164,8 +165,13 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         return best;
     }
     @Override public boolean canCarryYoung() {return !male();}
+    /** A joey rides in the pouch while its mother steers the escape. */
+    @Override public boolean canControlVehicle() {
+        return !(getVehicle() instanceof Kangaroo)&&super.canControlVehicle();
+    }
     @Override public boolean willCarry(LivingEntity child) {
-        return canCarryYoung()&&!isBaby()&&child instanceof Kangaroo joey&&joey.isBaby()&&isAlive()
+        return canCarryYoung()&&!isBaby()&&isAlive()&&child instanceof Kangaroo joey
+                &&joey.level()==level()&&joey.isAlive()&&joey.isBaby()
                 &&!boxing&&work!=MobBehaviour.Doing.REST&&(alert()||joey.alert())&&!isInWater()
                 &&(getPassengers().isEmpty()||hasPassenger(joey))
                 &&(joey.dam==null||joey.dam.equals(getUUID())||joey.knownMother()==null);
@@ -185,7 +191,7 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         thumpUntil=tickCount+10;
         playSound(BigFaunaCall.RED_KANGAROO_THUMP.event(),.26F,1);
         for(var k:level().getEntitiesOfClass(Kangaroo.class,getBoundingBox().inflate(18,5,18),Kangaroo::isAlive)) {
-            k.alertUntil=k.tickCount+150;
+            k.alertUntil=k.tickCount+ALARM_TICKS;
             k.mind().told(from,from.position());
             if(!k.male()&&!k.isBaby()&&k.work==MobBehaviour.Doing.REST)k.getNavigation().stop();
         }
@@ -281,6 +287,9 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         super.addAdditionalSaveData(out);
         out.putBoolean("Male",male());
         if(dam!=null)out.putString("Dam",dam.toString());
+        // Either animal's alarm can keep the joey aboard. A reload starts a new tick counter.
+        if(alert()&&(getVehicle() instanceof Kangaroo||getFirstPassenger() instanceof Kangaroo))
+            out.putInt("PouchAlertTicks",alertUntil-tickCount);
         mind().save(out);
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
@@ -288,6 +297,7 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         setMale(in.getBooleanOr("Male",false));
         try {dam=in.getString("Dam").map(UUID::fromString).orElse(null);}
         catch(IllegalArgumentException malformed) {dam=null;}
+        alertUntil=tickCount+Math.clamp(in.getIntOr("PouchAlertTicks",0),0,ALARM_TICKS);
         mind().load(in);
     }
 }

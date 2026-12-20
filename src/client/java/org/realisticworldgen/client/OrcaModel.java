@@ -151,10 +151,29 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         pecLeft.zRot=DEG*sample(DROP_L,cycle)-.56F*bank-.18F*tuck;
         tipRight.zRot=DEG*sample(TIP_R,cycle)+.08F*turn;
         tipLeft.zRot=DEG*sample(TIP_L,cycle)+.08F*turn;
+        if(s.kelpBrush!=0) brushPast(s.kelpBrush);
         if(blowing&&s.spyhop!=0) lookAround(s,up,cycle);
         float available=s.floorDistance/(s.scale*s.ageScale);
         if(available<4) clearance.apply(body,available);
         CetaceanMotion.scaleCalf(body,s.ageScale);
+    }
+
+    /** Roll the near shoulder up, trail its paddle through the fronds and
+     * let the wrist yield last. The spine keeps its own stroke and turn. */
+    private void brushPast(float signed) {
+        float lift=Math.clamp(signed,-1,1);
+        float sweep=lift*Math.abs(lift);
+        body.zRot-=.16F*lift;
+        head.zRot+=.08F*lift;
+        mid.zRot+=.07F*lift;
+        tail.zRot+=.05F*lift;
+        var near=lift>0?pecLeft:pecRight;
+        var far=lift>0?pecRight:pecLeft;
+        var wrist=lift>0?tipLeft:tipRight;
+        near.yRot-=.39F*sweep;
+        near.zRot+=.06F*lift;
+        wrist.zRot+=.19F*sweep*Math.abs(lift);
+        far.zRot+=.13F*lift;
     }
 
     /** A slow head-first lift. The calf rises less far. The lower spine bows back
