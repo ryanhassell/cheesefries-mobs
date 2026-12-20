@@ -1,0 +1,121 @@
+package org.realisticworldgen.fabric;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PlayerRideable;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.DismountHelper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/** Both bear species use vanilla's ridden travel and vehicle movement packets. */
+public abstract class BearMount extends TamableAnimal implements PlayerRideable {
+    protected BearMount(EntityType<? extends BearMount> type,Level level) {
+        super(type,level);
+    }
+
+    private boolean canSteer(Player rider) {
+        var owner=getOwnerReference();
+        return isAlive()&&isTame()&&!isBaby()&&!isPassenger()&&!isOrderedToSit()&&!isInSittingPose()
+                &&rider.isAlive()&&!rider.isSpectator()&&owner!=null&&owner.matches(rider);
+    }
+
+    final boolean canMount(Player rider) {
+        if(!canSteer(rider)||isVehicle()||rider.isPassenger()) return false;
+        Vec3 feet=getPassengerRidingPosition(rider).subtract(rider.getVehicleAttachmentPoint(this));
+        return clear(rider,rider.getDimensions(Pose.STANDING).makeBoundingBox(feet));
+    }
+
+    @Override protected boolean canAddPassenger(Entity passenger) {
+        return passenger instanceof Player rider&&canMount(rider);
+    }
+
+    @Override public @Nullable LivingEntity getControllingPassenger() {
+        return getFirstPassenger() instanceof Player rider&&canSteer(rider)?rider:null;
+    }
+
+    @Override protected Vec3 getRiddenInput(Player rider,Vec3 input) {
+        return new Vec3(rider.xxa*.5,0,rider.zza<0?rider.zza*.25:rider.zza);
+    }
+
+    @Override protected float getRiddenSpeed(Player rider) {
+        return (float)getAttributeValue(Attributes.MOVEMENT_SPEED);
+    }
+
+    @Override protected void tickRidden(Player rider,Vec3 input) {
+        super.tickRidden(rider,input);
+        setRot(rider.getYRot(),rider.getXRot()*.5F);
+        yRotO=yHeadRot=yBodyRot=getYRot();
+    }
+
+    /** Seat just behind the hump of both models. The player's attachment is at hip height. */
+    @Override protected Vec3 getPassengerAttachmentPoint(Entity passenger,EntityDimensions dimensions,float scale) {
+        return new Vec3(0,1.16,-.12).scale(scale).yRot(-yBodyRot*Mth.DEG_TO_RAD);
+    }
+
+    /** Follow the left shoulder through turns of the torso, independent of the player's gaze. */
+    public static Vec3 shoulderOf(Player player,float partialTicks) {
+        float yaw=Mth.rotLerp(partialTicks,player.yBodyRotO,player.yBodyRot);
+        Vec3 offset=new Vec3(.40,player.isCrouching()?1.06:1.36,0);
+        return player.getPosition(partialTicks).add(offset.scale(player.getScale()).yRot(-yaw*Mth.DEG_TO_RAD));
+    }
+
+    @Override public Vec3 getDismountLocationForPassenger(LivingEntity rider) {
+        for(Pose pose:rider.getDismountPoses()) {
+            Vec3 landing=safeLanding(rider,this,rider.getDimensions(pose));
+            if(landing!=null) {
+                rider.setPose(pose);
+                return landing;
+            }
+        }
+        return super.getDismountLocationForPassenger(rider);
+    }
+
+    /** A carried cub needs its full ground footprint. On the growth tick it needs the adult's. */
+    static @Nullable Vec3 safeLanding(LivingEntity passenger,Entity mount) {
+        var size=passenger instanceof BearMount&&passenger.isBaby()
+                ?BrownBearContent.CUB_SIZE.scale(passenger.getScale()):passenger.getDimensions(Pose.STANDING);
+        return safeLanding(passenger,mount,size);
+    }
+
+    private static @Nullable Vec3 safeLanding(LivingEntity passenger,Entity mount,EntityDimensions size) {
+        var level=mount.level();
+        var offsets=DismountHelper.offsetsForDirection(mount.getDirection());
+        var origin=mount.blockPosition();
+        // Prefer a level step off the flank. In a tight spot try the ground under the mount last.
+        for(int dy:new int[]{0,1,-1}) {
+            for(int i=0;i<=offsets.length;i++) {
+                boolean center=i==offsets.length;
+                BlockPos pos=center?origin.above(dy):origin.offset(offsets[i][0],dy,offsets[i][1]);
+                if(!level.isInWorldBounds(pos)||!level.isLoaded(pos)) continue;
+                double floor=level.getBlockFloorHeight(pos);
+                if(!DismountHelper.isBlockFloorValid(floor)) continue;
+                var ground=level.getBlockState(floor>0?pos:pos.below());
+                if(passenger.getType().isBlockDangerous(ground)) continue;
+                Vec3 feet=Vec3.upFromBottomCenterOf(pos,floor);
+                var box=size.makeBoundingBox(feet);
+                if(!center&&box.intersects(mount.getBoundingBox())) continue;
+                if(clear(passenger,box)) return feet;
+            }
+        }
+        return null;
+    }
+
+    private static boolean clear(LivingEntity passenger,AABB box) {
+        var level=passenger.level();
+        return DismountHelper.canDismountTo(level,passenger,box)
+                &&level.getBlockStates(box.deflate(1.0E-6)).noneMatch(state->
+                    !state.getFluidState().isEmpty()||state.is(BlockTags.INVALID_SPAWN_INSIDE)
+                    ||passenger.getType().isBlockDangerous(state));
+    }
+}
