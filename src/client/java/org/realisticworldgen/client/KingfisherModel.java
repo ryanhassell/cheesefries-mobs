@@ -110,7 +110,8 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
         float chick=state.chick,beg=Mth.clamp(state.beg,0,1)*chick;
         float sit=Mth.clamp(state.crouch,0,1)*perch;
         float breath=MobAnimations.breathe(t,.11F,own);
-        float bob=Mth.clamp(state.bob,0,1);
+        float carry=Mth.clamp(state.carry,0,1);
+        float bob=carry>0?0:Mth.clamp(state.bob,0,1);
         float dip=bob>0?Math.max(0,Mth.sin(bob*4*Mth.PI)):0;
         float swing=Mth.clamp(state.swing,0,1);
         float wind=state.beating*bump(swing,0F,.22F,.34F,.50F),strike=state.beating*bump(swing,.46F,.58F,.66F,.86F);
@@ -119,9 +120,10 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
         float crouch=off[0]*launching,spring=off[1]*launching;
         float[] flare=BirdAnimations.flare(state.land);
         float cup=flare[0]*(state.land>0?1:0),brake=flare[1]*(state.land>0?1:0);
-        float pr=state.preen>=0?1:0;
+        // Keep a full bill closed and aim each blow at the perch, independent of idle calls and glances.
+        float pr=state.preen>=0&&carry==0?1:0;
         float[] preen=pr>0?BirdAnimations.preen(state.preen):new float[3];
-        float still=perch*(1-pr);
+        float still=perch*(1-pr)*(1-carry);
 
         // ---- THE BODY: perched, hovering, flying or falling, blended ----
         float airPitch=Mth.lerp(dive,Mth.lerp(hover,FLY_PITCH,HOVER_PITCH),DIVE_PITCH)-.35F*brake;
@@ -146,11 +148,12 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
         float lean=perch*(.30F+.25F*dip-.8F*beg-.30F*pr*preen[0])+fly*(line+.10F);
         lean=Mth.lerp(beg,lean,0);
         float jerk=still*BirdAnimations.headTurn(t*.013F+own,1);
-        float look=BirdAnimations.look(state.yRot,70);
+        float look=BirdAnimations.look(state.yRot,70)*(1-carry*perch);
         neck[0].xRot=lean-body.xRot+still*.02F*Mth.sin(t*.06F+own);
         neck[0].yRot=perch*(.30F*jerk+pr*preen[1]*.3F+.35F*wind-.30F*strike)+look*.2F;
         float airHead=Mth.lerp(dive,Mth.lerp(hover,body.xRot,.95F),1.38F);
-        float pitchWorld=perch*(.16F+.04F*Mth.sin(t*.06F+own)+.55F*dip-.35F*wind+.80F*strike+.6F*pr*preen[0]
+        // At full extension the lower corner of the angled fish meets the top of the perch.
+        float pitchWorld=perch*(.16F+.04F*Mth.sin(t*.06F+own)*(1-strike)+.55F*dip-.35F*wind+.65F*strike+.6F*pr*preen[0]
                 -beg*(1.0F+.25F*Math.abs(Mth.sin(t*.9F))))+fly*airHead;
         head.xRot=pitchWorld-lean;
         head.yRot=perch*(.40F*jerk+pr*preen[1]*1.0F+.35F*wind-.30F*strike)+look*.6F;
@@ -162,7 +165,6 @@ public final class KingfisherModel extends EntityModel<KingfisherRenderState> {
         lidRight.yScale=lidLeft.yScale=blink;
         lidRight.zScale=lidLeft.zScale=blink>0?1:0;
         head.xScale=head.yScale=head.zScale=1+.35F*chick;
-        float carry=Mth.clamp(state.carry,0,1);
         fish.xScale=fish.yScale=fish.zScale=Math.max(carry,.0001F);
         fish.visible=carry>0;
         fish.zRot=.12F*Mth.sin(t*.9F)*fly;
