@@ -29,6 +29,34 @@ public class BearRaidGameTests {
     private static final int OPEN=RaidNestGoal.PASSES*RaidNestGoal.PASS_TICKS;
 
     @GameTest
+    public void wildAiCompletesRaidThroughASting(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(4,3,3));
+        for(int x=-4;x<=0;x++) for(int z=-1;z<=1;z++)
+            level.setBlockAndUpdate(at.offset(x,-2,z),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(at,Blocks.BEE_NEST.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5));
+        var bear=hungry(level,at,BrownBearContent.BROWN_BEAR);
+        var bee=EntityTypes.BEE.create(level,EntitySpawnReason.COMMAND);
+        bee.snapTo(bear.position().add(.25,0,0));
+        // A sting knocks the bear out of reach. Allow its normal walking budget to return to the nest.
+        try {
+            for(int tick=1;tick<=OPEN+RaidNestGoal.WALK_LIMIT+1&&bear.doing()!=MobBehaviour.Doing.STUNG;tick++) {
+                bear.tickCount=tick;
+                bear.aiStep();
+                helper.assertTrue(bear.getTarget()==null,"no retaliation against the bee");
+                if(tick==RaidNestGoal.PASS_TICKS) {
+                    helper.assertTrue(bear.doing()==MobBehaviour.Doing.RAID,"hungry animal chose hive");
+                    helper.assertTrue(bear.hurtServer(level,bee.damageSources().sting(bee),1),"sting");
+                }
+            }
+            helper.assertTrue(bear.honeyed()&&bear.doing()==MobBehaviour.Doing.STUNG,"returns to finish the raid");
+        } finally {
+            level.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void honeyFromNestsAndHives(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(4,3,3));

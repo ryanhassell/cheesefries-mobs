@@ -22,7 +22,8 @@ public class BearMountGameTests {
         helper.setBlock(CENTER.below(),Blocks.STONE);
         for(var type:List.of(BrownBearContent.BROWN_BEAR,BrownBearContent.BLACK_BEAR)) {
             var bear=type.create(helper.getLevel(),EntitySpawnReason.SPAWN_ITEM_USE);
-            var rider=helper.makeMockPlayer(GameType.SURVIVAL);
+            // makeMockPlayer disables client authority, unlike a connected rider.
+            var rider=helper.makeMockServerPlayerInLevel();
             var other=helper.makeMockPlayer(GameType.SURVIVAL);
             bear.snapTo(center,0,0);
             rider.snapTo(center,90,30);
@@ -83,6 +84,11 @@ public class BearMountGameTests {
         check(BearMount.safeLanding(bear,rider)==null,"grown bear cannot fit");
         helper.setBlock(CENTER.south().below(),Blocks.STONE);
         check(BearMount.safeLanding(bear,rider).distanceTo(center.add(0,0,1))<.001,"adult landing");
+        helper.setBlock(CENTER.south().below(),Blocks.AIR);
+        helper.setBlock(CENTER.north().below(),Blocks.AIR);
+        helper.setBlock(CENTER.north().above(),Blocks.AIR);
+        helper.setBlock(CENTER.below(),Blocks.WATER);
+        check(bear.getDismountLocationForPassenger(rider).distanceTo(center)<.001,"stay midstream over a magma bank");
         helper.succeed();
     }
 

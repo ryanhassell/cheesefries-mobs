@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "environment": "server",
   "entrypoints": {"fabric-gametest": [
+    "org.realisticworldgen.fabric.BearCompanionGameTests",
+    "org.realisticworldgen.fabric.BearMountGameTests",
+    "org.realisticworldgen.fabric.BearRaidGameTests",
     "org.realisticworldgen.fabric.StockGameTests",
     "org.realisticworldgen.fabric.fauna.SharedStockGameTests"
   ]}

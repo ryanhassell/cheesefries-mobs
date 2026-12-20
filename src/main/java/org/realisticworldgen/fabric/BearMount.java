@@ -78,7 +78,15 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
                 return landing;
             }
         }
-        return super.getDismountLocationForPassenger(rider);
+        // No dry floor, e.g. midstream. Animal's default search may choose the very
+        // magma ledge we just rejected. Stay over the mount in a pose that fits.
+        for(Pose pose:rider.getDismountPoses()) {
+            if(DismountHelper.canDismountTo(level(),rider,rider.getDimensions(pose).makeBoundingBox(position()))) {
+                rider.setPose(pose);
+                return position();
+            }
+        }
+        return rider.position();
     }
 
     /** A carried cub needs its full ground footprint. On the growth tick it needs the adult's. */
