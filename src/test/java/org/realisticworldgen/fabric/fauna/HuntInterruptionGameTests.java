@@ -95,4 +95,22 @@ public class HuntInterruptionGameTests {
     @GameTest public void foxEndsLongChase(GameTestHelper helper) {
         HuntInterruptionChecks.foxEndsLongChase(helper);
     }
+    @GameTest public void hornbillLeavesRemovedBranch(GameTestHelper helper) {
+        HuntInterruptionChecks.hornbillLeavesRemovedBranch(helper);
+    }
+    @GameTest public void hornbillLosesNestBeforePass(GameTestHelper helper) {
+        HuntInterruptionChecks.hornbillLosesNestBeforePass(helper);
+    }
+    @GameTest public void hornbillStopsForLead(GameTestHelper helper) {
+        HuntInterruptionChecks.hornbillStopsForLead(helper);
+    }
+    @GameTest public void hornbillStopsForInjury(GameTestHelper helper) {
+        HuntInterruptionChecks.hornbillStopsForInjury(helper);
+    }
+    @GameTest public void hornbillKeepsPickedFruit(GameTestHelper helper) {
+        HuntInterruptionChecks.hornbillKeepsPickedFruit(helper);
+    }
+    @GameTest public void hornbillDeliversOneFruit(GameTestHelper helper) {
+        HuntInterruptionChecks.hornbillDeliversOneFruit(helper);
+    }
 }
