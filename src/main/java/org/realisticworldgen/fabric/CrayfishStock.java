@@ -1,8 +1,6 @@
 package org.realisticworldgen.fabric;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -14,12 +12,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.StockOwners;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import java.util.function.Predicate;
 
 /** CRAYFISH 2.3.3. Keeps the water round a player stocked with crayfish -- the {@link SalmonRun} pattern, not a biome list
@@ -56,15 +52,14 @@ public final class CrayfishStock {
     /** Registered from {@link CrayfishContent#register()}. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server->{
-            if(server.getTickCount()%LOOK_EVERY!=0) return;
+            if(!SpawnRates.custom()||server.getTickCount()%LOOK_EVERY!=0) return;
             for(var player:server.getPlayerList().getPlayers()) {
                 if(!player.isAlive()||player.isSpectator()) continue;
                 if(player.level() instanceof ServerLevel level) stock(level,player);
             }
         });
         // Fires on every removal (death, discard, despawn, chunk unload), so the set holds only live bodies.
-        ServerEntityEvents.ENTITY_UNLOAD.register((entity,world)->forget(entity.getUUID()));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->clearOwner(handler.player.getUUID()));
+        STOCK.register();
     }
 
     // ---------------------------------------------------------------- the pure rules (a test calls these)
@@ -120,34 +115,7 @@ public final class CrayfishStock {
 
     // ---------------------------------------------------------------- the game's half
 
-    /** A player's tracked live set of the crayfish its looks put down, and the level it belongs to. */
-    private static final class PlayerState {
-        final LandStock.LiveSet<Crayfish> live=new LandStock.LiveSet<>();
-        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> level;
-    }
-    private static final Map<UUID,PlayerState> STATE=new HashMap<>();
-    /** Crayfish id to the player that owns it, so an unload finds its set in one lookup. */
-    private static final Map<UUID,UUID> OWNER=new HashMap<>();
-
-    private static void forget(UUID body) {
-        var owner=OWNER.remove(body);
-        if(owner==null) return;
-        var state=STATE.get(owner);
-        if(state!=null) state.live.remove(body);
-    }
-    private static void clearOwner(UUID player) {
-        var state=STATE.remove(player);
-        if(state==null) return;
-        for(var crayfish:state.live.values()) OWNER.remove(crayfish.getUUID());
-        state.live.clear();
-    }
-    /** The live count a player's set holds right now (dropping the removed first); 0 for a player with none. */
-    static int liveCount(UUID player) {
-        var state=STATE.get(player);
-        if(state==null) return 0;
-        state.live.dropIf(Crayfish::isRemoved);
-        return state.live.size();
-    }
+    private static final StockOwners<Crayfish> STOCK=new StockOwners<>(Crayfish.class);
 
     /** What a surface or cave look asks of the world (ABUNDANCE 2.5, AB-7). The game answers it from a level
      *  ({@link LevelProbe}); the cost test answers it from a fake field and counts the questions. */
@@ -203,19 +171,14 @@ public final class CrayfishStock {
     }
 
     static void stock(ServerLevel level,ServerPlayer player) {
-        if(!level.getGameRules().get(GameRules.SPAWN_MOBS))return;
+        if(!SpawnRates.custom()||!level.getGameRules().get(GameRules.SPAWN_MOBS))return;
         var planet=MobSpawns.planet(level);
         if(planet==null) return;
         var at=player.blockPosition();
-        var state=STATE.computeIfAbsent(player.getUUID(),id->new PlayerState());
-        if(state.level!=level.dimension()) {
-            for(var crayfish:state.live.values()) OWNER.remove(crayfish.getUUID());
-            state.live.clear();
-            state.level=level.dimension();
-        }
+        var live=STOCK.live(level,player.getUUID());
         var box=new AABB(at).inflate(COUNT_RADIUS);
         var random=level.getRandom();
-        var places=lookPlan(state.live,Crayfish::isRemoved,()->level.getEntities(CrayfishContent.CRAYFISH,box,Crayfish::isAlive).size(),
+        var places=lookPlan(live,Crayfish::isRemoved,()->level.getEntities(CrayfishContent.CRAYFISH,box,Crayfish::isAlive).size(),
                 at,random,new LevelProbe(level,planet));
         for(var pos:places) {
             var crayfish=CrayfishContent.CRAYFISH.create(level,EntitySpawnReason.NATURAL);
@@ -224,8 +187,7 @@ public final class CrayfishStock {
             crayfish.finalizeSpawn(level,level.getCurrentDifficultyAt(pos),EntitySpawnReason.NATURAL,null);
             crayfish.markStocked();
             if(!level.addFreshEntity(crayfish)||crayfish.isRemoved())continue;
-            state.live.add(crayfish.getUUID(),crayfish);
-            OWNER.put(crayfish.getUUID(),player.getUUID());
+            STOCK.add(level,player.getUUID(),crayfish);
         }
     }
 }

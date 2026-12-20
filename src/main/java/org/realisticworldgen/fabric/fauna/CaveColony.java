@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 /** One unsaved flock. ColonyRoutes provides a stable home, population and daily route. */
 public final class CaveColony extends BirdFlock {
     private CaveFlight.Path path;
+    private CaveFlight.Sample localRoost;
     private int alarm;
     private int nextFlush;
     private int nextDuty;
@@ -28,10 +29,26 @@ public final class CaveColony extends BirdFlock {
 
     void place(CaveFlight.Path path,int salt) {
         this.path=path;
-        this.seed=salt;
-        setCount(bats()?40+Math.floorMod(salt,81):8+Math.floorMod(salt,17));
+        population(salt);
         setStocked(true);
         follow(path.at(level().getDefaultClockTime()));
+    }
+
+    /** A naturally selected cave has no solved passage to a distant mouth. The flock roosts
+     *  and wheels in its own chamber, with the same light response and nest duties. */
+    void roostHere() {
+        population(getUUID().hashCode());
+        localRoost=new CaveFlight.Sample(CaveFlight.Phase.ROOST,position(),Vec3.ZERO);
+        setMode(Mode.ROOST);
+    }
+
+    private void population(int salt) {
+        seed=salt;
+        setCount(bats()?40+Math.floorMod(salt,81):8+Math.floorMod(salt,17));
+    }
+
+    private boolean awakeHere() {
+        return localRoost!=null&&SmallFaunaStock.Rules.night(level().getDefaultClockTime());
     }
 
     private void follow(CaveFlight.Sample sample) {
@@ -46,7 +63,7 @@ public final class CaveColony extends BirdFlock {
         }
         setDeltaMovement(Vec3.ZERO);
         setMode(switch(sample.phase()) {
-            case ROOST -> alarm>0?Mode.WHEEL:Mode.ROOST;
+            case ROOST -> alarm>0||awakeHere()?Mode.WHEEL:Mode.ROOST;
             case SPIRAL -> Mode.FEED;
             case OUT,RETURN -> Mode.STREAM;
             case AWAY -> Mode.WHEEL;
@@ -100,7 +117,7 @@ public final class CaveColony extends BirdFlock {
     }
 
     private CaveFlight.Sample visibleSample() {
-        var sample=path.at(level().getDefaultClockTime());
+        var sample=localRoost!=null?localRoost:path.at(level().getDefaultClockTime());
         var at=sample.at();
         if(sample.phase()==CaveFlight.Phase.AWAY||!level().hasChunkAt(BlockPos.containing(at))
                 ||level().getNearestPlayer(at.x,at.y,at.z,156,false)==null) {
@@ -122,7 +139,7 @@ public final class CaveColony extends BirdFlock {
     }
 
     @Override public void serverStep() {
-        if(path==null) {
+        if(path==null&&localRoost==null) {
             // Command-created display flocks have no generated colony or nest.
             setMode(Mode.ROOST);
             return;
@@ -142,7 +159,7 @@ public final class CaveColony extends BirdFlock {
                 alarm=80;
             }
         }
-        if(!bats()&&sample.phase()==CaveFlight.Phase.ROOST&&alarm==0&&tickCount>=nextDuty
+        if(!bats()&&sample.phase()==CaveFlight.Phase.ROOST&&!awakeHere()&&alarm==0&&tickCount>=nextDuty
                 &&level() instanceof net.minecraft.server.level.ServerLevel server) {
             nextDuty=tickCount+400;
             if(nest==null||!level().hasChunkAt(nest)||!level().getBlockState(nest).is(CaveColonyContent.NEST))

@@ -75,6 +75,11 @@ public final class CombJellyRenderer extends MobRenderer<CombJelly,CombJellyRend
     /** The one line the comb jelly's slot in {@link FaunaTwoClient} calls: the model layer and the renderer. */
     public static void register(EntityType<CombJelly> type) {
         ModelLayerRegistry.registerModelLayer(CombJellyModel.LAYER,CombJellyModel::createBodyLayer);
-        EntityRenderers.register(ENTITY_RENDERER,type,CombJellyRenderer::new);
+        // A constructor reference can be the same object on every call. Each registry entry needs its own provider.
+        EntityRenderers.register(ENTITY_RENDERER,type,new EntityRendererProvider<CombJelly>() {
+            @Override public CombJellyRenderer create(EntityRendererProvider.Context context) {
+                return new CombJellyRenderer(context);
+            }
+        });
     }
 }

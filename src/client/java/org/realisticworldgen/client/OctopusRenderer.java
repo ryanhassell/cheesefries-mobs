@@ -66,6 +66,11 @@ public final class OctopusRenderer extends MobRenderer<Octopus,OctopusRenderStat
     /** The one line the octopus's slot in {@link FaunaTwoClient} calls: the layer, then the renderer. */
     public static void register(EntityType<Octopus> type) {
         ModelLayerRegistry.registerModelLayer(LAYER,OctopusModel::createBodyLayer);
-        EntityRenderers.register(ENTITY_RENDERER,type,OctopusRenderer::new);
+        // A constructor reference can be the same object on every call. Each registry entry needs its own provider.
+        EntityRenderers.register(ENTITY_RENDERER,type,new EntityRendererProvider<Octopus>() {
+            @Override public OctopusRenderer create(EntityRendererProvider.Context context) {
+                return new OctopusRenderer(context);
+            }
+        });
     }
 }

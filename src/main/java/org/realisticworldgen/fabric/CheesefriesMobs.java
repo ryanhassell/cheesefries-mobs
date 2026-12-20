@@ -62,6 +62,7 @@ public final class CheesefriesMobs implements ModInitializer {
     }
 
     @Override public void onInitialize() {
+        SpawnRates.load();
         registerContent();
         JellyfishContent.registerAttributes();
         // Attributes and biome spawn lists require mixins. Tests can call registerContent() on its own.
@@ -126,7 +127,7 @@ public final class CheesefriesMobs implements ModInitializer {
         // R401. Sugar glider attributes and biome list.
         GliderContent.registerAttributes();
         GliderContent.registerSpawns();
-        // R304. Brown bear attributes and biome list. Den loot belongs to BearDenContent.
+        // R304. Brown bear attributes and biome list.
         BrownBearContent.registerAttributes();
         PlatypusContent.registerAttributes();
         BrownBearContent.registerSpawns();
@@ -146,5 +147,6 @@ public final class CheesefriesMobs implements ModInitializer {
         // first question -- is there any meat in this level at all -- is one map read.
         org.realisticworldgen.fabric.mob.Meat.register();
         CanaryService.register();
+        org.realisticworldgen.fabric.fauna.VanillaWildlife.install();
     }
 }

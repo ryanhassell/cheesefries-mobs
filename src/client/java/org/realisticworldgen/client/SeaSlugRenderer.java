@@ -41,7 +41,12 @@ public final class SeaSlugRenderer extends EntityRenderer<SeaSlug,SeaSlugRenderS
     /** Registers the layer and the renderer for the sea slug type. */
     public static <T extends SeaSlug> void register(EntityType<T> type) {
         ModelLayerRegistry.registerModelLayer(LAYER,SeaSlugModel::createBodyLayer);
-        EntityRenderers.register(ENTITY_RENDERER,type,SeaSlugRenderer::new);
+        // A constructor reference can be the same object on every call. Each registry entry needs its own provider.
+        EntityRenderers.register(ENTITY_RENDERER,type,new EntityRendererProvider<SeaSlug>() {
+            @Override public SeaSlugRenderer create(EntityRendererProvider.Context context) {
+                return new SeaSlugRenderer(context);
+            }
+        });
     }
 
     /** The skin of a variant (the entity's {@code variant()}). */

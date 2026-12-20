@@ -17,7 +17,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
-/** PROSPECTING FAUNA 2 (PF-D2c). The pocket gopher that SHOWS ITS HEAD: {@link GopherWorks} puts one at a freshly laid mound, one laying look in twenty.
+/** The pocket gopher surfaces directly through grass or dirt.
  *  It does not walk. It rises out of the plug ({@link #RISE_TICKS}), pushes spoil and looks about ({@link #LIFE_TICKS} in all), then scoots back
  *  and the hole is plugged, and it is gone. A hurt, or a player within {@link #FRIGHT} blocks, sends it back at once. It is never written to a chunk.
  *
@@ -29,8 +29,6 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna {
     private static final EntityDataAccessor<Byte> RETREAT=SynchedEntityData.defineId(PocketGopher.class,EntityDataSerializers.BYTE);
 
     public static final double MAX_HEALTH=3;
-    /** Its place in the mound's cell: the centre of the plug of the tile (columns 8 to 13, rows 2 to 8 of 16), in blocks. */
-    public static final double PLUG_X=10.5/16D,PLUG_Z=5/16D;
     /** Ticks: up out of the plug, the whole visit, the scoot back, a push; and the distance (blocks) at which a player sends it back. */
     public static final int RISE_TICKS=24,LIFE_TICKS=160,RETREAT_TICKS=30,PUSH_TICKS=24;
     public static final double FRIGHT=3;
@@ -88,7 +86,7 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna {
     boolean visitTick(boolean playerNear) {
         if(playerNear) frighten();
         age++;
-        if(age==1) puff(8);
+        if(age==1&&level() instanceof ServerLevel server) BurrowSoil.dig(server,blockPosition());
         sync(SURFACE,surface(age,retreatAt));
         sync(PUSH,pushPhase(age,retreatAt));
         sync(RETREAT,retreatPhase(age,retreatAt));

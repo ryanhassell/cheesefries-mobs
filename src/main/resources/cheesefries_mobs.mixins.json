@@ -10,6 +10,12 @@
     "ShoalCodMixin",
     "StockedDespawnMixin",
     "StockedNotSavedMixin",
+    "LightSpawnDataMixin",
+    "LightSpawnStateMixin",
+    "LightSpawnMixin",
+    "WildlifeChoicesMixin",
+    "WildlifeCountMixin",
+    "WildlifeSpawnerMixin",
     "WhaleSharkDietMixin",
     "StockedCapMixin"
   ],

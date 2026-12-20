@@ -64,8 +64,10 @@ public final class Termite extends Mob {
     /** One body in six is a young one, by its id: paler, the same model at the same size. A pure function of the id. */
     public static boolean youngOf(UUID id) {return Math.floorMod(Noise.mix(id.getLeastSignificantBits()^0x7E2A11L),6L)==0;}
 
-    /** The nest this body came out of (null: as from /summon), the open face it came out of, and its walk. Not saved. */
+    /** A released worker has a nest and door. A natural forager returns to its opening in bare soil.
+     *  Only workers from a block entity affect the nest's population. */
     private BlockPos nest;
+    private BlockPos soilOpening;
     private Direction door;
     private TermiteWalk.Plan plan;
     /** For the tests: ground reads made in all, path navigation calls (never any), and the checks that ran. */
@@ -127,7 +129,11 @@ public final class Termite extends Mob {
     /** Called by whatever released it: the nest block it came out of and the face it came out of. */
     public void setNest(BlockPos nest,Direction door) {
         this.nest=nest;this.door=door;
+        soilOpening=null;
         this.plan=null;
+    }
+    void forageFrom(BlockPos pos) {
+        soilOpening=pos.immutable();
     }
     /** The centre of the nest's open face: where it came out and where it goes home to. */
     public static Vec3 mouthOf(BlockPos nest,Direction door) {
@@ -250,13 +256,14 @@ public final class Termite extends Mob {
     /** The slow check (every {@link TermiteWalk#CHECK} ticks), over a {@link Home}. DIG_IN is gone with no count changed. */
     public Verdict check(Home home) {
         checks++;
-        if(nest==null) return Verdict.DIG_IN;                                   // as from /summon: gone at the first check
-        if(!home.playerNear(position(),TermiteWalk.PLAYER_NEAR)) return Verdict.DIG_IN;   // nobody to see it: home, gone
-        if(!home.loaded(nest)) return Verdict.DIG_IN;                           // never a getBlockEntity on an unloaded chunk
+        if(soilOpening==null) {
+            if(nest==null||!home.playerNear(position(),TermiteWalk.PLAYER_NEAR)||!home.loaded(nest))return Verdict.DIG_IN;
+        } else if(!home.loaded(soilOpening))return Verdict.DIG_IN;
         if(home.eaterNear(position(),TermiteAlarm.EAT_RANGE)&&random.nextInt(TermiteAlarm.EAT_ONE_IN)==0) return Verdict.EATEN;
         if(fight!=null) return Verdict.STAY;                                    // a breach ignores the hour, the rain and a nest that is gone
-        if(home.nestAt(nest)==null) return Verdict.HOME;                        // the nest is gone: finish and dig in
-        if(!TermiteWalk.mayForage(home.clock(),home.raining(blockPosition()))) return Verdict.HOME;
+        if(nest!=null&&home.nestAt(nest)==null) return Verdict.HOME;
+        boolean rain=soilOpening!=null?level().isRainingAt(blockPosition()):home.raining(blockPosition());
+        if(!TermiteWalk.mayForage(home.clock(),rain)) return Verdict.HOME;
         return Verdict.STAY;
     }
     /** Killed (not went home, not unloaded, not dug in): one worker fewer, saved. The chunk is checked loaded first; a death in an
@@ -316,9 +323,9 @@ public final class Termite extends Mob {
     public void step(Home home) {
         if(finished||walkOnly) return;
         if(tickCount>=TermiteWalk.LIFE) {finish(home,false);return;}
-        if(nest==null) {finish(home,false);return;}
+        if(nest==null&&soilOpening==null) {finish(home,false);return;}
         if(plan==null) {
-            var mouth=mouthOf(nest,door==null?Direction.NORTH:door);
+            var mouth=soilOpening!=null?Vec3.atBottomCenterOf(soilOpening):mouthOf(nest,door==null?Direction.NORTH:door);
             plan=new TermiteWalk.Plan(mouth.x,mouth.y,mouth.z,Noise.mix(getUUID().getLeastSignificantBits()),random);
         }
         if(tickCount%TermiteWalk.CHECK==0||tickCount==0) {
@@ -330,6 +337,7 @@ public final class Termite extends Mob {
             }
         }
         TermiteWalk.Ground ground=(x,z,fromY)->{
+            if(soilOpening!=null&&!home.loaded(BlockPos.containing(x,fromY,z)))return Double.NaN;
             groundReads++;
             return surface(home.blocks(),x,z,fromY);
         };

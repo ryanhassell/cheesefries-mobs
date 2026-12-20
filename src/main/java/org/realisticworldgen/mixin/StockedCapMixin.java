@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.NaturalSpawner;
+import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,6 +18,6 @@ public abstract class StockedCapMixin {
     @WrapOperation(method="createState",at=@At(value="INVOKE",
             target="Lnet/minecraft/world/entity/Mob;requiresCustomPersistence()Z"))
     private static boolean realisticWorldgen$stockedNotCounted(Mob mob,Operation<Boolean> original) {
-        return LandStock.skipsCap(original.call(mob),LandStock.stocked(mob));
+        return LandStock.skipsCap(original.call(mob),SpawnRates.custom()&&LandStock.stocked(mob));
     }
 }

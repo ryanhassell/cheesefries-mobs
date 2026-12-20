@@ -266,6 +266,7 @@ public final class TermiteNests {
             brokeBlock(server,sp,pos,nest&&be instanceof TermiteNestBlockEntity n?n:null);
         });
         ServerTickEvents.END_SERVER_TICK.register(server->{
+            if(!org.realisticworldgen.fabric.SpawnRates.custom())return;
             for(var level:server.getAllLevels()) {
                 if(level.players().isEmpty()||!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS))continue;
                 long time=level.getGameTime();

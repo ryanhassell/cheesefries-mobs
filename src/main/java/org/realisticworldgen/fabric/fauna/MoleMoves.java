@@ -4,7 +4,7 @@ import net.minecraft.util.RandomSource;
 
 /** SMALL FAUNA 2.6 (SF2-12). The timetable of a mole that comes to the surface, pure so a test runs it a thousand times.
  *
- *  A mole pops out of a hill ({@link Phase#RISE}, {@link #RISE} ticks), shuffles 2 to 5 blocks sniffing ({@link Phase#ACTIVE}), and
+ *  A mole pops out of the soil ({@link Phase#RISE}, {@link #RISE} ticks), shuffles 2 to 5 blocks sniffing ({@link Phase#ACTIVE}), and
  *  digs in ({@link Phase#DIG}, {@link #DIG} ticks) and is gone ({@link Phase#GONE}). It starts to dig at a moment drawn once from
  *  {@link #DIG_FROM_MIN} to {@link #DIG_FROM_MAX}, so it is gone by tick {@link #HARD_LIMIT} at the very latest (the design: "digs in
  *  within 400 ticks"); a fright (hurt, or a player within {@link #FRIGHT}) starts the dig at once. A mole that something asked to
@@ -59,7 +59,7 @@ public final class MoleMoves {
         public void walked(double blocks) {walked+=Math.max(0,blocks);}
         /** Whether it still has shuffling to do: surfaced, not digging, and under its walking budget. */
         public boolean mayWalk() {return phase()==Phase.ACTIVE&&walked<walkBlocks;}
-        /** 0..1: how far out of the hill (it is 1 from the end of the rise). */
+        /** 0..1: how far out of the soil (it is 1 from the end of the rise). */
         public float surface() {return digAge>=0?1F:Math.min(1F,age/(float)RISE);}
         /** 0..1: how far through the dig. */
         public float dig() {return digAge<0?0F:Math.min(1F,digAge/(float)DIG);}

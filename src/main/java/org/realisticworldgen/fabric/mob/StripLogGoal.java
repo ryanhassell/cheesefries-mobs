@@ -102,7 +102,7 @@ public final class StripLogGoal extends Goal {
         busy.setDoing(MobBehaviour.Doing.GNAW);
         busy.setDoingPhase(timer/(float)STRIP_TICKS);
         if(timer%GnawTreeGoal.BITE_EVERY==0) level.playSound(null,target,org.realisticworldgen.fabric.AtmosphereContent.voice("beaver","gnaw"),
-                SoundSource.NEUTRAL,.7F,.92F+mob.getRandom().nextFloat()*.16F);
+                SoundSource.NEUTRAL,.48F,.92F+mob.getRandom().nextFloat()*.16F);
         if(++timer<STRIP_TICKS) return;
         timer=0;
         // The last look: the colony's own log, still lying, and the rules still on.

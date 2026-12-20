@@ -75,6 +75,11 @@ public final class PupfishRenderer extends MobRenderer<Pupfish,PupfishRenderStat
     /** The one line the pupfish's slot in {@link FaunaTwoClient} calls: the model layer and the renderer. */
     public static void register(EntityType<Pupfish> type) {
         ModelLayerRegistry.registerModelLayer(LAYER,PupfishModel::createBodyLayer);
-        EntityRenderers.register(ENTITY_RENDERER,type,PupfishRenderer::new);
+        // A constructor reference can be the same object on every call. Each registry entry needs its own provider.
+        EntityRenderers.register(ENTITY_RENDERER,type,new EntityRendererProvider<Pupfish>() {
+            @Override public PupfishRenderer create(EntityRendererProvider.Context context) {
+                return new PupfishRenderer(context);
+            }
+        });
     }
 }

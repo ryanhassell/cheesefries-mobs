@@ -39,6 +39,10 @@ public final class BrownBearRenderState extends LivingEntityRenderState {
     public float play;
     /** Feeding on a salmon (the one it carries): the model draws the fish only then, pinned under a paw or held at the mouth. */
     public boolean salmon;
+    /** The honey is independent of the current activity and coat, including closed eyes. */
+    public boolean honeyed;
+    /** A carried cub sits in the owner's frame, even while the owner runs. */
+    public boolean onShoulder;
     /** The server's clock through the current piece of work, 0 to 1. */
     public float phase;
     /** A number of its own, 0 to 1, so two bears never breathe or flick an ear together. */

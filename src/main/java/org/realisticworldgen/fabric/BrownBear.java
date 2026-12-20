@@ -9,6 +9,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -20,31 +22,37 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.animal.bee.Bee;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.DenDisturbance;
 import org.realisticworldgen.fabric.mob.DenGoal;
 import org.realisticworldgen.fabric.mob.FishTheShallowsGoal;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.GrazeGoal;
+import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.PlayFightGoal;
@@ -118,7 +126,7 @@ import java.util.UUID;
  *
  *  <h2>What it leaves and what it is worth (R302)</h2>
  *  Hide and fat; the fat renders to {@link BearDenContent#RENDERED_BEAR_FAT}, the longest-burning animal fuel. */
-public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBehaviour.Keeps,MobBehaviour.Activity,
+public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobBehaviour.Keeps,MobBehaviour.Activity,
         org.realisticworldgen.fabric.mob.Meat.Eater {
     // ---------------------------------------------------------------- what the client is told
 
@@ -129,6 +137,11 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     private static final EntityDataAccessor<Byte> CONDITION=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
     /** Whether it is reared up on its hind legs -- the threat, the reach for a nest, and the stand to scent the air. */
     private static final EntityDataAccessor<Boolean> REARED=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> HONEY=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> SHOULDER=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BOOLEAN);
+    static final int HONEY_TICKS=20*90;
+    private int stickyTicks;
+    private boolean needsLanding;
 
     // ---------------------------------------------------------------- the numbers
 
@@ -191,6 +204,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     }
 
     private void confront(Player player,boolean hit) {
+        if(isTame()) return;
         if(blackBear()&&hit) {flee(player);return;}
         if(retreat>0) return;
         if(hit) {afterHit=60;warning=0;}
@@ -282,7 +296,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         goalSelector.addGoal(4,new org.realisticworldgen.fabric.mob.ScavengeGoal(this,1.0,32,true,
                 ()->grown()&&hungry(),()->ate(BELLY_CARRION)));
         goalSelector.addGoal(4,new StripBerriesGoal(this,this,1.0,()->grown()&&hungry()&&berrySeason(),this::ateBerries));
-        goalSelector.addGoal(5,new RaidNestGoal(this,this,1.0,()->grown()&&hungry(),this::ateComb));
+        goalSelector.addGoal(5,new RaidNestGoal(this,this,1.0,()->!isTame()&&grown()&&hungry(),this::ateComb));
         goalSelector.addGoal(6,new GrazeGoal(this,this,.7,()->grown()?hungry():motherFeeding(),GrazeGoal::forage,this::grazed));
         // "Otherwise wants nothing to do with a player": it walks away, and only while it has no reason to stand.
         goalSelector.addGoal(7,new AvoidEntityGoal<>(this,Player.class,(float)AVOID,1.0,1.3,
@@ -312,7 +326,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         });
         goalSelector.addGoal(13,new LookAtPlayerGoal(this,Player.class,10F));
         goalSelector.addGoal(14,new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1,new HurtByTargetGoal(this,Player.class));
+        targetSelector.addGoal(1,new HurtByTargetGoal(this,Player.class,Bee.class));
     }
     /** R399. One stroke of the claw sharpening: the dull bark scratch, on the tick the paw goes down the trunk (the goal
      *  calls this on the animation's five strikes), quiet. */
@@ -339,6 +353,8 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         data.define(CONDITION,(byte)55);
         data.define(REARED,false);
         data.define(WAKE,(byte)0);
+        data.define(HONEY,false);
+        data.define(SHOULDER,false);
     }
     @Override public MobBehaviour.Doing doing() {
         return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
@@ -356,6 +372,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     /** Whether it is in its den and under. A client reads the synced work, which the den goal holds at SLEEP for exactly
      *  as long as the animal is under; goals are made on the server only. */
     public boolean asleep() {
+        if(isTame()) return isInSittingPose();
         if(level().isClientSide()) return doing()==MobBehaviour.Doing.SLEEP;
         return denGoal!=null&&denGoal.asleep();
     }
@@ -481,6 +498,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
      *  because {@link #THIN} is under {@code DEN_AT * .7} and a bear clamped to it could never den again at the next cold. */
     public static float conditionAfterWake(float condition,boolean warmWake) {return warmWake?condition:Math.min(condition,THIN);}
     private void slept(boolean settling) {
+        if(isTame()) return;
         if(settling) {
             warmDays=0F;disturbedWake=false;sowWake=false;calm=0;disturbance.reset();
             // Slept in it: the den is this bear's own now, and its home (BD-7, 5.4).
@@ -681,7 +699,10 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         playSound(SoundEvents.GENERIC_EAT.value(),.4F,.65F+random.nextFloat()*.1F);
     }
     private void ateBerries(int age) {ate(BELLY_BERRY*age);}
-    private void ateComb(ItemStack comb) {ate(BELLY_COMB*comb.getCount());}
+    private void ateComb(ItemStack comb) {
+        ate(BELLY_COMB*comb.getCount());
+        coatMuzzle(HONEY_TICKS);
+    }
     /** A patch grazed: a cub crops beside its mother for the practice and is fed by her, so only a grown bear eats. */
     private void grazed(int worth) {if(grown()) ate(BELLY_GRAZE*worth);}
 
@@ -781,6 +802,10 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
     }
     @Override protected void ageBoundaryReached() {
         super.ageBoundaryReached();
+        if(!level().isClientSide()) {
+            if(isBaby()&&isVehicle()) ejectPassengers();
+            if(!isBaby()&&onShoulder()) leaveShoulder();
+        }
         if(!isBaby()) {mother=null;motherSeen=null;}
     }
 
@@ -810,6 +835,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
 
     @Override protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        if(isTame()) return;
         if(warning>0) warning--;
         if(afterHit>0) afterHit--;
         if(retreat>0&&--retreat==0) frightenedBy=null;
@@ -874,6 +900,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
 
     /** WHY this bear would go for this player, or null. The three rules of R304, in the order a bear applies them. */
     public Provocation provoked(Player player) {
+        if(isTame()) return null;
         double d=player.distanceToSqr(this);
         if(isBaby()) return null;
         if(d<CUB_GUARD*CUB_GUARD&&withCub()) return Provocation.CUB;
@@ -905,8 +932,9 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {
         boolean hurt=super.hurtServer(level,source,amount);
+        if(isTame()) return hurt;
         // Bees: "it takes the stings and shrugs them off".
-        if(hurt&&source.getEntity() instanceof net.minecraft.world.entity.animal.bee.Bee) {
+        if(hurt&&source.getEntity() instanceof Bee) {
             angry=0;setTarget(null);
         } else if(hurt&&source.getEntity() instanceof Player player) {
             // A cub that is hurt squalls and its mother comes: the cub itself runs to her.
@@ -917,7 +945,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         return hurt;
     }
     @Override protected float getDamageAfterMagicAbsorb(DamageSource source,float amount) {
-        if(source.getEntity() instanceof net.minecraft.world.entity.animal.bee.Bee) return amount*.2F;
+        if(source.getEntity() instanceof Bee) return amount*.2F;
         return super.getDamageAfterMagicAbsorb(source,amount);
     }
 
@@ -925,7 +953,11 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
 
     @Override public void aiStep() {
         super.aiStep();
-        if(!level().isClientSide()) return;
+        if(!level().isClientSide()) {
+            if(stickyTicks>0&&(isInWater()||--stickyTicks==0)) coatMuzzle(0);
+            if(onShoulder()) carryTick();
+            return;
+        }
         workO=work;rearedO=reared;fatO=fat;swipeO=swipe;sleepO=sleep;restO=rest;
         var doing=doing();float p=phase();
         work=approach(work,doing==MobBehaviour.Doing.IDLE?0:1,.10F);
@@ -934,7 +966,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         denStepO=denStep;
         denStep=approach(denStep,doing==MobBehaviour.Doing.DEN?1:0,.12F);
         if(tickCount<=1&&asleep()) sleepO=sleep=1;
-        float rate=wakeTicks()>0?.13F:wakeTicks()<0?.04F:.02F;
+        float rate=isTame()?.06F:wakeTicks()>0?.13F:wakeTicks()<0?.04F:.02F;
         sleep=approach(sleep,asleep()?1:0,rate);
         // Lying down takes a second and a half and getting up a second: a heavy animal settles and heaves itself up.
         rest=approach(rest,resting()?1:0,resting()?.035F:.05F);
@@ -945,6 +977,203 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         return Math.clamp(value+Math.clamp(target-value,-rate,rate),Math.min(value,target),Math.max(value,target));
     }
 
+    // ---------------------------------------------------------------- companions
+
+    /** Food is offered directly. Leaving isFood false keeps the wild den and birth cycle independent of love mode. */
+    private static float portion(ItemStack stack) {
+        if(stack.is(Items.SALMON)||stack.is(Items.COOKED_SALMON)) return BELLY_FISH;
+        if(stack.is(Items.HONEYCOMB)) return BELLY_COMB;
+        if(stack.is(Items.SWEET_BERRIES)||stack.is(Items.GLOW_BERRIES)) return BELLY_BERRY;
+        return 0;
+    }
+
+    public boolean honeyed() {return entityData.get(HONEY);}
+    private void coatMuzzle(int ticks) {
+        stickyTicks=Math.clamp(ticks,0,HONEY_TICKS);
+        entityData.set(HONEY,stickyTicks>0);
+    }
+
+    @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
+        if(!isAlive()||!player.isAlive()||player.isSpectator()) return InteractionResult.PASS;
+        ItemStack held=player.getItemInHand(hand);
+        boolean bottle=held.is(Items.HONEY_BOTTLE);
+        float food=portion(held);
+        if(bottle||food>0) {
+            if(!bottle&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
+            if(!level().isClientSide()) {
+                // Vanilla use remainders cover both hands, stacks, creative and a full inventory.
+                usePlayerItem(player,hand,held);
+                if(bottle) {
+                    coatMuzzle(HONEY_TICKS);
+                    playSound(SoundEvents.BEEHIVE_DRIP,.8F,.85F);
+                } else if(!isTame()) {
+                    tame(player);
+                    level().broadcastEntityEvent(this,(byte)7);
+                } else heal(3);
+                ate(bottle?BELLY_COMB:food);
+                playSound(SoundEvents.GENERIC_EAT.value(),.5F,isBaby()?1.2F:.8F);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND||!isTame()||!isOwnedBy(player)
+                ||isVehicle()||isPassenger()||onShoulder()) return super.mobInteract(player,hand);
+        var off=player.getOffhandItem();
+        if(off.is(Items.HONEY_BOTTLE)||portion(off)>0) return InteractionResult.PASS;
+        if(player.isSecondaryUseActive()||isInSittingPose()) {
+            if(!level().isClientSide()) setOrderedToSit(!isOrderedToSit());
+            return InteractionResult.SUCCESS;
+        }
+        if(level().isClientSide()) return InteractionResult.SUCCESS;
+        if(isBaby()) {
+            if(!canCarry(player)||isLeashed()||!level().getEntitiesOfClass(BrownBear.class,
+                    player.getBoundingBox().inflate(3),b->b.onShoulder()&&b.isOwnedBy(player)).isEmpty())
+                return InteractionResult.PASS;
+            stopCompanionGoals();
+            entityData.set(SHOULDER,true);
+            carryTick();
+        } else {
+            if(!canMount(player)||!player.startRiding(this)) return InteractionResult.PASS;
+            stopCompanionGoals();
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    /** A wild bear may already be charging, guarding a den, or halfway through opening a hive.
+     * Stop those goals (including their claim cleanup) once, when ownership changes. */
+    @Override public void setTame(boolean tame,boolean updateAttributes) {
+        boolean changed=tame!=isTame();
+        super.setTame(tame,updateAttributes);
+        if(level().isClientSide()) return;
+        if(tame) {
+            removeTag(LandStock.TAG);
+            setPersistenceRequired();
+        }
+        if(!changed) return;
+        goalSelector.removeAllGoals(goal->true);
+        targetSelector.removeAllGoals(goal->true);
+        clearWildState();
+        setOrderedToSit(false);
+        if(!tame) {
+            if(onShoulder()) leaveShoulder();
+            ejectPassengers();
+            registerGoals();
+            return;
+        }
+        goalSelector.addGoal(0,new FloatGoal(this));
+        goalSelector.addGoal(1,new MeleeAttackGoal(this,1.35,true));
+        goalSelector.addGoal(2,new FollowOwnerGoal(this,1.2,6,2.5F) {
+            @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
+            @Override public boolean canContinueToUse() {return freeToFollow()&&super.canContinueToUse();}
+        });
+        goalSelector.addGoal(3,new LookAtPlayerGoal(this,Player.class,8) {
+            @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
+        });
+        targetSelector.addGoal(1,new OwnerHurtByTargetGoal(this) {
+            @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
+            @Override public boolean canContinueToUse() {return freeToFollow()&&super.canContinueToUse();}
+        });
+    }
+
+    private void clearWildState() {
+        denGoal=null;
+        ownDen=expecting=foraging=false;
+        mother=null;motherSeen=null;
+        tree=bed=home=den=null;
+        nearDen=denCharge=groggy=warning=afterHit=angry=retreat=0;
+        clearHome();
+        encounter.reset();
+        entityData.set(WAKE,(byte)0);
+        entityData.set(REARED,false);
+        setDoingPhase(0);
+    }
+
+    private boolean freeToFollow() {
+        return !isOrderedToSit()&&!isPassenger()&&!isVehicle()&&!onShoulder()&&getOwner() instanceof Player owner
+                &&owner.level()==level()&&owner.isAlive()&&!owner.isSpectator();
+    }
+
+    @Override public boolean canAttack(LivingEntity target) {
+        if(isTame()) {
+            // Do not chase an attacker past the distance at which vanilla would call a pet back.
+            if(!freeToFollow()||target.level()!=level()||shouldTryTeleportToOwner()
+                    ||!(getOwner() instanceof Player owner)||owner.isAlliedTo(target)) return false;
+            if(target instanceof Player other&&!owner.canHarmPlayer(other)) return false;
+            if(target instanceof TamableAnimal pet&&pet.isOwnedBy(owner)) return false;
+        }
+        return super.canAttack(target);
+    }
+
+    private void stopCompanionGoals() {
+        for(var goal:targetSelector.getAvailableGoals()) if(goal.isRunning()) goal.stop();
+        for(var goal:goalSelector.getAvailableGoals()) if(goal.isRunning()) goal.stop();
+        setTarget(null);
+        getNavigation().stop();
+    }
+
+    @Override public void setOrderedToSit(boolean stay) {
+        super.setOrderedToSit(stay);
+        setInSittingPose(stay);
+        if(!level().isClientSide()) {
+            stopCompanionGoals();
+            setDoing(stay?MobBehaviour.Doing.SLEEP:MobBehaviour.Doing.IDLE);
+        }
+    }
+
+    /** A player is a non-serializable vehicle in 26.3. A carried cub stays in the level and
+     * saves independently. Only its transient pose and the vanilla owner reference travel over the wire. */
+    public boolean onShoulder() {return entityData.get(SHOULDER);}
+    @Override public void tick() {
+        // A shoulder can be alongside a wall. Resolve a normal-sized landing only once the
+        // saved chunk is ticking, without querying neighbours during serialization or load.
+        if(needsLanding) {
+            needsLanding=false;
+            var landing=safeLanding(this,this);
+            if(landing!=null) setPos(landing);
+            resetFallDistance();
+        }
+        super.tick();
+    }
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if(SHOULDER.equals(key)) {
+            noPhysics=onShoulder();
+            refreshDimensions();
+        }
+    }
+    @Override public boolean isPickable() {return !onShoulder()&&super.isPickable();}
+    @Override public boolean isPushable() {return !onShoulder()&&super.isPushable();}
+    @Override public boolean canBeLeashed() {return !onShoulder()&&super.canBeLeashed();}
+    @Override public boolean canUsePortal(boolean allowPassengers) {
+        return !onShoulder()&&super.canUsePortal(allowPassengers);
+    }
+
+    private boolean canCarry(Player player) {
+        return player.isAlive()&&player.level()==level()&&!player.isSpectator()&&!player.isPassenger()
+                &&!player.isVehicle()&&!player.isShiftKeyDown()&&!player.isSleeping()&&!player.isFallFlying()
+                &&!player.getAbilities().flying&&!player.isInWater()&&!player.isInLava()&&!player.isInPowderSnow
+                &&player.getShoulderParrotLeft().isEmpty()&&!isOrderedToSit()&&!isPassenger();
+    }
+    private void carryTick() {
+        if(!isBaby()||!isAlive()||!(getOwner() instanceof Player owner)||!canCarry(owner)) {
+            leaveShoulder();
+            return;
+        }
+        setPos(shoulderOf(owner,1));
+        setYRot(owner.yBodyRot);
+        yBodyRot=yHeadRot=owner.yBodyRot;
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+    }
+    private void leaveShoulder() {
+        var owner=getOwner();
+        var anchor=owner!=null&&owner.level()==level()&&distanceToSqr(owner)<16?owner:this;
+        var landing=safeLanding(this,anchor);
+        entityData.set(SHOULDER,false);
+        setPos(landing!=null?landing:anchor.position());
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+    }
+
     // ---------------------------------------------------------------- the animal's own business
 
     @Override public boolean isFood(ItemStack stack) {return false;}
@@ -952,6 +1181,7 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         return other.getType()==getType()?familyType().create(level,EntitySpawnReason.BREEDING):null;
     }
     @Override public EntityDimensions getDefaultDimensions(Pose pose) {
+        if(isBaby()&&onShoulder()) return BrownBearContent.CUB_SIZE.scale(.5F);
         return isBaby()?BrownBearContent.CUB_SIZE:super.getDefaultDimensions(pose);
     }
     /** R398. THE ROAR, on the tick the blow lands. */
@@ -1025,6 +1255,8 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         super.addAdditionalSaveData(out);
         out.putFloat("Condition",condition);
         out.putFloat("Belly",belly);
+        if(stickyTicks>0) out.putInt("HoneyTicks",stickyTicks);
+        if(onShoulder()||needsLanding) out.putBoolean("WasCarried",true);
         out.putBoolean("Foraging",foraging);
         out.putInt("Angry",angry);
         save(out,"Tree",tree);save(out,"Den",den);save(out,"Bed",bed);save(out,"Home",home);
@@ -1042,6 +1274,8 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         super.readAdditionalSaveData(in);
         condition=Math.clamp(in.getFloatOr("Condition",.55F),0,1);
         belly=Math.clamp(in.getFloatOr("Belly",.6F),0,1);
+        coatMuzzle(in.getIntOr("HoneyTicks",0));
+        needsLanding=isTame()&&in.getBooleanOr("WasCarried",false);
         foraging=in.getBooleanOr("Foraging",false);
         angry=in.getIntOr("Angry",0);
         entityData.set(CONDITION,(byte)Math.round(condition*100));
@@ -1056,11 +1290,15 @@ public final class BrownBear extends Animal implements MobBehaviour.Busy,MobBeha
         expecting=in.getBooleanOr("Expecting",false);
         ownDen=in.getBooleanOr("OwnDen",false);
         // A sleeper in a chunk that unloaded is asleep again on its first goal tick (BD-7, 5.4); neither flag survived a reload before.
-        if(denGoal!=null&&rearmOnLoad(in.getBooleanOr("DenAsleep",false),den!=null)) denGoal.armDenned();
+        if(!isTame()&&denGoal!=null&&rearmOnLoad(in.getBooleanOr("DenAsleep",false),den!=null)) denGoal.armDenned();
         decidedYear=in.getIntOr("DecidedYear",Integer.MIN_VALUE);
         if(denGoal!=null) denGoal.backoff().restore(in.getLongOr("NextDenSearchTick",0L),in.getIntOr("DenMisses",0));
         String mum=in.getStringOr("Mother","");
         try {mother=mum.isEmpty()?null:UUID.fromString(mum);} catch(IllegalArgumentException bad) {mother=null;}
+        if(isTame()) {
+            clearWildState();
+            setOrderedToSit(isOrderedToSit());
+        }
     }
     private static void save(ValueOutput out,String key,BlockPos pos) {
         if(pos==null) return;

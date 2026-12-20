@@ -52,7 +52,8 @@ public final class CaveColonyContent {
     private static final Map<ServerLevel,Colonies> worlds=new WeakHashMap<>();
     private static void tick(ServerLevel level) {
         if(level.getGameTime()%5!=0||level.players().isEmpty())return;
-        boolean spawn=level.getGameTime()%20==0&&level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS);
+        boolean spawn=org.realisticworldgen.fabric.SpawnRates.custom()&&level.getGameTime()%20==0
+                &&level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS);
         Colonies current;
         synchronized(worlds){current=worlds.get(level);}
         if(current!=null) {

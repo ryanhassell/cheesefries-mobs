@@ -111,7 +111,7 @@ public final class Baitballs {
         ServerTickEvents.START_LEVEL_TICK.register(level->{
             Shoal.tickAll(level);
             long tick=level.getGameTime();
-            if(tick%20==0&&level.getGameRules().get(GameRules.SPAWN_MOBS)) schedule(level);
+            if(SpawnRates.custom()&&tick%20==0&&level.getGameRules().get(GameRules.SPAWN_MOBS)) schedule(level);
             if(tick%20==7) tend(level);
             if(tick%10==3) tell(level);
             if(!Shoal.live(level).isEmpty()) for(var player:level.players()) fishing(player);
@@ -263,7 +263,7 @@ public final class Baitballs {
             }
             ball.age+=20;
             if(!ball.arrived&&ball.age>=ARRIVE_AFTER&&planet!=null
-                    &&(ball.event==null||level.getGameRules().get(GameRules.SPAWN_MOBS))) {
+                    &&(ball.event==null||SpawnRates.custom()&&level.getGameRules().get(GameRules.SPAWN_MOBS))) {
                 ball.arrived=true;
                 arrive(level,planet,ball);
             }

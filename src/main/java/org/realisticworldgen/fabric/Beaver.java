@@ -548,7 +548,8 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     @Override protected SoundEvent getAmbientSound() {return AtmosphereContent.voice("beaver","hum");}
     @Override protected SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {return AtmosphereContent.voice("beaver","hurt");}
     @Override protected SoundEvent getDeathSound() {return AtmosphereContent.voice("beaver","death");}
-    @Override protected float getSoundVolume() {return .5F;}
+    @Override public int getAmbientSoundInterval() {return 340;}
+    @Override protected float getSoundVolume() {return .48F;}
 
     /** R202, R301. The colony's country: a wooded valley with a SMALL STREAM in it, from boreal forest to temperate
      *  broadleaf -- read from the planet model rather than from a biome name, for the reason every rule in

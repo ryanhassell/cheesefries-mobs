@@ -2,7 +2,6 @@ package org.realisticworldgen.fabric.fauna;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -33,7 +32,8 @@ import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.Heights;
 import org.realisticworldgen.fabric.RiverFlow;
 import org.realisticworldgen.fabric.RockContent;
-import org.realisticworldgen.fabric.mob.LandStock;
+import org.realisticworldgen.fabric.SpawnRates;
+import org.realisticworldgen.fabric.mob.StockOwners;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.MobSpawns.Pond;
 import org.realisticworldgen.fabric.mob.Trees;
@@ -489,17 +489,15 @@ public final class SmallFaunaStock {
     /** Registered from {@link SmallFaunaContent#register()}. */
     static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server->{
-            if(!due(server.getTickCount())) return;
+            if(!SpawnRates.custom()||!due(server.getTickCount())) return;
             for(var player:server.getPlayerList().getPlayers()) {
                 if(!player.isAlive()||player.isSpectator()) continue;
                 if(player.level() instanceof ServerLevel level) look(level,player,null);
             }
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server->{DOMAINS.clear();CURSORS.clear();LIVE.clear();NEAR.clear();});
-        ServerEntityEvents.ENTITY_UNLOAD.register((entity,world)->{
-            if(entity instanceof SmallFauna) for(var set:LIVE.values()) set.remove(entity.getUUID());
-        });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{CURSORS.remove(handler.player.getUUID());LIVE.remove(handler.player.getUUID());NEAR.remove(handler.player.getUUID());});
+        STOCK.register();
+        ServerLifecycleEvents.SERVER_STOPPED.register(server->{DOMAINS.clear();CURSORS.clear();NEAR.clear();});
+        ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->{CURSORS.remove(handler.player.getUUID());NEAR.remove(handler.player.getUUID());});
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment)->{
             // /rwg fauna census (anyone: it counts round the caller) and /rwg fauna stock <species> (ops). A root of its own:
             // a second /planet registration would have to guess the permission the first one set.
@@ -516,6 +514,7 @@ public final class SmallFaunaStock {
         public int ofSide(Species s) {return shared[s.landSide()?1:0];}
         /** Clamp the entire group to the remaining local category allowance, including table animals. */
         public int room(Species s,boolean forced) {
+            if(s.id.equals("gorilla")&&ofType(s)>0)return 0;
             int n=wanted(s,ofType(s),ofPool(s.pool),ofSide(s));
             if(forced)return n;
             if(s.water())return Math.min(n,Math.max(0,WA_ROOM-waAmbient));
@@ -523,12 +522,7 @@ public final class SmallFaunaStock {
             return n;
         }
     }
-    /** One player's tracked live set: the bodies this player's looks put down, added at spawn, dropped on
-     *  {@code ENTITY_UNLOAD} and pruned of {@code isRemoved()} at each look (server thread only). */
-    private static final Map<java.util.UUID,LandStock.LiveSet<Entity>> LIVE=new HashMap<>();
-    static LandStock.LiveSet<Entity> liveOf(java.util.UUID player) {return LIVE.computeIfAbsent(player,id->new LandStock.LiveSet<>());}
-    /** The live sets, for a test. */
-    static Map<java.util.UUID,LandStock.LiveSet<Entity>> liveSets() {return LIVE;}
+    static final StockOwners<Entity> STOCK=new StockOwners<>(Entity.class);
 
     /** Whether a body at {@code (dx, dy, dz)} from the player lies inside a box of half-width {@code radius} (the box the stock
      *  counts in is a cube, not a sphere). */
@@ -563,6 +557,18 @@ public final class SmallFaunaStock {
             var row=rowOfType.get(e.getType());
             if(row!=null) tally(row,e,byType,byPool,shared,true,true);
         }
+        // Water, bed and seabed burrow candidates can be far below the viewer. Stock in the same
+        // column still occupies local places, with separate horizontal limits for species and pool.
+        for(var set:STOCK.sets())for(var e:set.values()) {
+            if(e.level()!=level||!e.isAlive()||owned.contains(e.getUUID()))continue;
+            var row=rowOfType.get(e.getType());
+            if(row==null||row.landSide()||e instanceof Newt newt&&newt.eft())continue;
+            double dx=e.getX()-(at.getX()+.5),dz=e.getZ()-(at.getZ()+.5);
+            boolean species=within(dx,0,dz,row.countRadius()),pool=within(dx,0,dz,row.pool.radius);
+            if(!species&&!pool)continue;
+            owned.add(e.getUUID());
+            tally(row,e,byType,byPool,shared,species,pool);
+        }
         int wa=0,amb=0;
         int reach=scanRadius(TABLE);
         for(var e:level.getEntities((Entity)null,new AABB(at).inflate(reach),Entity::isAlive)) {
@@ -589,7 +595,7 @@ public final class SmallFaunaStock {
         if(row.pool==Pool.SHARED) shared[land?1:0]++;
     }
 
-    private static boolean domainHolds(PlanetModel planet,Species s,int x,int z) {
+    static boolean domainHolds(PlanetModel planet,Species s,int x,int z) {
         int slot=TABLE.indexOf(s);
         return DOMAINS.holds(planet,x,z,slot,()->s.domain.holds(planet,x,z));
     }
@@ -623,21 +629,17 @@ public final class SmallFaunaStock {
      *  and keeps the column and block rules and the ceilings. The ceilings count the box AND the player's live set. Returns how
      *  many animals were put down. */
     static int look(ServerLevel level,ServerPlayer player,Species forced) {
-        if(forced==null&&!level.getGameRules().get(GameRules.SPAWN_MOBS))return 0;
+        if(forced==null&&(!SpawnRates.custom()||!level.getGameRules().get(GameRules.SPAWN_MOBS)))return 0;
         var planet=MobSpawns.planet(level);
         if(planet==null) return 0;
         var at=player.blockPosition();
-        var live=liveOf(player.getUUID());
+        var live=STOCK.live(level,player.getUUID());
         live.dropIf(Entity::isRemoved);
         // SMALL FAUNA 2.0.1: which columns' rules hold round the player is remembered for the cell (16 blocks) and 1200 ticks, never
         // asked again per look.
         var near=NEAR.computeIfAbsent(player.getUUID(),id->new DomainCache.Near());
         near.begin(at.getX(),at.getZ(),level.getGameTime());
-        // SF2-12: the mole's runs of molehills are laid whenever its meadow is round the player (the row's own gate is for the mole that surfaces)
-        var moleRow=byId("mole");
-        if(forced==null&&moleRow!=null&&moleRow.filled())
-            MoleWorks.onLook(level,player,planet,near.holds(TABLE.indexOf(moleRow),()->domainNear(planet,moleRow,at)));
-        // PF-D2b: the pocket gopher's mounds are laid whenever its plains are round the player (no stock row; the works drive it)
+        // Optional encounters never place terrain ahead of the animal.
         if(forced==null) {
             GopherWorks.onLook(level,player,planet);
             AntTrail.stock(level,planet,at);
@@ -664,7 +666,7 @@ public final class SmallFaunaStock {
                 if(!near.holds(slot,()->domainNear(planet,chosen,at)))continue;
             }
             int toPut=counts.room(chosen,forced!=null);
-            if(toPut<=0||chosen.id.equals("gorilla")&&counts.ofType(chosen)>0) continue;
+            if(toPut<=0) continue;
             int mine=Math.min(tries,forced==null?TRIES_PER_SPECIES:TRIES),used[]={0};
             var places=choose(chosen,toPut,mine,random,()->{
                 used[0]++;
@@ -709,7 +711,7 @@ public final class SmallFaunaStock {
                     }
                 }
                 if(!level.addFreshEntity(entity))continue;
-                live.add(entity.getUUID(),entity);
+                STOCK.add(level,player.getUUID(),entity);
                 put++;
             }
             if(put>0)return put;
@@ -723,7 +725,7 @@ public final class SmallFaunaStock {
         return Commands.literal("fauna")
                 .then(Commands.literal("census").executes(context->{
                     var player=context.getSource().getPlayerOrException();
-                    var counts=count(player.level(),player.blockPosition(),liveOf(player.getUUID()).values());
+                    var counts=count(player.level(),player.blockPosition(),STOCK.live(player.level(),player.getUUID()).values());
                     var out=new StringBuilder("SMALL FAUNA within "+COUNT_RADIUS+": ");
                     for(var pool:Pool.values()) out.append(pool.name().toLowerCase(java.util.Locale.ROOT)).append(' ')
                             .append(counts.ofPool(pool)).append('/').append(pool.ceiling).append("  ");

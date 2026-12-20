@@ -2,9 +2,11 @@ package org.realisticworldgen.fabric;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.dispenser.DispenseBehaviorIds;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -14,6 +16,9 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LocalMobCapCalculator;
+import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.biome.Biomes;
@@ -21,14 +26,117 @@ import net.minecraft.world.level.block.Blocks;
 import org.realisticworldgen.fabric.fauna.StarMoleContent;
 import org.realisticworldgen.fabric.fauna.Newt;
 import org.realisticworldgen.fabric.fauna.SmallFaunaStock;
+import org.realisticworldgen.fabric.fauna.VanillaHabitats;
+import org.realisticworldgen.fabric.fauna.VanillaWildlife;
 import org.realisticworldgen.fabric.mob.LandStock;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
 /** Uses the actual Fabric registry, level entity query and save mixins. Run with stockGameTest. */
 public class StockGameTests {
+    @GameTest
+    public void ordinaryBiomeListsKeepVanillaWeightsAndDropIneligiblePlanetRows(GameTestHelper helper) {
+        var registry=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
+        int removed=0;
+        for(var key:registry.registryKeySet()) {
+            if(!key.identifier().getNamespace().equals("minecraft"))continue;
+            var settings=registry.getOrThrow(key).value().getAttributes().applyModifier(spawns,spawns.defaultValue());
+            String biome=key.identifier().getPath();
+            for(var category:MobCategory.values()) {
+                var base=settings.getMobsToSpawn(category);
+                var result=VanillaWildlife.biomeChoices(biome,category,base,false);
+                var before=base.unwrap().stream().filter(e->!VanillaWildlife.managed(e.value().type())).toList();
+                var after=result.unwrap().stream().filter(e->!VanillaWildlife.managed(e.value().type())).toList();
+                check(before.equals(after),"changed non-wildlife entries in "+biome);
+                for(var entry:base.unwrap())if(!result.contains(entry.value()))removed++;
+                for(var entry:result.unwrap()) {
+                    var type=entry.value().type();
+                    String id=BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+                    if(VanillaWildlife.managed(type))check(VanillaHabitats.accepts(id,biome),id+" in "+biome);
+                }
+                if(category==MobCategory.AMBIENT&&(biome.equals("forest")||biome.equals("swamp"))) {
+                    boolean mole=result.unwrap().stream().anyMatch(e->BuiltInRegistries.ENTITY_TYPE
+                            .getKey(e.value().type()).getPath().equals("star_nosed_mole"));
+                    check(mole==biome.equals("swamp"),"star-nosed mole in "+biome);
+                }
+            }
+        }
+        System.out.println("Ineligible legacy biome entries filtered "+removed);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void chargePreviouslyUncappedAnimalsToTheNaturalSpawnState(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(1,2,1));
+        var chunk=level.getChunk(at.getX()>>4,at.getZ()>>4);
+        var animals=new ArrayList<Entity>();
+        var before=NaturalSpawner.createState(289,level,(key,consumer)->consumer.accept(chunk),
+                new LocalMobCapCalculator(level.getChunkSource().chunkMap)).getMobCategoryCounts();
+        for(String id:List.of("earthworm","garden_snail","minnow","gorilla")) {
+            var type=SmallFaunaStock.byId(id).type();
+            check(type.getCategory()==MobCategory.MISC,id+" original category");
+            var mob=type.create(level,EntitySpawnReason.NATURAL);
+            mob.snapTo(at,0,0);
+            check(level.addFreshEntity(mob),id+" placement");
+            animals.add(mob);
+        }
+        var after=NaturalSpawner.createState(289,level,(key,consumer)->consumer.accept(chunk),
+                new LocalMobCapCalculator(level.getChunkSource().chunkMap)).getMobCategoryCounts();
+        check(after.getInt(MobCategory.AMBIENT)-before.getInt(MobCategory.AMBIENT)==2,"sprite and crawler");
+        check(after.getInt(MobCategory.WATER_AMBIENT)-before.getInt(MobCategory.WATER_AMBIENT)==1,"fish");
+        check(after.getInt(MobCategory.CREATURE)-before.getInt(MobCategory.CREATURE)==1,"gorilla");
+        animals.forEach(Entity::discard);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void everyWildlifeTypeHasAVanillaBiomeAndCappedCategory(GameTestHelper helper) {
+        var expected=new HashSet<String>();
+        for(var type:BuiltInRegistries.ENTITY_TYPE) {
+            var key=BuiltInRegistries.ENTITY_TYPE.getKey(type);
+            if(!key.getNamespace().equals("realistic_worldgen"))continue;
+            // Two animal effects and three projectiles share the wildlife namespace.
+            if(switch(key.getPath()) {
+                case "lizard_tail","burrow_mouth","bottled_bioluminescence","volcanic_bomb","silver_arrow" -> true;
+                default -> false;
+            })continue;
+            expected.add(key.getPath());
+        }
+        var actual=new HashSet<String>();
+        int pairs=0;
+        var biomes=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        for(var key:biomes.keySet()) {
+            if(!key.getNamespace().equals("minecraft"))continue;
+            for(var category:MobCategory.values()) {
+                var empty=WeightedList.<MobSpawnSettings.SpawnerData>of();
+                var choices=VanillaWildlife.biomeChoices(key.getPath(),category,empty,false);
+                var seen=new HashSet<String>();
+                for(var entry:choices.unwrap()) {
+                    var type=entry.value().type();
+                    var id=BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                    check(id.getNamespace().equals("realistic_worldgen"),"unexpected substitute "+id);
+                    check(category!=MobCategory.MISC&&VanillaWildlife.category(type)==category,"uncapped "+id);
+                    check(seen.add(id.getPath()),"duplicate in "+key+" "+id);
+                    check(entry.value().count().maxInclusive()<=4,"pack "+id);
+                    actual.add(id.getPath());
+                    pairs++;
+                }
+                check(VanillaWildlife.biomeChoices(key.getPath(),category,choices,false)==choices,"duplicate additions");
+            }
+        }
+        var missing=new HashSet<>(expected);
+        missing.removeAll(actual);
+        check(actual.equals(expected)&&actual.equals(VanillaHabitats.ids()),"missing "+missing+" extra "+actual.size()+"/"+expected.size());
+        check(actual.size()==202,"roster changed");
+        System.out.println("Natural wildlife roster "+actual.size()+" types / "+pairs+" biome pairs");
+        helper.succeed();
+    }
+
     @GameTest
     public void keepVanillaIceCaveSpawns(GameTestHelper helper) {
         var level=helper.getLevel();
@@ -179,6 +287,25 @@ public class StockGameTests {
         check(!cray.shouldBeSaved(),"stocked crayfish");
         cray.setFromBucket(true);
         check(cray.shouldBeSaved(),"bucketed crayfish");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void tamedStockGlidersAndTheirPupsAreSaved(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var adult=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.NATURAL);
+        var mate=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.NATURAL);
+        adult.addTag(LandStock.TAG);
+        mate.addTag(LandStock.TAG);
+        adult.tame(owner);
+        var pup=(SugarGlider)adult.getBreedOffspring(level,mate);
+        for(var pet:List.of(adult,pup)) {
+            check(pet.isTame()&&pet.isOwnedBy(owner),"glider ownership");
+            check(!LandStock.stocked(pet)&&pet.isPersistenceRequired()&&pet.shouldBeSaved(),"pet must survive a restart");
+        }
+        check(!mate.shouldBeSaved(),"wild mate remains temporary");
+        check(GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.SPAWN_ITEM_USE).shouldBeSaved(),"spawn egg glider");
         helper.succeed();
     }
 

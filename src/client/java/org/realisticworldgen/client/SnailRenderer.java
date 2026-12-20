@@ -59,7 +59,12 @@ public final class SnailRenderer extends EntityRenderer<Snail,SnailRenderState> 
             ModelLayerRegistry.registerModelLayer(LAYER,SnailModel::createBodyLayer);
             layerRegistered=true;
         }
-        EntityRenderers.register(ENTITY_RENDERER,type,SnailRenderer::new);
+        // A constructor reference can be the same object on every call. Each registry entry needs its own provider.
+        EntityRenderers.register(ENTITY_RENDERER,type,new EntityRendererProvider<Snail>() {
+            @Override public SnailRenderer create(EntityRendererProvider.Context context) {
+                return new SnailRenderer(context);
+            }
+        });
     }
 
     @Override public SnailRenderState createRenderState() {return new SnailRenderState();}

@@ -1,0 +1,110 @@
+package org.realisticworldgen.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.geom.ModelPart;
+import org.joml.Vector3f;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import javax.imageio.ImageIO;
+import java.io.IOException;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class BearCompanionRenderTests {
+    @BeforeAll static void bootstrap() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    @Test void decalCoversBothNosesWithGapsForTheOriginalCoat() throws IOException {
+        var url=getClass().getResource("/assets/realistic_worldgen/"+BrownBearRenderer.HoneyLayer.TEXTURE.getPath());
+        assertNotNull(url);
+        var atlas=ImageIO.read(url);
+        assertEquals(64,atlas.getWidth());
+        assertEquals(16,atlas.getHeight());
+        for(boolean cub:new boolean[]{false,true}) {
+            int u=cub?42:8,v=cub?10:8,w=cub?6:10,h=cub?6:8;
+            for(int y=v;y<v+h;y++) {
+                int covered=0;
+                for(int x=u;x<u+w;x++) if(atlas.getRGB(x,y)>>>24!=0) covered++;
+                assertTrue(covered>0&&covered<w,"honey and bare fur at row "+y);
+            }
+            for(int i=0;i<w;i++) assertEquals(atlas.getRGB(u+i,v-1),atlas.getRGB(u+i,v),"nose seam");
+            for(int i=0;i<h;i++) {
+                assertEquals(atlas.getRGB(u-1,v+i),atlas.getRGB(u,v+i),"right edge");
+                assertEquals(atlas.getRGB(u+w,v+i),atlas.getRGB(u+w-1,v+i),"left edge");
+            }
+        }
+    }
+
+    @Test void decalFollowsTheMuzzleWithoutClippingThroughItsTip() {
+        for(boolean black:new boolean[]{false,true}) for(boolean cub:new boolean[]{false,true}) {
+            var root=(cub?BrownBearModel.createCubLayer(black):BrownBearModel.createBodyLayer(black)).bakeRoot();
+            var model=new BrownBearModel(root,cub);
+            var decal=BrownBearRenderer.HoneyLayer.decal(cub);
+            var state=new BrownBearRenderState();
+            state.isBaby=cub;
+            for(int i=0;i<=20;i++) {
+                state.ageInTicks=i;
+                state.sleep=i/20F;
+                state.feed=1-state.sleep;
+                model.setupAnim(state);
+                var bare=frontCorner(root,new PoseStack(),"/body/head/snout");
+                var pose=new PoseStack();
+                for(var part:model.toMouth()) part.translateAndRotate(pose);
+                pose.scale(.5F,.5F,.5F);
+                var coated=frontCorner(decal,pose,"/honey");
+                float separation=bare.distance(coated)*16;
+                assertTrue(separation>.05F&&separation<.12F,"decal gap "+separation);
+            }
+        }
+    }
+
+    private static Vector3f frontCorner(ModelPart root,PoseStack pose,String path) {
+        var corner=new Vector3f(Float.NaN);
+        root.visit(pose,(matrix,name,index,cube)->{
+            if(!name.equals(path)) return;
+            for(var face:cube.polygons) for(var v:face.vertices()) {
+                if(v.x()<0&&v.y()<0&&v.z()<=cube.minZ) {
+                    matrix.pose().transformPosition(v.worldX(),v.worldY(),v.worldZ(),corner);
+                    return;
+                }
+            }
+        });
+        assertTrue(corner.isFinite());
+        return corner;
+    }
+
+    @Test void cubSitsOnItsHindFeetWhileCarriedAndUnfoldsOnRelease() {
+        for(boolean black:new boolean[]{false,true}) {
+            var root=BrownBearModel.createCubLayer(black).bakeRoot();
+            var model=new BrownBearModel(root,true);
+            var body=root.getChild("body");
+            var state=new BrownBearRenderState();
+            state.isBaby=true;
+            state.walkAnimationSpeed=1;
+            state.onShoulder=true;
+            for(int i=0;i<80;i++) {
+                state.ageInTicks=state.walkAnimationPos=i;
+                model.setupAnim(state);
+                assertTrue(body.xRot<-.7F);
+                float[] bottom={0,0};
+                root.visit(new PoseStack(),(pose,path,index,cube)->{
+                    if(!path.equals("/body/leg2")&&!path.equals("/body/leg3")) return;
+                    int foot=path.endsWith("2")?0:1;
+                    for(var face:cube.polygons) for(var v:face.vertices()) {
+                        var p=pose.pose().transformPosition(v.worldX(),v.worldY(),v.worldZ(),new Vector3f());
+                        bottom[foot]=Math.max(bottom[foot],16*p.y);
+                    }
+                });
+                for(float sole:bottom) assertEquals(24,sole,.15F);
+            }
+            state.onShoulder=false;
+            state.walkAnimationSpeed=0;
+            model.setupAnim(state);
+            assertEquals(0,body.xRot,.01F);
+            assertEquals(-3.5F,body.getChild("leg0").z,.01F);
+        }
+    }
+}

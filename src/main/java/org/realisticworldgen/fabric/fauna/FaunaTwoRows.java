@@ -92,8 +92,8 @@ public final class FaunaTwoRows {
             row("hedgehog",Pool.SHARED,Spot.LAND,FaunaTwoDomains::hedgeColumn,FaunaTwoDomains::inHedge,
                     Gate.and(Rules.NIGHT,Gate.weekAtLeast(Hedgehog.ACTIVE_FROM)),3,1,1,1),
 
-            // SLOT mole (SF2-12): the surfacing mole, put where a molehill stands (it comes up out of the nearest); the virtual one that pushes molehills up needs no body
-            row("mole",Pool.SHARED,Spot.LAND,FaunaTwoDomains::moleMeadowColumn,MoleWorks::hillNear,
+            // SLOT mole (SF2-12)
+            row("mole",Pool.SHARED,Spot.LAND,FaunaTwoDomains::moleMeadowColumn,Mole::softTop,
                     Gate.and(Gate.oneIn(30),Gate.or(Rules.NIGHT,Gate.RAINING)),1,1,1,1,SmallFaunaStock.NEAREST,SmallFaunaStock.STOCK_RADIUS,48),
 
             // SLOT garden_snail (SF2-13)

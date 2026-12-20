@@ -77,8 +77,9 @@ public final class MoreFaunaRows {
         rows.add(row("ring_tailed_lemur",Pool.SHARED,Spot.LAND,RingTailedLemurContent::range,
                 RingTailedLemurContent::shelter,Rules.DAY,6,3,2,3,10,26,0));
 
+        // Even a troop at the outer ring (35 plus two blocks of spread) must be visible to a second player.
         rows.add(row("gorilla",Pool.SHARED,Spot.LAND,GorillaContent::range,
-                GorillaContent::shelter,Rules.DAY,6,6,4,6,18,35,0));
+                GorillaContent::shelter,Rules.DAY,6,6,4,6,18,35,37));
 
         rows.add(row("chimpanzee",Pool.SHARED,Spot.LAND,ChimpanzeeContent::range,
                 ChimpanzeeContent::shelter,Rules.DAY,7,4,2,4,14,31,0));
