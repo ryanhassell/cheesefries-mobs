@@ -137,4 +137,28 @@ public class InterruptedWildlifeGameTests {
     @GameTest public void wolverineLeavesNewlyNamedFood(GameTestHelper helper) {
         InterruptedWildlifeChecks.wolverineLeavesNewlyNamedFood(helper);
     }
+    @GameTest public void kangarooCanFinishGrazing(GameTestHelper helper) {
+        InterruptedWildlifeChecks.kangarooCanFinishGrazing(helper);
+    }
+    @GameTest public void grazerLosesPatch(GameTestHelper helper) {
+        InterruptedWildlifeChecks.grazerLosesPatch(helper);
+    }
+    @GameTest public void grazerCannotEatThroughStone(GameTestHelper helper) {
+        InterruptedWildlifeChecks.grazerCannotEatThroughStone(helper);
+    }
+    @GameTest public void grazerCannotEatFromAbove(GameTestHelper helper) {
+        InterruptedWildlifeChecks.grazerCannotEatFromAbove(helper);
+    }
+    @GameTest public void grazerStopsOnBoarding(GameTestHelper helper) {
+        InterruptedWildlifeChecks.grazerStopsOnBoarding(helper);
+    }
+    @GameTest public void grazerStopsWhenSated(GameTestHelper helper) {
+        InterruptedWildlifeChecks.grazerStopsWhenSated(helper);
+    }
+    @GameTest public void grazerYieldsClaimedPatch(GameTestHelper helper) {
+        InterruptedWildlifeChecks.grazerYieldsClaimedPatch(helper);
+    }
+    @GameTest public void grazerLeavesGrassIntact(GameTestHelper helper) {
+        InterruptedWildlifeChecks.grazerLeavesGrassIntact(helper);
+    }
 }
