@@ -1,0 +1,88 @@
+@art 1
+@name bear_honey
+@kind flat
+@size 64x16
+@style honey over the original nose and muzzle
+
+[palette base]
+w = fff5b2 glint
+l = ffdf70 honey.light
+h = ffd052 honey.high
+g = fbc138 honey.gold
+a = fbb128 honey.amber
+o = f49c19 honey.orange
+s = e88c18 honey.shade
+d = d57919 honey.deep
+r = b85c16 rim
+
+[adult.top 10x8 @ 8,0]
+..........
+...hhg....
+..llwhgg..
+..lwwhhaa.
+.hlhhggga.
+hhggaalllh
+gggooalwwh
+ggao..ahhh
+
+[adult.right 8x8 @ 0,8]
+.....hgg
+..ghhhgg
+..hllhgg
+.ahllgaa
+.aghhaos
+.oggas..
+..ssd...
+........
+
+[adult.front 10x8 @ 8,8]
+ggao..ahhh
+ggao...agh
+ghas....ag
+aggs....ag
+sgo....goo
+.hgo...ggo
+.ago...ssd
+.sd.......
+
+[adult.left 8x8 @ 18,8]
+hhh.....
+hhga....
+gghhha..
+ggglha..
+os.gho..
+o..aas..
+d..sd...
+........
+
+[cub.top 6x6 @ 42,4]
+......
+......
+..gga.
+.hhhgg
+ghlwwh
+ga.ghh
+
+[cub.right 6x6 @ 36,10]
+....gg
+..ghhg
+..hhao
+..gaas
+..ss..
+......
+
+[cub.front 6x6 @ 42,10]
+ga.ghh
+go..hh
+os..gg
+s...ga
+...ggs
+...sd.
+
+[cub.left 6x6 @ 48,10]
+hhg...
+hhha..
+glla..
+a.gg..
+s.so..
+......

@@ -1,9 +1,23 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.util.Mth;
@@ -47,8 +61,39 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         super(context,new BrownBearModel(context.bakeLayer(black?BLACK:LAYER),false),
                 new BrownBearModel(context.bakeLayer(black?BLACK_CUB:CUB_LAYER),true),.9F);
         this.black=black;
+        addLayer(new HoneyLayer(this));
         // R311: a piece of meat picked up off the ground, carried across the jaws at the snout (the cub's snout is its own).
         addLayer(new HeldMeat.Layer<>(this,BrownBearModel::toMouth,HeldMeat.BEAR,HeldMeat.BEAR_CUB));
+    }
+
+    /** A cutout shell over just the exposed end of the muzzle. The decal uses
+     *  two texels per model unit so even the cub's dark nose shows between drips. */
+    static final class HoneyLayer extends RenderLayer<BrownBearRenderState,BrownBearModel> {
+        static final Identifier TEXTURE=skin("bear_honey");
+        private final ModelPart adult=decal(false),cub=decal(true);
+
+        HoneyLayer(BrownBearRenderer parent) {super(parent);}
+
+        static ModelPart decal(boolean cub) {
+            var mesh=new MeshDefinition();
+            var gap=new CubeDeformation(.12F);
+            var box=CubeListBuilder.create();
+            if(cub) box.texOffs(36,4).addBox(-3,-2,-7.5F,6,6,6,gap);
+            else box.texOffs(0,0).addBox(-5,-3,-12,10,8,8,gap);
+            mesh.getRoot().addOrReplaceChild("honey",box,PartPose.ZERO);
+            return LayerDefinition.create(mesh,64,16).bakeRoot();
+        }
+
+        @Override public void submit(PoseStack pose,SubmitNodeCollector nodes,int light,
+                                     BrownBearRenderState state,float yaw,float pitch) {
+            if(!state.honeyed||state.isInvisible) return;
+            pose.pushPose();
+            for(var part:getParentModel().toMouth()) part.translateAndRotate(pose);
+            pose.scale(.5F,.5F,.5F);
+            nodes.order(1).submitModelPart(state.isBaby?cub:adult,pose,RenderTypes.entityCutout(TEXTURE),
+                    light,LivingEntityRenderer.getOverlayCoords(state,0),null);
+            pose.popPose();
+        }
     }
     /** The cub has a skin of its own, laid on its own sheet: the cub's model is its own build, drawn at scale 1. */
     @Override public Identifier getTextureLocation(BrownBearRenderState state) {
@@ -65,6 +110,16 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         double radius=cub?1.15:1.85;
         return new AABB(x-radius,y-.35,z-radius,x+radius,y+(cub?1.65:2.80),z+radius);
     }
+    @Override public boolean shouldRender(BrownBear bear,Frustum frustum,double x,double y,double z,float partialTicks) {
+        // Like a shoulder parrot, keep the cub clear of its wearer's first-person camera.
+        if(bear.onShoulder()) {
+            var client=Minecraft.getInstance();
+            if(client.options.getCameraType().isFirstPerson()&&bear.getOwner() instanceof Player owner
+                    &&client.getCameraEntity()==owner) return false;
+        }
+        return super.shouldRender(bear,frustum,x,y,z,partialTicks);
+    }
+
     @Override protected AABB getBoundingBoxForCulling(BrownBear bear,float partialTicks) {
         return super.getBoundingBoxForCulling(bear,partialTicks)
                 .minmax(visibleBounds(bear.isBaby(),bear.getX(),bear.getY(),bear.getZ()));
@@ -72,8 +127,25 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
 
     @Override public BrownBearRenderState createRenderState() {return new BrownBearRenderState();}
 
+    @Override protected float getShadowRadius(BrownBearRenderState state) {
+        return state.onShoulder?0:super.getShadowRadius(state);
+    }
+
     @Override public void extractRenderState(BrownBear bear,BrownBearRenderState state,float partialTicks) {
         super.extractRenderState(bear,state,partialTicks);
+        state.honeyed=bear.honeyed();
+        state.onShoulder=state.isBaby&&bear.onShoulder();
+        if(state.onShoulder) {
+            state.scale*=.5F;
+            // Interpolate the wearer locally. Waiting for the cub's next move packet
+            // leaves it trailing behind on fast turns and while sprinting.
+            if(bear.getOwner() instanceof Player owner) {
+                var seat=BrownBear.shoulderOf(owner,partialTicks);
+                state.x=seat.x;state.y=seat.y;state.z=seat.z;
+                state.bodyRot=Mth.rotLerp(partialTicks,owner.yBodyRotO,owner.yBodyRot);
+                state.yRot=state.xRot=0;
+            }
+        }
         state.fat=Mth.lerp(partialTicks,bear.fatO,bear.fat);
         var doing=bear.doing();
         float reared=Mth.lerp(partialTicks,bear.rearedO,bear.reared);
@@ -82,7 +154,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         boolean scenting=doing==MobBehaviour.Doing.SNIFF;
         state.sniff=scenting?reared:0;
         state.rear=scenting?0:reared;
-        state.sleep=Mth.lerp(partialTicks,bear.sleepO,bear.sleep);
+        state.sleep=state.onShoulder?0:Mth.lerp(partialTicks,bear.sleepO,bear.sleep);
         state.rest=Mth.lerp(partialTicks,bear.restO,bear.rest);
         state.denWalk=Mth.lerp(partialTicks,bear.denStepO,bear.denStep);
         int wake=bear.wakeTicks();

@@ -358,10 +358,31 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         f[EARL]=-.2F*strike;
     }
 
+    /** Sit back on the haunches with the forepaws tucked onto the hind feet. Use
+     *  the cub's usual ear flicks and gaze without taking steps as the owner moves. */
+    private void perch(float phase) {
+        idle(out,phase);
+        out[PITCH]=-.90F;
+        out[DY]=out[ROLL]=0;
+        out[HEADX]+=.90F;
+        for(int i=0;i<4;i++) {
+            boolean fore=i<2;
+            out[FW+i]=1;
+            out[FX+i]=fore?.72F:-.32F;
+            out[LZ+i]=fore?-1:0;
+        }
+        apply(out);
+        salmon.visible=false;
+    }
+
     // ------------------------------------------------------------------------------------------------ the frame to the parts
     @Override public void setupAnim(BrownBearRenderState s) {
         super.setupAnim(s);
         float age=s.ageInTicks,ind=s.individual;
+        if(cub&&s.onShoulder) {
+            perch(frac(age/80F+ind));
+            return;
+        }
         float moving=Math.min(1,s.walkAnimationSpeed);
         float u=upGait(moving);
         var cyc=(cub?CUB_CYCLES:CYCLES)[Math.round(u*STEPS)];
