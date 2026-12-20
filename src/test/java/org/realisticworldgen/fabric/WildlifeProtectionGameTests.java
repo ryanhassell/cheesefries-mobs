@@ -13,8 +13,51 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.planet.WhaleFalls;
+import org.realisticworldgen.fabric.wood.NutCacheBlock;
+import org.realisticworldgen.fabric.wood.Wood;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 
 public class WildlifeProtectionGameTests {
+    @GameTest
+    public void cachePaysOnceAndRespectsGriefing(GameTestHelper h) {
+        var level=h.getLevel();
+        var pos=h.absolutePos(new BlockPos(3,26,3));
+        var player=h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var hit=new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),net.minecraft.core.Direction.UP,pos,false);
+        var area=new AABB(pos).inflate(1);
+        var rules=level.getGameRules();
+        boolean before=rules.get(GameRules.MOB_GRIEFING);
+        var ground=level.getBlockState(pos.below());
+        var initial=level.getBlockState(pos);
+        var items=level.getEntitiesOfClass(ItemEntity.class,area);
+        try {
+            level.setBlockAndUpdate(pos.below(),Blocks.DIRT.defaultBlockState());
+            rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+            h.assertFalse(NutCacheBlock.bury(level,pos,Wood.Nut.ACORN),"disabled digging");
+            h.assertTrue(level.getBlockState(pos)==initial,"protected site unchanged");
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            h.assertTrue(NutCacheBlock.bury(level,pos,Wood.Nut.ACORN),"buried acorn");
+            var cache=level.getBlockState(pos);
+            h.assertFalse(NutCacheBlock.bury(level,pos,Wood.Nut.CONE),"occupied site");
+            cache.useWithoutItem(level,player,hit);
+            h.assertTrue(level.isEmptyBlock(pos),"cache collected");
+            level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+            cache.useWithoutItem(level,player,hit);
+            h.assertTrue(level.getBlockState(pos).is(Blocks.STONE),"stale click kept replacement");
+            var drops=level.getEntitiesOfClass(ItemEntity.class,area,e->!items.contains(e));
+            h.assertTrue(drops.size()==1&&drops.getFirst().getItem().is(NutCacheBlock.item(Wood.Nut.ACORN))
+                    &&drops.getFirst().getItem().getCount()==1,"exactly one acorn");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,before,level.getServer());
+            level.setBlockAndUpdate(pos,initial);
+            level.setBlockAndUpdate(pos.below(),ground);
+            level.getEntitiesOfClass(ItemEntity.class,area,e->!items.contains(e)).forEach(ItemEntity::discard);
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void anteaterFamilyTakesTwoNaturalSpawnSlots(GameTestHelper h) {
         var level=h.getLevel();

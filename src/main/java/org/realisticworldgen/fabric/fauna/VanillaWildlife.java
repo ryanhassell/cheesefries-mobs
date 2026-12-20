@@ -20,6 +20,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
+import net.minecraft.world.level.block.Blocks;
 import org.realisticworldgen.fabric.BrownBearContent;
 import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.LandStock;
@@ -244,6 +245,13 @@ public final class VanillaWildlife {
         if(CAVE.contains(a.id)&&level.canSeeSky(pos))return false;
         if(reason==EntitySpawnReason.NATURAL&&a.water())return vanillaWater(a,level,pos);
         if(!a.small.isEmpty()) {
+            // Open-country owls share the same clock and sky requirements on vanilla terrain.
+            if(reason==EntitySpawnReason.NATURAL&&(a.id.equals("barn_owl")||a.id.equals("burrowing_owl")||a.id.equals("snowy_owl"))) {
+                if(!a.small.getFirst().when.accepts(level.getLevel(),pos)||!level.canSeeSky(pos))return false;
+                // A single snow layer leaves room at foot level but cannot support a bird above it.
+                if(a.id.equals("snowy_owl")&&level.getBlockState(pos).is(Blocks.SNOW))
+                    return MobSpawns.freeCell(level,pos)&&level.getBlockState(pos.below()).isSolid();
+            }
             for(var row:a.small)if(location(row,level,pos))return true;
             return false;
         }

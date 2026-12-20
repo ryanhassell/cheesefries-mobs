@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -175,6 +176,12 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
     @Override protected boolean canAddPassenger(Entity passenger) {
         return passenger instanceof Hippo calf&&calf.isBaby()&&getPassengers().isEmpty();
     }
+    @Override protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        // Older saves have the riding pair but no parent UUID. Keep an existing link on a forced ride.
+        if(!level().isClientSide()&&isAlive()&&!isBaby()&&passenger instanceof Hippo calf
+                &&calf.isAlive()&&calf.isBaby()&&calf.parent()==null) calf.setParent(getUUID());
+    }
 
     // ---------------------------------------------------------------- the tick
 
@@ -263,10 +270,17 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         if(pool!=null) output.putLong("Pool",pool.asLong());
+        if(parent!=null) output.store("Parent",UUIDUtil.CODEC,parent);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         pool=input.getLong("Pool").map(BlockPos::of).orElse(null);
+        parent=input.read("Parent",UUIDUtil.CODEC).orElse(null);
+    }
+    @Override public void restoreFrom(Entity old) {
+        super.restoreFrom(old);
+        // The family can travel together, but the grazing pool belongs to the old level.
+        if(old.level()!=level()) pool=null;
     }
 
     @Override public boolean removeWhenFarAway(double distance) {return false;}

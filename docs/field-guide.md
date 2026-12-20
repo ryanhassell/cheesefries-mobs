@@ -45,6 +45,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Where to look | What to watch for |
 | --- | --- |
 | Near a kangaroo family | When startled, a mother can carry her joey in her pouch while she flees. |
+| In shallow water at dawn | Bonded seahorses approach each other, brighten and circle for ten seconds. Frightening either partner ends the dance. |
+| Near ferns and grass | Watch a tapir turn toward a plant and curl its upper lip as it browses. |
 | By a pool at dusk | Two capybaras sharing a dusk bath may turn their ears and take turns purring. This can happen in thermal springs too. |
 | Beside a tree | A calm adult wild boar may turn sideways and rub its shoulder against the trunk. The bark stays intact. |
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |

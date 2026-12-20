@@ -86,6 +86,8 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     private UUID pair;
     private long lastGreetDay=Long.MIN_VALUE;
     private int greetLeft;
+    private GreetGoal greeting;
+    private Vec3 greetingMotion;
     /** Client only: the hold eased 0..1, the fin's phase, the click's age in ticks (-1 when none). */
     public float holdAmt,holdAmtO,finPhase,finPhaseO,greetAmt,greetAmtO;
     private int snickAge=-1;
@@ -105,7 +107,8 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
 
     @Override protected void registerGoals() {
         Minds.wire(this,mind(),goalSelector).wary(1,.8,Minds.AWAY_IN_WATER);
-        goalSelector.addGoal(2,new GreetGoal());
+        greeting=new GreetGoal();
+        goalSelector.addGoal(2,greeting);
         goalSelector.addGoal(3,new HoldGoal());
         goalSelector.addGoal(5,new SwimGoal());
     }
@@ -123,6 +126,13 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     /** The upright swim: the push its control asks for, the water takes a tenth back, nothing sinks it. */
     @Override protected void travelInWater(Vec3 input,double gravity,boolean falling,double oldY) {
         if(holding()) {setDeltaMovement(Vec3.ZERO);return;}
+        // A .6-block turn needs finer steps than SwimControl's .35 arrival radius.
+        // Keep ordinary water drag and collision resolution for every step.
+        if(greetingMotion!=null&&!isNoAi()) {
+            setDeltaMovement(greetingMotion);
+            SwimControl.swim(this,Vec3.ZERO,0);
+            return;
+        }
         SwimControl.swim(this,input,0);
     }
 
@@ -168,6 +178,7 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     }
     /** The server half of {@link #aiStep}: the hold's pin, the click. Public so a test can drive it. */
     public void serverTick() {
+        if(greetingMotion!=null&&(!isInWater()||!isAlive()||isNoAi()||isPassenger()))greeting.stop();
         if(holding()&&plant!=null) {
             // The tail is curled round the blade: it stays on the blade's x/z, at rest.
             double tx=plant.getX()+.5,tz=plant.getZ()+.5;
@@ -314,49 +325,71 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
         return null;
     }
 
-    /** The dawn dance (2.21). Either of the pair can begin it; the other is told and joins. */
-    private final class GreetGoal extends Goal {
-        private Seahorse other;
-        GreetGoal() {setFlags(EnumSet.of(Flag.MOVE));}
+    /** Both movement goals must take the invitation. Losing either one ends the visit. */
+    private final class GreetGoal extends SeahorseDance.Dancer {
+        private int nextCheck;
+        @Override long clock() {return level().getGameTime();}
+
+        @Override public Vec3 feet() {return position();}
+        @Override public boolean calm(net.minecraft.world.level.LevelReader sea) {
+            return level()==sea&&isAlive()&&!isRemoved()&&isInWater()&&!isNoAi()&&!isPassenger()&&!isVehicle()
+                    &&(SeahorseRules.isDawn(level().getDefaultClockTime())||skin()==Skin.BRIGHT)
+                    &&hurtTime==0&&getTarget()==null&&getDeltaMovement().lengthSqr()<.12*.12
+                    &&mind().fear()<.3F&&getAirSupply()>=getMaxAirSupply()
+                    &&getBbWidth()<=.33&&getBbHeight()<=.90&&!WildlifeCourtship.seeking(Seahorse.this,level().getGameTime());
+        }
         @Override public boolean canUse() {
-            if(!isInWater()) return false;
-            if(greetLeft>0) {
-                other=partner();
-                // The partner is gone (not found, dead, on another level, out of the water): the greeting is over, or the horse would stand frozen for good,
-                // for hold and swim both wait on greetLeft.
-                if(other==null||!other.isAlive()||other.level()!=level()||!other.isInWater()) {greetLeft=0;setSkin(Skin.NORMAL);other=null;return false;}
-                return true;
-            }
-            if(tickCount%20!=0) return false;
-            var level=level();
+            if(invited())return true;
+            if(!isInWater()||tickCount<nextCheck)return false;
+            // Goal selection may see only odd ticks. Keep the existing 20-tick cadence.
+            nextCheck=tickCount+20;
+            long time=level().getDefaultClockTime();
+            if(paired()&&(!SeahorseRules.isDawn(time)||lastGreetDay==SeahorseRules.dayIndex(time)))return false;
             var mate=partner();
             if(mate==null&&pair==null) {
                 mate=stranger(SeahorseRules.GREET_RANGE);
-                if(mate!=null) bond(mate);
+                if(mate!=null&&!bond(mate))return false;
             }
-            if(mate==null||!SeahorseRules.mayGreet(level.getDefaultClockTime(),true,distanceTo(mate),lastGreetDay)) return false;
-            other=mate;
-            beginGreeting(SeahorseRules.GREET_TICKS);
-            mate.beginGreeting(SeahorseRules.GREET_TICKS);
-            return true;
+            if(mate==null||mate.greeting==null||mate.greeting.invited()||!getUUID().equals(mate.pair)
+                    ||!SeahorseRules.mayGreet(time,true,distanceTo(mate),lastGreetDay)
+                    ||!SeahorseRules.mayGreet(time,true,distanceTo(mate),mate.lastGreetDay))return false;
+            return SeahorseDance.invite(level(),this,mate.greeting,clock())!=null;
         }
-        @Override public boolean canContinueToUse() {return greetLeft>0&&other!=null&&other.isAlive()&&distanceToSqr(other)<144;}
-        @Override public void tick() {
-            greetLeft--;
-            int t=SeahorseRules.GREET_TICKS-greetLeft;
-            double mx=(getX()+other.getX())/2,mz=(getZ()+other.getZ())/2,my=(getY()+other.getY())/2;
-            var p=SeahorseRules.circlePoint(mx,mz,t,getUUID().compareTo(other.getUUID())>0);
-            getMoveControl().setWantedPosition(p[0],my,p[1],1.0);
-            if(greetLeft==0) other=null;
+        @Override public void start() {
+            getNavigation().stop();
+            getMoveControl().setWantedPosition(getX(),getY(),getZ(),0);
+            setHolding(false);
+            plant=null;
+            holdLeft=0;
+            greetingMotion=Vec3.ZERO;
+            greetLeft=SeahorseRules.GREET_TICKS;
         }
-        @Override public void stop() {greetLeft=0;setSkin(Skin.NORMAL);other=null;}
+        @Override public void swim(Vec3 motion,int left) {
+            greetingMotion=motion;
+            if(motion.horizontalDistanceSqr()>1e-7) {
+                float yaw=(float)(Mth.atan2(motion.z,motion.x)*Mth.RAD_TO_DEG)-90;
+                setYRot(Mth.approachDegrees(getYRot(),yaw,10));
+                yBodyRot=yHeadRot=getYRot();
+            }
+            if(left>0) {
+                if(left==SeahorseRules.GREET_TICKS) {
+                    lastGreetDay=SeahorseRules.dayIndex(level().getDefaultClockTime());
+                    setSkin(Skin.BRIGHT);
+                }
+                greetLeft=left;
+            }
+        }
+        @Override public void release() {
+            greetingMotion=null;
+            greetLeft=0;
+            nextCheck=tickCount+20;
+            setSkin(Skin.NORMAL);
+        }
     }
-    /** Starts (or joins) the dance: called on both of the pair, the day marked so it is not begun again today. */
-    void beginGreeting(int ticks) {
-        greetLeft=ticks;
-        lastGreetDay=SeahorseRules.dayIndex(level().getDefaultClockTime());
-        setSkin(Skin.BRIGHT);
-        if(holding()) {setHolding(false);plant=null;holdLeft=0;}
+
+    @Override public void onRemoval(RemovalReason reason) {
+        if(greeting!=null)greeting.stop();
+        super.onRemoval(reason);
     }
     public int greetLeft() {return greetLeft;}
     /** The blade it holds or is on its way to, or null. */

@@ -816,11 +816,31 @@ public final class LandStock {
         return fits(counts,index,limit,1);
     }
 
-    private static void addYoung(ServerLevel level,ServerPlayer owner,Row row,Mob child) {
+    /** Deferred calves, pups and kittens are all ground animals. Try at most four same-height
+     *  neighbours, leaving room for both bodies and the collision scan's one-block margin. */
+    private static boolean placeYoung(ServerLevel level,Mob parent,Mob child) {
+        int step=(int)Math.ceil((parent.getBbWidth()+child.getBbWidth())*.5);
+        next: for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var pos=parent.blockPosition().relative(side,step);
+            int x=pos.getX(),z=pos.getZ();
+            if(!level.hasChunksAt(x-1,z-1,x+1,z+1))continue;
+            for(var player:level.players())
+                if(player.distanceToSqr(x+.5,player.getY(),z+.5)<KEEP_OFF*KEEP_OFF)continue next;
+            if(!SpawnPlacements.isSpawnPositionOk(child.getType(),level,pos))continue;
+            child.snapTo(x+.5,pos.getY(),z+.5,child.getYRot(),0);
+            var box=child.getBoundingBox();
+            if(!box.intersects(parent.getBoundingBox())&&level.noCollision(child,box)
+                    &&child.checkSpawnObstruction(level))return true;
+        }
+        return false;
+    }
+
+    private static void addYoung(ServerLevel level,ServerPlayer owner,Row row,Mob parent,Mob child) {
         if(STOCK.live(level,owner.getUUID()).room()==0)return;
         var at=owner.blockPosition();
         int index=index().get(child.getType());
-        if(!area(at).intersects(child.getBoundingBox())||!fitsYoung(row,count(level,at),index))return;
+        if(!fitsYoung(row,count(level,at),index)||!placeYoung(level,parent,child)
+                ||!area(at).intersects(child.getBoundingBox()))return;
         for(var peer:level.players()) {
             var other=peer.blockPosition();
             if(!peer.isAlive()||peer.isSpectator()||other.equals(at))continue;
@@ -852,7 +872,7 @@ public final class LandStock {
             return next;
         });
         for(var family:families)if(family.parent().isAlive())
-            for(var child:family.young())addYoung(level,player,placement.row(),child);
+            for(var child:family.young())addYoung(level,player,placement.row(),family.parent(),child);
     }
 
     /** The probe over a real level. */

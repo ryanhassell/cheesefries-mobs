@@ -24,7 +24,7 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
     private static final Identifier PIEBALD=ID.withPath("textures/entity/tapir_piebald.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,wet,ford;
+        public float phase,wet,ford,browse;
         public boolean grounded,pied;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -38,6 +38,7 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
         s.grounded=e.onGround();
         s.wet=Mth.lerp(partial,e.wetO,e.wet);
         s.ford=Mth.lerp(partial,e.fordO,e.ford);
+        s.browse=Mth.lerp(partial,e.browseO,e.browse);
         s.pied=org.realisticworldgen.fabric.fauna.RareCoat.present(e.getUUID());
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
@@ -94,21 +95,23 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
             float lift=s.wet*(1-.59F*s.ford);
-            float browse=(1-speed)*(1-s.wet)*Math.clamp(3.2F*Mth.sin(t*.055F)-2,0,1);
+            float browse=(1-speed)*(1-s.wet)*s.browse;
+            float curl=.5F+.5F*Mth.sin(.34F*t);
             float stride=Mth.lerp(s.ford,Mth.sin(.64F*s.walkAnimationPos)*speed,Mth.sin(.37F*t));
-            float look=Math.clamp(s.yRot,-24,24)*(1-.63F*browse);
+            float look=Math.clamp(s.yRot,-24,24)*(1-browse);
             float scent=Mth.sin(.24F*t);
             float shake=Math.max(0,9*Mth.sin(.11F*t)-8);
             angle(body,1.2F*stride,0,1.8F*stride);
             angle(rump,-3,-1.6F*stride,0);
             angle(tail,-15-16*shake,0,21*Mth.sin(.14F*t)*shake);
-            angle(neck,3+9*lift-25*browse,look*.47F,0);
+            // Straighten the gaze over the chosen plant and lift the neck as the lip curls in.
+            angle(neck,3+9*lift-(23-4*curl)*browse,look*.47F,0);
             angle(crest,6,0,0);
-            angle(head,-20+6*lift-4*browse-.41F*Math.clamp(s.xRot,-14,14),look*.53F,2*browse);
-            angle(ear_r,6+17*shake,23,-29);
+            angle(head,-20+6*lift-4*browse-.41F*Math.clamp(s.xRot,-14,14)*(1-browse),look*.53F,2*browse);
+            angle(ear_r,6+17*shake-11*browse*curl,23,-29);
             angle(ear_l,6+3*scent,-23,29+shake*6);
-            angle(bridge,-9+18*lift+2*scent,0,0);
-            angle(lip,-16+37*lift-7*browse+6*scent,7*Mth.sin(.11F*t),0);
+            angle(bridge,-9+18*lift+2*scent+5*browse*curl,0,0);
+            angle(lip,-16+37*lift-(6+22*curl)*browse+6*scent,7*Mth.sin(.11F*t),0);
             angle(near,21*stride,0,0);
             angle(far,-21*stride,0,0);
             angle(haunch,-18*stride,0,0);
