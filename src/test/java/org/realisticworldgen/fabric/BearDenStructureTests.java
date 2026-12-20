@@ -40,6 +40,8 @@ class BearDenStructureTests {
         var structure=json("worldgen/structure");
         assertEquals("minecraft:jigsaw",structure.get("type").getAsString());
         assertEquals(ID,structure.get("start_pool").getAsString());
+        // Size zero returns before the jigsaw start piece is added to the generated structure.
+        assertEquals(1,structure.get("size").getAsInt());
         assertEquals("WORLD_SURFACE_WG",structure.get("project_start_to_heightmap").getAsString());
         assertEquals("#realistic_worldgen:has_structure/bear_den",structure.get("biomes").getAsString());
         assertTrue(structure.getAsJsonObject("spawn_overrides").entrySet().isEmpty());
