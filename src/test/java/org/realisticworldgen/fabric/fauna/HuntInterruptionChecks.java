@@ -27,6 +27,69 @@ import org.realisticworldgen.fabric.mob.StalkGoal;
 public final class HuntInterruptionChecks {
     private HuntInterruptionChecks() {}
 
+    public static void hornbillLeavesRemovedBranch(GameTestHelper helper) {delivery(helper,"pick");}
+    public static void hornbillLosesNestBeforePass(GameTestHelper helper) {delivery(helper,"tree");}
+    public static void hornbillStopsForLead(GameTestHelper helper) {delivery(helper,"lead");}
+    public static void hornbillStopsForInjury(GameTestHelper helper) {delivery(helper,"hurt");}
+    public static void hornbillKeepsPickedFruit(GameTestHelper helper) {delivery(helper,"carried");}
+    public static void hornbillDeliversOneFruit(GameTestHelper helper) {delivery(helper,"normal");}
+
+    private static void delivery(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,20,3));
+        var branch=at.above(5);
+        var tree=at.east(5).above(3);
+        var blocks=java.util.List.of(branch,tree,tree.above(),tree.below());
+        var original=blocks.stream().map(level::getBlockState).toList();
+        var bird=HornbillContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var attacker=EntityTypes.ZOMBIE.create(level,EntitySpawnReason.COMMAND);
+        bird.snapTo(Vec3.atBottomCenterOf(at));
+        bird.setOnGround(true);
+        bird.tickCount=20;
+        var trip=bird.displayGoal();
+        try {
+            for(var p:blocks)level.setBlockAndUpdate(p,(p.equals(branch)?Blocks.OAK_LEAVES:Blocks.OAK_LOG).defaultBlockState());
+            int attempts=0;
+            while(!trip.canUse())helper.assertTrue(++attempts<25,"fruit and unobstructed nest found");
+            trip.start();
+            helper.assertTrue(tree.equals(bird.nest()),"nest opening selected");
+            bird.setOnGround(false);
+            bird.snapTo(Vec3.atBottomCenterOf(branch).add(0,-1.32,0));
+            trip.tick();
+            for(int i=1;i<13;i++)trip.tick();
+            helper.assertTrue(bird.stage()==Hornbill.PICK,"one tick before picking fruit");
+            if(change.equals("pick")) {
+                level.setBlockAndUpdate(branch,Blocks.AIR.defaultBlockState());
+                trip.tick();
+                helper.assertTrue(!bird.carrying()&&!trip.canContinueToUse(),"missing branch yields no fruit");
+            } else {
+                trip.tick();
+                helper.assertTrue(bird.carrying(),"fruit picked");
+                if(change.equals("carried"))level.setBlockAndUpdate(branch,Blocks.AIR.defaultBlockState());
+                var face=bird.opening();
+                bird.snapTo(Vec3.atCenterOf(tree).add(face.getStepX()*1.74,-.82,face.getStepZ()*1.74));
+                trip.tick();
+                for(int i=1;i<20;i++)trip.tick();
+                helper.assertTrue(bird.stage()==Hornbill.PASS&&bird.deliveries()==0,"one tick before passing fruit");
+                if(change.equals("tree"))level.setBlockAndUpdate(tree,Blocks.AIR.defaultBlockState());
+                if(change.equals("lead"))bird.setLeashedTo(attacker,false);
+                if(change.equals("hurt")) {
+                    attacker.snapTo(bird.position().add(1,0,0));
+                    helper.assertTrue(bird.hurtServer(level,level.damageSources().mobAttack(attacker),1),"bird injured");
+                }
+                trip.tick();
+                if(change.equals("normal")||change.equals("carried"))helper.assertTrue(bird.deliveries()==1,"one fruit delivered");
+                else helper.assertTrue(bird.deliveries()==0&&!trip.canContinueToUse(),"no delivery after interruption");
+            }
+            trip.stop();
+            helper.assertTrue(bird.stage()==Hornbill.REST&&bird.nest()==null&&!bird.carrying(),"trip cleared");
+        } finally {
+            trip.stop();
+            for(int i=0;i<blocks.size();i++)level.setBlockAndUpdate(blocks.get(i),original.get(i));
+        }
+        helper.succeed();
+    }
+
     public static void badgerStopsAtReplacedFloor(GameTestHelper helper) {dig(helper,false,"floor");}
     public static void badgerYieldsDigToRival(GameTestHelper helper) {dig(helper,false,"claim");}
     public static void badgerCannotDigFromAfar(GameTestHelper helper) {dig(helper,false,"moved");}

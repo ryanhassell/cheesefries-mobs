@@ -461,6 +461,17 @@ verify that the cosmetic digging leaves the ground intact. Cleanup
 retains a rival's claim. The isolated compile includes the unmodified
 sound definitions needed by the current badger class.
 
+## Hornbill fruit trips
+
+Removing the branch on the last picking tick still produced fruit.
+Losing the nesting log, attaching a lead or injuring the bird on the
+last passing tick still recorded a delivery. The hornbill now checks
+the active trip before moving or changing stages. A fruit already
+picked can still be delivered after its original branch disappears.
+
+Four of the six new scenarios failed before the fix. All 37 checks
+passed in the isolated hunting and foraging run.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
