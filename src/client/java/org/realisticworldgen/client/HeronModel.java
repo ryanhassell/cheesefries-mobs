@@ -132,7 +132,8 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
         float air=Math.max(fly,spring);
         float settled=launching>0?MobAnimations.ease(Mth.clamp((state.launch-.55F)/.45F,0,1)):1;
         float cruising=fly*settled;
-        float still=(1-air)*(1-drive)*(1-brood);
+        // A stationary bird can have a fish in its bill. Idle turns and preening would swing it off the catch.
+        float still=state.fishing?0:(1-air)*(1-drive)*(1-brood);
         float breath=MobAnimations.breathe(t,.055F,own)*(1-alert*.8F);
         // THE PREEN: the bird's own slow clock, a bout every minute and a half or so, and only standing easy.
         float preening=still*(1-alert)*(1-roost)*(1-chick);

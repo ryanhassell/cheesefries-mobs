@@ -34,7 +34,6 @@ public final class HeronRenderer extends MobRenderer<Heron,HeronRenderState,Hero
         state.work=Mth.lerp(partialTicks,entity.turnO,entity.turn);
         state.alert=Mth.lerp(partialTicks,entity.alertO,entity.alert);
         state.fly=Mth.lerp(partialTicks,entity.flightO,entity.flight);
-        state.roost=entity.working()==Heron.Work.ROOST?1:0;
         state.brood=Mth.lerp(partialTicks,entity.broodO,entity.brood);
         state.climb=entity.motion.climb(partialTicks);
         state.land=entity.motion.land(partialTicks);
@@ -43,7 +42,7 @@ public final class HeronRenderer extends MobRenderer<Heron,HeronRenderState,Hero
         state.chick=entity.isBaby()?1:0;
         // The lump is NOT eased across the frame: it is the server's own phase, so it arrives at the crop on the tick
         // the bird finishes swallowing rather than a moment after.
-        state.swallow=entity.working()==Heron.Work.SWALLOW?entity.phase():0;
+        state.activity(entity.working(),entity.phase());
         // The wingbeat's phase wraps, so lerping it across the wrap would flick the wings backwards once a beat.
         state.beat=BirdAnimations.phase(entity.beatO,entity.beat,partialTicks);
         state.individual=MobAnimations.individual(entity.getUUID());
@@ -55,8 +54,5 @@ public final class HeronRenderer extends MobRenderer<Heron,HeronRenderState,Hero
     @Override protected void scale(HeronRenderState state,com.mojang.blaze3d.vertex.PoseStack poseStack) {
         super.scale(state,poseStack);
         if(state.isBaby) poseStack.scale(state.ageScale,state.ageScale,state.ageScale);
-    }
-    @Override protected float getShadowRadius(HeronRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?state.ageScale:1F);
     }
 }
