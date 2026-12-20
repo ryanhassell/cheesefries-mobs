@@ -161,10 +161,24 @@ final class PetTransportChecks {
         var nether=helper.getLevel().getServer().getLevel(Level.NETHER);
         // A real portal keeps the destination tracked. Plain DO_NOTHING leaves dormant entities unqueryable.
         var dest=new BlockPos(0,82,0);
-        nether.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL,
-                net.minecraft.world.level.ChunkPos.containing(dest),3);
+        var chunk=net.minecraft.world.level.ChunkPos.containing(dest);
+        nether.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL,chunk,3);
         nether.getChunk(dest);
-        helper.runAfterDelay(3,()->roundTrip(helper));
+        awaitPortal(helper,nether,chunk);
+    }
+    private static void awaitPortal(GameTestHelper helper,net.minecraft.server.level.ServerLevel nether,
+                                    net.minecraft.world.level.ChunkPos chunk) {
+        // Terrain and entity sections finish loading separately, especially on a cold Nether.
+        if(!nether.areEntitiesActuallyLoadedAndTicking(chunk) && helper.getTick()<80) {
+            helper.runAfterDelay(1,()->awaitPortal(helper,nether,chunk));
+            return;
+        }
+        try {
+            helper.assertTrue(nether.areEntitiesActuallyLoadedAndTicking(chunk),"portal destination ready for pets");
+            roundTrip(helper);
+        } finally {
+            nether.getChunkSource().removeTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL,chunk,3);
+        }
     }
     private static void roundTrip(GameTestHelper helper) {
         var player=owner(helper);
