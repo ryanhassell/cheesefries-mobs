@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -7,6 +8,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.ModelShapes;
@@ -22,10 +24,11 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
     static final float BODY_Y=20F,HIP_Y=1F,CLEAR=1.4F,LEG=3F,SPINE_Y=-3.6F;
     /** Hips relative to the body: fore-right, fore-left, hind-right, hind-left. Never a mirrored pair. */
     static final float[] HIP_X={2.8F,-3.0F,3.0F,-2.8F},HIP_Z={-3.8F,-4.2F,3.9F,4.3F};
-    /** The lowest corners of the spine group about its hinge (x half-width, z), relative to the dome, hood and rump. */
-    private static final float[][] RIM={{5.5F,-5},{5.5F,5},{5,-7.5F},{5,6.6F}};
     private final ModelPart body,collar,spine,hood,rump,head,snout,earR,earL,tail;
     private final ModelPart[] legs=new ModelPart[4];
+    private final ModelPart.Cube domeBox,hoodBox,rumpBox;
+    private final ModelPart.Cube[] pawBoxes=new ModelPart.Cube[4];
+    private final Matrix3f torso=new Matrix3f(),tilt=new Matrix3f();
     private final Gait.Foot foot=new Gait.Foot();
 
     public HedgehogModel(ModelPart root) {
@@ -40,7 +43,31 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         earR=head.getChild("ear_r");
         earL=head.getChild("ear_l");
         tail=body.getChild("tail");
-        for(int i=0;i<4;i++) legs[i]=body.getChild("leg"+i);
+        domeBox=contactBox(spine);
+        hoodBox=contactBox(hood);
+        rumpBox=contactBox(rump);
+        for(int i=0;i<4;i++) {
+            legs[i]=body.getChild("leg"+i);
+            pawBoxes[i]=contactBox(legs[i]);
+        }
+    }
+
+    // Cache each supporting box once. The fore and hind toes have different offsets.
+    private static ModelPart.Cube contactBox(ModelPart part) {
+        var box=new ModelPart.Cube[1];
+        part.visit(new PoseStack(),(pose,path,index,cube)->{if(path.isEmpty()) box[0]=cube;});
+        return box[0];
+    }
+
+    /** Height down from the parent pivot in model units. */
+    private static float offsetY(Matrix3f m,ModelPart part) {
+        return m.m01()*part.x+m.m11()*part.y+m.m21()*part.z;
+    }
+
+    /** Project the lowest corner, including the rotation of the parent. */
+    private static float bottom(Matrix3f m,ModelPart.Cube box,float yScale) {
+        return m.m01()*(m.m01()<0?box.minX:box.maxX)+m.m11()*box.maxY*yScale
+                +m.m21()*(m.m21()<0?box.minZ:box.maxZ);
     }
 
     /** Pixel Studio geometry, in Minecraft model coordinates. */
@@ -120,25 +147,22 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         rump.yScale=1+.37F*tuck;
         collar.zScale=1-.9F*tuck;
         collar.xScale=collar.yScale=1-.15F*tuck;
-        // The ball sits on the floor by its lowest corner, whatever the tilt and the swell. The group is three boxes, so the corner is
-        // looked for among the rims of the dome, the hood and the rump (including the lower lip of the rump): scaled, pitched, then rolled.
-        float cx=Mth.cos(spine.xRot),sx=Mth.sin(spine.xRot),cz=Mth.cos(spine.zRot),sz=Mth.sin(spine.zRot);
-        float depth=0;
-        for(int k=0;k<RIM.length;k++) {
-            float[] c=RIM[k];
-            float rz=k==2?c[1]+1.05F*tuck:c[1];
-            float rim=3.5F+(k==2?-.1F*hood.yScale:k==3?.15F*rump.yScale:0);
-            float y1=rim*spine.yScale*cx-rz*spine.zScale*sx;
-            depth=Math.max(depth,y1*cz+c[0]*spine.xScale*Math.abs(sz));
-        }
-        spine.y=Mth.lerp(tuck,SPINE_Y,24F-depth-body.y);
+        // The hood and rump lift straight up from the tilted spine. Either lip can touch first.
+        torso.rotationZYX(body.zRot,body.yRot,body.xRot);
+        tilt.set(torso).rotateZYX(spine.zRot,spine.yRot,spine.xRot).scale(spine.xScale,spine.yScale,spine.zScale);
+        float rim=Math.max(bottom(tilt,domeBox,1F),Math.max(offsetY(tilt,hood)+bottom(tilt,hoodBox,hood.yScale),
+                offsetY(tilt,rump)+bottom(tilt,rumpBox,rump.yScale)));
+        float depth=body.y+torso.m21()*spine.z+rim;
+        spine.y=Mth.lerp(tuck,SPINE_Y,(Gait.GROUND-depth)/torso.m11());
+        float support=depth+torso.m11()*spine.y;
 
         // ---- THE HEAD: the nose sweeps and drops (the snuffle); in the ball it slides back under the hood and shrinks ----
         float sweep=Mth.sin(t*.21F+own)*.28F+.18F*Mth.sin(gait*Mth.TWO_PI*2)*drive;
         head.yRot=sweep*(.4F+.6F*sn)*open+.06F*Mth.sin(t*.9F)*peek;
         head.xRot=(.17F*sn+.025F*breath+.02F*Mth.sin(t*.37F+own*2))*open+.30F*tuck*(1-peek);
-        float out=tuck*(1-.9F*peek);
-        head.z=-6F+5.4F*out+.6F*peek*tuck;   // the ball is shorter than the installed one: the peek only has to clear its front plate
+        // Raise the hood before drawing the nose in. The peek leaves room for the next opening step.
+        float retreat=Mth.lerp(peek,tuck*tuck,.75F*tuck);
+        head.z=-6F+5.4F*retreat;
         head.y=-1F+.2F*tuck;
         float hs=1-.3F*tuck*(1-.6F*peek);
         head.xScale=head.yScale=head.zScale=hs;
@@ -167,11 +191,18 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
             Gait.path(foot,phase,WALK.duty(),2*WALK.reach()*drive,stand,CLEAR*drive);
             float fy=Mth.lerp(tuck,foot.down,1.8F);
             float fz=foot.back*(1-tuck)+(fore?.4F:-.4F)*tuck;
-            float length=Mth.sqrt(fy*fy+fz*fz);
-            leg.yScale=length/LEG*(1-.62F*tuck);
             leg.xRot=(float)Math.atan2(fz,fy);
             if(st.onShoulder)leg.xRot+=fore?.26F:-.26F;
             leg.zRot=side*(.10F+.05F*ModelShapes.jitter(i,2))+side*.25F*tuck;
+            // Solve to the toe edge, keeping the hip mounted and the gait's swing clearance.
+            tilt.set(torso).rotateZYX(leg.zRot,leg.yRot,leg.xRot);
+            float edge=body.y+offsetY(torso,leg)+bottom(tilt,pawBoxes[i],0F);
+            float reach=tilt.m11()*LEG;
+            float planted=(Gait.GROUND-foot.clearance-edge)/reach;
+            leg.yScale=Mth.lerp(tuck,planted,.23F);
+            support=Math.max(support,edge+reach*leg.yScale);
         }
+        // As the paws retract, settle the whole body until the quills take its weight.
+        body.y+=Gait.GROUND-support;
     }
 }
