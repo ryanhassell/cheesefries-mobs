@@ -213,6 +213,17 @@ actually told to sit. Vanilla can otherwise sit a pet with an absent owner.
 The release control checks that a pet can still go home after reload when
 the owner is away. A visitor cannot cancel the order.
 
+## Defending a lost nest
+
+A kingfisher struck a fox after its burrow disappeared, another species
+replaced the nest, its only egg went missing, or its last chick died. Two
+calls to stop the defence also cleared a different target. Five of seven
+checks failed. The bird now guards the original position, verifies the
+loaded nest and species, and rechecks the egg or a live chick before
+attacking. It remembers a nearby chick to avoid a new search every tick.
+Cleanup only clears the goal's own target. With the same random seed, both
+an intact clutch and a hatched chick still prompted a defensive strike.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
@@ -225,10 +236,10 @@ classes failed 22 of 25 checks. Another 20 failures were reproduced across
 the subsequent vulture, wolf, scavenger, raccoon and wolverine runs. Five
 more failed in the sable and lynx checks and three in the glider stay checks.
 
-The combined isolated run passed all 61 checks, including those regressions,
-successful hunts, player pickups, reload controls, the existing
-`showersBringCollectibleWorms` test and Fabric's built-in check. Other suites
-were outside this run.
+The 61-check run included the existing `showersBringCollectibleWorms`
+test and Fabric's built-in check. The next isolated run omitted the rain
+test and added the seven nest defence checks. All 67 passed, including the
+five regressions. Other suites were outside these runs.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and
 `fillBiomesFromNoise`. The rain test uses those methods both to set the test

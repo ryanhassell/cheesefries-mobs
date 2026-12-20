@@ -32,6 +32,7 @@ import org.realisticworldgen.fabric.SugarGlider;
 import org.realisticworldgen.fabric.bird.BirdBurrowBlock;
 import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.bird.DefendNestGoal;
 import org.realisticworldgen.fabric.bird.NestClaims;
 import org.realisticworldgen.fabric.bird.NestingGoal;
 import org.realisticworldgen.fabric.mob.ColonyDenGoal;
@@ -116,6 +117,80 @@ public class WildlifeBreedingGameTests {
     @GameTest
     public void vultureDropsOnlyOneRealBone(GameTestHelper helper) {
         AnimalCarryChecks.withStone(helper,AnimalCarryChecks::droppedBone);
+    }
+
+    @GameTest
+    public void kingfisherStopsDefendingRemovedNest(GameTestHelper helper) {nestDefence(helper,"removed");}
+    @GameTest
+    public void kingfisherLeavesOwlNestDefenceToOwls(GameTestHelper helper) {nestDefence(helper,"owl");}
+    @GameTest
+    public void kingfisherStopsDefendingLostEgg(GameTestHelper helper) {nestDefence(helper,"empty");}
+    @GameTest
+    public void kingfisherDefencePreservesNewTarget(GameTestHelper helper) {nestDefence(helper,"target");}
+    @GameTest
+    public void kingfisherDefendsItsOwnEgg(GameTestHelper helper) {nestDefence(helper,"egg");}
+    @GameTest
+    public void kingfisherDefendsHatchedChick(GameTestHelper helper) {nestDefence(helper,"chick");}
+    @GameTest
+    public void kingfisherStopsAfterLosingChick(GameTestHelper helper) {nestDefence(helper,"death");}
+
+    private static void nestDefence(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var nest=helper.absolutePos(new BlockPos(3,3,3));
+        var bank=BirdContent.BIRD_BURROW.defaultBlockState().setValue(BirdBurrowBlock.FACING,Direction.EAST)
+                .setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.KINGFISHER).setValue(BirdBurrowBlock.EGGS,1);
+        level.setBlockAndUpdate(nest,bank);
+        var bird=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);
+        bird.snapTo(Vec3.atBottomCenterOf(nest.east()));
+        bird.setNest(nest);
+        var fox=EntityTypes.FOX.create(level,EntitySpawnReason.NATURAL);
+        fox.snapTo(Vec3.atBottomCenterOf(nest.east(2)));
+        var chick=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);
+        chick.snapTo(bird.position());
+        chick.setAge(-50);
+        var goal=new DefendNestGoal(bird,bird,6,e->e==fox);
+        helper.assertTrue(level.addFreshEntity(fox),"fox beside the nest");
+        try {
+            helper.assertTrue(goal.canUse(),"nest has an egg to defend");
+            goal.start();
+            helper.assertTrue(bird.getTarget()==fox,"defending against the fox");
+            if(change.equals("target")) {
+                var other=EntityTypes.FOX.create(level,EntitySpawnReason.NATURAL);
+                bird.setTarget(other);
+                goal.stop();
+                goal.stop();
+                helper.assertTrue(bird.getTarget()==other,"new target preserved through repeated cleanup");
+            } else {
+                switch(change) {
+                    case "removed"->level.setBlockAndUpdate(nest,Blocks.AIR.defaultBlockState());
+                    case "owl"->level.setBlockAndUpdate(nest,bank.setValue(BirdBurrowBlock.FACING,Direction.UP)
+                            .setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.BURROWING_OWL));
+                    case "empty","chick","death"->{
+                        level.setBlockAndUpdate(nest,bank.setValue(BirdBurrowBlock.EGGS,0));
+                        if(!change.equals("empty"))helper.assertTrue(level.addFreshEntity(chick),"chick at nest");
+                        if(change.equals("death")) {
+                            helper.assertTrue(goal.canContinueToUse(),"live chick defended");
+                            chick.setHealth(0);
+                        }
+                    }
+                    case "egg"->{}
+                    default->throw new IllegalArgumentException(change);
+                }
+                float health=fox.getHealth();
+                bird.getRandom().setSeed(0);
+                goal.tick();
+                if(change.equals("egg")||change.equals("chick")) {
+                    helper.assertTrue(goal.canContinueToUse(),"defence continues");
+                    helper.assertTrue(fox.getHealth()<health,"defender strikes intruder");
+                } else {
+                    helper.assertTrue(fox.getHealth()==health,"no strike after losing the nest or egg");
+                    helper.assertFalse(goal.canContinueToUse(),"defence ended");
+                }
+                goal.stop();
+                helper.assertTrue(bird.getTarget()==null,"intruder released");
+            }
+        } finally {fox.discard();chick.discard();}
+        helper.succeed();
     }
 
     @GameTest
