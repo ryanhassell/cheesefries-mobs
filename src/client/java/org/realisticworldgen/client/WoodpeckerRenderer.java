@@ -32,13 +32,16 @@ public final class WoodpeckerRenderer extends MobRenderer<Woodpecker,WoodpeckerR
         state.grub=Mth.lerp(partialTicks,entity.grubO,entity.grub);
         // The cycles wrap, so lerping across the wrap would flick the wings or the head backwards once a cycle.
         state.beat=BirdAnimations.phase(entity.beatO,entity.beat,partialTicks);
-        state.strike=Math.abs(entity.strike-entity.strikeO)>.5F?entity.strike:Mth.lerp(partialTicks,entity.strikeO,entity.strike);
+        state.strike=strikePhase(entity.strikeO,entity.strike,partialTicks);
         state.chick=entity.isBaby()?1:0;
         state.beg=entity.isBaby()&&entity.working()==Woodpecker.Work.HOLE?entity.phase():0;
         state.individual=MobAnimations.individual(entity.getUUID());
         state.launch=entity.motion.launch(partialTicks);
-        // No shadow on the bark: a shadow is cast on the ground under an animal, and a bird on a trunk is not over it.
-        if(state.clung>.5F||state.hole>.5F) state.shadowRadius=0;
+    }
+
+    static float strikePhase(float before,float after,float partialTicks) {
+        // A drum advances .45 per tick through the wrap. At rest the phase instead eases back by at most .2.
+        return before-after>.5F?BirdAnimations.phase(before,after,partialTicks):Mth.lerp(partialTicks,before,after);
     }
 
     /** BN-12. A chick is drawn at the BABY SCALE the game gives every young mob (half): the model already draws a chick's
@@ -49,6 +52,6 @@ public final class WoodpeckerRenderer extends MobRenderer<Woodpecker,WoodpeckerR
         if(state.isBaby) poseStack.scale(state.ageScale,state.ageScale,state.ageScale);
     }
     @Override protected float getShadowRadius(WoodpeckerRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?state.ageScale:1F);
+        return state.hole>.5F||state.clung>.5F?0:super.getShadowRadius(state);
     }
 }
