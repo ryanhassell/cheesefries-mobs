@@ -1,12 +1,12 @@
 package org.realisticworldgen.client;
 
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.HoldingEntityRenderState;
 
 /** SMALL FAUNA 2.28 (SF2-34 look C r4, installed by SF3 install card SF2-59). What one fennec needs of the entity this frame; the studio
  *  sets every scalar outright, the entity would ease to them. The vanilla fox's own flags (sit, sleep, crouch, pounce, faceplant) are
  *  turned into the 0..1 amounts the model blends by in {@link FennecRenderer#fill}. {@code yRot} and {@code xRot} (the vanilla head
  *  turn, degrees) and {@code walkAnimationPos} and {@code walkAnimationSpeed} are the base class's. */
-public final class FennecRenderState extends LivingEntityRenderState {
+public final class FennecRenderState extends HoldingEntityRenderState {
     /** 0 to 1 from the UUID: puts its head tilt, its ear flicks and its glances out of step with the next fennec. */
     public float individual=.39F;
     /** 0..1 each: sitting (the haunches down, the hind legs folded forward), asleep (the curl), digging (nose down, fore legs scraping),

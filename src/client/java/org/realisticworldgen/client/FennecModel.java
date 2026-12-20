@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -70,6 +71,16 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
         haunch[0]=body.getChild("haunch_l");
         haunch[1]=body.getChild("haunch_r");
         for(int i=0;i<4;i++) leg[i]=body.getChild("leg"+i);
+    }
+
+    /** Follow the animated muzzle, including the kit's larger head and longer snout. */
+    void translateToMouth(PoseStack pose) {
+        rig.translateAndRotate(pose);
+        body.translateAndRotate(pose);
+        neck.translateAndRotate(pose);
+        head.translateAndRotate(pose);
+        snout.translateAndRotate(pose);
+        pose.translate(0F,K/16F,-3F*K/16F);
     }
 
     /** One box given in units and laid at double density; u, v are texels on the skin. */

@@ -1,11 +1,16 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.HoldingEntityRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
@@ -41,6 +46,19 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
 
     public FennecRenderer(EntityRendererProvider.Context context) {
         super(context,new FennecModel(context.bakeLayer(LAYER)),SHADOW);
+        addLayer(new RenderLayer<>(this) {
+            @Override public void submit(PoseStack pose,SubmitNodeCollector collector,int light,FennecRenderState state,
+                                         float yaw,float pitch) {
+                if(state.heldItem.isEmpty()) return;
+                pose.pushPose();
+                getParentModel().translateToMouth(pose);
+                pose.rotateDegrees(Axis.XP,90F);
+                // Cancel the two-pixel lift in a generated item's GROUND transform at the bite point.
+                pose.translate(0F,-2F/16F,0F);
+                state.heldItem.submit(pose,collector,light,OverlayTexture.NO_OVERLAY,state.outlineColor);
+                pose.popPose();
+            }
+        });
     }
 
     /** How far through the pounce a fennec is, 0..1, read off the body: {@code .3} at the end of the crouch (the rump up), {@code .42}
@@ -81,6 +99,7 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
     @Override public FennecRenderState createRenderState() {return new FennecRenderState();}
     @Override public void extractRenderState(Fennec fennec,FennecRenderState state,float partialTicks) {
         super.extractRenderState(fennec,state,partialTicks);
+        HoldingEntityRenderState.extractHoldingEntityRenderState(fennec,state,itemModelResolver);
         fill(state,fennec.isSitting(),fennec.isSleeping(),fennec.isCrouching(),fennec.getCrouchAmount(partialTicks),fennec.isPouncing(),
                 fennec.isFaceplanted(),fennec.onGround(),fennec.getDeltaMovement().y,fennec.dig(),fennec.ears(),fennec.atDen(),
                 fennec.individual());
