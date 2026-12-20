@@ -84,15 +84,30 @@ public final class Maleo extends PerchBird implements SmallFauna {
             playSound(BigFaunaCall.MALEO_WHISTLE.event(),.19F,isBaby()?1.33F:.96F+.08F*random.nextFloat());
     }
     private boolean available() {
-        return isAlive()&&!isBaby()&&!flight().flying()&&onGround()&&rest==0&&partner==null;
+        return readyToPair()&&onGround()&&rest==0&&partner==null;
+    }
+    private boolean readyToPair() {
+        return isAlive()&&!isBaby()&&!isPassenger()&&!flight().flying();
+    }
+    private boolean paired() {
+        return partner!=null&&partner.partner==this&&partner.cock!=cock&&partner.level()==level()
+                &&readyToPair()&&partner.readyToPair()&&distanceToSqr(partner)<400
+                &&level().hasChunkAt(partner.blockPosition());
     }
 
     private final class Watch extends Goal {
         Watch() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
-        @Override public boolean canUse() {return cock&&partner!=null&&partner.isAlive()&&!flight().flying();}
+        @Override public boolean canUse() {
+            if(!cock||partner==null) return false;
+            if(paired()) return true;
+            partner=null;
+            task(Task.FORAGE);
+            return false;
+        }
         @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void stop() {getNavigation().stop();}
         @Override public void tick() {
-            if(partner==null)return;
+            if(!canUse()) {stop();return;}
             if(distanceToSqr(partner)>8) getNavigation().moveTo(partner,1.1);
             else {
                 getNavigation().stop();
@@ -105,6 +120,7 @@ public final class Maleo extends PerchBird implements SmallFauna {
         private BlockPos pit;
         private int ticks,work;
         private Maleo guard;
+        private boolean buried;
         Visit() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canUse() {
@@ -120,16 +136,18 @@ public final class Maleo extends PerchBird implements SmallFauna {
             partner=guard;
             guard.partner=Maleo.this;
             ticks=work=0;
+            buried=false;
             task(Task.APPROACH);
             guard.task(Task.WATCH);
         }
         @Override public boolean canContinueToUse() {
-            return guard!=null&&guard.isAlive()&&guard.partner==Maleo.this&&guard.level()==level()&&distanceToSqr(guard)<400
-                    &&!flight().flying()&&!guard.flight().flying()&&ticks<420&&work<130&&level().hasChunkAt(pit)
+            return guard!=null&&partner==guard&&paired()&&ticks<420&&work<130&&level().hasChunkAt(pit)
+                    &&blockPosition().distSqr(pit)<=16*16
                     &&level().getBlockState(pit).is(MaleoContent.GROUND)
                     &&level().getBlockState(pit).getValue(MaleoNestBlock.STAGE)==0;
         }
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             ticks++;
             if(distanceToSqr(pit.getX()+.5,pit.getY()+1,pit.getZ()+.5)>2.25) {
                 if(ticks%20==1) {
@@ -146,11 +164,12 @@ public final class Maleo extends PerchBird implements SmallFauna {
             work++;
             task(work<88?Task.DIG:Task.COVER);
             if(work%16==1)playSound(net.minecraft.sounds.SoundEvents.GRAVEL.stepSound().orElseThrow().value(),.23F,1.18F);
-            if(work==130&&level() instanceof ServerLevel server) MaleoNestBlock.bury(server,pit);
+            if(work==130&&level() instanceof ServerLevel server) buried=MaleoNestBlock.bury(server,pit);
         }
         @Override public void stop() {
-            rest=work>=130?12000:160;
-            if(guard!=null&&guard.partner==Maleo.this) {
+            if(guard==null)return;
+            rest=buried?12000:160;
+            if(guard.partner==Maleo.this) {
                 guard.partner=null;
                 guard.rest=rest;
                 guard.task(Task.FORAGE);

@@ -10,6 +10,8 @@ public final class FlockRenderState extends LivingEntityRenderState {
     public int count=12,seed,patchSide=BirdFlock.PATCH_MIN;
     /** The flock's unit heading, blocks a tick, and its turn (radians a tick, signed). */
     public float fx,fz=1F,speed,turn;
+    /** Current height blend for puddling butterflies, independent of the return timer. */
+    public float butterflyFlight;
     public Direction face=Direction.UP;
     /** SF2-54: the plumage byte of a species that has two (the snow bunting: 0 winter, 1 breeding); the swiftlet ignores it. */
     public int plumage;

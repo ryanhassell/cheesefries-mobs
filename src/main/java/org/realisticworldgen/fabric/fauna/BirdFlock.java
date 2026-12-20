@@ -214,6 +214,10 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
 
     /** Sends the flock into the air, away from a point (a flush, a hit). Already wheeling, it only wheels longer. */
     public void startWheel(double fromX,double fromZ) {
+        wheelAway(fromX,fromZ);
+    }
+    // A failed approach must leave the route. A species' alarm response can fly to that same roost.
+    private void wheelAway(double fromX,double fromZ) {
         boolean flying=mode()==Mode.WHEEL;
         if(flying) {wheelLeft=Math.max(wheelLeft,WHEEL_MIN/2);return;}
         if(anchor==null) anchor=position();
@@ -243,7 +247,10 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
         return Math.clamp((target-y)*.12,-.1,.1);
     }
     /** The terrain height at a column: the first free block above {@code MOTION_BLOCKING}. A test replaces it. */
-    protected int surfaceAt(int x,int z) {return Heights.free(level(),Heightmap.Types.MOTION_BLOCKING,x,z);}
+    protected int surfaceAt(int x,int z) {
+        if(!level().hasChunkAt(new BlockPos(x,0,z))) return blockPosition().getY()-3;
+        return Heights.free(level(),Heightmap.Types.MOTION_BLOCKING,x,z);
+    }
     private void readGround() {
         double dx=Math.cos(heading),dz=Math.sin(heading);
         int best=Integer.MIN_VALUE;
@@ -262,7 +269,7 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
             heading=approachAngle(heading,Math.atan2(settleAt.z-getZ(),settleAt.x-getX()),.14);
             speed=SETTLE_SPEED;
             // an obstacle on the way (or too long a flight): give the patch up, turn off it and wheel on; a later wheel end picks again
-            if(horizontalCollision||++settleTicks>SETTLE_TIMEOUT) {
+            if(horizontalCollision||++settleTicks>SETTLE_TIMEOUT||!level().hasChunkAt(BlockPos.containing(settleAt))) {
                 if(horizontalCollision) heading+=1.2;
                 settleAt=null;settleTicks=0;
                 wheelLeft=WHEEL_MIN;
@@ -273,7 +280,10 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
                 heading=approachAngle(heading,Math.atan2(anchor.z-getZ(),anchor.x-getX()),.05);
             else heading+=turnRate(seed(),tickCount);
             if(horizontalCollision) heading+=1.2;
-            if(--wheelLeft<=0) onWheelEnd();
+            if(--wheelLeft<=0) {
+                onWheelEnd();
+                if(!isAlive()||mode()!=Mode.WHEEL) return;
+            }
         }
         double band=1.5+((seed()>>>8)&7)*.35;
         double vy;
@@ -284,7 +294,10 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
         } else vy=climb(getY(),groundY,band);
         var v=new Vec3(Math.cos(heading)*speed,vy,Math.sin(heading)*speed);
         flyBy(v);
-        if(settleAt!=null&&Math.hypot(settleAt.x-getX(),settleAt.z-getZ())<1.3&&getY()-settleAt.y<1.2) land(settleAt);
+        if(settleAt!=null&&Math.hypot(settleAt.x-getX(),settleAt.z-getZ())<1.3&&getY()-settleAt.y<1.2) {
+            if(settleAt.y-getY()<1.2&&landable(BlockPos.containing(settleAt))) land(settleAt);
+            else {settleAt=null;settleTicks=0;wheelLeft=WHEEL_MIN;}
+        }
         else if(settleAt==null) {
             // the floor: never below CLEARANCE over the ground the last read found
             double floor=groundY+CLEARANCE;
@@ -321,6 +334,7 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
     /** A good place for a patch: free air to stand in and a floor that holds a bird (not water, not leaves). A test replaces it. */
     protected boolean landable(BlockPos at) {
         var level=level();
+        if(!level.hasChunkAt(at)) return false;
         var below=level.getBlockState(at.below());
         return level.getBlockState(at).getCollisionShape(level,at).isEmpty()&&level.getFluidState(at).isEmpty()
                 &&below.isFaceSturdy(level,at.below(),Direction.UP)&&level.getFluidState(at.below()).isEmpty();
@@ -404,12 +418,30 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
             target=stream.route().get(waypoint);
             to=target.subtract(position());
         }
+        // A departure can point beyond the loaded sky. A landing route must still have a loaded waypoint.
+        if(stream.end()!=End.DISCARD&&!level().hasChunkAt(BlockPos.containing(target))) {
+            wheelAway(getX()+1,getZ());
+            return;
+        }
         var want=to.length()<1e-6?Vec3.ZERO:to.normalize().scale(STREAM_SPEED);
         flyBy(getDeltaMovement().lerp(want,.25));
+    }
+    // Feeding needs a floor. A roost can hang from a ceiling or a wall.
+    private boolean canLand(Stream route) {
+        var at=route.roostAt();
+        if(at==null||!level().hasChunkAt(at)
+                ||position().distanceToSqr(Vec3.atBottomCenterOf(at))>WAYPOINT_REACH*WAYPOINT_REACH) return false;
+        if(route.end()==End.FEED) return landable(at);
+        return route.roostFace()!=null&&level().getFluidState(at).isEmpty()
+                &&level().getBlockState(at).getCollisionShape(level(),at).isEmpty();
     }
     private void finishStream() {
         var done=stream;
         stream=null;
+        if((done.end()==End.FEED||done.end()==End.ROOST)&&!canLand(done)) {
+            wheelAway(getX()+1,getZ());
+            return;
+        }
         switch(done.end()) {
             case FEED->land(Vec3.atBottomCenterOf(done.roostAt()));
             case ROOST->roost(done.roostAt(),done.roostFace());

@@ -102,8 +102,12 @@ public final class EggRaidGoal extends Goal {
     /** Takes the egg from the ledger's point of view: null when the rules refuse, else the nest as it is left (one egg
      *  fewer) with the raid written into the ledger. The world is written by {@link #raid}. */
     public static BlockState take(Raider raider,NestLedger ledger,BlockPos pos,BlockState state,boolean parentSitting,long now) {
+        var next=afterRaid(raider,ledger,pos,state,parentSitting,now);
+        if(next!=null) ledger.raided(pos,now);
+        return next;
+    }
+    private static BlockState afterRaid(Raider raider,NestLedger ledger,BlockPos pos,BlockState state,boolean parentSitting,long now) {
         if(!eligible(raider,ledger.get(pos,now),state,parentSitting,now)) return null;
-        ledger.raided(pos,now);
         return Nests.withEggs(state,Nests.eggs(state)-1);
     }
 
@@ -124,12 +128,19 @@ public final class EggRaidGoal extends Goal {
      *  sounds. False when nothing was taken. */
     public static boolean raid(Mob mob,Raider raider,BlockPos pos) {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
-        if(!(mob.level() instanceof ServerLevel level)) return false;
+        if(!(mob.level() instanceof ServerLevel level)||!mob.isAlive()||mob.isPassenger()
+                ||!NaturalSite.griefing(level)||!level.hasChunkAt(pos)) return false;
+        var centre=Vec3.atCenterOf(pos);
+        double dx=mob.getX()-centre.x,dz=mob.getZ()-centre.z;
+        // Squirrels reach from the bark. Foxes stand beside the nest.
+        if(raider==Raider.SQUIRREL?mob.position().distanceToSqr(centre)>9:
+                dx*dx+dz*dz>REACH*REACH||Math.abs(mob.getY()-centre.y)>REACH_UP) return false;
         long now=level.getGameTime();
         var state=level.getBlockState(pos);
-        var next=take(raider,NestLedger.of(level),pos,state,parentSitting(level,pos),now);
-        if(next==null) return false;
-        level.setBlock(pos,next,3);
+        var ledger=NestLedger.of(level);
+        var next=afterRaid(raider,ledger,pos,state,parentSitting(level,pos),now);
+        if(next==null||!level.setBlock(pos,next,3)) return false;
+        ledger.raided(pos,now);
         NestLedger.touch(level,pos);
         float pitch=raider==Raider.SQUIRREL?1.5F:1.0F;
         level.playSound(null,pos,SoundEvents.TURTLE_EGG_CRACK,SoundSource.NEUTRAL,.8F,pitch);

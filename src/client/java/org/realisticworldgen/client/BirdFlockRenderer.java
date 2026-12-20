@@ -15,6 +15,7 @@ import net.minecraft.world.entity.EntityType;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.BirdFlock;
 import org.realisticworldgen.fabric.fauna.BuntingFlock;
+import org.realisticworldgen.fabric.fauna.ButterflyCloud;
 
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -56,7 +57,13 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
     @Override public void extractRenderState(T entity,FlockRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         float speed=(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo);
-        FlockRenderer.fill(state,entity.mode(),entity.count(),entity.seed(),entity.patchSide(),entity.roostFace(),entity.getYRot(),
+        float yaw=entity.getYRot();
+        state.butterflyFlight=0;
+        if(entity instanceof ButterflyCloud cloud) {
+            state.butterflyFlight=cloud.flightHeight(partialTicks);
+            yaw=cloud.flightHeading(partialTicks);
+        }
+        FlockRenderer.fill(state,entity.mode(),entity.count(),entity.seed(),entity.patchSide(),entity.roostFace(),yaw,
                 Mth.wrapDegrees(entity.getYRot()-entity.yRotO),speed);
         if(entity instanceof org.realisticworldgen.fabric.fauna.MacawFlock parrots) {
             state.perches=parrots.perches();

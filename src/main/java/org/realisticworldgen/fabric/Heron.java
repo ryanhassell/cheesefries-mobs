@@ -391,7 +391,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         @Override public boolean canUse() {
             long now=level().getGameTime();
             if(!visit.due(now)||!ready()) return false;
-            site=visit.find(level(),position(),Spots.Claims.of(level()),getUUID(),now);
+            site=visit.find(level(),position(),Spots.Claims.of(level()),getUUID(),now,HeronShoal.local(Heron.this));
             return site!=null;
         }
         @Override public void start() {

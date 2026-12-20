@@ -13,10 +13,12 @@ import org.realisticworldgen.fabric.bird.BirdLife;
 import org.realisticworldgen.fabric.bird.ForageTrips;
 import org.realisticworldgen.fabric.mob.Spots;
 
-/** RL-33. One heron, one visit to a shallow beside a cluster of real salmon leaps. */
+/** RL-33. Watch a run on planet rivers, or a visible shoal in an ordinary world. */
 final class HeronRun {
     static final int RANGE=20,SCAN=100,REST=600,WALK=320,WATCH=100;
-    record Site(BlockPos leap,BlockPos stand) {}
+    record Site(BlockPos leap,BlockPos stand,HeronShoal.Survey shoal) {
+        Site(BlockPos leap,BlockPos stand) {this(leap,stand,null);}
+    }
 
     private long again,until,check;
     private Site site;
@@ -32,10 +34,14 @@ final class HeronRun {
     boolean watching() {return watching;}
 
     Site find(LevelReader river,Vec3 here,Spots.Claims cells,UUID who,long now) {
+        return find(river,here,cells,who,now,null);
+    }
+
+    Site find(LevelReader river,Vec3 here,Spots.Claims cells,UUID who,long now,HeronShoal.Survey shoal) {
         if(!due(now)) return null;
         again=now+SCAN;
         var from=BlockPos.containing(here);
-        var leap=SalmonRunHotspots.nearest(river,now,from,RANGE);
+        var leap=shoal==null?SalmonRunHotspots.nearest(river,now,from,RANGE):HeronShoal.find(river,here,shoal);
         if(leap==null||from.getY()-leap.getY()<0||from.getY()-leap.getY()>1) return null;
         if(!river.hasChunkAt(leap)||!river.getBlockState(leap).is(Blocks.WATER)) return null;
         // A deeper pool may hold the fish. The bird needs a firm, single-block-deep shelf beside it.
@@ -52,7 +58,7 @@ final class HeronRun {
         int routes=0;
         for(var p:options) {
             if(!standable(river,p)||!open(river,p,pool)) continue;
-            if(lane(river,here,Vec3.atBottomCenterOf(p))) return new Site(leap,p);
+            if(lane(river,here,Vec3.atBottomCenterOf(p))) return new Site(leap,p,shoal);
             if(++routes==4) break;
         }
         return null;
@@ -78,10 +84,13 @@ final class HeronRun {
         Vec3 to=Vec3.atBottomCenterOf(site.stand);
         Vec3 delta=to.subtract(here);
         if(Math.abs(delta.y)>.45||delta.horizontalDistanceSqr()>(RANGE+1)*(RANGE+1)) return false;
-        if(now>=check) {
+        boolean arriving=!watching&&delta.horizontalDistanceSqr()<.35*.35;
+        if(now>=check||arriving&&site.shoal!=null) {
             check=now+20;
             var pool=new BlockPos(site.leap.getX(),site.stand.getY(),site.leap.getZ());
-            if(SalmonRunHotspots.nearest(river,now,site.leap,0)==null||!standable(river,site.stand)
+            boolean present=site.shoal==null?SalmonRunHotspots.nearest(river,now,site.leap,0)!=null
+                    :HeronShoal.remains(river,here,site);
+            if(!present||!standable(river,site.stand)
                     ||!open(river,site.stand,pool)||!river.getBlockState(site.leap).is(Blocks.WATER)
                     ||!claims.refresh(site.stand,BirdLife.SHALLOW,bird,now)
                     ||!claims.refresh(site.stand,ForageTrips.FORAGE,bird,now)) return false;
@@ -90,7 +99,7 @@ final class HeronRun {
         // Stop before a newly placed obstacle, drained cell or chunk edge, even mid-stride.
         Vec3 step=delta.horizontalDistanceSqr()>1?here.add(delta.normalize()):to;
         if(!lane(river,here,step)) return false;
-        if(delta.horizontalDistanceSqr()<.35*.35) {
+        if(arriving) {
             watching=true;
             until=now+WATCH;
         }

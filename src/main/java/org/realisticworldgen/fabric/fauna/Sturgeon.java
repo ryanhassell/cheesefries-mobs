@@ -265,12 +265,17 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
     }
     @Override public void saveToBucketTag(ItemStack stack) {
         super.saveToBucketTag(stack);
-        CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->tag.putFloat("SturgeonScale",getScale()));
+        CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->{
+            tag.putFloat("SturgeonScale",getScale());
+            // Transport ends the route but does not grant another run in the same spring.
+            tag.putBoolean("RanThisYear",run().spawnedThisYear());
+        });
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
         super.loadFromBucketTag(tag);
         float scale=tag.getFloatOr("SturgeonScale",1F);
         if(scale>=SturgeonRules.NORMAL_MIN-1e-3F&&SturgeonRules.bucketable(scale)) setSize(scale);
+        run().spawnedThisYear(tag.getBooleanOr("RanThisYear",false));
     }
     @Override public ItemStack getBucketItemStack() {return new ItemStack(SturgeonContent.BUCKET_OF_STURGEON);}
     /** By scale ({@link SturgeonRules#lootPath}): an old one drops 3 to 5 raw sturgeon (its own table), one of scale 1 or more two

@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
@@ -10,9 +11,10 @@ import net.minecraft.world.phys.Vec3;
 
 /** The entity stays at the patch. The client draws the separate wingbeats and the short alarm flight. */
 public final class ButterflyCloud extends BirdFlock {
-    static final int RETURN=200;
+    static final int RETURN=200,MEADOW_RETURN=60;
     private int settle;
     private boolean patch,started;
+    private final Flight flight=new Flight();
 
     public ButterflyCloud(EntityType<? extends BirdFlock> type,Level level) {
         super(type,level);
@@ -30,10 +32,46 @@ public final class ButterflyCloud extends BirdFlock {
         return ButterflySites.puddle(level,at);
     }
 
+    // One reversible client animation per cloud. The tracked mode and yaw are enough,
+    // including for a viewer who starts tracking while the butterflies are aloft.
+    static final class Flight {
+        private boolean tracked;
+        private float rise,previous,yaw,previousYaw;
+
+        void tick(boolean flying,float heading) {
+            if(!tracked) {
+                rise=flying?1:0;
+                yaw=heading;
+                tracked=true;
+            }
+            previous=rise;
+            previousYaw=yaw;
+            // atan2 can produce signed zero for a due-south alarm.
+            yaw=rise==0?heading:yaw+Math.clamp(Mth.wrapDegrees(heading-yaw),-8F,8F);
+            rise=Mth.approach(rise,flying?1:0,flying?1/14F:1/24F);
+        }
+        float height(float partial) {return Mth.lerp(partial,previous,rise);}
+        float direction(float partial) {return Mth.rotLerp(partial,previousYaw,yaw);}
+    }
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide())flight.tick(mode()==Mode.WHEEL,getYRot());
+    }
+    public float flightHeight(float partial) {
+        return flight.tracked?flight.height(partial):mode()==Mode.WHEEL?1:0;
+    }
+    public float flightHeading(float partial) {
+        return flight.tracked?flight.direction(partial):getYRot();
+    }
+
     private void init(ServerLevel level) {
+        occupy(ButterflySites.puddle(level,blockPosition()));
+    }
+    void occupy(boolean runoff) {
         started=true;
-        patch=ButterflySites.puddle(level,blockPosition());
-        setCount(patch?rollCount(random,12,30):6);
+        patch=runoff;
+        setCount(patch?rollCount(random,12,30):COUNT_MIN);
         if(patch)land(position());
         else roost(blockPosition(),Direction.UP);
         setNoGravity(true);
@@ -41,10 +79,19 @@ public final class ButterflyCloud extends BirdFlock {
     }
 
     @Override public void startWheel(double fromX,double fromZ) {
-        if(!patch)return;
-        if(mode()!=Mode.WHEEL)super.startWheel(fromX,fromZ);
+        if(!started)return;
+        if(mode()!=Mode.WHEEL) {
+            super.startWheel(fromX,fromZ);
+            double dx=getX()-fromX,dz=getZ()-fromZ;
+            if(dx*dx+dz*dz>.0001) {
+                float away=yawOf(dx,dz);
+                setYRot(away);
+                setYBodyRot(away);
+                setYHeadRot(away);
+            }
+        }
         setDeltaMovement(Vec3.ZERO);
-        settle=tickCount+RETURN;
+        settle=tickCount+(patch?RETURN:MEADOW_RETURN);
     }
 
     @Override public void serverStep() {
@@ -53,15 +100,20 @@ public final class ButterflyCloud extends BirdFlock {
         if(tickCount%20!=0)return;
         var at=blockPosition();
         if(!ButterflySites.sunny(server,at)) {discard();return;}
-        if(!patch) {
-            if(stocked()&&tickCount%200==0&&!org.realisticworldgen.fabric.mob.MobSpawns.inBloom(server,at))discard();
+        if(patch) {
+            if(!ButterflySites.crust(server,at)) {discard();return;}
+        } else if(stocked()&&tickCount%200==0&&!org.realisticworldgen.fabric.mob.MobSpawns.inBloom(server,at)) {
+            discard();
             return;
         }
-        if(!ButterflySites.crust(server,at)) {discard();return;}
-        var player=server.getNearestPlayer(this,3);
-        if(player!=null)startWheel(player.getX(),player.getZ());
+        checkVisitor(server.getNearestPlayer(this,3));
+    }
+
+    void checkVisitor(Entity visitor) {
+        if(visitor!=null)startWheel(visitor.getX(),visitor.getZ());
         else if(mode()==Mode.WHEEL&&tickCount>=settle) {
-            land(position());
+            if(patch)land(position());
+            else roost(blockPosition(),Direction.UP);
             setNoGravity(true);
         }
     }

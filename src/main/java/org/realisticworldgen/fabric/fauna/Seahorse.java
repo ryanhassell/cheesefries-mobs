@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -226,8 +227,10 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     public UUID pairId() {return pair;}
     /** Bonds two unbonded seahorses of opposite sex; false when the rule says no. */
     public boolean bond(Seahorse other) {
-        if(other==this||!SeahorseRules.canBond(male(),pair!=null,other.male(),other.pair!=null)) return false;
+        if(other==this||!isAlive()||!other.isAlive()||other.level()!=level()||getUUID().equals(other.getUUID())
+                ||!SeahorseRules.canBond(male(),pair!=null,other.male(),other.pair!=null)) return false;
         pair=other.getUUID();other.pair=getUUID();
+        partnerCache=other;other.partnerCache=this;
         return true;
     }
     /** An unbonded seahorse of the opposite sex within {@code reach} blocks, or null. */
@@ -389,6 +392,17 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
 
     @Override public void onRemoval(RemovalReason reason) {
         if(greeting!=null)greeting.stop();
+        // A captured fish returns with a fresh UUID. Free its loaded mate only on permanent removal,
+        // never during serialization, chunk unload or dimension transfer.
+        if(reason.shouldDestroy()&&getRemovalReason()==reason&&pair!=null&&level() instanceof ServerLevel server) {
+            var current=server.getEntity(getUUID());
+            if((current==null||current==this)&&server.getEntity(pair) instanceof Seahorse mate&&getUUID().equals(mate.pair)) {
+                mate.pair=null;
+                mate.partnerCache=null;
+            }
+            pair=null;
+            partnerCache=null;
+        }
         super.onRemoval(reason);
     }
     public int greetLeft() {return greetLeft;}
@@ -438,12 +452,14 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
         CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->{
             tag.putInt("Variant",variant().ordinal());
             tag.putBoolean("Male",male());
+            tag.putLong("LastGreet",lastGreetDay);
         });
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
         Bucketable.loadDefaultDataFromBucketTag(this,tag);
         setVariant(Variant.values()[Math.clamp(tag.getIntOr("Variant",0),0,Variant.values().length-1)]);
         setMale(tag.getBooleanOr("Male",false));
+        lastGreetDay=tag.getLongOr("LastGreet",Long.MIN_VALUE);
     }
     @Override public ItemStack getBucketItemStack() {return new ItemStack(SeahorseContent.BUCKET_OF_SEAHORSE);}
     @Override public SoundEvent getPickupSound() {return SoundEvents.BUCKET_FILL_FISH;}

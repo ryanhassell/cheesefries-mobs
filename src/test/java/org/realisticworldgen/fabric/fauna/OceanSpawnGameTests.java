@@ -2,10 +2,13 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
@@ -17,6 +20,32 @@ import java.lang.reflect.Proxy;
 /** Force a vanilla ocean biome without changing the saved test biome palette. All water and
  * block queries, including the complete spawn column, still use the real level. */
 public class OceanSpawnGameTests {
+    @GameTest
+    public void sturgeonBucketPreservesCompletedSpringRun(GameTestHelper helper) {
+        var level=helper.getLevel();
+        float spring=.125F,autumn=.625F;
+        for(boolean completed:new boolean[]{false,true}) {
+            var fish=SturgeonContent.STURGEON.create(level,EntitySpawnReason.COMMAND);
+            fish.setSize(.8F);
+            helper.assertTrue(fish.canBePickedUpWithBucket(new ItemStack(Items.WATER_BUCKET)),"small enough to collect");
+            if(completed) fish.run().spawnedThisYear(true);
+            else helper.assertTrue(fish.run().begin(spring,true),"incomplete run started");
+            var bucket=fish.getBucketItemStack();
+            fish.saveToBucketTag(bucket);
+            var released=SturgeonContent.STURGEON.create(level,EntitySpawnReason.BUCKET);
+            released.loadFromBucketTag(bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+            released.setFromBucket(true);
+            var run=released.run();
+            helper.assertTrue(released.getScale()==.8F&&run.stage()==SturgeonRules.Stage.IDLE,"size retained, old route cleared");
+            run.season(spring);
+            helper.assertTrue(run.begin(spring,true)!=completed,"only an unfinished run can restart this spring");
+            run.abort();
+            run.season(autumn);
+            helper.assertTrue(!run.begin(autumn,true)&&run.begin(spring,true),"next spring opens normally");
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void largeCetaceansNeedRoomInVanillaOceans(GameTestHelper helper) {
         var level=helper.getLevel();
