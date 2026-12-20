@@ -63,8 +63,11 @@ public final class Gerenuk extends SavannaGrazer {
             var block=level().getBlockState(pos);
             return block.getFluidState().isEmpty()&&block.getCollisionShape(level(),pos).isEmpty();
         }
+        private boolean freeToBrowse() {
+            return isAlive()&&hurtTime<=0&&!isBaby()&&!isPassenger()&&!isInWater();
+        }
         @Override public boolean canUse() {
-            if(tickCount<next||isBaby()||isInWater()||!onGround())return false;
+            if(tickCount<next||!freeToBrowse()||!onGround())return false;
             next=tickCount+93+random.nextInt(80);
             if(danger(5)!=null)return false;
             double best=65;
@@ -102,12 +105,16 @@ public final class Gerenuk extends SavannaGrazer {
         private double gap() {return distanceToSqr(stand.getX()+.5,stand.getY(),stand.getZ()+.5);}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canContinueToUse() {
-            return tickCount<stop&&!isBaby()&&!isInWater()&&level().hasChunkAt(brace)&&bark(brace)
-                    &&level().getBlockState(leaves).is(BlockTags.LEAVES)&&clear(stand.above(2))
+            return tickCount<stop&&freeToBrowse()&&level().hasChunkAt(brace)&&level().hasChunkAt(stand)&&bark(brace)
+                    &&level().getBlockState(leaves).is(BlockTags.LEAVES)
+                    &&level().getBlockState(stand.below()).isFaceSturdy(level(),stand.below(),Direction.UP)
+                    &&clear(stand)&&clear(stand.above())&&clear(stand.above(2))
                     &&clear(gapCell)&&clear(gapCell.above())
-                    &&(!browsing()||onGround()&&gap()<.08)&&(tickCount%10!=0||danger(5)==null);
+                    &&(!browsing()||onGround()&&gap()<.08);
         }
         @Override public void tick() {
+            if(stop==0)return;
+            if(!canContinueToUse()||tickCount%10==0&&danger(5)!=null) {stop();return;}
             double distance=gap();
             if(distance>3.24||!onGround())return;
             getNavigation().stop();
@@ -130,6 +137,9 @@ public final class Gerenuk extends SavannaGrazer {
             }
         }
         @Override public void stop() {
+            if(stop==0)return;
+            stop=0;
+            stand=brace=leaves=gapCell=null;
             if(browsing())next=tickCount+300+random.nextInt(225);
             getNavigation().stop();
             entityData.set(STRETCH,false);

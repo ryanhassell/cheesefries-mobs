@@ -27,6 +27,121 @@ import org.realisticworldgen.fabric.mob.StalkGoal;
 public final class HuntInterruptionChecks {
     private HuntInterruptionChecks() {}
 
+    public static void pikaRefusesReplacedFlower(GameTestHelper helper) {sprig(helper,"stone");}
+    public static void pikaAbandonsLostCache(GameTestHelper helper) {sprig(helper,"cache");}
+    public static void pikaCannotFinishOnLead(GameTestHelper helper) {sprig(helper,"lead");}
+    public static void pikaStopsWhenHurt(GameTestHelper helper) {sprig(helper,"hurt");}
+    public static void pikaCannotFinishAfterStop(GameTestHelper helper) {sprig(helper,"stop");}
+    public static void pikaKeepsClippedSprig(GameTestHelper helper) {sprig(helper,"carried");}
+
+    private static void sprig(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var home=helper.absolutePos(new BlockPos(3,18,3));
+        var rock=home.east();
+        var flower=home.west();
+        var cells=java.util.List.of(home,rock,home.below(),flower,flower.below());
+        var original=cells.stream().map(level::getBlockState).toList();
+        var pika=PikaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var attacker=EntityTypes.ZOMBIE.create(level,EntitySpawnReason.COMMAND);
+        var goal=pika.getGoalSelector().getAvailableGoals().stream().filter(g->g.getPriority()==2)
+                .findFirst().orElseThrow().getGoal();
+        try {
+            level.setBlock(rock,Blocks.STONE.defaultBlockState(),18);
+            level.setBlock(home.below(),Blocks.STONE.defaultBlockState(),18);
+            level.setBlock(flower.below(),Blocks.DIRT.defaultBlockState(),18);
+            level.setBlock(flower,Blocks.DANDELION.defaultBlockState(),18);
+            pika.snapTo(Vec3.atBottomCenterOf(flower));
+            pika.setOnGround(true);
+            pika.setHealth(2);
+            helper.assertTrue(goal.canUse(),"found a flower and a cache");
+            goal.start();
+            for(int i=0;i<12;i++) {pika.tickCount++;goal.tick();}
+            helper.assertTrue(pika.clipping()&&pika.sprig().isAir(),"about to clip");
+            if(change.equals("stone")) {
+                level.setBlock(flower,Blocks.STONE.defaultBlockState(),18);
+                goal.tick();
+                helper.assertTrue(pika.sprig().isAir(),"replacement cannot become the carried sprig");
+            } else {
+                goal.tick();
+                helper.assertTrue(pika.sprig().is(Blocks.DANDELION),"clipped a sprig");
+                pika.snapTo(Vec3.atBottomCenterOf(home));
+                for(int i=0;i<12;i++) {pika.tickCount++;goal.tick();}
+                switch(change) {
+                    case "cache" -> level.setBlock(rock,Blocks.AIR.defaultBlockState(),18);
+                    case "lead" -> pika.setLeashedTo(attacker,false);
+                    case "hurt" -> helper.assertTrue(pika.hurtServer(level,pika.damageSources().generic(),1),"hurt carrying sprig");
+                    case "stop" -> goal.stop();
+                    case "carried" -> level.setBlock(flower,Blocks.AIR.defaultBlockState(),18);
+                }
+                float before=pika.getHealth();
+                goal.tick();
+                if(change.equals("carried"))helper.assertTrue(pika.getHealth()==before+1,"carried sprig survives loss of rooted plant");
+                else {
+                    helper.assertTrue(pika.getHealth()==before,"interrupted trip cannot heal after "+change);
+                    helper.assertTrue(level.getBlockState(home).isAir(),"no interrupted cache");
+                }
+            }
+            goal.stop();
+            helper.assertTrue(!pika.clipping()&&pika.sprig().isAir(),"carrying pose cleared");
+        } finally {
+            pika.discard();
+            attacker.discard();
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),original.get(i),18);
+        }
+        helper.succeed();
+    }
+
+    public static void gerenukStopsAtMissingLeaves(GameTestHelper helper) {browse(helper,"leaves");}
+    public static void gerenukStopsAtMissingTrunk(GameTestHelper helper) {browse(helper,"trunk");}
+    public static void gerenukStopsAtMissingFloor(GameTestHelper helper) {browse(helper,"floor");}
+    public static void gerenukStopsAtBlockedGap(GameTestHelper helper) {browse(helper,"gap");}
+    public static void gerenukStopsWhenHurt(GameTestHelper helper) {browse(helper,"hurt");}
+    public static void gerenukCannotBrowseAfterStop(GameTestHelper helper) {browse(helper,"stop");}
+    public static void gerenukFinishesValidBite(GameTestHelper helper) {browse(helper,"normal");}
+
+    private static void browse(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var stand=helper.absolutePos(new BlockPos(3,18,3));
+        var trunk=stand.east(2);
+        var leaf=stand.east().above(2);
+        var cells=java.util.List.of(stand.below(),stand.east(),trunk,leaf);
+        var original=cells.stream().map(level::getBlockState).toList();
+        var animal=GerenukContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var goal=animal.getGoalSelector().getAvailableGoals().stream().filter(g->g.getPriority()==6)
+                .findFirst().orElseThrow().getGoal();
+        try {
+            level.setBlock(stand.below(),Blocks.DIRT.defaultBlockState(),18);
+            level.setBlock(trunk,Blocks.ACACIA_LOG.defaultBlockState(),18);
+            level.setBlock(leaf,Blocks.ACACIA_LEAVES.defaultBlockState(),18);
+            animal.snapTo(Vec3.atBottomCenterOf(stand));
+            animal.setOnGround(true);
+            animal.setHealth(10);
+            helper.assertTrue(goal.canUse(),"acacia in reach");
+            goal.start();
+            for(int i=0;i<41;i++) {animal.tickCount++;goal.tick();}
+            helper.assertTrue(animal.browsing()&&animal.getHealth()==10,"braced for the healing bite");
+            switch(change) {
+                case "leaves" -> level.setBlock(leaf,Blocks.AIR.defaultBlockState(),18);
+                case "trunk" -> level.setBlock(trunk,Blocks.AIR.defaultBlockState(),18);
+                case "floor" -> level.setBlock(stand.below(),Blocks.AIR.defaultBlockState(),18);
+                case "gap" -> level.setBlock(stand.east(),Blocks.STONE.defaultBlockState(),18);
+                case "hurt" -> helper.assertTrue(animal.hurtServer(level,animal.damageSources().generic(),1),"hurt mid-browse");
+                case "stop" -> goal.stop();
+            }
+            float before=animal.getHealth();
+            animal.tickCount++;
+            goal.tick();
+            helper.assertTrue(animal.getHealth()==before+(change.equals("normal")?1:0),"bite eligibility after "+change);
+            if(!change.equals("normal"))helper.assertFalse(goal.canContinueToUse(),"interrupted browse over");
+            goal.stop();
+            helper.assertFalse(animal.browsing(),"back on all fours");
+        } finally {
+            animal.discard();
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),original.get(i),18);
+        }
+        helper.succeed();
+    }
+
     public static void dipperIgnoresTickAfterStop(GameTestHelper helper) {bedWalk(helper,"stop");}
     public static void dipperKeepsItsOnlySpot(GameTestHelper helper) {bedWalk(helper,"claim");}
     public static void dipperLeavesRivalSpot(GameTestHelper helper) {bedWalk(helper,"rival");}

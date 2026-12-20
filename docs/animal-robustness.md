@@ -530,6 +530,23 @@ Nine cases failed before the change, including the null pointer. The
 normal dive and return control passed. All 55 checks passed afterward
 in the isolated 26.3 hunting run with Fabric's built-in check.
 
+## Pika harvests and gerenuk bites
+
+On a reduced AI tick, a pika clipped a block of stone that had replaced
+its flower. It could heal and finish the trip after losing its cache,
+being led or injured, or having the goal stopped. It now checks the
+rooted plant until clipping and the cache until delivery. A sprig already
+in its mouth survives removal of the plant.
+
+A gerenuk could heal on bite 42 after its leaves, trunk or supporting
+floor vanished, the reach was blocked, it was hurt or the goal stopped.
+It now rechecks the stance and browsing site before feeding. Both goals
+clear their destinations and ignore late ticks after stopping.
+
+The old classes failed 11 of the 13 new cases. Both successful feeding
+controls passed. The combined 26.3 run passed 67 hunting and foraging
+checks and Fabric's built-in check.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

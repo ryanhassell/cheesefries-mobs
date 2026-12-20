@@ -85,8 +85,11 @@ public final class Pika extends PathfinderMob {
         private boolean returning,done;
         Harvest() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
+        private boolean freeToHarvest() {
+            return isAlive()&&hurtTime<=0&&!isPassenger()&&!isLeashed()&&!isInWater();
+        }
         @Override public boolean canUse() {
-            if(tickCount<ready||!onGround()||isPassenger()||isLeashed()||isInWater())return false;
+            if(tickCount<ready||!onGround()||!freeToHarvest())return false;
             ready=tickCount+93;
             if(Seasons.season(level(),blockPosition())==SeasonCalendar.Season.WINTER)return false;
             home=plant=null;
@@ -109,10 +112,13 @@ public final class Pika extends PathfinderMob {
             navigation.stop();
         }
         @Override public boolean canContinueToUse() {
-            return !done&&tickCount<deadline&&!isPassenger()&&!isLeashed()&&!isInWater()
+            return !done&&tickCount<deadline&&freeToHarvest()
                     &&level().hasChunkAt(home)&&cache(home)&&(returning||level().hasChunkAt(plant)&&flowers(plant));
         }
         @Override public void stop() {
+            if(deadline==0)return;
+            deadline=0;
+            home=plant=null;
             navigation.stop();
             entityData.set(CUT,false);
             entityData.set(SPRIG,Blocks.AIR.defaultBlockState());
@@ -120,7 +126,8 @@ public final class Pika extends PathfinderMob {
         }
         @Override public void tick() {
             // The lightweight goal tick can run once more before the selector calls stop().
-            if(done)return;
+            if(done||deadline==0)return;
+            if(!canContinueToUse()) {stop();return;}
             var target=Vec3.atBottomCenterOf(returning?home:plant);
             var delta=target.subtract(position());
             getLookControl().setLookAt(target.x,target.y+.11,target.z);
