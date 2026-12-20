@@ -14,6 +14,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -428,17 +429,44 @@ public class BearCompanionGameTests {
         helper.succeed();
     }
 
+    private static List<TamableAnimal> pets(GameTestHelper helper) {
+        var level=helper.getLevel();
+        return List.of(BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.COMMAND),
+                BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND),
+                org.realisticworldgen.fabric.fauna.FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.COMMAND));
+    }
+
+    @GameTest
+    public void tamingCannotStrandAPetOnAnotherPlayersLead(GameTestHelper helper) {
+        var at=floor(helper);
+        var keeper=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        keeper.snapTo(at);guest.snapTo(at);
+        for(var pet:pets(helper)) {
+            pet.snapTo(at.add(1,0,0));
+            keeper.setItemInHand(MAIN_HAND,new ItemStack(Items.LEAD));
+            keeper.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(pet.getLeashHolder()==keeper,"wild animal on lead");
+            var meal=pet instanceof BrownBear?Items.SALMON:Items.COOKED_CHICKEN;
+            guest.setItemInHand(MAIN_HAND,new ItemStack(meal));
+            guest.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(!pet.isTame()&&pet.getLeashHolder()==keeper&&guest.getMainHandItem().is(meal),
+                    "guest cannot take ownership while another player leads "+pet.getType());
+            keeper.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertFalse(pet.isLeashed(),"holder can still release the animal");
+            guest.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(pet.isOwnedBy(guest)&&guest.getMainHandItem().isEmpty(),"normal taming after release");
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void anotherPlayerCannotLeadOrUnleashAPet(GameTestHelper helper) {
         var at=floor(helper);
-        var level=helper.getLevel();
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);
         var guest=helper.makeMockPlayer(GameType.SURVIVAL);
         owner.snapTo(at);guest.snapTo(at);
-        for(var pet:List.<net.minecraft.world.entity.TamableAnimal>of(
-                BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.COMMAND),
-                BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND),
-                org.realisticworldgen.fabric.fauna.FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.COMMAND))) {
+        for(var pet:pets(helper)) {
             pet.snapTo(at.add(1,0,0));
             pet.tame(owner);
             guest.setItemInHand(MAIN_HAND,new ItemStack(Items.LEAD));
