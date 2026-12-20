@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.Narwhal;
 import org.realisticworldgen.fabric.RealisticWorldgen;
@@ -23,6 +24,12 @@ public final class NarwhalRenderer extends MobRenderer<Narwhal,NarwhalRenderStat
     public NarwhalRenderer(EntityRendererProvider.Context context) {
         super(context,new NarwhalModel(context.bakeLayer(LAYER)),.7F);
     }
+    // The tusk reaches three blocks forward at rest and rises above the animal at an ice hole.
+    static AABB visibleBounds(AABB box,float size) {return box.inflate(3.25*size);}
+    @Override protected AABB getBoundingBoxForCulling(Narwhal entity,float partialTicks) {
+        return visibleBounds(super.getBoundingBoxForCulling(entity,partialTicks),entity.getScale());
+    }
+
     @Override public Identifier getTextureLocation(NarwhalRenderState state) {return TEXTURE;}
     @Override public NarwhalRenderState createRenderState() {return new NarwhalRenderState();}
     @Override public void extractRenderState(Narwhal entity,NarwhalRenderState state,float partialTicks) {

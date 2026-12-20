@@ -115,7 +115,9 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         // ---- THE DRIVE. A whale's tail goes UP AND DOWN. The wave starts at the shoulders and each part behind
         // reads the SAME curve a few ticks earlier, which is what makes it run backwards down the animal instead of
         // the whole body bending at once.
-        float rate=.10F+.05F*rise;
+        // Fade the travelling wave as the breathing pose takes over. Changing
+        // the rate against lifetime ticks skips whole strokes on older animals.
+        float rate=.10F;
         float wave=Mth.sin(t*rate+own);
         float behind=Mth.sin(MobAnimations.lag(t,TRAIL)*rate+own);
         float wellBehind=Mth.sin(MobAnimations.lag(t,TRAIL*2)*rate+own);
@@ -134,8 +136,8 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         body.xRot+=swing*(stun?.02F:.01F)*Mth.sin(t*.55F+own+.6F);
         body.zRot=(1-rise)*.04F*Mth.sin(t*.07F+own*1.6F)+swing*.03F*Mth.sin(t*.55F+own+.8F);
         // Breathing is a real breath: the barrel swells and empties, slowly, and faster at the surface.
-        float breath=MobAnimations.breathe(t,rise>.5F?.16F:.055F,own);
-        body.yScale=1+(rise>.5F?.035F:.018F)*breath;
+        float breath=Mth.lerp(rise,MobAnimations.breathe(t,.055F,own),MobAnimations.breathe(t,.16F,own));
+        body.yScale=1+Mth.lerp(rise,.018F,.035F)*breath;
 
         // ---- THE WAVE DOWN THE SPINE ----
         mid.xRot=(1-rise)*.10F*behind+rise*.05F*Mth.sin(t*.05F+own);

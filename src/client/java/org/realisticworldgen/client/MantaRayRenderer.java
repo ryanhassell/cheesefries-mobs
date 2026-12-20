@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.MantaRay;
 
@@ -45,6 +46,16 @@ public final class MantaRayRenderer extends AgeableMobRenderer<MantaRay,MantaRay
         return switch(skin) {case CHEVRON_A->CHEVRON_A;case CHEVRON_B->CHEVRON_B;case BLACK->BLACK;};
     }
 
+    static float renderScale(boolean pup,float attribute) {
+        return pup?attribute*(float)MantaRay.PUP_SCALE:attribute;
+    }
+
+    // The tips and whip reach nearly two blocks from the pivot in a flip.
+    static AABB visibleBounds(AABB box,float size) {return box.inflate(2*size);}
+    @Override protected AABB getBoundingBoxForCulling(MantaRay entity,float partialTicks) {
+        return visibleBounds(super.getBoundingBoxForCulling(entity,partialTicks),renderScale(entity.pup(),entity.getScale()));
+    }
+
     @Override public Identifier getTextureLocation(MantaRayRenderState state) {return skinOf(state.skin,state.pup);}
     @Override public MantaRayRenderState createRenderState() {return new MantaRayRenderState();}
 
@@ -60,7 +71,7 @@ public final class MantaRayRenderer extends AgeableMobRenderer<MantaRay,MantaRay
         state.pup=entity.pup();
         state.isBaby=state.pup;
         state.skin=entity.skin();
-        state.scale=state.pup?(float)MantaRay.PUP_SCALE:1F;
+        state.scale=renderScale(state.pup,state.scale);
         int n=MantaRayModel.N;
         float now=entity.tickCount+partialTicks;
         var w=poses.computeIfAbsent(entity,e->start(state.state,state.individual,now));
