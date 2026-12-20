@@ -11,6 +11,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
@@ -53,6 +54,7 @@ public final class RubTreeGoal extends Goal {
     private final double speed;
     /** Whether the animal would rub a tree now: its own mood, gated by the animal. */
     private final BooleanSupplier willing;
+    private BooleanSupplier safe=()->true;
     /** Ticks between visits, measured from the end of the last one. */
     private final int rest;
     private BlockPos tree,stand;
@@ -66,6 +68,9 @@ public final class RubTreeGoal extends Goal {
         setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.LOOK,Goal.Flag.JUMP));
     }
 
+    /** Check safety throughout the visit without rerolling the animal's chance to start one. */
+    public RubTreeGoal whileSafe(BooleanSupplier safe) {this.safe=safe;return this;}
+
     /** Whether it is against the bark right now, rather than walking to it. */
     public boolean atTheTree() {return tree!=null&&stand!=null&&timer>0;}
 
@@ -73,7 +78,7 @@ public final class RubTreeGoal extends Goal {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
         if(mob.level().isClientSide()) return false;
         if(mob.tickCount-last<rest) return false;
-        if(!willing.getAsBoolean()) {last=mob.tickCount-rest+100;return false;}
+        if(!safe.getAsBoolean()||!willing.getAsBoolean()) {last=mob.tickCount-rest+100;return false;}
         var level=mob.level();
         tree=keeps.kept();
         if(tree==null||!tree.closerThan(mob.blockPosition(),companion()?4:FAR)||!trunk(level,tree)) {
@@ -119,7 +124,8 @@ public final class RubTreeGoal extends Goal {
         return mob.onGround()&&mob.blockPosition().equals(feet)&&!mob.isInWater()&&!mob.isPassenger()&&!mob.isVehicle();
     }
     @Override public boolean canContinueToUse() {
-        return tree!=null&&stand!=null&&walking<400&&failed<3&&(timer==0||timer<length)&&trunk(mob.level(),tree)
+        return tree!=null&&stand!=null&&walking<400&&failed<3&&(timer==0||timer<length)
+                &&!LandStock.stocked(mob)&&safe.getAsBoolean()&&trunk(mob.level(),tree)
                 &&standable(stand)&&(timer==0||atStand(stand))&&mob.getLastHurtByMob()==null;
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -187,7 +193,10 @@ public final class RubTreeGoal extends Goal {
     /** A standing trunk: logs, TRUNK tall, rooted in the ground rather than a log lying on it. */
     private static boolean trunk(net.minecraft.world.level.LevelReader level,BlockPos base) {
         if(!level.hasChunkAt(base)) return false;
-        for(int up=0;up<TRUNK;up++) if(!level.getBlockState(base.above(up)).is(BlockTags.LOGS)) return false;
+        for(int up=0;up<TRUNK;up++) {
+            var log=level.getBlockState(base.above(up));
+            if(!log.is(BlockTags.LOGS)||log.getValueOrElse(BlockStateProperties.AXIS,Direction.Axis.Y)!=Direction.Axis.Y) return false;
+        }
         var under=level.getBlockState(base.below());
         return !under.is(BlockTags.LOGS)&&under.isSolid();
     }

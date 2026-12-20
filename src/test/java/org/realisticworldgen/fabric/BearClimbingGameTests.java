@@ -305,6 +305,53 @@ public class BearClimbingGameTests {
     }
 
     @GameTest
+    public void scratchingStopsWhenOwnerLeaves(GameTestHelper helper) {
+        var at=tree(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        for(var type:SPECIES) {
+            var animal=bear(helper,at,type);
+            owner.snapTo(animal.position().add(1,0,0));
+            animal.tame(owner);
+            animal.keep(at.north());
+            var goal=animal.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(RubTreeGoal.class::isInstance).map(RubTreeGoal.class::cast).findFirst().orElseThrow();
+            boolean ready=false;
+            for(int i=0;i<150&&!ready;i++) {
+                animal.tickCount+=100;
+                ready=goal.canUse();
+            }
+            helper.assertTrue(ready,"companion chooses tree with owner nearby");
+            goal.start();
+            goal.tick();
+            helper.assertTrue(goal.atTheTree(),"scratching started");
+            owner.snapTo(animal.position().add(12,0,0));
+            helper.assertFalse(goal.canContinueToUse(),"owner left the tree");
+            goal.tick();
+            helper.assertFalse(goal.atTheTree(),"no late scratch after owner leaves");
+            goal.stop();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void sidewaysLogsAreNotAScratchingTree(GameTestHelper helper) {
+        var at=tree(helper);
+        var trunk=at.north();
+        var animal=bear(helper,at,BrownBearContent.BLACK_BEAR);
+        animal.keep(trunk);
+        var goal=new RubTreeGoal(animal,animal,animal,.85,()->true,0);
+        helper.assertTrue(goal.canUse(),"upright trunk available");
+        goal.start();
+        goal.tick();
+        var beam=Blocks.OAK_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS,Direction.Axis.X);
+        for(int i=0;i<=5;i++) helper.getLevel().setBlockAndUpdate(trunk.above(i),beam);
+        helper.assertFalse(goal.canContinueToUse(),"horizontal beams replaced the trunk");
+        goal.stop();
+        helper.assertFalse(goal.canUse(),"stack of beams is not a standing tree");
+        helper.succeed();
+    }
+
+    @GameTest
     public void scratchingKeepsBarkAndAir(GameTestHelper helper) {
         var at=tree(helper);
         var level=helper.getLevel();

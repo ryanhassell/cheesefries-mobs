@@ -729,8 +729,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 ()->isTame()==companion&&grown()&&honeyRest==0&&waitingForGround==0&&climb.canSeekHoney(),
                 this::ateComb).climbing(climb));
         goalSelector.addGoal(companion?5:9,new RubTreeGoal(this,this,this,.85,
-                ()->grown()&&climb.canSeekHoney()&&(companion?distanceToSqr(getOwner())<16:belly>.3F)
-                        &&random.nextInt(8)==0,2400).onRake(this::scratch));
+                ()->(companion?distanceToSqr(getOwner())<16:belly>.3F)&&random.nextInt(8)==0,2400)
+                .whileSafe(()->isTame()==companion&&grown()&&climb.canSeekHoney()).onRake(this::scratch));
     }
 
     private void ateComb(ItemStack comb) {
