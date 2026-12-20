@@ -20,6 +20,8 @@ public final class SnowMonkeyRenderState extends LivingEntityRenderState {
     public boolean grooming;
     /** Pulled into a ball against the cold. */
     public boolean huddle;
+    /** 0..1 shared rest with an adult or juvenile, eased separately from the troop huddle. */
+    public float warmth;
     /** The troop alarm is up: head high, tail cocked, barking. */
     public boolean alarm;
     /** 0..1 the size of the snowball in a juvenile's hands (0 none). */
