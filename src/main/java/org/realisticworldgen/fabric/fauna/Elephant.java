@@ -69,7 +69,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         FollowLeaderGoal.Follower,DigSeepGoal.Digger,PushTreeGoal.Pusher {
     /** The states of BIG-FAUNA 1.7: idle (ear fan, trunk sway), walk, amble, drink, dig, push, browse, dust, ring, mock charge, sleep (standing).
      *  New values go on the END. */
-    public enum Work {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP,SALT}
+    public enum Work {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP,SALT,SPRAY}
     public enum Voice {RUMBLE,TRUMPET,CALF_SQUEAL,DIG,EAR_FLAP}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.BYTE);
@@ -80,6 +80,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     private static final EntityDataAccessor<Integer> TELL=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SALT_TICK=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Vector3fc> SALT_OFFSET=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> SPRAY_TICK=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> SCOOP=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.BOOLEAN);
 
     // ---------------------------------------------------------------- the numbers
     /** A bull is this much bigger than a cow (SH 3.0 m against 2.5; 2.2 x 3.1). */
@@ -104,6 +106,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     private int alarm,leadIn;
     private boolean leads,charging,ringing;
     private DigSeepGoal seep;
+    ElephantSprayGoal spray;
     private long nextDig,nextPush,hitAt=-1;
     private UUID hitBy;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
@@ -134,6 +137,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         goalSelector.addGoal(3,new PushTreeGoal(this,this,WALK));
         wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).rest(6);
         goalSelector.addGoal(6,new ElephantSaltGoal(this));
+        goalSelector.addGoal(6,spray=new ElephantSprayGoal(this));
         // The matriarch follows no one: the herd strings out behind her.
         follow=new FollowLeaderGoal(this,1.0,FOLLOW,KEEP_BEHIND,220) {
             @Override public boolean canUse() {return !leads&&super.canUse();}
@@ -152,6 +156,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         data.define(TELL,0);
         data.define(SALT_TICK,-1);
         data.define(SALT_OFFSET,new Vector3f());
+        data.define(SPRAY_TICK,-1);
+        data.define(SCOOP,false);
     }
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
@@ -168,6 +174,12 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         entityData.set(SALT_OFFSET,target.subtract(position()).toVector3f());
     }
     void setSaltTick(int tick) {entityData.set(SALT_TICK,tick);}
+    public int sprayTick() {return entityData.get(SPRAY_TICK);}
+    public boolean scooping() {return entityData.get(SCOOP);}
+    void setSpray(int tick,boolean scoop) {
+        entityData.set(SCOOP,scoop);
+        entityData.set(SPRAY_TICK,tick);
+    }
     /** The synced tell counter of the mock charge (0 when none; {@link Tell#winding}, {@link Tell#progress}). */
     public int tellSync() {return entityData.get(TELL);}
     /** 0 to 1 from the UUID: puts the ear fan, the trunk sway and the stride out of step with the next elephant. */
@@ -304,7 +316,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         double speed=getDeltaMovement().horizontalDistance();
         if(speed>WALK_FROM&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
         Work work=workFor(charging||Tell.winding(entityData.get(TELL)),ringing,digTick()>=0,pushTick()>=0,doing,speed);
-        setWork(withSalt(work,saltTick(),isBaby()));
+        work=withSalt(work,saltTick(),isBaby());
+        setWork(work==Work.IDLE&&sprayTick()>=0&&calm()?Work.SPRAY:work);
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

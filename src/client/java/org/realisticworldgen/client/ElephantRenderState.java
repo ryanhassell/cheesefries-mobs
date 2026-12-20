@@ -19,7 +19,7 @@ import org.realisticworldgen.fabric.mob.Tell;
 public final class ElephantRenderState extends LivingEntityRenderState {
     /** Every state the model draws: idle (ear fan, trunk sway), walk, amble, drink (trunk to mouth), dig, push, browse, dust, ring, mock charge
      *  (ears out, trunk up), sleep (standing). */
-    public enum Pose {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP,SALT}
+    public enum Pose {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP,SALT,SPRAY}
     public enum Voice {RUMBLE,TRUMPET,CALF_SQUEAL,DIG,EAR_FLAP}
 
     public Pose pose=Pose.IDLE;
@@ -39,6 +39,8 @@ public final class ElephantRenderState extends LivingEntityRenderState {
     public float digPhase,pushPhase;
     /** Position of the exposed salt relative to the feet, in unscaled model pixels. */
     public float saltTime,saltReach,saltHeight;
+    public float sprayTime;
+    public boolean scoop;
 
     /** Reads the entity: every field of the contract. The ticks of the dig and the push step in whole ticks, so the frame's partial tick is added to them. */
     public void from(Elephant elephant,float partialTicks) {
@@ -46,6 +48,8 @@ public final class ElephantRenderState extends LivingEntityRenderState {
         male=elephant.male();
         pose=Pose.values()[elephant.work().ordinal()];
         if(pose==Pose.SALT) salt(elephant.saltTick(),partialTicks,elephant.saltOffset());
+        sprayTime=pose==Pose.SPRAY?elephant.sprayTick()+Mth.clamp(partialTicks,0F,1F):0;
+        scoop=pose==Pose.SPRAY&&elephant.scooping();
         digTick=elephant.digTick();pushTick=elephant.pushTick();
         digPhase=progress(digTick,DigSeepGoal.DIG_TICKS,partialTicks);
         pushPhase=progress(pushTick,PushTreeGoal.PUSH_TICKS,partialTicks);
