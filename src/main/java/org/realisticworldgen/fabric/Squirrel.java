@@ -566,8 +566,8 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         entityData.set(DOWN,false);
         setPhase(tickCount%5,5);
         if(--chatter<=0) {
-            chatter=22+random.nextInt(30);
-            playSound(AtmosphereContent.voice("squirrel","chatter"),.8F,.95F+random.nextFloat()*.15F);
+            chatter=52+random.nextInt(49);
+            playSound(AtmosphereContent.voice("squirrel","chatter"),.55F,.95F+random.nextFloat()*.15F);
         }
     }
 
@@ -862,7 +862,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
         if(hurt&&isAlive()) {
-            playSound(AtmosphereContent.voice("squirrel","squeak"),1F,1.1F+random.nextFloat()*.15F);
+            // The normal hurt event already plays on impact. Keep the den squeak separate.
             if(inDen&&den!=null) {inDen=false;}
             if(!cling.on()) {
                 var trunk=nearestTrunk(TREE_RUN);
@@ -908,6 +908,6 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         playSound(AtmosphereContent.voice("squirrel","step"),.12F,1.1F+random.nextFloat()*.3F);
     }
     @Override protected float getSoundVolume() {return .6F;}
-    @Override public float getVoicePitch() {return isBaby()?1.4F:1F+random.nextFloat()*.1F;}
+    @Override public float getVoicePitch() {return isBaby()?1.17F:1F+random.nextFloat()*.07F;}
     @Override protected Entity.MovementEmission getMovementEmission() {return Entity.MovementEmission.EVENTS;}
 }

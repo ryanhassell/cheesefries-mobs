@@ -125,7 +125,7 @@ public final class GnawTreeGoal extends Goal {
         // The teeth, on a beat rather than every tick: the sound IS the behaviour at a distance, and R378 hangs the
         // flying chips off the same phase on the client rather than off a clock of its own.
         if(timer%BITE_EVERY==0) level.playSound(null,tree,org.realisticworldgen.fabric.AtmosphereContent.voice("beaver","gnaw"),
-                SoundSource.NEUTRAL,.7F,.92F+mob.getRandom().nextFloat()*.16F);
+                SoundSource.NEUTRAL,.48F,.92F+mob.getRandom().nextFloat()*.16F);
         if(++timer<PASS_TICKS) return;
         timer=0;
         // The pass leaves its mark: a deeper waist and another layer of chips.
