@@ -17,7 +17,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -105,10 +104,7 @@ public final class Vulture extends ForestBird {
         return true;
     }
     private boolean available(ItemEntity item) {
-        return item!=null&&item.isAlive()&&item.level()==level()&&item.onGround()&&!item.hasPickUpDelay()&&item.getItem().is(Items.BONE)
-                &&!item.getItem().has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)
-                &&(!(item.getOwner() instanceof Player owner)||!owner.isAlive()
-                ||owner.distanceToSqr(item)>Meat.OWNER_KEEP*Meat.OWNER_KEEP);
+        return Meat.mayScavenge(item)&&item.level()==level()&&item.onGround()&&item.getItem().is(Items.BONE);
     }
     private static boolean singleBone(ItemStack stack) {
         return stack.is(Items.BONE)&&stack.getCount()==1&&!stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
@@ -200,7 +196,7 @@ public final class Vulture extends ForestBird {
             }
             if(action()==OPEN&&time-opened>=10)entityData.set(STAGE,RETURN);
             if(dropped!=null&&dropped.isAlive()&&dropped.onGround()) {
-                if(dropped.level()==level()&&dropped.blockPosition().below().equals(stone)
+                if(available(dropped)&&dropped.blockPosition().below().equals(stone)
                         &&runway(stone)&&singleBone(dropped.getItem())) {
                     dropped.setItem(new ItemStack(Items.BONE_MEAL,3));
                     dropped.playSound(BigFaunaCall.BEARDED_VULTURE_CRACK.event(),.27F,1);

@@ -149,9 +149,10 @@ public class ScavengeGoal extends Goal {
     private void toTheMeat(ServerLevel level) {
         if(meat==null) return;
         // Eaten, taken, merged or despawned: the next piece of the same kill, if there is one where it lay.
-        if(!Meat.takeable(meat)) {
+        if(meat.level()!=level||!Meat.takeable(meat)) {
             meat=Meat.at(level,spot);
             if(meat==null) return;
+            timer=PICK_UP;
             askOrder=0;
         }
         spot=meat.blockPosition();

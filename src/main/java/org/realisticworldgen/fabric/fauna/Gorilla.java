@@ -120,14 +120,20 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
         }
         return baby;
     }
+    @Override public boolean canCarryYoung() {return !silverback();}
     @Override public boolean willCarry(LivingEntity young) {
-        return young instanceof Gorilla pup&&pup.isBaby()&&!isBaby()&&isAlive()&&!silverback()
+        return young instanceof Gorilla pup&&pup.isBaby()&&!isBaby()&&isAlive()&&canCarryYoung()
                 &&!isInWater()&&!isPassenger()&&(getPassengers().isEmpty()||hasPassenger(pup));
     }
     @Override public UUID parent() {return parent;}
     @Override public void setParent(UUID id) {parent=id;}
     @Override protected boolean canAddPassenger(Entity other) {
         return other instanceof Gorilla pup&&willCarry(pup);
+    }
+    @Override protected void addPassenger(Entity other) {
+        super.addPassenger(other);
+        // Transfers and loading a passenger tree can bypass the child's ride goal.
+        if(!level().isClientSide()&&other instanceof Gorilla pup&&willCarry(pup))pup.setParent(getUUID());
     }
     @Override protected Vec3 getPassengerAttachmentPoint(Entity passenger,EntityDimensions dimensions,float scale) {
         return new Vec3(0,.885*scale,-.23*scale).yRot(-getYRot()*Mth.DEG_TO_RAD);

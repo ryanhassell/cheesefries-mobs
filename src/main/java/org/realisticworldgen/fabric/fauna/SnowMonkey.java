@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -69,7 +70,8 @@ import java.util.UUID;
  *      Each holds a cell of its own ({@link Spots.Claims}), so a troop sits in a ring and never on one block.</li>
  *  <li>SNOWCAP: while it is snowing and the monkey is still, {@link #snow} rises 0..1 over {@link #CAP_TICKS}; it is shaken off the
  *      moment it moves ({@code shake}, ten snow BLOCK particles); it melts when the snow stops ({@link #nextSnow}).</li>
- *  <li>GROOM ({@link GroomGoal}, pairs, 200-600 ticks), HUDDLE ({@link HuddleGoal}) on cold nights out of the water, FORAGE (a cosmetic
+ *  <li>GROOM ({@link GroomGoal}, pairs, 200-600 ticks), HUDDLE (a juvenile tucked beside an adult or the troop's
+ *      {@link HuddleGoal}) on cold nights out of the water, FORAGE (a cosmetic
  *      dig: BLOCK particles of the ground), SNOWBALL (a juvenile on snow rolls a prop up in its hands over 100 ticks, pushes it a few
  *      blocks and drops it: no item, no block), ALARM (a sprinting player within 6: bark, the troop moves off 8 to 12), COO.</li>
  *  </ul>
@@ -85,14 +87,16 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     private static final EntityDataAccessor<Byte> SNOWBALL=SynchedEntityData.defineId(SnowMonkey.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DOING=SynchedEntityData.defineId(SnowMonkey.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> PHASE=SynchedEntityData.defineId(SnowMonkey.class,EntityDataSerializers.FLOAT);
-    /** Huddling, alarmed: two bits the model needs that are not a {@link MobBehaviour.Doing}. */
+    /** Posture flags independent of {@link MobBehaviour.Doing}. */
     private static final EntityDataAccessor<Byte> FLAGS=SynchedEntityData.defineId(SnowMonkey.class,EntityDataSerializers.BYTE);
-    private static final int HUDDLING=1,ALARMED=2;
+    private static final int HUDDLING=1,ALARMED=2,PAIRED=4;
 
     // ---------------------------------------------------------------- the numbers of section 2.33
     public static final double MAX_HEALTH=16,MOVEMENT_SPEED=.24;
     /** The hitbox (2.1): .6 by .8; a juvenile is .6 of it. */
     public static final float WIDTH=.6F,HEIGHT=.8F,SIT_HEIGHT=.6F,BABY_SCALE=.6F;
+    /** Offsets in blocks for the juvenile beside a seated adult, plus the allowed drift. */
+    public static final double PAIR_SIDE=.625,PAIR_FORWARD=.095,PAIR_DRIFT=.020;
     /** Bathing is wanted under this air temperature (C), or in snow. */
     public static final double BATH_BELOW_C=2;
     /** A bath lasts this many ticks; the search reach (blocks) and the wait between two searches that found nothing. */
@@ -129,6 +133,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     private Vec3 alarmFrom;
     private List<SnowMonkey> troop=List.of();
     private SnowMonkey leader;
+    SnowMonkeyWarmthGoal warmth;
 
     public SnowMonkey(EntityType<? extends SnowMonkey> type,Level level) {
         super(type,level);
@@ -356,6 +361,9 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         });
         goalSelector.addGoal(1,new AlarmGoal());
         goalSelector.addGoal(2,new BathGoal());
+        // First chance at a shared seat. A running troop huddle keeps its place.
+        warmth=new SnowMonkeyWarmthGoal(this);
+        goalSelector.addGoal(3,warmth);
         goalSelector.addGoal(3,new HuddleGoal(this,.9,TROOP_READ/2,1.2));
         goalSelector.addGoal(4,new SnowballGoal());
         goalSelector.addGoal(5,new GroomGoal(this,this,GROOM_MIN,GROOM_MAX,120,this::groomable) {
@@ -391,6 +399,13 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     @Override public float chill() {return chill(airC(),night());}
     @Override public boolean canHuddle() {return !bathing&&!isInWater()&&alarmLeft<=0&&night();}
     @Override public void huddling(boolean on) {flag(HUDDLING,on);}
+    void pairHuddle(boolean on) {
+        flag(PAIRED|HUDDLING,on);
+    }
+    boolean freeForPair() {
+        return canHuddle()&&!ballRolling&&bathe()==0&&!isInLove()&&doing()==MobBehaviour.Doing.IDLE
+                &&mind().need()!=Mind.Need.SAFETY;
+    }
 
     /** A walk to a loose spot with a point inside the cell (never the block's centre), through {@link Spots.Approach}. */
     abstract class Walk extends Goal {
@@ -574,6 +589,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     public void raiseAlarm(Vec3 from,boolean bark) {
         if(alarmCool>0||alarmLeft>0) return;
         alarmLeft=ALARM_TICKS;alarmFrom=from;alarmCool=ALARM_COOL;
+        if(warmth!=null) warmth.interrupt();
         if(bark) {
             level().playSound(null,getX(),getY(),getZ(),barkVoice(),net.minecraft.sounds.SoundSource.NEUTRAL,.6F,.95F+random.nextFloat()*.1F);
             for(var m:level().getEntitiesOfClass(SnowMonkey.class,getBoundingBox().inflate(ALARM_HEARD),m->m!=this&&m.isAlive()))
@@ -588,10 +604,14 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         // SF2-61: the client-side ease of the sitting posture (the render contract): bathing, huddling and grooming all sit it down.
         sitO=sit;
         sit+=Math.clamp(Math.max(bathe(),huddle()||grooming()?1F:0F)-sit,-.1F,.1F);
+        warmthO=warmthAmount;
+        boolean paired=(entityData.get(FLAGS)&PAIRED)!=0;
+        warmthAmount+=Math.clamp((paired?1F:0F)-warmthAmount,-.1F,.1F);
         if(level().isClientSide()) return;
         tickOwn();
     }
-    private float sit,sitO;
+    private float sit,sitO,warmthAmount,warmthO;
+    public float warmth(float partialTick) {return Mth.lerp(partialTick,warmthO,warmthAmount);}
     /** 0..1: how far it is sat down (eased over about ten ticks; bathing, huddling or grooming), and last tick's value. */
     public float sit() {return sit;}
     public float sitO() {return sitO;}

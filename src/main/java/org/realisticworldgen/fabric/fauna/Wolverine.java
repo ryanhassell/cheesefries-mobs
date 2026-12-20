@@ -112,7 +112,7 @@ public final class Wolverine extends PathfinderMob implements SmallFauna {
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canUse() {
             if(getTarget()!=null||isInWater()||sated>0||!(level() instanceof ServerLevel server))return false;
-            if(!getMainHandItem().isEmpty())return Meat.is(getMainHandItem());
+            if(!getMainHandItem().isEmpty())return Meat.edible(getMainHandItem());
             if(tickCount<next)return false;
             next=tickCount+35;
             food=Meat.nearest(server,blockPosition(),18,item->Meat.takeable(item)&&Meat.onLand(item));
@@ -120,14 +120,14 @@ public final class Wolverine extends PathfinderMob implements SmallFauna {
         }
         @Override public boolean canContinueToUse() {
             if(finished||!isAlive()||getTarget()!=null||isInWater())return false;
-            if(carried!=null)return getMainHandItem()==carried&&Meat.is(carried);
+            if(carried!=null)return getMainHandItem()==carried&&Meat.edible(carried);
             return getMainHandItem().isEmpty()&&Meat.takeable(food)&&remaining>0;
         }
         @Override public void start() {
             finished=false;
             lifting=0;
             remaining=200;
-            if(Meat.is(getMainHandItem()))beginCarry();
+            if(Meat.edible(getMainHandItem()))beginCarry();
             else act(Activity.TRACK);
         }
         private void beginCarry() {

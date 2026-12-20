@@ -39,6 +39,7 @@ import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.NaturalSite;
 import org.realisticworldgen.fabric.mob.RabbitHunters;
 import org.realisticworldgen.fabric.mob.RestGoal;
 import org.realisticworldgen.fabric.mob.RoamGoal;
@@ -182,7 +183,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         var area=prey.getBoundingBox().inflate(.5);
         var before=level.getEntitiesOfClass(ItemEntity.class,area,i->LynxGoals.eaten(i.getItem().getItem()));
         boolean hit=super.doHurtTarget(level,target);
-        if(hit&&!prey.isAlive()) {
+        if(hit&&!prey.isAlive()&&NaturalSite.griefing(level)) {
             for(var drop:level.getEntitiesOfClass(ItemEntity.class,area,i->LynxGoals.eaten(i.getItem().getItem()))) {
                 if(before.contains(drop)||drop.getOwner()!=null||drop.getItem().getCount()!=1
                         ||!ItemStack.isSameItemSameComponents(drop.getItem(),Items.RABBIT.getDefaultInstance()))continue;
@@ -212,7 +213,8 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         if(--motherLook<=0) {
             motherLook=40;
             mother=null;
-            if(motherId!=null) for(var m:level().getEntitiesOfClass(Lynx.class,getBoundingBox().inflate(24),l->l.getUUID().equals(motherId)&&l.isAlive())) mother=m;
+            if(motherId!=null) for(var m:level().getEntitiesOfClass(Lynx.class,getBoundingBox().inflate(24),
+                    l->l.getUUID().equals(motherId)&&l.isAlive()&&!l.isBaby())) mother=m;
             if(mother==null) {
                 double best=Double.MAX_VALUE;
                 for(var m:level().getEntitiesOfClass(Lynx.class,getBoundingBox().inflate(24),l->!l.isBaby()&&l.isAlive())) {
@@ -221,7 +223,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
                 }
             }
         }
-        if(mother==null||!mother.isAlive()) return null;
+        if(mother==null||!mother.isAlive()||mother.isBaby()||mother.level()!=level()) return null;
         return mother.crouched?null:mother;
     }
 
@@ -346,6 +348,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         lastKillSquirrel=input.getBooleanOr("KillSquirrel",false);
         try {motherId=input.getString("Mother").map(UUID::fromString).orElse(null);}
         catch(IllegalArgumentException malformed) {motherId=null;}
+        mother=null;motherLook=0;
         alarm=0;hissLeft=0;crouched=false;
     }
 

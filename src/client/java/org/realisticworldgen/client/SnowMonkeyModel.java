@@ -168,9 +168,10 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
         if(sit>.001F) {
             save(standPose);
             all.forEach(ModelPart::resetPose);
-            float lean=s.huddle?.55F:s.grooming?.85F:.9F;
+            boolean cold=s.huddle||s.warmth>0&&!s.grooming&&s.bathe==0;
+            float lean=cold?.55F:s.grooming?.85F:.9F;
             sit(lean,breath);
-            if(s.huddle) {
+            if(cold) {
                 arm[0].xRot=-1.15F;arm[1].xRot=-1.05F;
                 arm[0].zRot=-.35F;arm[1].zRot=.35F;
                 fore[0].xRot=-1.0F;fore[1].xRot=-1.15F;
@@ -178,6 +179,7 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
                 float shiver=.012F*Mth.sin(t*1.9F);
                 body.zRot+=shiver;head.zRot+=shiver*2;
                 tail.xRot=-.4F;
+                if(s.warmth>0) shelter(s.isBaby,s.warmth);
                 lidShut=1;
             } else if(s.grooming) {
                 tail.xRot=.75F;
@@ -208,6 +210,11 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
                 p.x=Mth.lerp(sit,standPose[i][5],sitPose[i][5]);
             }
             lidShut*=sit;
+            if(cold&&s.warmth>0) {
+                float lift=.72F*Mth.sin(Mth.PI*s.warmth);
+                arm[0].y-=lift;
+                arm[1].y-=lift;
+            }
             // the overlays that are not blended stay where the stand left them: the cap and the lid are re-applied below
             muzzle.yScale=1;
         }
@@ -227,6 +234,25 @@ public final class SnowMonkeyModel extends EntityModel<SnowMonkeyRenderState> {
         if(lidShut>.02F) {lid.visible=true;lid.yScale=lidShut;}
         // A juvenile has the head of a bigger animal.
         if(s.isBaby) {head.xScale=head.yScale=head.zScale=BABY_HEAD;}
+    }
+
+    /** Both face the same way. The adult uncurls its left arm beside the smaller
+     * barrel while the youngster tucks its chin and leans into that arm. */
+    private void shelter(boolean young,float warmth) {
+        float t=smooth(0,1,warmth);
+        head.yRot=Mth.lerp(t,head.yRot,young?.20F:-.12F);
+        head.zRot+=t*(young?-.12F:.08F);
+        if(young) {
+            body.zRot-=.045F*t;
+            body.y-=.16F*t;
+            head.xRot+=.10F*t;
+        } else {
+            arm[0].xRot=Mth.lerp(t,arm[0].xRot,.68F);
+            // Unfold across the youngster only after the elbow has passed its ear.
+            arm[0].zRot=Mth.lerp(t*t*t,arm[0].zRot,-1.40F);
+            fore[0].xRot=Mth.lerp(t,fore[0].xRot,-.06F);
+            fore[0].zRot=1.45F*t;
+        }
     }
 
     /** Stood on all fours and walking: the diagonal-sequence four-beat solved onto the ground, with the idle's life when it stops. */

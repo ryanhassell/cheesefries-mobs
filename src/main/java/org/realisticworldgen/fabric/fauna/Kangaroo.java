@@ -146,9 +146,15 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
     @Override public PathfinderMob challenger() {return opponent;}
     @Override public UUID parent() {return dam;}
     @Override public void setParent(UUID id) {dam=id;}
+    private Kangaroo knownMother() {
+        if(dam!=null&&level() instanceof ServerLevel server&&server.getEntity(dam) instanceof Kangaroo k
+                &&k.isAlive()&&!k.isBaby()&&k.canCarryYoung())return k;
+        return null;
+    }
     private LivingEntity mother() {
         if(!isBaby()||!(level() instanceof ServerLevel level))return null;
-        if(dam!=null&&level.getEntity(dam) instanceof Kangaroo k&&k.isAlive())return k;
+        var known=knownMother();
+        if(known!=null)return known;
         if((getId()+tickCount)%20>2)return null;
         var best=level.getEntitiesOfClass(Kangaroo.class,getBoundingBox().inflate(15,5,15),
                 k->!k.isBaby()&&!k.male()&&k.isAlive()).stream()
@@ -156,10 +162,12 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         if(best!=null)dam=best.getUUID();
         return best;
     }
+    @Override public boolean canCarryYoung() {return !male();}
     @Override public boolean willCarry(LivingEntity child) {
-        return !male()&&!isBaby()&&child instanceof Kangaroo joey&&joey.isBaby()&&isAlive()
-                &&(joey.dam==null||joey.dam.equals(getUUID()))&&!boxing&&work!=MobBehaviour.Doing.REST
-                &&(alert()||joey.alert())&&!isInWater()&&(getPassengers().isEmpty()||hasPassenger(joey));
+        return canCarryYoung()&&!isBaby()&&child instanceof Kangaroo joey&&joey.isBaby()&&isAlive()
+                &&!boxing&&work!=MobBehaviour.Doing.REST&&(alert()||joey.alert())&&!isInWater()
+                &&(getPassengers().isEmpty()||hasPassenger(joey))
+                &&(joey.dam==null||joey.dam.equals(getUUID())||joey.knownMother()==null);
     }
     @Override protected boolean canAddPassenger(Entity other) {return other instanceof Kangaroo k&&willCarry(k);}
     @Override protected Vec3 getPassengerAttachmentPoint(Entity passenger,EntityDimensions dimensions,float scale) {

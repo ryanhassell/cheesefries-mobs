@@ -34,6 +34,7 @@ public final class SnowMonkeyRenderer extends MobRenderer<SnowMonkey,SnowMonkeyR
         state.groom=Math.clamp(groom,0F,1F);
         state.grooming=grooming;
         state.huddle=huddle;
+        state.warmth=0;
         state.alarm=alarm;
         state.snowball=Math.clamp(snowball,0F,1F);
         state.individual=individual;
@@ -45,6 +46,7 @@ public final class SnowMonkeyRenderer extends MobRenderer<SnowMonkey,SnowMonkeyR
         super.extractRenderState(entity,state,partialTicks);
         fill(state,Mth.lerp(partialTicks,entity.sitO(),entity.sit()),entity.bathe(),entity.snow(),entity.shake(),entity.groom(),
                 entity.grooming(),entity.huddle(),entity.alarm(),entity.snowball(),entity.individual());
+        state.warmth=entity.warmth(partialTicks);
     }
     @Override protected void scale(SnowMonkeyRenderState state,PoseStack pose) {
         super.scale(state,pose);

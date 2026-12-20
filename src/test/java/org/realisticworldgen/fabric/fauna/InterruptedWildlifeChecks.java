@@ -1,0 +1,514 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityProcessor;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.FollowMotherGoal;
+import org.realisticworldgen.fabric.mob.Meat;
+import org.realisticworldgen.fabric.mob.RideParentGoal;
+import org.realisticworldgen.fabric.mob.ScavengeChecks;
+
+/** Scenarios invoked independently in a temporary GameTest world. */
+public final class InterruptedWildlifeChecks {
+    private InterruptedWildlifeChecks() {}
+
+    private static Entity reload(GameTestHelper helper,Entity root) {
+        var level=helper.getLevel();
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(root.save(out),"carrier saved");
+        var in=TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult());
+        var loaded=EntityType.loadEntityRecursive(in,level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
+        helper.assertTrue(loaded!=null&&root.getUUID().equals(loaded.getUUID()),"carrier restored");
+        return loaded;
+    }
+
+    public static void orphanIgnoresSelfLink(GameTestHelper helper) {boarding(helper,"self");}
+    public static void orphanIgnoresDifferentSpecies(GameTestHelper helper) {boarding(helper,"rabbit");}
+    public static void orphanFindsNewCarrier(GameTestHelper helper) {boarding(helper,"missing");}
+    public static void pupWaitsForBusyParent(GameTestHelper helper) {boarding(helper,"busy");}
+    public static void pupStopsForChangedParent(GameTestHelper helper) {boarding(helper,"changed");}
+    public static void leashedPupKeepsLead(GameTestHelper helper) {boarding(helper,"leash");}
+    public static void pupLeavesRemovedParent(GameTestHelper helper) {boarding(helper,"removed");}
+    public static void pupWaitsForDistantParent(GameTestHelper helper) {boarding(helper,"distant");}
+    public static void leashedPupSkipsBoarding(GameTestHelper helper) {boarding(helper,"tethered");}
+
+    private static void boarding(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
+        var pup=OpossumContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var adult=OpossumContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var second=OpossumContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var rabbit=EntityTypes.RABBIT.create(level,EntitySpawnReason.COMMAND);
+        var sibling=OpossumContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        pup.setAge(-500);
+        sibling.setAge(-500);
+        var goal=new RideParentGoal(pup,1.2,12);
+        var entities=java.util.List.of(pup,adult,rabbit,second);
+        try {
+            for(var e:entities) {
+                e.snapTo(at);
+                helper.assertTrue(level.addFreshEntity(e),"animal added");
+            }
+            second.snapTo(at.add(3,0,0));
+            pup.setParent(switch(change) {
+                case "self"->pup.getUUID();
+                case "rabbit"->rabbit.getUUID();
+                case "missing"->java.util.UUID.randomUUID();
+                default->adult.getUUID();
+            });
+            if(change.equals("distant")) {
+                adult.snapTo(at.add(14,0,0));
+                helper.assertTrue(!goal.canUse()&&adult.getUUID().equals(pup.parent()),"wait for parent outside boarding range");
+            } else if(change.equals("tethered")) {
+                pup.setLeashedTo(helper.makeMockPlayer(GameType.SURVIVAL),false);
+                helper.assertTrue(!goal.canUse()&&pup.isLeashed(),"lead prevents boarding");
+            } else if(change.equals("busy")) {
+                sibling.snapTo(at);
+                helper.assertTrue(sibling.startRiding(adult),"other pup already aboard");
+                helper.assertTrue(!goal.canUse()&&adult.getUUID().equals(pup.parent()),"temporary occupancy keeps family");
+            } else {
+                helper.assertTrue(goal.canUse(),"nearby adult available for adoption");
+                goal.start();
+                if(change.equals("changed"))pup.setParent(second.getUUID());
+                if(change.equals("removed"))adult.discard();
+                if(change.equals("leash"))pup.setLeashedTo(helper.makeMockPlayer(GameType.SURVIVAL),false);
+                goal.tick();
+                switch(change) {
+                    case "changed","removed"->helper.assertTrue(!pup.isPassenger()&&!goal.canContinueToUse(),"old ride cancelled");
+                    case "leash"->helper.assertTrue(pup.isLeashed()&&!pup.isPassenger()&&!goal.canContinueToUse(),"lead preserved");
+                    default->helper.assertTrue(pup.getVehicle()==adult&&adult.getUUID().equals(pup.parent()),"orphan adopted");
+                }
+            }
+        } finally {
+            goal.stop();
+            sibling.stopRiding();
+            for(var e:entities)e.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void opossumCarrierNavigates(GameTestHelper helper) {transfer(helper,OpossumContent.TYPE,false);}
+    public static void gorillaCarrierNavigates(GameTestHelper helper) {transfer(helper,GorillaContent.TYPE,false);}
+    public static void opossumTransferReloads(GameTestHelper helper) {transfer(helper,OpossumContent.TYPE,true);}
+    public static void gorillaTransferReloads(GameTestHelper helper) {transfer(helper,GorillaContent.TYPE,true);}
+
+    private static <T extends AgeableMob & RideParentGoal.Young> void transfer(GameTestHelper helper,EntityType<T> type,boolean move) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
+        var pup=type.create(level,EntitySpawnReason.COMMAND);
+        var first=type.create(level,EntitySpawnReason.COMMAND);
+        var next=type.create(level,EntitySpawnReason.COMMAND);
+        for(var e:java.util.List.of(pup,first,next))e.snapTo(at);
+        pup.setAge(-500);
+        pup.setParent(first.getUUID());
+        helper.assertTrue(pup.startRiding(first),"pup aboard");
+        var goal=new RideParentGoal(pup,1.2,12);
+        helper.assertTrue(goal.canUse(),"active parent ride");
+        goal.start();
+        if(move) {
+            helper.assertTrue(pup.startRiding(next,true,false),"transferred to second adult");
+            goal.tick();
+            goal.stop();
+            goal.stop();
+            helper.assertTrue(pup.getVehicle()==next,"replacement ride intact");
+            var restored=reload(helper,next);
+            helper.assertTrue(restored.getFirstPassenger() instanceof RideParentGoal.Young y
+                    &&restored.getUUID().equals(y.parent()),"reloaded child recognises current carrier");
+        } else {
+            goal.tick();
+            helper.assertTrue(first.getControllingPassenger()==null&&pup.getNavigation()!=first.getNavigation(),
+                    "passenger cannot take over the parent's path");
+            goal.stop();
+        }
+        helper.succeed();
+    }
+
+    private static FollowMotherGoal followGoal(AgeableMob child) {
+        return child.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(FollowMotherGoal.class::isInstance).map(FollowMotherGoal.class::cast).findFirst().orElseThrow();
+    }
+
+    public static void kittenResolvesUpdatedMother(GameTestHelper helper) {kitten(helper,true);}
+    public static void kittenIgnoresOwnId(GameTestHelper helper) {kitten(helper,false);}
+
+    private static void kitten(GameTestHelper helper,boolean change) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var young=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        var adult=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        var near=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        young.snapTo(at);
+        young.setAge(-500);
+        adult.snapTo(at.add(8,0,0));
+        near.snapTo(at.add(1,0,0));
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(young.save(out),"kitten saved");
+        var data=out.buildResult();
+        data.putString("Mother",(change?adult:young).getUUID().toString());
+        young.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        var follow=followGoal(young);
+        try {
+            helper.assertTrue(level.addFreshEntity(young)&&level.addFreshEntity(adult),"family in level");
+            helper.assertTrue(follow.canUse(),"kitten found a grown lynx");
+            if(change) {
+                follow.start();
+                follow.stop();
+                helper.assertTrue(level.addFreshEntity(near),"new mother nearby");
+                data.putString("Mother",near.getUUID().toString());
+                young.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+                for(int n=0;n<4;n++)helper.assertFalse(follow.canUse(),"kitten already with the newly loaded mother");
+            }
+        } finally {
+            young.discard();
+            adult.discard();
+            near.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void joeyFollowsAdultAfterReload(GameTestHelper helper) {joey(helper,"self");}
+    public static void joeyFindsMotherAfterReload(GameTestHelper helper) {joey(helper,"male");}
+    public static void orphanedJoeyFindsPouch(GameTestHelper helper) {joey(helper,"gone");}
+    public static void joeyWaitsForOwnMother(GameTestHelper helper) {joey(helper,"busy");}
+    public static void joeyBoardsDuringAlarm(GameTestHelper helper) {joey(helper,"normal");}
+
+    private static void joey(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var baby=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var adult=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var old=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var sibling=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        for(var k:java.util.List.of(baby,adult,old,sibling))k.snapTo(at);
+        baby.setAge(-500);
+        sibling.setAge(-500);
+        boolean follow=change.equals("self")||change.equals("male");
+        old.setMale(follow);
+        if(follow)adult.snapTo(at.add(7,0,0));
+        baby.setParent(switch(change) {
+            case "self"->baby.getUUID();
+            case "normal"->adult.getUUID();
+            default->old.getUUID();
+        });
+        var young=(Kangaroo)reload(helper,baby);
+        try {
+            helper.assertTrue(level.addFreshEntity(young)&&level.addFreshEntity(adult)&&level.addFreshEntity(old),"group loaded");
+            if(follow) {
+                young.tickCount=Math.floorMod(-young.getId(),20);
+                helper.assertTrue(followGoal(young).canUse()&&adult.getUUID().equals(young.parent()),"follow adult female");
+            } else {
+                if(change.equals("gone"))old.discard();
+                if(change.equals("busy"))helper.assertTrue(sibling.startRiding(old,true,false),"pouch occupied");
+                var threat=EntityTypes.ZOMBIE.create(level,EntitySpawnReason.COMMAND);
+                threat.snapTo(at.add(2,0,0));
+                helper.assertTrue(adult.hurtServer(level,level.damageSources().mobAttack(threat),1),"alarm raised");
+                var ride=new RideParentGoal(young,1.35,14);
+                if(change.equals("busy")) {
+                    helper.assertTrue(!ride.canUse()&&old.getUUID().equals(young.parent()),"keep existing mother while busy");
+                } else {
+                    helper.assertTrue(ride.canUse(),"alert joey found a pouch");
+                    ride.start();
+                    ride.tick();
+                    helper.assertTrue(young.getVehicle()==adult&&adult.getUUID().equals(young.parent()),"safe in pouch");
+                    ride.stop();
+                }
+            }
+        } finally {
+            sibling.stopRiding();
+            young.discard();
+            old.discard();
+            adult.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void infantFindsCarrierWhenLinkedToSilverback(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var infant=GorillaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var silverback=GorillaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var mother=GorillaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        infant.snapTo(at);
+        silverback.snapTo(at);
+        mother.snapTo(at);
+        infant.setAge(-500);
+        silverback.setSilverback(true);
+        infant.setParent(silverback.getUUID());
+        var goal=new RideParentGoal(infant,1.2,12);
+        try {
+            helper.assertTrue(level.addFreshEntity(mother)&&level.addFreshEntity(silverback),"troop loaded");
+            helper.assertTrue(goal.canUse(),"adult carrier available");
+            goal.start();
+            goal.tick();
+            helper.assertTrue(infant.getVehicle()==mother&&mother.getUUID().equals(infant.parent()),"mother carries infant");
+        } finally {
+            goal.stop();
+            infant.stopRiding();
+            mother.discard();
+            silverback.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void jacanaShelterReloads(GameTestHelper helper) {shelter(helper,"reload");}
+    public static void jacanaKeepsSmallerSibling(GameTestHelper helper) {shelter(helper,"grown");}
+    public static void jacanaStopsWhenLeashed(GameTestHelper helper) {shelter(helper,"lead");}
+    public static void jacanaDoesNotTakeLeashedChick(GameTestHelper helper) {shelter(helper,"chick");}
+    public static void jacanaCarriesAndReleasesBoth(GameTestHelper helper) {shelter(helper,"normal");}
+
+    private static void shelter(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var adult=JacanaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        adult.snapTo(at);
+        adult.setOnGround(true);
+        var visitor=helper.makeMockPlayer(GameType.SURVIVAL);
+        visitor.snapTo(at.add(3,0,0));
+        var first=JacanaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var second=JacanaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var collect=adult.getGoalSelector().getAvailableGoals().stream().filter(g->g.getPriority()==1)
+                .findFirst().orElseThrow().getGoal();
+        try {
+            helper.assertTrue(level.addFreshEntity(visitor),"survival visitor in world");
+            for(var chick:java.util.List.of(first,second)) {
+                chick.setAge(-500);
+                chick.snapTo(at);
+                helper.assertTrue(level.addFreshEntity(chick),"chick in world");
+            }
+            helper.assertTrue(collect.canUse(),"visitor nearby");
+            collect.start();
+            if(change.equals("lead"))adult.setLeashedTo(visitor,false);
+            if(change.equals("chick"))first.setLeashedTo(visitor,false);
+            collect.tick();
+            if(change.equals("lead")) {
+                helper.assertFalse(adult.isVehicle(),"leashed parent cannot collect chicks");
+            } else if(change.equals("chick")) {
+                helper.assertTrue(first.isLeashed()&&!first.isPassenger()&&second.getVehicle()==adult,"leave tethered chick alone");
+            } else {
+                helper.assertTrue(adult.getPassengers().size()==2,"both chicks under wings");
+                adult.setNoAi(true);
+                if(change.equals("grown")) {
+                    first.setAge(0);
+                    adult.aiStep();
+                    helper.assertTrue(!first.isPassenger()&&second.getVehicle()==adult,"growing up only releases that chick");
+                } else if(change.equals("reload")) {
+                    adult.tickCount+=40;
+                    var copy=(Jacana)reload(helper,adult);
+                    helper.assertTrue(copy.getPassengers().size()==2,"both chick passengers restored");
+                    copy.aiStep();
+                    helper.assertTrue(copy.getPassengers().size()==2,"shelter continues on first loaded tick");
+                    copy.tickCount+=63;
+                    copy.aiStep();
+                    helper.assertTrue(copy.getPassengers().size()==2,"shelter keeps both chicks for the remaining time");
+                    copy.tickCount+=2;
+                    copy.aiStep();
+                    helper.assertFalse(copy.isVehicle(),"remaining shelter time runs out without a new goal");
+                } else {
+                    collect.stop();
+                    helper.assertFalse(first.isPassenger()||second.isPassenger(),"shelter ended");
+                }
+            }
+        } finally {
+            collect.stop();
+            first.discard();
+            second.discard();
+            visitor.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void lynxLeavesRabbitWithRuleOff(GameTestHelper helper) {kill(helper,false);}
+    public static void lynxClaimsFreshRabbit(GameTestHelper helper) {kill(helper,true);}
+
+    private static void kill(GameTestHelper helper,boolean allow) {
+        var level=helper.getLevel();
+        var rules=level.getGameRules();
+        var previous=rules.get(GameRules.MOB_GRIEFING);
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var cat=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        cat.snapTo(at);
+        var rabbit=EntityTypes.RABBIT.create(level,EntitySpawnReason.COMMAND);
+        rabbit.snapTo(at.add(.5,0,0));
+        rabbit.setHealth(1);
+        var area=rabbit.getBoundingBox().inflate(1);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,allow,level.getServer());
+            helper.assertTrue(level.addFreshEntity(rabbit)&&cat.doHurtTarget(level,rabbit)&&!rabbit.isAlive(),"rabbit killed");
+            var drops=level.getEntitiesOfClass(ItemEntity.class,area,item->item.getItem().is(Items.RABBIT));
+            helper.assertTrue(drops.size()==(allow?0:1),"raw rabbit pickup follows mob griefing");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,previous,level.getServer());
+            rabbit.discard();
+            for(var item:level.getEntitiesOfClass(ItemEntity.class,area))item.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void bowerbirdRespectsRule(GameTestHelper helper) {flower(helper,"rule");}
+    public static void bowerbirdRespectsOwner(GameTestHelper helper) {flower(helper,"owner");}
+    public static void bowerbirdRespectsDelay(GameTestHelper helper) {flower(helper,"delay");}
+    public static void bowerbirdRespectsName(GameTestHelper helper) {flower(helper,"name");}
+    public static void bowerbirdMovesLooseFlower(GameTestHelper helper) {flower(helper,"normal");}
+
+    private static void flower(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var rules=level.getGameRules();
+        var previous=rules.get(GameRules.MOB_GRIEFING);
+        var home=helper.absolutePos(new BlockPos(3,4,3));
+        var base=home.below();
+        var old=level.getBlockState(base);
+        var north=level.getBlockState(base.north());
+        var bird=BowerbirdContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var id=bird.getUUID();
+        bird.setUUID(new java.util.UUID(id.getMostSignificantBits(),id.getLeastSignificantBits()&~1L));
+        var centre=Vec3.atBottomCenterOf(home);
+        bird.snapTo(centre);
+        bird.setOnGround(true);
+        var display=bird.displayGoal();
+        var flower=new ItemEntity(level,centre.x,centre.y,centre.z,new ItemStack(Items.CORNFLOWER));
+        try {
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            level.setBlockAndUpdate(base,Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(base.north(),Blocks.DIRT.defaultBlockState());
+            helper.assertTrue(display.canUse(),"avenue ready");
+            display.start();
+            bird.snapTo(centre.add(0,0,-.87));
+            for(int i=0;i<167;i++)display.tick();
+            helper.assertTrue(bird.twigs()==12,"avenue built");
+            flower.setDeltaMovement(Vec3.ZERO);
+            for(int i=0;i<22;i++)flower.tick();
+            flower.snapTo(centre);
+            flower.setOnGround(true);
+            flower.setNoPickUpDelay();
+            flower.setDeltaMovement(Vec3.ZERO);
+            helper.assertTrue(level.addFreshEntity(flower),"loose flower");
+            display.tick();
+            helper.assertTrue(flower.getDeltaMovement().horizontalDistanceSqr()>0,"bird began moving flower");
+            flower.setDeltaMovement(Vec3.ZERO);
+            switch(change) {
+                case "rule"->rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+                case "owner"->{
+                    var player=helper.makeMockPlayer(GameType.SURVIVAL);
+                    player.snapTo(centre);
+                    flower.setThrower(player);
+                }
+                case "name"->flower.getItem().set(DataComponents.CUSTOM_NAME,Component.literal("Keepsake"));
+                case "delay"->flower.setNeverPickUp();
+                case "normal"->{}
+                default->throw new IllegalArgumentException(change);
+            }
+            display.tick();
+            helper.assertTrue((flower.getDeltaMovement().horizontalDistanceSqr()>0)==change.equals("normal"),
+                    "only unprotected flowers can be moved");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,previous,level.getServer());
+            display.stop();
+            flower.discard();
+            level.setBlockAndUpdate(base,old);
+            level.setBlockAndUpdate(base.north(),north);
+        }
+        helper.succeed();
+    }
+
+    public static void wolfStopsForRuleChange(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"rule");}
+    public static void wolfLeavesNamedMeat(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"name");}
+    public static void wolfRespectsReturningOwner(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"owner");}
+    public static void wolfRestartsOnNextItem(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"next");}
+    public static void wolfFinishesOnlyHeldBite(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"eat");}
+    public static void wolfEatsOrdinaryMeat(GameTestHelper helper) {ScavengeChecks.meal(helper,"ordinary");}
+
+    public static void vultureLeavesProtectedBone(GameTestHelper helper) {bone(helper,"collect");}
+    public static void vultureStopsCrackingProtectedBone(GameTestHelper helper) {bone(helper,"impact");}
+    public static void vultureRespectsBoneOwner(GameTestHelper helper) {bone(helper,"owner");}
+    public static void vultureCracksItsOwnBone(GameTestHelper helper) {bone(helper,"crack");}
+
+    private static void bone(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var rules=level.getGameRules();
+        var previous=rules.get(GameRules.MOB_GRIEFING);
+        var stone=helper.absolutePos(new BlockPos(3,18,3));
+        var old=level.getBlockState(stone);
+        var at=Vec3.atBottomCenterOf(stone.above());
+        var bird=VultureContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        bird.snapTo(at);
+        bird.setOnGround(true);
+        bird.setHealth(5);
+        var goal=bird.displayGoal();
+        var bone=new ItemEntity(level,at.x,at.y,at.z,new ItemStack(Items.BONE));
+        bone.setOnGround(true);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            level.setBlockAndUpdate(stone,Blocks.STONE.defaultBlockState());
+            helper.assertTrue(level.addFreshEntity(bone)&&goal.canUse(),"bird found bone and stone");
+            goal.start();
+            if(change.equals("collect"))rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+            goal.tick();
+            if(change.equals("collect")) {
+                helper.assertTrue(bone.isAlive()&&bird.getMainHandItem().isEmpty(),"no bone taken after rule change");
+            } else {
+                helper.assertTrue(bird.action()==Vulture.LIFT&&bone.isRemoved(),"bone collected");
+                bird.snapTo(Vec3.atBottomCenterOf(stone.above(11)));
+                bird.setOnGround(false);
+                goal.tick();
+                bone=level.getEntitiesOfClass(ItemEntity.class,bird.getBoundingBox().inflate(2),
+                        item->item.getItem().is(Items.BONE)).getFirst();
+                bone.snapTo(at);
+                bone.setOnGround(true);
+                bone.setNoPickUpDelay();
+                if(change.equals("impact"))rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+                if(change.equals("owner")) {
+                    var player=helper.makeMockPlayer(GameType.SURVIVAL);
+                    player.snapTo(at);
+                    bone.setThrower(player);
+                }
+                goal.tick();
+                if(change.equals("crack"))helper.assertTrue(bone.getItem().is(Items.BONE_MEAL)&&bird.getHealth()==8,"normal impact");
+                else helper.assertTrue(bone.getItem().is(Items.BONE)&&bird.getHealth()==5,"protected bone intact");
+            }
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,previous,level.getServer());
+            goal.stop();
+            bone.discard();
+            level.setBlockAndUpdate(stone,old);
+        }
+        helper.succeed();
+    }
+
+    public static void wolverineLeavesNewlyNamedFood(GameTestHelper helper) {
+        var animal=WolverineContent.TYPE.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        animal.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3))));
+        var beef=new ItemStack(Items.BEEF);
+        animal.setItemSlot(EquipmentSlot.MAINHAND,beef);
+        var goal=animal.getGoalSelector().getAvailableGoals().stream().filter(g->g.getPriority()==2)
+                .findFirst().orElseThrow().getGoal();
+        helper.assertTrue(goal.canUse(),"carried beef recognised");
+        goal.start();
+        animal.getNavigation().stop();
+        for(int i=0;i<100&&animal.activity()==Wolverine.Activity.CARRY;i++)goal.tick();
+        helper.assertTrue(animal.activity()==Wolverine.Activity.TEAR,"tearing the meat");
+        for(int i=1;i<Meat.EAT_TICKS;i++)goal.tick();
+        beef.set(DataComponents.CUSTOM_NAME,Component.literal("Lunch"));
+        goal.tick();
+        goal.stop();
+        helper.assertTrue(animal.getMainHandItem()==beef&&!goal.canUse(),"named food left alone");
+        helper.succeed();
+    }
+}

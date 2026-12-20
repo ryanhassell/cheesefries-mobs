@@ -22,6 +22,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LandStock;
 
@@ -29,6 +31,7 @@ import org.realisticworldgen.fabric.mob.LandStock;
 public final class Jacana extends Animal {
     private static final EntityDataAccessor<Boolean> FLIGHT=SynchedEntityData.defineId(Jacana.class,EntityDataSerializers.BOOLEAN);
     public float shelter,shelterO,spread,spreadO;
+    private static final int SHELTER_TICKS=104;
     private int releaseAt;
     public Jacana(EntityType<? extends Jacana> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
@@ -57,7 +60,7 @@ public final class Jacana extends Animal {
     // By default a mounted mob takes over the carrier's MOVE and JUMP goals.
     @Override public boolean canControlVehicle() {return !(getVehicle() instanceof Jacana);}
     @Override protected boolean canAddPassenger(Entity e) {
-        return !isBaby()&&!isPassenger()&&!flying()&&getPassengers().size()<2
+        return isAlive()&&!isBaby()&&!isPassenger()&&!isLeashed()&&!flying()&&getPassengers().size()<2
                 &&e instanceof Jacana chick&&chick.isBaby()&&chick.isAlive()&&!chick.isLeashed();
     }
     @Override protected Vec3 getPassengerAttachmentPoint(Entity passenger,EntityDimensions dimensions,float scale) {
@@ -93,8 +96,21 @@ public final class Jacana extends Animal {
             shelter=Mth.approach(shelter,isVehicle()?1:0,.14F);
             spread=Mth.approach(spread,flying()||!isBaby()&&!isVehicle()&&!onGround()
                     &&!isInWater()&&getDeltaMovement().y<-.27?1:0,.19F);
-        } else if(isVehicle()&&(tickCount>=releaseAt||isBaby()||isLeashed()
-                ||getPassengers().stream().anyMatch(p->!(p instanceof Jacana j)||!j.isBaby()||p.isRemoved())))ejectPassengers();
+        } else if(isVehicle()) {
+            if(tickCount>=releaseAt||!isAlive()||isBaby()||isPassenger()||isLeashed())ejectPassengers();
+            else for(var p:getPassengers()) {
+                if(!(p instanceof Jacana chick)||!chick.isBaby()||!chick.isAlive()||chick.isLeashed())p.stopRiding();
+            }
+        }
+    }
+    @Override protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        if(isVehicle()&&releaseAt>tickCount)out.putInt("ShelterTicks",releaseAt-tickCount);
+    }
+    @Override protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        // Passengers reload independently of the escape goal. Keep its remaining timeout bounded.
+        releaseAt=tickCount+Math.clamp(in.getIntOr("ShelterTicks",0),0,SHELTER_TICKS);
     }
     private void face(Vec3 to) {
         setYRot((float)(Mth.atan2(to.z,to.x)*Mth.RAD_TO_DEG)-90);
@@ -120,11 +136,11 @@ public final class Jacana extends Animal {
             age=0;
             away=position().subtract(visitor.position()).multiply(1,0,1).normalize();
             if(away.lengthSqr()<.1)away=new Vec3(0,0,1);
-            releaseAt=tickCount+104;
+            releaseAt=tickCount+SHELTER_TICKS;
             playSound(BigFaunaCall.AFRICAN_JACANA_HUDDLE.event(),.19F,.98F);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
-        @Override public boolean canContinueToUse() {return !isPassenger()&&!isLeashed()&&age<100;}
+        @Override public boolean canContinueToUse() {return isAlive()&&!isBaby()&&!isPassenger()&&!isLeashed()&&age<100;}
         @Override public void stop() {
             navigation.stop();
             entityData.set(FLIGHT,false);
@@ -133,6 +149,7 @@ public final class Jacana extends Animal {
             visitor=null;
         }
         @Override public void tick() {
+            if(!canContinueToUse())return;
             if(++age<24) {
                 if(age%3!=1)return;
                 for(var chick:level().getEntitiesOfClass(Jacana.class,getBoundingBox().inflate(4,2,4),

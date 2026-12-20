@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -39,9 +40,8 @@ import java.util.function.Predicate;
  *  own meats. A tag, so a datapack or another mod can add to it.
  *
  *  <h2>Whose it is</h2>
- *  A scavenger takes a piece under VANILLA's own rules and no others ({@link #takeable}): never one still inside its
- *  pick-up delay, which is the two seconds after a player throws something, and never one a player who dropped it is
- *  still standing over ({@link #OWNER_KEEP}). A wolf does not rob you.
+ *  Ground pickup needs mob griefing enabled. Scavengers leave named food, delayed pickups and items a player
+ *  just dropped nearby alone ({@link #OWNER_KEEP}).
  *
  *  <h2>Cheap</h2>
  *  Every meat item loaded on this mod's planet is kept in a small index per level, added when the item loads and dropped
@@ -63,6 +63,8 @@ public final class Meat {
     public static final TagKey<Item> TAG=TagKey.create(Registries.ITEM,Identifier.fromNamespaceAndPath("realistic_worldgen","meat"));
     /** Whether a stack is meat. */
     public static boolean is(ItemStack stack) {return !stack.isEmpty()&&stack.is(TAG);}
+    /** A carried meal can be finished even if further ground pickups have been disabled. */
+    public static boolean edible(ItemStack stack) {return is(stack)&&!stack.has(DataComponents.CUSTOM_NAME);}
     /** Whether an item on the ground is meat that is still there. */
     public static boolean lying(ItemEntity item) {return item!=null&&item.isAlive()&&is(item.getItem());}
 
@@ -73,8 +75,13 @@ public final class Meat {
      *  player who dropped it is standing over it. Everything a scavenger goes to is asked this, so "a wolf does not rob
      *  you" is one rule in one place rather than a clause in four goals. */
     public static boolean takeable(ItemEntity item) {
-        if(!lying(item)||item.hasPickUpDelay()) return false;
-        return !(item.getOwner() instanceof Player owner)||!owner.isAlive()
+        return mayScavenge(item)&&is(item.getItem());
+    }
+    /** Applies to ground items a wild animal takes, breaks or moves, including bones and flowers. */
+    public static boolean mayScavenge(ItemEntity item) {
+        if(item==null||!item.isAlive()||item.hasPickUpDelay()||item.getItem().has(DataComponents.CUSTOM_NAME)
+                ||!(item.level() instanceof ServerLevel level)||!NaturalSite.griefing(level))return false;
+        return !(item.getOwner() instanceof Player owner)||!owner.isAlive()||owner.level()!=level
                 ||owner.distanceToSqr(item)>OWNER_KEEP*OWNER_KEEP;
     }
 
@@ -162,7 +169,7 @@ public final class Meat {
     /** ONE PIECE OFF THE STACK, for {@code eater} to carry in its mouth: one item taken off what lies there, the rest
      *  left on the ground, and the stack gone when it is empty. Empty where there is nothing it may have. */
     public static ItemStack take(ItemEntity meat,Entity eater) {
-        if(!takeable(meat)) return ItemStack.EMPTY;
+        if(!takeable(meat)||eater.level()!=meat.level()||!eater.isAlive()) return ItemStack.EMPTY;
         var lying=meat.getItem();
         var piece=lying.copyWithCount(1);
         // Told BEFORE the stack is touched, so the watcher still has the piece where it lay: the pecking order is a

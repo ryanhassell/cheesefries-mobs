@@ -6,8 +6,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -237,10 +237,10 @@ public class FreshwaterMussel extends Crawler {
         var t=terrain();
         return t.liquid(blockPosition().getX(),blockPosition().getY(),blockPosition().getZ());
     }
-    /** Where the pearl goes: the player's inventory, at their feet if it is full. */
+    /** Where the pearl goes: the player's inventory, nearby if it is full. */
     protected void givePearl(Player player) {
         var stack=new ItemStack(FreshwaterMusselContent.FRESHWATER_PEARL);
-        if(!player.getInventory().add(stack)&&level() instanceof ServerLevel server) player.spawnAtLocation(server,stack);
+        player.getInventory().placeItemBackInInventory(stack,true,Prediction.SERVER_ONLY);
     }
 
     // ---------------------------------------------------------------- one tick
@@ -335,6 +335,7 @@ public class FreshwaterMussel extends Crawler {
     }
     /** The opening: the pearl at the kind's rate, then the shell is empty and gone. */
     public void openedBy(Player player) {
+        if(!isAlive()||level().isClientSide()) return;
         if(pearlRoll(kind(),rng())) givePearl(player);
         discard();
     }

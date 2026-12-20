@@ -18,7 +18,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import org.realisticworldgen.fabric.BeaverLodgeVentBlock;
 import org.realisticworldgen.fabric.CaveWaterLife;
+import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.StreamLife;
+import org.realisticworldgen.fabric.SugarGlider;
 import org.realisticworldgen.fabric.mob.TradeRatGoal;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -200,6 +202,220 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    private static void fillPack(net.minecraft.world.entity.player.Player player) {
+        for(int i=0;i<Inventory.INVENTORY_SIZE;i++) player.getInventory().setItem(i,new ItemStack(Items.STONE,64));
+    }
+
+    @GameTest public void oneMusselCannotPayTwoPlayers(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var a=helper.makeMockPlayer(GameType.SURVIVAL);
+        var b=helper.makeMockPlayer(GameType.SURVIVAL);
+        a.snapTo(center(helper));
+        b.snapTo(center(helper));
+        var shell=FreshwaterMusselContent.FRESHWATER_MUSSEL.create(level,EntitySpawnReason.COMMAND);
+        shell.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(shell),"mussel present");
+        shell.skipAttackInteraction(a);
+        helper.assertTrue(shell.withdrawn()&&shell.isAlive(),"first hit clamps");
+        // Same winning roll on each attempt so a duplicate payout cannot hide behind the odds.
+        shell.rng().setSeed(0);
+        shell.skipAttackInteraction(a);
+        var pearl=FreshwaterMusselContent.FRESHWATER_PEARL;
+        helper.assertTrue(!shell.isAlive()&&a.getInventory().countItem(pearl)==1,"second hit opens and pays");
+        shell.rng().setSeed(0);
+        shell.skipAttackInteraction(b);
+        helper.assertTrue(b.getInventory().countItem(pearl)==0,"discarded shell paid another player");
+        helper.succeed();
+    }
+
+    @GameTest public void musselPaysFullCreativePack(GameTestHelper helper) {
+        collectPearl(helper,GameType.CREATIVE);
+    }
+    @GameTest public void musselPaysFullSurvivalPack(GameTestHelper helper) {
+        collectPearl(helper,GameType.SURVIVAL);
+    }
+    private void collectPearl(GameTestHelper helper,GameType mode) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        fillPack(player);
+        var shell=FreshwaterMusselContent.FRESHWATER_MUSSEL.create(level,EntitySpawnReason.COMMAND);
+        shell.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(shell),"mussel present");
+        shell.withdraw(20);
+        shell.rng().setSeed(0);
+        shell.skipAttackInteraction(player);
+        var pearl=FreshwaterMusselContent.FRESHWATER_PEARL;
+        var drops=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3),e->e.getItem().is(pearl));
+        helper.assertTrue(!shell.isAlive()&&drops.size()==1&&drops.getFirst().getItem().getCount()==1,
+                "pearls beside player with a full pack="+drops.size());
+        helper.succeed();
+    }
+
+    @GameTest public void moleCrabPaysFullCreativePack(GameTestHelper helper) {
+        collectCrab(helper,GameType.CREATIVE);
+    }
+    @GameTest public void moleCrabPaysFullSurvivalPack(GameTestHelper helper) {
+        collectCrab(helper,GameType.SURVIVAL);
+    }
+    private void collectCrab(GameTestHelper helper,GameType mode) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        fillPack(player);
+        var crab=MoleCrabContent.MOLE_CRAB.create(level,EntitySpawnReason.COMMAND);
+        crab.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(crab),"mole crab present");
+        helper.assertTrue(player.interactOn(crab,InteractionHand.OFF_HAND,Vec3.ZERO).consumesAction(),"crab picked up");
+        var drops=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3),e->e.getItem().is(MoleCrabContent.MOLE_CRAB_ITEM));
+        helper.assertTrue(!crab.isAlive()&&drops.size()==1&&drops.getFirst().getItem().getCount()==1,
+                "crabs beside player with a full pack="+drops.size());
+        helper.succeed();
+    }
+
+    private SugarGlider glider(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pet=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+        pet.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(pet),"glider present");
+        return pet;
+    }
+
+    @GameTest public void gliderTamingRespectsAnotherPlayersLead(GameTestHelper helper) {
+        var pet=glider(helper);
+        var holder=helper.makeMockServerPlayerInLevel();
+        holder.setGameMode(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        holder.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        var hand=InteractionHand.MAIN_HAND;
+        pet.setLeashedTo(holder,false);
+        guest.setItemInHand(hand,new ItemStack(Items.APPLE,6));
+        for(int i=0;i<6;i++) guest.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(!pet.isTame()&&pet.trust()==0&&guest.getMainHandItem().getCount()==6&&pet.getLeashHolder()==holder,
+                "guest claimed="+pet.isOwnedBy(guest)+" fruit left="+guest.getMainHandItem().getCount());
+        holder.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertFalse(pet.isLeashed(),"holder released lead");
+        holder.setItemInHand(hand,new ItemStack(Items.APPLE,6));
+        for(int i=0;i<5;i++) holder.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertFalse(pet.isTame(),"five meals still wild");
+        holder.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(pet.isTame()&&pet.isOwnedBy(holder)&&holder.getMainHandItem().isEmpty(),"sixth meal tames");
+        var restored=(SugarGlider)reload(helper,pet);
+        helper.assertTrue(restored.isTame()&&restored.isOwnedBy(holder)&&restored.getOwnerReference().matches(holder),
+                "the loaded glider resolves its owner and saved UUID");
+        helper.succeed();
+    }
+
+    @GameTest public void gliderEatsOffhandFruitBeforeStay(GameTestHelper helper) {
+        var pet=glider(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        pet.tame(owner);
+        owner.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.APPLE,2));
+        if(!owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction())
+            owner.interactOn(pet,InteractionHand.OFF_HAND,Vec3.ZERO);
+        helper.assertTrue(!pet.isOrderedToSit()&&owner.getOffhandItem().getCount()==1,
+                "sit="+pet.isOrderedToSit()+" fruit left="+owner.getOffhandItem().getCount());
+        owner.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+        owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(pet.isOrderedToSit(),"empty main hand still orders stay");
+        owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertFalse(pet.isOrderedToSit(),"second command releases stay");
+        helper.succeed();
+    }
+
+    @GameTest public void emptyOffhandCannotToggleGliderStay(GameTestHelper helper) {
+        var pet=glider(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        pet.tame(owner);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.STICK));
+        if(!owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction())
+            owner.interactOn(pet,InteractionHand.OFF_HAND,Vec3.ZERO);
+        helper.assertFalse(pet.isOrderedToSit(),"empty offhand overrode main hand");
+        helper.succeed();
+    }
+
+    @GameTest public void guestCannotLeadAwayATameGlider(GameTestHelper helper) {
+        gliderLead(helper,false);
+    }
+    @GameTest public void guestCannotCutTheGliderOwnersLead(GameTestHelper helper) {
+        gliderLead(helper,true);
+    }
+    private void gliderLead(GameTestHelper helper,boolean cut) {
+        var pet=glider(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        pet.tame(owner);
+        var hand=InteractionHand.MAIN_HAND;
+        var tool=cut?Items.SHEARS:Items.LEAD;
+        if(cut) pet.setLeashedTo(owner,false);
+        guest.setItemInHand(hand,new ItemStack(tool));
+        guest.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(pet.getLeashHolder()==(cut?owner:null)&&guest.getMainHandItem().is(tool)
+                &&guest.getMainHandItem().getDamageValue()==0,
+                "guest changed pet's lead, held by guest="+(pet.getLeashHolder()==guest)+" tool="+guest.getMainHandItem());
+        owner.setItemInHand(hand,new ItemStack(tool));
+        owner.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(pet.getLeashHolder()==(cut?null:owner),"owner can still manage the lead");
+        helper.succeed();
+    }
+
+    @GameTest public void gliderReturnsLastHoneyBottle(GameTestHelper helper) {
+        gliderHoney(helper,InteractionHand.OFF_HAND,1,GameType.SURVIVAL);
+    }
+    @GameTest public void gliderReturnsStackedHoneyBottle(GameTestHelper helper) {
+        gliderHoney(helper,InteractionHand.MAIN_HAND,2,GameType.SURVIVAL);
+    }
+    @GameTest public void gliderCreativeHoneyKeepsBottle(GameTestHelper helper) {
+        gliderHoney(helper,InteractionHand.MAIN_HAND,2,GameType.CREATIVE);
+    }
+    private void gliderHoney(GameTestHelper helper,InteractionHand hand,int count,GameType mode) {
+        var pet=glider(helper);
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        fillPack(player);
+        player.setItemInHand(hand,new ItemStack(Items.HONEY_BOTTLE,count));
+        player.interactOn(pet,hand,Vec3.ZERO);
+        int honey=player.getInventory().countItem(Items.HONEY_BOTTLE);
+        int glass=player.getInventory().countItem(Items.GLASS_BOTTLE);
+        int dropped=helper.getLevel().getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3)).stream()
+                .map(ItemEntity::getItem).filter(s->s.is(Items.GLASS_BOTTLE)).mapToInt(ItemStack::getCount).sum();
+        int used=player.hasInfiniteMaterials()?0:1;
+        helper.assertTrue(pet.trust()>0&&honey==count-used&&glass+dropped==used
+                &&(count!=1||player.getItemInHand(hand).is(Items.GLASS_BOTTLE)),
+                "honey="+honey+" glass="+glass+" dropped="+dropped);
+        helper.succeed();
+    }
+
+    @GameTest public void wormFullCreativePack(GameTestHelper helper) { collectWorm(helper,GameType.CREATIVE); }
+    @GameTest public void wormFullSurvivalPack(GameTestHelper helper) { collectWorm(helper,GameType.SURVIVAL); }
+
+    private void collectWorm(GameTestHelper helper,GameType mode) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        fillPack(player);
+        var worm=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.COMMAND);
+        worm.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(worm),"worm present");
+        var hand=InteractionHand.OFF_HAND;
+        helper.assertTrue(player.interactOn(worm,hand,Vec3.ZERO).consumesAction(),"worm picked up");
+        helper.assertFalse(worm.interact(player,hand,Vec3.ZERO).consumesAction(),"pickup cannot repeat");
+        var drops=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3),
+                e->e.getItem().is(SmallFaunaContent.EARTHWORM_ITEM));
+        helper.assertTrue(!worm.isAlive()&&drops.size()==1&&drops.getFirst().getItem().getCount()==1,
+                "one worm delivered with a full pack, drops="+drops.size());
+        helper.succeed();
+    }
+
     @GameTest public void olmStackFullInventory(GameTestHelper helper) {
         collectMucus(helper,InteractionHand.MAIN_HAND,2,true,GameType.SURVIVAL);
     }
@@ -219,7 +435,7 @@ public class FormLifecycleGameTests {
         player.setGameMode(mode);
         player.snapTo(center(helper));
         var inv=player.getInventory();
-        if(full) for(int i=0;i<Inventory.INVENTORY_SIZE;i++) inv.setItem(i,new ItemStack(Items.STONE,64));
+        if(full) fillPack(player);
         player.setItemInHand(hand,new ItemStack(Items.GLASS_BOTTLE,count));
         var olm=CaveWaterLife.CAVE_OLM.create(level,EntitySpawnReason.COMMAND);
         olm.snapTo(center(helper).add(0,0,1));
@@ -427,6 +643,35 @@ public class FormLifecycleGameTests {
         }
         helper.assertTrue(chests==1&&diamonds==7,"chests "+chests+" diamonds "+diamonds);
         restored.discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aGuestCannotTameTheYakOnAnotherPlayersLead(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var holder=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        holder.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        var hand=InteractionHand.MAIN_HAND;
+        var yak=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        yak.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(yak),"wild yak present");
+        yak.setLeashedTo(holder,false);
+        guest.setItemInHand(hand,new ItemStack(Items.WHEAT,2));
+        yak.getRandom().setSeed(0);
+        guest.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(!yak.isTamed()&&yak.getLeashHolder()==holder&&guest.getMainHandItem().getCount()==2,
+                "guest tamed="+yak.isTamed()+" wheat="+guest.getMainHandItem().getCount());
+        holder.setItemInHand(hand,new ItemStack(Items.WHEAT,2));
+        // Vanilla consumes the holder's first click to undo the lead before mobInteract.
+        holder.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(!yak.isLeashed()&&holder.getMainHandItem().getCount()==2,"release preserves wheat");
+        yak.getRandom().setSeed(0);
+        holder.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(yak.isTamed()&&holder.getMainHandItem().getCount()==1,"holder can tame with one successful roll");
+        var restored=(Yak)reload(helper,yak);
+        helper.assertTrue(restored.isTamed()&&restored.getOwnerReference().matches(holder),"holder remains owner after reload");
         helper.succeed();
     }
 
