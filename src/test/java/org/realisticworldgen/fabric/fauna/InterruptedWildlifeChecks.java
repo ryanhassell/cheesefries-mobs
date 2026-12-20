@@ -194,7 +194,7 @@ public final class InterruptedWildlifeChecks {
 
     private static void joey(GameTestHelper helper,String change) {
         var level=helper.getLevel();
-        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,32,3)));
         var baby=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
         var adult=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
         var old=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
@@ -204,7 +204,9 @@ public final class InterruptedWildlifeChecks {
         sibling.setAge(-500);
         boolean follow=change.equals("self")||change.equals("male");
         old.setMale(follow);
-        if(follow)adult.snapTo(at.add(7,0,0));
+        // Keep the family in the same tracked chunk for every test origin.
+        adult.setMale(false);
+        if(follow)adult.snapTo(at.add(((int)Math.floor(at.x)&15)<8?7:-7,0,0));
         baby.setParent(switch(change) {
             case "self"->baby.getUUID();
             case "normal"->adult.getUUID();

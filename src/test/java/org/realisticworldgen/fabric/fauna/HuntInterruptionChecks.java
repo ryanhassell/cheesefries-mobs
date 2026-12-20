@@ -46,7 +46,10 @@ public final class HuntInterruptionChecks {
         var claims=Spots.Claims.of(level);
         var rival=java.util.UUID.randomUUID();
         long now=level.getGameTime();
+        // A reused GameTest world can enter the birds' sleeping hours.
+        long originalClock=level.getDefaultClockTime();
         try {
+            helper.setTime(6000);
             level.setBlock(flower.below(),Blocks.DIRT.defaultBlockState(),18);
             level.setBlock(flower,Blocks.DANDELION.defaultBlockState(),18);
             bird.snapTo(Vec3.atCenterOf(flower));
@@ -79,6 +82,7 @@ public final class HuntInterruptionChecks {
             helper.assertTrue(claims.holders(flower,FlowerVisit.CLAIM,null,now)==(change.equals("rival")?1:0),
                     "only the visiting bird's claim released");
         } finally {
+            helper.setTime(originalClock);
             claims.releaseAll(bird.getUUID());
             claims.releaseAll(rival);
             bird.discard();

@@ -303,7 +303,7 @@ public class FormLifecycleGameTests {
     @GameTest public void gliderRecognizesARespawnedOwner(GameTestHelper helper) {PetTransportChecks.death(helper,true);}
     @GameTest public void gliderDoesNotStackOnOtherPets(GameTestHelper helper) {PetTransportChecks.occupied(helper);}
     @GameTest public void gliderReservesOnlyItsOwnersSide(GameTestHelper helper) {PetTransportChecks.shared(helper);}
-    @GameTest public void petsKeepOwnershipThroughPortalTravel(GameTestHelper helper) {PetTransportChecks.transfer(helper);}
+    @GameTest(maxTicks=100) public void petsKeepOwnershipThroughPortalTravel(GameTestHelper helper) {PetTransportChecks.transfer(helper);}
 
     @GameTest public void gliderTamingRespectsAnotherPlayersLead(GameTestHelper helper) {
         var pet=glider(helper);

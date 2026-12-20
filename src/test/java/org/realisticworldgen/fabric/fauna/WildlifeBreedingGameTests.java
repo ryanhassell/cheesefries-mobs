@@ -407,36 +407,42 @@ public class WildlifeBreedingGameTests {
     @GameTest
     public void owlRechecksPreyDuringItsDrop(GameTestHelper helper) {
         var level=helper.getLevel();
-        var at=helper.absolutePos(new BlockPos(3,3,3));
-        level.setBlockAndUpdate(at.below(),Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(at.below().east(),Blocks.STONE.defaultBlockState());
-        for(boolean leaving:new boolean[]{false,true}) {
-            var bird=FaunaTwoContent.BURROWING_OWL.create(level,EntitySpawnReason.NATURAL);
-            bird.snapTo(Vec3.atBottomCenterOf(at));
-            bird.setOnGround(true);
-            bird.getGoalSelector().removeAllGoals(goal->true);
-            bird.relieved();
-            bird.tickCount=HoverDropRules.SCAN_EVERY;
-            var worm=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.NATURAL);
-            worm.snapTo(Vec3.atBottomCenterOf(at.east()));
-            helper.assertTrue(level.addFreshEntity(worm),"worm in reach");
-            try {
-                for(int i=0;i<5&&bird.hoverPoint()==null;i++) {
-                    bird.tickCount++;bird.aiStep();bird.flight().stop();
+        long originalClock=level.getDefaultClockTime();
+        try {
+            helper.setTime(6000);
+            var at=helper.absolutePos(new BlockPos(3,3,3));
+            level.setBlockAndUpdate(at.below(),Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(at.below().east(),Blocks.STONE.defaultBlockState());
+            for(boolean leaving:new boolean[]{false,true}) {
+                var bird=FaunaTwoContent.BURROWING_OWL.create(level,EntitySpawnReason.NATURAL);
+                bird.snapTo(Vec3.atBottomCenterOf(at));
+                bird.setOnGround(true);
+                bird.getGoalSelector().removeAllGoals(goal->true);
+                bird.relieved();
+                bird.tickCount=HoverDropRules.SCAN_EVERY;
+                var worm=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.NATURAL);
+                worm.snapTo(Vec3.atBottomCenterOf(at.east()));
+                helper.assertTrue(level.addFreshEntity(worm),"worm in reach");
+                try {
+                    for(int i=0;i<5&&bird.hoverPoint()==null;i++) {
+                        bird.tickCount++;bird.aiStep();bird.flight().stop();
+                    }
+                    helper.assertTrue(bird.hoverPoint()!=null,"owl hovering over a worm");
+                    for(int i=0;i<=HoverDropRules.HOVER_HOLD_MOST&&bird.hoverPoint()!=null;i++) {
+                        bird.tickCount++;bird.aiStep();
+                    }
+                    helper.assertTrue(bird.hoverPoint()==null&&worm.isAlive(),"drop started");
+                    if(leaving)worm.leave();
+                    for(int i=0;i<HoverDropRules.DROP_MOST;i++) {bird.tickCount++;bird.aiStep();}
+                    if(leaving)helper.assertTrue(worm.isAlive(),"owl spares a worm that started leaving");
+                    else helper.assertTrue(worm.isRemoved(),"owl caught the available worm");
+                } finally {
+                    Spots.Claims.of(level).release(at.east(),HoverDropRules.CLAIM_PREY,bird.getUUID());
+                    if(!worm.isRemoved())worm.discard();
                 }
-                helper.assertTrue(bird.hoverPoint()!=null,"owl hovering over a worm");
-                for(int i=0;i<=HoverDropRules.HOVER_HOLD_MOST&&bird.hoverPoint()!=null;i++) {
-                    bird.tickCount++;bird.aiStep();
-                }
-                helper.assertTrue(bird.hoverPoint()==null&&worm.isAlive(),"drop started");
-                if(leaving)worm.leave();
-                for(int i=0;i<HoverDropRules.DROP_MOST;i++) {bird.tickCount++;bird.aiStep();}
-                if(leaving)helper.assertTrue(worm.isAlive(),"owl spares a worm that started leaving");
-                else helper.assertTrue(worm.isRemoved(),"owl caught the available worm");
-            } finally {
-                Spots.Claims.of(level).release(at.east(),HoverDropRules.CLAIM_PREY,bird.getUUID());
-                if(!worm.isRemoved())worm.discard();
             }
+        } finally {
+            helper.setTime(originalClock);
         }
         helper.succeed();
     }
@@ -536,48 +542,61 @@ public class WildlifeBreedingGameTests {
     @GameTest
     public void kingfisherChecksTheFishAtSplashdown(GameTestHelper helper) {
         var level=helper.getLevel();
-        var perch=helper.absolutePos(new BlockPos(3,4,3));
+        // Isolate the capped prey scan and flush radius from adjacent mock players and mobs.
+        var perch=helper.absolutePos(new BlockPos(3,184,3));
         var water=perch.below(2).east();
-        level.setBlockAndUpdate(perch.below(),Blocks.STONE.defaultBlockState());
-        var claims=Spots.Claims.of(level);
-        for(String change:new String[]{"wild","named","dry","riding"}) {
-            level.setBlockAndUpdate(water,Blocks.WATER.defaultBlockState());
-            var fish=SculpinContent.SCULPIN.create(level,EntitySpawnReason.NATURAL);
-            fish.getAttribute(Attributes.SCALE).setBaseValue(.75);
-            fish.snapTo(Vec3.atBottomCenterOf(water));
-            fish.setNoAi(true);
-            helper.assertTrue(level.addFreshEntity(fish),"sculpin added");
-            var bird=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.COMMAND);
-            try {
-                fish.tick();
-                fish.snapTo(Vec3.atCenterOf(water));
-                bird.snapTo(Vec3.atBottomCenterOf(perch));
-                bird.setOnGround(true);
-                bird.getGoalSelector().removeAllGoals(goal->true);
-                bird.relieved();
-                bird.tickCount=PlungeRules.SCAN_EVERY;
-                bird.getRandom().setSeed(43);
-                for(int i=0;i<3&&claims.free(water,PlungeRules.CLAIM,fish.getUUID(),1,level.getGameTime());i++) {
-                    bird.tickCount++;bird.aiStep();
-                }
-                helper.assertFalse(claims.free(water,PlungeRules.CLAIM,fish.getUUID(),1,level.getGameTime()),"dive started "+change);
-                switch(change) {
-                    case "named"->fish.setCustomName(Component.literal("Pebble"));
-                    case "dry"->level.setBlockAndUpdate(water,Blocks.AIR.defaultBlockState());
-                    case "riding"->{
-                        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
-                        boat.snapTo(fish.position());
-                        helper.assertTrue(fish.startRiding(boat,true,false),"sculpin in boat");
+        var previousWater=level.getBlockState(water);
+        var previousBank=level.getBlockState(perch.below());
+        helper.assertTrue(previousWater.isAir()&&previousBank.isAir(),"clear dive fixture");
+        // A reused GameTest world can enter the birds' sleeping hours.
+        long originalClock=level.getDefaultClockTime();
+        try {
+            helper.setTime(6000);
+            level.setBlockAndUpdate(perch.below(),Blocks.STONE.defaultBlockState());
+            var claims=Spots.Claims.of(level);
+            for(String change:new String[]{"wild","named","dry","riding"}) {
+                level.setBlockAndUpdate(water,Blocks.WATER.defaultBlockState());
+                var fish=SculpinContent.SCULPIN.create(level,EntitySpawnReason.NATURAL);
+                fish.getAttribute(Attributes.SCALE).setBaseValue(.75);
+                fish.snapTo(Vec3.atBottomCenterOf(water));
+                fish.setNoAi(true);
+                helper.assertTrue(level.addFreshEntity(fish),"sculpin added");
+                var bird=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.COMMAND);
+                try {
+                    fish.tick();
+                    fish.snapTo(Vec3.atCenterOf(water));
+                    bird.snapTo(Vec3.atBottomCenterOf(perch));
+                    bird.setOnGround(true);
+                    bird.getGoalSelector().removeAllGoals(goal->true);
+                    bird.relieved();
+                    bird.tickCount=PlungeRules.SCAN_EVERY;
+                    bird.getRandom().setSeed(43);
+                    for(int i=0;i<3&&claims.free(water,PlungeRules.CLAIM,fish.getUUID(),1,level.getGameTime());i++) {
+                        bird.tickCount++;bird.aiStep();
                     }
+                    helper.assertFalse(claims.free(water,PlungeRules.CLAIM,fish.getUUID(),1,level.getGameTime()),"dive started "+change);
+                    switch(change) {
+                        case "named"->fish.setCustomName(Component.literal("Pebble"));
+                        case "dry"->level.setBlockAndUpdate(water,Blocks.AIR.defaultBlockState());
+                        case "riding"->{
+                            var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+                            boat.snapTo(fish.position());
+                            helper.assertTrue(fish.startRiding(boat,true,false),"sculpin in boat");
+                        }
+                    }
+                    for(int i=0;i<PlungeRules.DIVE_MOST;i++) {bird.tickCount++;bird.aiStep();}
+                    helper.assertTrue(claims.free(water,PlungeRules.CLAIM,fish.getUUID(),1,level.getGameTime()),"dive released its claim");
+                    if(change.equals("wild"))helper.assertTrue(bird.carrying()&&fish.isRemoved(),"control dive caught the sculpin");
+                    else helper.assertTrue(!bird.carrying()&&fish.isAlive(),"abandoned "+change+" fish");
+                } finally {
+                    claims.release(water,PlungeRules.CLAIM,bird.getUUID());
+                    if(!fish.isRemoved())fish.discard();
                 }
-                for(int i=0;i<PlungeRules.DIVE_MOST;i++) {bird.tickCount++;bird.aiStep();}
-                helper.assertTrue(claims.free(water,PlungeRules.CLAIM,fish.getUUID(),1,level.getGameTime()),"dive released its claim");
-                if(change.equals("wild"))helper.assertTrue(bird.carrying()&&fish.isRemoved(),"control dive caught the sculpin");
-                else helper.assertTrue(!bird.carrying()&&fish.isAlive(),"abandoned "+change+" fish");
-            } finally {
-                claims.release(water,PlungeRules.CLAIM,bird.getUUID());
-                if(!fish.isRemoved())fish.discard();
             }
+        } finally {
+            helper.setTime(originalClock);
+            level.setBlock(water,previousWater,18);
+            level.setBlock(perch.below(),previousBank,18);
         }
         helper.succeed();
     }

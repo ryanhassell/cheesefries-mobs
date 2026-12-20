@@ -195,13 +195,25 @@ public class ManateeGrazeGameTests {
             for(int i=0;i<180&&cow.pose()!=Manatee.Pose.GRAZE;i++) meadow.step();
             helper.assertTrue(cow.pose()==Manatee.Pose.GRAZE,"adult on the bed");
             cow.setAirSupply((int)(cow.getMaxAirSupply()*.55));
-            boolean rising=false;
+            boolean rising=false,refilled=false;
+            int held=0;
             for(int i=0;i<165;i++) {
                 meadow.step();
                 if(cow.pose()==Manatee.Pose.RISE) rising=true;
-                if(cow.pose()==Manatee.Pose.BREATHE&&cow.getAirSupply()==cow.getMaxAirSupply()) break;
+                // Air refills before the goal selector runs. On the final refill tick the
+                // selector may already have released BREATHE, depending on the entity ID.
+                if(cow.pose()==Manatee.Pose.BREATHE) {
+                    helper.assertTrue(rising&&!cow.isUnderWater(),"breath after rising above the surface");
+                    held++;
+                }
+                if(cow.getAirSupply()==cow.getMaxAirSupply()&&held>0&&!cow.isUnderWater()) {
+                    refilled=true;
+                    break;
+                }
+                if(cow.pose()!=Manatee.Pose.BREATHE) held=0;
             }
-            helper.assertTrue(rising&&cow.pose()==Manatee.Pose.BREATHE&&!cow.isUnderWater(),"held a real breath, rising "+rising+" pose "+cow.pose()+" air left "+cow.getAirSupply()+" at "+cow.position()+" meadow "+meadow.floor);
+            helper.assertTrue(rising&&refilled&&held>=org.realisticworldgen.fabric.mob.DiveRhythm.BREATH_MIN,
+                    "held an uninterrupted surface breath for "+held+" ticks until full, pose "+cow.pose());
             helper.assertTrue(cow.getAirSupply()==cow.getMaxAirSupply(),"refilled from the reserve");
         }
         helper.succeed();

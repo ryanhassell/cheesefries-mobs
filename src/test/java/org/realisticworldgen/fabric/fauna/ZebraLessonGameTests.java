@@ -15,7 +15,10 @@ public class ZebraLessonGameTests {
         var z=PlainsZebraContent.TYPE.create(level,EntitySpawnReason.COMMAND);
         z.setBaby(foal);
         z.setSilent(true);
-        z.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,2,3))).add(foal?2.5:0,0,0));
+        z.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,2,3))).add(foal?2.0:-.5,0,0));
+        // An entity spawns with a random head yaw. Body control turns a stationary
+        // animal towards it, moving the muzzle outside the intended test lane.
+        z.setYHeadRot(0);
         z.setYRot(0);
         z.yBodyRot=0;
         z.move(MoverType.SELF,new Vec3(0,-.08,0));
@@ -53,14 +56,14 @@ public class ZebraLessonGameTests {
         demo.start();
         h.runAfterDelay(10,()->h.assertTrue(adult.grazing()&&!young.grazing(),"pause before copying"));
         h.runAfterDelay(22,()->{
-            h.assertTrue(young.grazing(),"the foal's own selector starts the lesson");
+            h.assertTrue(young.grazing(),"the foal's own selector starts the lesson, yaw "+young.yBodyRot+" position "+young.position()+" ticks "+young.tickCount+" adult "+adult.grazing());
             // A clear solid obstruction preserves the light level on the grass below.
-            h.setBlock(5,2,4,Blocks.GLASS);
+            h.setBlock(4,2,4,Blocks.GLASS);
             h.assertFalse(copy.canContinueToUse(),"solid block in muzzle path interrupts the lesson");
         });
         h.runAfterDelay(26,()->{
             h.assertTrue(adult.grazing()&&!young.grazing(),"only the obstructed foal stops grazing");
-            h.assertTrue(h.getBlockState(new BlockPos(5,1,4)).is(Blocks.GRASS_BLOCK),"no grass consumed");
+            h.assertTrue(h.getBlockState(new BlockPos(4,1,4)).is(Blocks.GRASS_BLOCK),"no grass consumed");
             demo.stop();
             adult.discard();
             young.discard();
