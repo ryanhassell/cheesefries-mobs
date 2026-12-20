@@ -22,6 +22,9 @@ import net.minecraft.world.phys.AABB;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.BrownBear;
 import org.realisticworldgen.fabric.RealisticWorldgen;
@@ -49,8 +52,15 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"black_bear"),"main");
     public static final ModelLayerLocation BLACK_CUB=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"black_bear"),"cub");
-    private static final Identifier BLACK_SKIN=skin("black_bear"),BLACK_SLEEP=skin("black_bear_sleep"),
-            YOUNG=skin("black_bear_cub"),YOUNG_SLEEP=skin("black_bear_cub_sleep");
+    private static final Identifier[][][] COATS={
+            {{TEXTURE,SLEEPING,CUB_TEXTURE,CUB_SLEEPING},skins("brown_bear","_1"),skins("brown_bear","_2")},
+            {skins("black_bear",""),skins("black_bear","_1"),skins("black_bear","_2")}
+    };
+
+    private static Identifier[] skins(String species,String suffix) {
+        return new Identifier[]{skin(species+suffix),skin(species+suffix+"_sleep"),
+                skin(species+"_cub"+suffix),skin(species+"_cub"+suffix+"_sleep")};
+    }
     private static Identifier skin(String id) {
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/"+id+".png");
     }
@@ -66,44 +76,88 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         addLayer(new HeldMeat.Layer<>(this,BrownBearModel::toMouth,HeldMeat.BEAR,HeldMeat.BEAR_CUB));
     }
 
-    /** A cutout shell over just the exposed end of the muzzle. The decal uses
-     *  two texels per model unit so even the cub's dark nose shows between drips. */
+    /** Separate cutouts follow the snout and the two forelegs. The berry shell sits
+     *  just beyond the honey where their drips cross. Both use two texels per unit. */
     static final class HoneyLayer extends RenderLayer<BrownBearRenderState,BrownBearModel> {
-        static final Identifier TEXTURE=skin("bear_honey");
-        private final ModelPart adult=decal(false),cub=decal(true);
+        static final Identifier TEXTURE=skin("bear_honey"),BERRIES=skin("bear_berry_face"),
+                HONEY_PAWS=skin("bear_honey_paws"),BERRY_PAWS=skin("bear_berry_paws");
+        private final ModelPart[] honey={decal(false),decal(true)};
+        private final ModelPart[] berries={muzzle(false,.18F),muzzle(true,.18F)};
+        private final ModelPart[][] paws={{paw(false,0),paw(false,1)},{paw(true,0),paw(true,1)}};
 
         HoneyLayer(BrownBearRenderer parent) {super(parent);}
 
-        static ModelPart decal(boolean cub) {
+        static ModelPart decal(boolean cub) {return muzzle(cub,.12F);}
+
+        static ModelPart muzzle(boolean cub,float gap) {
             var mesh=new MeshDefinition();
-            var gap=new CubeDeformation(.12F);
             var box=CubeListBuilder.create();
-            if(cub) box.texOffs(36,4).addBox(-3,-2,-7.5F,6,6,6,gap);
-            else box.texOffs(0,0).addBox(-5,-3,-12,10,8,8,gap);
+            if(cub) box.texOffs(36,4).addBox(-3,-2,-7.5F,6,6,6,new CubeDeformation(gap));
+            else box.texOffs(0,0).addBox(-5,-3,-12,10,8,8,new CubeDeformation(gap));
             mesh.getRoot().addOrReplaceChild("honey",box,PartPose.ZERO);
             return LayerDefinition.create(mesh,64,16).bakeRoot();
         }
 
+        static ModelPart paw(boolean cub,int side) {
+            var mesh=new MeshDefinition();
+            var gap=new CubeDeformation(.12F);
+            var box=CubeListBuilder.create();
+            if(cub) box.texOffs(96,16*side).addBox(-4,6,-4,8,8,8,gap);
+            else box.texOffs(48*side,0).addBox(-6,16,-6,12,10,12,gap);
+            mesh.getRoot().addOrReplaceChild("paw",box,PartPose.ZERO);
+            return LayerDefinition.create(mesh,128,32).bakeRoot();
+        }
+
+        private static void draw(PoseStack pose,SubmitNodeCollector nodes,int light,int overlay,
+                                 ModelPart part,Identifier texture) {
+            nodes.order(1).submitModelPart(part,pose,RenderTypes.entityCutout(texture),light,overlay,null);
+        }
+
         @Override public void submit(PoseStack pose,SubmitNodeCollector nodes,int light,
                                      BrownBearRenderState state,float yaw,float pitch) {
-            if(!state.honeyed||state.isInvisible) return;
-            pose.pushPose();
-            for(var part:getParentModel().toMouth()) part.translateAndRotate(pose);
-            pose.scale(.5F,.5F,.5F);
-            nodes.order(1).submitModelPart(state.isBaby?cub:adult,pose,RenderTypes.entityCutout(TEXTURE),
-                    light,LivingEntityRenderer.getOverlayCoords(state,0),null);
-            pose.popPose();
+            if(state.isInvisible) return;
+            int age=state.isBaby?1:0;
+            var model=getParentModel();
+            if(state.honeyed||state.berryFace) {
+                pose.pushPose();
+                for(var part:model.toMouth()) part.translateAndRotate(pose);
+                pose.scale(.5F,.5F,.5F);
+                int overlay=LivingEntityRenderer.getOverlayCoords(state,0);
+                if(state.honeyed) draw(pose,nodes,light,overlay,honey[age],TEXTURE);
+                if(state.berryFace) draw(pose,nodes,light,overlay,berries[age],BERRIES);
+                pose.popPose();
+            }
+            if(state.honeyPaws||state.berryPaws) {
+                int overlay=LivingEntityRenderer.getOverlayCoords(state,0);
+                for(int i=0;i<2;i++) {
+                    pose.pushPose();
+                    model.toForepaw(pose,i);
+                    pose.scale(.5F,.5F,.5F);
+                    if(state.honeyPaws) draw(pose,nodes,light,overlay,paws[age][i],HONEY_PAWS);
+                    if(state.berryPaws) draw(pose,nodes,light,overlay,paws[age][i],BERRY_PAWS);
+                    pose.popPose();
+                }
+            }
+            if(state.comb!=null&&!state.comb.isEmpty()) {
+                pose.pushPose();
+                model.toComb(pose,state.combProgress);
+                state.comb.submit(pose,nodes,light,OverlayTexture.NO_OVERLAY,state.outlineColor);
+                pose.popPose();
+            }
         }
     }
-    /** The cub has a skin of its own, laid on its own sheet: the cub's model is its own build, drawn at scale 1. */
+
     @Override public Identifier getTextureLocation(BrownBearRenderState state) {
-        if(black) return state.isBaby?(state.sleep>.82F?YOUNG_SLEEP:YOUNG):(state.sleep>.82F?BLACK_SLEEP:BLACK_SKIN);
-        return coat(state.isBaby,state.sleep);
+        return coat(black,state.isBaby,state.sleep,state.coatVariant);
     }
-    static Identifier coat(boolean cub,float sleep) {
-        if(cub) return sleep>.82F?CUB_SLEEPING:CUB_TEXTURE;
-        return sleep>.82F?SLEEPING:TEXTURE;
+
+    static Identifier coat(boolean cub,float sleep) {return coat(false,cub,sleep,0);}
+
+    static Identifier coat(boolean black,boolean cub,float sleep,int variant) {
+        int index=variant==1||variant==2?variant:0;
+        return COATS[black?1:0][index][(cub?2:0)+(sleep>.82F?1:0)];
     }
+
     /** The head clears the collision box when rearing. The folded paws and nose
      *  also extend past the sides when the bear sleeps or steps into a charge. */
     static AABB visibleBounds(boolean cub,double x,double y,double z) {
@@ -135,6 +189,19 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         super.extractRenderState(bear,state,partialTicks);
         state.honeyed=bear.honeyed();
         state.onShoulder=state.isBaby&&bear.onShoulder();
+        state.berryFace=bear.hasBerryFace();
+        state.berryPaws=bear.hasBerryPaws();
+        state.honeyPaws=bear.hasHoneyPaws();
+        state.coatVariant=bear.coatVariant();
+        state.climbing=!state.onShoulder&&bear.isTreeClimbing();
+        state.eatingComb=!state.onShoulder&&!state.climbing&&bear.isEatingComb();
+        state.combProgress=state.eatingComb?Math.clamp(bear.combProgress(partialTicks),0,1):0;
+        state.comb=null;
+        if(state.eatingComb&&BrownBearModel.combSize(state.combProgress)>0) {
+            state.comb=new ItemStackRenderState();
+            Minecraft.getInstance().getItemModelResolver().updateForLiving(state.comb,
+                    Items.HONEYCOMB.getDefaultInstance(),ItemDisplayContext.FIXED,bear);
+        }
         if(state.onShoulder) {
             state.scale*=.5F;
             // Interpolate the wearer locally. Waiting for the cub's next move packet
@@ -175,11 +242,11 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         state.rub=doing==MobBehaviour.Doing.RUB?work:0;
         state.play=doing==MobBehaviour.Doing.PLAY?work:0;
         state.individual=MobAnimations.individual(bear.getUUID());
-        HeldMeat.extract(bear,state);
         // The salmon prop is drawn only while it is a salmon being eaten: then the model holds it, and the meat layer
         // (which would draw the same stack in the jaws) is cleared.
         var held=bear.getMainHandItem();
-        state.salmon=state.feed>.3F&&(held.is(Items.SALMON)||held.is(Items.COOKED_SALMON));
-        if(state.salmon) ((FabricRenderState)state).setData(HeldMeat.KEY,null);
+        state.salmon=!state.eatingComb&&!state.climbing&&state.feed>.3F&&(held.is(Items.SALMON)||held.is(Items.COOKED_SALMON));
+        if(state.salmon||state.eatingComb) ((FabricRenderState)state).setData(HeldMeat.KEY,null);
+        else HeldMeat.extract(bear,state);
     }
 }

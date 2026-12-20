@@ -1,0 +1,36 @@
+# Black bear 1, cinnamon. Black bear 2, slate.
+[palette cinnamon : base]
+h = c58d5f  fur.tip
+g = bd7248  fur.sun
+f = a75e3d  fur.gold
+e = 934e34  fur.warm
+d = 80402c  fur.base
+c = 6a3327  fur.shade
+b = 532925  fur.dark
+a = 3b1e1f  fur.deep
+j = f0c99c  snout.high
+i = dca574  snout.light
+l = 733828  eye.lid
+s = 90503e  pad
+
+[palette cinnamon_sleep : cinnamon]
+k = a75e3d  eye
+l = 532925  eye.lid
+
+[palette slate : base]
+h = 9e765b  fur.tip
+g = 7e8a91  fur.sun
+f = 6c7983  fur.gold
+e = 5a6874  fur.warm
+d = 4a5865  fur.base
+c = 394652  fur.shade
+b = 2a3440  fur.dark
+a = 1d232f  fur.deep
+j = e8be96  snout.high
+i = c89a72  snout.light
+l = 414c5a  eye.lid
+s = 785a52  pad
+
+[palette slate_sleep : slate]
+k = 6c7983  eye
+l = 2a3440  eye.lid

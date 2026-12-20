@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -375,12 +377,117 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         salmon.visible=false;
     }
 
+    /** Claws travel down the bark on the planted half of the step. Take the clock
+     *  from interpolated height so a bear gripping a nest holds still and a
+     *  descending bear retraces the same holds. The route faces the adjacent
+     *  block, whose near face is eight model units in front of the bear. */
+    private void climb(BrownBearRenderState s) {
+        float stride=cub?.76F:1.24F;
+        float step=frac((float)((s.y%stride)/stride)+s.individual);
+        begin(out);
+        float pitch=-1.48F;
+        out[PITCH]=pitch;
+        out[DY]=cub?-1.5F:-1.6F;
+        out[DZ]=cub?-.85F:5;
+        // Tuck the cub's longer muzzle back from the trunk so both ages can look up at the same angle.
+        out[HEAD_DY]=cub?-1.60F:0;
+        out[HEADX]=-.84F-pitch;
+        out[HEADY]=.07F*(ramp(step,0,.46F)-ramp(step,.50F,.96F)-.5F);
+        out[EARL]=-.22F*flick(step,.24F,.12F);
+        out[EARR]=.20F*flick(step,.74F,.12F);
+        for(int i=0;i<4;i++) {
+            boolean fore=i<2,left=(i&1)==0;
+            float u=frac(step+(left?0:.5F)+(fore?0:.38F));
+            // The opposite paw takes weight before this one lifts away.
+            float release=ramp(u,.58F,.73F)*(1-ramp(u,.82F,1));
+            float angle=u<.58F?Mth.lerp(u/.58F,-2.03F,-1.13F):Mth.lerp(ramp(u,.58F,1),-1.13F,-2.03F);
+            float reach=-leg*Mth.sin(angle)+thick*.5F*Math.abs(Mth.cos(angle));
+            // Adult hind cubes sit .2 units farther back on their pivots.
+            if(!fore&&!cub) reach-=.2F*Mth.cos(angle);
+            out[FW+i]=1;
+            out[FX+i]=angle-pitch;
+            out[LY+i]=(-8.08F+release*2.2F*scale+reach-out[DZ]-Mth.cos(pitch)*(fore?fz:hz))/Mth.sin(pitch);
+            out[LX+i]=(left?1:-1)*release*.75F*scale;
+        }
+        apply(out);
+    }
+
+    /** Four deliberate lifts, with a longer hold for the last bite. */
+    private static float bites(float t) {
+        return ramp(t,.17F,.24F)-ramp(t,.27F,.34F)
+                +ramp(t,.35F,.42F)-ramp(t,.45F,.52F)
+                +ramp(t,.53F,.60F)-ramp(t,.63F,.70F)
+                +ramp(t,.71F,.78F)-ramp(t,.84F,.90F);
+    }
+
+    /** Tuck onto the rump with the hind paws sticking out in front. Keep the
+     *  floor under the hips during the change from feet to seat and back. */
+    private void sitForComb(float t) {
+        float sit=ramp(t,0,.14F)*(1-ramp(t,.86F,1));
+        float bite=bites(t);
+        float pitch=-1.17F*sit;
+        body.xRot=pitch;
+        body.z=2.3F*scale*sit;
+        head.xRot=Mth.lerp(sit,headDefault,(cub?.03F:.16F)+.13F*bite-pitch);
+        head.yRot=Mth.lerp(sit,head.yRot,.06F*(1-bite));
+        head.zRot=Mth.lerp(sit,head.zRot,-.055F*bite);
+        snout.xRot=Mth.lerp(sit,snout.xRot,-.07F*bites(t-.025F));
+        earL.zRot-=.28F*flick(t,.36F,.09F);
+        earR.zRot+=.25F*flick(t,.68F,.09F);
+        tail.xRot=Mth.lerp(sit,tail.xRot,.45F);
+        float rear=Mth.lerp(sit,0,cub?-1.28F:-1.425F);
+        float rump=bottom*Mth.cos(pitch)-(cub?6.5F:10)*Mth.sin(pitch);
+        float footDepth=-hz*Mth.sin(pitch)+leg*Mth.cos(rear)-(thick*.5F+(cub?0:.2F))*Mth.sin(rear);
+        body.y=Gait.GROUND-Math.max(rump,footDepth);
+        for(int i=0;i<4;i++) {
+            var l=legs[i];
+            boolean fore=i<2;
+            float x=fore?(cub?3.05F:4.65F):hx+.65F*scale;
+            l.x=Mth.lerp(sit,l.x,(i%2==0?x:-x)/body.xScale);
+            l.y=0;
+            l.z=Mth.lerp(sit,l.z,fore?fz:hz);
+            l.xRot=(fore?Mth.lerp(sit,0,-.83F-.37F*bite):rear)-pitch;
+            l.zRot=l.yRot=0;
+        }
+    }
+
+    void toForepaw(PoseStack pose,int side) {
+        body.translateAndRotate(pose);
+        legs[side].translateAndRotate(pose);
+    }
+
+    static float combSize(float t) {
+        return ramp(t,.14F,.18F)*(1-.24F*ramp(t,.4F,.78F))*(1-ramp(t,.81F,.86F));
+    }
+
+    /** Both forelegs move together while the comb is visible. Place its centre
+     *  on their shared wrist line and keep the broad face turned outward. */
+    void toComb(PoseStack pose,float t) {
+        body.translateAndRotate(pose);
+        var paw=legs[0];
+        float y=paw.y+leg*Mth.cos(paw.xRot);
+        float z=paw.z+leg*Mth.sin(paw.xRot);
+        pose.translate(0,y/16,z/16);
+        pose.scale(1/body.xScale,1,1);
+        pose.rotateDegrees(Axis.XP,-body.xRot*Mth.RAD_TO_DEG-12F+16F*bites(t));
+        pose.rotateDegrees(Axis.ZP,180);
+        float size=(cub?.30F:.48F)*combSize(t);
+        pose.scale(size,size,size);
+    }
+
     // ------------------------------------------------------------------------------------------------ the frame to the parts
     @Override public void setupAnim(BrownBearRenderState s) {
         super.setupAnim(s);
         float age=s.ageInTicks,ind=s.individual;
         if(cub&&s.onShoulder) {
             perch(frac(age/80F+ind));
+            return;
+        }
+        if(s.climbing||s.eatingComb) {
+            condition(s.fat);
+            if(s.climbing) climb(s);
+            else sitForComb(s.combProgress);
+            salmon.visible=false;
             return;
         }
         float moving=Math.min(1,s.walkAnimationSpeed);
@@ -445,10 +552,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         apply(out);
 
         // ---- over the blended pose: the year's fat (a thin bear is a narrower one), and where the animal is looking
-        float d=s.fat-.35F;
-        float sx=d<0?1+.25F*d:1+.10F*d;
-        body.xScale=sx;head.xScale=1/sx;tail.xScale=1/sx;
-        for(var l:legs) l.xScale=1/sx;
+        condition(s.fat);
         if(wk[K_SLEEP]>0||wk[K_GROGGY]>0||wk[K_CHARGE]>0) clearFloor();
         // The head follows the eyes, except where the pose has put it (asleep, lying up, at the bark, striking).
         float freeLook=(1-wk[K_SLEEP])*(1-.7F*wk[K_REST])*(1-wk[K_RAKE])*(1-wk[K_RUB])*(1-wk[K_SWIPE]*.7F);
@@ -459,6 +563,13 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         // The salmon is drawn only while it is a salmon being eaten.
         salmon.visible=s.salmon&&wk[K_EAT]>.3F;
         if(salmon.visible) {salmon.yRot=.7F+.15F*Mth.sin(out[HEADY]*3);salmon.zRot=.1F;}
+    }
+
+    private void condition(float fat) {
+        float d=fat-.35F;
+        float sx=d<0?1+.25F*d:1+.10F*d;
+        body.xScale=sx;head.xScale=1/sx;tail.xScale=1/sx;
+        for(var l:legs) l.xScale=1/sx;
     }
 
     /** Project the physical cuboid of each paw onto the vertical axis. The two
