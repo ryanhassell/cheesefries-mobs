@@ -6,6 +6,7 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.UvPack;
@@ -26,8 +27,7 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
     public static final Gait.Cycle TROT=new Gait.Cycle(Gait.Pattern.TROT,Gait.TROT_DUTY,36F),GALLOP=new Gait.Cycle(Gait.Pattern.GALLOP,Gait.GALLOP_DUTY,56F);
     static final Gait.Cycle CALF_TROT=TROT.scaled(.5F),CALF_GALLOP=GALLOP.scaled(.5F);
 
-    /** The new poses' tuned angles: the sleeper's neck, head, yaw and roll (adult, calf). Graze has none: it holds the picked wade_feed dip (never past it). */
-    /** Graze holds this share of the picked wade_feed dip (1 is the deepest the pick draws): the head forward and down, the muzzle ahead of the fore hooves. */
+    /** Graze shares the water dip's ear, glance and chewing motion. Dry turf needs a lower stance. */
     static final float GRAZE_FEED=.8F,GRAZE_EARS=.55F;
     /** The sleeper's ears roll out to lie flat to each side of the head (rolled in, their edge-on planes cut a thin X across the cheek). */
     static final float SLEEP_EAR_ROLL=.7F;
@@ -107,6 +107,7 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
     private final ModelPart[] legs=new ModelPart[4],shanks=new ModelPart[4];
     private final float body0,neck0,head0,muz0,eL0,eR0,eLz,eRz,bell0,palmP,palmPr,palmZl,palmZr,withers0;
     private final Gait.Foot foot=new Gait.Foot();
+    private final Matrix3f torso=new Matrix3f(),limb=new Matrix3f();
 
     public MooseModel(ModelPart root) {
         super(root);
@@ -149,9 +150,9 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
         float drive=Gait.settle(speed),still=1-drive;
         float cyc=pos/cycle.stride()*Mth.TWO_PI;
         float breath=MobAnimations.breathe(t,.11F,own);
-        // wade_feed: the pick's dip, from the loop's phase (the render state's feed is that phase); graze is the same dip held (the mouth at the grass)
+        boolean grazing=pose==MooseRenderState.Pose.GRAZE;
         float feed=pose==MooseRenderState.Pose.WADE_FEED?Math.clamp(Mth.sin(state.feed*Mth.PI)*1.6F,0,1):0;
-        if(pose==MooseRenderState.Pose.GRAZE) feed=GRAZE_FEED+.04F*Mth.sin(t*.05F+own);   // never past the pick's deepest dip (feed 1), body level, legs full length
+        if(grazing) feed=GRAZE_FEED+.04F*Mth.sin(t*.05F+own);
         float bob=Mth.abs(Mth.sin(cyc))*drive;
 
         // ---- poses the pick never drew: extra terms, all zero in idle, walk and wade_feed
@@ -170,10 +171,20 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
         head.xRot=head0+d.feedHead()*feed+.04F*Mth.sin(cyc*2-1.4F)*drive+.02F*Mth.sin(t*.03F+own)*still+xHead;
         head.yRot=.22F*Mth.sin(t*.021F+own)*still*(1-feed)+.05F*Mth.sin(cyc)*drive;
         head.zRot=.04F*Mth.sin(t*.017F+own*2.3F)*still;
-        muzzle.xRot=muz0+.05F*Mth.sin(t*.4F+own)*feed+.02F*breath+(browse>0?.05F*Mth.sin(t*.33F+own):0)+(pose==MooseRenderState.Pose.GRAZE?.03F*Mth.sin(t*.7F):0);
+        muzzle.xRot=muz0+.05F*Mth.sin(t*.4F+own)*feed+.02F*breath+(browse>0?.05F*Mth.sin(t*.33F+own):0)+(grazing?.03F*Mth.sin(t*.7F):0);
+        if(grazing) {
+            // Pitch about the rear hips. The grazing muzzle reaches ahead of the forelegs,
+            // with the bite nearly flat against the turf rather than curled under the chin.
+            body.xRot=calf?.15F:.224F;
+            body.zRot=0;
+            body.y=d.bodyY()+d.hipZ()[2]*Mth.sin(body.xRot)+d.hipY()[2]*(1-Mth.cos(body.xRot));
+            neck.xRot=(calf?1.10F:1.18F)-body.xRot+.012F*breath;
+            head.xRot=(calf?-.21F:-.16F)+.01F*Mth.sin(t*.05F+own);
+            head.zRot*=.5F;
+        }
         float flickL=Math.max(0,Mth.sin(t*.113F+own))*Math.max(0,Mth.sin(t*.031F+own*1.3F-1));
         float flickR=Math.max(0,Mth.sin(t*.097F+own*2.2F+2.1F))*Math.max(0,Mth.sin(t*.037F+own*.7F+1));
-        float back=.55F*Math.max(tell,rush?1:0)+(pose==MooseRenderState.Pose.GRAZE?GRAZE_EARS*feed:0);   // ears laid back for the tell and the rush
+        float back=.55F*Math.max(tell,rush?1:0)+(grazing?GRAZE_EARS*feed:0);   // ears laid back for the tell and the rush
         earL.xRot=eL0+.30F*flickL*still-.10F*drive+back;
         earR.xRot=eR0+.28F*flickR*still-.10F*drive+back;
         earL.zRot=eLz+.08F*Mth.sin(t*.10F+own)*still;
@@ -215,7 +226,8 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
         }
 
         if(swim) swimming(t,own);
-        if(sleep) lying(t,own,breath);
+        else if(sleep) lying(t,own,breath);
+        else if(!walking&&pose!=MooseRenderState.Pose.WADE_FEED) plantHooves(grazing);
         if(!calf) {
             muzzle.xScale=.97F; muzzle.yScale=.94F; muzzle.xRot-=.035F;
             if(palmL!=null) {
@@ -223,6 +235,30 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
                 palmL.xRot-=.052F; palmR.xRot-=.052F;
                 palmL.y=palmR.y=.05F;
             }
+        }
+    }
+
+    /** The idle sway comes after the gait solve. Project the final hoof corners, including
+     * the offset second link on a grown moose, and slide each leg along the body's Y axis. */
+    private void plantHooves(boolean grazing) {
+        torso.rotationZYX(body.zRot,body.yRot,body.xRot);
+        for(int i=0;i<4;i++) {
+            ModelPart leg=legs[i],shank=shanks[i];
+            if(grazing&&i<2) {
+                leg.z=d.hipZ()[i];
+                leg.zRot=i==0?-.52F:.52F;
+                leg.xRot=-body.xRot;
+            }
+            float bottom=body.y+torso.m01()*leg.x+torso.m11()*leg.y+torso.m21()*leg.z;
+            limb.set(torso).rotateZYX(leg.zRot,leg.yRot,leg.xRot);
+            if(shank!=null) {
+                bottom+=limb.m11()*shank.y+limb.m21()*shank.z;
+                limb.rotateZYX(shank.zRot,shank.yRot,shank.xRot);
+            }
+            float halfWidth=(calf?1F:1.5F)+(i<2?0:.5F);
+            bottom+=limb.m11()*(shank==null?d.len()[i]:d.lower())
+                    +Math.abs(limb.m01())*halfWidth+Math.abs(limb.m21())*(calf?1.5F:2F);
+            leg.y+=(Gait.GROUND-bottom)/torso.m11();
         }
     }
 
@@ -242,16 +278,16 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
     /** SLEEP (new): the body down on the floor, the four legs folded flat inside its footprint (so no hoof faces a camera), the head laid forward
      *  and low with the cheek turned, the ears dropped, only the breath moves. */
     private void lying(float t,float own,float breath) {
-        float down=calf?7F:16.5F;
-        body.y=d.bodyY()+down+.15F*breath;
         body.xRot=body0+.01F*breath;
+        body.y=calf?Gait.GROUND-3.5F*Mth.cos(body.xRot)-7.5F*Math.abs(Mth.sin(body.xRot))
+                :d.bodyY()+16.5F+.15F*breath;
         body.zRot=0;body.yRot=0;
         float fold=1.5F;
         for(int leg=0;leg<4;leg++) {
             legs[leg].z=d.hipZ()[leg];legs[leg].zRot=0;
             boolean fore=leg<2;
             // a box turned flat dips its far corner by half its depth: lift the hip by that much so nothing goes under the floor
-            legs[leg].y=d.hipY()[leg]-(calf?1.6F:(fore?3.6F:4F));
+            legs[leg].y=d.hipY()[leg]-(calf?1.6F:(fore?3.6F:4.06F));
             if(fore) legs[leg].xRot=fold-(leg==0?.05F:.12F);
             else if(shanks[leg]!=null) {legs[leg].xRot=-fold+(leg==3?.06F:0F);shanks[leg].xRot=2.9F-(leg==3?.08F:0F);}
             else legs[leg].xRot=(calf?fold:-fold)+(leg==3?.06F:0F);   // the calf's hind legs lie stretched behind it (a folded leg would show its sole)
@@ -262,7 +298,7 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
         head.yRot=calf?SLEEP_YAW_CALF:SLEEP_YAW;head.zRot=calf?SLEEP_ROLL_CALF:SLEEP_ROLL;
         muzzle.xRot=muz0;
         earL.xRot=eL0+.6F;earR.xRot=eR0+.5F;earL.zRot=eLz+SLEEP_EAR_ROLL;earR.zRot=eRz-SLEEP_EAR_ROLL;
-        if(bell!=null) bell.xRot=bell0-1.3F;   // lying, the bell is laid forward along the neck's underside
+        if(bell!=null) bell.xRot=bell0-1.36F;   // lying, the bell is laid forward along the neck's underside
         if(palmL!=null) {palmL.xRot=palmP+.1F;palmR.xRot=palmPr+.1F;palmL.zRot=palmZl-SLEEP_PALM_ROLL;palmR.zRot=palmZr+SLEEP_PALM_ROLL;}
     }
 }

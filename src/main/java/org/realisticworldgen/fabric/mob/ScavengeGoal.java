@@ -71,6 +71,8 @@ public class ScavengeGoal extends Goal {
     private ItemEntity meat;
     private BlockPos spot;
     private ItemStack piece=ItemStack.EMPTY;
+    /** The stack placed by this goal, or null when something else was already in the mouth. */
+    private ItemStack displayed;
     private boolean held;
     private net.minecraft.world.phys.Vec3 leaveTo;
     private int look,timer,meal,patience,askOrder;
@@ -97,14 +99,16 @@ public class ScavengeGoal extends Goal {
         return meat!=null;
     }
     @Override public boolean canContinueToUse() {
+        if(!mob.isAlive()) return false;
         if(leaveTo!=null) return patience>0&&mob.getTarget()==null;
-        return (meat!=null||held)&&patience>0&&meal<MEAL&&mob.getTarget()==null;
+        return patience>0&&meal<MEAL&&mob.getTarget()==null
+                &&(held?hasPiece():meat!=null&&willing.getAsBoolean());
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void start() {
         meal=0;patience=PATIENCE;waiting=false;outranked=false;askOrder=0;timer=PICK_UP;
-        piece=ItemStack.EMPTY;held=false;leaveTo=null;
+        piece=ItemStack.EMPTY;displayed=null;held=false;leaveTo=null;
         spot=meat.blockPosition();
         mob.getNavigation().moveTo(meat.getX(),meat.getY(),meat.getZ(),speed);
         if(mob instanceof MobBehaviour.Busy busy) busy.setDoing(MobBehaviour.Doing.SCAVENGE);
@@ -116,18 +120,25 @@ public class ScavengeGoal extends Goal {
         mob.getNavigation().stop();
         if(mob instanceof MobBehaviour.Busy busy) {busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);}
     }
-    /** A piece still in the mouth goes down whole rather than being dropped, wherever the goal was broken off. */
-    private void swallow() {
-        if(!held) return;
+    private boolean hasPiece() {
+        return displayed==null||mob.getMainHandItem()==displayed&&ItemStack.matches(displayed,piece);
+    }
+    /** On interruption only the original, still held mouthful goes down. */
+    private boolean swallow() {
+        if(!held) return false;
         held=false;
-        if(ItemStack.isSameItemSameComponents(mob.getItemBySlot(EquipmentSlot.MAINHAND),piece))
-            mob.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
-        Meat.swallowed(mob,piece);
+        boolean eaten=mob.isAlive()&&hasPiece();
+        if(eaten) {
+            if(displayed!=null) mob.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+            Meat.swallowed(mob,piece);
+        }
+        displayed=null;
         piece=ItemStack.EMPTY;
+        return eaten;
     }
 
     @Override public void tick() {
-        if(!(mob.level() instanceof ServerLevel level)) return;
+        if(!(mob.level() instanceof ServerLevel level)||!canContinueToUse()) return;
         patience--;
         if(leaveTo!=null) {away();return;}
         if(held) {eating(level);return;}
@@ -184,7 +195,10 @@ public class ScavengeGoal extends Goal {
         // IN THE MOUTH, where a player can see it -- unless the mouth is full already (a fox with a berry), when it
         // goes straight down.
         boolean mouthFree=mob.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty();
-        if(mouthFree) mob.setItemSlot(EquipmentSlot.MAINHAND,piece.copy());
+        if(mouthFree) {
+            displayed=piece.copy();
+            mob.setItemSlot(EquipmentSlot.MAINHAND,displayed);
+        }
         held=true;
         timer=bolts?Meat.EAT_TICKS:Meat.EAT_TICKS*2;
     }
@@ -197,7 +211,7 @@ public class ScavengeGoal extends Goal {
         if(mob instanceof MobBehaviour.Busy busy) busy.setDoingPhase(.5F+.5F*(float)Math.sin(timer*.6));
         if(timer%15==0) Meat.chew(level,mob,piece);
         if(--timer>0) return;
-        swallow();
+        if(!swallow()) return;
         meal++;
         mob.heal(1);
         if(fed!=null) fed.run();

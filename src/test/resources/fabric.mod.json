@@ -18,6 +18,7 @@
     "org.realisticworldgen.fabric.fauna.HedgehogCompanionGameTests",
     "org.realisticworldgen.fabric.fauna.WildlifeBreedingGameTests",
     "org.realisticworldgen.fabric.fauna.OceanSpawnGameTests",
+    "org.realisticworldgen.fabric.fauna.RainMemoryGameTests",
     "org.realisticworldgen.fabric.fauna.SharedStockGameTests"
   ]}
 }

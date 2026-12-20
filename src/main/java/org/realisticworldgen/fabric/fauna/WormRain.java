@@ -24,33 +24,35 @@ public final class WormRain {
     /** The tick hook writes the clock this often. */
     public static final int NOTE_EVERY=20;
 
-    /** The last game time it was raining at each player's place, by player id. */
-    private static final Map<UUID,Long> LAST_RAIN=new HashMap<>();
-    /** The stock's {@code at} is the player's own block; the player is found within this many blocks of it. */
-    private static final double PLAYER_NEAR=4;
-
     /** The pure rule: it rains here now, or it last rained under {@link #AFTER_RAIN} ticks ago (a never-rained clock is
      *  {@code Long.MIN_VALUE}). */
     public static boolean wet(boolean rainingHere,long now,long lastRain) {
         return rainingHere||(lastRain!=Long.MIN_VALUE&&now-lastRain>=0&&now-lastRain<AFTER_RAIN);
     }
 
-    /** The stock row's {@code when}: wet ground at the player's place. */
+    /** Rain is local to the patch. A second player can arrive after the rain stops
+     * and the first player can move without carrying a shower to the new site. */
     public static boolean wet(ServerLevel level,BlockPos at) {
-        boolean here=level.isRainingAt(at);
-        if(here) return true;
-        var player=level.getNearestPlayer(at.getX()+.5,at.getY(),at.getZ()+.5,PLAYER_NEAR,false);
-        return wet(false,level.getGameTime(),player==null?Long.MIN_VALUE:LAST_RAIN.getOrDefault(player.getUUID(),Long.MIN_VALUE));
+        if(level.isRainingAt(at))return true;
+        return level.dimension()==Level.OVERWORLD&&recent(at,level.getGameTime())!=null;
     }
 
-    /** Records that it rains at this player now. Public so a test drives the clock. */
-    public static void note(UUID player,long time) {LAST_RAIN.put(player,time);}
-    public static void forget(UUID player) {LAST_RAIN.remove(player); SHOWERS.remove(player);}
-    public static void clear() {LAST_RAIN.clear(); SHOWERS.clear();}
-    public static int tracked() {return LAST_RAIN.size();}
+    private static Shower recent(BlockPos at,long now) {
+        Shower latest=null;
+        for(var shower:SHOWERS.values())
+            if(shower.damp(at,now)&&(latest==null||shower.time()>latest.time())) latest=shower;
+        return latest;
+    }
+
+    /** Legacy clock-only observations carry no location and cannot mark a patch damp. */
+    public static void note(UUID player,long time) {SHOWERS.put(player,new Shower(null,time));}
+    public static void forget(UUID player) {SHOWERS.remove(player);}
+    public static void clear() {SHOWERS.clear();}
+    public static int tracked() {return SHOWERS.size();}
 
     record Shower(BlockPos centre,long time) {
         boolean damp(BlockPos pos,long now) {
+            if(centre==null)return false;
             long x=(long)pos.getX()-centre.getX(),z=(long)pos.getZ()-centre.getZ();
             return x*x+z*z<=48*48&&wet(false,now,time);
         }
@@ -65,10 +67,7 @@ public final class WormRain {
     }
 
     static boolean natural(ServerLevel level,BlockPos pos) {
-        if(!exposedSoil(level,pos)) return false;
-        if(level.isRainingAt(pos)) return true;
-        for(var shower:SHOWERS.values()) if(shower.damp(pos,level.getGameTime())) return true;
-        return false;
+        return exposedSoil(level,pos)&&wet(level,pos);
     }
 
     // A player can wait indoors through a shower. Sample the sky over the roof,
@@ -77,7 +76,6 @@ public final class WormRain {
         long now=level.getGameTime();
         var sky=level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,at);
         if(level.isRainingAt(sky)) {
-            note(id,now);
             SHOWERS.put(id,new Shower(sky,now));
         }
     }
@@ -114,7 +112,7 @@ public final class WormRain {
                 var id=player.getUUID();
                 var at=player.blockPosition();
                 observe(level,id,at);
-                if(level.getGameTime()%100==0&&!VanillaWildlife.custom(level))surface(level,at,SHOWERS.get(id));
+                if(level.getGameTime()%100==0&&!VanillaWildlife.custom(level))surface(level,at,recent(at,level.getGameTime()));
             }
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->forget(handler.player.getUUID()));

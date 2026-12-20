@@ -39,7 +39,7 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
     /** The fractions of a cycle the mid and the tip trail the inner wing, and the core's pitch trails the beat, and the tail the core. */
     public static final float MID_LAG=.12F,TIP_LAG=.22F,CORE_LAG=.04F,TAIL_LAG=.12F;
     /** LOOP: the back-flip turns once round in this many ticks (30 to 40 is the page's band), then the body beats on, level. */
-    public static final float LOOP_TICKS=30F;
+    public static final float LOOP_TICKS=MantaRay.LOOP_MIN;
     /** SPLASH: ticks of the slap (the state lasts as long). */
     public static final float SPLASH_TICKS=10F;
     /** The idle channels' periods in ticks: tip scull, fin curl, tail sway, jaw pulse (breathing water). Their LCM is 13,860. */
@@ -161,9 +161,8 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
     // ------------------------------------------------------------------------------------------------ the model
 
     private final ModelPart core,jaw,tail,whip;
-    private final boolean pup;
     private final ModelPart[] fin=new ModelPart[2],wing=new ModelPart[2],mid=new ModelPart[2],tip=new ModelPart[2];
-    private final float coreX,coreY,coreZ,jawX,jawY,tailX,tailY,whipY;
+    private final float coreX,coreY,coreZ,jawX,tailX,tailY,whipY;
     private final float[] finY=new float[2],finZ=new float[2],wingZ=new float[2],midZ=new float[2],tipZ=new float[2];
 
     public MantaRayModel(ModelPart root) {
@@ -175,8 +174,7 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
             mid[i]=wing[i].getChild("wing_mid"+sfx);tip[i]=mid[i].getChild("tip"+sfx);
             finY[i]=fin[i].yRot;finZ[i]=fin[i].zRot;wingZ[i]=wing[i].zRot;midZ[i]=mid[i].zRot;tipZ[i]=tip[i].zRot;
         }
-        pup=jaw.y==6F;
-        coreX=core.xRot;coreY=core.y;coreZ=core.z;jawX=jaw.xRot;jawY=jaw.y;tailX=tail.xRot;tailY=tail.yRot;whipY=whip.yRot;
+        coreX=core.xRot;coreY=core.y;coreZ=core.z;jawX=jaw.xRot;tailX=tail.xRot;tailY=tail.yRot;whipY=whip.yRot;
     }
 
     /** One stroke of the wave at {@code u} cycles: a sine over the beating share of the cycle, then still for the glide. Zero at both ends. */
@@ -230,13 +228,16 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
         core.x=3F*cp*sb;
         core.y=coreY+heave+3F-3F*cp*cb;
         core.z=coreZ-3F*sp;
-        // the jaw: the gape, with the breathing pulse of the idle life
+        // Both jaws open about their baked hinges. The pup's hinge sits flush against the belly.
         float pulse=.5F+.5F*Mth.sin(Mth.TWO_PI*(st.ageInTicks/IDLE_PERIODS[3]+ind));
         jaw.xRot=jawX+.75F*p[JAW]+.10F*p[IDLE]*pulse;
-        // The adult lip rotates into the body at its hinge. The smaller pup lip also translates.
-        jaw.y=jawY+(pup?1.2F*p[JAW]:0F);
-        // the tail trails the core's pitch; in LOOP it follows the flip a beat later
-        float tailLoop=loop?loopPitch(age-6F)-loopRaw:0F;
+        // Keep the six-tick lag through mid-flip, then ease it to zero before the shortest loop ends.
+        float tailLoop=0F;
+        if(loop&&age<LOOP_TICKS) {
+            float remaining=Math.min(1F,2F*(1F-age/LOOP_TICKS));
+            float delay=6F*remaining*remaining*(3F-2F*remaining);
+            tailLoop=loopPitch(age-delay)-loopRaw;
+        }
         tail.xRot=tailX+p[TAIL]*stroke(wave(u+skew[0]-CORE_LAG-TAIL_LAG,glide),flop)+tailLoop;
         tail.yRot=tailY+TAIL_BEND*p[BEND]+.1F*p[IDLE]*Mth.sin(Mth.TWO_PI*(st.ageInTicks/IDLE_PERIODS[2]+ind*.7F))
                 +.05F*Mth.sin(u*Mth.PI);

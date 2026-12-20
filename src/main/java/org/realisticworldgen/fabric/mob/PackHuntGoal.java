@@ -73,7 +73,11 @@ public class PackHuntGoal extends Goal {
         if(cooldown>0) {
             if(handed!=null) {
                 if(handed.isDeadOrDying()) {cooldown=PackHunt.restWhile(cooldown,true);handed=null;}
-                else if(handed.isRemoved()) handed=null;
+                else if(mob.getTarget()!=handed) handed=null;
+                else if(!free.test(mob)||!pursuable(handed)) {
+                    mob.setTarget(null);
+                    handed=null;
+                }
             }
             cooldown--;
             return false;
@@ -96,7 +100,8 @@ public class PackHuntGoal extends Goal {
     }
     @Override public boolean canContinueToUse() {
         if(mob.getTarget()!=null||!free.test(mob)) return false;
-        return phase!=PackHunt.Phase.NONE&&phase!=PackHunt.Phase.LEAVE&&!herd.isEmpty();
+        return phase!=PackHunt.Phase.NONE&&phase!=PackHunt.Phase.LEAVE&&!herd.isEmpty()
+                &&(phase!=PackHunt.Phase.RUN||pursuable(quarry));
     }
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
@@ -111,7 +116,7 @@ public class PackHuntGoal extends Goal {
         boolean killed=quarry!=null&&quarry.isDeadOrDying();
         cooldown=PackHunt.restAfter(killed);
         // The quarry was handed to vanilla's melee goals and is still alive: its death, if it comes, is this wolf's kill.
-        handed=!killed&&quarry!=null&&mob.getTarget()==quarry?quarry:null;
+        if(killed||mob.getTarget()!=handed) handed=null;
         phase=PackHunt.Phase.NONE;
         herd.clear();quarry=null;
         mob.getNavigation().stop();
@@ -183,8 +188,13 @@ public class PackHuntGoal extends Goal {
         timer=0;ran=0;pressed=0;
     }
 
+    private boolean pursuable(LivingEntity animal) {
+        // Another member of the herd can still be in the search box when the chosen animal has left it.
+        return animal!=null&&animal.isAlive()&&animal.level()==mob.level()&&WildPrey.ok(animal)
+                &&mob.getBoundingBox().inflate(PackHunt.FIND).intersects(animal.getBoundingBox());
+    }
     private void running() {
-        if(quarry==null||!quarry.isAlive()) {phase=PackHunt.Phase.LEAVE;return;}
+        if(mob.getTarget()!=null||!free.test(mob)||!pursuable(quarry)) {phase=PackHunt.Phase.LEAVE;return;}
         var kind=Herd.of(quarry);
         if(kind==null) {phase=PackHunt.Phase.LEAVE;return;}
         ran++;
@@ -200,6 +210,7 @@ public class PackHuntGoal extends Goal {
             // Handed over. Vanilla's own attack goals take the navigation from here, and this goal's canUse sees the
             // target and stands down on the next tick.
             mob.setTarget(quarry);
+            handed=quarry;
             return;
         }
         if(PackHunt.outran(ran)) {phase=PackHunt.Phase.LEAVE;return;}

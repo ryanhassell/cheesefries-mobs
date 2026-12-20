@@ -1086,13 +1086,22 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         } else if(!grounded||combProgress(0)>=1) putDownComb();
     }
 
+    @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
+        // Vanilla handles leads, leash transfers and shears before mobInteract sees the click.
+        if(isTame()&&!isOwnedBy(player)) {
+            var stack=player.getItemInHand(hand);
+            if(stack.is(Items.LEAD)||stack.is(Items.SHEARS)||player.isSecondaryUseActive()) return InteractionResult.PASS;
+        }
+        return super.interact(player,hand,location);
+    }
+
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
-        if(!isAlive()||!player.isAlive()||player.isSpectator()) return InteractionResult.PASS;
+        if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         ItemStack held=player.getItemInHand(hand);
         boolean bottle=held.is(Items.HONEY_BOTTLE);
         float food=portion(held);
         if(bottle||food>0) {
-            if(!bottle&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
+            if(isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
             if(!level().isClientSide()) {
                 boolean comb=held.is(Items.HONEYCOMB);
                 boolean berries=held.is(Items.SWEET_BERRIES)||held.is(Items.GLOW_BERRIES);
@@ -1130,7 +1139,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(level().isClientSide()) return InteractionResult.SUCCESS;
         if(isBaby()) {
             if(!canCarry(player)||isLeashed()||!level().getEntitiesOfClass(BrownBear.class,
-                    player.getBoundingBox().inflate(3),b->b.onShoulder()&&b.isOwnedBy(player)).isEmpty())
+                    player.getBoundingBox().inflate(CARRY_RANGE),b->b.onShoulder()&&b.isOwnedBy(player)
+                            &&b.withinCarryRange(player)).isEmpty())
                 return InteractionResult.PASS;
             stopCompanionGoals();
             entityData.set(SHOULDER,true);
@@ -1275,8 +1285,12 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return !onShoulder()&&super.canUsePortal(allowPassengers);
     }
 
+    // The old rider may still be at the owner's previous position until its next AI step.
+    // Use the same range for reserving the shoulder and following the owner.
+    private static final int CARRY_RANGE=8;
+    private boolean withinCarryRange(Player player) {return distanceToSqr(player)<=CARRY_RANGE*CARRY_RANGE;}
     private boolean canCarry(Player player) {
-        return player.isAlive()&&player.level()==level()&&!player.isSpectator()&&!player.isPassenger()
+        return player.isAlive()&&player.level()==level()&&withinCarryRange(player)&&!player.isSpectator()&&!player.isPassenger()
                 &&!player.isVehicle()&&!player.isShiftKeyDown()&&!player.isSleeping()&&!player.isFallFlying()
                 &&!player.getAbilities().flying&&!player.isInWater()&&!player.isInLava()&&!player.isInPowderSnow
                 &&player.getShoulderParrotLeft().isEmpty()&&!isOrderedToSit()&&!isPassenger();

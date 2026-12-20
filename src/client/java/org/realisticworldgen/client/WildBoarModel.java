@@ -255,9 +255,11 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
             case SLEEP -> {
                 float slow=Mth.sin(t*.06F+own);
                 float drop=4.6F*u;
-                c[BODY_Y]=drop+.10F*u*slow;c[HIND_Y]=drop-.4F*u+.08F*u*slow;c[LEG_DROP]=drop-1.5F*u;
+                // The piglet's chest is deeper relative to its legs. Leave room for the inhale.
+                c[BODY_Y]=(young?1.85F:drop)+.10F*u*slow;
+                c[HIND_Y]=drop-.4F*u+.08F*u*slow;c[LEG_DROP]=drop-1.5F*u;
                 c[FORE_X]=.02F*slow;
-                c[SKULL_X]=.22F;c[SKULL_Y]=drop-1.6F*u;c[SKULL_Z]=-.5F*u;
+                c[SKULL_X]=.22F;c[SKULL_Y]=young?1.5F:2.8F;c[SKULL_Z]=-.5F*u;
                 c[FLEG_R]=-1.35F;c[FLEG_L]=-1.25F;c[HLEG]=-1.2F;
                 c[EAR_Z]=-.14F;c[TAIL_X]=-.15F;
                 c[TAIL_YAW]=.08F*Mth.sin(t*.03F+own);
@@ -288,6 +290,7 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
         for(int i=0;i<CHANNELS;i++) mix[i]=Mth.lerp(k,from[i],to[i]);
         float walking=Mth.lerp(k,travels(st.from)?1F:0F,travels(st.pose)?1F:0F);
         float drive=Gait.settle(speed)*walking;
+        boolean stillIdle=drive==0F&&(st.from==Pose.IDLE||k==1F)&&(st.pose==Pose.IDLE||k==0F);
 
         fore.y=foreY+mix[BODY_Y];fore.xRot=foreX+mix[FORE_X];fore.x=mix[BODY_SWAY];fore.zRot=mix[ROLL];fore.yRot=mix[BODY_YAW];
         hind.y=hindY+mix[HIND_Y];hind.xRot=hindX+mix[HIND_X];hind.x=mix[BODY_SWAY]*.6F;hind.zRot=mix[ROLL]*.7F;hind.yRot=-mix[BODY_YAW]*.6F;
@@ -311,6 +314,15 @@ public final class WildBoarModel extends EntityModel<WildBoarRenderState> {
             legs[leg].z=legZ[leg]+foot.slideZ*drive;
             legs[leg].x=legX[leg]+mix[BODY_SWAY]*.3F;
             legs[leg].zRot=Mth.sin(t*.0125F+own*3F+leg*1.9F)*.012F*(1F-drive)+0F;
+            if(mix[LEG_DROP]>0||stillIdle) {
+                // A folding hoof rests on its leading corner. Account for both pitch and lateral roll
+                // after blending, preserving any remaining lift from a step into or out of sleep.
+                double pitch=legs[leg].xRot,roll=legs[leg].zRot;
+                float halfWidth=young||!forward?1F:1.5F;
+                double depth=legLength*Math.max(0,Math.cos(pitch))+(young?1F:1.5F)*Math.abs(Math.sin(pitch));
+                float planted=Gait.GROUND-(float)(depth*Math.cos(roll)+halfWidth*Math.abs(Math.sin(roll)));
+                legs[leg].y=Math.min(planted,Mth.lerp(drive,planted,legs[leg].y));
+            }
         }
     }
 }

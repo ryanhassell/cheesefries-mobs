@@ -164,7 +164,8 @@ public final class LionModel extends EntityModel<LionRenderState> {
                 case LOOK_LEFT -> {yaw=(float)Math.toRadians(60)+(float)Math.sin(t)*.03F;neckX=-.04F;tailYaw=(float)Math.sin(t)*.15F;breath=(float)Math.sin(t)*.02F;
                     flickL=(float)Math.pow(Math.max(0,Math.sin(t*2)),6)*.3F;}
                 case SLEEP -> {
-                    lying=true;drop=restDrop;neckX=male?.27F:.43F;headX=.10F;yaw=.66F;
+                    // The cub's muzzle and the two adult jaws reach the floor at different turns of the neck.
+                    lying=true;drop=restDrop;neckX=cub?.165F:male?.20F:.27F;headX=.10F;yaw=.66F;
                     breath=(float)Math.sin(t)*.037F;tailRot=0F;tailYaw=1.32F;
                 }
                 case REST -> {lying=true;drop=restDrop;neckX=-.1F+(float)Math.sin(t)*.04F;headX=.04F;yaw=.3F+(float)Math.sin(t)*.06F;breath=(float)Math.sin(t)*.04F;
@@ -196,7 +197,8 @@ public final class LionModel extends EntityModel<LionRenderState> {
                 fr.y=ly;fl.y=ly;hr.y=ly;hl.y=ly;
                 fl.z=foreZ0+(cub?.5F:1F);hl.z=hindZ0-(cub?.5F:1F);
                 hr.x=hrX0-hindOut;hl.x=hlX0+hindOut;
-                tail.y=24F-tailHalf-trunk.y;
+                // The base of the second link extends half a unit behind its hinge.
+                tail.y=24F-tailHalf-trunk.y-(cub||male?0:.08F);
             }
             else if(state!=LionRenderState.Pose.TROT&&state!=LionRenderState.Pose.RUN
                     &&state!=LionRenderState.Pose.CUB_PLAY&&state!=LionRenderState.Pose.SWIPE) {
@@ -223,8 +225,12 @@ public final class LionModel extends EntityModel<LionRenderState> {
             // the male is drawn at 1.12 about the ground
             root.xScale=scale;root.yScale=scale;root.zScale=scale;
             if(male) {
-                cape.xScale*=1.04F;cape.yScale=1.08F;cape.zScale=1.1F;cape.xRot-=(float)Math.toRadians(9);
-                collar.xScale*=1.01F;collar.yScale=1.15F;collar.zScale=1.1F;collar.xRot+=(float)Math.toRadians(1);
+                // Compress the lower mane against the ground while keeping its top attached at the shoulders.
+                cape.xScale*=1.04F;cape.yScale=lying?.935F:1.08F;cape.zScale=1.1F;cape.xRot-=(float)Math.toRadians(9);
+                collar.xScale*=1.01F;collar.yScale=lying?(state==LionRenderState.Pose.SLEEP?1.025F:1.11F):1.15F;
+                collar.zScale=1.1F;collar.xRot+=(float)Math.toRadians(1);
+                cape.y=CAPE.y()*(1.08F-cape.yScale);
+                collar.y=COLLAR.y()*(1.15F-collar.yScale);
                 head.xScale=1.07F;head.yScale=1.02F;head.zScale=1.13F;head.xRot+=(float)Math.toRadians(3);
                 tail.zScale=1.22F;tail.xRot+=(float)Math.toRadians(10);
             }

@@ -330,12 +330,16 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         public boolean peeking() {return peeking;}
     }
 
+    private boolean freeToRoam() {
+        return isAlive()&&!isPassenger()&&!isOrderedToSit()&&!needsLanding&&!rolled();
+    }
+
     /** A new loose point every {@link #TURN_MIN}..{@link #TURN_MAX} ticks, nose down. */
     public final class WanderGoal extends Goal {
         private int next=20;private BlockPos cell;private Spots.Approach approach;
         public WanderGoal() {setFlags(EnumSet.of(Flag.MOVE));}
         @Override public boolean canUse() {
-            if(tickCount<next||isPassenger()||onShoulder()||rolled()) return false;
+            if(tickCount<next||!freeToRoam()) return false;
             boolean day=!night();
             next=tickCount+rollTurn(random,day&&stocked);
             if(day&&stocked&&random.nextInt(3)!=0) return false;   // a stocked one lies up by day, mostly
@@ -346,8 +350,12 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             approach=Spots.approach(Hedgehog.this,point,SPEED_SNUFFLE);
             return true;
         }
-        @Override public boolean canContinueToUse() {return approach!=null&&approach.state()==Spots.State.MOVING&&!rolled();}
-        @Override public void tick() {if(approach!=null) approach.tick();}
+        @Override public boolean canContinueToUse() {return approach!=null&&approach.state()==Spots.State.MOVING&&freeToRoam();}
+        @Override public void tick() {
+            if(approach==null) return;
+            if(!freeToRoam()) {stop();return;}
+            approach.tick();
+        }
         @Override public void stop() {
             getNavigation().stop();approach=null;
             if(cell!=null) {Spots.Claims.of(level()).release(cell,CLAIM_WANDER,getUUID());cell=null;}
@@ -391,8 +399,11 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         }
         public int scans() {return scans;}
         public Entity prey() {return prey;}
+        private boolean canForage() {
+            return freeToRoam()&&!isInWater();
+        }
         @Override public boolean canUse() {
-            if(level().isClientSide()||isPassenger()||onShoulder()||rolled()||isInWater()||!scanDue()) return false;
+            if(level().isClientSide()||!canForage()||!scanDue()) return false;
             scans++;
             Entity best=null;double closest=Double.MAX_VALUE;int seen=0;
             var claims=Spots.Claims.of(level());
@@ -407,7 +418,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             prey=best;reserved=best.blockPosition();
             return true;
         }
-        @Override public boolean canContinueToUse() {return prey!=null&&prey.isAlive()&&!rolled()&&trip<FOOD_GIVE_UP&&!isInWater();}
+        @Override public boolean canContinueToUse() {return prey!=null&&prey.isAlive()&&canForage()&&trip<FOOD_GIVE_UP;}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
             trip=0;chewLeft=0;
@@ -415,6 +426,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         }
         @Override public void tick() {
             if(prey==null) return;
+            // The selector can tick between continuation checks, even on the last chew.
+            if(!canContinueToUse()) {stop();return;}
             getLookControl().setLookAt(prey,60,30);
             trip++;
             if(chewLeft>0) {
@@ -505,6 +518,15 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             cold=false;
             setPersistenceRequired();
         }
+    }
+
+    @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
+        // Vanilla handles leads, leash transfers and shears before mobInteract sees the click.
+        if(isTame()&&!isOwnedBy(player)) {
+            var stack=player.getItemInHand(hand);
+            if(stack.is(Items.LEAD)||stack.is(Items.SHEARS)||player.isSecondaryUseActive()) return InteractionResult.PASS;
+        }
+        return super.interact(player,hand,location);
     }
 
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
@@ -643,7 +665,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
 
     @Override public void playerTouch(Player player) {
         super.playerTouch(player);
-        if(!(level() instanceof ServerLevel server)||!isAlive()||!player.isAlive()||player.isSpectator()
+        if(!(level() instanceof ServerLevel server)||!isAlive()||isPassenger()||!player.isAlive()||player.isSpectator()
                 ||player.isCreative()||player.isPassenger()||player.getAbilities().flying) return;
         if(touchesSpines(rolled(),ball(),onShoulder(),onGround()&&player.onGround(),getBoundingBox(),player.getBoundingBox())
                 &&contacts.touch(player.getUUID(),tickCount))

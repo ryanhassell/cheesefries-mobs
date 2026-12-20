@@ -2,12 +2,15 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityProcessor;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -16,10 +19,65 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.HerdContent;
+import org.realisticworldgen.fabric.mob.PackHunt;
+import org.realisticworldgen.fabric.mob.PackHuntGoal;
 
 /** Carry and interruption cases run from the registered wildlife GameTests. */
 final class AnimalCarryChecks {
     private AnimalCarryChecks() {}
+
+    static void packHunt(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        var wolf=EntityTypes.WOLF.create(level,EntitySpawnReason.NATURAL);
+        var second=EntityTypes.WOLF.create(level,EntitySpawnReason.NATURAL);
+        var target=HerdContent.REINDEER.create(level,EntitySpawnReason.NATURAL);
+        var other=HerdContent.REINDEER.create(level,EntitySpawnReason.NATURAL);
+        wolf.snapTo(Vec3.atBottomCenterOf(at));
+        second.snapTo(Vec3.atBottomCenterOf(at.west()));
+        target.snapTo(Vec3.atBottomCenterOf(at.east()));
+        other.snapTo(Vec3.atBottomCenterOf(at.north()));
+        target.setHealth(1);
+        var hunt=new PackHuntGoal(wolf,1,1.3,m->m instanceof Wolf w&&w.isAlive()&&!w.isLeashed()&&!w.isTame());
+        try {
+            helper.assertTrue(level.addFreshEntity(second)&&level.addFreshEntity(target)&&level.addFreshEntity(other),"pack and herd");
+            helper.assertTrue(hunt.canUse(),"wild pack found herd");
+            hunt.start();
+            for(int i=0;i<=PackHunt.GATHER_TICKS+PackHunt.TEST_TICKS;i++)hunt.tick();
+            helper.assertTrue(hunt.quarry()==target&&hunt.phase()==PackHunt.Phase.RUN,"pack singled out injured adult");
+            for(int i=1;i<PackHunt.MIN_RUN;i++) {
+                // Hold the random loss roll constant, so the sole change comes at the handoff.
+                wolf.getRandom().setSeed(43);
+                hunt.tick();
+            }
+            helper.assertTrue(hunt.phase()==PackHunt.Phase.RUN&&wolf.getTarget()==null,"one tick before catch");
+            switch(change) {
+                case "named"->target.setCustomName(Component.literal("Fern"));
+                case "leashed"->target.setLeashedTo(helper.makeMockPlayer(GameType.SURVIVAL),false);
+                case "distant"->target.snapTo(Vec3.atBottomCenterOf(at.above(60)));
+                case "tamed"->wolf.tame(helper.makeMockPlayer(GameType.SURVIVAL));
+                case "replacement"->wolf.setTarget(other);
+                case "wild","handoff"->{}
+                default->throw new IllegalArgumentException(change);
+            }
+            wolf.getRandom().setSeed(43);
+            hunt.tick();
+            if(change.equals("handoff")) {
+                helper.assertTrue(wolf.getTarget()==target,"melee started");
+                hunt.stop();
+                target.setCustomName(Component.literal("Fern"));
+                hunt.canUse();
+                helper.assertTrue(wolf.getTarget()==null,"name tag cancels the pack's melee target");
+            } else if(change.equals("wild"))helper.assertTrue(wolf.getTarget()==target,"ordinary catch handed to melee");
+            else if(change.equals("replacement"))helper.assertTrue(wolf.getTarget()==other,"new target kept");
+            else helper.assertTrue(wolf.getTarget()==null&&!hunt.canContinueToUse(),"pack stopped after "+change);
+        } finally {
+            hunt.stop();
+            second.discard();target.discard();other.discard();
+        }
+        helper.succeed();
+    }
 
     private static Vulture carryingBone(GameTestHelper helper) {
         var level=helper.getLevel();

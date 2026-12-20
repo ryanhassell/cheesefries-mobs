@@ -298,7 +298,13 @@ public class BearCompanionGameTests {
             helper.assertFalse(copy.honeyed(),"honey expires");
             var creative=helper.makeMockServerPlayer(GameType.CREATIVE);
             creative.setItemInHand(MAIN_HAND,new ItemStack(Items.HONEY_BOTTLE));
-            helper.assertTrue(use(copy,creative,MAIN_HAND)&&copy.honeyed()&&creative.getMainHandItem().is(Items.HONEY_BOTTLE)
+            helper.assertFalse(use(copy,creative,MAIN_HAND)||copy.honeyed(),"creative guest cannot feed another player's pet");
+            var pet=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            pet.setBaby(cub);
+            pet.snapTo(at);
+            creative.setPos(at);
+            pet.tame(creative);
+            helper.assertTrue(use(pet,creative,MAIN_HAND)&&pet.honeyed()&&creative.getMainHandItem().is(Items.HONEY_BOTTLE)
                     &&creative.getInventory().countItem(Items.GLASS_BOTTLE)==0,"creative leaves stack intact");
             helper.assertTrue(copy.getOwnerReference().matches(player),"bottles cannot transfer ownership");
         }
@@ -423,6 +429,81 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void anotherPlayerCannotLeadOrUnleashAPet(GameTestHelper helper) {
+        var at=floor(helper);
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at);guest.snapTo(at);
+        for(var pet:List.<net.minecraft.world.entity.TamableAnimal>of(
+                BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.COMMAND),
+                BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND),
+                org.realisticworldgen.fabric.fauna.FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.COMMAND))) {
+            pet.snapTo(at.add(1,0,0));
+            pet.tame(owner);
+            guest.setItemInHand(MAIN_HAND,new ItemStack(Items.LEAD));
+            guest.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(!pet.isLeashed()&&guest.getMainHandItem().getCount()==1,"guest cannot lead "+pet.getType());
+            owner.setItemInHand(MAIN_HAND,new ItemStack(Items.LEAD));
+            owner.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(pet.getLeashHolder()==owner&&owner.getMainHandItem().isEmpty(),"owner can lead pet");
+            guest.setItemInHand(MAIN_HAND,new ItemStack(Items.SHEARS));
+            guest.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(pet.getLeashHolder()==owner&&guest.getMainHandItem().getDamageValue()==0,
+                    "guest cannot cut owner's lead");
+            owner.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+            helper.assertFalse(pet.isLeashed(),"owner can release pet");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlyOwnerCanSpendHoneyOnABear(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockServerPlayer(GameType.SURVIVAL);
+        helper.assertFalse(owner.getUUID().equals(guest.getUUID()),"different players");
+        for(var player:List.of(owner,guest)) {
+            player.setPos(at);
+            for(int slot=0;slot<Inventory.INVENTORY_SIZE;slot++)
+                player.getInventory().setItem(slot,new ItemStack(Items.STONE,64));
+        }
+        for(var type:SPECIES) for(var hand:List.of(MAIN_HAND,OFF_HAND)) {
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            bear.snapTo(at);
+            bear.tame(owner);
+            for(var player:List.of(owner,guest)) player.setItemInHand(hand,new ItemStack(Items.HONEY_BOTTLE,2));
+            boolean accepted=use(bear,guest,hand);
+            boolean coated=bear.honeyed();
+            helper.assertTrue(use(bear,owner,hand)&&bear.honeyed()&&bear.isInLove(),"owner meal");
+            var glass=helper.getLevel().getEntitiesOfClass(ItemEntity.class,owner.getBoundingBox().inflate(3),
+                    item->item.getItem().is(Items.GLASS_BOTTLE));
+            int count=glass.stream().mapToInt(item->item.getItem().getCount()).sum();
+            helper.assertTrue(!accepted&&!coated&&bear.isOwnedBy(owner)&&guest.getItemInHand(hand).getCount()==2
+                    &&owner.getItemInHand(hand).getCount()==1&&count==1,
+                    "only the owner spends honey and receives glass, dropped "+count);
+            glass.forEach(ItemEntity::discard);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void carriedCubRejectsLateFoodClick(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at);
+        var cub=BrownBearContent.BROWN_BEAR.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        cub.snapTo(at);
+        cub.setBaby(true);
+        cub.tame(owner);
+        helper.assertTrue(use(cub,owner,MAIN_HAND)&&cub.onShoulder(),"cub already picked up");
+        owner.setItemInHand(MAIN_HAND,new ItemStack(Items.HONEYCOMB));
+        helper.assertFalse(use(cub,owner,MAIN_HAND)||owner.getMainHandItem().isEmpty()||cub.honeyed(),
+                "late click on a carried cub cannot consume food");
+        helper.succeed();
+    }
+
+    @GameTest
     public void fullInventoryReturnsBottle(GameTestHelper helper) {
         var player=helper.makeMockServerPlayer(GameType.SURVIVAL);
         var bear=BrownBearContent.BLACK_BEAR.create(helper.getLevel(),EntitySpawnReason.COMMAND);
@@ -436,6 +517,34 @@ public class BearCompanionGameTests {
                 item->item.getItem().is(Items.GLASS_BOTTLE));
         helper.assertTrue(drops.size()==1&&drops.getFirst().getItem().getCount()==1,"one empty bottle dropped");
         drops.getFirst().discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void ownerMovementCannotStackTwoCubs(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var level=helper.getLevel();
+        for(int step:new int[]{4,10}) {
+            owner.snapTo(at.add(-2,0,0),0,0);
+            var first=BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND);
+            var next=BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.COMMAND);
+            for(var cub:List.of(first,next)) {
+                cub.setBaby(true);
+                cub.tame(owner);
+                cub.snapTo(owner.position());
+                helper.assertTrue(level.addFreshEntity(cub),"cub added");
+            }
+            helper.assertTrue(use(first,owner,MAIN_HAND)&&first.onShoulder(),"first cub riding");
+            owner.snapTo(owner.position().add(step,0,0));
+            next.snapTo(owner.position());
+            boolean secondPicked=use(next,owner,MAIN_HAND);
+            first.aiStep();
+            helper.assertTrue(first.onShoulder()!=next.onShoulder(),"exactly one rider after moving "+step);
+            helper.assertTrue(secondPicked==(step>8),"nearby rider keeps priority, distant rider releases");
+            if(step>8) helper.assertTrue(first.distanceToSqr(owner)>16&&!first.noPhysics,"first cub lands locally");
+            first.discard();next.discard();
+        }
         helper.succeed();
     }
 

@@ -143,6 +143,35 @@ Two of the four focused checks failed before this change. All four passed
 afterward, including the Fabric check and a control that exercises a real
 player pickup before impact and successful bone breaking after reload.
 
+## Wolf pack pursuits
+
+Two wolves singled out an injured adult reindeer beside another adult.
+On the last chase tick, a name tag, a leash, or moving the quarry beyond the
+herd search box still allowed the wolf to set it as a vanilla melee target.
+Taming the wolf or giving it a new target on that tick also failed to prevent
+the handoff. A name tag just after handoff left the old target in place.
+
+The chase now rechecks the same search box and wild prey rules on the chosen
+animal, without a fresh herd scan. At handoff the wolf must still be free and
+have no other target. The cooldown check only clears a disqualified target
+that the hunt itself handed to melee. These six cases failed before the fix.
+All 11 focused checks passed afterward, including an ordinary wild catch and
+the vulture cases.
+
+## Scavenger meals and item ownership
+
+A scavenging wolf cleared matching meat already in its mouth or inserted by
+someone else during chewing. A removed bite and a dead wolf still triggered
+the feeding callback. A wolf tamed during the stoop could still take meat.
+The goal now tracks the precise stack it placed, checks it against the
+original piece and never clears a preexisting stack. It rechecks willingness
+before pickup. Only a living eater with a valid mouthful finishes the meal.
+
+The seven cases in `ScavengeChecks` use the meat index directly in a test
+world. Five failed before the fix. The ordinary meal and pickup by a mock
+player before the wolf reached the meat were controls. All 18 focused checks
+including the vulture and pack cases passed.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
