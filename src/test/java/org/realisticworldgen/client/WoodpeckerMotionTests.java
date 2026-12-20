@@ -11,6 +11,30 @@ class WoodpeckerMotionTests {
     private final WoodpeckerModel model=new WoodpeckerModel(root);
     private final WoodpeckerRenderState state=new WoodpeckerRenderState();
 
+    @Test void grubDeliveryDoesNotOverlapPreeningOrIdleCalls() {
+        var head=root.getChild("body").getChild("neck0").getChild("head");
+        var upper=head.getChild("bill_upper");
+        var lower=head.getChild("bill_lower");
+        var grub=upper.getChild("grub");
+        state.clung=1;
+        boolean called=false,preened=false;
+        for(int tick=0;tick<200;tick++) {
+            state.ageInTicks=tick;
+            state.grub=1;
+            model.setupAnim(state);
+            assertTrue(grub.visible);
+            assertEquals(0,upper.xRot,.001F);
+            assertEquals(0,lower.xRot,.001F);
+            assertTrue(Math.abs(head.yRot)<.5F,"preening during delivery");
+            state.grub=0;
+            model.setupAnim(state);
+            called|=upper.xRot<-.01F;
+            preened|=Math.abs(head.yRot)>.5F;
+        }
+        assertTrue(called&&preened,"empty-billed birds should still call and preen");
+        assertFalse(grub.visible);
+    }
+
     @Test void drumChiselAndBoreWrapForwardButRestEasesBack() {
         // Drumming adds .45 per tick. The last chisel and bore ticks are 8/9 and 23/24, truncated to hundredths.
         assertEquals(.9F,WoodpeckerRenderer.strikePhase(.9F,.35F,0),1e-5F);
