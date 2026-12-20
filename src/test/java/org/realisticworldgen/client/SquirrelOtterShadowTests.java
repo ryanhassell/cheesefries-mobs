@@ -1,9 +1,6 @@
 package org.realisticworldgen.client;
 
-import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -17,17 +14,6 @@ class SquirrelOtterShadowTests {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
-    static EntityRendererProvider.Context context() {
-        return new EntityRendererProvider.Context(null, null, null, null, null, null, null, null, null, null, null) {
-            @Override public ModelPart bakeLayer(ModelLayerLocation layer) {
-                if (layer.equals(SquirrelRenderer.LAYER)) return SquirrelModel.createBodyLayer().bakeRoot();
-                if (layer.equals(SeaOtterRenderer.LAYER)) return SeaOtterModel.createBodyLayer().bakeRoot();
-                if (layer.equals(SeaOtterRenderer.PUP_LAYER)) return SeaOtterModel.createPupLayer().bakeRoot();
-                throw new AssertionError(layer);
-            }
-        };
-    }
-
     // EntityRenderer.extractShadow calls this protected method after extractRenderState.
     private static float radius(EntityRenderer<?, ?> renderer, EntityRenderState state) throws ReflectiveOperationException {
         var hook = EntityRenderer.class.getDeclaredMethod("getShadowRadius", EntityRenderState.class);
@@ -36,7 +22,7 @@ class SquirrelOtterShadowTests {
     }
 
     @Test void squirrelLosesGroundShadowOnlyOnBarkOrInDen() throws ReflectiveOperationException {
-        var renderer = new SquirrelRenderer(context());
+        var renderer = new SquirrelRenderer(new CoatTestContext());
         var state = renderer.createRenderState();
         state.scale = 1;
         state.ageScale = 1;
@@ -53,7 +39,7 @@ class SquirrelOtterShadowTests {
     }
 
     @Test void pupShadowScalesOnceWithAgeAndRetainsEntityScale() throws ReflectiveOperationException {
-        var renderer = new SeaOtterRenderer(context());
+        var renderer = new SeaOtterRenderer(new CoatTestContext());
         var state = renderer.createRenderState();
         state.scale = 1;
         state.ageScale = 1;

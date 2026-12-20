@@ -17,12 +17,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Capybara;
+import org.realisticworldgen.fabric.fauna.ExtraCoats;
 
 public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRenderer.State,CapybaraRenderer.Model> {
     private static final Identifier ID=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"capybara");
-    private static final Identifier STANDARD=ID.withPath("textures/entity/capybara.png");
+    private static final ExtraCoatTextures COATS=new ExtraCoatTextures(ID.getPath(),"");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
+        String coat="base";
         public float phase,wet,soak;
         public boolean grounded;
     }
@@ -31,9 +33,10 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
         super(context,new Model(context.bakeLayer(MAIN)),0.39F);
     }
     @Override public State createRenderState() {return new State();}
-    @Override public Identifier getTextureLocation(State state) {return STANDARD;}
+    @Override public Identifier getTextureLocation(State state) {return COATS.get(state.coat,state.isBaby);}
     @Override public void extractRenderState(Capybara e,State s,float partial) {
         super.extractRenderState(e,s,partial);
+        s.coat=ExtraCoats.variant(ID.getPath(),e.getUUID());
         s.grounded=e.onGround();
         s.wet=Mth.lerp(partial,e.wetO,e.wet);
         s.soak=Mth.lerp(partial,e.soakO,e.soak);
