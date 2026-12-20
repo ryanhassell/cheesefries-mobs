@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.BlowGoal;
@@ -23,15 +24,34 @@ public class OrcaSpyhopGameTests {
             this.end=end;
             this.reverse=reverse;
             level=helper.getLevel();
-            top=helper.absolutePos(new BlockPos(3,height,3));
-            for(var p:BlockPos.betweenClosed(top.offset(-5,-7,-8),top.offset(6,-1,end)))
-                level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            var origin=helper.absolutePos(new BlockPos(3,height,3));
+            top=swimLane(level,origin);
+            // This pool extends beyond the tiny GameTest template. Initialize its whole
+            // clearance volume, including the air checked by a rising orca.
+            for(var p:BlockPos.betweenClosed(top.offset(-5,-7,-8),top.offset(6,3,end)))
+                level.setBlock(p,(p.getY()<top.getY()?Blocks.WATER:Blocks.AIR).defaultBlockState(),18);
             cow=add(false,0,0);
             calf=add(true,Orca.FLANK,-1.4);
             helper.assertTrue(calf.teacher()==cow,"initial flank and teacher selected");
         }
+        // A template can straddle the edge of the server's entity-ticking area.
+        // Writing water there loads blocks, but crossing into an untracked chunk
+        // hides the teacher from a calf even when both entities are ticked manually.
+        // Center the swimming path inside two already ticking chunks.
+        private static BlockPos swimLane(ServerLevel level,BlockPos origin) {
+            var center=ChunkPos.containing(origin);
+            var entities=level.getEntityManager();
+            for(int r=0;r<=3;r++) for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
+                if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                var start=new ChunkPos(center.x()+dx,center.z()+dz);
+                if(entities.isTicking(start)&&entities.isTicking(new ChunkPos(start.x(),start.z()+1)))
+                    return new BlockPos(start.getMinBlockX()+7,origin.getY(),start.getMinBlockZ()+5);
+            }
+            throw new AssertionError("no tracked orca swim lane near "+origin);
+        }
         Orca add(boolean baby,double x,double z) {
             var animal=GreatWhales.ORCA.create(level,EntitySpawnReason.COMMAND);
+            animal.getRandom().setSeed((long)top.getY()*31+(baby?1:0));
             animal.setSilent(true);
             animal.setBaby(baby);
             if(baby) {
@@ -56,7 +76,12 @@ public class OrcaSpyhopGameTests {
             advance(reverse?calf:cow);
             advance(reverse?cow:calf);
         }
-        void advance(Orca animal) {animal.tickCount++;animal.tick();}
+        void advance(Orca animal) {
+            animal.tickCount++;
+            animal.tick();
+            if(animal.isAlive()&&level.getEntity(animal.getUUID())!=animal)
+                throw new AssertionError("live orca left tracked swim lane at "+animal.position());
+        }
         // Skip just the interval underwater between breaths. Run both real goals through sounding
         // before starting the next approach on their own clocks.
         void resurface(Orca animal,int wait) {
@@ -71,7 +96,8 @@ public class OrcaSpyhopGameTests {
         }
         void begin(GameTestHelper helper) {
             for(int i=0;i<60&&!calf.lookout().active();i++) step();
-            helper.assertTrue(calf.lookout().active()&&cow.lookout().active(),"shared lesson "+cow.working()+"/"+cow.phase()
+            helper.assertTrue(calf.lookout().active()&&cow.lookout().active(),"shared lesson at "+top+" teacher="+(calf.teacher()==cow)
+                    +" blows="+cow.blows()+"/"+calf.blows()+" targets="+cow.getTarget()+"/"+calf.getTarget()+" "+cow.working()+"/"+cow.phase()
                     +" "+calf.working()+"/"+calf.phase()+" offsets "+cow.position().subtract(Vec3.atBottomCenterOf(top))+" "+calf.position().subtract(Vec3.atBottomCenterOf(top)));
         }
         void released(GameTestHelper helper) {
@@ -164,7 +190,7 @@ public class OrcaSpyhopGameTests {
 
     @GameTest
     public void skipTheNextSurfacingThenTeachAgain(GameTestHelper helper) {
-        try(var pod=new Pod(helper,116,false)) {
+        for(boolean reverse:new boolean[]{false,true}) try(var pod=new Pod(helper,116,reverse)) {
             pod.begin(helper);
             for(int t=0;t<40;t++) pod.step();
             pod.released(helper);

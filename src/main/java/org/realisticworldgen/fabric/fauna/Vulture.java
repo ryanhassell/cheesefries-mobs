@@ -24,16 +24,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import org.realisticworldgen.fabric.HostOreContent;
 import org.realisticworldgen.fabric.mob.Meat;
-import org.realisticworldgen.planet.Deposits;
 
 /** Lammergeier. An ossuary is a real, open flight path over a flat stone. */
 public final class Vulture extends ForestBird {
     private static final EntityDataAccessor<Integer> STAGE=SynchedEntityData.defineId(Vulture.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> RUST=SynchedEntityData.defineId(Vulture.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> BATHING=SynchedEntityData.defineId(Vulture.class,EntityDataSerializers.BOOLEAN);
     public static final int REST=0,LIFT=1,SOAR=2,OPEN=3,RETURN=4;
-    public float lift,liftO,release,releaseO;
+    public float lift,liftO,release,releaseO,bath,bathO;
     private BlockPos slab,bathSite;
     private boolean landed;
     private int sampleAt;
@@ -43,7 +42,14 @@ public final class Vulture extends ForestBird {
         super.defineSynchedData(data);
         data.define(STAGE,REST);
         data.define(RUST,false);
+        data.define(BATHING,false);
     }
+    @Override protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(3,new VultureBath(this));
+    }
+    boolean bathing() {return entityData.get(BATHING);}
+    void bathing(boolean active) {entityData.set(BATHING,active);}
     @Override Goal displayGoal() {return new Ossuary();}
     @Override SoundEvent alarm() {return BigFaunaCall.BEARDED_VULTURE_RASP.event();}
     @Override protected SoundEvent getAmbientSound() {return BigFaunaCall.BEARDED_VULTURE_WHISTLE.event();}
@@ -67,29 +73,33 @@ public final class Vulture extends ForestBird {
             releaseO=release;
             lift=Mth.approach(lift,action()!=REST?1:0,.16F);
             release=Mth.approach(release,action()==OPEN?1:0,.21F);
-        } else {
-            if(onGround()&&(!landed||tickCount>=sampleAt)) {
-                bathSite=bath()?blockPosition():null;
-                entityData.set(RUST,bathSite!=null);
-                sampleAt=tickCount+60;
-            }
-            if(bathSite!=null&&bathSite.distSqr(blockPosition())>3600) {
-                entityData.set(RUST,false);
-                bathSite=null;
-            }
-            landed=onGround();
+            bathO=bath;
+            bath=Mth.approach(bath,bathing()?1:0,.125F);
+        } else updateStain();
+    }
+    void updateStain() {
+        if(onGround()&&(!landed||tickCount>=sampleAt)) {
+            bathSite=bath()?blockPosition():null;
+            entityData.set(RUST,bathSite!=null);
+            sampleAt=tickCount+60;
         }
+        if(bathSite!=null&&bathSite.distSqr(blockPosition())>3600) {
+            entityData.set(RUST,false);
+            bathSite=null;
+        }
+        landed=onGround();
     }
     // A patch of wet exposed iron is sufficient. Red volcanic stone alone is never an iron clue.
     private boolean bath() {
         for(var p:BlockPos.withinManhattan(blockPosition(),3)) {
             if(!level().hasChunkAt(p))continue;
             var rock=level().getBlockState(p);
-            if(!rock.is(BlockTags.IRON_ORES)&&HostOreContent.oreOf(rock.getBlock())!=Deposits.Ore.IRON)continue;
+            if(!VultureBath.iron(rock))continue;
             for(Direction d:Direction.values()) {
                 var q=p.relative(d);
-                if(level().hasChunkAt(q)&&level().getFluidState(q).is(FluidTags.WATER)
-                        &&level().getBlockState(q.above()).isAir())return true;
+                if(!level().hasChunkAt(q))continue;
+                var wet=level().getBlockState(q);
+                if((wet.is(Blocks.WATER)||wet.getFluidState().is(FluidTags.WATER))&&level().getBlockState(q.above()).isAir())return true;
             }
         }
         return false;

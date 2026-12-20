@@ -103,6 +103,7 @@ public final class Wolverine extends PathfinderMob implements SmallFauna {
     }
 
     private final class TakeAway extends Goal {
+        private static final int SEARCH_RADIUS=18;
         private ItemEntity food;
         private ItemStack carried;
         private int next,remaining,lifting;
@@ -111,17 +112,19 @@ public final class Wolverine extends PathfinderMob implements SmallFauna {
         TakeAway() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canUse() {
-            if(getTarget()!=null||isInWater()||sated>0||!(level() instanceof ServerLevel server))return false;
+            if(!isAlive()||getTarget()!=null||isInWater()||sated>0||!(level() instanceof ServerLevel server))return false;
             if(!getMainHandItem().isEmpty())return Meat.edible(getMainHandItem());
             if(tickCount<next)return false;
             next=tickCount+35;
-            food=Meat.nearest(server,blockPosition(),18,item->Meat.takeable(item)&&Meat.onLand(item));
+            food=Meat.nearest(server,blockPosition(),SEARCH_RADIUS,item->Meat.takeable(item)&&Meat.onLand(item));
             return food!=null;
         }
         @Override public boolean canContinueToUse() {
             if(finished||!isAlive()||getTarget()!=null||isInWater())return false;
             if(carried!=null)return getMainHandItem()==carried&&Meat.edible(carried);
-            return getMainHandItem().isEmpty()&&Meat.takeable(food)&&remaining>0;
+            return remaining>0&&getMainHandItem().isEmpty()&&food!=null&&food.level()==level()
+                    &&food.position().distanceToSqr(Vec3.atBottomCenterOf(blockPosition()))<=SEARCH_RADIUS*SEARCH_RADIUS
+                    &&Meat.takeable(food)&&Meat.onLand(food);
         }
         @Override public void start() {
             finished=false;

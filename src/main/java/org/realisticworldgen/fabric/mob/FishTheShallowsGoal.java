@@ -9,6 +9,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -61,6 +62,7 @@ public final class FishTheShallowsGoal extends Goal {
     /** The fish's stack while it is in the jaws. The catch is not eaten on the strike: the paw lands, the bear lifts it,
      *  and the salmon is in its jaws for {@link Meat#EAT_TICKS} while it chews. */
     private ItemStack held=ItemStack.EMPTY;
+    private ItemStack displayed=ItemStack.EMPTY;
     /** Stations it gave up on (never reached, or waited at for the whole patience and nothing came), and until when. */
     private final Memory badStations=new Memory();
     /** True once this run has taken a fish or turned a nest over: a station that fed it is not an empty one. */
@@ -134,7 +136,7 @@ public final class FishTheShallowsGoal extends Goal {
             return Step.WAIT;
         }
     }
-    /** True when the main hand still holds the catch this goal put there, so that stopping clears it and only it. */
+    /** The displayed stack must still have its original item and components. */
     public static boolean holdsCatch(ItemStack hand,ItemStack held) {
         return !held.isEmpty()&&ItemStack.isSameItemSameComponents(hand,held);
     }
@@ -243,14 +245,17 @@ public final class FishTheShallowsGoal extends Goal {
         level.playSound(null,mob.blockPosition(),SoundEvents.PLAYER_SPLASH_HIGH_SPEED,SoundSource.NEUTRAL,.9F,1.1F);
         // The fish is lifted out and eaten where the bear stands: in the jaws, chewed, then gone. A bear that is full by
         // the time it has swallowed (or a goal that is stopped) simply drops it.
-        held=new ItemStack(caught instanceof net.minecraft.world.entity.animal.fish.Salmon?Items.SALMON:Items.COD);
         landed++;
         took.accept(caught);
-        if(mob.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty()) {
-            mob.setItemSlot(EquipmentSlot.MAINHAND,held.copy());
-            progress.startChew(Meat.EAT_TICKS);
-            busy.setDoing(MobBehaviour.Doing.SCAVENGE);
-        }
+        showCatch(caught instanceof net.minecraft.world.entity.animal.fish.Salmon?Items.SALMON:Items.COD);
+    }
+    void showCatch(Item fish) {
+        if(!mob.getMainHandItem().isEmpty()) return;
+        held=new ItemStack(fish);
+        displayed=held.copy();
+        mob.setItemSlot(EquipmentSlot.MAINHAND,displayed);
+        progress.startChew(Meat.EAT_TICKS);
+        busy.setDoing(MobBehaviour.Doing.SCAVENGE);
     }
     /** Holding the fish and eating it: still, the head working, a chew sound and crumbs every quarter second. */
     private void chewing(ServerLevel level,boolean done) {
@@ -261,11 +266,11 @@ public final class FishTheShallowsGoal extends Goal {
     }
     private void drop() {
         progress.endChew();
-        if(!held.isEmpty()) {
-            if(holdsCatch(mob.getItemBySlot(EquipmentSlot.MAINHAND),held))
-                mob.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
-            held=ItemStack.EMPTY;
-        }
+        // A replacement stack of the same fish belongs to whoever equipped it.
+        var hand=mob.getMainHandItem();
+        if(hand==displayed&&holdsCatch(hand,held))
+            mob.setItemSlot(EquipmentSlot.MAINHAND,hand.getCount()==1?ItemStack.EMPTY:hand.copyWithCount(hand.getCount()-1));
+        displayed=held=ItemStack.EMPTY;
     }
 
     /** R397. Nothing came past, so it turns the gravel over instead. The nest has to be within a paw's reach of where

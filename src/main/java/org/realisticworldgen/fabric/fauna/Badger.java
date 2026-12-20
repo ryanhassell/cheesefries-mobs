@@ -422,24 +422,31 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
     public final class BiteGoal extends Goal {
         private LivingEntity target;
         public BiteGoal() {setFlags(EnumSet.noneOf(Flag.class));}
+        private boolean active(LivingEntity foe) {
+            return foe!=null&&foe.level()==level()&&foe.isAlive()&&isAlive()&&!isBaby()
+                    &&burrowed()<=0F&&displaying()&&foe==getLastHurtByMob()
+                    &&tickCount-getLastHurtByMobTimestamp()<=400&&distanceTo(foe)<=BREAK_OFF;
+        }
         @Override public boolean canUse() {
-            if(level().isClientSide()||isBaby()||burrowed()>0F||!displaying()) return false;
+            if(level().isClientSide()) return false;
             var hurter=getLastHurtByMob();
-            if(hurter==null||!hurter.isAlive()||tickCount-getLastHurtByMobTimestamp()>400||distanceTo(hurter)>BREAK_OFF) return false;
-            if(!mayBite(hurter)) return false;
+            if(!active(hurter)||!mayBite(hurter)) return false;
             bout.engage(hurter);
             if(bout.done()) return false;   // three bites landed in this engagement: no fresh tell, no fourth
             target=hurter;
             return true;
         }
         @Override public boolean canContinueToUse() {
-            return target!=null&&target.isAlive()&&!bout.done()&&distanceTo(target)<=BREAK_OFF&&displaying()&&mayBite(target);
+            return active(target)&&!bout.done()&&mayBite(target);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void tick() {
+            if(!active(target)||bout.done()) return;
             getLookControl().setLookAt(target,30,30);
             if(!getBoundingBox().inflate(.6).intersects(target.getBoundingBox())) return;
-            if(!bout.strike(level().getGameTime())) return;
+            // Alternate ticks skip canContinueToUse. Spend a bite only on a reachable, still eligible attacker.
+            long now=level().getGameTime();
+            if(!bout.ready(now)||!mayBite(target)||!hasLineOfSight(target)||!bout.strike(now)) return;
             if(level() instanceof ServerLevel server) {
                 strikeOk=true;
                 try {doHurtTarget(server,target);} finally {strikeOk=false;}
@@ -616,7 +623,12 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             }
         }
         private void wormTick(long now) {
-            if(prey==null||!prey.isAlive()) {mode=Mode.NONE;forage.abandon(now,false);return;}
+            if(prey==null||prey.level()!=level()||!prey.isAlive()||prey.isPassenger()||prey.isInWater()
+                    ||distanceToSqr(prey)>GroundForage.SPOT*GroundForage.SPOT
+                    ||(distanceToSqr(prey)<=GroundForage.TAKE_REACH*GroundForage.TAKE_REACH&&!hasLineOfSight(prey))) {
+                getNavigation().stop();
+                prey=null;mode=Mode.NONE;forage.abandon(now,false);return;
+            }
             boolean near=level().getNearestPlayer(Badger.this,GroundForage.SHY)!=null;
             var act=forage.tick(now,distanceToSqr(prey),near,()->StrikeGoal.accepts(Badger.this,prey));
             switch(act) {
@@ -668,7 +680,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         burrowPrev=now;
         bout.display(displaying());
         var hurter=getLastHurtByMob();
-        if(hurter==null||!hurter.isAlive()) bout.forget();
+        if(hurter==null||!hurter.isAlive()||hurter.level()!=level()) bout.forget();
         if(biteLeft>0) {biteLeft--;flag(F_BITE,true);} else flag(F_BITE,false);
         if(displaying()) displayTicks++; else displayTicks=0;
         if(!(level() instanceof ServerLevel)) return;

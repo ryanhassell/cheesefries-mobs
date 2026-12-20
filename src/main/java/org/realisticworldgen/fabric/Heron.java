@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
@@ -52,6 +53,7 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.fauna.FoodWeb;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.Spots;
 import org.realisticworldgen.fabric.mob.WildPrey;
 
 /** R314. The heron of the shallow river margins, the lakes, the reed beds, the oxbows and the estuaries.
@@ -159,6 +161,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     private boolean carrying;
     private NestingGoal nesting;
     private ForageTrips.TripGoal trips;
+    private RunGoal run;
     public ForageTrips.TripGoal forageTrip() {return trips;}
     /** BN-12. The pair, the sex, the act and the loose walk ({@link BirdLife}); a nestling's pin on its platform. */
     private final BirdLife life=new BirdLife(getUUID());
@@ -214,6 +217,9 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
                 ()->fed==0&&(working()==Work.STAND||working()==Work.WADE)&&level().isBrightOutside(),
                 ()->working()==Work.STRIKE||feeding(),
                 ()->{life.stopWalk(this);life.releaseClaim(this);});
+        // RL-33. Check the run before a new foraging trip. Never displace a trip already in progress.
+        run=new RunGoal();
+        goalSelector.addGoal(5,run);
         goalSelector.addGoal(5,trips);
         goalSelector.addGoal(6,new BirdRoutine.RoutineGoal(this,this,()->working()==Work.STAND&&!feeding()&&pin==null&&mind().fear()<.2F));
     }
@@ -231,6 +237,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     private void setWork(Work next) {
         // Nesting, flight and alarms can interrupt the hunt before its next tick.
+        if(next!=Work.WADE&&next!=Work.STAND&&run!=null&&run.visit.active()) run.stop();
         if(prey!=null&&next!=Work.STRIKE&&next!=Work.HOLD&&next!=Work.TURN) {
             var released=prey;
             prey=null;
@@ -252,6 +259,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     }
 
     @Override public void aiStep() {
+        if(run!=null&&run.visit.active()&&!isAlive()) run.stop();
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
         // The death animation still ticks the bird. Release a catch before another bite or swallow.
@@ -292,6 +300,8 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
                 if(working()!=Work.FREEZE&&working()!=Work.FLY&&!feeding()) {freeze();return;}
             } else if(mind().fear()>=.45F&&working()!=Work.FREEZE&&working()!=Work.FLY&&!feeding()) {freeze();return;}
         }
+        // Ordinary wading stops at the first wet block. A run has a particular standing place.
+        if(run!=null&&run.visit.active()&&!run.visit.watching()) return;
         if(trips!=null&&trips.active()&&(working()==Work.WADE||working()==Work.STAND)) {
             if(!trips.atFood()) {
                 if(working()!=Work.WADE)setWork(Work.WADE);
@@ -365,6 +375,50 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     }
 
     // ---------------------------------------------------------------- the hunt
+
+    /** RL-33. Only the journey and the direction of the bill change. Standing, striking and feeding stay here. */
+    private final class RunGoal extends Goal {
+        final HeronRun visit=new HeronRun();
+        HeronRun.Site site;
+
+        RunGoal() {setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
+
+        private boolean ready() {
+            return isAlive()&&isInWater()&&!isBaby()&&!isPassenger()&&!isVehicle()&&!isLeashed()&&hurtTime==0&&getTarget()==null
+                    &&pin==null&&!nestBusy()&&!sitting()&&!wings.flying()&&!trips.active()&&prey==null
+                    &&HeronRun.available(working(),fed,carrying,level().isBrightOutside(),mind().fear());
+        }
+        @Override public boolean canUse() {
+            long now=level().getGameTime();
+            if(!visit.due(now)||!ready()) return false;
+            site=visit.find(level(),position(),Spots.Claims.of(level()),getUUID(),now);
+            return site!=null;
+        }
+        @Override public void start() {
+            life.stopWalk(Heron.this);
+            life.releaseClaim(Heron.this);
+            if(visit.begin(site,Spots.Claims.of(level()),getUUID(),level().getGameTime())) getNavigation().stop();
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {return visit.active()&&ready();}
+        @Override public void tick() {
+            if(!canContinueToUse()||!visit.advance(level(),position(),level().getGameTime())) {stop();return;}
+            if(visit.watching()) {
+                if(working()!=Work.STAND) setWork(Work.STAND);
+                Vec3 splash=Vec3.atCenterOf(site.leap());
+                getLookControl().setLookAt(splash.x,splash.y,splash.z,25,20);
+            } else {
+                if(working()!=Work.WADE) setWork(Work.WADE);
+                Vec3 to=Vec3.atBottomCenterOf(site.stand());
+                getMoveControl().setWantedPosition(to.x,to.y,to.z,.6);
+                setDeltaMovement(HeronRun.wade(position(),to,getDeltaMovement()));
+            }
+        }
+        @Override public void stop() {
+            visit.end();
+            site=null;
+        }
+    }
 
     /** Walking in. A heron wades; it does not swim and it does not stand on the bank to fish. */
     private void wading() {

@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -31,6 +32,7 @@ import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.NaturalSite;
 import org.realisticworldgen.fabric.mob.WithdrawGoal;
 
 /** R316. The hermit crab of the beaches, the tide pools and the strand: a small soft-bodied crab wearing a shell it did
@@ -140,11 +142,17 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
     @Override public void setWithdrawn(boolean withdrawn) {
         entityData.set(SHUT,withdrawn);
         // Being shut ends whatever it was doing: it will start again, from the beginning, when it comes out.
-        if(withdrawn&&working()!=Work.WANDER) {setWork(Work.WANDER);target=null;loose=null;}
+        if(withdrawn&&working()!=Work.WANDER) endSearch();
     }
     @Override public void setAlarm(boolean alarmed) {}
     @Override public boolean alarmed() {return withdrawn();}
     private void setWork(Work next) {if(working()!=next) entityData.set(WORK,(byte)next.ordinal());work=next;timer=0;}
+    private void endSearch() {setWork(Work.WANDER);target=null;loose=null;}
+    private boolean canChangeShell() {return isAlive()&&!isNoAi()&&!isPassenger()&&outgrown();}
+    private boolean availableShell(ItemEntity item) {
+        return item.isAlive()&&item.level()==level()&&!item.hasPickUpDelay()
+                &&item.getItem().is(SeaOtterContent.SEA_SHELL)&&!item.getItem().has(DataComponents.CUSTOM_NAME);
+    }
 
     /** R202, R316. The strand rule, shared with every other animal of the tideline ({@link MobSpawns#onTheStrand}): the
      *  shore the R227 rule itself claims, not vanilla's beach biome, which covers ground that rule never named. A hermit
@@ -197,9 +205,11 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
      *  crab in a good shell never walks anywhere. */
     private boolean findShell() {
         loose=null;target=null;
+        if(!canChangeShell()||!(level() instanceof ServerLevel server)) return false;
+        boolean griefing=NaturalSite.griefing(server);
+        if(!griefing&&!LandStock.stocked(this)) return false;
         // A shell a player left is the most interesting thing on a beach, so it is looked at first.
-        for(var entity:level().getEntitiesOfClass(ItemEntity.class,getBoundingBox().inflate(LOOK),
-                item->item.getItem().is(SeaOtterContent.SEA_SHELL)&&item.isAlive())) {
+        if(griefing) for(var entity:level().getEntitiesOfClass(ItemEntity.class,getBoundingBox().inflate(LOOK),this::availableShell)) {
             loose=entity;target=entity.blockPosition();
             // A loose shell is one shell, so it houses a crab one size up from the smallest and no more.
             targetSize=Math.min(BIGGEST,shell()+1);
@@ -210,6 +220,7 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
         var from=blockPosition();
         for(int r=1;r<=reach;r++) for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
             if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+            if(!level().hasChunkAt(cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz))) continue;
             for(int dy=-2;dy<=2;dy++) {
                 cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
                 var state=level().getBlockState(cursor);
@@ -233,18 +244,18 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
         return false;
     }
     private void seeking() {
-        if(target==null||!stillThere()) {setWork(Work.WANDER);return;}
+        if(target==null||!stillThere()) {endSearch();return;}
         // Somebody bigger has arrived since: fall in behind it rather than fighting over it.
         if(timer%40==0&&claimed()) {setWork(Work.QUEUE);return;}
         walkTo(target,1);
-        if(++timer>400) {setWork(Work.WANDER);target=null;return;}
+        if(++timer>400) {endSearch();return;}
         if(distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(target))<AT*AT) setWork(Work.REACH);
     }
     /** Waiting its turn. THE QUEUE IS THE POINT: it stands off the shell, keeps watch on it, and the moment the crab
      *  ahead of it has moved in -- and laid down the shell IT was wearing -- this one looks again and finds that older,
      *  smaller shell waiting for it. One shell arriving on a beach rehouses the whole row. */
     private void queueing() {
-        if(target==null||!stillThere()) {setWork(Work.WANDER);target=null;return;}
+        if(target==null||!stillThere()) {endSearch();return;}
         // Hold station a little way off, facing the shell, which is what a queue looks like from a boat.
         var to=net.minecraft.world.phys.Vec3.atCenterOf(target);
         if(distanceToSqr(to)>BEHIND*BEHIND*1.6) walkTo(target,.8);
@@ -254,12 +265,12 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
         if(!claimed()) setWork(Work.SEEK);
         // It does not queue for ever: a crab that has waited a full minute goes back to looking, and will usually find
         // the smaller shell the crab ahead of it has just put down.
-        if(timer>1200) {setWork(Work.WANDER);target=null;}
+        if(timer>1200) endSearch();
     }
     /** At the shell, both claws in the aperture, measuring it. A real one does this for several seconds and often walks
      *  away again, which is why it is a state of its own and not a moment. */
     private void reaching() {
-        if(target==null||!stillThere()) {setWork(Work.WANDER);target=null;return;}
+        if(target==null||!stillThere()) {endSearch();return;}
         getNavigation().stop();
         getLookControl().setLookAt(net.minecraft.world.phys.Vec3.atCenterOf(target));
         if(++timer<REACH_TICKS) return;
@@ -269,6 +280,7 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
     /** Out of the old and into the new. The old shell is LAID BACK DOWN where the animal stands, which is the link in
      *  the vacancy chain and the reason a queue behind it is worth standing in. */
     private void swapping() {
+        if(!canChangeShell()||loose!=null&&!availableShell(loose)) {endSearch();return;}
         getNavigation().stop();
         if(++timer<SWAP_TICKS) {
             // Naked, and it knows it: it will not move while it is out of one shell and not yet in the next.
@@ -281,13 +293,15 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
             if(old!=NAKED&&old>0) layDown(server,old);
             playSound(AtmosphereContent.voice("hermitcrab","seal"),.5F,1.3F);
         }
-        setWork(Work.WANDER);target=null;loose=null;
+        endSearch();
     }
     /** Taking the shell out of the world: one off a dropped stack, or one off the top of a bed. */
     private boolean takeShell(ServerLevel server) {
+        // Stocked crabs can use a bed without removing or laying any shells.
+        if(!NaturalSite.griefing(server)&&(loose!=null||!LandStock.stocked(this))) return false;
         // The item can be picked up or the bed disturbed during the swap.
         if(loose!=null) {
-            if(!stillThere()||distanceToSqr(loose)>AT*AT) return false;
+            if(!availableShell(loose)||distanceToSqr(loose)>AT*AT) return false;
             var stack=loose.getItem();
             if(stack.getCount()==1) loose.discard();
             else loose.setItem(stack.copyWithCount(stack.getCount()-1));
@@ -317,7 +331,8 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
     }
     /** Whether what it walked all this way for is still there. */
     private boolean stillThere() {
-        if(loose!=null) return loose.isAlive()&&loose.level()==level()&&loose.getItem().is(SeaOtterContent.SEA_SHELL);
+        if(!canChangeShell()) return false;
+        if(loose!=null) return availableShell(loose);
         return shellBed()!=null;
     }
     private BlockState shellBed() {
@@ -348,7 +363,7 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
         grow=input.getIntOr("Grow",GROW);
         mind().load(input);
         // Nothing is resumed mid-swap: a crab loaded out of a shell it was halfway into starts again where it stands.
-        setWork(Work.WANDER);target=null;loose=null;
+        endSearch();
     }
     /** R398. A hermit crab walking is mostly its HOUSE: the shell's lip over stone with the legs ticking under it. */
     @Override protected void playStepSound(net.minecraft.core.BlockPos pos,

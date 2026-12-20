@@ -831,6 +831,49 @@ public class WildlifeBreedingGameTests {
         helper.succeed();
     }
 
+    @GameTest public void dyingCrabCannotTakeAShell(GameTestHelper helper) {interruptSwap(helper,"death");}
+    @GameTest public void hermitCrabRespectsALatePickupDelay(GameTestHelper helper) {interruptSwap(helper,"delay");}
+    @GameTest public void hermitCrabLeavesANamedReplacement(GameTestHelper helper) {interruptSwap(helper,"name");}
+    @GameTest public void hermitCrabRechecksMobGriefing(GameTestHelper helper) {interruptSwap(helper,"rule");}
+
+    private static void interruptSwap(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,18,3));
+        var floor=level.getBlockState(at.below());
+        var saved=level.getBlockState(at);
+        var flag=net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING;
+        var rules=level.getGameRules();
+        boolean previous=rules.get(flag);
+        var shells=new ItemEntity(level,at.getX()+.5,at.getY(),at.getZ()+.5,new ItemStack(SeaOtterContent.SEA_SHELL,2));
+        try {
+            rules.set(flag,true,level.getServer());
+            level.setBlockAndUpdate(at.below(),Blocks.SAND.defaultBlockState());
+            helper.assertTrue(level.addFreshEntity(shells),"shells offered");
+            var crab=beginSwap(helper,at);
+            for(int i=1;i<HermitCrab.SWAP_TICKS;i++) crab.aiStep();
+            switch(change) {
+                case "death" -> crab.setHealth(0);
+                case "delay" -> shells.setNeverPickUp();
+                case "name" -> {
+                    var replacement=shells.getItem().copy();
+                    replacement.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal("Keepsake"));
+                    shells.setItem(replacement);
+                }
+                case "rule" -> rules.set(flag,false,level.getServer());
+                default -> throw new IllegalArgumentException(change);
+            }
+            crab.aiStep();
+            helper.assertTrue(crab.shell()==1&&level.getBlockState(at)==saved,"old shell retained");
+            helper.assertTrue(shells.isAlive()&&shells.getItem().getCount()==2,"no item consumed after "+change);
+        } finally {
+            rules.set(flag,previous,level.getServer());
+            shells.discard();
+            level.setBlockAndUpdate(at,saved);
+            level.setBlockAndUpdate(at.below(),floor);
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void hermitCrabLeavesADepletedShellBedAlone(GameTestHelper helper) {
         var level=helper.getLevel();

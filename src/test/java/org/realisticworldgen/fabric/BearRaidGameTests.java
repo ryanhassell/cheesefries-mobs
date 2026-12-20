@@ -21,12 +21,18 @@ import net.minecraft.world.level.storage.TagValueInput;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.RaidNestGoal;
+import org.realisticworldgen.fabric.mob.ShallowsCatchChecks;
 
 import java.util.List;
 
-/** Exercise each bear's registered goal against live hives, keeping the exact strike ticks deterministic. */
+/** Check bear foraging and interruptions at deterministic points during a catch or raid. */
 public class BearRaidGameTests {
     private static final int OPEN=RaidNestGoal.PASSES*RaidNestGoal.PASS_TICKS;
+
+    @GameTest
+    public void interruptedCatchKeepsOtherFish(GameTestHelper helper) {
+        ShallowsCatchChecks.interrupted(helper);
+    }
 
     @GameTest
     public void blockedNestDoesNotMonopolizeHungryBears(GameTestHelper helper) {

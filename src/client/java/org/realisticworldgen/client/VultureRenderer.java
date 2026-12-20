@@ -24,7 +24,7 @@ public final class VultureRenderer extends MobRenderer<Vulture,VultureRenderer.S
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     private static final Identifier SPECIAL=ID.withPath("textures/entity/bearded_vulture_ochre.png");
     public static final class State extends LivingEntityRenderState {
-        public float phase,spread,lift,release;
+        public float phase,spread,lift,release,bath;
         public boolean grounded,special;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -41,6 +41,7 @@ public final class VultureRenderer extends MobRenderer<Vulture,VultureRenderer.S
         s.spread=Mth.lerp(partial,e.spreadO,e.spread);
         s.lift=Mth.lerp(partial,e.liftO,e.lift);
         s.release=Mth.lerp(partial,e.releaseO,e.release);
+        s.bath=Mth.lerp(partial,e.bathO,e.bath);
         s.special=e.stained();
         HeldMeat.extract(e,s);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
@@ -100,13 +101,14 @@ public final class VultureRenderer extends MobRenderer<Vulture,VultureRenderer.S
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
             float fly=Math.max(s.spread,s.lift),open=s.release;
-            float stride=Mth.sin(.68F*s.walkAnimationPos)*speed*(1-fly);
+            float bath=s.grounded?s.bath*(1-Math.min(1,fly*5)):0;
+            float stride=Mth.sin(.68F*s.walkAnimationPos)*speed*(1-fly)*(1-bath);
             float breath=Mth.sin(.074F*t);
             float pitch=23-22*fly+8*open;
-            float look=Math.clamp(s.yRot,-38,38)*(1-fly);
+            float look=Math.clamp(s.yRot,-38,38)*(1-fly)*(1-bath);
             angle(body,pitch,0,1.7F*stride);
             angle(neck,-38-40*fly+4*open+.73F*breath,look*.39F,0);
-            angle(head,6+54*fly-29*open-.52F*s.xRot*(1-fly),look*.61F,0);
+            angle(head,6+54*fly-29*open-.52F*s.xRot*(1-fly)*(1-bath),look*.61F,0);
             angle(beard,-21-11*fly+3*Mth.sin(.22F*t),0,0);
             angle(tail,-4+3*breath-7*open,5*Mth.sin(.11F*t)*fly,0);
             float beat=.366F*t;
@@ -127,7 +129,36 @@ public final class VultureRenderer extends MobRenderer<Vulture,VultureRenderer.S
             angle(leg_l,-23-24*stride-56*fly+86*open,0,0);
             angle(foot_r,-21*stride-94*fly+41*open,-11+4*fly-6*open,0);
             angle(foot_l,21*stride-94*fly+41*open,11-4*fly+6*open,0);
+            if(bath>0)scrub(bath,t);
             if(s.grounded&&fly<.12F)contact.settle(body);
+        }
+
+        private void scrub(float amount,float t) {
+            float b=amount*amount*(3-2*amount);
+            float rock=Mth.sin(.32F*t),shake=Mth.sin(.98F*t);
+            // Fold the legs under the bird and slide the breast forward over planted toes.
+            float fold=(73+4*rock)*Mth.DEG_TO_RAD*b;
+            float dip=28*Mth.DEG_TO_RAD*b;
+            float standing=body.xRot;
+            body.xRot+=dip;
+            leg_r.xRot+=fold-dip;
+            leg_l.xRot+=fold-dip;
+            foot_r.xRot-=fold;
+            foot_l.xRot-=fold;
+            foot_r.yRot*=1-b;
+            foot_l.yRot*=1-b;
+            body.z+=leg_r.y*(Mth.sin(standing)-Mth.sin(body.xRot))
+                    +leg_r.z*(Mth.cos(standing)-Mth.cos(body.xRot))-foot_r.y*Mth.sin(fold);
+            neck.xRot+=(29+4*rock)*Mth.DEG_TO_RAD*b;
+            neck.yRot+=.20F*rock*b;
+            head.xRot+=(-40+4*rock)*Mth.DEG_TO_RAD*b;
+            head.zRot+=.17F*shake*b;
+            wing_r.zRot-=(.54F+.17F*shake)*b;
+            wing_l.zRot+=(.54F-.17F*shake)*b;
+            tip_r.zRot-=.15F*Mth.sin(.98F*t-.86F)*b;
+            tip_l.zRot-=.15F*Mth.sin(.98F*t-.86F)*b;
+            tail.xRot+=.18F*b;
+            tail.yRot-=.14F*rock*b;
         }
     }
 }
