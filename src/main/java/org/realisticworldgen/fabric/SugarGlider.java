@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
@@ -353,24 +354,28 @@ public final class SugarGlider extends TamableAnimal
                 ||stack.is(Items.MELON_SLICE);
     }
 
-    @Override public InteractionResult mobInteract(Player player,net.minecraft.world.InteractionHand hand) {
+    @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         var held=player.getItemInHand(hand);
         if(!isFood(held)) {
-            // A tame one can be told to stay where it is, which is the only other thing a player can say to it.
-            if(isTame()&&isOwnedBy(player)&&held.isEmpty()&&!level().isClientSide()) {
-                setOrderedToSit(!isOrderedToSit());
-                setInSittingPose(isOrderedToSit());
-                getNavigation().stop();
+            // An empty main hand offers the other hand's meal before issuing a stay command.
+            if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&isTame()&&isOwnedBy(player)) {
+                if(isFood(player.getOffhandItem())) return InteractionResult.PASS;
+                if(!level().isClientSide()) {
+                    setOrderedToSit(!isOrderedToSit());
+                    setInSittingPose(isOrderedToSit());
+                    getNavigation().stop();
+                }
                 return InteractionResult.SUCCESS;
             }
             return super.mobInteract(player,hand);
         }
+        if(!isTame()&&getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
         if(level().isClientSide()) return InteractionResult.SUCCESS;
         // IT WILL NOT TAKE FOOD FROM A BODY IT DOES NOT TRUST YET UNLESS THAT BODY IS STILL. The offering has to be
         // made; it cannot be thrown at the animal while running past, which is what makes taming it a few minutes of
         // standing quietly rather than a chase.
         if(!isTame()&&player.getDeltaMovement().horizontalDistanceSqr()>.01) return InteractionResult.PASS;
-        held.consume(1,player);
+        usePlayerItem(player,hand,held);
         fed=Math.min(1,fed+.30F);
         boolean wasTame=isTame();
         trustScore=Math.min(100,trustScore+TRUST_PER_FEED);

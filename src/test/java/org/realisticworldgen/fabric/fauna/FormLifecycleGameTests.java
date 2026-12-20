@@ -18,7 +18,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import org.realisticworldgen.fabric.BeaverLodgeVentBlock;
 import org.realisticworldgen.fabric.CaveWaterLife;
+import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.StreamLife;
+import org.realisticworldgen.fabric.SugarGlider;
 import org.realisticworldgen.fabric.mob.TradeRatGoal;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -270,6 +272,98 @@ public class FormLifecycleGameTests {
         var drops=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3),e->e.getItem().is(MoleCrabContent.MOLE_CRAB_ITEM));
         helper.assertTrue(!crab.isAlive()&&drops.size()==1&&drops.getFirst().getItem().getCount()==1,
                 "crabs beside player with a full pack="+drops.size());
+        helper.succeed();
+    }
+
+    private SugarGlider glider(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pet=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+        pet.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(pet),"glider present");
+        return pet;
+    }
+
+    @GameTest public void gliderTamingRespectsAnotherPlayersLead(GameTestHelper helper) {
+        var pet=glider(helper);
+        var holder=helper.makeMockServerPlayerInLevel();
+        holder.setGameMode(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        holder.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        var hand=InteractionHand.MAIN_HAND;
+        pet.setLeashedTo(holder,false);
+        guest.setItemInHand(hand,new ItemStack(Items.APPLE,6));
+        for(int i=0;i<6;i++) guest.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(!pet.isTame()&&pet.trust()==0&&guest.getMainHandItem().getCount()==6&&pet.getLeashHolder()==holder,
+                "guest claimed="+pet.isOwnedBy(guest)+" fruit left="+guest.getMainHandItem().getCount());
+        holder.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertFalse(pet.isLeashed(),"holder released lead");
+        holder.setItemInHand(hand,new ItemStack(Items.APPLE,6));
+        for(int i=0;i<5;i++) holder.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertFalse(pet.isTame(),"five meals still wild");
+        holder.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(pet.isTame()&&pet.isOwnedBy(holder)&&holder.getMainHandItem().isEmpty(),"sixth meal tames");
+        var restored=(SugarGlider)reload(helper,pet);
+        helper.assertTrue(restored.isTame()&&restored.isOwnedBy(holder)&&restored.getOwnerReference().matches(holder),
+                "the loaded glider resolves its owner and saved UUID");
+        helper.succeed();
+    }
+
+    @GameTest public void gliderEatsOffhandFruitBeforeStay(GameTestHelper helper) {
+        var pet=glider(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        pet.tame(owner);
+        owner.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.APPLE,2));
+        if(!owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction())
+            owner.interactOn(pet,InteractionHand.OFF_HAND,Vec3.ZERO);
+        helper.assertTrue(!pet.isOrderedToSit()&&owner.getOffhandItem().getCount()==1,
+                "sit="+pet.isOrderedToSit()+" fruit left="+owner.getOffhandItem().getCount());
+        owner.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+        owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(pet.isOrderedToSit(),"empty main hand still orders stay");
+        owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertFalse(pet.isOrderedToSit(),"second command releases stay");
+        helper.succeed();
+    }
+
+    @GameTest public void emptyOffhandCannotToggleGliderStay(GameTestHelper helper) {
+        var pet=glider(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        pet.tame(owner);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.STICK));
+        if(!owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction())
+            owner.interactOn(pet,InteractionHand.OFF_HAND,Vec3.ZERO);
+        helper.assertFalse(pet.isOrderedToSit(),"empty offhand overrode main hand");
+        helper.succeed();
+    }
+
+    @GameTest public void gliderReturnsLastHoneyBottle(GameTestHelper helper) {
+        gliderHoney(helper,InteractionHand.OFF_HAND,1,GameType.SURVIVAL);
+    }
+    @GameTest public void gliderReturnsStackedHoneyBottle(GameTestHelper helper) {
+        gliderHoney(helper,InteractionHand.MAIN_HAND,2,GameType.SURVIVAL);
+    }
+    @GameTest public void gliderCreativeHoneyKeepsBottle(GameTestHelper helper) {
+        gliderHoney(helper,InteractionHand.MAIN_HAND,2,GameType.CREATIVE);
+    }
+    private void gliderHoney(GameTestHelper helper,InteractionHand hand,int count,GameType mode) {
+        var pet=glider(helper);
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        fillPack(player);
+        player.setItemInHand(hand,new ItemStack(Items.HONEY_BOTTLE,count));
+        player.interactOn(pet,hand,Vec3.ZERO);
+        int honey=player.getInventory().countItem(Items.HONEY_BOTTLE);
+        int glass=player.getInventory().countItem(Items.GLASS_BOTTLE);
+        int dropped=helper.getLevel().getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3)).stream()
+                .map(ItemEntity::getItem).filter(s->s.is(Items.GLASS_BOTTLE)).mapToInt(ItemStack::getCount).sum();
+        int used=player.hasInfiniteMaterials()?0:1;
+        helper.assertTrue(pet.trust()>0&&honey==count-used&&glass+dropped==used
+                &&(count!=1||player.getItemInHand(hand).is(Items.GLASS_BOTTLE)),
+                "honey="+honey+" glass="+glass+" dropped="+dropped);
         helper.succeed();
     }
 
