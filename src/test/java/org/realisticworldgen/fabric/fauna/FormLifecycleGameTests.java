@@ -17,7 +17,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import org.realisticworldgen.fabric.BeaverLodgeVentBlock;
 import org.realisticworldgen.fabric.StreamLife;
+import org.realisticworldgen.fabric.mob.TradeRatGoal;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -520,6 +522,89 @@ public class FormLifecycleGameTests {
         copy.carry(ItemStack.EMPTY);
         copy.checkDespawn();
         helper.assertTrue(copy.isRemoved(),"ordinary despawn resumes once empty");
+        helper.succeed();
+    }
+
+    // Control the wake/sleep transition without changing the clock for other tests.
+    private static final class TradingRat implements TradeRatGoal.Trader {
+        private final CaveWoodrat rat;
+        boolean awake=true;
+        TradingRat(GameTestHelper helper) {
+            rat=CaveWoodratContent.CAVE_WOODRAT.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            rat.snapTo(center(helper));
+            rat.carry(new ItemStack(Items.FLINT));
+        }
+        TradeRatGoal goal() {return new TradeRatGoal(rat,this,s->s.is(CaveWoodratContent.TRINKETS),1);}
+        @Override public boolean awake() {return awake;}
+        @Override public ItemStack carried() {return rat.carried();}
+        @Override public void carry(ItemStack stack) {rat.carry(stack);}
+        @Override public float individual() {return rat.individual();}
+        @Override public BlockPos home() {return null;}
+        ItemEntity offer(GameTestHelper helper) {
+            var item=new ItemEntity(rat.level(),rat.getX(),rat.getY(),rat.getZ(),new ItemStack(Items.IRON_NUGGET,2));
+            helper.assertTrue(rat.level().addFreshEntity(item),"two nuggets offered");
+            return item;
+        }
+    }
+
+    @GameTest
+    public void woodratHonorsPickupDelayAndTradesOnlyOnce(GameTestHelper helper) {
+        var rat=new TradingRat(helper);
+        var offer=rat.offer(helper);
+        offer.setNeverPickUp();
+        helper.assertTrue(!rat.goal().canUse(),"never-pickup stack must be ignored");
+        offer.setNoPickUpDelay();
+        var goal=rat.goal();
+        helper.assertTrue(goal.canUse(),"unlocked trinket selected");
+        goal.start();
+        offer.setPickUpDelay(10);
+        goal.tick();
+        helper.assertTrue(rat.carried().is(Items.FLINT)&&offer.getItem().getCount()==2,"late pickup delay protects both stacks");
+        goal.stop();
+        offer.setNoPickUpDelay();
+        goal=rat.goal();
+        helper.assertTrue(goal.canUse(),"pickup allowed again");
+        goal.start();
+        goal.tick();
+        goal.tick();
+        var drops=helper.getLevel().getEntitiesOfClass(ItemEntity.class,rat.rat.getBoundingBox().inflate(2),e->e.getItem().is(Items.FLINT));
+        helper.assertTrue(rat.carried().is(Items.IRON_NUGGET)&&rat.carried().getCount()==1&&offer.getItem().getCount()==1
+                &&drops.size()==1&&drops.getFirst().getItem().getCount()==1,"one trade keeps both nuggets and one flint");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void sleepingWoodratCannotFinishATrade(GameTestHelper helper) {
+        var rat=new TradingRat(helper);
+        var offer=rat.offer(helper);
+        var goal=rat.goal();
+        helper.assertTrue(goal.canUse(),"trinket selected before sleep");
+        goal.start();
+        rat.awake=false;
+        goal.tick();
+        helper.assertTrue(rat.carried().is(Items.FLINT)&&offer.getItem().getCount()==2,"sleep interrupted trade");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void woodratChecksGriefingAtPickup(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var rules=level.getGameRules();
+        var original=rules.get(GameRules.MOB_GRIEFING);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            var rat=new TradingRat(helper);
+            var offer=rat.offer(helper);
+            var goal=rat.goal();
+            helper.assertTrue(goal.canUse(),"trade started with permission");
+            goal.start();
+            rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+            goal.tick();
+            helper.assertTrue(rat.carried().is(Items.FLINT)&&offer.getItem().getCount()==2,"disabled mob griefing protects both stacks");
+            helper.assertTrue(!rat.goal().canUse(),"no new trade with mob griefing disabled");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,original,level.getServer());
+        }
         helper.succeed();
     }
 
