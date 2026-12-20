@@ -28,11 +28,14 @@ import org.realisticworldgen.fabric.HeronContent;
 import org.realisticworldgen.fabric.SeaOtterContent;
 import org.realisticworldgen.fabric.SeaShellsBlock;
 import org.realisticworldgen.fabric.ShoreLife;
+import org.realisticworldgen.fabric.SugarGlider;
 import org.realisticworldgen.fabric.bird.BirdBurrowBlock;
 import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.bird.DefendNestGoal;
 import org.realisticworldgen.fabric.bird.NestClaims;
 import org.realisticworldgen.fabric.bird.NestingGoal;
+import org.realisticworldgen.fabric.mob.ColonyDenGoal;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 import org.realisticworldgen.fabric.mob.ScavengeChecks;
@@ -41,6 +44,47 @@ import org.realisticworldgen.fabric.mob.Spots;
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    @GameTest
+    public void hyenasShareOnlyThreePortions(GameTestHelper helper) {PredatorChecks.hyenas(helper,"share");}
+    @GameTest
+    public void hyenaStopsEatingWhenLeashed(GameTestHelper helper) {PredatorChecks.hyenas(helper,"leash");}
+    @GameTest
+    public void hyenaKeepsItsCooldownAfterReload(GameTestHelper helper) {PredatorChecks.hyenas(helper,"reload");}
+    @GameTest
+    public void hyenaCanFinishASingleMeal(GameTestHelper helper) {PredatorChecks.hyenas(helper,"eat");}
+
+    @GameTest
+    public void sableSparesKeptPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"kept");}
+    @GameTest
+    public void sableSparesNewlyNamedPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"name");}
+    @GameTest
+    public void sableSparesNewlyLeashedPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"leash");}
+    @GameTest
+    public void sableBitesWildPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"wild");}
+    @GameTest
+    public void lynxLeavesPlayerStackAtKill(GameTestHelper helper) {PredatorChecks.lynx(helper,false);}
+    @GameTest
+    public void lynxLeavesPlayerStackDuringMeal(GameTestHelper helper) {PredatorChecks.lynx(helper,true);}
+
+    @GameTest
+    public void raccoonSparesReplacementEquipment(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"swap");}
+    @GameTest
+    public void raccoonCannotEatMissingFood(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"gone");}
+    @GameTest
+    public void raccoonRespectsANameOnFood(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"name");}
+    @GameTest
+    public void raccoonKeepsUneatenPortions(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"stack");}
+    @GameTest
+    public void raccoonEatsAnApple(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"eat");}
+    @GameTest
+    public void raccoonStopsWashingAfterWaterIsRemoved(GameTestHelper helper) {AnimalCarryChecks.drainedBank(helper);}
+    @GameTest
+    public void wolverineProtectsReplacementMeal(GameTestHelper helper) {AnimalCarryChecks.wolverineMeal(helper,"swap");}
+    @GameTest
+    public void wolverineAbandonsMealForThreat(GameTestHelper helper) {AnimalCarryChecks.wolverineMeal(helper,"threat");}
+    @GameTest
+    public void wolverineResumesMealAfterReload(GameTestHelper helper) {AnimalCarryChecks.wolverineMeal(helper,"eat");}
+
     @GameTest
     public void wolvesEatOnlyThePieceTheyTook(GameTestHelper helper) {ScavengeChecks.meal(helper,"occupied");}
     @GameTest
@@ -72,11 +116,91 @@ public class WildlifeBreedingGameTests {
     public void wolfHuntLeavesAnotherTargetAlone(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"replacement");}
 
     @GameTest
-    public void vultureLosesItsStoneDuringFlight(GameTestHelper helper) {AnimalCarryChecks.missingStone(helper);}
+    public void vultureLosesItsStoneDuringFlight(GameTestHelper helper) {
+        AnimalCarryChecks.withStone(helper,AnimalCarryChecks::missingStone);
+    }
     @GameTest
-    public void vultureKeepsReplacementItems(GameTestHelper helper) {AnimalCarryChecks.replacedBone(helper);}
+    public void vultureKeepsReplacementItems(GameTestHelper helper) {
+        AnimalCarryChecks.withStone(helper,AnimalCarryChecks::replacedBone);
+    }
     @GameTest
-    public void vultureDropsOnlyOneRealBone(GameTestHelper helper) {AnimalCarryChecks.droppedBone(helper);}
+    public void vultureDropsOnlyOneRealBone(GameTestHelper helper) {
+        AnimalCarryChecks.withStone(helper,AnimalCarryChecks::droppedBone);
+    }
+
+    @GameTest
+    public void kingfisherStopsDefendingRemovedNest(GameTestHelper helper) {nestDefence(helper,"removed");}
+    @GameTest
+    public void kingfisherLeavesOwlNestDefenceToOwls(GameTestHelper helper) {nestDefence(helper,"owl");}
+    @GameTest
+    public void kingfisherStopsDefendingLostEgg(GameTestHelper helper) {nestDefence(helper,"empty");}
+    @GameTest
+    public void kingfisherDefencePreservesNewTarget(GameTestHelper helper) {nestDefence(helper,"target");}
+    @GameTest
+    public void kingfisherDefendsItsOwnEgg(GameTestHelper helper) {nestDefence(helper,"egg");}
+    @GameTest
+    public void kingfisherDefendsHatchedChick(GameTestHelper helper) {nestDefence(helper,"chick");}
+    @GameTest
+    public void kingfisherStopsAfterLosingChick(GameTestHelper helper) {nestDefence(helper,"death");}
+
+    private static void nestDefence(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var nest=helper.absolutePos(new BlockPos(3,3,3));
+        var bank=BirdContent.BIRD_BURROW.defaultBlockState().setValue(BirdBurrowBlock.FACING,Direction.EAST)
+                .setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.KINGFISHER).setValue(BirdBurrowBlock.EGGS,1);
+        level.setBlockAndUpdate(nest,bank);
+        var bird=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);
+        bird.snapTo(Vec3.atBottomCenterOf(nest.east()));
+        bird.setNest(nest);
+        var fox=EntityTypes.FOX.create(level,EntitySpawnReason.NATURAL);
+        fox.snapTo(Vec3.atBottomCenterOf(nest.east(2)));
+        var chick=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);
+        chick.snapTo(bird.position());
+        chick.setAge(-50);
+        var goal=new DefendNestGoal(bird,bird,6,e->e==fox);
+        helper.assertTrue(level.addFreshEntity(fox),"fox beside the nest");
+        try {
+            helper.assertTrue(goal.canUse(),"nest has an egg to defend");
+            goal.start();
+            helper.assertTrue(bird.getTarget()==fox,"defending against the fox");
+            if(change.equals("target")) {
+                var other=EntityTypes.FOX.create(level,EntitySpawnReason.NATURAL);
+                bird.setTarget(other);
+                goal.stop();
+                goal.stop();
+                helper.assertTrue(bird.getTarget()==other,"new target preserved through repeated cleanup");
+            } else {
+                switch(change) {
+                    case "removed"->level.setBlockAndUpdate(nest,Blocks.AIR.defaultBlockState());
+                    case "owl"->level.setBlockAndUpdate(nest,bank.setValue(BirdBurrowBlock.FACING,Direction.UP)
+                            .setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.BURROWING_OWL));
+                    case "empty","chick","death"->{
+                        level.setBlockAndUpdate(nest,bank.setValue(BirdBurrowBlock.EGGS,0));
+                        if(!change.equals("empty"))helper.assertTrue(level.addFreshEntity(chick),"chick at nest");
+                        if(change.equals("death")) {
+                            helper.assertTrue(goal.canContinueToUse(),"live chick defended");
+                            chick.setHealth(0);
+                        }
+                    }
+                    case "egg"->{}
+                    default->throw new IllegalArgumentException(change);
+                }
+                float health=fox.getHealth();
+                bird.getRandom().setSeed(0);
+                goal.tick();
+                if(change.equals("egg")||change.equals("chick")) {
+                    helper.assertTrue(goal.canContinueToUse(),"defence continues");
+                    helper.assertTrue(fox.getHealth()<health,"defender strikes intruder");
+                } else {
+                    helper.assertTrue(fox.getHealth()==health,"no strike after losing the nest or egg");
+                    helper.assertFalse(goal.canContinueToUse(),"defence ended");
+                }
+                goal.stop();
+                helper.assertTrue(bird.getTarget()==null,"intruder released");
+            }
+        } finally {fox.discard();chick.discard();}
+        helper.succeed();
+    }
 
     @GameTest
     public void kingfisherAbandonsReplacedNestBeforeLaying(GameTestHelper helper) {
@@ -318,6 +442,58 @@ public class WildlifeBreedingGameTests {
     }
 
     @GameTest
+    public void gliderStaysWhenOrdered(GameTestHelper helper) {gliderStay(helper,"present");}
+    @GameTest
+    public void gliderStaysAfterOwnerDeath(GameTestHelper helper) {gliderStay(helper,"death");}
+    @GameTest
+    public void gliderStaysAfterReload(GameTestHelper helper) {gliderStay(helper,"reload");}
+    @GameTest
+    public void gliderCanReturnToDenWhenReleased(GameTestHelper helper) {gliderStay(helper,"release");}
+
+    private static void gliderStay(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(1,3,3));
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at));
+        var glider=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+        glider.snapTo(owner.position());
+        glider.keep(at.east(5));
+        glider.tame(owner);
+        glider.mobInteract(owner,InteractionHand.MAIN_HAND);
+        helper.assertTrue(glider.isOrderedToSit(),"owner ordered a stay");
+        var visitor=helper.makeMockPlayer(GameType.SURVIVAL);
+        glider.mobInteract(visitor,InteractionHand.MAIN_HAND);
+        helper.assertTrue(glider.isOrderedToSit(),"visitor cannot release the pet");
+        if(change.equals("death")) {
+            owner.setHealth(0);
+            helper.assertFalse(owner.isAlive(),"owner died");
+        } else if(change.equals("release")) {
+            glider.mobInteract(owner,InteractionHand.MAIN_HAND);
+            helper.assertFalse(glider.isOrderedToSit(),"owner released the pet");
+        }
+        if(change.equals("reload")||change.equals("release")) {
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            helper.assertTrue(glider.save(out),"saved pet");
+            var in=TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult());
+            glider=(SugarGlider)EntityType.loadEntityRecursive(in,level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
+            helper.assertTrue(glider.isTame()&&glider.getOwnerReference().matches(owner),"owner survived reload");
+        }
+        glider.setOnGround(true);
+        var selector=glider.getGoalSelector();
+        // Let the real den behaviour compete for movement at any time of day.
+        selector.addGoal(4,new ColonyDenGoal(glider,glider,glider,1.1,()->true));
+        selector.tick();
+        boolean goingHome=selector.getAvailableGoals().stream()
+                .anyMatch(g->g.isRunning()&&g.getGoal() instanceof ColonyDenGoal);
+        if(change.equals("release"))helper.assertTrue(goingHome,"released pet can seek its den while owner is away");
+        else {
+            helper.assertTrue(glider.isOrderedToSit()&&glider.isInSittingPose(),"stay order retained");
+            helper.assertFalse(goingHome,"sitting pet cannot start walking to its den");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void gliderGivesUpAfterRejectedBoarding(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);
@@ -538,14 +714,7 @@ public class WildlifeBreedingGameTests {
         var at=helper.absolutePos(new BlockPos(3,3,3));
         var cat=SnowLeopardContent.SNOW_LEOPARD.create(level,EntitySpawnReason.COMMAND);
         cat.snapTo(Vec3.atBottomCenterOf(at));
-        var data=new CompoundTag();
-        var mind=new CompoundTag();
-        mind.putFloat("Hunger",1);
-        mind.putFloat("Thirst",0);
-        mind.putFloat("Fatigue",0);
-        data.put("Mind",mind);
-        cat.mind().load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
-        for(int i=0;i<40;i++) {cat.tickCount++;cat.mind().tick(cat);}
+        PredatorChecks.hungry(cat);
         var rabbit=EntityTypes.RABBIT.create(level,EntitySpawnReason.NATURAL);
         rabbit.snapTo(Vec3.atBottomCenterOf(at.east()));
         helper.assertTrue(level.addFreshEntity(rabbit),"wild rabbit");

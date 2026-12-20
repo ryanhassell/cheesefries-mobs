@@ -112,8 +112,11 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         }
     }
     @Override public boolean isFood(ItemStack held) {return held.is(Items.WHEAT);}
+    private boolean availableToBreed() {
+        return isAlive()&&isTamed()&&getAge()==0&&!isPassenger()&&!isVehicle();
+    }
     @Override public boolean canMate(Animal other) {
-        return other instanceof Yak yak&&yak!=this&&isTamed()&&yak.isTamed()&&isInLove()&&yak.isInLove();
+        return other instanceof Yak yak&&yak!=this&&availableToBreed()&&yak.availableToBreed()&&isInLove()&&yak.isInLove();
     }
     @Override public Yak getBreedOffspring(ServerLevel level,AgeableMob other) {
         var calf=YakContent.TYPE.create(level,EntitySpawnReason.BREEDING);
@@ -124,6 +127,14 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         return calf;
     }
     @Override public boolean readyForShearing() {return isAlive()&&!shorn()&&!isBaby();}
+    private boolean canUsePack(Player player) {
+        // Older tamed yaks may lack a recorded owner. Keep their existing cargo accessible.
+        var owner=getOwnerReference();
+        return isTamed()&&!isBaby()&&(owner==null||owner.matches(player));
+    }
+    @Override public void openCustomInventoryScreen(Player player) {
+        if(hasChest()&&canUsePack(player)) super.openCustomInventoryScreen(player);
+    }
     @Override public void shear(ServerLevel level,SoundSource source,ItemStack tool) {
         if(!readyForShearing())return;
         level.playSound(null,this,SoundEvents.SHEEP_SHEAR,source,.4F,.85F);
@@ -144,7 +155,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
                 }
                 return InteractionResult.SUCCESS;
             }
-            if(isBaby()||getAge()==0&&canFallInLove()) {
+            if(isBaby()||availableToBreed()&&canFallInLove()) {
                 if(level() instanceof ServerLevel) {
                     held.consume(1,player);
                     if(isBaby())ageUp(60);
@@ -169,9 +180,16 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
             }
             return InteractionResult.SUCCESS;
         }
-        if(isTamed()&&!isBaby()) {
+        if(canUsePack(player)) {
             if(!hasChest()&&held.is(Items.CHEST)&&!player.isSecondaryUseActive())return super.mobInteract(player,hand);
             if(hasChest()&&(held.isEmpty()||player.isSecondaryUseActive())) {
+                // Let the second hand perform an available action before opening the pack.
+                if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()) {
+                    var off=player.getOffhandItem();
+                    if(isFood(off)&&availableToBreed()&&canFallInLove()
+                            ||off.is(Items.SHEARS)&&readyForShearing()||off.is(Items.BUCKET)&&!bull())
+                        return InteractionResult.PASS;
+                }
                 if(!level().isClientSide())openCustomInventoryScreen(player);
                 return InteractionResult.SUCCESS;
             }
@@ -181,7 +199,15 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new Flee());
-        goalSelector.addGoal(2,new BreedGoal(this,.9));
+        goalSelector.addGoal(2,new BreedGoal(this,.9) {
+            @Override public boolean canContinueToUse() {
+                return partner!=null&&canMate(partner)&&super.canContinueToUse();
+            }
+            @Override protected void breed() {
+                // The selector can skip its continuation check on the final courtship tick.
+                if(partner!=null&&canMate(partner)&&hasLineOfSight(partner)) super.breed();
+            }
+        });
         goalSelector.addGoal(3,new HuddleGoal(this,.86,15,1.7));
         goalSelector.addGoal(4,new FollowMotherGoal(this,this::motherNow,5,2.4,.95,1.27));
         goalSelector.addGoal(5,new GrazeGoal(this,this,.6,()->!isLeashed()&&!level().isDarkOutside()

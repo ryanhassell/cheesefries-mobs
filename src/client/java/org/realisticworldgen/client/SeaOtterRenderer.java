@@ -44,6 +44,8 @@ public final class SeaOtterRenderer extends AgeableMobRenderer<SeaOtter,SeaOtter
         state.stone=entity.hasStone();state.stoneOut=look.stoneOut(p);
         state.riding=entity.getVehicle() instanceof SeaOtter;
         state.carrying=entity.getFirstPassenger() instanceof SeaOtter;
+        state.raftSide=entity.act()==SeaOtter.Act.FLOAT&&!entity.isPassenger()&&entity.getFirstPassenger()==null
+                ?look.raftSide(p):0F;
         state.individual=(entity.getUUID().getMostSignificantBits()>>>40)/(float)(1<<24);
         state.rollSide=(entity.getUUID().getLeastSignificantBits()&1)==0?1:-1;
     }

@@ -133,7 +133,10 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
         var out=super.finalizeSpawn(level,difficulty,reason,data);
         if(data==null&&stocked&&!isFollower()) {
             for(var other:level.getEntitiesOfClass(Minnow.class,getBoundingBox().inflate(3),
-                    m->m!=this&&m.stocked&&m.canBeFollowed()&&!m.isFollower())) {
+                    // Vanilla canBeFollowed requires an existing follower. The second fish
+                    // must also be able to join a solitary leader to start a school.
+                    m->m!=this&&m.stocked&&m.isAlive()&&!m.isFollower()&&!m.scattering()
+                            &&(!m.hasFollowers()||m.canBeFollowed()))) {
                 startFollowing(other);
                 break;
             }
@@ -299,28 +302,35 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
         private int retarget;
         BurstGoal() {setFlags(EnumSet.of(Flag.MOVE));}
         @Override public boolean canUse() {return scatter>=0&&isInWater();}
-        @Override public boolean canContinueToUse() {return scatter>=0;}
+        @Override public boolean canContinueToUse() {return scatter>=0&&isInWater();}
         @Override public boolean isInterruptable() {return false;}
-        @Override public void start() {retarget=0;aim(8);}
+        @Override public void start() {getNavigation().stop();retarget=0;}
+        @Override public void stop() {getNavigation().stop();}
         @Override public void tick() {
             if(scatter<BURST) {
-                if(--retarget<=0||distanceToSqr(targetX,targetY,targetZ)<1.2) {retarget=8;aim(8);}
-                getMoveControl().setWantedPosition(targetX,targetY,targetZ,BURST_SPEED);
+                if(--retarget<=0) {
+                    retarget=8;
+                    swim(8,BURST_SPEED);
+                }
             } else if(--retarget<=0) {
                 retarget=12+random.nextInt(8);
                 // milling about: a short drift where it is, the school not yet back together
-                aim(2);
-                getMoveControl().setWantedPosition(targetX,targetY,targetZ,MILL_SPEED);
+                swim(2,MILL_SPEED);
             }
         }
-        /** The farthest point along the bearing (up to {@code reach}, then shorter) that is slow water, else straight down. */
-        private void aim(int reach) {
-            for(int r=reach;r>=2;r-=2) {
-                double x=getX()+runX*r,z=getZ()+runZ*r,y=getY()+(random.nextDouble()-.5)*.8;
-                var pos=BlockPos.containing(x,y,z);
-                if(level().getFluidState(pos).is(FluidTags.WATER)&&!fastAt(pos)) {targetX=x;targetY=y;targetZ=z;return;}
+        /** Vanilla fish ignore direct steering when navigation is idle. Request a water
+         *  path on each retarget, including in pools only one block deep. */
+        private void swim(int reach,double speed) {
+            for(int r=reach;r>=1;r--) {
+                double x=getX()+runX*r,z=getZ()+runZ*r;
+                var pos=BlockPos.containing(x,getY(),z);
+                if(!level().hasChunkAt(pos)||!level().getFluidState(pos).is(FluidTags.WATER)||fastAt(pos))continue;
+                getNavigation().moveTo(x,getY(),z,speed);
+                return;
             }
-            targetX=getX();targetY=getY()-.8;targetZ=getZ();
+            var below=blockPosition().below();
+            if(level().getFluidState(below).is(FluidTags.WATER)&&!fastAt(below))
+                getNavigation().moveTo(getX(),below.getY()+.4,getZ(),speed);
         }
     }
 
@@ -354,9 +364,9 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
             }
             return false;
         }
-        @Override public boolean canContinueToUse() {return scatter<0&&++tries<=40&&distanceToSqr(targetX,targetY,targetZ)>.8;}
-        @Override public void start() {getMoveControl().setWantedPosition(targetX,targetY,targetZ,SEEK_SPEED);}
-        @Override public void tick() {if(tries%10==0) getMoveControl().setWantedPosition(targetX,targetY,targetZ,SEEK_SPEED);}
+        @Override public boolean canContinueToUse() {return scatter<0&&isInWater()&&!getNavigation().isDone()&&++tries<=40&&distanceToSqr(targetX,targetY,targetZ)>.8;}
+        @Override public void start() {getNavigation().moveTo(targetX,targetY,targetZ,SEEK_SPEED);}
+        @Override public void stop() {getNavigation().stop();}
     }
 
     /** Rheotaxis for the minnow: in river water, with nothing else to do, turn the nose upstream (the cod's goal refuses

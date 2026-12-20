@@ -2,11 +2,9 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
@@ -29,7 +27,7 @@ import java.util.EnumSet;
  *  slow walk there, and a wait lying flat ({@link Hunt.Phase#WAIT}, 400 to 1200 ticks, at most {@link #SPOTS_PER_HUNT} spots a hunt).
  *  (3) THE SHORT RUSH: a rush that has run {@link #RUSH_TICKS} ticks is given up (a lynx gives up fast), which hands
  *  {@code StalkGoal} its own cooling after a lost chase. (4) THE MEAL: eaten where it fell; the dropped raw rabbit is taken, the hide
- *  and everything else are left ({@link #eaten}). */
+ *  and everything else are left ({@link #eaten}). The lynx takes that drop during the killing hit. */
 public final class LynxGoals {
     private LynxGoals() {}
 
@@ -209,7 +207,6 @@ public final class LynxGoals {
                         if(rushOver(++rush)) {over=true;return;}
                     } else if(stage==StalkGoal.Stage.EAT) {
                         if(!ate) {ate=true;lynx.killed(stalk.quarry());}
-                        if(lynx.tickCount%20==0) takeMeat();
                     }
                 }
             }
@@ -219,11 +216,6 @@ public final class LynxGoals {
             if(cover!=null) Spots.Claims.of(lynx.level()).release(cover,LooseSpots.LURK,lynx.getUUID());
             phase=Phase.CHASE;rush=0;
             stalk.start();
-        }
-        /** The meal: the dropped raw rabbit within 2 blocks goes; the hide and anything else stay. */
-        private void takeMeat() {
-            if(!(lynx.level() instanceof ServerLevel level)) return;
-            for(ItemEntity item:level.getEntitiesOfClass(ItemEntity.class,lynx.getBoundingBox().inflate(2),i->eaten(i.getItem().getItem()))) item.discard();
         }
     }
 }

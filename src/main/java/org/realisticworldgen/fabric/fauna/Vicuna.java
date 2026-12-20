@@ -234,6 +234,7 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
     @Override public boolean readyForShearing() {return isAlive()&&!shorn()&&!isBaby();}
 
     @Override public void shear(ServerLevel level,SoundSource source,ItemStack tool) {
+        if(!readyForShearing()) return;
         level.playSound(null,this,SoundEvents.SHEEP_SHEAR,source,1F,1F);
         dropFromShearingLootTable(level,VicunaContent.SHEARING,tool,(where,wool)->{
             for(int i=0;i<wool.getCount();i++) {

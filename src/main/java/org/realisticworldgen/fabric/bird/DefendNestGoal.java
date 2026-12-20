@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.bird;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
@@ -28,6 +29,8 @@ public class DefendNestGoal extends Goal {
     private final Predicate<Entity> feared;
     /** How far from the nest it will go, and how long it stays cross once it has started. */
     private final double leash;
+    private BlockPos defended;
+    private AgeableMob chick;
     private LivingEntity intruder;
     private int angry,search;
 
@@ -41,17 +44,18 @@ public class DefendNestGoal extends Goal {
 
     @Override public boolean canUse() {
         var nest=nester.nest();
-        if(nest==null) return false;
-        // Nothing to lose, nothing to defend: this is the gate that keeps the goal free for most of the year.
-        if(!worthDefending(nest)) return false;
-        if(--search>0) return false;
+        if(nest==null||--search>0) return false;
         search=org.realisticworldgen.fabric.mob.MobBehaviour.SEARCH_EVERY;
+        if(!worthDefending(nest))return false;
         intruder=nearest(nest);
-        return intruder!=null;
+        if(intruder==null) {chick=null;return false;}
+        defended=nest.immutable();
+        return true;
     }
     @Override public boolean canContinueToUse() {
-        return angry>0&&intruder!=null&&intruder.isAlive()&&nester.nest()!=null
-                &&intruder.distanceToSqr(Vec3.atCenterOf(nester.nest()))<leash*leash*4;
+        return angry>0&&bird.isAlive()&&intruder!=null&&bird.getTarget()==intruder
+                &&intruder.isAlive()&&intruder.level()==bird.level()&&defended!=null&&defended.equals(nester.nest())
+                &&intruder.distanceToSqr(Vec3.atCenterOf(defended))<leash*leash*4&&worthDefending(defended);
     }
     @Override public boolean isInterruptable() {return false;}
 
@@ -61,12 +65,16 @@ public class DefendNestGoal extends Goal {
         bird.setTarget(intruder);
     }
     @Override public void stop() {
-        angry=0;intruder=null;bird.setTarget(null);
+        if(intruder!=null&&bird.getTarget()==intruder) {
+            bird.setTarget(null);
+            bird.getNavigation().stop();
+        }
+        angry=0;intruder=null;defended=null;chick=null;
     }
     @Override public void tick() {
+        if(!canContinueToUse()) {angry=0;return;}
         angry--;
-        var nest=nester.nest();
-        if(nest==null||intruder==null) return;
+        var nest=defended;
         bird.getLookControl().setLookAt(intruder,60,30);
         // It goes AT the intruder, but never further from the nest than its leash: the nest is the point.
         var toward=intruder.position();
@@ -83,11 +91,18 @@ public class DefendNestGoal extends Goal {
 
     /** Whether the nest has eggs or chicks in it. */
     private boolean worthDefending(BlockPos nest) {
+        if(!bird.level().hasChunkAt(nest))return false;
         var state=bird.level().getBlockState(nest);
-        if(!Nests.anyNest(state)) return false;
+        if(!Nests.anyNest(state)||Nests.speciesOf(state)!=nester.kind().species())return false;
         if(Nests.eggs(state)>0) return true;
-        return !bird.level().getEntitiesOfClass(net.minecraft.world.entity.AgeableMob.class,
-                AABB.ofSize(Vec3.atCenterOf(nest),8,8,8),m->m.getType()==bird.getType()&&m.isBaby()).isEmpty();
+        // Check the same chick until it leaves, so an ongoing defence needs no repeated brood search.
+        var area=AABB.ofSize(Vec3.atCenterOf(nest),8,8,8);
+        if(chick!=null&&chick.isAlive()&&chick.isBaby()&&chick.level()==bird.level()
+                &&area.intersects(chick.getBoundingBox()))return true;
+        var brood=bird.level().getEntitiesOfClass(AgeableMob.class,area,
+                m->m!=bird&&m.getType()==bird.getType()&&m.isBaby()&&m.isAlive());
+        chick=brood.isEmpty()?null:brood.getFirst();
+        return chick!=null;
     }
     /** The nearest thing near the NEST, not near the bird: a bird away feeding still comes back for its nest.
      *  BN-10: an egg raider (a squirrel, a fox) at the nest is an intruder FIRST, whatever its size and whatever the species'

@@ -7,6 +7,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import org.joml.Matrix3f;
 
 import java.util.HashMap;
 
@@ -79,8 +80,9 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
     private final ModelPart[] all;
     /** Rest pose of every part: x y z xRot yRot zRot. */
     private final float[][] rest;
-    /** The head pivot's rest offset from the neck pivot, the drop that sets a lying body on the ground, and the drop of a folded leg's pivot. */
-    private final float neckDy,neckDz,bodyDrop,legDrop;
+    /** Head offset from the neck pivot and the distance the torso settles in sleep. */
+    private final float neckDy,neckDz,bodyDrop;
+    private final Matrix3f contactRotation=new Matrix3f();
 
     public SaigaModel(ModelPart root) {
         super(root);
@@ -93,8 +95,7 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
         rest=new float[all.length][];
         for(int i=0;i<all.length;i++) rest[i]=new float[]{all[i].x,all[i].y,all[i].z,all[i].xRot,all[i].yRot,all[i].zRot};
         neckDy=head.y-neck.y;neckDz=head.z-neck.z;
-        // the pick's boxes: a standing body's underside is at height 6 (lamb 3); a folded leg lies 2 wide (lamb 1) on the ground
-        bodyDrop=lamb?3F:6F;legDrop=lamb?3.5F:6F;
+        bodyDrop=lamb?3F:6F;
     }
 
     private float[] r(ModelPart p) {for(int i=0;i<all.length;i++) if(all[i]==p) return rest[i];throw new IllegalArgumentException();}
@@ -149,8 +150,10 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
                 } else {pitchNeck(.05F);head.xRot+=sin(t)*.06F;}   // GALLOP is a new pose: the carried head
                 nose.xRot+=sin(t*2)*.04F;}
             case GRAZE->{
-                // the head down to the grass, the nose cropping; the forelegs stand
+                // Keep the neck and head joined. The adult's upturned nose needs a lower reach.
                 pitchNeck((lamb?.95F:1.15F)+sin(tau(age,60,own))*.03F);head.xRot+=.35F+(sin(tau(age,23,own))>.4F?.06F:0F);
+                float reach=lamb?-.125F:1.65F;
+                neck.y+=reach;head.y+=reach;
                 body.xRot+=.03F;}
             case ROAR->{
                 // thrown up and out, the bulb swelling and shaking: roared through the nose
@@ -159,14 +162,15 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
                 body.xRot+=-.04F;}
             case SLEEP->{
                 // lying: the body on the ground, legs folded under, the head up and still, only the breath
-                body.y+=bodyDrop;neck.y+=bodyDrop;tail.y+=bodyDrop;
+                neck.y+=bodyDrop;tail.y+=bodyDrop;
                 pitchNeck(.15F);head.y+=bodyDrop-(lamb?1.0F:1.5F);   // the head carried up off the ground, as a lying saiga does
 
-                for(var leg:new ModelPart[]{fl,fr,hl,hr}) leg.y+=legDrop;
                 // every leg folded exactly flat (a quarter turn) so it lies ON the ground; the asymmetry is in the splay
-                for(var leg:new ModelPart[]{fl,fr,hl,hr}) leg.xRot-=(float)(Math.PI/2);
+                fl.xRot=fr.xRot=hl.xRot=hr.xRot=-(float)(Math.PI/2);
                 fl.yRot-=.06F;fr.yRot+=.14F;hl.yRot+=.09F;hr.yRot-=.12F;fr.zRot+=.03F;hl.zRot-=.02F;
                 body.xRot+=sin(tau(age,70,own))*.012F;
+                // Let the belly rock on its lower edge as the chest rises.
+                body.y=24F-(lamb?1.5F:2.5F)*(float)Math.cos(body.xRot)-(lamb?3F:6F)*Math.abs(sin(body.xRot));
                 head.xRot+=.05F;}
             default->pitchNeck(sin(tau(age,IDLE_PERIODS[1],own))*.02F);
         }
@@ -194,6 +198,9 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
             // a weight shift: never mirror-symmetric
             fr.xRot+=sin(tau(age,IDLE_PERIODS[3],own+.2F))*.015F;hl.xRot-=sin(tau(age,IDLE_PERIODS[1],own))*.012F;
         }
+        if(pose==SaigaRenderState.Pose.SLEEP||pose==SaigaRenderState.Pose.GRAZE) {
+            plant(fl);plant(fr);plant(hl);plant(hr);
+        }
         if(!lamb) {
             head.xScale=1.06F; head.zScale=1.07F;
             nose.xScale=.63F; nose.yScale=.93F; nose.zScale=1.03F;
@@ -202,6 +209,13 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
             hornL.xRot-=.14F; hornR.xRot-=.14F; hornL.zRot+=.11F; hornR.zRot-=.11F;
             neck.xScale=1.07F; neck.yScale=1.13F; neck.zScale=1.08F;
         }
+    }
+
+    /** Project the lowest corner after both the fold and the sideways splay. */
+    private void plant(ModelPart leg) {
+        var m=contactRotation.rotationZYX(leg.zRot,leg.yRot,leg.xRot);
+        float radius=lamb?.5F:1F,length=lamb?4F:7F;
+        leg.y=24F-length*Math.max(0F,m.m11())-radius*(Math.abs(m.m01())+Math.abs(m.m21()));
     }
 
     /** The diagonal walk: the left fore and the right hind together, the right fore and the left hind against them. */

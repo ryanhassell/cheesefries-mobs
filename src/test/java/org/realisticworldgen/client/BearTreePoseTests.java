@@ -95,6 +95,42 @@ class BearTreePoseTests {
         }
     }
 
+    @Test void leavingTheTreeKeepsTheBodyOnTheSameArcWithoutSnappingItsHeading() {
+        for(boolean rub:new boolean[]{false,true}) for(float initial:new float[]{1,.4F}) {
+            var rig=new Rig(false);
+            var s=rig.state;
+            s.x=s.z=.5;
+            s.scale=1;
+            s.mark=rub?0:initial;
+            s.rub=rub?initial:0;
+            float raw=rub?-170:45,delta=rub?-10:45;
+            s.bodyRot=raw;
+            BrownBearRenderer.alignToTree(s,rub?180:90);
+            rig.pose(.99F,160);
+            var contact=new BrownBearRenderer.TreeContact();
+            contact.remember(s);
+            var last=new Vector3f(rig.body.x,0,rig.body.z).rotateY((float)Math.toRadians(s.bodyRot));
+            for(float factor:new float[]{.99F,.5F,0}) {
+                var frame=new BrownBearRenderState();
+                frame.bodyRot=raw;
+                frame.ageInTicks=160+initial*(1-factor)*10;
+                frame.fat=s.fat;
+                contact.release(frame,initial*factor);
+                rig.model.setupAnim(frame);
+                if(factor==.99F) {
+                    var next=new Vector3f(rig.body.x,0,rig.body.z).rotateY((float)Math.toRadians(frame.bodyRot));
+                    assertTrue(last.distance(next)<.3F,"body jumped "+last.distance(next)+" pixels at release");
+                }
+                assertEquals(raw+initial*factor*delta,frame.bodyRot,.01F);
+            }
+            var later=new BrownBearRenderState();
+            later.ageInTicks=180;
+            later.bodyRot=raw;
+            contact.release(later,1);
+            assertEquals(raw,later.bodyRot);
+        }
+    }
+
     @Test void risingAndSettlingStayOutsideTheLog() {
         for(boolean rub:new boolean[]{false,true}) for(boolean black:new boolean[]{false,true}) {
             var rig=new Rig(black);

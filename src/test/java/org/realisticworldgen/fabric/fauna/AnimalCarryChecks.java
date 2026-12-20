@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
@@ -20,12 +21,119 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.HerdContent;
+import org.realisticworldgen.fabric.mob.DabbleGoal;
+import org.realisticworldgen.fabric.mob.Meat;
 import org.realisticworldgen.fabric.mob.PackHunt;
 import org.realisticworldgen.fabric.mob.PackHuntGoal;
+
+import java.util.function.Consumer;
 
 /** Carry and interruption cases run from the registered wildlife GameTests. */
 final class AnimalCarryChecks {
     private AnimalCarryChecks() {}
+
+    private static Raccoon awakeRaccoon(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
+        var animal=RaccoonContent.RACCOON.create(level,EntitySpawnReason.NATURAL);
+        animal.snapTo(at);
+        var food=new ItemEntity(level,at.x,at.y,at.z,new ItemStack(Items.APPLE));
+        helper.assertTrue(level.addFreshEntity(food),"food beside sleeper");
+        try {animal.serverTick();} finally {food.discard();}
+        helper.assertTrue(animal.awake(),"food woke raccoon");
+        return animal;
+    }
+
+    static void drainedBank(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var animal=awakeRaccoon(helper);
+        var floor=animal.blockPosition().below();
+        var water=floor.east();
+        level.setBlockAndUpdate(floor,Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(water.below(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(water,Blocks.WATER.defaultBlockState());
+        var apple=new ItemStack(Items.APPLE);
+        animal.carry(apple);
+        var wash=new DabbleGoal(animal,animal,.9);
+        helper.assertTrue(wash.canUse(),"ready to wash");
+        wash.start();
+        try {
+            helper.assertTrue(floor.above().equals(wash.lip()),"animal picked the bank");
+            animal.snapTo(wash.target());
+            animal.setOnGround(true);
+            for(int i=0;i<5&&wash.phase()==DabbleGoal.Phase.APPROACH;i++)wash.tick();
+            helper.assertTrue(wash.phase()==DabbleGoal.Phase.DOUSE,"washing started");
+            level.setBlockAndUpdate(water,Blocks.AIR.defaultBlockState());
+            wash.tick();
+            helper.assertFalse(wash.canContinueToUse(),"washing cancelled when bank drained");
+        } finally {wash.stop();}
+        helper.assertTrue(animal.held()==apple&&animal.meals().count()==0,"apple kept before eating");
+        var registries=level.registryAccess();
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,registries);
+        helper.assertTrue(animal.save(out),"interrupted meal saved");
+        var input=TagValueInput.create(ProblemReporter.DISCARDING,registries,out.buildResult());
+        var copy=(Raccoon)EntityType.loadEntityRecursive(input,level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
+        helper.assertTrue(copy.held().is(Items.APPLE)&&copy.held().getCount()==1&&copy.meals().count()==0,
+                "one uneaten apple after reload");
+        helper.succeed();
+    }
+
+    static void raccoonMeal(GameTestHelper helper,String change) {
+        var animal=awakeRaccoon(helper);
+        var apple=new ItemStack(Items.APPLE,change.equals("stack")?2:1);
+        animal.carry(apple);
+        var eat=new DabbleGoal(animal,animal,.9);
+        helper.assertTrue(eat.canUse(),"raccoon has food");
+        eat.start();
+        helper.assertTrue(eat.phase()==DabbleGoal.Phase.EAT,"dry meal started");
+        for(int i=1;i<DabbleGoal.eatTicks(apple);i++)eat.tick();
+        switch(change) {
+            case "swap"->animal.carry(new ItemStack(Items.DIAMOND));
+            case "gone"->animal.carry(ItemStack.EMPTY);
+            case "name"->apple.set(DataComponents.CUSTOM_NAME,Component.literal("Keepsake"));
+            case "eat","stack"->{}
+            default->throw new IllegalArgumentException(change);
+        }
+        var held=animal.held();
+        eat.tick();
+        eat.stop();
+        if(change.equals("eat")||change.equals("stack")) {
+            helper.assertTrue(animal.meals().count()==1,"one meal");
+            helper.assertTrue(animal.held().getCount()==(change.equals("stack")?1:0),"ate exactly one apple");
+        } else {
+            helper.assertTrue(animal.held()==held&&animal.meals().count()==0,"no meal from invalidated food");
+            if(!held.isEmpty())helper.assertFalse(eat.canUse(),"no new meal from a protected item");
+        }
+        helper.succeed();
+    }
+
+    static void wolverineMeal(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var animal=WolverineContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        animal.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3))));
+        animal.setHealth(5);
+        animal.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.BEEF));
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(animal.save(out),"carried meat saved");
+        var input=TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult());
+        var copy=(Wolverine)EntityType.loadEntityRecursive(input,level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
+        var eat=copy.getGoalSelector().getAvailableGoals().stream().filter(g->g.getPriority()==2)
+                .findFirst().orElseThrow().getGoal();
+        helper.assertTrue(copy.getMainHandItem().is(Items.BEEF)&&eat.canUse(),"resumed carrying after reload");
+        eat.start();
+        copy.getNavigation().stop();
+        for(int i=0;i<100&&copy.activity()==Wolverine.Activity.CARRY;i++)eat.tick();
+        helper.assertTrue(copy.activity()==Wolverine.Activity.TEAR,"began eating carried beef");
+        for(int i=1;i<Meat.EAT_TICKS;i++)eat.tick();
+        if(change.equals("swap"))copy.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.CHICKEN));
+        if(change.equals("threat"))copy.setTarget(EntityTypes.WOLF.create(level,EntitySpawnReason.NATURAL));
+        var held=copy.getMainHandItem();
+        eat.tick();
+        eat.stop();
+        if(change.equals("eat"))helper.assertTrue(copy.getMainHandItem().isEmpty()&&copy.getHealth()==9,"one real meal");
+        else helper.assertTrue(copy.getMainHandItem()==held&&copy.getHealth()==5,"interruption left food untouched");
+        helper.succeed();
+    }
 
     static void packHunt(GameTestHelper helper,String change) {
         var level=helper.getLevel();
@@ -79,13 +187,24 @@ final class AnimalCarryChecks {
         helper.succeed();
     }
 
+    private static BlockPos stone(GameTestHelper helper) {
+        // The GameTest chamber has a low barrier ceiling. The flight needs 15 clear blocks above the stone.
+        return helper.absolutePos(new BlockPos(3,18,3));
+    }
+
+    static void withStone(GameTestHelper helper,Consumer<GameTestHelper> check) {
+        var level=helper.getLevel();
+        var stone=stone(helper);
+        var previous=level.getBlockState(stone);
+        helper.assertTrue(previous.isAir(),"clear test space over the chamber");
+        level.setBlockAndUpdate(stone,Blocks.STONE.defaultBlockState());
+        try {check.accept(helper);} finally {level.setBlockAndUpdate(stone,previous);}
+    }
+
     private static Vulture carryingBone(GameTestHelper helper) {
         var level=helper.getLevel();
-        // The GameTest chamber has a low barrier ceiling. The flight needs 15 clear blocks above the stone.
-        var stone=helper.absolutePos(new BlockPos(3,18,3));
-        level.setBlockAndUpdate(stone,Blocks.STONE.defaultBlockState());
         var bird=VultureContent.TYPE.create(level,EntitySpawnReason.NATURAL);
-        bird.snapTo(Vec3.atBottomCenterOf(stone.above()));
+        bird.snapTo(Vec3.atBottomCenterOf(stone(helper).above()));
         bird.setOnGround(true);
         bird.setItemSlot(EquipmentSlot.MAINHAND,new ItemStack(Items.BONE));
         return bird;

@@ -9,6 +9,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
+import org.joml.Matrix4f;
 import org.realisticworldgen.fabric.mob.WallowGoal;
 
 import java.util.ArrayList;
@@ -100,7 +101,9 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
     /** The rest values, read off the baked (and, for the calf, scaled) parts as the pick's poser reads them. */
     private final float rigY,rigZ,rigX,fore0,foreY,hind0,head0,headY,tail0,fl0,fr0,hl0,hr0,flY,frY,hlY,hrY;
     // The wallow shape, in authored units above the ground and from the rig pivot (BisonCandidates 160-170).
-    private final float stand,lying,topRaw,topFlat,halfW,backTilt,headLift,headIn,foreDrop,hindDrop,hindLift,foreLift,foreLen,hindLen,legDepth,k;
+    private final float stand,lying,backTilt,headLift,headIn,foreDrop,hindDrop,hindLift,foreLift,foreLen,hindLen,legDepth,k;
+    private final Support[] supports;
+    private final Matrix4f turn=new Matrix4f(),projection=new Matrix4f();
 
     public BisonModel(ModelPart root,boolean calf) {
         super(root);
@@ -117,10 +120,16 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
         rigY=rig.y;rigZ=rig.zRot;rigX=rig.xRot;fore0=fore.xRot;foreY=fore.y;hind0=hind==null?0F:hind.xRot;head0=head.xRot;headY=head.y;tail0=tail.xRot;
         fl0=fl.xRot;fr0=fr.xRot;hl0=hl.xRot;hr0=hr.xRot;flY=fl.y;frY=fr.y;hlY=hl.y;hrY=hr.y;
         k=calf?YOUNG_SCALE:1F;
-        stand=calf?17F:12F;lying=calf?9.7F:3.2F;topRaw=calf?8.2F:16F;topFlat=calf?8.2F:14.6F;halfW=calf?8F:9F;
+        stand=calf?17F:12F;lying=calf?9.7F:3.2F;
         backTilt=calf?0F:.17F;headLift=calf?0F:4.5F;headIn=calf?1.6F:0F;
         foreDrop=calf?7F:0F;hindDrop=calf?7F:1F;hindLift=calf?0F:1F;foreLift=calf?0F:.8F;   // the pick: foreLift=lookB?.8F:0F, and only the adult (look B) has a loin
         foreLen=calf?10F:12F;hindLen=calf?10F:11F;legDepth=calf?5F:6F;
+        P[] rows=calf?YOUNG_ROWS:ADULT_ROWS;
+        supports=new Support[rows.length];
+        for(int i=0;i<rows.length;i++) {
+            P row=rows[i];
+            supports[i]=new Support(row,row.parent().isEmpty()?null:part(row.parent()),part(row.name()));
+        }
     }
 
     private ModelPart part(String name) {
@@ -174,9 +183,10 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
             case GRAZE -> {
                 float d=smooth(.5F+.95F*(float)Math.sin(t*6.2832F/(90F*(1F+.1F*ind))+ind*6F));
                 head.xRot=head0+d*(1.15F+(float)Math.sin(t*.4F)*.05F);
-                head.y=headY+d*3F*k;
+                head.y=headY+d*(calf?5.6F:4.1F);
                 fore.xRot=fore0+d*.06F;
                 fl.xRot=fl0+d*.08F;
+                fl.y-=overlap(fl.xRot,stand-fl.y,true);
                 tail.xRot=tail0+swish*.15F;
             }
             case WALLOW -> {
@@ -205,6 +215,8 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                 fore.xRot=fore0+r*.08F;
                 fl.xRot=fl0+r*.12F+r*Math.max(0F,(float)Math.sin(t*.35F+ind*6F))*.35F;
                 fr.xRot=fr0+r*.12F;
+                fl.y-=overlap(fl.xRot,stand-fl.y,true);
+                fr.y-=overlap(fr.xRot,stand-fr.y,true);
                 tail.xRot=tail0-r*.7F+swish*.08F;
             }
             case BELLOW -> {
@@ -241,21 +253,55 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
     /** The pick's lie / roll / kick body (BisonCandidates 195-215): the pivot height keeps the lowest corner of the turning body on the ground at
      *  every angle of the roll; the legs fold so the feet stay on the ground as the body sinks, open and kick on the back. */
     private void lie(float lie,float roll,float kick) {
-        float phi=roll*(float)Math.PI,cos=(float)Math.cos(phi),sin=Math.abs((float)Math.sin(phi));
+        float phi=roll*(float)Math.PI;
         float tilt=smooth((roll-.5F)*2F);
-        float top=topRaw+(topFlat-topRaw)*tilt;
-        float rest=(cos>=0F?lying*cos:-top*cos)+halfW*sin;
-        rig.y=rigY+lie*(stand-rest)*k;
+        // The calf's root already scales everything beneath it, including the rig's travel.
+        rig.y=rigY+lie*(stand-lying);
         rig.zRot=rigZ+phi;
         rig.xRot=rigX+tilt*backTilt;
         float legH=stand+(lying-stand)*lie,open=1F-.55F*tilt;
-        float foldF=open*legFold(legH-foreDrop+foreLift*lie,foreLen,legDepth),foldH=open*legFold(legH-hindDrop+hindLift*lie,hindLen,legDepth);
-        fl.y=flY-foreLift*lie;fr.y=frY-foreLift*lie;hl.y=hlY-hindLift*lie;hr.y=hrY-hindLift*lie;
+        float front=legH-foreDrop+foreLift*lie,back=legH-hindDrop+hindLift*lie;
+        float foldF=legFold(front,foreLen,legDepth),foldH=legFold(back,hindLen,legDepth);
+        // Keep the folded legs tucked until the kick opens them on the far side of the roll.
+        float liftF=foreLift*lie+overlap(foldF,front,true)*(1-tilt);
+        float liftH=hindLift*lie+overlap(foldH,back,false)*(1-tilt);
+        fl.y=flY-liftF;fr.y=frY-liftF;hl.y=hlY-liftH;hr.y=hrY-liftH;
+        foldF*=open;foldH*=open;
         fl.xRot=fl0-foldF+kick*.35F*roll;fr.xRot=fr0-foldF-kick*.35F*roll;
         hl.xRot=hl0+foldH-kick*.4F*roll;hr.xRot=hr0+foldH+kick*.4F*roll;
         head.xRot=head0-lie*.3F+roll*.25F;
         head.y=headY-lie*(1F-roll)*headLift+roll*headIn;
         tail.xRot=tail0+roll*.5F;
+        if(roll>0) {
+            float lowest=0;
+            turn.rotationZYX(rig.zRot,rig.yRot,rig.xRot);
+            for(var support:supports) lowest=Math.max(lowest,support.bottom(projection.set(turn)));
+            rig.y=rigY+stand-lowest;
+        }
+    }
+
+    /** Rotating a square hoof initially lowers a corner. As the adult folds its forelegs,
+     * the 8-wide fur cuff can reach the floor even before the hoof. */
+    private float overlap(float pitch,float height,boolean front) {
+        float c=(float)Math.cos(pitch),s=Math.abs((float)Math.sin(pitch));
+        float bottom=(front?foreLen:hindLen)*c+legDepth*.5F*s;
+        if(!calf&&front) bottom=Math.max(bottom,7F*c+4F*s);
+        return Math.max(0,bottom-height);
+    }
+
+    /** During a roll the support moves from folded legs to a flank to the hump. Project
+     * the lowest corner of each authored box along world Y, reusing one matrix. */
+    private record Support(P box,ModelPart parent,ModelPart part) {
+        float bottom(Matrix4f m) {
+            if(parent!=null) apply(m,parent);
+            apply(m,part);
+            return m.m31()+m.m01()*box.bx()+m.m11()*box.by()+m.m21()*box.bz()
+                    +Math.max(0,m.m01()*box.w())+Math.max(0,m.m11()*box.h())+Math.max(0,m.m21()*box.d());
+        }
+
+        private static void apply(Matrix4f m,ModelPart part) {
+            m.translate(part.x,part.y,part.z).rotateZYX(part.zRot,part.yRot,part.xRot);
+        }
     }
 
     /** The angle at which a leg box (length, depth) swung from a pivot at this height just touches the ground; 0 at full standing height. */

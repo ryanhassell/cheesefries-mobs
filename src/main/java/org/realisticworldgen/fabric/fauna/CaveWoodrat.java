@@ -76,6 +76,8 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
 
     public CaveWoodrat(EntityType<? extends CaveWoodrat> type,Level level) {
         super(type,level);
+        // Courtship creates young without finalizeSpawn. A saved coat overrides this initial roll on load.
+        if(!level.isClientSide()) rollVariant();
         // It never walks into lava or fire (vanilla's animals' own malus).
         setPathfindingMalus(PathType.LAVA,-1);
         setPathfindingMalus(PathType.FIRE,-1);
@@ -149,15 +151,8 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
     /** Its colour form (synced; saved by name). */
     public CaveWoodratVariant variant() {return CaveWoodratVariant.byId(entityData.get(VARIANT));}
     public void setVariant(CaveWoodratVariant variant) {entityData.set(VARIANT,variant.id());}
-    /** One uniform roll of the colour from the entity's own random (what {@link #finalizeSpawn} does; a test seam). */
+    /** One uniform roll of the colour from the entity's own random. */
     void rollVariant() {setVariant(CaveWoodratVariant.pick(random));}
-    /** The colour is rolled once, uniformly, from the spawn random (a spawn egg and a command too). It does not breed, so there
-     *  are no young to inherit one. */
-    @Override public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
-            net.minecraft.world.DifficultyInstance difficulty,EntitySpawnReason reason,net.minecraft.world.entity.SpawnGroupData group) {
-        rollVariant();
-        return super.finalizeSpawn(level,difficulty,reason,group);
-    }
     /** Test seam and spawn egg: where it calls home. */
     public void setHome(BlockPos pos) {home=pos;}
 
@@ -186,7 +181,8 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
         super.dropCustomDeathLoot(level,source,killedByPlayer);
         if(!carried().isEmpty()) {spawnAtLocation(level,carried().copy());setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);}
     }
-    @Override public boolean removeWhenFarAway(double distance) {return true;}
+    // Discarding the carrier skips its death drops. Protect the trinket only while it is held.
+    @Override public boolean removeWhenFarAway(double distance) {return carried().isEmpty();}
 
     // ---------------------------------------------------------------- where it lives
 

@@ -205,12 +205,14 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
     // ---------------------------------------------------------------- the Dabbler, the Trader
 
     @Override public ItemStack held() {return getItemBySlot(EquipmentSlot.MAINHAND);}
+    @Override public boolean acceptsFood(ItemStack stack) {return wantsFood(stack);}
     @Override public ItemStack carried() {return held();}
     @Override public void carry(ItemStack stack) {setItemSlot(EquipmentSlot.MAINHAND,stack);}
     /** The item in the hands is finished: it is gone, and it counts as a meal. */
     @Override public void eaten(ItemStack item) {
-        setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
-        meal(item.isEmpty()?.2F:OtterPrey.isMeal(item)?.5F:.3F);
+        if(item!=held()||!wantsFood(item)) return;
+        carry(item.getCount()==1?ItemStack.EMPTY:item.copyWithCount(item.getCount()-1));
+        meal(OtterPrey.isMeal(item)?.5F:.3F);
     }
     /** One meal: it feeds the mind, and the third is the last for a quarter of a day. */
     void meal(float share) {

@@ -58,6 +58,108 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void twoObserversShareASightingButNeverProgress(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var registry=level.getServer().getAdvancements();
+        var common=registry.get(id("wildlife/field_guide"));
+        var rare=registry.get(id("wildlife/rare_sightings"));
+        var first=registry.get(id("wildlife/one_in_a_thousand"));
+        var a=helper.makeMockServerPlayerInLevel();
+        var b=helper.makeMockServerPlayerInLevel();
+        var from=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1,2,1)));
+        a.snapTo(from,0,0);
+        a.setYHeadRot(0);
+        b.snapTo(from.add(3,0,3),90,0);
+        b.setYHeadRot(90);
+        var type=BuiltInRegistries.ENTITY_TYPE.getOptional(id("beaver")).orElseThrow();
+        var distant=type.create(level,EntitySpawnReason.COMMAND);
+        var near=type.create(level,EntitySpawnReason.COMMAND);
+        distant.setUUID(new UUID(8451,1000));
+        near.setUUID(new UUID(8451,1001));
+        distant.snapTo(from.add(0,a.getEyeHeight()-.2,3));
+        near.snapTo(from.add(0,a.getEyeHeight()-.2,1.5));
+        try {
+            helper.assertTrue(level.addFreshEntity(distant)&&level.addFreshEntity(near),"both beavers placed");
+            var pa=a.getAdvancements();
+            var pb=b.getAdvancements();
+            WildlifeJournal.observe(level,a);
+            helper.assertTrue(pa.getOrStartProgress(common).getCriterion("beaver.base").isDone(),"nearest ordinary animal");
+            helper.assertFalse(pa.getOrStartProgress(first).isDone(),"nearer animal hides the rare one");
+            helper.assertFalse(pb.getOrStartProgress(common).hasProgress(),"no shared ordinary progress");
+            WildlifeJournal.observe(level,b);
+            helper.assertTrue(pb.getOrStartProgress(first).isDone()
+                    &&pb.getOrStartProgress(rare).getCriterion("beaver").isDone(),"second observer sees rare animal from the side");
+            helper.assertFalse(pa.getOrStartProgress(rare).hasProgress()||pa.getOrStartProgress(first).isDone(),
+                    "no shared rare progress");
+            near.discard();
+            WildlifeJournal.observe(level,a);
+            helper.assertTrue(pa.getOrStartProgress(first).isDone()
+                    &&pa.getOrStartProgress(rare).getCriterion("beaver").isDone(),"both can earn credit from one individual");
+            helper.assertFalse(pb.getOrStartProgress(common).hasProgress(),"rare never counts as ordinary");
+        } finally {
+            near.discard();
+            distant.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void journalRestoresPartialAndCompleteSightings(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var registry=level.getServer().getAdvancements();
+        var common=registry.get(id("wildlife/field_guide"));
+        var first=registry.get(id("wildlife/one_in_a_thousand"));
+        var rare=registry.get(id("wildlife/rare_sightings"));
+        var watcher=helper.makeMockServerPlayerInLevel();
+        var data=watcher.getAdvancements();
+        var from=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,2,1)));
+        watcher.snapTo(from,0,0);
+        watcher.setYHeadRot(0);
+        var type=BuiltInRegistries.ENTITY_TYPE.getOptional(id("beaver")).orElseThrow();
+        for(int i=1;i>=0;i--) {
+            var animal=type.create(level,EntitySpawnReason.COMMAND);
+            animal.setUUID(new UUID(8759,1000+i));
+            animal.snapTo(from.add(0,watcher.getEyeHeight()-.2,3));
+            try {
+                helper.assertTrue(level.addFreshEntity(animal),"beaver added");
+                WildlifeJournal.observe(level,watcher);
+            } finally {animal.discard();}
+        }
+        var todo=WildlifeChecklist.missing(watcher,common.id());
+        var unseen=WildlifeChecklist.missing(watcher,rare.id());
+        helper.assertTrue(todo.size()==common.value().criteria().size()-1&&!todo.contains("beaver.base"),"one ordinary entry");
+        helper.assertTrue(unseen.size()==rare.value().criteria().size()-1&&!unseen.contains("beaver"),"one rare entry");
+        helper.assertTrue(data.getOrStartProgress(first).isDone(),"earned first rare");
+        data.save();
+        // Discard progress in memory so an empty save or a no-op reload cannot pass.
+        helper.assertTrue(data.revoke(first,"first")&&data.revoke(common,"beaver.base")&&data.revoke(rare,"beaver"),
+                "all three criteria revoked in memory");
+        data.reload(registry);
+        helper.assertTrue(data.getOrStartProgress(first).isDone(),"first rare reloaded");
+        helper.assertTrue(todo.equals(WildlifeChecklist.missing(watcher,common.id()))
+                &&unseen.equals(WildlifeChecklist.missing(watcher,rare.id())),"both partial checklists restored");
+        var obtained=data.getOrStartProgress(rare).getCriterion("beaver").getObtained();
+        var same=type.create(level,EntitySpawnReason.COMMAND);
+        same.setUUID(new UUID(8759,1000));
+        same.snapTo(from.add(0,watcher.getEyeHeight()-.2,3));
+        try {
+            helper.assertTrue(level.addFreshEntity(same),"same rare beaver returned");
+            WildlifeJournal.observe(level,watcher);
+            helper.assertTrue(obtained.equals(data.getOrStartProgress(rare).getCriterion("beaver").getObtained()),
+                    "repeat sighting preserves the original date");
+        } finally {same.discard();}
+        for(var key:todo)data.award(common,key);
+        for(var key:unseen)data.award(rare,key);
+        data.save();
+        data.reload(registry);
+        for(var entry:java.util.List.of(common,rare,first)) {
+            helper.assertTrue(data.getOrStartProgress(entry).isDone(),"completed advancement reloaded "+entry.id());
+            helper.assertTrue(WildlifeChecklist.missing(watcher,entry.id()).isEmpty(),"no missing entries "+entry.id());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void lookingThroughAWallDoesNotCount(GameTestHelper helper) {
         var level=helper.getLevel();
         var registry=level.getServer().getAdvancements();

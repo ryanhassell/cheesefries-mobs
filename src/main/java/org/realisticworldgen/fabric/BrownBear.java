@@ -1102,6 +1102,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         float food=portion(held);
         if(bottle||food>0) {
             if(isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
+            if(!isTame()&&!bottle&&getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
             if(!level().isClientSide()) {
                 boolean comb=held.is(Items.HONEYCOMB);
                 boolean berries=held.is(Items.SWEET_BERRIES)||held.is(Items.GLOW_BERRIES);

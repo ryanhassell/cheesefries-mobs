@@ -534,6 +534,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         var held=player.getItemInHand(hand);
         if(isFood(held)) {
             if(isTame()&&(!isOwnedBy(player)||getHealth()>=getMaxHealth())) return InteractionResult.PASS;
+            if(!isTame()&&getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
             if(!level().isClientSide()) {
                 usePlayerItem(player,hand,held);
                 if(!isTame()) {

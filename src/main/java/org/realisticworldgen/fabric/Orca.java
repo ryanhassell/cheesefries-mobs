@@ -53,8 +53,7 @@ import java.util.List;
  *
  *  <h2>Teaching the young</h2>
  *  A calf follows its mother's flank rather than the pod's line, watches her first passes at a baitball, and is then
- *  given a turn of its own in which it takes nothing. That is the whole of "teaches its young" and it is three
- *  integers: who the mother is, how many passes have been watched, and whether this one is a learner.
+ *  given a practice turn in which it takes nothing. Subsequent passes can catch fish.
  *
  *  <h2>It never attacks a player unprovoked</h2>
  *  R333 says so in as many words, so this animal has NO target goal that can ever pick a player: the only one it has is
@@ -113,6 +112,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     /** The pod, cached between searches: a box query on the shared clock and never per tick. */
     private List<Orca> cachedPod=List.of();
     private int podSearch;
+    private double podRadius;
     private LivingEntity mother;
     private int motherSearch;
 
@@ -181,7 +181,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     /** THE POD, in a stable order. Sorted by entity id so every animal of the pod computes the SAME list and therefore
      *  agrees on whose turn it is -- no leader, no shared object, no message. Refreshed on the shared search clock. */
     @Override public List<Orca> pod(double radius) {
-        if(--podSearch<=0) {
+        if(--podSearch<=0||radius!=podRadius) {
+            podRadius=radius;
             podSearch=MobBehaviour.SEARCH_EVERY;
             cachedPod=level().getEntitiesOfClass(Orca.class,getBoundingBox().inflate(radius)).stream()
                     .sorted(Comparator.comparingInt(Orca::getId)).toList();
@@ -190,6 +191,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     }
     @Override public void passing(boolean passing) {setWork(passing?Work.PASS:Work.BALL,0);}
     @Override public boolean learner() {return isBaby();}
+    @Override public LivingEntity teacher() {return mother;}
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
@@ -299,7 +301,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         return entityTags().contains(Baitballs.DRAWN)&&(baitball==null||baitball.shoal()==null);
     }
     /** The pod's baitball goal, for a report. */
-    public BaitBallGoal baitBallGoal() {return baitball;}
+    @Override public BaitBallGoal baitBallGoal() {return baitball;}
     @Override public boolean isPushable() {return true;}
     @Override public boolean canBeLeashed() {return false;}
     /** R333, said twice because it is the clause a player will test. An orca is never hostile to a player who has not

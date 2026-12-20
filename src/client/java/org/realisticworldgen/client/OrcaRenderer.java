@@ -3,8 +3,6 @@ package org.realisticworldgen.client;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.client.mob.MobAnimations;
@@ -16,6 +14,8 @@ public final class OrcaRenderer extends MobRenderer<Orca,OrcaRenderState,OrcaMod
     public static final ModelLayerLocation LAYER=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"orca"),"main");
     static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/orca.png");
+
+    private final OrcaSeabed seabed=new OrcaSeabed();
 
     public OrcaRenderer(EntityRendererProvider.Context context) {
         super(context,new OrcaModel(context.bakeLayer(LAYER)),1.1F);
@@ -34,25 +34,11 @@ public final class OrcaRenderer extends MobRenderer<Orca,OrcaRenderState,OrcaMod
                 .minmax(visibleBounds(orca.getX(),orca.getY(),orca.getZ(),orca.getScale()*orca.getAgeScale()));
     }
 
-    // The deepest part of a dive can reach almost three blocks below the box.
-    // Sample the loaded column under the pivot, including partial-height floors.
-    private static float floorDistance(Orca orca,double x,double y,double z) {
-        var level=orca.level();
-        var pos=new BlockPos.MutableBlockPos().set(x,y,z);
-        int reach=(int)Math.ceil(4*orca.getScale()*orca.getAgeScale());
-        for(int i=0;i<=reach;i++,pos.move(Direction.DOWN)) {
-            var shape=level.getBlockState(pos).getCollisionShape(level,pos);
-            if(!shape.isEmpty()) return (float)Math.max(0,y-pos.getY()-shape.max(Direction.Axis.Y));
-        }
-        return Float.POSITIVE_INFINITY;
-    }
-
     @Override public OrcaRenderState createRenderState() {return new OrcaRenderState();}
     @Override public void extractRenderState(Orca entity,OrcaRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         state.work=entity.working();
         state.phase=entity.phase();
-        state.floorDistance=floorDistance(entity,state.x,state.y,state.z);
         state.up=net.minecraft.util.Mth.lerp(partialTicks,entity.upO,entity.up);
         state.pass=state.work==Orca.Work.PASS?1F:0F;
         state.press=net.minecraft.util.Mth.lerp(partialTicks,entity.pressO,entity.press);
@@ -64,5 +50,6 @@ public final class OrcaRenderer extends MobRenderer<Orca,OrcaRenderState,OrcaMod
         state.turn=entity.motion.turn(partialTicks);
         state.pitch=entity.motion.pitch(partialTicks);
         state.individual=MobAnimations.individual(entity.getUUID());
+        state.floorDistance=seabed.distance(entity.level(),state);
     }
 }

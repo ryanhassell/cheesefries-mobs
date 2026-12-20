@@ -108,11 +108,20 @@ public final class SeaOtterModel extends EntityModel<SeaOtterRenderState> {
     }
 
 
+    private static float raftReach(SeaOtterRenderState s,float back) {
+        if(s.raftSide==0||s.isBaby||s.carrying||s.riding||s.prey!=0) return 0;
+        // Let any previous action and the roll onto the back finish before the paws meet.
+        float busy=s.alarm+s.forage+s.groom+s.eat+s.crack+s.wrapping+s.wrap+s.sleep+s.haul+s.shake;
+        float ready=Math.clamp((back-.8F)*5F-busy,0F,1F);
+        return Math.copySign(MobAnimations.ease(Math.abs(s.raftSide)*ready),s.raftSide);
+    }
+
     @Override public void setupAnim(SeaOtterRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float land=state.riding?1:state.land,lie=state.riding?1:land*state.haul,stand=land-lie;
         float wet=1-land,back=state.back*wet,wS=wet-back;
+        float raft=raftReach(state,back);
         float sleep=state.sleep,alarm=state.alarm,shake=state.shake*land;
         float wrapping=state.wrapping,crack=state.crack,eat=state.eat,strike=state.strike;
         float groom=state.groom,gp=state.groomPhase;
@@ -187,6 +196,17 @@ public final class SeaOtterModel extends EntityModel<SeaOtterRenderState> {
                 limb.y-=back*(.55F-.42F*groom);
                 foot.xRot=lie*1.4F+wS*.45F+back*(.8F-.65F*eat-.2F*groom+.2F*strike);
                 foot.zRot=side*back*(.45F+.17F*rub);
+                // Either direction of the belly-up roll puts the left arm on +X at yaw zero.
+                // Turn the paw out at the wrist so its broad end meets its partner at 0.97 blocks.
+                float clasp=-side*raft;
+                if(clasp>0) {
+                    float spread=-side*.98F;
+                    limb.xRot*=1-clasp;
+                    limb.zRot=Mth.lerp(clasp,limb.zRot,spread);
+                    foot.xRot*=1-clasp;
+                    foot.yRot=-side*Mth.PI*.5F*clasp;
+                    foot.zRot=Mth.lerp(clasp,foot.zRot,-spread);
+                }
             } else {
                 float scull=side*Mth.sin(wave)*paddle;
                 limb.xRot+=lie*1.46F+wS*(1.52F+.21F*paddle*Mth.sin(wave))

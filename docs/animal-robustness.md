@@ -172,17 +172,88 @@ world. Five failed before the fix. The ordinary meal and pickup by a mock
 player before the wolf reached the meat were controls. All 18 focused checks
 including the vulture and pack cases passed.
 
+## Raccoon and wolverine food
+
+During the last chew a raccoon could erase replacement equipment, eat a
+newly named apple, register a meal with empty hands, or consume a whole stack
+as one portion. It also kept washing after the water was removed. The goal
+now checks its original food and the shallow bank while washing. The raccoon
+consumes one portion of eligible food. A drained bank interrupts washing,
+and the save and load check restores one uneaten apple.
+
+A wolverine saved with beef correctly resumed its meal. A replacement piece
+of chicken or a new attack target on the last tick still let it finish that
+meal. The goal now rechecks the original carried stack and interruption
+conditions before eating. The original save and load case remains a control.
+Seven of these nine cases failed before their respective fixes.
+
+## Sable and lynx hunts
+
+A sable selected a squirrel marked persistent and bit wild prey that had
+just been named or leashed. Its prey filter now checks the shared wild
+and kept animal rules at selection and attack. It also rechecks the hunt
+before following prey up a tree. A wild squirrel is still eligible.
+
+The lynx removed all nearby raw rabbit during its meal, including a stack
+of eight dropped by a player before the bite or after the kill. It now
+checks the immediate area of the prey before and after the killing blow
+and consumes only one new, plain, unowned rabbit drop. The tests also
+leave an identical earlier drop at the rabbit's feet. Both it and the
+player's stack survive. Five of these six cases failed before the fixes.
+
+## A sugar glider ordered to stay
+
+The glider remembered both the player and the sitting pose. Its den goal
+could still claim movement while the pet sat, including after the owner
+died or the pet was saved and loaded. All three stay tests failed.
+
+The vanilla sitting goal now takes priority over den trips and ordinary
+movement, below swimming and owl avoidance. It only starts for a tamed pet
+actually told to sit. Vanilla can otherwise sit a pet with an absent owner.
+The release control checks that a pet can still go home after reload when
+the owner is away. A visitor cannot cancel the order.
+
+## Defending a lost nest
+
+A kingfisher struck a fox after its burrow disappeared, another species
+replaced the nest, its only egg went missing, or its last chick died. Two
+calls to stop the defence also cleared a different target. Five of seven
+checks failed. The bird now guards the original position, verifies the
+loaded nest and species, and rechecks the egg or a live chick before
+attacking. It remembers a nearby chick to avoid a new search every tick.
+Cleanup only clears the goal's own target. With the same random seed, both
+an intact clutch and a hatched chick still prompted a defensive strike.
+
+## Hyena clans sharing a kill
+
+Four hungry hyenas started chewing at the same time. After 31 ticks the
+test used `tickRunningGoals(false)` for the last bite. All four gained health
+from three portions. A leash on the last tick also failed to stop a meal,
+and a saved and reloaded hyena immediately ate a second meal. Three of
+four checks failed. The single uninterrupted meal was the control.
+
+Each hyena now checks its eligibility and the remaining portions before
+acting. Only the existing 12,000-tick cooldown is saved as `FedUntil`.
+The shared scraps stay temporary, and saves without the field load with
+no cooldown.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
 selected goal, passenger, block, and save paths. Runtime checks used a disposable
 Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
-Tests use the registered `WildlifeBreedingGameTests` class, with additional
-item and hunt fixtures in `AnimalCarryChecks`. For the first seven commits, the comparison
-run with the cached 0.58.0 animal classes failed 22 of 25 checks. The isolated
-run with recompiled animals passed all 25 including the heron reload control, the
-existing `showersBringCollectibleWorms` test and Fabric's built-in check.
-Other suites were outside this run.
+Tests use the registered `WildlifeBreedingGameTests` class. `AnimalCarryChecks`,
+`PredatorChecks` and `ScavengeChecks` supply fixtures and need no additional registration.
+For the first seven commits, the comparison run with the cached 0.58.0 animal
+classes failed 22 of 25 checks. Another 20 failures were reproduced across
+the subsequent vulture, wolf, scavenger, raccoon and wolverine runs. Five
+more failed in the sable and lynx checks and three in the glider stay checks.
+
+The 61-check run included the existing `showersBringCollectibleWorms`
+test and Fabric's built-in check. The next isolated run omitted the rain
+test and added the seven nest defence checks. All 67 passed, including the
+five regressions. All 71 passed with the four hyena checks added. Other
+suites were outside these runs.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and
 `fillBiomesFromNoise`. The rain test uses those methods both to set the test

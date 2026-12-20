@@ -203,7 +203,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
     /** The activity flag clears before the ten-tick work blend. Retain just the last
      * contact per visible bear so walking away cannot snap the model back to its origin. */
     static final class TreeContact {
-        private float age,phase,side,distance;
+        private float age,phase,side,distance,heading,alignment;
         private boolean rake;
 
         void remember(BrownBearRenderState s) {
@@ -211,6 +211,8 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
             phase=s.phase;
             side=s.treeSide;
             distance=s.treeDistance;
+            heading=s.bodyRot;
+            alignment=Math.max(s.mark,s.rub);
             rake=s.mark>0;
         }
 
@@ -221,6 +223,9 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
             s.phase=phase;
             s.treeDistance=distance;
             s.treeSide=side;
+            // The remembered heading already includes the approach blend. An interrupted
+            // approach must unwind from that angle without applying its weight twice.
+            if(alignment>0) s.bodyRot=Mth.rotLerp(Math.min(1F,weight/alignment),s.bodyRot,heading);
         }
     }
 

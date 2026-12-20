@@ -104,6 +104,7 @@ public final class Wolverine extends PathfinderMob implements SmallFauna {
 
     private final class TakeAway extends Goal {
         private ItemEntity food;
+        private ItemStack carried;
         private int next,remaining,lifting;
         private boolean finished;
         private BlockPos cover;
@@ -118,8 +119,9 @@ public final class Wolverine extends PathfinderMob implements SmallFauna {
             return food!=null;
         }
         @Override public boolean canContinueToUse() {
-            return !finished&&getTarget()==null&&!isInWater()&&
-                    (getMainHandItem().isEmpty()?Meat.takeable(food)&&remaining>0:Meat.is(getMainHandItem()));
+            if(finished||!isAlive()||getTarget()!=null||isInWater())return false;
+            if(carried!=null)return getMainHandItem()==carried&&Meat.is(carried);
+            return getMainHandItem().isEmpty()&&Meat.takeable(food)&&remaining>0;
         }
         @Override public void start() {
             finished=false;
@@ -129,16 +131,18 @@ public final class Wolverine extends PathfinderMob implements SmallFauna {
             else act(Activity.TRACK);
         }
         private void beginCarry() {
+            carried=getMainHandItem();
+            food=null;
             act(Activity.CARRY);
             cover=shelter((ServerLevel)level());
             remaining=92;
             if(cover!=null)getNavigation().moveTo(cover.getX()+.5,cover.getY(),cover.getZ()+.5,1.12);
         }
         @Override public void tick() {
+            if(!canContinueToUse()) {finished=true;return;}
             var server=(ServerLevel)level();
             if(activity()==Activity.TEAR) {
-                var piece=getMainHandItem();
-                if(!Meat.is(piece)) {finished=true;return;}
+                var piece=carried;
                 if(remaining%20==0)Meat.chew(server,Wolverine.this,piece);
                 if(--remaining==0) {
                     var rest=piece.copy();
@@ -184,6 +188,7 @@ public final class Wolverine extends PathfinderMob implements SmallFauna {
             act(Activity.WANDER);
             next=tickCount+45;
             food=null;
+            carried=null;
             cover=null;
         }
     }

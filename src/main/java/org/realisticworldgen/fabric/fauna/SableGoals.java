@@ -21,6 +21,7 @@ import org.realisticworldgen.fabric.Squirrel;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.StalkGoal;
 import org.realisticworldgen.fabric.mob.Trees;
+import org.realisticworldgen.fabric.mob.WildPrey;
 import org.realisticworldgen.fabric.wood.Hollows;
 
 import java.util.EnumSet;
@@ -340,8 +341,11 @@ public final class SableGoals {
 
         public Hunt(Sable sable) {
             this.sable=sable;
-            this.stalk=new StalkGoal(sable,sable.mind(),e->e instanceof Squirrel,REACH,.9,1.45);
+            this.stalk=new StalkGoal(sable,sable.mind(),Hunt::prey,REACH,.9,1.45);
             setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));
+        }
+        private static boolean prey(LivingEntity e) {
+            return e instanceof Squirrel&&WildPrey.ok(e)&&!FoodWeb.kept(e);
         }
         public StalkGoal stalk() {return stalk;}
         /** Whether the day's hunt is still unused. */
@@ -371,6 +375,7 @@ public final class SableGoals {
             var quarry=stalk.quarry();
             // THE SQUIRREL GOES UP A TRUNK: half the time the sable follows up the bark, the other half it gives the hunt up.
             if(quarry!=null&&quarry.isAlive()&&stalk.stage()==StalkGoal.Stage.RUSH&&quarry.getY()-sable.getY()>=2.5) {
+                if(!stalk.canContinueToUse())return;
                 if(roll==0) roll=sable.getRandom().nextBoolean()?1:2;
                 if(roll==2) return;
                 if(following<FOLLOW_TICKS) {climbAfter(quarry);return;}
