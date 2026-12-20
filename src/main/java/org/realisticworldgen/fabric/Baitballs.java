@@ -21,6 +21,7 @@ import net.minecraft.world.entity.animal.dolphin.Dolphin;
 import net.minecraft.world.entity.animal.fish.Cod;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.bird.BirdSeason;
 import org.realisticworldgen.fabric.fauna.FoodWeb;
@@ -109,7 +110,7 @@ public final class Baitballs {
         ServerTickEvents.START_LEVEL_TICK.register(level->{
             Shoal.tickAll(level);
             long tick=level.getGameTime();
-            if(tick%20==0) schedule(level);
+            if(tick%20==0&&level.getGameRules().get(GameRules.SPAWN_MOBS)) schedule(level);
             if(tick%20==7) tend(level);
             if(tick%10==3) tell(level);
             if(!Shoal.live(level).isEmpty()) for(var player:level.players()) fishing(player);
@@ -260,7 +261,11 @@ public final class Baitballs {
                 it.remove();continue;
             }
             ball.age+=20;
-            if(!ball.arrived&&ball.age>=ARRIVE_AFTER&&planet!=null) {ball.arrived=true;arrive(level,planet,ball);}
+            if(!ball.arrived&&ball.age>=ARRIVE_AFTER&&planet!=null
+                    &&(ball.event==null||level.getGameRules().get(GameRules.SPAWN_MOBS))) {
+                ball.arrived=true;
+                arrive(level,planet,ball);
+            }
         }
     }
     private static boolean watched(ServerLevel level,Shoal shoal,double reach) {

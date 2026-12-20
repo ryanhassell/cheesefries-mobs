@@ -22,6 +22,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.Crab;
 import org.realisticworldgen.fabric.CragLife;
@@ -55,25 +56,20 @@ import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/** ABUNDANCE 2.3 (AB-2a). The top-up stock for the mod's land and shore animals: the crayfish stock's pattern
- *  ({@link org.realisticworldgen.fabric.CrayfishStock}), generalised to twenty CREATURE species.
+/** Runtime top-ups for land and shore species on planet worlds.
  *
  *  <p><b>Why.</b> The mod's land animals are CREATURE and persistent: a cap of ten is filled by cows and sheep at chunk
  *  generation, so a mod animal that is killed, or that the player walked away from, is almost never replaced. This stock
  *  tops each species up round every player at runtime, in worlds that already exist.
  *
  *  <p><b>What a look does</b> (every {@link #LOOK_EVERY} ticks per player, staggered, planet levels only, never a
- *  spectator): ONE box query counts the table's species within {@link #COUNT_RADIUS}; each species that this player's
- *  {@link DomainCache} says is in its habitat and that is short of its {@code most} is tried, the largest shortfall
- *  fraction first (ties from a per-look rotation of the table), the tries ({@link #TRIES}) shared and at most {@link #TRIES_PER_SPECIES} per species. A try is one ring
- *  column, the species' own model column rule (one column read), the heightmap surface, then the species' own registered
- *  fine rule ({@code SpawnPlacements.isSpawnPositionOk} and {@code checkSpawnRules}, unchanged).
+ *  spectator), one box query counts the table's species within {@link #COUNT_RADIUS}. Existing animals
+ *  and other players' groups occupy the same {@link #AREA_LIMIT} places. Try the largest relative
+ *  shortfall first, rotating ties. One successful plan admits one group. The independent
+ *  {@link #CEILING} limits the player's own live placements, including groups left behind.
  *
- *  <p><b>It never piles up</b>: the stocked bodies carry {@link #TAG}; a player owns a tracked set of them, capped at
- *  {@link #CEILING} LIVE bodies (a body the player walked away from still counts until the game removes it); vanilla's
- *  despawn rule is allowed to take them ({@code StockedDespawnMixin}); they are not saved ({@code StockedNotSavedMixin});
- *  and they take no place in vanilla's mob caps ({@code StockedCapMixin}). Everything with rules is a pure function so
- *  the tests drive the real code.
+ *  <p>Tagged animals skip vanilla's mob caps. Vanilla despawn and save rules are adjusted by the
+ *  Stocked mixins. A family member added by finalizeSpawn counts in the next area scan.
  *
  *  <p>No brown bear row: bears are real den animals (BEAR-DENS) and a stocked bear would adopt dens and bring a litter. */
 public final class LandStock {
@@ -85,9 +81,11 @@ public final class LandStock {
     public static final int LOOK_EVERY=100,STAGGER=17;
     /** The box the species are counted in: horizontally, and above and below the player. */
     public static final int COUNT_RADIUS=48,COUNT_VERTICAL=24;
-    /** The most live stocked bodies one player owns. 46: the richest habitat's rows (11 woodland rows sum to 46) and
-     *  3 x 46 covers the 26 rows' sum of 137. */
+    /** Live limit for a travelling player, including groups left behind until they despawn. */
     public static final int CEILING=46;
+    /** Shared by everyone looking at the same area. Leave room for a full wildebeest herd (14)
+     *  alongside ten resident animals. Already-present animals count even if another route placed them. */
+    public static final int AREA_LIMIT=24;
     /** Candidate columns shared by one look, and the most one species spends of them. */
     public static final int TRIES=24,TRIES_PER_SPECIES=8;
     /** Nothing is put down within this many blocks of any player. */
@@ -631,10 +629,14 @@ public final class LandStock {
     /** {@link #plan(List,int[],boolean[],boolean,int,BlockPos,Probe,RandomSource)} with the look's table rotation. */
     public static List<Placement> plan(List<Row> rows,int[] counts,boolean[] eligible,boolean dark,int room,BlockPos at,
                                         Probe probe,RandomSource random,int rotation) {
-        var out=new ArrayList<Placement>();
+        // Constrain owner and area independently so a body in both is charged only once.
+        int local=0;
+        for(int n:counts)local+=n;
+        room=Math.min(room,AREA_LIMIT-local);
+        if(room<=0)return List.of();
         int budget=TRIES;
         for(int index:order(rows,counts,eligible,dark,rotation)) {
-            if(room<=0||budget<=0) break;
+            if(budget<=0) break;
             var row=rows.get(index);
             int tries=Math.min(TRIES_PER_SPECIES,budget);
             for(int t=0;t<tries;t++) {
@@ -643,21 +645,22 @@ public final class LandStock {
                 if(c==null||!probe.loaded(c.getX(),c.getZ())) continue;
                 if(!probe.domain(row,c.getX(),c.getZ())) continue;
                 var first=accept(row,c.getX(),c.getZ(),probe);
-                if(first==null) continue;
+                if(first==null||Math.abs(first.getY()-at.getY())>COUNT_VERTICAL) continue;
                 int size=Math.min(wanted(row,counts[index],room),
                         row.groupMin()+random.nextInt(row.groupMax()-row.groupMin()+1));
                 var cells=group(row,first,Math.max(1,size),probe,random);
+                // The next player's count must see the whole group, even on cliffs.
+                cells.removeIf(cell->Math.abs(cell.getY()-at.getY())>COUNT_VERTICAL);
                 // A lone free slot would keep replacing the father without ever placing his brood.
                 if(cells.size()<2&&switch(row.name()) {
                     case "southern_cassowary","red_crowned_crane","african_jacana","mountain_goat" -> true;
                     default -> false;
                 })continue;
-                out.add(new Placement(row,cells));
-                room-=cells.size();
-                break;
+                // The remaining tries are for failed placements, never additional herds.
+                return List.of(new Placement(row,cells));
             }
         }
-        return out;
+        return List.of();
     }
     /** The cell at a column if the row's fine rule accepts it, else null. (The domain was asked of the first member.) */
     private static BlockPos accept(Row row,int x,int z,Probe probe) {
@@ -700,9 +703,7 @@ public final class LandStock {
         return data;
     }
 
-    /** One player's look as a pure function over its state: drop the removed, stop at the ceiling (the tracked live set's,
-     *  never the box's), refresh the habitat cache if it is stale, stop if the player is in no habitat, only then ask for
-     *  the box tallies ({@code count} is the ONE box query), and plan. */
+    /** Check the owner limit before refreshing the habitat cache. Only query the area when a habitat matches. */
     public static <T> List<Placement> lookPlan(LiveSet<T> live,Predicate<T> removed,DomainCache cache,DomainCache.Field field,
                                                java.util.function.Supplier<int[]> count,boolean dark,BlockPos at,long tick,
                                                Probe probe,RandomSource random) {
@@ -782,6 +783,7 @@ public final class LandStock {
     }
 
     static void look(ServerLevel level,ServerPlayer player,long tick) {
+        if(!level.getGameRules().get(GameRules.SPAWN_MOBS))return;
         var planet=MobSpawns.planet(level);
         if(planet==null) return;
         var state=STATE.computeIfAbsent(player.getUUID(),id->new PlayerState());
@@ -861,6 +863,7 @@ public final class LandStock {
         var line=new StringBuilder("land stock:");
         for(int i=0;i<ROWS.size();i++) line.append(' ').append(ROWS.get(i).name().replace(' ','_')).append(' ')
                 .append(counts[i]).append('/').append(ROWS.get(i).most()).append(',');
+        line.append(" area ").append(java.util.Arrays.stream(counts).sum()).append('/').append(AREA_LIMIT);
         line.append(" live ").append(state==null?0:state.live.size()).append('/').append(CEILING);
         source.sendSuccess(()->Component.literal(line.toString()),false);
         return 1;

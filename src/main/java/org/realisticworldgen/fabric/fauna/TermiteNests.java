@@ -267,7 +267,7 @@ public final class TermiteNests {
         });
         ServerTickEvents.END_SERVER_TICK.register(server->{
             for(var level:server.getAllLevels()) {
-                if(level.players().isEmpty()) continue;
+                if(level.players().isEmpty()||!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS))continue;
                 long time=level.getGameTime();
                 for(var player:level.players())
                     if(turn(time,player.getId())) pass(new RealWorld(level,player),player.getX(),player.getZ(),player.isSpectator());

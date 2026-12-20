@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.mob.LandStock;
@@ -202,6 +203,7 @@ public final class CrayfishStock {
     }
 
     static void stock(ServerLevel level,ServerPlayer player) {
+        if(!level.getGameRules().get(GameRules.SPAWN_MOBS))return;
         var planet=MobSpawns.planet(level);
         if(planet==null) return;
         var at=player.blockPosition();
@@ -220,8 +222,8 @@ public final class CrayfishStock {
             if(crayfish==null) return;
             crayfish.snapTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,random.nextFloat()*360,0);
             crayfish.finalizeSpawn(level,level.getCurrentDifficultyAt(pos),EntitySpawnReason.NATURAL,null);
-            level.addFreshEntity(crayfish);
-            if(crayfish.isRemoved()) continue;
+            crayfish.markStocked();
+            if(!level.addFreshEntity(crayfish)||crayfish.isRemoved())continue;
             state.live.add(crayfish.getUUID(),crayfish);
             OWNER.put(crayfish.getUUID(),player.getUUID());
         }

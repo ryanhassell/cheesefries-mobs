@@ -25,6 +25,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.Heights;
@@ -46,17 +47,9 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-/** SMALL FAUNA 2.0.1 (SF-1). One stock for every small animal, the {@code CrayfishStock} pattern as a table: no small animal
- *  goes into a biome spawn list (a creature entry in every river-side biome would dilute the land animals' chunk spawns).
- *
- *  Every {@link #LOOK_EVERY} ticks, per player, ONE species is tried: the next one in a per-player round robin (a cursor past the last one asked, at most {@link #ASKS} column rules asked per look) that has an animal bound
- *  to its slot, still has room under its own {@code most} and its pool's ceiling, has its column rule holding near the
- *  player, and whose {@code when} is open. It makes at most {@link #TRIES} candidate blocks (a column read through the
- *  bounded {@link DomainCache}, then the block rule) and puts down one group.
- *
- *  Bounded four ways: one species and at most 16 candidates per player per look; ONE box scan per look; the ceilings are
- *  counted over the ENTITIES in the box (two players side by side share them); stocked animals are not persistent, so they
- *  despawn like fish. Water animals also leave {@link #WA_ROOM} of vanilla's 20 WATER_AMBIENT for its own fish.
+/** Every {@link #LOOK_EVERY} ticks try underrepresented species first. A player shares local counts with
+ *  nearby players and remains responsible for live animals that have wandered outside the box. One
+ *  successful group ends the look, even if some of the {@link #TRIES} candidates are still unused.
  *
  *  A species whose animal card has not landed has a null type and is skipped; the card binds it from its own slot in
  *  {@link SmallFaunaContent} with {@link #bind}. */
@@ -77,12 +70,7 @@ public final class SmallFaunaStock {
      *  Vanilla's per-player local count is private (javap, 26.3: {@code NaturalSpawner$SpawnState.canSpawnForCategoryLocal},
      *  no accessor), so the count here is every WATER_AMBIENT entity within {@link #COUNT_RADIUS} of the player. */
     public static final int WA_ROOM=14;
-    /** SMALL FAUNA 2.0.1: the local AMBIENT count at which the stock stops placing AMBIENT-typed animals, leaving 3 of vanilla's 15
-     *  for bats. Same method as {@link #WA_ROOM}: vanilla's per-player local count is private to
-     *  {@code NaturalSpawner$SpawnState.canSpawnForCategoryLocal} (the finding recorded by SF-1; SF2-1a's javap of the 26.3 client
-     *  jar finds no server classes), so the count is every AMBIENT entity of vanilla's own within {@link #COUNT_RADIUS} of the
-     *  player (design fallback). ABUNDANCE registers program 2's types MISC, which retires the room for them; the rule stays for any
-     *  row whose bound type is AMBIENT. */
+    /** Reserve three of vanilla's 15 AMBIENT slots for bats. MISC species use only their stock pools. */
     public static final int AMB_ROOM=12;
     /** The water and land halves of {@link Pool#SHARED} (ABUNDANCE: 48 / 32). */
     public static final int SHARED_WATER=SmallFaunaBudget.SHARED_WATER,SHARED_LAND=SmallFaunaBudget.SHARED_LAND;
@@ -517,20 +505,20 @@ public final class SmallFaunaStock {
         });
     }
 
-    /** What is round a player: the animals of each table type, each pool and each half of the shared pool, and the WATER_AMBIENT
-     *  entities that are vanilla's own (the stock's types are not counted: they take no place in vanilla's cap). The maps are
-     *  mutable so a look can add what it has just put down. */
+    /** Stock counts include the player's live set. Category counts include all nearby members, including table types. */
     public record Counts(Map<EntityType<?>,Integer> byType,Map<Pool,Integer> byPool,int waAmbient,int[] shared,int ambient) {
         public Counts(Map<EntityType<?>,Integer> byType,Map<Pool,Integer> byPool,int waAmbient,int[] shared) {this(byType,byPool,waAmbient,shared,0);}
         public int ofType(Species s) {return s.type()==null?0:byType.getOrDefault(s.type(),0);}
         public int ofPool(Pool p) {return byPool.getOrDefault(p,0);}
         /** The animals in the half of the shared pool the species counts against. */
         public int ofSide(Species s) {return shared[s.landSide()?1:0];}
-        public void add(Species s,int n) {
-            if(n<=0||s.type()==null) return;
-            byType.merge(s.type(),n,Integer::sum);
-            byPool.merge(s.pool,n,Integer::sum);
-            if(s.pool==Pool.SHARED) shared[s.landSide()?1:0]+=n;
+        /** Clamp the entire group to the remaining local category allowance, including table animals. */
+        public int room(Species s,boolean forced) {
+            int n=wanted(s,ofType(s),ofPool(s.pool),ofSide(s));
+            if(forced)return n;
+            if(s.water())return Math.min(n,Math.max(0,WA_ROOM-waAmbient));
+            if(s.ambient())return Math.min(n,Math.max(0,AMB_ROOM-ambient));
+            return n;
         }
     }
     /** One player's tracked live set: the bodies this player's looks put down, added at spawn, dropped on
@@ -565,36 +553,38 @@ public final class SmallFaunaStock {
         var byType=new HashMap<EntityType<?>,Integer>();
         var byPool=new EnumMap<Pool,Integer>(Pool.class);
         var shared=new int[2];
-        var seen=new java.util.HashSet<java.util.UUID>();
+        // Charge owned bodies first. A 32-block pool sits inside a 64-block scan. Marking everything
+        // in that scan as seen before charging the live set made bodies at 33..64 disappear.
+        var owned=new java.util.HashSet<java.util.UUID>();
+        for(var e:live) {
+            if(e==null||e.isRemoved()||!e.isAlive()||!owned.add(e.getUUID())) continue;
+            var row=rowOfType.get(e.getType());
+            if(row!=null) tally(row,e,byType,byPool,shared,true,true);
+        }
         int wa=0,amb=0;
         int reach=scanRadius(TABLE);
         for(var e:level.getEntities((Entity)null,new AABB(at).inflate(reach),Entity::isAlive)) {
             var type=e.getType();
             var row=rowOfType.get(type);
             double dx=e.getX()-(at.getX()+.5),dy=e.getY()-at.getY(),dz=e.getZ()-(at.getZ()+.5);
-            if(row==null) {
-                if(!within(dx,dy,dz,COUNT_RADIUS)) continue;
+            if(within(dx,dy,dz,COUNT_RADIUS)) {
                 if(type.getCategory()==MobCategory.WATER_AMBIENT) wa++;
                 else if(type.getCategory()==MobCategory.AMBIENT) amb++;
-                continue;
             }
-            tally(row,type,byType,byPool,shared,within(dx,dy,dz,row.countRadius()),within(dx,dy,dz,row.pool.radius));
-            seen.add(e.getUUID());
-        }
-        for(var e:live) {
-            if(e==null||e.isRemoved()||!e.isAlive()||!seen.add(e.getUUID())) continue;
-            var row=rowOfType.get(e.getType());
-            if(row!=null) tally(row,e.getType(),byType,byPool,shared,true,true);
+            if(row==null||owned.contains(e.getUUID())) continue;
+            tally(row,e,byType,byPool,shared,within(dx,dy,dz,row.countRadius()),within(dx,dy,dz,row.pool.radius));
         }
         return new Counts(byType,byPool,wa,shared,amb);
     }
     public static Counts count(ServerLevel level,BlockPos at) {return count(level,at,List.<Entity>of());}
-    private static void tally(Species row,EntityType<?> type,Map<EntityType<?>,Integer> byType,Map<Pool,Integer> byPool,int[] shared,
+    private static void tally(Species row,Entity entity,Map<EntityType<?>,Integer> byType,Map<Pool,Integer> byPool,int[] shared,
                               boolean ofSpecies,boolean ofPool) {
-        if(ofSpecies) byType.merge(type,1,Integer::sum);
+        if(ofSpecies) byType.merge(entity.getType(),1,Integer::sum);
         if(!ofPool) return;
         byPool.merge(row.pool,1,Integer::sum);
-        if(row.pool==Pool.SHARED) shared[row.landSide()?1:0]++;
+        // Both newt stages share an entity type, but efts occupy land slots.
+        boolean land=entity instanceof Newt newt?newt.eft():row.landSide();
+        if(row.pool==Pool.SHARED) shared[land?1:0]++;
     }
 
     private static boolean domainHolds(PlanetModel planet,Species s,int x,int z) {
@@ -625,12 +615,13 @@ public final class SmallFaunaStock {
         }
     }
 
-    /** One look for one player. EVERY eligible species that is short of its own {@code most} is tried, the most starved first
+    /** One look for one player. Try eligible species until a group succeeds, the most starved first
      *  (ABUNDANCE), sharing {@link #TRIES} candidates, at most {@link #TRIES_PER_SPECIES} each, and at most {@link #ASKS} column
      *  rules asked. {@code forced} (the test command) is the only species tried: it skips the time rule and WATER_AMBIENT room
      *  and keeps the column and block rules and the ceilings. The ceilings count the box AND the player's live set. Returns how
      *  many animals were put down. */
     static int look(ServerLevel level,ServerPlayer player,Species forced) {
+        if(forced==null&&!level.getGameRules().get(GameRules.SPAWN_MOBS))return 0;
         var planet=MobSpawns.planet(level);
         if(planet==null) return 0;
         var at=player.blockPosition();
@@ -655,12 +646,11 @@ public final class SmallFaunaStock {
             // a new player starts at a row of their own, so two players on one spot do not rotate in step
             int cursor=CURSORS.computeIfAbsent(player.getUUID(),id->Math.floorMod(id.hashCode(),TABLE.size()));
             CURSORS.put(player.getUUID(),cursor+1);
-            order=byShortfall(TABLE,cursor,s->wanted(s,counts.ofType(s),counts.ofPool(s.pool),counts.ofSide(s))>0
-                    &&!noRoom(s,counts.waAmbient(),counts.ambient())&&s.when.accepts(level,at),s->shortfall(s,counts.ofType(s)));
+            order=byShortfall(TABLE,cursor,s->counts.room(s,false)>0&&s.when.accepts(level,at),s->shortfall(s,counts.ofType(s)));
         } else if(forced.filled()) order=List.of(forced);
         else return 0;
         var random=level.getRandom();
-        int made=0,tries=TRIES,asks=ASKS;
+        int tries=TRIES,asks=ASKS;
         for(var chosen:order) {
             if(tries<=0) break;
             if(forced==null) {
@@ -671,7 +661,7 @@ public final class SmallFaunaStock {
                 if(asks--<=0) break;
                 if(!near.holds(slot,()->domainNear(planet,chosen,at)))continue;
             }
-            int toPut=wanted(chosen,counts.ofType(chosen),counts.ofPool(chosen.pool),counts.ofSide(chosen));
+            int toPut=counts.room(chosen,forced!=null);
             if(toPut<=0||chosen.id.equals("gorilla")&&counts.ofType(chosen)>0) continue;
             int mine=Math.min(tries,forced==null?TRIES_PER_SPECIES:TRIES),used[]={0};
             var places=choose(chosen,toPut,mine,random,()->{
@@ -716,14 +706,13 @@ public final class SmallFaunaStock {
                         }
                     }
                 }
-                level.addFreshEntity(entity);
+                if(!level.addFreshEntity(entity))continue;
                 live.add(entity.getUUID(),entity);
                 put++;
             }
-            counts.add(chosen,put);
-            made+=put;
+            if(put>0)return put;
         }
-        return made;
+        return 0;
     }
 
     // ---------------------------------------------------------------- the commands

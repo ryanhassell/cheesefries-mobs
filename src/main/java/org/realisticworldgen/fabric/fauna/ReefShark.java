@@ -59,7 +59,17 @@ import org.realisticworldgen.fabric.mob.Tell;
  *
  *  <p>The render contract is {@link Act} with {@link #act()}, {@link #beat()}, {@link #tellTicks()} and {@code isBaby()}; the
  *  server writes them into synced data every few ticks, the client only reads. */
-public final class ReefShark extends AgeableWaterCreature implements Mind.Holder {
+public final class ReefShark extends AgeableWaterCreature implements Mind.Holder,SmallFauna {
+    private boolean stocked;
+    @Override public boolean stocked() {return stocked;}
+    @Override public void setStocked(boolean value) {stocked=value;}
+    @Override public boolean shouldBeSaved() {
+        return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this)||hasCustomName()||isLeashed())&&super.shouldBeSaved();
+    }
+    @Override public void checkDespawn() {
+        if(!stocked||hasCustomName()||isLeashed()||!SmallFaunaStock.farGone(this))super.checkDespawn();
+    }
+
     /** What it is doing, for the model (reef_shark.md 9). */
     public enum Act {CRUISE,GLIDE,SHALLOWS,TELL,STRIKE,SHAKE,BOLT,STRANDED}
     private static final EntityDataAccessor<Byte> ACT=SynchedEntityData.defineId(ReefShark.class,EntityDataSerializers.BYTE);

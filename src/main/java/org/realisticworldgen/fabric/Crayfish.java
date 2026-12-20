@@ -113,6 +113,12 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
     private boolean displaying;
     /** CF-6: taken in a bucket and poured out again. Such an animal never despawns (a name tag does the same). */
     private boolean fromBucket;
+    // Only new top-ups are temporary. Existing saves, bucket releases and spawn eggs start unmarked.
+    private boolean stocked;
+    void markStocked() {stocked=true;}
+    @Override public boolean shouldBeSaved() {
+        return (!stocked||hasCustomName()||isPersistenceRequired()||requiresCustomPersistence()||isLeashed())&&super.shouldBeSaved();
+    }
     private TailFlipGoal flip;
     private Mind mind;
     /** Client only, the render contract: each eased, with its previous value. */

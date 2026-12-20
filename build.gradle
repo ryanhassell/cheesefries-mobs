@@ -94,6 +94,21 @@ tasks.register('verifyMod') {
 }
 check.dependsOn verifyMod
 
+// Run the stock probes on a disposable headless Fabric world, separate from the development instance.
+tasks.register('stockGameTest', JavaExec) {
+    group = 'verification'
+    dependsOn testClasses
+    classpath = sourceSets.main.runtimeClasspath + sourceSets.test.output
+    mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotServer'
+    workingDir = temporaryDir
+    maxHeapSize = '1024m'
+    jvmArgs '-XX:ActiveProcessorCount=2'
+    systemProperty 'fabric.development', 'true'
+    systemProperty 'fabric-api.gametest', 'true'
+    systemProperty 'fabric.classPathGroups', [sourceSets.main, sourceSets.test]*.output*.asPath.join(File.pathSeparator * 2)
+    args 'nogui'
+}
+
 // Opt in to a rendered game test on a machine with a display.
 def clientTests = [wildlifeTest: 'WildlifeClientTest', mercuryTest: 'MercuryClientTest', platypusTest: 'PlatypusClientTest', otterTest: 'OtterPupClientTest', sharkTest: 'WhaleSharkClientTest', eelTest: 'GardenEelClientTest', flyTest: 'DragonflyClientTest', pandaTest: 'RedPandaClientTest', beaverTest: 'BeaverClientTest', wolverineTest: 'WolverineClientTest', opossumTest: 'OpossumClientTest', lemurTest: 'LemurClientTest', gorillaTest: 'GorillaClientTest', chimpTest: 'ChimpanzeeClientTest', spiderTest: 'SpiderMonkeyClientTest', zebraTest: 'ZebraClientTest', springbokTest: 'SpringbokClientTest', gerenukTest: 'GerenukClientTest', oryxTest: 'OryxClientTest', secretaryTest: 'SecretarybirdClientTest', hyenaTest: 'HyenaClientTest', aardvarkTest: 'AardvarkClientTest', quillTest: 'PorcupineClientTest', packTest: 'WildDogClientTest', maneTest: 'ManedWolfClientTest', bowerTest: 'BowerbirdClientTest', lyreTest: 'LyrebirdClientTest', slothTest: 'SlothClientTest', colugoTest: 'ColugoClientTest', batTest: 'FlyingFoxClientTest', cassTest: 'CassowaryClientTest', kakapoTest: 'KakapoClientTest', hornbillTest: 'HornbillClientTest', jagTest: 'JaguarClientTest', leafTest: 'LeafcutterClientTest', shoeTest: 'ShoebillClientTest', basilTest: 'BasiliskClientTest', gharTest: 'GharialClientTest', peliTest: 'PelicanClientTest', snapTest: 'SnapperClientTest', lungTest: 'LungfishClientTest', danceTest: 'CraneClientTest', hookTest: 'FishingCatClientTest', clutchTest: 'GlassFrogClientTest', broodTest: 'JacanaClientTest', vultureTest: 'VultureClientTest', pikaTest: 'PikaClientTest', goatTest: 'MountainGoatClientTest', puffTest: 'PuffinClientTest', moleTest: 'StarMoleClientTest', hornTest: 'HornedLizardClientTest', dewTest: 'ThornyDevilClientTest', paceTest: 'RoadrunnerClientTest', zigTest: 'JerboaClientTest', oarTest: 'OarfishClientTest', baskTest: 'SunfishClientTest', lampTest: 'HatchetfishClientTest', clubTest: 'MantisShrimpClientTest', dressTest: 'DecoratorCrabClientTest', ambushTest: 'BobbitWormClientTest', sailTest: 'SailfishClientTest', soarTest: 'AlbatrossClientTest', jetTest: 'NautilusClientTest', batheTest: 'CapybaraClientTest', fordTest: 'TapirClientTest', coilTest: 'AnacondaClientTest', venomTest: 'KomodoClientTest', watchTest: 'TigerClientTest', slipTest: 'OkapiClientTest', packyakTest: 'YakClientTest', boundTest: 'KangarooClientTest', reefTest: 'ParrotfishClientTest', prospectTest: 'ProspectClientTest', doveTest: 'DoveClientTest', cloudTest: 'ButterflyClientTest', maleoTest: 'MaleoClientTest', macawTest: 'MacawClientTest', ramTest: 'BighornClientTest', colonyTest: 'ColonyClientTest']
 def selectedTest = clientTests.find { option, name -> project.hasProperty(option) }?.value
