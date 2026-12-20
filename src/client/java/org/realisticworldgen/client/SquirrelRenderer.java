@@ -64,6 +64,9 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
                     ItemDisplayContext.FIXED,entity);
         }
         state.individual=MobAnimations.individual(entity.getUUID());
-        if(state.bark>.5F||state.den>.5F) state.shadowRadius=0;
+    }
+    @Override protected float getShadowRadius(SquirrelRenderState state) {
+        // Minecraft resolves the ground shadow after extractRenderState.
+        return state.bark>.5F||state.den>.5F?0:super.getShadowRadius(state);
     }
 }

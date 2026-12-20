@@ -13,11 +13,11 @@ import org.realisticworldgen.fabric.SeaOtter;
  *  rotated on the pose stack: the roll onto its back and every pitch are the body's own, about its own long axis. */
 public final class SeaOtterRenderer extends AgeableMobRenderer<SeaOtter,SeaOtterRenderState,SeaOtterModel> {
     public static final ModelLayerLocation LAYER=new ModelLayerLocation(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"sea_otter"),"main");
-    /** GOLD PASS: the pup has its own layer on the same skeleton (a real round head, small webs, a stub tail tip). */
+    /** The pup uses its own skin and the same UV layout as the adult. */
     public static final ModelLayerLocation PUP_LAYER=new ModelLayerLocation(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"sea_otter_pup"),"main");
     static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/sea_otter.png");
     static final Identifier PUP=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/sea_otter_pup.png");
-    /** How big a pup is drawn beside its mother, applied here so the pup stays on its own feet (see ReindeerRenderer). */
+    /** Scale the model here. MobRenderer already scales the shadow by the pup's ageScale. */
     public static final float PUP_SCALE=.5F;
 
     public SeaOtterRenderer(EntityRendererProvider.Context context) {
@@ -48,8 +48,5 @@ public final class SeaOtterRenderer extends AgeableMobRenderer<SeaOtter,SeaOtter
     @Override protected void scale(SeaOtterRenderState state,PoseStack poseStack) {
         super.scale(state,poseStack);
         if(state.isBaby) poseStack.scale(PUP_SCALE,PUP_SCALE,PUP_SCALE);
-    }
-    @Override protected float getShadowRadius(SeaOtterRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?PUP_SCALE:1);
     }
 }
