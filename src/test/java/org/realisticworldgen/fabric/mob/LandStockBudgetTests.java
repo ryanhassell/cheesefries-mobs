@@ -15,17 +15,32 @@ class LandStockBudgetTests {
         };
         cache.refresh(rows,0,0,0,empty);
         int size=(int)rows.stream().filter(LandStock::live).count();
-        assertTrue(calls[0]<=StockBudget.CELL_READS_MAX);
+        assertTrue(calls[0]<=StockBudget.DOMAIN_CALLS_PER_LOOK);
         for(var row:rows)if(LandStock.live(row))assertTrue(visited.contains(row.name()+":0:0"));
         for(int n=0;n<5;n++) {
             calls[0]=0;
             cache.advance(rows,empty);
-            assertTrue(calls[0]<=StockBudget.CELL_READS_MAX);
+            assertTrue(calls[0]<=StockBudget.DOMAIN_CALLS_PER_LOOK);
         }
         assertEquals(5*size,visited.size());
         assertFalse(cache.any());
         assertEquals(0,calls[0]);
-        System.out.println("LAND_CACHE live="+size+" columns="+visited.size()+" max="+StockBudget.CELL_READS_MAX);
+        System.out.println("LAND_CACHE live="+size+" calls="+visited.size()+" max="+StockBudget.DOMAIN_CALLS_PER_LOOK);
+    }
+    @Test void countNestedReadsAndShortCircuitsSeparatelyFromCallbacks() {
+        var row=LandStock.rows().stream().filter(r->r.name().equals("elephant")).findFirst().orElseThrow();
+        long[] reads={0};
+        var probe=new StockBudget.CountingLook(()->reads[0]);
+        probe.habitat=(r,p)->{reads[0]+=17;return false;};
+        assertFalse(probe.cacheDomain(row,0,0));
+        assertEquals(1,probe.cacheCalls);
+        assertEquals(17,probe.cacheReads);
+        probe.habitat=(r,p)->{reads[0]+=1;return true;};
+        assertTrue(probe.domain(row,0,0));
+        assertEquals(1,probe.candidateReads);
+        assertEquals(17,probe.cacheReads);
+        probe.reset();
+        assertEquals(0,probe.cacheCalls+probe.candidateCalls+probe.cacheReads+probe.candidateReads);
     }
     @Test void localMatchesShortCircuitAndMovingResets() {
         var cache=new LandStock.DomainCache();

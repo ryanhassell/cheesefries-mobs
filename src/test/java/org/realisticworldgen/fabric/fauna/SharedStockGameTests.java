@@ -14,6 +14,33 @@ import java.util.UUID;
 
 public class SharedStockGameTests {
     @GameTest
+    public void neighbouringPlayersCannotOverfillOneAnothersStock(GameTestHelper helper) {
+        var origin=helper.absolutePos(new BlockPos(1,2,1));
+        var peer=origin.east(8);
+        var owl=SmallFaunaStock.byId("burrowing_owl");
+        var level=helper.getLevel();
+        var flock=new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        // Positions are relative to the peer. Keep the fixture inside the loaded test chunk.
+        var occupied=origin.east(1);
+        for(int i=0;i<owl.most;i++) {
+            var e=owl.type().create(level,EntitySpawnReason.NATURAL);
+            e.snapTo(occupied,0,0);
+            check(level.addFreshEntity(e),"owl added");
+            flock.add(e);
+        }
+        var census=SmallFaunaStock.count(level,peer);
+        check(!SmallFaunaStock.Counts.fitsPeer(owl,List.of(origin),peer,()->census),"peer species full");
+        check(SmallFaunaStock.Counts.fitsPeer(owl,List.of(peer.east(33)),peer,()->{throw new AssertionError("distant scan");}),
+                "outside both radii");
+        flock.removeLast().discard();
+        var one=SmallFaunaStock.count(level,peer);
+        check(!SmallFaunaStock.Counts.fitsPeer(owl,List.of(origin,origin.east()),peer,()->one),"pair would overflow");
+        check(SmallFaunaStock.Counts.fitsPeer(owl,List.of(peer.east(32),peer.east(33)),peer,()->one),"only one overlaps");
+        flock.forEach(e->e.discard());
+        helper.succeed();
+    }
+
+    @GameTest
     public void dipperCandidateNeedsAirOverWaterBeforeFlowAndClimateChecks(GameTestHelper helper) {
         var level=helper.getLevel();
         var pos=helper.absolutePos(new BlockPos(1,2,1));

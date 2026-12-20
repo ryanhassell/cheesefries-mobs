@@ -519,13 +519,37 @@ public final class SmallFaunaStock {
             if(s.ambient())return Math.min(n,Math.max(0,AMB_ROOM-ambient));
             return n;
         }
+
+        /** Check just the incoming cells visible to another player. A deep-water animal charges the
+         * species and pool horizontally, but the vanilla category still uses the local cube. */
+        static boolean fitsPeer(Species row,List<BlockPos> cells,BlockPos peer,Supplier<Counts> census) {
+            int species=0,pool=0,category=0;
+            for(var cell:cells) {
+                int dx=cell.getX()-peer.getX(),dy=cell.getY()-peer.getY(),dz=cell.getZ()-peer.getZ();
+                int height=row.landSide()?dy:0;
+                if(inCube(dx,height,dz,row.countRadius())) species++;
+                if(inCube(dx,height,dz,row.pool.radius)) pool++;
+                if((row.water()||row.ambient())&&inCube(dx,dy,dz,COUNT_RADIUS)) category++;
+            }
+            if(species+pool+category==0)return true;
+            var local=census.get();
+            if(species>0&&(local.ofType(row)+species>row.most||row.id.equals("gorilla")&&local.ofType(row)>0))return false;
+            if(pool>0) {
+                if(local.ofPool(row.pool)+pool>row.pool.ceiling)return false;
+                if(row.pool==Pool.SHARED&&local.ofSide(row)+pool>(row.landSide()?SHARED_LAND:SHARED_WATER))return false;
+            }
+            return category==0||(row.water()?local.waAmbient()+category<=WA_ROOM:local.ambient()+category<=AMB_ROOM);
+        }
+        private static boolean inCube(double dx,double dy,double dz,int radius) {
+            return Math.abs(dx)<=radius&&Math.abs(dy)<=radius&&Math.abs(dz)<=radius;
+        }
     }
     static final StockOwners<Entity> STOCK=new StockOwners<>(Entity.class);
 
     /** Whether a body at {@code (dx, dy, dz)} from the player lies inside a box of half-width {@code radius} (the box the stock
      *  counts in is a cube, not a sphere). */
     public static boolean within(double dx,double dy,double dz,int radius) {
-        return Math.abs(dx)<=radius&&Math.abs(dy)<=radius&&Math.abs(dz)<=radius;
+        return Counts.inCube(dx,dy,dz,radius);
     }
     /** The half-width of the one box scan: {@link #COUNT_RADIUS}, or wider while any bound row counts farther (flocks 64, the
      *  flamingo, mole and snow monkey 48). */
@@ -653,6 +677,9 @@ public final class SmallFaunaStock {
         else return 0;
         var random=level.getRandom();
         int tries=TRIES,asks=ASKS;
+        // Only an actual group overlapping a peer needs a scan. Reuse it until this look places a group.
+        var peers=new HashMap<BlockPos,Counts>();
+        candidates:
         for(var chosen:order) {
             if(tries<=0) break;
             if(forced==null) {
@@ -678,6 +705,12 @@ public final class SmallFaunaStock {
                 return spot(level,chosen.spot,c.getX(),c.getZ(),random);
             },pos->level.hasChunkAt(pos)&&chosen.accepts.accepts(level,pos));
             tries-=Math.max(1,used[0]);
+            if(places.isEmpty())continue;
+            if(forced==null)for(var peer:level.players()) {
+                var here=peer.blockPosition();
+                if(!peer.isAlive()||peer.isSpectator()||here.equals(at))continue;
+                if(!Counts.fitsPeer(chosen,places,here,()->peers.computeIfAbsent(here,p->count(level,p))))continue candidates;
+            }
             int put=0;
             Opossum parent=null;
             Gorilla silverback=null,mother=null;

@@ -105,7 +105,7 @@ public final class LandStock {
         ANY,DAY,NIGHT;
         public boolean allows(boolean dark) {return this==ANY||(this==NIGHT)==dark;}
     }
-    /** A species' habitat on the model: its existing column rule in {@link MobSpawns}. One column read. */
+    /** A species' habitat on the model. One call can sample an entire ring of columns. */
     @FunctionalInterface public interface Domain {boolean at(PlanetModel planet,int blockX,int blockZ);}
 
     /** One row. {@code spread} 1 puts the group on neighbouring cells (the crayfish pattern); larger puts it within that
@@ -590,7 +590,7 @@ public final class LandStock {
             advance(rows,field);
         }
         void advance(List<Row> rows,Field field) {
-            int left=StockBudget.CELL_READS_MAX;
+            int left=StockBudget.DOMAIN_CALLS_PER_LOOK;
             while(cursor<SAMPLES.length*rows.size()&&left>0) {
                 int sample=cursor/rows.size();
                 int index=cursor++%rows.size();
@@ -612,7 +612,7 @@ public final class LandStock {
     /** What a look asks of the world. The game answers it from a level; a test answers it from a fake field and counts. */
     public interface Probe {
         boolean loaded(int blockX,int blockZ);
-        /** The row's model column rule: one column read. */
+        /** The row's model rule, including any neighbouring habitat samples. */
         boolean domain(Row row,int blockX,int blockZ);
         /** The first free block over the type's heightmap, or {@link Integer#MIN_VALUE} for none. */
         int surface(Row row,int blockX,int blockZ);
