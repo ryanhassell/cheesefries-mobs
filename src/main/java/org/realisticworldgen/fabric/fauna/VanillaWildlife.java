@@ -24,6 +24,7 @@ import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.VanillaLandSpawns;
+import org.realisticworldgen.fabric.season.FaunaClimate;
 import org.realisticworldgen.planet.PlanetModel;
 
 import java.util.ArrayList;
@@ -135,15 +136,29 @@ public final class VanillaWildlife {
                                                          WeightedList<SpawnerData> existing,boolean generation) {
         var rows=CHOICES.get(category);
         if(rows==null||biome==null)return existing;
+        // Some legacy planet registrations cover the entire Overworld. In an ordinary biome
+        // an impossible entry would consume the roll before the habitat predicate rejected it.
+        if(existing.unwrap().stream().anyMatch(e->excluded(e.value().type(),category,biome,generation))) {
+            var retained=WeightedList.<SpawnerData>builder();
+            for(var entry:existing.unwrap()) {
+                if(!excluded(entry.value().type(),category,biome,generation))retained.add(entry.value(),entry.weight());
+            }
+            existing=retained.build();
+        }
         WeightedList.Builder<SpawnerData> builder=null;
         for(var choice:rows) {
             var a=choice.animal;
-            if(!VanillaHabitats.accepts(a.id,biome)||contains(existing,a.type))continue;
-            if(generation&&(a.water()||a.site()||HANGING.contains(a.id)))continue;
+            if(excluded(a.type,category,biome,generation)||contains(existing,a.type))continue;
             if(builder==null)builder=WeightedList.<SpawnerData>builder().addAll(existing);
             builder.add(choice.data,1);
         }
         return builder==null?existing:builder.build();
+    }
+
+    private static boolean excluded(EntityType<?> type,MobCategory category,String biome,boolean generation) {
+        var animal=TYPES.get(type);
+        return animal!=null&&(category!=animal.category||!VanillaHabitats.accepts(animal.id,biome)
+                ||generation&&(animal.water()||animal.site()||HANGING.contains(animal.id)));
     }
 
     private static boolean contains(WeightedList<SpawnerData> list,EntityType<?> type) {
@@ -156,10 +171,16 @@ public final class VanillaWildlife {
         if(a.site())return VanillaSiteSpawns.accepts(a.id,level,pos,true);
         if(a.id.equals("crayfish"))return level.getFluidState(pos).is(FluidTags.WATER)&&level.getFluidState(pos.below()).isEmpty();
         for(var row:a.small) {
-            if(!location(row,level,pos))continue;
+            if(!planetLocation(row,level,pos))continue;
             if(SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ()))return true;
         }
         return false;
+    }
+
+    static boolean planetLocation(SmallFaunaStock.Species row,ServerLevel level,BlockPos pos) {
+        // Dippers use the land pool, but stand in the air above a shallow, flowing riffle.
+        if(row.id.equals("dipper"))return level.getBlockState(pos).isAir()&&level.getFluidState(pos.below()).is(FluidTags.WATER);
+        return location(row,level,pos);
     }
 
     private static boolean location(SmallFaunaStock.Species row,ServerLevelAccessor level,BlockPos pos) {
@@ -180,7 +201,7 @@ public final class VanillaWildlife {
             if(a.site())return VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,true);
             if(a.small.isEmpty())return original.getAsBoolean();
             for(var row:a.small) {
-                if(!location(row,level,pos)||!SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ())
+                if(!planetLocation(row,level.getLevel(),pos)||!SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ())
                         ||!row.when.accepts(level.getLevel(),pos))continue;
                 // Custom stock creates hills on its own timer. Ordinary rolls can use soft soil directly.
                 if(row.id.equals("mole")?Mole.softFloor(level.getBlockState(pos.below()))
@@ -189,6 +210,10 @@ public final class VanillaWildlife {
             return false;
         }
         if(!VanillaHabitats.accepts(a.id,biome(level,pos)))return false;
+        if(a.id.equals("mole_crab"))return level.getBlockState(pos).isAir()&&MobSpawns.wetSand(level.getLevel(),pos.below());
+        if(a.id.equals("ice_worm"))return level.getBlockState(pos).isAir()&&MobSpawns.iceTop(level.getBlockState(pos.below()))
+                &&IceWorm.open(level.getLevel().getDefaultClockTime(),level.getLevel().isRaining(),
+                FaunaClimate.at(level.getLevel(),pos).surfaceAirC());
         if(reason==EntitySpawnReason.NATURAL&&a.land!=null&&!a.land.when().allows(level.getLevel().isDarkOutside()))return false;
         if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL&&YetiCrabCluster.hasVanillaSite(level.getLevel(),pos);
         if(a.site())return reason==EntitySpawnReason.NATURAL&&VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,false);

@@ -7,11 +7,28 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.List;
 import java.util.UUID;
 
 public class SharedStockGameTests {
+    @GameTest
+    public void dipperCandidateNeedsAirOverWaterBeforeFlowAndClimateChecks(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(1,2,1));
+        var dipper=SmallFaunaStock.byId("dipper");
+        level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos.below(),Blocks.DIRT.defaultBlockState());
+        check(!VanillaWildlife.planetLocation(dipper,level,pos),"dry bank");
+        level.setBlockAndUpdate(pos.below(),Blocks.WATER.defaultBlockState());
+        check(VanillaWildlife.planetLocation(dipper,level,pos),"air over water passes the surface check");
+        check(!DipperContent.inStream(level,pos),"a still pool lacks the required current");
+        level.setBlockAndUpdate(pos,Blocks.WATER.defaultBlockState());
+        check(!VanillaWildlife.planetLocation(dipper,level,pos),"submerged");
+        helper.succeed();
+    }
+
     @GameTest
     public void deepStockCountsOnceAtEachHorizontalBoundary(GameTestHelper helper) {
         for(String id:List.of("oarfish","flounder","decorator_crab"))checkDepth(helper,id);

@@ -31,6 +31,38 @@ import java.util.Map;
 /** Uses the actual Fabric registry, level entity query and save mixins. Run with stockGameTest. */
 public class StockGameTests {
     @GameTest
+    public void ordinaryBiomeListsKeepVanillaWeightsAndDropIneligiblePlanetRows(GameTestHelper helper) {
+        var registry=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+        var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
+        int removed=0;
+        for(var key:registry.registryKeySet()) {
+            if(!key.identifier().getNamespace().equals("minecraft"))continue;
+            var settings=registry.getOrThrow(key).value().getAttributes().applyModifier(spawns,spawns.defaultValue());
+            String biome=key.identifier().getPath();
+            for(var category:MobCategory.values()) {
+                var base=settings.getMobsToSpawn(category);
+                var result=VanillaWildlife.biomeChoices(biome,category,base,false);
+                var before=base.unwrap().stream().filter(e->!VanillaWildlife.managed(e.value().type())).toList();
+                var after=result.unwrap().stream().filter(e->!VanillaWildlife.managed(e.value().type())).toList();
+                check(before.equals(after),"changed non-wildlife entries in "+biome);
+                for(var entry:base.unwrap())if(!result.contains(entry.value()))removed++;
+                for(var entry:result.unwrap()) {
+                    var type=entry.value().type();
+                    String id=BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+                    if(VanillaWildlife.managed(type))check(VanillaHabitats.accepts(id,biome),id+" in "+biome);
+                }
+                if(category==MobCategory.AMBIENT&&(biome.equals("forest")||biome.equals("swamp"))) {
+                    boolean mole=result.unwrap().stream().anyMatch(e->BuiltInRegistries.ENTITY_TYPE
+                            .getKey(e.value().type()).getPath().equals("star_nosed_mole"));
+                    check(mole==biome.equals("swamp"),"star-nosed mole in "+biome);
+                }
+            }
+        }
+        System.out.println("Ineligible legacy biome entries filtered "+removed);
+        helper.succeed();
+    }
+
+    @GameTest
     public void chargePreviouslyUncappedAnimalsToTheNaturalSpawnState(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(1,2,1));
