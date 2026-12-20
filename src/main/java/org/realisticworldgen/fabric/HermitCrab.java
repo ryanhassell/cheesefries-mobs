@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.LandStock;
@@ -274,9 +275,8 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
             setDeltaMovement(getDeltaMovement().multiply(.1,1,.1));
             return;
         }
-        if(level() instanceof ServerLevel server&&target!=null) {
+        if(level() instanceof ServerLevel server&&target!=null&&takeShell(server)) {
             byte old=shell();
-            takeShell(server);
             entityData.set(SHELL,(byte)targetSize);
             if(old!=NAKED&&old>0) layDown(server,old);
             playSound(AtmosphereContent.voice("hermitcrab","seal"),.5F,1.3F);
@@ -284,18 +284,20 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
         setWork(Work.WANDER);target=null;loose=null;
     }
     /** Taking the shell out of the world: one off a dropped stack, or one off the top of a bed. */
-    private void takeShell(ServerLevel server) {
-        if(loose!=null&&loose.isAlive()) {
+    private boolean takeShell(ServerLevel server) {
+        // The item can be picked up or the bed disturbed during the swap.
+        if(loose!=null) {
+            if(!stillThere()||distanceToSqr(loose)>AT*AT) return false;
             var stack=loose.getItem();
-            stack.shrink(1);
-            if(stack.isEmpty()) loose.discard(); else loose.setItem(stack);
-            return;
+            if(stack.getCount()==1) loose.discard();
+            else loose.setItem(stack.copyWithCount(stack.getCount()-1));
+            return true;
         }
-        if(LandStock.stocked(this)) return; // AB-2b: a stocked crab takes no shell out of a bed
-        var state=server.getBlockState(target);
-        if(!state.is(SeaOtterContent.SEA_SHELLS)) return;
+        var state=shellBed();
+        if(state==null||distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(target))>AT*AT) return false;
+        if(LandStock.stocked(this)) return true; // AB-2b: a stocked crab takes no shell out of a bed
         int left=state.getValue(SeaShellsBlock.SHELLS)-1;
-        server.setBlock(target,left>0?state.setValue(SeaShellsBlock.SHELLS,left):Blocks.AIR.defaultBlockState(),3);
+        return server.setBlock(target,left>0?state.setValue(SeaShellsBlock.SHELLS,left):Blocks.AIR.defaultBlockState(),3);
     }
     /** The shell it has just moved out of, laid on the sand under it as a bed of its own depth, so the crab behind it in
      *  the queue finds exactly the shell this one was wearing. */
@@ -315,9 +317,13 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
     }
     /** Whether what it walked all this way for is still there. */
     private boolean stillThere() {
-        if(loose!=null) return loose.isAlive()&&loose.getItem().is(SeaOtterContent.SEA_SHELL);
+        if(loose!=null) return loose.isAlive()&&loose.level()==level()&&loose.getItem().is(SeaOtterContent.SEA_SHELL);
+        return shellBed()!=null;
+    }
+    private BlockState shellBed() {
+        if(!level().hasChunkAt(target)) return null;
         var state=level().getBlockState(target);
-        return state.is(SeaOtterContent.SEA_SHELLS)&&state.getValue(SeaShellsBlock.SHELLS)>=targetSize;
+        return state.is(SeaOtterContent.SEA_SHELLS)&&state.getValue(SeaShellsBlock.SHELLS)>=targetSize?state:null;
     }
     private void walkTo(BlockPos pos,double speed) {
         if(getNavigation().isDone()) getNavigation().moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,speed);

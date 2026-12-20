@@ -239,21 +239,28 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
     }
 
     // ---------------------------------------------------------------------------------------------------- the poses the pick never drew
+    /** Curl from ground to the lower lip. The calf's 3/2/3 links need a shallower hook than the adult's 11/9/9. */
+    private void curlToLip(float amount) {
+        tr1.xRot=Mth.lerp(amount,rx(tr1)-.30F,calf?-.40F:-.55F);
+        tr2.xRot=Mth.lerp(amount,rx(tr2)-.15F,calf?.65F:1.24F);
+        tr3.xRot=Mth.lerp(amount,rx(tr3)+.05F,calf?1.86F:2.06F);
+    }
+
     /** Each runs on top of {@link #idle}'s channels (the pick's idle), so a pose that leaves a part alone leaves the pick's idle on it. */
     private void extras(ElephantRenderState s,ElephantRenderState.Pose pose,float k) {
         float age=s.ageInTicks,own=s.individual*Mth.TWO_PI;
         switch(pose) {
             case DRINK->{
                 // the trunk curls back under the chin to the mouth, the head a little low: held, the ears alive
-                float sip=.5F+.5F*sin(age*.12F+own);
                 head.xRot+=.12F;
-                tr1.xRot=rx(tr1)+.2F+.04F*sip;tr2.xRot=rx(tr2)+1.5F;tr3.xRot=rx(tr3)+.8F+.12F*sip;
+                curlToLip(1);
+                tr3.xRot+=.035F*sin(age*.12F+own);
                 earL.yRot=earY-.05F+.04F*sin(age*.08F+own);earR.yRot=-(earY-.05F+.04F*sin(age*.08F+own+1F));}
             case BROWSE->{
                 // the trunk reaches and tears (head down, trunk forward to the ground), then curls to the mouth, over and over
                 float c=smooth(.5F+.5F*sin(age*.09F+own));      // 0 reach, 1 to the mouth
-                head.xRot+=.12F-.02F*c;
-                tr1.xRot=rx(tr1)+(-.3F*(1F-c)+.2F*c);tr2.xRot=rx(tr2)+(-.15F*(1F-c)+1.5F*c);tr3.xRot=rx(tr3)+(.05F*(1F-c)+.8F*c);
+                head.xRot=rx(head)+Mth.lerp(c,calf?.18F:.115F,.10F);
+                curlToLip(c);
                 earL.yRot=earY+.06F*sin(age*.1F+own);earR.yRot=-(earY+.06F*sin(age*.1F+own+1F));}
             case DUST->{
                 // trunk to the ground (dig-like), then thrown up in front of the face, the tip curled back over the forehead, and shaken: a cycle of 64 ticks
@@ -299,10 +306,11 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
                 body.y+=.12F*slow*k;
                 head.xRot=rx(head)+.14F;head.y+=(calf?.9F:2F)+.06F*slow;
                 earL.yRot=earY-.25F;earR.yRot=-(earY-.22F);
-                tr1.xRot=rx(tr1)+.02F;tr2.xRot=rx(tr2)+.4F;tr3.xRot=rx(tr3)+.5F;
+                tr1.xRot=rx(tr1)+.02F;tr2.xRot=rx(tr2)+(calf?.25F:.205F);tr3.xRot=rx(tr3)+.5F;
                 tail.xRot=rx(tail)+.05F+.03F*slow;
-                hl.xRot=rx(hl)-.07F;
-                fr.xRot=rx(fr)+.02F;}
+                // Compensate for the drop of each tilted foot's lowest corner.
+                hl.xRot=rx(hl)-.07F;hl.y-=calf?.12F:.31F;
+                fr.xRot=rx(fr)+.02F;fr.y-=calf?.04F:.09F;}
             default->{}
         }
     }

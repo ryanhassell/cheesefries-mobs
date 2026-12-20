@@ -1,0 +1,34 @@
+{
+  "parent": "realistic_worldgen:wildlife/one_in_a_thousand",
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "frame": "challenge",
+    "title": {
+      "text": "Against All Odds"
+    },
+    "description": {
+      "text": "Spot every rare coat and plumage in the wildlife collection."
+    }
+  },
+  "criteria": {
+    "american_pika": {"trigger": "minecraft:impossible"},
+    "atlantic_puffin": {"trigger": "minecraft:impossible"},
+    "beaver": {"trigger": "minecraft:impossible"},
+    "black_bear": {"trigger": "minecraft:impossible"},
+    "brown_bear": {"trigger": "minecraft:impossible"},
+    "capybara": {"trigger": "minecraft:impossible"},
+    "gemsbok": {"trigger": "minecraft:impossible"},
+    "jaguar": {"trigger": "minecraft:impossible"},
+    "maned_wolf": {"trigger": "minecraft:impossible"},
+    "opossum": {"trigger": "minecraft:impossible"},
+    "plains_zebra": {"trigger": "minecraft:impossible"},
+    "sea_otter": {"trigger": "minecraft:impossible"},
+    "springbok": {"trigger": "minecraft:impossible"},
+    "squirrel": {"trigger": "minecraft:impossible"},
+    "tapir": {"trigger": "minecraft:impossible"},
+    "wolverine": {"trigger": "minecraft:impossible"},
+    "yak": {"trigger": "minecraft:impossible"}
+  }
+}

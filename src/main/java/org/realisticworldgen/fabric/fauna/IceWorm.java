@@ -40,6 +40,12 @@ public class IceWorm extends FlatSprite {
     public static boolean airOpen(double surfaceAirC) {return surfaceAirC>=AIR_MIN&&surfaceAirC<=AIR_MAX;}
     /** The whole rule of 2.18: dim AND the air in the band. */
     public static boolean open(long clock,boolean precipitating,double surfaceAirC) {return dim(clock,precipitating)&&airOpen(surfaceAirC);}
+    /** Vanilla frozen biomes have no simulated seasons. Their fixed biome numbers put
+     * deep frozen oceans permanently above the band and frozen peaks permanently below.
+     * Use the mapped habitat and actual ice in those worlds. Planet weather keeps its air test. */
+    static boolean openOnIce(boolean vanillaFrozen,long clock,boolean wet,double air) {
+        return vanillaFrozen?dim(clock,wet):open(clock,wet,air);
+    }
     /** The check: it stays while the rule holds and the ice it lies on is still there. */
     public static boolean stays(boolean open,boolean iceUnder) {return open&&iceUnder;}
 
@@ -56,7 +62,10 @@ public class IceWorm extends FlatSprite {
 
     @Override protected void periodic() {
         BlockPos at=blockPosition();
-        if(!stays(open(clockTime(),precipitating(),surfaceAirC(at)),iceUnder(at))) leave();
+        var server=(ServerLevel)level();
+        boolean vanillaFrozen=server.dimension()==Level.OVERWORLD&&MobSpawns.planet(server)==null
+                &&VanillaHabitats.accepts("ice_worm",VanillaWildlife.biome(server,at));
+        if(!stays(openOnIce(vanillaFrozen,clockTime(),precipitating(),surfaceAirC(at)),iceUnder(at))) leave();
     }
 
     // ---------------------------------------------------------------- food, the player

@@ -25,7 +25,6 @@ import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.VanillaLandSpawns;
-import org.realisticworldgen.fabric.season.FaunaClimate;
 import org.realisticworldgen.planet.PlanetModel;
 
 import java.util.ArrayList;
@@ -112,7 +111,7 @@ public final class VanillaWildlife {
     }
     public static boolean custom(ServerLevel level) {return SpawnRates.custom()&&MobSpawns.planet(level)!=null;}
 
-    private static String biome(ServerLevelAccessor level,BlockPos pos) {
+    static String biome(ServerLevelAccessor level,BlockPos pos) {
         var key=level.getBiome(pos).unwrapKey().orElse(null);
         return key!=null&&key.identifier().getNamespace().equals("minecraft")?key.identifier().getPath():null;
     }
@@ -216,8 +215,7 @@ public final class VanillaWildlife {
         if(a.id.equals("mole"))return Mole.softTop(level,pos);
         if(a.id.equals("mole_crab"))return level.getBlockState(pos).isAir()&&MobSpawns.wetSand(level.getLevel(),pos.below());
         if(a.id.equals("ice_worm"))return level.getBlockState(pos).isAir()&&MobSpawns.iceTop(level.getBlockState(pos.below()))
-                &&IceWorm.open(level.getLevel().getDefaultClockTime(),level.getLevel().isRaining(),
-                FaunaClimate.at(level.getLevel(),pos).surfaceAirC());
+                &&IceWorm.dim(level.getLevel().getDefaultClockTime(),level.getLevel().isRaining());
         if(reason==EntitySpawnReason.NATURAL&&a.land!=null&&!a.land.when().allows(level.getLevel().isDarkOutside()))return false;
         if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL&&YetiCrabCluster.hasVanillaSite(level.getLevel(),pos);
         if(a.site())return reason==EntitySpawnReason.NATURAL&&VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,false);

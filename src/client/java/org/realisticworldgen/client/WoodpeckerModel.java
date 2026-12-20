@@ -111,7 +111,14 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float cling=Math.clamp(state.clung,0,1),fly=Math.clamp(state.fly,0,1),hole=Math.clamp(state.hole,0,1);
-        float perch=Math.max(0,1-cling-fly-hole);
+        // Flight, bark and cavity ease at different rates. Overlap must not add a second share of body height.
+        float total=cling+fly+hole;
+        if(total>1) {
+            cling/=total;
+            fly/=total;
+            hole/=total;
+        }
+        float perch=Math.max(0,1-total);
         float drum=Math.clamp(state.drum,0,1),peck=Math.clamp(state.peck,0,1),hop=Math.clamp(state.hop,0,1);
         float chick=state.chick,beg=Math.clamp(state.beg,0,1)*chick;
         float breath=MobAnimations.breathe(t,.11F,own);

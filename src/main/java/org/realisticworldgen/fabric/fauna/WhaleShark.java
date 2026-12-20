@@ -241,7 +241,8 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
                     SoundSource.NEUTRAL,.16F,pup()?1.08F:1F);
             for(KrillSwarm swarm:server.getEntitiesOfClass(KrillSwarm.class,getBoundingBox().inflate(16,8,16))) {
                 if(swarm.distanceToSqr(mouth)>9||!WildPrey.ok(swarm)||!swarm.isInWater()
-                        ||!swarm.takeableBy(WhaleShark.this)||!FoodWeb.allows(WhaleShark.this,swarm))continue;
+                        ||!swarm.takeableBy(WhaleShark.this)||!FoodWeb.allows(WhaleShark.this,swarm)
+                        ||!hasLineOfSight(swarm))continue;
                 FoodWeb.ate(WhaleShark.this,swarm);
                 swarm.taken(WhaleShark.this,2+random.nextInt(3));
                 break;

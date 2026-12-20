@@ -39,6 +39,7 @@ public final class HoltGoal extends Goal {
     private final double speed;
     private final BooleanSupplier homing;
     private int think,lain;
+    private final OtterBank.Approach walk=new OtterBank.Approach();
 
     public HoltGoal(PathfinderMob mob,MobBehaviour.Busy busy,MobBehaviour.Keeps keeps,double speed,BooleanSupplier homing) {
         this.mob=mob;this.busy=busy;this.keeps=keeps;this.speed=speed;this.homing=homing;
@@ -47,31 +48,42 @@ public final class HoltGoal extends Goal {
 
     @Override public boolean canUse() {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
-        if(mob.level().isClientSide()||!homing.getAsBoolean()) return false;
+        if(mob.level().isClientSide()||!OtterBank.free(mob)||!homing.getAsBoolean()) return false;
         if(--think>0) return false;
         think=THINK_EVERY;
         var holt=keeps.kept();
-        if(holt==null||!(mob.level().getBlockState(holt).getBlock() instanceof OtterHoltBlock)) {
+        var level=(ServerLevel)mob.level();
+        if(holt!=null&&!level.isLoaded(holt)) return false;
+        if(holt==null||!(level.getBlockState(holt).getBlock() instanceof OtterHoltBlock)) {
+            if(!OtterBank.mayAlter(LandStock.stocked(mob),NaturalSite.griefing(level))) return false;
             var found=find();
             if(found==null) return false;
-            var level=(ServerLevel)mob.level();
-            level.setBlock(found,StreamLife.OTTER_HOLT.defaultBlockState()
-                    .setValue(OtterHoltBlock.FACING,mouth(level,found)),Block.UPDATE_ALL);
+            if(!level.setBlock(found,StreamLife.OTTER_HOLT.defaultBlockState()
+                    .setValue(OtterHoltBlock.FACING,mouth(level,found)),Block.UPDATE_ALL)
+                    ||!level.getBlockState(found).is(StreamLife.OTTER_HOLT)) return false;
             keeps.keep(found);
         }
         return true;
     }
-    @Override public boolean canContinueToUse() {return homing.getAsBoolean()&&keeps.kept()!=null&&lain<LIE_MOST;}
-    @Override public void start() {lain=0;}
+    @Override public boolean canContinueToUse() {
+        return OtterBank.free(mob)&&homing.getAsBoolean()&&keeps.kept()!=null&&lain<LIE_MOST;
+    }
+    @Override public void start() {lain=0;walk.begin(mob.tickCount);}
     @Override public void stop() {lain=0;busy.setDoing(MobBehaviour.Doing.IDLE);mob.getNavigation().stop();}
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
     @Override public void tick() {
         var holt=keeps.kept();
-        if(holt==null) return;
+        // Lodging detaches all leads and riders on entry. A player may have attached one mid-trip.
+        if(holt==null||!OtterBank.free(mob)||LandStock.stocked(mob)) {lain=LIE_MOST;return;}
+        if(!mob.level().isLoaded(holt)||!mob.level().getBlockState(holt).is(StreamLife.OTTER_HOLT)) {
+            lain=LIE_MOST;return;
+        }
         if(!mob.blockPosition().closerThan(holt,IN)) {
             busy.setDoing(MobBehaviour.Doing.IDLE);
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(holt.getX()+.5,holt.getY(),holt.getZ()+.5,speed);
+            if(walk.expired(mob.tickCount)) {lain=LIE_MOST;return;}
+            if(mob.getNavigation().isDone()&&walk.tryPath(mob.tickCount))
+                mob.getNavigation().moveTo(holt.getX()+.5,holt.getY(),holt.getZ()+.5,speed);
             return;
         }
         mob.getNavigation().stop();
@@ -87,6 +99,7 @@ public final class HoltGoal extends Goal {
     /** Which way the hole looks: out over the water. */
     private static Direction mouth(LevelReader level,BlockPos at) {
         for(var way:Direction.Plane.HORIZONTAL) {
+            if(!level.hasChunkAt(at.relative(way))||!level.hasChunkAt(at.relative(way.getOpposite()))) continue;
             if(!level.getFluidState(at.relative(way)).is(FluidTags.WATER)) continue;
             if(!level.getBlockState(at.relative(way.getOpposite())).isSolid()) continue;
             return way;
@@ -105,6 +118,7 @@ public final class HoltGoal extends Goal {
         for(int r=1;r<=RANGE;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                if(!level.isLoaded(cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz))) continue;
                 for(int dy=-2;dy<=2;dy++) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
                     var at=cursor.immutable();
@@ -112,7 +126,7 @@ public final class HoltGoal extends Goal {
                     if(!level.getBlockState(at.above()).isSolid()) continue;   // earth over the hole
                     boolean water=false;
                     for(var way:Direction.Plane.HORIZONTAL)
-                        if(level.getFluidState(at.relative(way)).is(FluidTags.WATER)) {water=true;break;}
+                        if(level.isLoaded(at.relative(way))&&level.getFluidState(at.relative(way)).is(FluidTags.WATER)) {water=true;break;}
                     if(!water) continue;
                     // A root over it: a tree standing on the bank, which is the holt R365 names first.
                     for(int up=1;up<=3;up++) if(level.getBlockState(at.above(up)).is(BlockTags.LOGS)) return at;

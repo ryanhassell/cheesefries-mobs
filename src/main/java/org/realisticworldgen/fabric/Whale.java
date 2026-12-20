@@ -59,8 +59,8 @@ import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
  *  hundred blocks down, that they will have to go and find.
  *
  *  <h2>Cheap</h2>
- *  The route is four column reads a few times a minute; the breath is a counter with one box query per dive; the roll
- *  and the breach are counters. Nothing scans, nothing paths, and the spout is client-side particles near a player. */
+ *  The route samples the sea every few seconds. The breath has one box query per dive,
+ *  and the spout is client-side particles near a player. */
 public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Rises {
     /** Everything the animal can be caught doing, which is also the list of animation states R334 asks for. */
     public enum Work {CRUISE,SOUND,RISE,BLOW,ROLL,BREACH,LUNGE}
@@ -206,10 +206,13 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
         // R349. The lunge: the phase is the model's, and the jaw closes on the tick it swallowed.
         if(lunge!=null&&(lunge.phase()==org.realisticworldgen.fabric.mob.LungeGoal.Phase.LUNGE
                 ||lunge.phase()==org.realisticworldgen.fabric.mob.LungeGoal.Phase.SETTLE)) {
+            breachFor=rollFor=0;
             boolean up=lunge.phase()==org.realisticworldgen.fabric.mob.LungeGoal.Phase.LUNGE;
             setWork(Work.LUNGE,up?(lunge.gulped()?.5F+.2F*lunge.progress():.45F*lunge.progress()):.7F+.3F*lunge.progress());
             return;
         }
+        // A display cannot hide a new breath or resume halfway through after a lunge.
+        if(breath.breath()!=BlowGoal.Breath.DOWN||!isInWater()) breachFor=rollFor=0;
         if(breachFor>0) {
             setWork(Work.BREACH,1-breachFor/(float)BREACH_TICKS);
             if(--breachFor==0) setWork(Work.CRUISE,0);
@@ -230,10 +233,10 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
         }
         // A BREACH IS ONLY POSSIBLE NEAR THE SURFACE, which is the only condition on either of these: R319 asks for
         // them to happen "now and then" and not for a reason, so they have a clock and nothing else.
+        if(!isInWater()||isNoAi()) {setWork(Work.CRUISE,0);return;}
         if(--breachIn<=0) {
             breachIn=BREACH_EVERY+random.nextInt(BREACH_EVERY);
-            if(!level().getFluidState(blockPosition().above(4)).isEmpty()
-                    &&level().getFluidState(blockPosition().above(7)).isEmpty()) {
+            if(canBreach()) {
                 breachFor=BREACH_TICKS;
                 inviteRoll();
                 setDeltaMovement(getDeltaMovement().add(getLookAngle().x*.35,BREACH_LIFT,getLookAngle().z*.35));
@@ -247,6 +250,22 @@ public final class Whale extends WaterAnimal implements Mind.Holder,BlowGoal.Ris
             return;
         }
         setWork(Work.CRUISE,(float)Math.min(1,getDeltaMovement().length()*5));
+    }
+
+    /** A pocket under ice reads as a surface to a fluid-only test. Require open
+     * water under the shoulders and room above for the raised head and back. */
+    boolean canBreach() {
+        var pos=new BlockPos.MutableBlockPos();
+        for(int dx=-2;dx<=2;dx++) for(int dz=-2;dz<=2;dz++) {
+            int x=getBlockX()+dx,z=getBlockZ()+dz;
+            if(!level().hasChunk(x>>4,z>>4)) return false;
+            for(int h=4;h<=12;h++) {
+                pos.set(x,getBlockY()+h,z);
+                if(h<7&&level().getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)) continue;
+                if(h==4||!level().getBlockState(pos).isAir()) return false;
+            }
+        }
+        return true;
     }
 
     /** One cruising neighbour can answer a breach with a delayed pectoral display.

@@ -7,6 +7,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.EnumSet;
 
@@ -47,6 +48,7 @@ public class DiveForageGoal<P> extends Goal {
     private final double speed,look;
     private final int tries,deepest,work;
     private BlockPos floor;
+    private BlockState selectedFloor;
     private P prey;
     private Stage stage=Stage.NONE;
     private int timer,wait;
@@ -73,15 +75,18 @@ public class DiveForageGoal<P> extends Goal {
         for(int k=0;k<tries;k++) {
             double angle=mob.getRandom().nextDouble()*Math.PI*2,reach=1+mob.getRandom().nextDouble()*look;
             int x=Mth.floor(mob.getX()+Math.cos(angle)*reach),z=Mth.floor(mob.getZ()+Math.sin(angle)*reach);
+            if(!level.isLoaded(cursor.set(x,mob.getBlockY(),z))) continue;
             for(int y=Mth.floor(mob.getY());y>mob.getY()-deepest;y--) {
                 cursor.set(x,y,z);
                 var state=level.getBlockState(cursor);
                 if(state.isAir()||state.getFluidState().is(FluidTags.WATER)&&state.getCollisionShape(level,cursor).isEmpty()) continue;
                 if(!state.isFaceSturdy(level,cursor,Direction.UP)
                         &&!level.getBlockState(cursor.below()).isFaceSturdy(level,cursor.below(),Direction.UP)) break;
+                // Some species reserve the site in prey(). Check the water before making a claim.
+                if(!level.getFluidState(cursor.above()).is(FluidTags.WATER)) break;
                 P found=forager.prey(level,cursor.immutable());
-                if(found!=null&&level.getFluidState(cursor.above()).is(FluidTags.WATER)) {
-                    floor=cursor.immutable();prey=found;return true;
+                if(found!=null) {
+                    floor=cursor.immutable();selectedFloor=state;prey=found;return true;
                 }
                 break;
             }
@@ -92,20 +97,35 @@ public class DiveForageGoal<P> extends Goal {
     @Override public void start() {to(Stage.DOWN);}
     private void to(Stage next) {stage=next;timer=0;forager.stage(next);}
     @Override public boolean requiresUpdateEveryTick() {return true;}
+
+    static Stage descent(double distanceSqr,int elapsed) {
+        if(distanceSqr<1.3) return Stage.WORK;
+        return elapsed>260?Stage.UP:Stage.DOWN;
+    }
+
+    static boolean canFinish(double distanceSqr,boolean waterAbove,BlockState selected,BlockState current) {
+        return distanceSqr<1.3&&waterAbove&&selected==current;
+    }
+
     @Override public void tick() {
         timer++;
         switch(stage) {
             case DOWN->{
                 double x=floor.getX()+.5,y=floor.getY()+1.15,z=floor.getZ()+.5;
                 mob.getMoveControl().setWantedPosition(x,y,z,speed);
-                if(mob.distanceToSqr(x,y,z)<1.3||timer>260) to(Stage.WORK);
+                var next=descent(mob.distanceToSqr(x,y,z),timer);
+                if(next!=Stage.DOWN) to(next);
             }
             case WORK->{
                 // Held at the rock, nose to it, working: the move control is told to stay where the rock is.
                 mob.getMoveControl().setWantedPosition(floor.getX()+.5,floor.getY()+1.15,floor.getZ()+.5,.4);
                 mob.getLookControl().setLookAt(floor.getX()+.5,floor.getY()+.5,floor.getZ()+.5);
                 if(timer>=work) {
-                    forager.take(MobBehaviour.serverLevel(mob),floor,prey);
+                    var level=MobBehaviour.serverLevel(mob);
+                    if(mob.isInWater()&&!mob.isPassenger()&&level.isLoaded(floor)
+                            &&canFinish(mob.distanceToSqr(floor.getX()+.5,floor.getY()+1.15,floor.getZ()+.5),
+                            level.getFluidState(floor.above()).is(FluidTags.WATER),selectedFloor,level.getBlockState(floor)))
+                        forager.take(level,floor,prey);
                     to(Stage.UP);
                 }
             }
@@ -119,7 +139,7 @@ public class DiveForageGoal<P> extends Goal {
     }
     @Override public void stop() {
         if(stage!=Stage.NONE) to(Stage.NONE);
-        floor=null;prey=null;
+        floor=null;selectedFloor=null;prey=null;
     }
     public Stage stage() {return stage;}
 }

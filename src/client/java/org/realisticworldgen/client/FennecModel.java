@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -70,6 +71,16 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
         haunch[0]=body.getChild("haunch_l");
         haunch[1]=body.getChild("haunch_r");
         for(int i=0;i<4;i++) leg[i]=body.getChild("leg"+i);
+    }
+
+    /** Follow the animated muzzle, including the kit's larger head and longer snout. */
+    void translateToMouth(PoseStack pose) {
+        rig.translateAndRotate(pose);
+        body.translateAndRotate(pose);
+        neck.translateAndRotate(pose);
+        head.translateAndRotate(pose);
+        snout.translateAndRotate(pose);
+        pose.translate(0F,K/16F,-3F*K/16F);
     }
 
     /** One box given in units and laid at double density; u, v are texels on the skin. */
@@ -217,8 +228,15 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
                 float ang=leg[i].xRot+body.xRot;
                 float hipWorld=by+ly*Mth.cos(body.xRot)*Mth.cos(body.zRot)-lz*Mth.sin(body.xRot)
                         +HIP_X[i]*Mth.sin(body.zRot);
-                float sole=hipWorld+LEG*Mth.cos(ang)+Math.abs(Mth.sin(ang));
-                ly-=free*Math.max(0,sole-Gait.GROUND)/Math.max(.3F,Mth.cos(body.xRot));
+                if(sleep>0) {
+                    // The folded paw rolls onto its outer edge. Plant that corner through the whole fold.
+                    double roll=leg[i].zRot;
+                    double depth=(LEG*Math.cos(ang)+Math.abs(Math.sin(ang)))*Math.cos(roll)+Math.abs(Math.sin(roll));
+                    ly-=(float)Math.max(0,hipWorld+depth-Gait.GROUND);
+                } else {
+                    float sole=hipWorld+LEG*Mth.cos(ang)+Math.abs(Mth.sin(ang));
+                    ly-=free*Math.max(0,sole-Gait.GROUND)/Math.max(.3F,Mth.cos(body.xRot));
+                }
             }
             leg[i].y=ly*K;
             leg[i].z=lz*K;
@@ -227,17 +245,21 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
         for(int e=0;e<2;e++) {
             haunch[e].xRot=-sit*.35F+pounce*air*.3F*pHind;
             haunch[e].zRot=sleep*(e==0?.14F:-.14F);
+            // Compress the curled thigh around its mount so its top stays tucked under the back.
+            haunch[e].yScale=1F-.2F*sleep;
         }
 
         // ---- the neck and the head: counter the body, look about, carry the tilt, tuck into the flank ----
         float level=-body.xRot*.8F;
         float lookOn=(1-sleep)*(1-pounce);
+        // The ears still swivel in sleep, but the resting chin no longer tips down with them.
+        float headListen=listen*(1-sleep);
         // (Redo round 6: carried level, not .05 nose-down. A face tipped down is in shadow, in the game as in the studio, and drew
         // the whole front of the head grey-brown and darker than the chest. Rejected on its sheet: -.04, the underside of the head
         // showed from the front as a grey bar under the chin.)
-        float pitch=.03F*breath+level+dig*.20F+pounce*pHead+sleep*.18F+listen*.05F+.04F*Mth.sin(wp*2)*drive
+        float pitch=.03F*breath+level+dig*.20F+pounce*pHead+sleep*.18F+headListen*.05F+.04F*Mth.sin(wp*2)*drive
                 +Math.clamp(s.xRot,-40F,40F)*Mth.DEG_TO_RAD*lookOn;
-        float yaw=.20F*Mth.sin(t*.031F+own)*calm+listen*.28F*Mth.sin(turns)+side*.10F*(1-pose)
+        float yaw=.20F*Mth.sin(t*.031F+own)*calm+headListen*.28F*Mth.sin(turns)+side*.10F*(1-pose)
                 +Math.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD*lookOn;
         neck.xRot=NECK_REST+NECK_SHARE*pitch+dig*.35F+sleep*.30F+pounce*pTuck*.45F;
         neck.yRot=NECK_SHARE*yaw+side*sleep*.5F;
@@ -247,7 +269,7 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
         head.y=-sleep*.3F*K;
         head.z=(HEAD_Z+sleep*.4F+pounce*pTuck*3F)*K;
         // THE TILT: the head held a little over to one side, drifting a touch, and straightening as it moves off
-        head.zRot=side*(.15F*(1-drive*.7F)*(1-pounce))+.05F*Mth.sin(t*.027F+own+1)*calm+listen*.12F*Mth.sin(turns+.6F)
+        head.zRot=side*(.15F*(1-drive*.7F)*(1-pounce))+.05F*Mth.sin(t*.027F+own+1)*calm+headListen*.12F*Mth.sin(turns+.6F)
                 +side*sleep*.2F;
         // Tuck the adult muzzle into the pale cheek fur. The kit keeps its original profile.
         snout.z=(s.isBaby?-3.5F:-2.75F)*K;

@@ -84,7 +84,4 @@ public final class KingfisherRenderer extends MobRenderer<Kingfisher,KingfisherR
         super.scale(state,poseStack);
         if(state.isBaby) poseStack.scale(state.ageScale,state.ageScale,state.ageScale);
     }
-    @Override protected float getShadowRadius(KingfisherRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?state.ageScale:1F);
-    }
 }

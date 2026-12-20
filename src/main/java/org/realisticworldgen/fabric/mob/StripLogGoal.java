@@ -88,7 +88,8 @@ public final class StripLogGoal extends Goal {
         var level=(ServerLevel)mob.level();
         mob.getLookControl().setLookAt(target.getX()+.5,target.getY()+.5,target.getZ()+.5);
         if(!mob.blockPosition().closerThan(target,WorksGoal.REACH)) {
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(target.getX()+.5,target.getY(),target.getZ()+.5,speed);
+            if(WorksGoal.approach(mob.isBaby(),walked)==WorksGoal.Walk.PATH&&mob.getNavigation().isDone())
+                mob.getNavigation().moveTo(target.getX()+.5,target.getY(),target.getZ()+.5,speed);
             busy.setDoing(MobBehaviour.Doing.IDLE);
             if(++walked>WALK_TICKS) {
                 // It cannot get there: leave the log alone for a while rather than stand and push at it.

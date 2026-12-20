@@ -1,0 +1,101 @@
+# Animal robustness
+
+## Leafcutter ants
+
+Workers share a trail. Remove the leaf one tick before a worker finishes cutting
+and let a second worker check the trail during the scan cooldown. That worker
+clears the leaf. Minecraft can then run the cutter's `tickRunningGoals(false)`
+before the next `canContinueToUse()` check.
+
+On 26.3 this produced a `NullPointerException` in `Vec3.atCenterOf` from
+`Leafcutter$Carry.tick` at the original line 189. The goal now checks the leaf
+and standing space again at the cut. It leaves the ordinary selector cleanup in
+charge of stopping the goal. Workers already carrying a leaf can finish.
+
+The Fabric GameTest `leafcuttersLoseTheirSharedLeafBetweenGoalChecks` uses three
+workers from one group. It checks that the interrupted worker returns to search
+and the carrier makes the colony's only delivery.
+
+## Hermit crab shell swaps
+
+The crab measured a shell for 45 ticks and took another 30 ticks to change
+shells. If a player collected the item during those last 30 ticks, the crab
+still upgraded and laid down its old shell. If another crab reduced a bed
+from two shells to one, the first crab could take the last shell and receive
+the original size upgrade.
+
+The crab now checks the original source at the end of the swap. A dropped
+shell must still be a live shell item in reach in the same level. A shell bed
+must still be loaded, in reach and deep enough. For a crab that modifies
+blocks, the bed update must succeed before it changes shells. The existing
+rule that stocked crabs leave beds unchanged still applies.
+
+The tests `hermitCrabNeedsTheShellAtTheEndOfTheSwap` and
+`hermitCrabLeavesADepletedShellBedAlone` cover disappearing items, depleted
+beds and successful exchanges.
+
+## Heron catches
+
+A heron could pull a fish out of a boat after the fish escaped its beak.
+A call to fly to the nest could leave a fish attached to a bird that had
+stopped hunting. The heron also swallowed fish named during the strike or
+hold. All three cases failed against the original heron.
+
+The bird now checks eligibility and the result of mounting the catch at
+contact. It checks ownership and protection through the hold and turn.
+Leaving the hunt releases only a passenger still riding this heron. The
+tests cover the boat, flight, both name tag timings and a normal swallow.
+
+The reload check uses Minecraft's `EntityType.loadEntitiesRecursive` for
+the saved entity list. The loader returns both the standing bird and a live,
+free fish with its original UUID. Checking only the bird's passengers
+would miss that fish. No change to save data was needed.
+
+## Hunts interrupted by name tags
+
+A snow leopard still bit a rabbit named just before the twelfth hunt tick.
+The shared stalking goal now rechecks the hunter's prey predicate and level
+on continuation and again at the bite. The test also checks an ordinary bite.
+
+A fox kept its target after a snowshoe hare was named, leaving vanilla melee
+free to attack it. The hunt now checks eligibility between selector passes.
+Stopping clears only the target this hunt chose. The test covers a name tag,
+an interrupted chase and repeated cleanup after another target takes over.
+
+## Kingfisher dives
+
+A kingfisher discarded a sculpin named after takeoff. The bird now rechecks
+the original prey at splashdown, including its current level, water depth,
+passenger status and protection. The seeded test uses a small sculpin that
+fits the bird's bill. It checks a successful catch, naming the fish, removing
+the water and moving the fish into a boat. Every dive releases its claim.
+
+## Sugar glider shoulder rides
+
+On 26.3 `Entity.startRiding` rejects a player as a vehicle on the server.
+The mapped bytecode checks `EntityType.canSerialize()` even on forced rides,
+and players have `noSave()`. A glider tried to board again every tick while
+its goal held movement, look and jump controls. It could also dismount a
+glider from a boat when the shoulder goal stopped.
+
+The goal now checks its original owner and willingness before boarding. A
+rejected ride ends the attempt and uses the existing cooldown. Stopping can
+only dismount the glider from that owner. Both tests failed before the fix.
+Actual player shoulder rides remain unavailable under that vanilla restriction.
+
+## Verification on Minecraft 26.3
+
+The audit scanned main and client Java sources for lifecycle risks and traced
+selected goal, passenger, block, and save paths. Runtime checks used a disposable
+Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
+Tests are in the existing `WildlifeBreedingGameTests` class. The three ant and
+crab tests, three heron interruption tests, snow leopard test and fox test
+failed before their respective fixes. The isolated run with recompiled animals
+passed all 14 checks including the kingfisher and glider cases, the heron
+reload control, the existing
+`showersBringCollectibleWorms` test and Fabric's built-in check.
+Other suites were outside this run.
+
+`javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and
+`fillBiomesFromNoise`. The rain test uses those methods both to set the test
+biome and to restore the copied sections. The full test class compiles on 26.3.

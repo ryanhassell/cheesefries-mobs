@@ -1,9 +1,22 @@
 package org.realisticworldgen.client;
 
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import org.realisticworldgen.fabric.Heron;
 
 /** R314. What the heron model needs of one bird this frame. */
 public final class HeronRenderState extends LivingEntityRenderState {
+    /** The bill is occupied even on the first frame, before the eased strike or gape has moved. */
+    boolean fishing;
+
+    void activity(Heron.Work action,float phase) {
+        fishing=switch(action) {
+            case STRIKE,HOLD,TURN,SWALLOW -> true;
+            default -> false;
+        };
+        roost=action==Heron.Work.ROOST?1:0;
+        swallow=action==Heron.Work.SWALLOW?phase:0;
+    }
+
     /** How far the neck is out of its fold: 0 the coiled S a heron stands and flies in, 1 the straight spear of a
      *  strike. Everything a heron does is somewhere on this one number. */
     public float neck;

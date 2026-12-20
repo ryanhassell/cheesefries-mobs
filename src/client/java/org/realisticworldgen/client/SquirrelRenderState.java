@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 
 /** R306. What the squirrel model needs of one animal this frame. */
 public final class SquirrelRenderState extends LivingEntityRenderState {
+    String coat="base";
     /** How far it is ON A TRUNK, 0 on the ground to 1 pressed to the bark. */
     public float bark;
     /** How far it is head DOWN on the trunk, which it is whenever it comes down one. */

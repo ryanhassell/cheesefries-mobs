@@ -368,7 +368,7 @@ public final class GiantAnteater extends Animal implements Mind.Holder,MobBehavi
                 pup.setAge(-24000);
                 pup.snapTo(getX()+.9,getY(),getZ()+.5,getYRot(),0);
                 LandStock.inherit(this,null,pup);
-                level.addFreshEntity(pup);
+                if(!LandStock.deferYoung(this,pup))level.addFreshEntity(pup);
             }
         }
         return result;

@@ -35,6 +35,7 @@ import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.OrcaSealChaseGoal;
 import org.realisticworldgen.fabric.mob.WashFloeGoal;
 
 import java.util.Comparator;
@@ -108,6 +109,7 @@ public final class Orca extends WaterAnimal implements Mind.Holder,BlowGoal.Rise
     private BaitBallGoal baitball;
     private WashFloeGoal floe;
     private HarryGoal harry;
+    private OrcaSealChaseGoal sealChase;
     private FollowLeaderGoal follow;
     /** The pod, cached between searches: a box query on the shared clock and never per tick. */
     private List<Orca> cachedPod=List.of();
@@ -157,7 +159,8 @@ public final class Orca extends WaterAnimal implements Mind.Holder,BlowGoal.Rise
                 .when(()->mind().hunger()>.35F).killed(prey->mind().ate(prey.blockPosition()));
         goalSelector.addGoal(4,harry);
         // BF-B4: a hungry orca runs down ONE grey seal in open water, then is sated for a day (OrcaSealChaseGoal).
-        goalSelector.addGoal(5,new org.realisticworldgen.fabric.mob.OrcaSealChaseGoal(this,this::mind,1.2));
+        sealChase=new OrcaSealChaseGoal(this,this::mind,1.2);
+        goalSelector.addGoal(5,sealChase);
         // TRAVELLING IN FORMATION. The shared follow goal is already a line held at a distance; a calf overrides it
         // below by holding its mother's flank instead, which is the formation R333 actually describes.
         follow=new FollowLeaderGoal(this,1.0,POD,BEHIND,LOYALTY).steady();
@@ -243,6 +246,7 @@ public final class Orca extends WaterAnimal implements Mind.Holder,BlowGoal.Rise
                 case RISING->Work.RISE;case BLOWING->Work.BLOW;default->Work.DIVE;},breath.progress());
             return;
         }
+        if(sealChase!=null&&sealChase.pursuing()) {setWork(Work.PASS,0);return;}
         // A CALF HOLDS ITS MOTHER'S FLANK. This is the formation R333 names, and it is worth being a special case:
         // a calf in the pod's ordinary line would be somewhere behind an aunt, which is not what a player sees.
         if(isBaby()) {
@@ -319,11 +323,14 @@ public final class Orca extends WaterAnimal implements Mind.Holder,BlowGoal.Rise
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("Cow",cow());
+        if(sealChase!=null&&sealChase.satedUntil()>level().getGameTime())
+            output.putLong("SealHuntAfter",sealChase.satedUntil());
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         entityData.set(COW,input.getBooleanOr("Cow",false));
+        if(sealChase!=null) sealChase.restore(input.getLongOr("SealHuntAfter",0));
         mind().load(input);
     }
 }

@@ -290,7 +290,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
                 kitten.snapTo(getX()+.6,getY(),getZ()+.6,random.nextFloat()*360F,0);
                 kitten.motherId=getUUID();
                 LandStock.inherit(this,this,kitten);
-                level.addFreshEntityWithPassengers(kitten);
+                if(!LandStock.deferYoung(this,kitten))level.addFreshEntityWithPassengers(kitten);
             }
         }
         return out;

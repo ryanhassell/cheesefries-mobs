@@ -67,8 +67,6 @@ public final class CanyonWrenRenderer extends MobRenderer<CanyonWren,CanyonWrenR
                 entity.actTicks(),partialTicks,entity.display()>0F,entity.motion.launch(partialTicks),entity.motion.land(partialTicks),
                 entity.crouching(),entity.isBaby(),entity.beg(),state.walkAnimationSpeed,state.walkAnimationPos,state.ageInTicks,
                 MobAnimations.individual(entity.getUUID()));
-        // No shadow on the rock: a shadow is cast on the ground under an animal, and a bird on a wall is not over it.
-        if(state.cling>.5F) state.shadowRadius=0;
     }
 
     /** A chick is drawn at the BABY SCALE the game gives every young mob: the model already draws a chick's proportions. */
@@ -77,6 +75,6 @@ public final class CanyonWrenRenderer extends MobRenderer<CanyonWren,CanyonWrenR
         if(state.isBaby) poseStack.scale(state.ageScale,state.ageScale,state.ageScale);
     }
     @Override protected float getShadowRadius(CanyonWrenRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?state.ageScale:1F);
+        return state.cling>.5F?0F:super.getShadowRadius(state);
     }
 }

@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -38,8 +39,8 @@ import java.util.EnumSet;
  *  player who learns one has learned a place where whales pass. Nothing is stored and nothing is remembered.
  *
  *  <h2>Cheap</h2>
- *  Four model column reads and one steer every {@link #THINK} ticks; nothing every tick, no pathfinding at all, and no
- *  entity queries. A whale crossing an empty ocean costs less than a chicken. */
+ *  Four model reads in a planet world. In vanilla water, sample a short stretch of the current
+ *  heading every {@link #THINK} ticks, looking to the sides only if that heading runs aground. */
 public class WhaleRouteGoal extends Goal {
     /** Ticks between one decision and the next. A whale's course changes on the scale of minutes; asking more often
      *  would cost more and show less. */
@@ -101,6 +102,13 @@ public class WhaleRouteGoal extends Goal {
     /** Ticks of pressing it takes before it turns, so one bump is not a turn. */
     private int pressed=10;
     @Override public boolean canContinueToUse() {return mob.isInWater()&&travelling;}
+    @Override public void stop() {
+        // A lunge or a breath can carry the animal to a different part of the bay.
+        if(travelling) idle=0;
+        travelling=false;
+        blocked=false;
+        pressed=10;
+    }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void tick() {
@@ -116,7 +124,7 @@ public class WhaleRouteGoal extends Goal {
     private void decide() {
         think=THINK;
         var planet=MobSpawns.planet(mob.level());
-        if(planet==null) {travelling=false;return;}
+        if(planet==null) {coast();return;}
         var at=mob.blockPosition();
         // WHICH WAY, from the year and the hemisphere. BirdSeason has already turned the world clock and the latitude
         // into one number; the warm half of a place's own year is when the animal wants the cold end of its road.
@@ -173,5 +181,43 @@ public class WhaleRouteGoal extends Goal {
         }
         mob.getMoveControl().setWantedPosition(mob.getX()+courseX*HOP,mob.getY(),mob.getZ()+courseZ*HOP,speed);
     }
+    // No global temperature field on vanilla terrain. Hold a bearing across open
+    // ocean, then follow the first clear tangent when the bottom shelves up.
+    private void coast() {
+        double heading=Math.toRadians(mob.getYRot());
+        int side=(mob.getUUID().getLeastSignificantBits()&1)==0?1:-1;
+        travelling=false;
+        for(int i=blocked?1:0;i<=7;i++) {
+            int step=(i+1)/2;
+            double angle=heading+step*(i%2==1?side:-side)*Math.PI/4;
+            double dx=-Math.sin(angle),dz=Math.cos(angle);
+            if(!deepAhead(dx,dz)) continue;
+            courseX=dx;courseZ=dz;
+            travelling=true;
+            mob.getMoveControl().setWantedPosition(mob.getX()+dx*HOP,mob.getY(),mob.getZ()+dz*HOP,speed);
+            break;
+        }
+        blocked=false;
+    }
+
+    /** The whale cruises about twelve blocks between headings. Check both
+     * shoulders and the keel, without asking the server for another chunk. */
+    private boolean deepAhead(double dx,double dz) {
+        var level=mob.level();
+        var probe=new BlockPos.MutableBlockPos();
+        double shoulder=mob.getBbWidth()*.5;
+        for(int ahead=4;ahead<=16;ahead+=4) for(int lane=-1;lane<=1;lane++) {
+            int x=Mth.floor(mob.getX()+dx*ahead-dz*lane*shoulder);
+            int z=Mth.floor(mob.getZ()+dz*ahead+dx*lane*shoulder);
+            if(!level.hasChunk(x>>4,z>>4)) return false;
+            int y=mob.getBlockY();
+            if(!level.getFluidState(probe.set(x,y,z)).is(FluidTags.WATER)
+                    ||!level.getFluidState(probe.set(x,y-2,z)).is(FluidTags.WATER)
+                    ||!level.getFluidState(probe.set(x,Mth.floor(mob.getBoundingBox().maxY-.1),z)).is(FluidTags.WATER))
+                return false;
+        }
+        return true;
+    }
+
     private static double temperature(PlanetModel planet,int x,int z) {return planet.column(x,z).temperature();}
 }

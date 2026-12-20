@@ -72,7 +72,4 @@ public final class PtarmiganRenderer extends MobRenderer<Ptarmigan,PtarmiganRend
         // The roost: the model lies belly to the ground and the renderer lowers it the rest of the way into the snow (no block changes).
         if(state.roost>0F) poseStack.translate(0F,-state.roost*Ptarmigan.ROOST_DEPTH*.15F,0F);
     }
-    @Override protected float getShadowRadius(PtarmiganRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?state.ageScale:1F);
-    }
 }

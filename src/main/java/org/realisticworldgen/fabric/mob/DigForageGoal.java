@@ -77,6 +77,7 @@ public final class DigForageGoal extends Goal {
     private final java.util.function.Consumer<BlockPos> dug;
     private final Function<BlockPos,ItemStack> finds;
     private BlockPos at,last;
+    private BlockState soil,cover;
     private int look,timer,made,walking;
     /** How long it will walk at one patch it cannot reach before it gives up. Without it the brown bear walked at an
      *  unreachable patch for the whole of a ten-minute watch (BehaviourSmoke), and never did anything else. */
@@ -110,8 +111,14 @@ public final class DigForageGoal extends Goal {
         look=LOOK_EVERY;
         if(!hungry.getAsBoolean()) return false;
         if(!NaturalSite.griefing((ServerLevel)mob.level())) return false; // nothing would be written, so do not walk to it
+        return selectPatch();
+    }
+    private boolean selectPatch() {
         at=find();
-        return at!=null;
+        if(at==null) return false;
+        soil=mob.level().getBlockState(at);
+        cover=mob.level().getBlockState(at.above());
+        return true;
     }
     @Override public boolean canContinueToUse() {return at!=null&&made<IN_A_ROW&&walking<WALK_LIMIT;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -127,11 +134,16 @@ public final class DigForageGoal extends Goal {
     @Override public void tick() {
         if(at==null) return;
         var level=(ServerLevel)mob.level();
+        if(!level.isLoaded(at)||!NaturalSite.griefing(level)
+                ||!unchanged(soil,cover,level.getBlockState(at),level.getBlockState(at.above()))
+                ||(mob.tickCount%20==0||timer==DIG_TICKS-1)
+                &&!Spots.Claims.of(level).refresh(at,LooseSpots.ROOT,mob.getUUID(),level.getGameTime())) {
+            release();at=null;return;
+        }
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY(),at.getZ()+.5);
-        if(mob.tickCount%20==0) Spots.Claims.of(level).refresh(at,LooseSpots.ROOT,mob.getUUID(),level.getGameTime());
         if(!mob.blockPosition().closerThan(at,REACH)) {
-            walking++;
-            if(mob.getNavigation().isDone()) Spots.Mover.of(mob).pathTo(at,speed);
+            if(timer>0) {timer=0;busy.setDoingPhase(0);}
+            if(walking++%20==0&&mob.getNavigation().isDone()) Spots.Mover.of(mob).pathTo(at,speed);
             return;
         }
         mob.getNavigation().stop();
@@ -157,12 +169,15 @@ public final class DigForageGoal extends Goal {
         }
         // A refused write (mobGriefing off, a built block near, a cap, a full book) ends the bout: it would be refused again.
         release();
-        if(!wrote) {made=IN_A_ROW;at=null;return;}
-        at=find();
-        if(at==null) made=IN_A_ROW;
+        at=null;
+        if(wrote&&made<IN_A_ROW&&hungry.getAsBoolean()) selectPatch();
     }
 
     // ---------------------------------------------------------------- the write
+
+    static boolean unchanged(BlockState soil,BlockState cover,BlockState now,BlockState above) {
+        return soil==now&&cover==above;
+    }
 
     /** What a finished dig does with its cell. */
     public enum Outcome {
@@ -191,11 +206,17 @@ public final class DigForageGoal extends Goal {
         boolean must=mustBook(LandStock.stocked(mob),level.getMaxLocalRawBrightness(pos.above()));
         boolean full=must&&!ledger.booked(pos)&&ledger.size()>=SiteLedger.MAX_REVERTS;
         var out=outcome(NaturalSite.check(level,pos,QUOTA),must,full);
-        if(out==Outcome.REFUSED) return false;
-        if(!ledger.count(QUOTA.kind(),NaturalSite.chunk(pos),SiteLedger.day(now))) return false;
-        level.setBlock(pos,made,3);
-        if(out==Outcome.WRITE_AND_BOOK) book(ledger,pos,made,was,now);
-        return true;
+        return turn(out,ledger,pos,now,was,made,()->level.getBlockState(pos),state->level.setBlock(pos,state,3));
+    }
+
+    /** A failed write pays no food, loot or quota. Never roll back over a different block. */
+    static boolean turn(Outcome out,SiteLedger ledger,BlockPos pos,long now,BlockState was,BlockState made,
+                        Supplier<BlockState> read,Predicate<BlockState> put) {
+        if(out==Outcome.REFUSED||read.get()!=was||!put.test(made)||read.get()!=made) return false;
+        if(ledger.count(QUOTA.kind(),NaturalSite.chunk(pos),SiteLedger.day(now))
+                &&(out!=Outcome.WRITE_AND_BOOK||book(ledger,pos,made,was,now))) return true;
+        if(read.get()==made) put.test(was);
+        return false;
     }
 
     /** Ground worth turning over: the soil and the grass of a forest floor. Never a player's farmland, never a path,

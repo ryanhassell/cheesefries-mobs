@@ -142,6 +142,39 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void tamingOneTwinLeavesOnlyWildCubsGuarded(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at.add(8,0,0));
+        for(var type:SPECIES) {
+            var sow=type.create(level,EntitySpawnReason.NATURAL);
+            var first=type.create(level,EntitySpawnReason.NATURAL);
+            var second=type.create(level,EntitySpawnReason.NATURAL);
+            var difficulty=level.getCurrentDifficultyAt(helper.absolutePos(CENTER));
+            sow.snapTo(at);
+            first.snapTo(at.add(7,0,0));
+            second.snapTo(at.add(2,0,0));
+            var group=sow.finalizeSpawn(level,difficulty,EntitySpawnReason.NATURAL,null);
+            group=first.finalizeSpawn(level,difficulty,EntitySpawnReason.NATURAL,group);
+            second.finalizeSpawn(level,difficulty,EntitySpawnReason.NATURAL,group);
+            helper.assertTrue(level.addFreshEntity(sow)&&level.addFreshEntity(first)&&level.addFreshEntity(second),"wild family");
+            helper.assertTrue(sow.provoked(owner)==BrownBear.Provocation.CUB,"guard both cubs");
+            owner.setItemInHand(MAIN_HAND,new ItemStack(Items.SALMON));
+            helper.assertTrue(use(first,owner,MAIN_HAND)&&first.isOwnedBy(owner),"tame one twin");
+            helper.assertTrue(sow.provoked(owner)==BrownBear.Provocation.CUB,"keep guarding the wild twin");
+            second.setAge(0);
+            helper.assertTrue(sow.provoked(owner)==null,"grown sibling and pet no longer trigger cub defense");
+            helper.assertTrue(use(first,owner,MAIN_HAND)&&first.onShoulder(),"pick up pet");
+            helper.assertTrue(sow.provoked(owner)==null,"carried cub does not provoke wild adults");
+            second.setBaby(true);
+            helper.assertTrue(sow.provoked(owner)==BrownBear.Provocation.CUB,"still protects an unrelated wild cub");
+            first.discard();second.discard();sow.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void onlyWildNaturalGroupsHaveCubs(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=floor(helper);
@@ -191,8 +224,8 @@ public class BearCompanionGameTests {
                 helper.assertTrue(bear.isTame()&&bear.isOwnedBy(owner)&&bear.isPersistenceRequired()&&!LandStock.stocked(bear),"persistent owner");
                 helper.assertFalse(bear.isInLove()||bear.angry()||bear.retreating()||bear.canAttack(owner)
                         ||bear.provoked(owner)!=null||bear.getTarget()!=null,"no lingering wild behavior");
-                helper.assertFalse(bear.getGoalSelector().getAvailableGoals().stream()
-                        .anyMatch(goal->goal.getGoal() instanceof RaidNestGoal),"tamed bear leaves apiaries alone");
+                helper.assertTrue(bear.getGoalSelector().getAvailableGoals().stream()
+                        .filter(goal->goal.getGoal() instanceof RaidNestGoal).count()==1,"one companion hive goal");
                 stranger.setItemInHand(MAIN_HAND,new ItemStack(food));
                 helper.assertFalse(use(bear,stranger,MAIN_HAND)||stranger.getMainHandItem().isEmpty(),"no retaming");
                 stranger.setItemInHand(MAIN_HAND,ItemStack.EMPTY);

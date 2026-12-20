@@ -6,6 +6,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.Hedgehog;
 
@@ -59,14 +61,25 @@ public final class HedgehogShoulder {
             }
         }
         if(underOwner!=null) return underOwner;
-        // A saved shoulder can be inside a bank over open water. Find room for the pet to float.
-        if(!DismountHelper.canDismountTo(level,pet,size.makeBoundingBox(anchor.position()))) {
-            for(var cell:BlockPos.spiralAround(origin,2,Direction.EAST,Direction.SOUTH)) {
-                if(!level.isInWorldBounds(cell)||!level.isLoaded(cell)||pet.getType().isBlockDangerous(level.getBlockState(cell))) continue;
-                var spot=Vec3.atBottomCenterOf(cell);
-                if(DismountHelper.canDismountTo(level,pet,size.makeBoundingBox(spot))) return spot;
-            }
+        // Collision alone also accepts lava. Prefer the surface of nearby water to unsupported air.
+        Vec3 open=null;
+        for(var cell:BlockPos.spiralAround(origin,2,Direction.EAST,Direction.SOUTH)) {
+            if(!level.isInWorldBounds(cell)||!level.isLoaded(cell)) continue;
+            var state=level.getBlockState(cell);
+            var below=level.getBlockState(cell.below());
+            if(!fallbackSpace(state,below)||pet.getType().isBlockDangerous(state)
+                    ||pet.getType().isBlockDangerous(below)) continue;
+            var spot=Vec3.atBottomCenterOf(cell);
+            if(!DismountHelper.canDismountTo(level,pet,size.makeBoundingBox(spot))) continue;
+            if(state.is(Blocks.WATER)||below.is(Blocks.WATER)) return spot;
+            if(open==null) open=spot;
         }
-        return anchor.position();
+        // In a fully enclosed hazard stay where the pet was, never snap it into the owner's lava cell.
+        return open!=null?open:pet.position();
+    }
+
+    static boolean fallbackSpace(BlockState state,BlockState below) {
+        return (state.isAir()||state.is(Blocks.WATER))&&!below.is(Blocks.LAVA)
+                &&!below.is(Blocks.MAGMA_BLOCK)&&!below.is(Blocks.POWDER_SNOW);
     }
 }

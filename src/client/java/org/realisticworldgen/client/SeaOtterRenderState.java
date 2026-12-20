@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 /** R296, fourth pass. What the sea otter model needs of one otter this frame. Every scalar here is EASED on the entity
  *  (or, for the studio, set by hand), so any two states cross-fade and no part of the animal can jump between frames. */
 public final class SeaOtterRenderState extends LivingEntityRenderState {
+    String coat="base";
     /** 0 belly down to 1 on its back. Rolling over is this easing, about the barrel's own long axis. */
     public float back;
     /** Which way it rolls over, +1 or -1, its own for life, so a raft does not all roll the same way. */

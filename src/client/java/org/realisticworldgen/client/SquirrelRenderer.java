@@ -15,14 +15,14 @@ import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.Squirrel;
+import org.realisticworldgen.fabric.fauna.ExtraCoats;
 
 /** R306. Draws a squirrel with its model ({@link SquirrelModel}) and its authored skin. */
 public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderState,SquirrelModel> {
+    private static final String SPECIES="squirrel";
     public static final ModelLayerLocation LAYER=new ModelLayerLocation(
-            Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"squirrel"),"main");
-    static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/squirrel.png");
-
-    static final Identifier KIT=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/squirrel_baby.png");
+            Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,SPECIES),"main");
+    private static final ExtraCoatTextures COATS=new ExtraCoatTextures(SPECIES,"_baby");
 
     public SquirrelRenderer(EntityRendererProvider.Context context) {
         super(context,new SquirrelModel(context.bakeLayer(LAYER)),.22F);
@@ -41,10 +41,11 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
             }
         });
     }
-    @Override public Identifier getTextureLocation(SquirrelRenderState state) {return state.isBaby?KIT:TEXTURE;}
+    @Override public Identifier getTextureLocation(SquirrelRenderState state) {return COATS.get(state.coat,state.isBaby);}
     @Override public SquirrelRenderState createRenderState() {return new SquirrelRenderState();}
     @Override public void extractRenderState(Squirrel entity,SquirrelRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.coat=ExtraCoats.variant(SPECIES,entity.getUUID());
         state.bark=Mth.lerp(partialTicks,entity.barkO,entity.bark);
         state.headDown=Mth.lerp(partialTicks,entity.headDownO,entity.headDown);
         state.sit=Mth.lerp(partialTicks,entity.sitO,entity.sit);
@@ -64,6 +65,9 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
                     ItemDisplayContext.FIXED,entity);
         }
         state.individual=MobAnimations.individual(entity.getUUID());
-        if(state.bark>.5F||state.den>.5F) state.shadowRadius=0;
+    }
+    @Override protected float getShadowRadius(SquirrelRenderState state) {
+        // Minecraft resolves the ground shadow after extractRenderState.
+        return state.bark>.5F||state.den>.5F?0:super.getShadowRadius(state);
     }
 }

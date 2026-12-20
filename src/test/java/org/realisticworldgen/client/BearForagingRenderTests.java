@@ -2,6 +2,9 @@ package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -9,7 +12,10 @@ import org.junit.jupiter.api.Test;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,6 +67,81 @@ class BearForagingRenderTests {
         }
     }
 
+    // Project the other leg onto this leg's local axes. In a side view the
+    // vertical spans can overlap even when the toes pass at different depths.
+    private record Leg(Matrix4f pose,ModelPart.Cube box) {
+        boolean clearOf(Leg other) {
+            var local=new Matrix4f(pose).invert().mul(other.pose);
+            var b=other.box;
+            var lo=new Vector3f();
+            var hi=new Vector3f();
+            local.transformAab(b.minX/16,b.minY/16,b.minZ/16,b.maxX/16,b.maxY/16,b.maxZ/16,lo,hi);
+            return hi.z*16<box.minZ||lo.z*16>box.maxZ||hi.y*16<box.minY||lo.y*16>box.maxY;
+        }
+    }
+
+    private static void checkStride(Rig r) {
+        var legs=new Leg[4];
+        r.root.visit(new PoseStack(),(matrix,path,index,cube)->{
+            if(path.startsWith("/body/leg"))
+                legs[path.charAt(path.length()-1)-'0']=new Leg(new Matrix4f(matrix.pose()),cube);
+        });
+        for(int side=0;side<2;side++) {
+            var fore=legs[side];
+            var hind=legs[side+2];
+            assertTrue(fore.clearOf(hind)||hind.clearOf(fore),"paws crossed on side "+side);
+        }
+    }
+
+    @Test void feetClearOneAnotherFromTheWalkThroughTheGallop() {
+        for(boolean cub:new boolean[]{false,true}) {
+            var r=new Rig(false,cub);
+            for(int speed=0;speed<=16;speed++) {
+                r.s.walkAnimationSpeed=.30F+.025F*speed;
+                float stride=BrownBearModel.gait(cub,r.s.walkAnimationSpeed).stride()*(cub?3:1);
+                for(int frame=0;frame<80;frame++) {
+                    r.s.walkAnimationPos=stride*frame/80;
+                    r.model.setupAnim(r.s);
+                    checkStride(r);
+                    assertTrue(r.limits()[0]<24.01F,"toe below ground");
+                }
+            }
+        }
+    }
+
+    @Test void headingDoesNotTurnAnAlreadyRelativeGazeAgain() {
+        for(boolean cub:new boolean[]{false,true}) {
+            var r=new Rig(true,cub);
+            r.s.walkAnimationSpeed=.62F;
+            r.s.walkAnimationPos=1.7F;
+            r.s.yRot=23;
+            r.model.setupAnim(r.s);
+            var looking=r.nose();
+            for(int heading:new int[]{-90,90,180}) {
+                r.s.bodyRot=heading;
+                r.model.setupAnim(r.s);
+                assertEquals(0,looking.distance(r.nose()),.001F);
+            }
+            r.s.yRot=-23;
+            r.model.setupAnim(r.s);
+            assertTrue(looking.distance(r.nose())>1);
+        }
+    }
+
+    @Test void plantedClawsStayAtTheSameHeightOnTheBark() {
+        for(boolean cub:new boolean[]{false,true}) {
+            var r=new Rig(false,cub);
+            r.s.climbing=true;
+            r.model.setupAnim(r.s);
+            float start=r.wrist(0).y;
+            for(int i=1;i<=58;i++) {
+                r.s.y=(cub?.65:1.24)*i/100;
+                r.model.setupAnim(r.s);
+                assertEquals(start,r.wrist(0).y-16*r.s.y,.25);
+            }
+        }
+    }
+
     @Test void climbingGripsTheNearFaceAlternatesAndHoldsWhileStationary() {
         for(boolean black:new boolean[]{false,true}) for(boolean cub:new boolean[]{false,true}) {
             var r=new Rig(black,cub);
@@ -73,6 +154,8 @@ class BearForagingRenderTests {
                 s.fat=i/100F;
                 r.model.setupAnim(s);
                 var a=r.limits();
+                checkStride(r);
+                assertTrue(a[0]<=24,"toe below the tree base");
                 assertTrue(r.body.xRot<-1.35F);
                 assertFalse(r.body.getChild("head").getChild("salmon").visible);
                 for(int pair:new int[]{1,3}) assertEquals(-8.08F,Math.min(a[pair],a[pair+1]),.045F);
@@ -137,6 +220,70 @@ class BearForagingRenderTests {
         }
     }
 
+    @Test void visibleCombTouchesEachPawAndStaysOutsideTheCheeks() {
+        for(boolean cub:new boolean[]{false,true}) {
+            var r=new Rig(false,cub);
+            r.s.eatingComb=true;
+            for(int i=0;i<=400;i++) {
+                float t=r.s.combProgress=i/400F;
+                if(BrownBearModel.combSize(t)==0) continue;
+                r.model.setupAnim(r.s);
+                var comb=new PoseStack();
+                r.model.toComb(comb,t);
+                var head=new PoseStack();
+                r.body.translateAndRotate(head);
+                r.body.getChild("head").translateAndRotate(head);
+                var centre=new Matrix4f(head.last().pose()).invert().mul(comb.last().pose())
+                        .getTranslation(new Vector3f()).mul(16);
+                assertTrue(centre.z<-(cub?6.5F:8)||centre.y>(cub?3.5F:4),"comb in cheeks at "+t);
+                for(int side=0;side<2;side++) {
+                    var paw=new PoseStack();
+                    r.model.toForepaw(paw,side);
+                    // Row 6 of the vanilla item has opaque pixels 5.5 texels either side of centre.
+                    var local=new Matrix4f(paw.last().pose()).invert().mul(comb.last().pose());
+                    var p=local.transformPosition((side==0?-5.5F:5.5F)/16,1.5F/16,0,new Vector3f()).mul(16);
+                    float half=cub?2:3;
+                    assertTrue(Math.abs(p.x)<=half+.001F&&Math.abs(p.z)<=half&&p.y<=(cub?7:13)+.001F
+                            &&p.y>=(cub?3:8),"comb out of paw "+side+" at "+t);
+                }
+            }
+        }
+    }
+
+    @Test void mixedResidueSubmitsBothFoodsOnTheMuzzleAndBothPaws() {
+        var type=SubmitNodeCollector.class;
+        var draws=new ArrayList<Object>();
+        var nodes=(SubmitNodeCollector)Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},(proxy,method,args)->{
+            if(method.getName().equals("order")) return proxy;
+            assertEquals("submitModelPart",method.getName());
+            draws.add(args[2]);
+            return null;
+        });
+        var honey=RenderTypes.entityCutout(BrownBearRenderer.HoneyLayer.TEXTURE);
+        var fruit=RenderTypes.entityCutout(BrownBearRenderer.HoneyLayer.BERRIES);
+        var gold=RenderTypes.entityCutout(BrownBearRenderer.HoneyLayer.HONEY_PAWS);
+        var purple=RenderTypes.entityCutout(BrownBearRenderer.HoneyLayer.BERRY_PAWS);
+        for(boolean black:new boolean[]{false,true}) for(boolean cub:new boolean[]{false,true}) {
+            var r=new Rig(black,cub);
+            var layer=new BrownBearRenderer.HoneyLayer(()->r.model);
+            r.s.honeyed=r.s.berryFace=r.s.honeyPaws=r.s.berryPaws=true;
+            for(int mode=0;mode<3;mode++) {
+                r.s.climbing=mode==1;
+                r.s.eatingComb=mode==2;
+                r.s.combProgress=.25F;
+                r.s.walkAnimationSpeed=.62F;
+                r.model.setupAnim(r.s);
+                draws.clear();
+                layer.submit(new PoseStack(),nodes,0,r.s,0,0);
+                assertEquals(List.of(honey,fruit,gold,purple,gold,purple),draws);
+            }
+            r.s.isInvisible=true;
+            draws.clear();
+            layer.submit(new PoseStack(),nodes,0,r.s,0,0);
+            assertTrue(draws.isEmpty());
+        }
+    }
+
     @Test void pawShellClearsEachMovingWristByOnlyItsPaintThickness() {
         for(boolean black:new boolean[]{false,true}) for(boolean cub:new boolean[]{false,true}) {
             var r=new Rig(black,cub);
@@ -187,9 +334,9 @@ class BearForagingRenderTests {
         for(boolean black:new boolean[]{false,true}) for(boolean cub:new boolean[]{false,true}) {
             var original=read(BrownBearRenderer.coat(black,cub,0,0).getPath());
             assertSame(BrownBearRenderer.coat(black,cub,0,0),BrownBearRenderer.coat(black,cub,0,-1));
-            assertSame(BrownBearRenderer.coat(black,cub,0,0),BrownBearRenderer.coat(black,cub,0,3));
+            assertSame(BrownBearRenderer.coat(black,cub,0,0),BrownBearRenderer.coat(black,cub,0,4));
             BufferedImage previous=null;
-            for(int variant=0;variant<3;variant++) {
+            for(int variant=0;variant<4;variant++) {
                 var open=BrownBearRenderer.coat(black,cub,.82F,variant).getPath();
                 var shut=BrownBearRenderer.coat(black,cub,.83F,variant).getPath();
                 assertTrue(paths.add(open)&&paths.add(shut));
@@ -216,7 +363,7 @@ class BearForagingRenderTests {
                 previous=skin;
             }
         }
-        assertEquals(24,paths.size());
+        assertEquals(32,paths.size());
     }
 
     @Test void bothFoodsShowOnEachMuzzleAndPaw() throws IOException {

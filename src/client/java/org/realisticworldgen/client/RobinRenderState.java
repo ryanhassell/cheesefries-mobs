@@ -20,6 +20,8 @@ public final class RobinRenderState extends LivingEntityRenderState {
     public float pull;
     /** Held through all three tugs, so the lunge and the worm stay up in the gap between them. */
     public float pulling;
+    /** From a successful catch until the parent feeds the nestlings. */
+    public boolean carrying;
     /** Singing from a perch or in a display: the bill open in bursts, the throat pulsing. */
     public float sing;
     /** A peck at the ground or at a berry: the head dips, 0 to 1 to 0. */

@@ -8,25 +8,27 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.SeaOtter;
+import org.realisticworldgen.fabric.fauna.ExtraCoats;
 
 /** R296. Draws a sea otter with its model ({@link SeaOtterModel}) and its authored skin -- a pup with its own. Nothing is
  *  rotated on the pose stack: the roll onto its back and every pitch are the body's own, about its own long axis. */
 public final class SeaOtterRenderer extends AgeableMobRenderer<SeaOtter,SeaOtterRenderState,SeaOtterModel> {
-    public static final ModelLayerLocation LAYER=new ModelLayerLocation(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"sea_otter"),"main");
-    /** GOLD PASS: the pup has its own layer on the same skeleton (a real round head, small webs, a stub tail tip). */
-    public static final ModelLayerLocation PUP_LAYER=new ModelLayerLocation(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"sea_otter_pup"),"main");
-    static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/sea_otter.png");
-    static final Identifier PUP=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/sea_otter_pup.png");
-    /** How big a pup is drawn beside its mother, applied here so the pup stays on its own feet (see ReindeerRenderer). */
+    private static final String SPECIES="sea_otter";
+    public static final ModelLayerLocation LAYER=new ModelLayerLocation(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,SPECIES),"main");
+    /** The pup uses its own skin and the same UV layout as the adult. */
+    public static final ModelLayerLocation PUP_LAYER=new ModelLayerLocation(Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,SPECIES+"_pup"),"main");
+    private static final ExtraCoatTextures COATS=new ExtraCoatTextures(SPECIES,"_pup");
+    /** Scale the model here. MobRenderer already scales the shadow by the pup's ageScale. */
     public static final float PUP_SCALE=.5F;
 
     public SeaOtterRenderer(EntityRendererProvider.Context context) {
         super(context,new SeaOtterModel(context.bakeLayer(LAYER)),new SeaOtterModel(context.bakeLayer(PUP_LAYER)),.5F);
     }
-    @Override public Identifier getTextureLocation(SeaOtterRenderState state) {return state.isBaby?PUP:TEXTURE;}
+    @Override public Identifier getTextureLocation(SeaOtterRenderState state) {return COATS.get(state.coat,state.isBaby);}
     @Override public SeaOtterRenderState createRenderState() {return new SeaOtterRenderState();}
     @Override public void extractRenderState(SeaOtter entity,SeaOtterRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.coat=ExtraCoats.variant(SPECIES,entity.getUUID());
         var look=entity.look();
         float p=partialTicks;
         state.back=look.back(p);state.land=look.land(p);
@@ -48,8 +50,5 @@ public final class SeaOtterRenderer extends AgeableMobRenderer<SeaOtter,SeaOtter
     @Override protected void scale(SeaOtterRenderState state,PoseStack poseStack) {
         super.scale(state,poseStack);
         if(state.isBaby) poseStack.scale(PUP_SCALE,PUP_SCALE,PUP_SCALE);
-    }
-    @Override protected float getShadowRadius(SeaOtterRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?PUP_SCALE:1);
     }
 }

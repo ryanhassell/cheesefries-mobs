@@ -50,6 +50,33 @@ class HedgehogCompanionTests {
         assertFalse(HedgehogShoulder.inRange(8*8+.01));
     }
 
+    @Test void aShelterRemovedDuringTheApproachNoLongerCountsAsANest() {
+        var cell=new net.minecraft.core.BlockPos(15,64,0);
+        var bush=cell.east();
+        var cover=new java.util.concurrent.atomic.AtomicBoolean(true);
+        var loaded=new java.util.concurrent.atomic.AtomicBoolean(true);
+        var reader=net.minecraft.world.level.LevelReader.class;
+        var level=(net.minecraft.world.level.LevelReader)java.lang.reflect.Proxy.newProxyInstance(
+                reader.getClassLoader(),new Class<?>[]{reader},(proxy,method,args)->switch(method.getName()) {
+                    case "hasChunkAt"->!bush.equals(args[0])||loaded.get();
+                    case "getFluidState"->net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState();
+                    case "getBlockState"->{
+                        var pos=(net.minecraft.core.BlockPos)args[0];
+                        if(pos.equals(cell.below())) yield net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+                        if(pos.getX()>=16) assertTrue(loaded.get(),"read an unloaded neighbour");
+                        if(pos.equals(bush)&&cover.get()) yield net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH.defaultBlockState();
+                        yield net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+                    }
+                    default->throw new AssertionError(method);
+                });
+        assertTrue(Hedgehog.nest(level,cell));
+        loaded.set(false);
+        assertFalse(Hedgehog.nest(level,cell));
+        loaded.set(true);
+        cover.set(false);
+        assertFalse(Hedgehog.nest(level,cell));
+    }
+
     @Test void theSeatStaysOnThePlayersRightThroughTurnsAndScaling() {
         var south=HedgehogShoulder.offset(0,1,false);
         var west=HedgehogShoulder.offset(90,1,false);

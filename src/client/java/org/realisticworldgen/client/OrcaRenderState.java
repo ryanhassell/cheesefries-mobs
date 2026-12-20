@@ -10,6 +10,8 @@ public final class OrcaRenderState extends LivingEntityRenderState {
     public float phase;
     /** How far up at the surface it is, eased. */
     public float up;
+    /** Water below the animal in blocks. Only used near the seabed. */
+    public float floorDistance=Float.POSITIVE_INFINITY;
     /** How far into a pass at a baitball, and how hard it is pressing something larger than itself. */
     public float pass,press;
     /** R432. Eased on the entity: dashing (a pass, the run at a floe), the plunge under a floe, and circling a ball. */

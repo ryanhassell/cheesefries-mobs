@@ -22,6 +22,7 @@ public final class Bursts {
     private final int dashLeast,dashSpread,stopLeast,stopSpread;
     private BlockPos target;
     private double speed;
+    private int accuracy;
     private boolean frozen;
     private int timer;
 
@@ -31,10 +32,19 @@ public final class Bursts {
 
     /** Set off for a place at a speed, in bursts. Returns whether a path there exists. */
     public boolean go(BlockPos to,double speed) {
+        return go(to,speed,1);
+    }
+    /** Use zero for work that requires standing in the destination cell. Keep it on a retry. */
+    public boolean go(BlockPos to,double speed,int accuracy) {
         this.speed=speed;
-        if(!mob.getNavigation().moveTo(to.getX()+.5,to.getY(),to.getZ()+.5,speed)) {target=null;return false;}
+        this.accuracy=accuracy;
+        if(!navigate(to,speed)) {target=null;return false;}
         target=to;frozen=false;timer=dashLeast+mob.getRandom().nextInt(dashSpread+1);
         return true;
+    }
+    private boolean navigate(BlockPos to,double speed) {
+        return accuracy==1?mob.getNavigation().moveTo(to.getX()+.5,to.getY(),to.getZ()+.5,speed)
+                :mob.getNavigation().moveTo(to.getX()+.5,to.getY(),to.getZ()+.5,accuracy,speed);
     }
     /** Stop going anywhere. */
     public void stop() {target=null;frozen=false;mob.getNavigation().stop();}
@@ -59,7 +69,7 @@ public final class Bursts {
             timer=dashLeast+mob.getRandom().nextInt(dashSpread+1);
             // A path that ran out while it was sitting still is asked for again, once.
             if(mob.getNavigation().isDone()) {
-                if(!mob.getNavigation().moveTo(target.getX()+.5,target.getY(),target.getZ()+.5,hurried?speed*1.35:speed)) target=null;
+                if(!navigate(target,hurried?speed*1.35:speed)) target=null;
             }
         }
     }

@@ -26,7 +26,7 @@ import java.util.function.Supplier;
  *
  *  <h2>Cheap</h2>
  *  Asleep it does nothing but a clock read; awake and hungry it makes ONE box query of {@link #LOOK_RANGE} blocks every
- *  {@link #LOOK_EVERY} ticks, and the chase checks the water under the seal every {@link #CHECK_EVERY} ticks. It never targets a player. */
+ *  {@link #LOOK_EVERY} ticks. Check the short water column before steering and recheck sight on the bite. */
 public final class OrcaSealChaseGoal extends Goal {
     /** The hunger (0 to 1) from which a pod goes for a seal. */
     public static final float HUNGRY=.35F;
@@ -45,7 +45,7 @@ public final class OrcaSealChaseGoal extends Goal {
     private final double speed;
     private long satedUntil;
     private LivingEntity quarry;
-    private int chased,checkIn,lookIn;
+    private int chased,lookIn;
     private boolean over;
 
     public OrcaSealChaseGoal(PathfinderMob orca,Supplier<Mind> mind,double speed) {
@@ -71,7 +71,7 @@ public final class OrcaSealChaseGoal extends Goal {
     // ---------------------------------------------------------------- the goal
 
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()||!mob.isInWater()) return false;
+        if(mob.level().isClientSide()||!mob.isInWater()||mob.isBaby()) return false;
         long now=mob.level().getGameTime();
         if(!hunts(mind.get().hunger(),now,satedUntil)) return false;
         if(--lookIn>0) return false;
@@ -80,26 +80,28 @@ public final class OrcaSealChaseGoal extends Goal {
         for(var seal:mob.level().getEntitiesOfClass(GreySeal.class,mob.getBoundingBox().inflate(LOOK_RANGE),s->fair(s))) {
             if(!reachable(seal.isInWater(),depthUnder(seal))) continue;
             double d=mob.distanceToSqr(seal);
-            if(d<bestD) {bestD=d;best=seal;}
+            if(d<bestD&&d<=LOOK_RANGE*LOOK_RANGE&&mob.hasLineOfSight(seal)) {bestD=d;best=seal;}
         }
         quarry=best;
         return quarry!=null;
     }
     @Override public boolean canContinueToUse() {return !over&&quarry!=null&&quarry.isAlive()&&chased<CHASE_MAX;}
-    @Override public void start() {chased=0;checkIn=0;over=false;}
+    @Override public void start() {chased=0;over=false;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void tick() {
-        if(quarry==null) return;
+        if(quarry==null||over) return;
         chased++;
-        mob.getLookControl().setLookAt(quarry,30,30);
-        mob.getMoveControl().setWantedPosition(quarry.getX(),quarry.getY(),quarry.getZ(),speed);
         long now=mob.level().getGameTime();
-        if(--checkIn<=0) {
-            checkIn=CHECK_EVERY;
-            // The seal gained the shallows, a rock or the floe, or became somebody's: the chase is over.
-            if(!fair(quarry)||!reachable(quarry.isInWater(),depthUnder(quarry))) {satedUntil=restUntil(now);over=true;return;}
+        double distance=mob.distanceToSqr(quarry);
+        // The seal may reach a beach or get a name tag between the selector's check
+        // and this bite. Check sight at contact too, so it can escape behind a floe.
+        if(!mob.isInWater()||mob.isBaby()||quarry.level()!=mob.level()||!fair(quarry)
+                ||!reachable(quarry.isInWater(),depthUnder(quarry))
+                ||(distance<=TAKE*TAKE||chased%CHECK_EVERY==0)&&!mob.hasLineOfSight(quarry)) {
+            satedUntil=restUntil(now);over=true;return;
         }
-        if(mob.distanceToSqr(quarry)<=TAKE*TAKE&&mob.level() instanceof ServerLevel server) {
+        mob.getLookControl().setLookAt(quarry,30,30);
+        if(distance<=TAKE*TAKE&&mob.level() instanceof ServerLevel server) {
             quarry.hurtServer(server,server.damageSources().mobAttack(mob),1000F);
             if(!quarry.isAlive()) {
                 FoodWeb.ate(FoodWeb.id(mob),FoodWeb.id(quarry));
@@ -107,10 +109,23 @@ public final class OrcaSealChaseGoal extends Goal {
             }
             satedUntil=stampAfter(!quarry.isAlive(),now);
             over=true;
+            return;
         }
+        // Cut across a swimming seal's course. Limit the lead to two blocks and
+        // aim at the seal instead if its projected course crosses the bank.
+        var velocity=quarry.getDeltaMovement();
+        double lead=Math.min(8,2/Math.max(.001,velocity.horizontalDistance()));
+        double x=quarry.getX()+velocity.x*lead,z=quarry.getZ()+velocity.z*lead;
+        var intercept=BlockPos.containing(x,quarry.getY(),z);
+        if(!mob.level().hasChunk(intercept.getX()>>4,intercept.getZ()>>4)
+                ||!mob.level().getFluidState(intercept).is(FluidTags.WATER)
+                ||!mob.level().getFluidState(intercept.below()).is(FluidTags.WATER)) {
+            x=quarry.getX();z=quarry.getZ();
+        }
+        mob.getMoveControl().setWantedPosition(x,quarry.getY(),z,speed);
     }
     @Override public void stop() {
-        if(chased>=CHASE_MAX) satedUntil=restUntil(mob.level().getGameTime());
+        if(!over&&chased>=CHASE_MAX) satedUntil=restUntil(mob.level().getGameTime());
         quarry=null;mob.getNavigation().stop();
     }
     /** Blocks of water in the column under the animal, up to {@link #DEEP} plus one (the reach test needs no more). */
@@ -122,4 +137,8 @@ public final class OrcaSealChaseGoal extends Goal {
     }
     /** The stamp before which it takes no seal (a test reads it). */
     public long satedUntil() {return satedUntil;}
+    public void restore(long until) {
+        satedUntil=Math.min(until,satedUntil(mob.level().getGameTime()));
+    }
+    public boolean pursuing() {return !over&&quarry!=null&&quarry.isAlive();}
 }

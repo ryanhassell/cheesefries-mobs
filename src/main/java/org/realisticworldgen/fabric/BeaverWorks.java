@@ -638,11 +638,15 @@ public final class BeaverWorks {
      *  {@code mob_griefing} off nothing is taken. */
     public static BlockState take(LevelAccessor level,BlockPos log) {
         var was=level.getBlockState(log);
-        if(!mayBuild(level)) return was;
+        tryTake(level,log);
+        return was;
+    }
+    /** Caller has verified a haulable, ledger-listed log. Credit it only when removal succeeds. */
+    public static boolean tryTake(LevelAccessor level,BlockPos log) {
+        if(!mayBuild(level)) return false;
         // The water a waterlogged trunk stood in stays; nothing else becomes water.
         boolean wet=level.getFluidState(log).isSourceOfType(net.minecraft.world.level.material.Fluids.WATER);
-        level.setBlock(log,wet?Blocks.WATER.defaultBlockState():Blocks.AIR.defaultBlockState(),Block.UPDATE_ALL);
-        return was;
+        return level.setBlock(log,wet?Blocks.WATER.defaultBlockState():Blocks.AIR.defaultBlockState(),Block.UPDATE_ALL);
     }
     /** The axis a lying log was laid on, for the chips that come off it. */
     public static Direction.Axis axisOf(BlockState state) {

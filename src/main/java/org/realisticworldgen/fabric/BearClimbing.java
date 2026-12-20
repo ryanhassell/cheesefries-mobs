@@ -6,10 +6,11 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-/** A short excursion up a trunk. A wild hive raid can borrow the same movement while it owns MOVE. */
+/** A bear climbs for a colony, to escape danger, or to reach its current opponent. */
 public final class BearClimbing extends Goal {
     // Even a sudden interruption (a rider, a broken log or an attack) leaves less than a normal damaging fall.
     private static final double MAX_RISE=2.8;
@@ -17,24 +18,45 @@ public final class BearClimbing extends Goal {
     private final BrownBear bear;
     private Route route;
     private int nextLook,elapsed,paused,lowering;
+    private boolean escape,honey;
 
     public BearClimbing(BrownBear bear) {
         this.bear=bear;
-        nextLook=40+bear.getRandom().nextInt(160);
         setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));
     }
 
     private boolean free() {
         if(bear.isPassenger()||bear.isVehicle()||bear.onShoulder()||bear.isOrderedToSit()||bear.isLeashed()
-                ||bear.isInWater()||bear.isOnFire()||bear.asleep()||bear.resting()||bear.isEatingComb()||bear.isInLove()
-                ||bear.getTarget()!=null||bear.angry()||bear.retreating()) return false;
+                ||bear.isInWater()||bear.isOnFire()||bear.asleep()||bear.resting()||bear.isEatingComb()||bear.isInLove())
+            return false;
         return !bear.isTame()||bear.getOwner() instanceof Player owner&&owner.isAlive()&&!owner.isSpectator()
-                &&owner.level()==bear.level()&&bear.distanceToSqr(owner)<36;
+                &&owner.level()==bear.level()&&bear.distanceToSqr(owner)<100;
+    }
+
+    public boolean canSeekHoney() {
+        return free()&&bear.getTarget()==null&&!bear.angry()&&!bear.retreating();
+    }
+
+    public boolean withinOwnerRange(BlockPos pos) {
+        return !bear.isTame()||bear.getOwner() instanceof Player owner&&pos.distToCenterSqr(owner.position())<=81;
+    }
+
+    private boolean fleeing() {return bear.blackBear()&&!bear.isTame()&&bear.retreating();}
+
+    // Only climb toward an opponent high beside this trunk. Never acquire a target here.
+    private boolean above(Route path) {
+        var target=bear.getTarget();
+        if(target==null||!target.isAlive()) return false;
+        double dy=target.getY()-path.feet.getY();
+        double dx=target.getX()-path.feet.getX()-.5,dz=target.getZ()-path.feet.getZ()-.5;
+        return dy>=2&&dy<=4&&dx*dx+dz*dz<=2.25;
     }
 
     @Override public boolean canUse() {
         if(bear.tickCount<nextLook||!bear.onGround()||!free()) return false;
-        nextLook=bear.tickCount+500+bear.getRandom().nextInt(500);
+        escape=fleeing();
+        if(!escape&&(!bear.pursuing()||bear.getTarget().getY()-bear.getY()<2)) return false;
+        nextLook=bear.tickCount+20;
         var level=bear.level();
         var from=bear.blockPosition();
         double best=25;
@@ -47,20 +69,33 @@ public final class BearClimbing extends Goal {
                 double distance=feet.distToCenterSqr(bear.position());
                 if(distance>=best) continue;
                 var candidate=new Route(feet,facing,2);
-                if(clear(candidate)) {route=candidate;best=distance;}
+                if((escape||above(candidate))&&clear(candidate)) {route=candidate;best=distance;}
             }
         }
         return route!=null;
     }
 
-    @Override public boolean canContinueToUse() {return route!=null&&elapsed<160&&free();}
+    @Override public boolean canContinueToUse() {
+        return route!=null&&elapsed<160&&free()&&(paused>=30||(escape?fleeing():bear.pursuing()&&above(route)));
+    }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {elapsed=paused=lowering=0;}
     @Override public void tick() {
         if(paused>=30) descend();
-        else if(!ascend()) paused++;
+        else if(!ascend()&&route!=null) {
+            paused++;
+            var target=bear.getTarget();
+            if(!escape&&bear.pursuing()&&above(route)&&bear.isWithinMeleeAttackRange(target)
+                    &&bear.getSensing().hasLineOfSight(target)) {
+                bear.swingForAttack(net.minecraft.world.InteractionHand.MAIN_HAND);
+                bear.doHurtTarget((net.minecraft.server.level.ServerLevel)bear.level(),target);
+                paused=30;
+            }
+        }
     }
     @Override public void stop() {
+        if(!honey&&route!=null) nextLook=bear.tickCount+120;
+        honey=false;
         route=null;
         bear.setTreeClimbing(false);
         bear.getNavigation().stop();
@@ -70,7 +105,8 @@ public final class BearClimbing extends Goal {
     public void approachNest(BlockPos nest) {
         start();
         route=null;
-        if(!free()) return;
+        honey=true;
+        if(!canSeekHoney()) return;
         for(int height=3;height<=6;height++) {
             var feet=nest.below(height);
             for(var facing:Direction.Plane.HORIZONTAL) {
@@ -78,6 +114,26 @@ public final class BearClimbing extends Goal {
                 if(clear(candidate)) {route=candidate;return;}
             }
         }
+        // A nest sitting on a solid post has no open column underneath. Climb the nearest open side.
+        double best=Double.POSITIVE_INFINITY;
+        for(int height=3;height<=6;height++) {
+            var base=nest.below(height);
+            for(var facing:Direction.Plane.HORIZONTAL) {
+                var feet=base.relative(facing.getOpposite());
+                double distance=feet.distToCenterSqr(bear.position());
+                if(distance>=best) continue;
+                var candidate=new Route(feet,facing,Math.min(MAX_RISE,height-1.5));
+                if(clear(candidate)) {route=candidate;best=distance;}
+            }
+        }
+    }
+
+    /** Aim just inside the near face. The supporting log can hide the centre while that face is exposed. */
+    public Vec3 nestAim(BlockPos nest) {
+        var centre=Vec3.atCenterOf(nest);
+        if(!bear.isTreeClimbing()||route==null||!route.feet.relative(route.facing).atY(nest.getY()).equals(nest))
+            return centre;
+        return centre.relative(route.facing.getOpposite(),.499);
     }
 
     /** Check again as the bear moves. Neither a missing log nor a new obstacle becomes a ladder. */
@@ -109,9 +165,11 @@ public final class BearClimbing extends Goal {
         double x=feet.getX()+.5,z=feet.getZ()+.5;
         double dx=x-bear.getX(),dz=z-bear.getZ(),d2=dx*dx+dz*dz;
         if(!bear.isTreeClimbing()) {
+            if(!bear.onGround()&&bear.getY()>feet.getY()+.15) return true;
             if(d2>.8||Math.abs(feet.getY()-bear.getY())>.15) {
+                // The default one-block tolerance ends the path outside the bear's reach.
                 if(elapsed%10==1&&bear.getNavigation().isDone())
-                    bear.getNavigation().moveTo(x,feet.getY(),z,1);
+                    bear.getNavigation().moveTo(x,feet.getY(),z,0,1);
                 return true;
             }
             bear.getNavigation().stop();
@@ -122,7 +180,12 @@ public final class BearClimbing extends Goal {
             bear.setTreeClimbing(true);
         }
         double remaining=feet.getY()+route.rise-bear.getY();
-        if(d2>.09||remaining<-.5||bear.getY()<feet.getY()-.1) {stop();return false;}
+        if(d2>.09||remaining<-.5||bear.getY()<feet.getY()-.1) {
+            // A knock can break the grip without invalidating the trunk. Land and approach it
+            // again within the existing walk budget. A missing log still cancels via clear().
+            bear.setTreeClimbing(false);
+            return true;
+        }
         move(Math.clamp(remaining,-.12,.12));
         return remaining>.05;
     }

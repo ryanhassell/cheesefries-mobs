@@ -143,10 +143,13 @@ public final class Leafcutter extends PathfinderMob {
     private final class Carry extends Goal {
         private int elapsed,wait,repath;
         Carry() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean canCut() {
+            return trail.leaf!=null&&leaves(trail.leaf)&&pathCell(trail.stop);
+        }
         @Override public boolean canUse() {
             if(!onGround()||isPassenger()||isLeashed()||isInWater()||tickCount<startAt)return false;
             if(trail==null||trail.home.distSqr(blockPosition())>225)follow();
-            if(trail.leaf==null||!leaves(trail.leaf)||!pathCell(trail.stop)) {
+            if(!canCut()) {
                 trail.leaf=null;
                 locate();
             }
@@ -155,7 +158,7 @@ public final class Leafcutter extends PathfinderMob {
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canContinueToUse() {
             return elapsed<350&&!isPassenger()&&!isLeashed()&&task()!=SEARCH&&pathCell(trail.home)
-                    &&(laden()||trail.leaf!=null&&leaves(trail.leaf)&&pathCell(trail.stop));
+                    &&(laden()||canCut());
         }
         @Override public void start() {
             elapsed=wait=repath=0;
@@ -186,6 +189,8 @@ public final class Leafcutter extends PathfinderMob {
             navigation.stop();
             repath=0;
             if(!laden()) {
+                // Another worker can clear the shared leaf between selector checks.
+                if(!canCut())return;
                 var blade=Vec3.atCenterOf(trail.leaf);
                 getLookControl().setLookAt(blade.x,blade.y,blade.z);
                 entityData.set(LOAD,CUT);

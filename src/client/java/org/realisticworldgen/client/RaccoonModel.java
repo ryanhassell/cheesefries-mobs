@@ -78,10 +78,11 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
             defs.put(r.name(),defs.get(r.parent()).addOrReplaceChild(r.name(),cubes,
                     PartPose.offsetAndRotation(r.px(),r.py(),r.pz(),(float)Math.toRadians(r.rx()),(float)Math.toRadians(r.ry()),(float)Math.toRadians(r.rz()))));
         }
+        mesh.getRoot().addOrReplaceChild("grip",CubeListBuilder.create(),PartPose.ZERO);
         return LayerDefinition.create(mesh,tw,th);
     }
 
-    private final ModelPart root,body,hq,neck,head,muzzle,earL,earR,ruff,foreL,foreR,hindL,hindR,tail1,tail2;
+    private final ModelPart root,body,hq,neck,head,muzzle,earL,earR,ruff,foreL,foreR,hindL,hindR,tail1,tail2,grip;
     /** The units of this rig against the adult's (the kit's translations are smaller). */
     private final float u;
     private final boolean kit;
@@ -97,6 +98,7 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
         head=(neck==null?root:neck).getChild("head");muzzle=head.getChild("muzzle");
         earL=head.getChild("ear_l");earR=head.getChild("ear_r");
         foreL=root.getChild("fore_l");foreR=root.getChild("fore_r");hindL=root.getChild("hind_l");hindR=root.getChild("hind_r");
+        grip=root.getChild("grip");
         tail1=root.getChild("tail_1");tail2=tail1.getChild("tail_2");
         kit=neck!=null;
         hq=kit?null:root.getChild("hindquarter");
@@ -114,8 +116,8 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
 
     /** The chain from the root to the part the jaws hang from: the muzzle (the point of the jaws is in it). */
     public ModelPart[] toMouth() {return kit?new ModelPart[] {root,neck,head,muzzle}:new ModelPart[] {head,muzzle};}
-    /** The chain to the hands: the left fore leg, the item riding at the midline between the two paws. */
-    public ModelPart[] toHands() {return kit?new ModelPart[] {root,foreL}:new ModelPart[] {foreL};}
+    /** A motion-only joint between the two palms, in the same space as the forelegs. */
+    public ModelPart[] toHands() {return kit?new ModelPart[] {root,grip}:new ModelPart[] {grip};}
     /** Whether the item is carried in the hands this frame (DOUSE and EAT), not in the jaws. */
     public static boolean inHands(RaccoonRenderState s) {
         if(s.weight==null) return s.state==RaccoonRenderState.State.DOUSE||s.state==RaccoonRenderState.State.EAT;
@@ -208,7 +210,9 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
 
         // ---- the trunk swings as one about the haunch; the gait adds its sway and arch
         float pitch=mix[PITCH]+gait*.03F*Mth.sin(phase*turn*2F-.6F)+(speed>.3F?gait*.05F*Mth.sin(phase*turn):0)+idle*.012F*breath;
-        float drop=mix[DROP]*u+(kit?.8F:0F)*mix[LIE];
+        float eat=weightOf(st,RaccoonRenderState.State.EAT),alert=weightOf(st,RaccoonRenderState.State.ALERT);
+        // The adult's separate haunch swings below its torso when sitting upright.
+        float drop=mix[DROP]*u+(kit?.8F*mix[LIE]:-.70F*eat-.47F*alert);
         for(var p:trunk) swing(p,24F,mix[PIVOT_Z]*u,pitch,drop);
         body.yRot+=gait*.05F*Mth.sin(phase*turn)+idle*.03F*look;
         if(hq!=null) hq.yRot+=-gait*.06F*Mth.sin(phase*turn-.8F);
@@ -222,6 +226,7 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
         float lookYaw=mix[HEAD_YAW]+idle*.30F*look-gait*.06F*Mth.sin(phase*turn);
         // The kit has a second pivot. Split its turn across the two joints.
         if(kit) {
+            nod+=.27F*eat;
             neck.xRot+=.4F*nod;
             neck.yRot+=.4F*lookYaw;
             nod*=.6F;
@@ -245,6 +250,8 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
         tail2.yRot=mix[TAIL_CURL]*.9F+idle*.22F*swayLate+gait*.22F*gsLate;
         tail2.xRot=idle*.06F*Mth.sin(MobAnimations.lag(t,6F)*.043F+own)+gait*.06F*Mth.sin(phase*turn*2F-2.2F)+mix[TAIL_LIFT]*.15F;
         if(kit) {
+            // Include the kit's extra fur around the tail tip.
+            tail1.y-=.88F*eat+.32F*alert;
             tail1.xRot+=.24F*mix[LIE];
             tail2.xRot+=.26F*mix[LIE];
         }
@@ -273,12 +280,39 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
             leg.y+=gait*slideY;leg.z+=gait*slideZ;      // a leg too long for the stance shortens into the body
             leg.zRot+=fore?splay*side*.5F:0;
             if(!fore) leg.y+=mix[HIND_DROP]*u;
+            // Folding a paw rotates its front corner down before the sole comes up. Both rigs
+            // have one unit of depth either side of the pivot. Leave reaching into water free.
+            float fold=fore?mix[LIE]:mix[HIND_DROP];
+            if(fold>0) {
+                float bottom=leg.y+len*Mth.cos(angle)+Math.abs(Mth.sin(angle));
+                leg.y-=Math.clamp(bottom-24F,0F,4F*fold);
+            }
         }
         // hands rubbing in DOUSE: the two forepaws go in turn (the pose fixes the mean, this opposes the pair)
         float dw=weightOf(st,RaccoonRenderState.State.DOUSE),fw=weightOf(st,RaccoonRenderState.State.FEEL);
         float turnHands=(dw+fw)*.15F*Mth.sin(t*Mth.TWO_PI/(dw>=fw?DOUSE_PERIOD:FEEL_PERIOD)*2F+own);
         foreL.xRot+=turnHands;foreR.xRot-=turnHands;
-
+        // Close the paws before the layer transfers the item from the mouth. A sitting kit
+        // reaches forward under its longer muzzle and bows to meet the food.
+        float close=c01((dw+eat)*2F);
+        if(close>0) {
+            foreL.x=Mth.lerp(close,foreL.x,kit?1.06F:.54F);
+            foreR.x=-foreL.x;
+            foreL.xRot-=.15F*eat;
+            foreR.xRot-=.15F*eat;
+            foreL.z-=(kit?1.25F:.60F)*eat;
+            foreR.z-=(kit?1.25F:.60F)*eat;
+            if(kit) {
+                foreL.y-=.3F*eat;
+                foreR.y-=.3F*eat;
+                foreL.yScale=foreR.yScale=1+.2F*eat;
+            }
+            // Follow both tips as the paws rub in opposite directions. Keep the food upright.
+            float half=foreLen*foreL.yScale*.5F;
+            grip.x=0;
+            grip.y=(foreL.y+foreR.y)*.5F+half*(Mth.cos(foreL.xRot)+Mth.cos(foreR.xRot))-.50F*eat;
+            grip.z=(foreL.z+foreR.z)*.5F+half*(Mth.sin(foreL.xRot)+Mth.sin(foreR.xRot))-(kit?.75F*eat:0);
+        }
     }
 
     private static float weightOf(RaccoonRenderState st,RaccoonRenderState.State s) {

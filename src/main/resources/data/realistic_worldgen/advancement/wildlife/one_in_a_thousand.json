@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:spyglass"
+    },
+    "frame": "goal",
+    "title": {
+      "text": "One in a Thousand"
+    },
+    "description": {
+      "text": "Spot a wild animal with a rare coat or plumage."
+    }
+  },
+  "criteria": {
+    "first": {"trigger": "minecraft:impossible"}
+  }
+}

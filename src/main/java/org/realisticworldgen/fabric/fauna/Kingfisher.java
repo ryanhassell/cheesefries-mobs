@@ -103,7 +103,7 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     private Fish fish=Fish.IDLE;
     private float belly;
     private int fishTicks,dive,nextScan,nextHover,bobIn,stayLeft,outLeft,perchFailed;
-    private Entity quarry;
+    private LivingEntity quarry;
     private BlockPos quarryCell,hoverCell;
     private Vec3 splash,returnPoint;
     private BlockPos returnCell;
@@ -273,7 +273,7 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
 
     /** Whether the entity is a fish it may dive for: the food web lists it, it fits the mouth, edible for it, in the top two layers. */
     private boolean fishable(ServerLevel server,LivingEntity e) {
-        if(!e.isInWater()) return false;
+        if(!e.isAlive()||e.level()!=server||e.isPassenger()||!e.isInWater()) return false;
         String h=FoodWeb.id(this),p=FoodWeb.id(e);
         if(!PlungeRules.fishable(h,p,e.getScale(),FoodWeb.edible(e),true,depthUnderSurface(server,e.blockPosition()))) return false;
         if(FoodWeb.discards(h)&&FoodWeb.kept(e)) return false;
@@ -328,7 +328,8 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
         faceTo(splash);
         setSynced(PLUNGE,Math.max(1,Math.round(PlungeRules.plungeAt(fishTicks,dive)*100)));
         if(fishTicks<dive) return;
-        boolean reach=quarry!=null&&quarry.isAlive()&&PlungeRules.inReach(quarry.position(),splash);
+        // During the dive a fish can be named, picked up or left on dry ground.
+        boolean reach=quarry!=null&&PlungeRules.inReach(quarry.position(),splash)&&fishable(server,quarry);
         boolean hit=PlungeRules.resolve(reach,PlungeRules.misses(random));
         server.sendParticles(ParticleTypes.SPLASH,splash.x,splash.y,splash.z,12,.18,.04,.18,.1);
         playSound(plungeSound(),.5F,1.3F+random.nextFloat()*.2F);

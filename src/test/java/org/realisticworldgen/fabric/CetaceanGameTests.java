@@ -1,0 +1,218 @@
+package org.realisticworldgen.fabric;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.BelugaContent;
+import org.realisticworldgen.fabric.fauna.GreySealContent;
+import org.realisticworldgen.fabric.fauna.KrillContent;
+import org.realisticworldgen.fabric.fauna.MantaRay;
+import org.realisticworldgen.fabric.fauna.MantaRayContent;
+import org.realisticworldgen.fabric.fauna.WhaleSharkContent;
+import org.realisticworldgen.fabric.mob.BreathingHoleGoal;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.OrcaSealChaseGoal;
+import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
+
+/** Exercises real water, movement and collision checks on the server. */
+public class CetaceanGameTests {
+    @GameTest
+    public void whalesTurnOffShoalsAndAvoidIce(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3)).above(35);
+        // A narrow eastbound channel. The only clear course is east of the initial heading.
+        var box=BlockPos.betweenClosed(at.offset(-2,-2,-2),at.offset(17,4,2));
+        try {
+            for(var p:box) level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            var whale=GreatWhales.WHALE.create(level,EntitySpawnReason.COMMAND);
+            whale.setNoAi(true);
+            whale.snapTo(Vec3.atBottomCenterOf(at));
+            whale.tick();
+            whale.setYRot(0);
+            whale.setNoAi(false);
+            var route=new WhaleRouteGoal(whale,1);
+            helper.assertTrue(route.canUse()&&whale.getMoveControl().getWantedX()>at.getX()+20,
+                    "turn into the only deep channel on a vanilla world");
+            helper.assertTrue(whale.canBreach(),"open air over whale");
+            level.setBlock(at.above(5),Blocks.ICE.defaultBlockState(),18);
+            helper.assertFalse(whale.canBreach(),"no breaching through the ice");
+            route.stop();
+            level.setBlock(at.east(8).below(2),Blocks.STONE.defaultBlockState(),18);
+            helper.assertFalse(route.canUse(),"avoid the shoal after a dive");
+        } finally {
+            level.setBlock(at.above(5),Blocks.AIR.defaultBlockState(),18);
+            for(var p:box) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void sealRefugeAndLastMomentProtection(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(2,3,3));
+        var pool=BlockPos.betweenClosed(at.offset(-1,-1,-1),at.offset(4,1,1));
+        try {
+            for(var p:pool) level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            for(int scenario=0;scenario<4;scenario++) {
+                var orca=GreatWhales.ORCA.create(level,EntitySpawnReason.COMMAND);
+                var seal=GreySealContent.GREY_SEAL.create(level,EntitySpawnReason.COMMAND);
+                orca.setNoAi(true);
+                seal.setNoAi(true);
+                orca.snapTo(Vec3.atBottomCenterOf(at));
+                seal.snapTo(Vec3.atBottomCenterOf(at.east(4)));
+                level.addFreshEntity(seal);
+                orca.tick();
+                seal.tick();
+                orca.setNoAi(false);
+                var tag=new CompoundTag();
+                var mind=new CompoundTag();
+                mind.putFloat("Hunger",1);
+                tag.put("Mind",mind);
+                orca.mind().load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+                var chase=chase(orca);
+                helper.assertTrue(chase.canUse(),"hungry orca spots seal");
+                chase.start();
+                seal.setDeltaMovement(0,0,.1);
+                chase.tick();
+                helper.assertTrue(orca.getMoveControl().getWantedZ()>seal.getZ(),"leads moving seal");
+                seal.snapTo(Vec3.atBottomCenterOf(at.east(2)));
+                if(scenario==0) seal.setCustomName(Component.literal("Safe"));
+                if(scenario==1) level.setBlock(at.east(2).below(),Blocks.STONE.defaultBlockState(),18);
+                if(scenario==2) for(int i=0;i<2;i++)
+                    level.setBlock(at.east().above(i),Blocks.STONE.defaultBlockState(),18);
+                chase.tick();
+                helper.assertTrue(seal.isAlive()==(scenario!=3)&&!chase.pursuing(),"seal protection "+scenario);
+                chase.stop();
+                long until=OrcaSealChaseGoal.stampAfter(scenario==3,level.getGameTime());
+                var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                orca.addAdditionalSaveData(out);
+                var reloaded=GreatWhales.ORCA.create(level,EntitySpawnReason.LOAD);
+                reloaded.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+                helper.assertTrue(chase(reloaded).satedUntil()==until,"cooldown survives reload");
+                seal.discard();
+                for(var p:pool) level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            }
+        } finally {
+            for(var p:pool) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void iceBreathRequiresOpenAir(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3)).above(16);
+        var pool=BlockPos.betweenClosed(at.offset(-2,-3,-2),at.offset(2,0,2));
+        var rules=level.getGameRules();
+        boolean old=rules.get(GameRules.MOB_GRIEFING);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            for(var p:pool) level.setBlock(p,(p.getY()==at.getY()?Blocks.ICE:Blocks.WATER).defaultBlockState(),18);
+            level.setBlock(at.above(),Blocks.ICE.defaultBlockState(),18);
+            helper.assertFalse(BreathingHoleGoal.canOpen(level,at),"never cut into the underside of thick ice");
+            level.setBlock(at.above(),Blocks.AIR.defaultBlockState(),18);
+            for(var type:java.util.List.of(PackIceLife.NARWHAL,BelugaContent.BELUGA)) {
+                var swimmer=type.create(level,EntitySpawnReason.COMMAND);
+                swimmer.setNoAi(true);
+                swimmer.snapTo(Vec3.atBottomCenterOf(at.below(2)));
+                swimmer.tick();
+                var kept=(MobBehaviour.Keeps)swimmer;
+                kept.keep(at);
+                var goal=new BreathingHoleGoal(swimmer,1,3,1,20,s->{},null);
+                helper.assertTrue(goal.canUse(),"remembered thin ice");
+                goal.start();
+                level.setBlock(at,Blocks.STONE.defaultBlockState(),18);
+                goal.tick();
+                helper.assertFalse(goal.surfacing()||kept.kept()!=null,"a blocked opening cannot give air");
+                goal.stop();
+                rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+                level.setBlock(at,Blocks.ICE.defaultBlockState(),18);
+                kept.keep(at);
+                goal=new BreathingHoleGoal(swimmer,1,3,1,20,s->{},null);
+                helper.assertFalse(goal.canUse(),"protected sheet stays closed");
+                level.setBlock(at,Blocks.WATER.defaultBlockState(),18);
+                kept.keep(at);
+                goal=new BreathingHoleGoal(swimmer,1,3,1,20,s->{},null);
+                helper.assertTrue(goal.canUse(),"an open hole still works");
+                goal.start();
+                goal.tick();
+                helper.assertTrue(goal.surfacing(),"animal breathes at opening");
+                level.setBlock(at.above(),Blocks.STONE.defaultBlockState(),18);
+                goal.tick();
+                helper.assertFalse(goal.surfacing(),"a new roof interrupts the breath");
+                goal.stop();
+                rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+                level.setBlock(at.above(),Blocks.AIR.defaultBlockState(),18);
+                level.setBlock(at,Blocks.ICE.defaultBlockState(),18);
+                kept.keep(at);
+                goal=new BreathingHoleGoal(swimmer,1,3,1,20,s->{},null);
+                helper.assertTrue(goal.canUse(),"reopen thin ice");
+                goal.start();
+                goal.tick();
+                helper.assertTrue(goal.surfacing()&&level.getBlockState(at).is(Blocks.WATER),"maintained breathing hole");
+                goal.stop();
+                level.setBlock(at,Blocks.ICE.defaultBlockState(),18);
+            }
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,old,level.getServer());
+            for(var p:pool) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(at.above(),Blocks.AIR.defaultBlockState(),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void filterFeedersCannotEatThroughGlass(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3)).above(6);
+        var pool=BlockPos.betweenClosed(at.offset(-1,-1,-1),at.offset(1,4,3));
+        var krill=KrillContent.KRILL_SWARM.create(level,EntitySpawnReason.COMMAND);
+        try {
+            for(var p:pool) level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            var shark=WhaleSharkContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+            var ray=MantaRayContent.MANTA_RAY.create(level,EntitySpawnReason.COMMAND);
+            shark.setNoAi(true);
+            ray.setNoAi(true);
+            krill.setNoAi(true);
+            krill.setCount(40);
+            shark.snapTo(Vec3.atBottomCenterOf(at));
+            ray.snapTo(Vec3.atBottomCenterOf(at.above(2)));
+            krill.snapTo(Vec3.atBottomCenterOf(at.above(2).south(2)));
+            level.addFreshEntity(krill);
+            shark.tick();
+            ray.tick();
+            krill.tick();
+            shark.setYRot(0);
+            var feed=shark.getGoalSelector().getAvailableGoals().stream().filter(g->g.getPriority()==1)
+                    .findFirst().orElseThrow().getGoal();
+            helper.assertTrue(MantaRay.mayTake(ray,krill),"manta can see prey in same pool");
+            for(int y=0;y<=4;y++) level.setBlock(at.south().above(y),Blocks.GLASS.defaultBlockState(),18);
+            feed.start();
+            for(int i=1;i<100;i++) feed.tick();
+            helper.assertTrue(krill.count()==40,"whale shark cannot eat through glass");
+            helper.assertFalse(MantaRay.mayTake(ray,krill),"manta cannot eat through glass");
+            for(int y=0;y<=4;y++) level.setBlock(at.south().above(y),Blocks.WATER.defaultBlockState(),18);
+            for(int i=0;i<80;i++) feed.tick();
+            helper.assertTrue(krill.count()<40,"whale shark takes krill in open water");
+            feed.stop();
+        } finally {
+            krill.discard();
+            for(var p:pool) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+        }
+        helper.succeed();
+    }
+
+    private static OrcaSealChaseGoal chase(Orca orca) {
+        return orca.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(OrcaSealChaseGoal.class::isInstance).map(OrcaSealChaseGoal.class::cast).findFirst().orElseThrow();
+    }
+}

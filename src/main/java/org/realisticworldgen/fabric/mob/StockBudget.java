@@ -4,11 +4,14 @@ import net.minecraft.core.BlockPos;
 import org.realisticworldgen.fabric.Baitballs;
 import org.realisticworldgen.fabric.CrayfishStock;
 import org.realisticworldgen.fabric.SalmonRun;
+import org.realisticworldgen.planet.ColumnCache;
+import org.realisticworldgen.planet.PlanetModel;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.BiPredicate;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 
 /** ABUNDANCE 2.5 (AB-7). The one place that lists every stocked or event pool near ONE player, with a declared cost class,
@@ -72,11 +75,13 @@ public final class StockBudget {
     public static final double COST_MAX=136;
     /** Box queries one player causes per second, all stocks together. */
     public static final double BOX_QUERIES_PER_SECOND=1.0;
-    /** Column reads one player causes per second, steady (the domain cache's refreshes excluded: they are bounded by
-     *  {@link #CELL_READS_MAX} each, one per look at most). */
+    /** Steady candidate probes per second. Habitat rules can read several columns per probe. */
     public static final double COLUMN_READS_PER_SECOND=24;
 
-    public static final int CELL_READS_MAX=215;
+    /** One refresh step. A complete sweep can take five domain calls per live land row across several looks. */
+    public static final int DOMAIN_CALLS_PER_LOOK=215;
+    /** @deprecated This was always a callback bound, including for multi-column ring rules. */
+    @Deprecated public static final int CELL_READS_MAX=DOMAIN_CALLS_PER_LOOK;
 
     /** Vanilla's despawn rule for a body that is not persistent ({@code Mob.checkDespawn}): gone at once beyond the
      *  category's far distance, and beyond {@link #NEAR_DISTANCE} after {@link #IDLE_TICKS} idle ticks at 1 in
@@ -151,8 +156,21 @@ public final class StockBudget {
     /** A fake field that answers a look and counts what it is asked: the one seam both stocks accept. The field is a
      *  rule over columns ({@code habitat}, per row; {@code water}) and a player position the test moves. */
     public static final class CountingLook implements LandStock.Probe,CrayfishStock.Probe {
-        /** The stock's one box query per look, and the column reads of the candidates and of the domain cache. */
-        public int boxQueries,candidateReads,cacheReads,surfaceReads,blockReads;
+        /** Synthetic fields default to one read per callback. A measured field charges every model cache access. */
+        public int boxQueries,candidateCalls,cacheCalls,candidateReads,cacheReads,surfaceReads,blockReads;
+        private final LongSupplier accesses;
+        public CountingLook() {this(null);}
+        CountingLook(LongSupplier accesses) {this.accesses=accesses;}
+
+        /** For isolated profiling. Core's counters include all users of this planet, including generation threads. */
+        public static CountingLook onPlanet(PlanetModel planet) {
+            if(!Boolean.getBoolean(ColumnCache.STATS_PROPERTY))
+                throw new IllegalStateException("Start with -D"+ColumnCache.STATS_PROPERTY+"=true");
+            var columns=planet.columnCache();
+            var look=new CountingLook(()->columns.hits()+columns.misses());
+            look.habitat=(row,pos)->row.domain().at(planet,pos.getX(),pos.getZ());
+            return look;
+        }
         /** Where the player is (the {@link LandStock#KEEP_OFF} rule reads it). */
         public double playerX,playerZ;
         /** Whether a row's habitat covers a column. Default: everywhere. */
@@ -163,20 +181,26 @@ public final class StockBudget {
         /** Whether the land rows' fine rule accepts a cell. Default: yes. */
         public Predicate<BlockPos> fine=pos->true;
 
-        public void reset() {boxQueries=candidateReads=cacheReads=surfaceReads=blockReads=0;}
+        public void reset() {boxQueries=candidateCalls=cacheCalls=candidateReads=cacheReads=surfaceReads=blockReads=0;}
         /** One box query counted; call it from the {@code count} supplier of a look. */
         public void box() {boxQueries++;}
         /** The domain cache's column test: counted apart from the candidates'. */
         public boolean cacheDomain(LandStock.Row row,int x,int z) {
-            cacheReads++;
-            return habitat.test(row,new BlockPos(x,64,z));
+            cacheCalls++;
+            long before=accesses==null?0:accesses.getAsLong();
+            boolean result=habitat.test(row,new BlockPos(x,64,z));
+            cacheReads+=accesses==null?1:Math.toIntExact(accesses.getAsLong()-before);
+            return result;
         }
 
         // land
         @Override public boolean loaded(int x,int z) {return true;}
         @Override public boolean domain(LandStock.Row row,int x,int z) {
-            candidateReads++;
-            return habitat.test(row,new BlockPos(x,64,z));
+            candidateCalls++;
+            long before=accesses==null?0:accesses.getAsLong();
+            boolean result=habitat.test(row,new BlockPos(x,64,z));
+            candidateReads+=accesses==null?1:Math.toIntExact(accesses.getAsLong()-before);
+            return result;
         }
         @Override public int surface(LandStock.Row row,int x,int z) {surfaceReads++;return 64;}
         @Override public boolean block(LandStock.Row row,int x,int y,int z) {
@@ -189,6 +213,7 @@ public final class StockBudget {
         }
         // crayfish
         @Override public boolean domain(int x,int z) {
+            candidateCalls++;
             candidateReads++;
             return column.test(new BlockPos(x,64,z));
         }

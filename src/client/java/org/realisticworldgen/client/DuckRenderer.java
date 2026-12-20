@@ -45,7 +45,4 @@ public final class DuckRenderer extends MobRenderer<Duck,DuckRenderState,DuckMod
         super.scale(state,poseStack);
         if(state.isBaby) poseStack.scale(state.ageScale,state.ageScale,state.ageScale);
     }
-    @Override protected float getShadowRadius(DuckRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?state.ageScale:1F);
-    }
 }
