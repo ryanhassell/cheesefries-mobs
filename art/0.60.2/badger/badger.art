@@ -1,0 +1,381 @@
+@art 1
+@name badger
+@kind model
+@size 32x64
+@model badger.model.json
+@palette-limit 10-16
+@style quiet chunky woodland wildlife
+
+[palette base]
+w = efece1 blaze.lit
+c = e0dbce blaze.base
+v = cecbbf blaze.shade
+t = b9bbba blaze.deep
+l = a1a6af guard.lit
+g = 91959f guard.light
+a = 80828d guard.base
+s = 72737b guard.shade
+d = 64636b guard.deep
+m = 504e57 mask.lit
+b = 403e48 mask.base
+p = 302f39 mask.shade
+k = 22212b mask.deep
+e = 0e0d14 eye
+n = 191821 nose
+f = 978676 claw
+
+[core.0.top 7x7 @ 7,14]
+ssaaass
+saagaas
+aagglga
+aggagaa
+sasagga
+dsaagas
+mdaaasd
+[core.0.bottom 7x7 @ 14,14]
+mbppbbm
+bpppbpp
+ppkkppb
+bpkkkpp
+bpkkkpb
+pppkppp
+kppbppk
+[core.0.right 7x6 @ 0,21]
+aaasadd
+saassdm
+dsssdmb
+mdsdbbp
+bmmmbpp
+bpppkkp
+[core.0.front 7x6 @ 7,21]
+dsaaasd
+mdsssdd
+bmddmmb
+pbbmbbp
+ppbbppk
+kkpppkk
+[core.0.left 7x6 @ 14,21]
+ddassaa
+mdsaaga
+bmdssaa
+pbmddsd
+ppbbmmd
+kkpppbb
+[core.0.back 7x6 @ 21,21]
+saaggas
+dsaasas
+mdsssdd
+bmdddmb
+pbbmmbb
+ppbbppp
+
+[hips.0.top 8x7 @ 7,0]
+saaggaas
+agglggsa
+aglaggaa
+gagaaagg
+aggaaglg
+saaglgga
+aagggaas
+[hips.0.bottom 8x7 @ 15,0]
+mbppppbm
+bppkkppb
+bpkppkpp
+pbpppkpp
+ppbbppbp
+kppbbbpp
+pppbpppk
+[hips.0.right 7x7 @ 0,7]
+sagagga
+agglaas
+sagaagg
+dsaaaga
+ddssaas
+mmdsddm
+pbmmmbb
+[hips.0.front 8x7 @ 7,7]
+aagggaas
+saagaasa
+dsaasaas
+mdsssssd
+bmddsddm
+pbbmmmbb
+kppbbppp
+[hips.0.left 7x7 @ 15,7]
+agggasa
+saagaag
+ggaasag
+agaaasd
+saassdd
+mddsdmm
+bbbmmmp
+[hips.0.back 8x7 @ 22,7]
+saaggaas
+agaaggga
+ggassaag
+aaasdsaa
+ssddmdss
+dmmbbmmd
+mbppppbm
+
+[skull.0.top 6x6 @ 6,27]
+dmttmd
+bpvvpb
+pkcckp
+pbwcbp
+bcwwvp
+mcwwcb
+[skull.0.bottom 6x6 @ 12,27]
+bkppkb
+pkkkkp
+bppkkp
+mbppbm
+tmbbmt
+vtmmtv
+[skull.0.right 6x5 @ 0,33]
+bpkkbm
+mbpppe
+ttvcvm
+mvvwcc
+bbmtvv
+[skull.0.front 6x5 @ 6,33]
+mcwwcb
+emwcme
+cpccpv
+ccvvvc
+vtmmtv
+[skull.0.left 6x5 @ 12,33]
+dbpkpb
+epppkb
+mcvvtt
+cccvvm
+vvtmbp
+[skull.0.back 6x5 @ 18,33]
+dmttmd
+mbppbm
+dmbbmd
+bbppbb
+pkppkp
+
+[snout.0.top 4x4 @ 4,38]
+bccb
+pwwp
+bccb
+mvvm
+[snout.0.bottom 4x4 @ 8,38]
+mbbm
+tmmt
+vttv
+tbbt
+[snout.0.right 4x3 @ 0,42]
+ppbm
+vccv
+ttvt
+[snout.0.front 4x3 @ 4,42]
+tbbt
+vnnv
+vttv
+[snout.0.left 4x3 @ 8,42]
+mbpp
+vccv
+vvtt
+[snout.0.back 4x3 @ 12,42]
+bccb
+tvvt
+mbbm
+
+[ear_r.0.top 2x1 @ 1,58]
+wc
+[ear_r.0.bottom 2x1 @ 3,58]
+pb
+[ear_r.0.right 1x2 @ 0,59]
+v
+b
+[ear_r.0.front 2x2 @ 1,59]
+cp
+pk
+[ear_r.0.left 1x2 @ 3,59]
+b
+k
+[ear_r.0.back 2x2 @ 4,59]
+tv
+bp
+[ear_l.0.top 2x1 @ 7,58]
+vc
+[ear_l.0.bottom 2x1 @ 9,58]
+bp
+[ear_l.0.right 1x2 @ 6,59]
+p
+k
+[ear_l.0.front 2x2 @ 7,59]
+bv
+kp
+[ear_l.0.left 1x2 @ 9,59]
+c
+p
+[ear_l.0.back 2x2 @ 10,59]
+vb
+pb
+
+[leg_fr.0.top 2x3 @ 23,45]
+bm
+bp
+pp
+[leg_fr.0.bottom 2x3 @ 25,45]
+kp
+kk
+pk
+[leg_fr.0.right 3x3 @ 20,48]
+bmb
+pbp
+kpp
+[leg_fr.0.front 2x3 @ 23,48]
+bp
+pp
+pk
+[leg_fr.0.left 3x3 @ 25,48]
+ppb
+kpp
+kkp
+[leg_fr.0.back 2x3 @ 28,48]
+pb
+pp
+kk
+[leg_fl.0.top 2x3 @ 3,52]
+mb
+bp
+bp
+[leg_fl.0.bottom 2x3 @ 5,52]
+kk
+pk
+pp
+[leg_fl.0.right 3x3 @ 0,55]
+bpp
+ppk
+pkk
+[leg_fl.0.front 2x3 @ 3,55]
+bb
+pb
+kp
+[leg_fl.0.left 3x3 @ 5,55]
+mbb
+bpp
+pbk
+[leg_fl.0.back 2x3 @ 8,55]
+bp
+pk
+kk
+[foot_r.0.top 2x3 @ 13,52]
+kp
+pp
+bm
+[foot_r.0.bottom 2x3 @ 15,52]
+kk
+kp
+bb
+[foot_r.0.right 3x1 @ 10,55]
+kpb
+[foot_r.0.front 2x1 @ 13,55]
+fp
+[foot_r.0.left 3x1 @ 15,55]
+bkk
+[foot_r.0.back 2x1 @ 18,55]
+kp
+[foot_l.0.top 2x3 @ 23,52]
+pp
+pb
+bf
+[foot_l.0.bottom 2x3 @ 25,52]
+kp
+kk
+pb
+[foot_l.0.right 3x1 @ 20,55]
+kkp
+[foot_l.0.front 2x1 @ 23,55]
+bf
+[foot_l.0.left 3x1 @ 25,55]
+mbk
+[foot_l.0.back 2x1 @ 28,55]
+pk
+
+[leg_hr.0.top 2x3 @ 3,45]
+dm
+mb
+bp
+[leg_hr.0.bottom 2x3 @ 5,45]
+kk
+pp
+kp
+[leg_hr.0.right 3x4 @ 0,48]
+dmm
+mbb
+bpp
+kpb
+[leg_hr.0.front 2x4 @ 3,48]
+mb
+bp
+pp
+bk
+[leg_hr.0.left 3x4 @ 5,48]
+pbb
+ppb
+kpp
+pkk
+[leg_hr.0.back 2x4 @ 8,48]
+bm
+bb
+pp
+kk
+[leg_hl.0.top 2x3 @ 13,45]
+md
+bm
+pb
+[leg_hl.0.bottom 2x3 @ 15,45]
+kp
+pk
+pp
+[leg_hl.0.right 3x4 @ 10,48]
+bpb
+bpp
+ppk
+kkp
+[leg_hl.0.front 2x4 @ 13,48]
+bm
+bb
+pk
+pp
+[leg_hl.0.left 3x4 @ 15,48]
+mmd
+bmb
+ppb
+bbk
+[leg_hl.0.back 2x4 @ 18,48]
+mb
+bp
+pk
+kk
+
+[tail.0.top 3x5 @ 21,38]
+ccv
+cvv
+vgg
+gga
+aas
+[tail.0.bottom 3x5 @ 24,38]
+ttv
+llt
+sgg
+dss
+mdd
+[tail.0.right 5x2 @ 16,43]
+cvvga
+ttlsd
+[tail.0.front 3x2 @ 21,43]
+sas
+dmd
+[tail.0.left 5x2 @ 24,43]
+sagvv
+dsslt
+[tail.0.back 3x2 @ 29,43]
+vcv
+ttv
