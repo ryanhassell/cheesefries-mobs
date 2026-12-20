@@ -201,7 +201,7 @@ public class ManateeGrazeGameTests {
                 if(cow.pose()==Manatee.Pose.RISE) rising=true;
                 if(cow.pose()==Manatee.Pose.BREATHE&&cow.getAirSupply()==cow.getMaxAirSupply()) break;
             }
-            helper.assertTrue(rising&&cow.pose()==Manatee.Pose.BREATHE&&!cow.isUnderWater(),"held a real breath");
+            helper.assertTrue(rising&&cow.pose()==Manatee.Pose.BREATHE&&!cow.isUnderWater(),"held a real breath, rising "+rising+" pose "+cow.pose()+" air left "+cow.getAirSupply()+" at "+cow.position()+" meadow "+meadow.floor);
             helper.assertTrue(cow.getAirSupply()==cow.getMaxAirSupply(),"refilled from the reserve");
         }
         helper.succeed();

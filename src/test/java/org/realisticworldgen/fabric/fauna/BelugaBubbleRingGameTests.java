@@ -22,7 +22,8 @@ public class BelugaBubbleRingGameTests {
         final Beluga whale;
         final BelugaBubbleRingGoal play;
 
-        Pool(GameTestHelper helper,int height) {
+        Pool(GameTestHelper helper,int height) {this(helper,height,true);}
+        Pool(GameTestHelper helper,int height,boolean joinNow) {
             level=helper.getLevel();
             at=helper.absolutePos(new BlockPos(2,height,2));
             start=Vec3.atBottomCenterOf(at);
@@ -46,7 +47,7 @@ public class BelugaBubbleRingGameTests {
             whale.getGoalSelector().removeAllGoals(g->g instanceof RandomSwimmingGoal);
             play=(BelugaBubbleRingGoal)whale.getGoalSelector().getAvailableGoals().stream()
                     .map(g->g.getGoal()).filter(BelugaBubbleRingGoal.class::isInstance).findFirst().orElseThrow();
-            helper.assertTrue(level.addFreshEntity(whale),"beluga added");
+            if(joinNow) helper.assertTrue(level.addFreshEntity(whale),"beluga added");
             // Finish the first randomized blow cycle without moving the pool. Use the actual dive clock from here.
             whale.tickCount=Beluga.DOWN;
             var breath=whale.blowGoal();
@@ -215,27 +216,30 @@ public class BelugaBubbleRingGameTests {
 
     @GameTest(maxTicks=SnapPreyGoal.THINK_EVERY+6)
     public void aWildHerringWinsAndOnlyTheBiteAnimates(GameTestHelper helper) {
-        var pool=new Pool(helper,147);
+        var pool=new Pool(helper,147,false);
         var whale=pool.whale;
         var snap=(SnapPreyGoal)whale.getGoalSelector().getAvailableGoals().stream()
                 .map(g->g.getGoal()).filter(SnapPreyGoal.class::isInstance).findFirst().orElseThrow();
         pool.begin(helper);
         // SnapPreyGoal uses level time. Let its first staggered scan become due during the pass.
-        whale.setNoAi(true);
-        whale.setDeltaMovement(Vec3.ZERO);
+        // Keep the swimmer out of the server tick loop while the level clock advances.
+        // The scheduled bite should start with exactly the same dive and running play goal.
+        helper.assertTrue(snap.scans()==0&&pool.running(),"ring began before the first prey scan");
         helper.runAfterDelay(SnapPreyGoal.THINK_EVERY+2,()->{
             var fish=HerringContent.HERRING.create(pool.level,EntitySpawnReason.NATURAL);
             try(pool) {
+                helper.assertTrue(pool.level.addFreshEntity(whale)&&whale.isAlive(),"swimmer entered with its play goal");
                 fish.setNoAi(true);
                 fish.snapTo(whale.position().add(1.48,0,.2));
                 helper.assertTrue(pool.level.addFreshEntity(fish),"wild herring in snap range");
-                whale.setNoAi(false);
                 boolean lunged=false;
                 for(int i=0;i<15&&fish.isAlive();i++) {
                     pool.step();
                     if(snap.canContinueToUse()&&!pool.running()) lunged=true;
                 }
-                helper.assertTrue(lunged&&!fish.isAlive(),"snap took priority, scans "+snap.scans());
+                helper.assertTrue(lunged&&!fish.isAlive(),"snap took priority, scans "+snap.scans()
+                        +" playing "+pool.running()+" removed "+whale.getRemovalReason()
+                        +" goals "+whale.getGoalSelector().getAvailableGoals().stream().filter(g->g.isRunning()).map(g->g.getGoal().getClass().getName()).toList());
                 int frames=0;
                 for(int i=0;i<16;i++) {
                     if(whale.working()==Beluga.Work.FEED) {
