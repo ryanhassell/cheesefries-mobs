@@ -323,5 +323,39 @@ public final class PangolinModel extends EntityModel<PangolinRenderState> {
             claw.xRot+=-.30F*digging*(.5F+.5F*Mth.cos(t*.55F+s*2.3F+1.1F))+.55F*curl
                     +.05F*Mth.sin(t*.11F+i*1.9F+ModelShapes.jitter(i,s+4)*3);
         }
+        float quiet=1-Math.max(Math.max(alarm,curl),Math.max(speed,work));
+        if(state.sleep>0&&quiet>0) lieDown(MobAnimations.ease(state.sleep*quiet),t,own);
+    }
+
+    /** The forelegs fold forward, the heels back and the chin comes down between the
+     *  wrists. A relaxed tail trails into the chamber instead of closing over the head. */
+    private void lieDown(float amount,float t,float own) {
+        float breath=MobAnimations.breathe(t,.058F,own);
+        body.y=Mth.lerp(amount,body.y,19.94F+.11F*breath);
+        body.xRot*=1-amount;
+        body.yRot*=1-amount;
+        body.zRot*=1-amount;
+        neck.xRot=Mth.lerp(amount,neck.xRot,.40F);
+        neck.yRot=Mth.lerp(amount,neck.yRot,.16F*Mth.cos(own));
+        head.xRot=Mth.lerp(amount,head.xRot,-.08F-.017F*breath);
+        head.yRot*=1-amount;
+        snout.xRot=Mth.lerp(amount,snout.xRot,-.16F)-.05F*amount*(1-amount);
+        snout.yRot*=1-amount;
+        for(var ear:ears) ear.xRot=Mth.lerp(amount,ear.xRot,-.34F);
+        for(int i=0;i<TAIL;i++) {
+            tail[i].xRot=Mth.lerp(amount,tail[i].xRot,i==0?-.20F:.035F);
+            tail[i].yRot=Mth.lerp(amount,tail[i].yRot,.045F*Mth.sin(own));
+            tail[i].zRot*=1-amount;
+        }
+        for(int s=0;s<2;s++) for(int i=0;i<LEGS;i++) {
+            var leg=legs[s][i];var foot=feet[s][i];
+            leg.xRot=Mth.lerp(amount,leg.xRot,i==0?-.92F:.92F);
+            leg.yRot*=1-amount;
+            leg.zRot*=1-amount;
+            // Keep soles at y=24 while a 2.4 unit shin folds and the back rises and falls.
+            leg.y=Mth.lerp(amount,leg.y,23-body.y-2.4F*Mth.cos(leg.xRot))-1.65F*amount*(1-amount);
+            foot.xRot=Mth.lerp(amount,foot.xRot,-leg.xRot);
+            claws[s][i].xRot=Mth.lerp(amount,claws[s][i].xRot,-2.48F);
+        }
     }
 }

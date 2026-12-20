@@ -1174,7 +1174,13 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         }
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new BearClimbing(this));
-        goalSelector.addGoal(2,new MeleeAttackGoal(this,1.35,true));
+        goalSelector.addGoal(2,new MeleeAttackGoal(this,1.35,true) {
+            @Override public void tick() {
+                // A running melee goal can tick once before the selectors reconsider the chase.
+                if(getTarget()==null) {setTarget(null);super.stop();return;}
+                super.tick();
+            }
+        });
         // A wild raid already holds MOVE during feeding. Hand-fed companions sit until finished or called to fight.
         goalSelector.addGoal(2,new Goal() {
             {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
@@ -1191,8 +1197,17 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             }
         });
         goalSelector.addGoal(4,new FollowOwnerGoal(this,1.2,6,2.5F) {
-            @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
-            @Override public boolean canContinueToUse() {return freeToFollow()&&super.canContinueToUse();}
+            // Vanilla stores the actual player at selection. A respawn can retain the UUID but replace that player.
+            private LivingEntity following;
+            @Override public boolean canUse() {
+                if(!freeToFollow()||!super.canUse()) return false;
+                following=getOwner();
+                return true;
+            }
+            @Override public boolean canContinueToUse() {
+                return freeToFollow()&&following==getOwner()&&super.canContinueToUse();
+            }
+            @Override public void stop() {following=null;super.stop();}
         });
         registerTreeGoals(true);
         goalSelector.addGoal(6,new LookAtPlayerGoal(this,Player.class,8) {
@@ -1200,10 +1215,14 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         });
         if(blackBear()) targetSelector.addGoal(1,new OwnerHurtTargetGoal(this) {
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
+            @Override public void start() {combatOwner=getOwner();super.start();}
+            @Override public void stop() {super.stop();combatOwner=null;}
             @Override public boolean canContinueToUse() {return freeToFollow()&&super.canContinueToUse();}
         });
         else targetSelector.addGoal(1,new OwnerHurtByTargetGoal(this) {
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
+            @Override public void start() {combatOwner=getOwner();super.start();}
+            @Override public void stop() {super.stop();combatOwner=null;}
             @Override public boolean canContinueToUse() {return freeToFollow()&&super.canContinueToUse();}
         });
     }
@@ -1228,11 +1247,14 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 &&owner.level()==level()&&owner.isAlive()&&!owner.isSpectator();
     }
 
+    // The engagement belongs to the player who triggered it, never a replacement owner.
+    private LivingEntity combatOwner;
     @Override public boolean canAttack(LivingEntity target) {
         if(isTame()) {
             // Do not chase an attacker past the distance at which vanilla would call a pet back.
             if(!freeToFollow()||target.level()!=level()||shouldTryTeleportToOwner()
-                    ||!(getOwner() instanceof Player owner)||owner.isAlliedTo(target)) return false;
+                    ||!(getOwner() instanceof Player owner)||(combatOwner!=null&&combatOwner!=owner)
+                    ||owner.isAlliedTo(target)) return false;
             if(target instanceof Player other&&!owner.canHarmPlayer(other)) return false;
             if(target instanceof TamableAnimal pet&&pet.isOwnedBy(owner)) return false;
         }

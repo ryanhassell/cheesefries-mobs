@@ -1029,6 +1029,56 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void calfAgeLockUsesOneFlowerAndBlocksWheatAfterReload(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        var calf=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        calf.snapTo(center(helper));
+        calf.setBaby(true);
+        calf.tameWithName(owner);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.GOLDEN_DANDELION,2));
+        helper.assertFalse(owner.interactOn(calf,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction(),"empty hand yields");
+        owner.interactOn(calf,InteractionHand.OFF_HAND,Vec3.ZERO);
+        owner.interactOn(calf,InteractionHand.OFF_HAND,Vec3.ZERO);
+        helper.assertTrue(calf.isAgeLocked()&&owner.getOffhandItem().getCount()==1,"vanilla lock and cooldown");
+
+        var restored=(Yak)reload(helper,calf);
+        int age=restored.getAge();
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.WHEAT));
+        owner.interactOn(restored,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(restored.isAgeLocked()&&restored.getAge()==age&&owner.getMainHandItem().is(Items.WHEAT),
+                "locked calf keeps its age and leaves the last wheat");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlyTheOwnerCanUnlockATamedCalfAndResumeGrowth(GameTestHelper helper) {
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        guest.snapTo(center(helper));
+        var calf=YakContent.TYPE.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        calf.snapTo(center(helper));
+        calf.setBaby(true);
+        calf.tameWithName(owner);
+        calf.setAgeLocked(true);
+        var hand=InteractionHand.MAIN_HAND;
+        guest.setItemInHand(hand,new ItemStack(Items.GOLDEN_DANDELION));
+        guest.interactOn(calf,hand,Vec3.ZERO);
+        helper.assertTrue(calf.isAgeLocked()&&guest.getMainHandItem().is(Items.GOLDEN_DANDELION),"guest cannot unlock");
+        owner.setItemInHand(hand,new ItemStack(Items.GOLDEN_DANDELION));
+        owner.interactOn(calf,hand,Vec3.ZERO);
+        helper.assertTrue(!calf.isAgeLocked()&&owner.getMainHandItem().isEmpty(),"owner can unlock");
+        int before=calf.getAge();
+        owner.setItemInHand(hand,new ItemStack(Items.WHEAT,2));
+        owner.interactOn(calf,hand,Vec3.ZERO);
+        helper.assertTrue(calf.getAge()==before+1200&&owner.getMainHandItem().getCount()==1,"ordinary growth restored");
+        helper.succeed();
+    }
+
+    @GameTest
     public void chestDoesNotBlockTheYaksOffhandMeal(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockServerPlayerInLevel();

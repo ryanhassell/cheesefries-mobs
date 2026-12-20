@@ -14,6 +14,10 @@ import org.realisticworldgen.fabric.fauna.CaveColonyContent;
 import org.realisticworldgen.fabric.fauna.OilbirdNest;
 import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
+import org.realisticworldgen.fabric.bird.BirdEggs;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.GameType;
 import org.realisticworldgen.planet.WhaleFalls;
 import org.realisticworldgen.fabric.wood.NutCacheBlock;
 import org.realisticworldgen.fabric.wood.Wood;
@@ -22,6 +26,56 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class WildlifeProtectionGameTests {
+    @GameTest
+    public void nestExchangeKeepsOneClutch(GameTestHelper h) {
+        var level=h.getLevel();
+        var pos=h.absolutePos(new BlockPos(2,78,3));
+        var hit=new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),net.minecraft.core.Direction.UP,pos,false);
+        var first=h.makeMockServerPlayerInLevel();
+        var second=h.makeMockServerPlayerInLevel();
+        first.setGameMode(GameType.SURVIVAL);
+        second.setGameMode(GameType.SURVIVAL);
+        first.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(pos.north()));
+        second.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(pos.south()));
+        var before=level.getBlockState(pos);
+        var floor=level.getBlockState(pos.below());
+        var one=BirdContent.BIRD_NEST.defaultBlockState().setValue(BirdNestBlock.KIND,BirdNestBlock.Kind.CUP)
+                .setValue(BirdNestBlock.BUILT,BirdNestBlock.STAGES).setValue(BirdNestBlock.SPECIES,BirdEggs.Species.DUCK)
+                .setValue(BirdNestBlock.EGGS,1).setValue(BirdNestBlock.HATCH,1);
+        var two=BirdNestBlock.withEggs(one,2);
+        var off=InteractionHand.OFF_HAND;
+        var main=InteractionHand.MAIN_HAND;
+        var eggs=BirdEggs.egg(BirdEggs.Species.DUCK);
+        eggs.setCount(2);
+        first.setItemInHand(off,eggs);
+        try {
+            level.setBlockAndUpdate(pos.below(),Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pos,one);
+            h.assertTrue(one.useItemOn(first.getMainHandItem(),level,first,main,hit)==InteractionResult.PASS,
+                    "empty main hand must leave the nest for the offhand deposit");
+            h.assertTrue(one.useItemOn(eggs,level,first,off,hit).consumesAction(),"offhand deposit accepted");
+            h.assertTrue(level.getBlockState(pos)==two&&eggs.getCount()==1,"one item moved and hatch progress retained");
+            h.assertTrue(one.useItemOn(eggs,level,first,off,hit)==InteractionResult.FAIL,"expired deposit rejected");
+            h.assertTrue(eggs.getCount()==1&&level.getBlockState(pos)==two,"rejected deposit costs nothing");
+            var wrong=BirdEggs.egg(BirdEggs.Species.HERON);
+            first.setItemInHand(main,wrong);
+            h.assertTrue(two.useItemOn(wrong,level,first,main,hit)==InteractionResult.FAIL,"incompatible egg rejected");
+            h.assertTrue(wrong.getCount()==1&&level.getBlockState(pos)==two,"deposit never withdraws");
+            second.setShiftKeyDown(true);
+            h.assertTrue(two.useWithoutItem(level,second,hit).consumesAction(),"take the whole clutch");
+            h.assertTrue(level.getBlockState(pos)==BirdNestBlock.withEggs(one,0),"last egg clears the crack stage");
+            h.assertTrue(second.getInventory().countItem(BirdContent.BIRD_EGG)==2,"one clutch received");
+            first.setItemInHand(main,net.minecraft.world.item.ItemStack.EMPTY);
+            first.setItemInHand(off,net.minecraft.world.item.ItemStack.EMPTY);
+            h.assertTrue(two.useWithoutItem(level,first,hit)==InteractionResult.FAIL,"stale second withdrawal denied");
+            h.assertTrue(first.getInventory().countItem(BirdContent.BIRD_EGG)==0,"no duplicate payout");
+        } finally {
+            level.setBlockAndUpdate(pos,before);
+            level.setBlockAndUpdate(pos.below(),floor);
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void oilbirdBroodSurvivesStaleHarvestAndHatch(GameTestHelper h) {
         var level=h.getLevel();

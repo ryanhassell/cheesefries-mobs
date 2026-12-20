@@ -33,7 +33,7 @@ import org.realisticworldgen.fabric.mob.WithdrawGoal;
 /** R318. THE MOUND-BREAKER: the long-snouted digger that walks the termite mound savanna of R274 at night, tears a
  *  hole in the flank of a mound, licks the termites out of it and moves on.
  *
- *  Everything R318 names is a goal, and every one of them is a SHARED goal of R366 rather than a private copy:
+ *  R366 supplies the shared goals. The pangolin's rest also has a short approach to its own shelter:
  *  <ul>
  *  <li>IT OPENS MOUNDS ({@link OpenMoundGoal}). The hole it makes stays open and the colony rebuilds it over the
  *      following days through {@link TermiteScarBlock}, so a field carries fresh damage, old scars and repairs at
@@ -85,7 +85,7 @@ public final class Pangolin extends PathfinderMob implements Mind.Holder,MobBeha
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.PANGOLIN,random);return mind;}
     private WithdrawGoal curl;
     /** Client only: the moods, eased, so nothing the model draws ever snaps on. */
-    public float alarm,alarmO,curled,curledO,work,workO;
+    public float alarm,alarmO,curled,curledO,work,workO,sleep,sleepO;
     /** Ticks until the next rasp of claws on mound wall, while a breach is being made. */
     private int digIn;
     /** How often the digging is heard: a little longer than the sound itself, so two never overlap. */
@@ -119,7 +119,8 @@ public final class Pangolin extends PathfinderMob implements Mind.Holder,MobBeha
                 ()->WorldgenContent.TERMITE_SCAR.defaultBlockState(),OpenMoundGoal.Style.PANGOLIN,
                 this::licked,org.realisticworldgen.fabric.fauna.TermiteNests::tornBy));
         goalSelector.addGoal(3,new DigBurrowGoal(this,this,this,1.0,()->burrow==null,DigBurrowGoal::earth));
-        wiring.drink(4,.9).rest(4);
+        wiring.drink(4,.9);
+        goalSelector.addGoal(4,new PangolinRestGoal(this));
         goalSelector.addGoal(5,new WaterAvoidingRandomStrollGoal(this,.85,.7F));
         goalSelector.addGoal(6,new LookAtPlayerGoal(this,Player.class,7));
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
@@ -194,11 +195,13 @@ public final class Pangolin extends PathfinderMob implements Mind.Holder,MobBeha
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
-            alarmO=alarm;curledO=curled;workO=work;
+            alarmO=alarm;curledO=curled;workO=work;sleepO=sleep;
             alarm=approach(alarm,mood(ALARMED)?1:0,.09F);
             curled=approach(curled,mood(CURLED)?1:0,.11F);
             boolean working=doing()==MobBehaviour.Doing.DIG||doing()==MobBehaviour.Doing.RAID;
             work=approach(work,working?1:0,.10F);
+            boolean asleep=doing()==MobBehaviour.Doing.SLEEP&&!alarmed()&&!withdrawn();
+            sleep=approach(sleep,asleep?1:0,asleep?.05F:.14F);
             return;
         }
         if(fed>0) fed--;

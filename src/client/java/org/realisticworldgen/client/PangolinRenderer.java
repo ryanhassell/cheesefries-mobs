@@ -28,6 +28,7 @@ public final class PangolinRenderer extends MobRenderer<Pangolin,PangolinRenderS
         state.individual=MobAnimations.individual(entity.getUUID());
         state.curled=Mth.lerp(partialTicks,entity.curledO,entity.curled);
         state.work=Mth.lerp(partialTicks,entity.workO,entity.work);
+        state.sleep=Mth.lerp(partialTicks,entity.sleepO,entity.sleep);
         state.alarm=Mth.lerp(partialTicks,entity.alarmO,entity.alarm);
     }
 }

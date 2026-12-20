@@ -54,6 +54,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | In open ocean | A great whale calf can swim beside its parent and match its pace through a turn. It breaks away for air or food, or when a reef separates them. |
 | By shallow sand, clay or mud | A disturbed upside-down jellyfish steers its last few pulses toward a soft landing. |
 | Near coral | A cuttlefish aims ahead of a swimming fish and snaps its tentacles forward. A fish can escape around the reef. |
+| At a burrow during the day | A pangolin turns around at the entrance and backs inside to sleep facing out. |
 | By a pool at dusk | Two capybaras sharing a dusk bath may turn their ears and take turns purring. This can happen in thermal springs too. |
 | Beside a tree | A calm adult wild boar may turn sideways and rub its shoulder against the trunk. The bark stays intact. |
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |

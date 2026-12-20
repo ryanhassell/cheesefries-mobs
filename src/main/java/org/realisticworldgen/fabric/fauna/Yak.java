@@ -166,6 +166,12 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
     }
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         var held=player.getItemInHand(hand);
+        // Keep vanilla's calf age lock, including its cooldown and item cost, without enabling horse mounting.
+        if(isBaby()&&held.is(Items.GOLDEN_DANDELION)) {
+            if(ownedBySomeoneElse(player)||getLeashHolder() instanceof Player holder&&holder!=player)
+                return InteractionResult.PASS;
+            return super.mobInteract(player,hand);
+        }
         if(isFood(held)) {
             if(!isTamed()) {
                 if(getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
@@ -177,7 +183,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
                 }
                 return InteractionResult.SUCCESS;
             }
-            if(isBaby()||availableToBreed()&&canFallInLove()) {
+            if(canAgeUp()||availableToBreed()&&canFallInLove()) {
                 if(level() instanceof ServerLevel) {
                     held.consume(1,player);
                     if(isBaby())ageUp(60);

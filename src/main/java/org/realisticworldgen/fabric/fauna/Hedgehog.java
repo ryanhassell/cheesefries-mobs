@@ -242,8 +242,21 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         goalSelector.addGoal(1,new RollGoal());
         goalSelector.addGoal(2,new HibernateGoal());
         goalSelector.addGoal(2,new FollowOwnerGoal(this,1.15,5,2) {
-            @Override public boolean canUse() {return isTame()&&!rolled()&&!onShoulder()&&super.canUse();}
-            @Override public boolean canContinueToUse() {return !rolled()&&!onShoulder()&&super.canContinueToUse();}
+            private LivingEntity following;
+            private boolean available(LivingEntity owner) {
+                return isTame()&&!rolled()&&!onShoulder()&&!needsLanding&&owner!=null&&owner.isAlive()
+                        &&owner.level()==level()&&!owner.isSpectator();
+            }
+            @Override public boolean canUse() {
+                var owner=getOwner();
+                if(!available(owner)||!super.canUse()) return false;
+                following=owner;
+                return true;
+            }
+            @Override public boolean canContinueToUse() {
+                return available(following)&&following==getOwner()&&super.canContinueToUse();
+            }
+            @Override public void stop() {following=null;super.stop();}
         });
         goalSelector.addGoal(3,new SnuffleGoal());
         goalSelector.addGoal(4,new WanderGoal());
