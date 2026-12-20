@@ -5,6 +5,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +26,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.FollowLeaderGoal;
@@ -34,6 +38,7 @@ import org.realisticworldgen.fabric.mob.MigrateRouteGoal;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.Minds;
+import org.realisticworldgen.fabric.mob.NeedGoals;
 import org.realisticworldgen.fabric.mob.ScatterGoal;
 import org.realisticworldgen.fabric.season.Seasons;
 
@@ -57,8 +62,8 @@ import org.realisticworldgen.fabric.season.Seasons;
  *
  *  THE RENDER CONTRACT: {@link Work}, {@link #individual()}, {@link #plungeTicks()}; the client half is {@code WildebeestRenderState}. */
 public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,FollowLeaderGoal.Follower {
-    /** The states of the page (9): idle, walk, canter, gallop, graze, mill, plunge, swim, bolt, sleep. New values go on the END. */
-    public enum Work {IDLE,WALK,CANTER,GALLOP,GRAZE,MILL,PLUNGE,SWIM,BOLT,SLEEP}
+    /** Synced as an ordinal. New values go on the end. */
+    public enum Work {IDLE,WALK,CANTER,GALLOP,GRAZE,MILL,PLUNGE,SWIM,BOLT,SLEEP,DRINK}
     public enum Voice {GNU,SNORT,CALF_BLEAT,SPLASH_RUSH}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Wildebeest.class,EntityDataSerializers.BYTE);
@@ -99,6 +104,10 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     private final MotherLink<Wildebeest> family=new MotherLink<>(Wildebeest.class);
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
+    private WrappedGoal drinkGoal,forageGoal;
+    private int arrived=-1;
+    private Work lastDip=Work.IDLE;
+    private float dip,dipO;
 
     public Wildebeest(EntityType<? extends Wildebeest> type,Level level) {
         super(type,level);
@@ -128,6 +137,10 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
         goalSelector.addGoal(3,crossing);
         goalSelector.addGoal(4,new FollowMotherGoal(this,this::motherOf,7,3.5,1.0,1.4));
         wiring.drink(5,WALK).forage(6,WALK,Minds.GRAZE).rest(7);
+        for(var entry:goalSelector.getAvailableGoals()) {
+            if(entry.getGoal() instanceof NeedGoals.Drink)drinkGoal=entry;
+            if(entry.getGoal() instanceof NeedGoals.Forage)forageGoal=entry;
+        }
         goalSelector.addGoal(8,follow);
         goalSelector.addGoal(9,route);
     }
@@ -181,7 +194,10 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     @Override public boolean alarmed() {return alarm>0;}
     @Override public LivingEntity leader() {return follow==null?null:follow.leader();}
 
-    @Override public void setDoing(MobBehaviour.Doing doing) {this.doing=doing;}
+    @Override public void setDoing(MobBehaviour.Doing doing) {
+        this.doing=doing;
+        if(doing==MobBehaviour.Doing.BROWSE)arrived=tickCount;
+    }
     @Override public MobBehaviour.Doing doing() {return doing;}
     @Override public void setDoingPhase(float phase) {doingPhase=phase;}
     /** Where this animal's route runs, for a command, a test or a report that wants to draw one. */
@@ -213,17 +229,61 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
         return Work.IDLE;
     }
 
+    static Work atTarget(boolean drink,boolean forage,BlockState target) {
+        if(drink)return target.is(Blocks.WATER)?Work.DRINK:Work.IDLE;
+        return forage&&Minds.GRAZE.test(target)?Work.GRAZE:Work.IDLE;
+    }
+
+    /** Drink and Forage both report BROWSE at arrival. Use that tick's actual look point.
+     * Being near water, walking to it or having just been pushed away isn't enough. */
+    Work bankWork(Work base) {
+        if(base!=Work.IDLE||doing!=MobBehaviour.Doing.BROWSE||arrived!=tickCount||alarmed()||hurtTime>0
+                ||!onGround()||isInWater()||isInLava()||isOnFire()||isPassenger()||isVehicle()
+                ||!navigation.isDone()||!getLookControl().isLookingAtTarget())return base;
+        var aim=getLookControl().getWantedPosition();
+        var pos=BlockPos.containing(aim);
+        if(!level().isLoaded(pos))return base;
+        var action=atTarget(drinkGoal!=null&&drinkGoal.isRunning(),forageGoal!=null&&forageGoal.isRunning(),
+                level().getBlockState(pos));
+        if(action==Work.IDLE)return base;
+        var above=pos.above();
+        if(!level().getBlockState(above).getCollisionShape(level(),above).isEmpty()
+                ||!level().getFluidState(above).isEmpty())return base;
+        var offset=aim.subtract(position());
+        if(offset.y< -1.05||offset.y>.6||offset.horizontalDistanceSqr()>2.7*2.7)return base;
+        for(var p:BlockPos.betweenClosed(blockPosition(),new BlockPos(pos.getX(),getBlockY(),pos.getZ()))) {
+            if(!level().isLoaded(p)||!level().getBlockState(p).getCollisionShape(level(),p).isEmpty())return base;
+        }
+        if(offset.horizontalDistanceSqr()>.04) {
+            float target=(float)(Mth.atan2(-offset.x,offset.z)*Mth.RAD_TO_DEG);
+            float turn=Mth.approachDegrees(getYRot(),target,10);
+            setYRot(turn);
+            setYBodyRot(turn);
+            if(Math.abs(Mth.wrapDegrees(target-turn))>12)return base;
+        }
+        return action;
+    }
+    public float dip(float partial) {return Mth.lerp(partial,dipO,dip);}
+    public Work lastDip() {return lastDip;}
+    void tickDip(Work pose) {
+        boolean down=pose==Work.DRINK||pose==Work.GRAZE;
+        if(down)lastDip=pose;
+        dipO=dip;
+        if(down||pose==Work.IDLE)dip=Mth.approach(dip,down?1:0,down?.07F:.1F);
+        else dip=dipO=0;
+    }
+
     @Override public void aiStep() {
         super.aiStep();
         // the plunge's own clock runs on both sides from the synced state, so the client's model reads the same phase
         plungeTicks=work()==Work.PLUNGE?Math.min(PLUNGE_TICKS-1,plungeTicks+1):0;
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {tickDip(work());return;}
         if(alarm>0) alarm--;
         double speed=getDeltaMovement().horizontalDistance();
         if(speed>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
         boolean bolting=scatter!=null&&scatter.running()||alarm>0&&speed>.1;
         Work previous=work();
-        setWork(workFor(plunging,(isInWater()||crossing.swimming())&&!plunging,milling,bolting,doing,speed));
+        setWork(bankWork(workFor(plunging,(isInWater()||crossing.swimming())&&!plunging,milling,bolting,doing,speed)));
         if(quietTicks>0) quietTicks--;
         if(work()==Work.BOLT&&previous!=Work.BOLT&&quietTicks==0&&!isBaby()) {
             voice(Voice.SNORT);

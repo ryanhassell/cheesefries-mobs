@@ -22,8 +22,7 @@ import java.util.function.BooleanSupplier;
  *  trip down.
  *
  *  <h2>What it costs</h2>
- *  One trunk search, on a cooldown, and only when the animal has no trunk already. After that it is two block reads a
- *  tick: is there still bark beside me, and am I there yet. */
+ *  The trunk search runs on a cooldown. During a climb only the chosen column needs checking. */
 public final class ClimbTrunkGoal extends Goal {
     /** How far it will go looking for a tree, how often it looks, and how tall a trunk it will follow. */
     public static final int RANGE=12,THINK_EVERY=40,TALLEST=30;
@@ -56,21 +55,25 @@ public final class ClimbTrunkGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()||!wants.getAsBoolean()) return false;
+        if(mob.level().isClientSide()||!mob.isAlive()||mob.isPassenger()||!wants.getAsBoolean()) return false;
         if(--think>0) return false;
         think=THINK_EVERY;
         // Already up a tree: nothing to do. The height is measured against the trunk it is on rather than against the
         // world, because "high up" in a valley is not a y coordinate.
         var found=Trees.trunkSpot(mob,RANGE,2);
-        if(found==null) return false;
+        if(found==null||!mob.level().isLoaded(found)) return false;
         trunk=found;
         perch=Trees.topOfTrunk(mob.level(),found,TALLEST).below(BELOW_TOP);
         // A stump is not a tree. Three logs is the least that is worth the climb.
         return perch.getY()-found.getY()>=2||perch.getY()-mob.blockPosition().getY()>=3;
     }
     @Override public boolean canContinueToUse() {
-        return wants.getAsBoolean()&&trunk!=null&&perch!=null&&spent<PATIENCE
-                &&mob.blockPosition().getY()<perch.getY();
+        if(trunk==null||perch==null||!trunk.equals(climber.onTrunk())||spent>=PATIENCE
+                ||!mob.isAlive()||mob.isPassenger()||!wants.getAsBoolean()) return false;
+        var at=mob.blockPosition();
+        return at.getY()<perch.getY()&&at.getY()>=trunk.getY()-RANGE
+                &&Math.abs(at.getX()-trunk.getX())<=RANGE+2&&Math.abs(at.getZ()-trunk.getZ())<=RANGE+2
+                &&mob.level().isLoaded(trunk)&&Trees.barkAt(mob.level(),trunk)&&Trees.barkAt(mob.level(),perch);
     }
     @Override public void start() {
         spent=0;
@@ -79,16 +82,26 @@ public final class ClimbTrunkGoal extends Goal {
         busy.setDoing(MobBehaviour.Doing.CLIMB);
     }
     @Override public void stop() {
+        if(trunk==null) return;
+        // Only an actual arrival leaves this tree as a launch point for the next glide.
+        var at=mob.blockPosition();
+        if(trunk.equals(climber.onTrunk())&&(at.getY()<perch.getY()||at.getY()>perch.getY()+BELOW_TOP
+                ||!mob.level().isLoaded(trunk)||!touchingBark(at)))
+            climber.onTrunk(null);
+        trunk=null;perch=null;
         climber.climbing(false);
+        climber.headDown(false);
         busy.setDoing(MobBehaviour.Doing.IDLE);
+        busy.setDoingPhase(0);
         mob.getNavigation().stop();
         spent=0;
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void tick() {
+        // A teleport, ride or stay command may happen between selector checks.
+        if(!canContinueToUse()) {stop();return;}
         spent++;
-        if(trunk==null||perch==null) return;
         var at=mob.blockPosition();
         // THE APPROACH. Off the tree, this is an ordinary walk to its foot -- a glider on the ground is a glider in
         // trouble and it crosses open ground quickly.
@@ -114,11 +127,10 @@ public final class ClimbTrunkGoal extends Goal {
         mob.getLookControl().setLookAt(trunk.getX()+.5,at.getY()+2,trunk.getZ()+.5);
     }
 
-    /** Bark on any of the four sides, or under a hand: what "holding on" means. */
+    /** Only contact with the selected column can supply the pull toward that trunk. */
     private boolean touchingBark(BlockPos at) {
-        var level=mob.level();
-        for(var way:net.minecraft.core.Direction.Plane.HORIZONTAL)
-            if(Trees.barkAt(level,at.relative(way))||Trees.barkAt(level,at.above().relative(way))) return true;
-        return false;
+        if(Math.abs(at.getX()-trunk.getX())+Math.abs(at.getZ()-trunk.getZ())!=1) return false;
+        var hand=new BlockPos(trunk.getX(),at.getY(),trunk.getZ());
+        return Trees.barkAt(mob.level(),hand)||Trees.barkAt(mob.level(),hand.above());
     }
 }

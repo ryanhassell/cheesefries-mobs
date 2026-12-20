@@ -2,7 +2,9 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -68,6 +70,32 @@ public class HedgehogCompanionGameTests {
         helper.assertTrue(hog.isAlive()&&hog.shouldBeSaved()&&!hog.onShoulder()&&!hog.isOrderedToSit()&&!hog.noPhysics&&hog.isPickable(),
                 "released hedgehog remains a normal persistent entity");
         helper.assertTrue(Math.abs(hog.getY()-floorY)<.001&&hog.level().noCollision(hog),"clear landing on the floor");
+    }
+
+    @GameTest
+    public void ownerUsesOffhandLeadAndNamedTagBeforePickup(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.snapTo(at);
+        for(var mode:List.of(GameType.SURVIVAL,GameType.CREATIVE)) {
+            owner.setGameMode(mode);
+            for(var item:List.of(Items.LEAD,Items.NAME_TAG)) {
+                var hog=add(helper,at.add(1,0,0));
+                hog.tame(owner);
+                var stack=new ItemStack(item,2);
+                if(item==Items.NAME_TAG) stack.set(DataComponents.CUSTOM_NAME,Component.literal("Bramble"));
+                owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+                owner.setItemInHand(OFF_HAND,stack);
+                helper.assertFalse(owner.interactOn(hog,MAIN_HAND,Vec3.ZERO).consumesAction(),"yield to "+item);
+                helper.assertTrue(owner.interactOn(hog,OFF_HAND,Vec3.ZERO).consumesAction(),"offhand "+item);
+                boolean used=item==Items.LEAD?hog.getLeashHolder()==owner
+                        :hog.hasCustomName()&&hog.getCustomName().getString().equals("Bramble");
+                helper.assertTrue(used&&!hog.onShoulder()&&owner.getOffhandItem().getCount()==(mode==GameType.CREATIVE?2:1),
+                        "one interaction with correct cost for "+mode+" "+item);
+                hog.discard();
+            }
+        }
+        helper.succeed();
     }
 
     @GameTest

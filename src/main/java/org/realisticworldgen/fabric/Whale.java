@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric;
 
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -27,6 +29,7 @@ import org.realisticworldgen.fabric.mob.BlowGoal;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.RideParentGoal;
 import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
 
 /** R319. The great whale, and the thing it leaves when it dies.
@@ -60,7 +63,7 @@ import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
  *  <h2>Cheap</h2>
  *  The route samples the sea every few seconds. The breath has one box query per dive,
  *  and the spout is client-side particles near a player. */
-public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises {
+public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,RideParentGoal.Young {
     /** Everything the animal can be caught doing, which is also the list of animation states R334 asks for. */
     public enum Work {CRUISE,SOUND,RISE,BLOW,ROLL,BREACH,LUNGE,BUBBLES}
     private final WhaleBubbleCurtain curtain=new WhaleBubbleCurtain();
@@ -101,6 +104,12 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises 
 
     private BlowGoal breath;
     private WhaleRouteGoal route;
+    // WildlifeCourtship supplies the actual parent's UUID on birth. The calf
+    // swims under its own power and never mounts or steers the adult.
+    private UUID escort;
+    @Override public UUID parent() {return escort;}
+    @Override public void setParent(UUID id) {escort=id;}
+    boolean displaying() {return rollFor>0||breachFor>0;}
     /** SF2-40: what the lunge works when no baitball is worth it: a patch of krill (3+ swarms within 8). */
     public static final org.realisticworldgen.fabric.mob.LungeGoal.Finder KRILL_QUARRY=org.realisticworldgen.fabric.fauna.KrillQuarry::find;
     /** R349. The lunge through a baitball. */
@@ -172,7 +181,8 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises 
         // R433: a mind, and the one thing it moves off from: orcas it hears coming.
         Minds.wire(this,mind(),goalSelector).wary(1,1.2,Minds.AWAY_IN_WATER);
         route=new WhaleRouteGoal(this,1.0);
-        goalSelector.addGoal(2,route);
+        goalSelector.addGoal(2,new WhaleCalfGoal(this));
+        goalSelector.addGoal(3,route);
         goalSelector.addGoal(6,new RandomSwimmingGoal(this,1.0,40));
     }
     @Override public BlowGoal blowGoal() {return breath;}
@@ -377,6 +387,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises 
         super.ageBoundaryReached();
         // The constructor picks a random lifetime for wild adults only.
         if(isBaby()) livedTicks=0;
+        else escort=null;
     }
 
     /** A calf is about half the animal and swims beside its mother. */
@@ -386,6 +397,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises 
     }
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+        if(isBaby()&&escort!=null) output.store("WhaleParent",UUIDUtil.CODEC,escort);
         output.putLong("WhaleAge",livedTicks);
         output.putLong("Lifespan",lifespan);
         mind().save(output);
@@ -398,6 +410,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises 
         if(legacy&&getAge()>0) setAge(0);
         livedTicks=legacy&&!isBaby()?Math.max(0,input.getLongOr("Age",0L)):input.getLongOr("WhaleAge",0L);
         lifespan=input.getLongOr("Lifespan",OLD_AGE+OLD_AGE_SPREAD/2);
+        escort=isBaby()?input.read("WhaleParent",UUIDUtil.CODEC).orElse(null):null;
         mind().load(input);
         rollFor=0;breachFor=0;
     }

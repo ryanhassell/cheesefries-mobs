@@ -15,6 +15,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 
 /** R304, R366. STRIPPING A BERRY BUSH, IN LATE SEASON.
  *
@@ -46,6 +48,9 @@ public final class StripBerriesGoal extends Goal {
     private int look,timer,stripped,walking;
     /** How long it will walk at one bush it cannot reach before it gives the patch up. */
     public static final int WALK_LIMIT=200;
+    // A search is spaced in selector calls. Allow another search even at one call per three ticks.
+    private static final int RETRY_TICKS=4*LOOK_EVERY;
+    private final Map<BlockPos,Integer> retryAt=new HashMap<>();
 
     public StripBerriesGoal(PathfinderMob mob,MobBehaviour.Busy busy,double speed,
                             java.util.function.BooleanSupplier wants,java.util.function.IntConsumer ate) {
@@ -68,15 +73,18 @@ public final class StripBerriesGoal extends Goal {
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {timer=0;stripped=0;walking=0;busy.setDoing(MobBehaviour.Doing.BROWSE);}
-    @Override public void stop() {bush=null;busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();}
+    @Override public void stop() {
+        if(bush!=null&&walking>=WALK_LIMIT) retryAt.put(bush,mob.tickCount+RETRY_TICKS);
+        bush=null;busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();
+    }
 
     @Override public void tick() {
         if(bush==null) return;
         var level=(ServerLevel)mob.level();
         mob.getLookControl().setLookAt(bush.getX()+.5,bush.getY()+.5,bush.getZ()+.5);
         if(!mob.blockPosition().closerThan(bush,REACH)) {
-            walking++;
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(bush.getX()+.5,bush.getY(),bush.getZ()+.5,speed);
+            if(walking++%10==0&&mob.getNavigation().isDone())
+                mob.getNavigation().moveTo(bush.getX()+.5,bush.getY(),bush.getZ()+.5,speed);
             return;
         }
         mob.getNavigation().stop();
@@ -117,6 +125,7 @@ public final class StripBerriesGoal extends Goal {
     }
 
     private BlockPos find(ServerLevel level) {
+        retryAt.values().removeIf(tick->mob.tickCount>=tick);
         var from=mob.blockPosition();
         if(level.hasChunkAt(from)&&ripe(level.getBlockState(from))&&mayPick(level,from)&&clearBite(level,from)) return from;
         var cursor=new BlockPos.MutableBlockPos();
@@ -126,8 +135,11 @@ public final class StripBerriesGoal extends Goal {
                 if(!level.hasChunk((from.getX()+dx)>>4,(from.getZ()+dz)>>4)) continue;
                 for(int dy=-3;dy<=3;dy++) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                    if(ripe(level.getBlockState(cursor))&&mayPick(level,cursor)
-                            &&(!from.closerThan(cursor,REACH)||clearBite(level,cursor))) return cursor.immutable();
+                    if(!ripe(level.getBlockState(cursor))) continue;
+                    // A failed walk need not prevent a bite if the animal got close by another route.
+                    boolean close=from.closerThan(cursor,REACH);
+                    if(!close&&retryAt.containsKey(cursor)) continue;
+                    if(mayPick(level,cursor)&&(!close||clearBite(level,cursor))) return cursor.immutable();
                 }
             }
         }

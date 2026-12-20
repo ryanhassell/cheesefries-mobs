@@ -13,6 +13,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -167,10 +168,13 @@ public final class SugarGlider extends TamableAnimal
     private float hour() {return Year.withinDay(level().getDefaultClockTime());}
     /** NOCTURNAL: awake from dusk to just before dawn, and asleep through the whole of the day. */
     public boolean awake() {float at=hour();return at>=WAKES&&at<SLEEPS;}
-    private boolean sleepy() {return !awake()&&!isPassenger();}
+    private boolean freeToMove() {
+        return isAlive()&&!isOrderedToSit()&&!onShoulder()&&!needsLanding&&!isPassenger();
+    }
+    private boolean sleepy() {return !awake()&&freeToMove();}
     private boolean feeding() {return awake()&&fed<HUNGRY&&alarmed<=0;}
     /** It goes up when it is awake and has a reason: it is hungry, or it simply is not in a tree and night has come. */
-    private boolean wantsToBeUp() {return awake()&&alarmed<=0&&!isPassenger()&&(fed<HUNGRY||onGround());}
+    private boolean wantsToBeUp() {return awake()&&alarmed<=0&&freeToMove()&&(fed<HUNGRY||onGround());}
     /** R313. It will not be in the air while an owl is up, which is the whole point of the alarm. */
     private boolean willingToGlide() {return awake()&&alarmed<=0&&!isPassenger()&&!isBaby();}
     private boolean willingToRide() {
@@ -238,9 +242,16 @@ public final class SugarGlider extends TamableAnimal
         if(!isOwnedBy(owner)||!willingToRide()||parrotOnSide(owner)||HedgehogShoulder.occupied(owner,leftShoulder())) return false;
         getNavigation().stop();
         setDoing(MobBehaviour.Doing.IDLE);
+        clearTreePose();
         setFlag(SHOULDER,true);
         followShoulder(owner);
         return true;
+    }
+    private void clearTreePose() {
+        setDoingPhase(0);
+        climbing(false);
+        headDown(false);
+        setFlag(ASLEEP,false);
     }
     private void followShoulder(Player owner) {
         setPos(shoulderOf(owner,1));
@@ -504,6 +515,8 @@ public final class SugarGlider extends TamableAnimal
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        if(doing()==MobBehaviour.Doing.CLIMB||doing()==MobBehaviour.Doing.SLEEP) setDoing(MobBehaviour.Doing.IDLE);
+        clearTreePose();
         setFlag(SHOULDER,false);
         needsLanding=isTame()&&input.getBooleanOr("WasCarried",false);
         fed=input.getFloatOr("Fed",.6F);
@@ -512,6 +525,11 @@ public final class SugarGlider extends TamableAnimal
         pollinations=input.getIntOr("Pollinations",0);
         den=get(input,"Den");trunk=get(input,"Trunk");pollenFrom=get(input,"Pollen");
         setFlag(POLLEN,pollenFrom!=null);
+    }
+    @Override public void restoreFrom(Entity old) {
+        super.restoreFrom(old);
+        // The same coordinates in another dimension do not point at the home tree.
+        if(old.level()!=level()) {den=null;trunk=null;}
     }
     private static void put(ValueOutput output,String name,BlockPos pos) {
         if(pos==null) return;

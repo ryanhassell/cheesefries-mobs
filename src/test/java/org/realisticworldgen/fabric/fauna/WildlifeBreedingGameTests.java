@@ -917,6 +917,10 @@ public class WildlifeBreedingGameTests {
                 var children=level.getEntitiesOfClass(Entity.class,new AABB(pos,pos).inflate(2),e->e.getType()==type);
                 helper.assertTrue(children.size()==1,id+" one newborn");
                 var child=children.getFirst();
+                if(child instanceof org.realisticworldgen.fabric.Whale calf) {
+                    helper.assertTrue(first.getUUID().equals(calf.parent()),"whale remembers its birth parent");
+                    helper.assertFalse(calf.isPassenger(),"the calf swims independently");
+                }
                 if(child instanceof TamableAnimal newborn)
                     helper.assertTrue(newborn.isTame()&&newborn.isOwnedBy(player),id+" inherits the shared owner");
                 if(child instanceof AgeableMob young) helper.assertTrue(young.isBaby(),id+" born young");

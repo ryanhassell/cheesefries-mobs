@@ -86,6 +86,42 @@ public class BearBerryGameTests {
     }
 
     @GameTest
+    public void unreachableBerriesDoNotBlockTheNextBush(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,2,3));
+        var high=at.west().above(3);
+        var low=at.east();
+        var full=Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,3);
+        for(var pos:List.of(at,high,low)) level.setBlockAndUpdate(pos.below(),Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(high,full);
+        var bear=BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND);
+        bear.snapTo(Vec3.atBottomCenterOf(at));
+        int[] fruit={0};
+        var goal=new StripBerriesGoal(bear,bear,1,()->true,age->fruit[0]+=age);
+        helper.assertTrue(goal.canUse(),"fruit on the ledge");
+        goal.start();
+        for(int i=0;i<StripBerriesGoal.WALK_LIMIT;i++) {
+            bear.tickCount++;
+            goal.tick();
+        }
+        helper.assertFalse(goal.canContinueToUse()||fruit[0]!=0,"failed approach earns nothing");
+        goal.stop();
+        level.setBlockAndUpdate(low,full);
+        boolean found=false;
+        for(int i=0;i<StripBerriesGoal.LOOK_EVERY&&!found;i++) {
+            bear.tickCount+=3;
+            found=goal.canUse();
+        }
+        helper.assertTrue(found,"other fruit available on the next search");
+        goal.start();
+        for(int i=0;i<StripBerriesGoal.STRIP_TICKS;i++) goal.tick();
+        helper.assertTrue(fruit[0]==3&&level.getBlockState(high)==full
+                &&level.getBlockState(low)==full.setValue(SweetBerryBushBlock.AGE,1),"only reachable berries eaten");
+        goal.stop();
+        helper.succeed();
+    }
+
+    @GameTest
     public void aNewStoneCornerProtectsTheFruit(GameTestHelper helper) {
         var level=helper.getLevel();
         var pos=helper.absolutePos(new BlockPos(3,3,3));

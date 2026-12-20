@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric.fauna;
 import org.realisticworldgen.fabric.WildlifeSounds;
 import org.realisticworldgen.fabric.HedgehogShoulder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -592,7 +593,10 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             return InteractionResult.SUCCESS;
         }
         if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND) return super.mobInteract(player,hand);
-        if(isFood(player.getOffhandItem())||!HedgehogShoulder.canCarry(this,player)) return InteractionResult.PASS;
+        // Let the owner's offhand feed, leash or name the pet before an empty-hand pickup.
+        var off=player.getOffhandItem();
+        if(isFood(off)||off.is(Items.LEAD)&&canBeLeashed()||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME)
+                ||!HedgehogShoulder.canCarry(this,player)) return InteractionResult.PASS;
         if(!level().isClientSide()) {
             if(HedgehogShoulder.occupied(player,false)) return InteractionResult.PASS;
             stopGroundActivity();

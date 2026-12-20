@@ -28,6 +28,59 @@ import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
 /** Exercises real water, movement and collision checks on the server. */
 public class CetaceanGameTests {
     @GameTest
+    public void whaleCalfKeepsItsParentAndStopsAtReefs(GameTestHelper h) {
+        var level=h.getLevel();
+        // Keep both swimmers and all the guard's water samples inside one tracked chunk.
+        var origin=h.absolutePos(new BlockPos(3,124,3));
+        var at=new BlockPos((origin.getX()&~15)+3,origin.getY(),(origin.getZ()&~15)+8);
+        var pool=BlockPos.betweenClosed(at.offset(-2,-2,-6),at.offset(11,5,5));
+        var parent=GreatWhales.WHALE.create(level,EntitySpawnReason.COMMAND);
+        var newborn=GreatWhales.WHALE.create(level,EntitySpawnReason.BREEDING);
+        newborn.setAge(-24000);
+        newborn.setParent(parent.getUUID());
+        var calf=GreatWhales.WHALE.create(level,EntitySpawnReason.LOAD);
+        reload(calf,save(newborn));
+        h.assertTrue(calf.isBaby()&&parent.getUUID().equals(calf.parent()),"saved escort link");
+        var side=at.offset(8,1,-3);
+        try {
+            for(var p:pool) level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            for(var w:new Whale[]{parent,calf}) {
+                var pos=Vec3.atBottomCenterOf(w==parent?at:side);
+                w.setNoAi(true);
+                w.snapTo(pos);
+                h.assertTrue(level.addFreshEntity(w),"swimmer tracked");
+                w.tick();
+                w.tick();
+                w.snapTo(pos);
+                w.setNoAi(false);
+                w.yBodyRot=w.yBodyRotO=0;
+                w.setDeltaMovement(0,0,.105);
+                h.assertTrue(w.isUnderWater()&&w.isInWater(),"submerged swimmer");
+            }
+            var goal=calf.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(WhaleCalfGoal.class::isInstance).map(WhaleCalfGoal.class::cast).findFirst().orElseThrow();
+            h.assertTrue(goal.canUse(),"clear crossing beside the saved parent");
+            goal.start();
+            goal.tick();
+            var swim=calf.getMoveControl();
+            h.assertTrue(swim.getWantedZ()>calf.getZ()+1,"calf makes forward progress");
+            for(int z=-3;z<=0;z++) for(int y=0;y<=3;y++)
+                level.setBlock(at.offset(4,y,z),Blocks.STONE.defaultBlockState(),18);
+            goal.tick();
+            h.assertFalse(goal.canContinueToUse(),"reef separates the pair");
+            h.assertTrue(swim.getWantedZ()==calf.getZ(),"stale swim order cancelled");
+            h.assertTrue(parent.getUUID().equals(calf.parent()),"separation preserves the parent");
+            calf.setAge(0);
+            h.assertTrue(calf.parent()==null,"independent at adulthood");
+        } finally {
+            calf.discard();
+            parent.discard();
+            for(var p:pool) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void whalesTurnOffShoalsAndAvoidIce(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(3,3,3)).above(35);

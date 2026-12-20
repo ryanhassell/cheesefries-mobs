@@ -125,7 +125,7 @@ public final class WildebeestModel extends EntityModel<WildebeestRenderState> {
         k=calf?YOUNG_SCALE:1F;
         neckRest=calf?-20F:10F;headRest=calf?45F:22F;
         neckLo=calf?-30F:-15F;neckHi=calf?30F:45F;headLo=calf?25F:15F;headHi=calf?60F:55F;
-        legLen=calf?12F:11F;hipY=calf?2F:3F;hipZ=calf?-7F:-8F;hindZ=calf?8F:14.5F;
+        legLen=calf?12F:11F;hipY=calf?2F:3F;hipZ=calf?-7F:-8F;hindZ=calf?8F:12.75F;
     }
 
     private static boolean has(ModelPart at,String name) {return find(at,name)!=null;}
@@ -178,6 +178,15 @@ public final class WildebeestModel extends EntityModel<WildebeestRenderState> {
         return v;
     }
 
+    /** Turn the forward hoof out of the muzzle's path. Offset each upper pivot so the
+     * lowest corner of its tilted 3-wide leg still meets the ground. */
+    private void hoof(ModelPart part,float pitch,float outward,float c,float s,float reach) {
+        part.yRot=-outward;
+        float cy=(float)Math.cos(outward),cx=(float)Math.cos(pitch),sx=sin(pitch);
+        float down=legLen*(c*cx-s*cy*sx)+1.5F*(s*sin(outward)+Math.abs(c*sx+s*cy*cx));
+        part.y+=(reach-down)/c;
+    }
+
     @Override public void setupAnim(WildebeestRenderState state) {
         super.setupAnim(state);
         float age=state.ageInTicks,own=state.individual;
@@ -185,7 +194,7 @@ public final class WildebeestModel extends EntityModel<WildebeestRenderState> {
         float t=0F;
         boolean wag=false;
         float earLAdd=0F,earRAdd=0F,tailZAdd=0F;
-        float rigZAdd=0F,rigYaw=0F;
+        float rigZAdd=0F,rigYaw=0F,lower=0F;
         float tuftX=0F,tuftY=0F,tuftZ=0F;
         float[] v;
         switch(state.pose) {
@@ -213,18 +222,6 @@ public final class WildebeestModel extends EntityModel<WildebeestRenderState> {
                 } else if(ph<.92F) v=swimShape((ph-.7F)/.22F*(float)Math.PI*4F);
                 else v=lerp(swimShape(0F),gallop(0F),smooth((ph-.92F)/.08F));
             }
-            case GRAZE -> {
-                t=tau(age,60,own);
-                // the front dipped about the hind feet (the adult 6 degrees, the calf 4); the fore feet spread (one forward, one back) so both stay planted
-                float th=(float)Math.toRadians(calf?4:6);
-                float c=(float)Math.cos(th),s=(float)Math.sin(th);
-                float fy=14F,fz=hindZ;
-                float dy=fy-(fy*c-fz*s),dz=fz-(fy*s+fz*c);
-                float hip=24F-(RIG_Y+dy+(hipY*c-hipZ*s));
-                float al=(float)Math.acos(Math.min(1F,(hip-.8F)/legLen));
-                v=new float[]{dy,th,0F,0F,(calf?35F:28F)+sin(t*2F)*1F,sin(t)*.05F,-al-th,al-th,-th,-th,(calf?0F:-7F)+2F*sin(t*4F),sin(t)*4F,0F};
-                rigZAdd=dz*k;
-            }
             case MILL -> {
                 t=tau(age,70,own);
                 float ph=(age/70F+own)%1F;
@@ -251,6 +248,35 @@ public final class WildebeestModel extends EntityModel<WildebeestRenderState> {
                 tailZAdd=sin(t*3F)*.1F;
                 earLAdd=-.35F*flick;earRAdd=.35F*toss;
                 tuftX=sin(t*3F-1.1F)*.28F;
+                if(state.pose==WildebeestRenderState.Pose.GRAZE||state.pose==WildebeestRenderState.Pose.DRINK) {
+                    boolean drink=state.pose==WildebeestRenderState.Pose.DRINK;
+                    lower=smooth(state.dip);
+                    // The calf's layer already scales its rig. Pivot about the hind hips and
+                    // compensate for the outer corners of the two spreading forehooves.
+                    float th=(float)Math.toRadians(calf?17:6)*lower;
+                    float c=(float)Math.cos(th),s=sin(th),back=calf?2:4;
+                    float dy=back-(back*c-hindZ*s);
+                    rigZAdd=hindZ-(back*s+hindZ*c);
+                    float reach=24F-(RIG_Y+dy+hipY*c-hipZ*s);
+                    float spread=(float)Math.acos(Math.min(1,reach/legLen))+.14F*lower;
+                    float out=(calf?.87F:.57F)*lower;
+                    float brace=calf?.56F*lower:Math.min(1F,1.5F*(float)Math.sqrt(lower));
+                    fl.x+=brace;fr.x-=brace;
+                    hoof(fl,-spread-th,out,c,s,reach);
+                    hoof(fr,spread-th,out,c,s,reach);
+                    v[0]=dy/k;v[1]=th;v[2]*=1-lower;
+                    v[6]=-spread-th;v[7]=spread-th;v[8]=v[9]=-th;
+                    // A steady reach with a short swallow at the bank. On grass, sweep side to side.
+                    float beat=tau(age,drink?26:54,own);
+                    float swallow=drink?(float)Math.pow(Math.max(0,sin(beat)),4):0;
+                    float bend=(calf?50:28)+(drink?-(calf?28:17)*swallow:sin(2*beat));
+                    v[4]+=(bend-v[4])*lower;
+                    v[5]*=1-lower;
+                    v[10]+=((calf?2:-5)+(drink?-(calf?15:7)*swallow:2*sin(4*beat))-v[10])*lower;
+                    v[11]+=((drink?1:4)*sin(beat)-v[11])*lower;
+                    earLAdd+=.22F*lower*swallow;
+                    tailZAdd+=.12F*lower*sin(beat);
+                }
             }
         }
         rig.y=rigY+v[0]*k;rig.z=rigZ+rigZAdd;rig.xRot=v[1];rig.yRot=rigYaw;
@@ -268,7 +294,7 @@ public final class WildebeestModel extends EntityModel<WildebeestRenderState> {
         if(!calf) {
             fore.xScale=1.08F; fore.yScale=1.06F; fore.zScale=1.01F; fore.xRot+=.070F;
             hind.xScale=1.08F; hind.yScale=1.10F; hind.zScale=.88F; hind.xRot+=.052F;
-            hl.z=hr.z=12.75F;
+            hl.z=hr.z=hindZ;
             var hump=fore.getChild("hump");
             hump.xScale=1.07F; hump.yScale=1.11F; hump.zScale=1.01F;
             hump.xRot+=.052F; hump.y+=.5F;
@@ -279,6 +305,8 @@ public final class WildebeestModel extends EntityModel<WildebeestRenderState> {
             nose.xScale=.88F; nose.yScale=.8F;
             var beard=head.getChild("beard");
             beard.xScale=1.55F; beard.yScale=1.19F; beard.zScale=.9F; beard.xRot-=.105F;
+            if(state.pose==WildebeestRenderState.Pose.IDLE||state.pose==WildebeestRenderState.Pose.DRINK
+                    ||state.pose==WildebeestRenderState.Pose.GRAZE)beard.xRot+=.36F*lower-.20F*(1-lower);
             var boss=head.getChild("boss");
             boss.xScale=1.18F; boss.yScale=.76F; boss.zScale=1.38F; boss.y-=.8F;
             var left=boss.getChild("horn_l");

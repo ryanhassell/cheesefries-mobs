@@ -59,26 +59,38 @@ public final class ColonyDenGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()||!sleepy.getAsBoolean()||mob.isPassenger()) return false;
-        if(--think>0) return keeps.kept()!=null;
+        if(mob.level().isClientSide()||!mob.isAlive()||!sleepy.getAsBoolean()||mob.isPassenger()) return false;
+        if(keeps.kept()!=null) return reachable(keeps.kept());
+        if(--think>0) return false;
         think=THINK_EVERY;
-        if(keeps.kept()==null) keeps.keep(findDen());
-        return keeps.kept()!=null;
+        var den=findDen();
+        if(!reachable(den)) return false;
+        keeps.keep(den);
+        return true;
     }
-    @Override public boolean canContinueToUse() {return sleepy.getAsBoolean()&&keeps.kept()!=null&&!mob.isPassenger();}
+    private boolean reachable(BlockPos den) {
+        // Leave room for the return glide, but never read a remote den after transport.
+        return den!=null&&mob.blockPosition().closerThan(den,2*RANGE)&&mob.level().isLoaded(den);
+    }
+    @Override public boolean canContinueToUse() {
+        var den=keeps.kept();
+        return mob.isAlive()&&!mob.isPassenger()&&sleepy.getAsBoolean()&&reachable(den)
+                &&(slotDen==null||slotDen.equals(den));
+    }
     @Override public void stop() {
-        slotFor=null;approach=null;
+        if(slotDen==null) return;
+        var den=slotDen;
+        slotDen=null;slotFor=null;approach=null;
         busy.setDoing(MobBehaviour.Doing.IDLE);
         mob.getNavigation().stop();
         // Leaving tells R303 the hollow has one fewer in it, so an empty hollow goes back to the woodpecker.
-        var den=keeps.kept();
-        if(den!=null&&told>0) {CanopyLife.denned(mob.level(),den,Math.max(0,told-1));told=0;}
+        if(told>0) {CanopyLife.denned(mob.level(),den,Math.max(0,told-1));told=0;}
     }
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
     @Override public void tick() {
+        if(!canContinueToUse()) {stop();return;}
         var den=keeps.kept();
-        if(den==null) return;
         // BIRDS-NESTS 2.7 (BN-6): the den is shared (a colony chooses the same tree) but each glider lies at its OWN slot of it,
         // a golden-angle point round the den cell by its rank among the colony, not on one block.
         if(slotFor==null||!den.equals(slotDen)) {
@@ -134,7 +146,7 @@ public final class ColonyDenGoal extends Goal {
     private BlockPos adopted() {
         var box=mob.getBoundingBox().inflate(RANGE,8,RANGE);
         for(var other:mob.level().getEntitiesOfClass(mob.getClass(),box,o->o!=mob&&o.isAlive())) {
-            if(other instanceof MobBehaviour.Keeps k&&k.kept()!=null) return k.kept();
+            if(other instanceof MobBehaviour.Keeps k&&reachable(k.kept())) return k.kept();
         }
         return null;
     }
