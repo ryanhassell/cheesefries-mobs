@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -41,7 +42,8 @@ public final class MaleoNestBlock extends Block {
                 ||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state)return InteractionResult.PASS;
         if(level instanceof ServerLevel server&&server.setBlock(pos,state.setValue(STAGE,0),3)) {
             var egg=BirdEggs.egg(BirdEggs.Species.MALEO);
-            if(!player.addItem(egg))popResource(server,pos.above(),egg);
+            // This is a direct harvest. Inventory.add can void overflow in creative.
+            player.getInventory().placeItemBackInInventory(egg,true,Prediction.SERVER_ONLY);
             hand.hurtAndBreak(1,player,slot);
             server.playSound(null,pos,net.minecraft.sounds.SoundEvents.GRAVEL.breakSound().orElseThrow().value(),
                     net.minecraft.sounds.SoundSource.BLOCKS,.35F,.9F);

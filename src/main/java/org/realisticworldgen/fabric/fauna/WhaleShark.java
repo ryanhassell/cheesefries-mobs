@@ -53,6 +53,9 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
     private int columnX,columnZ;
     private int avoidTurn;
     private int turnTicks;
+    private PatrolWaterGoal patrol;
+    private int nextShelter;
+    private WhaleSharkShelter escort;
 
     public WhaleShark(EntityType<? extends WhaleShark> type,Level level) {
         super(type,level);
@@ -67,7 +70,8 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
     @Override protected PathNavigation createNavigation(Level level) {return new WaterBoundPathNavigation(this,level);}
     @Override protected void registerGoals() {
         goalSelector.addGoal(1,new FilterFeed());
-        goalSelector.addGoal(2,new PatrolWaterGoal(this,PATROL,null));
+        patrol=new PatrolWaterGoal(this,PATROL,null);
+        goalSelector.addGoal(2,patrol);
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
@@ -143,6 +147,7 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
 
     @Override public boolean hurtServer(ServerLevel level,net.minecraft.world.damagesource.DamageSource source,float amount) {
         if(!super.hurtServer(level,source,amount))return false;
+        endShelter();
         retreat=RETREAT;
         entityData.set(DIVING,true);
         return true;
@@ -191,7 +196,17 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
             beatO=beat;
             beat+=(pup()?.15F:.089F)*(1+dive*.8F-.5F*pose(feedingTicks()));
         }
-        if(!(level() instanceof ServerLevel server)||isNoAi())return;
+        if(!(level() instanceof ServerLevel server))return;
+        if(escort!=null) {
+            if(!escort.valid()) endShelter();
+        } else if(tickCount>=nextShelter) {
+            nextShelter=tickCount+40;
+            if(cruising()) {
+                escort=WhaleSharkShelter.invite(this);
+                if(escort!=null) nextShelter=tickCount+MantaCleaningStation.COOLDOWN;
+            }
+        }
+        if(isNoAi())return;
         if(retreat>0&&--retreat==0)entityData.set(DIVING,false);
         if(!isInWater()) {water=null;return;}
         if(tickCount%20==0&&retreat==0&&feedingTicks()==0) {
@@ -206,6 +221,29 @@ public final class WhaleShark extends WaterAnimal implements SmallFauna {
                     server.playSound(null,blockPosition(),BigFaunaCall.WHALE_SHARK_SURFACE.event(),SoundSource.NEUTRAL,.12F,1F);
             }
         }
+    }
+
+    // A visitor never gets a vote in the shark's patrol, feeding or avoidance.
+    boolean cruising() {
+        if(isNoAi()||!isAlive()||pup()||!isInWater()||isPassenger()||isVehicle()||getScale()!=1
+                ||feedingTicks()!=0||diving()||retreat>0||turnTicks>0||hurtTime>0||horizontalCollision
+                ||patrol.run()==null||patrol.run().phase()!=PatrolWaterGoal.Phase.MOVE) return false;
+        // Travel already sampled this column. A visitor must never cause a second depth scan.
+        var col=water;
+        double speed=getDeltaMovement().horizontalDistanceSqr();
+        return speed>=.025*.025&&speed<=.08*.08&&col!=null&&col.depth()>=20
+                &&Math.abs(col.surface()-getY()-getBbHeight())<.45;
+    }
+
+    private void endShelter() {
+        if(escort==null) return;
+        escort.detach();
+        escort=null;
+    }
+
+    @Override public void onRemoval(RemovalReason reason) {
+        endShelter();
+        super.onRemoval(reason);
     }
 
     private final class FilterFeed extends Goal {

@@ -24,6 +24,7 @@ import org.realisticworldgen.fabric.CrayfishVariant;
 import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.StreamLife;
 import org.realisticworldgen.fabric.SugarGlider;
+import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.mob.TradeRatGoal;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -739,6 +740,48 @@ public class FormLifecycleGameTests {
                     "harvest "+click+" castoreum "+scent+" tool wear "+tool.getDamageValue());
         }
         helper.assertTrue(level.getBlockState(pos).getValue(BeaverLodgeVentBlock.STORE)==0,"store emptied");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void maleoBrushReturnsOneEggToFullCreativePack(GameTestHelper helper) {
+        brushWithFullPack(helper,GameType.CREATIVE);
+    }
+
+    @GameTest
+    public void maleoBrushReturnsOneEggWithoutBlockDrops(GameTestHelper helper) {
+        brushWithFullPack(helper,GameType.SURVIVAL);
+    }
+
+    private static void brushWithFullPack(GameTestHelper helper,GameType mode) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper).add(1,0,0));
+        fillPack(player);
+        var brush=new ItemStack(Items.BRUSH);
+        var hand=InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand,brush);
+        var pos=BlockPos.containing(center(helper));
+        var state=MaleoContent.GROUND.defaultBlockState().setValue(MaleoNestBlock.STAGE,1);
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        level.setBlockAndUpdate(pos,state);
+        var rules=level.getGameRules();
+        boolean drops=rules.get(GameRules.BLOCK_DROPS);
+        try {
+            rules.set(GameRules.BLOCK_DROPS,mode==GameType.CREATIVE,level.getServer());
+            state.useItemOn(brush,level,player,hand,hit);
+            state.useItemOn(brush,level,player,hand,hit);
+        } finally {
+            rules.set(GameRules.BLOCK_DROPS,drops,level.getServer());
+        }
+        var egg=BirdEggs.egg(BirdEggs.Species.MALEO);
+        var found=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3),
+                e->ItemStack.isSameItemSameComponents(egg,e.getItem()));
+        helper.assertTrue(found.size()==1&&found.getFirst().getItem().getCount()==1
+                &&player.getInventory().countItem(egg.getItem())==0,"one intact egg beside the player after replay");
+        helper.assertTrue(level.getBlockState(pos).getValue(MaleoNestBlock.STAGE)==0
+                &&brush.getDamageValue()==(mode==GameType.CREATIVE?0:1),"one harvest and normal tool wear");
         helper.succeed();
     }
 

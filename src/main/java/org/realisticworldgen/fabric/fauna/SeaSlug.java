@@ -96,7 +96,8 @@ public class SeaSlug extends Crawler {
     @Override protected double crawlSpeed() {return Crawler.SEA_SLUG;}
 
     /** It climbs a coral plant or fan and the kelp one block (a holdfast, a stem); the coral blocks are solid already. */
-    @Override protected boolean climbable(BlockState state) {
+    @Override protected boolean climbable(BlockState state) {return climbablePlant(state);}
+    static boolean climbablePlant(BlockState state) {
         return state.is(BlockTags.CORALS)||state.is(Blocks.KELP)||state.is(Blocks.KELP_PLANT);
     }
 

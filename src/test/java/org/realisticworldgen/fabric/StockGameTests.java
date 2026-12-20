@@ -38,6 +38,25 @@ import java.util.Map;
 /** Uses the actual Fabric registry, level entity query and save mixins. Run with stockGameTest. */
 public class StockGameTests {
     @GameTest
+    public void riverCavesHonorLoadedProtectionTags(GameTestHelper helper) {
+        var playerBuilt = net.minecraft.tags.TagKey.create(Registries.BLOCK,
+                net.minecraft.resources.Identifier.parse("realistic_worldgen:player_built"));
+        boolean paired = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("cheesefries_worldgen");
+        for (var block : List.of(Blocks.OAK_PLANKS, Blocks.RAIL, Blocks.IRON_DOOR)) {
+            var state = block.defaultBlockState();
+            helper.assertTrue(state.is(playerBuilt) == paired, "loaded construction tag for " + block);
+            if (paired) helper.assertTrue(RiverCaveFeatureBlocks.protectedCell(state), "protect " + block);
+        }
+        if (paired) {
+            for (var block : List.of(Blocks.CHEST, Blocks.BEDROCK, Blocks.BEE_NEST))
+                helper.assertTrue(RiverCaveFeatureBlocks.protectedCell(block.defaultBlockState()), "protect " + block);
+            for (var block : List.of(Blocks.STONE, Blocks.AIR, Blocks.WATER))
+                helper.assertFalse(RiverCaveFeatureBlocks.protectedCell(block.defaultBlockState()), "allow " + block);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void retiredCopperSaveIds(GameTestHelper helper) {
         var old = net.minecraft.resources.Identifier.parse("realistic_worldgen:blackstone_copper_ore");
         boolean paired = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("cheesefries_worldgen");

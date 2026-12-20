@@ -88,7 +88,8 @@ public class PondSnail extends Snail {
         return inverted()?invertedTerrain(real):real;
     }
 
-    @Override protected boolean climbable(BlockState state) {
+    @Override protected boolean climbable(BlockState state) {return climbablePlant(state);}
+    static boolean climbablePlant(BlockState state) {
         return PLANTS.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
     }
 

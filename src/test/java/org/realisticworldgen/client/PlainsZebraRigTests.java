@@ -50,6 +50,34 @@ class PlainsZebraRigTests {
         model.setupAnim(state);
         assertEquals(24,bottom(model.body,model.legs[2]),.03);
     }
+    @Test void foalStaysAboveTheGrassWhenWatchingDippingChewingAndRising() {
+        var model=new PlainsZebraRenderer.Model(PlainsZebraRenderer.Model.layer().bakeRoot());
+        var state=new PlainsZebraRenderer.State();
+        state.isBaby=true;
+        state.ageScale=.62F;
+        var nose=model.head.getChild("nose");
+        for(int phase=0;phase<4;phase++) {
+            state.phase=phase*1.57F;
+            state.xRot=(phase&1)==0?-13:17;
+            state.yRot=phase<2?-38:38;
+            float previous=0;
+            for(int i=0;i<=144;i++) {
+                state.ageInTicks=i*.5F;
+                state.walkAnimationPos=i*.21F;
+                state.walkAnimationSpeed=phase%2==0?.82F:0;
+                state.graze=Math.min(1,Math.min(i,144-i)/28F);
+                model.setupAnim(state);
+                float height=(24-bottom(model.body,model.neck,model.head,nose))*state.ageScale/16;
+                assertTrue(height>=0,"foal sinks "+height+" at "+i);
+                if(i>0)assertTrue(Math.abs(height-previous)<.068,"nose jumped at "+i);
+                if(state.graze==1) {
+                    assertTrue(height<.035,"foal misses grass "+height);
+                    for(var leg:model.legs)assertEquals(24,bottom(model.body,leg),.002);
+                }
+                previous=height;
+            }
+        }
+    }
     @Test void muzzleReachesGrassWithoutSinking() {
         var model=new PlainsZebraRenderer.Model(PlainsZebraRenderer.Model.layer().bakeRoot());
         var state=new PlainsZebraRenderer.State();

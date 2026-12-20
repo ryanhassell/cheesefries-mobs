@@ -71,6 +71,31 @@ class ElephantSprayTests {
         assertNotEquals(dipCell(edge,0),dipCell(edge.add(0,0,-.02),0));
     }
 
+    @Test void aWetCenterDoesNotPermitTheRestOfTheTrunkToCrossDirt() {
+        var water=new BlockPos(0,63,1);
+        var edge=new Vec3(.5,64,.18);
+        assertEquals(water,dipCell(edge,0));
+        assertNull(scoop(edge,0,water::equals),"bottom rear corner would cross the bank");
+        assertNotNull(scoop(edge,0,c->c.equals(water)||c.equals(water.north())));
+        assertEquals(-30F,scoop(new Vec3(.04,64,.5),0,water::equals),"rotate off the side edge");
+        var far=new Vec3(.5,64,1.05);
+        assertEquals(water,dipCell(far,0));
+        assertNull(scoop(far,0,water::equals),"extended tip on the far bank");
+        var centered=new Vec3(.5,64,.5);
+        assertEquals(water,dipCell(centered,30));
+        assertEquals(0F,scoop(centered,30,water::equals),"try another bearing before imitating dry");
+    }
+
+    @Test void smallShiftsOrLostWaterCanInvalidateTheSameTipCell() {
+        var near=new Vec3(.5,64,.32);
+        var moved=near.add(0,0,-.04);
+        var water=dipCell(near,0);
+        assertEquals(water,dipCell(moved,0));
+        assertTrue(fitsWater(near,0,water::equals));
+        assertTrue(fitsWater(moved,0,c->c.equals(water)||c.equals(water.north())));
+        assertFalse(fitsWater(moved,0,water::equals));
+    }
+
     @Test void dropsTravelBackOverTheAnimalsOwnHead() {
         var feet=new Vec3(2,63,-2);
         for(int yaw:new int[]{-180,-45,0,90,132}) for(boolean calf:new boolean[]{false,true}) {

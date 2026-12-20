@@ -22,7 +22,7 @@ import java.util.WeakHashMap;
 final class MantaCleaningStation {
     static final int SEARCH=20,APPROACH=75,INSPECT=56,LEAVE=28,COOLDOWN=1000;
     private static final double REACH=3.75;
-    // Server thread only. A fish cannot answer a second ray while visiting or shortly afterwards.
+    // Both a ray and a whale shark can invite the same fish. Share one server-side cooldown.
     private static final WeakHashMap<TropicalFish,Integer> restUntil=new WeakHashMap<>();
     private int nextLook;
     private Visit visit;
@@ -43,7 +43,10 @@ final class MantaCleaningStation {
                 &&ray.level().getFluidState(coral.above()).is(FluidTags.WATER);
     }
 
-    private static boolean available(TropicalFish fish) {
+    static boolean rested(TropicalFish fish) {return fish.tickCount>=restUntil.getOrDefault(fish,0);}
+    static void reserve(TropicalFish fish) {restUntil.put(fish,fish.tickCount+COOLDOWN);}
+
+    static boolean available(TropicalFish fish) {
         return fish.isAlive()&&!fish.isNoAi()&&!fish.isPassenger()&&!fish.isVehicle()
                 &&fish.isInWater()&&fish.isUnderWater()&&fish.getAirSupply()>=fish.getMaxAirSupply()
                 &&fish.getBbWidth()<=.55&&fish.getBbHeight()<=.46
@@ -52,7 +55,7 @@ final class MantaCleaningStation {
                 &&fish.getDeltaMovement().lengthSqr()<.11*.11;
     }
 
-    private static boolean busy(TropicalFish fish) {
+    static boolean busy(TropicalFish fish) {
         return fish.getGoalSelector().getAvailableGoals().stream().anyMatch(g->g.isRunning()&&g.getPriority()<=2);
     }
 
@@ -69,7 +72,7 @@ final class MantaCleaningStation {
         double nearest=REACH*REACH;
         for(var fish:ray.level().getEntitiesOfClass(TropicalFish.class,ray.getBoundingBox().inflate(REACH,1.65,REACH))) {
             double d=ray.distanceToSqr(fish);
-            if(d>=nearest||!available(fish)||fish.tickCount<restUntil.getOrDefault(fish,0)) continue;
+            if(d>=nearest||!available(fish)||!rested(fish)) continue;
             if(busy(fish)) continue;
             // Come in from the same side, below the wing. Never ask a fish to cross the disc.
             double side=fish.position().subtract(ray.position()).dot(right(ray.yBodyRot));
@@ -81,7 +84,7 @@ final class MantaCleaningStation {
         }
         if(best==null) return;
         visit=best;
-        restUntil.put(visit.fish,visit.fish.tickCount+COOLDOWN);
+        reserve(visit.fish);
         nextLook=ray.tickCount+COOLDOWN;
         visit.fish.getGoalSelector().addGoal(3,visit);
     }

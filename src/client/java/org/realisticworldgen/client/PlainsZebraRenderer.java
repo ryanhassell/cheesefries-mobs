@@ -87,7 +87,9 @@ public final class PlainsZebraRenderer extends MobRenderer<PlainsZebra,PlainsZeb
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float t=s.ageInTicks,phase=s.phase;
-            float low=s.graze,guard=s.guard,free=(1-low)*(1-guard);
+            // The foal's proportionally larger head reaches the turf sooner.
+            // Suppress look and stride fully even at the shorter reach.
+            float low=s.graze*(s.isBaby?.84F:1F),guard=s.guard,free=(1-s.graze)*(1-guard);
             float stride=s.walkAnimationPos*(s.isBaby?Gait.babyGround(s.ageScale):1);
             float move=Gait.settle(s.walkAnimationSpeed)*free;
             float trot=Math.clamp((s.walkAnimationSpeed-.55F)*4,0,1);

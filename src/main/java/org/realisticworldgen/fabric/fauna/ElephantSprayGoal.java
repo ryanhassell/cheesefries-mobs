@@ -21,6 +21,9 @@ public final class ElephantSprayGoal extends Goal {
     public static final int DIP=12,JET=34,LAST=44,DURATION=64;
     static final int FRESH=80,WAIT=6,REMEMBER=36,COOLDOWN=1200;
     static final double WATCH=7,SCOOP=.827;
+    // Waterline envelope of the two lowest calf trunk sections through the
+    // whole dip, padded for the last degree of turning and uneven footing.
+    public static final double DIP_NEAR=.70,DIP_FAR=1.02,DIP_HALF_WIDTH=.09;
     private final Elephant animal;
     private long next,lastDrink=-1;
     private Lesson lesson;
@@ -74,12 +77,24 @@ public final class ElephantSprayGoal extends Goal {
 
     /** Check a few bearings from where the calf is already standing. No walk or water claim. */
     static Float scoop(Vec3 feet,float facing,Predicate<BlockPos> water) {
-        if(Math.abs(feet.y-Math.rint(feet.y))>.025) return null;
         for(int i=0;i<12;i++) {
             float angle=facing+(i%2==0?1:-1)*((i+1)/2)*30;
-            if(water.test(dipCell(feet,angle))) return angle;
+            if(fitsWater(feet,angle,water)) return angle;
         }
         return null;
+    }
+
+    /** At most four cells. A wet center alone still lets the back edge cut into the bank. */
+    static boolean fitsWater(Vec3 feet,float yaw,Predicate<BlockPos> water) {
+        if(Math.abs(feet.y-Math.rint(feet.y))>.025) return false;
+        Vec3 aim=forward(yaw);
+        Vec3 near=feet.add(aim.scale(DIP_NEAR)).add(0,-.15,0);
+        Vec3 far=feet.add(aim.scale(DIP_FAR)).add(0,-.15,0);
+        var box=new AABB(near,far).inflate(Math.abs(aim.z)*DIP_HALF_WIDTH,0,Math.abs(aim.x)*DIP_HALF_WIDTH);
+        for(var cell:BlockPos.betweenClosed(BlockPos.containing(box.minX,box.minY,box.minZ),
+                BlockPos.containing(box.maxX,box.maxY,box.maxZ)))
+            if(!water.test(cell))return false;
+        return true;
     }
 
     static BlockPos dipCell(Vec3 feet,float yaw) {
@@ -147,10 +162,11 @@ public final class ElephantSprayGoal extends Goal {
 
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public boolean canContinueToUse() {
-        return stand!=null&&tick<DURATION&&turn<20&&animal.isBaby()==calf&&ready()
-                &&stand.distanceToSqr(animal.position())<.0025&&animal.level() instanceof ServerLevel level
-                &&(water==null||open(level,water))
-                &&(!calf||teacher(level)!=null&&(water==null||animal.getScale()==1&&water.equals(dipCell(animal.position(),yaw))));
+        if(stand==null||tick>=DURATION||turn>=20||animal.isBaby()!=calf||!ready()
+                ||stand.distanceToSqr(animal.position())>=.0025||!(animal.level() instanceof ServerLevel level))return false;
+        if(!calf)return open(level,water);
+        return teacher(level)!=null&&(water==null||animal.getScale()==1&&water.equals(dipCell(animal.position(),yaw))
+                &&fitsWater(animal.position(),yaw,c->open(level,c)));
     }
 
     private void demonstrate(ServerLevel level) {

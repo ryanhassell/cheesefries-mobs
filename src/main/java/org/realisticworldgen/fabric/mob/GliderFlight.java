@@ -87,6 +87,7 @@ public final class GliderFlight {
 
     public Phase phase() {return phase;}
     public boolean gliding() {return phase!=Phase.GROUNDED;}
+    boolean canFly() {return glider.isAlive()&&!glider.isPassenger()&&!glider.isInWater();}
     /** True for the one tick the glide finished on. */
     public boolean arrived() {return arrived;}
     public BlockPos target() {return to;}
@@ -100,7 +101,8 @@ public final class GliderFlight {
     public void tick() {
         arrived=false;
         if(phase==Phase.GROUNDED) return;
-        if(to==null) {stop();return;}
+        // The entity drives flight after its AI step, including ticks between selector checks.
+        if(to==null||!canFly()) {stop();return;}
         if(++timer>GIVE_UP) {stop();return;}
         var at=glider.position();
         double dx=to.getX()+.5-at.x,dz=to.getZ()+.5-at.z,dy=to.getY()+.5-at.y;

@@ -60,6 +60,36 @@ class ElephantSprayPoseTests {
         }
     }
 
+    @Test void submergedTrunkFitsTheServerFootprintDuringEntryAndWithdrawal() {
+        var rig=new Rig(true,true);
+        for(int i=0;i<=DURATION*4;i++) {
+            rig.tip(i*.25F);
+            rig.root.visit(new PoseStack(),(pose,path,index,cube)->{
+                if(!path.contains("/tr"))return;
+                for(var face:cube.polygons) {
+                    var vertices=face.vertices();
+                    for(int k=0;k<vertices.length;k++) {
+                        var a=vertices[k];
+                        var b=vertices[(k+1)%vertices.length];
+                        var p=pose.pose().transformPosition(a.worldX(),a.worldY(),a.worldZ(),new Vector3f());
+                        // Include edges crossing the highest accepted surface as well
+                        // as corners below it, even on the way back up.
+                        if(p.y<1.475F) {
+                            var end=pose.pose().transformPosition(b.worldX(),b.worldY(),b.worldZ(),new Vector3f());
+                            if(end.y<=1.475F)continue;
+                            p.lerp(end,(1.475F-p.y)/(end.y-p.y));
+                        }
+                        for(float yaw:new float[]{-1,1}) {
+                            var v=new Vector3f(p).rotateY((float)Math.toRadians(yaw));
+                            assertTrue(Math.abs(v.x)<=DIP_HALF_WIDTH&&-v.z>=DIP_NEAR&&-v.z<=DIP_FAR,
+                                    "submerged trunk outside checked water "+v);
+                        }
+                    }
+                }
+            });
+        }
+    }
+
     @Test void feetStayPlantedAndTrunkClearsTusksDuringBothSweeps() {
         for(int kind=0;kind<3;kind++) {
             var rig=new Rig(kind!=0,kind==2);

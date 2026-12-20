@@ -52,7 +52,7 @@ public final class GlideGoal extends Goal {
 
     @Override public boolean canUse() {
         if(mob.level().isClientSide()||flight.gliding()||!willing.getAsBoolean()) return false;
-        if(mob.isPassenger()||mob.isInWater()) return false;
+        if(!flight.canFly()) return false;
         if(--think>0) return false;
         think=THINK_EVERY;
         if(clearBelow()<LEAST_HEIGHT) return false;
@@ -64,7 +64,7 @@ public final class GlideGoal extends Goal {
         target=found;
         return true;
     }
-    @Override public boolean canContinueToUse() {return flight.gliding();}
+    @Override public boolean canContinueToUse() {return flight.gliding()&&flight.canFly();}
     @Override public void start() {
         climber.climbing(false);
         climber.headDown(false);
@@ -73,23 +73,19 @@ public final class GlideGoal extends Goal {
         flight.launch(target);
     }
     @Override public void stop() {
-        if(flight.gliding()) flight.stop();
-        busy.setDoing(MobBehaviour.Doing.IDLE);
+        if(target==null) return;
+        // The selector may stop us before tick() sees the landing. Cancellation and timeout have no trunk.
+        if(flight.arrived()&&flight.canFly()) climber.onTrunk(target);
+        flight.stop();
         target=null;
+        busy.setDoing(MobBehaviour.Doing.IDLE);
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void tick() {
+        if(!canContinueToUse()) {stop();return;}
         busy.setDoing(MobBehaviour.Doing.GLIDE);
-        // The flight itself is ticked by the animal, once, wherever it is in its goal list -- a glide driven from two
-        // places would double every velocity it sets. All this does is watch it land.
-        if(flight.arrived()||!flight.gliding()) {
-            var landed=flight.target()!=null?flight.target():target;
-            if(landed!=null) climber.onTrunk(landed);
-            busy.setDoing(MobBehaviour.Doing.IDLE);
-        } else {
-            busy.setDoingPhase(flight.flare());
-        }
+        busy.setDoingPhase(flight.flare());
     }
 
     /** How far the ground is under it, up to what a glide needs: the cheap version of "is it up a tree". */

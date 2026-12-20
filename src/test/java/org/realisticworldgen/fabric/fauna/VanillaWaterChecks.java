@@ -16,7 +16,9 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -145,6 +147,11 @@ final class VanillaWaterChecks implements AutoCloseable {
             c.check(Biomes.RIVER,0,false,"freshwater_mussel","crayfish","sculpin","sturgeon");
             c.put(-1,Blocks.STONE.defaultBlockState());
             c.check(Biomes.RIVER,0,false,"freshwater_mussel");
+            c.water(1);
+            c.check(Biomes.RIVER,0,true,"pond_snail");
+            c.put(0,Blocks.SEAGRASS.defaultBlockState());
+            c.check(Biomes.RIVER,0,false,"pond_snail");
+            c.check(Biomes.WARM_OCEAN,0,true,"sea_slug");
             c.verify();
         }
         helper.succeed();
@@ -160,6 +167,15 @@ final class VanillaWaterChecks implements AutoCloseable {
             c.check(Biomes.WARM_OCEAN,1,true,"reef_shark");
             c.water(1);
             c.check(Biomes.WARM_OCEAN,0,false,"spotted_garden_eel","bobbit_worm","decorator_crab","peacock_mantis_shrimp");
+            c.check(Biomes.WARM_OCEAN,0,true,"sea_slug");
+            c.put(0,Blocks.TUBE_CORAL.defaultBlockState());
+            c.check(Biomes.WARM_OCEAN,0,false,"sea_slug");
+            c.put(0,Blocks.KELP.defaultBlockState());
+            c.check(Biomes.OCEAN,0,false,"sea_slug");
+            c.put(0,Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP)
+                    .setValue(SlabBlock.WATERLOGGED,true));
+            c.check(Biomes.OCEAN,0,false,"sea_slug");
+            c.check(Biomes.RIVER,0,false,"pond_snail");
             c.verify();
         }
         helper.succeed();

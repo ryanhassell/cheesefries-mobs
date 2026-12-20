@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -65,7 +66,8 @@ public final class MacawNestBlock extends Block {
                 ||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state)return InteractionResult.PASS;
         if(level instanceof ServerLevel server&&server.setBlock(pos,original(state),3)) {
             var egg=BirdEggs.egg(BirdEggs.Species.MACAW);
-            if(!player.addItem(egg))popResource(server,pos.relative(state.getValue(FACING)),egg);
+            // Return the harvested egg even when creative inventory is full or block drops are off.
+            player.getInventory().placeItemBackInInventory(egg,true,Prediction.SERVER_ONLY);
         }
         return InteractionResult.SUCCESS;
     }

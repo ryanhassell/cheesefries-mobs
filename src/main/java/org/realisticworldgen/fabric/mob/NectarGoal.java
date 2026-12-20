@@ -58,7 +58,7 @@ public final class NectarGoal extends Goal {
     private final BooleanSupplier feeding;
     private BlockPos at;
     private boolean well;
-    private int think,spent;
+    private int think,spent,sipping;
 
     public NectarGoal(PathfinderMob mob,MobBehaviour.Busy busy,Nectars nectars,double speed,BooleanSupplier feeding) {
         this.mob=mob;this.busy=busy;this.nectars=nectars;this.speed=speed;this.feeding=feeding;
@@ -66,7 +66,7 @@ public final class NectarGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()||!feeding.getAsBoolean()||mob.isPassenger()) return false;
+        if(mob.level().isClientSide()||!mob.isAlive()||!feeding.getAsBoolean()||mob.isPassenger()) return false;
         if(--think>0) return false;
         think=THINK_EVERY;
         // R307 SEAM. A running well first: it is the better meal and the animal knows it.
@@ -77,20 +77,25 @@ public final class NectarGoal extends Goal {
         return at!=null;
     }
     @Override public boolean canContinueToUse() {
-        return at!=null&&feeding.getAsBoolean()&&spent<FEED_FOR*3&&!mob.isPassenger();
+        return at!=null&&spent<FEED_FOR*3&&sipping<FEED_FOR&&mob.isAlive()&&!mob.isPassenger()
+                &&feeding.getAsBoolean()&&mob.level().isLoaded(at)
+                &&(well||Trees.blossom(mob.level().getBlockState(at)));
     }
-    @Override public void start() {spent=0;}
+    @Override public void start() {spent=sipping=0;}
     @Override public void stop() {
-        at=null;spent=0;well=false;
+        if(at==null) return;
+        at=null;spent=sipping=0;well=false;
         busy.setDoing(MobBehaviour.Doing.IDLE);
         mob.getNavigation().stop();
     }
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
     @Override public void tick() {
-        if(at==null) return;
+        if(!canContinueToUse()) {stop();return;}
         spent++;
         if(!mob.blockPosition().closerThan(at,AT)) {
+            // Travel counts against the trip timeout. Only uninterrupted time at the source earns a meal.
+            sipping=0;
             busy.setDoing(MobBehaviour.Doing.IDLE);
             if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,speed);
             return;
@@ -98,8 +103,9 @@ public final class NectarGoal extends Goal {
         mob.getNavigation().stop();
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY()+.5,at.getZ()+.5);
         busy.setDoing(MobBehaviour.Doing.BROWSE);
-        busy.setDoingPhase(Math.min(1,spent/(float)FEED_FOR));
-        if(spent!=FEED_FOR) return;
+        sipping++;
+        busy.setDoingPhase(sipping/(float)FEED_FOR);
+        if(sipping!=FEED_FOR) return;
         // THE MOMENT THE MEAL LANDS. Everything dear happens here, once, and nowhere else in the goal.
         if(well) {
             nectars.fed(WORTH_SAP);
@@ -115,10 +121,12 @@ public final class NectarGoal extends Goal {
     /** R369. The pollen goes onto this blossom, and whatever is growing within reach of it takes a step. */
     private void deliver(ServerLevel level,BlockPos blossom) {
         nectars.pollinated();
+        if(!NaturalSite.griefing(level)) return;
         var cursor=new BlockPos.MutableBlockPos();
         for(int dx=-POLLINATES;dx<=POLLINATES;dx++) for(int dy=-POLLINATES;dy<=POLLINATES;dy++)
             for(int dz=-POLLINATES;dz<=POLLINATES;dz++) {
                 cursor.set(blossom.getX()+dx,blossom.getY()+dy,blossom.getZ()+dz);
+                if(!level.isLoaded(cursor)) continue;
                 var state=level.getBlockState(cursor);
                 if(!(state.getBlock() instanceof BonemealableBlock growable)) continue;
                 if(!growable.isValidBonemealTarget(level,cursor,state,BonemealSource.MOB)) continue;
@@ -136,6 +144,7 @@ public final class NectarGoal extends Goal {
         for(int r=1;r<=RANGE;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                if(!level.isLoaded(cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz))) continue;
                 for(int dy=3;dy>=-3;dy--) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
                     if(Trees.blossom(level.getBlockState(cursor))) return cursor.immutable();
