@@ -18,9 +18,11 @@ import org.realisticworldgen.fabric.fauna.KrillContent;
 import org.realisticworldgen.fabric.fauna.MantaRay;
 import org.realisticworldgen.fabric.fauna.MantaRayContent;
 import org.realisticworldgen.fabric.fauna.WhaleSharkContent;
+import org.realisticworldgen.fabric.mob.BaitBallGoal;
 import org.realisticworldgen.fabric.mob.BreathingHoleGoal;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.OrcaSealChaseGoal;
+import org.realisticworldgen.fabric.mob.Shoal;
 import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
 
 /** Exercises real water, movement and collision checks on the server. */
@@ -294,6 +296,113 @@ public class CetaceanGameTests {
         helper.succeed();
     }
 
+
+    @GameTest
+    public void podSearchRespectsChangesInRange(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3)).above(35);
+        var cow=GreatWhales.ORCA.create(level,EntitySpawnReason.COMMAND);
+        var calf=GreatWhales.ORCA.create(level,EntitySpawnReason.BREEDING);
+        try {
+            calf.setBaby(true);
+            cow.snapTo(Vec3.atBottomCenterOf(at));
+            calf.snapTo(Vec3.atBottomCenterOf(at.east(6)));
+            level.addFreshEntity(cow);
+            level.addFreshEntity(calf);
+            helper.assertFalse(cow.pod(2).contains(calf),"small search excludes calf");
+            helper.assertTrue(cow.pod(24).contains(calf),"larger search includes calf immediately");
+            helper.assertFalse(cow.pod(2).contains(calf),"search can also shrink");
+        } finally {
+            cow.discard();
+            calf.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void orcaCalfWatchesTwoPassesThenPractisesBeforeFeeding(GameTestHelper helper) {
+        lesson(helper,0,false);
+    }
+
+    @GameTest
+    public void lateOrcaCalfCannotCountAPartialPass(GameTestHelper helper) {
+        lesson(helper,7,false);
+    }
+
+    @GameTest
+    public void orcaCalfFollowsOneTeacherInALargerPod(GameTestHelper helper) {
+        lesson(helper,0,true);
+    }
+
+    private static void lesson(GameTestHelper helper,int delay,boolean secondAdult) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3)).above(85);
+        var pool=BlockPos.betweenClosed(at.offset(-2,-1,-2),at.offset(2,2,2));
+        var cow=GreatWhales.ORCA.create(level,EntitySpawnReason.COMMAND);
+        var aunt=secondAdult?GreatWhales.ORCA.create(level,EntitySpawnReason.COMMAND):null;
+        var calf=GreatWhales.ORCA.create(level,EntitySpawnReason.BREEDING);
+        Shoal shoal=null;
+        try {
+            for(var pos:pool) level.setBlock(pos,Blocks.WATER.defaultBlockState(),18);
+            calf.setBaby(true);
+            var animals=secondAdult?java.util.List.of(cow,aunt,calf):java.util.List.of(cow,calf);
+            for(var animal:animals) {
+                animal.setNoAi(true);
+                animal.snapTo(Vec3.atBottomCenterOf(animal==cow?at.west():animal==aunt?at.south():at.east()));
+                animal.tick();
+            }
+            // All join together before the calf has selected an adult to follow.
+            for(var animal:animals) level.addFreshEntity(animal);
+            shoal=Shoal.start(level,at.getX()+.5,at.getY()+.5,at.getZ()+.5,24,123L);
+            helper.assertTrue(shoal!=null,"a real school of cod");
+            var adult=cow.baitBallGoal();
+            var young=calf.baitBallGoal();
+            for(var animal:animals) {
+                var goal=animal.baitBallGoal();
+                helper.assertTrue(goal.canUse()&&goal.shoal()==shoal,"both animals work the same shoal");
+                if(goal==young) {
+                    for(int i=0;i<delay;i++) {
+                        adult.tick();
+                        shoal.tick();
+                    }
+                }
+                goal.start();
+            }
+            int pass=BaitBallGoal.PASS;
+            int round=pass*animals.size();
+            int rounds=delay==0?3:4;
+            int practiceEnd=round*(rounds-1);
+            for(int t=1+delay;t<=rounds*round;t++) {
+                int passing=0;
+                for(var animal:animals) {
+                    var goal=animal.baitBallGoal();
+                    goal.tick();
+                    if(goal.passing()) passing++;
+                }
+                if(t<=practiceEnd-pass) helper.assertFalse(young.passing(),"must watch two complete passes by one teacher at tick "+t);
+                if(t==practiceEnd-pass/2) helper.assertTrue(young.passing(),"calf takes its own practice turn");
+                if(t==practiceEnd) helper.assertTrue(young.taken()==0,"practice leaves the shoal intact");
+                helper.assertTrue(passing<=1,"one pass at a time");
+            }
+            helper.assertTrue(adult.taken()==rounds*BaitBallGoal.PER_PASS,"one meal per completed adult pass");
+            helper.assertTrue(young.taken()==BaitBallGoal.PER_PASS,"the calf can feed on its next turn");
+            adult.tick();
+            helper.assertTrue(adult.passing(),"new adult pass");
+            cow.snapTo(Vec3.atBottomCenterOf(at.west(20)));
+            adult.tick();
+            helper.assertFalse(adult.passing(),"swimming away cancels the pass");
+            cow.snapTo(Vec3.atBottomCenterOf(at.west()));
+            adult.tick();
+            helper.assertFalse(adult.passing(),"no resuming an interrupted pass");
+        } finally {
+            cow.discard();
+            if(aunt!=null) aunt.discard();
+            calf.discard();
+            if(shoal!=null) shoal.vanish();
+            for(var pos:pool) level.setBlock(pos,Blocks.AIR.defaultBlockState(),18);
+        }
+        helper.succeed();
+    }
 
     private static OrcaSealChaseGoal chase(Orca orca) {
         return orca.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())

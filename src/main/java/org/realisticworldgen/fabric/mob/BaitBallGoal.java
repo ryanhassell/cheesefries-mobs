@@ -22,7 +22,7 @@ import java.util.List;
  *      in a fixed order, and the rest hold station round the ball and keep it tight. The one making the pass goes
  *      straight through the ball -- the ball opens round it -- and it is the only one that takes anything:
  *      {@link #PER_PASS} fish, the nearest to its head, which is a tail-slap and a mouthful and not a feeding frenzy.</li>
- *  <li>AND THE YOUNG WATCH, then go. R333's second clause is "teaches its young": a calf is given a turn, out of order,
+ *  <li>AND THE YOUNG WATCH, then go. R333's second clause is "teaches its young": a calf takes its turn only
  *      after it has seen {@link #WATCHES} of its mother's -- and its pass is slower and it takes nothing the first time.</li>
  *  </ul>
  *  A ball is drawn to ({@link #DRAW} blocks) from much further than a pod would have found five fish, because R349 asks
@@ -53,12 +53,17 @@ public class BaitBallGoal extends Goal {
         void passing(boolean passing);
         /** Whether this one is a calf being taught. */
         boolean learner();
+        /** Adult this calf follows while cruising, if one is already known. */
+        LivingEntity teacher();
+        BaitBallGoal baitBallGoal();
     }
 
     private final PathfinderMob mob;
     private final double speed;
     private Shoal shoal;
-    private int search,ticks,pass,watched,taken;
+    private int search,ticks,joinedAt,nearSince,pass,watched,taken;
+    private LivingEntity instructor;
+    private boolean practised;
 
     public BaitBallGoal(PathfinderMob mob,double speed) {
         this.mob=mob;this.speed=speed;
@@ -83,13 +88,42 @@ public class BaitBallGoal extends Goal {
     @Override public boolean canContinueToUse() {
         return shoal!=null&&!shoal.over()&&shoal.size()>=Shoal.END&&ticks<BALL_TICKS&&mob.isInWater();
     }
-    @Override public void start() {ticks=0;pass=0;watched=0;}
+    @Override public void start() {
+        ticks=pass=watched=0;
+        practised=false;
+        nearSince=joinedAt=shoal.age();
+        instructor=null;
+        ((Pod)mob).passing(false);
+    }
     @Override public void stop() {
-        shoal=null;pass=0;
+        shoal=null;pass=0;instructor=null;
         ((Pod)mob).passing(false);
         mob.getNavigation().stop();
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
+
+    private boolean here(LivingEntity animal) {
+        double range=shoal.radius()+STATION+10;
+        return animal.isAlive()&&animal.distanceToSqr(shoal.x(),shoal.y(),shoal.z())<=range*range;
+    }
+
+    private boolean teaching(LivingEntity adult) {
+        if(!(adult instanceof Pod pod)||pod.learner()||!here(adult)) return false;
+        var goal=pod.baitBallGoal();
+        return goal!=null&&goal.shoal==shoal;
+    }
+
+    private void observed(LivingEntity adult,int started) {
+        if(watched>=WATCHES||nearSince>started||!here(mob)) return;
+        // A young animal may join a hunt before its first flank search. Stay with one teacher
+        // for both demonstrations. If it leaves, start over with the next available adult.
+        if(!teaching(instructor)) {
+            var mother=((Pod)mob).teacher();
+            instructor=teaching(mother)?mother:adult;
+            watched=0;
+        }
+        if(instructor==adult) watched++;
+    }
 
     @Override public void tick() {
         ticks++;
@@ -99,34 +133,50 @@ public class BaitBallGoal extends Goal {
         double far=dx*dx+dz*dz;
         // STILL ON ITS WAY. A pod coming to a ball swims straight at it and only starts working it once it is there;
         // saying so to the shoal before then would ball fish no animal is near yet.
-        if(far>(r+STATION+10)*(r+STATION+10)) {
+        int elapsed=joinedAt+ticks-1;
+        if(!here(mob)) {
+            nearSince=elapsed+1;
+            if(pass>0) {
+                pass=0;
+                ((Pod)mob).passing(false);
+            }
             mob.getMoveControl().setWantedPosition(bx,by,bz,speed*1.2);
             mob.getLookControl().setLookAt(bx,by,bz);
             return;
         }
         shoal.hunted(mob);
         // WHOSE TURN IT IS. The pod is asked in its own stable order and the turn walks down it, so each animal makes
-        // a pass and stands off again while the next one goes. A calf is slipped in once it has watched enough.
+        // a pass and stands off again while the next one goes. A calf waits for two demonstrations.
         var pod=((Pod)mob).pod(DRAW/4);
         if(pod.isEmpty()) return;
         int index=pod.indexOf(mob);
         if(index<0) return;
-        int whose=(ticks/PASS)%pod.size();
-        boolean mine=whose==index;
-        if(mine&&((Pod)mob).learner()&&watched<WATCHES) {watched++;mine=false;}
-        if(mine&&pass<=0) {pass=PASS;((Pod)mob).passing(true);}
+        // Align even a late arrival to the shoal's clock. Starting midway through a slot would overlap
+        // the next animal's pass. A calf learns only at the end of a real adult pass below.
+        boolean learner=((Pod)mob).learner();
+        if(elapsed%PASS==0&&(elapsed/PASS)%pod.size()==index&&pass<=0&&(!learner||watched>=WATCHES)) {
+            pass=PASS;
+            ((Pod)mob).passing(true);
+        }
         if(pass>0) {
             // THE PASS. Straight through the ball and out the far side, which is why it is a pass and not a hover.
             double length=Math.sqrt(far+(by-mob.getY())*(by-mob.getY()));
             double ax=bx,ay=by,az=bz;
             if(length>.01) {ax+=dx/length*r*2;ay+=(by-mob.getY())/length*r*2;az+=dz/length*r*2;}
-            mob.getMoveControl().setWantedPosition(ax,ay,az,speed*(((Pod)mob).learner()?.8:1.25));
+            mob.getMoveControl().setWantedPosition(ax,ay,az,speed*(learner?.8:1.25));
             mob.getLookControl().setLookAt(bx,by,bz);
             if(--pass<=0) {
                 ((Pod)mob).passing(false);
-                // The one making the pass is the only one that takes anything, and a calf's first passes take nothing
-                // at all: it is being shown how, not fed.
-                if(!(((Pod)mob).learner()&&watched<=WATCHES)) {
+                if(!learner) {
+                    for(var member:pod) {
+                        if(!(member instanceof Pod calf)||!calf.learner()) continue;
+                        var lesson=calf.baitBallGoal();
+                        if(lesson!=null&&lesson.shoal==shoal) lesson.observed(mob,elapsed-PASS+1);
+                    }
+                }
+                // Only the first calf pass is for practice. Later turns can take fish.
+                if(learner&&!practised) practised=true;
+                else {
                     var look=mob.getLookAngle();
                     double head=mob.getBbWidth()*.6;
                     taken+=shoal.take(mob,mob.getX()+look.x*head,mob.getY()+mob.getBbHeight()*.5,mob.getZ()+look.z*head,
