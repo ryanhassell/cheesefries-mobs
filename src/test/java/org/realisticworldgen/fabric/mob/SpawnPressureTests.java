@@ -48,6 +48,54 @@ class SpawnPressureTests {
         assertTrue(owners[0]>0&&owners[1]>0);
     }
 
+    @Test void eligibleShoreAnimalsShareTurnsRegardlessOfGapsInTheTable() {
+        var rows=LandStock.rows();
+        var eligible=new boolean[rows.size()];
+        int crab=-1,hermit=-1;
+        for(int i=0;i<rows.size();i++) {
+            if(rows.get(i).name().equals("crab"))crab=i;
+            if(rows.get(i).name().equals("hermit crab"))hermit=i;
+        }
+        eligible[crab]=eligible[hermit]=true;
+        int[] counts=new int[rows.size()];
+        int first=0;
+        for(int i=0;i<rows.size();i++) {
+            if(LandStock.order(rows,counts,eligible,false,i).getFirst()==crab)first++;
+        }
+        assertTrue(Math.abs(first-(rows.size()-first))<=1);
+        counts[hermit]=1;
+        assertEquals(crab,LandStock.order(rows,counts,eligible,false,1).getFirst());
+    }
+
+    @Test void overlappingGroupFitsOnlyIfBothSpeciesAndAreaHaveRoom() {
+        assertFalse(LandStock.fits(new int[]{24,0},1,4,1));
+        assertFalse(LandStock.fits(new int[]{22,1},1,4,2));
+        assertTrue(LandStock.fits(new int[]{22,1},1,4,1));
+        assertFalse(LandStock.fits(new int[]{0,3},1,4,2));
+        assertTrue(LandStock.fits(new int[]{0,3},1,4,1));
+    }
+
+    @Test void fullPeerCanRejectEveryPlacementWithoutExpandingTheSearchBudget() {
+        var rows=savanna();
+        var eligible=new boolean[rows.size()];
+        Arrays.fill(eligible,true);
+        var probe=new LandStock.Probe() {
+            int groups;
+            public boolean loaded(int x,int z) {return true;}
+            public boolean domain(LandStock.Row row,int x,int z) {return true;}
+            public int surface(LandStock.Row row,int x,int z) {return AT.getY();}
+            public boolean block(LandStock.Row row,int x,int y,int z) {return true;}
+            public boolean nearPlayer(int x,int z) {return false;}
+            public boolean admits(int index,LandStock.Row row,List<BlockPos> cells) {
+                groups++;
+                return false;
+            }
+        };
+        assertTrue(LandStock.plan(rows,new int[rows.size()],eligible,false,LandStock.CEILING,
+                AT,probe,RandomSource.create(243)).isEmpty());
+        assertTrue(probe.groups>1&&probe.groups<=LandStock.TRIES);
+    }
+
     @Test void rareRowsCanStillGetTheirFirstGroupWhenCommonRowsArePresent() {
         var rows=LandStock.rows();
         var probe=new StockBudget.CountingLook();

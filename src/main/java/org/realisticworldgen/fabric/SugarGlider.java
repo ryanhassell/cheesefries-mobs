@@ -382,6 +382,15 @@ public final class SugarGlider extends TamableAnimal
         return InteractionResult.SUCCESS;
     }
 
+    /** Both feeding a wild glider and inheriting an owner at birth turn temporary stock into a pet. */
+    @Override public void setTame(boolean tame,boolean updateAttributes) {
+        super.setTame(tame,updateAttributes);
+        if(tame) {
+            removeTag(LandStock.TAG);
+            setPersistenceRequired();
+        }
+    }
+
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
         var pup=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.BREEDING);
         LandStock.inherit(this,other,pup);

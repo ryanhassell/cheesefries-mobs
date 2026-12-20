@@ -1,0 +1,92 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+
+import java.util.List;
+import java.util.UUID;
+
+public class SharedStockGameTests {
+    @GameTest
+    public void deepStockCountsOnceAtEachHorizontalBoundary(GameTestHelper helper) {
+        for(String id:List.of("oarfish","flounder","decorator_crab"))checkDepth(helper,id);
+        helper.succeed();
+    }
+
+    private static void checkDepth(GameTestHelper helper,String id) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(1,2,1));
+        var row=SmallFaunaStock.byId(id);
+        var fish=row.type().create(level,EntitySpawnReason.NATURAL);
+        SmallFaunaStock.prepare(fish,at.getX()+.5,at.getY(),at.getZ()+.5,0);
+        check(level.addFreshEntity(fish),id+" placement");
+        check(SmallFaunaStock.count(level,at.above(75)).ofType(row)==0,"untracked fish outside box");
+        SmallFaunaStock.STOCK.add(level,UUID.randomUUID(),fish);
+        for(int height:new int[]{0,75})for(int distance:new int[]{0,32,33,row.countRadius(),row.countRadius()+1}) {
+            var here=at.offset(distance,height,0);
+            var peer=SmallFaunaStock.count(level,here);
+            check(peer.ofType(row)==(distance<=row.countRadius()?1:0),id+" radius");
+            check(peer.ofPool(row.pool)==(distance<=32?1:0),"water pool radius");
+            var own=SmallFaunaStock.count(level,here,List.of(fish));
+            check(own.ofType(row)==1&&own.ofPool(row.pool)==1,"one owner charge");
+        }
+        fish.discard();
+        check(SmallFaunaStock.count(level,at).ofType(row)==0,"removed fish");
+    }
+
+    @GameTest
+    public void peerSeesTroopAtTheOuterRing(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var row=SmallFaunaStock.byId("gorilla");
+        var first=helper.absolutePos(new BlockPos(1,2,1));
+        var at=first.offset(-row.radiusMax,0,0);
+        var cells=SmallFaunaStock.choose(row,6,1,RandomSource.create(243),()->first,p->true);
+        check(cells.size()>=row.groupMin,"troop placement");
+        var troop=cells.stream().map(cell->{
+            var body=row.type().create(level,EntitySpawnReason.NATURAL);
+            SmallFaunaStock.prepare(body,cell.getX()+.5,cell.getY(),cell.getZ()+.5,0);
+            check(level.addFreshEntity(body),"gorilla placement");
+            return body;
+        }).toList();
+        var peer=SmallFaunaStock.count(level,at);
+        check(peer.ofType(row)==troop.size(),"all troop members visible to a second player");
+        check(peer.room(row,false)==0,"a second troop must wait");
+        check(peer.ofPool(row.pool)==0,"pool retains its own radius");
+        troop.forEach(body->body.discard());
+        helper.succeed();
+    }
+
+    @GameTest
+    @SuppressWarnings("removal")
+    public void disconnectAndTrackingAreIndependent(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        var owner=player.getUUID();
+        var stock=SmallFaunaStock.STOCK;
+        for(String id:List.of("earthworm","minnow","freshwater_mussel")) {
+            var body=SmallFaunaStock.byId(id).type().create(level,EntitySpawnReason.NATURAL);
+            var at=helper.absolutePos(new BlockPos(1,2,1));
+            SmallFaunaStock.prepare(body,at.getX()+.5,at.getY(),at.getZ()+.5,0);
+            check(level.addFreshEntity(body),id+" placement");
+            stock.add(level,owner,body);
+            ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(player.connection,level.getServer());
+            check(stock.live(level,owner).size()==1,id+" disconnect");
+            ServerEntityEvents.ENTITY_UNLOAD.invoker().onUnload(body,level);
+            check(stock.live(level,owner).size()==0,id+" hidden");
+            ServerEntityEvents.ENTITY_LOAD.invoker().onLoad(body,level);
+            check(stock.live(level,owner).size()==1,id+" returned");
+            body.discard();
+            check(stock.live(level,owner).size()==0,id+" removed");
+        }
+        helper.succeed();
+    }
+
+    private static void check(boolean passed,String detail) {
+        if(!passed)throw new AssertionError(detail);
+    }
+}

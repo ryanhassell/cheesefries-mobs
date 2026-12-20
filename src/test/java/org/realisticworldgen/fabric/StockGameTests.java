@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
 import org.realisticworldgen.fabric.fauna.Newt;
 import org.realisticworldgen.fabric.fauna.SmallFaunaStock;
@@ -127,6 +128,25 @@ public class StockGameTests {
         check(!cray.shouldBeSaved(),"stocked crayfish");
         cray.setFromBucket(true);
         check(cray.shouldBeSaved(),"bucketed crayfish");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void tamedStockGlidersAndTheirPupsAreSaved(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var adult=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.NATURAL);
+        var mate=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.NATURAL);
+        adult.addTag(LandStock.TAG);
+        mate.addTag(LandStock.TAG);
+        adult.tame(owner);
+        var pup=(SugarGlider)adult.getBreedOffspring(level,mate);
+        for(var pet:List.of(adult,pup)) {
+            check(pet.isTame()&&pet.isOwnedBy(owner),"glider ownership");
+            check(!LandStock.stocked(pet)&&pet.isPersistenceRequired()&&pet.shouldBeSaved(),"pet must survive a restart");
+        }
+        check(!mate.shouldBeSaved(),"wild mate remains temporary");
+        check(GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.SPAWN_ITEM_USE).shouldBeSaved(),"spawn egg glider");
         helper.succeed();
     }
 

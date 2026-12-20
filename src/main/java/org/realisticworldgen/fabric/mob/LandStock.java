@@ -2,7 +2,7 @@ package org.realisticworldgen.fabric.mob;
 
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
@@ -47,6 +47,7 @@ import org.realisticworldgen.planet.PlanetModel;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,7 +64,8 @@ import java.util.function.Supplier;
  *  tops each species up round every player at runtime, in worlds that already exist.
  *
  *  <p><b>What a look does</b> (every {@link #LOOK_EVERY} ticks per player, staggered, planet levels only, never a
- *  spectator), one box query counts the table's species within {@link #COUNT_RADIUS}. Existing animals
+ *  spectator), one box query counts the table's species within {@link #COUNT_RADIUS}. An overlapping
+ *  group also checks each affected player's box at most once per look. Existing animals
  *  and other players' groups occupy the same {@link #AREA_LIMIT} places. Try the largest relative
  *  shortfall first, rotating ties. One successful plan admits one group. The independent
  *  {@link #CEILING} limits the player's own live placements, including groups left behind.
@@ -509,19 +511,21 @@ public final class LandStock {
         long h=tick/LOOK_EVERY*0x9E3779B97F4A7C15L;
         return (int)Math.floorMod(h^(h>>>29),(long)rows);
     }
-    /** {@link #order(List,int[],boolean[],boolean)} with ties broken from row {@code rotation} onwards (wrapping), not from
-     *  row 0. Rotation 0 is table order. */
+    /** Rotate only the tied, eligible rows. Otherwise each ineligible gap gives all its turns to the next row. */
     public static List<Integer> order(List<Row> rows,int[] counts,boolean[] eligible,boolean dark,int rotation) {
-        int n=rows.size();
         var out=new ArrayList<Integer>();
         for(int i=0;i<rows.size();i++) {
             var r=rows.get(i);
             if(eligible[i]&&r.when().allows(dark)&&counts[i]<r.most()) out.add(i);
         }
-        out.sort((a,b)->{
-            int c=Double.compare(rows.get(b).shortfall(counts[b]),rows.get(a).shortfall(counts[a]));
-            return c!=0?c:Integer.compare(Math.floorMod(a-rotation,n),Math.floorMod(b-rotation,n));
-        });
+        out.sort((a,b)->Double.compare(rows.get(b).shortfall(counts[b]),rows.get(a).shortfall(counts[a])));
+        for(int start=0;start<out.size();) {
+            int first=out.get(start),end=start+1;
+            double deficit=rows.get(first).shortfall(counts[first]);
+            while(end<out.size()&&rows.get(out.get(end)).shortfall(counts[out.get(end)])==deficit)end++;
+            if(end-start>1)Collections.rotate(out.subList(start,end),-Math.floorMod(rotation,end-start));
+            start=end;
+        }
         return out;
     }
     /** A column {@code ringMin} to {@code ringMax} blocks from {@code at}, uniform over the ring (rejection, not a clamp),
@@ -615,6 +619,8 @@ public final class LandStock {
         boolean block(Row row,int blockX,int blockY,int blockZ);
         /** Whether a player is within {@link #KEEP_OFF} of the column. */
         boolean nearPlayer(int blockX,int blockZ);
+        /** An overlapping player's box may already be full, even when the initiator has room. */
+        default boolean admits(int index,Row row,List<BlockPos> cells) {return true;}
     }
 
     /** One group the look decided to put down. */
@@ -656,6 +662,7 @@ public final class LandStock {
                     case "southern_cassowary","red_crowned_crane","african_jacana","mountain_goat" -> true;
                     default -> false;
                 })continue;
+                if(!probe.admits(index,row,cells))continue;
                 // The remaining tries are for failed placements, never additional herds.
                 return List.of(new Placement(row,cells));
             }
@@ -718,15 +725,9 @@ public final class LandStock {
 
     // ---------------------------------------------------------------- the game's half
 
-    /** A player's state: the tracked set, the domain cache and the level it belongs to. */
-    private static final class PlayerState {
-        final LiveSet<Mob> live=new LiveSet<>();
-        final DomainCache cache=new DomainCache();
-        ResourceKey<Level> level;
-    }
-    private static final Map<UUID,PlayerState> STATE=new HashMap<>();
-    /** Stocked body id to the player that owns it, so an unload finds its set in one lookup. */
-    private static final Map<UUID,UUID> OWNER=new HashMap<>();
+    private record Habitat(ResourceKey<Level> level,DomainCache cache) {}
+    private static final Map<UUID,Habitat> HABITATS=new HashMap<>();
+    private static final StockOwners<Mob> STOCK=new StockOwners<>(Mob.class);
     private static Map<EntityType<?>,Integer> index;
 
     private static Map<EntityType<?>,Integer> index() {
@@ -741,24 +742,12 @@ public final class LandStock {
     /** Registered once from the mod initializer: the look, the unload listener, the disconnect clear and the command. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(LandStock::tick);
-        ServerEntityEvents.ENTITY_UNLOAD.register((entity,world)->forget(entity.getUUID()));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->clearOwner(handler.player.getUUID()));
+        STOCK.register();
+        ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->HABITATS.remove(handler.player.getUUID()));
+        ServerLifecycleEvents.SERVER_STOPPED.register(server->HABITATS.clear());
         CommandRegistrationCallback.EVENT.register((dispatcher,access,environment)->dispatcher.register(
             Commands.literal("rwg").then(Commands.literal("fauna").then(Commands.literal("land")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(LandStock::report)))));
-    }
-
-    private static void forget(UUID body) {
-        var owner=OWNER.remove(body);
-        if(owner==null) return;
-        var state=STATE.get(owner);
-        if(state!=null) state.live.remove(body);
-    }
-    private static void clearOwner(UUID player) {
-        var state=STATE.remove(player);
-        if(state==null) return;
-        for(var body:new ArrayList<>(state.live.bodies.keySet())) OWNER.remove(body);
-        state.live.clear();
     }
 
     private static void tick(MinecraftServer server) {
@@ -772,10 +761,20 @@ public final class LandStock {
         }
     }
 
+    private static AABB area(BlockPos at) {
+        return new AABB(at).inflate(COUNT_RADIUS,COUNT_VERTICAL,COUNT_RADIUS);
+    }
+
+    static boolean fits(int[] counts,int index,int most,int incoming) {
+        if(counts[index]+incoming>most)return false;
+        for(int n:counts)incoming+=n;
+        return incoming<=AREA_LIMIT;
+    }
+
     private static int[] count(ServerLevel level,BlockPos at) {
         var counts=new int[ROWS.size()];
         var types=index();
-        var box=new AABB(at).inflate(COUNT_RADIUS,COUNT_VERTICAL,COUNT_RADIUS);
+        var box=area(at);
         for(var mob:level.getEntitiesOfClass(Mob.class,box,m->m.isAlive()&&types.containsKey(m.getType()))) {
             counts[types.get(mob.getType())]++;
         }
@@ -786,21 +785,18 @@ public final class LandStock {
         if(!level.getGameRules().get(GameRules.SPAWN_MOBS))return;
         var planet=MobSpawns.planet(level);
         if(planet==null) return;
-        var state=STATE.computeIfAbsent(player.getUUID(),id->new PlayerState());
-        if(state.level!=level.dimension()) {
-            for(var body:new ArrayList<>(state.live.bodies.keySet())) OWNER.remove(body);
-            state.live.clear();
-            state.level=level.dimension();
-        }
+        var habitat=HABITATS.compute(player.getUUID(),(id,old)->old!=null&&old.level()==level.dimension()
+                ?old:new Habitat(level.dimension(),new DomainCache()));
+        var live=STOCK.live(level,player.getUUID());
         var at=player.blockPosition();
         var random=level.getRandom();
-        var plans=lookPlan(state.live,Mob::isRemoved,state.cache,(row,x,z)->row.domain().at(planet,x,z),
-                ()->count(level,at),level.isDarkOutside(),at,tick,new LevelProbe(level,planet,random),random);
-        for(var placement:plans) put(level,player,state,placement,random);
+        var plans=lookPlan(live,mob->mob.isRemoved()||!stocked(mob),habitat.cache(),(row,x,z)->row.domain().at(planet,x,z),
+                ()->count(level,at),level.isDarkOutside(),at,tick,new LevelProbe(level,planet,random,at,new HashMap<>()),random);
+        for(var placement:plans) put(level,player,placement,random);
     }
 
     @SuppressWarnings({"unchecked","rawtypes"})
-    private static void put(ServerLevel level,ServerPlayer player,PlayerState state,Placement placement,RandomSource random) {
+    private static void put(ServerLevel level,ServerPlayer player,Placement placement,RandomSource random) {
         var type=(EntityType)placement.row().type().get();
         chain(placement.cells(),(BiFunction<BlockPos,SpawnGroupData,SpawnGroupData>)(cell,data)->{
             if(!(type.create(level,EntitySpawnReason.NATURAL) instanceof Mob mob)) return data;
@@ -815,14 +811,28 @@ public final class LandStock {
             var next=mob.finalizeSpawn(level,level.getCurrentDifficultyAt(cell),EntitySpawnReason.NATURAL,data);
             level.addFreshEntityWithPassengers(mob);
             if(mob.isRemoved()) return data;
-            state.live.add(mob.getUUID(),mob);
-            OWNER.put(mob.getUUID(),player.getUUID());
+            STOCK.add(level,player.getUUID(),mob);
             return next;
         });
     }
 
     /** The probe over a real level. */
-    private record LevelProbe(ServerLevel level,PlanetModel planet,RandomSource random) implements Probe {
+    private record LevelProbe(ServerLevel level,PlanetModel planet,RandomSource random,BlockPos origin,
+                              Map<BlockPos,int[]> nearby) implements Probe {
+        @Override public boolean admits(int index,Row row,List<BlockPos> cells) {
+            var type=row.type().get();
+            for(var peer:level.players()) {
+                var at=peer.blockPosition();
+                if(!peer.isAlive()||peer.isSpectator()||origin.equals(at))continue;
+                var box=area(at);
+                int incoming=0;
+                for(var pos:cells) {
+                    if(box.intersects(type.getSpawnAABB(pos.getX()+.5,pos.getY(),pos.getZ()+.5)))incoming++;
+                }
+                if(incoming>0&&!fits(nearby.computeIfAbsent(at,p->count(level,p)),index,row.most(),incoming))return false;
+            }
+            return true;
+        }
         @Override public boolean loaded(int x,int z) {return level.hasChunk(x>>4,z>>4);}
         @Override public boolean domain(Row row,int x,int z) {return row.domain().at(planet,x,z);}
         @Override public int surface(Row row,int x,int z) {
@@ -859,12 +869,12 @@ public final class LandStock {
             return 0;
         }
         var counts=count(level,player.blockPosition());
-        var state=STATE.get(player.getUUID());
+        var live=STOCK.live(level,player.getUUID());
         var line=new StringBuilder("land stock:");
         for(int i=0;i<ROWS.size();i++) line.append(' ').append(ROWS.get(i).name().replace(' ','_')).append(' ')
                 .append(counts[i]).append('/').append(ROWS.get(i).most()).append(',');
         line.append(" area ").append(java.util.Arrays.stream(counts).sum()).append('/').append(AREA_LIMIT);
-        line.append(" live ").append(state==null?0:state.live.size()).append('/').append(CEILING);
+        line.append(" live ").append(live.size()).append('/').append(CEILING);
         source.sendSuccess(()->Component.literal(line.toString()),false);
         return 1;
     }

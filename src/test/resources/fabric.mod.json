@@ -3,5 +3,8 @@
   "id": "cheesefries_stock_tests",
   "version": "1.0.0",
   "environment": "server",
-  "entrypoints": {"fabric-gametest": ["org.realisticworldgen.fabric.StockGameTests"]}
+  "entrypoints": {"fabric-gametest": [
+    "org.realisticworldgen.fabric.StockGameTests",
+    "org.realisticworldgen.fabric.fauna.SharedStockGameTests"
+  ]}
 }
