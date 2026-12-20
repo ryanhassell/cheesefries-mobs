@@ -89,6 +89,15 @@ public class BearMountGameTests {
         helper.setBlock(CENTER.north().above(),Blocks.AIR);
         helper.setBlock(CENTER.below(),Blocks.WATER);
         check(bear.getDismountLocationForPassenger(rider).distanceTo(center)<.001,"stay midstream over a magma bank");
+        for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) helper.setBlock(CENTER.offset(x,-1,z),Blocks.MAGMA_BLOCK);
+        helper.setBlock(CENTER.west().below(),Blocks.STONE);
+        helper.setBlock(CENTER.west(),Blocks.WATER);
+        check(bear.getDismountLocationForPassenger(rider).distanceTo(center.add(-1,0,0))<.001,
+                "step into shallow water when the only dry footing is magma");
+        helper.setBlock(CENTER.west().above(),Blocks.STONE);
+        rider.snapTo(center.add(0,.56,0));
+        check(bear.getDismountLocationForPassenger(rider).distanceTo(rider.position())<.001,
+                "no safe step, keep the rider's position");
         helper.succeed();
     }
 

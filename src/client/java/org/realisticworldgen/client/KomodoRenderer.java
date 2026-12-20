@@ -23,7 +23,7 @@ public final class KomodoRenderer extends MobRenderer<Komodo,KomodoRenderer.Stat
     private static final Identifier STANDARD=ID.withPath("textures/entity/komodo_dragon.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,gape,snap,trail;
+        public float phase,gape,snap,trail,bask;
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -38,6 +38,7 @@ public final class KomodoRenderer extends MobRenderer<Komodo,KomodoRenderer.Stat
         s.gape=Mth.lerp(partial,e.gapeO,e.gape);
         s.snap=Mth.lerp(partial,e.snapO,e.snap);
         s.trail=Mth.lerp(partial,e.trailO,e.trail);
+        s.bask=Mth.lerp(partial,e.baskO,e.bask);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -105,28 +106,30 @@ public final class KomodoRenderer extends MobRenderer<Komodo,KomodoRenderer.Stat
             float walk=Math.max(speed,.18F*s.trail);
             float stride=Mth.sin(s.walkAnimationPos*.51F)*walk;
             float sway=Mth.sin(s.walkAnimationPos*.51F-1.15F)*walk;
-            float look=Math.clamp(s.yRot,-32,32);
+            float bask=s.grounded?s.bask*(1-speed)*(1-threat)*(1-bite)*(1-s.trail):0;
+            float breath=Mth.sin(t*.095F)*bask;
+            float look=Math.clamp(s.yRot,-32,32)*(1-bask);
             float tongueBeat=Math.max(0,Mth.sin(t*(.15F+.12F*s.trail)));
             float sample=Math.clamp(3*tongueBeat-1.9F,0,1)*(1-threat)*(1-bite);
             float tracking=s.trail*(1-threat);
             body.z-=1.3F*bite;
             angle(body,0,4*stride,1.7F*sway);
-            angle(neck,5+16*threat-7*bite-12*tracking,look*.51F-5*stride,0);
-            angle(head,-14-7*threat+10*bite+8*tracking+1.6F*Mth.sin(.14F*t),look*.49F,0);
+            angle(neck,5+16*threat-7*bite-12*tracking+14*bask+1.8F*breath,look*.51F-5*stride,0);
+            angle(head,-14-7*threat+10*bite+8*tracking+1.6F*Mth.sin(.14F*t)-6*bask,look*.49F+4*breath,0);
             angle(jaw,-28*threat*(1-bite)-2*sample,0,0);
             tongue.visible=sample>.025F;
             tongue.zScale=Math.max(.025F,sample);
             angle(tongue,-6-10*tracking+4*Mth.sin(.85F*t),6*Mth.sin(.32F*t),0);
-            angle(tail,9-2*threat,9-26*threat-13*sway,0);
-            angle(mid,6-2*threat,13-31*threat-14*walk*Mth.sin(s.walkAnimationPos*.51F-2),0);
-            angle(tip,-14+5*threat,-14+14*walk*Mth.sin(s.walkAnimationPos*.51F-3)+4*Mth.sin(.09F*t),0);
-            step(arm_r,foot_r,1,stride,true);
-            step(arm_l,foot_l,-1,-stride,true);
-            step(thigh_r,paw_r,1,-stride,false);
-            step(thigh_l,paw_l,-1,stride,false);
+            angle(tail,9-2*threat-5.4F*bask,9-26*threat-13*sway+10*bask,0);
+            angle(mid,6-2*threat-3.8F*bask,13-31*threat-14*walk*Mth.sin(s.walkAnimationPos*.51F-2)+7*bask,0);
+            angle(tip,-14+5*threat+15*bask,-14+14*walk*Mth.sin(s.walkAnimationPos*.51F-3)+4*Mth.sin(.09F*t),0);
+            step(arm_r,foot_r,1,stride,true,bask);
+            step(arm_l,foot_l,-1,-stride,true,bask);
+            step(thigh_r,paw_r,1,-stride,false,bask);
+            step(thigh_l,paw_l,-1,stride,false,bask);
             if(s.grounded)contact.settle(body);
         }
-        private static void step(ModelPart upper,ModelPart lower,int side,float stride,boolean front) {
+        private static void step(ModelPart upper,ModelPart lower,int side,float stride,boolean front,float bask) {
             float leading=Math.max(0,stride);
             float trailing=Math.max(0,-stride);
             if(front) {
@@ -138,6 +141,10 @@ public final class KomodoRenderer extends MobRenderer<Komodo,KomodoRenderer.Stat
                 angle(lower,15.9F+6.63F*leading-11.13F*trailing,
                         -side*(-7.72F+4.86F*leading-11.84F*trailing),side*(-50.56F+2.96F*leading-1.25F*trailing));
             }
+            // Open the elbows and knees while keeping the claws under the body.
+            upper.zRot+=side*(front?48:44)*Mth.DEG_TO_RAD*bask;
+            lower.zRot-=side*(front?27:15)*Mth.DEG_TO_RAD*bask;
+            if(!front)lower.xRot+=16*Mth.DEG_TO_RAD*bask;
         }
     }
 }

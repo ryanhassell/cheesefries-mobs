@@ -34,6 +34,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -53,14 +54,20 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
     private static final EntityDataAccessor<Integer> ACTION=SynchedEntityData.defineId(Yak.class,EntityDataSerializers.INT);
     private static final ResourceKey<LootTable> FLEECE=ResourceKey.create(Registries.LOOT_TABLE,
             Identifier.fromNamespaceAndPath("realistic_worldgen","shearing/yak"));
-    public enum Action { IDLE,GRAZE,HUDDLE,SLEEP,SHAKE }
+    public enum Action {
+        IDLE,GRAZE,HUDDLE,SLEEP,SHAKE,SHELTER_LEFT,SHELTER_RIGHT;
+        public int shelterSide() {return this==SHELTER_LEFT?1:this==SHELTER_RIGHT?-1:0;}
+    }
     private FollowLeaderGoal follow;
     private UUID mother;
     private int bites,alarmUntil,shakeUntil;
     private long shornAt;
     private boolean pressed,snow;
+    private ShelterPair shelter;
+    private int nextShelter;
     private MobBehaviour.Doing work=MobBehaviour.Doing.IDLE;
     public float graze,grazeO,rest,restO,close,closeO,shake,shakeO;
+    public float shelterSide,shelterSideO;
 
     public Yak(EntityType<? extends Yak> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
@@ -224,15 +231,16 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
                 if(partner!=null&&canMate(partner)&&hasLineOfSight(partner)) super.breed();
             }
         });
-        goalSelector.addGoal(3,new HuddleGoal(this,.86,15,1.7));
-        goalSelector.addGoal(4,new FollowMotherGoal(this,this::motherNow,5,2.4,.95,1.27));
-        goalSelector.addGoal(5,new GrazeGoal(this,this,.6,()->!isLeashed()&&!level().isDarkOutside()
+        goalSelector.addGoal(3,new Shelter());
+        goalSelector.addGoal(4,new HuddleGoal(this,.86,15,1.7));
+        goalSelector.addGoal(5,new FollowMotherGoal(this,this::motherNow,5,2.4,.95,1.27));
+        goalSelector.addGoal(6,new GrazeGoal(this,this,.6,()->!isLeashed()&&!level().isDarkOutside()
                 &&random.nextInt(shorn()?6:24)==0,GrazeGoal::forage,this::bite));
-        goalSelector.addGoal(6,new Nap());
+        goalSelector.addGoal(7,new Nap());
         follow=new FollowLeaderGoal(this,.84,18,3.8,220).steady();
-        goalSelector.addGoal(7,follow);
-        goalSelector.addGoal(8,new WaterAvoidingRandomStrollGoal(this,.65,160));
-        goalSelector.addGoal(9,new RandomLookAroundGoal(this));
+        goalSelector.addGoal(8,follow);
+        goalSelector.addGoal(9,new WaterAvoidingRandomStrollGoal(this,.65,160));
+        goalSelector.addGoal(10,new RandomLookAroundGoal(this));
     }
     private LivingEntity motherNow() {
         if(!isBaby()||!(level() instanceof ServerLevel level))return null;
@@ -244,6 +252,117 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         return cow;
     }
     @Override public LivingEntity leader() {return follow==null?null:follow.leader();}
+
+    /** A calf already beside its dam turns parallel and folds down against her skirt. */
+    record Flank(float yaw,int side) {
+        static Flank beside(Vec3 offset,float cowYaw) {
+            double d=offset.horizontalDistance();
+            if(d<1.35||d>1.85||Math.abs(offset.y)>.13)return null;
+            float yaw=(float)(Mth.atan2(offset.z,offset.x)*Mth.RAD_TO_DEG);
+            int side=Math.abs(Mth.wrapDegrees(yaw-cowYaw))>90?-1:1;
+            if(side<0)yaw+=180;
+            return Math.abs(Mth.wrapDegrees(yaw-cowYaw))<=35?new Flank(yaw,side):null;
+        }
+        Action action(boolean calf) {
+            int inward=calf?-side:side;
+            return inward>0?Action.SHELTER_LEFT:Action.SHELTER_RIGHT;
+        }
+    }
+    private boolean shelterReady() {
+        return snow&&canHuddle()&&isAlive()&&!isNoAi()&&onGround()&&!isPassenger()&&!isVehicle()
+                &&!isOnFire()&&!isInLava()&&hurtTime==0&&getTarget()==null&&!isInLove()&&!isStanding()&&!isEating()
+                &&!hasChest()&&!shorn()&&work==MobBehaviour.Doing.IDLE&&tickCount>=shakeUntil
+                &&navigation.isDone()&&getDeltaMovement().horizontalDistanceSqr()<.025*.025;
+    }
+    static boolean snowClears(int layers,double aboveBlock) {
+        return (layers-1)*.125<=aboveBlock;
+    }
+    private boolean roomToTurn() {
+        var level=level();
+        double r=isBaby()?.83:1.7;
+        for(var p:BlockPos.betweenClosed(BlockPos.containing(getX()-r,getY(),getZ()-r),
+                BlockPos.containing(getX()+r,getY()+r,getZ()+r))) {
+            if(!level.isLoaded(p))return false;
+            var state=level.getBlockState(p);
+            if(state.isAir()||state.is(Blocks.SHORT_GRASS)||state.is(Blocks.TALL_GRASS))continue;
+            if(!state.is(Blocks.SNOW)||!snowClears(state.getValue(SnowLayerBlock.LAYERS),getY()-p.getY()))return false;
+        }
+        return true;
+    }
+    private static final class ShelterPair {
+        final Yak calf,cow;
+        final Flank flank;
+        final Vec3 calfStart,cowStart;
+        long until;
+        int joined;
+        boolean tucked;
+        ShelterPair(Yak calf,Yak cow,Flank flank) {
+            this.calf=calf; this.cow=cow; this.flank=flank;
+            calfStart=calf.position(); cowStart=cow.position();
+            // The two selectors can start on different ticks. Let an unanswered invitation expire.
+            until=calf.level().getGameTime()+38;
+        }
+        boolean valid() {
+            return calf.shelter==this&&cow.shelter==this&&calf.level()==cow.level()
+                    &&calf.level().getGameTime()<until&&calf.isBaby()&&!cow.isBaby()&&!cow.bull()
+                    &&cow.getUUID().equals(calf.mother)&&calf.shelterReady()&&cow.shelterReady()
+                    &&calf.distanceToSqr(calfStart)<.0025&&cow.distanceToSqr(cowStart)<.0025;
+        }
+        void release() {
+            for(var yak:new Yak[]{cow,calf})if(yak.shelter==this) {
+                yak.shelter=null;
+                yak.nextShelter=yak.tickCount+(tucked?240:60)+yak.random.nextInt(60);
+                if(tucked)yak.huddling(false);
+            }
+        }
+    }
+    final class Shelter extends Goal {
+        private ShelterPair current;
+        Shelter() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse() {
+            if(shelter!=null) {
+                if(shelter.valid())return true;
+                shelter.release();
+                return false;
+            }
+            if(!isBaby()||tickCount<nextShelter||!shelterReady())return false;
+            nextShelter=tickCount+24+random.nextInt(16);
+            // Never replace a remembered dam just because her chunk is out of range.
+            var parent=mother==null?motherNow():level().getEntity(mother);
+            if(!(parent instanceof Yak cow)||cow.isBaby()||cow.bull()||cow.shelter!=null
+                    ||cow.tickCount<cow.nextShelter||!cow.shelterReady())return false;
+            var flank=Flank.beside(position().subtract(cow.position()),cow.getYRot());
+            if(flank==null||cow.getBoundingBox().intersects(getBoundingBox())||!cow.roomToTurn()||!roomToTurn())return false;
+            shelter=cow.shelter=new ShelterPair(Yak.this,cow,flank);
+            return true;
+        }
+        @Override public void start() {
+            current=shelter;
+            current.joined++;
+            navigation.stop();
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {return current!=null&&current.valid();}
+        @Override public void tick() {
+            if(!canContinueToUse()||tickCount%8==0&&!roomToTurn()) {stop();return;}
+            if(current.joined<2)return;
+            float yaw=Mth.approachDegrees(getYRot(),current.flank.yaw,8);
+            setYRot(yaw);
+            setYHeadRot(yaw);
+            setYBodyRot(yaw);
+            if(!isBaby()||current.tucked||Math.abs(Mth.wrapDegrees(yaw-current.flank.yaw))>.5F
+                    ||Math.abs(Mth.wrapDegrees(current.cow.getYRot()-current.flank.yaw))>.5F)return;
+            current.tucked=true;
+            current.until=level().getGameTime()+100+random.nextInt(41);
+            huddling(true);
+            current.cow.huddling(true);
+            playSound(BigFaunaCall.YAK_CALF_GRUNT.event(),.14F,1.04F);
+        }
+        @Override public void stop() {
+            if(current!=null)current.release();
+            current=null;
+        }
+    }
     private void bite(int worth) {if(shorn())bites=Math.min(6,bites+1);}
     @Override public float chill() {return snow?1:0;}
     @Override public boolean canHuddle() {return !isLeashed()&&!isInWater()&&alarmUntil<=tickCount;}
@@ -260,7 +379,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
     @Override protected float getSoundVolume() {return .16F;}
     @Override public int getAmbientSoundInterval() {return 540;}
     @Override protected SoundEvent getAmbientSound() {
-        return action()==Action.SLEEP?null:(isBaby()?BigFaunaCall.YAK_CALF_GRUNT:BigFaunaCall.YAK_GRUNT).event();
+        return action()==Action.SLEEP||shelter!=null?null:(isBaby()?BigFaunaCall.YAK_CALF_GRUNT:BigFaunaCall.YAK_GRUNT).event();
     }
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.YAK_SNORT.event();}
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {
@@ -282,6 +401,12 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         @Override public boolean canContinueToUse() {return tickCount<until&&canHuddle()&&!snow&&level().isDarkOutside();}
         @Override public void stop() {work=MobBehaviour.Doing.IDLE;}
     }
+    Action currentAction() {
+        if(shelter!=null&&shelter.tucked)return shelter.flank.action(this==shelter.calf);
+        if(pressed)return Action.HUDDLE;
+        if(tickCount<shakeUntil)return Action.SHAKE;
+        return work==MobBehaviour.Doing.SLEEP?Action.SLEEP:work==MobBehaviour.Doing.GRAZE?Action.GRAZE:Action.IDLE;
+    }
     @Override public void aiStep() {
         super.aiStep();
         if(level() instanceof ServerLevel server) {
@@ -290,15 +415,15 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
                         &&FaunaClimate.at(server,blockPosition()).surfaceAirC()<=.5;
                 if(shorn()&&bites>=6&&server.getGameTime()-shornAt>=24000)entityData.set(SHORN,false);
             }
-            var act=pressed?Action.HUDDLE:tickCount<shakeUntil?Action.SHAKE:
-                    work==MobBehaviour.Doing.SLEEP?Action.SLEEP:work==MobBehaviour.Doing.GRAZE?Action.GRAZE:Action.IDLE;
-            entityData.set(ACTION,act.ordinal());
+            entityData.set(ACTION,currentAction().ordinal());
         } else {
-            grazeO=graze; restO=rest; closeO=close; shakeO=shake;
-            graze=Mth.approach(graze,action()==Action.GRAZE?1:0,.065F);
-            close=Mth.approach(close,action()==Action.HUDDLE?1:0,.05F);
-            rest=Mth.approach(rest,action()==Action.SLEEP?1:0,.032F);
-            shake=Mth.approach(shake,action()==Action.SHAKE?1:0,.19F);
+            grazeO=graze; restO=rest; closeO=close; shakeO=shake; shelterSideO=shelterSide;
+            var act=action();
+            graze=Mth.approach(graze,act==Action.GRAZE?1:0,.065F);
+            close=Mth.approach(close,act==Action.HUDDLE?1:0,.05F);
+            rest=Mth.approach(rest,act==Action.SLEEP?1:0,.032F);
+            shake=Mth.approach(shake,act==Action.SHAKE?1:0,.19F);
+            shelterSide=Mth.approach(shelterSide,act.shelterSide(),.065F);
         }
     }
     @Override protected void addAdditionalSaveData(ValueOutput out) {

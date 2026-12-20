@@ -47,6 +47,9 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Near a kangaroo family | When startled, a mother can carry her joey in her pouch while she flees. |
 | In shallow water at dawn | Bonded seahorses approach each other, brighten and circle for ten seconds. Frightening either partner ends the dance. |
 | Near ferns and grass | Watch a tapir turn toward a plant and curl its upper lip as it browses. |
+| Over a reef | Watch an octopus spread its arms and pounce at a crab. A fast crab can escape the strike. |
+| On exposed morning rocks | Komodo dragons bask on warm sand or rock with their legs spread out. Watch for one to lift its belly when it spots prey. |
+| In falling snow | A yak calf can fold its legs beside its mother while she lowers her head toward it. Danger interrupts the pair. |
 | By a pool at dusk | Two capybaras sharing a dusk bath may turn their ears and take turns purring. This can happen in thermal springs too. |
 | Beside a tree | A calm adult wild boar may turn sideways and rub its shoulder against the trunk. The bark stays intact. |
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |

@@ -37,7 +37,6 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.ScatterGoal;
 import org.realisticworldgen.fabric.season.Seasons;
 
-import java.util.UUID;
 
 /** LARGE FAUNA 2, LF2-B3 (design/large-fauna-2/wildebeest.md). THE WILDEBEEST: the biggest herd the mod has, fourteen high-shouldered grey
  *  antelope that walk the same route through the hot savanna and bolt as one. It never attacks.
@@ -97,9 +96,7 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     private int alarm,plungeTicks,quietTicks;
     private final SavannaCalls.Reply reply=new SavannaCalls.Reply();
     private boolean milling,plunging;
-    private UUID mother;
-    private Wildebeest motherSeen;
-    private int motherLook;
+    private final MotherLink<Wildebeest> family=new MotherLink<>(Wildebeest.class);
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
 
@@ -281,27 +278,14 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     }
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
         var child=WildebeestContent.WILDEBEEST.create(level,EntitySpawnReason.BREEDING);
+        if(child!=null) child.family.remember(this);
         LandStock.inherit(this,other,child);
         return child;
     }
-    /** A calf's mother, if it has one alive and near, else the nearest grown wildebeest: a calf is never alone. */
-    private Wildebeest motherOf() {
-        if(!isBaby()) return null;
-        if(motherSeen!=null&&motherSeen.isAlive()&&!motherSeen.isRemoved()) return motherSeen;
-        if(--motherLook>0||!(level() instanceof ServerLevel server)) return null;
-        motherLook=20;
-        if(mother!=null&&server.getEntity(mother) instanceof Wildebeest cow) return motherSeen=cow;
-        Wildebeest near=null;double best=24*24;
-        for(var other:level().getEntitiesOfClass(Wildebeest.class,getBoundingBox().inflate(24),w->!w.isBaby())) {
-            double d=other.distanceToSqr(this);
-            if(d<best) {best=d;near=other;}
-        }
-        if(near!=null) mother=near.getUUID();
-        return motherSeen=near;
-    }
+    private Wildebeest motherOf() {return family.resolve(this);}
     @Override protected void ageBoundaryReached() {
         super.ageBoundaryReached();
-        if(!isBaby()) {mother=null;motherSeen=null;}
+        if(!isBaby()) family.clear();
     }
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
@@ -311,13 +295,12 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
 
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
-        if(mother!=null) output.putString("Mother",mother.toString());
+        family.save(output);
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
-        String mum=input.getStringOr("Mother","");
-        try {mother=mum.isEmpty()?null:UUID.fromString(mum);} catch(IllegalArgumentException bad) {mother=null;}
+        family.load(input);
         mind().load(input);
         alarm=0;milling=false;plunging=false;
     }

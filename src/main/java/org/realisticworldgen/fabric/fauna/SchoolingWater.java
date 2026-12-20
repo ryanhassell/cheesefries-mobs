@@ -31,6 +31,12 @@ final class SchoolingWater {
         return found;
     }
 
+    /** Deep ocean rows require continuous open water on each side of the selected cell. */
+    static boolean band(ServerLevel level,BlockPos pos,int above,int below) {
+        return level.hasChunkAt(pos)&&open(level,pos)
+                &&count(level,pos,Direction.DOWN,below)==below&&count(level,pos,Direction.UP,above)==above;
+    }
+
     /** Freshwater rows use the depth of the entire column, including the occupied cell. */
     static boolean depth(ServerLevel level,BlockPos pos,int min,int max) {
         if(!open(level,pos))return false;

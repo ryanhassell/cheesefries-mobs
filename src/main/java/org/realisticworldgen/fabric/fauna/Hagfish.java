@@ -323,6 +323,14 @@ public final class Hagfish extends AbstractFish implements Mind.Holder,SmallFaun
     @Override protected SoundEvent getDeathSound() {return WildlifeSounds.HAGFISH_DEATH;}
     @Override public ItemStack getBucketItemStack() {return new ItemStack(HagfishContent.BUCKET_OF_HAGFISH);}
 
+    /** The stock counts the occupied bed cell toward the minimum depth. Use the same depth on vanilla terrain. */
+    @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
+        if(!super.checkSpawnRules(level,reason))return false;
+        if(!(level instanceof ServerLevel server)||!SchoolingWater.vanilla(server,reason))return true;
+        BlockPos pos=blockPosition();
+        return SchoolingWater.band(server,pos,HagfishContent.WATER_OVER-1,0)&&server.getBlockState(pos.below()).isSolid();
+    }
+
     /** Where a hagfish may be PLACED outside the stock: an egg, a command, a bucket anywhere in water. */
     public static boolean checkSpawnRules(EntityType<Hagfish> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,RandomSource random) {
         return level.getFluidState(pos).is(FluidTags.WATER);

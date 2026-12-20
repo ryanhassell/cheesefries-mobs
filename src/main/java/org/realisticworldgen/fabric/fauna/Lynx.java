@@ -127,8 +127,9 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         goalSelector.addGoal(3,new ScavengeGoal(this,1.0,12,false,()->!isBaby()&&mind().wants(Mind.Need.HUNGER),null));
         wiring.drink(4,.9);
         goalSelector.addGoal(5,new RestGoal(this,this,this,.8,this::drowsy,this::disturbed,()->600+random.nextInt(1200),1200));
-        goalSelector.addGoal(6,new FollowMotherGoal(this,this::motherNow,6,2.5,1.1,1.5));
-        goalSelector.addGoal(7,new RoamGoal(this,.7,10,24,24.0,()->null,400,()->!isBaby()||motherNow()==null));
+        goalSelector.addGoal(6,new FollowMotherGoal(this,this::motherNow,6,2.5,1.1,1.5)
+                .recheckMother(adult->currentMother(adult)&&!mother.crouched));
+        goalSelector.addGoal(7,new RoamGoal(this,.7,10,24,24.0,()->null,400,()->nearbyMother()==null));
         goalSelector.addGoal(8,new RandomLookAroundGoal(this));
     }
     private boolean drowsy() {return !isBaby()&&mind().wants(Mind.Need.REST)&&(hunt==null||!hunt.running());}
@@ -206,25 +207,57 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
     @Override public BlockPos kept() {return bed;}
     @Override public void keep(BlockPos pos) {bed=pos;}
 
-    /** The mother a kitten follows: the nearest grown lynx within 24, looked for every 40 ticks; null while she lies in wait (it
-     *  lies down too) and for a grown one. */
+    /** A crouching mother keeps her kitten nearby but stops it walking up to her hiding place. */
     private Lynx motherNow() {
-        if(!isBaby()||level().isClientSide()) return null;
-        if(--motherLook<=0) {
-            motherLook=40;
-            mother=null;
-            if(motherId!=null) for(var m:level().getEntitiesOfClass(Lynx.class,getBoundingBox().inflate(24),
-                    l->l.getUUID().equals(motherId)&&l.isAlive()&&!l.isBaby())) mother=m;
-            if(mother==null) {
-                double best=Double.MAX_VALUE;
-                for(var m:level().getEntitiesOfClass(Lynx.class,getBoundingBox().inflate(24),l->!l.isBaby()&&l.isAlive())) {
-                    double d=m.distanceToSqr(this);
-                    if(d<best) {best=d;mother=m;motherId=m.getUUID();}
-                }
+        var adult=nearbyMother();
+        return adult!=null&&!adult.crouched?adult:null;
+    }
+
+    private boolean currentMother(LivingEntity adult) {
+        if(!isBaby()||adult==null||adult!=mother||!adult.isAlive()||adult.isBaby()||adult.level()!=level()) return false;
+        var known=motherId==null?null:level().getEntity(motherId);
+        return known!=null?known==adult:level().getEntity(adult.getUUID())==adult;
+    }
+
+    private boolean lostMother(Entity adult) {
+        if(adult==null) return false;
+        var reason=adult.getRemovalReason();
+        if(reason!=null) return reason.shouldDestroy();
+        return adult.level()==level()&&(!(adult instanceof Lynx lynx)||lynx.isBaby()||!lynx.isAlive());
+    }
+
+    private Lynx nearbyMother() {
+        if(!isBaby()||level().isClientSide()) {mother=null;return null;}
+        if(motherId!=null) {
+            // UUID lookup checks tracked entities only. A chunk boundary or transfer can hide a living parent.
+            var known=level().getEntity(motherId);
+            if(known instanceof Lynx adult&&adult.isAlive()&&!adult.isBaby()&&adult.level()==level()) {
+                mother=adult;
+                return getBoundingBox().inflate(24).intersects(adult.getBoundingBox())?adult:null;
+            }
+            boolean cached=mother!=null&&motherId.equals(mother.getUUID());
+            if(motherId.equals(getUUID())||lostMother(known)||cached&&lostMother(mother)) {
+                // A dead mother or invalid saved link allows permanent adoption.
+                motherId=null;
+                mother=null;
+                motherLook=0;
+            } else if(cached||motherLook==0) {
+                mother=null;
+                motherLook=tickCount+40;
             }
         }
-        if(mother==null||!mother.isAlive()||mother.isBaby()||mother.level()!=level()) return null;
-        return mother.crouched?null:mother;
+        if(currentMother(mother)&&getBoundingBox().inflate(24).intersects(mother.getBoundingBox())) return mother;
+        mother=null;
+        if(tickCount<motherLook) return null;
+        motherLook=tickCount+40;
+        double best=Double.MAX_VALUE;
+        for(var adult:level().getEntitiesOfClass(Lynx.class,getBoundingBox().inflate(24),l->!l.isBaby()&&l.isAlive())) {
+            double d=adult.distanceToSqr(this);
+            if(d<best) {best=d;mother=adult;}
+        }
+        // During a longer absence a nearby adult can help without replacing the saved mother.
+        if(motherId==null&&mother!=null) motherId=mother.getUUID();
+        return mother;
     }
 
     // ---------------------------------------------------------------- the tick
@@ -268,7 +301,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
 
     private Work workNow() {
         if(hissLeft>0) return Work.HISS;
-        if(isBaby()&&mother!=null&&mother.crouched&&mother.distanceToSqr(this)<14*14) return Work.CROUCH;
+        if(mother!=null&&mother.crouched&&currentMother(mother)&&mother.distanceToSqr(this)<14*14) return Work.CROUCH;
         if(crouched) return Work.CROUCH;
         if(hunt!=null&&hunt.running()&&hunt.phase()==LynxGoals.Hunt.Phase.CHASE) {
             var stage=hunt.stalk().stage();

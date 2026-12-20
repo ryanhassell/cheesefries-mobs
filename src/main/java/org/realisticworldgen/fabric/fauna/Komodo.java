@@ -26,13 +26,16 @@ import org.realisticworldgen.fabric.mob.ScavengeGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.BaskGoal;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.WildPrey;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** A close warning, one bite, then a slower scent trail. */
 public final class Komodo extends PathfinderMob {
-    public static final int WALK=0,GAPE=1,BITE=2,TRACK=3;
+    public static final int WALK=0,GAPE=1,BITE=2,TRACK=3,BASK=4;
     private static final EntityDataAccessor<Integer> ACT=SynchedEntityData.defineId(Komodo.class,EntityDataSerializers.INT);
     private int next;
     private Player attacker;
@@ -49,7 +52,7 @@ public final class Komodo extends PathfinderMob {
     private LivingEntity bitten;
     private MobEffectInstance venom;
     private long expires;
-    public float gape,gapeO,snap,snapO,trail,trailO;
+    public float gape,gapeO,snap,snapO,trail,trailO,bask,baskO;
     public Komodo(EntityType<? extends Komodo> type,Level level) {super(type,level);}
     public static boolean habitat(PlanetModel p,int x,int z) {
         return MobSpawns.onBareShore(p,x,z)&&CrocodileContent.warmBand(MobSpawns.thermal(p,x,z))
@@ -79,8 +82,9 @@ public final class Komodo extends PathfinderMob {
         carrion=new ScavengeGoal(this,.9,24,false,()->level().getGameTime()>=fullUntil,
                 ()->fullUntil=level().getGameTime()+48000);
         goalSelector.addGoal(2,carrion);
-        goalSelector.addGoal(3,new WaterAvoidingRandomStrollGoal(this,.79));
-        goalSelector.addGoal(4,new RandomLookAroundGoal(this));
+        goalSelector.addGoal(3,new MorningBask());
+        goalSelector.addGoal(4,new WaterAvoidingRandomStrollGoal(this,.79));
+        goalSelector.addGoal(5,new RandomLookAroundGoal(this));
     }
     @Override public void aiStep() {
         super.aiStep();
@@ -88,9 +92,11 @@ public final class Komodo extends PathfinderMob {
             gapeO=gape;
             snapO=snap;
             trailO=trail;
+            baskO=bask;
             gape=Mth.approach(gape,act()==GAPE?1:0,.16F);
             snap=Mth.approach(snap,act()==BITE?1:0,.38F);
             trail=Mth.approach(trail,act()==TRACK?1:0,.11F);
+            bask=Mth.approach(bask,act()==BASK&&onGround()&&!isInWater()?1:0,act()==BASK?.045F:.1F);
         } else if(bitten!=null) {
             if(level().getDifficulty()==Difficulty.PEACEFUL)breakOff();
             else if(!ours())forget();
@@ -114,7 +120,7 @@ public final class Komodo extends PathfinderMob {
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {
         boolean hurt=super.hurtServer(level,source,amount);
         if(hurt) {
-            boolean provoked=act()==WALK&&bitten==null&&tickCount>=next&&level.getDifficulty()!=Difficulty.PEACEFUL;
+            boolean provoked=idle()&&bitten==null&&tickCount>=next&&level.getDifficulty()!=Difficulty.PEACEFUL;
             breakOff();
             if(provoked&&source.getEntity() instanceof Player p&&fair(p)&&distanceToSqr(p)<64) {
                 attacker=p;
@@ -129,6 +135,91 @@ public final class Komodo extends PathfinderMob {
         var id=FoodWeb.id(e);
         return WildPrey.ok(e)&&!(e instanceof Mob a&&a.isPersistenceRequired())
                 &&(id.equals(FoodWeb.RABBIT)||id.equals(FoodWeb.MEERKAT)||id.equals(FoodWeb.WILDEBEEST)&&e.isBaby());
+    }
+    private boolean idle() {return act()==WALK||act()==BASK;}
+
+    static final BaskGoal.Rules MORNING=new BaskGoal.Rules(s->s.is(Blocks.SAND)||s.is(Blocks.RED_SAND)
+            ||s.is(Blocks.GRAVEL)||s.is(Blocks.STONE)||s.is(Blocks.ANDESITE)||s.is(Blocks.GRANITE)
+            ||s.is(Blocks.DIORITE)||s.is(Blocks.SANDSTONE)||s.is(Blocks.RED_SANDSTONE),false,500,6000,180,340,0);
+
+    /** Use the same sun and surface rules as the small lizards. This dragon is too large for a
+     * .6-block row, so only settle in place, with room for the whole tail to swing. */
+    static boolean baskRoom(BaskGoal.Env env,Vec3 feet,boolean turning) {
+        var center=BlockPos.containing(feet);
+        if(Math.abs(feet.y-center.getY())>.01||!BaskGoal.site(env,MORNING,center.below()))return false;
+        double width=turning?2.3:1.0;
+        for(var p:BlockPos.betweenClosed(BlockPos.containing(feet.x-2.3,feet.y,feet.z-width),
+                BlockPos.containing(feet.x+2.3,feet.y,feet.z+width))) {
+            if(!env.passable(p))return false;
+            var state=env.state(p);
+            if(!state.isAir()&&!state.is(Blocks.SHORT_GRASS))return false;
+        }
+        // The rotating front claws trace a wider circle than their east-facing footprint.
+        double reach=turning?.96:.82;
+        for(var p:BlockPos.betweenClosed(BlockPos.containing(feet.x-reach,feet.y-1,feet.z-reach),
+                BlockPos.containing(feet.x+reach,feet.y-1,feet.z+reach))) {
+            if(!MORNING.surface().test(env.state(p)))return false;
+        }
+        return true;
+    }
+
+    final class MorningBask extends Goal {
+        private int retry,remaining,turns;
+        private Vec3 start;
+        MorningBask() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean calm() {
+            return isAlive()&&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isLeashed()
+                    &&!isPassenger()&&!isVehicle()&&hurtTime==0&&getTarget()==null&&bitten==null&&attacker==null
+                    &&tickCount>=next&&getDeltaMovement().horizontalDistanceSqr()<.025*.025
+                    &&(carrion==null||!carrion.carrying())&&getMainHandItem().isEmpty();
+        }
+        private boolean sunny() {
+            var level=level();
+            return level.isBrightOutside()&&BaskGoal.sunUp(level.getDefaultClockTime(),level.isRaining(),
+                    MORNING.sunFrom(),MORNING.sunTo());
+        }
+        private boolean occupied() {
+            return !level().getEntitiesOfClass(Komodo.class,getBoundingBox().inflate(2.8,.5,.65),
+                    other->other!=Komodo.this&&other.isAlive()&&other.act()==BASK).isEmpty();
+        }
+        @Override public boolean canUse() {
+            if(tickCount<retry||act()!=WALK||!calm()||!navigation.isDone())return false;
+            retry=tickCount+60+random.nextInt(41);
+            return sunny()&&baskRoom(new BaskGoal.LiveEnv(level()),position(),true)&&!occupied();
+        }
+        @Override public void start() {
+            start=position();
+            turns=0;
+            remaining=MORNING.minTicks()+random.nextInt(MORNING.maxTicks()-MORNING.minTicks()+1);
+            navigation.stop();
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {
+            return start!=null&&remaining>0&&turns<32&&idle()&&calm()&&sunny()&&distanceToSqr(start)<.0025;
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()||tickCount%10==0&&!baskRoom(new BaskGoal.LiveEnv(level()),position(),act()!=BASK)) {
+                stop();
+                return;
+            }
+            float sun=BaskGoal.sunYaw(level().getDefaultClockTime());
+            float yaw=Mth.approachDegrees(getYRot(),sun,7);
+            setYRot(yaw);
+            setYHeadRot(yaw);
+            setYBodyRot(yaw);
+            if(Math.abs(Mth.wrapDegrees(sun-yaw))>.5F) {turns++;return;}
+            if(act()!=BASK) {
+                if(occupied()) {stop();return;}
+                entityData.set(ACT,BASK);
+            }
+            remaining--;
+        }
+        @Override public void stop() {
+            if(start==null)return;
+            start=null;
+            if(act()==BASK)entityData.set(ACT,WALK);
+            retry=tickCount+(remaining<=0?600:120)+random.nextInt(161);
+        }
     }
     private final class Hunt extends Goal {
         LivingEntity prey;
@@ -167,7 +258,7 @@ public final class Komodo extends PathfinderMob {
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canContinueToUse() {
-            return act()!=WALK&&ready()&&fair(prey)&&distanceToSqr(prey)<(prey instanceof Player?64:4096)
+            return !idle()&&ready()&&fair(prey)&&distanceToSqr(prey)<(prey instanceof Player?64:4096)
                     &&age<(prey instanceof Player?100:2400)&&(age<warning+8||!(prey instanceof Player)&&ours());
         }
         @Override public void tick() {

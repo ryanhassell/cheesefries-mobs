@@ -79,7 +79,7 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     public static final double LEASH=10D;
     /** The hunt: a crab within this many blocks (a scan every {@link #HUNT_SCAN} ticks), the web closes within this reach, takes
      *  {@link #POUNCE_TICKS}, and the meal keeps it off the hunt for {@link #SATIATED_TICKS}. */
-    public static final double HUNT_RANGE=6D,POUNCE_REACH=1.0D,MISS_REACH=1.8D;
+    public static final double HUNT_RANGE=6D,POUNCE_REACH=1.0D,MISS_REACH=.92D;
     public static final int HUNT_SCAN=20,POUNCE_TICKS=10,SATIATED_TICKS=2400,PARTICLES=4;
     /** The fright: a player this close moving this fast (blocks a tick) startles it; a sea otter this close too. White for
      *  {@link #FRIGHT_TICKS}, then {@link #JET_TICKS} of jet, {@link #INK} ink particles, then {@link #FRIGHT_COOLDOWN} before it
@@ -108,6 +108,8 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     /** Whether the hunt goal is driving it (nothing else moves it then). */
     boolean hunting;
     private LivingEntity prey;
+    private OctopusPounce pounce;
+    private int lastLook=Integer.MIN_VALUE;
     /** Test hook: null means the level's own clock; otherwise whether it is night. */
     Boolean nightOverride;
     /** Counters a test reads. */
@@ -238,6 +240,7 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     /** What an octopus does each server tick after vanilla's own step. Package-private so a test drives it on the plain test level,
      *  which cannot run {@code Mob.serverAiStep}. The hunt goal is driven separately (by the goal selector in the world). */
     void serverStep() {
+        if(hunting&&(!isInWater()||isNoAi()||isPassenger()||!isAlive()))endHunt();
         if(!isInWater()) return;
         mind().tick(this);
         modeAge++;
@@ -269,6 +272,8 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     // ---- the senses
 
     private void look() {
+        if(lastLook==tickCount)return;
+        lastLook=tickCount;
         Player p=level().getNearestPlayer(getX(),getY(),getZ(),Math.max(OTTER_RADIUS,CURIOUS_RADIUS),EntitySelector.NO_CREATIVE_OR_SPECTATOR);
         double distance=Double.MAX_VALUE,speed=0;boolean sprint=false;
         if(p!=null) {
@@ -286,6 +291,8 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
             beginFright();
             return;
         }
+        // A last-frame danger check does not advance the curiosity clock.
+        if((tickCount+getId())%LOOK_EVERY!=0)return;
         calm=p!=null&&distance<=CURIOUS_RADIUS&&speed<.05&&!sprint?calm+LOOK_EVERY:0;
         if(curiousCooldown==0&&(mode==Mode.REST||mode==Mode.DEN)&&curious(distance,calm)) {
             backTo=mode;
@@ -395,6 +402,15 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
         var m=mode();
         return !hunting&&night()&&satiated==0&&cooldown==0&&(m==Mode.REST||m==Mode.HOME);
     }
+    private boolean readyToHunt() {
+        return night()&&satiated==0&&cooldown==0&&hurtTime==0&&isAlive()&&isInWater()
+                &&!isPassenger()&&!isVehicle()&&!isNoAi()&&getTarget()==null
+                &&!WildlifeCourtship.seeking(this,level().getGameTime());
+    }
+    private boolean available(LivingEntity crab) {
+        return crab.isAlive()&&!crab.isRemoved()&&crab.level()==level()&&crab.isInWater()&&!crab.isPassenger()
+                &&!crab.isVehicle()&&(!(crab instanceof Crab c)||c.burrowed()<.5F)&&FoodWeb.allows(this,crab);
+    }
     /** The nearest free crab or hermit crab within reach, or null; jittered so two octopuses beside two crabs do not both take
      *  the nearer. Claims it for this octopus. */
     LivingEntity findPrey() {
@@ -402,8 +418,9 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
         LivingEntity best=null;double bestScore=Double.MAX_VALUE;
         long now=level().getGameTime();
         for(var e:level().getEntitiesOfClass(LivingEntity.class,box,Octopus::crabLike)) {
-            if(!e.isAlive()||!e.isInWater()||e.distanceToSqr(this)>HUNT_RANGE*HUNT_RANGE) continue;
-            if(!FoodWeb.allows(this,e)||!OctopusSpots.free(level(),e.getUUID(),getUUID(),now)) continue;
+            if(e.distanceToSqr(this)>HUNT_RANGE*HUNT_RANGE||!available(e))continue;
+            if(!OctopusSpots.free(level(),e.getUUID(),getUUID(),now)
+                    ||!Double.isFinite(OctopusPounce.bed(level(),e.position())))continue;
             double score=e.distanceToSqr(this)+random.nextDouble()*4;
             if(score<bestScore) {bestScore=score;best=e;}
         }
@@ -416,24 +433,33 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     }
     /** Whether the target is still fair game. */
     boolean preyValid() {
-        return prey!=null&&prey.isAlive()&&!prey.isRemoved()&&prey.isInWater()&&FoodWeb.allows(this,prey)
+        return hunting&&prey!=null&&readyToHunt()&&available(prey)
                 &&distanceToSqr(prey)<=(HUNT_RANGE+2)*(HUNT_RANGE+2);
     }
     void huntStep() {
-        if(prey==null) return;
-        double dx=prey.getX()-getX(),dz=prey.getZ()-getZ(),d=Math.sqrt(dx*dx+dz*dz);
-        long now=level().getGameTime();
-        if(tickCount%100==0) OctopusSpots.claim(level(),prey.getUUID(),getUUID(),now,OctopusSpots.PREY_TICKS);
-        if(mode()==Mode.HUNT) {
-            if(d<=POUNCE_REACH) {setMode(Mode.POUNCE);stand();return;}
-            walk(dx,dz,WALK_SPEED);
-        } else if(mode()==Mode.POUNCE) {
-            stand();
-            faceToward(dx,dz);
-            if(modeAge>=POUNCE_TICKS) {
-                if(d<=MISS_REACH) take(); else setMode(Mode.HUNT);
-            }
+        // A selector can tick a running goal without checking continuation.
+        // Recheck the prey and its claim even on the last frame.
+        if(pounce!=null&&modeAge==POUNCE_TICKS)look();
+        if(!preyValid()||!OctopusPounce.keep(level(),prey.getUUID(),getUUID(),level().getGameTime(),tickCount)) {
+            endHunt();
+            return;
         }
+        double dx=prey.getX()-getX(),dz=prey.getZ()-getZ();
+        if(mode()==Mode.HUNT) {
+            if(distanceToSqr(prey)>POUNCE_REACH*POUNCE_REACH&&dx*dx+dz*dz>.25) {
+                walk(dx,dz,WALK_SPEED);
+                return;
+            }
+            pounce=OctopusPounce.aim(level(),position(),prey.position());
+            if(pounce==null) {endHunt();return;}
+            if(dx*dx+dz*dz>.001)faceToward(dx,dz);
+            setMode(Mode.POUNCE);
+        }
+        if(mode()!=Mode.POUNCE||pounce==null) {endHunt();return;}
+        var step=pounce.step(level(),modeAge,position(),prey.position(),getBbWidth(),getBbHeight());
+        if(step==null) {endHunt();return;}
+        setDeltaMovement(step.motion());
+        if(step.caught())take();
     }
     private void take() {
         var target=prey;
@@ -446,13 +472,14 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
         meals++;
         satiated=SATIATED_TICKS;
         endHunt();
-        setMode(den!=null?Mode.HOME:Mode.REST);
     }
     void endHunt() {
         hunting=false;
         releasePrey();
+        if(mode()==Mode.HUNT||mode()==Mode.POUNCE)setMode(den!=null?Mode.HOME:Mode.REST);
     }
     private void releasePrey() {
+        pounce=null;
         if(prey!=null) OctopusSpots.release(level(),prey.getUUID(),getUUID());
         prey=null;
     }

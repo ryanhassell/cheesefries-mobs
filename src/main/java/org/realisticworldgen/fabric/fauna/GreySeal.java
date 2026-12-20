@@ -89,10 +89,9 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
     private boolean diving,breathing;
-    private int underSince,diveBudget,catchLeft,alarmLeft,motherLook,lying;
+    private int underSince,diveBudget,catchLeft,alarmLeft,lying;
     private Entity warnedOf;
-    private UUID mother;
-    private GreySeal motherSeen;
+    private final MotherLink<GreySeal> family=new MotherLink<>(GreySeal.class);
 
     public GreySeal(EntityType<? extends GreySeal> type,Level level) {
         super(type,level);
@@ -230,21 +229,7 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
 
     // ---------------------------------------------------------------- the family and the alarm
 
-    /** A pup's mother, if it has one alive and near, else the nearest grown seal: a pup is never alone. */
-    private GreySeal motherOf() {
-        if(!isBaby()) return null;
-        if(motherSeen!=null&&motherSeen.isAlive()&&!motherSeen.isRemoved()) return motherSeen;
-        if(--motherLook>0||!(level() instanceof ServerLevel server)) return null;
-        motherLook=20;
-        if(mother!=null&&server.getEntity(mother) instanceof GreySeal cow) return motherSeen=cow;
-        GreySeal near=null;double best=24*24;
-        for(var other:level().getEntitiesOfClass(GreySeal.class,getBoundingBox().inflate(24),s->!s.isBaby())) {
-            double d=other.distanceToSqr(this);
-            if(d<best) {best=d;near=other;}
-        }
-        if(near!=null) mother=near.getUUID();
-        return motherSeen=near;
-    }
+    private GreySeal motherOf() {return family.resolve(this);}
     @Override public void warn(Entity threat) {warnedOf=threat;alarmLeft=Math.max(alarmLeft,300);}
     @Override public Entity warnedOf() {return alarmLeft>0?warnedOf:null;}
     @Override public void setDoing(MobBehaviour.Doing doing) {this.doing=doing;}
@@ -284,8 +269,8 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
         return Work.IDLE;
     }
     private boolean motherNear() {
-        var mum=motherSeen;
-        return mum!=null&&mum.isAlive()&&distanceToSqr(mum)<9;
+        var mum=motherOf();
+        return mum!=null&&!mum.male()&&!mum.isInWater()&&distanceToSqr(mum)<9;
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying
@@ -311,12 +296,15 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
     }
     @Override protected void ageBoundaryReached() {
         super.ageBoundaryReached();
-        if(!isBaby()) {mother=null;motherSeen=null;applyBuild();}
+        if(!isBaby()) {family.clear();applyBuild();}
     }
     @Override public boolean isFood(ItemStack stack) {return stack.is(Items.COD)||stack.is(Items.SALMON);}
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
         var child=GreySealContent.GREY_SEAL.create(level,EntitySpawnReason.BREEDING);
-        if(child!=null) child.entityData.set(MALE,random.nextBoolean());
+        if(child!=null) {
+            child.entityData.set(MALE,random.nextBoolean());
+            child.family.remember(male()&&other instanceof GreySeal cow&&!cow.male()?cow:this);
+        }
         LandStock.inherit(this,other,child);
         return child;
     }
@@ -328,14 +316,13 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("Bull",male());
-        if(mother!=null) output.putString("Mother",mother.toString());
+        family.save(output);
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         entityData.set(MALE,input.getBooleanOr("Bull",false));
-        String mum=input.getStringOr("Mother","");
-        try {mother=mum.isEmpty()?null:UUID.fromString(mum);} catch(IllegalArgumentException bad) {mother=null;}
+        family.load(input);
         mind().load(input);
         applyBuild();
     }

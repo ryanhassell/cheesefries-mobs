@@ -24,7 +24,7 @@ public final class YakRenderer extends MobRenderer<Yak,YakRenderer.State,YakRend
     private static final Identifier GOLDEN=ID.withPath("textures/entity/yak_golden.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,graze,rest,close,shake;
+        public float phase,graze,rest,close,shake,shelterSide;
         public boolean grounded,golden,packed,shorn;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -43,6 +43,7 @@ public final class YakRenderer extends MobRenderer<Yak,YakRenderer.State,YakRend
         s.rest=Mth.lerp(partial,e.restO,e.rest);
         s.close=Mth.lerp(partial,e.closeO,e.close);
         s.shake=Mth.lerp(partial,e.shakeO,e.shake);
+        s.shelterSide=Mth.lerp(partial,e.shelterSideO,e.shelterSide);
         s.golden=e.golden();
         s.shorn=e.shorn();
         s.packed=e.hasChest();
@@ -112,7 +113,11 @@ public final class YakRenderer extends MobRenderer<Yak,YakRenderer.State,YakRend
             float graze=s.graze*active;
             float step=Mth.sin(.57F*s.walkAnimationPos)*speed*active;
             float sway=s.shake*Mth.sin(.81F*t);
-            float settle=1-.8F*s.close;
+            float inward=s.shelterSide*(1-speed)*active*(1-s.graze)*(1-s.shake);
+            float shelter=Math.abs(inward);
+            float fold=s.rest+(s.isBaby?shelter:0);
+            float close=s.close*(1-shelter);
+            float settle=1-.8F*close-shelter;
             float glance=Math.clamp(s.yRot,-24,24)*settle*active*(1-graze);
             float chew=Mth.sin(.48F*t)*graze;
             float breath=Mth.sin(.093F*t);
@@ -127,22 +132,24 @@ public final class YakRenderer extends MobRenderer<Yak,YakRenderer.State,YakRend
             angle(body,.72F*step,0,1.44F*step+4*sway);
             angle(rump,0,-1.8F*step,-1.3F*sway);
             head.y+=1.1F*graze;
-            angle(head,-12-37*graze+chew-7*s.close+7*s.rest+breath+step*2,
-                    glance+15*s.close+19*s.rest+8*sway,4*s.close+9*sway);
+            // The cow watches over the calf. Only the calf folds down, nose turned toward her coat.
+            angle(head,-12-37*graze+chew-7*close+7*s.rest+breath+step*2-(s.isBaby?5:18)*shelter,
+                    glance+15*close+19*s.rest+8*sway-(s.isBaby?31:26)*inward,
+                    4*close+9*sway-(s.isBaby?8:-6)*inward);
             angle(muzzle,-6*graze+4*chew,0,0);
             angle(base_l,0,8,14);
             angle(tip_l,0,3,46);
             angle(base_r,0,-8,-14);
             angle(tip_r,0,-3,-46);
-            angle(near,21*step+87*s.rest,0,0);
-            angle(far,-21*step+87*s.rest,0,0);
-            angle(haunch,-17*step-85*s.rest,0,0);
-            angle(hind,17*step-85*s.rest,0,0);
-            float hem=3+2*speed+65*s.rest;
+            angle(near,21*step+87*fold,0,0);
+            angle(far,-21*step+87*fold,0,0);
+            angle(haunch,-17*step-85*fold,0,0);
+            angle(hind,17*step-85*fold,0,0);
+            float hem=3+2*speed+65*fold;
             angle(fringe_l,0,0,hem+4*sway);
             angle(fringe_r,0,0,-hem+4*sway);
-            angle(brush,-9-14*speed*active-7*graze+3*s.close-60*s.rest,
-                    0,settle*active*(6+13*graze)*Mth.sin(.16F*t)+14*sway+29*s.rest);
+            angle(brush,-9-14*speed*active-7*graze+3*close-60*fold,
+                    0,settle*active*(6+13*graze)*Mth.sin(.16F*t)+14*sway+29*fold);
             angle(bag_l,0,0,1.1F+step);
             angle(bag_r,0,0,-1.1F+step);
             if(s.grounded)contact.settle(body);

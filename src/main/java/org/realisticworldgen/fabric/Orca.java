@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric;
 
 import net.minecraft.util.Mth;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -9,6 +10,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -27,6 +30,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.BaitBallGoal;
 import org.realisticworldgen.fabric.mob.BlowGoal;
 import org.realisticworldgen.fabric.mob.FollowLeaderGoal;
@@ -40,6 +44,7 @@ import org.realisticworldgen.fabric.mob.WashFloeGoal;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 /** R333. The orca pod: a family that hunts together and teaches its young.
  *
@@ -117,8 +122,10 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     private List<Orca> cachedPod=List.of();
     private int podSearch;
     private double podRadius;
-    private LivingEntity mother;
-    private int motherSearch;
+    private UUID motherId;
+    private Orca mother;
+    private int motherSearch,cowUntil;
+    private Vec3 flankTarget;
     private final OrcaSpyhop lookout=new OrcaSpyhop(this);
     private float spyhopO,spyhop;
     private final OrcaKelpBrush fronds=new OrcaKelpBrush();
@@ -199,7 +206,74 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     }
     @Override public void passing(boolean passing) {setWork(passing?Work.PASS:Work.BALL,0);}
     @Override public boolean learner() {return isBaby();}
-    @Override public LivingEntity teacher() {return mother;}
+    @Override public LivingEntity teacher() {
+        return isBaby()&&isAlive()&&nearby(mother)&&level().getEntity(mother.getUUID())==mother?mother:null;
+    }
+
+    @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
+        var calf=GreatWhales.ORCA.create(level,EntitySpawnReason.BREEDING);
+        if(calf!=null) calf.motherId=getUUID();
+        return calf;
+    }
+
+    private boolean nearby(Orca adult) {
+        return adult!=null&&adult!=this&&adult.isAlive()&&!adult.isBaby()
+                &&adult.level()==level()&&distanceToSqr(adult)<POD*POD;
+    }
+
+    private boolean lostMother(Entity adult) {
+        if(adult==null) return false;
+        var reason=adult.getRemovalReason();
+        if(reason!=null) return reason.shouldDestroy();
+        return adult.level()==level()&&(!(adult instanceof Orca cow)||cow.isBaby()||!cow.isAlive());
+    }
+
+    private void releaseFlank() {
+        if(flankTarget==null) return;
+        // SwimControl keeps a destination until arrival. Do not cancel a newer order to breathe or hunt.
+        var move=getMoveControl();
+        if(move.hasWanted()&&move.getSpeedModifier()==1.1&&move.getWantedX()==flankTarget.x
+                &&move.getWantedY()==flankTarget.y&&move.getWantedZ()==flankTarget.z)
+            move.setWantedPosition(getX(),getY(),getZ(),0);
+        flankTarget=null;
+    }
+
+    private void updateFamily() {
+        // Each nearby calf refreshes this independently, including while blowing or teaching.
+        if(cow()&&(isBaby()||tickCount>=cowUntil)) entityData.set(COW,false);
+        if(!isBaby()||!isAlive()) {
+            mother=null;
+            motherId=null;
+            motherSearch=0;
+            return;
+        }
+        if(motherId!=null) {
+            var known=level().getEntity(motherId);
+            boolean linked=mother!=null&&motherId.equals(mother.getUUID());
+            if(known instanceof Orca adult&&nearby(adult)) {
+                mother=adult;
+            } else if(motherId.equals(getUUID())||lostMother(known)||known==null&&linked&&lostMother(mother)) {
+                motherId=null;
+                mother=null;
+                motherSearch=0;
+            } else if(linked||motherSearch==0) {
+                // Let the parent arrive across a chunk boundary or portal before seeking help.
+                mother=null;
+                motherSearch=tickCount+MobBehaviour.SEARCH_EVERY*3;
+            }
+        }
+        if(teacher()==null) {
+            mother=null;
+            if(tickCount<motherSearch) return;
+            motherSearch=tickCount+MobBehaviour.SEARCH_EVERY*3;
+            mother=(Orca)MobBehaviour.nearest(this,POD,e->e instanceof Orca adult&&nearby(adult));
+            if(mother==null) return;
+            // An orphan adopts. A temporarily separated calf keeps its original family link.
+            if(motherId==null) motherId=mother.getUUID();
+        }
+        mother.cowUntil=mother.tickCount+3;
+        if(!mother.cow()) mother.entityData.set(COW,true);
+    }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
@@ -260,6 +334,9 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             if(line) motion.pull((level().getGameTime()%3307)*.19F,.05F);
             return;
         }
+        var previousMother=mother;
+        updateFamily();
+        if(mother!=previousMother) releaseFlank();
         lookout.tick();
         if(floe!=null&&floe.phase()!=WashFloeGoal.Phase.NONE) {
             setWork(Work.LINE,switch(floe.phase()) {
@@ -277,20 +354,13 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         if(sealChase!=null&&sealChase.pursuing()) {setWork(Work.PASS,0);return;}
         // A CALF HOLDS ITS MOTHER'S FLANK. This is the formation R333 names, and it is worth being a special case:
         // a calf in the pod's ordinary line would be somewhere behind an aunt, which is not what a player sees.
-        if(isBaby()) {
-            if(--motherSearch<=0) {
-                motherSearch=MobBehaviour.SEARCH_EVERY*3;
-                mother=(LivingEntity)MobBehaviour.nearest(this,POD,
-                        e->e instanceof Orca other&&!other.isBaby());
-                if(mother instanceof Orca cow) cow.entityData.set(COW,true);
-            }
-            if(mother!=null&&mother.isAlive()) {
-                var side=mother.getLookAngle();
-                double sign=(getUUID().getLeastSignificantBits()&1)==0?1:-1;
-                getMoveControl().setWantedPosition(
-                        mother.getX()-side.z*FLANK*sign-side.x*1.4,mother.getY(),
-                        mother.getZ()+side.x*FLANK*sign-side.z*1.4,1.1);
-            }
+        if(mother!=null) {
+            var side=mother.getLookAngle();
+            double sign=(getUUID().getLeastSignificantBits()&1)==0?1:-1;
+            flankTarget=new Vec3(
+                    mother.getX()-side.z*FLANK*sign-side.x*1.4,mother.getY(),
+                    mother.getZ()+side.x*FLANK*sign-side.z*1.4);
+            getMoveControl().setWantedPosition(flankTarget.x,flankTarget.y,flankTarget.z,1.1);
         }
         // Only a free cruise reaches here. Keep the actual speed and the calf's flank target.
         setWork(fronds.tick(this),(float)Math.min(1,getDeltaMovement().length()*4));
@@ -354,14 +424,19 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     }
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
-        output.putBoolean("Cow",cow());
+        if(isBaby()&&motherId!=null) output.store("Mother",UUIDUtil.CODEC,motherId);
         if(sealChase!=null&&sealChase.satedUntil()>level().getGameTime())
             output.putLong("SealHuntAfter",sealChase.satedUntil());
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
-        entityData.set(COW,input.getBooleanOr("Cow",false));
+        releaseFlank();
+        motherId=isBaby()?input.read("Mother",UUIDUtil.CODEC).orElse(null):null;
+        mother=null;
+        motherSearch=0;
+        cowUntil=0;
+        entityData.set(COW,false);
         if(sealChase!=null) sealChase.restore(input.getLongOr("SealHuntAfter",0));
         mind().load(input);
     }

@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -113,7 +114,14 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
     }
     @Override public ItemStack getBucketItemStack() {return new ItemStack(AnglerfishContent.BUCKET_OF_ANGLERFISH);}
 
-    /** The stock places it; a spawn egg and a bucket may put it in any water. */
+    /** A deep ocean biome can still select a surface cell or the bed. Keep natural spawns in the dark band. */
+    @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
+        return super.checkSpawnRules(level,reason)&&(!(level instanceof ServerLevel server)
+                ||!SchoolingWater.vanilla(server,reason)
+                ||SchoolingWater.band(server,blockPosition(),AnglerfishRules.DARK_BELOW,AnglerfishRules.OFF_BED));
+    }
+
+    /** A spawn egg and a bucket may put it in any water. */
     public static boolean checkSpawnRules(EntityType<Anglerfish> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,
                                           RandomSource random) {
         if(reason==EntitySpawnReason.SPAWN_ITEM_USE||reason==EntitySpawnReason.BUCKET) return true;

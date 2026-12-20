@@ -98,7 +98,9 @@ public class OctopusModel extends EntityModel<OctopusRenderState> {
         float jb=st.jetting,dn=st.den;
         // the entity's reach is already one smooth out-and-back (0 at both ends, 1 half way)
         float r=MobAnimations.ease(Math.clamp(st.reach,0F,1F));
-        float walk=st.walk*(1-dn)*(1-jb);
+        // The dart moves the whole animal. Let the arms gather and open
+        // instead of planting walking feet underneath the moving web.
+        float walk=st.walk*(1-dn)*(1-jb)*(1-Math.min(1,gather+web));
         float idle=(1-walk)*(1-jb)*(1-dn)*(1-gather)*(1-web)*(1-Math.min(1,r*3));
         // the mantle's pulse in a jet: a slow refill, then a hard squeeze
         float jp=st.jetPhase;

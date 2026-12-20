@@ -14,6 +14,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -78,8 +79,17 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
                 return landing;
             }
         }
-        // No dry floor, e.g. midstream. Animal's default search may choose the very
-        // magma ledge we just rejected. Stay over the mount in a pose that fits.
+        // Collision alone permits fire and magma. Try a shallow step off a dangerous
+        // mount first, leaving normal midstream dismounts over the bear.
+        if(rider.getType().isBlockDangerous(level().getBlockState(blockPosition()))
+                ||rider.getType().isBlockDangerous(level().getBlockState(blockPosition().below()))) {
+            Vec3 landing=shallowLanding(rider);
+            if(landing!=null) {
+                rider.setPose(Pose.STANDING);
+                return landing;
+            }
+            return rider.position();
+        }
         for(Pose pose:rider.getDismountPoses()) {
             if(DismountHelper.canDismountTo(level(),rider,rider.getDimensions(pose).makeBoundingBox(position()))) {
                 rider.setPose(pose);
@@ -87,6 +97,22 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
             }
         }
         return rider.position();
+    }
+
+    private @Nullable Vec3 shallowLanding(LivingEntity rider) {
+        var size=rider.getDimensions(Pose.STANDING);
+        // The checked space is one water block and one air block above it.
+        if(size.width()>1||size.height()>2) return null;
+        for(var offset:DismountHelper.offsetsForDirection(getDirection())) {
+            var pos=blockPosition().offset(offset[0],0,offset[1]);
+            if(!level().isInWorldBounds(pos.above())||!level().isLoaded(pos)
+                    ||!level().getBlockState(pos).is(Blocks.WATER)||!level().getBlockState(pos.above()).isAir()
+                    ||level().getBlockFloorHeight(pos)!=0||rider.getType().isBlockDangerous(level().getBlockState(pos.below()))) continue;
+            Vec3 feet=Vec3.atBottomCenterOf(pos);
+            var box=size.makeBoundingBox(feet);
+            if(!box.intersects(getBoundingBox())&&DismountHelper.canDismountTo(level(),rider,box)) return feet;
+        }
+        return null;
     }
 
     /** A carried cub needs its full ground footprint. On the growth tick it needs the adult's. */

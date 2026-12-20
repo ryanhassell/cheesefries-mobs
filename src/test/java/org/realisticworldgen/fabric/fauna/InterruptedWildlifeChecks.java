@@ -148,6 +148,55 @@ public final class InterruptedWildlifeChecks {
                 .filter(FollowMotherGoal.class::isInstance).map(FollowMotherGoal.class::cast).findFirst().orElseThrow();
     }
 
+    public static void kittenWaitsForUnloadedMother(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,96,3)));
+        int side=((int)Math.floor(at.x)&15)<8?1:-1;
+        var kitten=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        var mother=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        var other=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        kitten.snapTo(at);
+        kitten.setAge(-500);
+        mother.snapTo(at.add(side,0,0));
+        other.snapTo(at.add(8*side,0,0));
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(kitten.save(out),"saved kitten");
+        var data=out.buildResult();
+        data.putString("Mother",mother.getUUID().toString());
+        kitten.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        var follow=followGoal(kitten);
+        try {
+            helper.assertTrue(level.addFreshEntity(kitten)&&level.addFreshEntity(other),"kitten and caregiver tracked");
+            int start=kitten.tickCount;
+            for(int i=0;i<40;i++) {
+                kitten.tickCount=start+i;
+                helper.assertFalse(follow.canUse(),"wait for the saved mother first");
+            }
+            // The goal polls every third call. Advance one tick per call as the interval expires.
+            boolean following=false;
+            for(int i=40;i<=42&&!following;i++) {
+                kitten.tickCount=start+i;
+                following=follow.canUse();
+            }
+            helper.assertTrue(following,"temporary care after waiting");
+            follow.start();
+            helper.assertTrue(follow.canContinueToUse(),"caregiver in range");
+            var saved=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            helper.assertTrue(kitten.save(saved),"saved while following temporary caregiver");
+            helper.assertTrue(mother.getUUID().toString().equals(saved.buildResult().getStringOr("Mother","")),
+                    "caregiver must not replace saved parent");
+            helper.assertTrue(level.addFreshEntity(mother),"mother returned");
+            helper.assertFalse(follow.canContinueToUse(),"stop approaching caregiver after reunion");
+            follow.stop();
+            for(int i=0;i<4;i++) helper.assertFalse(follow.canUse(),"kitten already next to mother");
+        } finally {
+            kitten.discard();
+            mother.discard();
+            other.discard();
+        }
+        helper.succeed();
+    }
+
     public static void kittenResolvesUpdatedMother(GameTestHelper helper) {kitten(helper,true);}
     public static void kittenIgnoresOwnId(GameTestHelper helper) {kitten(helper,false);}
 

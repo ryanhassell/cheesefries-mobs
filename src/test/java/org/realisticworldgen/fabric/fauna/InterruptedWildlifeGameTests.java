@@ -44,6 +44,9 @@ public class InterruptedWildlifeGameTests {
     @GameTest public void gorillaTransferReloads(GameTestHelper helper) {
         InterruptedWildlifeChecks.gorillaTransferReloads(helper);
     }
+    @GameTest public void kittenWaitsForUnloadedMother(GameTestHelper helper) {
+        InterruptedWildlifeChecks.kittenWaitsForUnloadedMother(helper);
+    }
     @GameTest public void kittenResolvesUpdatedMother(GameTestHelper helper) {
         InterruptedWildlifeChecks.kittenResolvesUpdatedMother(helper);
     }

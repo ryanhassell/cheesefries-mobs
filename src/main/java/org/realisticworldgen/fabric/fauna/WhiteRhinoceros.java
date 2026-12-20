@@ -35,7 +35,6 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.Tell;
 import org.realisticworldgen.fabric.mob.WallowGoal;
 
-import java.util.List;
 import java.util.UUID;
 
 /** LARGE FAUNA 2, LF2-B2 (page design/large-fauna-2/white_rhinoceros.md). THE WHITE RHINOCEROS: the savanna's wallower and its one honest charge.
@@ -72,11 +71,11 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     public static final double CALF_LEAD=2.5,CALF_START=6,CALF_SETTLE=2;
 
     private Mind mind;
-    private int alarm,motherLook;
+    private int alarm;
     private final SavannaCalls.Reply reply=new SavannaCalls.Reply();
     private long nextWallow,hitAt=-1;
-    private UUID hitBy,mother;
-    private WhiteRhinoceros motherSeen;
+    private UUID hitBy;
+    private final MotherLink<WhiteRhinoceros> family=new MotherLink<>(WhiteRhinoceros.class);
     private boolean charging,lost;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
@@ -158,17 +157,10 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
 
     // ---------------------------------------------------------------- the calf's mother
 
-    /** A calf's mother, if it has one alive and near, else the nearest grown rhinoceros: a calf is never alone. */
-    private WhiteRhinoceros motherOf() {
-        if(motherSeen!=null&&motherSeen.isAlive()&&!motherSeen.isRemoved()) return motherSeen;
-        if(--motherLook>0||!(level() instanceof ServerLevel server)) return null;
-        motherLook=20;
-        if(mother!=null&&server.getEntity(mother) instanceof WhiteRhinoceros cow&&cow.isAlive()) return motherSeen=cow;
-        List<WhiteRhinoceros> grown=level().getEntitiesOfClass(WhiteRhinoceros.class,getBoundingBox().inflate(24),m->m!=this&&!m.isBaby()&&m.isAlive());
-        WhiteRhinoceros near=null;double bestD=Double.MAX_VALUE;
-        for(var g:grown) {double d=distanceToSqr(g);if(d<bestD) {bestD=d;near=g;}}
-        if(near!=null) mother=near.getUUID();
-        return motherSeen=near;
+    private WhiteRhinoceros motherOf() {return family.resolve(this);}
+    @Override protected void ageBoundaryReached() {
+        super.ageBoundaryReached();
+        if(!isBaby()) family.clear();
     }
 
     // ---------------------------------------------------------------- the state shown and the tick
@@ -232,6 +224,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     }
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
         var child=RhinoContent.WHITE_RHINOCEROS.create(level,EntitySpawnReason.BREEDING);
+        if(child!=null) child.family.remember(this);
         LandStock.inherit(this,other,child);
         return child;
     }
@@ -247,13 +240,13 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putLong("NextWallow",nextWallow);
-        if(mother!=null) output.putString("Mother",mother.toString());
+        family.save(output);
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         nextWallow=input.getLongOr("NextWallow",0L);
-        input.getString("Mother").ifPresent(s->{try {mother=UUID.fromString(s);} catch(IllegalArgumentException e) {mother=null;}});
+        family.load(input);
         mind().load(input);
         alarm=0;charging=false;lost=false;
     }

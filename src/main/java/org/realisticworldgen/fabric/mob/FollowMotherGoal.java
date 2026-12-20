@@ -5,6 +5,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** A YOUNG ANIMAL KEEPING UP WITH ITS MOTHER. Vanilla's own follow-parent goal looks for any adult of the kind within
@@ -18,6 +19,7 @@ public final class FollowMotherGoal extends Goal {
     private final Supplier<LivingEntity> mother;
     private final double start,settle,speed,hurry,lead;
     private LivingEntity following;
+    private Predicate<LivingEntity> recheck;
     private int repath;
     /** A countdown between looks, never {@code tickCount % n}: the goal selector only asks canUse on every other
      *  tick, on a parity fixed by the entity id, so a modulo of an even number never came round for half the animals
@@ -51,13 +53,16 @@ public final class FollowMotherGoal extends Goal {
         following=mother.get();
         return following!=null&&following.isAlive()&&gap(following)>start*start;
     }
+    /** A running follow may need to pause without repeating the search for a nearby adult. */
+    public FollowMotherGoal recheckMother(Predicate<LivingEntity> test) {recheck=test;return this;}
     @Override public boolean canContinueToUse() {
         return following!=null&&following.isAlive()&&gap(following)>settle*settle
-                &&mob.distanceToSqr(following)<48*48;
+                &&mob.distanceToSqr(following)<48*48&&(recheck==null||recheck.test(following));
     }
     @Override public void start() {repath=0;}
     @Override public void stop() {following=null;mob.getNavigation().stop();}
     @Override public void tick() {
+        if(recheck!=null&&!canContinueToUse()) {mob.getNavigation().stop();return;}
         mob.getLookControl().setLookAt(following,20,20);
         if(--repath>0) return;
         repath=8;
