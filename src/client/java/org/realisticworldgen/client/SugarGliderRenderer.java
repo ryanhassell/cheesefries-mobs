@@ -1,11 +1,14 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.SugarGlider;
 
@@ -35,6 +38,16 @@ public final class SugarGliderRenderer extends MobRenderer<SugarGlider,SugarGlid
         return SugarGliderModel.eyesShut(state)?SHUT:TEXTURE;
     }
     @Override public SugarGliderRenderState createRenderState() {return new SugarGliderRenderState();}
+    @Override public boolean shouldRender(SugarGlider entity,Frustum frustum,double x,double y,double z,float partialTicks) {
+        if(entity.onShoulder()&&entity.getOwner() instanceof Player owner) {
+            var client=Minecraft.getInstance();
+            if(client.options.getCameraType().isFirstPerson()&&client.getCameraEntity()==owner) return false;
+        }
+        return super.shouldRender(entity,frustum,x,y,z,partialTicks);
+    }
+    @Override protected float getShadowRadius(SugarGliderRenderState state) {
+        return state.riding?0:super.getShadowRadius(state);
+    }
     @Override public void extractRenderState(SugarGlider entity,SugarGliderRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         state.doing=entity.doing();
@@ -45,7 +58,14 @@ public final class SugarGliderRenderer extends MobRenderer<SugarGlider,SugarGlid
         state.alarm=Mth.lerp(partialTicks,entity.alarmO,entity.alarm);
         state.steer=Mth.lerp(partialTicks,entity.steerO,entity.steer);
         state.headDown=entity.headDownNow();
-        state.riding=entity.isPassenger();
+        state.riding=entity.onShoulder();
+        if(state.riding&&entity.getOwner() instanceof Player owner) {
+            var seat=entity.shoulderOf(owner,partialTicks);
+            state.x=seat.x;state.y=seat.y;state.z=seat.z;
+            state.bodyRot=Mth.rotLerp(partialTicks,owner.yBodyRotO,owner.yBodyRot);
+            state.yRot=state.xRot=0;
+            state.walkAnimationSpeed=state.walkAnimationPos=0;
+        }
         state.leftShoulder=entity.leftShoulder();
         state.individual=(entity.getUUID().getMostSignificantBits()>>>40)/(float)(1<<24);
     }

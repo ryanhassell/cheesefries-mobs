@@ -11,17 +11,8 @@ import java.util.function.Supplier;
 
 /** R401. CLIMBING A PLAYER AND RIDING THEIR SHOULDER, and getting off it again to go gliding.
  *
- *  <h2>Why this is not vanilla's parrot</h2>
- *  Vanilla's shoulder is a trick: the parrot is DELETED and a copy of its NBT is hung on the player, which is then
- *  drawn by a render layer that is hardcoded to parrots. Nothing else can use it, a shoulder parrot has no AI, no
- *  animation state and no identity, and it cannot get off by itself. R401 asks for the opposite of all four -- the
- *  glider "launches from the shoulder into a glide of its own when the player is high up, coming back afterwards" --
- *  so this rides as a REAL PASSENGER of the player. It stays alive, it keeps its name, its trust, its pollen and its
- *  animation state, its own renderer draws it, and it can simply stop riding.
- *
- *  Where it sits is the animal's own
- *  {@link net.minecraft.world.entity.Entity#getVehicleAttachmentPoint}, which the vanilla rider positioning already
- *  asks the PASSENGER for -- so no mixin on the player and nothing patched.
+ *  A player is a non-serializable vehicle. The glider stays alive and saves independently.
+ *  Its transient perch ends on release, owner loss or a launch.
  *
  *  <h2>What the goal actually decides</h2>
  *  Three things. Get on, when the owner is somewhere a small animal could hold on to. Get OFF for a glide, when the
@@ -29,6 +20,11 @@ import java.util.function.Supplier;
  *  GlideGoal} does the rest, because a launch written twice is a launch that disagrees with itself. And get off for
  *  good when the owner goes into water, starts flying, or is no longer there. */
 public final class RideShoulderGoal extends Goal {
+    public interface Rider {
+        boolean onShoulder();
+        boolean perch(Player owner);
+        void leaveShoulder(boolean launch);
+    }
     /** How far it will come to a shoulder, how close it has to be to climb on, and how long it waits between rides. */
     public static final int RANGE=16,CLIMB_ON=2,COOLDOWN=100;
     /** How far the ground has to be under the owner before a glider on their shoulder will take the air. */
@@ -66,6 +62,7 @@ public final class RideShoulderGoal extends Goal {
     }
     @Override public void start() {shoulder=owner.get();restless=RESTLESS_EVERY;letGo=false;}
     @Override public void stop() {
+        if(mob instanceof Rider rider&&rider.onShoulder()) rider.leaveShoulder(false);
         if(shoulder!=null&&mob.getVehicle()==shoulder) mob.stopRiding();
         shoulder=null;
         busy.setDoing(MobBehaviour.Doing.IDLE);
@@ -79,14 +76,14 @@ public final class RideShoulderGoal extends Goal {
         // not climb straight back on (force-boarding would defeat the glide that follows).
         if(!canContinueToUse()) return;
         var on=shoulder;
-        if(!mob.isPassenger()) {
+        if(!mob.isPassenger()&&!(mob instanceof Rider rider&&rider.onShoulder())) {
             // THE CLIMB ON. It runs up the player the same way it runs up a tree, which is why the state is CLIMB and
             // not IDLE: the last stride before it is on the shoulder is an animal going up something vertical.
             busy.setDoing(mob.distanceToSqr(on)<9?MobBehaviour.Doing.CLIMB:MobBehaviour.Doing.IDLE);
             if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(on,speed);
             mob.getLookControl().setLookAt(on,30,30);
-            // Even forced boarding can fail, e.g. when vanilla disallows a non-serializable vehicle.
-            if(mob.distanceToSqr(on)<CLIMB_ON*CLIMB_ON&&!mob.startRiding(on,true,true)) letGo=true;
+            if(mob.distanceToSqr(on)<CLIMB_ON*CLIMB_ON)
+                letGo=!(mob instanceof Rider pet?pet.perch((Player)on):mob.startRiding(on,true,true));
             return;
         }
         // ON THE SHOULDER. It rides; it does not steer, it does not path, and its own navigation is off.
@@ -98,7 +95,8 @@ public final class RideShoulderGoal extends Goal {
         // LETTING GO. The only decision made up here: is there enough air under this player to be worth it. What
         // happens next belongs to GlideGoal, which will find its own tree or decide there is not one.
         if(clearBelow(on)>=LAUNCH_HEIGHT&&mob.getRandom().nextFloat()<RESTLESS) {
-            mob.stopRiding();
+            if(mob instanceof Rider rider&&rider.onShoulder()) rider.leaveShoulder(true);
+            else mob.stopRiding();
             wait=COOLDOWN;
             letGo=true;
         }
@@ -108,7 +106,8 @@ public final class RideShoulderGoal extends Goal {
      *  swimming, flying, spectating or already carrying something. */
     private boolean rideable(LivingEntity on) {
         if(!(on instanceof Player player)||!player.isAlive()||player.level()!=mob.level()) return false;
-        if(player.isSpectator()||player.getAbilities().flying||player.isInWater()||player.isInPowderSnow) return false;
+        if(player.isSpectator()||player.getAbilities().flying||player.isInWater()||player.isInLava()||player.isInPowderSnow
+                ||player.isPassenger()||player.isSleeping()||player.isShiftKeyDown()||player.isFallFlying()) return false;
         return mob.isPassenger()?mob.getVehicle()==player:player.getPassengers().isEmpty();
     }
     /** How far the ground is under the owner, up to what a launch needs. */

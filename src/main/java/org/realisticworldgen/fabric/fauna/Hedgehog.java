@@ -549,10 +549,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND) return super.mobInteract(player,hand);
         if(isFood(player.getOffhandItem())||!HedgehogShoulder.canCarry(this,player)) return InteractionResult.PASS;
         if(!level().isClientSide()) {
-            // A previous pet may still be at the wearer's last position until its next tick.
-            if(!level().getEntitiesOfClass(Hedgehog.class,player.getBoundingBox().inflate(HedgehogShoulder.RANGE),
-                    other->other!=this&&other.onShoulder()&&other.isOwnedBy(player)
-                            &&HedgehogShoulder.inRange(other.distanceToSqr(player))).isEmpty()) return InteractionResult.PASS;
+            if(HedgehogShoulder.occupied(player,false)) return InteractionResult.PASS;
             stopGroundActivity();
             entityData.set(SHOULDER,true);
             carryTick();

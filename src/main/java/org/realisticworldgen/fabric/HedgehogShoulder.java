@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.block.Blocks;
@@ -11,13 +12,21 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.Hedgehog;
 
-/** A hedgehog stays a live, independently saved mob on the right, opposite a bear cub.
- * Vanilla right-shoulder parrots and real passengers (including sugar gliders) take priority. */
+/** A hedgehog rides on the right, a cub on the left, and a glider has one preferred side. */
 public final class HedgehogShoulder {
     private HedgehogShoulder() {}
     public static final int RANGE=8;
 
     public static boolean inRange(double squaredDistance) {return squaredDistance<=RANGE*RANGE;}
+
+    /** Check once on boarding. A previous pet may still be at the wearer's last position. */
+    public static boolean occupied(Player player,boolean left) {
+        return !player.level().getEntitiesOfClass(TamableAnimal.class,player.getBoundingBox().inflate(RANGE),
+                pet->pet.isAlive()&&pet.isOwnedBy(player)&&inRange(pet.distanceToSqr(player))
+                        &&(pet instanceof SugarGlider g&&g.onShoulder()&&g.leftShoulder()==left
+                        ||left&&pet instanceof BrownBear b&&b.onShoulder()
+                        ||!left&&pet instanceof Hedgehog h&&h.onShoulder())).isEmpty();
+    }
 
     public static Vec3 position(Player player,float partialTicks) {
         float yaw=Mth.rotLerp(partialTicks,player.yBodyRotO,player.yBodyRot);
@@ -36,8 +45,10 @@ public final class HedgehogShoulder {
                 &&!player.isInWater()&&!player.isInLava()&&!player.isInPowderSnow;
     }
 
+    public static Vec3 landing(Hedgehog pet) {return landing((TamableAnimal)pet);}
+
     /** Search only loaded, nearby terrain. Never follow an owner across a portal or a long teleport. */
-    public static Vec3 landing(Hedgehog pet) {
+    static Vec3 landing(TamableAnimal pet) {
         var owner=pet.getOwner();
         var anchor=owner!=null&&owner.level()==pet.level()&&pet.distanceToSqr(owner)<16?owner:pet;
         var level=pet.level();

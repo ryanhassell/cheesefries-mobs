@@ -13,7 +13,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -76,16 +75,18 @@ import org.realisticworldgen.planet.Year;
  *  blossom until they do) and R313's owls (it alarms at whatever is hunting it, which is less than the requirement
  *  asks). Each is one named method with the contract written against it. */
 public final class SugarGlider extends TamableAnimal
-        implements MobBehaviour.Busy,MobBehaviour.Keeps,ClimbTrunkGoal.Climber,NectarGoal.Nectars {
+        implements MobBehaviour.Busy,MobBehaviour.Keeps,ClimbTrunkGoal.Climber,NectarGoal.Nectars,RideShoulderGoal.Rider {
 
     private static final EntityDataAccessor<Byte> DOING=SynchedEntityData.defineId(SugarGlider.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(SugarGlider.class,EntityDataSerializers.BYTE);
     /** Trust, 0 to 100, synced because the client draws it: how close it will let a player come is what trust LOOKS
      *  like, and a client that did not know it would draw a fearless animal backing away. */
     private static final EntityDataAccessor<Byte> TRUST=SynchedEntityData.defineId(SugarGlider.class,EntityDataSerializers.BYTE);
-    /** The five things the model has to know that are not a Doing: on bark, head down, membrane out, asleep, pollen. */
+    /** Synced pose and pollen flags. */
     private static final EntityDataAccessor<Byte> FLAGS=SynchedEntityData.defineId(SugarGlider.class,EntityDataSerializers.BYTE);
-    private static final int CLIMBING=1,HEAD_DOWN=2,GLIDING=4,ASLEEP=8,POLLEN=16;
+    private static final int CLIMBING=1,HEAD_DOWN=2,GLIDING=4,ASLEEP=8,POLLEN=16,SHOULDER=32;
+    private RideShoulderGoal ride;
+    private boolean needsLanding;
 
     // ---------------------------------------------------------------- the numbers the animal is
 
@@ -145,7 +146,8 @@ public final class SugarGlider extends TamableAnimal
             @Override public boolean canUse() {return isTame()&&isOrderedToSit()&&super.canUse();}
             @Override public boolean canContinueToUse() {return isTame()&&super.canContinueToUse();}
         });
-        goalSelector.addGoal(2,new RideShoulderGoal(this,this,this::getOwnerOrNull,1.2,this::willingToRide));
+        ride=new RideShoulderGoal(this,this,this::getOwnerOrNull,1.2,this::willingToRide);
+        goalSelector.addGoal(2,ride);
         if(flight==null) flight=new GliderFlight(this,GLIDE_RATIO,GLIDE_SPEED,GLIDE_SHOVE);
         goalSelector.addGoal(3,new GlideGoal(this,this,this,flight,this::willingToGlide));
         goalSelector.addGoal(4,new ColonyDenGoal(this,this,this,1.1,this::sleepy));
@@ -171,7 +173,10 @@ public final class SugarGlider extends TamableAnimal
     private boolean wantsToBeUp() {return awake()&&alarmed<=0&&!isPassenger()&&(fed<HUNGRY||onGround());}
     /** R313. It will not be in the air while an owl is up, which is the whole point of the alarm. */
     private boolean willingToGlide() {return awake()&&alarmed<=0&&!isPassenger()&&!isBaby();}
-    private boolean willingToRide() {return isTame()&&!isOrderedToSit()&&!isBaby()&&alarmed<=0;}
+    private boolean willingToRide() {
+        return isAlive()&&isTame()&&!isOrderedToSit()&&!isBaby()&&!isPassenger()&&!isVehicle()&&!isLeashed()
+                &&!needsLanding&&!flight.gliding()&&alarmed<=0;
+    }
 
     /** How close it will let a body come before it freezes and stares: the visible face of trust (R401). */
     public double keepAway() {
@@ -215,31 +220,49 @@ public final class SugarGlider extends TamableAnimal
 
     // ---------------------------------------------------------------- the shoulder
 
-    /** R401. WHERE IT SITS WHEN IT IS RIDING A PLAYER.
-     *
-     *  The vanilla rider positioning asks the PASSENGER for this offset and subtracts it from the vehicle's own
-     *  passenger point, which is the one hook that lets an animal choose where on a player it sits without a mixin on
-     *  the player. So the whole of the shoulder ride is this method: take the point the player would have put a rider
-     *  at, and hand back the difference between that and the actual shoulder -- up at collarbone height, a third of a
-     *  block out to one side, rotated with the player's own yaw so it stays on the shoulder through a turn. */
-    @Override public Vec3 getVehicleAttachmentPoint(Entity vehicle) {
-        if(!(vehicle instanceof Player)) return super.getVehicleAttachmentPoint(vehicle);
-        return vehicle.getPassengerRidingPosition(this).subtract(shoulderOf(vehicle));
-    }
-    private Vec3 shoulderOf(Entity player) {
-        double yaw=player.getYRot()*Mth.DEG_TO_RAD;
-        // The player's own LEFT is (cos yaw, sin yaw): at yaw 0 a player faces +z, so left is +x.
-        double out=(leftShoulder()?1:-1)*.32;
-        double up=player.isCrouching()?1.06:1.36;
-        return player.position().add(Math.cos(yaw)*out,up,Math.sin(yaw)*out);
+    public Vec3 shoulderOf(Player player,float partialTicks) {
+        float yaw=Mth.rotLerp(partialTicks,player.yBodyRotO,player.yBodyRot);
+        var offset=new Vec3(leftShoulder()?.32:-.32,player.isCrouching()?1.06:1.36,0);
+        return player.getPosition(partialTicks).add(offset.scale(player.getScale()).yRot(-yaw*Mth.DEG_TO_RAD));
     }
     /** Which shoulder it rides, settled per animal so a colony does not all sit on the left, and read by the model, which
      *  leans the animal into the player's neck from that side. From the id, asked when it is wanted: it was worked out
      *  once in the constructor, which on a client runs before the add-entity packet gives the animal its real id, so
      *  every client picked its own side -- the animal sat on one shoulder on the server and another on each screen. */
     public boolean leftShoulder() {return (getUUID().getLeastSignificantBits()&1)==0;}
-    @Override protected boolean canRide(Entity vehicle) {return vehicle instanceof Player||super.canRide(vehicle);}
-    /** Riding a player must not be undone by the vanilla dismount-on-water rule the moment a player wades. */
+    @Override public boolean onShoulder() {return flag(SHOULDER);}
+    private boolean parrotOnSide(Player owner) {
+        return !(leftShoulder()?owner.getShoulderParrotLeft():owner.getShoulderParrotRight()).isEmpty();
+    }
+    @Override public boolean perch(Player owner) {
+        if(!isOwnedBy(owner)||!willingToRide()||parrotOnSide(owner)||HedgehogShoulder.occupied(owner,leftShoulder())) return false;
+        getNavigation().stop();
+        setDoing(MobBehaviour.Doing.IDLE);
+        setFlag(SHOULDER,true);
+        followShoulder(owner);
+        return true;
+    }
+    private void followShoulder(Player owner) {
+        setPos(shoulderOf(owner,1));
+        setYRot(owner.yBodyRot);
+        yBodyRot=yHeadRot=owner.yBodyRot;
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+    }
+    @Override public void leaveShoulder(boolean launch) {
+        setFlag(SHOULDER,false);
+        if(!launch&&!isPassenger()) setPos(HedgehogShoulder.landing(this));
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+    }
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if(FLAGS.equals(key)) noPhysics=onShoulder();
+    }
+    @Override public boolean isPickable() {return !onShoulder()&&super.isPickable();}
+    @Override public boolean isPushable() {return !onShoulder()&&super.isPushable();}
+    @Override public boolean canBeLeashed() {return !onShoulder()&&super.canBeLeashed();}
+    @Override public boolean canUsePortal(boolean allowPassengers) {return !onShoulder()&&super.canUsePortal(allowPassengers);}
     @Override public boolean dismountsUnderwater() {return true;}
 
     // ---------------------------------------------------------------- nectar and pollen
@@ -281,7 +304,28 @@ public final class SugarGlider extends TamableAnimal
 
     // ---------------------------------------------------------------- the tick
 
+    @Override public void tick() {
+        if(needsLanding) {
+            needsLanding=false;
+            // The owner may already be online. Give the pet its usual break before it can climb again.
+            ride.stop();
+            leaveShoulder(false);
+        }
+        super.tick();
+    }
+
     @Override public void aiStep() {
+        if(onShoulder()) {
+            if(level().isClientSide()) {ease();return;}
+            if(!ride.canContinueToUse()||!(getOwner() instanceof Player player)
+                    ||!HedgehogShoulder.inRange(distanceToSqr(player))||parrotOnSide(player)) {
+                ride.stop();
+                return;
+            }
+            ride.tick();
+            if(onShoulder()) followShoulder(player);
+            return;
+        }
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
         if(!isLocalInstanceAuthoritative()) return;
@@ -304,7 +348,7 @@ public final class SugarGlider extends TamableAnimal
 
     /** The stare, and the owl alarm, which are the same glance outward. */
     private void watch() {
-        if(isPassenger()||flight.gliding()||doing()==MobBehaviour.Doing.SLEEP) return;
+        if(onShoulder()||isPassenger()||flight.gliding()||doing()==MobBehaviour.Doing.SLEEP) return;
         // R313 SEAM. Anything hunting near it puts the whole animal on the ground and off the air for a while.
         for(var mob:level().getEntitiesOfClass(Mob.class,getBoundingBox().inflate(14),
                 other->other!=this&&(CanopyLife.isOwl(other)||other.getTarget()==this))) {
@@ -452,6 +496,7 @@ public final class SugarGlider extends TamableAnimal
 
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+        if(onShoulder()||needsLanding) output.putBoolean("WasCarried",true);
         output.putFloat("Fed",fed);
         output.putInt("Trust",trustScore);
         output.putInt("Pollinations",pollinations);
@@ -459,6 +504,8 @@ public final class SugarGlider extends TamableAnimal
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        setFlag(SHOULDER,false);
+        needsLanding=isTame()&&input.getBooleanOr("WasCarried",false);
         fed=input.getFloatOr("Fed",.6F);
         trustScore=Mth.clamp(input.getIntOr("Trust",0),0,100);
         entityData.set(TRUST,(byte)trustScore);

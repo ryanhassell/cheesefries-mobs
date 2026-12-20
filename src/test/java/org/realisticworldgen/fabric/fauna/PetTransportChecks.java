@@ -1,0 +1,238 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.BrownBearContent;
+import org.realisticworldgen.fabric.GliderContent;
+import org.realisticworldgen.fabric.SugarGlider;
+import org.realisticworldgen.fabric.mob.RideShoulderGoal;
+
+import java.util.List;
+
+final class PetTransportChecks {
+    private static Vec3 floor(GameTestHelper helper) {
+        for(int x=1;x<=5;x++) for(int z=1;z<=5;z++) helper.setBlock(new BlockPos(x,1,z),Blocks.STONE);
+        return Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,2,3)));
+    }
+    private static ServerPlayer owner(GameTestHelper helper) {
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.snapTo(floor(helper),0,0);
+        player.setOnGround(true);
+        return player;
+    }
+    private static void add(GameTestHelper helper,TamableAnimal pet,ServerPlayer player) {
+        pet.snapTo(player.position().add(1,0,0));
+        pet.tame(player);
+        helper.assertTrue(helper.getLevel().addFreshEntity(pet),"pet added");
+    }
+    private static List<TamableAnimal> passengers(GameTestHelper helper,ServerPlayer player,boolean glider) {
+        var level=helper.getLevel();
+        if(glider) return List.of(board(helper,player,true));
+        var cub=BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.COMMAND);
+        cub.setBaby(true);
+        var hog=FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.COMMAND);
+        var pets=List.<TamableAnimal>of(cub,hog);
+        for(var pet:pets) {
+            add(helper,pet,player);
+            player.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+            pet.aiStep();
+            helper.assertTrue(pet.noPhysics&&!pet.canUsePortal(true)&&pet.shouldBeSaved(),"shoulder "+pet.getType());
+        }
+        return pets;
+    }
+    private static void landed(GameTestHelper helper,TamableAnimal pet) {
+        var level=helper.getLevel();
+        pet.aiStep();
+        helper.assertTrue(!pet.noPhysics&&!pet.isPassenger()&&pet.isAlive()&&level.noCollision(pet)
+                &&level.getEntity(pet.getUUID())==pet&&pet.shouldBeSaved(),"one solid pet "+pet.getType());
+        for(var other:level.getServer().getAllLevels()) if(other!=level)
+            helper.assertTrue(other.getEntity(pet.getUUID())==null,"no copy across dimensions");
+    }
+    private static void recognize(GameTestHelper helper,List<TamableAnimal> pets,ServerPlayer player) {
+        player.snapTo(floor(helper),0,0);
+        player.setGameMode(GameType.SURVIVAL);
+        for(var pet:pets) {
+            helper.assertTrue(pet.isOwnedBy(player)&&pet.getOwnerReference().matches(player),"recognized new owner entity "+pet.getType());
+            player.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+            if(pet instanceof SugarGlider) helper.assertTrue(pet.isOrderedToSit(),"owner can order stay");
+            else helper.assertTrue(pet.noPhysics,"owner can carry again "+pet.getType());
+        }
+    }
+    private static SugarGlider board(GameTestHelper helper,ServerPlayer player,boolean allowed) {
+        var glider=GliderContent.SUGAR_GLIDER.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        add(helper,glider,player);
+        var ride=glider.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(RideShoulderGoal.class::isInstance).findFirst().orElseThrow();
+        helper.assertTrue(ride.canUse(),"owner in reach");
+        ride.start();
+        ride.tick();
+        helper.assertTrue(glider.onShoulder()==allowed&&glider.noPhysics==allowed&&ride.canContinueToUse()==allowed
+                &&!glider.isPassenger()&&glider.shouldBeSaved(),"independent perch allowed="+allowed);
+        return glider;
+    }
+    static void ride(GameTestHelper helper) {
+        var player=owner(helper);
+        var glider=board(helper,player,true);
+        player.yBodyRot=90;
+        player.snapTo(player.position().add(0,0,1));
+        glider.aiStep();
+        helper.assertTrue(glider.position().distanceTo(glider.shoulderOf(player,1))<.001&&!glider.canUsePortal(true),
+                "perched glider follows and cannot independently portal");
+        player.setShiftKeyDown(true);
+        glider.aiStep();
+        landed(helper,glider);
+        helper.succeed();
+    }
+    static void reload(GameTestHelper helper) {
+        var player=owner(helper);
+        var level=helper.getLevel();
+        var glider=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+        add(helper,glider,player);
+        var pollen=player.blockPosition();
+        glider.carryPollen(pollen);
+        for(int i=0;i<12&&!glider.onShoulder();i++) {
+            glider.tickCount++;
+            glider.tick();
+        }
+        helper.assertTrue(glider.onShoulder()&&glider.noPhysics&&glider.shouldBeSaved(),"automatic climb");
+        var fresh=(SugarGlider)FormLifecycleGameTests.reload(helper,glider);
+        glider.discard();
+        helper.assertTrue(!fresh.onShoulder()&&!fresh.noPhysics&&fresh.isOwnedBy(player)
+                &&pollen.equals(fresh.pollenFrom())&&level.addFreshEntity(fresh),"only the pet and its cargo persist");
+        fresh.tick();
+        helper.assertTrue(!fresh.onShoulder()&&Math.abs(fresh.getY()-player.getY())<.01
+                &&level.getEntity(glider.getUUID())==fresh,"reload lands once at ground level, carried="+fresh.onShoulder()
+                +" height="+(fresh.getY()-player.getY())+" indexed="+(level.getEntity(glider.getUUID())==fresh));
+        helper.succeed();
+    }
+    static void boat(GameTestHelper helper) {
+        var player=owner(helper);
+        var level=helper.getLevel();
+        var glider=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+        add(helper,glider,player);
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        boat.snapTo(glider.position());
+        helper.assertTrue(level.addFreshEntity(boat)&&glider.startRiding(boat,true,false),"board boat");
+        for(int i=0;i<5;i++) glider.getGoalSelector().tick();
+        helper.assertTrue(glider.getVehicle()==boat&&!glider.onShoulder()&&!glider.noPhysics,"keep boat seat");
+        helper.succeed();
+    }
+    static void occupied(GameTestHelper helper) {
+        var player=owner(helper);
+        var pets=passengers(helper,player,false);
+        board(helper,player,false);
+        helper.assertTrue(pets.stream().allMatch(p->p.noPhysics),"both original pets remain carried");
+        helper.succeed();
+    }
+    static void shared(GameTestHelper helper) {
+        var player=owner(helper);
+        var glider=board(helper,player,true);
+        var neighbor=owner(helper);
+        neighbor.snapTo(player.position().add(0,0,1));
+        var level=helper.getLevel();
+        var cub=BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.COMMAND);
+        cub.setBaby(true);
+        var hog=FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.COMMAND);
+        for(var pet:List.<TamableAnimal>of(cub,hog)) {
+            add(helper,pet,player);
+            neighbor.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+            helper.assertTrue(!pet.noPhysics&&pet.isOwnedBy(player),"neighbor cannot take a pet");
+            player.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        }
+        helper.assertTrue(glider.onShoulder()&&cub.onShoulder()!=glider.leftShoulder()
+                &&hog.onShoulder()==glider.leftShoulder(),"only the free side can accept another pet");
+        passengers(helper,neighbor,false);
+        helper.succeed();
+    }
+    static void transfer(GameTestHelper helper) {
+        var nether=helper.getLevel().getServer().getLevel(Level.NETHER);
+        // A real portal keeps the destination tracked. Plain DO_NOTHING leaves dormant entities unqueryable.
+        var dest=new BlockPos(0,82,0);
+        nether.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL,
+                net.minecraft.world.level.ChunkPos.containing(dest),3);
+        nether.getChunk(dest);
+        helper.runAfterDelay(3,()->roundTrip(helper));
+    }
+    private static void roundTrip(GameTestHelper helper) {
+        var player=owner(helper);
+        var level=helper.getLevel();
+        var nether=level.getServer().getLevel(Level.NETHER);
+        var start=player.position();
+        var cub=BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND);
+        cub.setBaby(true);
+        for(var pet:List.<TamableAnimal>of(cub,FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.COMMAND),
+                GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND))) {
+            add(helper,pet,player);
+            pet.setOrderedToSit(true);
+            var id=pet.getUUID();
+            var there=(TamableAnimal)pet.teleport(new TeleportTransition(nether,new Vec3(.5,82,.5),Vec3.ZERO,
+                    0,0,TeleportTransition.DO_NOTHING));
+            helper.assertTrue(there!=null&&nether.getEntity(id)==there&&level.getEntity(id)==null
+                    &&there.isOrderedToSit()&&there.getOwnerReference().matches(player),"one transferred pet "+pet.getType()
+                    +" src="+level.getEntity(id)+" dst="+nether.getEntity(id)+" result="+there
+                    +(there==null?"":" uuid="+id.equals(there.getUUID())+" ordered="+there.isOrderedToSit()
+                    +" owner="+(there.getOwnerReference()!=null&&there.getOwnerReference().matches(player))));
+            var back=(TamableAnimal)there.teleport(new TeleportTransition(level,start,Vec3.ZERO,0,0,TeleportTransition.DO_NOTHING));
+            helper.assertTrue(back!=null&&level.getEntity(id)==back&&nether.getEntity(id)==null&&back.isOwnedBy(player)
+                    &&back.isOrderedToSit()&&back.isBaby()==pet.isBaby(),"round-trip age, commands and owner "+pet.getType());
+            back.discard();
+        }
+        helper.succeed();
+    }
+    static void dimension(GameTestHelper helper,boolean glider) {
+        var player=owner(helper);
+        var pets=passengers(helper,player,glider);
+        var level=helper.getLevel();
+        var nether=level.getServer().getLevel(Level.NETHER);
+        var start=player.position();
+        helper.assertTrue(player.teleport(new TeleportTransition(nether,new Vec3(.5,82,.5),Vec3.ZERO,
+                0,0,TeleportTransition.DO_NOTHING))!=null&&player.level()==nether,"owner changed dimensions");
+        for(var pet:pets) landed(helper,pet);
+        player.teleport(new TeleportTransition(level,start,Vec3.ZERO,0,0,TeleportTransition.DO_NOTHING));
+        recognize(helper,pets,player);
+        helper.succeed();
+    }
+    static void death(GameTestHelper helper,boolean glider) {
+        var player=owner(helper);
+        var pets=passengers(helper,player,glider);
+        player.setHealth(0);
+        player.die(helper.getLevel().damageSources().genericKill());
+        helper.assertFalse(player.isAlive(),"player died");
+        for(var pet:pets) landed(helper,pet);
+        var fresh=helper.getLevel().getServer().getPlayerList().respawn(player,false,Entity.RemovalReason.KILLED);
+        recognize(helper,pets,fresh);
+        helper.succeed();
+    }
+    static void logout(GameTestHelper helper,boolean glider) {
+        var player=owner(helper);
+        var pets=passengers(helper,player,glider);
+        var level=helper.getLevel();
+        var server=level.getServer();
+        var list=server.getPlayerList();
+        var login=CommonListenerCookie.createInitial(player.getGameProfile(),false);
+        list.remove(player);
+        for(var pet:pets) landed(helper,pet);
+        var again=new ServerPlayer(server,level,login.gameProfile(),login.clientInformation());
+        var connection=new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var channel=new io.netty.channel.embedded.EmbeddedChannel(connection);
+        try {
+            list.placeNewPlayer(connection,again,login);
+            try {recognize(helper,pets,again);}
+            finally {list.remove(again);}
+        } finally {channel.finishAndReleaseAll();}
+        helper.succeed();
+    }
+}

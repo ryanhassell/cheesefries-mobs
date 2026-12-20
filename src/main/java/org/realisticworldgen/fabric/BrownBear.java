@@ -1139,9 +1139,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(isTreeClimbing()) return InteractionResult.PASS;
         if(level().isClientSide()) return InteractionResult.SUCCESS;
         if(isBaby()) {
-            if(!canCarry(player)||isLeashed()||!level().getEntitiesOfClass(BrownBear.class,
-                    player.getBoundingBox().inflate(CARRY_RANGE),b->b.onShoulder()&&b.isOwnedBy(player)
-                            &&b.withinCarryRange(player)).isEmpty())
+            if(!canCarry(player)||isLeashed()||HedgehogShoulder.occupied(player,true))
                 return InteractionResult.PASS;
             stopCompanionGoals();
             entityData.set(SHOULDER,true);

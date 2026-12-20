@@ -39,7 +39,7 @@ public class FormLifecycleGameTests {
         return Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
     }
 
-    private static Entity reload(GameTestHelper helper,Entity original) {
+    static Entity reload(GameTestHelper helper,Entity original) {
         var level=helper.getLevel();
         var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
         helper.assertTrue(original.save(out),"entity serialized");
@@ -285,6 +285,19 @@ public class FormLifecycleGameTests {
         helper.assertTrue(level.addFreshEntity(pet),"glider present");
         return pet;
     }
+
+    @GameTest public void gliderCanRideAndReleaseItsOwner(GameTestHelper helper) {PetTransportChecks.ride(helper);}
+    @GameTest public void gliderClimbsAndSavesIndependently(GameTestHelper helper) {PetTransportChecks.reload(helper);}
+    @GameTest public void gliderStaysInItsBoatNearOwner(GameTestHelper helper) {PetTransportChecks.boat(helper);}
+    @GameTest public void petsLandAcrossOwnerDimensionChanges(GameTestHelper helper) {PetTransportChecks.dimension(helper,false);}
+    @GameTest public void petsLandAndRecognizeTheReturningOwner(GameTestHelper helper) {PetTransportChecks.logout(helper,false);}
+    @GameTest public void petsLandAndRecognizeARespawnedOwner(GameTestHelper helper) {PetTransportChecks.death(helper,false);}
+    @GameTest public void gliderLandsAcrossOwnerDimensionChanges(GameTestHelper helper) {PetTransportChecks.dimension(helper,true);}
+    @GameTest public void gliderRecognizesTheReturningOwner(GameTestHelper helper) {PetTransportChecks.logout(helper,true);}
+    @GameTest public void gliderRecognizesARespawnedOwner(GameTestHelper helper) {PetTransportChecks.death(helper,true);}
+    @GameTest public void gliderDoesNotStackOnOtherPets(GameTestHelper helper) {PetTransportChecks.occupied(helper);}
+    @GameTest public void gliderReservesOnlyItsOwnersSide(GameTestHelper helper) {PetTransportChecks.shared(helper);}
+    @GameTest public void petsKeepOwnershipThroughPortalTravel(GameTestHelper helper) {PetTransportChecks.transfer(helper);}
 
     @GameTest public void gliderTamingRespectsAnotherPlayersLead(GameTestHelper helper) {
         var pet=glider(helper);
