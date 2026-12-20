@@ -41,6 +41,13 @@ import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
     @GameTest
+    public void vultureLosesItsStoneDuringFlight(GameTestHelper helper) {AnimalCarryChecks.missingStone(helper);}
+    @GameTest
+    public void vultureKeepsReplacementItems(GameTestHelper helper) {AnimalCarryChecks.replacedBone(helper);}
+    @GameTest
+    public void vultureDropsOnlyOneRealBone(GameTestHelper helper) {AnimalCarryChecks.droppedBone(helper);}
+
+    @GameTest
     public void kingfisherAbandonsReplacedNestBeforeLaying(GameTestHelper helper) {
         var level=helper.getLevel();
         var nest=helper.absolutePos(new BlockPos(3,3,3));

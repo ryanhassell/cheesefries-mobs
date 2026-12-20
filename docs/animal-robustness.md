@@ -128,12 +128,28 @@ or joining a mate there. A mismatch releases the old claim without erasing
 the new nest's ledger entry. The test covers a normal first egg, both empty
 and occupied owl burrows, and another pair claiming the replacement.
 
+## Bearded vulture flights
+
+Clearing `Ossuary` from the saved data of a live vulture during its climb
+caused a `NullPointerException` at the original `Vulture$Ossuary.tick` line
+171. The next tick tried to call `above()` on the missing position. Replacing
+the bone in its beak with two diamonds also made the bird drop both diamonds.
+
+The flight now remembers its stone and the single unnamed bone it picked
+up. It rechecks both before acting between selector passes. Losing the bone
+or changing the stone cancels the flight without touching the new hand.
+
+Two of the four focused checks failed before this change. All four passed
+afterward, including the Fabric check and a control that exercises a real
+player pickup before impact and successful bone breaking after reload.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
 selected goal, passenger, block, and save paths. Runtime checks used a disposable
 Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
-Tests are in the existing `WildlifeBreedingGameTests` class. The comparison
+Tests use the registered `WildlifeBreedingGameTests` class, with additional
+item and hunt fixtures in `AnimalCarryChecks`. For the first seven commits, the comparison
 run with the cached 0.58.0 animal classes failed 22 of 25 checks. The isolated
 run with recompiled animals passed all 25 including the heron reload control, the
 existing `showersBringCollectibleWorms` test and Fabric's built-in check.
