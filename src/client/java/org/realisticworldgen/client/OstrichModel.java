@@ -162,10 +162,8 @@ public final class OstrichModel extends EntityModel<OstrichRenderState> {
         if(chick) poseChick(name,phase);
         else poseAdult(name,phase);
         if(!chick) {
-            body.xScale=1.19F; body.zScale=1.14F;
             crop.xScale=1.1F; crop.zScale*=.98F;
-            wl.xScale=wr.xScale=1.72F; wl.yScale=wr.yScale=1.27F; wl.zScale=wr.zScale=1.12F;
-            wl.xRot-=rad(6); wr.xRot-=rad(6);
+            wl.xScale=wr.xScale=1.72F; wl.zScale=wr.zScale=1.12F;
             tail.xScale=1.15F; tail.yScale=.86F; tail.zScale=1.13F; tail.xRot-=rad(7);
             // Preserve the tip of the beak at the feeding contact and the tucked sleeping pose.
             boolean upright=!name.equals("peck") && !name.equals("sleep") && !name.equals("dust_roll");
@@ -195,17 +193,20 @@ public final class OstrichModel extends EntityModel<OstrichRenderState> {
                 neckLean+=rad(5)*(float)Math.sin(2*t);yaw=rad(6)*(float)Math.sin(t);
             }
             case "peck"->{float d=ramp((phase<.5F?phase*2F:(1F-phase)*2F)*1.8F);
-                pitch=rad(16)*d;neckLean=rad(6)+rad(70)*d;headWorld=rad(90)*d;}
+                pitch=rad(16)*d;neckLean=rad(6)+rad(97)*d;headWorld=rad(90)*d;}
             case "sleep"->{
                 // NEW (the look never drew a chick asleep): the body sinks its 3 units onto the ground, the legs fold under it, the neck lies forward and low.
                 float s=(float)Math.sin(t);
-                bob=-3F;swR=rad(SLEEP_LEGS);swL=rad(SLEEP_LEGS);liftR=.5F;liftL=.5F;neckLean=rad(85)+rad(1.5F)*s;headWorld=rad(10);pitch=rad(-1)+rad(1)*s;
+                swR=rad(SLEEP_LEGS);swL=rad(SLEEP_LEGS);liftR=.5F;liftL=.5F;neckLean=rad(85)+rad(1.5F)*s;headWorld=rad(10);pitch=rad(-1)+rad(1)*s;
+                bob=by+(float)(Math.cos(pitch)+3*Math.abs(Math.sin(pitch)));
             }
             default->{}
         }
         body.y=by-bob;body.xRot=pitch;
         neck.xRot=neckLean-pitch;head.xRot=headWorld-neckLean;head.yRot=yaw;
         lr.xRot=swR-pitch;ll.xRot=swL-pitch;fr.xRot=-swR;fl.xRot=-swL;lr.y=lry-liftR;ll.y=lly-liftL;
+        // The straight leg and sole reach 3.5 units below the hip even as the body bobs.
+        if(name.equals("idle")||name.equals("peck")) lr.y=ll.y=(-body.y-3.5F)/(float)Math.cos(pitch);
         wr.zRot=rad(3)+rad(2)*(float)Math.sin(t);wl.zRot=-rad(3)-rad(2)*(float)Math.sin(t+1F);
     }
     /** The chick's folded legs when asleep, degrees: set by LOOKING at the sleep sheet. */
@@ -241,12 +242,12 @@ public final class OstrichModel extends EntityModel<OstrichRenderState> {
             case "peck"->{
                 float d=ramp((phase<.5F?phase*2F:(1F-phase)*2F)*1.8F);
                 float tap=phase>.2F&&phase<.8F?(float)Math.sin(phase*Math.PI*6)*3F:0F;
-                pitch=28F*d;low=8F+(95F+tap)*d;up=2F+153F*d;headW=105F*d;
+                pitch=28F*d;low=8F+(128F+tap)*d;up=2F+153F*d;headW=105F*d;
                 aR=-10F-30F*d;kR=17F+63F*d;aL=-4F-30F*d;kL=8F+62F*d;tailUp=15F+6F*d;
             }
             case "sit_nest"->{
                 float s=(float)Math.sin(t);
-                tuck=true;aR=-100F;aL=-98F;kR=178F;kL=176F;drop=14F;low=3F+2F*s;up=0F;headYaw=25F*s;upYaw=10F*s;
+                tuck=true;aR=-100F;aL=-98F;kR=178F;kL=176F;low=3F+2F*s;up=0F;headYaw=25F*s;upYaw=10F*s;
                 rollR=2F;rollL=1.5F;tailUp=6F;breath=s;
             }
             case "tell_wings"->{
@@ -261,20 +262,30 @@ public final class OstrichModel extends EntityModel<OstrichRenderState> {
             }
             case "dust_roll"->{
                 float s=(float)Math.sin(t);
-                tuck=true;aR=-100F;aL=-98F;kR=178F;kL=176F;roll=16F*s;drop=14F-4.2F*(float)Math.abs(Math.sin(rad(roll)));
+                tuck=true;aR=-100F;aL=-98F;kR=178F;kL=176F;roll=16F*s;
                 low=40F+8F*(float)Math.sin(2*t);up=70F;headW=40F;headYaw=-20F*s;
                 rollR=30F+26F*Math.max(0F,s)+6F*(float)Math.sin(4*t);rollL=30F+26F*Math.max(0F,-s)+6F*(float)Math.sin(4*t+1F);tailUp=26F;
             }
             case "sleep"->{
                 float s=(float)Math.sin(t);
-                tuck=true;aR=-100F;aL=-98F;kR=178F;kL=176F;drop=14F;low=80F;up=140F+1.5F*s;headW=38F;
+                tuck=true;aR=-100F;aL=-98F;kR=178F;kL=176F;low=80F;up=140F+1.5F*s;headW=38F;
                 rollR=2F;rollL=1.5F;tailUp=4F;breath=s;
             }
             default->{}
         }
         float ankR=16F-6F*(float)Math.cos(rad(aR))-9.5F*(float)Math.cos(rad(aR+kR));
         float ankL=16F-6F*(float)Math.cos(rad(aL))-9.5F*(float)Math.cos(rad(aL+kL));
-        if(Float.isNaN(drop)) drop=Math.min(ankR,ankL)-.5F;
+        body.xScale=1.19F; body.zScale=1.14F;
+        if(tuck) {
+            // Rest on the lowest corner of the rolling belly. Tuck knees and wing tips against the flanks.
+            drop=16F-(float)(2*Math.cos(rad(roll))+4*body.xScale*Math.abs(Math.sin(rad(roll))));
+            wl.y=wr.y=-4.4F;
+            tr.y=tl.y=-.25F;
+        } else {
+            if(Float.isNaN(drop)) drop=Math.min(ankR,ankL)-.5F;
+            wl.yScale=wr.yScale=1.27F;
+            wl.xRot-=rad(6); wr.xRot-=rad(6);
+        }
         // a foot only droops once its ankle is clear of the ground, so a toe never dips under it
         fR=fR>0?fR*Math.min(1F,(ankR-drop-.5F)/2.5F):fR;fL=fL>0?fL*Math.min(1F,(ankL-drop-.5F)/2.5F):fL;
         body.y=by+drop;body.xRot=rad(pitch);body.zRot=rad(roll);
@@ -289,6 +300,24 @@ public final class OstrichModel extends EntityModel<OstrichRenderState> {
         tr.xRot=rad(aR-pitch);tl.xRot=rad(aL-pitch);
         sr.xRot=rad(kR);sl.xRot=rad(kL);
         fr.xRot=rad(fR-aR-kR);fl.xRot=rad(fL-aL-kL);
+        if(name.equals("idle")||name.equals("peck")) {
+            plant(tr,sr,fr);
+            plant(tl,sl,fl);
+        }
+    }
+
+    /** Project the scaled body's pitch onto the leg. Keep the tilted shank's lowest corner
+     *  inside the flat foot as the hips sink into the peck. */
+    private void plant(ModelPart thigh,ModelPart shank,ModelPart foot) {
+        double y=Math.cos(body.xRot),z=body.zScale*Math.sin(body.xRot);
+        double upper=Math.atan2(z,y)+thigh.xRot,lower=upper+shank.xRot;
+        double c=Math.cos(lower),s=Math.sin(lower);
+        double reach=Math.hypot(y,z)*(6*Math.cos(upper)+10*c+Math.abs(s));
+        thigh.y=(float)((-body.y-reach)/y);
+        double extra=.5*c+Math.abs(s)-.5;
+        foot.xRot=(float)-lower;
+        foot.y=(float)(9.5+extra*c);
+        foot.z=(float)(-extra*s);
     }
 
     /** Two-link leg (thigh 6, shank 9.5, the knee folding the shank back): the thigh's world lean and the knee's angle, in degrees, that put the ankle dz behind and dy under the hip. */
