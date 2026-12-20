@@ -432,6 +432,21 @@ in one game tick bypassed the one-minute break. It now uses game time,
 and repeated stops leave the clock alone. Six of the seven new cases
 failed before the fix. All 17 isolated checks passed afterwards.
 
+## Lion pounces and sharing a kill
+
+In a second damage-callback reproduction, a lion ended its hunt during
+the pounce and then tried to mark the cleared party as finished. This
+threw a NullPointerException on the ninth game tick. Two more cases
+showed that an alarm did not cancel the strike and that removing prey
+could feed the pride.
+
+The lion checks that it still belongs to the same active hunt with a
+live, calm caller and that its hit killed the prey before sharing.
+All 21 checks passed, including normal kill sharing. The four new cases
+use an animal test double with the ostrich type to exercise the damage
+callback without installing a global listener. They restore the
+test clock in the same tick as the initial prey selection.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

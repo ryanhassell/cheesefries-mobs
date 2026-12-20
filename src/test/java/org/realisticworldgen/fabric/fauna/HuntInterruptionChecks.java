@@ -7,10 +7,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.Mind;
@@ -19,6 +22,62 @@ import org.realisticworldgen.fabric.mob.StalkGoal;
 /** Independent scenarios for a temporary Fabric GameTest world. */
 public final class HuntInterruptionChecks {
     private HuntInterruptionChecks() {}
+
+    public static void lionHandlesStopInsideDamage(GameTestHelper helper) {lion(helper,"stop",0);}
+    public static void lionAbandonsPounceForAlarm(GameTestHelper helper) {lion(helper,"alarm",1);}
+    public static void lionSkipsRemovedPrey(GameTestHelper helper) {lion(helper,"remove",2);}
+    public static void lionSharesRealKill(GameTestHelper helper) {lion(helper,"kill",3);}
+
+    private static void lion(GameTestHelper helper,String change,int layer) {
+        var level=helper.getLevel();
+        // Separate concurrent prey boxes during the eight game ticks of the pounce.
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,15+layer*40,3)));
+        var cat=LionContent.LION.create(level,EntitySpawnReason.COMMAND);
+        cat.snapTo(at);
+        var hunt=cat.hunt;
+        var prey=new Animal(OstrichContent.OSTRICH,level) {
+            @Override public boolean isFood(ItemStack stack) {return false;}
+            @Override public AgeableMob getBreedOffspring(ServerLevel server,AgeableMob partner) {return null;}
+            @Override public boolean hurtServer(ServerLevel server,DamageSource source,float amount) {
+                if(change.equals("stop"))hunt.stop();
+                if(change.equals("remove")) {discard();return true;}
+                return super.hurtServer(server,source,amount);
+            }
+        };
+        prey.snapTo(at.add(1,0,0));
+        prey.setHealth(1);
+        prey.setNoAi(true);
+        prey.setNoGravity(true);
+        long clock=level.getDefaultClockTime();
+        boolean started=false;
+        try {
+            helper.setTime(18000);
+            hungry(cat);
+            helper.assertTrue(level.addFreshEntity(prey)&&LionHunt.prey(prey),"wild ostrich in range");
+            helper.assertTrue(hunt.canUse(),"lioness chose a target");
+            hunt.start();
+            hunt.tick();
+            helper.assertTrue(hunt.pose()==Lion.Work.POUNCE,"pounce in progress");
+            started=true;
+        } finally {
+            helper.setTime(clock);
+            if(!started) {hunt.stop();prey.discard();}
+        }
+        helper.runAfterDelay(9,()->{
+            try {
+                if(change.equals("alarm"))cat.setAlarm(true);
+                hunt.tick();
+                if(change.equals("alarm"))helper.assertTrue(prey.isAlive()&&!hunt.canContinueToUse(),"alarm interrupts pounce");
+                if(change.equals("kill"))helper.assertTrue(prey.isDeadOrDying()&&cat.lastMeal()==level.getGameTime()
+                        &&hunt.guarding()!=null,"real kill shared");
+                else helper.assertTrue(cat.lastMeal()<0&&hunt.guarding()==null,"interrupted hunt gives no meal");
+            } finally {
+                hunt.stop();
+                if(!prey.isRemoved())prey.discard();
+            }
+            helper.succeed();
+        });
+    }
 
     private static <T extends Mob & Mind.Holder> void hungry(T hunter) {
         var data=new CompoundTag();
