@@ -352,6 +352,20 @@ checks immediately after loading and on both sides of the timeout.
 The fixture uses a survival player in the test level because the 26.3
 in-level server mock always reports creative mode.
 
+## Bowerbird flowers and lynx kills
+
+A bowerbird continued to push its selected cornflower after a nearby
+player claimed it, the flower was named, pickup was disabled or mob
+griefing was switched off. The bird now rechecks both the display and
+the item before moving it. A lynx still hunts when mob griefing is off
+but leaves the rabbit drop on the ground.
+
+Five of seven new tests failed before these changes. All 37 checks
+passed after the changes. Two controls verify ordinary movement of a
+loose flower and normal consumption of a freshly killed rabbit. The
+cached mod predates a dependency of the current lynx class, so the
+isolated compile included the current stock dependencies unchanged.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

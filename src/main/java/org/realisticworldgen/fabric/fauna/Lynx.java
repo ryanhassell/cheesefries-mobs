@@ -40,6 +40,7 @@ import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.NaturalSite;
 import org.realisticworldgen.fabric.mob.RabbitHunters;
 import org.realisticworldgen.fabric.mob.RestGoal;
 import org.realisticworldgen.fabric.mob.RoamGoal;
@@ -183,7 +184,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         var area=prey.getBoundingBox().inflate(.5);
         var before=level.getEntitiesOfClass(ItemEntity.class,area,i->LynxGoals.eaten(i.getItem().getItem()));
         boolean hit=super.doHurtTarget(level,target);
-        if(hit&&!prey.isAlive()) {
+        if(hit&&!prey.isAlive()&&NaturalSite.griefing(level)) {
             for(var drop:level.getEntitiesOfClass(ItemEntity.class,area,i->LynxGoals.eaten(i.getItem().getItem()))) {
                 if(before.contains(drop)||drop.getOwner()!=null||drop.getItem().getCount()!=1
                         ||!ItemStack.isSameItemSameComponents(drop.getItem(),Items.RABBIT.getDefaultInstance()))continue;

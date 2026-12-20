@@ -19,6 +19,7 @@ import java.util.Optional;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.gamerules.GameRules;
+import org.realisticworldgen.fabric.mob.Meat;
 
 /** A temporary twig avenue at the courting male's feet. No item is created or consumed. */
 public final class Bowerbird extends ForestBird {
@@ -77,7 +78,7 @@ public final class Bowerbird extends ForestBird {
     }
     private boolean blue(ItemEntity item) {
         var stack=item.getItem();
-        return item.isAlive()&&item.onGround()&&item.getAge()>20&&item.getAge()<5700
+        return item.level()==level()&&item.onGround()&&item.getAge()>20&&item.getAge()<5700&&Meat.mayScavenge(item)
                 &&(stack.is(Items.CORNFLOWER)||stack.is(Items.DYE.pick(net.minecraft.world.item.DyeColor.BLUE))||stack.is(Items.BLUE_ORCHID)
                     ||stack.is(Items.DYE.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE)));
     }
@@ -112,7 +113,8 @@ public final class Bowerbird extends ForestBird {
             navigation.stop();
         }
         @Override public boolean canContinueToUse() {
-            return allowed()&&!isPassenger()&&!isLeashed()&&!isInWater()&&clear(home)&&clear(home.north())&&beat<440&&(!male()||site()!=null);
+            return home!=null&&isAlive()&&allowed()&&!isPassenger()&&!isLeashed()&&!isInWater()
+                    &&clear(home)&&clear(home.north())&&beat<440&&(!male()||site()!=null);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void stop() {
@@ -122,6 +124,7 @@ public final class Bowerbird extends ForestBird {
             checkAt=tickCount+(male()?45:230);
         }
         @Override public void tick() {
+            if(!canContinueToUse())return;
             beat++;
             var centre=Vec3.atBottomCenterOf(home);
             var front=centre.add(0,0,-.87);

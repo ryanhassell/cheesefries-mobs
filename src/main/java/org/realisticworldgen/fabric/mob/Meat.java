@@ -77,7 +77,7 @@ public final class Meat {
     public static boolean takeable(ItemEntity item) {
         return mayScavenge(item)&&is(item.getItem());
     }
-    /** Ground meat and bones share the same pickup and ownership rules. */
+    /** Applies to ground items a wild animal takes, breaks or moves, including bones and flowers. */
     public static boolean mayScavenge(ItemEntity item) {
         if(item==null||!item.isAlive()||item.hasPickUpDelay()||item.getItem().has(DataComponents.CUSTOM_NAME)
                 ||!(item.level() instanceof ServerLevel level)||!NaturalSite.griefing(level))return false;

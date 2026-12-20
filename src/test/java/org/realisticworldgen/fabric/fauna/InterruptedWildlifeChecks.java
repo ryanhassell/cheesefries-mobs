@@ -207,6 +207,99 @@ public final class InterruptedWildlifeChecks {
         helper.succeed();
     }
 
+    public static void lynxLeavesRabbitWithRuleOff(GameTestHelper helper) {kill(helper,false);}
+    public static void lynxClaimsFreshRabbit(GameTestHelper helper) {kill(helper,true);}
+
+    private static void kill(GameTestHelper helper,boolean allow) {
+        var level=helper.getLevel();
+        var rules=level.getGameRules();
+        var previous=rules.get(GameRules.MOB_GRIEFING);
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var cat=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        cat.snapTo(at);
+        var rabbit=EntityTypes.RABBIT.create(level,EntitySpawnReason.COMMAND);
+        rabbit.snapTo(at.add(.5,0,0));
+        rabbit.setHealth(1);
+        var area=rabbit.getBoundingBox().inflate(1);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,allow,level.getServer());
+            helper.assertTrue(level.addFreshEntity(rabbit)&&cat.doHurtTarget(level,rabbit)&&!rabbit.isAlive(),"rabbit killed");
+            var drops=level.getEntitiesOfClass(ItemEntity.class,area,item->item.getItem().is(Items.RABBIT));
+            helper.assertTrue(drops.size()==(allow?0:1),"raw rabbit pickup follows mob griefing");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,previous,level.getServer());
+            rabbit.discard();
+            for(var item:level.getEntitiesOfClass(ItemEntity.class,area))item.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void bowerbirdRespectsRule(GameTestHelper helper) {flower(helper,"rule");}
+    public static void bowerbirdRespectsOwner(GameTestHelper helper) {flower(helper,"owner");}
+    public static void bowerbirdRespectsDelay(GameTestHelper helper) {flower(helper,"delay");}
+    public static void bowerbirdRespectsName(GameTestHelper helper) {flower(helper,"name");}
+    public static void bowerbirdMovesLooseFlower(GameTestHelper helper) {flower(helper,"normal");}
+
+    private static void flower(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var rules=level.getGameRules();
+        var previous=rules.get(GameRules.MOB_GRIEFING);
+        var home=helper.absolutePos(new BlockPos(3,4,3));
+        var base=home.below();
+        var old=level.getBlockState(base);
+        var north=level.getBlockState(base.north());
+        var bird=BowerbirdContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var id=bird.getUUID();
+        bird.setUUID(new java.util.UUID(id.getMostSignificantBits(),id.getLeastSignificantBits()&~1L));
+        var centre=Vec3.atBottomCenterOf(home);
+        bird.snapTo(centre);
+        bird.setOnGround(true);
+        var display=bird.displayGoal();
+        var flower=new ItemEntity(level,centre.x,centre.y,centre.z,new ItemStack(Items.CORNFLOWER));
+        try {
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            level.setBlockAndUpdate(base,Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(base.north(),Blocks.DIRT.defaultBlockState());
+            helper.assertTrue(display.canUse(),"avenue ready");
+            display.start();
+            bird.snapTo(centre.add(0,0,-.87));
+            for(int i=0;i<167;i++)display.tick();
+            helper.assertTrue(bird.twigs()==12,"avenue built");
+            flower.setDeltaMovement(Vec3.ZERO);
+            for(int i=0;i<22;i++)flower.tick();
+            flower.snapTo(centre);
+            flower.setOnGround(true);
+            flower.setNoPickUpDelay();
+            flower.setDeltaMovement(Vec3.ZERO);
+            helper.assertTrue(level.addFreshEntity(flower),"loose flower");
+            display.tick();
+            helper.assertTrue(flower.getDeltaMovement().horizontalDistanceSqr()>0,"bird began moving flower");
+            flower.setDeltaMovement(Vec3.ZERO);
+            switch(change) {
+                case "rule"->rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+                case "owner"->{
+                    var player=helper.makeMockPlayer(GameType.SURVIVAL);
+                    player.snapTo(centre);
+                    flower.setThrower(player);
+                }
+                case "name"->flower.getItem().set(DataComponents.CUSTOM_NAME,Component.literal("Keepsake"));
+                case "delay"->flower.setNeverPickUp();
+                case "normal"->{}
+                default->throw new IllegalArgumentException(change);
+            }
+            display.tick();
+            helper.assertTrue((flower.getDeltaMovement().horizontalDistanceSqr()>0)==change.equals("normal"),
+                    "only unprotected flowers can be moved");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,previous,level.getServer());
+            display.stop();
+            flower.discard();
+            level.setBlockAndUpdate(base,old);
+            level.setBlockAndUpdate(base.north(),north);
+        }
+        helper.succeed();
+    }
+
     public static void wolfStopsForRuleChange(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"rule");}
     public static void wolfLeavesNamedMeat(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"name");}
     public static void wolfRespectsReturningOwner(GameTestHelper helper) {ScavengeChecks.interrupted(helper,"owner");}
