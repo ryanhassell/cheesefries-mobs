@@ -48,7 +48,8 @@ public final class RobinRenderer extends MobRenderer<Robin,RobinRenderState,Robi
         float launch=entity.motion.launch(partialTicks);
         e.fly=dt>=100?(aloft?1:0):approach(e.fly,aloft?1:0,.20F*dt,.12F*dt);
         e.crouch=dt>=100?(entity.crouching()?1:0):approach(e.crouch,entity.crouching()?1:0,.16F*dt,.10F*dt);
-        e.pulling=approach(e.pulling,entity.pull()>.02F?1:0,.5F*dt,.06F*dt);
+        state.carrying=entity.carryingFood();
+        e.pulling=aloft?0:approach(e.pulling,!state.carrying&&entity.pull()>.02F?1:0,.5F*dt,state.carrying?.20F*dt:.06F*dt);
         if(eased.size()>192) eased.values().removeIf(v->now-v.time>400);
         state.fly=Math.max(e.fly,launch>0&&launch<1?launch:0);
         state.launch=launch;

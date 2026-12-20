@@ -87,7 +87,7 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         var head=BirdBody.skull(links[NECK-1],12,12,-1,0,0,3,3,3,1,1);
         var upper=BirdBody.mandible(head,"bill_upper",true,26,12,0,-2,1,1,1,1,1,1);
         BirdBody.mandible(head,"bill_lower",false,36,12,0,-2,1,1,1,0,0,0);
-        // THE WORM, held at the bill tip where the woodpecker holds its grub; scaled to nothing until a pull.
+        // The same bill-tip worm for the pull and the trip back to the nest.
         upper.addOrReplaceChild("grub",CubeListBuilder.create().texOffs(44,24).addBox(-.5F,-.5F,-4F,1,1,4),
                 PartPose.offset(0,-.5F,-2F));
         BirdBody.lids(head,56,24,1.5F,-.5F,-.5F,1);
@@ -107,10 +107,11 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         float moving=perch*Mth.clamp(state.walkAnimationSpeed/.35F,0,1);
         float still=perch*(1-moving);
         float pulling=Mth.clamp(state.pulling,0,1)*perch,tug=Mth.clamp(state.pull,0,1)*perch;
-        float cock=Mth.clamp(state.cock,0,1)*still*(1-pulling);
-        float sing=Mth.clamp(state.sing,0,1)*still*(1-pulling);
-        float peck=Mth.clamp(state.peck,0,1)*perch*(1-pulling);
-        float drink=Mth.clamp(state.drink,0,1)*still,preen=Mth.clamp(state.preen,0,1)*still,stretch=Mth.clamp(state.stretch,0,1)*still;
+        float free=state.carrying?0:1-pulling;
+        float cock=Mth.clamp(state.cock,0,1)*still*free;
+        float sing=Mth.clamp(state.sing,0,1)*still*free;
+        float peck=Mth.clamp(state.peck,0,1)*perch*free;
+        float drink=Mth.clamp(state.drink,0,1)*still*free,preen=Mth.clamp(state.preen,0,1)*still*free,stretch=Mth.clamp(state.stretch,0,1)*still;
         float crouch=Mth.clamp(state.crouch,0,1)*perch;
         float launching=state.launch>0&&state.launch<1?1:0;
         float[] off=BirdAnimations.takeOff(state.launch);
@@ -157,8 +158,8 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         lean=Mth.lerp(fly,lean,line*.62F);
         lean=Mth.lerp(beg,lean,0);
         neck[0].xRot=lean-body.xRot+still*.02F*Mth.sin(t*.06F+own);
-        float jerk=still*(1-preen)*(1-sing*.8F)*BirdAnimations.headTurn(t*.013F+own,1);
-        float glance=BirdAnimations.look(state.yRot,70);
+        float jerk=still*(1-pulling)*(1-preen)*(1-sing*.8F)*BirdAnimations.headTurn(t*.013F+own,1);
+        float glance=BirdAnimations.look(state.yRot,70)*(1-pulling);
         neck[0].yRot=.25F*jerk+.15F*glance*(1-fly*.7F);
         // The head HOLDS an angle and SNAPS to the next (a robin looks with one eye at a time) -- and at the stop it cocks:
         // rolled to one side, the eye to the ground, held, then to the other.
@@ -181,13 +182,14 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         float call=sing*note;
         billUpper.xRot=-.16F*call-.30F*beg;
         billLower.xRot=.55F*call+.60F*beg*(.6F+.4F*Mth.sin(t*1.3F))+.15F*preen*Math.abs(Mth.sin(t*.5F))+.30F*drink*Math.abs(Mth.sin(t*.4F));
-        // The worm: held at the bill tip, stretched by each tug, a wriggle as it comes.
-        float vis=Mth.clamp(state.pulling*2F-.2F,0,1);
-        float len=.5F+.6F*tug;
-        grub.zScale=Math.max(.001F,vis*len);
-        grub.xScale=grub.yScale=Math.max(.001F,vis*Mth.clamp(1F/Mth.sqrt(Math.max(len,.3F)),.5F,1.3F));
-        grub.yRot=.25F*Mth.sin(t*1.4F)*tug;
-        grub.xRot=-.80F;
+        // Stretch toward the ground as the bill rises, then hang from the bill until the food is delivered.
+        float vis=state.carrying?1:Mth.clamp(pulling*2F-.2F,0,1);
+        grub.visible=vis>0;
+        grub.zScale=vis*(.5F+.6F*tug);
+        grub.xScale=grub.yScale=vis*(.70F-.16F*tug);
+        grub.yRot=.20F*Mth.sin(t*1.4F)*tug;
+        float hang=1.06F+.08F*Mth.sin(t*.50F+own);
+        grub.xRot=Mth.lerp(pulling,hang,.10F+.62F*tug)-pitch-billUpper.xRot;
         float blink=BirdAnimations.blink(t*.011F+own*1.9F);
         lidRight.yScale=lidLeft.yScale=blink;
         lidRight.zScale=lidLeft.zScale=blink>0?1:0;
