@@ -242,6 +242,33 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void sittingCancelsWanderingAndReleasesTheDestination(GameTestHelper helper) {
+        var at=floor(helper);
+        var hog=add(helper,at);
+        hog.tame(player(helper,at));
+        var goal=(Hedgehog.WanderGoal)hog.goalOf(Hedgehog.WanderGoal.class);
+        hog.getRandom().setSeed(847);
+        boolean started=false;
+        for(int i=0;i<20&&!started;i++) {
+            hog.tickCount+=200;
+            if(goal.canUse()) {
+                goal.start();
+                started=goal.canContinueToUse();
+                if(!started) goal.stop();
+            }
+        }
+        helper.assertTrue(started,"walking toward a reserved cell");
+        hog.setOrderedToSit(true);
+        helper.assertFalse(goal.canContinueToUse(),"sitting cancels walking");
+        goal.tick();
+        helper.assertTrue(goal.cell()==null&&hog.getNavigation().isDone(),"no delayed move or reservation while sitting");
+        hog.tickCount+=200;
+        helper.assertFalse(goal.canUse(),"seated pet cannot wander");
+        hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
     public void aPassengerCannotPrickFeetOnTheGround(GameTestHelper helper) {
         var at=floor(helper);
         var hog=add(helper,at);
