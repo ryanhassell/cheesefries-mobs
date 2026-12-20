@@ -61,6 +61,12 @@ public final class VanillaWildlife {
     private static final Map<EntityType<?>,Animal> TYPES=new IdentityHashMap<>();
     private static final Map<MobCategory,List<Choice>> CHOICES=new EnumMap<>(MobCategory.class);
 
+    // Selection and pack rechecks usually read the same immutable biome table. Keep one entry
+    // per category and worker. A new base list (including a data reload) always misses.
+    private record LastChoices(String biome,boolean generation,WeightedList<SpawnerData> base,
+                               WeightedList<SpawnerData> result) {}
+    private static final ThreadLocal<LastChoices[]> LAST=ThreadLocal.withInitial(()->new LastChoices[MobCategory.values().length]);
+
     /** Called after all registrations. SpawnerData rejects raw MISC types, so build the category index first. */
     public static synchronized void install() {
         if(!CHOICES.isEmpty())return;
@@ -139,6 +145,16 @@ public final class VanillaWildlife {
                                                          WeightedList<SpawnerData> existing,boolean generation) {
         var rows=CHOICES.get(category);
         if(rows==null||biome==null)return existing;
+        var recent=LAST.get();
+        var last=recent[category.ordinal()];
+        if(last!=null&&last.base==existing&&last.generation==generation&&last.biome.equals(biome))return last.result;
+        var result=buildChoices(biome,category,existing,generation,rows);
+        recent[category.ordinal()]=new LastChoices(biome,generation,existing,result);
+        return result;
+    }
+
+    private static WeightedList<SpawnerData> buildChoices(String biome,MobCategory category,
+                                                         WeightedList<SpawnerData> existing,boolean generation,List<Choice> rows) {
         // Some legacy planet registrations cover the entire Overworld. In an ordinary biome
         // an impossible entry would consume the roll before the habitat predicate rejected it.
         if(existing.unwrap().stream().anyMatch(e->excluded(e.value().type(),category,biome,generation))) {
@@ -226,17 +242,48 @@ public final class VanillaWildlife {
             return (above.is(BlockTags.LOGS)||above.is(BlockTags.LEAVES))&&level.getBlockState(pos).isAir();
         }
         if(CAVE.contains(a.id)&&level.canSeeSky(pos))return false;
+        if(reason==EntitySpawnReason.NATURAL&&a.water())return vanillaWater(a,level,pos);
         if(!a.small.isEmpty()) {
             for(var row:a.small)if(location(row,level,pos))return true;
             return false;
         }
-        if(reason==EntitySpawnReason.NATURAL) {
-            if(a.id.equals("whale")) return deepWater(level,pos,WhaleRoads.ROAD_DEEP);
-            if(a.id.equals("orca")) return deepWater(level,pos,WhaleRoads.ORCA_DEEP);
-        }
         if(a.water())return level.getFluidState(pos).is(FluidTags.WATER);
         return level.getFluidState(pos).isEmpty()&&level.getBlockState(pos.below()).isSolid()
                 &&(CAVE.contains(a.id)||level.getRawBrightness(pos,0)>8);
+    }
+
+    /** Vanilla biomes stand in for planet climate and currents. Keep the physical checks
+     * that depend only on the blocks at the chosen site. */
+    private static boolean vanillaWater(Animal a,ServerLevelAccessor level,BlockPos pos) {
+        switch(a.id) {
+            case "whale": return deepWater(level,pos,WhaleRoads.ROAD_DEEP);
+            case "orca": return deepWater(level,pos,WhaleRoads.ORCA_DEEP);
+            case "whale_shark": return WhaleSharkContent.clearWater(level,pos);
+            case "wandering_albatross": return Albatross.water(level,pos);
+            case "marine_hatchetfish": return Hatchetfish.water(level,pos);
+            case "oarfish": return Oarfish.water(level,pos);
+            case "sailfish": return Sailfish.water(level,pos);
+            case "ocean_sunfish": return Sunfish.water(level,pos);
+            case "spotted_garden_eel": return GardenEelContent.onSand(level,pos);
+            case "bobbit_worm": return BobbitWorm.water(level,pos);
+            case "decorator_crab","peacock_mantis_shrimp": return ReefAnimal.water(level,pos);
+            case "freshwater_mussel": return FreshwaterMusselContent.bedBlock(level.getBlockState(pos.below()))
+                    &&SmallFaunaStock.Rules.depthIn(level,pos,FreshwaterMusselContent.DEPTH_LEAST,FreshwaterMusselContent.DEPTH_MOST);
+            case "crayfish": return level.getFluidState(pos).is(FluidTags.WATER)&&bedBelow(level,pos);
+        }
+        if(a.small.isEmpty())return level.getFluidState(pos).is(FluidTags.WATER);
+        for(var row:a.small) {
+            if(row.spot==SmallFaunaStock.Spot.BED) {
+                if(level.getFluidState(pos).is(FluidTags.WATER)&&bedBelow(level,pos))return true;
+            } else if(location(row,level,pos))return true;
+        }
+        return false;
+    }
+
+    private static boolean bedBelow(ServerLevelAccessor level,BlockPos pos) {
+        var below=pos.below();
+        var state=level.getBlockState(below);
+        return state.getFluidState().isEmpty()&&!state.getCollisionShape(level,below).isEmpty();
     }
 
     // In a vanilla ocean there is no model column. Count contiguous, swimmable

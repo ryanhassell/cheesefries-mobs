@@ -286,6 +286,11 @@ public class FormLifecycleGameTests {
         return pet;
     }
 
+    @GameTest public void vanillaWaterChoicesCanBeReused(GameTestHelper helper) {VanillaWaterChecks.choices(helper);}
+    @GameTest public void vanillaWhaleSharksNeedSwimRoom(GameTestHelper helper) {VanillaWaterChecks.shark(helper);}
+    @GameTest public void vanillaRiversKeepBottomDwellersOnTheBed(GameTestHelper helper) {VanillaWaterChecks.river(helper);}
+    @GameTest public void vanillaOceansRespectBurrows(GameTestHelper helper) {VanillaWaterChecks.burrows(helper);}
+    @GameTest public void vanillaOceansSeparateSurfaceAndMidwater(GameTestHelper helper) {VanillaWaterChecks.offshore(helper);}
     @GameTest public void gliderCanRideAndReleaseItsOwner(GameTestHelper helper) {PetTransportChecks.ride(helper);}
     @GameTest public void gliderClimbsAndSavesIndependently(GameTestHelper helper) {PetTransportChecks.reload(helper);}
     @GameTest public void gliderStaysInItsBoatNearOwner(GameTestHelper helper) {PetTransportChecks.boat(helper);}
