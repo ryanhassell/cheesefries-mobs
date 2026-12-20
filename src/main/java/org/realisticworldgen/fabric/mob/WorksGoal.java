@@ -78,7 +78,15 @@ public final class WorksGoal extends Goal {
     private final double speed;
     private BlockPos target;
     private boolean placing;
-    private int think,timer;
+    private int think,timer,walked;
+    private long retryAt;
+
+    enum Walk {PATH,WAIT,REST}
+    static Walk approach(boolean kit,int ticks) {
+        if(kit) return Walk.PATH;
+        if(ticks>=StripLogGoal.WALK_TICKS) return Walk.REST;
+        return ticks%20==0?Walk.PATH:Walk.WAIT;
+    }
 
     public WorksGoal(PathfinderMob mob,MobBehaviour.Busy busy,Works works,double speed) {
         this.mob=mob;this.busy=busy;this.works=works;this.speed=speed;
@@ -89,7 +97,7 @@ public final class WorksGoal extends Goal {
         if(mob.level().isClientSide()||!works.working()) return false;
         // mob_griefing false: a beaver writes no block, so it takes no log and builds nothing (RIVER-LIFE 3.11).
         if(!BeaverWorks.mayBuild(mob.level())) return false;
-        if(--think>0) return false;
+        if(mob.level().getGameTime()<retryAt||--think>0) return false;
         think=THINK_EVERY;
         var had=works.site();
         var site=siteFor(works,()->BeaverWorks.findSite(mob.level(),mob.blockPosition(),SITE_RANGE));
@@ -111,7 +119,7 @@ public final class WorksGoal extends Goal {
     @Override public boolean canContinueToUse() {return target!=null&&works.site()!=null&&(works.working()||works.carrying())&&BeaverWorks.mayBuild(mob.level());}
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
-        target=aim();placing=works.carrying();timer=0;
+        target=aim();placing=works.carrying();timer=0;walked=0;
         busy.setDoing(works.carrying()?MobBehaviour.Doing.HAUL:MobBehaviour.Doing.GNAW);
     }
     @Override public void stop() {
@@ -188,11 +196,19 @@ public final class WorksGoal extends Goal {
         if(!BeaverWorks.mayBuild(level)) {target=null;return;}
         mob.getLookControl().setLookAt(target.getX()+.5,target.getY()+.5,target.getZ()+.5);
         if(!mob.blockPosition().closerThan(target,REACH)) {
-            if(mob.getNavigation().isDone())
+            var step=approach(mob.isBaby(),walked++);
+            if(step==Walk.REST) {
+                retryAt=level.getGameTime()+200;
+                mob.getNavigation().stop();
+                target=null;
+                return;
+            }
+            if(step==Walk.PATH&&mob.getNavigation().isDone())
                 mob.getNavigation().moveTo(target.getX()+.5,target.getY(),target.getZ()+.5,speed);
             busy.setDoing(works.carrying()?MobBehaviour.Doing.HAUL:MobBehaviour.Doing.IDLE);
             return;
         }
+        walked=0;
         mob.getNavigation().stop();
         if(!works.carrying()) {
             // Picking a cut log off the trunk it was felled from.
@@ -212,10 +228,18 @@ public final class WorksGoal extends Goal {
         if(timer%10==0) level.playSound(null,target,SoundEvents.MUD_PLACE,SoundSource.NEUTRAL,.6F,.8F);
         if(++timer<PLACE_TICKS) return;
         timer=0;
-        deliver(level);
+        // Another builder may have filled this gap during the three-second animation.
+        // Keep the load and approach the new site before spending it.
+        var next=worksAt();
+        target=finishDelivery(works,target,next,()->deliver(level))?aim():next;
+    }
+
+    static boolean finishDelivery(Works works,BlockPos intended,BlockPos current,Runnable place) {
+        if(!works.carrying()||!intended.equals(current)) return false;
+        place.run();
         works.carry(false);
         works.delivered();
-        target=aim();
+        return true;
     }
 
     /** One log, into whatever the works is short of. */

@@ -250,7 +250,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     /** Whether anything is left to build, in working hours: wants() without the felling caps, which are a cap on TREES
      *  and must not stop the stripping and hauling of a trunk already down (RL-21). */
     private boolean wantsWood() {
-        if(!working()) return false;
+        if(carrying()||!working()) return false;
         if(site==null) return true;
         return crest()<site.keystone().getY()+BeaverPond.RAISE_MOST
                 ||lodge==null||!BeaverWorks.lodgeDone(level(),site,lodge,crest());
