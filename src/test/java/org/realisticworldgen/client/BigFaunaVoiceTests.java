@@ -31,27 +31,34 @@ class BigFaunaVoiceTests {
             assertTrue(text.has(sub)&&!text.get(sub).getAsString().isBlank(),sub);
             String stem="ambient/"+call.key.replace('.','_');
             var files=entry.getAsJsonArray("sounds");
-            assertEquals(1,files.size());
-            assertEquals("realistic_worldgen:"+stem,files.get(0).getAsJsonObject().get("name").getAsString());
-            Path ogg=ASSETS.resolve("sounds/"+stem+".ogg");
-            byte[] digest=MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(ogg));
-            assertTrue(hashes.add(HexFormat.of().formatHex(digest)),call.key);
+            assertTrue(files.size()==1||files.size()==3,call.key);
+            for(int i=0;i<files.size();i++) {
+                String path=stem+(i==0?"":"_"+(i+1));
+                assertEquals("realistic_worldgen:"+path,files.get(i).getAsJsonObject().get("name").getAsString());
+                Path ogg=ASSETS.resolve("sounds/"+path+".ogg");
+                byte[] digest=MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(ogg));
+                assertTrue(hashes.add(HexFormat.of().formatHex(digest)),call.key);
+            }
         }
-        assertEquals(245,hashes.size());
+        assertEquals(188 + 57*3,hashes.size());
     }
 
     @Test void minecraftDecodesAllCallsWithinTheQuietBand() throws Exception {
+        var sounds=JsonParser.parseString(Files.readString(ASSETS.resolve("sounds.json"))).getAsJsonObject();
         for(var call:BigFaunaCall.values()) {
-            var ogg=ASSETS.resolve("sounds/ambient/"+call.key.replace('.','_')+".ogg");
-            try(var stream=new JOrbisAudioStream(new BufferedInputStream(Files.newInputStream(ogg)))) {
-                assertEquals(1,stream.getFormat().getChannels());
-                assertEquals(32000F,stream.getFormat().getSampleRate());
-                var meter=new Meter();
-                while(stream.readChunk(meter::sample))assertTrue(meter.count<=32000*4,call.key);
-                double rms=10*Math.log10(meter.energy/meter.count),peak=20*Math.log10(meter.peak);
-                System.out.printf(Locale.ROOT,"VOICE,%s,%.3f,%.3f,%.3f%n",call.key,meter.count/32000.,rms,peak);
-                assertTrue(rms>=-32&&rms<=-22,call.key+" RMS "+rms);
-                assertTrue(peak>=-15&&peak<=-9,call.key+" peak "+peak);
+            for(var sample:sounds.getAsJsonObject(call.key).getAsJsonArray("sounds")) {
+                var path=sample.getAsJsonObject().get("name").getAsString().split(":")[1];
+                var ogg=ASSETS.resolve("sounds/"+path+".ogg");
+                try(var stream=new JOrbisAudioStream(new BufferedInputStream(Files.newInputStream(ogg)))) {
+                    assertEquals(1,stream.getFormat().getChannels());
+                    assertEquals(32000F,stream.getFormat().getSampleRate());
+                    var meter=new Meter();
+                    while(stream.readChunk(meter::sample))assertTrue(meter.count<=32000*4,call.key);
+                    double rms=10*Math.log10(meter.energy/meter.count),peak=20*Math.log10(meter.peak);
+                    System.out.printf(Locale.ROOT,"VOICE,%s,%.3f,%.3f,%.3f%n",call.key,meter.count/32000.,rms,peak);
+                    assertTrue(rms>=-32&&rms<=-22,call.key+" RMS "+rms);
+                    assertTrue(peak>=-15&&peak<=-9,call.key+" peak "+peak);
+                }
             }
         }
     }
