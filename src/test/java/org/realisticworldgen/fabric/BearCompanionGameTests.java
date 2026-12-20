@@ -440,6 +440,34 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void ownerMovementCannotStackTwoCubs(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var level=helper.getLevel();
+        for(int step:new int[]{4,10}) {
+            owner.snapTo(at.add(-2,0,0),0,0);
+            var first=BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND);
+            var next=BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.COMMAND);
+            for(var cub:List.of(first,next)) {
+                cub.setBaby(true);
+                cub.tame(owner);
+                cub.snapTo(owner.position());
+                helper.assertTrue(level.addFreshEntity(cub),"cub added");
+            }
+            helper.assertTrue(use(first,owner,MAIN_HAND)&&first.onShoulder(),"first cub riding");
+            owner.snapTo(owner.position().add(step,0,0));
+            next.snapTo(owner.position());
+            boolean secondPicked=use(next,owner,MAIN_HAND);
+            first.aiStep();
+            helper.assertTrue(first.onShoulder()!=next.onShoulder(),"exactly one rider after moving "+step);
+            helper.assertTrue(secondPicked==(step>8),"nearby rider keeps priority, distant rider releases");
+            if(step>8) helper.assertTrue(first.distanceToSqr(owner)>16&&!first.noPhysics,"first cub lands locally");
+            first.discard();next.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void shoulderReleaseGrowthAndOwnerLoss(GameTestHelper helper) {
         var at=floor(helper);
         for(var type:SPECIES) {

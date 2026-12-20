@@ -1130,7 +1130,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(level().isClientSide()) return InteractionResult.SUCCESS;
         if(isBaby()) {
             if(!canCarry(player)||isLeashed()||!level().getEntitiesOfClass(BrownBear.class,
-                    player.getBoundingBox().inflate(3),b->b.onShoulder()&&b.isOwnedBy(player)).isEmpty())
+                    player.getBoundingBox().inflate(CARRY_RANGE),b->b.onShoulder()&&b.isOwnedBy(player)
+                            &&b.withinCarryRange(player)).isEmpty())
                 return InteractionResult.PASS;
             stopCompanionGoals();
             entityData.set(SHOULDER,true);
@@ -1275,8 +1276,12 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return !onShoulder()&&super.canUsePortal(allowPassengers);
     }
 
+    // The old rider may still be at the owner's previous position until its next AI step.
+    // Use the same range for reserving the shoulder and following the owner.
+    private static final int CARRY_RANGE=8;
+    private boolean withinCarryRange(Player player) {return distanceToSqr(player)<=CARRY_RANGE*CARRY_RANGE;}
     private boolean canCarry(Player player) {
-        return player.isAlive()&&player.level()==level()&&!player.isSpectator()&&!player.isPassenger()
+        return player.isAlive()&&player.level()==level()&&withinCarryRange(player)&&!player.isSpectator()&&!player.isPassenger()
                 &&!player.isVehicle()&&!player.isShiftKeyDown()&&!player.isSleeping()&&!player.isFallFlying()
                 &&!player.getAbilities().flying&&!player.isInWater()&&!player.isInLava()&&!player.isInPowderSnow
                 &&player.getShoulderParrotLeft().isEmpty()&&!isOrderedToSit()&&!isPassenger();
