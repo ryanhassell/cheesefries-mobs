@@ -1,0 +1,108 @@
+package org.realisticworldgen.fabric;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.StripBerriesGoal;
+import org.realisticworldgen.fabric.season.Seasons;
+import org.realisticworldgen.planet.Year;
+import org.realisticworldgen.planet.season.SeasonCalendar;
+
+import java.util.List;
+
+public class BearBerryGameTests {
+    private static final List<EntityType<BrownBear>> SPECIES=List.of(BrownBearContent.BROWN_BEAR,BrownBearContent.BLACK_BEAR);
+
+    /** Give vanilla enough horizontal movement to trigger the thorns. Slowing affects the next move. */
+    private static double cross(ServerLevel level,BlockPos pos,LivingEntity animal) {
+        var start=Vec3.atBottomCenterOf(pos);
+        animal.snapTo(start);
+        animal.setOldPosAndRot(start.add(-.25,0,0),0,0);
+        level.getBlockState(pos).entityInside(level,pos,animal,InsideBlockEffectApplier.NOOP,true);
+        animal.move(MoverType.SELF,new Vec3(.25,0,0));
+        return animal.getX()-start.x;
+    }
+
+    @GameTest
+    public void bushContactOnlyStainsPawsWhenFruiting(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(3,3,3));
+        level.setBlockAndUpdate(pos.below(),Blocks.DIRT.defaultBlockState());
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        for(int age=0;age<=3;age++) {
+            var bush=Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,age);
+            level.setBlockAndUpdate(pos,bush);
+            for(var type:SPECIES) for(boolean baby:new boolean[]{false,true}) for(boolean tame:new boolean[]{false,true}) {
+                var bear=type.create(level,EntitySpawnReason.COMMAND);
+                bear.setBaby(baby);
+                if(tame) bear.tame(owner);
+                float health=bear.getHealth();
+                helper.assertTrue(Math.abs(cross(level,pos,bear)-.25)<1e-5&&bear.getHealth()==health,"no slowdown or thorns");
+                helper.assertTrue(bear.hasBerryPaws()==(age>=2)&&!bear.hasBerryFace(),"walking through bush age "+age);
+                helper.assertTrue(level.getBlockState(pos)==bush,"contact never harvests");
+            }
+        }
+        var cow=EntityTypes.COW.create(level,EntitySpawnReason.COMMAND);
+        float health=cow.getHealth();
+        helper.assertTrue(cross(level,pos,cow)<.24&&cow.getHealth()<health,"vanilla cow still slowed and scratched");
+        level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlySuccessfulWildHarvestStainsFaceAndPaws(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(3,3,3));
+        level.setBlockAndUpdate(pos.below(),Blocks.DIRT.defaultBlockState());
+        var rules=level.getGameRules();
+        boolean griefing=rules.get(GameRules.MOB_GRIEFING);
+        var prior=Seasons.snapshotOf(level);
+        try {
+            long autumn=Year.TICKS*(Seasons.seasonLatitude(level,pos.west())<0?1:5)/8;
+            Seasons.install(level.dimension(),new Seasons.Snapshot(autumn,0,SeasonCalendar.identity()));
+            for(var type:SPECIES) for(boolean allow:new boolean[]{false,true}) {
+                var bush=Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,3);
+                level.setBlockAndUpdate(pos,bush);
+                var bear=type.create(level,EntitySpawnReason.COMMAND);
+                var food=new CompoundTag();
+                food.putFloat("Belly",.1F);
+                food.putBoolean("Foraging",true);
+                bear.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),food));
+                bear.snapTo(Vec3.atBottomCenterOf(pos.west()));
+                var goal=bear.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                        .filter(StripBerriesGoal.class::isInstance).findFirst().orElseThrow();
+                rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+                helper.assertTrue(goal.canUse(),"hungry bear found autumn berries");
+                goal.start();
+                for(int tick=1;tick<StripBerriesGoal.STRIP_TICKS;tick++) goal.tick();
+                helper.assertFalse(bear.hasBerryFace()||bear.hasBerryPaws(),"no early reward");
+                rules.set(GameRules.MOB_GRIEFING,allow,level.getServer());
+                goal.tick();
+                helper.assertTrue(bear.hasBerryFace()==allow&&bear.hasBerryPaws()==allow,"successful bite only");
+                helper.assertTrue(level.getBlockState(pos)==bush.setValue(SweetBerryBushBlock.AGE,allow?1:3),
+                        "bush regrows or is protected");
+                goal.stop();
+            }
+        } finally {
+            Seasons.install(level.dimension(),prior);
+            rules.set(GameRules.MOB_GRIEFING,griefing,level.getServer());
+            level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+}

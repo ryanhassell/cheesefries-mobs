@@ -273,6 +273,91 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void mixedResiduesAgeIndependentlyAndWashOff(GameTestHelper helper) {
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var at=floor(helper);
+        owner.snapTo(at);
+        for(var type:SPECIES) for(boolean cub:new boolean[]{false,true}) {
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            bear.snapTo(at);
+            bear.setBaby(cub);
+            bear.setOnGround(true);
+            owner.setItemInHand(MAIN_HAND,new ItemStack(cub?Items.GLOW_BERRIES:Items.SWEET_BERRIES));
+            helper.assertTrue(use(bear,owner,MAIN_HAND)&&bear.hasBerryFace()&&!bear.hasBerryPaws(),"hand-fed berries");
+            owner.setItemInHand(MAIN_HAND,new ItemStack(Items.HONEYCOMB));
+            helper.assertTrue(use(bear,owner,MAIN_HAND)&&bear.honeyed()&&bear.hasHoneyPaws()&&bear.hasBerryFace()
+                    &&bear.isEatingComb()&&bear.combProgress(0)==0&&bear.combProgress(.5F)>0,"grounded comb meal");
+            bear.makeStuckInBlock(Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(
+                    net.minecraft.world.level.block.SweetBerryBushBlock.AGE,3),Vec3.ZERO);
+            var data=save(bear);
+            bear.setOrderedToSit(true);
+            helper.assertTrue(!bear.isEatingComb()&&bear.asleep(),"stay ends eating immediately");
+            data.putInt("HoneyPawsTicks",1);
+            data.putInt("BerryFaceTicks",1);
+            var restored=load(helper,type,data);
+            helper.assertTrue(restored.hasBerryPaws()&&restored.hasBerryFace()&&restored.honeyed()
+                    &&restored.hasHoneyPaws()&&!restored.isEatingComb(),"residues persist independently of pose");
+            restored.aiStep();
+            helper.assertTrue(restored.honeyed()&&!restored.hasHoneyPaws()&&!restored.hasBerryFace()
+                    &&restored.hasBerryPaws(),"two marks expire independently");
+            helper.setBlock(CENTER,Blocks.WATER);
+            restored.tick();
+            helper.assertTrue(!restored.honeyed()&&!restored.hasBerryPaws(),"water cleans both kinds");
+            helper.setBlock(CENTER,Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks=BrownBear.COMB_TICKS+10)
+    public void handFedCombEndsWithoutChangingStay(GameTestHelper helper) {
+        var at=floor(helper);
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at.add(1,0,0));
+        var bear=BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND);
+        bear.snapTo(at);
+        bear.setOnGround(true);
+        helper.assertTrue(level.addFreshEntity(bear),"bear added");
+        owner.setItemInHand(MAIN_HAND,new ItemStack(Items.HONEYCOMB));
+        helper.assertTrue(use(bear,owner,MAIN_HAND)&&bear.isEatingComb()&&!bear.isOrderedToSit(),"sit for food");
+        helper.runAfterDelay(BrownBear.COMB_TICKS/2,()->{
+            float progress=bear.combProgress(0);
+            helper.assertTrue(bear.isEatingComb()&&progress>.4F&&progress<.6F
+                    &&bear.position().distanceTo(at)<.1,"eat in place at the halfway point");
+        });
+        helper.runAfterDelay(BrownBear.COMB_TICKS+3,()->{
+            helper.assertTrue(!bear.isEatingComb()&&!bear.asleep()&&!bear.isOrderedToSit()&&bear.hasHoneyPaws(),
+                    "meal ends before honey washes away");
+            bear.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    public void coatPersistsThroughGrowthAndReload(GameTestHelper helper) {
+        var counts=new int[3];
+        for(int i=1;i<=10000;i++) counts[BrownBear.rolledCoat(new java.util.UUID(17,i))]++;
+        helper.assertTrue(counts[0]>5500&&counts[1]>1500&&counts[2]>1500
+                &&BrownBear.rolledCoat(new java.util.UUID(17,1000))==0,"three coats, original most frequent, rare protected");
+        for(var type:SPECIES) {
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            helper.assertTrue(bear.coatVariant()==BrownBear.rolledCoat(bear.getUUID()),"stable coat roll");
+            bear.setBaby(true);
+            var data=save(bear);
+            for(int variant=0;variant<3;variant++) {
+                data.putInt("CoatVariant",variant);
+                var cub=load(helper,type,data);
+                helper.assertTrue(cub.coatVariant()==variant,"cub coat");
+                cub.setAge(0);
+                helper.assertTrue(load(helper,type,save(cub)).coatVariant()==variant,"adult coat");
+            }
+            data.remove("CoatVariant");
+            helper.assertTrue(load(helper,type,data).coatVariant()==0,"legacy bears keep original fur");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void fullInventoryReturnsBottle(GameTestHelper helper) {
         var player=helper.makeMockServerPlayer(GameType.SURVIVAL);
         var bear=BrownBearContent.BLACK_BEAR.create(helper.getLevel(),EntitySpawnReason.COMMAND);
@@ -337,7 +422,7 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
-    public void followAndDefendUnlessStaying(GameTestHelper helper) {
+    public void followAndRespectSpeciesCombatRolesUnlessStaying(GameTestHelper helper) {
         var at=floor(helper);
         for(var type:SPECIES) for(boolean cub:new boolean[]{false,true}) {
             var owner=helper.makeMockPlayer(GameType.SURVIVAL);
@@ -361,7 +446,13 @@ public class BearCompanionGameTests {
             helper.assertTrue(bear.getTarget()==null&&bear.asleep(),"stay overrides defense");
             bear.setOrderedToSit(false);
             bear.aiStep();
-            helper.assertTrue(bear.getTarget()==attacker,"defends owner");
+            helper.assertTrue(bear.getTarget()==(bear.blackBear()?null:attacker),"only brown defends owner");
+            var victim=EntityTypes.ZOMBIE.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            victim.snapTo(at.add(-1,0,0));
+            owner.tickCount++;
+            owner.setLastHurtMob(victim);
+            bear.aiStep();
+            helper.assertTrue(bear.getTarget()==(bear.blackBear()?victim:attacker),"black follows the owner's attack");
             var friend=type.create(helper.getLevel(),EntitySpawnReason.SPAWN_ITEM_USE);
             friend.tame(owner);
             helper.assertFalse(bear.canAttack(owner)||bear.canAttack(friend),"owner and pets are safe");
