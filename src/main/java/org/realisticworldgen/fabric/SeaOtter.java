@@ -59,10 +59,11 @@ import java.util.UUID;
  *
  *  Reported from play: "sea otter is very bad it needs to be completely redone ... give them all behaviors too." The
  *  third pass was one private state machine on a water animal that could not have young; this is an {@link Animal}
- *  whose life is the shared goals of {@code fabric.mob} and two of its own ({@link SeaOtterGoals}):
+ *  whose life is the shared goals of {@code fabric.mob} and a few of its own:
  *  <ul>
  *  <li>IT RAFTS ({@link RaftGoal}): at rest it drifts on its back with its kin, keeping a little space round itself and
- *      paddling back in when it has drifted out.</li>
+ *      paddling back in when it has drifted out. Two resting adults may also settle side by side and reach
+ *      for one another with their inside paws ({@link SeaOtterRaftGoal}).</li>
  *  <li>IT DIVES FOR FOOD ({@link DiveForageGoal}) when it is hungry: down to a floor worth working, where the floor says
  *      what it gets -- an URCHIN off the rock (the block comes away, and the bare rock it leaves may take kelp), a CLAM out
  *      of sand or gravel, a CRAB from under a stone, or a real crab that is down there -- and a flat STONE the first time it
@@ -107,6 +108,9 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
     /** Counts up one a blow, so a client sees the blow land on the tick the knock is heard. */
     private static final EntityDataAccessor<Byte> BLOWS=SynchedEntityData.defineId(SeaOtter.class,EntityDataSerializers.BYTE);
 
+    /** Append after existing accessors to retain the established sync layout. */
+    private static final EntityDataAccessor<Byte> RAFT_SIDE=SynchedEntityData.defineId(SeaOtter.class,EntityDataSerializers.BYTE);
+
     /** Ticks a full belly lasts, and the spread between one otter's meal and the next so a raft does not dive as one. An
      *  otter eats a quarter of its weight a day: it is hungry most of the time it is awake. */
     public static final int FED=700,FED_SPREAD=500;
@@ -131,6 +135,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
 
     private Act work=Act.FLOAT;
     private int fed,carryFor,shakeTicks,blows;
+    SeaOtterRaftGoal raft;
     private boolean wasWet=true;
     private BlockPos haulSpot,stipe;
     private UUID parent;
@@ -180,9 +185,12 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         goalSelector.addGoal(7,new ReturnToWaterGoal(this,1.0,16,()->haul.hauledOut()));
         goalSelector.addGoal(8,new GroomGoal(this,this,70,140,420,
                 ()->isInWater()&&(work==Act.FLOAT||work==Act.GROOM)&&prey()==Prey.NONE&&!isPassenger()));
-        goalSelector.addGoal(9,new RaftGoal(this,.8,16,3,1.6,40,
-                m->m instanceof SeaOtter o&&!o.isPassenger()&&(o.work==Act.FLOAT||o.act()==Act.FLOAT||o.act()==Act.GROOM)));
-        goalSelector.addGoal(10,new RandomLookAroundGoal(this));
+        raft=new SeaOtterRaftGoal(this);
+        goalSelector.addGoal(9,raft);
+        goalSelector.addGoal(10,new RaftGoal(this,.8,16,3,1.6,40,
+                m->m instanceof SeaOtter o&&!o.isPassenger()&&!o.raft.paired()&&o.warnedOf()==null
+                        &&o.prey()==Prey.NONE&&(o.work==Act.FLOAT||o.work==Act.GROOM)));
+        goalSelector.addGoal(11,new RandomLookAroundGoal(this));
     }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
@@ -193,6 +201,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         data.define(STONE,false);
         data.define(WRAPPED,false);
         data.define(BLOWS,(byte)0);
+        data.define(RAFT_SIDE,(byte)0);
     }
 
     // ---------------------------------------------------------------- what the client reads
@@ -204,6 +213,13 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
     public boolean wrapped() {return entityData.get(WRAPPED);}
     public byte blows() {return entityData.get(BLOWS);}
     public Look look() {return look;}
+    // Only a server-side Mob registers goals. The client just receives the paw direction.
+    private void leaveRaft() {if(raft!=null) raft.release();}
+    /** Lateral direction to a resting partner, in the body frame. */
+    public int raftSide() {return entityData.get(RAFT_SIDE);}
+    void raftSide(int side) {
+        if(raftSide()!=side) entityData.set(RAFT_SIDE,(byte)side);
+    }
 
     /** The states in which an otter holds what it caught, and the only ones: between taking it off the floor and letting
      *  the empty go. Holding prey is a PROPERTY OF THE STATE, so no path can strand a shell on the chest. */
@@ -215,6 +231,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
 
     /** The one place the work changes, and therefore the one place a held thing is let go. */
     void setWork(Act next) {
+        if(next!=Act.FLOAT) leaveRaft();
         work=next;
         if(!carries(next)) setPrey(Prey.NONE);
         publish();
@@ -225,6 +242,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         if(act()!=shown) entityData.set(ACT,(byte)shown.ordinal());
     }
     void setPrey(Prey prey) {
+        if(prey!=Prey.NONE) leaveRaft();
         if(prey()!=prey) entityData.set(PREY,(byte)prey.ordinal());
         carryFor=prey==Prey.NONE?0:CARRY_MAX;
     }
@@ -396,7 +414,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         return null;
     }
     /** Moored to a stipe: held there against the current. Null lets it drift. */
-    void moor(BlockPos at) {stipe=at;setWrapped(at!=null);}
+    void moor(BlockPos at) {if(at!=null) leaveRaft();stipe=at;setWrapped(at!=null);}
     BlockPos moored() {return stipe;}
     /** Whether it holds itself at the surface: everything but going down and working the floor. */
     private boolean holdsSurface() {return work!=Act.DIVE&&work!=Act.FORAGE;}
@@ -486,7 +504,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
 
     // ---------------------------------------------------------------- the orca (RefugeGoal)
 
-    @Override public void warn(Entity threat) {warned=threat;warnedUntil=tickCount+100;}
+    @Override public void warn(Entity threat) {leaveRaft();warned=threat;warnedUntil=tickCount+100;}
     @Override public Entity warnedOf() {return tickCount<warnedUntil?warned:null;}
 
     // ---------------------------------------------------------------- eating, and what is left
@@ -576,6 +594,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
+        if(hurt) leaveRaft();
         if(hurt&&isAlive()&&(work==Act.SLEEP||work==Act.WRAP)) {moor(null);setWork(Act.FLOAT);}
         return hurt;
     }
@@ -595,6 +614,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         try {parent=id.isEmpty()?null:UUID.fromString(id);} catch(IllegalArgumentException bad) {parent=null;}
         int hx=input.getIntOr("HaulX",Integer.MIN_VALUE);
         haulSpot=hx==Integer.MIN_VALUE?null:new BlockPos(hx,input.getIntOr("HaulY",0),input.getIntOr("HaulZ",0));
+        leaveRaft();
         // Nothing is resumed mid-dive or mid-meal: a loaded otter starts again at the surface with its paws empty.
         setWork(Act.FLOAT);
     }
@@ -616,12 +636,15 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         public final SwimMotion swim=new SwimMotion(8,.12F,.05F,.30F);
         public float back=1,backO=1,land,landO,forage,forageO,groom,groomO,crack,crackO,eat,eatO,wrapping,wrappingO,
                 sleep,sleepO,wrap,wrapO,alarm,alarmO,haul,haulO,shake,shakeO,stoneOut,stoneOutO,strike,strikeO,phase,phaseO;
+        private float raftSide,raftSideO;
         private byte seenBlows;
         private boolean seen;
 
         void tick(SeaOtter o) {
             backO=back;landO=land;forageO=forage;groomO=groom;crackO=crack;eatO=eat;wrappingO=wrapping;sleepO=sleep;
             wrapO=wrap;alarmO=alarm;haulO=haul;shakeO=shake;stoneOutO=stoneOut;strikeO=strike;phaseO=phase;
+            raftSideO=raftSide;
+            raftSide=approach(raftSide,o.raftSide(),.1F);
             swim.tick(o);
             var act=o.act();
             boolean riding=o.getVehicle() instanceof SeaOtter;
@@ -656,6 +679,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
             seenBlows=now;seen=true;
         }
         private static float approach(float from,float to,float rate) {return from+Mth.clamp(to-from,-rate,rate);}
+        public float raftSide(float p) {return Mth.lerp(p,raftSideO,raftSide);}
         public float back(float p) {return Mth.lerp(p,backO,back);}
         public float land(float p) {return Mth.lerp(p,landO,land);}
         public float forage(float p) {return Mth.lerp(p,forageO,forage);}

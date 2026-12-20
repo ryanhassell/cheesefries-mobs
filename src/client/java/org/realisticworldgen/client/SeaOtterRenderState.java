@@ -10,6 +10,8 @@ public final class SeaOtterRenderState extends LivingEntityRenderState {
     public float back;
     /** Which way it rolls over, +1 or -1, its own for life, so a raft does not all roll the same way. */
     public float rollSide=1;
+    /** Eased reach toward a floating partner. At yaw zero, +1 reaches toward world +X and -1 toward -X. */
+    public float raftSide;
     /** 0 in the water to 1 out of it. */
     public float land;
     /** How hard it is working the water, 0 to 1 (its speed as a share of its working speed), and the accumulated phase
