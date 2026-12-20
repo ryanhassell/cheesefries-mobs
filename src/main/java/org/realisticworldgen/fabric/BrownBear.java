@@ -805,15 +805,17 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         motherSeen=server.getEntity(mother) instanceof BrownBear sow&&sow.getType()==getType()?sow:null;
         return motherSeen;
     }
-    /** A sow's cubs within reach, refreshed once a second. */
+    private boolean wildCub() {return isBaby()&&!isTame()&&isAlive()&&!isRemoved();}
+
+    /** Recheck cached cubs immediately when a player tames one or it grows up between searches. */
     private List<BrownBear> cubs() {
         if(isBaby()) return List.of();
         if(--familyLook<=0) {
             familyLook=20;
             cubsSeen.clear();
             for(var other:level().getEntitiesOfClass(BrownBear.class,getBoundingBox().inflate(32),
-                    b->b.isBaby()&&b.getType()==getType()&&getUUID().equals(b.mother))) cubsSeen.add(other);
-        }
+                    b->b.wildCub()&&b.getType()==getType()&&getUUID().equals(b.mother))) cubsSeen.add(other);
+        } else cubsSeen.removeIf(cub->!cub.wildCub()||!getUUID().equals(cub.mother));
         return cubsSeen;
     }
     /** A cub plays when its mother is lying up or feeding, and when it is fed and awake. */
@@ -942,11 +944,11 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return null;
     }
     public enum Provocation {SURPRISE,CUB,KILL}
-    /** A cub within a few blocks: her own, or any, since a sow does not check whose. */
+    /** A sow also protects stray wild cubs nearby. A player's companion is outside that group. */
     public boolean withCub() {
-        if(!cubs().isEmpty()) for(var cub:cubsSeen) if(cub.distanceToSqr(this)<CUB_GUARD*CUB_GUARD) return true;
+        for(var cub:cubs()) if(cub.distanceToSqr(this)<CUB_GUARD*CUB_GUARD) return true;
         for(var other:level().getEntitiesOfClass(BrownBear.class,getBoundingBox().inflate(9)))
-            if(other!=this&&other.getType()==getType()&&other.isBaby()) return true;
+            if(other!=this&&other.getType()==getType()&&other.wildCub()) return true;
         return false;
     }
     /** Standing over food: at its fishing station in a run, working a nest, eating meat, or standing over meat or fish
@@ -1192,6 +1194,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         denGoal=null;
         ownDen=expecting=foraging=false;
         mother=null;motherSeen=null;
+        cubsSeen.clear();familyLook=0;
         tree=bed=home=den=null;
         nearDen=denCharge=groggy=warning=afterHit=angry=retreat=0;
         clearHome();

@@ -109,9 +109,11 @@ public final class BearClimbing extends Goal {
         double x=feet.getX()+.5,z=feet.getZ()+.5;
         double dx=x-bear.getX(),dz=z-bear.getZ(),d2=dx*dx+dz*dz;
         if(!bear.isTreeClimbing()) {
+            if(!bear.onGround()&&bear.getY()>feet.getY()+.15) return true;
             if(d2>.8||Math.abs(feet.getY()-bear.getY())>.15) {
+                // The default one-block tolerance ends the path outside the bear's reach.
                 if(elapsed%10==1&&bear.getNavigation().isDone())
-                    bear.getNavigation().moveTo(x,feet.getY(),z,1);
+                    bear.getNavigation().moveTo(x,feet.getY(),z,0,1);
                 return true;
             }
             bear.getNavigation().stop();
@@ -122,7 +124,12 @@ public final class BearClimbing extends Goal {
             bear.setTreeClimbing(true);
         }
         double remaining=feet.getY()+route.rise-bear.getY();
-        if(d2>.09||remaining<-.5||bear.getY()<feet.getY()-.1) {stop();return false;}
+        if(d2>.09||remaining<-.5||bear.getY()<feet.getY()-.1) {
+            // A knock can break the grip without invalidating the trunk. Land and approach it
+            // again within the existing walk budget. A missing log still cancels via clear().
+            bear.setTreeClimbing(false);
+            return true;
+        }
         move(Math.clamp(remaining,-.12,.12));
         return remaining>.05;
     }

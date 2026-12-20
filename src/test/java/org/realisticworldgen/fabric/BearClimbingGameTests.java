@@ -6,8 +6,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -15,6 +19,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.RaidNestGoal;
 
 import java.util.List;
 
@@ -38,6 +43,15 @@ public class BearClimbingGameTests {
         return bear;
     }
 
+    private static BrownBear hungry(GameTestHelper helper,BlockPos at,EntityType<BrownBear> type) {
+        var bear=bear(helper,at,type);
+        var tag=new CompoundTag();
+        tag.putFloat("Belly",.1F);
+        tag.putBoolean("Foraging",true);
+        bear.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,helper.getLevel().registryAccess(),tag));
+        return bear;
+    }
+
     @GameTest
     public void climbToHiveThenEatOnGround(GameTestHelper helper) {
         var level=helper.getLevel();
@@ -46,11 +60,7 @@ public class BearClimbingGameTests {
         for(var type:SPECIES) for(var block:List.of(Blocks.BEE_NEST,Blocks.BEEHIVE)) {
             var full=block.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
             level.setBlockAndUpdate(hive,full);
-            var bear=bear(helper,at,type);
-            var tag=new CompoundTag();
-            tag.putFloat("Belly",.1F);
-            tag.putBoolean("Foraging",true);
-            bear.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+            var bear=hungry(helper,at,type);
             boolean reached=false;
             for(int tick=1;tick<=320&&bear.doing()!=MobBehaviour.Doing.STUNG;tick++) {
                 bear.tickCount=tick;
@@ -61,6 +71,66 @@ public class BearClimbingGameTests {
             helper.assertTrue(!bear.isTreeClimbing()&&bear.onGround()&&bear.isEatingComb()
                     &&bear.getHealth()==bear.getMaxHealth(),"safe descent to eat on the ground");
             helper.assertTrue(level.getBlockState(hive)==full.setValue(BeehiveBlock.HONEY_LEVEL,0),"hive preserved");
+            level.setBlockAndUpdate(hive,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void recoverFromKnockbackAtHighNest(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=tree(helper);
+        var hive=at.above(5);
+        for(int x=-1;x<=1;x++) for(int z=2;z<=3;z++)
+            level.setBlockAndUpdate(at.offset(x,-1,z),Blocks.GRASS_BLOCK.defaultBlockState());
+        for(var type:SPECIES) {
+            var full=Blocks.BEE_NEST.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+            level.setBlockAndUpdate(hive,full);
+            var bear=hungry(helper,at.south(2),type);
+            boolean pushed=false,released=false,reclimbed=false;
+            int limit=RaidNestGoal.WALK_LIMIT+RaidNestGoal.PASSES*RaidNestGoal.PASS_TICKS+40;
+            for(int tick=1;tick<=limit&&!bear.isEatingComb();tick++) {
+                bear.tickCount=tick;
+                bear.aiStep();
+                if(!pushed&&bear.isTreeClimbing()&&bear.getY()>at.getY()+2&&bear.phase()>.7F) {
+                    bear.move(MoverType.SELF,new Vec3(.45,0,0));
+                    pushed=true;
+                } else if(pushed&&!bear.isTreeClimbing()) released=true;
+                else if(released&&bear.isTreeClimbing()) reclimbed=true;
+            }
+            helper.assertTrue(pushed&&released,"approach from two blocks away and lose grip");
+            helper.assertTrue(reclimbed&&bear.isEatingComb()&&bear.onGround()&&bear.hasHoneyPaws()
+                    &&bear.getHealth()==bear.getMaxHealth(),
+                    "reacquire the trunk and finish the raid within the original walk limit");
+            helper.assertTrue(level.getBlockState(hive)==full.setValue(BeehiveBlock.HONEY_LEVEL,0),"one successful harvest");
+            level.setBlockAndUpdate(hive,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void tamingOnTrunkCancelsRaidAndDelaysCombUntilLanding(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=tree(helper);
+        var hive=at.above(5);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at.east()));
+        for(var type:SPECIES) {
+            var full=Blocks.BEEHIVE.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+            level.setBlockAndUpdate(hive,full);
+            var bear=hungry(helper,at,type);
+            for(int tick=1;tick<=60&&bear.getY()<at.getY()+2;tick++) {
+                bear.tickCount=tick;
+                bear.aiStep();
+            }
+            helper.assertTrue(bear.isTreeClimbing()&&!bear.onGround(),"mid-climb");
+            owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.HONEYCOMB));
+            helper.assertTrue(bear.interact(owner,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction()
+                    &&bear.isOwnedBy(owner)&&!bear.isTreeClimbing()&&!bear.isEatingComb(),"tame without floating pose");
+            for(int i=0;i<30;i++) {bear.tickCount++;bear.aiStep();}
+            helper.assertTrue(bear.isEatingComb()&&bear.onGround()&&bear.getHealth()==bear.getMaxHealth(),"land and eat");
+            helper.assertTrue(level.getBlockState(hive)==full&&bear.getGoalSelector().getAvailableGoals().stream()
+                    .noneMatch(g->g.getGoal() instanceof RaidNestGoal),"pet abandons the raid");
             level.setBlockAndUpdate(hive,Blocks.AIR.defaultBlockState());
         }
         helper.succeed();
