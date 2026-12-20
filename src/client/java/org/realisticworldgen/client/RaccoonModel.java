@@ -210,7 +210,9 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
 
         // ---- the trunk swings as one about the haunch; the gait adds its sway and arch
         float pitch=mix[PITCH]+gait*.03F*Mth.sin(phase*turn*2F-.6F)+(speed>.3F?gait*.05F*Mth.sin(phase*turn):0)+idle*.012F*breath;
-        float drop=mix[DROP]*u+(kit?.8F:0F)*mix[LIE];
+        float eat=weightOf(st,RaccoonRenderState.State.EAT),alert=weightOf(st,RaccoonRenderState.State.ALERT);
+        // The adult's separate haunch swings below its torso when sitting upright.
+        float drop=mix[DROP]*u+(kit?.8F*mix[LIE]:-.70F*eat-.47F*alert);
         for(var p:trunk) swing(p,24F,mix[PIVOT_Z]*u,pitch,drop);
         body.yRot+=gait*.05F*Mth.sin(phase*turn)+idle*.03F*look;
         if(hq!=null) hq.yRot+=-gait*.06F*Mth.sin(phase*turn-.8F);
@@ -223,7 +225,6 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
         float nod=mix[HEAD]+gait*.05F*Mth.sin(phase*turn*2F-1.1F)+idle*.05F*Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[3]*2F+own);
         float lookYaw=mix[HEAD_YAW]+idle*.30F*look-gait*.06F*Mth.sin(phase*turn);
         // The kit has a second pivot. Split its turn across the two joints.
-        float eat=weightOf(st,RaccoonRenderState.State.EAT);
         if(kit) {
             nod+=.27F*eat;
             neck.xRot+=.4F*nod;
@@ -249,6 +250,8 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
         tail2.yRot=mix[TAIL_CURL]*.9F+idle*.22F*swayLate+gait*.22F*gsLate;
         tail2.xRot=idle*.06F*Mth.sin(MobAnimations.lag(t,6F)*.043F+own)+gait*.06F*Mth.sin(phase*turn*2F-2.2F)+mix[TAIL_LIFT]*.15F;
         if(kit) {
+            // Include the kit's extra fur around the tail tip.
+            tail1.y-=.88F*eat+.32F*alert;
             tail1.xRot+=.24F*mix[LIE];
             tail2.xRot+=.26F*mix[LIE];
         }
@@ -277,6 +280,13 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
             leg.y+=gait*slideY;leg.z+=gait*slideZ;      // a leg too long for the stance shortens into the body
             leg.zRot+=fore?splay*side*.5F:0;
             if(!fore) leg.y+=mix[HIND_DROP]*u;
+            // Folding a paw rotates its front corner down before the sole comes up. Both rigs
+            // have one unit of depth either side of the pivot. Leave reaching into water free.
+            float fold=fore?mix[LIE]:mix[HIND_DROP];
+            if(fold>0) {
+                float bottom=leg.y+len*Mth.cos(angle)+Math.abs(Mth.sin(angle));
+                leg.y-=Mth.clamp(bottom-24F,0F,4F*fold);
+            }
         }
         // hands rubbing in DOUSE: the two forepaws go in turn (the pose fixes the mean, this opposes the pair)
         float dw=weightOf(st,RaccoonRenderState.State.DOUSE),fw=weightOf(st,RaccoonRenderState.State.FEEL);
