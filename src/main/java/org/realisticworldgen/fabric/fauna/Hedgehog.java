@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
+import org.realisticworldgen.fabric.HedgehogShoulder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -12,6 +13,8 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -20,14 +23,18 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -48,6 +55,8 @@ import org.realisticworldgen.fabric.season.FaunaClimate;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.UUID;
 
 /** SMALL FAUNA 2.5 (SF2-11). The EUROPEAN HEDGEHOG of hedges, gardens and woodland edges. At night it snuffles along with its nose to
  *  the ground, takes an earthworm or a garden snail it reaches, and rolls into a tight spiky ball when anything comes near or
@@ -74,9 +83,10 @@ import java.util.EnumSet;
  *  THE RENDER CONTRACT (2.3 and 2.5): {@link #individual()}, {@link #inWater()}, {@link #swim()}, {@link #flee()}, {@link #variant()}
  *  (0), {@link #ball()} (0 open .. 1 a closed ball, eased), {@link #snout()} (0 head up .. 1 nose down, dipping through a chew) and
  *  {@link #walk()} (0..1, how fast it is going). */
-public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFauna,MobBehaviour.Withdraws {
+public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFauna,MobBehaviour.Withdraws {
     private static final EntityDataAccessor<Byte> BALL=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> SNOUT=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> SHOULDER=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BOOLEAN);
 
     // ---------------------------------------------------------------- the numbers of section 2.5
     public static final double MAX_HEALTH=8,MOVEMENT_SPEED=.22;
@@ -108,7 +118,8 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
     /** Claim kinds on {@link Spots.Claims} (the hedgehog's own: a wander point 1, a prey 1, a nest cell 2). */
     public static final byte CLAIM_WANDER=51,CLAIM_PREY=52,CLAIM_NEST=53;
 
-    private boolean stocked,struck;
+    private boolean stocked,struck,needsLanding;
+    private final StepContacts contacts=new StepContacts();
     private Mind mind;
     private float ballTarget,ball,snoutEased,snoutTarget;
     private int nextCold;
@@ -174,6 +185,7 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
         super.defineSynchedData(data);
         data.define(BALL,(byte)0);
         data.define(SNOUT,(byte)30);
+        data.define(SHOULDER,false);
     }
     private static byte pct(float v) {return (byte)Mth.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
@@ -208,7 +220,7 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
     /** A player (not a spectator) or a mob that is not another hedgehog or an ambient flier. */
     public static boolean threat(Entity entity,Entity self) {
         if(entity==self||!entity.isAlive()) return false;
-        if(entity instanceof Player player) return !player.isSpectator();
+        if(entity instanceof Player player) return !player.isSpectator()&&!(self instanceof Hedgehog hedgehog&&hedgehog.isOwnedBy(player));
         return entity instanceof Mob mob&&!(mob instanceof Hedgehog)&&mob.getType().getCategory()!=MobCategory.AMBIENT;
     }
     /** The distance to the nearest threat within {@code radius}, or infinity. One small box query. */
@@ -224,6 +236,10 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new RollGoal());
         goalSelector.addGoal(2,new HibernateGoal());
+        goalSelector.addGoal(2,new FollowOwnerGoal(this,1.15,5,2) {
+            @Override public boolean canUse() {return isTame()&&!rolled()&&!onShoulder()&&super.canUse();}
+            @Override public boolean canContinueToUse() {return !rolled()&&!onShoulder()&&super.canContinueToUse();}
+        });
         goalSelector.addGoal(3,new SnuffleGoal());
         goalSelector.addGoal(4,new WanderGoal());
         goalSelector.addGoal(5,new RandomLookAroundGoal(this));
@@ -266,7 +282,7 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
         private boolean peeking;
         public RollGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean canUse() {
-            if(isPassenger()) return false;
+            if(isPassenger()||onShoulder()) return false;
             if(struck) return true;
             if(--look>0) return false;
             look=ROLL_LOOK_EVERY;
@@ -319,7 +335,7 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
         private int next=20;private BlockPos cell;private Spots.Approach approach;
         public WanderGoal() {setFlags(EnumSet.of(Flag.MOVE));}
         @Override public boolean canUse() {
-            if(tickCount<next||isPassenger()||rolled()) return false;
+            if(tickCount<next||isPassenger()||onShoulder()||rolled()) return false;
             boolean day=!night();
             next=tickCount+rollTurn(random,day&&stocked);
             if(day&&stocked&&random.nextInt(3)!=0) return false;   // a stocked one lies up by day, mostly
@@ -376,7 +392,7 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
         public int scans() {return scans;}
         public Entity prey() {return prey;}
         @Override public boolean canUse() {
-            if(level().isClientSide()||isPassenger()||rolled()||isInWater()||!scanDue()) return false;
+            if(level().isClientSide()||isPassenger()||onShoulder()||rolled()||isInWater()||!scanDue()) return false;
             scans++;
             Entity best=null;double closest=Double.MAX_VALUE;int seen=0;
             var claims=Spots.Claims.of(level());
@@ -436,7 +452,7 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
         private BlockPos cell;private Spots.Approach approach;private int trip,waited;
         public HibernateGoal() {setFlags(EnumSet.of(Flag.MOVE));}
         @Override public boolean canUse() {
-            if(!cold||!stocked||isPassenger()||rolled()||SmallFaunaStock.persistent(Hedgehog.this)) return false;
+            if(!cold||!stocked||isTame()||isPassenger()||rolled()||SmallFaunaStock.persistent(Hedgehog.this)) return false;
             cell=Spots.choose(env(),Spots.Claims.of(level()),CLAIM_NEST,2,getUUID(),blockPosition(),NEST_REACH,3,random,
                     c->nest(level(),c),c->-Math.sqrt(c.distSqr(blockPosition()))*.2,1.5,level().getGameTime());
             if(cell==null) return false;
@@ -445,9 +461,10 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
             approach=Spots.approach(Hedgehog.this,point,SPEED_NEST);
             return true;
         }
-        @Override public boolean canContinueToUse() {return cold&&!rolled()&&trip<600&&waited<600;}
+        @Override public boolean canContinueToUse() {return cold&&stocked&&!isTame()&&!rolled()&&trip<600&&waited<600;}
         @Override public void start() {trip=0;waited=0;}
         @Override public void tick() {
+            if(isTame()||!stocked||SmallFaunaStock.persistent(Hedgehog.this)) return;
             trip++;
             if(approach!=null&&approach.state()==Spots.State.MOVING) {approach.tick();return;}
             getNavigation().stop();
@@ -465,9 +482,113 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
         public BlockPos cell() {return cell;}
     }
 
+    // ---------------------------------------------------------------- one owner, one saved animal
+
+    /** Match both hand-fed foods in the wildlife diet. A garden snail is live prey only. */
+    @Override public boolean isFood(ItemStack stack) {
+        return stack.is(Items.COOKED_CHICKEN)||stack.is(SmallFaunaContent.EARTHWORM_ITEM);
+    }
+    @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {return null;}
+    @Override public void setTame(boolean tame,boolean updateAttributes) {
+        super.setTame(tame,updateAttributes);
+        if(tame) {
+            stocked=false;
+            cold=false;
+            setPersistenceRequired();
+        }
+    }
+
+    @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
+        if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()) return InteractionResult.PASS;
+        var held=player.getItemInHand(hand);
+        if(isFood(held)) {
+            if(isTame()&&(!isOwnedBy(player)||getHealth()>=getMaxHealth())) return InteractionResult.PASS;
+            if(!level().isClientSide()) {
+                usePlayerItem(player,hand,held);
+                if(!isTame()) {
+                    stopGroundActivity();
+                    tame(player);
+                    level().broadcastEntityEvent(this,(byte)7);
+                } else heal(2F);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND) return super.mobInteract(player,hand);
+        if(isFood(player.getOffhandItem())||!HedgehogShoulder.canCarry(this,player)) return InteractionResult.PASS;
+        if(!level().isClientSide()) {
+            // A previous pet may still be at the wearer's last position until its next tick.
+            if(!level().getEntitiesOfClass(Hedgehog.class,player.getBoundingBox().inflate(HedgehogShoulder.RANGE),
+                    other->other!=this&&other.onShoulder()&&other.isOwnedBy(player)
+                            &&HedgehogShoulder.inRange(other.distanceToSqr(player))).isEmpty()) return InteractionResult.PASS;
+            stopGroundActivity();
+            entityData.set(SHOULDER,true);
+            carryTick();
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    private void stopGroundActivity() {
+        // stop() also releases the prey, nest and wander reservations, including a noninterruptible curl.
+        for(var goal:goalSelector.getAvailableGoals()) if(goal.isRunning()) goal.stop();
+        getNavigation().stop();
+        struck=false;
+        ball=ballTarget=snoutEased=snoutTarget=0;
+        sync(BALL,0);
+        sync(SNOUT,0);
+        contacts.clear();
+    }
+
+    public boolean onShoulder() {return entityData.get(SHOULDER);}
+    /** A perched pet is sitting for AI and courtship, without saving a permanent sit command. */
+    @Override public boolean isOrderedToSit() {return onShoulder()||super.isOrderedToSit();}
+    public static Vec3 shoulderOf(Player player,float partialTicks) {
+        return HedgehogShoulder.position(player,partialTicks);
+    }
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if(SHOULDER.equals(key)) noPhysics=onShoulder();
+    }
+    @Override public boolean isPickable() {return !onShoulder()&&super.isPickable();}
+    @Override public boolean canBeLeashed() {return !onShoulder()&&super.canBeLeashed();}
+    @Override public boolean canUsePortal(boolean allowPassengers) {
+        return !onShoulder()&&super.canUsePortal(allowPassengers);
+    }
+    private void carryTick() {
+        if(!(getOwner() instanceof Player player)||!HedgehogShoulder.canCarry(this,player)
+                ||!HedgehogShoulder.inRange(distanceToSqr(player))) {
+            leaveShoulder();
+            return;
+        }
+        setPos(shoulderOf(player,1));
+        setYRot(player.yBodyRot);
+        yBodyRot=yHeadRot=player.yBodyRot;
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+    }
+    private void leaveShoulder() {
+        var landing=HedgehogShoulder.landing(this);
+        entityData.set(SHOULDER,false);
+        setPos(landing);
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+    }
+
     // ---------------------------------------------------------------- one tick of its own
 
+    @Override public void tick() {
+        // A saved shoulder position can be next to a wall. Wait until the chunk ticks to check nearby floors.
+        if(needsLanding) {
+            needsLanding=false;
+            leaveShoulder();
+        }
+        super.tick();
+    }
+
     @Override public void aiStep() {
+        if(onShoulder()) {
+            if(!level().isClientSide()) carryTick();
+            return;
+        }
         super.aiStep();
         if(level().isClientSide()) return;
         tickOwn();
@@ -491,7 +612,37 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
     }
     // ---------------------------------------------------------------- hurt: the spines
 
+    /** Player touch checks a much larger area than the feet. Only a visibly closed, grounded
+     * ball can prick a player walking on it. The owner is safe nearby, but still has to watch their step. */
+    static boolean touchesSpines(boolean rolled,float curl,boolean carried,boolean grounded,AABB body,AABB feet) {
+        return rolled&&curl>=PEEK&&!carried&&grounded
+                &&feet.minY>=body.minY-.0625&&feet.minY<=body.maxY+.03125
+                &&feet.maxX>body.minX&&feet.minX<body.maxX&&feet.maxZ>body.minZ&&feet.minZ<body.maxZ;
+    }
+
+    /** One hit per player per contact. A full second clear of the spines re-arms the next step. */
+    static final class StepContacts {
+        private final HashMap<UUID,Integer> last=new HashMap<>();
+        boolean touch(UUID id,int now) {
+            var previous=last.put(id,now);
+            if(previous!=null&&now-previous<20) return false;
+            last.values().removeIf(tick->now-tick>=20);
+            return true;
+        }
+        void clear() {last.clear();}
+    }
+
+    @Override public void playerTouch(Player player) {
+        super.playerTouch(player);
+        if(!(level() instanceof ServerLevel server)||!isAlive()||!player.isAlive()||player.isSpectator()
+                ||player.isCreative()||player.isPassenger()||player.getAbilities().flying) return;
+        if(touchesSpines(rolled(),ball(),onShoulder(),onGround()&&player.onGround(),getBoundingBox(),player.getBoundingBox())
+                &&contacts.touch(player.getUUID(),tickCount))
+            player.hurtServer(server,server.damageSources().thorns(this),THORNS_DAMAGE);
+    }
+
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
+        if(onShoulder()&&source.is(DamageTypes.IN_WALL)) return false;
         boolean rolledBefore=rolled();
         boolean hurt=super.hurtServer(level,source,damageTaken(rolledBefore,damage));
         if(hurt) {
@@ -513,13 +664,15 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,SpawnGroupData group) {
         float yaw=random.nextFloat()*360;
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
-        return super.finalizeSpawn(level,difficulty,reason,group);
+        // Becoming tamable must not add random babies to the existing spawn groups.
+        return super.finalizeSpawn(level,difficulty,reason,group==null?new AgeableMobGroupData(false):group);
     }
 
     // ---------------------------------------------------------------- stocked, saved, despawned
 
     @Override public boolean stocked() {return stocked;}
-    @Override public void setStocked(boolean stocked) {this.stocked=stocked;}
+    @Override public void setStocked(boolean stocked) {this.stocked=stocked&&!isTame();}
+    @Override public boolean removeWhenFarAway(double distance) {return !isTame();}
     @Override public boolean shouldBeSaved() {
         return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))&&super.shouldBeSaved();
     }
@@ -530,7 +683,7 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
         }
         super.checkDespawn();
     }
-    @Override public boolean isPushable() {return !rolled()&&super.isPushable();}
+    @Override public boolean isPushable() {return !onShoulder()&&!rolled()&&super.isPushable();}
 
     // ---------------------------------------------------------------- the voices (2.0.6): hooks; the voices come with SF2-41a
 
@@ -559,10 +712,13 @@ public final class Hedgehog extends PathfinderMob implements Mind.Holder,SmallFa
 
     @Override protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+        if(onShoulder()||needsLanding) output.putBoolean("WasCarried",true);
         mind().save(output);
     }
-    @Override protected void readAdditionalSaveData(ValueInput input) {
+    @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        entityData.set(SHOULDER,false);
+        needsLanding=isTame()&&input.getBooleanOr("WasCarried",false);
         mind().load(input);
     }
 
