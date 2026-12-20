@@ -116,10 +116,14 @@ public class BearBerryGameTests {
         level.setBlockAndUpdate(pos.below(),Blocks.DIRT.defaultBlockState());
         var rules=level.getGameRules();
         boolean griefing=rules.get(GameRules.MOB_GRIEFING);
-        var prior=Seasons.snapshotOf(level);
+        // Standalone wildlife uses vanilla time without the planet calendar service.
+        boolean planet=Seasons.serviceEnabled();
+        long before=level.getDefaultClockTime();
+        var prior=planet?Seasons.snapshotOf(level):null;
         try {
             long autumn=Year.TICKS*(Seasons.seasonLatitude(level,pos.west())<0?1:5)/8;
-            Seasons.install(level.dimension(),new Seasons.Snapshot(autumn,0,SeasonCalendar.identity()));
+            if(planet) Seasons.install(level.dimension(),new Seasons.Snapshot(autumn,0,SeasonCalendar.identity()));
+            else level.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(),autumn);
             for(var type:SPECIES) for(boolean allow:new boolean[]{false,true}) {
                 var bush=Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,3);
                 level.setBlockAndUpdate(pos,bush);
@@ -144,7 +148,8 @@ public class BearBerryGameTests {
                 goal.stop();
             }
         } finally {
-            Seasons.install(level.dimension(),prior);
+            if(planet) Seasons.install(level.dimension(),prior);
+            else level.clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(),before);
             rules.set(GameRules.MOB_GRIEFING,griefing,level.getServer());
             level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
         }
