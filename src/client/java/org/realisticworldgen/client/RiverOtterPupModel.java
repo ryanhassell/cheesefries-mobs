@@ -97,5 +97,17 @@ final class RiverOtterPupModel extends RiverOtterRig {
             pads[i].xRot=-swing+slide*(3.15F*slide-1.56F)+water*(fore?.46F+.37F*paddle:1.60F+.31F*paddle);
             pads[i].yRot=-sign*water*(.29F+.16F*paddle);
         }
+
+        // A bigger, slightly late imitation on the opposite shoulder.
+        float bank=s.playBank();
+        body.zRot-=.68F*bank;
+        rump.zRot+=.21F*bank;
+        neck.zRot+=.30F*bank;
+        neck.yRot+=.31F*bank;
+        head.yRot+=.19F*bank;
+        neck.xRot-=.18F*bank;
+        legs[1].zRot+=.50F*bank;
+        pads[1].yRot-=.36F*bank;
+        tip.yRot+=.32F*bank;
     }
 }

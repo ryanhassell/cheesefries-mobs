@@ -14,6 +14,13 @@ public final class RiverOtterRenderState extends LivingEntityRenderState {
     public float slide;
     /** How hard it is working the water: 1 running a fish down. */
     public float chase;
+    /** 0..1 eased turn in a paired swim. */
+    public float bank;
+
+    float playBank() {
+        if(doing!=MobBehaviour.Doing.PLAY&&doing!=MobBehaviour.Doing.IDLE) return 0;
+        return bank*swim*(1-slide)*(1-chase);
+    }
     /** OT-5. 1 when it is in water with its eyes out (isInWater and not isUnderWater), 0 under water or ashore, eased
      *  over a few hundredths of a block of depth so the pose does not snap as the head breaks the surface. Computed on
      *  the client from the water around it: no new synced data. */
