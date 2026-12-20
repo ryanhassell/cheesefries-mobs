@@ -41,6 +41,7 @@ public final class WalrusRenderer extends MobRenderer<Walrus,WalrusRenderState,W
         state.bellow=Mth.lerp(partialTicks,entity.bellowO,entity.bellow);
         state.spar=Mth.lerp(partialTicks,entity.sparO,entity.spar);
         state.heaped=entity.heaped();
+        state.shelter=entity.shelterLean(partialTicks);
         state.individual=MobAnimations.individual(entity.getUUID());
     }
 }

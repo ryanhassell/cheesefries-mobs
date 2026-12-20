@@ -76,7 +76,8 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
         super.setupAnim(s);
         float t=s.ageInTicks,own=s.individual*8;
         float land=s.hauled,wet=1-land,speed=Mth.clamp(s.walkAnimationSpeed,0,1);
-        float stride=s.walkAnimationPos*8/STRIDE,haul=speed*land;
+        float size=SCALE*s.ageScale;
+        float stride=BabyWalk.pos(s.walkAnimationPos,s.isBaby)*8/(STRIDE*s.ageScale),haul=speed*land;
         float pull=haul*sample(PULL,stride);
         float stroke=t*.19F+own;
         float beat=sample(SWEEP,stroke),follow=sample(SWEEP,stroke-.85F);
@@ -90,8 +91,8 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
         float raise=s.bellow+.73F*s.threat;
         float swim=wet*(.35F+.65F*speed);
 
-        body.xScale=body.yScale=body.zScale=SCALE;
-        body.y=24-5*SCALE;
+        body.xScale=body.yScale=body.zScale=size;
+        body.y=24-5*size;
         body.xRot=.39F*s.dive+.45F*s.root-.12F*pull-.24F*s.lever-.13F*s.spar-.09F*raise;
         body.zRot=.049F*swim*beat+.07F*lean+.025F*haul*sample(SWEEP,stride);
         rear.xRot=.12F*swim*follow-.16F*pull-.14F*s.root;
@@ -116,10 +117,38 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
         finL.zRot=.29F*swim*follow;
         finR.zRot=-finL.zRot;
 
+        if(s.isBaby) {
+            // Short, emerging tusks remain attached at the original roots.
+            shorten(pad.getChild("toothL"));
+            shorten(pad.getChild("toothR"));
+        }
+        if(s.shelter!=0) settle(s,breath);
+
         // Solve contact once for the entire rig. Rigid teeth stay fixed to the jaw.
         lowest=-Float.MAX_VALUE;
         body.visit(ground,contact);
-        body.y+=24-lowest-(1-s.root)*wet*(1.7F+.42F*breath)-s.lever*1.3F;
+        body.y+=24-lowest-((1-s.root)*wet*(1.7F+.42F*breath)+s.lever*1.3F)*s.ageScale;
+    }
+
+    private static void shorten(ModelPart tooth) {
+        tooth.yScale=.22F;
+        tooth.xScale=tooth.zScale=.6F;
+    }
+
+    // Mother shifts her weight toward the calf, keeping her tusks forward.
+    // The calf gathers its inside flipper and lays its cheek along her side.
+    private void settle(WalrusRenderState s,float breath) {
+        float sign=Math.signum(s.shelter);
+        float ease=Math.abs(s.shelter)*s.hauled*(1-s.shove)*(1-s.spar)*(1-s.bellow);
+        float turn=s.isBaby?.54F:.09F;
+        body.zRot=Mth.lerp(ease,body.zRot,sign*(s.isBaby?.05F:.055F));
+        neck.yRot=Mth.lerp(ease,neck.yRot,-sign*turn);
+        neck.xRot=Mth.lerp(ease,neck.xRot,(s.isBaby?.16F:.055F)+.016F*breath);
+        head.yRot=Mth.lerp(ease,head.yRot,-sign*(s.isBaby?.30F:.025F));
+        head.xRot=Mth.lerp(ease,head.xRot,(s.isBaby?.10F:-.045F)+.012F*breath);
+        head.zRot=Mth.lerp(ease,head.zRot,sign*(s.isBaby?.14F:.04F));
+        var inside=sign>0?armL:armR;
+        inside.yRot+=sign*ease*(s.isBaby?.32F:.12F);
     }
 
     /** Furthest corner along world down, in model units. */

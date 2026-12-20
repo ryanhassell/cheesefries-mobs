@@ -96,6 +96,9 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     /** 0 to 100 through whatever it is doing, so work that has to land on the same tick on both sides does. */
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Walrus.class,EntityDataSerializers.BYTE);
 
+    // Which side a sheltering partner is on. Work and phase still describe the haul-out.
+    private static final EntityDataAccessor<Byte> SHELTER=SynchedEntityData.defineId(Walrus.class,EntityDataSerializers.BYTE);
+
     public static final double STAND=40,KNOCKBACK=.9,SPEED=.13,SWIM_SPEED=1.05,TUSKS=7;
     /** R349. Its top speed in open water, blocks a tick at a goal's speed of one. */
     public static final double SWIM_TOP=.18;
@@ -126,12 +129,14 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     private BlockPos kept;
     private UUID mother;
     private Walrus motherSeen;
-    private int motherLook;
+    private int motherLook,ashoreTicks;
     private Entity startledBy;
     private PathfinderMob challenger;
     private float sparPhase=-1,bellowPhase=-1;
     private boolean fleeing;
     private HeapGoal heap;
+    private WalrusShelter shelter;
+    private float lean,leanO;
     private RootSeabedGoal rooting;
     /** Client only, eased: out of the water and settled, a heave, a shove, a bellow and a spar. */
     public float hauled,hauledO,lever,leverO,shove,shoveO,bellow,bellowO,spar,sparO;
@@ -183,7 +188,12 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
                 p->sparPhase=p,SoundType.BONE_BLOCK.getHitSound()));
         goalSelector.addGoal(6,new CallGoal(this,this::wantsToBellow,70,1400,16,
                 AtmosphereContent.voice("walrus","bellow"),1.4F,p->bellowPhase=p));
-        heap=new HeapGoal(this,1.0,HEAP_LOOK,PACK,this::settled,Walrus::heft,
+        shelter=new WalrusShelter(this);
+        goalSelector.addGoal(6,shelter);
+        // Give a calf one goal-selection pass to choose a flank before the heap
+        // turns its mother toward it. Either member can be the first to tick.
+        heap=new HeapGoal(this,1.0,HEAP_LOOK,PACK,()->settled()&&shelter.mayHeap()
+                &&(isBaby()||bull()||ashoreTicks>=3),Walrus::heft,
                 AtmosphereContent.voice("walrus","grumble"),()->arguing>0);
         goalSelector.addGoal(7,heap);
         goalSelector.addGoal(8,new RandomSwimmingGoal(this,.8,60) {
@@ -253,6 +263,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         super.defineSynchedData(data);
         data.define(WORK,(byte)Work.SWIM.ordinal());
         data.define(PHASE,(byte)0);
+        data.define(SHELTER,(byte)0);
     }
     public Work working() {return Work.values()[Mth.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public float phase() {return entityData.get(PHASE)/100F;}
@@ -266,7 +277,10 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     @Override public void keep(BlockPos pos) {kept=pos;}
     /** Startled: and it stays off the shore it was frightened off for half a minute after, rather than hauling
      *  straight back out beside the bear. */
-    @Override public void startle(Entity threat) {startledBy=threat;if(threat!=null) wary=600;}
+    @Override public void startle(Entity threat) {
+        startledBy=threat;
+        if(threat!=null) {wary=600;shelter.release();}
+    }
     @Override public Entity startled() {return startledBy;}
     @Override public boolean willSpar() {return bull()&&!foraging&&!fleeing&&getTarget()==null&&!isInWater();}
     @Override public void challenge(PathfinderMob by) {challenger=by;}
@@ -287,6 +301,8 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         }
         if(fed<HUNGRY_AT) foraging=true;
         if(fed>=FULL_AT) foraging=false;
+        ashoreTicks=settled()?Math.min(3,ashoreTicks+1):0;
+        if(shelter.paired()) shelter.checkPair();
         // THE ONE SENTENCE THE ANIMAL IS BUILT ROUND: in the water, anything that crowds it is on the tusks; on land,
         // the same thing walks past unmolested.
         if(isInWater()) crowded();
@@ -392,6 +408,9 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     }
 
     private void ease() {
+        leanO=lean;
+        int side=working()==Work.HAUL?entityData.get(SHELTER):0;
+        lean=Mth.approach(lean,side,side==0?.12F:.04F);
         divePoseO=divePose;
         rootPoseO=rootPose;
         threatPoseO=threatPose;
@@ -422,14 +441,30 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
             if(inner instanceof FollowMotherGoal) return "follow";
             if(inner instanceof RootSeabedGoal) return "dive (to the bed)";
         }
+        if(shelter.paired()) return sheltering()?"sheltering":isBaby()?"approach flank":"waiting for calf";
         if(w==Work.HAUL) return heap!=null&&heap.heaped()?"heap":"lie up";
         return null;
+    }
+
+    WalrusShelter shelter() {return shelter;}
+    void leanTo(int side) {entityData.set(SHELTER,(byte)side);}
+    boolean sheltering() {return entityData.get(SHELTER)!=0;}
+    public float shelterLean(float partial) {return Mth.lerp(partial,leanO,lean);}
+    boolean canRestWithFamily() {
+        return settled()&&isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&!isOnFire()
+                &&!bull()&&!isInLove()&&(isBaby()||!foraging)&&!fleeing&&wary==0
+                &&getTarget()==null&&hurtTime==0&&getLastHurtByMob()==null
+                &&levering==0&&shoveFor==0&&sparPhase<0&&bellowPhase<0&&getScale()==1;
+    }
+    @Override public void onRemoval(RemovalReason reason) {
+        if(shelter!=null) shelter.release();
+        super.onRemoval(reason);
     }
 
     // ---------------------------------------------------------------- the family
 
     /** A calf's mother, if it has one alive and near, else the nearest grown walrus: a calf is never alone. */
-    private Walrus motherOf() {
+    Walrus motherOf() {
         if(!isBaby()) return null;
         if(motherSeen!=null&&motherSeen.isAlive()&&!motherSeen.isRemoved()) return motherSeen;
         if(--motherLook>0||!(level() instanceof ServerLevel server)) return null;
@@ -445,7 +480,10 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     }
     @Override protected void ageBoundaryReached() {
         super.ageBoundaryReached();
-        if(!isBaby()) {mother=null;motherSeen=null;}
+        if(!isBaby()) {
+            if(shelter!=null) shelter.release();
+            mother=null;motherSeen=null;
+        }
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying
@@ -481,6 +519,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     /** Hurting one IN THE WATER puts you on its tusks; hurting one ashore makes it bellow and nothing else. */
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
+        if(hurt) shelter.release();
         // Burnt by the floor: up and off it at once, hard.
         if(hurt&&source.is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR)) {
             float away=random.nextFloat()*Mth.TWO_PI;

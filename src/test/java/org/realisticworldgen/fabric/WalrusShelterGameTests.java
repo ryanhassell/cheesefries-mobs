@@ -1,0 +1,211 @@
+package org.realisticworldgen.fabric;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.UUID;
+
+public class WalrusShelterGameTests {
+    private static final class Beach implements AutoCloseable {
+        final GameTestHelper helper;
+        final ServerLevel level;
+        final BlockPos ground;
+        final Vec3 spot;
+        final Walrus cow,calf;
+        final int side;
+
+        Beach(GameTestHelper helper,int height,Block floor,int side) {
+            this.helper=helper;
+            this.side=side;
+            level=helper.getLevel();
+            ground=helper.absolutePos(new BlockPos(3,height,3));
+            for(var p:BlockPos.betweenClosed(ground.offset(-6,0,-6),ground.offset(6,0,6)))
+                level.setBlock(p,floor.defaultBlockState(),18);
+            spot=Vec3.atBottomCenterOf(ground.above());
+            cow=add(false,0,0);
+            calf=add(true,side*3.2,-2.1);
+        }
+        Walrus add(boolean baby,double x,double z) {
+            var animal=PackIceLife.WALRUS.create(level,EntitySpawnReason.COMMAND);
+            animal.setSilent(true);
+            animal.setBaby(baby);
+            UUID id=animal.getUUID();
+            animal.setUUID(new UUID(id.getMostSignificantBits(),id.getLeastSignificantBits()|1L));
+            animal.snapTo(spot.add(x,0,z));
+            animal.setYRot(0);
+            animal.yBodyRot=animal.yHeadRot=0;
+            animal.setDeltaMovement(new Vec3(0,-.078,0));
+            animal.setOnGround(true);
+            level.addFreshEntity(animal);
+            return animal;
+        }
+        void tick(Walrus animal) {animal.tickCount++;animal.tick();}
+        void step() {
+            tick(side>0?calf:cow);
+            tick(side>0?cow:calf);
+        }
+        void settle() {
+            helper.assertTrue(calf.motherOf()==cow&&calf.getAgeScale()==.5F,"real calf and mother");
+            boolean seen=false;
+            for(int i=0;i<WalrusShelter.APPROACH+10&&!calf.sheltering();i++) {
+                var pos=calf.position();
+                step();
+                seen|=calf.shelter().paired();
+                helper.assertTrue(calf.distanceToSqr(pos)<.0484,"continuous approach");
+                helper.assertTrue(calf.getZ()<cow.getZ(),"behind the tusks");
+                if(calf.getZ()-spot.z> -1.7) helper.assertTrue(net.minecraft.util.Mth.degreesDifferenceAbs(calf.yBodyRot,0)<28,
+                        "approach parallel, no spin at the flank "+calf.yBodyRot);
+            }
+            helper.assertTrue(seen&&calf.sheltering()&&cow.sheltering(),"settled "+seen+" offset "+calf.position().subtract(spot)
+                    +" mother "+cow.position().subtract(spot)+" yaw "+calf.yBodyRot+"/"+cow.yBodyRot+" "+calf.activity());
+        }
+        void released() {
+            helper.assertTrue(!cow.shelter().paired()&&!calf.shelter().paired(),"both released");
+            helper.assertTrue(!cow.sheltering()&&!calf.sheltering(),"both poses cleared");
+        }
+        @Override public void close() {
+            cow.discard();calf.discard();
+            for(var p:BlockPos.betweenClosed(ground.offset(-6,-1,-6),ground.offset(6,1,6)))
+                level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+        }
+    }
+
+    @GameTest
+    public void walkInRestAndReturnToTheHeap(GameTestHelper helper) {
+        for(int side:new int[]{1,-1}) try(var b=new Beach(helper,62,side>0?Blocks.SAND:Blocks.PACKED_ICE,side)) {
+            b.settle();
+            var intended=b.spot.add(side*WalrusShelter.SIDE,0,-WalrusShelter.BACK);
+            for(int i=0;i<WalrusShelter.REST-1;i++) {
+                helper.assertTrue(b.calf.sheltering()&&b.cow.sheltering(),"hold "+i);
+                helper.assertTrue(b.cow.working()==Walrus.Work.HAUL&&b.calf.working()==Walrus.Work.HAUL,"undisturbed haul-out");
+                helper.assertTrue(b.cow.distanceToSqr(b.spot)<.02&&b.calf.distanceToSqr(intended)<.02,"rest at flank "+b.calf.position().subtract(b.spot));
+                helper.assertTrue(net.minecraft.util.Mth.degreesDifferenceAbs(b.calf.yBodyRot,b.cow.yBodyRot)<8,"parallel at rest");
+                b.step();
+            }
+            b.step();
+            b.released();
+            for(int i=0;i<30;i++) {b.step();b.released();}
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void interruptionsFreeMotherAndCalf(GameTestHelper helper) {
+        for(int i=0;i<7;i++) try(var b=new Beach(helper,94,Blocks.STONE,1)) {
+            b.settle();
+            switch(i) {
+                case 0->b.cow.hurtServer(b.level,b.cow.damageSources().generic(),1);
+                case 1->b.calf.setBaby(false);
+                case 2->b.cow.discard();
+                case 3->b.cow.snapTo(b.spot.add(-1,0,0));
+                case 4->b.calf.setNoAi(true);
+                case 5->b.level.setBlock(b.calf.blockPosition(),Blocks.WATER.defaultBlockState(),18);
+                case 6->{for(int j=0;j<6;j++) b.tick(b.cow);}
+            }
+            if(i>=3&&i<=5) b.step();
+            b.released();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void noWalkThroughAWallOrOverAChannel(GameTestHelper helper) {
+        for(int i=0;i<4;i++) try(var b=new Beach(helper,126,Blocks.STONE,1)) {
+            var at=b.ground.offset(2,0,-1);
+            if(i==0) b.level.setBlock(at.above(),Blocks.STONE.defaultBlockState(),18);
+            if(i==1) b.level.setBlock(at,Blocks.WATER.defaultBlockState(),18);
+            if(i==2) b.level.setBlock(at,Blocks.MAGMA_BLOCK.defaultBlockState(),18);
+            if(i==3) b.calf.snapTo(b.spot.add(1.5,0,1.2));
+            helper.assertFalse(b.calf.shelter().canUse(),"blocked route "+i);
+            b.released();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void noCrowdingAnOccupiedFlankOrUsingABull(GameTestHelper helper) {
+        try(var b=new Beach(helper,190,Blocks.STONE,1)) {
+            var sibling=b.add(true,-2.8,-2);
+            try {
+                b.step();
+                helper.assertTrue(b.calf.shelter().paired(),"first calf holds the berth");
+                helper.assertFalse(sibling.shelter().canUse(),"only one calf at a time");
+                sibling.snapTo(b.spot.add(2,0,-2));
+                b.step();
+                b.released();
+            } finally {sibling.discard();}
+        }
+        try(var b=new Beach(helper,190,Blocks.STONE,1)) {
+            b.cow.discard();
+            var bull=PackIceLife.WALRUS.create(b.level,EntitySpawnReason.COMMAND);
+            var id=bull.getUUID();
+            bull.setUUID(new UUID(id.getMostSignificantBits(),id.getLeastSignificantBits()&~1L));
+            bull.snapTo(b.spot);
+            bull.setOnGround(true);
+            b.level.addFreshEntity(bull);
+            try {
+                helper.assertTrue(b.calf.motherOf()==bull&&bull.bull(),"nearest grown walrus is a bull");
+                helper.assertFalse(b.calf.shelter().canUse(),"leave bulls free to spar");
+            } finally {bull.discard();}
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void polarBearBreaksUpARestingPair(GameTestHelper helper) {
+        try(var b=new Beach(helper,222,Blocks.STONE,1)) {
+            b.settle();
+            for(var p:BlockPos.betweenClosed(b.ground.offset(-6,-1,3),b.ground.offset(6,0,6)))
+                b.level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            var bear=EntityTypes.POLAR_BEAR.create(b.level,EntitySpawnReason.COMMAND);
+            bear.setNoAi(true);
+            bear.snapTo(b.spot.add(0,0,-5));
+            b.level.addFreshEntity(bear);
+            try {
+                for(int i=0;i<40&&b.calf.sheltering();i++) b.step();
+                b.released();
+                helper.assertTrue(b.calf.startled()==bear||b.cow.startled()==bear,"herd warned about a real bear");
+                helper.assertTrue(b.calf.working()==Walrus.Work.FLEE||b.cow.working()==Walrus.Work.FLEE,
+                        "a route to water has priority");
+            } finally {bear.discard();}
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aHungryOrCourtingMotherDoesNotSettle(GameTestHelper helper) {
+        for(boolean hungry:new boolean[]{false,true}) try(var b=new Beach(helper,254,Blocks.STONE,1)) {
+            if(hungry) {
+                var saved=new net.minecraft.nbt.CompoundTag();
+                saved.putInt("Fed",Walrus.HUNGRY_AT-1);
+                saved.putBoolean("Foraging",true);
+                b.cow.readAdditionalSaveData(net.minecraft.world.level.storage.TagValueInput.create(
+                        net.minecraft.util.ProblemReporter.DISCARDING,b.level.registryAccess(),saved));
+            } else b.cow.setInLove(null);
+            helper.assertFalse(b.calf.shelter().canUse(),"leave the mother free");
+            b.released();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aHerdAlarmCancelsTheApproach(GameTestHelper helper) {
+        try(var b=new Beach(helper,158,Blocks.STONE,1)) {
+            var bear=EntityTypes.POLAR_BEAR.create(b.level,EntitySpawnReason.COMMAND);
+            b.step();
+            helper.assertTrue(b.cow.shelter().paired()&&!b.calf.sheltering(),"approaching");
+            b.cow.startle(bear);
+            b.released();
+            helper.assertTrue(b.cow.startled()==bear,"held threat");
+            bear.discard();
+        }
+        helper.succeed();
+    }
+}
