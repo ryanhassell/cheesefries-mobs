@@ -42,6 +42,19 @@ import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
     @GameTest
+    public void sableSparesKeptPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"kept");}
+    @GameTest
+    public void sableSparesNewlyNamedPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"name");}
+    @GameTest
+    public void sableSparesNewlyLeashedPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"leash");}
+    @GameTest
+    public void sableBitesWildPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"wild");}
+    @GameTest
+    public void lynxLeavesPlayerStackAtKill(GameTestHelper helper) {PredatorChecks.lynx(helper,false);}
+    @GameTest
+    public void lynxLeavesPlayerStackDuringMeal(GameTestHelper helper) {PredatorChecks.lynx(helper,true);}
+
+    @GameTest
     public void raccoonSparesReplacementEquipment(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"swap");}
     @GameTest
     public void raccoonCannotEatMissingFood(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"gone");}
@@ -563,14 +576,7 @@ public class WildlifeBreedingGameTests {
         var at=helper.absolutePos(new BlockPos(3,3,3));
         var cat=SnowLeopardContent.SNOW_LEOPARD.create(level,EntitySpawnReason.COMMAND);
         cat.snapTo(Vec3.atBottomCenterOf(at));
-        var data=new CompoundTag();
-        var mind=new CompoundTag();
-        mind.putFloat("Hunger",1);
-        mind.putFloat("Thirst",0);
-        mind.putFloat("Fatigue",0);
-        data.put("Mind",mind);
-        cat.mind().load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
-        for(int i=0;i<40;i++) {cat.tickCount++;cat.mind().tick(cat);}
+        PredatorChecks.hungry(cat);
         var rabbit=EntityTypes.RABBIT.create(level,EntitySpawnReason.NATURAL);
         rabbit.snapTo(Vec3.atBottomCenterOf(at.east()));
         helper.assertTrue(level.addFreshEntity(rabbit),"wild rabbit");

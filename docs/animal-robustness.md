@@ -187,18 +187,33 @@ meal. The goal now rechecks the original carried stack and interruption
 conditions before eating. The original save and load case remains a control.
 Seven of these nine cases failed before their respective fixes.
 
+## Sable and lynx hunts
+
+A sable selected a squirrel marked persistent and bit wild prey that had
+just been named or leashed. Its prey filter now checks the shared wild
+and kept animal rules at selection and attack. It also rechecks the hunt
+before following prey up a tree. A wild squirrel is still eligible.
+
+The lynx removed all nearby raw rabbit during its meal, including a stack
+of eight dropped by a player before the bite or after the kill. It now
+checks the immediate area of the prey before and after the killing blow
+and consumes only one new, plain, unowned rabbit drop. The tests also
+leave an identical earlier drop at the rabbit's feet. Both it and the
+player's stack survive. Five of these six cases failed before the fixes.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
 selected goal, passenger, block, and save paths. Runtime checks used a disposable
 Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
-Tests use the registered `WildlifeBreedingGameTests` class. `AnimalCarryChecks`
-and `ScavengeChecks` supply fixtures and need no additional registration.
+Tests use the registered `WildlifeBreedingGameTests` class. `AnimalCarryChecks`,
+`PredatorChecks` and `ScavengeChecks` supply fixtures and need no additional registration.
 For the first seven commits, the comparison run with the cached 0.58.0 animal
 classes failed 22 of 25 checks. Another 20 failures were reproduced across
-the subsequent vulture, wolf, scavenger, raccoon and wolverine runs.
+the subsequent vulture, wolf, scavenger, raccoon and wolverine runs. Five
+more failed in the sable and lynx checks.
 
-The combined isolated run passed all 51 checks, including those regressions,
+The combined isolated run passed all 57 checks, including those regressions,
 successful hunts, player pickups, reload controls, the existing
 `showersBringCollectibleWorms` test and Fabric's built-in check. Other suites
 were outside this run.

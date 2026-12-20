@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -176,6 +177,22 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
     public boolean hissing() {return hissLeft>0;}
     public long lastKill() {return lastKill;}
     public boolean lastKillSquirrel() {return lastKillSquirrel;}
+    /** The raw rabbit drops during the killing hit. Leave earlier stacks and later player drops alone. */
+    @Override public boolean doHurtTarget(ServerLevel level,Entity target) {
+        if(!(target instanceof LivingEntity prey)||!LynxGoals.isPrey(this,prey))return false;
+        var area=prey.getBoundingBox().inflate(.5);
+        var before=level.getEntitiesOfClass(ItemEntity.class,area,i->LynxGoals.eaten(i.getItem().getItem()));
+        boolean hit=super.doHurtTarget(level,target);
+        if(hit&&!prey.isAlive()) {
+            for(var drop:level.getEntitiesOfClass(ItemEntity.class,area,i->LynxGoals.eaten(i.getItem().getItem()))) {
+                if(before.contains(drop)||drop.getOwner()!=null||drop.getItem().getCount()!=1
+                        ||!ItemStack.isSameItemSameComponents(drop.getItem(),Items.RABBIT.getDefaultInstance()))continue;
+                drop.discard();
+                break;
+            }
+        }
+        return hit;
+    }
     /** A kill: the sated clock starts now, for a day (a rabbit or a hare) or half of one (a squirrel). */
     public void killed(LivingEntity quarry) {
         lastKill=level().getGameTime();
