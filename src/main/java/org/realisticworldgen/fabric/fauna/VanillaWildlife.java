@@ -203,13 +203,12 @@ public final class VanillaWildlife {
             for(var row:a.small) {
                 if(!planetLocation(row,level.getLevel(),pos)||!SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ())
                         ||!row.when.accepts(level.getLevel(),pos))continue;
-                // Custom stock creates hills on its own timer. Ordinary rolls can use soft soil directly.
-                if(row.id.equals("mole")?Mole.softFloor(level.getBlockState(pos.below()))
-                        :row.accepts.accepts(level.getLevel(),pos))return true;
+                if(row.accepts.accepts(level.getLevel(),pos))return true;
             }
             return false;
         }
         if(!VanillaHabitats.accepts(a.id,biome(level,pos)))return false;
+        if(a.id.equals("mole"))return Mole.softTop(level,pos);
         if(a.id.equals("mole_crab"))return level.getBlockState(pos).isAir()&&MobSpawns.wetSand(level.getLevel(),pos.below());
         if(a.id.equals("ice_worm"))return level.getBlockState(pos).isAir()&&MobSpawns.iceTop(level.getBlockState(pos.below()))
                 &&IceWorm.open(level.getLevel().getDefaultClockTime(),level.getLevel().isRaining(),

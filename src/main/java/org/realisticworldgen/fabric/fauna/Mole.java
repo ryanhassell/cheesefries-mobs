@@ -30,10 +30,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 
-/** SMALL FAUNA 2.6 (SF2-12). The mole that SURFACES. It is rare (the stock's mole row: one look in thirty, at night or in rain, and only
- *  where a molehill stands) and it is brief: it pops out of a hill in a spray of dirt, shuffles 2 to 5 blocks on its spade hands sniffing,
- *  and digs back in within {@link MoleMoves#HARD_LIMIT} ticks ({@link MoleMoves.Cycle}). A hurt, or a player within three blocks, and it digs in
- *  at once. Underground there is NO mole: the hills are laid by {@link MoleWorks} without an entity.
+/** A mole surfaces briefly over soft soil, shuffles on its spade hands and digs back in.
+ *  A fright starts the dig immediately. Only a live animal can disturb the grass under its feet.
  *
  *  It eats nothing in the mod and nothing hunts it. A stocked mole is not persistent and is never written to a chunk; one that something asked
  *  to stay (a name tag) does not dig in by the clock and is saved.
@@ -59,7 +57,7 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
     private boolean stocked;
     private Mind mind;
     private MoleMoves.Cycle cycle;
-    private boolean popped,frightened;
+    private boolean frightened;
     private int sniff;
     private double lastX=Double.NaN,lastZ=Double.NaN,stride;
     private Mover mover=new Mover() {
@@ -99,7 +97,7 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
     public float swim() {return Mth.clamp((float)getDeltaMovement().horizontalDistance()/.1F,0F,1F);}
     /** 0..1: the common "flee" of 2.3 is the dig. */
     public float flee() {return dig();}
-    /** 0..1: popping out of the hill. */
+    /** 0..1: popping out of the soil. */
     public float surface() {return entityData.get(SURFACE)/100F;}
     /** 0..1: the shuffle phase, once round per stride. */
     public float paddle() {return (entityData.get(PADDLE)&0xFF)/255F;}
@@ -119,20 +117,20 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
         return level().getNearestPlayer(getX(),getY(),getZ(),MoleMoves.FRIGHT,EntitySelector.NO_SPECTATORS)!=null;
     }
 
-    private void puff(int count) {
+    private void riseParticles() {
         if(level() instanceof ServerLevel server)
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,Blocks.DIRT.defaultBlockState()),getX(),getY()+.1,getZ(),
-                    count,.15,.1,.15,.05);
+                    3,.15,.1,.15,.05);
     }
 
     /** One tick of the mole's day, server side: the clock, the fright, the shuffle, the dig. A test drives it by hand. */
     void cycleTick() {
         var c=cycle();
         boolean stay=SmallFaunaStock.persistent(this);
-        if(!popped) {popped=true;puff(12);}
         var before=c.phase();
         c.tick(!stay&&(frightened||playerNear()),stay);
         var now=c.phase();
+        if(c.age()==1&&now==MoleMoves.Phase.RISE&&softTop(level(),blockPosition())) riseParticles();
         double moved=Double.isNaN(lastX)?0:Math.hypot(getX()-lastX,getZ()-lastZ);
         lastX=getX();lastZ=getZ();
         if(now==MoleMoves.Phase.ACTIVE) {
@@ -140,14 +138,12 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
             stride=(stride+moved*1.2)%1.0;
             wander();
         } else if(mover.moving()) mover.stop();
-        if(before!=MoleMoves.Phase.DIG&&now==MoleMoves.Phase.DIG) puff(8);
+        if(before!=MoleMoves.Phase.DIG&&now==MoleMoves.Phase.DIG&&level() instanceof ServerLevel server)
+            BurrowSoil.dig(server,blockPosition());
         sync(SURFACE,(byte)Math.round(c.surface()*100F));
         sync(DIG,(byte)Math.round(c.dig()*100F));
         sync(PADDLE,(byte)Math.round(stride*255D));
-        if(now==MoleMoves.Phase.GONE) {
-            puff(6);
-            discard();
-        }
+        if(now==MoleMoves.Phase.GONE) discard();
     }
 
     /** The shuffle: a leg of 1 to 3 blocks to a soft top, a sniff of 20 to 60 ticks, until the walking budget is spent. */
@@ -162,7 +158,7 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
             int x=Mth.floor(getX()+Math.cos(a)*len),z=Mth.floor(getZ()+Math.sin(a)*len);
             for(int dy=1;dy>=-2;dy--) {
                 var pos=new BlockPos(x,Mth.floor(getY())+dy,z);
-                if(softTop(pos)&&mover.start(pos.getX()+.5,pos.getY(),pos.getZ()+.5,MoleMoves.PADDLE_SPEED)) return;
+                if(softTop(level(),pos)&&mover.start(pos.getX()+.5,pos.getY(),pos.getZ()+.5,MoleMoves.PADDLE_SPEED)) return;
             }
         }
     }
@@ -171,13 +167,9 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
         return state.is(Blocks.GRASS_BLOCK)||state.is(Blocks.DIRT)||state.is(Blocks.COARSE_DIRT)||state.is(Blocks.PODZOL)
                 ||state.is(Blocks.MYCELIUM)||state.is(Blocks.ROOTED_DIRT)||state.is(Blocks.MUD)||state.is(Blocks.MOSS_BLOCK);
     }
-    /** A cell it can stand in with soft earth under it and nothing but air or a molehill in it. */
-    private boolean softTop(BlockPos pos) {
-        var level=level();
-        if(!level.isLoaded(pos)) return false;
-        var here=level.getBlockState(pos);
-        var floor=level.getBlockState(pos.below());
-        return (here.isAir()||here.getBlock() instanceof MolehillBlock)&&here.getFluidState().isEmpty()&&softFloor(floor);
+    /** Use the same loaded, open patch of soil for natural spawns, custom stock and walking. */
+    public static boolean softTop(LevelAccessor level,BlockPos pos) {
+        return level.hasChunkAt(pos)&&level.getBlockState(pos).isAir()&&softFloor(level.getBlockState(pos.below()));
     }
 
     @Override public void aiStep() {
@@ -191,27 +183,14 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
 
     // ---------------------------------------------------------------- where it comes from
 
-    /** The stock puts it near a hill; an egg or a command puts it anywhere. */
+    /** Natural spawns use soft soil. Eggs and commands can place a mole elsewhere. */
     public static boolean checkSpawnRules(EntityType<Mole> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,
                                           RandomSource random) {
         if(reason==EntitySpawnReason.SPAWN_ITEM_USE||reason==EntitySpawnReason.COMMAND||reason==EntitySpawnReason.BUCKET) return true;
-        return softFloor(level.getBlockState(pos.below()));
+        return softTop(level,pos);
     }
-    /** From the stock it comes up OUT OF the nearest molehill to where it was put; an egg or a command leaves it where it is. */
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,
                                                   SpawnGroupData group) {
-        if(reason==EntitySpawnReason.NATURAL&&level.getLevel() instanceof ServerLevel server) {
-            var planet=org.realisticworldgen.fabric.mob.MobSpawns.planet(server);
-            if(planet!=null) {
-                var hill=MoleWorks.nearestHill(MoleWorks.groundOf(server,planet),MoleWorksSavedData.of(server).hills(),blockPosition(),
-                        MoleWorks.SURFACE_REACH);
-                if(hill!=null) {
-                    var state=server.getBlockState(hill);
-                    double top=state.getBlock() instanceof MolehillBlock?MolehillBlock.TEXELS[state.getValue(MolehillBlock.LAYERS)-1]/16D:0;
-                    setPos(hill.getX()+.5,hill.getY()+top,hill.getZ()+.5);
-                }
-            }
-        }
         float yaw=random.nextFloat()*360;
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
         return super.finalizeSpawn(level,difficulty,reason,group);
