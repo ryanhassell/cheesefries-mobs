@@ -9,6 +9,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.fauna.ElephantSaltGoal;
+import org.realisticworldgen.fabric.fauna.ElephantSprayGoal;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -175,7 +176,7 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
             tr1.xScale=1.06F;
             tr3.xScale=.93F; tr3.yScale=.98F; tr3.zScale=.96F;
             if(pose==ElephantRenderState.Pose.IDLE||pose==ElephantRenderState.Pose.WALK||pose==ElephantRenderState.Pose.AMBLE
-                    ||pose==ElephantRenderState.Pose.SALT) {
+                    ||pose==ElephantRenderState.Pose.SALT||pose==ElephantRenderState.Pose.SPRAY) {
                 tr1.xRot+=.140F; tr2.xRot+=.070F; tr3.xRot-=.593F;
             }
             if(pose==ElephantRenderState.Pose.SALT) salt(state);
@@ -184,6 +185,26 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
             left.xScale=right.xScale=left.yScale=right.yScale=1.08F;
             left.zScale=right.zScale=1.19F; left.xRot-=.157F; right.xRot-=.157F;
         }
+        if(pose==ElephantRenderState.Pose.SPRAY) spray(state);
+    }
+
+    /** The adult has just drunk. Only the calf needs to reach down for a mouthful.
+     * Lift from the root, uncurl the middle, then turn the tip back above the tusks. */
+    private void spray(ElephantRenderState state) {
+        float t=state.sprayTime;
+        float dip=calf&&state.scoop?smooth(t/ElephantSprayGoal.DIP)*(1-smooth((t-14)/12F)):0;
+        float start=calf?14:3;
+        float fall=smooth((ElephantSprayGoal.DURATION-t)/18F);
+        float up=smooth((t-start)/(ElephantSprayGoal.JET-start))*fall;
+        float middle=smooth((t-start-3)/(ElephantSprayGoal.JET-start-3))*fall;
+        float tip=smooth((t-start-6)/(ElephantSprayGoal.JET-start-6))*fall;
+        head.y+=1.21F*dip;
+        head.xRot=Mth.lerp(up,Mth.lerp(dip,head.xRot,.445F),-.23F);
+        tr1.xRot=Mth.lerp(up,Mth.lerp(dip,tr1.xRot,-.675F),-1.16F);
+        tr2.xRot=Mth.lerp(middle,Mth.lerp(dip,tr2.xRot,-.06F),-1.50F);
+        tr3.xRot=Mth.lerp(tip,Mth.lerp(dip,tr3.xRot,.02F),-1.13F);
+        earL.yRot+=.19F*up;
+        earR.yRot-=.19F*up;
     }
 
     // ---------------------------------------------------------------------------------------------------- the pick's poser, term for term

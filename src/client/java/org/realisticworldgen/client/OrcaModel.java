@@ -151,8 +151,32 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         pecLeft.zRot=DEG*sample(DROP_L,cycle)-.56F*bank-.18F*tuck;
         tipRight.zRot=DEG*sample(TIP_R,cycle)+.08F*turn;
         tipLeft.zRot=DEG*sample(TIP_L,cycle)+.08F*turn;
+        if(blowing&&s.spyhop!=0) lookAround(s,up,cycle);
         float available=s.floorDistance/(s.scale*s.ageScale);
         if(available<4) clearance.apply(body,available);
         CetaceanMotion.scaleCalf(body,s.ageScale);
+    }
+
+    /** A slow head-first lift. The calf rises less far. The lower spine bows back
+     * and the flukes scull while the pectorals steady the animal at the top. */
+    private void lookAround(OrcaRenderState s,float up,float cycle) {
+        float look=Math.clamp(s.spyhop,-1F,1F)*up;
+        float height=Math.abs(look);
+        float scull=Mth.sin(cycle*Mth.TWO_PI)*height;
+        body.y-=4.3F*height;
+        body.xRot-=(s.isBaby?.78F:.97F)*height;
+        head.xRot-=.10F*height;
+        head.yRot-=.15F*look;
+        mid.xRot+=.08F*height;
+        tail.xRot+=.14F*height-.06F*scull;
+        stock.xRot-=.13F*height+.09F*scull;
+        flukeRight.xRot+=.20F*height+.22F*scull;
+        flukeLeft.xRot=flukeRight.xRot;
+        pecLeft.yRot-=.18F*height;
+        pecRight.yRot+=.18F*height;
+        pecLeft.zRot-=.17F*height+.08F*scull;
+        pecRight.zRot+=.17F*height-.08F*scull;
+        tipLeft.zRot+=.08F*scull;
+        tipRight.zRot-=.08F*scull;
     }
 }

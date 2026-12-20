@@ -39,6 +39,7 @@ public final class OrcaRenderer extends MobRenderer<Orca,OrcaRenderState,OrcaMod
         super.extractRenderState(entity,state,partialTicks);
         state.work=entity.working();
         state.phase=entity.phase();
+        state.spyhop=entity.spyhop(partialTicks);
         state.up=net.minecraft.util.Mth.lerp(partialTicks,entity.upO,entity.up);
         state.pass=state.work==Orca.Work.PASS?1F:0F;
         state.press=net.minecraft.util.Mth.lerp(partialTicks,entity.pressO,entity.press);

@@ -472,6 +472,35 @@ picked can still be delivered after its original branch disappears.
 Four of the six new scenarios failed before the fix. All 37 checks
 passed in the isolated hunting and foraging run.
 
+## Emergency manatee surfacing
+
+The isolated 26.3 server passed the seven existing manatee GameTests and
+Fabric's built-in test. I left the production code and assertions unchanged.
+The exact 26.4.1 incident has no confirmed cause on 26.3.
+
+- With seed 37, the 55% reserve setup passed 2,048 manual trials at four
+  positions including the reported grid origin (-8122341, 4, -2087157)
+  plus the meadow offset (3, 121, 3). A second sweep of 1,152 dives from
+  seven blocks of water included other seeds and initial AI tick phases.
+  All reached the breathing pose at 9,000 air within 165 steps.
+- Another 1,120 trials varied the initial tick, rest timer and distance
+  to a bank while forcing the minimum 50-tick breath. All passed. Pools
+  must be separated so a dive cannot target grass behind another bank.
+- In a separate world, all 24 server-ticked animals passed, including
+  12 with random swimming enabled. Support any suspended sand floor with
+  sandstone for this check. Otherwise gravity drops the sand and drains
+  water into lower pools. The original manual test finishes inside one
+  world tick, before sand can fall.
+- At 54% reserve, 3 of 1,536 trials missed the simultaneous full-air and
+  breathing-pose check. A reproducible case used seed 106, initial tick
+  count 9 and an odd entity ID. The manatee had 8,959 air in `BREATHE`
+  on step 113 and 9,000 in `IDLE` on step 114, above water both times.
+  The goal selector can end a completed breath during the refill tick.
+  This is a sampling issue in those trials. A final pose alone cannot
+  tell a missed breath from a completed one. For a recurrence at 55%,
+  record the first breathing tick, last breathing air, first full-air
+  tick and eye immersion alongside the existing end-state diagnostics.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
