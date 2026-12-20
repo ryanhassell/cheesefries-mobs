@@ -73,6 +73,9 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     /** R378. Breaths blown, counted and sent, so the client's blow goes up on the tick of the breath. */
     private static final EntityDataAccessor<Byte> BREATHS=SynchedEntityData.defineId(Orca.class,EntityDataSerializers.BYTE);
 
+    // Signed start tick in this animal's normal blow. The sign faces the other member of the pair.
+    private static final EntityDataAccessor<Byte> LOOKOUT=SynchedEntityData.defineId(Orca.class,EntityDataSerializers.BYTE);
+
     /** What one has. It is a predator and it is fast -- the fastest thing in this mod's sea -- and its health is a
      *  large animal's without being a boss's. */
     public static final double STAND=40,SWIM_SPEED=1.6,STRIKE=6;
@@ -116,6 +119,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     private double podRadius;
     private LivingEntity mother;
     private int motherSearch;
+    private final OrcaSpyhop lookout=new OrcaSpyhop(this);
+    private float spyhopO,spyhop;
 
     /** R433. What it knows, wants and fears ({@link Mind}): made on first asking, because the goals that read it are
      *  built inside the Mob constructor, before this class's own fields are. Server-side only in use. */
@@ -200,6 +205,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         data.define(PHASE,(byte)0);
         data.define(COW,false);
         data.define(BREATHS,(byte)0);
+        data.define(LOOKOUT,(byte)0);
     }
     /** The breath count. It wraps; only its CHANGING means anything. */
     public byte blows() {return entityData.get(BREATHS);}
@@ -213,12 +219,26 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         if(entityData.get(PHASE)!=hundredths) entityData.set(PHASE,hundredths);
     }
 
+    OrcaSpyhop lookout() {return lookout;}
+    void lookoutStart(int tick) {entityData.set(LOOKOUT,(byte)tick);}
+    float raised() {
+        return working()==Work.BLOW?OrcaSpyhop.lift(Math.round(phase()*UP),entityData.get(LOOKOUT),isBaby()):0;
+    }
+    public float spyhop(float partial) {return Mth.lerp(partial,spyhopO,spyhop);}
+
+    @Override public void onRemoval(RemovalReason reason) {
+        lookout.finish();
+        super.onRemoval(reason);
+    }
+
     // ---------------------------------------------------------------- the tick
 
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
             motion.tick(this);
+            spyhopO=spyhop;
+            spyhop=Mth.approach(spyhop,raised(),.18F);
             upO=up;dashO=dash;plungeO=plunge;pressO=press;ballO=ball;
             var work=working();
             float p=phase();
@@ -235,6 +255,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             if(line) motion.pull((level().getGameTime()%3307)*.19F,.05F);
             return;
         }
+        lookout.tick();
         if(floe!=null&&floe.phase()!=WashFloeGoal.Phase.NONE) {
             setWork(Work.LINE,switch(floe.phase()) {
                 case LINE->.2F;case RUN->.6F;case DIVE->.85F;default->1F;});
@@ -292,6 +313,9 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
      *  and nothing sinks it, because it is not a fish. */
     @Override protected void travelInWater(net.minecraft.world.phys.Vec3 input,double gravity,boolean falling,double oldY) {
         moveRelative(getSpeed(),input);
+        // Tread water together while looking up. Keep the breath goal's entire vertical correction.
+        float brake=lookout.brake();
+        if(brake>0) setDeltaMovement(getDeltaMovement().multiply(1-.38*brake,1,1-.38*brake));
         move(net.minecraft.world.entity.MoverType.SELF,getDeltaMovement());
         setDeltaMovement(getDeltaMovement().scale(.9));
     }
