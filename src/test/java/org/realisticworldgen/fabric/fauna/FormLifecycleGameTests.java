@@ -339,6 +339,35 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void ownerUsesOffhandLeadOnGlider(GameTestHelper helper) {ownerOffhand(helper,false,false);}
+    @GameTest public void ownerUsesOffhandNameTagOnGlider(GameTestHelper helper) {ownerOffhand(helper,false,true);}
+    @GameTest public void ownerUsesOffhandLeadOnPackedYak(GameTestHelper helper) {ownerOffhand(helper,true,false);}
+    @GameTest public void ownerUsesOffhandNameTagOnPackedYak(GameTestHelper helper) {ownerOffhand(helper,true,true);}
+
+    private void ownerOffhand(GameTestHelper helper,boolean packed,boolean name) {
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        net.minecraft.world.entity.Mob pet;
+        if(packed) pet=packedYak(helper,owner);
+        else {
+            var glider=glider(helper);
+            glider.tame(owner);
+            pet=glider;
+        }
+        var item=new ItemStack(name?Items.NAME_TAG:Items.LEAD,2);
+        if(name) item.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Juniper"));
+        owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(InteractionHand.OFF_HAND,item);
+        var menu=owner.containerMenu;
+        boolean blocked=owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction();
+        if(!blocked) owner.interactOn(pet,InteractionHand.OFF_HAND,Vec3.ZERO);
+        boolean worked=name?pet.hasCustomName()&&pet.getCustomName().getString().equals("Juniper"):pet.getLeashHolder()==owner;
+        helper.assertTrue(worked&&item.getCount()==1&&menu==owner.containerMenu&&!(pet instanceof SugarGlider g&&g.isOrderedToSit()),
+                "main blocked="+blocked+" offhand worked="+worked+" remaining="+item.getCount());
+        helper.succeed();
+    }
+
     @GameTest public void guestCannotLeadAwayATameGlider(GameTestHelper helper) {
         gliderLead(helper,false);
     }
@@ -643,6 +672,41 @@ public class FormLifecycleGameTests {
         }
         helper.assertTrue(chests==1&&diamonds==7,"chests "+chests+" diamonds "+diamonds);
         restored.discard();
+        helper.succeed();
+    }
+
+    private Yak packedYak(GameTestHelper helper,net.minecraft.world.entity.player.Player owner) {
+        var level=helper.getLevel();
+        var yak=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        yak.snapTo(center(helper));
+        yak.tameWithName(owner);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.CHEST));
+        owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(yak.hasChest()&&yak.getSlot(500).set(new ItemStack(Items.DIAMOND,7)),"packed yak ready");
+        var copy=(Yak)reload(helper,yak);
+        helper.assertTrue(level.addFreshEntity(copy),"packed yak restored");
+        return copy;
+    }
+
+    @GameTest public void guestCannotLeadAwayAPackedYak(GameTestHelper helper) {yakLead(helper,false);}
+    @GameTest public void guestCannotCutTheYakOwnersLead(GameTestHelper helper) {yakLead(helper,true);}
+    private void yakLead(GameTestHelper helper,boolean cut) {
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        var yak=packedYak(helper,owner);
+        var hand=InteractionHand.MAIN_HAND;
+        var tool=cut?Items.SHEARS:Items.LEAD;
+        if(cut) yak.setLeashedTo(owner,false);
+        guest.setItemInHand(hand,new ItemStack(tool));
+        guest.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(yak.getLeashHolder()==(cut?owner:null)&&guest.getMainHandItem().is(tool)
+                &&guest.getMainHandItem().getDamageValue()==0&&!yak.shorn(),
+                "guest changed yak's lead, held by guest="+(yak.getLeashHolder()==guest)+" tool="+guest.getMainHandItem());
+        owner.setItemInHand(hand,new ItemStack(tool));
+        owner.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(yak.getLeashHolder()==(cut?null:owner)&&yak.getSlot(500).get().getCount()==7,"owner manages intact pack");
         helper.succeed();
     }
 

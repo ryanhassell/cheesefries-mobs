@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.*;
 import org.realisticworldgen.fabric.season.FaunaClimate;
 import org.realisticworldgen.planet.GaleSteppe;
@@ -127,10 +129,22 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         return calf;
     }
     @Override public boolean readyForShearing() {return isAlive()&&!shorn()&&!isBaby();}
-    private boolean canUsePack(Player player) {
+    private boolean ownedBySomeoneElse(Player player) {
         // Older tamed yaks may lack a recorded owner. Keep their existing cargo accessible.
         var owner=getOwnerReference();
-        return isTamed()&&!isBaby()&&(owner==null||owner.matches(player));
+        return isTamed()&&owner!=null&&!owner.matches(player);
+    }
+    private boolean canUsePack(Player player) {
+        return isTamed()&&!isBaby()&&!ownedBySomeoneElse(player);
+    }
+    @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
+        // Protect the carrier before vanilla can attach, transfer or cut its lead.
+        if(ownedBySomeoneElse(player)) {
+            var held=player.getItemInHand(hand);
+            if(held.is(Items.LEAD)||isLeashed()&&held.is(Items.SHEARS)||player.isSecondaryUseActive())
+                return InteractionResult.PASS;
+        }
+        return super.interact(player,hand,location);
     }
     @Override public void openCustomInventoryScreen(Player player) {
         if(hasChest()&&canUsePack(player)) super.openCustomInventoryScreen(player);
@@ -188,6 +202,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
                 if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()) {
                     var off=player.getOffhandItem();
                     if(isFood(off)&&availableToBreed()&&canFallInLove()
+                            ||off.is(Items.LEAD)&&canBeLeashed()||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME)
                             ||off.is(Items.SHEARS)&&readyForShearing()||off.is(Items.BUCKET)&&!bull())
                         return InteractionResult.PASS;
                 }
