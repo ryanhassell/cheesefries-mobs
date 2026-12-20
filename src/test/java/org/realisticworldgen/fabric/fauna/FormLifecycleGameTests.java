@@ -200,6 +200,79 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    private static void fillPack(net.minecraft.world.entity.player.Player player) {
+        for(int i=0;i<Inventory.INVENTORY_SIZE;i++) player.getInventory().setItem(i,new ItemStack(Items.STONE,64));
+    }
+
+    @GameTest public void oneMusselCannotPayTwoPlayers(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var a=helper.makeMockPlayer(GameType.SURVIVAL);
+        var b=helper.makeMockPlayer(GameType.SURVIVAL);
+        a.snapTo(center(helper));
+        b.snapTo(center(helper));
+        var shell=FreshwaterMusselContent.FRESHWATER_MUSSEL.create(level,EntitySpawnReason.COMMAND);
+        shell.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(shell),"mussel present");
+        shell.skipAttackInteraction(a);
+        helper.assertTrue(shell.withdrawn()&&shell.isAlive(),"first hit clamps");
+        // Same winning roll on each attempt so a duplicate payout cannot hide behind the odds.
+        shell.rng().setSeed(0);
+        shell.skipAttackInteraction(a);
+        var pearl=FreshwaterMusselContent.FRESHWATER_PEARL;
+        helper.assertTrue(!shell.isAlive()&&a.getInventory().countItem(pearl)==1,"second hit opens and pays");
+        shell.rng().setSeed(0);
+        shell.skipAttackInteraction(b);
+        helper.assertTrue(b.getInventory().countItem(pearl)==0,"discarded shell paid another player");
+        helper.succeed();
+    }
+
+    @GameTest public void musselPaysFullCreativePack(GameTestHelper helper) {
+        collectPearl(helper,GameType.CREATIVE);
+    }
+    @GameTest public void musselPaysFullSurvivalPack(GameTestHelper helper) {
+        collectPearl(helper,GameType.SURVIVAL);
+    }
+    private void collectPearl(GameTestHelper helper,GameType mode) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        fillPack(player);
+        var shell=FreshwaterMusselContent.FRESHWATER_MUSSEL.create(level,EntitySpawnReason.COMMAND);
+        shell.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(shell),"mussel present");
+        shell.withdraw(20);
+        shell.rng().setSeed(0);
+        shell.skipAttackInteraction(player);
+        var pearl=FreshwaterMusselContent.FRESHWATER_PEARL;
+        var drops=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3),e->e.getItem().is(pearl));
+        helper.assertTrue(!shell.isAlive()&&drops.size()==1&&drops.getFirst().getItem().getCount()==1,
+                "pearls beside player with a full pack="+drops.size());
+        helper.succeed();
+    }
+
+    @GameTest public void moleCrabPaysFullCreativePack(GameTestHelper helper) {
+        collectCrab(helper,GameType.CREATIVE);
+    }
+    @GameTest public void moleCrabPaysFullSurvivalPack(GameTestHelper helper) {
+        collectCrab(helper,GameType.SURVIVAL);
+    }
+    private void collectCrab(GameTestHelper helper,GameType mode) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        fillPack(player);
+        var crab=MoleCrabContent.MOLE_CRAB.create(level,EntitySpawnReason.COMMAND);
+        crab.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(crab),"mole crab present");
+        helper.assertTrue(player.interactOn(crab,InteractionHand.OFF_HAND,Vec3.ZERO).consumesAction(),"crab picked up");
+        var drops=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3),e->e.getItem().is(MoleCrabContent.MOLE_CRAB_ITEM));
+        helper.assertTrue(!crab.isAlive()&&drops.size()==1&&drops.getFirst().getItem().getCount()==1,
+                "crabs beside player with a full pack="+drops.size());
+        helper.succeed();
+    }
+
     @GameTest public void olmStackFullInventory(GameTestHelper helper) {
         collectMucus(helper,InteractionHand.MAIN_HAND,2,true,GameType.SURVIVAL);
     }
@@ -219,7 +292,7 @@ public class FormLifecycleGameTests {
         player.setGameMode(mode);
         player.snapTo(center(helper));
         var inv=player.getInventory();
-        if(full) for(int i=0;i<Inventory.INVENTORY_SIZE;i++) inv.setItem(i,new ItemStack(Items.STONE,64));
+        if(full) fillPack(player);
         player.setItemInHand(hand,new ItemStack(Items.GLASS_BOTTLE,count));
         var olm=CaveWaterLife.CAVE_OLM.create(level,EntitySpawnReason.COMMAND);
         olm.snapTo(center(helper).add(0,0,1));

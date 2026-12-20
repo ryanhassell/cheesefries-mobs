@@ -7,6 +7,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -216,8 +217,7 @@ public class MoleCrab extends FlatSprite {
     @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
         if(leaving()||!isAlive()||!canPickWith(player.getItemInHand(hand))) return InteractionResult.PASS;
         if(!level().isClientSide()) {
-            var stack=picked();
-            if(!player.getInventory().add(stack)&&level() instanceof ServerLevel server) player.spawnAtLocation(server,stack);
+            player.getInventory().placeItemBackInInventory(picked(),true,Prediction.SERVER_ONLY);
             level().playSound(null,getX(),getY(),getZ(),pickSound(),SoundSource.NEUTRAL,.4F,1.2F);
             discard();
         }
