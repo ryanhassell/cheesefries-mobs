@@ -198,6 +198,8 @@ public final class VanillaWildlife {
                                 RandomSource random,java.util.function.BooleanSupplier original) {
         var a=TYPES.get(type);
         if(a==null||level.getLevel().dimension()!=Level.OVERWORLD)return original.getAsBoolean();
+        if(a.id.equals("earthworm")&&reason==EntitySpawnReason.NATURAL&&!custom(level.getLevel()))
+            return WormRain.natural(level.getLevel(),pos);
         var planet=MobSpawns.planet(level);
         if(planet!=null) {
             if(SpawnRates.custom()||reason!=EntitySpawnReason.NATURAL||!a.stockOnly())return original.getAsBoolean();

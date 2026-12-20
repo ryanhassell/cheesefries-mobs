@@ -1,0 +1,188 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.TreeSet;
+
+public class WildlifeBreedingGameTests {
+    @GameTest
+    public void everyDietCanRaiseYoung(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setShiftKeyDown(true);
+        var pos=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4,16,4)));
+        player.setPos(pos);
+        int pairs=0, groups=0;
+        helper.assertTrue(WildlifeDiet.species().size()==199,"all animal diets");
+        for(String id:new TreeSet<>(WildlifeDiet.species())) {
+            var type=BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen",id)).orElseThrow();
+            var food=WildlifeDiet.foods(id).getFirst();
+            for(var item:WildlifeDiet.foods(id))
+                helper.assertTrue(!new ItemStack(item).isEmpty(),id+" has real food items");
+            // Bears have their own tests and ants use a colony and a second bare clearing.
+            if(id.equals("brown_bear")||id.equals("black_bear")||id.equals("harvester_ant")) continue;
+            var first=type.create(level,EntitySpawnReason.COMMAND);
+            var second=type.create(level,EntitySpawnReason.COMMAND);
+            for(var e:new Entity[]{first,second}) {
+                e.snapTo(pos);
+                if(e instanceof TamableAnimal pet) pet.tame(player);
+                if(e instanceof AgeableMob age) age.setAge(0);
+                if(e instanceof BirdFlock f) f.setCount(BirdFlock.COUNT_MIN);
+                if(e instanceof SwarmEntity s) s.setCount(1);
+                player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(food,2));
+                helper.assertTrue(WildlifeCourtship.offer(player,InteractionHand.MAIN_HAND,e).consumesAction(),id+" accepts its food");
+                helper.assertTrue(player.getMainHandItem().getCount()==1,id+" uses one item");
+                WildlifeCourtship.offer(player,InteractionHand.MAIN_HAND,e);
+                helper.assertTrue(player.getMainHandItem().getCount()==1,id+" does not eat twice");
+            }
+            if(first instanceof BirdFlock f) {
+                helper.assertTrue(f.count()==BirdFlock.COUNT_MIN+1,id+" flock grows");
+                groups++;
+            } else if(first instanceof SwarmEntity s) {
+                helper.assertTrue(s.count()==2,id+" swarm grows");
+                groups++;
+            } else {
+                helper.assertTrue(WildlifeCourtship.birth(level,first,second),id+" can produce young");
+                var children=level.getEntitiesOfClass(Entity.class,new AABB(pos,pos).inflate(2),e->e.getType()==type);
+                helper.assertTrue(children.size()==1,id+" one newborn");
+                var child=children.getFirst();
+                if(child instanceof AgeableMob young) helper.assertTrue(young.isBaby(),id+" born young");
+                else if(child instanceof LivingEntity young)
+                    helper.assertTrue(young.getAttributeValue(Attributes.SCALE)<1,id+" newborn scale");
+                helper.assertFalse(WildlifeCourtship.birth(level,first,second),id+" no second litter");
+                helper.assertFalse(WildlifeCourtship.seeking(child,level.getGameTime()),id+" newborn cannot breed");
+                child.discard();
+                pairs++;
+            }
+            first.discard();
+            second.discard();
+        }
+        System.out.println("WILDLIFE_FAMILIES pairs="+pairs+" groups="+groups);
+        helper.succeed();
+    }
+    @GameTest
+    public void showersBringCollectibleWorms(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var id=java.util.UUID.randomUUID();
+        var at=helper.absolutePos(new BlockPos(4,42,4));
+        var rules=level.getGameRules();
+        var flag=net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS;
+        boolean before=rules.get(flag);
+        float rain=level.getRainLevel(1F);
+        var boxes=new AABB(at).inflate(24,12,24);
+        // GameTest may choose a desert or snowy biome. Use a genuine rainy plains column.
+        var plains=level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
+        var restore=new java.util.ArrayList<Runnable>();
+        try {
+            for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) {
+                var chunk=level.getChunk((at.getX()>>4)+x,(at.getZ()>>4)+z);
+                for(int y=chunk.getSectionIndex(at.getY()-6);y<=chunk.getSectionIndex(at.getY()+10);y++) {
+                    var section=chunk.getSection(y);
+                    var original=section.copy();
+                    restore.add(()->section.fillBiome(original::getBiome,0,0,0));
+                    section.fillBiome((a,b,c)->plains,0,0,0);
+                }
+            }
+            level.environmentAttributes().invalidateTickCache();
+            for(int x=-12;x<=12;x++) for(int z=-12;z<=12;z++)
+                level.setBlockAndUpdate(at.offset(x,-1,z),net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(at.above(3),net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+            level.setRainLevel(1);
+            WormRain.observe(level,id,at);
+            level.setRainLevel(0);
+            helper.assertTrue(WormRain.natural(level,at.east(4)),"an indoor player still sees worms after rain");
+            helper.assertFalse(WormRain.natural(level,at),"no worm under the roof");
+            var shower=new WormRain.Shower(at,level.getGameTime()-20);
+            helper.assertFalse(shower.damp(at,shower.time()+1200),"wet window closes");
+            helper.assertFalse(shower.damp(at.east(60),level.getGameTime()),"cannot take rain through a teleport");
+            rules.set(flag,false,level.getServer());
+            helper.assertTrue(WormRain.surface(level,at,shower)==0,"mob spawning off");
+            rules.set(flag,true,level.getServer());
+            for(int pass=0;pass<5;pass++) WormRain.surface(level,at,shower);
+            var worms=level.getEntitiesOfClass(Earthworm.class,boxes);
+            helper.assertTrue(worms.size()==WormRain.LOCAL_LIMIT,"small shared local cap");
+            var player=helper.makeMockPlayer(GameType.SURVIVAL);
+            var worm=worms.getFirst();
+            helper.assertTrue(worm.interact(player,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction(),"hand pickup");
+            helper.assertTrue(worm.isRemoved()&&player.getInventory().countItem(SmallFaunaContent.EARTHWORM_ITEM)==1,"one collectible worm");
+            helper.assertFalse(worm.interact(player,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction(),"no duplicate pickup");
+            helper.succeed();
+        } finally {
+            for(var e:level.getEntitiesOfClass(Earthworm.class,boxes)) e.discard();
+            for(int x=-12;x<=12;x++) for(int z=-12;z<=12;z++) level.removeBlock(at.offset(x,-1,z),false);
+            level.removeBlock(at.above(3),false);
+            rules.set(flag,before,level.getServer());
+            level.setRainLevel(rain);
+            WormRain.forget(id);
+            restore.forEach(Runnable::run);
+            level.environmentAttributes().invalidateTickCache();
+        }
+    }
+    @GameTest(maxTicks=80)
+    public void realFoodCallbackBringsASettFamily(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        var at=helper.absolutePos(new BlockPos(2,3,2));
+        var box=new AABB(at).inflate(4);
+        var main=InteractionHand.MAIN_HAND;
+        player.setShiftKeyDown(true);
+        player.setItemInHand(main,new ItemStack(net.minecraft.world.item.Items.SWEET_BERRIES,2));
+        player.snapTo(Vec3.atBottomCenterOf(at.south()));
+        for(int i=0;i<=1;i++) {
+            var pos=at.east(i);
+            level.setBlockAndUpdate(pos.below(),net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+            var adult=BadgerContent.BADGER.create(level,EntitySpawnReason.COMMAND);
+            adult.snapTo(Vec3.atBottomCenterOf(pos));
+            adult.setNoAi(true);
+            level.addFreshEntity(adult);
+            helper.assertTrue(net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker()
+                    .interact(player,level,main,adult,new net.minecraft.world.phys.EntityHitResult(adult))
+                    .consumesAction(),"normal player interaction succeeds");
+        }
+        helper.assertTrue(player.getMainHandItem().isEmpty(),"one berry per parent");
+        helper.runAfterDelay(56,()->{
+            var family=level.getEntitiesOfClass(Badger.class,box);
+            helper.assertTrue(family.size()==3&&family.stream().filter(Badger::isBaby).count()==1,"two adults and one cub");
+            family.forEach(Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    public void antColoniesNeedAnotherBarePatch(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        var at=helper.absolutePos(new BlockPos(4,26,4));
+        var main=InteractionHand.MAIN_HAND;
+        try {
+            player.setShiftKeyDown(true);
+            player.setItemInHand(main,new ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS,2));
+            for(int x=-7;x<=7;x++) for(int z=-3;z<=3;z++)
+                level.setBlockAndUpdate(at.offset(x,-1,z),net.minecraft.world.level.block.Blocks.COARSE_DIRT.defaultBlockState());
+            var trail=new AntTrail(AntContent.TRAIL,level);
+            helper.assertTrue(trail.placeAt(level,at.west(3))&&level.addFreshEntity(trail),"first ant colony");
+            var ground=at.east(3).below();
+            player.snapTo(Vec3.atBottomCenterOf(ground.above().south()));
+            var hit=new net.minecraft.world.phys.BlockHitResult(Vec3.atBottomCenterOf(ground.above()),net.minecraft.core.Direction.UP,ground,false);
+            net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.invoker().interact(player,level,main,hit);
+            helper.assertTrue(player.getMainHandItem().getCount()==1,"one seed");
+            helper.assertTrue(level.getEntitiesOfClass(AntTrail.class,new AABB(at).inflate(9)).size()==2,"two ant colonies");
+            helper.succeed();
+        } finally {
+            for(var e:level.getEntitiesOfClass(AntTrail.class,new AABB(at).inflate(9))) e.discard();
+            for(int x=-7;x<=7;x++) for(int z=-3;z<=3;z++) level.removeBlock(at.offset(x,-1,z),false);
+        }
+    }
+}
