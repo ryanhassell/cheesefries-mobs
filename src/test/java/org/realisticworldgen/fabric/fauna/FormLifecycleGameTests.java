@@ -395,6 +395,20 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void guestCannotSpendFruitOnAnotherPlayersGlider(GameTestHelper helper) {
+        var pet=glider(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        guest.snapTo(center(helper));
+        pet.tame(owner);
+        var trust=pet.trust();
+        guest.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.APPLE,2));
+        guest.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(pet.isOwnedBy(owner)&&pet.trust()==trust&&guest.getMainHandItem().getCount()==2,
+                "guest fruit left="+guest.getMainHandItem().getCount()+" trust="+pet.trust());
+        helper.succeed();
+    }
+
     @GameTest public void gliderReturnsLastHoneyBottle(GameTestHelper helper) {
         gliderHoney(helper,InteractionHand.OFF_HAND,1,GameType.SURVIVAL);
     }
@@ -489,6 +503,66 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void guestCannotCageAnotherPlayersLeashedCanary(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        guest.snapTo(center(helper));
+        var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
+        bird.snapTo(center(helper).add(1,0,0));
+        helper.assertTrue(level.addFreshEntity(bird),"bird present");
+        var hand=InteractionHand.MAIN_HAND;
+        owner.setItemInHand(hand,new ItemStack(Items.LEAD));
+        owner.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(bird.getLeashHolder()==owner,"vanilla lead attached");
+        guest.setItemInHand(hand,new ItemStack(CanaryContent.CANARY_CAGE));
+        guest.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(bird.isAlive()&&bird.getLeashHolder()==owner&&guest.getMainHandItem().is(CanaryContent.CANARY_CAGE),
+                "bird alive="+bird.isAlive()+" guest hand="+guest.getMainHandItem());
+        owner.setItemInHand(hand,new ItemStack(CanaryContent.CANARY_CAGE));
+        owner.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(bird.isAlive()&&!bird.isLeashed(),"holder removes lead");
+        owner.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(!bird.isAlive()&&owner.getMainHandItem().is(CanaryContent.CAGED_CANARY),"holder can capture");
+        helper.succeed();
+    }
+
+    @GameTest public void staleCageCannotOverwriteAnotherItem(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper));
+        var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
+        bird.snapTo(center(helper).add(1,0,0));
+        helper.assertTrue(level.addFreshEntity(bird),"bird present");
+        var hand=InteractionHand.MAIN_HAND;
+        var cage=new ItemStack(CanaryContent.CANARY_CAGE);
+        player.setItemInHand(hand,cage);
+        player.setItemInHand(hand,new ItemStack(Items.DIAMOND,7));
+        var result=cage.interactLivingEntity(player,bird,hand);
+        helper.assertTrue(!result.consumesAction()&&bird.isAlive()&&player.getMainHandItem().is(Items.DIAMOND)
+                &&player.getMainHandItem().getCount()==7,"bird alive="+bird.isAlive()+" hand="+player.getMainHandItem());
+        helper.succeed();
+    }
+
+    @GameTest public void spentCageCannotReleaseTwice(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        var hand=InteractionHand.MAIN_HAND;
+        var pos=BlockPos.containing(center(helper));
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        player.setItemInHand(hand,new ItemStack(CanaryContent.CAGED_CANARY));
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var use=new net.minecraft.world.item.context.UseOnContext(player,hand,hit);
+        helper.assertTrue(player.getItemInHand(hand).useOn(use).consumesAction(),"release accepted");
+        var retry=CanaryContent.CAGED_CANARY.useOn(use);
+        int birds=level.getEntitiesOfClass(Canary.class,player.getBoundingBox().inflate(3)).size();
+        helper.assertTrue(!retry.consumesAction()&&birds==1&&player.getItemInHand(hand).is(CanaryContent.CANARY_CAGE),
+                "repeated release produced "+birds+" birds");
+        helper.succeed();
+    }
+
     @GameTest
     public void cagedCanaryCannotBeReleasedIntoStone(GameTestHelper helper) {
         var level=helper.getLevel();
@@ -509,18 +583,20 @@ public class FormLifecycleGameTests {
 
     @GameTest
     public void canaryCaptureKeepsNameHealthAndOneCage(GameTestHelper helper) {
-        for(var hand:InteractionHand.values()) captureAndRelease(helper,hand);
+        for(var hand:InteractionHand.values()) {
+            captureAndRelease(helper,hand,GameType.SURVIVAL);
+            captureAndRelease(helper,hand,GameType.CREATIVE);
+        }
         helper.succeed();
     }
 
-    private void captureAndRelease(GameTestHelper helper,InteractionHand hand) {
+    private void captureAndRelease(GameTestHelper helper,InteractionHand hand,GameType mode) {
         var level=helper.getLevel();
         var pos=BlockPos.containing(center(helper));
         var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
-        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        var player=helper.makeMockPlayer(mode);
         player.snapTo(center(helper).add(1,0,0));
-        for(int slot=0;slot<net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE;slot++)
-            player.getInventory().setItem(slot,new ItemStack(Items.STONE,64));
+        fillPack(player);
         level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
         var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
         bird.snapTo(center(helper).add(0,1,0));

@@ -381,6 +381,7 @@ public final class SugarGlider extends TamableAnimal
             }
             return super.mobInteract(player,hand);
         }
+        if(isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
         if(!isTame()&&getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
         if(level().isClientSide()) return InteractionResult.SUCCESS;
         // IT WILL NOT TAKE FOOD FROM A BODY IT DOES NOT TRUST YET UNLESS THAT BODY IS STILL. The offering has to be
