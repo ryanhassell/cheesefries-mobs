@@ -34,7 +34,7 @@ class BearDenStructureTests {
         }
     }
 
-    @Test void structureSetReachesTheSingleVanillaTemplate() throws IOException {
+    @Test void structureSetUsesCompactDensWithOneRareFork() throws IOException {
         var set=json("worldgen/structure_set");
         assertEquals(ID,set.getAsJsonArray("structures").get(0).getAsJsonObject().get("structure").getAsString());
         var structure=json("worldgen/structure");
@@ -49,14 +49,29 @@ class BearDenStructureTests {
         assertFalse(biomes.isEmpty());
         for(var biome:biomes) assertTrue(biome.getAsString().startsWith("minecraft:"));
         var pool=json("worldgen/template_pool").getAsJsonArray("elements");
-        assertEquals(1,pool.size());
-        assertEquals(ID,pool.get(0).getAsJsonObject().getAsJsonObject("element").get("location").getAsString());
+        var weights=new HashMap<String,Integer>();
+        for(var entry:pool) {
+            var variant=entry.getAsJsonObject();
+            var name=variant.getAsJsonObject("element").get("location").getAsString();
+            assertNull(weights.put(name,variant.get("weight").getAsInt()));
+        }
+        assertEquals(java.util.Map.of(ID,14,ID+"_hook",12,ID+"_bank",12,ID+"_fork",2),weights);
     }
 
-    @Test void aTwoHighPassageLeadsToARecessedDirtBed() throws IOException {
+    @Test void compactShapesHaveAReachableDarkRestingPocket() throws IOException {
+        checkDen("",6,7,1,false);
+        checkDen("_hook",2,7,4,false);
+        checkDen("_bank",7,6,1,false);
+        checkDen("_fork",7,8,2,true);
+    }
+
+    private void checkDen(String suffix,int x,int z,int entrance,boolean fork) throws IOException {
         var blocks=new HashMap<BlockPos,String>();
-        try(var input=resource("structure/bear_den.nbt")) {
+        try(var input=resource("structure/bear_den"+suffix+".nbt")) {
             var data=NbtIo.readCompressed(input,NbtAccounter.create(1_000_000));
+            var size=data.getList("size").orElseThrow();
+            int area=size.getInt(0).orElseThrow()*size.getInt(2).orElseThrow();
+            assertTrue(area<=(fork?110:81),suffix);
             assertTrue(data.getList("entities").orElseThrow().isEmpty());
             var names=data.getList("palette").orElseThrow();
             var entries=data.getList("blocks").orElseThrow();
@@ -70,10 +85,10 @@ class BearDenStructureTests {
             }
         }
         assertEquals(1,Collections.frequency(blocks.values(),"bone_block"));
-        assertEquals(2,Collections.frequency(blocks.values(),"brown_wool"));
+        assertTrue(Set.of(1,2).contains(Collections.frequency(blocks.values(),"brown_wool")));
         assertTrue(blocks.containsValue("moss_block"));
-        var bed=new BlockPos(7,2,10);
-        assertEquals("dirt",blocks.get(bed.below()));
+        var bed=new BlockPos(x,2,z);
+        assertTrue(Set.of("dirt","gravel").contains(blocks.get(bed.below())));
         assertTrue(Set.of("stone","grass_block","dirt","moss_block","andesite").contains(blocks.get(bed.above(2))));
         assertEquals(3,Direction.Plane.HORIZONTAL.stream().filter(d->"stone".equals(blocks.get(bed.relative(d)))).count());
 
@@ -93,7 +108,27 @@ class BearDenStructureTests {
                 if("air".equals(blocks.get(q))&&distance.putIfAbsent(q,distance.get(p)+1)==null) queue.add(q);
             }
         }
-        assertTrue(distance.containsKey(new BlockPos(3,2,0)));
-        assertTrue(distance.containsKey(new BlockPos(4,2,0)));
+        assertTrue(distance.containsKey(new BlockPos(entrance,2,0)));
+        assertTrue(distance.containsKey(new BlockPos(entrance+1,2,0)));
+        assertEquals(blocks.entrySet().stream().filter(e->e.getKey().getY()==2&&e.getValue().equals("air")).count(),distance.size());
+        assertTrue(distance.size()<=(fork?32:21),suffix);
+        // Count the connected areas of raised ceiling, one per room.
+        var tall=new java.util.HashSet<BlockPos>();
+        for(var cell:distance.keySet()) if("air".equals(blocks.get(cell.above(2)))) {
+            tall.add(cell);
+            for(var dir:Direction.Plane.HORIZONTAL) assertNotNull(blocks.get(cell.above(2).relative(dir)));
+        }
+        int chambers=0;
+        while(!tall.isEmpty()) {
+            chambers++;
+            var first=tall.iterator().next();
+            tall.remove(first);
+            queue.add(first);
+            while(!queue.isEmpty()) {
+                var cell=queue.remove();
+                for(var dir:Direction.Plane.HORIZONTAL) if(tall.remove(cell.relative(dir))) queue.add(cell.relative(dir));
+            }
+        }
+        assertEquals(fork?2:1,chambers,suffix);
     }
 }
