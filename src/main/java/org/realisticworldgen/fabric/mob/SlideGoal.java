@@ -74,7 +74,7 @@ public final class SlideGoal extends Goal {
 
     @Override public boolean canUse() {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
-        if(mob.level().isClientSide()) return false;
+        if(mob.level().isClientSide()||!OtterBank.free(mob)) return false;
         if(gate!=null&&(!gate.getAsBoolean()||!gapPassed(mob.tickCount,lastEnd,gap))) return false;
         since++;
         if(--think>0) return false;
@@ -91,7 +91,7 @@ public final class SlideGoal extends Goal {
         }
         return keeps.kept().closerThan(mob.blockPosition(),RANGE+6);
     }
-    @Override public boolean canContinueToUse() {return keeps.kept()!=null&&run<RUNS;}
+    @Override public boolean canContinueToUse() {return OtterBank.free(mob)&&keeps.kept()!=null&&run<RUNS;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {run=0;timer=0;walk.begin(mob.tickCount);busy.setDoing(MobBehaviour.Doing.IDLE);}
     @Override public void stop() {
@@ -101,7 +101,7 @@ public final class SlideGoal extends Goal {
 
     @Override public void tick() {
         var top=keeps.kept();
-        if(top==null||downhill==null) return;
+        if(top==null||downhill==null||!canContinueToUse()) return;
         var level=(ServerLevel)mob.level();
         if(!level.isLoaded(top)||gate!=null&&!gate.getAsBoolean()) {run=RUNS;return;}
         // Up the bank to the top of the chute, every time: an otter walks back up to slide down again, which is the

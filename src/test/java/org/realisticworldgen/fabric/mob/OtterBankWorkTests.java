@@ -7,6 +7,13 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OtterBankWorkTests {
+    @Test void aNewLeadOrRiderStopsTheOtterBeforeHousingCanDetachIt() {
+        assertTrue(OtterBank.independent(false,false,false));
+        assertFalse(OtterBank.independent(true,false,false));
+        assertFalse(OtterBank.independent(false,true,false));
+        assertFalse(OtterBank.independent(false,false,true));
+    }
+
     @BeforeAll static void bootstrap() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();

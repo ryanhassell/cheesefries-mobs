@@ -48,7 +48,7 @@ public final class HoltGoal extends Goal {
 
     @Override public boolean canUse() {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
-        if(mob.level().isClientSide()||!homing.getAsBoolean()) return false;
+        if(mob.level().isClientSide()||!OtterBank.free(mob)||!homing.getAsBoolean()) return false;
         if(--think>0) return false;
         think=THINK_EVERY;
         var holt=keeps.kept();
@@ -65,14 +65,17 @@ public final class HoltGoal extends Goal {
         }
         return true;
     }
-    @Override public boolean canContinueToUse() {return homing.getAsBoolean()&&keeps.kept()!=null&&lain<LIE_MOST;}
+    @Override public boolean canContinueToUse() {
+        return OtterBank.free(mob)&&homing.getAsBoolean()&&keeps.kept()!=null&&lain<LIE_MOST;
+    }
     @Override public void start() {lain=0;walk.begin(mob.tickCount);}
     @Override public void stop() {lain=0;busy.setDoing(MobBehaviour.Doing.IDLE);mob.getNavigation().stop();}
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
     @Override public void tick() {
         var holt=keeps.kept();
-        if(holt==null) return;
+        // Lodging detaches all leads and riders on entry. A player may have attached one mid-trip.
+        if(holt==null||!OtterBank.free(mob)||LandStock.stocked(mob)) {lain=LIE_MOST;return;}
         if(!mob.level().isLoaded(holt)||!mob.level().getBlockState(holt).is(StreamLife.OTTER_HOLT)) {
             lain=LIE_MOST;return;
         }
