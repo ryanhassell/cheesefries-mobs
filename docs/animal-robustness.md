@@ -402,6 +402,21 @@ Fabric's built-in check. Across the interrupted feeding, family and
 grazing runs, 35 distinct scenarios failed before their fixes. The
 shared test registration and production server were untouched.
 
+## Fox chase endings
+
+Seven of the first ten isolated checks failed. A fox lost the cooldown
+for a kill when vanilla cleared its target before the next running tick.
+Conversely, a wounded hare that was discarded or died from a fall could
+count as a meal. Losing a target, a name tag, or becoming unable to hunt
+also bypassed the intended break.
+
+Both stop paths now finish a chase once and leave a replacement target
+alone. A fatal hit by the fox gives the usual 6,000 to 12,000 tick
+meal cooldown. Other endings give the existing 1,200 tick break.
+All ten checks passed, including Fabric's built-in check. These and
+the following cases use a separate temporary wrapper for the public
+methods of `HuntInterruptionChecks`.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
