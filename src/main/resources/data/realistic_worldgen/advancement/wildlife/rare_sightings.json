@@ -16,6 +16,8 @@
     "american_pika": {"trigger": "minecraft:impossible"},
     "atlantic_puffin": {"trigger": "minecraft:impossible"},
     "beaver": {"trigger": "minecraft:impossible"},
+    "black_bear": {"trigger": "minecraft:impossible"},
+    "brown_bear": {"trigger": "minecraft:impossible"},
     "capybara": {"trigger": "minecraft:impossible"},
     "gemsbok": {"trigger": "minecraft:impossible"},
     "jaguar": {"trigger": "minecraft:impossible"},

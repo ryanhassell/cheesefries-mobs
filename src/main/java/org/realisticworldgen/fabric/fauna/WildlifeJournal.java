@@ -18,7 +18,7 @@ import java.util.Set;
  *  player's individual criteria, including partial progress, across sessions. */
 public final class WildlifeJournal {
     private WildlifeJournal() {}
-    private static final Set<String> RARE=Set.of("american_pika","atlantic_puffin","beaver","gemsbok","jaguar",
+    private static final Set<String> RARE=Set.of("american_pika","atlantic_puffin","beaver","black_bear","brown_bear","gemsbok","jaguar",
             "maned_wolf","opossum","plains_zebra","springbok","tapir","wolverine","yak");
     private static final Identifier COMMON=id("field_guide"),FIRST=id("one_in_a_thousand"),ALL=id("rare_sightings");
     private static final double RANGE=32;

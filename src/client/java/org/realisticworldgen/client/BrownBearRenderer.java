@@ -54,8 +54,8 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
     public static final ModelLayerLocation BLACK_CUB=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"black_bear"),"cub");
     private static final Identifier[][][] COATS={
-            {{TEXTURE,SLEEPING,CUB_TEXTURE,CUB_SLEEPING},skins("brown_bear","_1"),skins("brown_bear","_2")},
-            {skins("black_bear",""),skins("black_bear","_1"),skins("black_bear","_2")}
+            {{TEXTURE,SLEEPING,CUB_TEXTURE,CUB_SLEEPING},skins("brown_bear","_1"),skins("brown_bear","_2"),skins("brown_bear","_shiny")},
+            {skins("black_bear",""),skins("black_bear","_1"),skins("black_bear","_2"),skins("black_bear","_shiny")}
     };
 
     private static Identifier[] skins(String species,String suffix) {
@@ -155,7 +155,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
     static Identifier coat(boolean cub,float sleep) {return coat(false,cub,sleep,0);}
 
     static Identifier coat(boolean black,boolean cub,float sleep,int variant) {
-        int index=variant==1||variant==2?variant:0;
+        int index=variant>=0&&variant<COATS[0].length?variant:0;
         return COATS[black?1:0][index][(cub?2:0)+(sleep>.82F?1:0)];
     }
 
@@ -193,7 +193,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         state.berryFace=bear.hasBerryFace();
         state.berryPaws=bear.hasBerryPaws();
         state.honeyPaws=bear.hasHoneyPaws();
-        state.coatVariant=bear.coatVariant();
+        state.coatVariant=org.realisticworldgen.fabric.fauna.RareCoat.present(bear.getUUID())?3:bear.coatVariant();
         state.climbing=!state.onShoulder&&bear.isTreeClimbing();
         state.eatingComb=!state.onShoulder&&!state.climbing&&bear.isEatingComb();
         state.combProgress=state.eatingComb?Math.clamp(bear.combProgress(partialTicks),0,1):0;

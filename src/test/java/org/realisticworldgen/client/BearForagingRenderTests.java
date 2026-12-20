@@ -334,9 +334,9 @@ class BearForagingRenderTests {
         for(boolean black:new boolean[]{false,true}) for(boolean cub:new boolean[]{false,true}) {
             var original=read(BrownBearRenderer.coat(black,cub,0,0).getPath());
             assertSame(BrownBearRenderer.coat(black,cub,0,0),BrownBearRenderer.coat(black,cub,0,-1));
-            assertSame(BrownBearRenderer.coat(black,cub,0,0),BrownBearRenderer.coat(black,cub,0,3));
+            assertSame(BrownBearRenderer.coat(black,cub,0,0),BrownBearRenderer.coat(black,cub,0,4));
             BufferedImage previous=null;
-            for(int variant=0;variant<3;variant++) {
+            for(int variant=0;variant<4;variant++) {
                 var open=BrownBearRenderer.coat(black,cub,.82F,variant).getPath();
                 var shut=BrownBearRenderer.coat(black,cub,.83F,variant).getPath();
                 assertTrue(paths.add(open)&&paths.add(shut));
@@ -363,7 +363,7 @@ class BearForagingRenderTests {
                 previous=skin;
             }
         }
-        assertEquals(24,paths.size());
+        assertEquals(32,paths.size());
     }
 
     @Test void bothFoodsShowOnEachMuzzleAndPaw() throws IOException {

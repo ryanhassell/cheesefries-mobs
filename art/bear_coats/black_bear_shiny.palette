@@ -1,0 +1,21 @@
+[palette base]
+h = fff9e9  fur.tip
+g = f9efd9  fur.sun
+f = f1e4c9  fur.gold
+e = e7d6b7  fur.warm
+d = dcc7a8  fur.base
+c = ceb799  fur.shade
+b = bea789  fur.dark
+a = ad967d  fur.deep
+j = fff0d2  snout.high
+i = e5c398  snout.light
+k = 151216  eye
+l = a98c64  eye.lid
+o = 423734  nose.light
+n = 2c2425  nose.base
+p = 1a191e  nose.dark
+s = 776050  pad
+
+[palette sleep : base]
+k = e7d6b7  eye
+l = b49d82  eye.lid
