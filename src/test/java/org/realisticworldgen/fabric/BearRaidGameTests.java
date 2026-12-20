@@ -1,0 +1,155 @@
+package org.realisticworldgen.fabric;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.BeehiveBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueInput;
+import org.realisticworldgen.fabric.mob.LandStock;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.RaidNestGoal;
+
+import java.util.List;
+
+/** Exercise each bear's registered goal against live hives, keeping the exact strike ticks deterministic. */
+public class BearRaidGameTests {
+    private static final int OPEN=RaidNestGoal.PASSES*RaidNestGoal.PASS_TICKS;
+
+    @GameTest
+    public void honeyFromNestsAndHives(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(4,3,3));
+        for(var type:List.of(BrownBearContent.BROWN_BEAR,BrownBearContent.BLACK_BEAR)) {
+            for(var block:List.of(Blocks.BEE_NEST,Blocks.BEEHIVE)) {
+                var full=block.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5).setValue(BeehiveBlock.FACING,Direction.SOUTH);
+                level.setBlockAndUpdate(at,full);
+                var hive=(BeehiveBlockEntity)level.getBlockEntity(at);
+                hive.addOccupant(EntityTypes.BEE.create(level,EntitySpawnReason.COMMAND));
+                var neighbour=helper.spawn(EntityTypes.BEE,2,3,4);
+                neighbour.setHivePos(at.west(2));
+                var bear=hungry(level,at,type);
+                var goal=raid(bear);
+                helper.assertTrue(goal.canUse(),"hungry "+type+" found "+block);
+                goal.start();
+                advance(goal,OPEN-1);
+                helper.assertFalse(bear.honeyed(),"no honey before the final strike");
+                helper.assertTrue(hive.isEmpty(),"resident bee released");
+                var swarm=level.getEntitiesOfClass(Bee.class,bear.getBoundingBox().inflate(5),bee->at.equals(bee.getHivePos()));
+                helper.assertTrue(swarm.size()==1&&swarm.getFirst().getTarget()==bear,"resident defends hive");
+                helper.assertTrue(neighbour.getTarget()==null,"other colony unaffected");
+                goal.tick();
+                helper.assertTrue(bear.honeyed(),"honey on muzzle after final strike");
+                helper.assertTrue(level.getBlockEntity(at)==hive&&level.getBlockState(at)==full.setValue(BeehiveBlock.HONEY_LEVEL,0),
+                        "only the honey level changes");
+                helper.assertItemEntityNotPresent(Items.HONEYCOMB);
+                advance(goal,RaidNestGoal.FEED_TICKS);
+                helper.assertTrue(bear.doing()==MobBehaviour.Doing.STUNG&&!goal.canContinueToUse(),"full feeding animation");
+                goal.stop();
+                neighbour.discard();
+                swarm.getFirst().discard();
+                level.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void apiaryProtectionDuringRaids(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(4,3,3));
+        var type=BrownBearContent.BLACK_BEAR;
+        var full=Blocks.BEEHIVE.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5).setValue(BeehiveBlock.FACING,Direction.SOUTH);
+        var rules=level.getGameRules();
+        boolean before=rules.get(GameRules.MOB_GRIEFING);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            level.setBlockAndUpdate(at,full.setValue(BeehiveBlock.HONEY_LEVEL,4));
+            helper.assertFalse(raid(hungry(level,at,type)).canUse(),"unripe honey");
+            level.setBlockAndUpdate(at,full);
+            var hive=(BeehiveBlockEntity)level.getBlockEntity(at);
+            hive.addOccupant(EntityTypes.BEE.create(level,EntitySpawnReason.COMMAND));
+            var cub=hungry(level,at,type);
+            cub.setBaby(true);
+            helper.assertFalse(raid(cub).canUse(),"cub cannot tear hive");
+            var stock=hungry(level,at,type);
+            stock.addTag(LandStock.TAG);
+            helper.assertFalse(raid(stock).canUse(),"stocked bear cannot raid");
+            level.setBlockAndUpdate(at.below(),Blocks.CAMPFIRE.defaultBlockState());
+            helper.assertFalse(raid(hungry(level,at,type)).canUse(),"smoke protects hive");
+            level.setBlockAndUpdate(at.below(),Blocks.AIR.defaultBlockState());
+
+            var raider=hungry(level,at,type);
+            var goal=raid(raider);
+            helper.assertTrue(goal.canUse(),"ripe hive");
+            goal.start();
+            raider.tame(helper.makeMockPlayer(GameType.SURVIVAL));
+            helper.assertFalse(goal.canContinueToUse(),"taming interrupts a raid");
+            goal.stop();
+
+            raider=hungry(level,at,type);
+            goal=raid(raider);
+            helper.assertTrue(goal.canUse(),"wild bear may still raid");
+            goal.start();
+            advance(goal,RaidNestGoal.PASS_TICKS-1);
+            rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+            goal.tick(); // rule flips between the selector check and the strike
+            helper.assertFalse(goal.canContinueToUse()||raid(hungry(level,at,type)).canUse(),"mob griefing off");
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            level.setBlockAndUpdate(at.west(),Blocks.STONE.defaultBlockState());
+            goal=raid(hungry(level,at,type));
+            if(goal.canUse()) {
+                goal.start();
+                advance(goal,OPEN);
+                goal.stop();
+            }
+            helper.assertTrue(hive.getOccupantCount()==1&&level.getBlockState(at)==full,"no swarm or theft through walls");
+            level.setBlockAndUpdate(at.west(),Blocks.AIR.defaultBlockState());
+            raider=hungry(level,at,type);
+            goal=raid(raider);
+            helper.assertTrue(goal.canUse(),"unblocked hive");
+            goal.start();
+            advance(goal,OPEN-1);
+            level.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(at,full);
+            goal.tick();
+            helper.assertTrue(!raider.honeyed()&&level.getBlockState(at)==full,"replacement hive is safe");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,before,level.getServer());
+            level.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    private static BrownBear hungry(ServerLevel level,BlockPos at,EntityType<BrownBear> type) {
+        var bear=type.create(level,EntitySpawnReason.COMMAND);
+        var tag=new CompoundTag();
+        tag.putFloat("Belly",.1F);
+        tag.putBoolean("Foraging",true);
+        bear.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+        bear.snapTo(at.getX()-1.5,at.getY()-1,at.getZ()+.5,0,0);
+        return bear;
+    }
+    private static RaidNestGoal raid(BrownBear bear) {
+        for(var wrap:bear.getGoalSelector().getAvailableGoals()) if(wrap.getGoal() instanceof RaidNestGoal raid) return raid;
+        throw new AssertionError("missing raid goal on "+bear.getType());
+    }
+    private static void advance(RaidNestGoal goal,int ticks) {
+        for(int i=0;i<ticks;i++) {
+            if(!goal.canContinueToUse()) throw new AssertionError("raid ended after "+i+" of "+ticks+" ticks");
+            goal.tick();
+        }
+    }
+}
