@@ -172,17 +172,36 @@ world. Five failed before the fix. The ordinary meal and pickup by a mock
 player before the wolf reached the meat were controls. All 18 focused checks
 including the vulture and pack cases passed.
 
+## Raccoon and wolverine food
+
+During the last chew a raccoon could erase replacement equipment, eat a
+newly named apple, register a meal with empty hands, or consume a whole stack
+as one portion. It also kept washing after the water was removed. The goal
+now checks its original food and the shallow bank while washing. The raccoon
+consumes one portion of eligible food. A drained bank interrupts washing,
+and the save and load check restores one uneaten apple.
+
+A wolverine saved with beef correctly resumed its meal. A replacement piece
+of chicken or a new attack target on the last tick still let it finish that
+meal. The goal now rechecks the original carried stack and interruption
+conditions before eating. The original save and load case remains a control.
+Seven of these nine cases failed before their respective fixes.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
 selected goal, passenger, block, and save paths. Runtime checks used a disposable
 Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
-Tests use the registered `WildlifeBreedingGameTests` class, with additional
-item and hunt fixtures in `AnimalCarryChecks`. For the first seven commits, the comparison
-run with the cached 0.58.0 animal classes failed 22 of 25 checks. The isolated
-run with recompiled animals passed all 25 including the heron reload control, the
-existing `showersBringCollectibleWorms` test and Fabric's built-in check.
-Other suites were outside this run.
+Tests use the registered `WildlifeBreedingGameTests` class. `AnimalCarryChecks`
+and `ScavengeChecks` supply fixtures and need no additional registration.
+For the first seven commits, the comparison run with the cached 0.58.0 animal
+classes failed 22 of 25 checks. Another 20 failures were reproduced across
+the subsequent vulture, wolf, scavenger, raccoon and wolverine runs.
+
+The combined isolated run passed all 51 checks, including those regressions,
+successful hunts, player pickups, reload controls, the existing
+`showersBringCollectibleWorms` test and Fabric's built-in check. Other suites
+were outside this run.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and
 `fillBiomesFromNoise`. The rain test uses those methods both to set the test

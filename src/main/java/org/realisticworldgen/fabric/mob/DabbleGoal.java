@@ -48,6 +48,8 @@ public final class DabbleGoal extends Goal {
     public interface Dabbler {
         /** What it holds in its hands (empty for nothing). */
         ItemStack held();
+        /** Whether this stack is still food for this animal. */
+        default boolean acceptsFood(ItemStack stack) {return !stack.isEmpty();}
         /** The item is finished: it is gone from the hands and counts as a meal. */
         void eaten(ItemStack item);
         /** Awake now: the goal does nothing while it is not. */
@@ -157,12 +159,16 @@ public final class DabbleGoal extends Goal {
         if(mob.level().isClientSide()||!dabbler.awake()) return false;
         long now=mob.level().getGameTime();
         // Holding food: finish it now, no countdown. A sated animal still finishes what is in its hands.
-        if(!dabbler.held().isEmpty()) return true;
+        if(!dabbler.held().isEmpty()) return dabbler.acceptsFood(dabbler.held());
         if(--look>0) return false;
         look=LOOK_EVERY;
         return !dabbler.sated(now)&&dabbler.hungry()&&now>=nextFeel;
     }
-    @Override public boolean canContinueToUse() {return phase!=Phase.DONE&&dabbler.awake();}
+    @Override public boolean canContinueToUse() {
+        if(phase==Phase.DONE||!mob.isAlive()||!dabbler.awake()) return false;
+        if(item.isEmpty()) return (phase==Phase.APPROACH||phase==Phase.FEEL)&&dabbler.held().isEmpty();
+        return dabbler.held()==item&&dabbler.acceptsFood(item);
+    }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void start() {
@@ -183,7 +189,7 @@ public final class DabbleGoal extends Goal {
     }
     @Override public void stop() {
         if(lip!=null) Spots.Claims.of(mob.level()).release(lip,LooseSpots.LIP,mob.getUUID());
-        lip=null;approach=null;phase=Phase.DONE;
+        lip=null;approach=null;item=ItemStack.EMPTY;phase=Phase.DONE;
         dabbler.mode(Mode.NONE);
     }
 
@@ -197,7 +203,11 @@ public final class DabbleGoal extends Goal {
     }
 
     @Override public void tick() {
+        // A hand can change after the selector check, even on the final chew.
+        if(!canContinueToUse()) {phase=Phase.DONE;return;}
         var level=mob.level();
+        // A drained bank cannot be used for washing. A meal already being eaten can finish on dry land.
+        if(lip!=null&&phase!=Phase.EAT&&(!level.hasChunkAt(lip)||!isLip(level,lip))) {phase=Phase.DONE;return;}
         if(lip!=null) Spots.Claims.of(level).refresh(lip,LooseSpots.LIP,mob.getUUID(),level.getGameTime());
         switch(phase) {
             case APPROACH -> {

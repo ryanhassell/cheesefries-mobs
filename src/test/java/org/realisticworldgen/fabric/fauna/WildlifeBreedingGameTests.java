@@ -42,6 +42,25 @@ import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
     @GameTest
+    public void raccoonSparesReplacementEquipment(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"swap");}
+    @GameTest
+    public void raccoonCannotEatMissingFood(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"gone");}
+    @GameTest
+    public void raccoonRespectsANameOnFood(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"name");}
+    @GameTest
+    public void raccoonKeepsUneatenPortions(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"stack");}
+    @GameTest
+    public void raccoonEatsAnApple(GameTestHelper helper) {AnimalCarryChecks.raccoonMeal(helper,"eat");}
+    @GameTest
+    public void raccoonStopsWashingAfterWaterIsRemoved(GameTestHelper helper) {AnimalCarryChecks.drainedBank(helper);}
+    @GameTest
+    public void wolverineProtectsReplacementMeal(GameTestHelper helper) {AnimalCarryChecks.wolverineMeal(helper,"swap");}
+    @GameTest
+    public void wolverineAbandonsMealForThreat(GameTestHelper helper) {AnimalCarryChecks.wolverineMeal(helper,"threat");}
+    @GameTest
+    public void wolverineResumesMealAfterReload(GameTestHelper helper) {AnimalCarryChecks.wolverineMeal(helper,"eat");}
+
+    @GameTest
     public void wolvesEatOnlyThePieceTheyTook(GameTestHelper helper) {ScavengeChecks.meal(helper,"occupied");}
     @GameTest
     public void removedMouthfulCannotFeedAWolf(GameTestHelper helper) {ScavengeChecks.meal(helper,"removed");}
@@ -72,11 +91,17 @@ public class WildlifeBreedingGameTests {
     public void wolfHuntLeavesAnotherTargetAlone(GameTestHelper helper) {AnimalCarryChecks.packHunt(helper,"replacement");}
 
     @GameTest
-    public void vultureLosesItsStoneDuringFlight(GameTestHelper helper) {AnimalCarryChecks.missingStone(helper);}
+    public void vultureLosesItsStoneDuringFlight(GameTestHelper helper) {
+        AnimalCarryChecks.withStone(helper,AnimalCarryChecks::missingStone);
+    }
     @GameTest
-    public void vultureKeepsReplacementItems(GameTestHelper helper) {AnimalCarryChecks.replacedBone(helper);}
+    public void vultureKeepsReplacementItems(GameTestHelper helper) {
+        AnimalCarryChecks.withStone(helper,AnimalCarryChecks::replacedBone);
+    }
     @GameTest
-    public void vultureDropsOnlyOneRealBone(GameTestHelper helper) {AnimalCarryChecks.droppedBone(helper);}
+    public void vultureDropsOnlyOneRealBone(GameTestHelper helper) {
+        AnimalCarryChecks.withStone(helper,AnimalCarryChecks::droppedBone);
+    }
 
     @GameTest
     public void kingfisherAbandonsReplacedNestBeforeLaying(GameTestHelper helper) {
