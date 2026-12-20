@@ -106,7 +106,7 @@ public final class Puffin extends ForestBird {
         Trip() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canUse() {
-            if(tickCount<ready||isLeashed()||isPassenger()||!onGround()||isInWater()
+            if(tickCount<ready||!isAlive()||isLeashed()||isPassenger()||!onGround()||isInWater()
                     ||!(level() instanceof ServerLevel server))return false;
             ready=tickCount+82;
             prey=server.getEntitiesOfClass(AbstractFish.class,getBoundingBox().inflate(18,16,18),
@@ -128,9 +128,12 @@ public final class Puffin extends ForestBird {
         }
         private void enter(int phase) {age=0;entityData.set(STAGE,phase);}
         @Override public boolean canContinueToUse() {
-            return !done&&!isLeashed()&&!isPassenger()&&time<306&&level().hasChunkAt(ledge);
+            return ledge!=null&&!done&&isAlive()&&!isLeashed()&&!isPassenger()&&time<306
+                    &&ledge.closerToCenterThan(position(),32)&&level().hasChunkAt(ledge);
         }
         @Override public void stop() {
+            if(ledge==null)return;
+            ledge=null;
             entityData.set(LOAD,0);
             enter(REST);
             ready=tickCount+353;
@@ -143,11 +146,15 @@ public final class Puffin extends ForestBird {
             setDeltaMovement(move.x,vy,move.z);
         }
         @Override public void tick() {
-            if(done)return;
+            if(!canContinueToUse()) {stop();return;}
             time++;
             age++;
             var home=Vec3.atBottomCenterOf(ledge);
-            if(stage()<=DIVE&&!RiverHunt.wild(Puffin.this,prey))enter(CLIMB);
+            // The original 18 by 16 by 18 search radii fit inside 32 blocks of the ledge.
+            if(stage()<=DIVE&&(!RiverHunt.wild(Puffin.this,prey)||!ledge.closerToCenterThan(prey.position(),32))) {
+                prey=null;
+                enter(CLIMB);
+            }
             switch(stage()) {
                 case OUT -> {
                     var delta=prey.position().subtract(position());

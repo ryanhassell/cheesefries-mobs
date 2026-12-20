@@ -21,6 +21,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.AgeLockChecks;
 import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.HermitCrab;
 import org.realisticworldgen.fabric.Heron;
@@ -44,6 +45,13 @@ import org.realisticworldgen.fabric.mob.Spots;
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    @GameTest
+    public void ownerLocksYoungCompanionsWithOneOffhandFlower(GameTestHelper helper) {AgeLockChecks.companions(helper,false);}
+    @GameTest
+    public void onlyTheOwnerCanUnlockYoungCompanions(GameTestHelper helper) {AgeLockChecks.companions(helper,true);}
+    @GameTest
+    public void penguinsKeepMealsUntilChicksCanGrow(GameTestHelper helper) {AgeLockChecks.penguins(helper);}
+
     @GameTest
     public void hyenasShareOnlyThreePortions(GameTestHelper helper) {PredatorChecks.hyenas(helper,"share");}
     @GameTest

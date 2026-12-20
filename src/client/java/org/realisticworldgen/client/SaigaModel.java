@@ -126,6 +126,7 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
         reset();
         if(hornR!=null) hornR.visible=hornL.visible=state.male&&!state.isBaby;
         var pose=state.pose;
+        boolean licking=!lamb&&state.lick>0&&(pose==SaigaRenderState.Pose.LICK||pose==SaigaRenderState.Pose.IDLE);
         boolean moving=false;
         float bound=0,t=0;
         switch(pose) {
@@ -174,7 +175,7 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
                 head.xRot+=.05F;}
             default->pitchNeck(sin(tau(age,IDLE_PERIODS[1],own))*.02F);
         }
-        boolean calm=pose==SaigaRenderState.Pose.IDLE||pose==SaigaRenderState.Pose.GRAZE||pose==SaigaRenderState.Pose.SLEEP;
+        boolean calm=licking||pose==SaigaRenderState.Pose.IDLE||pose==SaigaRenderState.Pose.GRAZE||pose==SaigaRenderState.Pose.SLEEP;
         // the nose breath (the picked idle), the ear flick and the tail, each on its own period and the animal's own phase
         float breath=sin(tau(age,IDLE_PERIODS[0],own));
         switch(pose) {
@@ -198,7 +199,8 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
             // a weight shift: never mirror-symmetric
             fr.xRot+=sin(tau(age,IDLE_PERIODS[3],own+.2F))*.015F;hl.xRot-=sin(tau(age,IDLE_PERIODS[1],own))*.012F;
         }
-        if(pose==SaigaRenderState.Pose.SLEEP||pose==SaigaRenderState.Pose.GRAZE) {
+        if(licking) lick(age,own,state.lick,state.saltLayers);
+        if(licking||pose==SaigaRenderState.Pose.SLEEP||pose==SaigaRenderState.Pose.GRAZE) {
             plant(fl);plant(fr);plant(hl);plant(hr);
         }
         if(!lamb) {
@@ -209,6 +211,22 @@ public final class SaigaModel extends EntityModel<SaigaRenderState> {
             hornL.xRot-=.14F; hornR.xRot-=.14F; hornL.zRot+=.11F; hornR.zRot-=.11F;
             neck.xScale=1.07F; neck.yScale=1.13F; neck.zScale=1.08F;
         }
+    }
+
+    // The nose is wider than the jaw. Sweep it sideways, lifting between passes.
+    // Angles and shoulder travel are fitted to the adult nose at 0, 2, 4 and 6 model units.
+    private static final float[] DIP={1.10F,.75F,.38F,.10F},DROP={1.81F,.05F,-.52F,-.59F};
+    private void lick(float age,float own,float amount,int layers) {
+        layers=Math.clamp(layers,0,3);
+        float blend=amount*amount*(3-2*amount);
+        float lift=.5F+.5F*sin(tau(age,18,own));
+        pitchNeck((DIP[layers]-.08F*lift)*blend);
+        head.xRot+=(.32F-.075F*layers)*blend;
+        head.yRot=.12F*sin(tau(age,36,own))*blend;
+        nose.xRot+=.06F*lift*blend;
+        float reach=(DROP[layers]-.25F*lift)*blend;
+        neck.y+=reach;
+        head.y+=reach;
     }
 
     /** Project the lowest corner after both the fold and the sideways splay. */

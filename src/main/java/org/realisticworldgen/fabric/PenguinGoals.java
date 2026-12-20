@@ -243,7 +243,7 @@ final class PenguinGoals {
         private void decide() {
             parent=findParent();
             float grown=chick.growth();
-            if(parent!=null&&parent.carryingFood()&&parent.distanceToSqr(chick)<64&&!parent.swimming()) {mode=Mode.BEG;return;}
+            if(parent!=null&&chick.canAgeUp()&&parent.carryingFood()&&parent.distanceToSqr(chick)<64&&!parent.swimming()) {mode=Mode.BEG;return;}
             if(begged>0) begged=0;
             // An emperor's chick rides the feet wherever they shuffle; an Adelie's shelters by a parent that has stopped.
             if(parent!=null&&grown<Penguin.SMALL&&!parent.swimming()&&parent.distanceToSqr(chick)<SHELTER_REACH*SHELTER_REACH

@@ -58,13 +58,14 @@ import org.realisticworldgen.fabric.season.Seasons;
  *  THE RENDER CONTRACT: {@link Work} (the states of 1.6), {@link #coat()}, {@link #male()}, {@link #individual()}; the client half is
  *  {@code SaigaRenderState}. There is no renderer here: the install card (BF-I5) writes it. */
 public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,FollowLeaderGoal.Follower {
-    /** The states of BIG-FAUNA 1.6: idle (nose breath), walk, amble, gallop, graze, bolt, roar (males), sleep. New values go on the END. */
-    public enum Work {IDLE,WALK,AMBLE,GALLOP,GRAZE,BOLT,ROAR,SLEEP}
+    /** BIG-FAUNA 1.6 and the PT-4 salt stop. New values go on the end to preserve synced ordinals. */
+    public enum Work {IDLE,WALK,AMBLE,GALLOP,GRAZE,BOLT,ROAR,SLEEP,LICK}
     public enum Voice {NASAL_GRUNT,ROAR,LAMB_BLEAT}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Saiga.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> COAT=SynchedEntityData.defineId(Saiga.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> MALE=SynchedEntityData.defineId(Saiga.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> SALT=SynchedEntityData.defineId(Saiga.class,EntityDataSerializers.BYTE);
 
     // ---------------------------------------------------------------- the numbers
     /** A lamb is this fraction of the animal (hitbox .3 x .45). */
@@ -96,6 +97,8 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
     private int alarm,roarIn,roaring;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
+    private float lickO,lick;
+    private int lastLayers;
 
     public Saiga(EntityType<? extends Saiga> type,Level level) {
         super(type,level);
@@ -114,7 +117,7 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
     @Override protected void registerGoals() {
         scatter=new ScatterGoal(this,1.75,FRIGHTENED,RUNS_ON,Saiga::wolfAfraid);
         follow=new FollowLeaderGoal(this,1.05,FOLLOW,KEEP_BEHIND,220).steady();
-        route=new MigrateRouteGoal(this,.95,ROUTE).spreading(HOP_CLAIM,HOP_CAPACITY);
+        route=new SaigaRoute(this,()->SaigaRoute.Sites.registered(level()));
         goalSelector.addGoal(0,new FloatGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(2,RUN,null);
         goalSelector.addGoal(1,scatter);
@@ -131,6 +134,7 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
         data.define(WORK,(byte)Work.IDLE.ordinal());
         data.define(COAT,(byte)SaigaCoat.SUMMER.ordinal());
         data.define(MALE,false);
+        data.define(SALT,(byte)-1);
     }
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
@@ -143,6 +147,12 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
     /** 0 to 1 from the UUID: puts the nose breath, the ear flick and the stride out of step with the next saiga. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
     private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
+
+    // Salt is transient. A bare halite top is zero, a dry pile is measured in eighths.
+    void salt(int layers) {entityData.set(SALT,(byte)layers);}
+    boolean roaring() {return roaring>0;}
+    public float lick(float partial) {return lickO+(lick-lickO)*partial;}
+    public int saltLayers() {return lastLayers;}
 
     public void voice(Voice voice) {
         BigFaunaCall call=switch(voice) {
@@ -192,7 +202,13 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {
+            lickO=lick;
+            boolean dipping=work()==Work.LICK&&entityData.get(SALT)>=0;
+            if(dipping)lastLayers=entityData.get(SALT);
+            lick=Math.clamp(lick+(dipping?.085F:-.125F),0,1);
+            return;
+        }
         if(alarm>0) alarm--;
         // The coat follows the local month, read now and then (a month is days long).
         if(tickCount%100==1) setCoat(SaigaCoat.at(Seasons.localPhase(level(),blockPosition())));
@@ -204,7 +220,8 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
         double speed=getDeltaMovement().horizontalDistance();
         if(speed>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
         boolean bolting=scatter!=null&&scatter.running()||alarm>0&&speed>.1;
-        setWork(workFor(roaring>0,bolting,doing,speed));
+        Work next=workFor(roaring>0,bolting,doing,speed);
+        setWork(next==Work.IDLE&&entityData.get(SALT)>=0&&!alarmed()&&!isBaby()?Work.LICK:next);
     }
     private void setCoat(SaigaCoat coat) {if(coat()!=coat) entityData.set(COAT,(byte)coat.ordinal());}
 

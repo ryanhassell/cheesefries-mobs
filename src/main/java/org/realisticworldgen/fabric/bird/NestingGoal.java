@@ -286,7 +286,7 @@ public class NestingGoal extends Goal {
             if(!nester.reached(nest)) {nester.goTo(nest);return;}
             var young=level.getEntitiesOfClass(AgeableMob.class,
                     net.minecraft.world.phys.AABB.ofSize(net.minecraft.world.phys.Vec3.atCenterOf(nest),6,6,6),
-                    m->m.getType()==bird.getType()&&m.isBaby());
+                    m->m.getType()==bird.getType()&&m.canAgeUp());
             if(!young.isEmpty()) {
                 var fed=young.get(bird.getRandom().nextInt(young.size()));
                 // Vanilla's own ageing: a fed chick is closer to being a bird, and nothing here has to say how.

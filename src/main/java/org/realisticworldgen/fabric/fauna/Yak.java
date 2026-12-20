@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -143,6 +144,21 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
     }
     private boolean canUsePack(Player player) {
         return isTamed()&&!isBaby()&&!ownedBySomeoneElse(player);
+    }
+    @Override protected void createInventory() {
+        // Keep the horse's slot copy on resize. Its menu also calls stillValid before each click.
+        var previous=inventory;
+        inventory=new SimpleContainer(getInventorySize()) {
+            @Override public boolean stillValid(Player player) {
+                return hasChest()&&canUsePack(player);
+            }
+        };
+        if(previous==null)return;
+        int retained=Math.min(previous.getContainerSize(),inventory.getContainerSize());
+        for(int i=0;i<retained;i++) {
+            var stack=previous.getItem(i);
+            if(!stack.isEmpty())inventory.setItem(i,stack.copy());
+        }
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
         // Protect the carrier before vanilla can attach, transfer or cut its lead.

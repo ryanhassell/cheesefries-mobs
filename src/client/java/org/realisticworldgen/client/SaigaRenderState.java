@@ -10,13 +10,15 @@ import org.realisticworldgen.fabric.fauna.SaigaCoat;
  *  BF-V fills with sound. The install (BF-I5) wrote {@code SaigaModel} and {@code SaigaRenderer} to this.
  *
  *  <p>{@link Pose} is every state of the design (1.6) and mirrors {@link org.realisticworldgen.fabric.fauna.Saiga.Work} one for one
- *  (the renderer fills it from {@code Saiga.work()}). Nothing here is eased: the renderer fills it each frame. */
+ *  (the renderer fills it from {@code Saiga.work()}). The salt dip also follows a short client blend. */
 public final class SaigaRenderState extends LivingEntityRenderState {
-    /** Every state the model draws: idle (the nose breathes), walk, amble, gallop, graze, bolt, roar (males), sleep. */
-    public enum Pose {IDLE,WALK,AMBLE,GALLOP,GRAZE,BOLT,ROAR,SLEEP}
+    /** The work states of the animal, including the PT-4 salt stop. */
+    public enum Pose {IDLE,WALK,AMBLE,GALLOP,GRAZE,BOLT,ROAR,SLEEP,LICK}
     public enum Voice {NASAL_GRUNT,ROAR,LAMB_BLEAT}
 
     public Pose pose=Pose.IDLE;
+    public float lick;
+    public int saltLayers;
     /** The coat by the local month: one rig, two coats (sandy in summer, nearly white in winter). */
     public SaigaCoat coat=SaigaCoat.SUMMER;
     /** A grown male carries horns; a female and a lamb never do (a lamb is {@code isBaby}). */

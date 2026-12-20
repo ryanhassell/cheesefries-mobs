@@ -85,7 +85,7 @@ public class DefendNestGoal extends Goal {
             return;
         }
         bird.getNavigation().moveTo(intruder,1.3);
-        if(bird.distanceToSqr(intruder)<4&&bird.getRandom().nextInt(20)==0) bird.doHurtTarget(
+        if(bird.distanceToSqr(intruder)<4&&bird.getRandom().nextInt(20)==0&&bird.hasLineOfSight(intruder)) bird.doHurtTarget(
                 org.realisticworldgen.fabric.mob.MobBehaviour.serverLevel(bird),intruder);
     }
 

@@ -589,6 +589,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         var held=player.getItemInHand(hand);
+        if(held.is(Items.GOLDEN_DANDELION)&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
         if(isFood(held)) {
             if(isTame()&&(!isOwnedBy(player)||getHealth()>=getMaxHealth())) return InteractionResult.PASS;
             if(!isTame()&&getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
@@ -606,9 +607,10 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             return InteractionResult.SUCCESS;
         }
         if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND) return super.mobInteract(player,hand);
-        // Let the owner's offhand feed, leash or name the pet before an empty-hand pickup.
+        // Let the owner's offhand interact before an empty-hand pickup.
         var off=player.getOffhandItem();
-        if(isFood(off)||off.is(Items.LEAD)&&canBeLeashed()||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME)
+        if(isFood(off)||isBaby()&&off.is(Items.GOLDEN_DANDELION)
+                ||off.is(Items.LEAD)&&canBeLeashed()||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME)
                 ||!HedgehogShoulder.canCarry(this,player)) return InteractionResult.PASS;
         if(!level().isClientSide()) {
             if(HedgehogShoulder.occupied(player,false)) return InteractionResult.PASS;

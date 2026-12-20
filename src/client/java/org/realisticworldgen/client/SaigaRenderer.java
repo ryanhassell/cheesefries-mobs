@@ -36,6 +36,8 @@ public final class SaigaRenderer extends AgeableMobRenderer<Saiga,SaigaRenderSta
     @Override public void extractRenderState(Saiga saiga,SaigaRenderState state,float partialTicks) {
         super.extractRenderState(saiga,state,partialTicks);
         state.from(saiga);
+        state.lick=saiga.lick(partialTicks);
+        state.saltLayers=saiga.saltLayers();
     }
 
     /** The one call the {@code // SLOT BF-I5} block of {@link BigFaunaClient} makes: both layers and the renderer. */

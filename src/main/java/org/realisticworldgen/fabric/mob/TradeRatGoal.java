@@ -111,7 +111,8 @@ public final class TradeRatGoal extends Goal {
         return mob.level() instanceof ServerLevel level&&level.getGameRules().get(GameRules.MOB_GRIEFING);
     }
     private boolean available(ItemEntity item) {
-        return item.isAlive()&&item.level()==mob.level()&&!item.hasPickUpDelay();
+        // A player can return to their drop between the scan and the exchange.
+        return item.level()==mob.level()&&Meat.mayScavenge(item);
     }
     @Override public boolean canUse() {
         if(!mob.isAlive()||!trader.awake()||!cadence.due(mob.tickCount)||!mayPickUp()) return false;
@@ -126,7 +127,7 @@ public final class TradeRatGoal extends Goal {
     @Override public boolean canContinueToUse() {
         if(!mob.isAlive()||!trader.awake()) return false;
         if(homeward) return timer<HOME_GIVE_UP&&trader.home()!=null&&mob.position().distanceTo(Vec3.atBottomCenterOf(trader.home()))>2.2;
-        return target!=null&&timer<GIVE_UP&&mayPickUp()&&available(target)&&wanted.test(target.getItem());
+        return target!=null&&timer<GIVE_UP&&available(target)&&wanted.test(target.getItem());
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {timer=0;go();}

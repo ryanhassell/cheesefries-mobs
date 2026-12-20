@@ -15,6 +15,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelReader;
+import org.realisticworldgen.fabric.RiverFlow;
+import org.realisticworldgen.fabric.RiverOtter;
 
 import java.util.EnumSet;
 import java.util.function.BiConsumer;
@@ -64,6 +66,7 @@ public final class ChaseFishGoal extends Goal {
     private final Consumer<Boolean> surface;
     private final Took took;
     private LivingEntity quarry;
+    private final OtterCurrent current;
     private BlockPos perch;
     /** BIRDS-NESTS 2.7 (BN-6): the claim on the perch (or bank block) it eats at, and the walk to a jittered point over it. */
     private byte perchKind=LooseSpots.PERCH;
@@ -94,6 +97,7 @@ public final class ChaseFishGoal extends Goal {
                          BooleanSupplier hungry,BooleanSupplier calm,Consumer<Boolean> surface,Took took) {
         this.mob=mob;this.busy=busy;this.keeps=keeps;this.speed=speed;this.hungry=hungry;this.calm=calm;
         this.surface=surface;this.took=took;
+        current=mob instanceof RiverOtter?new OtterCurrent(RiverFlow::velocity):null;
         setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.LOOK));
     }
 
@@ -144,10 +148,15 @@ public final class ChaseFishGoal extends Goal {
     }
     @Override public void stop() {
         // The catch STAYS in the mouth: an otter flees with its meal, and finishes it when it is calm again.
-        quarry=null;carrying=false;running=false;chase=0;eat=0;haul=0;rise=0;meal=ItemStack.EMPTY;
+        endPursuit();
+        carrying=false;running=false;chase=0;eat=0;haul=0;rise=0;meal=ItemStack.EMPTY;
         releasePerch();
         wantSurface(false);
         busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();
+    }
+    private void endPursuit() {
+        if(current!=null) current.cancel(mob.getMoveControl(),mob.position());
+        quarry=null;
     }
     /** Whether it has a fish in its mouth. */
     public boolean carrying() {return carrying;}
@@ -167,7 +176,14 @@ public final class ChaseFishGoal extends Goal {
         if(quarry==null) return;
         // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so a quarry that died or was taken by
         // another hunter since is dropped here and never taken twice.
-        if(!quarry.isAlive()||!mob.getMainHandItem().isEmpty()) {quarry=null;return;}
+        if(!quarry.isAlive()||!mob.getMainHandItem().isEmpty()) {endPursuit();return;}
+        // RL-25. A fish can leave the lee between selection and contact. Recheck even on odd AI ticks.
+        boolean fishing=current!=null&&quarry instanceof AbstractFish;
+        double strength=fishing?RiverFlow.strength(level):0;
+        if(fishing&&(quarry.level()!=level||!current.allows(level,quarry.position(),strength))) {
+            mob.getNavigation().stop();
+            endPursuit();return;
+        }
         chase++;
         busy.setDoing(MobBehaviour.Doing.CHASE);
         busy.setDoingPhase(Math.min(1,chase/(float)CHASE_MOST));
@@ -175,14 +191,17 @@ public final class ChaseFishGoal extends Goal {
         // raw shove it was could not make the control swim, which answered by clearing its inputs. On land, a path.
         if(mob.isInWater()) {
             mob.getNavigation().stop();
-            mob.getMoveControl().setWantedPosition(quarry.getX(),quarry.getY()+.2,quarry.getZ(),speed);
+            if(fishing) current.steer(mob.getMoveControl(),level,mob.getBoundingBox(),quarry.position(),
+                    strength,chase,mob.getDeltaMovement().horizontalDistanceSqr(),speed);
+            else mob.getMoveControl().setWantedPosition(quarry.getX(),quarry.getY()+.2,quarry.getZ(),speed);
         } else {
+            if(fishing) current.cancel(mob.getMoveControl(),mob.position());
             MobBehaviour.face(mob,quarry);
             if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(quarry,speed);
         }
         if(mob.distanceToSqr(quarry)>TAKE*TAKE) return;
         // The target may have been caught, protected or separated from the otter during the chase.
-        if(!eligible(quarry)||!mob.hasLineOfSight(quarry)) {quarry=null;return;}
+        if(!eligible(quarry)||!mob.hasLineOfSight(quarry)) {endPursuit();return;}
         // Taken: the REAL item goes into the jaws (it drops only if the otter dies carrying it), and the prey is removed
         // with no loot, fish and crayfish alike -- the old kill dropped its own cod as well, doubling the meal.
         // ABUNDANCE 2.1 C: an awake, exposed crayfish may pinch the hunter instead: the chase ends, the hunter stays off
@@ -190,10 +209,10 @@ public final class ChaseFishGoal extends Goal {
         if(quarry instanceof MobBehaviour.Prey prey&&prey.resists(mob)) {
             if(mob instanceof MobBehaviour.Picky picky) picky.shy(quarry,SHY_AFTER_PINCH);
             pinchedBy=quarry.getUUID();pinchedUntil=mob.tickCount+QUARRY_REST;
-            quarry=null;return;
+            endPursuit();return;
         }
         ItemStack catches=OtterPrey.item(quarry);
-        if(catches.isEmpty()) {quarry=null;return;}
+        if(catches.isEmpty()) {endPursuit();return;}
         mob.setItemSlot(EquipmentSlot.MAINHAND,catches);
         mob.setGuaranteedDrop(EquipmentSlot.MAINHAND);
         var told=TAKEN;
@@ -201,7 +220,7 @@ public final class ChaseFishGoal extends Goal {
         if(quarry instanceof MobBehaviour.Prey prey) prey.taken(mob);
         else quarry.discard();
         level.playSound(null,mob.blockPosition(),SoundEvents.PLAYER_SPLASH,SoundSource.NEUTRAL,.8F,1.4F);
-        quarry=null;
+        endPursuit();
         beginMeal(level);
     }
 
@@ -321,7 +340,8 @@ public final class ChaseFishGoal extends Goal {
                 // SMALL FAUNA 2.0.3: the food web decides for the new small animals (listed, fits the mouth, edible);
                 // anything it does not know is as it always was.
                 &&org.realisticworldgen.fabric.fauna.FoodWeb.allows(mob,living)
-                &&isQuarry(entity instanceof AbstractFish,entity instanceof AbstractFish fish&&fish.isInWater()&&QUARRY.test(mob,fish),
+                &&isQuarry(entity instanceof AbstractFish,entity instanceof AbstractFish fish&&fish.isInWater()&&QUARRY.test(mob,fish)
+                                &&(current==null||current.allows(mob.level(),fish.position(),RiverFlow.strength(mob.level()))),
                         entity instanceof MobBehaviour.Prey prey?prey:null,mob,refused(entity),pinchedRecently(entity));
     }
 

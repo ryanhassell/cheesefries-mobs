@@ -122,8 +122,8 @@ public class GatherGoal extends Goal {
     }
 
     @Override public boolean canContinueToUse() {
-        if(body==null) return false;
-        if(bait!=null&&!bait.isAlive()) return false;
+        if(body==null||!mob.isAlive()) return false;
+        if(bait!=null&&(!bait.isAlive()||bait.level()!=mob.level())) return false;
         return stay>0;
     }
     @Override public boolean requiresUpdateEveryTick() {return false;}
@@ -151,6 +151,11 @@ public class GatherGoal extends Goal {
         if(mob instanceof MobBehaviour.Busy busy) busy.setDoingPhase(1-bite/(float)BITE);
         if(--bite>0) return;
         bite=BITE;
+        // The item can outlive the food it held. Recheck the animal and its own bait rules at the bite.
+        if(bait!=null&&(!canContinueToUse()||bait.hasPickUpDelay()||bait.getItem().isEmpty()||!wants(bait))) {
+            stay=0;
+            return;
+        }
         // R319. A whale fall answers every mouthful for as long as its flesh or bone stands, which is "a feast that
         // lasts"; a fall with nothing left on it lets the crowd go.
         var mouthful=mouthful(bait!=null,bait!=null&&bait.isAlive(),bait==null&&feedsAt(MobBehaviour.serverLevel(mob),body));
@@ -160,10 +165,10 @@ public class GatherGoal extends Goal {
             return;
         }
         if(mouthful==Mouthful.FED) {
+            // Mutating the tracked stack in place leaves clients with the old count.
             var stack=bait.getItem();
-            stack.shrink(1);
-            if(stack.isEmpty()) bait.discard();
-            else bait.setItem(stack);
+            if(stack.getCount()==1) bait.discard();
+            else bait.setItem(stack.copyWithCount(stack.getCount()-1));
             fed();
         }
     }

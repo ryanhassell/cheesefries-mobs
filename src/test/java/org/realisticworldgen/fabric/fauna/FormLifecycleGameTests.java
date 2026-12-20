@@ -51,6 +51,46 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void saigaUseRegisteredSaltWithoutMistakingSnowForSalt(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,128,3));
+        var feet=at.east();
+        var before=level.getBlockState(at);
+        var floor=level.getBlockState(at.below());
+        var bank=level.getBlockState(feet.below());
+        var sites=SaigaRoute.Sites.registered(level);
+        var stand=net.minecraft.world.phys.Vec3.atBottomCenterOf(feet);
+        var layers=net.minecraft.world.level.block.SnowLayerBlock.LAYERS;
+        var low=new SaigaRoute.Site(at,feet,stand,1);
+        var flat=new SaigaRoute.Site(at.below(),feet,stand,0);
+        try {
+            level.setBlock(at.below(),Blocks.STONE.defaultBlockState(),18);
+            level.setBlock(feet.below(),Blocks.STONE.defaultBlockState(),18);
+            level.setBlock(at,Blocks.SNOW.defaultBlockState(),18);
+            helper.assertFalse(sites.valid(low),"snow is never a pile of salt");
+            level.setBlock(at,Blocks.AIR.defaultBlockState(),18);
+            helper.assertFalse(sites.valid(flat),"ordinary stone is never halite");
+            helper.assertTrue(sites.pile()!=null&&sites.halite()!=null,"both profiles register the salt minerals");
+            if(sites.pile()!=null) {
+                level.setBlock(at,sites.pile().defaultBlockState().setValue(layers,1),18);
+                helper.assertTrue(sites.valid(low),"one dry layer");
+                level.setBlock(at,sites.pile().defaultBlockState().setValue(layers,4),18);
+                helper.assertFalse(sites.valid(low),"pile too high");
+                level.setBlock(at,Blocks.AIR.defaultBlockState(),18);
+            }
+            if(sites.halite()!=null) {
+                level.setBlock(at.below(),sites.halite().defaultBlockState(),18);
+                helper.assertTrue(sites.valid(flat),"dry halite bank");
+            }
+        } finally {
+            level.setBlock(at,before,18);
+            level.setBlock(at.below(),floor,18);
+            level.setBlock(feet.below(),bank,18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void pouchRiderKeepsOnlyTheUnspentAlarmAfterReload(GameTestHelper helper) {
         var level=helper.getLevel();
         var mother=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
@@ -1023,7 +1063,12 @@ public class FormLifecycleGameTests {
         copy.setOwner(guest);
         guest.interactOn(copy,InteractionHand.MAIN_HAND,Vec3.ZERO);
         helper.assertTrue(guest.containerMenu!=original&&copy.getSlot(500).get().getCount()==7,"current owner can open intact pack");
+        var menu=guest.containerMenu;
+        helper.assertTrue(menu.stillValid(guest),"current owner can use the pack");
+        copy.setOwner(owner);
+        helper.assertFalse(menu.stillValid(guest),"transferring the yak revokes an already open pack");
         guest.closeContainer();
+        helper.assertTrue(copy.getSlot(500).get().getCount()==7,"cargo stays with the yak");
         copy.discard();
         helper.succeed();
     }

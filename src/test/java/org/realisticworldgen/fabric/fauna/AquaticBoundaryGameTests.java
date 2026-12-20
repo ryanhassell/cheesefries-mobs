@@ -6,17 +6,63 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.realisticworldgen.fabric.mob.BedRefugeGoal;
 import org.realisticworldgen.fabric.mob.DabbleGoal;
+import org.realisticworldgen.fabric.DeepFloorLife;
+import org.realisticworldgen.fabric.mob.GatherGoal;
 import java.util.ArrayList;
 
 public class AquaticBoundaryGameTests {
     private static Goal goal(Mob mob,String name) {
         return mob.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
                 .filter(g->g.getClass().getSimpleName().equals(name)).findFirst().orElseThrow();
+    }
+
+    @GameTest
+    public void isopodLeavesReplacementItemsAlone(GameTestHelper helper) {
+        isopodBite(helper,true);
+    }
+
+    @GameTest
+    public void isopodSyncsTheRemainingBait(GameTestHelper helper) {
+        isopodBite(helper,false);
+    }
+
+    private static void isopodBite(GameTestHelper helper,boolean swap) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
+        var animal=DeepFloorLife.GIANT_ISOPOD.create(level,EntitySpawnReason.COMMAND);
+        animal.snapTo(at);
+        var bait=new ItemEntity(level,at.x,at.y,at.z,new ItemStack(Items.COD,3));
+        helper.assertTrue(level.addFreshEntity(bait),"bait present");
+        var gather=new GatherGoal(animal,1);
+        try {
+            helper.assertTrue(gather.canUse(),"cod selected");
+            gather.start();
+            for(int i=1;i<GatherGoal.BITE;i++) gather.tick();
+            helper.assertTrue(bait.getItem().getCount()==3,"wait for the full bite");
+            if(swap) bait.setItem(new ItemStack(Items.DIAMOND,3));
+            bait.getEntityData().packDirty();
+            gather.tick();
+            if(swap) {
+                helper.assertTrue(bait.getItem().is(Items.DIAMOND)&&bait.getItem().getCount()==3,"replacement stack intact");
+                helper.assertFalse(gather.canContinueToUse(),"stop feeding on the replacement");
+            } else {
+                helper.assertTrue(bait.getItem().is(Items.COD)&&bait.getItem().getCount()==2,"one cod eaten");
+                helper.assertTrue(bait.getEntityData().isDirty(),"remaining count will sync to clients");
+            }
+        } finally {
+            gather.stop();
+            bait.discard();
+            animal.discard();
+        }
+        helper.succeed();
     }
 
     @GameTest

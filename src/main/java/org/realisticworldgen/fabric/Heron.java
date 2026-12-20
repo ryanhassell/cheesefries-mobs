@@ -254,6 +254,11 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
+        // The death animation still ticks the bird. Release a catch before another bite or swallow.
+        if(!isAlive()) {
+            if(prey!=null) setWork(Work.STAND);
+            return;
+        }
         if(!isLocalInstanceAuthoritative()) return;
         if(fed>0) fed--;
         if(croaked>0) croaked--;
@@ -412,13 +417,16 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     private LivingEntity seekPrey() {
         LivingEntity best=null;double closest=LOOK*LOOK;
         for(var entity:level().getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(LOOK),e->isPrey(this,e))) {
-            if(!entity.isInWater()&&!FoodWeb.landPrey(FoodWeb.id(entity))) continue;
+            if(!inHuntingGround(entity)) continue;
             // SMALL FAUNA 2.0.3: an adult newt is refused one strike in four.
             if(FoodWeb.refuses(this,entity,random)) continue;
             double d=entity.distanceToSqr(this);
-            if(d<closest) {closest=d;best=entity;}
+            if(d<closest&&hasLineOfSight(entity)) {closest=d;best=entity;}
         }
         return best;
+    }
+    private static boolean inHuntingGround(LivingEntity entity) {
+        return entity.isInWater()||FoodWeb.landPrey(FoodWeb.id(entity));
     }
     private static boolean wild(PathfinderMob hunter,LivingEntity entity) {
         return entity.isAlive()&&entity.level()==hunter.level()&&WildPrey.ok(entity)&&!FoodWeb.kept(entity);
@@ -475,10 +483,14 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     private void striking() {
         setPhase(timer,STRIKE_TICKS);
         getNavigation().stop();
-        if(prey!=null) getLookControl().setLookAt(prey,60,30);
+        if(prey==null||isVehicle()||prey.isPassenger()||!wild(this,prey)||prey.distanceToSqr(this)>LOOK*LOOK) {
+            setWork(Work.STAND);look=LOOK_EVERY;
+            return;
+        }
+        getLookControl().setLookAt(prey,60,30);
         if(++timer<STRIKE_TICKS) return;
-        if(prey==null||isVehicle()||prey.distanceToSqr(this)>STRIKE_REACH*STRIKE_REACH
-                ||!isPrey(this,prey)||!prey.startRiding(this,true,false)) {
+        if(prey.distanceToSqr(this)>STRIKE_REACH*STRIKE_REACH||!inHuntingGround(prey)
+                ||!isPrey(this,prey)||!hasLineOfSight(prey)||!prey.startRiding(this,true,false)) {
             setWork(Work.STAND);look=LOOK_EVERY;
             return;
         }

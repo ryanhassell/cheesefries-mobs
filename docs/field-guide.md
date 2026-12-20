@@ -57,6 +57,9 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | At a burrow during the day | A pangolin turns around at the entrance and backs inside to sleep facing out. |
 | Near an orca family | A mother rolls gently underwater. Her calf mirrors the roll a moment later. Both can break away to breathe. |
 | On an exposed riverbank | Macaws seek out clay. Where laterite is available, they can scrape it if they find no suitable clay. |
+| During a rain shower | A pebble toad pulses its throat three times during its call. On planet terrain it also calls when low fog surrounds it. |
+| Above open water | A flying fish rises, spreads its fins and skims the water. Look for a small splash when the tail kicks. |
+| Beside exposed salt | Calm adult saiga can pause on a migration to lick halite or a shallow pile of dry salt. The salt stays in place. |
 | By a pool at dusk | Two capybaras sharing a dusk bath may turn their ears and take turns purring. This can happen in thermal springs too. |
 | Beside a tree | A calm adult wild boar may turn sideways and rub its shoulder against the trunk. The bark stays intact. |
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |

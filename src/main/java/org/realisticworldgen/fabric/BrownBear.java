@@ -1098,6 +1098,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         ItemStack held=player.getItemInHand(hand);
+        if(held.is(Items.GOLDEN_DANDELION)&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
         boolean bottle=held.is(Items.HONEY_BOTTLE);
         float food=portion(held);
         if(bottle||food>0) {
@@ -1131,7 +1132,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND||!isTame()||!isOwnedBy(player)
                 ||isVehicle()||isPassenger()||onShoulder()) return super.mobInteract(player,hand);
         var off=player.getOffhandItem();
-        if(off.is(Items.HONEY_BOTTLE)||portion(off)>0) return InteractionResult.PASS;
+        if(isFood(off)||isBaby()&&off.is(Items.GOLDEN_DANDELION)) return InteractionResult.PASS;
         if(player.isSecondaryUseActive()||isInSittingPose()) {
             if(!level().isClientSide()) setOrderedToSit(!isOrderedToSit());
             return InteractionResult.SUCCESS;

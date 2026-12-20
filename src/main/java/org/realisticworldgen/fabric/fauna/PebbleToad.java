@@ -32,6 +32,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.PebbleToadMist;
 import org.realisticworldgen.fabric.TepuiRosetteBlock;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
@@ -58,8 +59,7 @@ import java.util.function.Predicate;
  *      rolling ({@link #roll()}). With no edge near it just curls in place. {@link #causeFallDamage} is always false.</li>
  *  <li>UNCURL: {@link #BALL_STILL_MIN} to {@link #BALL_STILL_MAX} ticks after it has come to rest it opens ({@code ball} 0) and
  *      walks; for {@link #GRACE} ticks it does not curl again (the thing that scared it may still be there).</li>
- *  <li>PEEP: {@link #peepVoice} in rain or fog, the {@code pebble_toad.peep} voice. Fog has no server reading
- *      in the mod (the mist is a client field), so {@link #fogHere} is a hook that is false until something binds it.</li>
+ *  <li>PEEP: {@link #peepVoice} in rain or a live fog layer at the toad's height.</li>
  *  </ul>
  *  Eats: nothing. Eaten by: nothing ({@link FoodWeb#PEBBLE_TOAD}). Drops: none.
  *
@@ -109,8 +109,8 @@ public final class PebbleToad extends PathfinderMob implements Mind.Holder,Small
     public static final byte CLAIM_SPOT=52;
     /** What makes it curl: a player who is not a spectator, or any mob that is not another pebble toad. */
     public static final Predicate<Entity> THREATS=e->(e instanceof Player p&&!p.isSpectator())||(e instanceof Mob&&!(e instanceof PebbleToad));
-    /** The mist of a cloud-forest summit. No server reading of the client's fog field exists; bound by nothing, so false. */
-    public static BiPredicate<Level,BlockPos> fogHere=(level,pos)->false;
+    /** Keep the hook replaceable for other weather providers. */
+    public static BiPredicate<Level,BlockPos> fogHere=PebbleToadMist::at;
 
     private boolean stocked;
     private Mind mind;
@@ -430,11 +430,19 @@ public final class PebbleToad extends PathfinderMob implements Mind.Holder,Small
             if(seen!=null) startled(seen);
         }
         tumbleStep();
-        // The peep: in rain or fog, from the open air, now and then.
-        if(!curled&&tickCount>=nextPeep) {
+        // Stop the throat pulses as soon as the toad starts to tuck.
+        if(curled||ballAmount>0||isInWater()||isPassenger()||!isAlive()||(grace<=0&&threat()!=null)) {
+            if(peepLeft>0) {
+                peepLeft=0;
+                entityData.set(PEEP,(byte)0);
+            }
+            return;
+        }
+        if(tickCount>=nextPeep) {
             nextPeep=tickCount+rollPeep(random);
-            if(level().isRainingAt(blockPosition())||fogHere.test(level(),blockPosition())) {
-                level().playSound(null,getX(),getY(),getZ(),peepVoice(),SoundSource.NEUTRAL,.25F,.95F+random.nextFloat()*.1F);
+            var pos=blockPosition();
+            if(level().hasChunkAt(pos)&&(level().isRainingAt(pos)||(level().canSeeSky(pos)&&fogHere.test(level(),pos)))) {
+                if(!isSilent())level().playSound(null,getX(),getY(),getZ(),peepVoice(),SoundSource.NEUTRAL,.25F,.95F+random.nextFloat()*.1F);
                 peepLeft=PEEP_TICKS;
             }
         }

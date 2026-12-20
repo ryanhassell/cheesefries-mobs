@@ -404,6 +404,8 @@ public final class SugarGlider extends TamableAnimal
      *  cuts the wells and is on another one), so a honey bottle stands in for sap, which is the closest thing the game
      *  has to a bottle of tree sugar; flowers are the blossom; and the sweet fruit is the fruit. */
     @Override public boolean isFood(ItemStack stack) {
+        // Vanilla tags the age-lock item as a flower. Both Animal and courtship consult this diet.
+        if(stack.is(Items.GOLDEN_DANDELION)) return false;
         return stack.is(Items.HONEY_BOTTLE)||stack.is(Items.HONEYCOMB)
                 ||stack.is(BlockItemTags.FLOWERS.item())
                 ||stack.is(Items.SWEET_BERRIES)||stack.is(Items.GLOW_BERRIES)||stack.is(Items.APPLE)
@@ -421,11 +423,13 @@ public final class SugarGlider extends TamableAnimal
 
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         var held=player.getItemInHand(hand);
+        if(held.is(Items.GOLDEN_DANDELION)&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
         if(!isFood(held)) {
             // Let an available offhand interaction run before issuing a stay command.
             if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&isTame()&&isOwnedBy(player)) {
                 var off=player.getOffhandItem();
-                if(isFood(off)||off.is(Items.LEAD)&&canBeLeashed()||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME))
+                if(isFood(off)||isBaby()&&off.is(Items.GOLDEN_DANDELION)
+                        ||off.is(Items.LEAD)&&canBeLeashed()||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME))
                     return InteractionResult.PASS;
                 if(!level().isClientSide()) {
                     setOrderedToSit(!isOrderedToSit());

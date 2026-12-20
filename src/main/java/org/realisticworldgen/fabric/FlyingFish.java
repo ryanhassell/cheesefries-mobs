@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
@@ -29,7 +31,7 @@ import org.realisticworldgen.planet.FlyingFishWater;
 
 /** R348. The flying fish of the warm and temperate open sea. It holds in the top few metres of blue water in a loose school,
  *  and what it does is a flight: a hard burst of the tail, out through the surface, the long pectorals thrown open, and
- *  twenty or thirty blocks of flat glide a block or two over the water, the lower lobe of its tail dipped and sculling every
+ *  ten to eighteen blocks of low glide over the water, the lower lobe of its tail dipped and sculling every
  *  time the glide sags, before it drops back in. The trigger is a predator's bow wave, which a boat makes exactly as a
  *  dorado does, and when one goes the school round it goes with it, so a boat crossing open water throws up a fan of them.
  *  At night a light on the water is the other trigger: they come to it and land in the boat that carries it, which is the
@@ -39,7 +41,7 @@ import org.realisticworldgen.planet.FlyingFishWater;
  *  lines of arithmetic on its own velocity. The two searches it makes are small and periodic and neither runs while it is
  *  flying: a boat within {@link #SEE} blocks every {@link #LOOK} ticks, and, at night, the block light at its own head with
  *  four samples round it. The school is woken once, at the moment of a launch, by a single query of its own kind within
- *  {@link #SCHOOL} blocks. Nothing scans a chunk and nothing runs every tick. */
+ *  {@link #SCHOOL} blocks. A tail about to touch the water checks only its own contact for a boat. */
 public final class FlyingFish extends WaterAnimal implements Mind.Holder {
     /** In the water, in the air, or flopping on whatever it came down on. */
     public enum Action {WATER,AIR,FLOP}
@@ -64,8 +66,10 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
     public static final int FLIGHT_MAX=80;
     public static final double REACH_MIN=10,REACH_MAX=18;
     /** A scull: the blocks over the water at which a dipped tail tip still reaches it, what one beat gives back, how long the
-     *  beat shows, and how many a fish has in a flight. The three sculls are what turn twenty blocks into thirty. */
+     *  beat shows, and how many a fish has in a flight. */
     public static final double SCULL_HEIGHT=.35,SCULL_LIFT=.052,SCULL_SPEED=1.035;
+    // Lower-lobe contact on the eleven-unit rig, relative to the fish's feet.
+    public static final double SCULL_AFT=.43,SCULL_GAP=.035;
     public static final int SCULL_SHOW=5,SCULLS=3;
     /** Ticks after a flight before the same fish will go up again. */
     public static final int REST=70;
@@ -78,8 +82,9 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
     /** Ticks one chosen depth lasts, least and most, and the ticks a startled or feeding fish stays deep. */
     public static final int DEPTH_MIN=80,DEPTH_MAX=240,DEEP_FOR=140;
 
-    private int flight,sculls,scullShow,launchIn,rest,wander,depthFor;
-    private double headingX=1,headingZ,reach,travelled,wantDepth;
+    private FlyingFishFlight flight;
+    private int scullShow,launchIn,rest,wander,depthFor;
+    private double headingX=1,headingZ,wantDepth;
     private AbstractBoat carried;
     private double carryX,carryZ;
     /** Client only: how far it is into the glide, the scull and the flop, 0 to 1, now and last tick. */
@@ -126,7 +131,7 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
     private void setAction(Action action) {if(action()!=action) entityData.set(ACTION,(byte)action.ordinal());}
     private void setSculling(boolean sculling) {if(sculling()!=sculling) entityData.set(SCULLING,sculling);}
     /** Blocks flown so far in this flight: what the tests read. */
-    public double flown() {return travelled;}
+    public double flown() {return flight==null?0:flight.flown();}
 
     /** The coarse gate is the biome's spawner list, which is every warm and temperate ocean; the fine one is here. Near the
      *  surface, in the sea's own water, and in water {@link FlyingFishWater} calls a flying fish's, read on a planet of this
@@ -145,11 +150,9 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         if(level().isClientSide()) {ease();return;}
         if(!isLocalInstanceAuthoritative()) return;
         if(scullShow>0&&--scullShow==0) setSculling(false);
-        switch(action()) {
-            case WATER->inWater();
-            case AIR->inAir();
-            case FLOP->flopping();
-        }
+        if(flight!=null) {advanceFlight();return;}
+        if(action()==Action.FLOP) flopping();
+        else inWater();
     }
     /** The client eases the glide and the scull rather than switching them, so the fins open over about a third of a second
      *  and the sculling tip fades in and out instead of snapping on. */
@@ -238,57 +241,76 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         launch(true);
     }
 
-    /** Out of the water and away. The school is woken here and only here, so a wake costs one query a flight rather than one
-     *  a tick: every flying fish within {@link #SCHOOL} blocks that is resting in the water goes up a few ticks later, on a
-     *  heading fanned off this one. */
+    // Stay folded while rising. A wet fish that switches straight to AIR
+    // would skip travel and land again before it ever moved.
     private void launch(boolean wake) {
-        setAction(Action.AIR);
-        flight=0;sculls=SCULLS;travelled=0;
-        reach=REACH_MIN+random.nextDouble()*(REACH_MAX-REACH_MIN);
-        setDeltaMovement(headingX*SPEED,UP,headingZ*SPEED);
+        if(flight!=null||isNoAi()||isPassenger()||!isAlive()) return;
+        boolean lead=wake&&launchIn==0;
+        launchIn=0;
+        double reach=REACH_MIN+random.nextDouble()*(REACH_MAX-REACH_MIN);
+        flight=new FlyingFishFlight(headingX,headingZ,reach,lead,this::freeWater);
         faceHeading();
+    }
+
+    private boolean freeWater(Vec3 tip) {
+        return level().getEntities(this,AABB.ofSize(tip,.36,.5,.36),e->e instanceof AbstractBoat).isEmpty();
+    }
+
+    private void breakSurface(boolean wake) {
+        setAction(Action.AIR);
         // One breaking wave per school, even when the whole group takes flight.
         if(wake) playSound(AtmosphereContent.voice("flyingfish","break"),.44F,.97F+random.nextFloat()*.12F);
         if(!wake) return;
         for(var e:level().getEntities(this,getBoundingBox().inflate(SCHOOL),e->e instanceof FlyingFish f&&f.action()==Action.WATER&&f.launchIn==0&&f.rest==0)) {
             var other=(FlyingFish)e;
+            if(other.flight!=null) {other.flight.joinSchool();continue;}
             double angle=Mth.atan2(headingZ,headingX)+(random.nextDouble()-.5)*.9;
             other.headingX=Math.cos(angle);other.headingZ=Math.sin(angle);
             other.launchIn=1+random.nextInt(5);
         }
     }
 
-    /** The glide. Lift very nearly holds it up, so it loses {@link #SINK} of a block a tick and keeps its speed; when it sags
-     *  to within a tail's length of the water it sculls; and when its reach is spent it puts its nose down and goes back in. */
-    private void inAir() {
-        if(isInWater()) {land();return;}
-        flight++;
-        var v=getDeltaMovement();
-        travelled+=Math.sqrt(v.x*v.x+v.z*v.z);
-        double vx=v.x*KEEP,vz=v.z*KEEP,vy=v.y-SINK;
-        boolean spent=flight>FLIGHT_MAX||travelled>=reach;
-        if(!spent&&sculls>0&&vy<0&&waterBelow(SCULL_HEIGHT)) {
-            vy=SCULL_LIFT;vx*=SCULL_SPEED;vz*=SCULL_SPEED;
-            sculls--;scullShow=SCULL_SHOW;setSculling(true);
-        } else if(spent) vy-=SINK*3;
-        setDeltaMovement(vx,vy,vz);
-        float yaw=(float)(Mth.atan2(vz,vx)*Mth.RAD_TO_DEG)-90;
+    private void advanceFlight() {
+        boolean aloft=flight.airborne(),wet=isInWater();
+        var step=isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&!isRemoved()
+                ?flight.next(level(),position(),getDeltaMovement(),wet,getScale()):null;
+        if(step==null) {
+            // Preserve normal water re-entry. A blocked run or unloaded edge
+            // must not carry the previous push into the next travel tick.
+            if(!aloft||!wet) setDeltaMovement(Vec3.ZERO);
+            land();
+            return;
+        }
+        if(!aloft&&flight.airborne()) breakSurface(flight.leadsSchool());
+        var v=step.velocity();
+        if(v.lengthSqr()==0) {setDeltaMovement(Vec3.ZERO);return;}
+        float yaw=(float)(Mth.atan2(v.z,v.x)*Mth.RAD_TO_DEG)-90;
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
-        setXRot((float)Math.clamp(-Mth.atan2(vy,Math.sqrt(vx*vx+vz*vz))*Mth.RAD_TO_DEG,-55,55));
-        move(MoverType.SELF,getDeltaMovement());
+        setXRot((float)Math.clamp(-Mth.atan2(v.y,v.horizontalDistance())*Mth.RAD_TO_DEG,-55,55));
+        setDeltaMovement(v);
+        move(MoverType.SELF,step.motion());
         // It came down on something that is not water: a deck, a shore, a block. Looked at only on a collision.
         if(verticalCollision||horizontalCollision) {
             for(var e:level().getEntities(this,getBoundingBox().inflate(.4),e->e instanceof AbstractBoat)) {
                 carried=(AbstractBoat)e;carryX=getX()-carried.getX();carryZ=getZ()-carried.getZ();break;
             }
             land();
+            return;
+        }
+        if(step.splash()!=null&&level() instanceof ServerLevel sea) {
+            var tip=step.splash();
+            scullShow=SCULL_SHOW;
+            setSculling(true);
+            sea.sendParticles(ParticleTypes.SPLASH,tip.x,tip.y+.01,tip.z,3,.04,.01,.04,.025);
         }
     }
     /** Back in the water, or down on whatever it hit. */
     private void land() {
+        flight=null;
+        setXRot(0);
         if(isInWater()) {
             setAction(Action.WATER);rest=REST+random.nextInt(60);
-            setXRot(0);travelled=0;carried=null;
+            carried=null;
             setDeltaMovement(getDeltaMovement().scale(.35));
             // A fish that has just been chased out of the water does not bob where it landed: it goes down.
             goDeep();
@@ -316,19 +338,18 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         }
     }
 
-    /** Whether there is water within {@code depth} blocks under it, which is what a dipped tail tip can reach. */
-    private boolean waterBelow(double depth) {
-        return level().getFluidState(BlockPos.containing(getX(),getY()-depth,getZ())).is(FluidTags.WATER);
-    }
     private void faceHeading() {
         float yaw=(float)(Mth.atan2(headingZ,headingX)*Mth.RAD_TO_DEG)-90;
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
     }
-    @Override public void travel(Vec3 input) {if(action()!=Action.AIR) move(MoverType.SELF,getDeltaMovement());}
+    @Override public void travel(Vec3 input) {
+        // A run-up and its glide each supply exactly one move in advanceFlight.
+        if(flight==null&&action()!=Action.AIR) move(MoverType.SELF,getDeltaMovement());
+    }
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
-        if(hurt&&isAlive()&&isInWater()&&action()==Action.WATER) {
+        if(hurt&&isAlive()&&flight==null&&isInWater()&&action()==Action.WATER) {
             var from=source.getEntity();
             double dx=from!=null?getX()-from.getX():random.nextDouble()-.5,dz=from!=null?getZ()-from.getZ():random.nextDouble()-.5;
             double d=Math.max(.01,Math.sqrt(dx*dx+dz*dz));

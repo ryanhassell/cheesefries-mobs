@@ -116,6 +116,12 @@ public class InterruptedWildlifeGameTests {
     @GameTest public void wolfRespectsReturningOwner(GameTestHelper helper) {
         InterruptedWildlifeChecks.wolfRespectsReturningOwner(helper);
     }
+    @GameTest public void raccoonRespectsReturningOwner(GameTestHelper helper) {
+        AnimalCarryChecks.returningOwner(helper);
+    }
+    @GameTest public void woodratLeavesNamedTrinket(GameTestHelper helper) {
+        AnimalCarryChecks.namedTrinket(helper);
+    }
     @GameTest public void wolfRestartsOnNextItem(GameTestHelper helper) {
         InterruptedWildlifeChecks.wolfRestartsOnNextItem(helper);
     }

@@ -25,6 +25,7 @@ import org.realisticworldgen.fabric.mob.DabbleGoal;
 import org.realisticworldgen.fabric.mob.Meat;
 import org.realisticworldgen.fabric.mob.PackHunt;
 import org.realisticworldgen.fabric.mob.PackHuntGoal;
+import org.realisticworldgen.fabric.mob.TradeRatGoal;
 
 import java.util.function.Consumer;
 
@@ -42,6 +43,59 @@ final class AnimalCarryChecks {
         try {animal.serverTick();} finally {food.discard();}
         helper.assertTrue(animal.awake(),"food woke raccoon");
         return animal;
+    }
+
+    static void returningOwner(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var animal=awakeRaccoon(helper);
+        var at=animal.position();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at.add(Meat.OWNER_KEEP+1,0,0));
+        var food=new ItemEntity(level,at.x,at.y,at.z,new ItemStack(Items.APPLE,2));
+        food.setThrower(owner);
+        helper.assertTrue(level.addFreshEntity(food),"apples on ground");
+        try {
+            var goal=new TradeRatGoal(animal,animal,Raccoon::wantsFood,1);
+            helper.assertTrue(goal.canUse(),"distant owner allows selection");
+            goal.start();
+            owner.snapTo(at);
+            goal.tick();
+            helper.assertTrue(food.getItem().getCount()==2&&animal.held().isEmpty(),"returned owner keeps both apples");
+            goal.stop();
+            helper.assertFalse(new TradeRatGoal(animal,animal,Raccoon::wantsFood,1).canUse(),"protected drop skipped on scan");
+        } finally {
+            food.discard();
+        }
+        helper.succeed();
+    }
+
+    static void namedTrinket(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var rat=CaveWoodratContent.CAVE_WOODRAT.create(level,EntitySpawnReason.COMMAND);
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
+        rat.snapTo(at);
+        rat.carry(new ItemStack(Items.FLINT));
+        var awake=new TradeRatGoal.Trader() {
+            public boolean awake() {return true;}
+            public ItemStack carried() {return rat.carried();}
+            public void carry(ItemStack stack) {rat.carry(stack);}
+            public float individual() {return rat.individual();}
+            public BlockPos home() {return null;}
+        };
+        var offer=new ItemEntity(level,at.x,at.y,at.z,new ItemStack(Items.IRON_NUGGET,2));
+        helper.assertTrue(level.addFreshEntity(offer),"nuggets on ground");
+        try {
+            var goal=new TradeRatGoal(rat,awake,s->s.is(CaveWoodratContent.TRINKETS),1);
+            helper.assertTrue(goal.canUse(),"ordinary trinket selected");
+            goal.start();
+            offer.getItem().set(DataComponents.CUSTOM_NAME,Component.literal("Keepsake"));
+            goal.tick();
+            helper.assertTrue(offer.getItem().getCount()==2&&rat.carried().is(Items.FLINT)&&goal.lastDrop().isEmpty(),
+                    "naming the trinket cancels both halves of the exchange");
+        } finally {
+            offer.discard();
+        }
+        helper.succeed();
     }
 
     static void drainedBank(GameTestHelper helper) {

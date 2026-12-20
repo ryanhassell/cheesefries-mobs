@@ -523,7 +523,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
     /** FED: a parent that came back from the sea full brings some of it up into the chick's bill, and the chick is
      *  that much nearer grown. */
     boolean feed(Penguin chick) {
-        if(!carryingFood()||!chick.isBaby()) return false;
+        if(!carryingFood()||!chick.canAgeUp()) return false;
         chick.ageUp(FEED_GROWS*haste);
         chick.fedAt=chick.tickCount;
         gaveFood();
@@ -539,7 +539,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         if(!carryingFood()||tethered()||swimming()||sitting()||!getNavigation().isDone()||work==Work.NEST) return;
         Penguin mine=null;double best=32*32;
         for(var c:level().getEntitiesOfClass(Penguin.class,getBoundingBox().inflate(32),
-                c->c.isBaby()&&c.getType()==getType()&&c.isAlive()&&parentOf(c))) {
+                c->c.getType()==getType()&&c.isAlive()&&c.canAgeUp()&&parentOf(c))) {
             double d=c.distanceToSqr(this);
             if(d<best) {best=d;mine=c;}
         }
@@ -681,20 +681,33 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
      *  little under it, an emperor a good way down, because an emperor feeds deep -- unless what it is after is below
      *  it, which is a DIVE. At the surface and travelling it PORPOISES; at the edge it HOPS OUT. */
     private void swim() {
+        if(!isAlive()) {prey=null;swimTo=null;return;}
         stroke++;swum++;
         if(swimFrom==null||stroke%40==0) {
             if(swimFrom!=null&&swimFrom.distanceToSqr(position())<.36&&swimTo!=null) {swimTo=null;prey=null;shore=null;}
             swimFrom=position();
         }
         if(stroke%10==1||swimTo==null) chooseWaterGoal();
-        var fish=prey!=null&&prey.isAlive()&&prey.isInWater()?prey:null;
+        // A catch can change owners, move or disappear between the periodic searches.
+        if(prey!=null&&(isBaby()||hunger()<=SATED||fear()>=.5F
+                ||!canPursue(prey)||distanceToSqr(prey)>FISH_LOOK*FISH_LOOK)) {
+            prey=null;swimTo=null;
+        }
+        var fish=prey;
         if(fish!=null) swimTo=fish.position().add(0,fish.getBbHeight()/2,0);
         if(fish!=null&&fish.distanceToSqr(this)<2.2) {
             // SF2-40: a krill swarm is struck, not killed: 4 to 8 of its krill are taken and the rest scatter from the strike.
-            if(fish instanceof org.realisticworldgen.fabric.fauna.KrillSwarm krill) takeKrill(krill);
-            else fish.hurtServer((ServerLevel)level(),damageSources().mobAttack(this),100);
-            fed=FED+random.nextInt(FED_SPREAD);
-            playSound(SoundEvents.GENERIC_EAT.value(),.5F,1.4F);
+            if(hasLineOfSight(fish)&&org.realisticworldgen.fabric.fauna.FoodWeb.allows(this,fish)) {
+                boolean ate;
+                if(fish instanceof org.realisticworldgen.fabric.fauna.KrillSwarm krill) {
+                    takeKrill(krill);
+                    ate=true;
+                } else ate=fish.hurtServer((ServerLevel)level(),damageSources().mobAttack(this),100);
+                if(ate) {
+                    fed=FED+random.nextInt(FED_SPREAD);
+                    playSound(SoundEvents.GENERIC_EAT.value(),.5F,1.4F);
+                }
+            }
             prey=null;swimTo=null;
         }
         if(TRACE&&getId()%4==0&&stroke%40==0) RealisticWorldgen.LOGGER.info("[smoke] penguin {} swim t{} at {} {} {} surface {} to {} shore {} prey {} hunger {} fear {} fled {} swum {}",
@@ -746,6 +759,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
     private void chooseWaterGoal() {
         getNavigation().stop();
         if(!isBaby()&&hunger()>SATED&&fear()<.5F&&(prey==null||!prey.isAlive()||stroke%40==1)) {
+            if(prey!=null) swimTo=null;
             prey=nearestFish();
             if(prey!=null) {shore=null;return;}
         }
@@ -846,12 +860,17 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
     public LivingEntity nearestFish() {
         LivingEntity best=null;double closest=FISH_LOOK*FISH_LOOK;
         for(var fish:level().getEntitiesOfClass(AbstractFish.class,getBoundingBox().inflate(FISH_LOOK),
-                f->f.isAlive()&&f.isInWater()&&org.realisticworldgen.fabric.fauna.FoodWeb.allows(this,f))) {
+                f->canPursue(f)&&org.realisticworldgen.fabric.fauna.FoodWeb.allows(this,f))) {
             double d=fish.distanceToSqr(this);
-            if(d<closest) {closest=d;best=fish;}
+            if(d<closest&&hasLineOfSight(fish)) {closest=d;best=fish;}
         }
         if(best==null) best=nearestKrill();
         return best;
+    }
+    private boolean canPursue(LivingEntity fish) {
+        return fish.level()==level()&&fish.isAlive()&&fish.isInWater()&&!fish.isPassenger()
+                &&org.realisticworldgen.fabric.mob.WildPrey.ok(fish)&&!org.realisticworldgen.fabric.fauna.FoodWeb.kept(fish)
+                &&(!(fish instanceof org.realisticworldgen.fabric.fauna.KrillSwarm krill)||krill.takeableBy(this));
     }
     /** SF2-40: with no fish in reach, a swarm of krill (the food web's row and the krill's own eats tag both say yes), nearest first. */
     /** SF2-40: a strike on a krill swarm: 4 to 8 of its krill are taken ({@code KrillSwarm.taken} reads this hunter) and the rest scatter. */
@@ -862,9 +881,9 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
     private LivingEntity nearestKrill() {
         LivingEntity best=null;double closest=FISH_LOOK*FISH_LOOK;
         for(var krill:level().getEntitiesOfClass(org.realisticworldgen.fabric.fauna.KrillSwarm.class,getBoundingBox().inflate(FISH_LOOK),
-                k->k.isAlive()&&k.isInWater()&&k.count()>0&&org.realisticworldgen.fabric.fauna.FoodWeb.allows(this,k)&&k.takeableBy(this))) {
+                k->canPursue(k)&&org.realisticworldgen.fabric.fauna.FoodWeb.allows(this,k))) {
             double d=krill.distanceToSqr(this);
-            if(d<closest) {closest=d;best=krill;}
+            if(d<closest&&hasLineOfSight(krill)) {closest=d;best=krill;}
         }
         return best;
     }

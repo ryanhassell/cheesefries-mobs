@@ -347,6 +347,9 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
     /** The bait rule, pure: a bait has room while fewer than {@link #BAIT_SEATS} crayfish are already eating at it. */
     public static boolean seatFree(int eatingAtIt) {return eatingAtIt<BAIT_SEATS;}
 
+    // A claw display temporarily replaces Work.EAT without giving up the feeding spot.
+    private boolean atBait;
+
     /** 2.7, how a player gathers them. At night a crayfish within {@link #BAIT_LOOK} of an item in the bait tag lying in
      *  water walks to it and eats for {@link #BAIT_EAT} ticks; then the stack shrinks by one and that crayfish rests
      *  {@link #BAIT_REST}. Up to {@link #BAIT_SEATS} gather at one bait; two at it may show claws at each other. */
@@ -356,7 +359,10 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
         BaitGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         private int eatingAt(ItemEntity item) {
             return level().getEntitiesOfClass(Crayfish.class,item.getBoundingBox().inflate(1.5,1,1.5),
-                    c->c!=Crayfish.this&&c.working()==Work.EAT).size();
+                    c->c!=Crayfish.this&&c.isAlive()&&c.atBait).size();
+        }
+        private boolean inReach() {
+            return Math.abs(bait.getY()-getY())<=1&&Math.hypot(bait.getX()-getX(),bait.getZ()-getZ())<=.8;
         }
         @Override public boolean canUse() {
             if(tickCount<next||!isInWater()||!upAndAbout()||working()!=Work.IDLE||level().isClientSide()) return false;
@@ -367,19 +373,19 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
             return bait!=null;
         }
         @Override public boolean canContinueToUse() {
-            return bait!=null&&bait.isAlive()&&bait.isInWater()&&bait.getItem().is(CrayfishContent.BAIT)&&isInWater()
-                    &&upAndAbout()&&giveUp>0;
+            return giveUp>0&&isAlive()&&bait!=null&&bait.isAlive()&&bait.level()==level()&&bait.isInWater()
+                    &&bait.getItem().is(CrayfishContent.BAIT)&&isInWater()&&upAndAbout()&&(eating==0||inReach());
         }
         @Override public void start() {
             eating=0;displayLeft=0;giveUp=300;repath=BAIT_REPATH;
             getNavigation().moveTo(bait.getX(),bait.getY(),bait.getZ(),.8);
         }
         @Override public void tick() {
+            if(!canContinueToUse()) return;
             giveUp--;
             getLookControl().setLookAt(bait);
-            double flat=Math.hypot(bait.getX()-getX(),bait.getZ()-getZ());
             if(eating==0) {
-                if(flat>.8) {
+                if(!inReach()) {
                     // Re-path at most every BAIT_REPATH ticks: a bait floating over a deep bed or behind an obstacle gives a
                     // path that ends at once, and A* every tick for 300 ticks is the cost this timer removes.
                     if(--repath<=0&&getNavigation().isDone()) {
@@ -389,7 +395,7 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
                     return;
                 }
                 if(!seatFree(eatingAt(bait))) {giveUp=0;return;}
-                getNavigation().stop();work(Work.EAT);
+                getNavigation().stop();atBait=true;work(Work.EAT);
             }
             eating++;
             if(eating%25==0) {
@@ -404,13 +410,16 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
                 displayLeft=BAIT_DISPLAY;setDisplaying(true);
             }
             if(eating>=BAIT_EAT) {
-                bait.getItem().shrink(1);
-                if(bait.getItem().isEmpty()) bait.discard();
+                if(bait.hasPickUpDelay()) {giveUp=0;return;}
+                var stack=bait.getItem();
+                if(stack.getCount()==1) bait.discard();
+                else bait.setItem(stack.copyWithCount(stack.getCount()-1));
                 next=tickCount+BAIT_REST;
                 bait=null;
             }
         }
         @Override public void stop() {
+            atBait=false;
             if(displaying) setDisplaying(false);
             workDone(Work.EAT);
             if(next<tickCount+BAIT_SCAN) next=tickCount+BAIT_SCAN+(eating>0?0:100);

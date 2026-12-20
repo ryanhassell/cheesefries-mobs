@@ -117,6 +117,11 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
     // ---------------------------------------------------------------- the school (vanilla's, with the cap at ten)
 
     @Override public int getMaxSchoolSize() {return SCHOOL_MAX;}
+    // Removal can bypass the vanilla follow goal's stop, leaving a live leader permanently full.
+    @Override public void onRemoval(RemovalReason reason) {
+        if(isFollower()) stopFollowing();
+        super.onRemoval(reason);
+    }
     @Override public int getMaxSpawnClusterSize() {return SCHOOL_MAX;}
     @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
         return super.checkSpawnRules(level,reason)&&(!(level instanceof ServerLevel server)
@@ -285,16 +290,23 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
 
     // ---------------------------------------------------------------- the water it is in
 
-    /** Blocks of water straight over {@code pos}, up to {@code most}. */
+    /** Unobstructed water straight over {@code pos}, up to {@code most}. */
     public static int waterAbove(BlockGetter level,BlockPos pos,int most) {
         int n=0;
         var at=pos.mutable();
         for(int i=1;i<=most;i++) {
             at.setY(pos.getY()+i);
-            if(!level.getFluidState(at).is(FluidTags.WATER)) break;
+            if(!openWater(level,at)) break;
             n++;
         }
         return n;
+    }
+    private static boolean openWater(BlockGetter level,BlockPos pos) {
+        var state=level.getBlockState(pos);
+        return state.getFluidState().is(FluidTags.WATER)&&state.getCollisionShape(level,pos).isEmpty();
+    }
+    private boolean swimSpace(BlockPos pos) {
+        return level().hasChunkAt(pos)&&openWater(level(),pos);
     }
     /** Where the water's velocity is read from: the river model. A seam for the tests, which have no river. */
     public static volatile BiFunction<BlockGetter,BlockPos,Vec3> flowSource=RiverFlow::velocity;
@@ -330,12 +342,12 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
             for(int r=reach;r>=1;r--) {
                 double x=getX()+runX*r,z=getZ()+runZ*r;
                 var pos=BlockPos.containing(x,getY(),z);
-                if(!level().hasChunkAt(pos)||!level().getFluidState(pos).is(FluidTags.WATER)||fastAt(pos))continue;
+                if(!swimSpace(pos)||fastAt(pos))continue;
                 getNavigation().moveTo(x,getY(),z,speed);
                 return;
             }
             var below=blockPosition().below();
-            if(level().getFluidState(below).is(FluidTags.WATER)&&!fastAt(below))
+            if(swimSpace(below)&&!fastAt(below))
                 getNavigation().moveTo(getX(),below.getY()+.4,getZ(),speed);
         }
     }
@@ -350,6 +362,7 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
             look=LOOK_EVERY;
             if(scatter>=0||!isInWater()) return false;
             var here=blockPosition();
+            if(!level().hasChunkAt(here)) return false;
             boolean tooFast=fastAt(here),deep=tooDeep(waterAbove(level(),here,DEEPEST+2));
             if(!tooFast&&!deep) return false;
             for(int i=0;i<8;i++) {
@@ -358,19 +371,22 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
                 // the column's water: walk up from this fish's own level to find the surface there
                 int y=here.getY();
                 var pos=new BlockPos(x,y,z);
-                if(!level().getFluidState(pos).is(FluidTags.WATER)) continue;
+                if(!swimSpace(pos)) continue;
                 // too deep: come up to two blocks under the surface of the column it picked
                 int above=waterAbove(level(),pos,SURFACE_SCAN);
                 int ty=deep?y+Math.max(0,above-2):y;
                 var target=new BlockPos(x,ty,z);
-                if(!level().getFluidState(target).is(FluidTags.WATER)||fastAt(target)) continue;
+                if(!openWater(level(),target)||fastAt(target)) continue;
                 if(tooDeep(waterAbove(level(),target,DEEPEST+2))) continue;
                 targetX=x+.5;targetY=ty+.4;targetZ=z+.5;tries=0;
                 return true;
             }
             return false;
         }
-        @Override public boolean canContinueToUse() {return scatter<0&&isInWater()&&!getNavigation().isDone()&&++tries<=40&&distanceToSqr(targetX,targetY,targetZ)>.8;}
+        @Override public boolean canContinueToUse() {
+            return scatter<0&&isInWater()&&!getNavigation().isDone()&&++tries<=40
+                    &&distanceToSqr(targetX,targetY,targetZ)>.8&&swimSpace(BlockPos.containing(targetX,targetY,targetZ));
+        }
         @Override public void start() {getNavigation().moveTo(targetX,targetY,targetZ,SEEK_SPEED);}
         @Override public void stop() {getNavigation().stop();}
     }

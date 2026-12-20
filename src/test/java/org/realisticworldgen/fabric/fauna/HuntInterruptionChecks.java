@@ -13,10 +13,16 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.Crayfish;
+import org.realisticworldgen.fabric.CrayfishContent;
+import org.realisticworldgen.fabric.CrayfishVariant;
 import org.realisticworldgen.fabric.mob.LooseSpots;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
@@ -204,6 +210,60 @@ public final class HuntInterruptionChecks {
         } finally {
             animal.discard();
             for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),original.get(i),18);
+        }
+        helper.succeed();
+    }
+
+    static void crayfishBait(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var water=helper.absolutePos(new BlockPos(3,18,3));
+        var saved=level.getBlockState(water);
+        var floor=level.getBlockState(water.below());
+        var at=Vec3.atBottomCenterOf(water).add(0,.15,0);
+        var cray=CrayfishContent.CRAYFISH.create(level,EntitySpawnReason.COMMAND);
+        var bait=new ItemEntity(level,at.x,at.y,at.z,new ItemStack(Items.COD,3));
+        var eat=cray.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(g->g.getClass().getSimpleName().equals("BaitGoal")).findFirst().orElseThrow();
+        try {
+            level.setBlock(water.below(),Blocks.STONE.defaultBlockState(),18);
+            level.setBlock(water,Blocks.WATER.defaultBlockState(),18);
+            cray.setVariant(CrayfishVariant.GHOST);
+            cray.snapTo(at);
+            cray.setNoAi(true);
+            cray.tick();
+            cray.setNoAi(false);
+            cray.tickCount=101;
+            bait.setDeltaMovement(Vec3.ZERO);
+            helper.assertTrue(level.addFreshEntity(bait),"bait added");
+            bait.tick();
+            helper.assertTrue(eat.canUse(),"awake crayfish finds submerged bait");
+            eat.start();
+            for(int i=1;i<Crayfish.BAIT_EAT;i++) eat.tick();
+            helper.assertTrue(cray.working()==Crayfish.Work.EAT&&bait.getItem().getCount()==3,"full feeding time");
+            switch(change) {
+                case "swap" -> bait.setItem(new ItemStack(Items.DIAMOND,3));
+                case "drift" -> bait.setPos(at.add(3,0,0));
+                case "normal" -> {}
+                default -> throw new IllegalArgumentException(change);
+            }
+            bait.getEntityData().packDirty();
+            eat.tick();
+            if(change.equals("normal")) {
+                helper.assertTrue(bait.getItem().getCount()==2&&bait.getEntityData().isDirty(),"one bite syncs remaining cod");
+            } else {
+                helper.assertTrue(bait.getItem().getCount()==3,"interrupted feeding leaves stack intact");
+                eat.stop();
+                bait.setPos(at);
+                bait.setItem(new ItemStack(Items.COD,3));
+                cray.tickCount+=Crayfish.BAIT_SCAN;
+                helper.assertTrue(eat.canUse(),"interruption does not grant a full meal cooldown");
+            }
+        } finally {
+            eat.stop();
+            bait.discard();
+            cray.discard();
+            level.setBlock(water,saved,18);
+            level.setBlock(water.below(),floor,18);
         }
         helper.succeed();
     }

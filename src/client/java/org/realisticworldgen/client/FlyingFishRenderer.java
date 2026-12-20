@@ -32,7 +32,11 @@ public final class FlyingFishRenderer extends MobRenderer<FlyingFish,FlyingFishR
     }
     @Override protected void setupRotations(FlyingFishRenderState state,PoseStack pose,float bodyRot,float scale) {
         super.setupRotations(state,pose,bodyRot,scale);
-        pose.rotateDegrees(Axis.XP,state.xRot);
+        tilt(state,pose);
+    }
+    static void tilt(FlyingFishRenderState state,PoseStack pose) {
+        // The mesh faces -Z. A rising fish has negative entity pitch.
+        pose.rotateDegrees(Axis.XP,-state.xRot);
         if(state.flop>0) pose.rotateDegrees(Axis.ZP,state.flop*78);
     }
 }

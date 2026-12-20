@@ -498,6 +498,9 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
 
     /** A woodpecker cannot fight on the ground. It flies at the intruder, over its head, calling, and back to its tree. */
     private void harry(LivingEntity intruder) {
+        // This extra pass can run between the nest goal's target checks.
+        if(!isAlive()||!intruder.isAlive()||intruder.level()!=level()
+                ||!nestAt.closerToCenterThan(intruder.position(),NESTING.defend())||!hasLineOfSight(intruder)) return;
         if(holeAt!=null) {holeAt=null;setSitting(false);}
         cling.release();
         playSound(AtmosphereContent.voice("woodpecker","alarm"),1F,1F+random.nextFloat()*.1F);

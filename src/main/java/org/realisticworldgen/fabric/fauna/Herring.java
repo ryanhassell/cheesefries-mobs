@@ -85,6 +85,11 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
     // ---------------------------------------------------------------- the school (vanilla's, with the cap at twelve)
 
     @Override public int getMaxSchoolSize() {return SCHOOL_MAX;}
+    // Removal can bypass the vanilla follow goal's stop, leaving a live leader permanently full.
+    @Override public void onRemoval(RemovalReason reason) {
+        if(isFollower()) stopFollowing();
+        super.onRemoval(reason);
+    }
     @Override public int getMaxSpawnClusterSize() {return SCHOOL_MAX;}
     @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
         return super.checkSpawnRules(level,reason)&&(!(level instanceof ServerLevel server)
@@ -109,7 +114,8 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
      *  and either with no followers yet (a school of one) or with room left ({@code canBeFollowed}). Pure over its arguments. */
     public static Herring pickLeader(Herring self,Iterable<Herring> near) {
         for(var h:near) {
-            if(h!=self&&h.stocked&&h.shoal==null&&!h.isFollower()&&(!h.hasFollowers()||h.canBeFollowed())) return h;
+            if(h!=self&&h.isAlive()&&h.level()==self.level()&&h.stocked&&h.shoal==null
+                    &&!h.isFollower()&&(!h.hasFollowers()||h.canBeFollowed())) return h;
         }
         return null;
     }

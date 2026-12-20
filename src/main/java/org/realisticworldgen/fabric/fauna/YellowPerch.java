@@ -113,6 +113,11 @@ public final class YellowPerch extends AbstractSchoolingFish implements SmallFau
     // ---------------------------------------------------------------- the animal
 
     @Override public int getMaxSchoolSize() {return SCHOOL_MAX;}
+    // Removal can bypass the vanilla follow goal's stop, leaving a live leader permanently full.
+    @Override public void onRemoval(RemovalReason reason) {
+        if(isFollower()) stopFollowing();
+        super.onRemoval(reason);
+    }
     @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
         return super.checkSpawnRules(level,reason)&&(!(level instanceof ServerLevel server)
                 ||!SchoolingWater.vanilla(server,reason)||SchoolingWater.depth(server,blockPosition(),2,12));

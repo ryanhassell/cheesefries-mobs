@@ -5,6 +5,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 
 /** Exercise interruptions in the full suite as well as in the focused scenario runner. */
 public class HuntInterruptionGameTests {
+    @GameTest public void crayfishLeavesReplacedBait(GameTestHelper helper) {
+        HuntInterruptionChecks.crayfishBait(helper,"swap");
+    }
+    @GameTest public void crayfishLosesDriftingBait(GameTestHelper helper) {
+        HuntInterruptionChecks.crayfishBait(helper,"drift");
+    }
+    @GameTest public void crayfishSyncsBaitCount(GameTestHelper helper) {
+        HuntInterruptionChecks.crayfishBait(helper,"normal");
+    }
     @GameTest public void badgerStopsAtReplacedFloor(GameTestHelper helper) {
         HuntInterruptionChecks.badgerStopsAtReplacedFloor(helper);
     }
