@@ -62,6 +62,7 @@ public final class CheesefriesMobs implements ModInitializer {
     }
 
     @Override public void onInitialize() {
+        SpawnRates.load();
         registerContent();
         JellyfishContent.registerAttributes();
         // Attributes and biome spawn lists require mixins. Tests can call registerContent() on its own.
@@ -146,5 +147,6 @@ public final class CheesefriesMobs implements ModInitializer {
         // first question -- is there any meat in this level at all -- is one map read.
         org.realisticworldgen.fabric.mob.Meat.register();
         CanaryService.register();
+        org.realisticworldgen.fabric.fauna.VanillaWildlife.install();
     }
 }

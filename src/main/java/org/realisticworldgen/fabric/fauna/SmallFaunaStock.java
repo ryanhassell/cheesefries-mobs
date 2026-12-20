@@ -30,6 +30,7 @@ import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.Heights;
 import org.realisticworldgen.fabric.RiverFlow;
 import org.realisticworldgen.fabric.RockContent;
+import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.StockOwners;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.MobSpawns.Pond;
@@ -486,7 +487,7 @@ public final class SmallFaunaStock {
     /** Registered from {@link SmallFaunaContent#register()}. */
     static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server->{
-            if(!due(server.getTickCount())) return;
+            if(!SpawnRates.custom()||!due(server.getTickCount())) return;
             for(var player:server.getPlayerList().getPlayers()) {
                 if(!player.isAlive()||player.isSpectator()) continue;
                 if(player.level() instanceof ServerLevel level) look(level,player,null);
@@ -592,7 +593,7 @@ public final class SmallFaunaStock {
         if(row.pool==Pool.SHARED) shared[land?1:0]++;
     }
 
-    private static boolean domainHolds(PlanetModel planet,Species s,int x,int z) {
+    static boolean domainHolds(PlanetModel planet,Species s,int x,int z) {
         int slot=TABLE.indexOf(s);
         return DOMAINS.holds(planet,x,z,slot,()->s.domain.holds(planet,x,z));
     }
@@ -626,7 +627,7 @@ public final class SmallFaunaStock {
      *  and keeps the column and block rules and the ceilings. The ceilings count the box AND the player's live set. Returns how
      *  many animals were put down. */
     static int look(ServerLevel level,ServerPlayer player,Species forced) {
-        if(forced==null&&!level.getGameRules().get(GameRules.SPAWN_MOBS))return 0;
+        if(forced==null&&(!SpawnRates.custom()||!level.getGameRules().get(GameRules.SPAWN_MOBS)))return 0;
         var planet=MobSpawns.planet(level);
         if(planet==null) return 0;
         var at=player.blockPosition();

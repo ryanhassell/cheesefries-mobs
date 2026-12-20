@@ -52,7 +52,7 @@ public final class CrayfishStock {
     /** Registered from {@link CrayfishContent#register()}. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server->{
-            if(server.getTickCount()%LOOK_EVERY!=0) return;
+            if(!SpawnRates.custom()||server.getTickCount()%LOOK_EVERY!=0) return;
             for(var player:server.getPlayerList().getPlayers()) {
                 if(!player.isAlive()||player.isSpectator()) continue;
                 if(player.level() instanceof ServerLevel level) stock(level,player);
@@ -171,7 +171,7 @@ public final class CrayfishStock {
     }
 
     static void stock(ServerLevel level,ServerPlayer player) {
-        if(!level.getGameRules().get(GameRules.SPAWN_MOBS))return;
+        if(!SpawnRates.custom()||!level.getGameRules().get(GameRules.SPAWN_MOBS))return;
         var planet=MobSpawns.planet(level);
         if(planet==null) return;
         var at=player.blockPosition();

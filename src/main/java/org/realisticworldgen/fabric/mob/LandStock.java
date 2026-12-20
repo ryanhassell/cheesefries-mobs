@@ -36,6 +36,7 @@ import org.realisticworldgen.fabric.PackIceLife;
 import org.realisticworldgen.fabric.PenguinContent;
 import org.realisticworldgen.fabric.SavannaLife;
 import org.realisticworldgen.fabric.ShoreLife;
+import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.StreamLife;
 import org.realisticworldgen.fabric.WoodlandLife;
 import org.realisticworldgen.fabric.fauna.LynxContent;
@@ -751,6 +752,7 @@ public final class LandStock {
     }
 
     private static void tick(MinecraftServer server) {
+        if(!SpawnRates.custom())return;
         var players=server.getPlayerList().getPlayers();
         long tick=server.getTickCount();
         for(int i=0;i<players.size();i++) {
@@ -782,7 +784,7 @@ public final class LandStock {
     }
 
     static void look(ServerLevel level,ServerPlayer player,long tick) {
-        if(!level.getGameRules().get(GameRules.SPAWN_MOBS))return;
+        if(!SpawnRates.custom()||!level.getGameRules().get(GameRules.SPAWN_MOBS))return;
         var planet=MobSpawns.planet(level);
         if(planet==null) return;
         var habitat=HABITATS.compute(player.getUUID(),(id,old)->old!=null&&old.level()==level.dimension()

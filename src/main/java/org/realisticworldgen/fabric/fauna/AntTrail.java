@@ -5,9 +5,11 @@ import org.realisticworldgen.fabric.Heights;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.planet.PlanetModel;
@@ -15,17 +17,59 @@ import org.realisticworldgen.planet.PlanetModel;
 /** One unsaved strip from a mound to the edge of its clearing. */
 public final class AntTrail extends FlatSprite {
     private static final Direction[] SIDES={Direction.SOUTH,Direction.WEST,Direction.NORTH,Direction.EAST};
+    private boolean natural,bare;
 
     public AntTrail(EntityType<? extends AntTrail> type,Level level) {super(type,level);}
     @Override public float lieYaw() {return getYRot();}
     @Override public boolean takeableBy(PathfinderMob hunter) {return false;}
 
-    private static boolean clear(ServerLevel level,BlockPos home,Direction dir) {
+    static boolean bareGround(BlockState state) {
+        return state.is(Blocks.COARSE_DIRT)||state.is(Blocks.SAND)||state.is(Blocks.RED_SAND);
+    }
+
+    private static boolean clear(ServerLevel level,BlockPos home,Direction dir,boolean bare) {
         for(int i=1;i<=2;i++) {
             var step=home.relative(dir,i);
-            if(!level.isLoaded(step)||!level.getBlockState(step).isAir()
-                    ||!level.getBlockState(step.below()).is(Blocks.COARSE_DIRT))return false;
+            if(!level.isLoaded(step)||!level.getBlockState(step).isAir())return false;
+            var ground=level.getBlockState(step.below());
+            if(!(bare?bareGround(ground):ground.is(Blocks.COARSE_DIRT)))return false;
         }
+        return true;
+    }
+
+    private static int direction(ServerLevel level,BlockPos home,boolean bare) {
+        int side=(int)(home.asLong()^(home.asLong()>>>32))&3;
+        int best=-1;
+        for(int t=0;t<4;t++) {
+            int index=(side+t)&3;
+            var dir=SIDES[index];
+            if(!clear(level,home,dir,bare))continue;
+            best=index;
+            var rim=home.relative(dir,3);
+            if(level.isLoaded(rim)&&level.getBlockState(rim.below()).is(Blocks.GRASS_BLOCK))break;
+        }
+        return best;
+    }
+
+    private void align(BlockPos home,int index) {
+        var dir=SIDES[index];
+        setPos(home.getX()+.5+1.5*dir.getStepX(),home.getY(),home.getZ()+.5+1.5*dir.getStepZ());
+        setYRot(index*90);
+    }
+
+    /** A mound occupies the trail's Y. Bare soil lies one block below it. */
+    boolean placeAt(ServerLevel level,BlockPos pos) {
+        if(!level.hasChunkAt(pos)||!level.getBlockState(pos).isAir())return false;
+        var ground=level.getBlockState(pos.below());
+        bare=!ground.is(AntContent.MOUND);
+        if(bare&&!bareGround(ground))return false;
+        var home=bare?pos:pos.below();
+        int index=direction(level,home,bare);
+        if(index<0)return false;
+        align(home,index);
+        if(!level.getEntitiesOfClass(AntTrail.class,new AABB(home).inflate(4),
+                other->home.equals(other.home())||getBoundingBox().intersects(other.getBoundingBox())).isEmpty())return false;
+        natural=true;
         return true;
     }
 
@@ -48,21 +92,10 @@ public final class AntTrail extends FlatSprite {
             }
             if(!AntHills.room(nearby.size(),trails))return;
             if(occupied)continue;
-            int side=(int)(home.asLong()^(home.asLong()>>>32))&3;
-            int best=-1;
-            for(int t=0;t<4;t++) {
-                int index=(side+t)&3;
-                var dir=SIDES[index];
-                if(!clear(level,home,dir))continue;
-                best=index;
-                var rim=home.relative(dir,3);
-                if(level.isLoaded(rim)&&level.getBlockState(rim.below()).is(Blocks.GRASS_BLOCK))break;
-            }
+            int best=direction(level,home,false);
             if(best<0)continue;
-            var dir=SIDES[best];
             var trail=new AntTrail(AntContent.TRAIL,level);
-            trail.setPos(home.getX()+.5+1.5*dir.getStepX(),home.getY(),home.getZ()+.5+1.5*dir.getStepZ());
-            trail.setYRot(best*90);
+            trail.align(home,best);
             level.addFreshEntity(trail);
             return;
         }
@@ -74,11 +107,18 @@ public final class AntTrail extends FlatSprite {
         return BlockPos.containing(getX()-1.5*dir.getStepX(),getY(),getZ()-1.5*dir.getStepZ());
     }
 
+    private boolean intact(ServerLevel level,BlockPos home) {
+        if(!level.isLoaded(home))return false;
+        if(bare)return level.getBlockState(home).isAir()&&bareGround(level.getBlockState(home.below()))
+                &&level.canSeeSky(home);
+        return level.getBlockState(home).is(AntContent.MOUND)&&level.canSeeSky(home.above());
+    }
+
     @Override protected void periodic() {
         var level=(ServerLevel)level();
         var home=home();
-        if(!AntHills.active(level.getDefaultClockTime(),level.isRaining())||!level.isLoaded(home)
-                ||!level.getBlockState(home).is(AntContent.MOUND)||!level.canSeeSky(home.above())
-                ||!clear(level,home,side())||level.getNearestPlayer(this,32)==null)discard();
+        if(!AntHills.active(level.getDefaultClockTime(),level.isRaining())||!intact(level,home)
+                ||!clear(level,home,side(),bare)
+                ||level.getNearestPlayer(this,natural?MobCategory.AMBIENT.getDespawnDistance():32)==null)discard();
     }
 }

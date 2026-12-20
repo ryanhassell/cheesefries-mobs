@@ -7,6 +7,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -31,6 +33,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.WorldgenContent;
+import org.realisticworldgen.fabric.mob.MobSpawns;
 
 import java.util.function.Predicate;
 
@@ -140,6 +143,31 @@ public final class YetiCrabCluster extends SwarmEntity {
         return findSite(terrain(level),pos,0L,null)!=null;
     }
 
+    private static boolean vanillaOcean(Level level) {
+        return level.dimension()==Level.OVERWORLD&&MobSpawns.planet(level)==null;
+    }
+    private static boolean vanillaWall(BlockState state) {
+        return state.is(BlockTags.BASE_STONE_OVERWORLD)||state.is(Blocks.GRAVEL)||state.is(Blocks.MAGMA_BLOCK);
+    }
+    /** Ordinary oceans have no smoker chimneys. Keep the 2.4-wide spawn box clear of the cliff
+     *  by sampling two blocks from it, then settling one block toward the submerged face. */
+    public static boolean hasVanillaSite(ServerLevel level,BlockPos pos) {
+        return vanillaOcean(level)&&vanillaSite(level,pos)!=null;
+    }
+    private static Site vanillaSite(ServerLevel level,BlockPos pos) {
+        if(!level.hasChunkAt(pos)||!level.getFluidState(pos).is(FluidTags.WATER)||!level.getBlockState(pos.below()).isSolid()) return null;
+        var chunk=ChunkPos.containing(pos);
+        for(var face:Direction.Plane.HORIZONTAL) {
+            var cell=pos.above().relative(face);
+            var wall=cell.relative(face);
+            if(!chunk.equals(ChunkPos.containing(wall))||!level.getWorldBorder().isWithinBounds(wall)) continue;
+            if(!vanillaWall(level.getBlockState(wall))||!vanillaWall(level.getBlockState(wall.below()))) continue;
+            if(level.getFluidState(cell.below()).is(FluidTags.WATER)&&level.getFluidState(cell).is(FluidTags.WATER)
+                    &&level.getFluidState(cell.above()).is(FluidTags.WATER)&&clear(level,cell,null)) return new Site(cell,face,0);
+        }
+        return null;
+    }
+
     // ---------------------------------------------------------------- the animal
 
     private static final EntityDataAccessor<Byte> FACE=SynchedEntityData.defineId(YetiCrabCluster.class,EntityDataSerializers.BYTE);
@@ -211,8 +239,11 @@ public final class YetiCrabCluster extends SwarmEntity {
         if(orphan) {letGo();return;}
         if(((tickCount+Math.floorMod(getUUID().hashCode(),CHECK_EVERY))%CHECK_EVERY)==0&&!anchored()) letGo();
     }
-    /** Whether the block it clings to is still chimney rock. */
-    public boolean anchored() {return isWall(level().getBlockState(wallPos()));}
+    /** Recheck the saved face after reload and when the supporting rock changes. */
+    public boolean anchored() {
+        var wall=level().getBlockState(wallPos());
+        return isWall(wall)||vanillaWall(wall)&&vanillaOcean(level());
+    }
     private void letGo() {
         if(level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.BUBBLE,getX(),getY()+HEIGHT/2.0,getZ(),8,.5,.5,.5,0);
         setCount(0);
@@ -245,14 +276,20 @@ public final class YetiCrabCluster extends SwarmEntity {
 
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,
                                                    SpawnGroupData group) {
-        if(level.getLevel()!=null) settle(level.getLevel());else orphan=true;
+        var server=level.getLevel();
+        if(server==null) orphan=true;
+        else if(reason==EntitySpawnReason.NATURAL&&vanillaOcean(server)) {
+            setCount(rollCount(random));
+            var site=vanillaSite(server,blockPosition());
+            if(site==null) orphan=true;else place(site);
+        } else settle(server);
         return super.finalizeSpawn(level,difficulty,reason,group);
     }
     /** Rolls the count and looks for a wall near where it was put: on a smoker's chimney it clings there, anywhere else it is
      *  {@link #orphaned} (gone on its first tick). Returns whether it found one. */
     public boolean settle(Level level) {
         setCount(rollCount(random));
-        var site=findSite(terrain(level),blockPosition(),random.nextLong(),cell->clear(level,cell));
+        var site=findSite(terrain(level),blockPosition(),random.nextLong(),cell->clear(level,cell,this));
         if(site==null) {orphan=true;return false;}
         place(site);
         return true;
@@ -267,15 +304,16 @@ public final class YetiCrabCluster extends SwarmEntity {
         orphan=false;
     }
     /** Whether no other cluster has its cell within {@link #APART} blocks of {@code cell} (one box query). */
-    private boolean clear(Level level,BlockPos cell) {
+    private static boolean clear(Level level,BlockPos cell,YetiCrabCluster self) {
         var box=new AABB(cell).inflate(APART);
-        for(var other:level.getEntitiesOfClass(YetiCrabCluster.class,box,c->c!=this&&c.isAlive()))
+        for(var other:level.getEntitiesOfClass(YetiCrabCluster.class,box,c->c!=self&&c.isAlive()))
             if(other.cell().distSqr(cell)<APART*APART) return false;
         return true;
     }
 
     /** The stock puts it where a smoker's wall is in reach; a spawn egg or a command needs the same wall (else it is gone). */
     public static boolean checkSpawnRules(EntityType<YetiCrabCluster> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,RandomSource random) {
+        if(reason==EntitySpawnReason.NATURAL&&level instanceof ServerLevel server&&vanillaOcean(server)) return vanillaSite(server,pos)!=null;
         return level.getFluidState(pos).is(FluidTags.WATER)&&hasSite(level,pos);
     }
 

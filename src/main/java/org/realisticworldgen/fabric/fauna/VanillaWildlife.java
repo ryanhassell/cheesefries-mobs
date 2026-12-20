@@ -1,0 +1,220 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
+import org.realisticworldgen.fabric.SpawnRates;
+import org.realisticworldgen.fabric.mob.LandStock;
+import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.VanillaLandSpawns;
+import org.realisticworldgen.planet.PlanetModel;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Extra choices for Minecraft's own rolls. The engine still owns the schedule, number
+ * of attempts, distance checks, category limits and positions of candidate groups. */
+public final class VanillaWildlife {
+    private VanillaWildlife() {}
+    private static final Set<String> LIGHT=Set.of("earthworm","ice_worm","mole_crab","starfish",
+            "garden_snail","pond_snail","sea_slug","freshwater_mussel","harvester_ant");
+    private static final Set<String> SITES=Set.of("bat_colony","oilbird","termite","harvester_ant","pocket_gopher");
+    private static final Set<String> HANGING=Set.of("three_toed_sloth","spectacled_flying_fox","malayan_colugo");
+    private static final Set<String> CAVE=Set.of("blind_cave_fish","cave_olm","squat_lobster","cave_woodrat",
+            "bat_colony","oilbird","cave_swiftlet","lava_lizard");
+    private record Animal(String id,EntityType<?> type,MobCategory category,LandStock.Row land,
+                          List<SmallFaunaStock.Species> small) {
+        boolean site(){return SITES.contains(id);}
+        boolean water(){
+            return !small.isEmpty()?!small.getFirst().landSide():category==MobCategory.WATER_AMBIENT
+                    ||category==MobCategory.WATER_CREATURE||category==MobCategory.UNDERGROUND_WATER_CREATURE
+                    ||SpawnPlacements.getPlacementType(type)==SpawnPlacementTypes.IN_WATER;
+        }
+        boolean stockOnly(){
+            return land!=null&&VanillaLandSpawns.isStockOnly(land)||!small.isEmpty()||site()||id.equals("crayfish");
+        }
+    }
+    private record Choice(Animal animal,SpawnerData data) {}
+    private static final Map<EntityType<?>,Animal> TYPES=new IdentityHashMap<>();
+    private static final Map<MobCategory,List<Choice>> CHOICES=new EnumMap<>(MobCategory.class);
+
+    /** Called after all registrations. SpawnerData rejects raw MISC types, so build the category index first. */
+    public static synchronized void install() {
+        if(!CHOICES.isEmpty())return;
+        var roster=new ArrayList<Animal>();
+        for(String id:VanillaHabitats.ids()) {
+            var type=BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen",id)).orElseThrow();
+            var land=VanillaLandSpawns.rows().stream().filter(r->r.type().get()==type).findFirst().orElse(null);
+            var small=SmallFaunaStock.TABLE.stream().filter(s->s.type()==type).toList();
+            var category=type.getCategory();
+            if(category==MobCategory.MISC) {
+                if(id.equals("crayfish")||!small.isEmpty()&&!small.getFirst().landSide())category=MobCategory.WATER_AMBIENT;
+                else if(Set.of("gorilla","chimpanzee","red_panda","wolverine","snow_monkey","spider_monkey",
+                        "ring_tailed_lemur","opossum","fennec","flamingo").contains(id))category=MobCategory.CREATURE;
+                else category=MobCategory.AMBIENT;
+            }
+            var animal=new Animal(id,type,category,land,small);
+            roster.add(animal);
+            TYPES.put(type,animal);
+        }
+        for(var a:roster) {
+            int min=1,max=1;
+            if(a.land!=null) {
+                min=Math.min(4,a.land.groupMin());
+                max=Math.min(4,a.land.groupMax());
+            } else if(!a.small.isEmpty()) {
+                min=Math.min(4,a.small.getFirst().groupMin);
+                max=Math.min(4,a.small.getFirst().groupMax);
+            }
+            var data=new SpawnerData(a.type,min==max?ConstantInt.of(min):UniformInt.of(min,max));
+            if(data.type()!=a.type)throw new IllegalStateException("Invalid natural spawn type "+a.id);
+            CHOICES.computeIfAbsent(a.category,c->new ArrayList<>()).add(new Choice(a,data));
+        }
+    }
+
+    public static MobCategory category(EntityType<?> type) {
+        var animal=TYPES.get(type);
+        return animal==null?type.getCategory():animal.category;
+    }
+    public static boolean light(EntityType<?> type) {
+        var animal=TYPES.get(type);
+        return animal!=null&&LIGHT.contains(animal.id);
+    }
+    public static boolean managed(EntityType<?> type) {return TYPES.containsKey(type);}
+    public static boolean water(EntityType<?> type) {
+        var animal=TYPES.get(type);
+        return animal!=null&&animal.water();
+    }
+    public static boolean custom(ServerLevel level) {return SpawnRates.custom()&&MobSpawns.planet(level)!=null;}
+
+    private static String biome(ServerLevelAccessor level,BlockPos pos) {
+        var key=level.getBiome(pos).unwrapKey().orElse(null);
+        return key!=null&&key.identifier().getNamespace().equals("minecraft")?key.identifier().getPath():null;
+    }
+
+    /** Only ordinary biome lists reach this method. Structure-specific overrides keep priority. */
+    public static WeightedList<SpawnerData> choices(ServerLevelAccessor level,BlockPos pos,MobCategory category,
+                                                     WeightedList<SpawnerData> existing,boolean generation) {
+        var rows=CHOICES.get(category);
+        if(rows==null||level.getLevel().dimension()!=Level.OVERWORLD)return existing;
+        var planet=MobSpawns.planet(level);
+        if(planet!=null&&(generation||SpawnRates.custom()))return existing;
+        if(planet==null)return biomeChoices(biome(level,pos),category,existing,generation);
+        WeightedList.Builder<SpawnerData> builder=null;
+        for(var choice:rows) {
+            var a=choice.animal;
+            if(!a.stockOnly()||contains(existing,a.type)||!planetSite(a,level.getLevel(),planet,pos))continue;
+            if(builder==null)builder=WeightedList.<SpawnerData>builder().addAll(existing);
+            builder.add(choice.data,1);
+        }
+        return builder==null?existing:builder.build();
+    }
+
+    public static WeightedList<SpawnerData> biomeChoices(String biome,MobCategory category,
+                                                         WeightedList<SpawnerData> existing,boolean generation) {
+        var rows=CHOICES.get(category);
+        if(rows==null||biome==null)return existing;
+        WeightedList.Builder<SpawnerData> builder=null;
+        for(var choice:rows) {
+            var a=choice.animal;
+            if(!VanillaHabitats.accepts(a.id,biome)||contains(existing,a.type))continue;
+            if(generation&&(a.water()||a.site()||HANGING.contains(a.id)))continue;
+            if(builder==null)builder=WeightedList.<SpawnerData>builder().addAll(existing);
+            builder.add(choice.data,1);
+        }
+        return builder==null?existing:builder.build();
+    }
+
+    private static boolean contains(WeightedList<SpawnerData> list,EntityType<?> type) {
+        for(var entry:list.unwrap())if(entry.value().type()==type)return true;
+        return false;
+    }
+
+    private static boolean planetSite(Animal a,ServerLevel level,PlanetModel planet,BlockPos pos) {
+        if(a.land!=null)return VanillaLandSpawns.accepts(a.land,level,planet,pos);
+        if(a.site())return VanillaSiteSpawns.accepts(a.id,level,pos,true);
+        if(a.id.equals("crayfish"))return level.getFluidState(pos).is(FluidTags.WATER)&&level.getFluidState(pos.below()).isEmpty();
+        for(var row:a.small) {
+            if(!location(row,level,pos))continue;
+            if(SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ()))return true;
+        }
+        return false;
+    }
+
+    private static boolean location(SmallFaunaStock.Species row,ServerLevelAccessor level,BlockPos pos) {
+        if(row.landSide())return level.getBlockState(pos).isAir()&&level.getBlockState(pos.below()).isSolid();
+        if(!level.getFluidState(pos).is(FluidTags.WATER))return false;
+        return row.spot==SmallFaunaStock.Spot.WATER||level.getFluidState(pos.below()).isEmpty();
+    }
+
+    /** Only the registered world-specific predicate is replaced in ordinary worlds. Distance,
+     * obstruction, pack size, spawn potential, local and global counts all remain in NaturalSpawner. */
+    public static boolean rules(EntityType<?> type,ServerLevelAccessor level,EntitySpawnReason reason,BlockPos pos,
+                                RandomSource random,java.util.function.BooleanSupplier original) {
+        var a=TYPES.get(type);
+        if(a==null||level.getLevel().dimension()!=Level.OVERWORLD)return original.getAsBoolean();
+        var planet=MobSpawns.planet(level);
+        if(planet!=null) {
+            if(SpawnRates.custom()||reason!=EntitySpawnReason.NATURAL||!a.stockOnly())return original.getAsBoolean();
+            if(a.site())return VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,true);
+            if(a.small.isEmpty())return original.getAsBoolean();
+            for(var row:a.small) {
+                if(!location(row,level,pos)||!SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ())
+                        ||!row.when.accepts(level.getLevel(),pos))continue;
+                // Custom stock creates hills on its own timer. Ordinary rolls can use soft soil directly.
+                if(row.id.equals("mole")?Mole.softFloor(level.getBlockState(pos.below()))
+                        :row.accepts.accepts(level.getLevel(),pos))return true;
+            }
+            return false;
+        }
+        if(!VanillaHabitats.accepts(a.id,biome(level,pos)))return false;
+        if(reason==EntitySpawnReason.NATURAL&&a.land!=null&&!a.land.when().allows(level.getLevel().isDarkOutside()))return false;
+        if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL&&YetiCrabCluster.hasVanillaSite(level.getLevel(),pos);
+        if(a.site())return reason==EntitySpawnReason.NATURAL&&VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,false);
+        if(a.category==MobCategory.MONSTER)return monster(type,level,reason,pos,random);
+        if(HANGING.contains(a.id)) {
+            var above=level.getBlockState(pos.above());
+            return (above.is(BlockTags.LOGS)||above.is(BlockTags.LEAVES))&&level.getBlockState(pos).isAir();
+        }
+        if(CAVE.contains(a.id)&&level.canSeeSky(pos))return false;
+        if(!a.small.isEmpty()) {
+            for(var row:a.small)if(location(row,level,pos))return true;
+            return false;
+        }
+        if(a.water())return level.getFluidState(pos).is(FluidTags.WATER);
+        return level.getFluidState(pos).isEmpty()&&level.getBlockState(pos.below()).isSolid()
+                &&(CAVE.contains(a.id)||level.getRawBrightness(pos,0)>8);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static boolean monster(EntityType<?> type,ServerLevelAccessor level,EntitySpawnReason reason,
+                                   BlockPos pos,RandomSource random) {
+        return Monster.checkMonsterSpawnRules((EntityType<? extends Mob>)type,level,reason,pos,random);
+    }
+
+    public static void prepare(Mob mob,ServerLevel level) {
+        var a=TYPES.get(mob.getType());
+        if(a!=null&&a.site()&&!custom(level))VanillaSiteSpawns.prepare(mob,level);
+    }
+}
