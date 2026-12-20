@@ -270,6 +270,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(leafy(level.getBlockState(cell.above()))||leafy(level.getBlockState(cell.above(2)))) return true;
         for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
             var next=cell.relative(side);
+            if(!level.hasChunkAt(next)) continue;
             if(leafy(level.getBlockState(next))||leafy(level.getBlockState(next.above()))) return true;
         }
         return false;
@@ -432,7 +433,9 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         }
         private void bite() {
             // The prey agrees one more time as it is taken (a snail that has withdrawn, a worm that has left, is not food).
-            if(prey!=null&&prey.isAlive()&&StrikeGoal.accepts(Hedgehog.this,prey)&&distanceToSqr(prey)<=(CHEW_REACH+.4)*(CHEW_REACH+.4)) {
+            if(prey!=null&&prey.isAlive()&&!prey.isPassenger()&&!prey.isInWater()&&!isInWater()
+                    &&distanceToSqr(prey)<=(CHEW_REACH+.4)*(CHEW_REACH+.4)
+                    &&hasLineOfSight(prey)&&StrikeGoal.accepts(Hedgehog.this,prey)) {
                 FoodWeb.ate(Hedgehog.this,prey);
                 if(prey instanceof MobBehaviour.Prey eaten) eaten.taken(Hedgehog.this);
                 else prey.discard();
@@ -461,16 +464,23 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             approach=Spots.approach(Hedgehog.this,point,SPEED_NEST);
             return true;
         }
-        @Override public boolean canContinueToUse() {return cold&&stocked&&!isTame()&&!rolled()&&trip<600&&waited<600;}
+        @Override public boolean canContinueToUse() {
+            return cold&&stocked&&!isTame()&&!isPassenger()&&!rolled()&&trip<600&&waited<600
+                    &&!SmallFaunaStock.persistent(Hedgehog.this);
+        }
         @Override public void start() {trip=0;waited=0;}
         @Override public void tick() {
-            if(isTame()||!stocked||SmallFaunaStock.persistent(Hedgehog.this)) return;
+            if(!canContinueToUse()) return;
             trip++;
             if(approach!=null&&approach.state()==Spots.State.MOVING) {approach.tick();return;}
             getNavigation().stop();
             if(approach!=null&&approach.state()==Spots.State.GAVE_UP&&cell!=null&&blockPosition().distSqr(cell)>6) {trip=600;return;}   // never reached it: not a nest
             // At the nest: gone once no player is within WATCH, checked once a second.
             if(trip%20!=0) return;
+            if(cell==null||blockPosition().distSqr(cell)>6||!level().isLoaded(cell)||!nest(level(),cell)) {
+                trip=600;
+                return;
+            }
             waited+=20;
             var near=level().getNearestPlayer(Hedgehog.this,WATCH);
             if(discardsAtNest(near==null?Double.POSITIVE_INFINITY:near.distanceTo(Hedgehog.this))) discard();
@@ -499,7 +509,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     }
 
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
-        if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()) return InteractionResult.PASS;
+        if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         var held=player.getItemInHand(hand);
         if(isFood(held)) {
             if(isTame()&&(!isOwnedBy(player)||getHealth()>=getMaxHealth())) return InteractionResult.PASS;
