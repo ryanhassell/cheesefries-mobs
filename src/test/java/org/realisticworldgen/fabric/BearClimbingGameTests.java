@@ -54,6 +54,50 @@ public class BearClimbingGameTests {
     }
 
     @GameTest
+    public void climbBesideNestOnTopOfUprightLogs(GameTestHelper helper) {
+        var at=tree(helper);
+        var level=helper.getLevel();
+        var nest=at.north().above(5);
+        var ripe=Blocks.BEE_NEST.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5)
+                .setValue(BeehiveBlock.FACING,Direction.SOUTH);
+        for(var type:SPECIES) {
+            level.setBlockAndUpdate(nest,ripe);
+            var animal=hungry(helper,at,type);
+            boolean climbed=false;
+            for(int tick=1;tick<=400&&!animal.isEatingComb();tick++) {
+                animal.tickCount=tick;
+                animal.aiStep();
+                climbed|=animal.isTreeClimbing();
+            }
+            helper.assertTrue(climbed&&animal.hasHoneyPaws()&&animal.isEatingComb()&&animal.onGround(),
+                    "reached exposed nest face above solid logs and landed "+type+" "+animal.position());
+            helper.assertTrue(level.getBlockState(nest)==ripe.setValue(BeehiveBlock.HONEY_LEVEL,0)
+                    &&level.getBlockState(nest.below()).is(Blocks.OAK_LOG),"harvest preserves supporting log");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void displacedBearStopsScratching(GameTestHelper helper) {
+        var at=tree(helper);
+        for(var type:SPECIES) {
+            var animal=bear(helper,at,type);
+            animal.keep(at.north());
+            var goal=new RubTreeGoal(animal,animal,animal,.85,()->true,0);
+            helper.assertTrue(goal.canUse(),"approach open ground");
+            goal.start();
+            goal.tick();
+            helper.assertTrue(goal.atTheTree(),"started on the ground");
+            animal.snapTo(Vec3.atBottomCenterOf(at.above(3)));
+            animal.setOnGround(false);
+            goal.tick();
+            helper.assertFalse(goal.canContinueToUse()||goal.atTheTree(),"airborne bear released the trunk");
+            goal.stop();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void climbToHiveThenEatOnGround(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=tree(helper);

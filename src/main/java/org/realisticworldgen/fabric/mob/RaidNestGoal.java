@@ -214,7 +214,8 @@ public final class RaidNestGoal extends Goal {
         var eye=mob.getEyePosition();
         var centre=Vec3.atCenterOf(pos);
         if(eye.distanceToSqr(centre)>(REACH+1)*(REACH+1)||!NaturalSite.loaded(level,pos)) return false;
-        var hit=level.clip(new ClipContext(eye,centre,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mob));
+        var aim=climbing==null?centre:climbing.nestAim(pos);
+        var hit=level.clip(new ClipContext(eye,aim,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mob));
         return hit.getType()==HitResult.Type.BLOCK&&pos.equals(hit.getBlockPos())
                 &&eye.distanceToSqr(hit.getLocation())<=REACH*REACH;
     }

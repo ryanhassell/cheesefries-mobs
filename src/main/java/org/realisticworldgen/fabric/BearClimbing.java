@@ -6,6 +6,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
@@ -113,6 +114,26 @@ public final class BearClimbing extends Goal {
                 if(clear(candidate)) {route=candidate;return;}
             }
         }
+        // A nest sitting on a solid post has no open column underneath. Climb the nearest open side.
+        double best=Double.POSITIVE_INFINITY;
+        for(int height=3;height<=6;height++) {
+            var base=nest.below(height);
+            for(var facing:Direction.Plane.HORIZONTAL) {
+                var feet=base.relative(facing.getOpposite());
+                double distance=feet.distToCenterSqr(bear.position());
+                if(distance>=best) continue;
+                var candidate=new Route(feet,facing,Math.min(MAX_RISE,height-1.5));
+                if(clear(candidate)) {route=candidate;best=distance;}
+            }
+        }
+    }
+
+    /** Aim just inside the near face. The supporting log can hide the centre while that face is exposed. */
+    public Vec3 nestAim(BlockPos nest) {
+        var centre=Vec3.atCenterOf(nest);
+        if(!bear.isTreeClimbing()||route==null||!route.feet.relative(route.facing).atY(nest.getY()).equals(nest))
+            return centre;
+        return centre.relative(route.facing.getOpposite(),.499);
     }
 
     /** Check again as the bear moves. Neither a missing log nor a new obstacle becomes a ladder. */

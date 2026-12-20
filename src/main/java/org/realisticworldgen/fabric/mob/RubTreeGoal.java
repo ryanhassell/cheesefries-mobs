@@ -39,9 +39,7 @@ public final class RubTreeGoal extends Goal {
     public static final int RANGE=20,FAR=40,TRUNK=3;
     /** How long a visit takes at the bark, shortest and longest, in ticks. */
     public static final int SHORTEST=120,LONGEST=200;
-    /** How close to the trunk counts as against it, in blocks from the trunk's centre: the model's rear closes the
-     *  last of it. At 1.45 a bear stopping half a block short of the stand -- which navigation does -- walked at the
-     *  tree until it gave up, and rubbed a tree one visit in ten. */
+    /** Horizontal limit in addition to a grounded stance at the chosen side of the trunk. */
     public static final double AGAINST=2.1;
     /** One visit in this many is a claw rake facing the trunk; the rest are a back rub. */
     public static final int RAKE_ONE_IN=2;
@@ -97,26 +95,32 @@ public final class RubTreeGoal extends Goal {
     private BlockPos reachableStand(BlockPos base) {
         var first=standBeside(base);
         if(first==null) return null;
-        var path=mob.getNavigation().createPath(first,1);
+        if(atStand(first)) return first;
+        var path=mob.getNavigation().createPath(first,0);
         if(path!=null&&path.canReach()) return first;
         for(var side:Direction.Plane.HORIZONTAL) {
             var at=base.relative(side);
             if(at.equals(first)||!standable(at)) continue;
-            path=mob.getNavigation().createPath(at,1);
+            path=mob.getNavigation().createPath(at,0);
             if(path!=null&&path.canReach()) return at;
         }
         return null;
     }
     private boolean standable(BlockPos feet) {
         var level=mob.level();
+        if(!level.isLoaded(feet)) return false;
         var floor=level.getBlockState(feet.below());
-        return floor.isSolid()&&!floor.is(BlockTags.LOGS)&&level.getFluidState(feet).isEmpty()
+        return floor.isFaceSturdy(level,feet.below(),Direction.UP)&&!floor.is(BlockTags.LOGS)
+                &&!mob.getType().isBlockDangerous(floor)&&level.getFluidState(feet).isEmpty()
                 &&level.getBlockState(feet).getCollisionShape(level,feet).isEmpty()
                 &&level.getBlockState(feet.above()).getCollisionShape(level,feet.above()).isEmpty();
     }
+    private boolean atStand(BlockPos feet) {
+        return mob.onGround()&&mob.blockPosition().equals(feet)&&!mob.isInWater()&&!mob.isPassenger()&&!mob.isVehicle();
+    }
     @Override public boolean canContinueToUse() {
         return tree!=null&&stand!=null&&walking<400&&failed<3&&(timer==0||timer<length)&&trunk(mob.level(),tree)
-                &&mob.getLastHurtByMob()==null;
+                &&standable(stand)&&(timer==0||atStand(stand))&&mob.getLastHurtByMob()==null;
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
@@ -125,7 +129,7 @@ public final class RubTreeGoal extends Goal {
         // A rake is the claw-sharpening animation, 160 ticks with its five strikes on fixed ticks: it runs exactly that
         // long so the game's beats (scratch and chips) land on the paw. A rub keeps its own length.
         length=rake?BarkStrip.RAKE_LENGTH:SHORTEST+mob.getRandom().nextInt(LONGEST-SHORTEST+1);
-        mob.getNavigation().moveTo(stand.getX()+.5,stand.getY(),stand.getZ()+.5,speed);
+        if(!atStand(stand)) mob.getNavigation().moveTo(stand.getX()+.5,stand.getY(),stand.getZ()+.5,0,speed);
     }
     @Override public void stop() {
         last=mob.tickCount;timer=0;tree=null;stand=null;
@@ -135,12 +139,13 @@ public final class RubTreeGoal extends Goal {
 
     @Override public void tick() {
         if(tree==null||stand==null) return;
+        if(!canContinueToUse()) {stop();return;}
         double cx=tree.getX()+.5,cz=tree.getZ()+.5;
         double dx=mob.getX()-cx,dz=mob.getZ()-cz;
-        if(timer==0&&dx*dx+dz*dz>AGAINST*AGAINST) {
+        if(!atStand(stand)||dx*dx+dz*dz>AGAINST*AGAINST) {
             walking++;
             mob.getLookControl().setLookAt(cx,tree.getY()+1,cz);
-            if(mob.getNavigation().isDone()&&!mob.getNavigation().moveTo(stand.getX()+.5,stand.getY(),stand.getZ()+.5,speed))
+            if(walking%10==0&&mob.getNavigation().isDone()&&!mob.getNavigation().moveTo(stand.getX()+.5,stand.getY(),stand.getZ()+.5,0,speed))
                 failed++;
             return;
         }
@@ -181,6 +186,7 @@ public final class RubTreeGoal extends Goal {
 
     /** A standing trunk: logs, TRUNK tall, rooted in the ground rather than a log lying on it. */
     private static boolean trunk(net.minecraft.world.level.LevelReader level,BlockPos base) {
+        if(!level.hasChunkAt(base)) return false;
         for(int up=0;up<TRUNK;up++) if(!level.getBlockState(base.above(up)).is(BlockTags.LOGS)) return false;
         var under=level.getBlockState(base.below());
         return !under.is(BlockTags.LOGS)&&under.isSolid();
@@ -195,11 +201,7 @@ public final class RubTreeGoal extends Goal {
             // Up or down a step to the ground beside the trunk.
             for(int dy=-1;dy<=1;dy++) {
                 var feet=at.above(dy);
-                BlockState floor=level.getBlockState(feet.below());
-                if(!floor.isSolid()||floor.is(BlockTags.LOGS)) continue;
-                if(!level.getBlockState(feet).getCollisionShape(level,feet).isEmpty()) continue;
-                if(!level.getBlockState(feet.above()).getCollisionShape(level,feet.above()).isEmpty()) continue;
-                if(!level.getFluidState(feet).isEmpty()) continue;
+                if(!standable(feet)) continue;
                 double d=feet.distToCenterSqr(mob.position());
                 if(d<closest) {closest=d;best=feet;}
                 break;
