@@ -52,6 +52,7 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.fauna.FoodWeb;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.WildPrey;
 
 /** R314. The heron of the shallow river margins, the lakes, the reed beds, the oxbows and the estuaries.
  *
@@ -229,6 +230,12 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     /** How far through the current state it is, 0 to 1. */
     public float phase() {return Mth.clamp(entityData.get(PHASE)/100F,0,1);}
     private void setWork(Work next) {
+        // Nesting, flight and alarms can interrupt the hunt before its next tick.
+        if(prey!=null&&next!=Work.STRIKE&&next!=Work.HOLD&&next!=Work.TURN) {
+            var released=prey;
+            prey=null;
+            if(released.getVehicle()==this) released.stopRiding();
+        }
         if(next!=Work.WADE&&next!=Work.NEST) life.stopWalk(this);
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
         work=next;timer=0;entityData.set(PHASE,(byte)0);
@@ -413,10 +420,13 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         }
         return best;
     }
+    private static boolean wild(PathfinderMob hunter,LivingEntity entity) {
+        return entity.isAlive()&&entity.level()==hunter.level()&&WildPrey.ok(entity)&&!FoodWeb.kept(entity);
+    }
     /** What a heron takes: a fish of any kind, a tadpole (which is a fish to the game), or a frog. R314 names all
      *  three, and the same strike serves all three. */
     public static boolean isPrey(PathfinderMob hunter,LivingEntity entity) {
-        if(!entity.isAlive()||entity.isPassenger()) return false;
+        if(entity.isPassenger()||!wild(hunter,entity)) return false;
         // SMALL FAUNA 2.0.3: the food web decides for the new small animals (listed, fits the mouth, not an eft); the rest
         // keeps the rule below bit for bit.
         String preyId=FoodWeb.id(entity);
@@ -466,14 +476,12 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         setPhase(timer,STRIKE_TICKS);
         getNavigation().stop();
         if(prey!=null) getLookControl().setLookAt(prey,60,30);
-        if(++timer<STRIKE_TICKS/2) return;
-        if(prey==null||!prey.isAlive()||prey.distanceToSqr(this)>STRIKE_REACH*STRIKE_REACH) {
-            // A missed strike, which is most of them. It stands again and waits.
-            if(timer>=STRIKE_TICKS) {prey=null;setWork(Work.STAND);look=LOOK_EVERY;}
+        if(++timer<STRIKE_TICKS) return;
+        if(prey==null||isVehicle()||prey.distanceToSqr(this)>STRIKE_REACH*STRIKE_REACH
+                ||!isPrey(this,prey)||!prey.startRiding(this,true,false)) {
+            setWork(Work.STAND);look=LOOK_EVERY;
             return;
         }
-        if(timer<STRIKE_TICKS) return;
-        prey.startRiding(this,true,false);
         prey.setDeltaMovement(Vec3.ZERO);
         setWork(Work.HOLD);
         playSound(AtmosphereContent.voice("heron","step"),.7F,.85F);
@@ -521,9 +529,8 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     }
     /** Whether the thing it caught is gone -- killed by something else, or despawned. */
     private boolean lostPrey() {
-        if(prey!=null&&prey.isAlive()&&prey.getVehicle()==this) return false;
-        if(prey!=null) prey.stopRiding();
-        prey=null;setWork(Work.STAND);look=LOOK_EVERY;
+        if(prey!=null&&prey.getVehicle()==this&&wild(this,prey)) return false;
+        setWork(Work.STAND);look=LOOK_EVERY;
         return true;
     }
 
@@ -545,7 +552,6 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     /** Going, HEAVILY. The croak first, then a slow climb: a heron leaving is a loud event, which is what makes coming
      *  too close feel like a mistake. */
     private void flush() {
-        if(prey!=null) {prey.stopRiding();prey=null;}
         // ONE CROAK A FLUSH. Reported from play as "cutting in and out": a bird that was flushed and could not get
         // clear re-entered this method every four ticks -- the scan's own beat -- and started the sound again over
         // itself each time. The sound is now gated on its own cooldown, which is longer than the call it plays, so a
@@ -806,7 +812,6 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
         if(hurt&&isAlive()&&working()!=Work.FLY) {
-            if(prey!=null) {prey.stopRiding();prey=null;}
             playSound(AtmosphereContent.voice("heron","bill"),.6F,1F);
             roost=findRoost();
             setWork(Work.FLY);

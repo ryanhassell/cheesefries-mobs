@@ -34,15 +34,45 @@ The tests `hermitCrabNeedsTheShellAtTheEndOfTheSwap` and
 `hermitCrabLeavesADepletedShellBedAlone` cover disappearing items, depleted
 beds and successful exchanges.
 
+## Heron catches
+
+A heron could pull a fish out of a boat after the fish escaped its beak.
+A call to fly to the nest could leave a fish attached to a bird that had
+stopped hunting. The heron also swallowed fish named during the strike or
+hold. All three cases failed against the original heron.
+
+The bird now checks eligibility and the result of mounting the catch at
+contact. It checks ownership and protection through the hold and turn.
+Leaving the hunt releases only a passenger still riding this heron. The
+tests cover the boat, flight, both name tag timings and a normal swallow.
+
+The reload check uses Minecraft's `EntityType.loadEntitiesRecursive` for
+the saved entity list. The loader returns both the standing bird and a live,
+free fish with its original UUID. Checking only the bird's passengers
+would miss that fish. No change to save data was needed.
+
+## Hunts interrupted by name tags
+
+A snow leopard still bit a rabbit named just before the twelfth hunt tick.
+The shared stalking goal now rechecks the hunter's prey predicate and level
+on continuation and again at the bite. The test also checks an ordinary bite.
+
+A fox kept its target after a snowshoe hare was named, leaving vanilla melee
+free to attack it. The hunt now checks eligibility between selector passes.
+Stopping clears only the target this hunt chose. The test covers a name tag,
+an interrupted chase and repeated cleanup after another target takes over.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
 selected goal, passenger, block, and save paths. Runtime checks used a disposable
 Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
-The three new tests are in the existing `WildlifeBreedingGameTests` class.
-All three failed with the original animal classes from the cached 0.58.0 jar.
-The isolated run with recompiled animals passed all three and the existing
-`showersBringCollectibleWorms` test. Other suites were outside this run.
+Tests are in the existing `WildlifeBreedingGameTests` class. The three ant and
+crab tests, three heron interruption tests, snow leopard test and fox test
+failed before their respective fixes. The isolated run with recompiled animals
+passed all 11 checks including the reload control, the existing
+`showersBringCollectibleWorms` test and Fabric's built-in check.
+Other suites were outside this run.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and
 `fillBiomesFromNoise`. The rain test uses those methods both to set the test

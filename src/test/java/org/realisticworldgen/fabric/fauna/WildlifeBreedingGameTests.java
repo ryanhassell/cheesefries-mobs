@@ -5,19 +5,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.HermitCrab;
+import org.realisticworldgen.fabric.Heron;
+import org.realisticworldgen.fabric.HeronContent;
 import org.realisticworldgen.fabric.SeaOtterContent;
 import org.realisticworldgen.fabric.SeaShellsBlock;
 import org.realisticworldgen.fabric.ShoreLife;
@@ -25,6 +30,171 @@ import org.realisticworldgen.fabric.ShoreLife;
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    private static Heron strikingHeron(GameTestHelper helper,AbstractFish fish) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        level.setBlockAndUpdate(at.below(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(at.east(),Blocks.WATER.defaultBlockState());
+        fish.snapTo(Vec3.atBottomCenterOf(at.east()));
+        fish.setNoAi(true);
+        helper.assertTrue(level.addFreshEntity(fish),"fish in the shallows");
+        fish.tick();
+        var bird=HeronContent.HERON.create(level,EntitySpawnReason.COMMAND);
+        var data=new CompoundTag();
+        data.putInt("Fed",0);
+        bird.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        bird.snapTo(Vec3.atBottomCenterOf(at));
+        bird.getGoalSelector().removeAllGoals(goal->true);
+        for(int i=0;i<=Heron.LOOK_EVERY&&bird.working()==Heron.Work.STAND;i++)bird.aiStep();
+        helper.assertTrue(bird.working()==Heron.Work.STRIKE,"hungry heron found the fish");
+        return bird;
+    }
+
+    @GameTest
+    public void heronOnlyReleasesItsOwnCatch(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var fish=EntityTypes.COD.create(level,EntitySpawnReason.NATURAL);
+        var other=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        try {
+            var bird=strikingHeron(helper,fish);
+            for(int i=0;i<Heron.STRIKE_TICKS;i++)bird.aiStep();
+            helper.assertTrue(fish.getVehicle()==bird,"heron caught wild cod");
+            other.snapTo(fish.position());
+            helper.assertTrue(fish.startRiding(other,true,false),"fish moved into a boat");
+            bird.aiStep();
+            helper.assertTrue(fish.getVehicle()==other&&bird.working()==Heron.Work.STAND,"boat keeps the escaped fish");
+        } finally {fish.discard();other.discard();}
+        helper.succeed();
+    }
+
+    @GameTest
+    public void reloadedHeronReleasesTheSavedFish(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var fish=EntityTypes.COD.create(level,EntitySpawnReason.NATURAL);
+        try {
+            var bird=strikingHeron(helper,fish);
+            for(int i=0;i<Heron.STRIKE_TICKS;i++)bird.aiStep();
+            helper.assertTrue(fish.getVehicle()==bird,"fish held before save");
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            helper.assertTrue(bird.save(out.childrenList("Entities").addChild()),"heron saved");
+            var input=TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult());
+            var loaded=EntityType.loadEntitiesRecursive(input.childrenListOrEmpty("Entities"),level,EntitySpawnReason.LOAD).toList();
+            helper.assertTrue(loaded.size()==2&&loaded.stream().anyMatch(e->e.getUUID().equals(fish.getUUID())
+                    &&e.isAlive()&&!e.isPassenger()),"original catch restored free and alive");
+            helper.assertTrue(loaded.stream().anyMatch(e->e instanceof Heron h&&h.working()==Heron.Work.STAND
+                    &&!h.isVehicle()),"reloaded heron has no catch");
+        } finally {fish.discard();}
+        helper.succeed();
+    }
+
+    @GameTest
+    public void heronDropsItsCatchWhenCalledToTheNest(GameTestHelper helper) {
+        var fish=EntityTypes.COD.create(helper.getLevel(),EntitySpawnReason.NATURAL);
+        try {
+            var bird=strikingHeron(helper,fish);
+            for(int i=0;i<Heron.STRIKE_TICKS;i++)bird.aiStep();
+            helper.assertTrue(fish.getVehicle()==bird,"fish was in the beak");
+            bird.goTo(bird.blockPosition().above(6));
+            helper.assertTrue(bird.working()==Heron.Work.FLY&&fish.isAlive()&&!fish.isPassenger(),"flight released the catch");
+        } finally {fish.discard();}
+        helper.succeed();
+    }
+
+    @GameTest
+    public void heronRespectsNameTagsDuringStrikeAndHold(GameTestHelper helper) {
+        for(int tagAt:new int[]{0,Heron.STRIKE_TICKS,-1}) {
+            var fish=EntityTypes.COD.create(helper.getLevel(),EntitySpawnReason.NATURAL);
+            try {
+                var bird=strikingHeron(helper,fish);
+                float health=fish.getHealth();
+                for(int i=0;i<Heron.STRIKE_TICKS+Heron.HOLD_TICKS+Heron.TURN_TICKS;i++) {
+                    if(i==tagAt)fish.setCustomName(Component.literal("Fin"));
+                    bird.aiStep();
+                    if(bird.working()==Heron.Work.STAND)break;
+                }
+                if(tagAt<0)helper.assertTrue(fish.isRemoved()&&bird.working()==Heron.Work.SWALLOW,"wild cod still eaten");
+                else helper.assertTrue(fish.isAlive()&&!fish.isPassenger()&&fish.getHealth()==health
+                        &&bird.working()==Heron.Work.STAND,"name tag protects cod at tick "+tagAt);
+            } finally {if(!fish.isRemoved())fish.discard();}
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void foxDropsProtectedHaresAndKeepsReplacementTargets(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        var fox=EntityTypes.FOX.create(level,EntitySpawnReason.COMMAND);
+        fox.snapTo(Vec3.atBottomCenterOf(at));
+        var hare=SnowshoeHareContent.SNOWSHOE_HARE.create(level,EntitySpawnReason.NATURAL);
+        hare.snapTo(Vec3.atBottomCenterOf(at.east()));
+        helper.assertTrue(level.addFreshEntity(hare),"wild snowshoe hare");
+        try {
+            var hunt=new HareHuntGoal(fox,()->true);
+            helper.assertTrue(hunt.canUse()&&fox.getTarget()==hare,"fox targeted hare");
+            hunt.start();
+            hare.setCustomName(Component.literal("Flake"));
+            hunt.tick();
+            helper.assertTrue(fox.getTarget()==null&&!hunt.canContinueToUse(),"new name cancels a pending chase");
+            hunt.stop();
+            hare.setCustomName(null);
+            hunt=new HareHuntGoal(fox,()->true);
+            helper.assertTrue(hunt.canUse(),"fresh chase");
+            hunt.start();
+            hunt.stop();
+            helper.assertTrue(fox.getTarget()==null,"stopping a hunt also stops vanilla melee");
+            hunt=new HareHuntGoal(fox,()->true);
+            helper.assertTrue(hunt.canUse(),"fox can hunt again");
+            hunt.start();
+            var replacement=EntityTypes.RABBIT.create(level,EntitySpawnReason.NATURAL);
+            fox.setTarget(replacement);
+            hunt.tick();
+            hunt.stop();
+            hunt.stop();
+            helper.assertTrue(fox.getTarget()==replacement,"cleanup preserves the new target");
+        } finally {hare.discard();}
+        helper.succeed();
+    }
+
+    @GameTest
+    public void snowLeopardSparesNewlyNamedPrey(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        var cat=SnowLeopardContent.SNOW_LEOPARD.create(level,EntitySpawnReason.COMMAND);
+        cat.snapTo(Vec3.atBottomCenterOf(at));
+        var data=new CompoundTag();
+        var mind=new CompoundTag();
+        mind.putFloat("Hunger",1);
+        mind.putFloat("Thirst",0);
+        mind.putFloat("Fatigue",0);
+        data.put("Mind",mind);
+        cat.mind().load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        for(int i=0;i<40;i++) {cat.tickCount++;cat.mind().tick(cat);}
+        var rabbit=EntityTypes.RABBIT.create(level,EntitySpawnReason.NATURAL);
+        rabbit.snapTo(Vec3.atBottomCenterOf(at.east()));
+        helper.assertTrue(level.addFreshEntity(rabbit),"wild rabbit");
+        try {
+            var hunt=new SnowLeopardHunt(cat);
+            helper.assertTrue(hunt.canUse()&&hunt.quarry()==rabbit,"hungry cat chose rabbit");
+            hunt.start();
+            for(int i=0;i<11;i++)hunt.tick();
+            float health=rabbit.getHealth();
+            rabbit.setCustomName(Component.literal("Clover"));
+            hunt.tick();
+            helper.assertTrue(rabbit.getHealth()==health,"tag stops the pending bite");
+            helper.assertFalse(hunt.canContinueToUse(),"no pursuit of named prey");
+            hunt.stop();
+            rabbit.setCustomName(null);
+            hunt=new SnowLeopardHunt(cat);
+            helper.assertTrue(hunt.canUse(),"rabbit is wild again");
+            hunt.start();
+            for(int i=0;i<12;i++)hunt.tick();
+            helper.assertTrue(rabbit.getHealth()<health,"wild prey still bitten");
+            hunt.stop();
+        } finally {rabbit.discard();}
+        helper.succeed();
+    }
+
     private static HermitCrab beginSwap(GameTestHelper helper,BlockPos at) {
         var level=helper.getLevel();
         var crab=ShoreLife.HERMIT_CRAB.create(level,EntitySpawnReason.COMMAND);

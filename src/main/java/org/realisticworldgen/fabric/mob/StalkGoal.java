@@ -57,9 +57,12 @@ public final class StalkGoal extends Goal {
         }
         return best;
     }
+    private boolean validQuarry() {
+        return quarry!=null&&quarry.isAlive()&&quarry.level()==mob.level()&&prey.test(quarry);
+    }
     @Override public boolean canContinueToUse() {
         if(stage==Stage.EAT) return eating<200&&mind.fear()<.6F;
-        return quarry!=null&&quarry.isAlive()&&ran<900&&quarry.distanceTo(mob)<reach*1.6;
+        return validQuarry()&&ran<900&&quarry.distanceTo(mob)<reach*1.6;
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {stage=Stage.STALK;ran=0;rushing=0;losing=0;eating=0;lastGap=quarry.distanceTo(mob);}
@@ -92,6 +95,8 @@ public final class StalkGoal extends Goal {
         rushing++;
         if(ran%5==0) mob.getNavigation().moveTo(quarry,rush);
         if(gap<=mob.getBbWidth()*.6+quarry.getBbWidth()*.6+1.2&&ran%12==0&&mob.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            // The target may have been named, leashed or tamed since the selector checked it.
+            if(!validQuarry()) return;
             mob.doHurtTarget(level,quarry);
             if(!quarry.isAlive()) {stage=Stage.EAT;fell=quarry.position();eating=0;return;}
         }

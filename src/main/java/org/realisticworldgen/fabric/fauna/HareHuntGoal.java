@@ -74,19 +74,26 @@ public final class HareHuntGoal extends Goal {
         return true;
     }
     @Override public boolean canContinueToUse() {
-        return prey!=null&&hunter.getTarget()==prey&&!prey.isRemoved();
+        return prey!=null&&hunter.getTarget()==prey&&!prey.isRemoved()&&prey.level()==hunter.level()
+                &&WildPrey.ok(prey)&&FoodWeb.allowsFor(FoodWeb.id(hunter),prey);
     }
     @Override public void start() {age=0;growing=0;lastGap=hunter.distanceTo(prey);}
     @Override public void tick() {
         if(prey==null) return;
         if(!prey.isAlive()) {finish(true);return;}
+        // Running goals also tick between the selector's continuation checks.
+        if(!canContinueToUse()) {stop();return;}
         age++;
         double gap=hunter.distanceTo(prey);
         growing=Math.max(0,growing+(gap>lastGap+.01?1:-1));
         lastGap=gap;
         if(chaseLost(age,growing)) finish(false);
     }
-    @Override public void stop() {prey=null;}
+    @Override public void stop() {
+        // Vanilla melee follows the fox's target even after this goal has stopped.
+        if(prey!=null&&hunter.getTarget()==prey) hunter.setTarget(null);
+        prey=null;
+    }
     /** CHASE_MAX and GAP_GROWS count tick() calls, and Mob.serverAiStep runs goalSelector.tick() only on alternate game ticks (the other
      *  ticks go through tickRunningGoals(false), which skips goals that do not ask for every tick): without this the chase would last
      *  twice the card's 100 ticks and the gap rule 80. The body is a few arithmetic ops, so every tick stays cheap. */
