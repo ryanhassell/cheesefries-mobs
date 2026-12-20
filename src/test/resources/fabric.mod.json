@@ -30,6 +30,8 @@
     "org.realisticworldgen.fabric.fauna.WildlifeBreedingGameTests",
     "org.realisticworldgen.fabric.fauna.OceanSpawnGameTests",
     "org.realisticworldgen.fabric.fauna.RainMemoryGameTests",
+    "org.realisticworldgen.fabric.OrcaSpyhopGameTests",
+    "org.realisticworldgen.fabric.fauna.ElephantSprayGameTests",
     "org.realisticworldgen.fabric.fauna.SharedStockGameTests"
   ]}
 }
