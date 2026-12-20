@@ -2,8 +2,10 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -21,6 +23,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -44,8 +47,8 @@ import java.util.UUID;
  *
  *  <h2>What it does</h2>
  *  <ul>
- *  <li><b>Males and females</b> ({@link #male}, 60 % of bluegills, decided by the UUID so the client and the save agree and
- *      nothing has to be stored). Females wander as any fish; both sexes {@link SnapPreyGoal snap} at shrimp and the
+ *  <li><b>Males and females</b> ({@link #male}, 60 % of bluegills, decided by the original UUID and retained in buckets).
+ *      Females wander as any fish; both sexes {@link SnapPreyGoal snap} at shrimp and the
  *      smallest minnows.</li>
  *  <li><b>Nests</b> ({@link #nestingSeason}: late spring or summer, by the local year phase; males only): a male takes a nest
  *      spot in water {@link #NEST_DEPTH_MIN} to {@link #NEST_DEPTH_MAX} deep over sand or gravel. Spots lie on a lattice
@@ -95,6 +98,8 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
 
     private static final EntityDataAccessor<Boolean> FANNING=SynchedEntityData.defineId(Bluegill.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> GUARDING=SynchedEntityData.defineId(Bluegill.class,EntityDataSerializers.BOOLEAN);
+    // Release gives a fish a new UUID. Zero keeps the natural roll, 1 and -1 preserve a captured male or female.
+    private static final EntityDataAccessor<Byte> CAPTURED_SEX=SynchedEntityData.defineId(Bluegill.class,EntityDataSerializers.BYTE);
 
     private boolean stocked;
     /** The saved nest spot (the water cell just above the bed), or null. */
@@ -185,8 +190,17 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
         super.defineSynchedData(data);
         data.define(FANNING,false);
         data.define(GUARDING,false);
+        data.define(CAPTURED_SEX,(byte)0);
     }
 
+    @Override public void saveToBucketTag(ItemStack stack) {
+        super.saveToBucketTag(stack);
+        CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->tag.putBoolean("Male",male()));
+    }
+    @Override public void loadFromBucketTag(CompoundTag tag) {
+        super.loadFromBucketTag(tag);
+        tag.getBoolean("Male").ifPresent(male->entityData.set(CAPTURED_SEX,(byte)(male?1:-1)));
+    }
     @Override public ItemStack getBucketItemStack() {return new ItemStack(SmallFaunaContent.BUCKET_OF_BLUEGILL);}
     @Override protected SoundEvent getFlopSound() {return WildlifeSounds.BLUEGILL_FLOP;}
     @Override protected SoundEvent getAmbientSound() {return null;}
@@ -212,12 +226,14 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
     }
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+        if(entityData.get(CAPTURED_SEX)!=0) output.putByte("CapturedSex",entityData.get(CAPTURED_SEX));
         if(nest!=null) {
             output.putInt("NestX",nest.getX());output.putInt("NestY",nest.getY());output.putInt("NestZ",nest.getZ());
         }
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        entityData.set(CAPTURED_SEX,input.getByteOr("CapturedSex",(byte)0));
         int x=input.getIntOr("NestX",Integer.MIN_VALUE);
         nest=x==Integer.MIN_VALUE?null:new BlockPos(x,input.getIntOr("NestY",0),input.getIntOr("NestZ",0));
     }
@@ -228,8 +244,10 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
     public float individual() {return (float)((getUUID().getLeastSignificantBits()>>>8)&0xFF)/255F;}
     /** The look has one colour form. */
     public int variant() {return 0;}
-    /** Whether it is a male (a UUID fact, the same on both sides). */
-    public boolean male() {return maleOf(getUUID());}
+    public boolean male() {
+        byte captured=entityData.get(CAPTURED_SEX);
+        return captured==0?maleOf(getUUID()):captured>0;
+    }
     /** 0..1: how fast it is swimming now (a client estimate from how far it moved last tick). */
     public float swim() {
         double dx=getX()-xo,dz=getZ()-zo;

@@ -1,8 +1,11 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
@@ -38,6 +41,7 @@ public class LickGoal extends Goal {
 
     private final boolean band;
     private MineralLicks.Site shelf;
+    private BighornQueue queue;
     private long visit=Long.MIN_VALUE;
     private int waitLeft,refreshIn;
     private BlockPos lick;
@@ -67,25 +71,42 @@ public class LickGoal extends Goal {
         if(tick>=12000) return Long.MIN_VALUE;
         return Math.floorDiv(time,24000)*2+(tick>=6000?1:0);
     }
+    MineralLicks.Site findShelf() {
+        return MineralLicks.placed(mob.level(),mob.blockPosition(),reach,down,up);
+    }
+    boolean exposed(BlockPos face) {
+        return shelf.exposed(mob.level(),face)&&(!shelf.pile()||mob.level().getFluidState(face).isEmpty());
+    }
+    private boolean interrupted() {
+        if(mob.getTarget()!=null||mob.isInWater())return true;
+        if(!band)return false;
+        return !mob.isAlive()||mob.isBaby()||mob.isPassenger()||mob.isLeashed()||mob.isOnFire()
+                ||mob.hurtTime>0||mob instanceof Animal animal&&animal.isInLove()
+                ||mob instanceof MobBehaviour.Alarmable animal&&animal.alarmed();
+    }
     private boolean visitShelf() {
         var level=mob.level();
         long next=window(level.getDefaultClockTime());
-        if(next==Long.MIN_VALUE||visit==next||mob.isBaby()) return false;
-        shelf=MineralLicks.placed(level,mob.blockPosition(),reach,down,up);
+        if(next==Long.MIN_VALUE||visit==next||!mob.onGround()) return false;
+        shelf=findShelf();
         visit=next;
         if(shelf==null)return false;
         waitLeft=540;
         reserve();
-        return true;
+        if(lick!=null)return true;
+        if(!shelf.active(this::exposed))return false;
+        queue=BighornQueue.reserve(level,shelf,mob.blockPosition(),Spots.Claims.of(level),
+                mob.getUUID(),level.getGameTime(),this::exposed);
+        return queue!=null;
     }
     private void reserve() {
         var level=mob.level();
         lick=shelf.reserve(Spots.Claims.of(level),mob.getUUID(),mob.getRandom(),mob.blockPosition(),
-                level.getGameTime(),p->shelf.exposed(level,p));
+                level.getGameTime(),this::exposed);
     }
     @Override public boolean requiresUpdateEveryTick() {return band;}
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()||mob.getTarget()!=null||mob.isInWater()) return false;
+        if(mob.level().isClientSide()||interrupted()) return false;
         if(band) return visitShelf();
         if(--wantIn>0) return false;
         if(--search>0) return false;
@@ -112,10 +133,12 @@ public class LickGoal extends Goal {
         return true;
     }
     @Override public boolean canContinueToUse() {
-        if(mob.getTarget()!=null||mob.isInWater())return false;
-        if(lick==null)return band&&shelf!=null&&waitLeft>0&&shelf.active(p->shelf.exposed(mob.level(),p));
-        if(!MineralLicks.isFace(mob.level(),lick)) return false;
-        if(band&&(!shelf.exposed(mob.level(),lick)||!shelf.active(p->shelf.exposed(mob.level(),p)))) return false;
+        if(interrupted())return false;
+        if(band&&(shelf==null||!shelf.active(this::exposed)))return false;
+        if(lick==null)return queue!=null&&waitLeft>0&&exposed(queue.face())&&queue.safe(mob.level())
+                &&approach!=null&&approach.state()!=Spots.State.GAVE_UP
+                &&(approach.state()!=Spots.State.ARRIVED||Spots.arrived(mob,queue.target(),.75));
+        if(!(band?exposed(lick):MineralLicks.isFace(mob.level(),lick)))return false;
         return staying>0||approach!=null&&approach.state()==Spots.State.MOVING;
     }
     @Override public void start() {
@@ -123,29 +146,69 @@ public class LickGoal extends Goal {
         refreshIn=0;
         if(lick==null) {
             mob.getNavigation().stop();
+            if(queue!=null)approach=Spots.approach(mob,queue.target(),speed);
             return;
         }
         var env=new Spots.LevelEnv(mob.level());
         // The shelf's edge can drop several blocks. Approach the reserved top itself.
-        var stand=band?net.minecraft.world.phys.Vec3.atBottomCenterOf(lick.above())
+        var stand=band?Vec3.atBottomCenterOf(shelf.pile()?lick:lick.above())
                 :LooseSpots.standAt(env,lick,mob.getRandom());
         approach=Spots.approach(mob,stand,speed);
     }
     @Override public void stop() {
+        releaseQueue();
         if(lick!=null) Spots.Claims.of(mob.level()).release(lick,LooseSpots.LICK,mob.getUUID());
         lick=null;staying=0;approach=null;shelf=null;
         wantIn=WANT_EVERY+mob.getRandom().nextInt(WANT_SPREAD);
         licking.accept(false);
         mob.getNavigation().stop();
     }
-    @Override public void tick() {
-        if(lick==null) {
-            if(!band||shelf==null)return;
-            if(--waitLeft%10!=0)return;
+    private void releaseQueue() {
+        if(queue==null)return;
+        queue.release(Spots.Claims.of(mob.level()),mob.getUUID());
+        queue=null;
+    }
+    private void waitOnLedge() {
+        if(queue==null)return;
+        if(--waitLeft<=0) {stop();return;}
+        if(waitLeft%10==0) {
+            var level=mob.level();
+            if(!Spots.Claims.of(level).refresh(queue.feet(),BighornQueue.WAIT,mob.getUUID(),level.getGameTime())) {
+                stop();
+                return;
+            }
             reserve();
-            if(lick==null)return;
-            start();
+            if(lick!=null) {
+                releaseQueue();
+                mob.getNavigation().stop();
+                start();
+                return;
+            }
         }
+        if(approach.tick()==Spots.State.ARRIVED) {
+            var face=queue.face();
+            mob.getLookControl().setLookAt(face.getX()+.5,face.getY()+.5,face.getZ()+.5);
+        }
+    }
+    private boolean withinReach() {
+        if(!band)return mob.position().distanceToSqr(lick.getX()+.5,lick.getY()+.5,lick.getZ()+.5)<=AT*AT;
+        double dy=mob.getY()-lick.getY(),dx=lick.getX()+.5-mob.getX(),dz=lick.getZ()+.5-mob.getZ();
+        if(!mob.onGround())return false;
+        if(shelf.pile()) {
+            // Reach the layer itself so feet and muzzle sample the same surface.
+            if(!mob.blockPosition().equals(lick))return false;
+        } else if(Math.abs(dy-1)>.05||dx*dx+dz*dz>.85*.85)return false;
+        // Turn the shoulders toward the face while the muzzle lowers.
+        if(dx*dx+dz*dz>.04) {
+            float yaw=(float)(Mth.atan2(dz,dx)*Mth.RAD_TO_DEG)-90;
+            mob.setYRot(Mth.approachDegrees(mob.getYRot(),yaw,20));
+            mob.setYBodyRot(mob.getYRot());
+        }
+        return true;
+    }
+    @Override public void tick() {
+        if(band&&interrupted()) {stop();return;}
+        if(lick==null) {waitOnLedge();return;}
         mob.getLookControl().setLookAt(lick.getX()+.5,lick.getY()+.5,lick.getZ()+.5);
         if(--refreshIn<=0) {
             refreshIn=10;
@@ -154,15 +217,14 @@ public class LickGoal extends Goal {
                 return;
             }
         }
-        if(staying==0&&approach!=null&&approach.state()==Spots.State.MOVING) approach.tick();
-        if(mob.position().distanceToSqr(lick.getX()+.5,lick.getY()+.5,lick.getZ()+.5)>AT*AT) {
+        if(!band&&staying==0&&approach!=null&&approach.state()==Spots.State.MOVING)approach.tick();
+        if(!withinReach()) {
             if(staying>0) {
                 if(band) {
-                    staying=0;
                     licking.accept(false);
-                    approach=Spots.approach(mob,net.minecraft.world.phys.Vec3.atBottomCenterOf(lick.above()),speed);
+                    start();
                 } else stop();
-            }
+            } else if(band)approach.tick();
             return;
         }
         mob.getNavigation().stop();

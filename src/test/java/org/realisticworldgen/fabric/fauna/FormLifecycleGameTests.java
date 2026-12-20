@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric.fauna;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
@@ -725,6 +726,39 @@ public class FormLifecycleGameTests {
         helper.assertTrue(restored.hasCustomName()&&restored.getCustomName().getString().equals("Pip")
                 &&restored.getHealth()==health,"released canary survives a save/load");
         released.discard();
+    }
+
+    @GameTest
+    public void bucketsDoNotRefillHagfishSlimeOrEraseMeals(GameTestHelper helper) {
+        var level=helper.getLevel();
+        long now=level.getGameTime();
+        var fish=HagfishContent.HAGFISH.create(level,EntitySpawnReason.COMMAND);
+        fish.setHealth(3F);
+        fish.setNoAi(true);
+        // Start with a saved strike so the fixture does not drop loot into neighbouring tests.
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(fish.save(out),"hagfish saved");
+        var saved=out.buildResult();
+        saved.putLong("SlimedAt",now);
+        saved.putLong("SlimeReadyAt",now+HagfishRules.SLIME_COOLDOWN);
+        saved.putInt("Meals",HagfishRules.MEALS-1);
+        fish.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved));
+        for(int trip=0;trip<2;trip++) {
+            var bucket=fish.getBucketItemStack();
+            fish.saveToBucketTag(bucket);
+            fish=HagfishContent.HAGFISH.create(level,EntitySpawnReason.BUCKET);
+            fish.loadFromBucketTag(bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+            fish.setFromBucket(true);
+            helper.assertTrue(fish.isNoAi()&&fish.getHealth()==3F,"vanilla bucket data");
+            var strike=Hagfish.strike(fish.slime(),fish.slimedAt(),now+1,true,1F);
+            helper.assertTrue(!strike.burst()&&strike.damage()==.5F,"no second reward and coating intact");
+            if(trip==0) fish.meals().eat(now);
+            helper.assertFalse(fish.hungry(),"last bite and satiety persist");
+        }
+        long ready=now+HagfishRules.SLIME_COOLDOWN;
+        helper.assertFalse(fish.slime().ready(ready-1),"still regrowing");
+        helper.assertTrue(Hagfish.strike(fish.slime(),fish.slimedAt(),ready,true,1F).burst(),"original deadline");
+        helper.succeed();
     }
 
     @GameTest public void bucketedGhostCrayfishAwardsItsOwnForm(GameTestHelper helper) { bucketSighting(helper,false); }

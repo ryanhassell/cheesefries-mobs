@@ -59,6 +59,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | On an exposed riverbank | Macaws seek out clay. Where laterite is available, they can scrape it if they find no suitable clay. |
 | During a salmon run with World Generator | A hungry adult heron can wade toward repeated leaps and face the fish from a shallow spot. |
 | At an iron-rich pool | A rust-stained bearded vulture can crouch for a three-second mineral bath on a clear bank. Try watching quietly from a distance. |
+| Over sand or gravel at night | A sturgeon sweeps its whiskers over the bottom twice. Look for small puffs of sediment. |
+| Near a salt lick | Bighorn sheep wait beside an occupied lick and step up as it becomes free. |
 | During a rain shower | A pebble toad pulses its throat three times during its call. On planet terrain it also calls when low fog surrounds it. |
 | Above open water | A flying fish rises, spreads its fins and skims the water. Look for a small splash when the tail kicks. |
 | Beside exposed salt | Calm adult saiga can pause on a migration to lick halite or a shallow pile of dry salt. The salt stays in place. |

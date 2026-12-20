@@ -53,8 +53,10 @@ public final class WildlifeJournal {
         } else record(level,player,COMMON,path+"."+form);
     }
 
-    // Ant trails are visible, but intentionally cannot be attacked or picked up.
     static boolean observable(Entity entity) {
+        // BadgerRenderState hides the body at 99% while its hitbox remains at the sett mouth.
+        if(entity instanceof Badger badger&&badger.burrowed()>=.99F) return false;
+        // Ant trails are visible, but intentionally cannot be attacked or picked up.
         return entity.isAlive()&&(entity.isPickable()||entity instanceof AntTrail trail&&!trail.leaving());
     }
 

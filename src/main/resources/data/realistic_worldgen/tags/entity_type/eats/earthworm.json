@@ -6,6 +6,7 @@
     "realistic_worldgen:duck",
     "realistic_worldgen:garter_snake",
     "realistic_worldgen:hedgehog",
+    "realistic_worldgen:newt",
     "realistic_worldgen:robin",
     "realistic_worldgen:raccoon",
     {"id": "realistic_worldgen:meerkat", "required": false}

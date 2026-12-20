@@ -2,6 +2,8 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -139,11 +141,48 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
         @Override public void stop() {inner.stop();}
         @Override public void tick() {inner.tick();}
     }
-    /** The night bed swim: vanilla's random swim, by night and not in the run or a breach. */
+    /** MF-B17. Between ordinary night swims, feel along a patch of loose bed with the barbels.
+     *  Same MOVE slot as before. A real prey strike, run or breach can always preempt it. */
     private final class NightSwim extends RandomSwimmingGoal {
-        NightSwim() {super(Sturgeon.this,.8D,60);}
-        @Override public boolean canUse() {return night()&&!running()&&breachPhase==0&&super.canUse();}
-        @Override public boolean canContinueToUse() {return night()&&!running()&&super.canContinueToUse();}
+        private final SnapPreyGoal hunt;
+        private final SturgeonSift sift=new SturgeonSift();
+
+        NightSwim(SnapPreyGoal hunt) {super(Sturgeon.this,.8D,60);this.hunt=hunt;}
+
+        private boolean calm() {
+            return isAlive()&&isInWater()&&!isNoAi()&&!isVehicle()&&!isPassenger()&&!isLeashed()
+                    &&getTarget()==null&&!horizontalCollision
+                    &&SturgeonSift.unhurried(fleeing(),hurtTime,mind().fear(),hunt.cooldownLeft());
+        }
+        @Override public boolean canUse() {
+            if(!night()||running()||breachPhase!=0) return false;
+            if(sift.due(tickCount)&&calm()&&sift.begin(level(),getBoundingBox(),getDeltaMovement(),getYRot(),
+                    scale(),tickCount,individual())) return true;
+            return super.canUse();
+        }
+        @Override public boolean canContinueToUse() {
+            return night()&&!running()&&breachPhase==0&&(sift.active()?calm():super.canContinueToUse());
+        }
+        @Override public boolean requiresUpdateEveryTick() {return sift.active()||super.requiresUpdateEveryTick();}
+        @Override public void start() {
+            if(sift.active()) getNavigation().stop();
+            else super.start();
+        }
+        @Override public void tick() {
+            if(!sift.active()) {super.tick();return;}
+            if(!canContinueToUse()) {sift.stop();return;}
+            var step=sift.step(level(),getBoundingBox(),getDeltaMovement(),scale(),tickCount);
+            if(step==null) return;
+            setYRot(step.yaw());
+            yBodyRot=yHeadRot=step.yaw();
+            setDeltaMovement(step.velocity());
+            if(step.bed()!=null&&level() instanceof ServerLevel server) {
+                var at=step.sip();
+                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,step.bed()),
+                        at.x,at.y,at.z,2,.035,.015,.035,.012);
+            }
+        }
+        @Override public void stop() {sift.stop();super.stop();}
     }
 
     boolean night() {return SturgeonRules.night(level().getDefaultClockTime());}
@@ -154,10 +193,11 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
         goalSelector.addGoal(1,new Gated(new BreachGoal(this,SturgeonRules.breach(),this::onBreach),()->!running()));
         goalSelector.addGoal(1,new Gated(new BreachGoal(this,SturgeonRules.breachInRun(),this::onBreach),this::running));
         goalSelector.addGoal(2,new SturgeonRunGoal(this,run(),this::fleeing,share->{}));
-        goalSelector.addGoal(3,new SnapPreyGoal(this,e->night()&&WildPrey.ok(e),SturgeonRules.SNAP_REACH,
-                SturgeonRules.FEED_MIN,SturgeonRules.FEED_MAX,BOTTOM_ONLY));
+        var hunt=new SnapPreyGoal(this,e->night()&&WildPrey.ok(e),SturgeonRules.SNAP_REACH,
+                SturgeonRules.FEED_MIN,SturgeonRules.FEED_MAX,BOTTOM_ONLY);
+        goalSelector.addGoal(3,hunt);
         goalSelector.addGoal(4,new LurkGoal(this,SturgeonRules.dayHold(),this::deepCell,this::holdsNow));
-        goalSelector.addGoal(5,new NightSwim());
+        goalSelector.addGoal(5,new NightSwim(hunt));
     }
     /** Its goals (a test counts them). */
     java.util.Set<WrappedGoal> goals() {return goalSelector.getAvailableGoals();}

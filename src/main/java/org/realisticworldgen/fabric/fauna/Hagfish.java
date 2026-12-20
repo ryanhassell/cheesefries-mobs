@@ -2,7 +2,9 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,6 +22,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -322,6 +325,27 @@ public final class Hagfish extends AbstractFish implements Mind.Holder,SmallFaun
     @Override protected SoundEvent getHurtSound(DamageSource source) {return WildlifeSounds.HAGFISH_HURT;}
     @Override protected SoundEvent getDeathSound() {return WildlifeSounds.HAGFISH_DEATH;}
     @Override public ItemStack getBucketItemStack() {return new ItemStack(HagfishContent.BUCKET_OF_HAGFISH);}
+
+    // Keep the same game-time deadlines as an unloaded fish. A bucket must neither refill nor restart the slime reward.
+    @Override public void saveToBucketTag(ItemStack stack) {
+        super.saveToBucketTag(stack);
+        CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->{
+            tag.putLong("SlimeReadyAt",burst.readyAt());
+            tag.putLong("SlimedAt",slimedAt);
+            tag.putInt("Meals",meals.count());
+            tag.putLong("SatedUntil",meals.satedUntil());
+        });
+    }
+    @Override public void loadFromBucketTag(CompoundTag tag) {
+        super.loadFromBucketTag(tag);
+        long now=level().getGameTime();
+        long last=tag.getLongOr("SlimedAt",Long.MIN_VALUE);
+        // A future strike time would leave a fish stuck tying its knot.
+        slimedAt=last>=0&&last<=now?last:Long.MIN_VALUE;
+        burst.restore(Math.min(tag.getLongOr("SlimeReadyAt",Long.MIN_VALUE),now+HagfishRules.SLIME_COOLDOWN));
+        meals.restore(Math.clamp(tag.getIntOr("Meals",0),0,HagfishRules.MEALS-1),
+                Math.min(tag.getLongOr("SatedUntil",Long.MIN_VALUE),now+HagfishRules.SATED_FOR));
+    }
 
     /** The stock counts the occupied bed cell toward the minimum depth. Use the same depth on vanilla terrain. */
     @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {

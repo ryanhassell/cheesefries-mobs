@@ -513,13 +513,13 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     /** The meal itself, with the worm test and the roll passed in (a test passes a stub). True when one was taken. The prey
      *  decides ({@link MobBehaviour.Prey#takeableBy}); an adult takes none. */
     public boolean eatWorm(Predicate<Entity> isWorm,float roll) {
-        if(!mayEatWorm(stage(),!isInWater(),0,roll)) return false;
+        if(!isAlive()||isPassenger()||!mayEatWorm(stage(),!isInWater(),0,roll)) return false;
         Entity best=null;double closest=Double.MAX_VALUE;
         for(var e:level().getEntities(this,getBoundingBox().inflate(WORM_REACH),
-                e->e.isAlive()&&e instanceof MobBehaviour.Prey&&isWorm.test(e))) {
-            if(!((MobBehaviour.Prey)e).takeableBy(this)) continue;
+                e->e.isAlive()&&!e.isPassenger()&&e instanceof MobBehaviour.Prey&&isWorm.test(e))) {
             double d=e.distanceToSqr(this);
-            if(d<closest) {closest=d;best=e;}
+            if(d>WORM_REACH*WORM_REACH||d>=closest||!level().hasChunkAt(e.blockPosition())) continue;
+            if(((MobBehaviour.Prey)e).takeableBy(this)&&hasLineOfSight(e)) {closest=d;best=e;}
         }
         if(best==null) return false;
         FoodWeb.ate(this,best);

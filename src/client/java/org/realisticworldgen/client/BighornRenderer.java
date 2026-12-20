@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Bighorn;
 
@@ -28,7 +29,7 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
 
     public static final class State extends LivingEntityRenderState {
         public float phase,lick,rear,struck;
-        public boolean ram;
+        public boolean ram,layered;
         public CliffGrazer.Work work=CliffGrazer.Work.STAND;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -46,6 +47,7 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
         s.work=e.working();
         s.ram=e.male()&&!e.isBaby();
         s.lick=Mth.lerp(partial,e.lickO,e.lick);
+        s.layered=s.lick>0&&e.getInBlockState().getBlock() instanceof SnowLayerBlock;
         s.rear=Mth.lerp(partial,e.rearO,e.rear);
         s.struck=Math.max(e.struck,e.struckO);
     }
@@ -107,6 +109,7 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
             float t=s.ageInTicks+41*s.phase;
             float step=Mth.sin(.68F*s.walkAnimationPos)*Math.min(1,s.walkAnimationSpeed*1.55F);
             float lick=s.lick, rear=s.rear;
+            step*=1-lick;
             float brace=s.work==CliffGrazer.Work.CHARGE?1:0;
             float climb=s.work==CliffGrazer.Work.CLIMB?1:0;
             float breath=Mth.sin(.106F*t);
@@ -131,7 +134,9 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
             angle(ear_l,0,14,19+12*flick);
             angle(ear_r,0,-14,-19);
             angle(body,11*rear-4*brace+1.25F*step,0,1.5F*step);
-            body.y+=1.1F*lick-1.05F*rear;
+            // A salt pile uses snow's shape. Its visible top is one eighth above the collision plane.
+            float dip=(s.layered?.45F:2.45F)*lick;
+            body.y+=dip-1.05F*rear;
             angle(neck,-2-64*lick+10*rear-23*brace+breath+4*climb,0,0);
             angle(head,-9-18*lick-19*brace+16*s.struck+2*step+lick*2*Mth.sin(.39F*t),
                     Math.clamp(s.yRot,-25,25)*(1-lick)*(1-brace),3*s.struck);
@@ -140,7 +145,19 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
             angle(front_r,-(24+7*climb)*step-26*rear-13*lick,0,0);
             angle(back_l,-22*step-11*rear+8*lick,0,0);
             angle(back_r,22*step-11*rear-8*lick,0,0);
+            if(lick>0) {
+                // The shoulders sink between the legs. Keep the braced hooves on the ledge.
+                float front=dip+braceDrop(13*lick),back=dip+braceDrop(8*lick);
+                front_l.y-=front;
+                front_r.y-=front;
+                back_l.y-=back;
+                back_r.y-=back;
+            }
             angle(tail,-16-32*flick,7*step,0);
+        }
+        private static float braceDrop(float degrees) {
+            float a=degrees*Mth.DEG_TO_RAD;
+            return 8.6F*(Mth.cos(a)-1)+1.5F*Mth.sin(a);
         }
     }
 }

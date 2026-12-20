@@ -76,9 +76,8 @@ public final class HippoWarnGoal extends Goal {
          *  which it connects. */
         public Step tick(boolean warranted,boolean peaceful,double fromStart,double toTarget,double reach) {
             if(done) return Step.STOP;
-            if(charge&&peaceful) return stop();
+            if(!warranted||charge&&peaceful) return stop();
             if(!rushing) {
-                if(!warranted) return stop();
                 tell.tick();
                 if(tell.ready()) {
                     if(!charge) return stop();         // the yawn is over: nothing was struck
@@ -121,7 +120,7 @@ public final class HippoWarnGoal extends Goal {
         var level=(ServerLevel)hippo.level();
         // The charge: only the answer to a hit.
         var by=hippo.getLastHurtByMob();
-        if(cooldown==0&&!peaceful()&&GuardTarget.present(hippo,by)
+        if(cooldown==0&&!peaceful()&&GuardTarget.present(hippo,by)&&level.hasChunkAt(by.blockPosition())
                 &&revenge(hippo.tickCount-hippo.getLastHurtByMobTimestamp(),hippo.distanceTo(by))) {
             target=by;
             round=new Round(true);
@@ -140,7 +139,8 @@ public final class HippoWarnGoal extends Goal {
         return false;
     }
     @Override public boolean canContinueToUse() {
-        return round!=null&&!round.done()&&(!round.isCharge()||!peaceful())&&GuardTarget.present(hippo,target);
+        return round!=null&&!round.done()&&GuardTarget.present(hippo,target)&&hippo.level().hasChunkAt(target.blockPosition())
+                &&(!round.isCharge()||!peaceful()&&target==hippo.getLastHurtByMob());
     }
 
     @Override public void start() {
@@ -165,13 +165,15 @@ public final class HippoWarnGoal extends Goal {
         boolean warranted=round.isCharge()?revenge(hippo.tickCount-hippo.getLastHurtByMobTimestamp(),hippo.distanceTo(target))
                 :warns(hippo.isInWater(),hippo.distanceTo(target));
         var step=round.tick(warranted,peaceful(),fromStart,hippo.distanceTo(target),reach);
+        if(step==Step.STOP) {stop();return;}
         hippo.getLookControl().setLookAt(target,30,30);
         switch(step) {
             case TELL->{hippo.getNavigation().stop();hippo.setCharging(false);}
             case RUSH->{hippo.setCharging(true);hippo.getNavigation().moveTo(target,1.6);}
             case STRIKE->{
                 hippo.setCharging(false);
-                hippo.doHurtTarget((ServerLevel)hippo.level(),target);
+                hippo.getNavigation().stop();
+                if(hippo.hasLineOfSight(target)) hippo.doHurtTarget((ServerLevel)hippo.level(),target);
             }
             default->{}
         }

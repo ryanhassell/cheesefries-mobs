@@ -213,6 +213,7 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
     /** A cell a frog can sit in: free to be in (no collision, no fluid) over a floor ({@link #floor}), or with leaf litter in it over
      *  any firm floor. The cell is the one its feet are in; a leaf block's top is the cell above the leaf block. */
     public static boolean standable(LevelReader level,BlockPos cell) {
+        if(!level.hasChunkAt(cell)) return false;
         var state=level.getBlockState(cell);
         if(!level.getFluidState(cell).isEmpty()) return false;
         boolean litter=state.is(Blocks.LEAF_LITTER);
@@ -292,8 +293,9 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
         threatAt=level().getGameTime();
     }
     public Entity threat() {
-        if(threat==null||!threat.isAlive()) return null;
-        return level().getGameTime()-threatAt<=THREAT_MEMORY?threat:null;
+        if(threat!=null&&(!threat.isAlive()||threat.level()!=level()||threat instanceof Player p&&p.isSpectator()
+                ||level().getGameTime()-threatAt>THREAT_MEMORY)) threat=null;
+        return threat;
     }
     private Entity sense() {
         var found=MobBehaviour.nearest(this,FRIGHT,THREATS);
@@ -332,7 +334,7 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
      *  the heading is tried first, then {@code +-35} and {@code +-70} degrees (the side chosen at random), and the first that has a
      *  place to land is taken. Returns whether it hopped. */
     public boolean hopAlong(double heading,double length) {
-        if(!onGround()||hopCool>0||isInWater()) return false;
+        if(!isAlive()||isPassenger()||!onGround()||hopCool>0||isInWater()) return false;
         double side=random.nextBoolean()?1:-1;
         double[] offsets={0,.61*side,-.61*side,1.22*side,-1.22*side};
         for(double off:offsets) {
@@ -395,7 +397,7 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
         private int left;
         public HopAwayGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean canUse() {return !isPassenger()&&threat()!=null;}
-        @Override public boolean canContinueToUse() {return left>0&&threat()!=null;}
+        @Override public boolean canContinueToUse() {return left>0&&canUse();}
         @Override public void start() {left=FLEE_TICKS;fleeing=true;}
         @Override public void tick() {
             left--;

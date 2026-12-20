@@ -84,7 +84,7 @@ public final class GlassFrog extends Animal {
         private Vec3 hold;
         Clutch() {setFlags(EnumSet.of(Flag.LOOK,Flag.MOVE,Flag.JUMP));}
         private boolean free() {
-            return getAge()==0&&!isPassenger()&&!isLeashed()&&hurtTime==0;
+            return isAlive()&&getAge()==0&&!isPassenger()&&!isLeashed()&&hurtTime==0;
         }
         private boolean safe(BlockPos above) {
             if(!level().hasChunkAt(above)||!level().getBlockState(above).is(BlockTags.LEAVES))return false;
@@ -99,6 +99,10 @@ public final class GlassFrog extends Animal {
             return level().getEntitiesOfClass(GlassFrog.class,getBoundingBox().inflate(12,8,12),
                     f->f!=GlassFrog.this&&f.isAlive()).size()<5;
         }
+        private boolean occupied(BlockPos site) {
+            return !level().getEntitiesOfClass(GlassFrog.class,new net.minecraft.world.phys.AABB(site).inflate(1.5),
+                    f->f!=GlassFrog.this&&f.isAlive()&&f.guarding()).isEmpty();
+        }
         @Override public boolean canUse() {
             if(!free()||tickCount<next)return false;
             next=tickCount+61;
@@ -106,8 +110,7 @@ public final class GlassFrog extends Animal {
             for(var p:BlockPos.withinManhattan(blockPosition().above(2),6)) {
                 if(p.getY()<=getY()||p.getY()>getY()+5||!safe(p))continue;
                 var dest=Vec3.atBottomCenterOf(p).add(0,-.29,0);
-                if(!level().getEntitiesOfClass(GlassFrog.class,new net.minecraft.world.phys.AABB(p).inflate(1.5),
-                        f->f!=GlassFrog.this&&f.guarding()).isEmpty())continue;
+                if(occupied(p))continue;
                 leaf=p.immutable();
                 hold=dest;
                 return true;
@@ -116,12 +119,17 @@ public final class GlassFrog extends Animal {
         }
         @Override public void start() {age=approach=0;}
         @Override public boolean requiresUpdateEveryTick() {return true;}
-        @Override public boolean canContinueToUse() {return free()&&age<148&&approach<37&&safe(leaf);}
+        @Override public boolean canContinueToUse() {
+            return hold!=null&&free()&&age<148&&approach<37&&hold.distanceToSqr(position())<=12*12&&safe(leaf);
+        }
         @Override public void stop() {
             entityData.set(CLUTCH,false);
+            leaf=null;hold=null;
             next=tickCount+96;
         }
         @Override public void tick() {
+            // The hatch tick can run between selector checks.
+            if(!canContinueToUse()) {stop();return;}
             Vec3 delta=hold.subtract(position());
             if(delta.lengthSqr()>.012) {
                 if(guarding()&&delta.lengthSqr()>.25) {
@@ -137,6 +145,8 @@ public final class GlassFrog extends Animal {
                 setDeltaMovement(step);
                 return;
             }
+            // Two adults can have chosen the same free leaf while both were still approaching.
+            if(age==0&&occupied(leaf)) {stop();return;}
             setDeltaMovement(delta);
             if(++age==1) {
                 entityData.set(CLUTCH,true);

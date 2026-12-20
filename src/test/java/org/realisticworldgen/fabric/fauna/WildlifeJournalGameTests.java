@@ -160,6 +160,41 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void hiddenSettDoesNotMaskARareSighting(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var watcher=helper.makeMockServerPlayerInLevel();
+        var from=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,2,1)));
+        watcher.snapTo(from,0,0);
+        watcher.setYHeadRot(0);
+        var badger=BadgerContent.BADGER.create(level,EntitySpawnReason.COMMAND);
+        var pika=PikaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        pika.setUUID(new UUID(813,1000));
+        badger.snapTo(from.add(0,watcher.getEyeHeight()-.2,1.5));
+        pika.snapTo(from.add(0,watcher.getEyeHeight()-.2,3));
+        try {
+            helper.assertTrue(level.addFreshEntity(badger)&&level.addFreshEntity(pika),"both animals present");
+            var registry=level.getServer().getAdvancements();
+            var data=watcher.getAdvancements();
+            var common=data.getOrStartProgress(registry.get(id("wildlife/field_guide"))).getCriterion("badger.base");
+            var rare=data.getOrStartProgress(registry.get(id("wildlife/rare_sightings"))).getCriterion("american_pika");
+            badger.setBurrowing(1F);
+            helper.assertTrue(badger.isPickable()&&pika.black(),"normal hitbox and rare coat");
+            WildlifeJournal.observe(level,watcher);
+            helper.assertTrue(rare.isDone()&&!common.isDone(),"only the visible pika counts");
+            badger.setBurrowing(.99F);
+            WildlifeJournal.observe(level,watcher);
+            helper.assertFalse(common.isDone(),"still hidden at renderer cutoff");
+            badger.setBurrowing(.98F);
+            WildlifeJournal.observe(level,watcher);
+            helper.assertTrue(common.isDone(),"emerging animal counts");
+        } finally {
+            pika.discard();
+            badger.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void lookingThroughAWallDoesNotCount(GameTestHelper helper) {
         var level=helper.getLevel();
         var registry=level.getServer().getAdvancements();

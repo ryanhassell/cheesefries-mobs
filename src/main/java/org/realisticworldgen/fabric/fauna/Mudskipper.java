@@ -81,6 +81,8 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Mudskipper.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> MOIST=SynchedEntityData.defineId(Mudskipper.class,EntityDataSerializers.BYTE);
+    // Release gives a fish a new UUID. Zero keeps the natural roll, 1 and -1 preserve a captured male or female.
+    private static final EntityDataAccessor<Byte> CAPTURED_SEX=SynchedEntityData.defineId(Mudskipper.class,EntityDataSerializers.BYTE);
 
     // ---------------------------------------------------------------- the numbers of section 2.11
     public static final double MAX_HEALTH=3,MOVEMENT_SPEED=.20;
@@ -260,6 +262,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
         super.defineSynchedData(data);
         data.define(WORK,(byte)Work.IDLE.ordinal());
         data.define(MOIST,(byte)100);
+        data.define(CAPTURED_SEX,(byte)0);
     }
 
     public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
@@ -446,10 +449,14 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     }
     @Override public void saveToBucketTag(ItemStack stack) {
         Bucketable.saveDefaultDataToBucketTag(this,stack);
-        CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->tag.putFloat("Moist",moist));
+        CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->{
+            tag.putFloat("Moist",moist);
+            tag.putBoolean("Male",male());
+        });
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
         Bucketable.loadDefaultDataFromBucketTag(this,tag);
+        tag.getBoolean("Male").ifPresent(male->entityData.set(CAPTURED_SEX,(byte)(male?1:-1)));
         moist=Math.clamp(tag.getFloatOr("Moist",1F),0F,1F);
     }
     @Override public ItemStack getBucketItemStack() {return new ItemStack(SmallFaunaContent.BUCKET_OF_MUDSKIPPER);}
@@ -470,8 +477,11 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
 
     /** A stable 0..1 from the UUID, for asymmetry. */
     public float individual() {return (float)((getUUID().getLeastSignificantBits()>>>8)&0xFF)/255F;}
-    /** Males are the ones that raise the tall dorsal and leap: half of them, by the UUID. */
-    public boolean male() {return (getUUID().getLeastSignificantBits()&1L)==0L;}
+    /** Males raise the tall dorsal and leap. Half are male by their original UUID. */
+    public boolean male() {
+        byte captured=entityData.get(CAPTURED_SEX);
+        return captured==0?(getUUID().getLeastSignificantBits()&1L)==0L:captured>0;
+    }
     public boolean inWater() {return isInWater();}
     public int variant() {return 0;}
     /** 0..1: how fast it is moving now (a client estimate from how far it moved last tick). */
@@ -557,12 +567,14 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     @Override protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("FromBucket",fromBucket);
+        if(entityData.get(CAPTURED_SEX)!=0) output.putByte("CapturedSex",entityData.get(CAPTURED_SEX));
         output.putFloat("Moist",moist);
         mind().save(output);
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         fromBucket=input.getBooleanOr("FromBucket",false);
+        entityData.set(CAPTURED_SEX,input.getByteOr("CapturedSex",(byte)0));
         moist=Math.clamp(input.getFloatOr("Moist",1F),0F,1F);
         mind().load(input);
     }

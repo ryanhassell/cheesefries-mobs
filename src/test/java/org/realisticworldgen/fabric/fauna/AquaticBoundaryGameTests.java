@@ -2,8 +2,13 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -12,13 +17,53 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import org.realisticworldgen.fabric.mob.BedRefugeGoal;
 import org.realisticworldgen.fabric.mob.DabbleGoal;
 import org.realisticworldgen.fabric.DeepFloorLife;
 import org.realisticworldgen.fabric.mob.GatherGoal;
 import java.util.ArrayList;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 public class AquaticBoundaryGameTests {
+    @GameTest
+    public void bucketedFishKeepNestingAndDisplaySex(GameTestHelper helper) {
+        checkBucketSex(helper,SmallFaunaContent.BLUEGILL,Bluegill::male);
+        checkBucketSex(helper,SmallFaunaContent.MUDSKIPPER,Mudskipper::male);
+        helper.succeed();
+    }
+
+    private static <T extends Mob & Bucketable> void checkBucketSex(GameTestHelper helper,EntityType<T> type,Predicate<T> male) {
+        var level=helper.getLevel();
+        // Force opposite UUID rolls for both species, without adding either entity to the level.
+        var first=new UUID(1,0);
+        var second=new UUID(2,(60L<<8)|1L);
+        for(boolean original:new boolean[]{true,false}) {
+            var fish=type.create(level,EntitySpawnReason.COMMAND);
+            fish.setUUID(original?first:second);
+            var name=Component.literal("Pebble");
+            fish.setCustomName(name);
+            var stack=fish.getBucketItemStack();
+            fish.saveToBucketTag(stack);
+            var released=type.create(level,EntitySpawnReason.BUCKET);
+            var fresh=original?second:first;
+            released.setUUID(fresh);
+            helper.assertTrue(male.test(fish)==original&&male.test(released)!=original,"opposite natural rolls");
+            EntityType.createDefaultStackConfig(level,stack,null).apply(released);
+            released.loadFromBucketTag(stack.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+            released.setFromBucket(true);
+            helper.assertTrue(released.getUUID().equals(fresh)&&name.equals(released.getCustomName()),"fresh UUID and same name");
+            helper.assertTrue(male.test(released)==original,"retained sex after release "+type);
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            released.saveWithoutId(out);
+            var copy=type.create(level,EntitySpawnReason.LOAD);
+            copy.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+            helper.assertTrue(copy.getUUID().equals(fresh)&&male.test(copy)==original,"retained sex after reload "+type);
+        }
+    }
+
     private static Goal goal(Mob mob,String name) {
         return mob.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
                 .filter(g->g.getClass().getSimpleName().equals(name)).findFirst().orElseThrow();

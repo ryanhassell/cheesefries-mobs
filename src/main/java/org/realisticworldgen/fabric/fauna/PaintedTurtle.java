@@ -246,17 +246,24 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         BlockPos best=null;double closest=Double.MAX_VALUE;
         for(int dx=-SLIDE_REACH;dx<=SLIDE_REACH;dx++) for(int dz=-SLIDE_REACH;dz<=SLIDE_REACH;dz++) for(int dy=-4;dy<=1;dy++) {
             cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-            if(!level.getFluidState(cursor).is(FluidTags.WATER)) continue;
+            if(dy==-4&&!level.hasChunkAt(cursor)) break;
             double flat=dx*dx+dz*dz;
             double d=flat+Math.abs(dy)*.25;
-            if(d>=closest) continue;
-            // Open to the air: the first block over the water's column is nothing solid (not the water under the log).
-            var up=cursor.mutable();
-            for(int i=0;i<24&&level.getFluidState(up.move(0,1,0)).is(FluidTags.WATER);i++) {}
-            if(!level.getBlockState(up).getCollisionShape(level,up).isEmpty()) continue;
+            if(d>=closest||!openColumn(level,cursor)) continue;
             closest=d;best=cursor.immutable();
         }
         return best;
+    }
+    /** Caller has checked the chunk. Waterlogged solids can block the entry or the route to the surface. */
+    private static boolean openColumn(LevelReader level,BlockPos at) {
+        if(!level.getFluidState(at).is(FluidTags.WATER)) return false;
+        var up=at.mutable();
+        for(int i=0;i<=24;i++,up.move(0,1,0)) {
+            if(!level.getBlockState(up).getCollisionShape(level,up).isEmpty()) return false;
+            var fluid=level.getFluidState(up);
+            if(!fluid.is(FluidTags.WATER)) return fluid.isEmpty();
+        }
+        return false;
     }
     /** The y a turtle stands at on the bed under {@code from} (the bottom of the lowest water block in the column), or
      *  {@code from}'s own y when it is not in water. */
@@ -392,8 +399,12 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         private BlockPos water;
         private int tries;
         SlideOffGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.JUMP,Flag.LOOK));}
-        @Override public boolean canUse() {return isAlive()&&slideDue();}
-        @Override public boolean canContinueToUse() {return working()==Work.SLIDE&&water!=null&&!isInWater()&&tries<SLIDE_TRIES;}
+        @Override public boolean canUse() {return isAlive()&&!isPassenger()&&slideDue();}
+        @Override public boolean canContinueToUse() {
+            return working()==Work.SLIDE&&water!=null&&isAlive()&&!isPassenger()&&!isInWater()&&tries<SLIDE_TRIES
+                    &&blockPosition().distSqr(water)<=2*SLIDE_REACH*SLIDE_REACH+16
+                    &&level().hasChunkAt(water)&&openColumn(level(),water);
+        }
         @Override public void start() {
             slideAt=-1;tries=0;
             plop();
@@ -403,7 +414,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
             work(Work.SLIDE);setPhase(0);
         }
         @Override public void tick() {
-            if(water==null) return;
+            if(!canContinueToUse()) {stop();return;}
             tries++;
             setPhase(Math.min(100,tries*100/SLIDE_TICKS));
             double dx=water.getX()+.5-getX(),dz=water.getZ()+.5-getZ();
@@ -416,7 +427,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         @Override public void stop() {
             water=null;
             if(working()==Work.SLIDE) {
-                if(isInWater()) beginDive();
+                if(isAlive()&&!isPassenger()&&isInWater()) beginDive();
                 else {work(Work.IDLE);setPhase(0);}
             }
         }
@@ -466,7 +477,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         private long next;
         NibbleGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean canUse() {
-            if(!isInWater()||working()!=Work.IDLE||submergeUntil>=0) return false;
+            if(!isAlive()||isPassenger()||!isInWater()||working()!=Work.IDLE||submergeUntil>=0) return false;
             long now=level().getGameTime();
             if(now<next) return false;
             next=now+NIBBLE_EVERY+random.nextInt(NIBBLE_EVERY);
@@ -479,16 +490,21 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
             for(int i=0;i<NIBBLE_SAMPLES;i++) {
                 cursor.set(blockPosition().getX()+random.nextInt(2*NIBBLE_REACH+1)-NIBBLE_REACH,blockPosition().getY()+random.nextInt(5)-1,
                         blockPosition().getZ()+random.nextInt(2*NIBBLE_REACH+1)-NIBBLE_REACH);
-                if(level().getBlockState(cursor).getBlock() instanceof DuckweedBlock) return cursor.immutable();
+                if(level().hasChunkAt(cursor)&&level().getBlockState(cursor).getBlock() instanceof DuckweedBlock) return cursor.immutable();
             }
             return null;
         }
-        @Override public boolean canContinueToUse() {return weed!=null&&isInWater()&&left>0&&working()!=Work.SLIDE;}
+        @Override public boolean canContinueToUse() {
+            return weed!=null&&isAlive()&&!isPassenger()&&isInWater()&&left>0&&working()!=Work.SLIDE
+                    &&blockPosition().distSqr(weed)<=2*NIBBLE_REACH*NIBBLE_REACH+9
+                    &&level().hasChunkAt(weed)&&level().getBlockState(weed).getBlock() instanceof DuckweedBlock;
+        }
         @Override public void start() {
             left=NIBBLE_TICKS+(int)Math.round(Math.sqrt(distanceToSqr(weed.getX()+.5,weed.getY(),weed.getZ()+.5)))*10;
             getNavigation().moveTo(weed.getX()+.5,weed.getY()-.4,weed.getZ()+.5,.8);
         }
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             left--;
             double d=distanceToSqr(weed.getX()+.5,weed.getY()-.4,weed.getZ()+.5);
             if(d>1.6) {if(tickCount%20==0) getNavigation().moveTo(weed.getX()+.5,weed.getY()-.4,weed.getZ()+.5,.8);return;}
@@ -500,6 +516,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         }
         @Override public void stop() {
             weed=null;left=0;
+            getNavigation().stop();
             if(working()==Work.FORAGE) work(Work.IDLE);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -511,22 +528,32 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         private int next;
         PaddleGoal() {setFlags(EnumSet.of(Flag.MOVE));}
         @Override public boolean canUse() {
-            if(!isInWater()||submergeUntil>=0||tickCount<next) return false;
+            if(!isAlive()||isPassenger()||!isInWater()||submergeUntil>=0||tickCount<next) return false;
             next=tickCount+40+random.nextInt(80);
             target=pick(level(),blockPosition(),random);
             return target!=null;
         }
-        @Override public boolean canContinueToUse() {return target!=null&&isInWater()&&!getNavigation().isDone();}
+        @Override public boolean canContinueToUse() {
+            return target!=null&&isAlive()&&!isPassenger()&&isInWater()&&!getNavigation().isDone()
+                    &&blockPosition().distSqr(target)<=6*6+6*6+2*2&&paddleRoom(level(),target);
+        }
         @Override public void start() {getNavigation().moveTo(target.getX()+.5,target.getY()+.2,target.getZ()+.5,.7);}
-        @Override public void stop() {target=null;}
+        @Override public void stop() {target=null;getNavigation().stop();}
     }
     /** A water point to paddle to: within 6 across and 2 up or down, with water over it (never the dry bank). Null for none. */
     public static BlockPos pick(LevelReader level,BlockPos from,RandomSource random) {
         for(int i=0;i<6;i++) {
             var at=from.offset(random.nextInt(13)-6,random.nextInt(5)-2,random.nextInt(13)-6);
-            if(level.getFluidState(at).is(FluidTags.WATER)&&level.getFluidState(at.above()).is(FluidTags.WATER)) return at;
+            if(paddleRoom(level,at)) return at;
         }
         return null;
+    }
+    private static boolean paddleRoom(LevelReader level,BlockPos at) {
+        if(!level.hasChunkAt(at)) return false;
+        var above=at.above();
+        return level.getFluidState(at).is(FluidTags.WATER)&&level.getFluidState(above).is(FluidTags.WATER)
+                &&level.getBlockState(at).getCollisionShape(level,at).isEmpty()
+                &&level.getBlockState(above).getCollisionShape(level,above).isEmpty();
     }
 
     // ---------------------------------------------------------------- saving

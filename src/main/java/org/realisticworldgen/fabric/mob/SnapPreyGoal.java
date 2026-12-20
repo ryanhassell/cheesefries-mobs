@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.FoodWeb;
+import org.realisticworldgen.fabric.fauna.SwarmEntity;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -107,8 +108,9 @@ public class SnapPreyGoal extends Goal {
     /** Whether this goal may hunt and eat the entity: the strict rule AND the card's {@code preyTest} (which narrows only). */
     protected boolean accepts(LivingEntity target) {
         return strictAllows(typeId(mob),typeId(target),scaleOf(target),FoodWeb.edible(target),target instanceof Player)
-                // SF2-2: a hunter that discards its take never takes a kept animal (custom name or persistence required).
-                &&!(FoodWeb.discards(typeId(mob))&&FoodWeb.kept(target))
+                // Both eat() and the default Prey.taken() discard outright, even for unlisted hunters.
+                // A swarm's own partial take still follows the food web's rule.
+                &&(!FoodWeb.kept(target)||target instanceof SwarmEntity&&!FoodWeb.discards(typeId(mob)))
                 &&preyTest.test(target);
     }
 
@@ -171,7 +173,7 @@ public class SnapPreyGoal extends Goal {
     public int cooldownLeft() {return (int)Math.max(0L,cooldownUntil-now());}
 
     @Override public boolean canUse() {
-        if(!serverSide()) return false;
+        if(!serverSide()||!mob.isAlive()) return false;
         if(!scanDue()) return false;
         if(bottomOnly&&!onBed()) return false;
         scans++;
@@ -179,7 +181,7 @@ public class SnapPreyGoal extends Goal {
         LivingEntity best=null;double closest=Double.MAX_VALUE;int seen=0;
         for(var candidate:candidates(box)) {
             if(++seen>MAX_CANDIDATES) break;
-            if(!accepts(candidate)) continue;
+            if(!available(candidate)||!accepts(candidate)||!mob.hasLineOfSight(candidate)) continue;
             // A bluegill refuses one minnow in three; a roll per scan, only for a prey that is otherwise taken.
             if(FoodWeb.refuses(typeId(mob),typeId(candidate),random().nextFloat())) continue;
             double d=distanceTo(candidate);
@@ -189,8 +191,12 @@ public class SnapPreyGoal extends Goal {
         prey=best;
         return true;
     }
+    private boolean available(LivingEntity target) {
+        return target!=null&&alive(target)&&!target.isPassenger()&&target.level()==mob.level()
+                &&mob.level().hasChunkAt(target.blockPosition());
+    }
     @Override public boolean canContinueToUse() {
-        return prey!=null&&alive(prey)&&lunge<LUNGE_TICKS;
+        return mob.isAlive()&&available(prey)&&lunge<LUNGE_TICKS;
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {lunge=0;}
@@ -201,11 +207,16 @@ public class SnapPreyGoal extends Goal {
     }
 
     @Override public void tick() {
-        if(prey==null) return;
+        // The last frame can run between selector checks. Never steer at a vanished or transferred fish.
+        if(!mob.isAlive()||!available(prey)
+                ||!inReach(hunterBox(),boxOf(prey),reach+SLACK+LUNGE_TICKS*CRUISE*LUNGE_SPEED_X)) {
+            prey=null;
+            return;
+        }
         lunge++;
         steer(prey);
         if(lunge<LUNGE_TICKS) return;
-        if(alive(prey)&&inReach(hunterBox(),boxOf(prey),reach+SLACK)) {
+        if(alive(prey)&&inReach(hunterBox(),boxOf(prey),reach+SLACK)&&mob.hasLineOfSight(prey)) {
             eat(prey);
             cooldownUntil=now()+cooldownAfter(random(),cooldownMin,cooldownMax);
         }

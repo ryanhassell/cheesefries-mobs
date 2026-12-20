@@ -170,8 +170,12 @@ public final class AmbushGoal extends Goal {
         return false;
     }
     private boolean peaceful() {return mob.level().getDifficulty()==Difficulty.PEACEFUL;}
+    private boolean present(LivingEntity candidate) {
+        return candidate!=null&&candidate.isAlive()&&candidate.level()==mob.level()
+                &&mob.level().hasChunkAt(candidate.blockPosition());
+    }
     private boolean stillFair() {
-        if(target==null||!target.isAlive()) return false;
+        if(!mob.isAlive()||!present(target)) return false;
         long now=mob.level().getGameTime();
         // The cheap clauses every tick; the water reads every fourth tick (the tell is 20 ticks).
         if(peaceful()||body.sated(now)||body.hatchling()||aboard(target.getVehicle(),anyVehicle)) return false;
@@ -190,7 +194,7 @@ public final class AmbushGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()) return false;
+        if(mob.level().isClientSide()||!mob.isAlive()) return false;
         long now=mob.level().getGameTime();
         if(!scanDue(now)) return false;
         if(peaceful()||body.hatchling()||body.sated(now)) return false;
@@ -198,7 +202,7 @@ public final class AmbushGoal extends Goal {
         LivingEntity best=null;double closest=Double.MAX_VALUE;int seen=0;
         for(var candidate:mob.level().getEntitiesOfClass(LivingEntity.class,scanBox(mob.position()),e->e!=mob&&e.isAlive())) {
             if(++seen>MAX_CANDIDATES) break;
-            if(!fair(false,false,false,subject(candidate),playerEdge)) continue;
+            if(!present(candidate)||!fair(false,false,false,subject(candidate),playerEdge)) continue;
             double d=candidate.distanceToSqr(mob);
             if(d<closest) {closest=d;best=candidate;}
         }
@@ -228,9 +232,9 @@ public final class AmbushGoal extends Goal {
     }
 
     @Override public void tick() {
-        if(target==null) return;
-        mob.getLookControl().setLookAt(target,60,30);
+        if(target==null||core.phase()==Core.Phase.IDLE) return;
         var event=core.tick(stillFair());
+        if(event!=Core.Event.CANCELLED) mob.getLookControl().setLookAt(target,60,30);
         switch(event) {
             case TELLING->{
                 body.warning(target,false);
@@ -238,7 +242,11 @@ public final class AmbushGoal extends Goal {
                 body.tellNow(core.tell());
                 if(core.tell().ticks()%3==0) wake();
             }
-            case CANCELLED->{if(lunged)stopRush();}
+            case CANCELLED->{
+                if(lunged)stopRush();
+                body.lunging(false);
+                body.tellNow(null);
+            }
             case LUNGE_BEGIN->{
                 var d=target.position().subtract(mob.position());
                 launch=mob.position();
@@ -304,7 +312,8 @@ public final class AmbushGoal extends Goal {
         for(int row=0;row<=2;row++)for(int side=-1;side<=1;side+=2) {
             if(row==0&&side==1)continue;
             var p=wakePoint(from,target.position(),core.tell().ticks()/(double)TELL_TICKS,row,side);
-            if(server.getFluidState(net.minecraft.core.BlockPos.containing(p)).is(net.minecraft.tags.FluidTags.WATER))
+            var cell=BlockPos.containing(p);
+            if(server.hasChunkAt(cell)&&server.getFluidState(cell).is(net.minecraft.tags.FluidTags.WATER))
                 server.sendParticles(ParticleTypes.BUBBLE,p.x,p.y,p.z,2,.025,.01,.025,0);
         }
     }
