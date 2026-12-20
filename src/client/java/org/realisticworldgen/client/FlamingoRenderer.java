@@ -79,7 +79,4 @@ public final class FlamingoRenderer extends MobRenderer<Flamingo,FlamingoRenderS
         super.scale(state,poseStack);
         if(state.isBaby) poseStack.scale(state.ageScale,state.ageScale,state.ageScale);
     }
-    @Override protected float getShadowRadius(FlamingoRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?state.ageScale:1F);
-    }
 }

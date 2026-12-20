@@ -80,7 +80,4 @@ public final class RobinRenderer extends MobRenderer<Robin,RobinRenderState,Robi
         super.scale(state,poseStack);
         if(state.isBaby) poseStack.scale(state.ageScale,state.ageScale,state.ageScale);
     }
-    @Override protected float getShadowRadius(RobinRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?state.ageScale:1F);
-    }
 }

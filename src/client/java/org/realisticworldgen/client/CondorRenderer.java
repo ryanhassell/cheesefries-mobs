@@ -93,9 +93,6 @@ public final class CondorRenderer extends MobRenderer<Condor,CondorRenderState,C
         super.scale(state,poseStack);
         if(state.isBaby) poseStack.scale(state.ageScale,state.ageScale,state.ageScale);
     }
-    @Override protected float getShadowRadius(CondorRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?state.ageScale:1F);
-    }
 
     /** The one call the {@code // SLOT BF-I9} block of {@link BigFaunaClient} makes: the layer and the renderer. */
     public static void register() {
