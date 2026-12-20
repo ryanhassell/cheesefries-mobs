@@ -21,6 +21,8 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -60,6 +62,14 @@ public final class Hyena extends PathfinderMob {
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.94,87));
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
     }
+    @Override public void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        out.putLong("FedUntil",fedUntil);
+    }
+    @Override public void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        fedUntil=in.getLongOr("FedUntil",0);
+    }
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
@@ -97,7 +107,7 @@ public final class Hyena extends PathfinderMob {
         private int chewing,moveAt,runUntil;
         Steal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean canUse() {
-            return meal!=null&&!isLeashed()&&!isPassenger()&&level().getGameTime()<meal.until
+            return meal!=null&&isAlive()&&!isLeashed()&&!isPassenger()&&level().getGameTime()<meal.until
                     &&meal.portions>0&&fedUntil<=level().getGameTime();
         }
         @Override public boolean canContinueToUse() {return canUse();}
@@ -116,7 +126,8 @@ public final class Hyena extends PathfinderMob {
             return near.isEmpty()?null:near.getFirst();
         }
         @Override public void tick() {
-            if(tickCount<runUntil)return;
+            // Another member can eat the last portion between selector passes.
+            if(!canContinueToUse()||tickCount<runUntil)return;
             var guard=guard();
             var centre=meal.place;
             if(guard!=null) {

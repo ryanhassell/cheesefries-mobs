@@ -45,6 +45,15 @@ import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
     @GameTest
+    public void hyenasShareOnlyThreePortions(GameTestHelper helper) {PredatorChecks.hyenas(helper,"share");}
+    @GameTest
+    public void hyenaStopsEatingWhenLeashed(GameTestHelper helper) {PredatorChecks.hyenas(helper,"leash");}
+    @GameTest
+    public void hyenaKeepsItsCooldownAfterReload(GameTestHelper helper) {PredatorChecks.hyenas(helper,"reload");}
+    @GameTest
+    public void hyenaCanFinishASingleMeal(GameTestHelper helper) {PredatorChecks.hyenas(helper,"eat");}
+
+    @GameTest
     public void sableSparesKeptPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"kept");}
     @GameTest
     public void sableSparesNewlyNamedPrey(GameTestHelper helper) {PredatorChecks.sable(helper,"name");}

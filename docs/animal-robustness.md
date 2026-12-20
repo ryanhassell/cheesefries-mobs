@@ -224,6 +224,19 @@ attacking. It remembers a nearby chick to avoid a new search every tick.
 Cleanup only clears the goal's own target. With the same random seed, both
 an intact clutch and a hatched chick still prompted a defensive strike.
 
+## Hyena clans sharing a kill
+
+Four hungry hyenas started chewing at the same time. After 31 ticks the
+test used `tickRunningGoals(false)` for the last bite. All four gained health
+from three portions. A leash on the last tick also failed to stop a meal,
+and a saved and reloaded hyena immediately ate a second meal. Three of
+four checks failed. The single uninterrupted meal was the control.
+
+Each hyena now checks its eligibility and the remaining portions before
+acting. Only the existing 12,000-tick cooldown is saved as `FedUntil`.
+The shared scraps stay temporary, and saves without the field load with
+no cooldown.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
@@ -239,7 +252,8 @@ more failed in the sable and lynx checks and three in the glider stay checks.
 The 61-check run included the existing `showersBringCollectibleWorms`
 test and Fabric's built-in check. The next isolated run omitted the rain
 test and added the seven nest defence checks. All 67 passed, including the
-five regressions. Other suites were outside these runs.
+five regressions. All 71 passed with the four hyena checks added. Other
+suites were outside these runs.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and
 `fillBiomesFromNoise`. The rain test uses those methods both to set the test
