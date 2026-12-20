@@ -38,14 +38,18 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 **Shoulder rides.** Stand on dry ground, stop sneaking and empty both hands. Remove the lead, then right-click your tamed cub or hedgehog. The cub uses your left shoulder and the hedgehog uses your right. A parrot on that side needs to hop off first. Sneak near a clear patch of ground to let your companion down.
 
+**Breeding pets.** Bring two adult hedgehogs you own together on the ground. Sneak and feed each one cooked chicken or an earthworm. Their young will recognize you as their owner. Sugar gliders also need to be off your shoulder. Try glow berries or an apple.
+
 ## Behaviors to watch for
 
 | Where to look | What to watch for |
 | --- | --- |
 | Near a kangaroo family | When startled, a mother can carry her joey in her pouch while she flees. |
+| By a pool at dusk | Two capybaras sharing a dusk bath may turn their ears and take turns purring. This can happen in thermal springs too. |
 | Beside a tree | A calm adult wild boar may turn sideways and rub its shoulder against the trunk. The bark stays intact. |
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |
 | On the water | Look for a sea otter grooming a pup as the pair float together. |
 | Under the ice | Listen for a nearby narwhal to turn toward a calling podmate and whistle back. |
+| At a living reef | At dusk, look for midnight parrotfish settling beside the coral. At dawn they rise before feeding. |
 | In a kelp forest | Watch an orca brush a stalk with a flipper. It may roll and sweep the flipper back, even as a calf. |
 | In open ocean | An adult humpback approaching a tight school of fish can send up a curtain of bubbles before lunging. |

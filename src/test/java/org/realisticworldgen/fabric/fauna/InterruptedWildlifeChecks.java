@@ -159,8 +159,11 @@ public final class InterruptedWildlifeChecks {
         var near=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
         young.snapTo(at);
         young.setAge(-500);
-        adult.snapTo(at.add(8,0,0));
-        near.snapTo(at.add(1,0,0));
+        // The GameTest origin is random. A fixed eastward offset can put the
+        // adult beyond the tracked chunk on the very tick the kitten searches.
+        int side=((int)Math.floor(at.x)&15)<8?1:-1;
+        adult.snapTo(at.add(side*8,0,0));
+        near.snapTo(at.add(side,0,0));
         var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
         helper.assertTrue(young.save(out),"kitten saved");
         var data=out.buildResult();
@@ -169,11 +172,15 @@ public final class InterruptedWildlifeChecks {
         var follow=followGoal(young);
         try {
             helper.assertTrue(level.addFreshEntity(young)&&level.addFreshEntity(adult),"family in level");
+            helper.assertTrue(level.getEntity(adult.getUUID())==adult&&young.distanceToSqr(adult)==64,
+                    "distant adult is tracked at eight blocks");
             helper.assertTrue(follow.canUse(),"kitten found a grown lynx");
             if(change) {
                 follow.start();
                 follow.stop();
                 helper.assertTrue(level.addFreshEntity(near),"new mother nearby");
+                helper.assertTrue(level.getEntity(near.getUUID())==near&&young.distanceToSqr(near)==1,
+                        "replacement mother is tracked at one block");
                 data.putString("Mother",near.getUUID().toString());
                 young.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
                 for(int n=0;n<4;n++)helper.assertFalse(follow.canUse(),"kitten already with the newly loaded mother");

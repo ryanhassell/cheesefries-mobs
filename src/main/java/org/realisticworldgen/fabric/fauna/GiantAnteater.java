@@ -6,6 +6,10 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.valueproviders.WeightedListInt;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -64,8 +68,11 @@ public final class GiantAnteater extends Animal implements Mind.Holder,MobBehavi
     /** A player nearer than this makes it rear; a blow within this reach gets the one swipe; and how long a rear is held at least. */
     public static final double REAR=3,SWIPE_REACH=3.2,REAR_LETGO=4;
     public static final int REAR_HOLD=40,SWIPE_TICKS=14,SWIPE_HITS=7,WALK_OFF=120;
-    /** One natural spawn in this many comes with a pup (the design's 30%). */
-    public static final float PUP_CHANCE=.30F;
+    /** A natural group requests one pup 30% of the time. Stock uses the same odds with its own budget. */
+    private static final int PUP_WEIGHT=3;
+    public static final float PUP_CHANCE=PUP_WEIGHT/10F;
+    public static final IntProvider NATURAL_GROUP=new WeightedListInt(WeightedList.<IntProvider>builder()
+            .add(ConstantInt.of(1),10-PUP_WEIGHT).add(ConstantInt.of(2),PUP_WEIGHT).build());
     /** TM-V1: the animal id of its events ({@code mob.giant_anteater.<part>}); the six parts are listed in {@code GiantAnteaterVoiceTests}. */
     public static final String VOICE="giant_anteater";
     /** The pup is half the animal, as the design says. */
@@ -354,21 +361,22 @@ public final class GiantAnteater extends Animal implements Mind.Holder,MobBehavi
         if(reason==EntitySpawnReason.SPAWN_ITEM_USE||reason==EntitySpawnReason.COMMAND) return true;
         return MobSpawns.inAnteaterCountry(level,pos);
     }
-    /** Group 1, and one time in {@link #PUP_CHANCE} a pup beside it. The pup is made here, after the group data, so it can inherit
-     *  the stock tag (the tag goes on before this runs: the walrus calf's pattern). */
+    /** Let NaturalSpawner place and count the pup. Only custom stock has a separate dependent budget. */
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
             EntitySpawnReason reason,SpawnGroupData data) {
-        // No baby from the group roll (it never fires for the first of a group): the pup below is the design's.
         float yaw=random.nextFloat()*360;
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
         var result=super.finalizeSpawn(level,difficulty,reason,data==null?new AgeableMob.AgeableMobGroupData(false):data);
-        if(reason==EntitySpawnReason.NATURAL&&!isBaby()&&random.nextFloat()<PUP_CHANCE) {
+        if(reason!=EntitySpawnReason.NATURAL||isBaby()) return result;
+        if(!LandStock.stocked(this)) {
+            if(result instanceof AgeableMobGroupData group&&group.getGroupSize()==2) setAge(-24000);
+        } else if(random.nextFloat()<PUP_CHANCE) {
             var pup=SavannaLife.GIANT_ANTEATER.create(level.getLevel(),EntitySpawnReason.NATURAL);
             if(pup!=null) {
                 pup.setAge(-24000);
                 pup.snapTo(getX()+.9,getY(),getZ()+.5,getYRot(),0);
                 LandStock.inherit(this,null,pup);
-                if(!LandStock.deferYoung(this,pup))level.addFreshEntity(pup);
+                LandStock.deferYoung(this,pup);
             }
         }
         return result;

@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import org.realisticworldgen.fabric.BrownBear;
+import org.realisticworldgen.fabric.SavannaLife;
+import org.realisticworldgen.fabric.fauna.GiantAnteater;
 import org.realisticworldgen.fabric.fauna.VanillaWildlife;
 import org.realisticworldgen.fabric.mob.WaterSpawn;
 import org.spongepowered.asm.mixin.Mixin;
@@ -73,6 +76,18 @@ abstract class WildlifeSpawnerMixin {
         if(original.call(mob,level))return true;
         return VanillaWildlife.water(mob.getType())&&level instanceof ServerLevel server
                 &&!VanillaWildlife.custom(server)&&WaterSpawn.fits(mob,level);
+    }
+
+    // Roll the pup before vanilla checks each position. Generation still places solitary adults.
+    @WrapOperation(method="spawnCategoryForPosition(Lnet/minecraft/world/entity/MobCategory;"
+            +"Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;"
+            +"Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/NaturalSpawner$SpawnPredicate;"
+            +"Lnet/minecraft/world/level/NaturalSpawner$AfterSpawnCallback;)V",at=@At(value="INVOKE",
+            target="Lnet/minecraft/world/level/biome/MobSpawnSettings$SpawnerData;count()Lnet/minecraft/util/valueproviders/IntProvider;"))
+    private static IntProvider cheesefries$anteaterGroup(MobSpawnSettings.SpawnerData row,Operation<IntProvider> original) {
+        var count=original.call(row);
+        return row.type()==SavannaLife.GIANT_ANTEATER&&count.minInclusive()==1&&count.maxInclusive()==1
+                ?GiantAnteater.NATURAL_GROUP:count;
     }
 
     @WrapOperation(method="spawnCategoryForPosition(Lnet/minecraft/world/entity/MobCategory;"

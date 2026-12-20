@@ -23,11 +23,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.BrownBear;
+import org.realisticworldgen.fabric.SugarGlider;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
 
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 /** A player-fed pair can raise young even when its wild AI has no mating goal.
@@ -37,7 +39,15 @@ public final class WildlifeCourtship {
     static final int LOVE=600, REST=6000, GROW=24000;
     private static final String GROWING="cf_growing_", RESTING="cf_resting_";
     private static final Identifier YOUNG=Identifier.fromNamespaceAndPath("cheesefries_mobs","juvenile");
-    private record Timer(long until,String tag) {}
+    private record Timer(long until,String tag,UUID feeder) {
+        Timer(long until,String tag) {this(until,tag,null);}
+
+        // A feeding belongs to the owner who offered it. Rest and growth timers survive transfers.
+        boolean validFor(Entity animal) {
+            return feeder==null||animal instanceof TamableAnimal pet&&pet.isTame()
+                    &&pet.getOwnerReference()!=null&&feeder.equals(pet.getOwnerReference().getUUID());
+        }
+    }
     private static final Map<Entity,Timer> active=new WeakHashMap<>();
 
     public static void install() {
@@ -77,7 +87,7 @@ public final class WildlifeCourtship {
     }
 
     static InteractionResult offer(Player player,InteractionHand hand,Entity animal) {
-        if(animal instanceof BrownBear||animal instanceof AntTrail||animal instanceof Hedgehog h&&h.onShoulder()||player.isSpectator()||!player.isAlive()
+        if(animal instanceof BrownBear||animal instanceof AntTrail||carried(animal)||player.isSpectator()||!player.isAlive()
                 ||!animal.isAlive()||animal.isPassenger()||animal.isVehicle()||player.level()!=animal.level())
             return InteractionResult.PASS;
         // Tamed yaks already track breeding in Animal. A second timer on sneak-feed
@@ -97,7 +107,8 @@ public final class WildlifeCourtship {
                 ||id.equals("sable")||id.equals("red_panda")&&stack.is(Items.BAMBOO)
                 ||id.equals("lynx")&&stack.is(Items.RABBIT))) return InteractionResult.PASS;
         if(!(animal.level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
-        if(active.containsKey(animal)||animal instanceof Animal a&&a.isInLove()) return InteractionResult.SUCCESS;
+        var previous=active.get(animal);
+        if((previous!=null&&previous.validFor(animal))||animal instanceof Animal a&&a.isInLove()) return InteractionResult.SUCCESS;
         if(animal instanceof AgeableMob ageable&&ageable.getAge()!=0) {
             if(ageable.getAge()<0&&ageable.canAgeUp()) {
                 ageable.ageUp(Math.max(1,-ageable.getAge()/200));
@@ -115,7 +126,7 @@ public final class WildlifeCourtship {
             if(swarm.count()>=swarm.maxCount()) return InteractionResult.SUCCESS;
             swarm.setCount(swarm.count()+1);
             mark(level,animal,RESTING,REST);
-        } else active.put(animal,new Timer(level.getGameTime()+LOVE,""));
+        } else active.put(animal,new Timer(level.getGameTime()+LOVE,"",animal instanceof TamableAnimal?player.getUUID():null));
         snack(level,player,hand,animal);
         hearts(level,animal);
         return InteractionResult.SUCCESS;
@@ -180,12 +191,23 @@ public final class WildlifeCourtship {
 
     static boolean seeking(Entity e,long now) {
         Timer timer=active.get(e);
-        return timer!=null&&timer.tag().isEmpty()&&timer.until()>now&&e.isAlive()
-                &&!e.isPassenger()&&!e.isVehicle()
+        return timer!=null&&timer.tag().isEmpty()&&timer.until()>now&&e.isAlive()&&timer.validFor(e)
+                &&!e.isPassenger()&&!e.isVehicle()&&!carried(e)
                 &&(!(e instanceof AgeableMob a)||a.getAge()==0)
                 &&(!(e instanceof Mob mob)||mob.getTarget()==null&&!mob.isBaby())
                 &&(!(e instanceof Animal animal)||!animal.isInLove())
                 &&(!(e instanceof TamableAnimal pet)||!pet.isOrderedToSit());
+    }
+
+    private static boolean carried(Entity animal) {
+        return animal instanceof Hedgehog hog&&hog.onShoulder()
+                ||animal instanceof SugarGlider glider&&glider.onShoulder();
+    }
+
+    private static boolean sameOwner(Entity a,Entity b) {
+        // Owner references compare UUIDs even while both players are offline.
+        return !(a instanceof TamableAnimal pet)||b instanceof TamableAnimal mate
+                &&pet.getOwnerReference()!=null&&pet.getOwnerReference().equals(mate.getOwnerReference());
     }
 
     static void tick(ServerLevel level) {
@@ -195,7 +217,7 @@ public final class WildlifeCourtship {
             if(e==null||e.level()!=level) continue;
             var state=active.get(e);
             if(state==null) continue;
-            if(!e.isAlive()||now>=state.until()) {
+            if(!e.isAlive()||now>=state.until()||!state.validFor(e)) {
                 active.remove(e);
                 if(!state.tag().isEmpty()) e.removeTag(state.tag());
                 if(state.tag().startsWith(GROWING)) scale(e,false);
@@ -207,7 +229,7 @@ public final class WildlifeCourtship {
             double best=100;
             for(Entity other:level.getEntities(e,e.getBoundingBox().inflate(10),
                     o->o.getType()==e.getType()&&seeking(o,now))) {
-                if(e instanceof TamableAnimal a && other instanceof TamableAnimal b && a.getOwner()!=b.getOwner()) continue;
+                if(!sameOwner(e,other)) continue;
                 double distance=e.distanceToSqr(other);
                 if(distance<best) {mate=other;best=distance;}
             }
@@ -224,11 +246,17 @@ public final class WildlifeCourtship {
     }
 
     static boolean birth(ServerLevel level,Entity a,Entity b) {
-        if(a==b||a.getType()!=b.getType()||!seeking(a,level.getGameTime())||!seeking(b,level.getGameTime())) return false;
+        if(a==b||a.getType()!=b.getType()||a.level()!=level||b.level()!=level||!sameOwner(a,b)
+                ||!seeking(a,level.getGameTime())||!seeking(b,level.getGameTime())) return false;
         Entity child=null;
         if(a instanceof AgeableMob mother&&b instanceof AgeableMob father) child=mother.getBreedOffspring(level,father);
         if(child==null) child=a.getType().create(level,EntitySpawnReason.BREEDING);
         if(child==null||child.getType()!=a.getType()) return false;
+        // Hedgehogs use the generic factory. Preserve any species-specific taming already done.
+        if(child instanceof TamableAnimal baby&&a instanceof TamableAnimal parent&&!baby.isTame()) {
+            baby.setOwnerReference(parent.getOwnerReference());
+            baby.setTame(true,true);
+        }
         child.snapTo(a.position(),a.getYRot(),0);
         if(child instanceof AgeableMob ageable) {
             ageable.setAge(-GROW);

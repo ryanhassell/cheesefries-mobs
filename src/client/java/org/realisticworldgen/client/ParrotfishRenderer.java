@@ -23,7 +23,7 @@ public final class ParrotfishRenderer extends MobRenderer<Parrotfish,ParrotfishR
     private static final Identifier STANDARD=ID.withPath("textures/entity/midnight_parrotfish.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,bite;
+        public float phase,bite,glide;
         public boolean rest;
     }
     static void registerLayers() {
@@ -38,6 +38,7 @@ public final class ParrotfishRenderer extends MobRenderer<Parrotfish,ParrotfishR
         super.extractRenderState(e,s,partial);
         s.bite=Mth.lerp(partial,e.tiltO,e.tilt);
         s.rest=e.asleep();
+        s.glide=Mth.lerp(partial,e.glideO,e.glide);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
 
@@ -82,11 +83,12 @@ public final class ParrotfishRenderer extends MobRenderer<Parrotfish,ParrotfishR
             float stride=s.rest?.12F:1-.55F*s.bite;
             float paddle=21+stride*(13+13*sweep);
             float scrape=s.bite*Mth.sin(.64F*t);
-            angle(body,s.rest?-7:-31*s.bite+2*scrape,0,stride*2*Mth.sin(t*.17F));
+            float dip=16*s.glide;
+            angle(body,(s.rest?-7:-31*s.bite+2*scrape)-dip,0,stride*2*Mth.sin(t*.17F));
             angle(face,-8-5*s.bite+5*scrape,0,0);
             angle(port,16-7*sweep*stride,-paddle,0);
             angle(starboard,16-7*sweep*stride,paddle,0);
-            angle(wrist,-2+9*s.bite,16*stride*sweep,0);
+            angle(wrist,-2+9*s.bite+.4F*dip,16*stride*sweep,0);
             angle(fork,3*s.bite,28*stride*Mth.sin(.34F*t-.83F),0);
         }
     }

@@ -493,18 +493,41 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         if(reason==EntitySpawnReason.SPAWN_ITEM_USE) return true;
         return MobSpawns.onWalrusCoast(level,pos);
     }
-    /** A cow comes with her calf one time in four. */
+
+    /** A natural cow can reserve the next successful herd placement for her calf. The reservation
+     *  ends with this pack, including when no more positions are usable. */
+    private static final class Herd extends AgeableMobGroupData {
+        Walrus cow;
+        Herd() {super(false);}
+    }
+
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
                                                   EntitySpawnReason reason,SpawnGroupData data) {
+        boolean natural=reason==EntitySpawnReason.NATURAL;
+        boolean stock=natural&&LandStock.stocked(this);
+        if(natural&&!stock&&data==null) data=new Herd();
         var result=super.finalizeSpawn(level,difficulty,reason,data);
-        if(reason==EntitySpawnReason.NATURAL&&!isBaby()&&!bull()&&random.nextInt(4)==0) {
+        if(!natural||isBaby()) return result;
+        if(!stock) {
+            if(result instanceof Herd herd) {
+                var cow=herd.cow;
+                herd.cow=null;
+                if(cow!=null&&cow!=this&&cow.isAlive()&&cow.level()==level()) {
+                    setBaby(true);
+                    mother=cow.getUUID();motherSeen=cow;
+                } else if(!bull()&&random.nextInt(4)==0) herd.cow=this;
+            }
+            return result;
+        }
+        // LandStock separately checks room for its dependents after the planned adults land.
+        if(!bull()&&random.nextInt(4)==0) {
             var calf=PackIceLife.WALRUS.create(level.getLevel(),EntitySpawnReason.NATURAL);
             if(calf!=null) {
                 calf.setBaby(true);
                 calf.snapTo(getX()+.8,getY(),getZ()+.4,getYRot(),0);
                 calf.mother=getUUID();calf.motherSeen=this;
                 LandStock.inherit(this,null,calf);
-                if(!LandStock.deferYoung(this,calf))level.addFreshEntity(calf);
+                LandStock.deferYoung(this,calf);
             }
         }
         return result;

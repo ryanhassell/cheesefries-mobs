@@ -1,0 +1,106 @@
+package org.realisticworldgen.fabric;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import org.realisticworldgen.fabric.bird.BirdContent;
+import org.realisticworldgen.fabric.bird.BirdNestBlock;
+import org.realisticworldgen.planet.WhaleFalls;
+
+public class WildlifeProtectionGameTests {
+    @GameTest
+    public void anteaterFamilyTakesTwoNaturalSpawnSlots(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(3,32,3));
+        var area=new net.minecraft.world.phys.AABB(at).inflate(3);
+        var type=SavannaLife.GIANT_ANTEATER;
+        var adult=type.create(level,EntitySpawnReason.NATURAL);
+        var young=type.create(level,EntitySpawnReason.NATURAL);
+        adult.snapTo(at,0,0);
+        young.snapTo(at.east(),0,0);
+        var difficulty=level.getCurrentDifficultyAt(at);
+        var initial=level.getEntitiesOfClass(org.realisticworldgen.fabric.fauna.GiantAnteater.class,area);
+        try {
+            var group=adult.finalizeSpawn(level,difficulty,EntitySpawnReason.NATURAL,null);
+            h.assertFalse(adult.isBaby(),"the first placement is the parent");
+            h.assertTrue(level.addFreshEntity(adult),"first spawn admitted");
+            young.finalizeSpawn(level,difficulty,EntitySpawnReason.NATURAL,group);
+            h.assertTrue(young.isBaby(),"second placement is the pup");
+            h.assertTrue(level.addFreshEntity(young),"second spawn admitted");
+            var after=level.getEntitiesOfClass(org.realisticworldgen.fabric.fauna.GiantAnteater.class,area);
+            h.assertTrue(after.size()==initial.size()+2&&after.contains(adult)&&after.contains(young),
+                    "only the two admitted animals may enter the level");
+        } finally {
+            adult.discard();
+            young.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void groundEggsFollowTheGriefingRule(GameTestHelper h) {
+        var level=h.getLevel();
+        var rules=level.getGameRules();
+        boolean before=rules.get(GameRules.MOB_GRIEFING);
+        var cow=EntityTypes.COW.create(level,EntitySpawnReason.COMMAND);
+        var nest=BirdContent.BIRD_NEST.defaultBlockState().setValue(BirdNestBlock.EGGS,1);
+        cow.snapTo(h.absolutePos(new BlockPos(3,2,3)),0,0);
+        try {
+            for(boolean allow:new boolean[]{true,false,true}) {
+                rules.set(GameRules.MOB_GRIEFING,allow,level.getServer());
+                for(var kind:new BirdNestBlock.Kind[]{BirdNestBlock.Kind.SCRAPE,
+                        BirdNestBlock.Kind.MOUND,BirdNestBlock.Kind.CREVICE,BirdNestBlock.Kind.CUP}) {
+                    var eggs=nest.setValue(BirdNestBlock.KIND,kind);
+                    boolean expected=allow&&kind!=BirdNestBlock.Kind.CUP;
+                    h.assertTrue(BirdNestBlock.crushes(eggs,level,cow)==expected,"trampling "+kind+" with griefing "+allow);
+                }
+            }
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,before,level.getServer());
+            cow.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void whaleFallsRespectWaterloggedBuildsAndGriefing(GameTestHelper h) {
+        var level=h.getLevel();
+        var rules=level.getGameRules();
+        boolean before=rules.get(GameRules.MOB_GRIEFING);
+        var base=h.absolutePos(new BlockPos(3,2,3));
+        var near=base.above();
+        var top=base.above(2);
+        var column=java.util.List.of(base,near,top,base.above(3));
+        var prior=column.stream().map(level::getBlockState).toList();
+        var water=Blocks.WATER.defaultBlockState();
+        var slab=Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true);
+        var box=new BoundingBox(base.getX(),base.getY(),base.getZ(),top.getX(),top.getY(),top.getZ());
+        try {
+            level.setBlock(base,Blocks.STONE.defaultBlockState(),18);
+            for(var cell:column.subList(1,4)) level.setBlock(cell,water,18);
+            rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+            WhaleFallBlocks.sink(level,top,false);
+            h.assertTrue(level.getBlockState(near)==water&&level.getBlockState(top)==water,"death leaves water intact");
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            level.setBlock(near,slab,18);
+            WhaleFallBlocks.lay(level,base,0,1,WhaleFalls.Stage.FLESH,RandomSource.create(42),box);
+            h.assertTrue(level.getBlockState(near)==slab,"waterlogged support remains");
+            h.assertTrue(level.getBlockState(top)==water,"no unsupported upper skull");
+            level.setBlock(near,water,18);
+            WhaleFallBlocks.lay(level,base,0,1,WhaleFalls.Stage.FLESH,RandomSource.create(42),box);
+            h.assertTrue(level.getBlockState(near).is(WhaleFallBlocks.WHALE_FALL)
+                    &&level.getBlockState(top).is(WhaleFallBlocks.WHALE_FALL),"open water still admits both layers");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,before,level.getServer());
+            for(int i=0;i<column.size();i++) level.setBlock(column.get(i),prior.get(i),18);
+        }
+        h.succeed();
+    }
+}

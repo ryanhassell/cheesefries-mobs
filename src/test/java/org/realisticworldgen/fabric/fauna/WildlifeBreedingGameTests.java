@@ -897,10 +897,28 @@ public class WildlifeBreedingGameTests {
                 helper.assertTrue(s.count()==2,id+" swarm grows");
                 groups++;
             } else {
+                if(second instanceof Hedgehog pet) {
+                    var other=helper.makeMockPlayer(GameType.SURVIVAL);
+                    other.setUUID(java.util.UUID.randomUUID());
+                    other.setShiftKeyDown(true);
+                    other.setPos(pos);
+                    pet.tame(other);
+                    helper.assertFalse(WildlifeCourtship.seeking(pet,level.getGameTime()),"feeding cannot transfer owners");
+                    other.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(food,2));
+                    WildlifeCourtship.offer(other,InteractionHand.MAIN_HAND,pet);
+                    helper.assertTrue(WildlifeCourtship.seeking(pet,level.getGameTime()),"new owner can feed");
+                    helper.assertFalse(WildlifeCourtship.birth(level,first,pet),"different offline owners cannot pair");
+                    pet.tame(player);
+                    player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(food,2));
+                    WildlifeCourtship.offer(player,InteractionHand.MAIN_HAND,pet);
+                    helper.assertTrue(player.getMainHandItem().getCount()==1,"original owner feeds afresh");
+                }
                 helper.assertTrue(WildlifeCourtship.birth(level,first,second),id+" can produce young");
                 var children=level.getEntitiesOfClass(Entity.class,new AABB(pos,pos).inflate(2),e->e.getType()==type);
                 helper.assertTrue(children.size()==1,id+" one newborn");
                 var child=children.getFirst();
+                if(child instanceof TamableAnimal newborn)
+                    helper.assertTrue(newborn.isTame()&&newborn.isOwnedBy(player),id+" inherits the shared owner");
                 if(child instanceof AgeableMob young) helper.assertTrue(young.isBaby(),id+" born young");
                 else if(child instanceof LivingEntity young)
                     helper.assertTrue(young.getAttributeValue(Attributes.SCALE)<1,id+" newborn scale");

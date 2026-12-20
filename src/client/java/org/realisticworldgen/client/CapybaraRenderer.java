@@ -25,7 +25,7 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
         String coat="base";
-        public float phase,wet,soak;
+        public float phase,wet,soak,greeting;
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -40,6 +40,8 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
         s.grounded=e.onGround();
         s.wet=Mth.lerp(partial,e.wetO,e.wet);
         s.soak=Mth.lerp(partial,e.soakO,e.soak);
+        int tick=e.greeting();
+        s.greeting=tick==0?0:Math.copySign(Math.abs(tick)-1+partial,tick);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -94,15 +96,24 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
             float paddle=swim*Mth.sin(.36F*t)*(1-.75F*s.soak);
             float flick=13*Math.max(0,8*Mth.sin(.16F*t)-7);
             float look=Math.clamp(s.yRot,-26,26)*(1-.71F*feed);
+            // Both turn an ear. The first muzzle lifts on the purr and the other replies a beat later.
+            float elapsed=Math.abs(s.greeting);
+            float attend=0,voice=0;
+            if(elapsed>0) {
+                float cue=s.greeting<0?Capybara.ANSWER:Capybara.CALL;
+                attend=s.soak*swim*Mth.sin(Mth.PI*Math.clamp(elapsed/Capybara.GREET_TICKS,0F,1F));
+                float lift=Math.clamp(1-Math.abs(elapsed-cue)/7F,0F,1F);
+                voice=s.soak*swim*lift*lift*(3-2*lift);
+            }
             body.y+=.32F*swim*Mth.sin(.15F*t);
             angle(body,1.1F*stride,0,1.6F*stride+2*paddle);
             angle(rump,-2,-2*stride,0);
-            angle(chest,1-37*feed-10*swim,look*.36F,0);
+            angle(chest,1-37*feed-10*swim+6*voice,look*.36F,0);
             angle(head,-2-6*feed+22*swim-8*s.soak-4*feed*Mth.sin(.7F*t)
-                    -Math.clamp(s.xRot,-12,12)*.5F,look*.64F,3*feed);
-            angle(muzzle,-7+2*Mth.sin(.23F*t),0,0);
-            angle(ear_r,13+flick,0,-22);
-            angle(ear_l,15+flick*.4F+14*s.soak,0,22+9*s.soak);
+                    -Math.clamp(s.xRot,-12,12)*.5F+9*voice,look*.64F,3*feed+(s.greeting<0?-6:6)*attend);
+            angle(muzzle,-7+2*Mth.sin(.23F*t)+3*voice*Mth.sin(elapsed*1.7F),0,0);
+            angle(ear_r,13+flick-13*attend,0,-22+13*voice);
+            angle(ear_l,15+flick*.4F+14*s.soak-19*attend,0,22+9*s.soak-15*attend);
             angle(near,21*stride-37*swim+19*paddle,0,0);
             angle(far,-21*stride-37*swim-19*paddle,0,0);
             angle(haunch,-17*stride-49*swim-17*paddle,0,0);

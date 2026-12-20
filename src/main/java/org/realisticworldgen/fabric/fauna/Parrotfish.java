@@ -23,10 +23,11 @@ public final class Parrotfish extends PelagicFish {
     private static final EntityDataAccessor<Integer> ACTION=SynchedEntityData.defineId(Parrotfish.class,EntityDataSerializers.INT);
     static final int GRAZE=30,SAND_INTERVAL=12000;
     private BlockPos station;
+    private ParrotfishShelter shelter;
     private Parrotfish leader;
     private int rest,search,alert;
     private int untilSand;
-    public float tilt,tiltO;
+    public float tilt,tiltO,glide,glideO;
 
     public Parrotfish(EntityType<? extends Parrotfish> type,Level level) {
         super(type,level);
@@ -38,13 +39,20 @@ public final class Parrotfish extends PelagicFish {
         data.define(ACTION,0);
     }
     public int grazing() {return Math.max(0,entityData.get(ACTION));}
-    public boolean asleep() {return entityData.get(ACTION)<0;}
+    public boolean asleep() {return entityData.get(ACTION)==ParrotfishShelter.REST;}
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
             tiltO=tilt;
             tilt=Mth.approach(tilt,grazing()>0?1:0,.12F);
-        } else if(untilSand>0)untilSand--;
+            glideO=glide;
+            int action=entityData.get(ACTION);
+            glide=Mth.approach(glide,action==ParrotfishShelter.DOWN?1:action==ParrotfishShelter.UP?-1:0,.18F);
+        } else {
+            if(untilSand>0)untilSand--;
+            // PelagicFish does not run swimTick while carried, out of water or without AI.
+            if((station!=null||shelter!=null)&&(!isAlive()||!isInWater()||isPassenger()||isNoAi())) release();
+        }
     }
 
     static boolean live(LevelAccessor level,BlockPos p) {
@@ -68,7 +76,7 @@ public final class Parrotfish extends PelagicFish {
         var at=blockPosition();
         outer:for(BlockPos p:BlockPos.withinManhattan(at,5)) {
             if(at.distSqr(p)>9||!live(level,p)||!open(level,p.above()))continue;
-            for(var peer:school)if(p.equals(peer.station))continue outer;
+            for(var peer:school)if(p.equals(peer.station)||peer.shelter!=null&&peer.shelter.claims(p.above()))continue outer;
             station=p.immutable();
             return;
         }
@@ -86,26 +94,74 @@ public final class Parrotfish extends PelagicFish {
         rest=160+random.nextInt(280);
     }
 
+    private void release() {
+        station=null;
+        shelter=null;
+        entityData.set(ACTION,0);
+    }
+
+    private void findShelter(ServerLevel level) {
+        if(getBbWidth()>.81||getBbHeight()>.51)return;
+        var peers=level.getEntitiesOfClass(Parrotfish.class,getBoundingBox().inflate(3),p->p!=this&&p.isAlive());
+        shelter=ParrotfishShelter.choose(level,station,getYRot(),bed->{
+            var lane=new net.minecraft.world.phys.AABB(bed).expandTowards(0,1,0);
+            for(var fish:peers) {
+                if(lane.intersects(fish.getBoundingBox())||fish.shelter!=null&&fish.shelter.overlaps(bed)
+                        ||fish.station!=null&&fish.station.above().equals(bed))return true;
+            }
+            return false;
+        });
+    }
+
     @Override void swimTick(ServerLevel level) {
         boolean night=SmallFaunaStock.Rules.night(level);
         if(rest>0)rest--;
-        if(night)rest=0;
-        if(hurtTime>0||disturbed(2))alert=35;
+        if(night&&rest>0) {rest=0;search=0;}
+        boolean committed=shelter!=null||asleep();
+        alert=ParrotfishShelter.alert(alert,disturbed(2),committed,getDeltaMovement());
+        if(alert==0&&(night||committed)&&(getTarget()!=null||isVehicle()||getAirSupply()<getMaxAirSupply()
+                ||WildlifeCourtship.seeking(this,level.getGameTime()))) {
+            release();
+            return;
+        }
         if(alert>0) {
-            alert--;
-            station=null;
-            entityData.set(ACTION,0);
+            release();
+            if(committed&&ParrotfishShelter.shoved(getDeltaMovement()))return;
             swim(cruise(),.15,.025,.62);
             return;
         }
         if(station!=null&&(!live(level,station)||!open(level,station.above())||station.distSqr(blockPosition())>25))
-            station=null;
+            release();
+        if(shelter!=null) {
+            var step=shelter.step(level,position(),getYRot(),night);
+            if(step==null||horizontalCollision||verticalCollision||getBbWidth()>.81||getBbHeight()>.51) {
+                release();
+                search=tickCount+35;
+            } else {
+                setYRot(step.yaw());
+                setYBodyRot(step.yaw());
+                setYHeadRot(step.yaw());
+                setDeltaMovement(step.motion());
+                entityData.set(ACTION,step.action());
+                if(step.done())shelter=null;
+                return;
+            }
+        }
         if(station==null&&tickCount>=search)choose(level);
         if(station!=null) {
             Vec3 to=Vec3.atBottomCenterOf(station.above()).add(0,.13,0).subtract(position());
             if(to.lengthSqr()<.15) {
                 setDeltaMovement(to.scale(.08));
-                if(night)entityData.set(ACTION,-1);
+                if(night) {
+                    if(asleep())return;
+                    entityData.set(ACTION,0);
+                    if(to.lengthSqr()>.005) {
+                        setDeltaMovement(to.scale(.23));
+                        return;
+                    }
+                    findShelter(level);
+                    if(shelter==null)entityData.set(ACTION,ParrotfishShelter.REST);
+                }
                 else if(grazing()<GRAZE)entityData.set(ACTION,grazing()+1);
                 else {
                     finish(level);
