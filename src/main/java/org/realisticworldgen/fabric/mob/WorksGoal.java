@@ -184,6 +184,8 @@ public final class WorksGoal extends Goal {
     @Override public void tick() {
         if(target==null) return;
         var level=(ServerLevel)mob.level();
+        // Tick can run without a fresh canContinueToUse. Don't pick up or spend a log after a rule change.
+        if(!BeaverWorks.mayBuild(level)) {target=null;return;}
         mob.getLookControl().setLookAt(target.getX()+.5,target.getY()+.5,target.getZ()+.5);
         if(!mob.blockPosition().closerThan(target,REACH)) {
             if(mob.getNavigation().isDone())
@@ -195,7 +197,7 @@ public final class WorksGoal extends Goal {
         if(!works.carrying()) {
             // Picking a cut log off the trunk it was felled from.
             if(!BeaverWorks.haulable(level,target,BeaverForestry.forestryRule(level))||!BeaverWorks.listed(BeaverWorks.fellingsOf(level,colonies(target)),target)) {target=null;return;}
-            BeaverWorks.take(level,target);
+            if(!BeaverWorks.tryTake(level,target)) {target=null;return;}
             works.carry(true);
             works.keepFelling(target);
             level.playSound(null,target,SoundEvents.WOOD_BREAK,SoundSource.NEUTRAL,.7F,1.3F);
