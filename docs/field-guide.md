@@ -6,9 +6,9 @@ Use the following commands in chat. You can only see your own progress.
 
 | Command | Result |
 | --- | --- |
-| \`/wildlife\` | Show both counts. |
-| \`/wildlife missing\` | List ordinary forms you still need. Use \`/wildlife missing 2\` for the next page. |
-| \`/wildlife rare\` | List missing rare forms. An optional page number works here too. |
+| `/wildlife` | Show both counts. |
+| `/wildlife missing` | List ordinary forms you still need. Use `/wildlife missing 2` for the next page. |
+| `/wildlife rare` | List missing rare forms. An optional page number works here too. |
 
 ## Advancements
 
