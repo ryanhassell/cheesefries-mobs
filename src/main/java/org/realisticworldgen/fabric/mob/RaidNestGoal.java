@@ -21,6 +21,8 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.BearClimbing;
 
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 
 /** R304, R335, R366. TEARING A BEE NEST OPEN AND EATING THE COMB WHILE THE SWARM TURNS ON YOU.
  *
@@ -62,6 +64,8 @@ public final class RaidNestGoal extends Goal {
     private int nextSearch,pass,timer,fed,walking;
     /** How long it will walk at a nest it cannot reach before it gives it up. */
     public static final int WALK_LIMIT=300;
+    // Only failed approaches are deferred. Keep positions, never references to unloaded colonies.
+    private final Map<BlockPos,Integer> retryAt=new HashMap<>();
 
     /** @param willing the cheap question asked before any search: an animal that has just fed does not rob a nest.
      *  @param ate what it got, handed to the animal so a bear can gorge and a badger can carry it off. */
@@ -102,6 +106,7 @@ public final class RaidNestGoal extends Goal {
         if(climbing!=null) climbing.approachNest(nest);
     }
     @Override public void stop() {
+        if(nest!=null&&pass<PASSES&&walking>=WALK_LIMIT) retryAt.put(nest,mob.tickCount+2*WALK_LIMIT);
         nest=null;colony=null;
         if(climbing!=null) climbing.stop();
         busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();
@@ -162,6 +167,7 @@ public final class RaidNestGoal extends Goal {
 
     /** A ripe hive or nest, nearest first. Never load a chunk to look for food. */
     private BeehiveBlockEntity find(ServerLevel level) {
+        retryAt.values().removeIf(tick->mob.tickCount>=tick);
         var from=mob.blockPosition();
         BeehiveBlockEntity nearest=null;
         double best=Double.POSITIVE_INFINITY;
@@ -172,6 +178,7 @@ public final class RaidNestGoal extends Goal {
                 for(var entity:chunk.getBlockEntities().values()) {
                     if(!(entity instanceof BeehiveBlockEntity hive)||hive.isRemoved()) continue;
                     var pos=hive.getBlockPos();
+                    if(retryAt.containsKey(pos)) continue;
                     int dy=pos.getY()-from.getY();
                     if(dy< -4||dy>6||Math.abs(pos.getX()-from.getX())>RANGE||Math.abs(pos.getZ()-from.getZ())>RANGE) continue;
                     double distance=pos.distToCenterSqr(mob.position());
