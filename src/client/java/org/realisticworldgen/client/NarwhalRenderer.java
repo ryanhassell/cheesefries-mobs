@@ -38,6 +38,7 @@ public final class NarwhalRenderer extends MobRenderer<Narwhal,NarwhalRenderStat
         state.phase=entity.phase();
         state.up=Mth.lerp(partialTicks,entity.upO,entity.up);
         state.sweep=Mth.lerp(partialTicks,entity.sweepO,entity.sweep);
+        state.answer=Mth.lerp(partialTicks,entity.answerO,entity.answer);
         state.tusked=entity.tusked();
         state.individual=MobAnimations.individual(entity.getUUID());
     }

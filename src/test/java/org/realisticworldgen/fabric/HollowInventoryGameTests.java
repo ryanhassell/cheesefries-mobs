@@ -14,10 +14,44 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.gamerules.GameRules;
+import org.realisticworldgen.fabric.wood.Hollows;
 import org.realisticworldgen.fabric.wood.TreeHollowBlock;
 import org.realisticworldgen.fabric.wood.TreeHollowBlock.Held;
 
 public class HollowInventoryGameTests {
+    @GameTest
+    public void woodpeckerExcavationRespectsBuiltSupportsAndGriefing(GameTestHelper h) {
+        var level=h.getLevel();
+        var rules=level.getGameRules();
+        boolean prior=rules.get(GameRules.MOB_GRIEFING);
+        var log=h.absolutePos(new BlockPos(3,3,3));
+        var support=log.below(2);
+        var roof=log.above(2);
+        var cells=java.util.List.of(support,log.below(),log,log.above(),roof);
+        var states=cells.stream().map(level::getBlockState).toList();
+        try {
+            for(var p:cells) level.setBlock(p,Blocks.OAK_LOG.defaultBlockState(),18);
+            level.setBlock(roof,Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(support,Blocks.DIRT.defaultBlockState(),18);
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            h.assertTrue(Hollows.bored(level,log)!=null,"exposed tree on soil");
+            level.setBlock(support,Blocks.OAK_PLANKS.defaultBlockState(),18);
+            h.assertTrue(Hollows.bored(level,log)==null,"post on planks");
+            level.setBlock(support,Blocks.DIRT.defaultBlockState(),18);
+            level.setBlock(roof,Blocks.OAK_SLAB.defaultBlockState(),18);
+            h.assertTrue(Hollows.bored(level,log)==null,"post below a roof");
+            level.setBlock(roof,Blocks.AIR.defaultBlockState(),18);
+            rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+            h.assertTrue(Hollows.boreable(level,log),"suitable existing trunk");
+            h.assertTrue(Hollows.bored(level,log)==null,"excavation disabled");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,prior,level.getServer());
+            for(int i=0;i<cells.size();i++) level.setBlock(cells.get(i),states.get(i),18);
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void eachPlayerDepositReturnsOneByHandOrLootTable(GameTestHelper h) {
         var level=h.getLevel();

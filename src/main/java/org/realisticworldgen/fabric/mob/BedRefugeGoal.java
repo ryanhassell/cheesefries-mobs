@@ -53,9 +53,12 @@ public class BedRefugeGoal extends Goal {
 
     // ---------------------------------------------------------------- the predicate and the search, pure over a level
 
-    /** A cell of water on the bed: water, with a solid block under it. */
+    /** Open water over a solid bed. Waterlogged obstacles cannot be entered. */
     public static boolean bedCell(LevelReader level,BlockPos pos) {
-        return level.getFluidState(pos).is(Fluids.WATER)&&level.getBlockState(pos.below()).isSolid();
+        if(!level.hasChunkAt(pos)) return false;
+        var state=level.getBlockState(pos);
+        return state.getFluidState().is(Fluids.WATER)&&state.getCollisionShape(level,pos).isEmpty()
+                &&level.getBlockState(pos.below()).isSolid();
     }
     /** Whether {@code pos} is a refuge: a bed cell with two or more of its four sides, or the block above, in the tag. */
     public static boolean isRefuge(LevelReader level,BlockPos pos,Predicate<BlockState> inTag) {
@@ -134,8 +137,11 @@ public class BedRefugeGoal extends Goal {
         if(bedCell(level,here)&&hider.canBurrowInto(level.getBlockState(here.below()))) {target=here;mode=Mode.DIG;hideAt=null;return true;}
         return false;
     }
+    private boolean hasBed() {
+        return target!=null&&bedCell(mob.level(),target);
+    }
     @Override public boolean canContinueToUse() {
-        if(hider.upAndAbout()||target==null) return false;
+        if(hider.upAndAbout()||!hasBed()) return false;
         if(mode==Mode.GO&&walk!=null&&walk.state()!=Spots.State.MOVING&&flatDistance()>BACK_FROM) return false;
         return true;
     }
@@ -147,6 +153,7 @@ public class BedRefugeGoal extends Goal {
     private double flatDistance() {return Math.hypot((hideAt!=null?hideAt.x:target.getX()+.5)-mob.getX(),(hideAt!=null?hideAt.z:target.getZ()+.5)-mob.getZ());}
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void tick() {
+        if(!hasBed()) {stop();return;}
         switch(mode) {
             case GO -> {
                 if(flatDistance()<=BACK_FROM) {mode=Mode.BACK;mob.getNavigation().stop();}
@@ -181,11 +188,12 @@ public class BedRefugeGoal extends Goal {
         }
     }
     @Override public void stop() {
+        if(target==null) return;
         hider.setHiding(Hiding.NONE);
         hider.setBurrowing(0);
         mob.getNavigation().stop();
         if(mode==Mode.GO) lastSearch=mob.tickCount;
-        if(target!=null) Spots.Claims.of(mob.level()).release(target,LooseSpots.HIDE,mob.getUUID());
+        Spots.Claims.of(mob.level()).release(target,LooseSpots.HIDE,mob.getUUID());
         target=null;hideAt=null;walk=null;depth=0;
     }
 }

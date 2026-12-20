@@ -12,6 +12,7 @@ import org.joml.Matrix3f;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.ModelShapes;
+import org.realisticworldgen.fabric.fauna.Hedgehog;
 
 /** The half-scale root keeps the floor at y=24 in local units.
  * Three textured sections cover the body as the hedgehog curls up.
@@ -70,6 +71,10 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
                 +m.m21()*(m.m21()<0?box.minZ:box.maxZ);
     }
 
+    private static float rise(float start,float end,float tick) {
+        return MobAnimations.ease(Math.clamp((tick-start)/(end-start),0F,1F));
+    }
+
     /** Pixel Studio geometry, in Minecraft model coordinates. */
     public static LayerDefinition createBodyLayer() {
         var mesh=new MeshDefinition();
@@ -117,12 +122,21 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         float breath=Mth.sin(t*.13F+own);
         float tuck=MobAnimations.ease(b);
         float trem=Mth.sin(t*1.3F+own)*.5F+Mth.sin(t*2.1F+own*2)*.5F;
+        float time=st.shellTime;
+        float recoil=0,check=0,sniff=0;
+        if(time>0) {
+            recoil=rise(0,4,time)*(1-rise(6,14,time));
+            check=rise(7,14,time)*(1-rise(22,Hedgehog.SHELL_TICKS,time));
+            sniff=check*(.5F+.5F*Mth.cos((time-14F)*Mth.TWO_PI/8F));
+        }
 
         // ---- THE BONE: breathes, bobs on the trot, rolls a little with the diagonal steps ----
         body.y=BODY_Y+.14F*breath*open-.28F*Math.abs(Mth.sin(gait*Mth.TWO_PI*2))*drive;
         body.zRot=.04F*drive*Mth.sin(gait*Mth.TWO_PI);
         body.xRot=.05F*sn*open+.02F*Mth.sin(gait*Mth.TWO_PI*2)*drive;
         body.yRot=.04F*Mth.sin(t*.05F+own)*(1-speed)*open;
+        body.xRot-=.065F*recoil;
+        body.y-=.18F*recoil;
         if(st.onShoulder) {
             // Settle onto the right shoulder and lean a little toward the neck.
             body.y+=.8F;
@@ -134,7 +148,7 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         spine.zRot=.012F*trem*b+.05F*tuck*Mth.sin(own);
         float shake=.018F*trem*b;
         spine.xScale=1+.1F*tuck+shake;
-        spine.yScale=1+.45F*tuck-shake;
+        spine.yScale=1+.45F*tuck-shake+.13F*recoil;
         spine.zScale=1+.1F*tuck+shake*.5F;
         // a ball is a round, not a loaf: it swells up more than along, and slides half a texel forward to close over the collar
         spine.z=1F-.7F*tuck;
@@ -175,6 +189,21 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         earL.zRot=-.23F-.15F*flick2*flick2*open;
         earR.yRot=-.31F+.10F*flick*open;
         earL.yRot=.35F-.10F*flick2*open;
+
+        if(time>0) {
+            // Pull back under the brow, flick one ear, then sample the shell twice.
+            // The planted feet below still carry the body through the weight shift.
+            head.z+=1.25F*recoil;
+            head.xRot=Mth.lerp(recoil,head.xRot,-.29F);
+            head.xRot=Mth.lerp(check,head.xRot,.05F+.18F*sniff);
+            head.yRot=Mth.lerp(check,head.yRot,Math.clamp(st.yRot,-25F,25F)*Mth.DEG_TO_RAD);
+            // Level the low cheek as the nose dips, even if the last chew left the chin down.
+            head.zRot=.14F*recoil-.18F*check+.12F*sniff;
+            snout.xRot=snout.xRot*(1-.75F*check)-.12F*recoil;
+            snout.yRot+=.12F*check*Mth.sin((time-14F)*Mth.TWO_PI/8F);
+            earL.zRot+=.44F*recoil;
+            earR.zRot-=.38F*recoil+.34F*check*Mth.sin(time*1.24F);
+        }
 
         // ---- THE TAIL: lifts with the breath, tucks in the ball ----
         tail.xRot=.3F+.08F*breath*open;

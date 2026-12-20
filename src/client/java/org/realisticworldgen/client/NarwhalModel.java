@@ -188,5 +188,15 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         finRight.zRot=-.32F-(1-rise)*.11F*Mth.sin(t*.075F+own+1.9F)+rise*.20F;
         finLeft.yRot=-.45F+swing*.18F*Mth.sin(t*.55F+own);
         finRight.yRot=.44F-swing*.16F*Mth.sin(t*.55F+own);
+
+        // A listening bank into the whistle. The head leads, with a small counterstroke
+        // at the near flipper. Neither the swim clock nor the actual course changes.
+        float listen=Math.copySign(MobAnimations.ease(Math.abs(state.answer)),state.answer)*(1-rise)*(1-swing);
+        head.yRot-=.17F*listen;
+        body.yRot-=.055F*listen;
+        mid.yRot+=.055F*listen;
+        body.zRot+=.09F*listen;
+        finLeft.xRot+=.32F*Math.max(0,listen);
+        finRight.xRot+=.32F*Math.max(0,-listen);
     }
 }

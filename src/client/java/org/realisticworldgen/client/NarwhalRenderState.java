@@ -12,6 +12,8 @@ public final class NarwhalRenderState extends LivingEntityRenderState {
     public float up;
     /** How far it is into a sweep of the tusk, which is the one fast thing it does. */
     public float sweep;
+    /** Signed lean towards a calling podmate. */
+    public float answer;
     /** Whether this one carries a tusk at all -- a male's tooth, so about half of a pod. */
     public boolean tusked;
     /** A number of its own, 0 to 1, so a pod does not beat its flukes as one body. */

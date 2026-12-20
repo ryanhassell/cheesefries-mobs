@@ -44,9 +44,12 @@ public class StockGameTests {
         boolean paired = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("cheesefries_worldgen");
         for (var block : List.of(Blocks.OAK_PLANKS, Blocks.RAIL, Blocks.IRON_DOOR)) {
             var state = block.defaultBlockState();
-            helper.assertTrue(state.is(playerBuilt) == paired, "loaded construction tag for " + block);
+            helper.assertTrue(state.is(playerBuilt), "loaded construction tag for " + block);
             if (paired) helper.assertTrue(RiverCaveFeatureBlocks.protectedCell(state), "protect " + block);
         }
+        // Standalone wildlife shares this list so a woodpecker can recognize player-built supports.
+        for (var block : List.of(Blocks.STONE, Blocks.AIR, Blocks.WATER))
+            helper.assertFalse(block.defaultBlockState().is(playerBuilt), "natural cell listed as construction " + block);
         if (paired) {
             for (var block : List.of(Blocks.CHEST, Blocks.BEDROCK, Blocks.BEE_NEST))
                 helper.assertTrue(RiverCaveFeatureBlocks.protectedCell(block.defaultBlockState()), "protect " + block);

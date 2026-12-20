@@ -1264,9 +1264,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         // saved chunk is ticking, without querying neighbours during serialization or load.
         if(needsLanding) {
             needsLanding=false;
-            var landing=safeLanding(this,this);
-            if(landing!=null) setPos(landing);
-            resetFallDistance();
+            landAfterCarry(this);
         }
         super.tick();
     }
@@ -1306,11 +1304,17 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         resetFallDistance();
     }
     private void leaveShoulder() {
+        entityData.set(SHOULDER,false);
         var owner=getOwner();
         var anchor=owner!=null&&owner.level()==level()&&distanceToSqr(owner)<16?owner:this;
+        landAfterCarry(anchor);
+    }
+    private void landAfterCarry(LivingEntity anchor) {
+        // A real vehicle positions its own passengers, including on the first tick after load.
+        if(isPassenger()) return;
         var landing=safeLanding(this,anchor);
-        entityData.set(SHOULDER,false);
-        setPos(landing!=null?landing:anchor.position());
+        // The owner stepping into lava can be the reason for leaving the shoulder.
+        setPos(landing!=null?landing:HedgehogShoulder.landing(this));
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
     }
@@ -1430,7 +1434,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(berryFaceTicks>0) out.putInt("BerryFaceTicks",berryFaceTicks);
         if(berryPawsTicks>0) out.putInt("BerryPawsTicks",berryPawsTicks);
         out.putInt("CoatVariant",coatVariant());
-        if(onShoulder()||needsLanding) out.putBoolean("WasCarried",true);
+        if(!isPassenger()&&(onShoulder()||needsLanding)) out.putBoolean("WasCarried",true);
         out.putBoolean("Foraging",foraging);
         out.putInt("Angry",angry);
         save(out,"Tree",tree);save(out,"Den",den);save(out,"Bed",bed);save(out,"Home",home);
@@ -1445,6 +1449,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(mother!=null) out.putString("Mother",mother.toString());
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
+        entityData.set(SHOULDER,false);
         super.readAdditionalSaveData(in);
         condition=Math.clamp(in.getFloatOr("Condition",.55F),0,1);
         belly=Math.clamp(in.getFloatOr("Belly",.6F),0,1);

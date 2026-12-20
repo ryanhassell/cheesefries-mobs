@@ -86,6 +86,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private static final EntityDataAccessor<Byte> BALL=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> SNOUT=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> SHOULDER=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> SHELL_TICK=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BYTE);
 
     // ---------------------------------------------------------------- the numbers of section 2.5
     public static final double MAX_HEALTH=8,MOVEMENT_SPEED=.22;
@@ -101,6 +102,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     /** The chew: this many nods of this many ticks, a rest after a meal, how near it must be to chew, how long a trip may last. */
     public static final int CHEW_NODS=3,NOD_TICKS=8,MEAL_REST=200,FOOD_GIVE_UP=240;
     public static final double CHEW_REACH=.9;
+    /** A quick recoil and two cautious sniffs if a garden snail closes under its nose. */
+    public static final int SHELL_TICKS=28;
     /** A player or a mob this near makes it roll; it unrolls only if nothing is within {@link #CLEAR}. */
     public static final double ROLL_AT=2,CLEAR=4;
     /** The roll closes in this many ticks, opens in {@link #OPEN_TICKS}; it stays still {@link #HOLD_MIN}..{@link #HOLD_MAX} ticks, then
@@ -185,6 +188,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         data.define(BALL,(byte)0);
         data.define(SNOUT,(byte)30);
         data.define(SHOULDER,false);
+        data.define(SHELL_TICK,(byte)0);
     }
     private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
@@ -213,6 +217,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     public void struck() {struck=true;}
     boolean takeStruck() {boolean was=struck;struck=false;return was;}
     public boolean eating() {return chewLeft>0;}
+    public int shellTick() {return entityData.get(SHELL_TICK);}
 
     // ---------------------------------------------------------------- what it senses
 
@@ -384,6 +389,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     /** Takes an earthworm or a garden snail it reaches: a scan every 20 ticks in one 6 x 2 x 6 box, a reserved prey, three nods. */
     public final class SnuffleGoal extends Goal {
         private long nextScan;private boolean staggered;private Entity prey;private BlockPos reserved;
+        private GardenSnail shell;
         private Spots.Approach approach;private int trip;
         private int scans;
         public SnuffleGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
@@ -418,16 +424,41 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             prey=best;reserved=best.blockPosition();
             return true;
         }
-        @Override public boolean canContinueToUse() {return prey!=null&&prey.isAlive()&&canForage()&&trip<FOOD_GIVE_UP;}
+        @Override public boolean canContinueToUse() {
+            if(!canForage()) return false;
+            if(shell!=null) return shellTick()>0&&shellTick()<SHELL_TICKS&&canInspect(shell);
+            return prey!=null&&prey.isAlive()&&trip<FOOD_GIVE_UP;
+        }
+        private boolean canInspect(GardenSnail snail) {
+            return onGround()&&!struck&&hurtTime==0&&ball==0&&!isLeashed()&&!isVehicle()&&!isOnFire()&&!isInLava()
+                    &&getDeltaMovement().horizontalDistanceSqr()<.04*.04
+                    &&snail.isAlive()&&snail.level()==level()&&snail.withdrawn()&&!snail.isPassenger()&&!snail.isInWater()
+                    &&distanceToSqr(snail)<=CHEW_REACH*CHEW_REACH&&Math.abs(getY()-snail.getY())<=.3&&hasLineOfSight(snail);
+        }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
             trip=0;chewLeft=0;
             approach=Spots.approach(Hedgehog.this,prey.position(),SPEED_FOOD);
         }
         @Override public void tick() {
-            if(prey==null) return;
+            if(prey==null&&shell==null) return;
             // The selector can tick between continuation checks, even on the last chew.
             if(!canContinueToUse()) {stop();return;}
+            if(shell!=null) {
+                inspect();
+                return;
+            }
+            if(prey instanceof GardenSnail snail&&snail.withdrawn()) {
+                // A shell is no longer a meal, even if the snail opens again during the reaction.
+                boolean startled=chewLeft>0&&canInspect(snail);
+                restAfterMiss();
+                releasePrey();
+                if(startled) {
+                    shell=snail;
+                    inspect();
+                } else getNavigation().stop();
+                return;
+            }
             getLookControl().setLookAt(prey,60,30);
             trip++;
             if(chewLeft>0) {
@@ -453,12 +484,24 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
                 else prey.discard();
                 heal(1F);
                 mealAt=level().getGameTime();
-            } else mealAt=level().getGameTime()-MEAL_REST+SCAN_EVERY*3;   // a miss rests only a moment
+            } else restAfterMiss();
             prey=null;
         }
-        @Override public void stop() {
-            getNavigation().stop();approach=null;chewLeft=0;prey=null;trip=0;
+        private void inspect() {
+            getNavigation().stop();
+            getLookControl().setLookAt(shell,60,30);
+            entityData.set(SHELL_TICK,(byte)(shellTick()+1));
+        }
+        private void restAfterMiss() {mealAt=level().getGameTime()-MEAL_REST+SCAN_EVERY*3;}
+        private void releasePrey() {
+            approach=null;chewLeft=0;prey=null;trip=0;
             if(reserved!=null) {Spots.Claims.of(level()).release(reserved,CLAIM_PREY,getUUID());reserved=null;}
+        }
+        @Override public void stop() {
+            getNavigation().stop();
+            releasePrey();
+            shell=null;
+            entityData.set(SHELL_TICK,(byte)0);
         }
     }
 
@@ -541,7 +584,10 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
                     stopGroundActivity();
                     tame(player);
                     level().broadcastEntityEvent(this,(byte)7);
-                } else heal(2F);
+                } else {
+                    entityData.set(SHELL_TICK,(byte)0);
+                    heal(2F);
+                }
             }
             return InteractionResult.SUCCESS;
         }
@@ -564,6 +610,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         ball=ballTarget=snoutEased=snoutTarget=0;
         sync(BALL,0);
         sync(SNOUT,0);
+        entityData.set(SHELL_TICK,(byte)0);
         contacts.clear();
     }
 
@@ -595,9 +642,9 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         resetFallDistance();
     }
     private void leaveShoulder() {
-        var landing=HedgehogShoulder.landing(this);
         entityData.set(SHOULDER,false);
-        setPos(landing);
+        if(isPassenger()) return;
+        setPos(HedgehogShoulder.landing(this));
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
     }
@@ -741,7 +788,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
 
     @Override protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
-        if(onShoulder()||needsLanding) output.putBoolean("WasCarried",true);
+        if(!isPassenger()&&(onShoulder()||needsLanding)) output.putBoolean("WasCarried",true);
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {

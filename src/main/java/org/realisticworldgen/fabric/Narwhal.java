@@ -23,6 +23,7 @@ import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.BreathingHoleGoal;
@@ -57,7 +58,7 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
 public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehaviour.Keeps,FollowLeaderGoal.Follower {
     /** The whole of the animal: cruising with the pod, going up to the hole, breathing in it, and the tusk -- swept
      *  across a shoal to stun it, or crossed with another bull's. */
-    public enum Work {CRUISE,RISE,BREATHE,STUN,SPAR}
+    public enum Work {CRUISE,RISE,BREATHE,STUN,SPAR,ANSWER_LEFT,ANSWER_RIGHT}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Narwhal.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Narwhal.class,EntityDataSerializers.BYTE);
     /** WHETHER IT HAS A TUSK. Only some do -- it is a male's tooth -- and a pod in which every animal carried one
@@ -95,6 +96,8 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
     private int fed,stunIn,stunFor,sparIn,sparFor,search;
     /** Ticks until this one next considers whistling to the pod round it. */
     private int podIn;
+    private NarwhalReply reply;
+    public float answer,answerO;
     private BlockPos hole;
     /** Client only, eased: how far it is up in the hole, and how far through a sweep of the tusk. */
     public float up,upO,sweep,sweepO;
@@ -173,7 +176,8 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
         if(fed>0) fed--;
-        if(breathing!=null&&breathing.surfacing()) return;
+        if(breathing!=null&&breathing.surfacing()) {reply=null;return;}
+        if(stunFor>0||sparFor>0) reply=null;
         // THE TUSK AGAINST A SHOAL. R364: "use the tusk ... to stun fish." A sweep, not a stab: everything small in
         // front of the animal is knocked sideways and left drifting, and the narwhal takes one. The search runs on
         // the shared clock and only when the counter says it is time, so a cruising pod costs nothing.
@@ -208,10 +212,59 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
         // assumed, and a lone narwhal crossing open water says nothing at all.
         if(--podIn<=0) {
             podIn=POD_EVERY+random.nextInt(POD_EVERY/2);
-            if(level().getEntitiesOfClass(Narwhal.class,getBoundingBox().inflate(POD),n->n!=this).size()>=POD_LEAST)
-                playSound(AtmosphereContent.voice("narwhal","pod"),1F,.94F+random.nextFloat()*.14F);
+            callPod();
         }
+        if(reply!=null&&answerPod()) return;
         if(working()!=Work.BREATHE) setWork(Work.CRUISE,(float)Math.min(1,getDeltaMovement().length()*4));
+    }
+
+    private boolean calm() {
+        return isAlive()&&!isBaby()&&!isSilent()&&!isNoAi()&&!isPassenger()&&!isVehicle()
+                &&isInWater()&&isUnderWater()&&getScale()==1&&!horizontalCollision&&!verticalCollision
+                &&breathing!=null&&breathing.hole()==null&&working()!=Work.BREATHE&&working()!=Work.RISE
+                &&stunFor==0&&sparFor==0&&hurtTime==0&&getLastHurtByMob()==null&&getTarget()==null
+                &&!mind().wants(Mind.Need.SAFETY)&&mind().fear()<.3F&&mind().threat()==null;
+    }
+    private int toward(Narwhal caller) {
+        var forward=Vec3.directionFromRotation(0,yBodyRot);
+        int side=NarwhalReply.side(forward,caller.position().subtract(position()));
+        if(side==0||!NarwhalReply.clear(level(),NarwhalReply.sweep(position(),forward,tusked()),caller.position())
+                ||!hasLineOfSight(caller)) return 0;
+        return side;
+    }
+    // Use the original pod census. The reply spends a neighbour's next whistle, never starts a second census.
+    private void callPod() {
+        var pod=level().getEntitiesOfClass(Narwhal.class,getBoundingBox().inflate(POD),n->n!=this&&n.isAlive());
+        if(pod.size()<POD_LEAST) return;
+        playSound(AtmosphereContent.voice("narwhal","pod"),1F,.94F+random.nextFloat()*.14F);
+        if(!calm()||reply!=null) return;
+        Narwhal best=null;
+        int side=0;
+        double nearest=Double.POSITIVE_INFINITY;
+        for(var other:pod) {
+            double d=distanceToSqr(other);
+            if(d>=nearest||other.reply!=null||!NarwhalReply.dueSoon(other.podIn)||!other.calm()) continue;
+            int sign=other.toward(this);
+            if(sign!=0) {best=other;nearest=d;side=sign;}
+        }
+        if(best!=null) best.reply=new NarwhalReply(getId(),best.tickCount,tickCount,side);
+    }
+    private boolean answerPod() {
+        if(!(level().getEntity(reply.caller()) instanceof Narwhal caller)) {reply=null;return false;}
+        var cue=reply.cue(tickCount,caller.tickCount);
+        if(cue==NarwhalReply.Cue.STOP||!calm()||!caller.calm()
+                ||toward(caller)!=reply.side()) {
+            reply=null;
+            return false;
+        }
+        int age=tickCount-reply.heardAt();
+        setWork(reply.side()>0?Work.ANSWER_LEFT:Work.ANSWER_RIGHT,age/(float)NarwhalReply.END);
+        if(cue==NarwhalReply.Cue.WHISTLE) {
+            // Bring one call forward without shortening the interval to the following call.
+            podIn+=POD_EVERY+random.nextInt(POD_EVERY/2);
+            playSound(AtmosphereContent.voice("narwhal","pod"),.72F,1.12F);
+        }
+        return true;
     }
     /** One sweep of the tusk. Everything small in front is thrown aside and slowed, which is what stunning looks
      *  like from a player's side of the water, and one of them is the meal. */
@@ -236,9 +289,12 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
     }
     private void ease() {
         upO=up;sweepO=sweep;
-        float breathing=working()==Work.BREATHE?1:working()==Work.RISE?.5F:0;
+        answerO=answer;
+        var work=working();
+        answer=NarwhalReply.turn(answer,work);
+        float breathing=work==Work.BREATHE?1:work==Work.RISE?.5F:0;
         up=Math.clamp(up+Math.clamp(breathing-up,-.06F,.06F),0,1);
-        float tusking=working()==Work.STUN||working()==Work.SPAR?1:0;
+        float tusking=work==Work.STUN||work==Work.SPAR?1:0;
         sweep=Math.clamp(sweep+Math.clamp(tusking-sweep,-.16F,.16F),0,1);
     }
 
@@ -288,7 +344,7 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
         mind().load(input);
         int x=input.getIntOr("HoleX",Integer.MIN_VALUE);
         hole=x==Integer.MIN_VALUE?null:new BlockPos(x,input.getIntOr("HoleY",0),input.getIntOr("HoleZ",0));
-        stunFor=0;sparFor=0;
+        stunFor=0;sparFor=0;reply=null;
     }
     /** The hole this one is working, for the census and for anything that wants to draw it. */
     public BlockPos hole() {return hole;}

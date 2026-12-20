@@ -1072,6 +1072,32 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void naturalFaunaFollowTheirOwnDespawnRanges(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var watcher=helper.makeMockServerPlayerInLevel();
+        watcher.snapTo(center(helper));
+        // Vertical separation keeps other nearby test players outside the short range.
+        for(var type:java.util.List.of(DragonflyContent.TYPE,RedPandaContent.TYPE,
+                WolverineContent.TYPE,SmallFaunaContent.MINNOW)) {
+            for(boolean stock:new boolean[]{false,true}) {
+                var animal=type.create(level,EntitySpawnReason.NATURAL);
+                ((SmallFauna)animal).setStocked(stock);
+                animal.snapTo(center(helper).add(0,82,0));
+                animal.checkDespawn();
+                boolean shortRange=stock||type.equals(SmallFaunaContent.MINNOW);
+                helper.assertTrue(animal.isRemoved()==shortRange,
+                        "wrong 82-block range for "+type+" with stock="+stock);
+                if(!shortRange) {
+                    animal.snapTo(center(helper).add(0,160,0));
+                    animal.checkDespawn();
+                    helper.assertTrue(animal.isRemoved(),"natural animal stayed beyond 128 blocks "+type);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void distantWoodratKeepsItsTrinketUntilReleased(GameTestHelper helper) {
         var level=helper.getLevel();
         var watcher=helper.makeMockServerPlayerInLevel();

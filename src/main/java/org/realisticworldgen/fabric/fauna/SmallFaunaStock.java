@@ -376,8 +376,13 @@ public final class SmallFaunaStock {
         out.sort((a,b)->Double.compare(shortfall.applyAsDouble(b),shortfall.applyAsDouble(a)));
         return out;
     }
-    /** Whether a stocked body is far enough from its nearest player to go at once: beyond {@link #FAR_GONE}. Discards it. */
+    /** Stock keeps its 64-block limit. Natural animals use Mob.checkDespawn unless
+     *  their raw MISC type would miss WATER_AMBIENT's shorter range. */
     public static boolean farGone(Mob mob) {
+        if(mob instanceof SmallFauna fauna&&!fauna.stocked()) {
+            var type=mob.getType();
+            if(type.getCategory()!=MobCategory.MISC||VanillaWildlife.category(type)!=MobCategory.WATER_AMBIENT) return false;
+        }
         if(mob.level().isClientSide()||persistent(mob)) return false;
         var player=mob.level().getNearestPlayer(mob,-1.0);
         if(player==null) return false;

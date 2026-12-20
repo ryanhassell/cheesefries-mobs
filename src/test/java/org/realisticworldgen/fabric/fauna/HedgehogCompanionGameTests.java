@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.List;
 
@@ -236,6 +237,78 @@ public class HedgehogCompanionGameTests {
             helper.assertTrue(worm.isAlive()==(!ate&&!event.equals("pickup"))&&hog.getHealth()==health+(ate?1:0),
                     "exactly one meal only on completed chew, event "+event);
             if(worm.isAlive()) worm.discard();
+            hog.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void aClosingShellStopsTheFirstNod(GameTestHelper helper) {snailMeal(helper,"inspect");}
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void aLastBiteRecoilYieldsToDefense(GameTestHelper helper) {snailMeal(helper,"curl");}
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void aPetCanTakeFoodWhileInspectingAShell(GameTestHelper helper) {snailMeal(helper,"feed");}
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void shoulderPickupClearsTheShellPose(GameTestHelper helper) {snailMeal(helper,"carry");}
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void anOpenSnailStillFeedsThePetOnce(GameTestHelper helper) {snailMeal(helper,"eat");}
+
+    private void snailMeal(GameTestHelper helper,String event) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var owner=player(helper,at);
+        var hog=add(helper,at);
+        hog.tame(owner);
+        hog.setNoAi(true);
+        hog.setHealth(hog.getMaxHealth()-2);
+        var goal=(Hedgehog.SnuffleGoal)hog.goalOf(Hedgehog.SnuffleGoal.class);
+        helper.assertFalse(goal.canUse(),"staggered search");
+        helper.runAfterDelay(Hedgehog.SCAN_EVERY+1,()->{
+            hog.setOnGround(true);
+            hog.setDeltaMovement(Vec3.ZERO);
+            var snail=SnailContent.GARDEN_SNAIL.create(level,EntitySpawnReason.COMMAND);
+            snail.snapTo(hog.position().add(.3,0,0));
+            helper.assertTrue(level.addFreshEntity(snail)&&goal.canUse()&&goal.prey()==snail,"open snail selected");
+            var claims=Spots.Claims.of(level);
+            var cell=snail.blockPosition();
+            var health=hog.getHealth();
+            goal.start();
+            int ticks=event.equals("inspect")?1:Hedgehog.CHEW_NODS*Hedgehog.NOD_TICKS;
+            for(int i=0;i<ticks;i++) goal.tick();
+            helper.assertTrue(hog.eating()&&claims.holders(cell,Hedgehog.CLAIM_PREY,null,level.getGameTime())==1,
+                    "held while chewing");
+            if(event.equals("eat")) {
+                goal.tick();
+                helper.assertTrue(!snail.isAlive()&&hog.getHealth()==health+1&&hog.shellTick()==0,"one meal");
+            } else {
+                helper.assertTrue(snail.interact(owner,MAIN_HAND,Vec3.ZERO).consumesAction()&&snail.withdrawn(),"shell shut");
+                goal.tick();
+                helper.assertTrue(!hog.eating()&&goal.prey()==null&&hog.shellTick()==1&&hog.getHealth()==health,
+                        "reacted instead of taking a bite");
+                helper.assertTrue(claims.holders(cell,Hedgehog.CLAIM_PREY,null,level.getGameTime())==0,"immediate release");
+                if(event.equals("curl")) hog.setWithdrawn(true);
+                else if(event.equals("feed")) {
+                    owner.setItemInHand(OFF_HAND,new ItemStack(Items.COOKED_CHICKEN));
+                    helper.assertTrue(use(hog,owner,OFF_HAND)&&owner.getOffhandItem().isEmpty(),"one hand-fed meal");
+                } else if(event.equals("carry")) {
+                    helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.onShoulder()&&hog.shellTick()==0,"instant pickup");
+                } else {
+                    for(int i=2;i<=Hedgehog.SHELL_TICKS;i++) {
+                        goal.tick();
+                        helper.assertTrue(hog.shellTick()==i,"sniff tick "+i);
+                    }
+                }
+                goal.tick();
+                helper.assertTrue(hog.shellTick()==0&&!goal.canContinueToUse()&&snail.isAlive()&&snail.withdrawn(),
+                        "reaction ended safely");
+                helper.assertTrue(hog.getHealth()==health+(event.equals("feed")?2:0),"shell never counts as food");
+                snail.discard();
+            }
+            goal.stop();
             hog.discard();
             helper.succeed();
         });

@@ -213,7 +213,10 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         var planet=MobSpawns.planet(level);
         var springs=planet==null?null:org.realisticworldgen.planet.HotSprings.of(planet);
         return new Bath() {
-            @Override public boolean water(BlockPos c) {return level.getFluidState(c).is(FluidTags.WATER)&&level.getFluidState(c).isSource();}
+            @Override public boolean water(BlockPos c) {
+                var state=level.getBlockState(c);
+                return state.getFluidState().isSourceOfType(FluidTags.WATER)&&state.getCollisionShape(level,c).isEmpty();
+            }
             @Override public boolean air(BlockPos c) {return level.getBlockState(c).getCollisionShape(level,c).isEmpty()&&level.getFluidState(c).isEmpty();}
             @Override public boolean bed(BlockPos c) {return level.getFluidState(c).isEmpty()&&level.getBlockState(c).isFaceSturdy(level,c,Direction.UP);}
             @Override public boolean springing(BlockPos c) {
@@ -449,6 +452,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     /** Bathing: choose a cell of the spring's own water within {@link #BATH_REACH} (a loose one, its own, softmax over a scan), walk
      *  in, sit there for {@link #BATH_MIN} to {@link #BATH_MAX} ticks. Adults only; by day only; never the geyser. */
     public final class BathGoal extends Walk {
+        private Bath bath;
         public BathGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override byte claimKind() {return CLAIM_BATH;}
         @Override public boolean canUse() {
@@ -459,15 +463,22 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
             if(!wantsBath(airC(),snowingNow(),night())) return false;
             var found=findBath(probe);
             if(found==null) {nextBath=tickCount+BATH_BACKOFF;return false;}
+            bath=probe;
             aim(found,.9);
             return true;
         }
+        /** Recheck the three cells without repeating the spring model and vent search every tick. */
+        private boolean hasSeat() {
+            return cell!=null&&bath!=null&&level().hasChunkAt(cell)
+                    &&bath.water(cell)&&bath.air(cell.above())&&bath.bed(cell.below());
+        }
         @Override public boolean canContinueToUse() {
-            if(alarmLeft>0) return false;
+            if(alarmLeft>0||!hasSeat()) return false;
             if(bathing) return bathLeft>0;
             return walking();
         }
         @Override public void tick() {
+            if(!hasSeat()) {stop();return;}
             if(!bathing) {
                 if(approach.tick()==Spots.State.ARRIVED) startBath();
                 else if(approach.state()==Spots.State.GAVE_UP) {nextBath=tickCount+BATH_BACKOFF;}
@@ -477,7 +488,12 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
             getNavigation().stop();
             setDeltaMovement(getDeltaMovement().multiply(0,1,0));
         }
-        @Override public void stop() {if(bathing) endBath();release();}
+        @Override public void stop() {
+            if(bathing) endBath();
+            if(cell!=null) getNavigation().stop();
+            bath=null;
+            release();
+        }
     }
 
     /** A cell for a bath: a scan from the monkey with a random start, a softmax pick and a claim of one, so a troop never all go to

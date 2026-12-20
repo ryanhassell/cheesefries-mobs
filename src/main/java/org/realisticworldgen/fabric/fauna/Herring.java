@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -85,6 +86,10 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
 
     @Override public int getMaxSchoolSize() {return SCHOOL_MAX;}
     @Override public int getMaxSpawnClusterSize() {return SCHOOL_MAX;}
+    @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
+        return super.checkSpawnRules(level,reason)&&(!(level instanceof ServerLevel server)
+                ||!SchoolingWater.vanilla(server,reason)||SchoolingWater.herring(server,blockPosition()));
+    }
 
     /** A stocked herring joins a group-mate at its own spawn (the stock puts a group down one after another with no shared spawn
      *  data): it looks, once, for a stocked, free, unshoaled herring within four blocks that is not a follower and whose school

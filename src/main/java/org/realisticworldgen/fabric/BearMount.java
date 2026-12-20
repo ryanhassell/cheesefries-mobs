@@ -91,13 +91,24 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
 
     /** A carried cub needs its full ground footprint. On the growth tick it needs the adult's. */
     static @Nullable Vec3 safeLanding(LivingEntity passenger,Entity mount) {
-        var size=passenger instanceof BearMount&&passenger.isBaby()
-                ?BrownBearContent.CUB_SIZE.scale(passenger.getScale()):passenger.getDimensions(Pose.STANDING);
-        return safeLanding(passenger,mount,size);
+        boolean cub=passenger instanceof BearMount&&passenger.isBaby();
+        var size=cub?BrownBearContent.CUB_SIZE.scale(passenger.getScale()):passenger.getDimensions(Pose.STANDING);
+        var near=safeLanding(passenger,mount,size);
+        if(near!=null||!cub) return near;
+        // Vanilla's type-based dismount check uses the adult's height. Try the outer ring
+        // with the cub's ground dimensions before falling back to water or open space.
+        var origin=mount.blockPosition();
+        for(int dy:new int[]{0,-1,1,-2}) {
+            for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
+                if(dy!=-2&&Math.max(Math.abs(x),Math.abs(z))<2) continue;
+                var feet=landingAt(passenger,mount,size,origin.offset(x,dy,z),x==0&&z==0);
+                if(feet!=null) return feet;
+            }
+        }
+        return null;
     }
 
     private static @Nullable Vec3 safeLanding(LivingEntity passenger,Entity mount,EntityDimensions size) {
-        var level=mount.level();
         var offsets=DismountHelper.offsetsForDirection(mount.getDirection());
         var origin=mount.blockPosition();
         // Prefer a level step off the flank. In a tight spot try the ground under the mount last.
@@ -105,18 +116,24 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
             for(int i=0;i<=offsets.length;i++) {
                 boolean center=i==offsets.length;
                 BlockPos pos=center?origin.above(dy):origin.offset(offsets[i][0],dy,offsets[i][1]);
-                if(!level.isInWorldBounds(pos)||!level.isLoaded(pos)) continue;
-                double floor=level.getBlockFloorHeight(pos);
-                if(!DismountHelper.isBlockFloorValid(floor)) continue;
-                var ground=level.getBlockState(floor>0?pos:pos.below());
-                if(passenger.getType().isBlockDangerous(ground)) continue;
-                Vec3 feet=Vec3.upFromBottomCenterOf(pos,floor);
-                var box=size.makeBoundingBox(feet);
-                if(!center&&box.intersects(mount.getBoundingBox())) continue;
-                if(clear(passenger,box)) return feet;
+                var feet=landingAt(passenger,mount,size,pos,center);
+                if(feet!=null) return feet;
             }
         }
         return null;
+    }
+
+    private static @Nullable Vec3 landingAt(LivingEntity passenger,Entity mount,EntityDimensions size,BlockPos pos,boolean center) {
+        var level=mount.level();
+        if(!level.isInWorldBounds(pos)||!level.isLoaded(pos)) return null;
+        double floor=level.getBlockFloorHeight(pos);
+        if(!DismountHelper.isBlockFloorValid(floor)) return null;
+        var ground=level.getBlockState(floor>0?pos:pos.below());
+        if(passenger.getType().isBlockDangerous(ground)) return null;
+        Vec3 feet=Vec3.upFromBottomCenterOf(pos,floor);
+        var box=size.makeBoundingBox(feet);
+        if(!center&&box.intersects(mount.getBoundingBox())) return null;
+        return clear(passenger,box)?feet:null;
     }
 
     private static boolean clear(LivingEntity passenger,AABB box) {

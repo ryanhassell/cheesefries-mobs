@@ -105,10 +105,14 @@ public final class DabbleGoal extends Goal {
     static boolean isWater(net.minecraft.world.level.material.FluidState fluid) {
         return fluid.is(net.minecraft.world.level.material.Fluids.WATER);
     }
-    /** How deep the water is at a cell that holds some: the water blocks counted down to a bed (3 is "3 or more"). */
+    /** Count open water down to a bed, capped at three. A waterlogged obstacle ends the column. */
     public static int waterDepth(LevelReader level,BlockPos water) {
         int depth=0;
-        for(var at=water;depth<3&&isWater(level.getFluidState(at));at=at.below()) depth++;
+        for(var at=water;depth<3;at=at.below()) {
+            var state=level.getBlockState(at);
+            if(!isWater(state.getFluidState())||!state.getCollisionShape(level,at).isEmpty()) break;
+            depth++;
+        }
         return depth;
     }
     /** A cell the animal may stand in: nothing solid in it or above it, no fluid, a sturdy dry floor under it. */
@@ -121,14 +125,15 @@ public final class DabbleGoal extends Goal {
     /** The lip rule on a level: standable, with water level with its floor at its side, the shallowest such water one deep. */
     public static boolean isLip(LevelReader level,BlockPos cell) {
         if(!standable(level,cell)) return false;
-        int best=0;
         for(var side:Direction.Plane.HORIZONTAL) {
             var water=cell.below().relative(side);
-            if(!isWater(level.getFluidState(water))) continue;
-            int depth=waterDepth(level,water);
-            if(best==0||depth<best) best=depth;
+            if(!level.hasChunkAt(water)||waterDepth(level,water)!=1) continue;
+            var above=water.above();
+            if(!level.getFluidState(above).isEmpty()||!level.getBlockState(above).getCollisionShape(level,above).isEmpty()) continue;
+            var bed=water.below();
+            if(level.getBlockState(bed).isFaceSturdy(level,bed,Direction.UP)) return true;
         }
-        return lip(true,best>0,best);
+        return false;
     }
 
     // ---------------------------------------------------------------- the goal
@@ -206,8 +211,12 @@ public final class DabbleGoal extends Goal {
         // A hand can change after the selector check, even on the final chew.
         if(!canContinueToUse()) {phase=Phase.DONE;return;}
         var level=mob.level();
-        // A drained bank cannot be used for washing. A meal already being eaten can finish on dry land.
-        if(lip!=null&&phase!=Phase.EAT&&(!level.hasChunkAt(lip)||!isLip(level,lip))) {phase=Phase.DONE;return;}
+        // A drained or obstructed bank cannot be used for washing. A meal already underway can finish on dry land.
+        if(lip!=null&&phase!=Phase.EAT&&(!level.hasChunkAt(lip)||!isLip(level,lip))) {
+            if(phase==Phase.APPROACH) mob.getNavigation().stop();
+            stop();
+            return;
+        }
         if(lip!=null) Spots.Claims.of(level).refresh(lip,LooseSpots.LIP,mob.getUUID(),level.getGameTime());
         switch(phase) {
             case APPROACH -> {

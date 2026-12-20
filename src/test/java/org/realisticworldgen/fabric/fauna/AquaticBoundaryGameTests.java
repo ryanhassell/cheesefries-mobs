@@ -8,12 +8,79 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import org.realisticworldgen.fabric.mob.BedRefugeGoal;
+import org.realisticworldgen.fabric.mob.DabbleGoal;
 import java.util.ArrayList;
 
 public class AquaticBoundaryGameTests {
     private static Goal goal(Mob mob,String name) {
         return mob.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
                 .filter(g->g.getClass().getSimpleName().equals(name)).findFirst().orElseThrow();
+    }
+
+    @GameTest
+    public void fishNeedContiguousWaterAtTheirOwnDepth(GameTestHelper helper) {
+        var level=helper.getLevel();
+        // The flat GameTest generator's sea level is -63, immediately above its bottom row.
+        var pos=helper.absolutePos(new BlockPos(2,2,2)).atY(level.getSeaLevel());
+        var cells=java.util.stream.IntStream.rangeClosed(-1,22).mapToObj(pos::above).toList();
+        var prior=cells.stream().map(level::getBlockState).toList();
+        try {
+            for(var cell:cells) level.setBlock(cell,Blocks.AIR.defaultBlockState(),18);
+            var water=Blocks.WATER.defaultBlockState();
+            level.setBlock(pos,water,18);
+            helper.assertFalse(SchoolingWater.herring(level,pos),"herring in a puddle");
+            helper.assertFalse(SchoolingWater.depth(level,pos,2,12),"perch in a puddle");
+            level.setBlock(pos.below(),water,18);
+            for(int n=0;n<=21;n++) {
+                level.setBlock(pos.above(n),water,18);
+                int depth=n+2;
+                helper.assertTrue(SchoolingWater.depth(level,pos,1,6)==(depth<=6),"minnow depth "+depth);
+                helper.assertTrue(SchoolingWater.depth(level,pos,2,12)==(depth<=12),"perch depth "+depth);
+                helper.assertTrue(SchoolingWater.herring(level,pos)==(n>=4&&n<=20),"herring cover "+n);
+            }
+            level.setBlock(pos.above(2),Blocks.OAK_STAIRS.defaultBlockState()
+                    .setValue(BlockStateProperties.WATERLOGGED,true),18);
+            helper.assertFalse(SchoolingWater.herring(level,pos),"blocked column");
+            helper.assertTrue(SchoolingWater.depth(level,pos,3,3),"count stops at stair");
+        } finally {
+            for(int i=0;i<cells.size();i++) level.setBlock(cells.get(i),prior.get(i),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void openBankRejectsWaterloggedStairsAndBlockedApproaches(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var water=helper.absolutePos(new BlockPos(3,2,3));
+        var shore=water.west().above();
+        var clear=Blocks.WATER.defaultBlockState();
+        var stairs=Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true);
+        var cells=java.util.List.of(water.below(),water,water.above(),shore.below(),shore,shore.above());
+        var prior=cells.stream().map(level::getBlockState).toList();
+        try {
+            for(var cell:cells) level.setBlock(cell,Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(water.below(),Blocks.GRAVEL.defaultBlockState(),18);
+            level.setBlock(shore.below(),Blocks.DIRT.defaultBlockState(),18);
+            level.setBlock(water,clear,18);
+            helper.assertTrue(DabbleGoal.isLip(level,shore),"raccoon can reach open shallows");
+            helper.assertTrue(BedRefugeGoal.bedCell(level,water),"open gravel bed");
+            level.setBlock(water,stairs,18);
+            helper.assertTrue(level.getFluidState(water).isSource(),"stair still contains source water");
+            helper.assertFalse(BedRefugeGoal.bedCell(level,water),"crayfish cannot hide inside a stair");
+            helper.assertFalse(DabbleGoal.isLip(level,shore),"raccoon cannot reach inside a stair");
+            level.setBlock(water,clear,18);
+            level.setBlock(water.above(),Blocks.STONE.defaultBlockState(),18);
+            helper.assertFalse(DabbleGoal.isLip(level,shore),"lid obstructs washing");
+            helper.assertTrue(BedRefugeGoal.bedCell(level,water),"underwater bed still open");
+            level.setBlock(water.above(),Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(water.below(),clear,18);
+            helper.assertFalse(DabbleGoal.isLip(level,shore),"water is too deep");
+        } finally {
+            for(int i=0;i<cells.size();i++) level.setBlock(cells.get(i),prior.get(i),18);
+        }
+        helper.succeed();
     }
 
     @GameTest

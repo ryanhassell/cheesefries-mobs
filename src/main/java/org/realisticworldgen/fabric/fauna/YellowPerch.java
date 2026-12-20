@@ -6,6 +6,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
@@ -112,6 +113,10 @@ public final class YellowPerch extends AbstractSchoolingFish implements SmallFau
     // ---------------------------------------------------------------- the animal
 
     @Override public int getMaxSchoolSize() {return SCHOOL_MAX;}
+    @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
+        return super.checkSpawnRules(level,reason)&&(!(level instanceof ServerLevel server)
+                ||!SchoolingWater.vanilla(server,reason)||SchoolingWater.depth(server,blockPosition(),2,12));
+    }
 
     @Override protected void registerGoals() {
         super.registerGoals();
