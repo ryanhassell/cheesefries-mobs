@@ -61,8 +61,8 @@ import java.util.function.Predicate;
  *  <p>It NEVER ATTACKS: it has no attack goal and a hit only makes it flee. It drops nothing (the narwhal's empty pool). It eats herring
  *  and krill swarms through {@link FoodWeb} (wild prey only, {@link WildPrey}); nothing hunts it through the table.
  *
- *  <p>CHEAP. Every scan is at most once in 20 ticks in one bounded box (the rub asks every 40); destinations go through
- *  {@link LooseSpots}; the only block read on a tick is the breath's lid, cached 20 ticks. No block is ever changed. */
+ *  <p>Between breaths a calm adult sometimes swims through a bubble ring. Only during that brief pass does
+ *  {@link BelugaBubbleRingGoal} recheck the water ahead. The bubbles leave no blocks behind. */
 public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Rises,RefugeGoal.Warned,MobBehaviour.Keeps,
         MobBehaviour.Busy,FollowLeaderGoal.Follower,MoultRubGoal.Host {
     /** The render contract (beluga.md 9): the state the install animates. */
@@ -112,7 +112,8 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
     private BlowGoal breath;
     private BreathingHoleGoal breathing;
     private RefugeGoal refuge;
-    private SnapPreyGoal snap;
+    private static final int FEED_TICKS=12;
+    private int ateAt=-FEED_TICKS;
     private FollowLeaderGoal follow;
     private BlockPos hole;
     private BlockPos home;
@@ -163,8 +164,13 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
         // 2. The calf keeps her flank.
         goalSelector.addGoal(2,new FollowMotherGoal(this,()->isBaby()?motherOf():null,6,2,1.0,1.3));
         // 3. Herring and krill; wild ones only.
-        snap=new SnapPreyGoal(this,WildPrey::ok,SNAP_REACH,SNAP_MIN,SNAP_MAX,false);
-        goalSelector.addGoal(3,snap);
+        goalSelector.addGoal(3,new SnapPreyGoal(this,WildPrey::ok,SNAP_REACH,SNAP_MIN,SNAP_MAX,false) {
+            @Override protected void eat(LivingEntity prey) {
+                if(!accepts(prey)) return;
+                super.eat(prey);
+                ateAt=tickCount;
+            }
+        });
         // 4. The moult rub.
         goalSelector.addGoal(4,new MoultRubGoal(this,this));
         // 5. The song, in bouts: one starts, two or three answer (the chance is in wantsToSing).
@@ -176,8 +182,10 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
         // 6. The pod as a loose line.
         follow=new FollowLeaderGoal(this,1.0,POD,BEHIND,LOYALTY).steady();
         goalSelector.addGoal(6,follow);
-        // 7. The wander, inside HOME_RANGE of the summer mouth while it has one.
-        goalSelector.addGoal(7,new RandomSwimmingGoal(this,1.0,40) {
+        // 7. Play gives way to the entire pod routine. Only aimless wandering ranks below it.
+        goalSelector.addGoal(7,new BelugaBubbleRingGoal(this));
+        // 8. The wander, inside HOME_RANGE of the summer mouth while it has one.
+        goalSelector.addGoal(8,new RandomSwimmingGoal(this,1.0,40) {
             @Override protected Vec3 getPosition() {
                 var at=homePoint();
                 return at!=null?at:super.getPosition();
@@ -186,6 +194,18 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
     }
     @Override public BlowGoal blowGoal() {return breath;}
     @Override public LivingEntity leader() {return follow==null?null:follow.leader();}
+
+    // The snap cooldown is 900 to 1500 ticks and includes missed lunges. Only a meal animates a bite.
+    private boolean feeding() {return tickCount-ateAt<FEED_TICKS;}
+    boolean freeToPlay() {
+        if(!isAlive()||isBaby()||isPassenger()||isVehicle()||!isUnderWater()||!isInWater()
+                ||getAirSupply()<getMaxAirSupply()||hurtTime>0||getLastHurtByMob()!=null
+                ||alarmed()||mind().fear()>=.3F||spyhopFor>0||feeding()||singProgress>=0||rubProgress>=0
+                ||breath.breath()!=BlowGoal.Breath.DOWN||breathing.hole()!=null) return false;
+        if(home!=null&&position().distanceToSqr(Vec3.atCenterOf(home))>HOME_RANGE*HOME_RANGE) return false;
+        for(var mate:mates) if(mate.isAlive()&&mate.isBaby()) return false;
+        return true;
+    }
 
     /** A point near the summer mouth when the animal has strayed past {@link #HOME_RANGE} of it; null otherwise. Through
      *  {@link LooseSpots#point} so a pod does not gather on one block. */
@@ -383,7 +403,7 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
             work=breath.breath()==BlowGoal.Breath.SOUNDING?Work.DIVE:Work.BLOW;phase=breath.progress();
         }
         else if(breathing!=null&&breathing.surfacing()) {work=Work.BLOW;phase=1;}
-        else if(snap!=null&&snap.cooldownLeft()>SNAP_MIN-12) {work=Work.FEED;phase=(SNAP_MIN-snap.cooldownLeft())/-12F;}
+        else if(feeding()) {work=Work.FEED;phase=(tickCount-ateAt)/(float)FEED_TICKS;}
         else if(getDeltaMovement().lengthSqr()<1e-4) work=Work.IDLE;
         setWork(work,Mth.clamp(phase,0,1));
     }
