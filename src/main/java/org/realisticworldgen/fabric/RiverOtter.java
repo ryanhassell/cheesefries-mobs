@@ -293,9 +293,21 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
      *  dry bank with water beside it 3, other land 0 and never below it. */
     public static float walkValue(boolean water,boolean bankBesideWater) {return water?10F:bankBesideWater?3F:0F;}
     @Override public float getWalkTargetValue(BlockPos pos,net.minecraft.world.level.LevelReader level) {
-        if(level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER)) return walkValue(true,false);
-        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL)
-            if(level.getFluidState(pos.relative(side)).is(net.minecraft.tags.FluidTags.WATER)) return walkValue(false,true);
+        var chunk = level instanceof net.minecraft.server.level.WorldGenRegion region ? region.getCenter() : null;
+        return bankValue(pos, chunk, p -> level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER));
+    }
+
+    // PathfinderMob also asks this during chunk generation. Neighbouring terrain may still be unfinished.
+    // Unknown banks score zero, which keeps otherwise valid spawn positions eligible.
+    static float bankValue(BlockPos pos, net.minecraft.world.level.ChunkPos chunk,
+                           java.util.function.Predicate<BlockPos> water) {
+        if (chunk != null && !chunk.equals(net.minecraft.world.level.ChunkPos.containing(pos))) return walkValue(false,false);
+        if (water.test(pos)) return walkValue(true,false);
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var next = pos.relative(side);
+            if (chunk != null && !chunk.equals(net.minecraft.world.level.ChunkPos.containing(next))) continue;
+            if (water.test(next)) return walkValue(false,true);
+        }
         return walkValue(false,false);
     }
     /** Ticks in the water since it last hauled out (not saved). */
