@@ -1,0 +1,259 @@
+{
+ "name": "orca",
+ "texture": {
+  "width": 64,
+  "height": 128
+ },
+ "units_per_block": 6,
+ "budget": 16,
+ "reference": "person",
+ "join_focus": [
+  "head",
+  "tail",
+  "stock"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 13, 0],
+   "boxes": [
+    {
+     "from": [-4, 8.5, -11],
+     "size": [8, 9, 13],
+     "uv": [0, 23],
+     "inflate": 0.14
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "body",
+   "pivot": [0, 13, -9],
+   "boxes": [
+    {
+     "from": [-4, 11, -17],
+     "size": [8, 6, 10],
+     "uv": [0, 64]
+    },
+    {
+     "from": [-3, 11.42, -19],
+     "size": [6, 4, 4],
+     "inflate": 0.16,
+     "uv": [0, 92]
+    }
+   ]
+  },
+  {
+   "name": "jaw",
+   "parent": "head",
+   "pivot": [0, 11.25, -11],
+   "boxes": [
+    {
+     "from": [-3, 9.5, -18.7],
+     "size": [6, 2, 10],
+     "uv": [0, 80]
+    }
+   ]
+  },
+  {
+   "name": "mid",
+   "parent": "body",
+   "pivot": [0, 13, 0],
+   "boxes": [
+    {
+     "from": [-4, 8, -2],
+     "size": [8, 10, 13],
+     "uv": [0, 0],
+     "inflate": 0.32
+    }
+   ]
+  },
+  {
+   "name": "dorsal",
+   "parent": "mid",
+   "pivot": [0, 17, 3],
+   "rotation": [4, 0, -1],
+   "boxes": [
+    {
+     "from": [0, 16.75, 0],
+     "size": [0, 11, 7],
+     "uv": [34, 45]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "mid",
+   "pivot": [0, 13, 9],
+   "boxes": [
+    {
+     "from": [-3, 9, 7],
+     "size": [6, 8, 11],
+     "uv": [0, 45]
+    }
+   ]
+  },
+  {
+   "name": "stock",
+   "parent": "tail",
+   "pivot": [0, 13, 16],
+   "boxes": [
+    {
+     "from": [-2, 10, 14],
+     "size": [4, 6, 7],
+     "uv": [36, 64]
+    },
+    {
+     "from": [-1, 11, 19],
+     "size": [2, 4, 6],
+     "uv": [32, 80]
+    }
+   ]
+  },
+  {
+   "name": "fluke_right",
+   "parent": "stock",
+   "pivot": [0, 13, 23],
+   "rotation": [-3, 0, -2],
+   "boxes": [
+    {
+     "from": [0, 13, 22],
+     "size": [7, 0, 7],
+     "uv": [20, 92]
+    }
+   ]
+  },
+  {
+   "name": "fluke_left",
+   "parent": "stock",
+   "pivot": [0, 13, 23],
+   "rotation": [-3, 0, 3],
+   "boxes": [
+    {
+     "from": [-7, 13, 22],
+     "size": [7, 0, 7],
+     "uv": [0, 100]
+    }
+   ]
+  },
+  {
+   "name": "pec_right",
+   "parent": "body",
+   "pivot": [3.2, 10.5, -7],
+   "rotation": [-6, -18, -32],
+   "boxes": [
+    {
+     "from": [2.7, 10.5, -10],
+     "size": [5, 0, 6],
+     "uv": [28, 100]
+    }
+   ]
+  },
+  {
+   "name": "pec_left",
+   "parent": "body",
+   "pivot": [-3.2, 10.5, -7],
+   "rotation": [-4, 19, 34],
+   "boxes": [
+    {
+     "from": [-7.7, 10.5, -10],
+     "size": [5, 0, 6],
+     "uv": [0, 107]
+    }
+   ]
+  },
+  {
+   "name": "tip_right",
+   "parent": "pec_right",
+   "pivot": [7.7, 10.5, -7],
+   "rotation": [0, 0, -10],
+   "boxes": [
+    {
+     "from": [7.7, 10.5, -10],
+     "size": [4, 0, 6],
+     "uv": [22, 107]
+    }
+   ]
+  },
+  {
+   "name": "tip_left",
+   "parent": "pec_left",
+   "pivot": [-7.7, 10.5, -7],
+   "rotation": [0, 0, 12],
+   "boxes": [
+    {
+     "from": [-11.7, 10.5, -10],
+     "size": [4, 0, 6],
+     "uv": [42, 107]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "body": {
+    "rotation": [1, 12, 19]
+   },
+   "head": {
+    "rotation": [0, 20, 0]
+   },
+   "mid": {
+    "rotation": [-3, -13, 0]
+   },
+   "tail": {
+    "rotation": [-6, -12, 0]
+   },
+   "stock": {
+    "rotation": [-8, -10, 0]
+   },
+   "fluke_left": {
+    "rotation": [14, -4, 1]
+   },
+   "fluke_right": {
+    "rotation": [14, -4, -3]
+   },
+   "dorsal": {
+    "rotation": [4, 0, -6]
+   },
+   "pec_right": {
+    "rotation": [-16, -26, -41]
+   },
+   "pec_left": {
+    "rotation": [1, 12, 23]
+   },
+   "tip_right": {
+    "rotation": [0, 0, -16]
+   },
+   "tip_left": {
+    "rotation": [0, 0, 8]
+   }
+  },
+  "lift": {
+   "body": {
+    "rotation": [1, 0, -1]
+   },
+   "head": {
+    "rotation": [-3, 0, 0]
+   },
+   "jaw": {
+    "rotation": [-19, 0, 0]
+   },
+   "mid": {
+    "rotation": [-6, 0, 0]
+   },
+   "tail": {
+    "rotation": [-12, 0, 0]
+   },
+   "stock": {
+    "rotation": [-10, 0, 0]
+   },
+   "fluke_left": {
+    "rotation": [17, 0, 4]
+   },
+   "fluke_right": {
+    "rotation": [17, 0, -3]
+   }
+  }
+ }
+}

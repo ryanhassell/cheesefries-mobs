@@ -1,0 +1,767 @@
+@art 1
+@name whale
+@kind model
+@size 128x256
+@model whale.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+h = 576b77  hide.glint
+l = 485a67  hide.lit
+a = 394957  hide.base
+b = 2b3945  hide.shade
+c = 1d2834  hide.fold
+d = 101923  hide.deep
+w = f2f0e4  ivory.rim
+v = e1e4dd  ivory.light
+p = cdd6d5  ivory.base
+s = b8c5c9  ivory.shade
+t = a6b5bd  ivory.deep
+m = 8195a0  seam
+g = d5b890  limpet
+r = 825964  tongue
+e = 0b1219  eye
+k = 060c12  mouth
+
+[body.0.top 16x22 @ 22,0]
+baaalllaaalllaab
+baaaallaaallaaab
+abbaaalllllaaaba
+abbbbaallaabbbaa
+aaabaaalaabbbaaa
+llaaabbaaabaalla
+lllaabbbaaaallaa
+alllaaabbbaallla
+baallaabbbaaalab
+bbaaallaabbaaabb
+baaallhlaabbaabb
+baaalllhlaabaaba
+aabballhlaaabbaa
+aaabbaallaaallaa
+allaabballallhhl
+laaaabbbaaaallll
+bbaaaabbbbaaalla
+bbbaalaabbbaaaab
+baallllaaabbaabb
+aaalhhllaaabaaab
+allllaaallaaaabb
+llaaaabbbaallaab
+
+[body.0.bottom 16x22 @ 38,0]
+ttssppvvppssttss
+tsspvvvppssppsts
+ssppvvppsspppsts
+spvpppsssppvpsts
+sppspsstspvvpsss
+tspssttsppvppsst
+tspvvssspvvpsstt
+ssppvvpppvvsstss
+stsppvvwwvpstssp
+sttspvvwwpsspvps
+tstspvvppssppvps
+ttspvvpsstpppsst
+tspvvspstsvppstt
+sspvptspstppvvps
+pspvpsppstspvpps
+pspvmspvpmspvpss
+stspmtvvpmtpvpss
+stppmsvvpsmtpsst
+stpstpvvpstsvptt
+spttspvpsmtpvpts
+ssmtppvpsmtppsts
+tmtspvpsstmpsstt
+
+[body.0.right 22x16 @ 0,22]
+aalllaaaabbbaaalllaaaa
+aaallllaaabbbaaalhlaaa
+abbaallhllaaaaaalllaab
+abbbbaallllaaaabaaabbb
+aaaabbbaallaaaabbabbba
+bbaabbbaaaaaabbbaaaabb
+cbbbaaabbbaaabbccaabbb
+ccbbbbaabbbbccccccbbba
+cccccbbbbbcccdcccbbaab
+bbcccbcccccddddcccbbcc
+cccccmmmccddcccccccmmm
+ttmmmpsmtmccccmmcmmtts
+pssspvvpttmmtmssmtsspp
+ppvpsvpppstttspvpstppv
+sppsspppspvvspvpsstspv
+sssttsppsvvpsppspsspvv
+
+[body.0.front 16x16 @ 22,22]
+laaallaaalhaaaal
+aabaaaabbalaaabb
+aabaaabbbaaaaabb
+abbaabaabbaaaaab
+bbcbbaabbbaaabbb
+bbbbbaabbbbbbcbb
+ccbbaabbbbbccbbc
+ccbbaabbcccbccbc
+bbbbbccbbbcbbccc
+cbcbcdbbbcccccdc
+mcccddccccddcccm
+tmccmttcmcmcctms
+stmmtpstmmtsmtss
+psstsppsppppsspp
+vppsvpstpvpsppvp
+pvpsvpsmtvpstpps
+
+[body.0.left 22x16 @ 38,22]
+aaalllaaabbbaaalllaaab
+abbaallaaabbbaaaaallaa
+bbaaaalllaaabbaallllaa
+aabbbbaallaaaalhhllaaa
+bbaaabbbaaaallllaaabbb
+bbbaaaabbaaallaaabbbaa
+abaacccbbbbaaaabbbaabb
+abbccccccbbbbbbbaabbcc
+bbaaacddccccbaabbbbccc
+ccbcccdddccccbbbbccbbb
+mmcccccccdcccmmtmccccc
+tsmttmcccccmtpspsmmmtt
+vvpsstmttmttpvvppssssp
+pspppssttsspvpsvvppvps
+pstspvvpsppvvssppsspps
+ppsvvppspvvpsstssttsss
+
+[body.0.back 16x16 @ 60,22]
+baaallaaaalllaab
+bbbaallaaabaaabb
+bbcbaalaabbaaabb
+bcbbaaaaabbaabba
+bbbaabbbaaaabbbb
+bbaaabbbbbbbbcbb
+cbbbabbcccbbaabc
+cccbbaabccbbbccc
+bbccccbbbcccbbcc
+bbcccbccddccccbc
+ccmmcccddddcmmcc
+mtstmmccdcmmstmt
+sspssstmcmstppss
+spvspvpsstpsppvs
+sspppvpppsstsspp
+ttssspvpppttssst
+
+[head.0.top 15x12 @ 78,38]
+baaaaallllaaabb
+baaalllllllaaab
+aaalllllaaaalla
+alllaaabbaaalla
+alaaaabbbbaaala
+alaalddbbddlaaa
+baallddaadllaaa
+baallhhllhlaaab
+aaaballlllaaaab
+aaaabbaaabballa
+allaabbaaabaala
+baaalllaaaabbba
+
+[head.0.bottom 15x12 @ 93,38]
+tspppssttssppst
+tssppssmmtspvps
+mtpvvpsmtssppps
+mspvvpstsppttss
+tspvpsspspptmtt
+tssppsspppstttm
+sttsspvvppssttm
+stmtspvpptssstm
+ttttsspppttsstt
+mtsssttsstmttss
+mtsppsttsstmmts
+tsspsssttsstmmt
+
+[head.0.right 12x14 @ 66,50]
+aaalllaaalll
+laaaaaabbala
+llabbaabbbaa
+aabbbabbbaal
+aabbbaaaallb
+baabbbalhhla
+bbaabblbccda
+cbbbalmeeebc
+ccbcbleedmcd
+mcccbhmttmlc
+ssmtmmallmmt
+pssttspppvss
+ppstspvwppts
+vpsssvvpttss
+
+[head.0.front 15x14 @ 78,50]
+laaabbbbaaaalll
+lllaaabbaaallaa
+abbaaalllaaaaaa
+aaaabbbaaaabbba
+baaabbbaabbbbba
+bbaabbaaaabbbaa
+cbbaabbbbbbaaab
+ccbbbbcccccbbbc
+dcbbbccccbcbbcd
+dcccbddcbbcccdd
+mtmcddddddccmtt
+sstmtccddcmttss
+psspssttmstppps
+pssttspvppttspp
+
+[head.0.left 12x14 @ 93,50]
+lllaaaallaaa
+allaaaalllaa
+aaabbaabball
+laabbbbaaala
+blaallbbbaaa
+blahhhlabbab
+bllbccdaabbb
+dcmeeehlbccc
+ccldeetlbccb
+cccmttmbccmm
+mmtllahmmtts
+ssppmtttsspp
+tppvvsstpppv
+sstpsvppsppv
+
+[head.0.back 15x14 @ 105,50]
+aaallaaabbaaall
+abaaallaaaabaaa
+abbbaaaabbaabbb
+baaabaabbbaabbb
+baaaabbcbbbabbb
+babbbaaabbccbba
+bbbbabbbbcccbba
+ccccbbbcbccbbbc
+ccdccbccbccddcc
+ccddcccccccdccc
+mcccmmtmccccttm
+stmmmstsmttmtss
+pssttsspststpss
+sppssppsstssppv
+
+[ridge.0.top 13x14 @ 14,97]
+aaalllaaaaabb
+abaallaaabbba
+abbaaabbbaaaa
+labbbaabaaall
+laabblhlaaaal
+aagabblaabbaa
+almbbaaabglba
+abccaaabclmaa
+llaabllhbaabb
+bbaaaamcaaggb
+almmbbcbbblmb
+bcbblaaaccccb
+aggbaaggbaala
+blmccammccgga
+
+[ridge.0.bottom 13x14 @ 27,97]
+cbbbcccbbbccc
+ccbbccbbaabbc
+dccbbccbaabcc
+dccbbcbbbbbcd
+ccccbaabbcccd
+bccbaaabbcccc
+bcbbabbccccbb
+ccbbbbbccbbbc
+dcccbbbcbbccc
+ddccccccbbccd
+cdccccbbcbbcc
+cccbccbbbcccd
+dccbbccccccdd
+ddccccdccdddc
+
+[ridge.0.right 14x8 @ 0,111]
+aalaabbglbaala
+baaaalalbbglbb
+aabbbaabbblcba
+baaabbbbabaalh
+bbbbbaablhlamb
+ccbaalhlammccc
+ccllammccdccdd
+dmmcddddddcccm
+
+[ridge.0.front 13x8 @ 14,111]
+allbbaggblamb
+abbglbmccbaaa
+abbllaaaabbaa
+laaabbbaabbgl
+hlbaaalllahhm
+mmlhhhhhlmmcb
+ccmmbbbmmcccd
+mccdddddddccm
+
+[ridge.0.left 14x8 @ 27,111]
+laalbaabbaaall
+bggbbblgllabaa
+amlbaalmbaabba
+hlbaabbbaabbba
+bmllaaaabbbabb
+ccmmhlhllaabcc
+ddcccmmaallbcc
+mccddddcccammd
+
+[ridge.0.back 13x8 @ 41,111]
+aalllaabbbaaa
+bbbaaaabbabba
+ccbbbbaabbabb
+cbbaabbcbbaab
+bbbbabbccbbbb
+ccbbaaabbcccb
+cdcbbbbcbccdc
+dcdcccbbccddd
+
+[pleats.0.top 14x18 @ 66,72]
+bbaabbcbbbbaab
+abbccbbbaabbbb
+bcccbccccbbccb
+cccccddcccbbcc
+ccddddddddccdc
+cddkkkdddkkddc
+ddkkddddddkkdd
+dkddccccccddkd
+dkdccrrccccdkd
+ddccrrrrrrccdd
+ddcrrrrrrrrcdd
+dkcrrrrrrrrckd
+dkccrrrrrrcckd
+dkkccrrrrcckkd
+cdkkccrrcckkdc
+cddkkcccckkddc
+bccddkkkkddccb
+mbcccddddcccbm
+
+[pleats.0.bottom 14x18 @ 80,72]
+tsspvpstspvpst
+msppvpsmtppvps
+mtppvptmtpvvps
+tspvpstmspvpps
+tspvptpsmtpvpt
+msppptvpmspvpt
+mtpvpsvpmtpvps
+mspvmtvpstsvps
+tspvmtpvstsvps
+tppsmppvstsvps
+mtpsmpvpsmtpst
+mspsmpvpsmtvpt
+tsptsvvptmspps
+tspmpvvstmspps
+mtptsvvpstspst
+mspsmpvpsmtptm
+mttspppsptmstm
+ttmssssttsmttt
+
+[pleats.0.right 18x4 @ 48,90]
+pptsmtmcccddcmmggm
+stssppspptstmmssmg
+sspttsppvvsstppstt
+pssspvpsspppvppsts
+
+[pleats.0.front 14x4 @ 66,90]
+mggmccddccmmgg
+ggttmmccmmstgg
+tsppssmmssppst
+ttssppvvpppsst
+
+[pleats.0.left 18x4 @ 80,90]
+mmggmmcddcccmtstpp
+ggmsttspttstspvpss
+tssppvpspppssttpps
+sstppsvvppssppvsst
+
+[pleats.0.back 14x4 @ 98,90]
+ccmmtstttmmccc
+mtssppsstssmmt
+ssppsttsspvpss
+psstssppsttsps
+
+[mid.0.top 13x20 @ 20,38]
+baaalllaaaabb
+baabbaaabbbaa
+laabbbccbaaab
+laaaabdcbaaaa
+aaallbdcbbaal
+abballccbaaal
+abbbaaccbaabb
+aabaabdbbaabb
+aaabbbccbaaba
+baaabbbaaabla
+baallaabbbaal
+baalllaabbaal
+laallllaaabaa
+aaaalhlllaaba
+aaabbalhllaab
+baabbbalhllaa
+bbbaaaalllaaa
+aaaabbaaallaa
+laaabbbbaaall
+aaaaallaaaall
+
+[mid.0.bottom 13x20 @ 33,38]
+ttsspppsstttm
+mtsspppsssttm
+mtspvpstssstm
+ttspvpsstssst
+tspvppsssttps
+sspppsspsmtss
+spsspsvpstmts
+tssppvvvpstts
+stspvwwvpssts
+sttpvvvpsspps
+ttsppppsppvps
+tssspptspvvps
+ssptsstspvpst
+spptstspvppst
+tsstsspvppsps
+tssppvvpstssp
+sspvvppsstspp
+tspvvpsstssps
+tsppvvppssstt
+tssppvvpptsst
+
+[mid.0.right 20x14 @ 0,58]
+baaallaaabbbaallaala
+baaaallabbaaalhlaaab
+aaabbaaabbbaallaaabb
+abaaabbbaaallaaaabbb
+abbaaabbballlabbbaab
+bbabbbbaaaaabbbbaaaa
+cbbbcbbbaaabbccbbbab
+cbccccbbabbcccbbaabb
+bccccccbbbccbbcccbcc
+ccmmcccbccbbcccddccc
+mtpsmmcccmmmcccccmmm
+tspppsttmssptmmmtpps
+sstsspppsppppssspvvv
+ttssspvpspssvpspppps
+
+[mid.0.front 13x14 @ 20,58]
+aaallaaallaaa
+baaaaabbbaabb
+bbaaaaabbbaab
+babbaaabbbaaa
+baaabbaaaabbb
+baabbccbbbacc
+bbbccbbbbbccc
+cbccbbaabbcdc
+ccbbccccccdcc
+mcbbccddcccmc
+mmccmccdcmmtt
+sttmssmcmssps
+psstppstssppv
+psstpppssppps
+
+[mid.0.left 20x14 @ 33,58]
+laaallaabbbaaaaaalla
+bbaallaaabaaallaaala
+bbaaalllaabballlaaaa
+aabbbaalllaaabbaabba
+abaaabaaallabbbaaabb
+aaabbbbbaaaabbbbabbb
+bbbaabcccbbbaabbabcc
+cabbbbcccbbaabcccccc
+cccbccbbccbbccccccbb
+cccccbbccccbcccmmccc
+mmccccccmtmccmmsptmm
+ssmtmmmspvpttpppspts
+vvpssspppspvpppsstts
+psppvvpsstpvppsssstt
+
+[mid.0.back 13x14 @ 53,58]
+aalaabbaalaaa
+baaabbbbaabab
+bbaaaabbbabbb
+baabbbaaabbba
+abbaabbbbaabb
+bbbaabbbbbbcb
+bcbbaabbccccc
+ccbbaabcccbcc
+ccbbcccccbbcc
+bmcccdcccmmbc
+mtmmccccmtsmm
+tspsstmmssptt
+psstppsspppst
+pssstpppsttss
+
+[dorsal.0.right 9x6 @ 92,106]
+.lla.....
+.aahl....
+..abaa...
+..bbaall.
+.cccbbaaa
+cbbccbbba
+
+[dorsal.0.left 9x6 @ 101,106]
+.....all.
+....llaa.
+...aabb..
+.laabbc..
+aaabbccc.
+abbbccbbc
+
+[stock.0.top 10x14 @ 14,72]
+baaaallaaa
+baabbaalll
+aabbbaalla
+aaabbaaaba
+lllaabbbaa
+allaabbbaa
+aaabballla
+bbaaallhla
+abballhlaa
+aabaaallaa
+laaabbbaab
+llaaabbabb
+baallbaaaa
+baalllaaba
+
+[stock.0.bottom 10x14 @ 24,72]
+mtsttssttm
+tssstsppsm
+tssppsppst
+stspvpssts
+sttpvpssts
+mtspvppsst
+ttsspvpstt
+tpssppsttm
+sppsppssmt
+tsspppsssm
+mtsspvpsst
+mttspvppst
+ttsspspsts
+mtsspssttm
+
+[stock.0.right 14x11 @ 0,86]
+abaaalllaaaala
+laabbaaalllaaa
+aabbaabbaallaa
+bbbaaabbbaaaab
+cbaaaabbbbbabb
+ccbbbaabbbcccc
+bbcccbccccbbbc
+bcccmmcbccccmm
+ccmtpsmmccmtts
+mmtspvpsmmtssp
+tsspppsttsppst
+
+[stock.0.front 10x11 @ 14,86]
+aaaaallaaa
+abbbaaalab
+baaaabbbbb
+bbbabbbbcb
+cbaaabcccb
+cbbabcccbb
+ccbcbccccc
+mcccccdcmc
+mtmcccmttm
+ttstmtssps
+stsspsspss
+
+[stock.0.left 14x11 @ 24,86]
+laaaaallaaabba
+aallllaaabbbaa
+aaaabbbaabaaal
+bbaabbbbaaabba
+bbbbbbaaabbbcc
+cccbbbaaabbccb
+cbccbbbbbcccbb
+mmcccccbbmmccc
+ssttmccmtpsmmc
+psppstmsppptmm
+stssppttssppts
+
+[stock.0.back 10x11 @ 38,86]
+baaalaaaab
+abbaaaabbb
+bbbaabbbaa
+cbbaaabbbb
+ccbbbcbccb
+bccccbbccc
+bbcbccccbb
+cbcccddccc
+mcccmcccmc
+stmmttcmts
+sstsssmtts
+
+[peduncle.0.top 6x13 @ 67,97]
+bbaaab
+baabbb
+aaabba
+llaaab
+aallaa
+baalla
+abball
+abbbaa
+laabba
+llaabb
+aallaa
+aallla
+baaala
+
+[peduncle.0.bottom 6x13 @ 73,97]
+mtspst
+msvppt
+stppsm
+stpssm
+tspspt
+tsspps
+stsppt
+sstsst
+spssts
+tppsmt
+tspsmt
+msppst
+mtspst
+
+[peduncle.0.right 13x7 @ 54,110]
+bbaalllaaalla
+aabaabbaaaabb
+babbbbbaaabbb
+ccbbbaaabbccc
+cbbbcccbbccmc
+ccmmccccmmtts
+mmstmmmtpssst
+
+[peduncle.0.front 6x7 @ 67,110]
+allaab
+aaabba
+bbaabb
+cbbbbb
+cccbcc
+mcccmt
+ttmmst
+
+[peduncle.0.left 13x7 @ 73,110]
+aaallaaallaab
+bbaaabbbaaaaa
+bbbaaaabbbbaa
+cccbbaaaabbbc
+cmcccbbbcccbc
+sstmmcccmmccc
+tspsstmmsttmm
+
+[peduncle.0.back 6x7 @ 86,110]
+baabba
+aabbbb
+bbccbb
+ccbbcc
+cbccbb
+mcccmm
+tsmmst
+
+[fluke_right.0.top 17x9 @ 9,119]
+bb...............
+abbccc...........
+.aabbbcccccccc...
+..aabbaabbbcccccb
+...lllaaaaabbbabb
+....allhhllaaaabb
+......llaahllaaab
+.........allllaab
+............aabbb
+
+[fluke_right.0.bottom 17x9 @ 26,119]
+cb...............
+bccccc...........
+.bbttmmcccccmm...
+..msppttssppssmcb
+...tspvvvwwvppmcc
+....mpvvwwvvppsmm
+......ssvppssppst
+.........stppppts
+............mttss
+
+[fluke_left.0.top 17x9 @ 61,119]
+...............cb
+...........cccbbb
+...cccccbbbbbbaa.
+bbcccccbbbaaaaa..
+baabbbbaaaalll...
+bbaaaallhhlla....
+baallaahlll......
+aaalllla.........
+bbaal............
+
+[fluke_left.0.bottom 17x9 @ 78,119]
+...............bc
+...........mcbbbb
+...mmcccmmmtttbb.
+bcmtsppssppppsm..
+cmmspvvppvvptm...
+mstpppvvwwppm....
+ttspvvvwwps......
+stpppssmm........
+mttss............
+
+[pec_right.0.top 15x7 @ 7,128]
+sstmm..........
+ppsstmtmmccbb..
+vvppttsmmcccbbb
+vvvvppttmmccbaa
+pvvvppsmcccbaal
+sspppssmmcbaall
+..tt..mm...baa.
+
+[pec_right.0.bottom 15x7 @ 22,128]
+ppsst..........
+pvvvppsssttmm..
+vvwwwvvpppssttm
+wwwwvvwwwvvppss
+vvvppvvwwvvvpps
+ppssppvvppsspps
+..ss..pp...tss.
+
+[wrist_right.0.top 11x7 @ 95,128]
+........tss
+.....tssppp
+...ssppvvvv
+.ssppvwwwvv
+ppvvwwwvppp
+.sppvvvppss
+...ss..ss..
+
+[wrist_right.0.bottom 11x7 @ 106,128]
+........spp
+.....ssppvp
+...ssppvvvv
+.tspvvwwwww
+spvvwwwwvvv
+.sppvvppssp
+...ss..tt..
+
+[pec_left.0.top 15x7 @ 51,128]
+..........mmsss
+..bbbccmmttsspp
+bbbabccmmsppvvv
+aabbcccmmtpvwwv
+aaabccmmsspvvpv
+llabacmttssppps
+.aaa...mm..tt..
+
+[pec_left.0.bottom 15x7 @ 66,128]
+..........ssppp
+..mtttsspppvppp
+tmsspppvvvwwwvv
+ssppvwwwvvwwwwv
+pppvvvwwwwvvppv
+svvpssppvvvppss
+.ssp...ss..pp..
+
+[wrist_left.0.top 11x7 @ 7,135]
+sss........
+pppsst.....
+vvvvppss...
+vvwwwvvpps.
+vppvwwvvvps
+spppvvppss.
+..ss..pp...
+
+[wrist_left.0.bottom 11x7 @ 18,135]
+pps........
+ppppss.....
+vvwwvvpp...
+vwwwwvvpps.
+vvvwwwvvvps
+sspppvppst.
+..pp..ss...
