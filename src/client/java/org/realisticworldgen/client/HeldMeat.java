@@ -68,13 +68,13 @@ public final class HeldMeat {
     /** MF-I4. The raccoon's: the tip of the muzzle box (x -1.5..1.5, y .5..1.5, z -3..-2, in the head), where it carries a piece while it
      *  walks; the kit's muzzle is the same point (the layer scales a baby by .6). */
             RACCOON=new Mouth(0,1F,-3F,.42F),
-    /** MF-I4. The raccoon's hands (DOUSE and EAT): the left fore leg's paw end moved to the midline between the two paws. */
-            RACCOON_HANDS=new Mouth(-1.25F,3F,-1.5F,.42F),
+    /** The grip is already at the palms. Offset the generated item's two-unit GROUND lift, including baby scale. */
+            RACCOON_HANDS=new Mouth(0,2F*.42F,0,.42F),
     /** Kit anchors include the half-scale root, so the item size here is in double-density units. */
             RACCOON_KIT=new Mouth(0,.75F,-2F,.84F),
-            RACCOON_KIT_HANDS=new Mouth(-2.5F,4F,-1F,.84F);
+            RACCOON_KIT_HANDS=new Mouth(0,2F*.84F*.6F,0,.84F);
     public static final String WOLF_CHAIN="head/real_head",BEAR_CHAIN="body/head/snout",
-            OTTER_CHAIN="body/neck/head/muzzle",RACCOON_CHAIN="head/muzzle",RACCOON_HANDS_CHAIN="fore_l";
+            OTTER_CHAIN="body/neck/head/muzzle",RACCOON_CHAIN="head/muzzle",RACCOON_HANDS_CHAIN="grip";
 
     /** HOW THE PIECE IS TURNED in the jaws, for every carrier. A model's own space has y DOWN (the entity renderer
      *  flips it), so an item put in it unturned hangs upside down and facing the animal's back.
