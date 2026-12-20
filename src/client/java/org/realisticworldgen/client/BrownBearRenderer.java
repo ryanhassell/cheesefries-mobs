@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
@@ -85,7 +86,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         private final ModelPart[] berries={muzzle(false,.18F),muzzle(true,.18F)};
         private final ModelPart[][] paws={{paw(false,0),paw(false,1)},{paw(true,0),paw(true,1)}};
 
-        HoneyLayer(BrownBearRenderer parent) {super(parent);}
+        HoneyLayer(RenderLayerParent<BrownBearRenderState,BrownBearModel> parent) {super(parent);}
 
         static ModelPart decal(boolean cub) {return muzzle(cub,.12F);}
 
