@@ -82,7 +82,7 @@ public class BurrowMouth extends FlatSprite {
 
     @Override protected void periodic() {
         Entity entity=ownerEntity();
-        boolean present=entity!=null&&entity.isAlive();
+        boolean present=entity!=null&&entity.isAlive()&&(!(entity instanceof Meerkat m)||m.ownsEntrance(this));
         if(!keeps(present,present?entity.distanceToSqr(this):0)) leave();
     }
 

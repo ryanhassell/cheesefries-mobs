@@ -259,6 +259,26 @@ without generating a portal. The giraffe checks observe the kick state.
 Eight cases failed before the changes. All 11 checks passed afterward,
 including the two ordinary interactions and Fabric's built-in check.
 
+## Meerkat homes and shared burrows
+
+Reapplying data without a warren or its owner kept the former founder.
+A member also continued using a living founder that had moved to another
+site, and the old entrance marker outlived the move. Loading now replaces
+the home and owner together. Only a member still responsible for that
+warren can own its entrances. A moved founder's old marker expires on its
+periodic check. The feeding cooldown now survives reload as well.
+
+A meerkat entered a sealed hole and stayed hidden after the ground was
+removed or the warren moved. The shared burrowing goal now filters out
+unloaded, blocked, flooded and undiggable mouths before claiming one.
+It checks the chosen mouth and current home while occupied. Losing either
+releases the claim and resets the hidden state. The fixture sets arrival
+at the chosen entrance, then runs the ordinary sinking and hiding ticks.
+
+Eight of the eleven new checks failed on the original classes. All 22
+checks passed with the visitor cases included. Controls exercised an
+intact shelter, a saved warren and a member taking over after a death.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

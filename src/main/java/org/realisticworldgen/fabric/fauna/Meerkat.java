@@ -170,7 +170,10 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
     @Override public void setBurrowing(float amount) {sinkAmount=Mth.clamp(amount,0F,1F);}
     @Override public boolean canBurrowInto(BlockState state) {return MeerkatContent.WARREN_GROUND.test(state);}
     @Override public Sett.Site sett() {return sett;}
-    @Override public void setSett(Sett.Site site) {this.sett=site;}
+    @Override public void setSett(Sett.Site site) {
+        if(site==null||!site.equals(sett))warrenOwner=null;
+        sett=site;
+    }
     @Override public void bask(boolean on) {basking=on;}
     @Override public void alarm(boolean on) {alarmPose=on;if(on) alarmTicks=BARK_POSE;}
     /** MF-V2: the sentinel's call, two sharp barks (the sound carries both, at ticks 3 and 15). */
@@ -238,10 +241,20 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
         return founding;
     }
 
+    /** A living founder can change warrens while an earlier entrance is still loaded. */
+    boolean ownsEntrance(BurrowMouth hole) {
+        if(sett==null||!getUUID().equals(warrenOwner))return false;
+        for(var mouth:sett.mouths())if(hole.distanceToSqr(mouth.point())<.01)return true;
+        return false;
+    }
+    private boolean currentOwner(ServerLevel level,UUID id) {
+        return id!=null&&level.getEntity(id) instanceof Meerkat owner&&owner.isAlive()
+                &&sett.equals(owner.sett)&&id.equals(owner.warrenOwner);
+    }
     /** A meerkat-owned hole within {@value #JOIN_BOX} blocks: its warren, or null. One box query. */
     private Sett.Site joinLook(ServerLevel level) {
         for(var hole:level.getEntitiesOfClass(BurrowMouth.class,getBoundingBox().inflate(JOIN_BOX),h->!h.isRemoved()&&h.owner()!=null)) {
-            if(level.getEntity(hole.owner()) instanceof Meerkat other&&other!=this&&other.isAlive()&&other.sett!=null) {
+            if(level.getEntity(hole.owner()) instanceof Meerkat other&&other!=this&&other.isAlive()&&other.ownsEntrance(hole)) {
                 warrenOwner=hole.owner();
                 return other.sett;
             }
@@ -273,7 +286,7 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
     /** Makes sure every hole of the warren has its decal, bound to the warren's owner (the founder, or the first member to find it gone). */
     void keepMouths(ServerLevel level) {
         if(sett==null) return;
-        if(warrenOwner!=null&&level.getEntity(warrenOwner) instanceof Meerkat owner&&owner.isAlive()) {
+        if(currentOwner(level,warrenOwner)) {
             Sett.ensureMouths(level,warrenOwner,sett);
             return;
         }
@@ -281,7 +294,7 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
         for(var mouth:sett.mouths()) {
             var at=mouth.point();
             for(var decal:level.getEntitiesOfClass(BurrowMouth.class,new AABB(at,at).inflate(.25)))
-                if(!decal.isRemoved()&&decal.owner()!=null&&level.getEntity(decal.owner()) instanceof Meerkat o&&o.isAlive()) adopt=decal.owner();
+                if(!decal.isRemoved()&&currentOwner(level,decal.owner()))adopt=decal.owner();
         }
         warrenOwner=adopt!=null?adopt:getUUID();
         Sett.ensureMouths(level,warrenOwner,sett);
@@ -414,6 +427,7 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         mind().save(output);
+        output.putLong("SatedUntil",satedUntil);
         if(sett!=null) {
             var out=output.child("Warren");
             out.putLong("Centre",sett.centre().asLong());
@@ -429,13 +443,16 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         mind().load(input);
+        satedUntil=input.getLongOr("SatedUntil",0);
+        setSett(null);
         input.child("Warren").ifPresent(in->{
             int n=in.getIntOr("N",0);
             var mouths=new ArrayList<Sett.Mouth>();
             for(int i=0;i<n&&i<Sett.MAX_MOUTHS;i++) {
                 mouths.add(new Sett.Mouth(BlockPos.of(in.getLongOr("S"+i,0L)),Direction.from3DDataValue(in.getIntOr("F"+i,1))));
             }
-            if(!mouths.isEmpty()) sett=new Sett.Site(BlockPos.of(in.getLongOr("Centre",0L)),mouths,true);
+            if(mouths.isEmpty())return;
+            sett=new Sett.Site(BlockPos.of(in.getLongOr("Centre",0L)),mouths,true);
             var owner=in.getStringOr("Owner","");
             if(!owner.isEmpty()) try {warrenOwner=UUID.fromString(owner);} catch(IllegalArgumentException ignored) {}
         });

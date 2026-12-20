@@ -9,6 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 /** MF-G0c (design/more-fauna/G0.md 3; RUN1 4.1, RUN2 4.2). The day of an animal that keeps a {@link Sett}: it goes in by the
  *  Mind's hours (and rain, for a meerkat), goes in at once on fright, sinks into its mouth, stays under, peeks, and comes up.
@@ -202,8 +203,15 @@ public class SettGoal extends Goal {
      *  and capacity, scored by distance ({@code dash}: nearly the nearest; calm: the loose softmax). Null when every mouth is full. */
     public static Sett.Mouth claimMouth(Rules rules,Sett.Site site,Spots.Claims claims,UUID who,Vec3 from,boolean dash,
                                         RandomSource random,long now) {
+        return claimMouth(rules,site,claims,who,from,dash,random,now,m->true);
+    }
+    private static Sett.Mouth claimMouth(Rules rules,Sett.Site site,Spots.Claims claims,UUID who,Vec3 from,boolean dash,
+                                         RandomSource random,long now,Predicate<Sett.Mouth> open) {
+        var cells=site.cells();
+        cells.removeIf(c->!open.test(site.at(c)));
+        if(cells.isEmpty())return null;
         double temp=dash?1.0:LooseSpots.NEAR_TEMP;
-        var cell=LooseSpots.pickClaimed(random,site.cells(),claims,rules.kind,rules.capacity,who,
+        var cell=LooseSpots.pickClaimed(random,cells,claims,rules.kind,rules.capacity,who,
                 c->-Math.hypot(c.getX()+.5-from.x,c.getZ()+.5-from.z),temp,now);
         return cell==null?null:site.at(cell);
     }
@@ -245,7 +253,8 @@ public class SettGoal extends Goal {
             if(home.sett()==null) return false;
         }
         if(!core.wantsIn(now,mood(),this::schedule)) return false;
-        var picked=claimMouth(rules,home.sett(),Spots.Claims.of(level),mob.getUUID(),mob.position(),core.frightened(),mob.getRandom(),now);
+        var picked=claimMouth(rules,home.sett(),Spots.Claims.of(level),mob.getUUID(),mob.position(),core.frightened(),
+                mob.getRandom(),now,this::open);
         if(picked==null) return false;
         mouth=picked;
         var env=new Spots.LevelEnv(level);
@@ -254,12 +263,23 @@ public class SettGoal extends Goal {
         core.go();
         return true;
     }
-    @Override public boolean canContinueToUse() {return core.phase()!=Phase.OUT&&mob.isAlive();}
+    private boolean open(Sett.Mouth entrance) {
+        var level=mob.level();
+        var cell=entrance.cell();
+        return level.hasChunkAt(entrance.solid())&&level.hasChunkAt(cell)
+                &&((MobBehaviour.Burrower)mob).canBurrowInto(level.getBlockState(entrance.solid()))
+                &&level.getFluidState(cell).isEmpty()&&level.getBlockState(cell).getCollisionShape(level,cell).isEmpty();
+    }
+    @Override public boolean canContinueToUse() {
+        return core.phase()!=Phase.OUT&&mob.isAlive()&&mouth!=null&&mob instanceof Home home
+                &&home.sett()!=null&&home.sett().mouths().contains(mouth)&&open(mouth);
+    }
     @Override public boolean isInterruptable() {return core.phase()==Phase.GOING;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void tick() {
         if(!(mob.level() instanceof ServerLevel level)) return;
+        if(!canContinueToUse()) {stop();return;}
         long now=level.getGameTime();
         boolean at=core.phase()!=Phase.GOING;
         if(!at&&approach!=null) {
@@ -277,6 +297,7 @@ public class SettGoal extends Goal {
         if(core.takeEmerged()) hooks.emerged(mob);
     }
     @Override public void stop() {
+        if(core.phase()==Phase.GOING)mob.getNavigation().stop();
         if(mob.level() instanceof ServerLevel level) release(level);
         if(mob instanceof MobBehaviour.Burrower burrower) burrower.setBurrowing(0);
         core.reset();approach=null;

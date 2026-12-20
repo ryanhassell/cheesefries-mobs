@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -12,14 +13,123 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.Sett;
+import org.realisticworldgen.fabric.mob.SettGoal;
 import org.realisticworldgen.fabric.mob.Tell;
+
+import java.util.List;
 
 /** Independent scenarios for a Fabric GameTest world. Each public check takes its own helper. */
 public final class SocialHabitatChecks {
     private SocialHabitatChecks() {}
+
+    private static Sett.Site warren(BlockPos at) {
+        return new Sett.Site(at,List.of(new Sett.Mouth(at.below(),Direction.UP)),true);
+    }
+
+    public static void meerkatKeepsWarrenOnReload(GameTestHelper helper) {home(helper,"reload");}
+    public static void meerkatKeepsMealTimeOnReload(GameTestHelper helper) {home(helper,"sated");}
+    public static void meerkatForgetsMissingWarren(GameTestHelper helper) {home(helper,"clear");}
+    public static void meerkatForgetsMissingOwner(GameTestHelper helper) {home(helper,"owner");}
+    public static void meerkatReplacesDepartedFounder(GameTestHelper helper) {home(helper,"moved");}
+    public static void meerkatReplacesDeadFounder(GameTestHelper helper) {home(helper,"dead");}
+    public static void meerkatDropsFormerWarrenMarker(GameTestHelper helper) {home(helper,"marker");}
+
+    private static void home(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,2,3));
+        level.setBlockAndUpdate(at.below(),Blocks.DIRT.defaultBlockState());
+        var founder=MeerkatContent.MEERKAT.create(level,EntitySpawnReason.NATURAL);
+        founder.snapTo(Vec3.atBottomCenterOf(at));
+        founder.setSett(warren(at));
+        helper.assertTrue(level.addFreshEntity(founder),"founder alive");
+        try {
+            founder.keepMouths(level);
+            founder.sated(level.getGameTime()+MeerkatForageGoal.SATED_LIZARD);
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            helper.assertTrue(founder.save(out),"warren recorded");
+            var data=out.buildResult();
+            var in=TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data);
+            var copy=(Meerkat)EntityType.loadEntityRecursive(in,level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
+            helper.assertTrue(copy.sett().equals(warren(at))&&founder.getUUID().equals(copy.warrenOwner()),
+                    "warren mouth and founder restored");
+            switch(change) {
+                case "marker"->{
+                    var mouth=level.getEntitiesOfClass(BurrowMouth.class,founder.getBoundingBox().inflate(1),
+                            hole->founder.getUUID().equals(hole.owner())).getFirst();
+                    mouth.periodic();
+                    helper.assertTrue(mouth.isAlive(),"active warren marked");
+                    founder.setSett(warren(at.east(2)));
+                    mouth.periodic();
+                    helper.assertTrue(mouth.isRemoved(),"old warren marker released");
+                }
+                case "clear","owner"->{
+                    if(change.equals("clear"))data.remove("Warren");
+                    else data.getCompound("Warren").orElseThrow().remove("Owner");
+                    copy.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+                    helper.assertTrue(copy.warrenOwner()==null,"old founder cleared");
+                    helper.assertTrue((copy.sett()==null)==change.equals("clear"),"only the current warren retained");
+                }
+                case "moved","dead"->{
+                    var member=MeerkatContent.MEERKAT.create(level,EntitySpawnReason.NATURAL);
+                    member.snapTo(founder.position());
+                    member.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+                    if(change.equals("moved"))founder.setSett(warren(at.east(2)));
+                    else founder.setHealth(0);
+                    member.keepMouths(level);
+                    helper.assertTrue(member.getUUID().equals(member.warrenOwner()),"remaining member took over");
+                }
+                case "sated"->helper.assertTrue(copy.satedUntil()==founder.satedUntil(),"feeding cooldown retained");
+                case "reload"->{}
+                default->throw new IllegalArgumentException(change);
+            }
+        } finally {founder.discard();}
+        helper.succeed();
+    }
+
+    public static void meerkatEmergesWhenSoilIsGone(GameTestHelper helper) {shelter(helper,"soil");}
+    public static void meerkatEmergesWhenWarrenMoves(GameTestHelper helper) {shelter(helper,"move");}
+    public static void meerkatStaysInIntactBurrow(GameTestHelper helper) {shelter(helper,"stay");}
+    public static void meerkatAvoidsASealedEntrance(GameTestHelper helper) {shelter(helper,"sealed");}
+
+    private static void shelter(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,2,3));
+        level.setBlockAndUpdate(at.below(),Blocks.DIRT.defaultBlockState());
+        var member=MeerkatContent.MEERKAT.create(level,EntitySpawnReason.NATURAL);
+        member.snapTo(Vec3.atBottomCenterOf(at));
+        member.setOnGround(true);
+        member.setSett(warren(at));
+        var goal=new SettGoal(member,MeerkatContent.settRules(),new SettGoal.Hooks() {
+            @Override public boolean stay(net.minecraft.world.entity.PathfinderMob mob) {return true;}
+        });
+        try {
+            if(change.equals("sealed")) {
+                level.setBlockAndUpdate(at,Blocks.STONE.defaultBlockState());
+                helper.assertFalse(goal.canUse(),"no entry through solid stone");
+            } else {
+                helper.assertTrue(goal.canUse(),"open burrow found");
+                goal.start();
+                // The fixture is at the mouth. Skip the random walking offset before driving the real sink ticks.
+                goal.core().tick(level.getGameTime(),new SettGoal.Mood(0,false),true,()->true);
+                for(int i=0;i<16;i++)goal.tick();
+                helper.assertTrue(member.sink()>=.99F,"meerkat hidden");
+                if(change.equals("soil"))level.setBlockAndUpdate(at.below(),Blocks.AIR.defaultBlockState());
+                if(change.equals("move"))member.setSett(warren(at.east(2)));
+                goal.tick();
+                if(change.equals("stay"))helper.assertTrue(member.sink()>=.99F&&goal.canContinueToUse(),"still safe");
+                else {
+                    helper.assertFalse(goal.canContinueToUse(),"lost shelter ended the hiding goal");
+                    helper.assertTrue(member.sink()==0,"hidden protection removed immediately");
+                }
+            }
+        } finally {goal.stop();}
+        helper.succeed();
+    }
 
     private static ServerPlayer visitor(GameTestHelper helper) {
         var player=helper.makeMockServerPlayerInLevel();
