@@ -273,6 +273,28 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void wormFullCreativePack(GameTestHelper helper) { collectWorm(helper,GameType.CREATIVE); }
+    @GameTest public void wormFullSurvivalPack(GameTestHelper helper) { collectWorm(helper,GameType.SURVIVAL); }
+
+    private void collectWorm(GameTestHelper helper,GameType mode) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        fillPack(player);
+        var worm=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.COMMAND);
+        worm.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(worm),"worm present");
+        var hand=InteractionHand.OFF_HAND;
+        helper.assertTrue(player.interactOn(worm,hand,Vec3.ZERO).consumesAction(),"worm picked up");
+        helper.assertFalse(worm.interact(player,hand,Vec3.ZERO).consumesAction(),"pickup cannot repeat");
+        var drops=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3),
+                e->e.getItem().is(SmallFaunaContent.EARTHWORM_ITEM));
+        helper.assertTrue(!worm.isAlive()&&drops.size()==1&&drops.getFirst().getItem().getCount()==1,
+                "one worm delivered with a full pack, drops="+drops.size());
+        helper.succeed();
+    }
+
     @GameTest public void olmStackFullInventory(GameTestHelper helper) {
         collectMucus(helper,InteractionHand.MAIN_HAND,2,true,GameType.SURVIVAL);
     }
