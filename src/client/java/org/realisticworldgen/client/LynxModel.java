@@ -122,6 +122,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
     private final org.joml.Quaternionf bodyRestTurn;
     private final float[] legY0=new float[4],legZ0=new float[4],legX=new float[4];
     private final Gait.Foot foot=new Gait.Foot();
+    private final org.joml.Matrix3f faceTurn=new org.joml.Matrix3f();
     private final float[] cur=new float[N],prev=new float[N];
 
     public LynxModel(ModelPart root) {
@@ -180,6 +181,30 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
             for(int i=0;i<N;i++) cur[i]=Mth.lerp(e,prev[i],cur[i]);
         }
         apply(cur);
+        if(e<1F&&from!=st.pose) {
+            // Interpolating two planted endpoints rotates a long leg through the floor midway.
+            // Correct the blended pivot, leaving any deliberately lifted paw in the air.
+            for(int i=0;i<4;i++) {
+                float low=soleY(i);
+                if(i<2) {
+                    float pitch=legs[i].xRot+paws[i].xRot;
+                    float depth=pitch>0?(kitten?1:2):(kitten?2:1);
+                    low+=pawH*(Mth.cos(pitch)-1)+depth*Math.abs(Mth.sin(pitch));
+                }
+                legs[i].y-=Math.max(0,low-Gait.GROUND);
+            }
+        }
+        if(kitten) clearChin();
+    }
+
+    /** A kitten's cheek is wider than its muzzle. Either can be the lowest point when the head rolls. */
+    private void clearChin() {
+        var turn=faceTurn.rotationZYX(head.zRot,head.yRot,head.xRot);
+        float cheek=2.5F*Math.abs(turn.m01())+2F*Math.abs(turn.m11())+Math.abs(turn.m21());
+        float nose=muzzle.y*turn.m11()+muzzle.z*turn.m21();
+        turn.rotateX(muzzle.xRot);
+        nose+=1.5F*Math.abs(turn.m01())+.5F*(Math.abs(turn.m11())+Math.abs(turn.m21()));
+        head.y=Math.min(head.y,Gait.GROUND-.04F-Math.max(cheek,nose));
     }
 
     private void apply(float[] o) {
@@ -334,9 +359,10 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
             }
             case GROOM -> {
                 // sat back on the haunches is too much for one box: the near forepaw is lifted to the mouth and the head dips to lick it
-                drop=.8F*k;headDrop=1.4F*k;headFwd=-.6F*k;
-                headX=.55F+.14F*Mth.sin(t*.35F+own);headYaw=-.45F;headRoll=-.1F;
-                given[0]=true;back[0]=-.85F*foreLen;down[0]=hip(0,drop)-0.05F*foreLen;lift[0]=3.4F*k;
+                drop=.8F*k;headDrop=(kitten?.1F:1.4F)*k;headFwd=-.6F*k;
+                headX=.55F+.14F*Mth.sin(t*.35F+own);headYaw=-.45F;headRoll=.03F;
+                given[0]=true;back[0]=(kitten?-.91F:-.85F)*foreLen;down[0]=hip(0,drop)-.05F*foreLen;
+                lift[0]=kitten?.25F:1.25F;
                 tailYaw=.2F*Mth.sin(t*.04F+own);earOut=.05F;
             }
             case REST -> {
@@ -401,7 +427,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
                 o[PAW+i]+=.5F*MobAnimations.ease((s2-.15F)/.15F)*MobAnimations.ease((.95F-s2)/.2F);
             }
         }
-        if(pose==LynxRenderState.Pose.GROOM) o[PAW]+=.9F+.2F*Mth.sin(t*.35F+own);
+        if(pose==LynxRenderState.Pose.GROOM) o[PAW]-=.12F+.04F*Mth.sin(t*.35F+own);
 
         // The body
         float rate=breathRate;
