@@ -78,9 +78,13 @@ final class LionHunt extends Goal {
         return true;
     }
 
+    private boolean participating(Hunt party) {
+        return party!=null&&hunt==party&&!party.over&&cat.isAlive()&&!cat.alarmed()&&!cat.isBaby()&&!cat.male()
+                &&party.caller.isAlive()&&!party.caller.alarmed()&&party.caller.level()==cat.level()
+                &&party.caller.hunt.hunt==party;
+    }
     private boolean valid() {
-        return !hunt.over&&hunt.caller.isAlive()&&hunt.caller.level()==cat.level()&&hunt.caller.hunt.hunt==hunt
-                &&hunt.prey.level()==cat.level()&&prey(hunt.prey)&&cat.distanceToSqr(hunt.prey)<52*52
+        return participating(hunt)&&hunt.prey.level()==cat.level()&&prey(hunt.prey)&&cat.distanceToSqr(hunt.prey)<52*52
                 &&now()-hunt.began<900&&(hunt.rush<0||now()-hunt.rush<160);
     }
 
@@ -138,8 +142,12 @@ final class LionHunt extends Goal {
         if(now<leapUntil&&leapUntil-now<=12&&gap<2.4&&cat.getSensing().hasLineOfSight(prey)
                 &&cat.level() instanceof ServerLevel level&&prey(prey)) {
             leapUntil=now;
-            if(cat.doHurtTarget(level,prey)&&!prey.isAlive()) {
-                share(prey.blockPosition());
+            var party=hunt;
+            // Damage can withdraw this lion or end the whole hunt before the hit returns.
+            if(!cat.doHurtTarget(level,prey)||!participating(party)||!prey.isDeadOrDying()||prey.level()!=cat.level())return;
+            var damage=prey.getLastDamageSource();
+            if(damage!=null&&damage.getEntity()==cat) {
+                share(party,prey.blockPosition());
                 Hyena.lionKill(level,prey.blockPosition());
             }
         }
@@ -177,8 +185,7 @@ final class LionHunt extends Goal {
         if(flank!=null&&now()%40==0)claims().refresh(flank,FLANK,cat.getUUID(),now());
     }
 
-    private void share(BlockPos fall) {
-        var party=hunt;
+    private void share(Hunt party,BlockPos fall) {
         party.over=true;
         var members=cat.others(48);
         boolean male=members.stream().anyMatch(l->l.male()&&l.distanceToSqr(Vec3.atCenterOf(fall))<=256);

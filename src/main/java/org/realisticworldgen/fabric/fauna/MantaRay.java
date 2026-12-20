@@ -11,6 +11,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -44,7 +45,7 @@ import java.util.EnumSet;
 import java.util.UUID;
 
 /** MORE FAUNA MF-B12 (design/more-fauna/manta_ray.md 4 to 6, 9). THE REEF MANTA RAY: a 3.1-block-wide black and white diamond that
- *  glides over the coral, hovers over a coral head, circles a swimmer, feeds at the surface from dusk to dawn in loops (through a
+ *  glides over the coral, pauses for a small reef fish to inspect its wing, circles a swimmer, feeds at the surface from dusk to dawn in loops (through a
  *  krill swarm where there is one), and now and then leaps clear of the water and lands flat with a slap.
  *
  *  <h2>What is new here and what is not</h2>
@@ -163,6 +164,7 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
     private BreachGoal breach;
     private FeedGoal feed;
     private PatrolWaterGoal patrol;
+    final MantaCleaningStation cleaning=new MantaCleaningStation();
     /** Ticks left of the 10-tick slap after a landing, ticks in the current state (client and server), the next spook look, the next
      *  look for the water when stranded. */
     private int splashLeft,stateTicks,nextSpook,nextWater;
@@ -296,6 +298,12 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
         if(stranded) flop();
         if(pup()&&!stranded) spook();
         setState(deriveState(stranded));
+        cleaning.tick(this);
+    }
+
+    @Override public void onRemoval(Entity.RemovalReason reason) {
+        cleaning.release();
+        super.onRemoval(reason);
     }
 
     /** The state it is in, from what its goals are doing. */

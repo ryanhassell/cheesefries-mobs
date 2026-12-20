@@ -27,7 +27,8 @@ public final class StalkGoal extends Goal {
     private final PathfinderMob mob;private final Mind mind;private final Predicate<LivingEntity> prey;
     private final double reach,stalk,rush;
     private LivingEntity quarry;private Stage stage;
-    private int look,ran,rushing,losing,eating,cool;
+    private int look,ran,rushing,losing,eating;
+    private long retryAt;
     private double lastGap;
     private Vec3 fell;
 
@@ -38,8 +39,11 @@ public final class StalkGoal extends Goal {
     public Stage stage() {return stage;}
     public LivingEntity quarry() {return quarry;}
 
+    private boolean ready() {
+        return mob.isAlive()&&!mob.isBaby()&&!(mob instanceof MobBehaviour.Alarmable a&&a.alarmed());
+    }
     @Override public boolean canUse() {
-        if(cool>0) {cool--;return false;}
+        if(!ready()||mob.level().getGameTime()<retryAt)return false;
         if(!mind.wants(Mind.Need.HUNGER)) return false;
         if(--look>0) return false;
         look=40;
@@ -61,20 +65,26 @@ public final class StalkGoal extends Goal {
         return quarry!=null&&quarry.isAlive()&&quarry.level()==mob.level()&&prey.test(quarry);
     }
     @Override public boolean canContinueToUse() {
+        if(stage==null||!ready())return false;
         if(stage==Stage.EAT) return eating<200&&mind.fear()<.6F;
         return validQuarry()&&ran<900&&quarry.distanceTo(mob)<reach*1.6;
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {stage=Stage.STALK;ran=0;rushing=0;losing=0;eating=0;lastGap=quarry.distanceTo(mob);}
     @Override public void stop() {
+        if(stage==null)return;
         mob.getNavigation().stop();
         if(mob instanceof MobBehaviour.Busy b) b.setDoing(MobBehaviour.Doing.IDLE);
         // A kill eaten is a hunt done; anything else was lost, and it will not try again for a minute.
-        if(stage==Stage.EAT&&eating>=200) mind.ate(mob.blockPosition());
-        else cool=stage==Stage.EAT?200:1200;
+        if(stage==Stage.EAT&&eating>=200&&mob.isAlive()) mind.ate(mob.blockPosition());
+        else {
+            retryAt=mob.level().getGameTime()+(stage==Stage.EAT?200:1200);
+            look=0;
+        }
         quarry=null;stage=null;fell=null;
     }
     @Override public void tick() {
+        if(!canContinueToUse())return;
         ran++;
         if(stage==Stage.EAT) {
             eating++;
@@ -83,7 +93,6 @@ public final class StalkGoal extends Goal {
             if(mob instanceof MobBehaviour.Busy b) b.setDoing(MobBehaviour.Doing.SCAVENGE);
             return;
         }
-        if(quarry==null||!quarry.isAlive()) return;
         double gap=quarry.distanceTo(mob);
         mob.getLookControl().setLookAt(quarry,30,30);
         boolean seen=Mind.of(quarry) instanceof Mind m&&m.fear()>=.8F;
@@ -97,8 +106,17 @@ public final class StalkGoal extends Goal {
         if(gap<=mob.getBbWidth()*.6+quarry.getBbWidth()*.6+1.2&&ran%12==0&&mob.level() instanceof net.minecraft.server.level.ServerLevel level) {
             // The target may have been named, leashed or tamed since the selector checked it.
             if(!validQuarry()) return;
-            mob.doHurtTarget(level,quarry);
-            if(!quarry.isAlive()) {stage=Stage.EAT;fell=quarry.position();eating=0;return;}
+            var victim=quarry;
+            mob.doHurtTarget(level,victim);
+            // A damage callback can stop this goal, clear the quarry or remove either animal.
+            if(stage!=Stage.RUSH||quarry!=victim||!ready())return;
+            if(!victim.isAlive()) {
+                var damage=victim.getLastDamageSource();
+                if(victim.isDeadOrDying()&&victim.level()==mob.level()&&damage!=null&&damage.getEntity()==mob) {
+                    stage=Stage.EAT;fell=victim.position();eating=0;
+                }
+                return;
+            }
         }
         // LOSING GROUND: the gap has grown over the last two seconds.
         if(ran%10==0) {

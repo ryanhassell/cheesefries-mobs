@@ -380,6 +380,98 @@ Six of eight new checks failed before these changes. All 45 checks
 passed afterwards. The joey cases include an actual alarm from a hit,
 an absent mother and a busy mother whose pouch is already occupied.
 
+## Grazing on a changed patch
+
+A kangaroo rerolled its one-in-fourteen chance to start on every
+continuation check, interrupting a 60-tick bite. `GrazeGoal.startWhen`
+now handles the initial roll. An alarm still interrupts a meal.
+
+Grazers received food after a grass block was replaced with dirt,
+covered by stone or left five blocks below them. They also received
+food if they boarded a boat, lost the claim or stopped being hungry on
+the final tick. The goal checks the patch with the same rules as the
+initial search, verifies the claim and resets the bite when out of
+reach. Ordinary grazing leaves the blocks intact even with mob griefing
+disabled.
+
+Six of the first seven grazing cases failed before the fix. A separate
+claim-transfer check failed before the claim refresh was checked at
+the bite. The combined isolated run passed 83 checks, comprising
+52 from `InterruptedWildlifeChecks`, 30 from `SocialHabitatChecks` and
+Fabric's built-in check. Across the interrupted feeding, family and
+grazing runs, 35 distinct scenarios failed before their fixes. The
+shared test registration and production server were untouched.
+
+## Fox chase endings
+
+Seven of the first ten isolated checks failed. A fox lost the cooldown
+for a kill when vanilla cleared its target before the next running tick.
+Conversely, a wounded hare that was discarded or died from a fall could
+count as a meal. Losing a target, a name tag, or becoming unable to hunt
+also bypassed the intended break.
+
+Both stop paths now finish a chase once and leave a replacement target
+alone. A fatal hit by the fox gives the usual 6,000 to 12,000 tick
+meal cooldown. Other endings give the existing 1,200 tick break.
+All ten checks passed, including Fabric's built-in check. These and
+the following cases use a separate temporary wrapper for the public
+methods of `HuntInterruptionChecks`.
+
+## Stalking predators interrupted during damage
+
+A rabbit test double stopped a snow leopard's goal during the real
+damage call. The original `StalkGoal.tick` dereferenced the cleared
+`quarry` at line 101 and threw a NullPointerException. The goal now
+checks that the same hunt and prey survived the callback before
+reading the result. Discarding prey or a fatal hit from another source
+no longer advances the kill clock. Alarmed and removed hunters cannot
+strike between selector checks.
+
+The failed hunt delay was counted in selector polls. Asking 1,300 times
+in one game tick bypassed the one-minute break. It now uses game time,
+and repeated stops leave the clock alone. Six of the seven new cases
+failed before the fix. All 17 isolated checks passed afterwards.
+
+## Lion pounces and sharing a kill
+
+In a second damage-callback reproduction, a lion ended its hunt during
+the pounce and then tried to mark the cleared party as finished. This
+threw a NullPointerException on the ninth game tick. Two more cases
+showed that an alarm did not cancel the strike and that removing prey
+could feed the pride.
+
+The lion checks that it still belongs to the same active hunt with a
+live, calm caller and that its hit killed the prey before sharing.
+All 21 checks passed, including normal kill sharing. The four new cases
+use an animal test double with the ostrich type to exercise the damage
+callback without installing a global listener. They restore the
+test clock in the same tick as the initial prey selection.
+
+## Interrupted badger and meerkat digs
+
+Badgers received food from a replaced floor, a distant dig or a patch
+reclaimed by another animal. A threat display on the last tick also
+failed to stop the meal. Meerkats continued digging across the same
+three site changes and through an alarm. Both species now recheck
+the dig site, claim and animal between selector passes.
+
+Eight of ten new cases failed before the changes. All 31 checks
+passed afterwards. The controls complete real dry digs on dirt and
+verify that the cosmetic digging leaves the ground intact. Cleanup
+retains a rival's claim. The isolated compile includes the unmodified
+sound definitions needed by the current badger class.
+
+## Hornbill fruit trips
+
+Removing the branch on the last picking tick still produced fruit.
+Losing the nesting log, attaching a lead or injuring the bird on the
+last passing tick still recorded a delivery. The hornbill now checks
+the active trip before moving or changing stages. A fruit already
+picked can still be delivered after its original branch disappears.
+
+Four of the six new scenarios failed before the fix. All 37 checks
+passed in the isolated hunting and foraging run.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

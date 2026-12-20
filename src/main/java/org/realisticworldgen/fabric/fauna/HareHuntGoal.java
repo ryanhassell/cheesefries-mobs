@@ -54,7 +54,7 @@ public final class HareHuntGoal extends Goal {
 
     @Override public boolean canUse() {
         var level=hunter.level();
-        if(level.isClientSide()) return false;
+        if(level.isClientSide()||!hunter.isAlive()) return false;
         long now=level.getGameTime();
         if(now<nextScan) return false;
         nextScan=now+SCAN_EVERY;
@@ -74,42 +74,39 @@ public final class HareHuntGoal extends Goal {
         return true;
     }
     @Override public boolean canContinueToUse() {
-        return prey!=null&&hunter.getTarget()==prey&&!prey.isRemoved()&&prey.level()==hunter.level()
+        return prey!=null&&hunter.isAlive()&&hunter.getTarget()==prey&&prey.isAlive()&&prey.level()==hunter.level()
+                &&able.getAsBoolean()
                 &&WildPrey.ok(prey)&&FoodWeb.allowsFor(FoodWeb.id(hunter),prey);
     }
     @Override public void start() {age=0;growing=0;lastGap=hunter.distanceTo(prey);}
     @Override public void tick() {
         if(prey==null) return;
-        if(!prey.isAlive()) {finish(true);return;}
         // Running goals also tick between the selector's continuation checks.
         if(!canContinueToUse()) {stop();return;}
         age++;
         double gap=hunter.distanceTo(prey);
         growing=Math.max(0,growing+(gap>lastGap+.01?1:-1));
         lastGap=gap;
-        if(chaseLost(age,growing)) finish(false);
-    }
-    @Override public void stop() {
-        // Vanilla melee follows the fox's target even after this goal has stopped.
-        if(prey!=null&&hunter.getTarget()==prey) hunter.setTarget(null);
-        prey=null;
+        if(chaseLost(age,growing)) stop();
     }
     /** CHASE_MAX and GAP_GROWS count tick() calls, and Mob.serverAiStep runs goalSelector.tick() only on alternate game ticks (the other
      *  ticks go through tickRunningGoals(false), which skips goals that do not ask for every tick): without this the chase would last
      *  twice the card's 100 ticks and the gap rule 80. The body is a few arithmetic ops, so every tick stays cheap. */
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
-    /** The end of a chase the goal supervised: a kill (the hare is dead and this hunter hurt it last) sates the hunter; anything else is a
-     *  lost chase and the hunter leaves hares alone for a while. */
-    private void finish(boolean preyDead) {
-        long now=hunter.level().getGameTime();
+    /** Vanilla may clear the target before the next goal tick. Settle a chase once on either stop path. */
+    @Override public void stop() {
         var target=prey;
-        if(preyDead&&target.getLastHurtByMob()==hunter) {
+        if(target==null)return;
+        prey=null;
+        if(hunter.getTarget()==target)hunter.setTarget(null);
+        long now=hunter.level().getGameTime();
+        // A discarded hare is not a kill. The last mob to wound a hare may not have dealt the fatal damage.
+        var damage=target.getLastDamageSource();
+        if(target.isDeadOrDying()&&target.level()==hunter.level()&&damage!=null&&damage.getEntity()==hunter) {
             satedUntil=now+SATED_LEAST+hunter.getRandom().nextInt(SATED_MOST-SATED_LEAST+1);
             FoodWeb.ate(hunter,target);
         } else breakUntil=now+BREAK;
-        if(hunter.getTarget()==target) hunter.setTarget(null);
-        prey=null;
     }
 
     /** Test seams. */

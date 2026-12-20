@@ -9,8 +9,18 @@ public final class RareCoat {
     public static final int ODDS=1000;
     private RareCoat() {}
 
+    private static long roll(UUID uuid) {
+        return (uuid.getLeastSignificantBits()&0x3fff_ffff_ffff_ffffL)%ODDS;
+    }
     public static boolean present(UUID uuid) {
-        long sample=uuid.getLeastSignificantBits()&0x3fff_ffff_ffff_ffffL;
-        return sample%ODDS==0;
+        return roll(uuid)==0;
+    }
+
+    /** A lodge gives the body a fresh ID. Keep the stored coat without reusing a past resident's ID. */
+    public static UUID forRelease(UUID fresh,boolean rare) {
+        long roll=roll(fresh);
+        if((roll==0)==rare) return fresh;
+        // Change only the roll within this group of 1000, preserving the UUID version and variant.
+        return new UUID(fresh.getMostSignificantBits(),fresh.getLeastSignificantBits()+(rare?-roll:1));
     }
 }

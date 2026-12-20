@@ -23,6 +23,7 @@ public final class GrazeGoal extends Goal {
     private final MobBehaviour.Busy busy;
     private final double speed;
     private final BooleanSupplier hungry;
+    private BooleanSupplier mayStart=()->true;
     /** What a patch is worth, 0 for nothing to eat: the plant or ground at the position, and the block under it. */
     private final ToIntFunction<BlockState> worth;
     /** Told at each finished bite, with what the patch was worth. */
@@ -51,6 +52,12 @@ public final class GrazeGoal extends Goal {
         return this;
     }
 
+    /** Evaluate occasional starts only when looking for a patch, never while chewing. */
+    public GrazeGoal startWhen(BooleanSupplier condition) {
+        mayStart=condition;
+        return this;
+    }
+
     /** What a bear, a boar or a deer would crop: the grasses and ferns, flowers, and the turf itself. Worth more for the
      *  lush plants, most for rooted dirt (roots) and moss and podzol (bulbs, fungi, the forest floor's roots). */
     public static int forage(BlockState state) {
@@ -62,27 +69,40 @@ public final class GrazeGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()) return false;
+        if(mob.level().isClientSide()||!mob.isAlive()||mob.isPassenger()) return false;
         if(--look>0) return false;
         look=LOOK_EVERY+mob.getRandom().nextInt(20);
-        if(!hungry.getAsBoolean()) return false;
+        if(!hungry.getAsBoolean()||!mayStart.getAsBoolean()) return false;
         at=find(null);
         return at!=null;
     }
-    @Override public boolean canContinueToUse() {return at!=null&&made<MOST&&walked<120&&hungry.getAsBoolean();}
+    @Override public boolean canContinueToUse() {
+        return at!=null&&mob.isAlive()&&!mob.isPassenger()&&made<MOST&&walked<120&&hungry.getAsBoolean();
+    }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {timer=0;made=0;walked=0;grazing=false;busy.setDoing(MobBehaviour.Doing.IDLE);}
-    @Override public void stop() {at=null;drop();busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();}
+    @Override public void stop() {
+        at=null;drop();
+        busy.setDoing(MobBehaviour.Doing.IDLE);
+        busy.setDoingPhase(0);
+        if(!mob.isPassenger())mob.getNavigation().stop();
+    }
 
     @Override public void tick() {
         if(at==null) return;
-        var level=(ServerLevel)mob.level();
-        if(held!=null&&mob.tickCount%20==0) Spots.Claims.of(level).refresh(held,claimKind,mob.getUUID(),level.getGameTime());
+        if(!(mob.level() instanceof ServerLevel level)||!mob.isAlive()||mob.isPassenger()||!level.hasChunkAt(at)) {
+            at=null;drop();return;
+        }
+        if(held!=null&&(mob.tickCount%20==0||timer==BITE_TICKS-1)
+                &&!Spots.Claims.of(level).refresh(held,claimKind,mob.getUUID(),level.getGameTime())) {
+            at=null;drop();return;
+        }
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY()+.2,at.getZ()+.5,10,40);
         double dx=at.getX()+.5-mob.getX(),dz=at.getZ()+.5-mob.getZ();
         // The mouth is out in front of the animal: it is close enough when the patch is under its head, not its feet.
         double reach=mob.getBbWidth()*.5+1.2;
-        if(dx*dx+dz*dz>reach*reach) {
+        if(dx*dx+dz*dz>reach*reach||Math.abs(mob.getBlockY()-at.getY())>2) {
+            timer=0;
             walked++;
             // Between patches the head stays down and the pace is a drift: that is grazing, not walking somewhere.
             if(mob.getNavigation().isDone()) Spots.Mover.of(mob).pathTo(at,grazing?speed*.6:speed);
@@ -103,16 +123,23 @@ public final class GrazeGoal extends Goal {
                     at.getX()+.5,at.getY()+.15,at.getZ()+.5,3,.2,.05,.2,.01);
         }
         if(++timer<BITE_TICKS) return;
+        // This tick can fall between selector checks. The animal or the patch may have changed.
+        int value=worthAt(at,new BlockPos.MutableBlockPos());
+        if(value<=0||!hungry.getAsBoolean()) {at=null;drop();return;}
         timer=0;made++;
-        ate.accept(Math.max(worthAt(at),1));
+        ate.accept(value);
         // On to the next patch, a step or two away: a grazing animal drifts.
         var next=find(at);
         at=next;
     }
 
-    private int worthAt(BlockPos pos) {
+    private int worthAt(BlockPos pos,BlockPos.MutableBlockPos below) {
         var level=mob.level();
-        return Math.max(worth.applyAsInt(level.getBlockState(pos)),worth.applyAsInt(level.getBlockState(pos.below())));
+        var state=level.getBlockState(pos);
+        if((!state.isAir()&&!state.canBeReplaced())||!state.getFluidState().isEmpty())return 0;
+        var ground=level.getBlockState(below.set(pos).move(0,-1,0));
+        if(!ground.isSolid())return 0;
+        return Math.max(worth.applyAsInt(state),worth.applyAsInt(ground));
     }
 
     /** Whether the claim is on (default no). */
@@ -132,14 +159,7 @@ public final class GrazeGoal extends Goal {
         var level=mob.level();
         var from=after!=null?after:mob.blockPosition();
         var cursor=new BlockPos.MutableBlockPos();
-        ToIntFunction<BlockPos> patch=c->{
-            var state=level.getBlockState(c);
-            // A place the mouth can reach: air or a plant, standing on solid ground.
-            if(!state.isAir()&&!state.canBeReplaced()) return 0;
-            if(!level.getBlockState(cursor.set(c).move(0,-1,0)).isSolid()) return 0;
-            if(!level.getFluidState(c).isEmpty()) return 0;
-            return Math.max(worth.applyAsInt(state),worth.applyAsInt(level.getBlockState(cursor.set(c).move(0,-1,0))));
-        };
+        ToIntFunction<BlockPos> patch=c->worthAt(c,cursor);
         var claims=claimKind!=0?Spots.Claims.of(level):null;
         var best=choose(from,after!=null,mob.getRandom(),patch,claims,claimKind,claimCapacity,mob.getUUID(),level.getGameTime());
         if(claims!=null) {

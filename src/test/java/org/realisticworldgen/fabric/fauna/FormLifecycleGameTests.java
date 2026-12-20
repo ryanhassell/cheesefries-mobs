@@ -18,6 +18,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import org.realisticworldgen.fabric.BeaverLodgeVentBlock;
 import org.realisticworldgen.fabric.CaveWaterLife;
+import org.realisticworldgen.fabric.Crayfish;
+import org.realisticworldgen.fabric.CrayfishContent;
+import org.realisticworldgen.fabric.CrayfishVariant;
 import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.StreamLife;
 import org.realisticworldgen.fabric.SugarGlider;
@@ -339,6 +342,35 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void ownerUsesOffhandLeadOnGlider(GameTestHelper helper) {ownerOffhand(helper,false,false);}
+    @GameTest public void ownerUsesOffhandNameTagOnGlider(GameTestHelper helper) {ownerOffhand(helper,false,true);}
+    @GameTest public void ownerUsesOffhandLeadOnPackedYak(GameTestHelper helper) {ownerOffhand(helper,true,false);}
+    @GameTest public void ownerUsesOffhandNameTagOnPackedYak(GameTestHelper helper) {ownerOffhand(helper,true,true);}
+
+    private void ownerOffhand(GameTestHelper helper,boolean packed,boolean name) {
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        net.minecraft.world.entity.Mob pet;
+        if(packed) pet=packedYak(helper,owner);
+        else {
+            var glider=glider(helper);
+            glider.tame(owner);
+            pet=glider;
+        }
+        var item=new ItemStack(name?Items.NAME_TAG:Items.LEAD,2);
+        if(name) item.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Juniper"));
+        owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(InteractionHand.OFF_HAND,item);
+        var menu=owner.containerMenu;
+        boolean blocked=owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction();
+        if(!blocked) owner.interactOn(pet,InteractionHand.OFF_HAND,Vec3.ZERO);
+        boolean worked=name?pet.hasCustomName()&&pet.getCustomName().getString().equals("Juniper"):pet.getLeashHolder()==owner;
+        helper.assertTrue(worked&&item.getCount()==1&&menu==owner.containerMenu&&!(pet instanceof SugarGlider g&&g.isOrderedToSit()),
+                "main blocked="+blocked+" offhand worked="+worked+" remaining="+item.getCount());
+        helper.succeed();
+    }
+
     @GameTest public void guestCannotLeadAwayATameGlider(GameTestHelper helper) {
         gliderLead(helper,false);
     }
@@ -363,6 +395,20 @@ public class FormLifecycleGameTests {
         owner.setItemInHand(hand,new ItemStack(tool));
         owner.interactOn(pet,hand,Vec3.ZERO);
         helper.assertTrue(pet.getLeashHolder()==(cut?null:owner),"owner can still manage the lead");
+        helper.succeed();
+    }
+
+    @GameTest public void guestCannotSpendFruitOnAnotherPlayersGlider(GameTestHelper helper) {
+        var pet=glider(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        guest.snapTo(center(helper));
+        pet.tame(owner);
+        var trust=pet.trust();
+        guest.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.APPLE,2));
+        guest.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(pet.isOwnedBy(owner)&&pet.trust()==trust&&guest.getMainHandItem().getCount()==2,
+                "guest fruit left="+guest.getMainHandItem().getCount()+" trust="+pet.trust());
         helper.succeed();
     }
 
@@ -460,6 +506,66 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void guestCannotCageAnotherPlayersLeashedCanary(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        guest.snapTo(center(helper));
+        var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
+        bird.snapTo(center(helper).add(1,0,0));
+        helper.assertTrue(level.addFreshEntity(bird),"bird present");
+        var hand=InteractionHand.MAIN_HAND;
+        owner.setItemInHand(hand,new ItemStack(Items.LEAD));
+        owner.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(bird.getLeashHolder()==owner,"vanilla lead attached");
+        guest.setItemInHand(hand,new ItemStack(CanaryContent.CANARY_CAGE));
+        guest.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(bird.isAlive()&&bird.getLeashHolder()==owner&&guest.getMainHandItem().is(CanaryContent.CANARY_CAGE),
+                "bird alive="+bird.isAlive()+" guest hand="+guest.getMainHandItem());
+        owner.setItemInHand(hand,new ItemStack(CanaryContent.CANARY_CAGE));
+        owner.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(bird.isAlive()&&!bird.isLeashed(),"holder removes lead");
+        owner.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(!bird.isAlive()&&owner.getMainHandItem().is(CanaryContent.CAGED_CANARY),"holder can capture");
+        helper.succeed();
+    }
+
+    @GameTest public void staleCageCannotOverwriteAnotherItem(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper));
+        var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
+        bird.snapTo(center(helper).add(1,0,0));
+        helper.assertTrue(level.addFreshEntity(bird),"bird present");
+        var hand=InteractionHand.MAIN_HAND;
+        var cage=new ItemStack(CanaryContent.CANARY_CAGE);
+        player.setItemInHand(hand,cage);
+        player.setItemInHand(hand,new ItemStack(Items.DIAMOND,7));
+        var result=cage.interactLivingEntity(player,bird,hand);
+        helper.assertTrue(!result.consumesAction()&&bird.isAlive()&&player.getMainHandItem().is(Items.DIAMOND)
+                &&player.getMainHandItem().getCount()==7,"bird alive="+bird.isAlive()+" hand="+player.getMainHandItem());
+        helper.succeed();
+    }
+
+    @GameTest public void spentCageCannotReleaseTwice(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        var hand=InteractionHand.MAIN_HAND;
+        var pos=BlockPos.containing(center(helper));
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        player.setItemInHand(hand,new ItemStack(CanaryContent.CAGED_CANARY));
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var use=new net.minecraft.world.item.context.UseOnContext(player,hand,hit);
+        helper.assertTrue(player.getItemInHand(hand).useOn(use).consumesAction(),"release accepted");
+        var retry=CanaryContent.CAGED_CANARY.useOn(use);
+        int birds=level.getEntitiesOfClass(Canary.class,player.getBoundingBox().inflate(3)).size();
+        helper.assertTrue(!retry.consumesAction()&&birds==1&&player.getItemInHand(hand).is(CanaryContent.CANARY_CAGE),
+                "repeated release produced "+birds+" birds");
+        helper.succeed();
+    }
+
     @GameTest
     public void cagedCanaryCannotBeReleasedIntoStone(GameTestHelper helper) {
         var level=helper.getLevel();
@@ -480,18 +586,20 @@ public class FormLifecycleGameTests {
 
     @GameTest
     public void canaryCaptureKeepsNameHealthAndOneCage(GameTestHelper helper) {
-        for(var hand:InteractionHand.values()) captureAndRelease(helper,hand);
+        for(var hand:InteractionHand.values()) {
+            captureAndRelease(helper,hand,GameType.SURVIVAL);
+            captureAndRelease(helper,hand,GameType.CREATIVE);
+        }
         helper.succeed();
     }
 
-    private void captureAndRelease(GameTestHelper helper,InteractionHand hand) {
+    private void captureAndRelease(GameTestHelper helper,InteractionHand hand,GameType mode) {
         var level=helper.getLevel();
         var pos=BlockPos.containing(center(helper));
         var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
-        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        var player=helper.makeMockPlayer(mode);
         player.snapTo(center(helper).add(1,0,0));
-        for(int slot=0;slot<net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE;slot++)
-            player.getInventory().setItem(slot,new ItemStack(Items.STONE,64));
+        fillPack(player);
         level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
         var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
         bird.snapTo(center(helper).add(0,1,0));
@@ -514,6 +622,81 @@ public class FormLifecycleGameTests {
         helper.assertTrue(restored.hasCustomName()&&restored.getCustomName().getString().equals("Pip")
                 &&restored.getHealth()==health,"released canary survives a save/load");
         released.discard();
+    }
+
+    @GameTest public void bucketedGhostCrayfishAwardsItsOwnForm(GameTestHelper helper) { bucketSighting(helper,false); }
+    @GameTest public void bucketedEftMaturesWithoutAnotherSighting(GameTestHelper helper) { bucketSighting(helper,true); }
+
+    private void bucketSighting(GameTestHelper helper,boolean eft) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var from=helper.absolutePos(new BlockPos(2,2,1));
+        var pos=Vec3.atBottomCenterOf(from);
+        player.snapTo(pos,0,0);
+        player.setYHeadRot(0);
+        var hand=InteractionHand.MAIN_HAND;
+        var entry=level.getServer().getAdvancements().get(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide"));
+        var key=eft?"newt.base":"crayfish.ghost";
+        var before=WildlifeChecklist.missing(player,entry.id());
+        var type=eft?SmallFaunaContent.NEWT:CrayfishContent.CRAYFISH;
+        var animal=type.create(level,EntitySpawnReason.COMMAND);
+        if(animal instanceof Newt n) {
+            n.setStage(Newt.Stage.EFT);
+            n.setGrown(Newt.GROW_TICKS-1);
+        } else ((Crayfish)animal).setVariant(CrayfishVariant.GHOST);
+        animal.snapTo(pos.add(0,player.getEyeHeight()-.08,2));
+        helper.assertTrue(level.addFreshEntity(animal),"animal near bucket");
+        player.setItemInHand(hand,new ItemStack(Items.WATER_BUCKET));
+        player.interactOn(animal,hand,Vec3.ZERO);
+        helper.assertTrue(animal.isRemoved()&&player.getMainHandItem().is(eft?SmallFaunaContent.BUCKET_OF_NEWT:
+                CrayfishContent.BUCKET_OF_CRAYFISH),"one occupant in bucket");
+        WildlifeJournal.observe(level,player);
+        helper.assertTrue(before.equals(WildlifeChecklist.missing(player,entry.id())),"inventory alone earns nothing");
+        level.setBlockAndUpdate(from.above().south(3),Blocks.STONE.defaultBlockState());
+        var result=player.gameMode.useItem(player,level,player.getMainHandItem(),hand);
+        var area=player.getBoundingBox().inflate(4);
+        var bodies=level.getEntities(player,area,e->e.getType()==type&&e.isAlive());
+        helper.assertTrue(result.consumesAction()&&player.getMainHandItem().is(Items.BUCKET)&&bodies.size()==1,
+                "one released animal and bucket, entities="+bodies.size()+" held="+player.getMainHandItem());
+        var body=bodies.getFirst();
+        helper.assertTrue(body.shouldBeSaved()&&((net.minecraft.world.entity.Bucketable)body).fromBucket(),"release persists");
+        body.snapTo(pos.add(0,player.getEyeHeight()-.08,2));
+        WildlifeJournal.observe(level,player);
+        var criterion=player.getAdvancements().getOrStartProgress(entry).getCriterion(key);
+        helper.assertTrue(criterion.isDone(),"released form counted "+key);
+        var date=criterion.getObtained();
+        if(body instanceof Newt n) {
+            helper.assertTrue(n.eft()&&n.grown()==Newt.GROW_TICKS-1,"bucket retained growth");
+            n.tickCount=Newt.SCAN_EVERY;
+            n.tick();
+            helper.assertTrue(n.adult(),"water matures returned eft, in water="+n.isInWater()+" grown="+n.grown());
+        }
+        var copy=reload(helper,body);
+        body.discard();
+        helper.assertTrue(level.addFreshEntity(copy),"released animal restored once");
+        copy.snapTo(pos.add(0,player.getEyeHeight()-.08,2));
+        for(int i=0;i<6;i++) WildlifeJournal.observe(level,player);
+        helper.assertTrue(date.equals(criterion.getObtained())&&WildlifeChecklist.missing(player,entry.id()).size()==before.size()-1
+                &&level.getEntities(player,area,e->e.getType()==type&&e.isAlive()).size()==1,"one form, one living animal");
+        helper.succeed();
+    }
+
+    @GameTest public void rescuedPiebaldBeaverKeepsItsSighting(GameTestHelper helper) {
+        BeaverSightingChecks.rescue(helper,true);
+    }
+    @GameTest public void rescuedOrdinaryBeaverKeepsItsSighting(GameTestHelper helper) {
+        BeaverSightingChecks.rescue(helper,false);
+    }
+    @GameTest public void lodgeCannotReadmitADiscardedBeaver(GameTestHelper helper) {
+        BeaverSightingChecks.staleEntry(helper);
+    }
+    @GameTest public void replacedLodgeCannotSwallowAResident(GameTestHelper helper) {
+        BeaverSightingChecks.replaced(helper);
+    }
+    @GameTest public void beaverKitGrowsWithoutAnotherSighting(GameTestHelper helper) {
+        BeaverSightingChecks.breed(helper);
     }
 
     @GameTest
@@ -643,6 +826,41 @@ public class FormLifecycleGameTests {
         }
         helper.assertTrue(chests==1&&diamonds==7,"chests "+chests+" diamonds "+diamonds);
         restored.discard();
+        helper.succeed();
+    }
+
+    private Yak packedYak(GameTestHelper helper,net.minecraft.world.entity.player.Player owner) {
+        var level=helper.getLevel();
+        var yak=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        yak.snapTo(center(helper));
+        yak.tameWithName(owner);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.CHEST));
+        owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(yak.hasChest()&&yak.getSlot(500).set(new ItemStack(Items.DIAMOND,7)),"packed yak ready");
+        var copy=(Yak)reload(helper,yak);
+        helper.assertTrue(level.addFreshEntity(copy),"packed yak restored");
+        return copy;
+    }
+
+    @GameTest public void guestCannotLeadAwayAPackedYak(GameTestHelper helper) {yakLead(helper,false);}
+    @GameTest public void guestCannotCutTheYakOwnersLead(GameTestHelper helper) {yakLead(helper,true);}
+    private void yakLead(GameTestHelper helper,boolean cut) {
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        var yak=packedYak(helper,owner);
+        var hand=InteractionHand.MAIN_HAND;
+        var tool=cut?Items.SHEARS:Items.LEAD;
+        if(cut) yak.setLeashedTo(owner,false);
+        guest.setItemInHand(hand,new ItemStack(tool));
+        guest.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(yak.getLeashHolder()==(cut?owner:null)&&guest.getMainHandItem().is(tool)
+                &&guest.getMainHandItem().getDamageValue()==0&&!yak.shorn(),
+                "guest changed yak's lead, held by guest="+(yak.getLeashHolder()==guest)+" tool="+guest.getMainHandItem());
+        owner.setItemInHand(hand,new ItemStack(tool));
+        owner.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(yak.getLeashHolder()==(cut?null:owner)&&yak.getSlot(500).get().getCount()==7,"owner manages intact pack");
         helper.succeed();
     }
 

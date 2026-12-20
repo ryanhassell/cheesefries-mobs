@@ -69,6 +69,11 @@ public final class CanaryContent {
         public CageItem(Properties properties) {super(properties);}
         @Override public InteractionResult interactLivingEntity(ItemStack stack,Player player,LivingEntity target,InteractionHand hand) {
             if(!(target instanceof Canary canary)||canary.isBaby()||!canary.isAlive()) return InteractionResult.PASS;
+            if(canary.getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
+            // Creative invokes the callback on a copy. Survival must still hold this exact cage.
+            var held=player.getItemInHand(hand);
+            if(!held.is(this)||held!=stack&&!(player.hasInfiniteMaterials()&&ItemStack.matches(held,stack)))
+                return InteractionResult.PASS;
             if(player.level() instanceof ServerLevel level) {
                 var caged=new ItemStack(CAGED_CANARY);
                 Bucketable.saveDefaultDataToBucketTag(canary,caged);
@@ -89,14 +94,15 @@ public final class CanaryContent {
         public CagedItem(Properties properties) {super(properties);}
         @Override public InteractionResult useOn(UseOnContext context) {
             if(!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+            var player=context.getPlayer();
+            var stack=context.getItemInHand();
+            if(!stack.is(this)||player!=null&&player.getItemInHand(context.getHand())!=stack) return InteractionResult.FAIL;
             var at=context.getClickedPos().relative(context.getClickedFace());
             if(!level.isInWorldBounds(at)||!level.getWorldBorder().isWithinBounds(at)||!level.hasChunkAt(at)
                     ||!level.getFluidState(at).isEmpty()||!level.noCollision(CANARY.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(at))))
                 return InteractionResult.FAIL;
             var bird=CANARY.create(level,null,at,EntitySpawnReason.SPAWN_ITEM_USE,false,false);
             if(bird==null) return InteractionResult.FAIL;
-            var player=context.getPlayer();
-            var stack=context.getItemInHand();
             var name=stack.get(DataComponents.CUSTOM_NAME);
             if(name!=null) bird.setCustomName(name);
             var saved=stack.get(DataComponents.BUCKET_ENTITY_DATA);

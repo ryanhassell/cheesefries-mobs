@@ -89,8 +89,11 @@ public final class MeerkatForageGoal extends Goal {
     public float digPose() {return phase==Phase.DIG&&dig!=null?dig.pose():0F;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
+    private boolean ready() {
+        return mob.isAlive()&&!mob.isBaby()&&!mob.alarmed()&&!mob.isPassenger()&&!mob.isInWater()&&mob.sink()<=.05F;
+    }
     @Override public boolean canUse() {
-        if(!(mob.level() instanceof ServerLevel level)||mob.isBaby()||mob.sink()>.05F||mob.isInWater()) return false;
+        if(!(mob.level() instanceof ServerLevel level)||!ready()) return false;
         if(--look>0) return false;
         look=LOOK_EVERY;
         var mind=mob.mind();
@@ -123,8 +126,7 @@ public final class MeerkatForageGoal extends Goal {
         return true;
     }
     @Override public boolean canContinueToUse() {
-        if(phase==Phase.NONE||mob.mind().fear()>=.3F||mob.sink()>.05F) return false;
-        return true;
+        return phase!=Phase.NONE&&ready()&&mob.mind().fear()<.3F;
     }
     @Override public void start() {mob.setDoing(MobBehaviour.Doing.GRAZE);}
     @Override public void stop() {
@@ -137,7 +139,7 @@ public final class MeerkatForageGoal extends Goal {
     }
 
     @Override public void tick() {
-        if(!(mob.level() instanceof ServerLevel level)) return;
+        if(!(mob.level() instanceof ServerLevel level)||!canContinueToUse()) return;
         long now=level.getGameTime();
         switch(phase) {
             case SEEK -> seek(level,now);
@@ -176,6 +178,12 @@ public final class MeerkatForageGoal extends Goal {
         }
     }
     private void digTick(ServerLevel level,long now) {
+        if(!Meerkat.digCell(level,spot)
+                ||(dig!=null&&!Spots.arrived(mob.position(),Vec3.atBottomCenterOf(spot),GroundForage.TAKE_REACH))
+                ||!Spots.Claims.of(level).refresh(spot,LooseSpots.ROOT,mob.getUUID(),now)) {
+            phase=Phase.NONE;
+            return;
+        }
         if(dig==null) {
             var state=approach==null?Spots.State.ARRIVED:approach.tick();
             if(state==Spots.State.GAVE_UP||++gaveUp>120) {phase=Phase.NONE;return;}

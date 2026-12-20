@@ -115,6 +115,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     private BlockPos chute,holt,perch;
     /** The fishing goal (set in registerGoals, which runs inside the Mob constructor: no initialiser here). */
     private ChaseFishGoal chasing;
+    RiverOtterPlayGoal play;
     /** R365, from play: "the river otters should do the same beehive like behavior". Whether it has gone INTO
      *  its holt: out of the world and not dead, which is the difference a smoke that watches animals has to be
      *  able to tell ({@link MobSmoke}). It is never saved, because an otter that is in is a tag in the holt and
@@ -127,6 +128,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.RIVER_OTTER,random);return mind;}
     /** Client only. */
     public float swim,swimO,slide,slideO,chase,chaseO;
+    public float bank,bankO;
 
     public RiverOtter(EntityType<? extends RiverOtter> type,Level level) {
         super(type,level);
@@ -195,6 +197,10 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         goalSelector.addGoal(5,new FollowLeaderGoal(this,SPEED_FOLLOW,12,2.5,240).adultLeaders().steady());
         // OTTER-SWIM 2.3. Water first. A timed haul-out to rest and groom (the holt and the slide stay as they were).
         goalSelector.addGoal(6,new OtterHaulOut());
+        // A pup can ask a nearby adult for a short swim before either wanders off.
+        // Breath, flight, breeding, the chute, fishing and family travel all come first.
+        play=new RiverOtterPlayGoal(this);
+        goalSelector.addGoal(6,play);
         // Swimming about is what it does (the walrus's pattern: a swimming goal that runs only in the water).
         goalSelector.addGoal(7,new RandomSwimmingGoal(this,SPEED_CRUISE,40) {
             @Override public boolean canUse() {return isInWater()&&super.canUse();}
@@ -353,6 +359,24 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     @Override public boolean hunting() {return chasing!=null&&chasing.hunting();}
     @Override public void holdSurface(boolean hold) {breathing=hold;}
     private boolean breathing;
+    boolean freeToPlay() {
+        return !housed&&!resting()&&!surfaceWanted&&!breathing&&!hunting()
+                &&getMainHandItem().isEmpty()&&!isInLove()&&getTarget()==null
+                &&mind().fear()<.3F&&mind().need()!=Mind.Need.SAFETY&&mind().need()!=Mind.Need.THIRST;
+    }
+
+    /** Two banks. The pup watches for seven ticks before it copies each one. */
+    public static float playBank(boolean pup,float phase) {
+        float tick=phase*PLAY_TICKS-(pup?7:0);
+        float distance=Math.min(Math.abs(tick-12),Math.abs(tick-30));
+        float k=Math.clamp(1-distance/9F,0,1);
+        return k*k*(3-2*k);
+    }
+    public static final int PLAY_TICKS=48;
+    public static float easeBank(float current,float target) {
+        return current+Math.clamp(target-current,-.19F,.19F);
+    }
+
     private void ease() {
         swimO=swim;slideO=slide;chaseO=chase;
         var doing=doing();
@@ -362,6 +386,9 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         swim+=(wantSwim-swim)*.18F;
         slide+=(wantSlide-slide)*.40F;
         chase+=(wantChase-chase)*.22F;
+        bankO=bank;
+        float target=doing==MobBehaviour.Doing.PLAY?playBank(isBaby(),phase()):0;
+        bank=easeBank(bank,target);
     }
 
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {

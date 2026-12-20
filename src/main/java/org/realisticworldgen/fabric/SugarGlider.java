@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -366,9 +367,11 @@ public final class SugarGlider extends TamableAnimal
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         var held=player.getItemInHand(hand);
         if(!isFood(held)) {
-            // An empty main hand offers the other hand's meal before issuing a stay command.
+            // Let an available offhand interaction run before issuing a stay command.
             if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&isTame()&&isOwnedBy(player)) {
-                if(isFood(player.getOffhandItem())) return InteractionResult.PASS;
+                var off=player.getOffhandItem();
+                if(isFood(off)||off.is(Items.LEAD)&&canBeLeashed()||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME))
+                    return InteractionResult.PASS;
                 if(!level().isClientSide()) {
                     setOrderedToSit(!isOrderedToSit());
                     setInSittingPose(isOrderedToSit());
@@ -378,6 +381,7 @@ public final class SugarGlider extends TamableAnimal
             }
             return super.mobInteract(player,hand);
         }
+        if(isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
         if(!isTame()&&getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
         if(level().isClientSide()) return InteractionResult.SUCCESS;
         // IT WILL NOT TAKE FOOD FROM A BODY IT DOES NOT TRUST YET UNLESS THAT BODY IS STILL. The offering has to be

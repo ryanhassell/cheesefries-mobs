@@ -14,6 +14,7 @@ import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
+import org.realisticworldgen.fabric.fauna.RareCoat;
 import org.realisticworldgen.fabric.mob.HomeGoal;
 import org.realisticworldgen.fabric.mob.Lodging;
 
@@ -78,7 +79,9 @@ public final class BeaverLodgeBlockEntity extends Lodging {
     // ---------------------------------------------------------------- what makes it a lodge
 
     @Override protected int capacity() {return CAPACITY;}
-    @Override protected boolean accepts(Mob mob) {return mob instanceof Beaver;}
+    @Override protected boolean accepts(Mob mob) {
+        return !isRemoved()&&mob instanceof Beaver&&mob.isAlive()&&mob.level()==level;
+    }
 
     /** RL-19b. How long a beaver that goes in now stays in at least: frightened, 400 to 800; otherwise after hauling
      *  300 to 600; otherwise its day's lie-up. Pure on its arguments. */
@@ -95,8 +98,11 @@ public final class BeaverLodgeBlockEntity extends Lodging {
         var pos=getBlockPos();
         if(level!=null) level.playSound(null,pos.getX()+.5,pos.getY()-2.5,pos.getZ()+.5,SoundEvents.PLAYER_SPLASH,
                 SoundSource.NEUTRAL,.35F,1.3F);
-        return new Stay(save(beaver,RealisticWorldgen.LOGGER),0,least,brought);
+        var tag=save(beaver,RealisticWorldgen.LOGGER).copyTagWithoutId();
+        tag.putBoolean(LODGED_PIEBALD,RareCoat.present(beaver.getUUID()));
+        return new Stay(TypedEntityData.of(StreamLife.BEAVER,tag),0,least,brought);
     }
+    static final String LODGED_PIEBALD="LodgedPiebald";
     @Override protected double wary() {return WARY;}
     @Override protected boolean alarmed(Mob mob) {return mob instanceof Beaver beaver&&beaver.alarmed()>0;}
 

@@ -93,7 +93,7 @@ public final class Hornbill extends ForestBird {
             return false;
         }
         @Override public boolean canUse() {
-            if(!onGround()||isPassenger()||isLeashed()||tickCount<ready||isInWater())return false;
+            if(!isAlive()||hurtTime>0||!onGround()||isPassenger()||isLeashed()||tickCount<ready||isInWater())return false;
             for(int c=0;c<12;c++) {
                 int i=(column++*127)%289;
                 var base=blockPosition().offset(i%17-8,0,i/17-8);
@@ -114,7 +114,8 @@ public final class Hornbill extends ForestBird {
             return false;
         }
         @Override public boolean canContinueToUse() {
-            return time<195&&!isPassenger()&&!isLeashed()&&!isInWater()&&usable(tree,side)
+            return stage()!=REST&&time<195&&isAlive()&&hurtTime==0&&!isPassenger()&&!isLeashed()&&!isInWater()
+                    &&tree!=null&&tree.equals(nest())&&side==opening()&&usable(tree,side)
                     &&(carrying()||stage()==EMPTY||fruit(branch));
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -132,6 +133,8 @@ public final class Hornbill extends ForestBird {
             column=0;
         }
         @Override public void tick() {
+            // The branch is needed until pickup. A delivery still needs a live bird and an open nest.
+            if(!canContinueToUse())return;
             time++;
             int action=stage();
             Vec3 goal=action<=PICK?gather:feed;

@@ -328,5 +328,18 @@ public final class RiverOtterModel extends RiverOtterRig {
             float shift=still*.040F*Mth.sin(t*.0125F+own*3.1F+leg*1.9F);
             upper[leg].xRot+=shift;lower[leg].xRot-=shift*1.25F;
         }
+
+        // Drop the shoulder toward the pup, look across and sweep the near web.
+        // The hips follow the roll less than the chest, with the tail still driving.
+        float bank=state.playBank();
+        body.zRot+=.51F*bank;
+        hind.zRot-=.16F*bank;
+        neck.zRot-=.25F*bank;
+        neck.yRot-=.23F*bank;
+        head.yRot-=.21F*bank;
+        neck.xRot-=.18F*bank;
+        upper[0].zRot-=.38F*bank;
+        paw[0].yRot+=.40F*bank;
+        tail[0].yRot-=.14F*bank;
     }
 }

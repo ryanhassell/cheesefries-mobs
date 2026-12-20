@@ -36,6 +36,7 @@ public final class RiverOtterRenderer extends AgeableMobRenderer<RiverOtter,Rive
         state.swim=Mth.lerp(partialTicks,entity.swimO,entity.swim);
         state.slide=Mth.lerp(partialTicks,entity.slideO,entity.slide);
         state.chase=Mth.lerp(partialTicks,entity.chaseO,entity.chase);
+        state.bank=Mth.lerp(partialTicks,entity.bankO,entity.bank);
         HeldMeat.extract(entity,state);
         state.surfaced=surfaced(entity);
         state.individual=(entity.getUUID().getMostSignificantBits()>>>40)/(float)(1<<24);
