@@ -29,7 +29,10 @@ import org.realisticworldgen.fabric.SeaOtterContent;
 import org.realisticworldgen.fabric.SeaShellsBlock;
 import org.realisticworldgen.fabric.ShoreLife;
 import org.realisticworldgen.fabric.bird.BirdBurrowBlock;
+import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.bird.NestClaims;
+import org.realisticworldgen.fabric.bird.NestingGoal;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 import org.realisticworldgen.fabric.mob.Spots;
@@ -37,6 +40,48 @@ import org.realisticworldgen.fabric.mob.Spots;
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    @GameTest
+    public void kingfisherAbandonsReplacedNestBeforeLaying(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var nest=helper.absolutePos(new BlockPos(3,3,3));
+        var bank=BirdContent.BIRD_BURROW.defaultBlockState().setValue(BirdBurrowBlock.FACING,Direction.EAST)
+                .setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.KINGFISHER);
+        var ground=bank.setValue(BirdBurrowBlock.FACING,Direction.UP)
+                .setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.BURROWING_OWL);
+        for(int eggs:new int[]{-1,0,1}) {
+            var bird=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);
+            var mate=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);
+            bird.snapTo(Vec3.atBottomCenterOf(nest.east()));
+            mate.snapTo(Vec3.atBottomCenterOf(nest.east(2)));
+            helper.assertTrue(level.addFreshEntity(mate),"mate nearby");
+            bird.setMate(mate.getUUID());
+            bird.setNest(nest);
+            level.setBlockAndUpdate(nest,bank);
+            var goal=new NestingGoal(bird,bird);
+            try {
+                goal.start();
+                goal.tick();
+                helper.assertTrue(goal.phase()==NestingGoal.Phase.LAY,"kingfisher claimed bank burrow");
+                if(eggs>=0)level.setBlockAndUpdate(nest,ground.setValue(BirdBurrowBlock.EGGS,eggs));
+                for(int i=0;i<NestingGoal.LOOK_EVERY/4&&goal.phase()==NestingGoal.Phase.LAY;i++)goal.tick();
+                var state=level.getBlockState(nest);
+                if(eggs<0)helper.assertTrue(state.getValue(BirdBurrowBlock.EGGS)==1,"egg laid in own burrow");
+                else {
+                    helper.assertTrue(state.getValue(BirdBurrowBlock.SPECIES)==BirdEggs.Species.BURROWING_OWL
+                            &&state.getValue(BirdBurrowBlock.EGGS)==eggs,"owl burrow left intact, got "+state);
+                    helper.assertTrue(bird.nest()==null&&goal.phase()==NestingGoal.Phase.SITE,"old claim abandoned");
+                    var owl=java.util.UUID.randomUUID();
+                    helper.assertTrue(NestClaims.claim(level,nest,owl,null),"replacement available to a different pair");
+                    NestClaims.release(level,nest,owl,null);
+                }
+            } finally {
+                NestClaims.release(level,nest,bird.getUUID(),mate.getUUID());
+                mate.discard();
+            }
+        }
+        helper.succeed();
+    }
+
     private static void checkAdultRide(GameTestHelper helper,EntityType<? extends AgeableMob> type) {
         var level=helper.getLevel();
         var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
@@ -124,7 +169,7 @@ public class WildlifeBreedingGameTests {
     private static void checkBurrowReload(GameTestHelper helper,PerchBird bird,BirdEggs.Species species,Direction facing) {
         var level=helper.getLevel();
         var nest=helper.absolutePos(new BlockPos(3,3,3));
-        var burrow=BuiltInRegistries.BLOCK.stream().filter(BirdBurrowBlock.class::isInstance).findFirst().orElseThrow();
+        var burrow=BirdContent.BIRD_BURROW;
         level.setBlockAndUpdate(nest,burrow.defaultBlockState().setValue(BirdBurrowBlock.SPECIES,species)
                 .setValue(BirdBurrowBlock.FACING,facing));
         bird.snapTo(Vec3.atBottomCenterOf(nest.relative(facing)));
@@ -155,7 +200,7 @@ public class WildlifeBreedingGameTests {
     public void kingfisherLeavesAnOwlBurrow(GameTestHelper helper) {
         var level=helper.getLevel();
         var nest=helper.absolutePos(new BlockPos(3,3,3));
-        var burrow=BuiltInRegistries.BLOCK.stream().filter(BirdBurrowBlock.class::isInstance).findFirst().orElseThrow();
+        var burrow=BirdContent.BIRD_BURROW;
         level.setBlockAndUpdate(nest,burrow.defaultBlockState().setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.KINGFISHER)
                 .setValue(BirdBurrowBlock.FACING,Direction.EAST));
         var bird=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);

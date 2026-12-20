@@ -116,14 +116,26 @@ capability, and only dismounts the child from that same parent. The four
 tests cover both adults, a replacement boat with duplicate cleanup, and a
 young opossum riding an unrelated horse.
 
+## A replacement burrow during laying
+
+The kingfisher had claimed a bank nest and reached the laying phase. Replacing
+the block with an empty owl burrow before the first egg left the original bird
+with the same coordinates. The old goal then produced an upward-facing burrow
+with one kingfisher egg. The bird had changed the species of the owl's nest.
+
+The nesting goal now checks the species of the loaded burrow before acting
+or joining a mate there. A mismatch releases the old claim without erasing
+the new nest's ledger entry. The test covers a normal first egg, both empty
+and occupied owl burrows, and another pair claiming the replacement.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
 selected goal, passenger, block, and save paths. Runtime checks used a disposable
 Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
 Tests are in the existing `WildlifeBreedingGameTests` class. The comparison
-run with the cached 0.58.0 animal classes failed 21 of 24 checks. The isolated
-run with recompiled animals passed all 24 including the heron reload control, the
+run with the cached 0.58.0 animal classes failed 22 of 25 checks. The isolated
+run with recompiled animals passed all 25 including the heron reload control, the
 existing `showersBringCollectibleWorms` test and Fabric's built-in check.
 Other suites were outside this run.
 
