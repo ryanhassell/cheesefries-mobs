@@ -18,6 +18,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import org.realisticworldgen.fabric.BeaverLodgeVentBlock;
 import org.realisticworldgen.fabric.CaveWaterLife;
+import org.realisticworldgen.fabric.Crayfish;
+import org.realisticworldgen.fabric.CrayfishContent;
+import org.realisticworldgen.fabric.CrayfishVariant;
 import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.StreamLife;
 import org.realisticworldgen.fabric.SugarGlider;
@@ -619,6 +622,65 @@ public class FormLifecycleGameTests {
         helper.assertTrue(restored.hasCustomName()&&restored.getCustomName().getString().equals("Pip")
                 &&restored.getHealth()==health,"released canary survives a save/load");
         released.discard();
+    }
+
+    @GameTest public void bucketedGhostCrayfishAwardsItsOwnForm(GameTestHelper helper) { bucketSighting(helper,false); }
+    @GameTest public void bucketedEftMaturesWithoutAnotherSighting(GameTestHelper helper) { bucketSighting(helper,true); }
+
+    private void bucketSighting(GameTestHelper helper,boolean eft) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var from=helper.absolutePos(new BlockPos(2,2,1));
+        var pos=Vec3.atBottomCenterOf(from);
+        player.snapTo(pos,0,0);
+        player.setYHeadRot(0);
+        var hand=InteractionHand.MAIN_HAND;
+        var entry=level.getServer().getAdvancements().get(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide"));
+        var key=eft?"newt.base":"crayfish.ghost";
+        var before=WildlifeChecklist.missing(player,entry.id());
+        var type=eft?SmallFaunaContent.NEWT:CrayfishContent.CRAYFISH;
+        var animal=type.create(level,EntitySpawnReason.COMMAND);
+        if(animal instanceof Newt n) {
+            n.setStage(Newt.Stage.EFT);
+            n.setGrown(Newt.GROW_TICKS-1);
+        } else ((Crayfish)animal).setVariant(CrayfishVariant.GHOST);
+        animal.snapTo(pos.add(0,player.getEyeHeight()-.08,2));
+        helper.assertTrue(level.addFreshEntity(animal),"animal near bucket");
+        player.setItemInHand(hand,new ItemStack(Items.WATER_BUCKET));
+        player.interactOn(animal,hand,Vec3.ZERO);
+        helper.assertTrue(animal.isRemoved()&&player.getMainHandItem().is(eft?SmallFaunaContent.BUCKET_OF_NEWT:
+                CrayfishContent.BUCKET_OF_CRAYFISH),"one occupant in bucket");
+        WildlifeJournal.observe(level,player);
+        helper.assertTrue(before.equals(WildlifeChecklist.missing(player,entry.id())),"inventory alone earns nothing");
+        level.setBlockAndUpdate(from.above().south(3),Blocks.STONE.defaultBlockState());
+        var result=player.gameMode.useItem(player,level,player.getMainHandItem(),hand);
+        var area=player.getBoundingBox().inflate(4);
+        var bodies=level.getEntities(player,area,e->e.getType()==type&&e.isAlive());
+        helper.assertTrue(result.consumesAction()&&player.getMainHandItem().is(Items.BUCKET)&&bodies.size()==1,
+                "one released animal and bucket, entities="+bodies.size()+" held="+player.getMainHandItem());
+        var body=bodies.getFirst();
+        helper.assertTrue(body.shouldBeSaved()&&((net.minecraft.world.entity.Bucketable)body).fromBucket(),"release persists");
+        body.snapTo(pos.add(0,player.getEyeHeight()-.08,2));
+        WildlifeJournal.observe(level,player);
+        var criterion=player.getAdvancements().getOrStartProgress(entry).getCriterion(key);
+        helper.assertTrue(criterion.isDone(),"released form counted "+key);
+        var date=criterion.getObtained();
+        if(body instanceof Newt n) {
+            helper.assertTrue(n.eft()&&n.grown()==Newt.GROW_TICKS-1,"bucket retained growth");
+            n.tickCount=Newt.SCAN_EVERY;
+            n.tick();
+            helper.assertTrue(n.adult(),"water matures returned eft, in water="+n.isInWater()+" grown="+n.grown());
+        }
+        var copy=reload(helper,body);
+        body.discard();
+        helper.assertTrue(level.addFreshEntity(copy),"released animal restored once");
+        copy.snapTo(pos.add(0,player.getEyeHeight()-.08,2));
+        for(int i=0;i<6;i++) WildlifeJournal.observe(level,player);
+        helper.assertTrue(date.equals(criterion.getObtained())&&WildlifeChecklist.missing(player,entry.id()).size()==before.size()-1
+                &&level.getEntities(player,area,e->e.getType()==type&&e.isAlive()).size()==1,"one form, one living animal");
+        helper.succeed();
     }
 
     @GameTest public void rescuedPiebaldBeaverKeepsItsSighting(GameTestHelper helper) {
