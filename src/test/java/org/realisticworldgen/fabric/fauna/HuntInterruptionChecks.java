@@ -27,6 +27,77 @@ import org.realisticworldgen.fabric.mob.StalkGoal;
 public final class HuntInterruptionChecks {
     private HuntInterruptionChecks() {}
 
+    public static void lynxHuntRestUsesGameTime(GameTestHelper helper) {ambush(helper,"rest");}
+    public static void lynxStopsAtMissingCover(GameTestHelper helper) {ambush(helper,"walk");}
+    public static void lynxLeavesMissingCover(GameTestHelper helper) {ambush(helper,"fern");}
+    public static void lynxLeavesMissingGround(GameTestHelper helper) {ambush(helper,"ground");}
+    public static void lynxLeavesRivalClaim(GameTestHelper helper) {ambush(helper,"claim");}
+    public static void lynxLosesConcealmentWhenMoved(GameTestHelper helper) {ambush(helper,"moved");}
+    public static void kittenCannotKeepAmbushing(GameTestHelper helper) {ambush(helper,"kitten");}
+    public static void lynxKeepsIntactCover(GameTestHelper helper) {ambush(helper,"normal");}
+
+    private static void ambush(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var feet=helper.absolutePos(new BlockPos(3,20,3));
+        var original=level.getBlockState(feet);
+        var ground=level.getBlockState(feet.below());
+        var cat=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        var claims=Spots.Claims.of(level);
+        var rival=java.util.UUID.randomUUID();
+        cat.snapTo(Vec3.atBottomCenterOf(feet));
+        cat.setOnGround(true);
+        var hunt=new LynxGoals.Hunt(cat);
+        try {
+            level.setBlockAndUpdate(feet.below(),Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(feet,Blocks.FERN.defaultBlockState());
+            hungry(cat);
+            helper.assertTrue(hunt.canUse(),"adult ready to hunt");
+            hunt.start();
+            helper.assertTrue(feet.equals(hunt.cover()),"fern selected");
+            if(change.equals("rest")) {
+                hunt.stop();
+                for(int i=0;i<=LynxGoals.HUNT_REST;i++)
+                    helper.assertFalse(hunt.canUse(),"selector polls cannot spend the whole rest in one tick");
+            } else {
+                if(!change.equals("walk")) {
+                    hunt.tick();
+                    var move=cat.getMoveControl();
+                    if(!hunt.waiting()&&move.hasWanted()) {
+                        cat.snapTo(new Vec3(move.getWantedX(),move.getWantedY(),move.getWantedZ()));
+                        hunt.tick();
+                    }
+                    helper.assertTrue(hunt.waiting()&&cat.concealed(),"concealed at the fern");
+                }
+                switch(change) {
+                    case "walk","fern" -> level.setBlockAndUpdate(feet,Blocks.AIR.defaultBlockState());
+                    case "ground" -> level.setBlock(feet.below(),Blocks.AIR.defaultBlockState(),18);
+                    case "claim" -> {
+                        claims.release(feet,LooseSpots.LURK,cat.getUUID());
+                        helper.assertTrue(claims.claim(feet,LooseSpots.LURK,rival,1,level.getGameTime()),"rival took the fern");
+                    }
+                    case "moved" -> cat.snapTo(Vec3.atBottomCenterOf(feet.east(5)));
+                    case "kitten" -> cat.setBaby(true);
+                }
+                cat.tickCount=60;
+                hunt.tick();
+                if(change.equals("normal")) {
+                    helper.assertTrue(hunt.canContinueToUse()&&hunt.waiting()&&cat.concealed(),"still hidden in intact cover");
+                } else helper.assertFalse(hunt.canContinueToUse(),"ambush cancelled after "+change);
+                hunt.stop();
+                helper.assertFalse(cat.concealed(),"concealment cleared");
+                helper.assertTrue(claims.holders(feet,LooseSpots.LURK,null,level.getGameTime())==(change.equals("claim")?1:0),
+                        "released only the lynx's claim");
+            }
+        } finally {
+            hunt.stop();
+            claims.releaseAll(rival);
+            cat.discard();
+            level.setBlock(feet.below(),ground,18);
+            level.setBlock(feet,original,18);
+        }
+        helper.succeed();
+    }
+
     public static void hornbillLeavesRemovedBranch(GameTestHelper helper) {delivery(helper,"pick");}
     public static void hornbillLosesNestBeforePass(GameTestHelper helper) {delivery(helper,"tree");}
     public static void hornbillStopsForLead(GameTestHelper helper) {delivery(helper,"lead");}

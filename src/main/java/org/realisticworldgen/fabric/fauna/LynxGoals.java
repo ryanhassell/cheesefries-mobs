@@ -128,7 +128,8 @@ public final class LynxGoals {
         private BlockPos cover;
         private Spots.Approach approach;
         private boolean over=true,ate;
-        private int waitLeft,spots,rush,rest;
+        private int waitLeft,spots,rush;
+        private long retryAt;
 
         public Hunt(Lynx lynx) {
             this.lynx=lynx;
@@ -144,14 +145,16 @@ public final class LynxGoals {
         public boolean stalking() {return !over&&phase==Phase.CHASE&&stalk.stage()==StalkGoal.Stage.STALK;}
         public boolean waiting() {return !over&&phase==Phase.WAIT;}
 
+        private boolean ready() {
+            return lynx.isAlive()&&!lynx.isBaby()&&!lynx.alarmed()&&!lynx.hissing();
+        }
         @Override public boolean canUse() {
-            if(lynx.level().isClientSide()||lynx.isBaby()||lynx.alarmed()||lynx.hissing()) return false;
-            if(--rest>0) return false;
+            if(lynx.level().isClientSide()||!ready()||lynx.level().getGameTime()<retryAt) return false;
             if(sated(lynx.level().getGameTime(),lynx.lastKill(),lynx.lastKillSquirrel())) return false;
             return lynx.mind().wants(Mind.Need.HUNGER);
         }
         @Override public boolean canContinueToUse() {
-            if(over||lynx.alarmed()||lynx.hissing()) return false;
+            if(over||!ready()) return false;
             return phase!=Phase.CHASE||stalk.canContinueToUse();
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -160,43 +163,55 @@ public final class LynxGoals {
             nextSpot();
         }
         @Override public void stop() {
+            if(over) return;
+            over=true;
             if(phase==Phase.CHASE) stalk.stop();
-            if(cover!=null) Spots.Claims.of(lynx.level()).release(cover,LooseSpots.LURK,lynx.getUUID());
-            lynx.crouch(false);
+            leaveCover();
             lynx.getNavigation().stop();
             lynx.setDoing(MobBehaviour.Doing.IDLE);
-            if(!ate) rest=HUNT_REST;
-            over=true;
+            if(!ate) retryAt=lynx.level().getGameTime()+HUNT_REST;
         }
 
+        private void leaveCover() {
+            if(cover!=null) Spots.Claims.of(lynx.level()).release(cover,LooseSpots.LURK,lynx.getUUID());
+            cover=null;approach=null;
+            lynx.crouch(false);
+        }
+        private boolean keepCover() {
+            var level=lynx.level();
+            return cover!=null&&level.hasChunksAt(cover.offset(-1,-1,-1),cover.offset(1,1,1))
+                    &&standable(level,cover)&&isCover(level,cover)
+                    &&Spots.Claims.of(level).refresh(cover,LooseSpots.LURK,lynx.getUUID(),level.getGameTime());
+        }
         private void nextSpot() {
             var level=lynx.level();
-            if(cover!=null) Spots.Claims.of(level).release(cover,LooseSpots.LURK,lynx.getUUID());
-            cover=null;approach=null;
-            if(spots++>=SPOTS_PER_HUNT) {over=true;return;}
+            leaveCover();
+            if(spots++>=SPOTS_PER_HUNT) {stop();return;}
             var env=new Spots.LevelEnv(level);
             var pick=LooseSpots.nearby(env,Spots.Claims.of(level),LooseSpots.LURK,LooseSpots.LURK_CAPACITY,lynx.getUUID(),
                     lynx.blockPosition(),COVER_RADIUS,COVER_DY,lynx.getRandom(),c->standable(level,c)&&isCover(level,c),level.getGameTime());
-            if(pick==null) {over=true;return;}
-            cover=pick;phase=Phase.TO_COVER;lynx.crouch(false);
+            if(pick==null) {stop();return;}
+            cover=pick;phase=Phase.TO_COVER;
             approach=Spots.approach(lynx,Spots.jitter(env,pick,lynx.getRandom(),LooseSpots.POINT_R),WALK_TO_COVER);
         }
 
         @Override public void tick() {
             if(over) return;
+            if(!ready()||phase!=Phase.CHASE&&lynx.tickCount%20==0&&!keepCover()) {stop();return;}
             switch(phase) {
                 case TO_COVER->{
                     if(approach==null) {nextSpot();return;}
                     if(stalk.canUse()) {chase();return;}
                     var state=approach.tick();
                     if(state==Spots.State.ARRIVED) {
+                        if(!keepCover()) {stop();return;}
                         phase=Phase.WAIT;waitLeft=WAIT_LOW+lynx.getRandom().nextInt(WAIT_HIGH-WAIT_LOW+1);
                         lynx.getNavigation().stop();lynx.crouch(true);
                     } else if(state==Spots.State.GAVE_UP) nextSpot();
                 }
                 case WAIT->{
+                    if(!cover.closerToCenterThan(lynx.position(),1.5)) {stop();return;}
                     lynx.getNavigation().stop();
-                    if(lynx.tickCount%20==0&&cover!=null) Spots.Claims.of(lynx.level()).refresh(cover,LooseSpots.LURK,lynx.getUUID(),lynx.level().getGameTime());
                     if(stalk.canUse()) {chase();return;}
                     if(--waitLeft<=0) nextSpot();
                 }
@@ -204,7 +219,7 @@ public final class LynxGoals {
                     stalk.tick();
                     var stage=stalk.stage();
                     if(stage==StalkGoal.Stage.RUSH) {
-                        if(rushOver(++rush)) {over=true;return;}
+                        if(rushOver(++rush)) {stop();return;}
                     } else if(stage==StalkGoal.Stage.EAT) {
                         if(!ate) {ate=true;lynx.killed(stalk.quarry());}
                     }
@@ -212,8 +227,7 @@ public final class LynxGoals {
             }
         }
         private void chase() {
-            lynx.crouch(false);
-            if(cover!=null) Spots.Claims.of(lynx.level()).release(cover,LooseSpots.LURK,lynx.getUUID());
+            leaveCover();
             phase=Phase.CHASE;rush=0;
             stalk.start();
         }

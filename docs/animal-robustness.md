@@ -501,6 +501,19 @@ The exact 26.4.1 incident has no confirmed cause on 26.3.
   record the first breathing tick, last breathing air, first full-air
   tick and eye immersion alongside the existing end-state diagnostics.
 
+## Lynx ambushes
+
+The lynx used to spend the 2,400-tick rest by counting selector calls.
+It also kept lying in a fern after removal of the fern, loss of ground
+or claim, displacement, or a change to a kitten. It now waits for the
+game-time deadline and checks the spot on arrival and every 20 ticks
+during approach and waiting. Moving away ends concealment. Leaving
+cover releases the lynx's own claim once, including when a chase begins.
+
+Seven of eight new cases failed before the patch. The intact fern control
+passed throughout. All 45 checks passed in the isolated hunting run,
+including Fabric's built-in check.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
