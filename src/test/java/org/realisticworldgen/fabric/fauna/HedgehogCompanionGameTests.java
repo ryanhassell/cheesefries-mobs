@@ -6,6 +6,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -181,6 +182,63 @@ public class HedgehogCompanionGameTests {
             hog.discard();
         }
         helper.succeed();
+    }
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void aBoatInterruptsTheLastBite(GameTestHelper helper) {lastBite(helper,"boat");}
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void aDefensiveCurlInterruptsTheLastBite(GameTestHelper helper) {lastBite(helper,"curl");}
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void sittingInterruptsTheLastBite(GameTestHelper helper) {lastBite(helper,"sit");}
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void twoPlayersAndAPetCannotShareOneWorm(GameTestHelper helper) {lastBite(helper,"pickup");}
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void uninterruptedBiteFeedsThePetOnce(GameTestHelper helper) {lastBite(helper,"eat");}
+
+    private void lastBite(GameTestHelper helper,String event) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var owner=player(helper,at);
+        var hog=add(helper,at);
+        hog.tame(owner);
+        hog.setNoAi(true);
+        hog.setHealth(hog.getMaxHealth()-2);
+        var goal=(Hedgehog.SnuffleGoal)hog.goalOf(Hedgehog.SnuffleGoal.class);
+        helper.assertFalse(goal.canUse(),"staggered first search");
+        helper.runAfterDelay(Hedgehog.SCAN_EVERY+1,()->{
+            var worm=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.COMMAND);
+            worm.snapTo(hog.position().add(.3,0,0));
+            helper.assertTrue(level.addFreshEntity(worm)&&goal.canUse()&&goal.prey()==worm,"pet found live worm");
+            goal.start();
+            for(int i=0;i<Hedgehog.CHEW_NODS*Hedgehog.NOD_TICKS;i++) goal.tick();
+            helper.assertTrue(worm.isAlive()&&goal.canContinueToUse(),"one chew left");
+            var health=hog.getHealth();
+            if(event.equals("boat")) {
+                var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+                boat.snapTo(hog.position());
+                helper.assertTrue(hog.startRiding(boat),"pet boarded");
+            } else if(event.equals("curl")) hog.setWithdrawn(true);
+            else if(event.equals("sit")) hog.setOrderedToSit(true);
+            else if(event.equals("pickup")) {
+                var other=player(helper,at);
+                helper.assertTrue(worm.interact(owner,MAIN_HAND,Vec3.ZERO).consumesAction(),"player picked up worm");
+                helper.assertFalse(worm.interact(other,MAIN_HAND,Vec3.ZERO).consumesAction(),"second player too late");
+                helper.assertTrue(owner.getInventory().countItem(SmallFaunaContent.EARTHWORM_ITEM)==1
+                        &&other.getInventory().countItem(SmallFaunaContent.EARTHWORM_ITEM)==0,"exactly one worm");
+            }
+            goal.tick(); // The selector may skip canContinueToUse on this tick.
+            goal.stop();
+            boolean ate=event.equals("eat");
+            helper.assertTrue(worm.isAlive()==(!ate&&!event.equals("pickup"))&&hog.getHealth()==health+(ate?1:0),
+                    "exactly one meal only on completed chew, event "+event);
+            if(worm.isAlive()) worm.discard();
+            hog.discard();
+            helper.succeed();
+        });
     }
 
     @GameTest

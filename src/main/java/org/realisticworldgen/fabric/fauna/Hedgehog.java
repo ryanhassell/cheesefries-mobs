@@ -392,8 +392,11 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         }
         public int scans() {return scans;}
         public Entity prey() {return prey;}
+        private boolean canForage() {
+            return isAlive()&&!isPassenger()&&!isOrderedToSit()&&!needsLanding&&!rolled()&&!isInWater();
+        }
         @Override public boolean canUse() {
-            if(level().isClientSide()||isPassenger()||onShoulder()||rolled()||isInWater()||!scanDue()) return false;
+            if(level().isClientSide()||!canForage()||!scanDue()) return false;
             scans++;
             Entity best=null;double closest=Double.MAX_VALUE;int seen=0;
             var claims=Spots.Claims.of(level());
@@ -408,7 +411,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             prey=best;reserved=best.blockPosition();
             return true;
         }
-        @Override public boolean canContinueToUse() {return prey!=null&&prey.isAlive()&&!rolled()&&trip<FOOD_GIVE_UP&&!isInWater();}
+        @Override public boolean canContinueToUse() {return prey!=null&&prey.isAlive()&&canForage()&&trip<FOOD_GIVE_UP;}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
             trip=0;chewLeft=0;
@@ -416,6 +419,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         }
         @Override public void tick() {
             if(prey==null) return;
+            // The selector can tick between continuation checks, even on the last chew.
+            if(!canContinueToUse()) {stop();return;}
             getLookControl().setLookAt(prey,60,30);
             trip++;
             if(chewLeft>0) {
