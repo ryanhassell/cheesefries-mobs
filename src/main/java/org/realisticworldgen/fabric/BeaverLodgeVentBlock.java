@@ -86,18 +86,26 @@ public final class BeaverLodgeVentBlock extends BaseEntityBlock {
     @Override protected InteractionResult useItemOn(ItemStack stack,BlockState state,Level level,BlockPos pos,Player player,
                                                     InteractionHand hand,BlockHitResult hit) {
         if(state.getValue(STORE)<FULL||!stack.is(Items.SHEARS)) return super.useItemOn(stack,state,level,pos,player,hand,hit);
-        if(level instanceof ServerLevel server) harvest(server,pos,state,player,stack,hit.getDirection());
-        stack.hurtAndBreak(1,player,hand.asEquipmentSlot());
+        if(level instanceof ServerLevel server) {
+            if(harvestIfFull(server,pos,state,player,stack,hit.getDirection())<0) return InteractionResult.PASS;
+            stack.hurtAndBreak(1,player,hand.asEquipmentSlot());
+        }
         return InteractionResult.SUCCESS;
     }
     /** Cuts the store back and gives it to whoever cut it, from the face they cut. Public for the smoke, which harvests a
      *  generated lodge with nobody's shears. Returns how many beavers it flushed. */
     public static int harvest(ServerLevel level,BlockPos pos,BlockState state,Player player,ItemStack tool,Direction face) {
+        return Math.max(0,harvestIfFull(level,pos,state,player,tool,face));
+    }
+    /** A failed harvest is distinct from a successful harvest that flushed zero residents. */
+    private static int harvestIfFull(ServerLevel level,BlockPos pos,BlockState state,Player player,ItemStack tool,Direction face) {
+        if(!(state.getBlock() instanceof BeaverLodgeVentBlock)||state.getValue(STORE)<FULL
+                ||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state) return -1;
         var entity=level.getBlockEntity(pos);
+        if(!level.setBlock(pos,state.setValue(STORE,0),3)) return -1;
         dropFromBlockInteractLootTable(level,HARVEST,pos,state,entity,tool,player,(l,drop)->popResourceFromFace(l,pos,face,drop));
         level.playSound(null,pos,SoundEvents.BEEHIVE_SHEAR,SoundSource.BLOCKS,1F,.9F);
         level.gameEvent(player,GameEvent.SHEAR,pos);
-        level.setBlock(pos,state.setValue(STORE,0),3);
         if(!(entity instanceof BeaverLodgeBlockEntity lodge)||lodge.count()==0||Beaver.outHours(level)) return 0;
         var out=lodge.flush(level);
         for(var e:out) if(e instanceof Beaver beaver) beaver.alarm();

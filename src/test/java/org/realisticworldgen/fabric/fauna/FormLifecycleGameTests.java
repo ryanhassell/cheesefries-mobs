@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
@@ -10,9 +11,17 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import org.realisticworldgen.fabric.BeaverLodgeVentBlock;
+import org.realisticworldgen.fabric.CaveWaterLife;
+import org.realisticworldgen.fabric.StreamLife;
+import org.realisticworldgen.fabric.mob.TradeRatGoal;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -188,6 +197,167 @@ public class FormLifecycleGameTests {
         }
         var range=java.util.Set.of(0,1,2);
         helper.assertTrue(feathers.equals(range)&&hides.equals(range),"maleo feathers "+feathers+" kangaroo leather "+hides);
+        helper.succeed();
+    }
+
+    @GameTest public void olmStackFullInventory(GameTestHelper helper) {
+        collectMucus(helper,InteractionHand.MAIN_HAND,2,true,GameType.SURVIVAL);
+    }
+    @GameTest public void olmSingleBottleOffhand(GameTestHelper helper) {
+        collectMucus(helper,InteractionHand.OFF_HAND,1,true,GameType.SURVIVAL);
+    }
+    @GameTest public void olmStackFreeSlot(GameTestHelper helper) {
+        collectMucus(helper,InteractionHand.MAIN_HAND,2,false,GameType.SURVIVAL);
+    }
+    @GameTest public void olmCreativeFullInventory(GameTestHelper helper) {
+        collectMucus(helper,InteractionHand.MAIN_HAND,2,true,GameType.CREATIVE);
+    }
+
+    private void collectMucus(GameTestHelper helper,InteractionHand hand,int count,boolean full,GameType mode) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        var inv=player.getInventory();
+        if(full) for(int i=0;i<Inventory.INVENTORY_SIZE;i++) inv.setItem(i,new ItemStack(Items.STONE,64));
+        player.setItemInHand(hand,new ItemStack(Items.GLASS_BOTTLE,count));
+        var olm=CaveWaterLife.CAVE_OLM.create(level,EntitySpawnReason.COMMAND);
+        olm.snapTo(center(helper).add(0,0,1));
+        helper.assertTrue(level.addFreshEntity(olm),"olm present");
+        helper.assertTrue(player.interactOn(olm,hand,Vec3.ZERO).consumesAction(),"first collection succeeds");
+        var other=helper.makeMockPlayer(GameType.SURVIVAL);
+        other.snapTo(center(helper));
+        other.setItemInHand(hand,new ItemStack(Items.GLASS_BOTTLE));
+        var restored=reload(helper,olm);
+        for(var target:new Entity[]{olm,restored}) {
+            helper.assertTrue(!other.interactOn(target,hand,Vec3.ZERO).consumesAction()
+                    &&other.getItemInHand(hand).is(Items.GLASS_BOTTLE),"cooldown protects the second player's bottle");
+        }
+        var mucus=CaveWaterLife.BOTTLE_OF_OLM_MUCUS;
+        int empty=inv.countItem(Items.GLASS_BOTTLE),given=inv.countItem(mucus);
+        int dropped=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3)).stream()
+                .map(ItemEntity::getItem).filter(s->s.is(mucus)).mapToInt(ItemStack::getCount).sum();
+        int expected=count-(player.hasInfiniteMaterials()?0:1);
+        helper.assertTrue(empty==expected&&given+dropped==1&&(!full||expected==0||dropped==1)
+                &&(expected!=0||player.getItemInHand(hand).is(mucus)),
+                "empty bottles="+empty+" expected="+expected+" given="+given+" dropped="+dropped);
+        helper.succeed();
+    }
+
+    @GameTest
+    public void cagedCanaryCannotBeReleasedIntoStone(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        var hand=InteractionHand.MAIN_HAND;
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos.above(),Blocks.STONE.defaultBlockState());
+        player.setItemInHand(hand,new ItemStack(CanaryContent.CAGED_CANARY));
+        var result=player.getItemInHand(hand).useOn(new net.minecraft.world.item.context.UseOnContext(player,hand,hit));
+        helper.assertTrue(!result.consumesAction()&&player.getItemInHand(hand).is(CanaryContent.CAGED_CANARY)
+                &&level.getEntitiesOfClass(Canary.class,player.getBoundingBox().inflate(3)).isEmpty(),
+                "obstructed release must leave bird in hand");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void canaryCaptureKeepsNameHealthAndOneCage(GameTestHelper helper) {
+        for(var hand:InteractionHand.values()) captureAndRelease(helper,hand);
+        helper.succeed();
+    }
+
+    private void captureAndRelease(GameTestHelper helper,InteractionHand hand) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        for(int slot=0;slot<net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE;slot++)
+            player.getInventory().setItem(slot,new ItemStack(Items.STONE,64));
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
+        bird.snapTo(center(helper).add(0,1,0));
+        bird.setCustomName(net.minecraft.network.chat.Component.literal("Pip"));
+        bird.setHealth(bird.getMaxHealth()-1);
+        float health=bird.getHealth();
+        helper.assertTrue(level.addFreshEntity(bird),"named bird present");
+        player.setItemInHand(hand,new ItemStack(CanaryContent.CANARY_CAGE));
+        player.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(!bird.isAlive()&&player.getItemInHand(hand).is(CanaryContent.CAGED_CANARY),
+                "capture "+hand+" bird alive="+bird.isAlive()+" hand="+player.getItemInHand(hand));
+        player.getItemInHand(hand).useOn(new net.minecraft.world.item.context.UseOnContext(player,hand,hit));
+        var birds=level.getEntitiesOfClass(Canary.class,player.getBoundingBox().inflate(3));
+        helper.assertTrue(player.getItemInHand(hand).is(CanaryContent.CANARY_CAGE)&&birds.size()==1,"one returned cage and one bird");
+        var released=birds.getFirst();
+        helper.assertTrue(released.hasCustomName()&&released.getCustomName().getString().equals("Pip")
+                &&released.getHealth()==health&&released.shouldBeSaved(),"released name "+released.getName().getString()
+                +" health "+released.getHealth()+" expected "+health+" saved "+released.shouldBeSaved());
+        var restored=(Canary)reload(helper,released);
+        helper.assertTrue(restored.hasCustomName()&&restored.getCustomName().getString().equals("Pip")
+                &&restored.getHealth()==health,"released canary survives a save/load");
+        released.discard();
+    }
+
+    @GameTest
+    public void oneFullLodgePaysOnlyOnePairOfShears(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var state=StreamLife.BEAVER_LODGE_VENT.defaultBlockState().setValue(BeaverLodgeVentBlock.STORE,5);
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        level.setBlockAndUpdate(pos,state);
+        for(int click=0;click<2;click++) {
+            var player=helper.makeMockPlayer(GameType.SURVIVAL);
+            player.snapTo(center(helper).add(1,0,0));
+            var tool=new ItemStack(Items.SHEARS);
+            player.setItemInHand(InteractionHand.MAIN_HAND,tool);
+            state.useItemOn(tool,level,player,InteractionHand.MAIN_HAND,hit);
+            int scent=0;
+            for(var drop:level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3))) {
+                if(drop.getItem().is(StreamLife.CASTOREUM)) scent+=drop.getItem().getCount();
+                drop.discard();
+            }
+            helper.assertTrue(click==0?scent>0&&tool.getDamageValue()==1:scent==0&&tool.getDamageValue()==0,
+                    "harvest "+click+" castoreum "+scent+" tool wear "+tool.getDamageValue());
+        }
+        helper.assertTrue(level.getBlockState(pos).getValue(BeaverLodgeVentBlock.STORE)==0,"store emptied");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void staleBrushCannotRecreateAMaleoNest(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var state=MaleoContent.GROUND.defaultBlockState().setValue(MaleoNestBlock.STAGE,1);
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        var tool=new ItemStack(Items.BRUSH);
+        player.setItemInHand(InteractionHand.MAIN_HAND,tool);
+        level.setBlockAndUpdate(pos,state);
+        state.useItemOn(tool,level,player,InteractionHand.MAIN_HAND,hit);
+        helper.assertTrue(tool.getDamageValue()==1&&level.getBlockState(pos).getValue(MaleoNestBlock.STAGE)==0,"first egg collected");
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        state.useItemOn(tool,level,player,InteractionHand.MAIN_HAND,hit);
+        helper.assertTrue(tool.getDamageValue()==1&&level.getBlockState(pos).is(Blocks.STONE),"replacement survives stale brush");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void staleEggClickCannotRecreateAMacawHollow(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var state=MacawContent.CLUTCH.defaultBlockState().setValue(MacawNestBlock.STAGE,1);
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        level.setBlockAndUpdate(pos,state);
+        state.useWithoutItem(level,player,hit);
+        helper.assertTrue(level.getBlockState(pos)==MacawNestBlock.original(state),"first egg collected");
+        level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        state.useWithoutItem(level,player,hit);
+        helper.assertTrue(level.getBlockState(pos).is(Blocks.STONE),"replacement survives stale macaw click");
         helper.succeed();
     }
 
@@ -398,6 +568,89 @@ public class FormLifecycleGameTests {
         copy.carry(ItemStack.EMPTY);
         copy.checkDespawn();
         helper.assertTrue(copy.isRemoved(),"ordinary despawn resumes once empty");
+        helper.succeed();
+    }
+
+    // Control the wake/sleep transition without changing the clock for other tests.
+    private static final class TradingRat implements TradeRatGoal.Trader {
+        private final CaveWoodrat rat;
+        boolean awake=true;
+        TradingRat(GameTestHelper helper) {
+            rat=CaveWoodratContent.CAVE_WOODRAT.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            rat.snapTo(center(helper));
+            rat.carry(new ItemStack(Items.FLINT));
+        }
+        TradeRatGoal goal() {return new TradeRatGoal(rat,this,s->s.is(CaveWoodratContent.TRINKETS),1);}
+        @Override public boolean awake() {return awake;}
+        @Override public ItemStack carried() {return rat.carried();}
+        @Override public void carry(ItemStack stack) {rat.carry(stack);}
+        @Override public float individual() {return rat.individual();}
+        @Override public BlockPos home() {return null;}
+        ItemEntity offer(GameTestHelper helper) {
+            var item=new ItemEntity(rat.level(),rat.getX(),rat.getY(),rat.getZ(),new ItemStack(Items.IRON_NUGGET,2));
+            helper.assertTrue(rat.level().addFreshEntity(item),"two nuggets offered");
+            return item;
+        }
+    }
+
+    @GameTest
+    public void woodratHonorsPickupDelayAndTradesOnlyOnce(GameTestHelper helper) {
+        var rat=new TradingRat(helper);
+        var offer=rat.offer(helper);
+        offer.setNeverPickUp();
+        helper.assertTrue(!rat.goal().canUse(),"never-pickup stack must be ignored");
+        offer.setNoPickUpDelay();
+        var goal=rat.goal();
+        helper.assertTrue(goal.canUse(),"unlocked trinket selected");
+        goal.start();
+        offer.setPickUpDelay(10);
+        goal.tick();
+        helper.assertTrue(rat.carried().is(Items.FLINT)&&offer.getItem().getCount()==2,"late pickup delay protects both stacks");
+        goal.stop();
+        offer.setNoPickUpDelay();
+        goal=rat.goal();
+        helper.assertTrue(goal.canUse(),"pickup allowed again");
+        goal.start();
+        goal.tick();
+        goal.tick();
+        var drops=helper.getLevel().getEntitiesOfClass(ItemEntity.class,rat.rat.getBoundingBox().inflate(2),e->e.getItem().is(Items.FLINT));
+        helper.assertTrue(rat.carried().is(Items.IRON_NUGGET)&&rat.carried().getCount()==1&&offer.getItem().getCount()==1
+                &&drops.size()==1&&drops.getFirst().getItem().getCount()==1,"one trade keeps both nuggets and one flint");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void sleepingWoodratCannotFinishATrade(GameTestHelper helper) {
+        var rat=new TradingRat(helper);
+        var offer=rat.offer(helper);
+        var goal=rat.goal();
+        helper.assertTrue(goal.canUse(),"trinket selected before sleep");
+        goal.start();
+        rat.awake=false;
+        goal.tick();
+        helper.assertTrue(rat.carried().is(Items.FLINT)&&offer.getItem().getCount()==2,"sleep interrupted trade");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void woodratChecksGriefingAtPickup(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var rules=level.getGameRules();
+        var original=rules.get(GameRules.MOB_GRIEFING);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            var rat=new TradingRat(helper);
+            var offer=rat.offer(helper);
+            var goal=rat.goal();
+            helper.assertTrue(goal.canUse(),"trade started with permission");
+            goal.start();
+            rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+            goal.tick();
+            helper.assertTrue(rat.carried().is(Items.FLINT)&&offer.getItem().getCount()==2,"disabled mob griefing protects both stacks");
+            helper.assertTrue(!rat.goal().canUse(),"no new trade with mob griefing disabled");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,original,level.getServer());
+        }
         helper.succeed();
     }
 

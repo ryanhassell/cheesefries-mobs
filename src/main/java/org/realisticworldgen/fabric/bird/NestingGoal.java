@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -135,7 +136,7 @@ public class NestingGoal extends Goal {
         var mate=nester.mate();
         var own=nester.nest();
         // BN-11. A mate's nest is the pair's: a bird with a mate and no nest of its own joins the nest its mate holds.
-        if(own==null&&mate!=null&&level.getEntity(mate) instanceof BirdBehaviour.Nester pair&&pair.nest()!=null
+        if(own==null&&liveMate(level) instanceof BirdBehaviour.Nester pair&&pair.nest()!=null
                 &&!otherBurrow(level,pair.nest(),kind)&&NestClaims.claim(level,pair.nest(),self,mate)) {
             var there=Nests.standing(level,pair.nest(),Nests.kindAt(level,pair.nest(),kind.nest()));
             if(there!=null) {
@@ -212,11 +213,11 @@ public class NestingGoal extends Goal {
         if(!nester.reached(nest)) {nester.goTo(nest);return;}
         if(--beat>0) return;
         beat=kind.buildBeat()*2;
-        // BN-11 (D3). No laying without a mate alive within 64, for a bird that pairs.
-        if(!Courtship.mateReady(nester.needsMate(),mateDistance(level))) {beat=SIT_BEAT;return;}
+        // A finished clutch can be incubated by one parent. Only laying more eggs needs a mate.
         if(Nests.eggs(state)>=wanted||Nests.eggs(state)>=BirdNestBlock.CLUTCH) {
             phase=Phase.SIT;incubated=0;seenHatch=0;return;
         }
+        if(!Courtship.mateReady(nester.needsMate(),mateDistance(level))) {beat=SIT_BEAT;return;}
         Nests.lay(level,nest,state,kind.species());
         laid++;
     }
@@ -244,7 +245,7 @@ public class NestingGoal extends Goal {
         }
         if(!nester.reached(nest)) {nester.setSitting(false);nester.goTo(nest);return;}
         // BN-11. Both of the pair share the sitting: whoever is there first sits, and the other is relieved and forages.
-        if(nester.mate()!=null&&level.getEntity(nester.mate()) instanceof BirdBehaviour.Nester other) {
+        if(liveMate(level) instanceof BirdBehaviour.Nester other) {
             boolean mateThere=nest.equals(other.nest())&&other.reached(nest);
             if(!Courtship.sitsFirst(bird.getUUID(),nester.mate(),true,mateThere,other.sitting())) {
                 nester.setSitting(false);nester.relieved();beat=SIT_BEAT*5;return;
@@ -303,12 +304,17 @@ public class NestingGoal extends Goal {
         }
     }
 
+    private Entity liveMate(ServerLevel level) {
+        var id=nester.mate();
+        if(id==null)return null;
+        var other=level.getEntity(id);
+        return other!=bird&&other instanceof BirdBehaviour.Nester pair&&other.isAlive()
+                &&pair.kind().species()==nester.kind().species()?other:null;
+    }
     /** BN-11. Distance to the mate, or -1 when it has none, is dead or is not loaded. */
     private double mateDistance(ServerLevel level) {
-        var mate=nester.mate();
-        if(mate==null) return -1;
-        var other=level.getEntity(mate);
-        return other!=null&&other.isAlive()?other.distanceTo(bird):-1;
+        var other=liveMate(level);
+        return other!=null?other.distanceTo(bird):-1;
     }
 
     /** What the bird is doing at its nest, for its own model and for a report to read. */

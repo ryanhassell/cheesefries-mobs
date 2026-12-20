@@ -65,6 +65,10 @@ public final class GiraffeKickGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     private boolean peaceful() {return giraffe.level().getDifficulty()==Difficulty.PEACEFUL;}
+    private boolean present(Player player) {
+        return player!=null&&player.isAlive()&&player.level()==giraffe.level()
+                &&counts(player.isSpectator(),player.isCreative());
+    }
 
     @Override public boolean canUse() {
         if(giraffe.level().isClientSide()) return false;
@@ -73,15 +77,17 @@ public final class GiraffeKickGoal extends Goal {
         if(--look>0) return false;
         look=5;
         long now=giraffe.level().getGameTime();
-        if(giraffe.isBaby()||peaceful()||now-lastKick<COOLDOWN||!by.isAlive()||!counts(by.isSpectator(),by.isCreative())
-                ||giraffe.distanceToSqr(by)>ANSWER*ANSWER) {
-            if(!by.isAlive()||giraffe.isBaby()||peaceful()||!counts(by.isSpectator(),by.isCreative())) giraffe.provoke(null);
+        if(giraffe.isBaby()||peaceful()||!present(by)) {
+            giraffe.provoke(null);
             return false;
         }
+        if(now-lastKick<COOLDOWN||giraffe.distanceToSqr(by)>ANSWER*ANSWER)return false;
         target=by;
         return true;
     }
-    @Override public boolean canContinueToUse() {return round!=null&&!round.done()&&target!=null&&target.isAlive();}
+    @Override public boolean canContinueToUse() {
+        return round!=null&&!round.done()&&giraffe.isAlive()&&target==giraffe.provoker()&&present(target);
+    }
     @Override public void start() {
         round=new Round();
         round.begin(true,peaceful(),!giraffe.isBaby());
@@ -93,11 +99,14 @@ public final class GiraffeKickGoal extends Goal {
         if(round!=null) round.tell().cancel();
         giraffe.setTell(null);
         // it runs: the mind is told who it is running from
-        if(target!=null) giraffe.mind().told(target,target.position());
-        giraffe.provoke(null);
+        if(target!=null&&giraffe.provoker()==target) {
+            if(present(target))giraffe.mind().told(target,target.position());
+            giraffe.provoke(null);
+        }
         round=null;target=null;
     }
     @Override public void tick() {
+        if(!canContinueToUse())return;
         giraffe.getLookControl().setLookAt(target,30,30);
         var step=round.tick(counts(target.isSpectator(),target.isCreative()),peaceful(),!giraffe.isBaby(),giraffe.distanceTo(target));
         giraffe.getNavigation().stop();

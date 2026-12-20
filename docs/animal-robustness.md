@@ -237,6 +237,70 @@ acting. Only the existing 12,000-tick cooldown is saved as `FedUntil`.
 The shared scraps stay temporary, and saves without the field load with
 no cooldown.
 
+## Visitors leaving during a warning or a follow
+
+An adult giraffe kicked after the attacker was removed or changed levels
+on the last warning tick. It also cleared a newer attacker when the original
+goal stopped. It now checks the original attacker on the kick tick, and
+cleanup releases only that attacker. A nearby survival player still receives
+the usual response.
+
+A sable followed the wrong player after another friend fed it or the
+original visitor changed levels. It looked at a removed visitor on the
+intervening tick. Reload retained trust but lost both the active follow
+period and the short feeding interval. A sable now checks the current
+trusted visitor before looking or walking. It saves the latest feeding
+time and the remaining follow period as an absolute expiry. Loading a
+missing or unreadable player ID leaves the animal free to choose again.
+
+The dimension checks switch a mock server player's level while keeping
+coordinates fixed, then restore it. They exercise the state after transfer,
+without generating a portal. The giraffe checks observe the kick state.
+Eight cases failed before the changes. All 11 checks passed afterward,
+including the two ordinary interactions and Fabric's built-in check.
+
+## Meerkat homes and shared burrows
+
+Reapplying data without a warren or its owner kept the former founder.
+A member also continued using a living founder that had moved to another
+site, and the old entrance marker outlived the move. Loading now replaces
+the home and owner together. Only a member still responsible for that
+warren can own its entrances. A moved founder's old marker expires on its
+periodic check. The feeding cooldown now survives reload as well.
+
+A meerkat entered a sealed hole and stayed hidden after the ground was
+removed or the warren moved. The shared burrowing goal now filters out
+unloaded, blocked, flooded and undiggable mouths before claiming one.
+It checks the chosen mouth and current home while occupied. Losing either
+releases the claim and resets the hidden state. The fixture sets arrival
+at the chosen entrance, then runs the ordinary sinking and hiding ticks.
+
+Eight of the eleven new checks failed on the original classes. All 22
+checks passed with the visitor cases included. Controls exercised an
+intact shelter, a saved warren and a member taking over after a death.
+
+## Crane invitations and kingfisher mates
+
+The first crane invited a partner. The partner accepted in `canUse()`,
+then the first crane stopped before the second called `start()`. This
+sequence reproduced a `NullPointerException` assigning `partner` at the
+original `Crane$Dance.start` line 81. This is a controlled interruption
+between goal calls. The test does not establish how often it occurs in
+ordinary play.
+
+The dance now checks the invitation and the partner again before pairing.
+A removed crane cannot start a dance, and a late offer cannot split an
+existing pair. A valid invitation still starts the shared display.
+
+A kingfisher with four eggs stayed in the laying phase after its mate
+left. Another let a dead mate relieve it, and an unrelated fox's UUID
+was accepted for laying. Nest sharing and relief now require a live mate
+of the same species. A complete clutch can be incubated by one parent.
+An empty nest still needs a mate for the first egg.
+
+Six of the nine new cases failed before the changes. The combined
+isolated run passed all 31 checks, including Fabric's built-in check.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
@@ -254,6 +318,13 @@ test and Fabric's built-in check. The next isolated run omitted the rain
 test and added the seven nest defence checks. All 67 passed, including the
 five regressions. All 71 passed with the four hyena checks added. Other
 suites were outside these runs.
+
+The later `SocialHabitatChecks` cases run separately. A temporary test
+class calls each public static method with its own `GameTestHelper`.
+The final run used a fresh extraction of the cached 0.58.0 jar with the
+tested 26.3 sources compiled over it. These cases do not change the
+shared test entrypoints. The 26.3 test helper for an in-level mock
+player, `makeMockServerPlayerInLevel()`, is deprecated for removal.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and
 `fillBiomesFromNoise`. The rain test uses those methods both to set the test

@@ -43,8 +43,9 @@ import org.realisticworldgen.fabric.mob.WallowGoal;
  *  <li><b>The herd.</b> It IS a {@link Herd} answering {@link Herd.Answer#RING}: wolves meet a bunch that closes round its calves
  *      ({@link HerdRingGoal}, the musk ox's own goal) and a player meets a bunch that RUNS ({@code Mind.Style.BUNCH}, {@link Minds#BISON}).
  *      A grown bison stands past what a pack commits to ({@link #GROWN_STAND}), a calf under it.</li>
- *  <li><b>The wallow.</b> Once a day each rolls in the dust ({@link WallowGoal}): a bare patch within 16, else a flat grass spot, which
- *      becomes plain dirt only through {@code NaturalSite} and greens over again in a day or two.</li>
+ *  <li><b>The wallow.</b> Once a day an adult rolls in the dust ({@link WallowGoal}): a bare patch within 16, else a flat grass spot, which
+ *      becomes plain dirt only through {@code NaturalSite} and greens over again in a day or two.
+ *      A nearby calf can copy a completed roll on the vacated patch without disturbing the soil.</li>
  *  <li><b>The bellow.</b> Bulls bellow in the local summer ({@link #inRut}); {@link #voice} is an empty hook until BF-V fills it.</li>
  *  <li><b>Size.</b> 1.4 x 1.8 (BIG-FAUNA 1.0); a bull is the same type at {@code Attributes.SCALE} {@value #BULL_SCALE}; a calf is
  *      {@value #CALF_SCALE} of the animal.</li>
@@ -89,6 +90,7 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     private Mind mind;
     private int alarm,bellowIn,bellowing;
     private long nextWallow;
+    private BisonCalfWallowGoal calfWallow;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
     private boolean ringing;
@@ -108,7 +110,7 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     }
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.BISON,random);return mind;}
 
-    /** Ten goals of its own: float, the ring, the wallow, then the mind's wary (a bunch that runs from a player), drink, graze,
+    /** Float, the ring, the adult wallow, then the mind's wary (a bunch that runs from a player), drink, graze,
      *  cohesion and rest, a stroll and a look. The wolf is the ring's, not the mind's ({@link Minds#BISON} fears nothing by type). */
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
@@ -116,6 +118,7 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         goalSelector.addGoal(2,new HerdRingGoal(this,1.0,HERD_LOOK,PERSONAL,RING_RADIUS,FRIGHTENED,Bison::wolfAfraid));
         goalSelector.addGoal(3,new WallowGoal(this,this,WALK));
         wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).cohesion(5,1.0).rest(6);
+        goalSelector.addGoal(6,calfWallow=new BisonCalfWallowGoal(this));
         goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,STROLL,100));
         goalSelector.addGoal(8,new LookAtPlayerGoal(this,Player.class,8));
     }
@@ -176,7 +179,15 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
 
     @Override public long nextWallow() {return nextWallow;}
     @Override public void setNextWallow(long time) {nextWallow=time;}
-    @Override public void setWallowTick(int tick) {if(entityData.get(WALLOW)!=tick) entityData.set(WALLOW,tick);}
+    @Override public void setWallowTick(int tick) {
+        int previous=wallowTick();
+        if(previous==tick) return;
+        entityData.set(WALLOW,tick);
+        if(!isBaby()&&level() instanceof ServerLevel level) calfWallow.adultTick(level,previous,tick);
+    }
+    BisonCalfWallowGoal calfWallow() {return calfWallow;}
+    // Share only the rendering clock. A calf never starts the terrain-changing adult goal.
+    void setCalfWallowTick(int tick) {if(wallowTick()!=tick) entityData.set(WALLOW,tick);}
     @Override public boolean calm() {return alarm<=0&&!ringing&&mind().fear()<.3F&&getTarget()==null;}
     @Override public boolean mayWallow() {return !isBaby();}
 

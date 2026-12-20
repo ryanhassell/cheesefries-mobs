@@ -26,6 +26,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.realisticworldgen.fabric.mob.DigSeepGoal;
 import org.realisticworldgen.fabric.mob.FollowLeaderGoal;
 import org.realisticworldgen.fabric.mob.Herd;
@@ -65,7 +68,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         FollowLeaderGoal.Follower,DigSeepGoal.Digger,PushTreeGoal.Pusher {
     /** The states of BIG-FAUNA 1.7: idle (ear fan, trunk sway), walk, amble, drink, dig, push, browse, dust, ring, mock charge, sleep (standing).
      *  New values go on the END. */
-    public enum Work {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP}
+    public enum Work {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP,SALT}
     public enum Voice {RUMBLE,TRUMPET,CALF_SQUEAL,DIG,EAR_FLAP}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.BYTE);
@@ -74,6 +77,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     private static final EntityDataAccessor<Integer> DIG=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PUSH=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> TELL=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SALT_TICK=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Vector3fc> SALT_OFFSET=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.VECTOR3);
 
     // ---------------------------------------------------------------- the numbers
     /** A bull is this much bigger than a cow (SH 3.0 m against 2.5; 2.2 x 3.1). */
@@ -127,6 +132,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         goalSelector.addGoal(3,seep=new DigSeepGoal(this,this,mind(),WALK));
         goalSelector.addGoal(3,new PushTreeGoal(this,this,WALK));
         wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).rest(6);
+        goalSelector.addGoal(6,new ElephantSaltGoal(this));
         // The matriarch follows no one: the herd strings out behind her.
         follow=new FollowLeaderGoal(this,1.0,FOLLOW,KEEP_BEHIND,220) {
             @Override public boolean canUse() {return !leads&&super.canUse();}
@@ -143,6 +149,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         data.define(DIG,-1);
         data.define(PUSH,-1);
         data.define(TELL,0);
+        data.define(SALT_TICK,-1);
+        data.define(SALT_OFFSET,new Vector3f());
     }
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
@@ -153,6 +161,12 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     public int digTick() {return entityData.get(DIG);}
     /** The tick of the push ({@code PushTreeGoal.PUSH_TICKS} long), or -1; the tree goes over at {@code FALL_AT}. */
     public int pushTick() {return entityData.get(PUSH);}
+    public int saltTick() {return entityData.get(SALT_TICK);}
+    public Vector3fc saltOffset() {return entityData.get(SALT_OFFSET);}
+    void beginSalt(Vec3 target) {
+        entityData.set(SALT_OFFSET,target.subtract(position()).toVector3f());
+    }
+    void setSaltTick(int tick) {entityData.set(SALT_TICK,tick);}
     /** The synced tell counter of the mock charge (0 when none; {@link Tell#winding}, {@link Tell#progress}). */
     public int tellSync() {return entityData.get(TELL);}
     /** 0 to 1 from the UUID: puts the ear fan, the trunk sway and the stride out of step with the next elephant. */
@@ -271,6 +285,10 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         return Work.IDLE;
     }
 
+    static Work withSalt(Work work,int tick,boolean calf) {
+        return work==Work.IDLE&&tick>=0&&tick<ElephantSaltGoal.DURATION&&!calf?Work.SALT:work;
+    }
+
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) return;
@@ -284,7 +302,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         if(--leadIn<=0) {leadIn=LEAD_EVERY;lookForLead();}
         double speed=getDeltaMovement().horizontalDistance();
         if(speed>WALK_FROM&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
-        setWork(workFor(charging||Tell.winding(entityData.get(TELL)),ringing,digTick()>=0,pushTick()>=0,doing,speed));
+        Work work=workFor(charging||Tell.winding(entityData.get(TELL)),ringing,digTick()>=0,pushTick()>=0,doing,speed);
+        setWork(withSalt(work,saltTick(),isBaby()));
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

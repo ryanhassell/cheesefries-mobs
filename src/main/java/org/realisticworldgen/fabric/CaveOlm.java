@@ -7,6 +7,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -190,7 +191,9 @@ public final class CaveOlm extends WaterAnimal implements Mind.Holder,MobBehavio
         if(!held.is(Items.GLASS_BOTTLE)||given) return super.mobInteract(player,hand);
         if(!level().isClientSide()) {
             held.consume(1,player);
-            player.addItem(new ItemStack(CaveWaterLife.BOTTLE_OF_OLM_MUCUS));
+            var filled=new ItemStack(CaveWaterLife.BOTTLE_OF_OLM_MUCUS);
+            if(held.isEmpty()) player.setItemInHand(hand,filled);
+            else player.getInventory().placeItemBackInInventory(filled,true,Prediction.SERVER_ONLY);
             milked=MILK_AGAIN;
             entityData.set(GIVEN,true);
             disturb();

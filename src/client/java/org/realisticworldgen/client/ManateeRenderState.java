@@ -24,6 +24,8 @@ public final class ManateeRenderState extends LivingEntityRenderState {
     public Manatee.Pose pose=Manatee.Pose.IDLE;
     /** 0 to 1 through the state's cycle: the graze's work, the duck's roll, a nurse. */
     public float phase;
+    /** Signed grazing pulse. Positive moves the muzzle toward world +X at yaw zero. */
+    public float nuzzle;
     /** 0 to 1 from the UUID: puts its breath, its flipper drift and its paddle out of step with the next manatee. */
     public float individual=.37F;
     /** One adult in three carries an olive algae film over the back and the top of the paddle (never a calf). */

@@ -64,19 +64,28 @@ public final class Crane extends ForestBird {
         private int next;
         private Crane chosen;
         Dance() {setFlags(EnumSet.of(Flag.LOOK,Flag.MOVE,Flag.JUMP));}
+        private boolean candidate(Crane other) {
+            return other!=null&&other!=Crane.this&&other.partner==null&&other.level()==level()
+                    &&other.available()&&other.onGround()&&distanceToSqr(other)<64&&other.room()&&hasLineOfSight(other);
+        }
         @Override public boolean canUse() {
+            chosen=null;
             if(!available()||!onGround())return false;
-            if(partner!=null)return partner.partner==Crane.this;
+            if(partner!=null) {
+                if(canContinueToUse())return true;
+                stop();
+                return false;
+            }
             if(tickCount<next)return false;
             next=tickCount+25;
-            chosen=level().getEntitiesOfClass(Crane.class,getBoundingBox().inflate(8,1,8),
-                    c->c!=Crane.this&&c.partner==null&&c.available()&&c.onGround()&&c.room()
-                            &&distanceToSqr(c)<64&&hasLineOfSight(c)).stream()
+            chosen=level().getEntitiesOfClass(Crane.class,getBoundingBox().inflate(8,1,8),this::candidate).stream()
                     .min(Comparator.comparingDouble(c->distanceToSqr(c))).orElse(null);
             return chosen!=null&&room();
         }
         @Override public void start() {
             if(partner==null) {
+                // An invitation can be withdrawn or the candidate can pair elsewhere before this start.
+                if(!available()||!onGround()||!candidate(chosen)||!room())return;
                 partner=chosen;
                 partner.partner=Crane.this;
                 partner.startAt=startAt=level().getGameTime()+9;
@@ -102,7 +111,7 @@ public final class Crane extends ForestBird {
             entityData.set(STEP,FREE);
         }
         @Override public void tick() {
-            if(partner==null)return;
+            if(!canContinueToUse())return;
             var delta=partner.position().subtract(position());
             face(delta);
             int age=(int)(level().getGameTime()-startAt);

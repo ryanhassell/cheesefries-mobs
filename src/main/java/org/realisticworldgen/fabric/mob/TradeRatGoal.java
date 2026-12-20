@@ -1,12 +1,14 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
@@ -105,10 +107,15 @@ public final class TradeRatGoal extends Goal {
     /** Test seam: what the last trade dropped (empty if nothing yet, or nothing was carried). */
     public ItemStack lastDrop() {return lastDrop;}
 
+    private boolean mayPickUp() {
+        return mob.level() instanceof ServerLevel level&&level.getGameRules().get(GameRules.MOB_GRIEFING);
+    }
+    private boolean available(ItemEntity item) {
+        return item.isAlive()&&item.level()==mob.level()&&!item.hasPickUpDelay();
+    }
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()||!trader.awake()) return false;
-        if(!cadence.due(mob.tickCount)) return false;
-        var items=mob.level().getEntitiesOfClass(ItemEntity.class,mob.getBoundingBox().inflate(REACH),ItemEntity::isAlive);
+        if(!mob.isAlive()||!trader.awake()||!cadence.due(mob.tickCount)||!mayPickUp()) return false;
+        var items=mob.level().getEntitiesOfClass(ItemEntity.class,mob.getBoundingBox().inflate(REACH),this::available);
         var seen=items.stream().map(e->new Candidate(e.position(),e.getItem(),e.isAlive(),e.getUUID().equals(dropped))).toList();
         int at=pick(mob.position(),seen,REACH,wanted);
         if(at<0) return false;
@@ -117,22 +124,21 @@ public final class TradeRatGoal extends Goal {
         return true;
     }
     @Override public boolean canContinueToUse() {
-        if(!trader.awake()) return false;
+        if(!mob.isAlive()||!trader.awake()) return false;
         if(homeward) return timer<HOME_GIVE_UP&&trader.home()!=null&&mob.position().distanceTo(Vec3.atBottomCenterOf(trader.home()))>2.2;
-        return target!=null&&target.isAlive()&&wanted.test(target.getItem())&&timer<GIVE_UP;
+        return target!=null&&timer<GIVE_UP&&mayPickUp()&&available(target)&&wanted.test(target.getItem());
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {timer=0;go();}
     @Override public void stop() {target=null;homeward=false;mob.getNavigation().stop();}
     @Override public void tick() {
+        // The selector can skip its continuation check on the actual pickup tick.
+        if(!canContinueToUse()) return;
         timer++;
         if(homeward) {
             if(mob.getNavigation().isDone()) goHome();
             return;
         }
-        // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so an item another rat, a player or a
-        // hopper took meanwhile must not be traded for again (that would duplicate it).
-        if(target==null||!target.isAlive()||!wanted.test(target.getItem())) return;
         var at=target.position();
         mob.getLookControl().setLookAt(at.x,at.y,at.z);
         double dx=mob.getX()-at.x,dz=mob.getZ()-at.z;
@@ -155,7 +161,7 @@ public final class TradeRatGoal extends Goal {
             var drop=new ItemEntity(level,mob.getX(),mob.getY()+.2,mob.getZ(),swap.drop());
             drop.setPickUpDelay(DROP_DELAY);
             drop.setDeltaMovement((mob.getRandom().nextDouble()-.5)*.1,.15,(mob.getRandom().nextDouble()-.5)*.1);
-            level.addFreshEntity(drop);
+            if(!level.addFreshEntity(drop)) return;
             dropped=drop.getUUID();
             lastDrop=swap.drop();
         }

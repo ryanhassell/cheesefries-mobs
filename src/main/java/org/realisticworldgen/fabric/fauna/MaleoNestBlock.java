@@ -37,7 +37,8 @@ public final class MaleoNestBlock extends Block {
 
     @Override protected InteractionResult useItemOn(ItemStack hand,BlockState state,Level level,BlockPos pos,
             Player player,InteractionHand slot,BlockHitResult hit) {
-        if(!hand.is(Items.BRUSH)||state.getValue(STAGE)==0)return InteractionResult.PASS;
+        if(!hand.is(Items.BRUSH)||state.getValue(STAGE)==0
+                ||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state)return InteractionResult.PASS;
         if(level instanceof ServerLevel server&&server.setBlock(pos,state.setValue(STAGE,0),3)) {
             var egg=BirdEggs.egg(BirdEggs.Species.MALEO);
             if(!player.addItem(egg))popResource(server,pos.above(),egg);
