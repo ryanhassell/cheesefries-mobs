@@ -504,6 +504,35 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void aGuestCannotTameTheYakOnAnotherPlayersLead(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var holder=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        holder.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        var hand=InteractionHand.MAIN_HAND;
+        var yak=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        yak.snapTo(center(helper));
+        helper.assertTrue(level.addFreshEntity(yak),"wild yak present");
+        yak.setLeashedTo(holder,false);
+        guest.setItemInHand(hand,new ItemStack(Items.WHEAT,2));
+        yak.getRandom().setSeed(0);
+        guest.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(!yak.isTamed()&&yak.getLeashHolder()==holder&&guest.getMainHandItem().getCount()==2,
+                "guest tamed="+yak.isTamed()+" wheat="+guest.getMainHandItem().getCount());
+        holder.setItemInHand(hand,new ItemStack(Items.WHEAT,2));
+        // Vanilla consumes the holder's first click to undo the lead before mobInteract.
+        holder.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(!yak.isLeashed()&&holder.getMainHandItem().getCount()==2,"release preserves wheat");
+        yak.getRandom().setSeed(0);
+        holder.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(yak.isTamed()&&holder.getMainHandItem().getCount()==1,"holder can tame with one successful roll");
+        var restored=(Yak)reload(helper,yak);
+        helper.assertTrue(restored.isTamed()&&restored.getOwnerReference().matches(holder),"holder remains owner after reload");
+        helper.succeed();
+    }
+
+    @GameTest
     public void aGuestCannotOpenAnOwnedYakPack(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);

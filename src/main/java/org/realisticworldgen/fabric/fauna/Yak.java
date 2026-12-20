@@ -147,6 +147,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         var held=player.getItemInHand(hand);
         if(isFood(held)) {
             if(!isTamed()) {
+                if(getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
                 if(level() instanceof ServerLevel) {
                     held.consume(1,player);
                     boolean tame=random.nextInt(3)==0;
