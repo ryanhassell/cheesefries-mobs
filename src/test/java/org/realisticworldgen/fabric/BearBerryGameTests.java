@@ -65,6 +65,51 @@ public class BearBerryGameTests {
     }
 
     @GameTest
+    public void ripeBushAtTheBearsFeetComesFirst(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(3,3,3));
+        var full=Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,3);
+        for(var site:List.of(pos,pos.north())) {
+            level.setBlockAndUpdate(site.below(),Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(site,full);
+        }
+        var bear=BrownBearContent.BROWN_BEAR.create(level,EntitySpawnReason.COMMAND);
+        bear.snapTo(Vec3.atBottomCenterOf(pos));
+        var goal=new StripBerriesGoal(bear,bear,1,()->true,age->{});
+        helper.assertTrue(goal.canUse(),"ripe patch available");
+        goal.start();
+        for(int tick=0;tick<StripBerriesGoal.STRIP_TICKS;tick++) goal.tick();
+        helper.assertTrue(level.getBlockState(pos)==full.setValue(SweetBerryBushBlock.AGE,1)
+                &&level.getBlockState(pos.north())==full,"pick the bush underfoot first");
+        goal.stop();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aNewStoneCornerProtectsTheFruit(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(3,3,3));
+        var full=Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,3);
+        level.setBlockAndUpdate(pos.below(),Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(pos,full);
+        for(var type:SPECIES) {
+            var bear=type.create(level,EntitySpawnReason.COMMAND);
+            bear.snapTo(Vec3.atBottomCenterOf(pos.west().north()).add(.015,0,0));
+            int[] fruit={0};
+            var goal=new StripBerriesGoal(bear,bear,1,()->true,age->fruit[0]+=age);
+            helper.assertTrue(goal.canUse(),"ripe bush visible");
+            goal.start();
+            for(int tick=1;tick<StripBerriesGoal.STRIP_TICKS;tick++) goal.tick();
+            for(var side:List.of(pos.west(),pos.north())) level.setBlockAndUpdate(side,Blocks.STONE.defaultBlockState());
+            goal.tick();
+            helper.assertTrue(fruit[0]==0&&level.getBlockState(pos)==full,"no bite through a sealed corner");
+            goal.stop();
+            for(var side:List.of(pos.west(),pos.north())) level.setBlockAndUpdate(side,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void onlySuccessfulWildHarvestStainsFaceAndPaws(GameTestHelper helper) {
         var level=helper.getLevel();
         var pos=helper.absolutePos(new BlockPos(3,3,3));

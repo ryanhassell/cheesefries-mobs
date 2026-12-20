@@ -6,10 +6,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
@@ -81,7 +84,7 @@ public final class StripBerriesGoal extends Goal {
         busy.setDoingPhase(timer/(float)STRIP_TICKS);
         if(++timer<STRIP_TICKS) return;
         // The rule or the animal's ownership can change between the selector check and this bite.
-        if(!canContinueToUse()||!mayPick(level,bush)) {stop();return;}
+        if(!canContinueToUse()||!mayPick(level,bush)||!clearBite(level,bush)) {stop();return;}
         timer=0;stripped++;walking=0;
         var state=level.getBlockState(bush);
         if(ripe(state)) {
@@ -107,8 +110,15 @@ public final class StripBerriesGoal extends Goal {
                 &&mob.mayInteract(level,pos)&&level.mayInteract(mob,pos);
     }
 
+    private boolean clearBite(ServerLevel level,BlockPos pos) {
+        // A diagonal neighbour can be behind a solid corner, even within two blocks.
+        return NaturalSite.loaded(level,pos)&&level.clip(new ClipContext(mob.getEyePosition(),Vec3.atCenterOf(pos),
+                ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mob)).getType()==HitResult.Type.MISS;
+    }
+
     private BlockPos find(ServerLevel level) {
         var from=mob.blockPosition();
+        if(level.hasChunkAt(from)&&ripe(level.getBlockState(from))&&mayPick(level,from)&&clearBite(level,from)) return from;
         var cursor=new BlockPos.MutableBlockPos();
         for(int r=1;r<=RANGE;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
@@ -116,7 +126,8 @@ public final class StripBerriesGoal extends Goal {
                 if(!level.hasChunk((from.getX()+dx)>>4,(from.getZ()+dz)>>4)) continue;
                 for(int dy=-3;dy<=3;dy++) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                    if(ripe(level.getBlockState(cursor))&&mayPick(level,cursor)) return cursor.immutable();
+                    if(ripe(level.getBlockState(cursor))&&mayPick(level,cursor)
+                            &&(!from.closerThan(cursor,REACH)||clearBite(level,cursor))) return cursor.immutable();
                 }
             }
         }
