@@ -17,7 +17,7 @@ public final class VanillaSiteSpawns {
                     &&level.getBlockState(pos.below()).isAir()&&!level.canSeeSky(pos)
                     &&level.getRawBrightness(pos,0)<=7;
             case "pocket_gopher" -> {
-                if(!GopherContent.moundColumn(level,pos))yield false;
+                if(!GopherContent.digSite(level,pos))yield false;
                 if(!planet)yield true;
                 var model=MobSpawns.planet(level);
                 yield model!=null&&GopherWorks.habitat(level,model,pos.getX(),pos.getZ());
@@ -44,7 +44,7 @@ public final class VanillaSiteSpawns {
         if(mob instanceof CaveColony colony)colony.roostHere();
         else if(mob instanceof Termite termite)termite.forageFrom(pos);
         else if(mob instanceof PocketGopher gopher)
-            gopher.setPos(pos.getX()+PocketGopher.PLUG_X,pos.getY(),pos.getZ()+PocketGopher.PLUG_Z);
+            gopher.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
     }
 
     /** The caller checks distance, collisions and spawn cost at the resulting strip. */

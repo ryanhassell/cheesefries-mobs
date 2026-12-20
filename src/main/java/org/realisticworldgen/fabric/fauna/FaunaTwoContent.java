@@ -132,7 +132,7 @@ public final class FaunaTwoContent {
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(HEDGEHOG,Hedgehog.createAttributes());
     }
 
-    // PF-D2c: the pocket gopher's mound block and entity live in GopherContent (this class must load without a bootstrapped game)
+    // PF-D2c: the pocket gopher's entity lives in GopherContent (this class must load without a bootstrapped game)
     static void pocketGopher() {GopherContent.register();}
     static void pocketGopherAttributes() {GopherContent.registerAttributes();}
 

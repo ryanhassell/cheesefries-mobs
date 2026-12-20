@@ -48,8 +48,7 @@ public final class BrownBearContent {
     private BrownBearContent() {}
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,path);}
 
-    /** BD-2 (BEAR-DENS 5.3). Blocks that count as the rock of a den for {@link org.realisticworldgen.fabric.mob.DenGoal#isDen}: the generated bed
-     *  (bedding over a host wall) then passes with three host walls and a bedding floor. The tag file lands with no values in BD-2; BD-5 adds them. */
+    /** Vanilla soil and stone a bear recognises as shelter. */
     public static final TagKey<Block> DEN_FLOOR=org.realisticworldgen.fabric.mob.DenGoal.DEN_FLOOR;
 
     /** R304, R334. A metre and a third at the hump on all fours. The BOX is under a block wide, as a cow's is, and the
@@ -84,6 +83,7 @@ public final class BrownBearContent {
             Biomes.DARK_FOREST,Biomes.WOODED_BADLANDS);
 
     static void register() {
+        BearDenContent.register();
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("brown_bear"),BROWN_BEAR);
         Registry.register(BuiltInRegistries.ITEM,id("brown_bear_spawn_egg"),BROWN_BEAR_SPAWN_EGG);
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("black_bear"),BLACK_BEAR);

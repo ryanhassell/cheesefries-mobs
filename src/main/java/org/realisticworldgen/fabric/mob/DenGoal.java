@@ -45,8 +45,7 @@ public final class DenGoal extends Goal {
     public static final int THINK_EVERY=400,RANGE=40,IN=2;
     /** How dark a den has to be, and how much rock round a hole for it to be a cave rather than a dip. */
     public static final int DARK=7,ROCK=5;
-    /** BD-2 (BEAR-DENS 5.3). Blocks that count as the rock of a den ({@code realistic_worldgen:den_floor}); {@code BrownBearContent.DEN_FLOOR} is this
-     *  key. It lives here so the goal and its tests do not initialise the entity content. */
+    /** Natural materials shared by found shelters and woodland dens. */
     public static final TagKey<Block> DEN_FLOOR=TagKey.create(Registries.BLOCK,Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"den_floor"));
 
     private final PathfinderMob mob;
@@ -284,8 +283,7 @@ public final class DenGoal extends Goal {
         return enclosed(rock,wood);
     }
 
-    /** Whether a block counts as the rock of a den: stone, dirt, or (BD-2, BEAR-DENS 5.3) the generated bed's {@code den_floor}. Pure over
-     *  "is this block in that tag", so a test needs no registry. */
+    /** A stone, soil or gravel face can enclose a sleeping spot. */
     public static boolean rockFace(Predicate<TagKey<Block>> in) {
         return in.test(BlockTags.BASE_STONE_OVERWORLD)||in.test(BlockTags.DIRT)||in.test(DEN_FLOOR);
     }

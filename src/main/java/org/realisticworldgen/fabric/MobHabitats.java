@@ -1,7 +1,6 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -13,10 +12,6 @@ final class MobHabitats extends AnimalHabitats {
     @Override void fellTrees(WorldGenLevel level,ChunkAccess chunk,PlanetModel model,PlanetChunkGenerator generator) {
         BeaverFellingDecoration.place(level,chunk,model,generator);
         org.realisticworldgen.fabric.fauna.MaleoGround.lay(chunk,model);
-    }
-
-    @Override void placeBears(WorldGenRegion region,PlanetModel model) {
-        BearDenFamilies.place(region,model.bearDens());
     }
 
     @Override public boolean nestingWoodpecker(Level level,BlockPos pos) {

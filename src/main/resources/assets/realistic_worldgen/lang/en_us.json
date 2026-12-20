@@ -1,4 +1,8 @@
 {
+  "block.realistic_worldgen.antler_shed": "Antler Shed",
+  "item.realistic_worldgen.bear_fat": "Bear Fat",
+  "item.realistic_worldgen.bear_hide": "Bear Hide",
+  "item.realistic_worldgen.rendered_bear_fat": "Rendered Bear Fat",
   "subtitles.realistic_worldgen.mob.whale_shark.surface": "Whale shark fin stirs water",
   "subtitles.realistic_worldgen.mob.whale_shark.gulp": "Whale shark gulps water",
   "subtitles.realistic_worldgen.mob.red_kangaroo.thump": "Red kangaroo thumps",
@@ -564,9 +568,7 @@
   "item.realistic_worldgen.hedgehog_spawn_egg": "Hedgehog Spawn Egg",
   "entity.realistic_worldgen.mole": "Mole",
   "item.realistic_worldgen.mole_spawn_egg": "Mole Spawn Egg",
-  "block.realistic_worldgen.molehill": "Molehill",
   "entity.realistic_worldgen.pocket_gopher": "Pocket Gopher",
-  "block.realistic_worldgen.gopher_mound": "Gopher Mound",
   "entity.realistic_worldgen.garden_snail": "Garden Snail",
   "item.realistic_worldgen.garden_snail_spawn_egg": "Garden Snail Spawn Egg",
   "entity.realistic_worldgen.pond_snail": "Pond Snail",

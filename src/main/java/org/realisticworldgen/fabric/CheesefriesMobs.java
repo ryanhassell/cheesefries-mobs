@@ -127,7 +127,7 @@ public final class CheesefriesMobs implements ModInitializer {
         // R401. Sugar glider attributes and biome list.
         GliderContent.registerAttributes();
         GliderContent.registerSpawns();
-        // R304. Brown bear attributes and biome list. Den loot belongs to BearDenContent.
+        // R304. Brown bear attributes and biome list.
         BrownBearContent.registerAttributes();
         PlatypusContent.registerAttributes();
         BrownBearContent.registerSpawns();

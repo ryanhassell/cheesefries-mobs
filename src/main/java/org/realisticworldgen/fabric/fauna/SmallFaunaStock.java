@@ -637,11 +637,7 @@ public final class SmallFaunaStock {
         // asked again per look.
         var near=NEAR.computeIfAbsent(player.getUUID(),id->new DomainCache.Near());
         near.begin(at.getX(),at.getZ(),level.getGameTime());
-        // SF2-12: the mole's runs of molehills are laid whenever its meadow is round the player (the row's own gate is for the mole that surfaces)
-        var moleRow=byId("mole");
-        if(forced==null&&moleRow!=null&&moleRow.filled())
-            MoleWorks.onLook(level,player,planet,near.holds(TABLE.indexOf(moleRow),()->domainNear(planet,moleRow,at)));
-        // PF-D2b: the pocket gopher's mounds are laid whenever its plains are round the player (no stock row; the works drive it)
+        // Optional encounters never place terrain ahead of the animal.
         if(forced==null) {
             GopherWorks.onLook(level,player,planet);
             AntTrail.stock(level,planet,at);
