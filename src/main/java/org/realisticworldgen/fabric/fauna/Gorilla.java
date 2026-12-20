@@ -158,7 +158,7 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
     @Override public void aiStep() {
         super.aiStep();
         if(!level().isClientSide()) {
-            if(isPassenger()&&!isBaby())stopRiding();
+            if(getVehicle() instanceof Gorilla&&!isBaby())stopRiding();
             return;
         }
         var state=action();

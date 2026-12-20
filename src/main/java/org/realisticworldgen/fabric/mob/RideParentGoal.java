@@ -42,16 +42,19 @@ public class RideParentGoal extends Goal {
 
     @Override public boolean canUse() {
         if(!young.isBaby()) return false;
-        if(young.isPassenger()) {parent=young.getVehicle() instanceof LivingEntity riding?riding:null;return parent!=null;}
+        if(young.isPassenger()) {
+            parent=young.getVehicle() instanceof LivingEntity riding&&riding instanceof Carrier
+                    &&MobBehaviour.sameKind(young,riding)?riding:null;
+            return parent!=null;
+        }
         if(look>0) {look--;return false;}
         look=MobBehaviour.SEARCH_EVERY/2;
         parent=find();
-        return parent!=null&&(young.isPassenger()||ready(parent));
+        return parent!=null&&ready(parent);
     }
     /** Its own parent by id, or failing that the nearest grown one of its kind that will carry it, which then becomes its
      *  parent: an orphan is taken up. */
     private LivingEntity find() {
-        if(young.getVehicle() instanceof LivingEntity riding) return riding;
         if(young instanceof Young y&&y.parent()!=null&&young.level() instanceof ServerLevel server) {
             Entity own=server.getEntity(y.parent());
             if(own instanceof LivingEntity living&&living.isAlive()&&living.distanceToSqr(young)<range*range*4) return living;
@@ -90,7 +93,8 @@ public class RideParentGoal extends Goal {
         if(--repath<=0) {repath=10;young.getNavigation().moveTo(parent,speed);}
     }
     @Override public void stop() {
-        if(young.isPassenger()&&parent!=null&&!(parent instanceof Carrier carrier&&carrier.willCarry(young))) young.stopRiding();
+        // A replacement vehicle may already have picked up the child by the time the selector stops this goal.
+        if(parent!=null&&young.getVehicle()==parent&&!(parent instanceof Carrier carrier&&carrier.willCarry(young))) young.stopRiding();
         young.getNavigation().stop();
         parent=null;
     }

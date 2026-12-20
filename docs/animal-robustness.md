@@ -103,14 +103,27 @@ orientation. An owl took a worm that had already started retreating during
 its drop. It now checks eligibility again on impact. A worm still available
 at impact is eaten as usual.
 
+## Parent rides and boats
+
+Adult opossums and gorillas dismounted an ordinary oak boat on their first
+`rideTick()`. Their age check now applies only when riding another animal
+of their own species. Growing up still ends a ride on the mother.
+
+If a pup moved into a boat and its mother disappeared, stopping the old
+parent goal ejected the pup from the boat. The goal also mistook any living
+mount for a parent. It now recognizes a mounted parent by species and carrier
+capability, and only dismounts the child from that same parent. The four
+tests cover both adults, a replacement boat with duplicate cleanup, and a
+young opossum riding an unrelated horse.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
 selected goal, passenger, block, and save paths. Runtime checks used a disposable
 Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
-Tests are in the existing `WildlifeBreedingGameTests` class. Seventeen cases
-failed before their respective fixes. The isolated run with recompiled animals
-passed all 20 checks including those cases, the heron reload control, the
+Tests are in the existing `WildlifeBreedingGameTests` class. The comparison
+run with the cached 0.58.0 animal classes failed 21 of 24 checks. The isolated
+run with recompiled animals passed all 24 including the heron reload control, the
 existing `showersBringCollectibleWorms` test and Fabric's built-in check.
 Other suites were outside this run.
 

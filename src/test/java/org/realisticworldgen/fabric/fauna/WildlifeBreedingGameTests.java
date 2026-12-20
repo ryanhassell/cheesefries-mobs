@@ -30,12 +30,87 @@ import org.realisticworldgen.fabric.SeaShellsBlock;
 import org.realisticworldgen.fabric.ShoreLife;
 import org.realisticworldgen.fabric.bird.BirdBurrowBlock;
 import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.mob.RideParentGoal;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    private static void checkAdultRide(GameTestHelper helper,EntityType<? extends AgeableMob> type) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
+        var adult=type.create(level,EntitySpawnReason.NATURAL);
+        var mother=type.create(level,EntitySpawnReason.NATURAL);
+        adult.snapTo(at);
+        mother.snapTo(at);
+        adult.setAge(-40);
+        helper.assertTrue(adult.startRiding(mother),"young boarded mother");
+        adult.setAge(0);
+        adult.rideTick();
+        helper.assertFalse(adult.isPassenger(),"grown child dismounted mother");
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        boat.snapTo(at);
+        var rider=type.create(level,EntitySpawnReason.NATURAL);
+        rider.snapTo(at);
+        helper.assertTrue(rider.startRiding(boat),"adult boarded boat");
+        rider.rideTick();
+        helper.assertTrue(rider.getVehicle()==boat,"adult stayed on boat");
+        rider.stopRiding();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void grownOpossumLeavesMotherAndStaysOnBoat(GameTestHelper helper) {
+        checkAdultRide(helper,OpossumContent.TYPE);
+    }
+
+    @GameTest
+    public void grownGorillaLeavesMotherAndStaysOnBoat(GameTestHelper helper) {
+        checkAdultRide(helper,GorillaContent.TYPE);
+    }
+
+    @GameTest
+    public void parentRideIgnoresUnrelatedMounts(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
+        var horse=EntityTypes.HORSE.create(level,EntitySpawnReason.COMMAND);
+        var pup=OpossumContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        horse.snapTo(at);
+        pup.snapTo(at);
+        pup.setAge(-40);
+        helper.assertTrue(pup.startRiding(horse,true,false),"pup on horse");
+        var ride=new RideParentGoal(pup,1.2,12);
+        helper.assertFalse(ride.canUse(),"a horse cannot be an opossum parent");
+        pup.stopRiding();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void parentRideCleanupPreservesNewVehicle(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
+        var mother=OpossumContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        var pup=OpossumContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        mother.snapTo(at);
+        pup.snapTo(at);
+        pup.setAge(-40);
+        helper.assertTrue(pup.startRiding(mother),"pup boarded mother");
+        var ride=new RideParentGoal(pup,1.2,12);
+        helper.assertTrue(ride.canUse(),"parent ride active");
+        ride.start();
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        boat.snapTo(at);
+        helper.assertTrue(pup.startRiding(boat,true,false),"pup changed to boat");
+        mother.discard();
+        helper.assertFalse(ride.canContinueToUse(),"mother removed");
+        ride.stop();
+        ride.stop();
+        helper.assertTrue(pup.getVehicle()==boat,"old parent ride cannot dismount a new ride");
+        pup.stopRiding();
+        helper.succeed();
+    }
+
     private static PerchBird reloadBird(GameTestHelper helper,PerchBird bird) {
         var level=helper.getLevel();
         var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
