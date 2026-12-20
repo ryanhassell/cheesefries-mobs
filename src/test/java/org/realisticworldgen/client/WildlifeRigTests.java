@@ -45,7 +45,10 @@ class WildlifeRigTests {
             var model = new BadgerModel(root, cub);
             var state = new BadgerRenderState();
             state.cub = state.isBaby = cub;
-            assertEquals(!cub, root.getChild("body").hasChild("skull"));
+            var body = root.getChild("body");
+            assertTrue(body.hasChild("skull"));
+            assertTrue(body.getChild("leg_fl").hasChild("foot_l"));
+            assertTrue(body.getChild("leg_fr").hasChild("foot_r"));
             for (var pose : BadgerRenderState.State.values()) {
                 state.state = pose;
                 state.phase = 0.45F;
@@ -53,6 +56,7 @@ class WildlifeRigTests {
                 state.walkAnimationPos = 1.2F;
                 model.setupAnim(state);
                 finite(root);
+                assertEquals(cub ? BadgerModel.CUB_HEAD : 1F, body.getChild("skull").xScale, 0.001);
             }
             float pitch = BadgerModel.skullPitchFor(cub, 1, 0, 0);
             assertEquals(1, BadgerModel.nose(cub, 0, 0, pitch)[1], 0.01);

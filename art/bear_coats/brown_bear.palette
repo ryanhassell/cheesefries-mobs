@@ -1,0 +1,37 @@
+# Brown bear 1, oat blond. Brown bear 2, dark chocolate.
+[palette blond : base]
+h = e7c58a  fur.tip
+g = d9b574  fur.sun
+f = caa366  fur.gold
+e = b79257  fur.warm
+d = a47f4c  fur.base
+c = 8f6a42  fur.shade
+b = 785638  fur.dark
+a = 5d402e  fur.deep
+j = f7e2b8  snout.high
+i = f2d49e  snout.light
+l = 785435  eye.lid
+s = 9f7050  pad
+
+[palette blond_sleep : blond]
+k = b79257  eye
+l = 412a23  eye.lid
+
+[palette chocolate : base]
+h = 946448  fur.tip
+g = 78513d  fur.sun
+f = 634335  fur.gold
+e = 51362e  fur.warm
+d = 422b28  fur.base
+c = 382724  fur.shade
+b = 2b1f20  fur.dark
+a = 191419  fur.deep
+j = ca9c75  snout.high
+i = b0805a  snout.light
+k = 060508  eye
+l = 412c29  eye.lid
+s = 6a4c41  pad
+
+[palette chocolate_sleep : chocolate]
+k = 51362e  eye
+l = 130e12  eye.lid

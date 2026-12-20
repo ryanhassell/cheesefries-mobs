@@ -149,5 +149,6 @@ public final class CheesefriesMobs implements ModInitializer {
         org.realisticworldgen.fabric.mob.Meat.register();
         CanaryService.register();
         org.realisticworldgen.fabric.fauna.VanillaWildlife.install();
+        org.realisticworldgen.fabric.fauna.WildlifeCourtship.install();
     }
 }

@@ -1,0 +1,212 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+import static net.minecraft.world.InteractionHand.MAIN_HAND;
+import static net.minecraft.world.InteractionHand.OFF_HAND;
+
+public class HedgehogCompanionGameTests {
+    private static Vec3 floor(GameTestHelper helper) {
+        var center=new BlockPos(3,3,3);
+        for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++)
+            helper.setBlock(center.offset(x,-1,z),Blocks.STONE);
+        return Vec3.atBottomCenterOf(helper.absolutePos(center));
+    }
+
+    private static Player player(GameTestHelper helper,Vec3 at) {
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(at,0,0);
+        player.yBodyRot=0;
+        player.setOnGround(true);
+        return player;
+    }
+
+    private static Hedgehog add(GameTestHelper helper,Vec3 at) {
+        var level=helper.getLevel();
+        var hog=FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.NATURAL);
+        hog.snapTo(at);
+        hog.setOnGround(true);
+        helper.assertTrue(level.addFreshEntity(hog),"hedgehog added");
+        return hog;
+    }
+
+    private static void curl(Hedgehog hog) {
+        hog.setBallTarget(1);
+        for(int i=0;i<Hedgehog.CLOSE_TICKS;i++) hog.tickOwn();
+    }
+
+    private static boolean use(Hedgehog hog,Player player,InteractionHand hand) {
+        return hog.interact(player,hand,Vec3.ZERO).consumesAction();
+    }
+
+    private static Hedgehog carry(GameTestHelper helper,Player owner) {
+        var hog=add(helper,owner.position().add(1,0,0));
+        hog.tame(owner);
+        helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.onShoulder()&&hog.isOrderedToSit()&&!hog.isPassenger(),
+                "owner picks up one live pet that sits out courtship");
+        return hog;
+    }
+
+    private static void checkLanding(GameTestHelper helper,Hedgehog hog,double floorY) {
+        helper.assertTrue(hog.isAlive()&&hog.shouldBeSaved()&&!hog.onShoulder()&&!hog.isOrderedToSit()&&!hog.noPhysics&&hog.isPickable(),
+                "released hedgehog remains a normal persistent entity");
+        helper.assertTrue(Math.abs(hog.getY()-floorY)<.001&&hog.level().noCollision(hog),"clear landing on the floor");
+    }
+
+    @GameTest
+    public void eitherFoodTamesCurledStockFromEitherHand(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=player(helper,at);
+        var stranger=player(helper,at);
+        for(var food:List.of(SmallFaunaContent.EARTHWORM_ITEM,Items.COOKED_CHICKEN)) for(var hand:List.of(MAIN_HAND,OFF_HAND)) {
+            var hog=add(helper,at.add(1,0,0));
+            hog.setStocked(true);
+            curl(hog);
+            helper.assertTrue(hog.rolled()&&!hog.shouldBeSaved()&&Hedgehog.threat(owner,hog),"curled wild stock");
+            owner.setItemInHand(hand,new ItemStack(food,2));
+            if(hand==OFF_HAND) helper.assertFalse(use(hog,owner,MAIN_HAND),"empty main hand leaves the offering available");
+            helper.assertTrue(use(hog,owner,hand)&&owner.getItemInHand(hand).getCount()==1,"one "+food+" from "+hand);
+            helper.assertTrue(hog.isTame()&&hog.isOwnedBy(owner)&&hog.isPersistenceRequired()&&hog.shouldBeSaved(),
+                    "taming makes temporary stock persistent");
+            helper.assertFalse(Hedgehog.threat(owner,hog),"owner no longer triggers a defensive roll");
+            hog.setHealth(hog.getMaxHealth()-2);
+            stranger.setItemInHand(MAIN_HAND,new ItemStack(food));
+            helper.assertFalse(use(hog,stranger,MAIN_HAND)||stranger.getMainHandItem().isEmpty(),"no retaming");
+            helper.assertTrue(use(hog,owner,hand)&&hog.getHealth()==hog.getMaxHealth()
+                    &&owner.getItemInHand(hand).isEmpty(),"owner can heal with "+food);
+            stranger.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+            helper.assertFalse(use(hog,stranger,MAIN_HAND)||hog.onShoulder(),"only the owner can carry it");
+            helper.assertTrue(hog.isOwnedBy(owner),"ownership unchanged");
+            hog.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void rightShoulderFollowsTurnsAndCrouchReleases(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=player(helper,at);
+        var hog=carry(helper,owner);
+        helper.assertTrue(hog.getX()<at.x&&hog.getY()>at.y+1,"right shoulder when facing south");
+        owner.snapTo(at.add(0,0,1));
+        owner.yBodyRot=90;
+        hog.aiStep();
+        helper.assertTrue(hog.position().distanceTo(Hedgehog.shoulderOf(owner,1))<.001,"follows turning owner");
+        var second=add(helper,at.add(-1,0,1));
+        second.tame(owner);
+        owner.snapTo(at.add(0,0,-4)); // The first pet has not ticked since the wearer moved five blocks.
+        second.snapTo(owner.position().add(1,0,0));
+        helper.assertFalse(use(second,owner,MAIN_HAND)||second.onShoulder(),"only one pet on the right shoulder");
+        owner.snapTo(at);
+        helper.assertTrue(hog.onShoulder(),"original pet stays in place");
+        second.discard();
+        owner.setShiftKeyDown(true);
+        hog.aiStep();
+        checkLanding(helper,hog,at.y);
+        hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void avoidMagmaEvenWhenItIsTheNearestFloor(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=player(helper,at);
+        var hog=carry(helper,owner);
+        var center=new BlockPos(3,3,3);
+        for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
+            if((x!=0||z!=0)&&(x!=1||z!=-1)) helper.setBlock(center.offset(x,-1,z),Blocks.MAGMA_BLOCK);
+        }
+        owner.setShiftKeyDown(true);
+        hog.aiStep();
+        checkLanding(helper,hog,at.y);
+        helper.assertTrue(hog.blockPosition().equals(helper.absolutePos(center.offset(1,0,-1))),"chose clear stone beside owner");
+        hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void carriedSaveRestoresOneGroundedPet(GameTestHelper helper) {
+        var at=floor(helper);
+        var level=helper.getLevel();
+        var owner=player(helper,at);
+        var hog=carry(helper,owner);
+        var id=hog.getUUID();
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(hog.shouldBeSaved()&&hog.save(out),"carried pet saves independently");
+        var data=out.buildResult();
+        hog.discard();
+        helper.assertTrue(level.getEntity(id)==null,"departing entity released its UUID");
+        var restored=FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.LOAD);
+        restored.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        helper.assertTrue(restored.getUUID().equals(id)&&restored.isTame()&&restored.getOwnerReference().matches(owner),
+                "save retains identity and owner");
+        helper.assertTrue(level.addFreshEntity(restored),"reloaded entity added");
+        restored.tick();
+        checkLanding(helper,restored,at.y);
+        var nearby=level.getEntitiesOfClass(Hedgehog.class,owner.getBoundingBox().inflate(3),
+                pet->pet.isAlive()&&pet.getOwnerReference()!=null&&pet.getOwnerReference().matches(owner));
+        helper.assertTrue(level.getEntity(id)==restored&&nearby.size()==1&&nearby.getFirst()==restored,"one live pet after reload");
+        restored.discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void ownerRemovalAndDeathReleaseTheSamePet(GameTestHelper helper) {
+        var at=floor(helper);
+        for(boolean death:new boolean[]{false,true}) {
+            var owner=player(helper,at);
+            var hog=carry(helper,owner);
+            var id=hog.getUUID();
+            if(death) owner.setHealth(0);
+            else owner.discard(); // Simulate the owner leaving the level without a network connection.
+            hog.aiStep();
+            checkLanding(helper,hog,at.y);
+            helper.assertTrue(helper.getLevel().getEntity(id)==hog&&hog.getOwnerReference().matches(owner),
+                    "same pet and owner after "+(death?"death":"disconnect"));
+            hog.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlyFeetOnCurledSpinesHurt(GameTestHelper helper) {
+        var at=floor(helper);
+        var hog=add(helper,at);
+        var walker=player(helper,at);
+        var health=walker.getHealth();
+        hog.playerTouch(walker);
+        helper.assertTrue(walker.getHealth()==health,"open hedgehog is harmless");
+        curl(hog);
+        walker.snapTo(at.add(.8,0,0));
+        walker.setOnGround(true);
+        hog.playerTouch(walker);
+        helper.assertTrue(walker.getHealth()==health,"proximity alone is harmless");
+        walker.snapTo(at);
+        walker.setOnGround(false);
+        hog.playerTouch(walker);
+        helper.assertTrue(walker.getHealth()==health,"airborne player is not stepping");
+        walker.setOnGround(true);
+        hog.playerTouch(walker);
+        var after=walker.getHealth();
+        helper.assertTrue(after<health,"grounded step on curled spines hurts");
+        hog.playerTouch(walker);
+        helper.assertTrue(walker.getHealth()==after,"repeated contact does not hurt twice immediately");
+        hog.discard();
+        helper.succeed();
+    }
+}

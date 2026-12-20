@@ -1,0 +1,72 @@
+package org.realisticworldgen.fabric;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.DismountHelper;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.Hedgehog;
+
+/** A hedgehog stays a live, independently saved mob on the right, opposite a bear cub.
+ * Vanilla right-shoulder parrots and real passengers (including sugar gliders) take priority. */
+public final class HedgehogShoulder {
+    private HedgehogShoulder() {}
+    public static final int RANGE=8;
+
+    public static boolean inRange(double squaredDistance) {return squaredDistance<=RANGE*RANGE;}
+
+    public static Vec3 position(Player player,float partialTicks) {
+        float yaw=Mth.rotLerp(partialTicks,player.yBodyRotO,player.yBodyRot);
+        return player.getPosition(partialTicks).add(offset(yaw,player.getScale(),player.isCrouching()));
+    }
+
+    public static Vec3 offset(float yaw,float scale,boolean crouching) {
+        return new Vec3(-.40,crouching?1.06:1.36,0).scale(scale).yRot(-yaw*Mth.DEG_TO_RAD);
+    }
+
+    public static boolean canCarry(Hedgehog pet,Player player) {
+        return pet.isTame()&&pet.isOwnedBy(player)&&pet.isAlive()&&!pet.isLeashed()&&!pet.isPassenger()&&!pet.isVehicle()
+                &&player.level()==pet.level()&&player.isAlive()&&!player.isRemoved()&&!player.isSpectator()
+                &&!player.isPassenger()&&!player.isVehicle()&&player.getShoulderParrotRight().isEmpty()
+                &&!player.isShiftKeyDown()&&!player.isSleeping()&&!player.isFallFlying()&&!player.getAbilities().flying
+                &&!player.isInWater()&&!player.isInLava()&&!player.isInPowderSnow;
+    }
+
+    /** Search only loaded, nearby terrain. Never follow an owner across a portal or a long teleport. */
+    public static Vec3 landing(Hedgehog pet) {
+        var owner=pet.getOwner();
+        var anchor=owner!=null&&owner.level()==pet.level()&&pet.distanceToSqr(owner)<16?owner:pet;
+        var level=pet.level();
+        var origin=anchor.blockPosition();
+        var size=pet.getDimensions(pet.getPose());
+        Vec3 underOwner=null;
+        for(int dy:new int[]{0,-1,1,-2}) {
+            for(var cell:BlockPos.spiralAround(origin.above(dy),2,Direction.EAST,Direction.SOUTH)) {
+                if(!level.isInWorldBounds(cell)||!level.isLoaded(cell)||!level.getFluidState(cell).isEmpty()) continue;
+                var feet=DismountHelper.findSafeDismountLocation(pet.getType(),level,cell,true);
+                if(feet==null) continue;
+                var box=size.makeBoundingBox(feet);
+                if(!DismountHelper.canDismountTo(level,pet,box)||level.getBlockStates(box.deflate(1.0E-6)).anyMatch(state->
+                        !state.getFluidState().isEmpty()||state.is(BlockTags.INVALID_SPAWN_INSIDE)
+                                ||pet.getType().isBlockDangerous(state))) continue;
+                if(anchor!=pet&&box.intersects(anchor.getBoundingBox())) {
+                    if(underOwner==null) underOwner=feet;
+                    continue;
+                }
+                return feet;
+            }
+        }
+        if(underOwner!=null) return underOwner;
+        // A saved shoulder can be inside a bank over open water. Find room for the pet to float.
+        if(!DismountHelper.canDismountTo(level,pet,size.makeBoundingBox(anchor.position()))) {
+            for(var cell:BlockPos.spiralAround(origin,2,Direction.EAST,Direction.SOUTH)) {
+                if(!level.isInWorldBounds(cell)||!level.isLoaded(cell)||pet.getType().isBlockDangerous(level.getBlockState(cell))) continue;
+                var spot=Vec3.atBottomCenterOf(cell);
+                if(DismountHelper.canDismountTo(level,pet,size.makeBoundingBox(spot))) return spot;
+            }
+        }
+        return anchor.position();
+    }
+}

@@ -1,0 +1,37 @@
+@art 1
+@name earthworm
+@kind flat
+@size 16x16
+@palette-limit 6-12
+@style chunky Minecraft inventory wildlife
+
+[palette base]
+h = f5a69a skin.gloss
+l = e89388 skin.lit
+r = d57e78 skin.base
+s = c16a69 skin.shade
+d = a4565b skin.deep
+a = ffd3ae band.gloss
+b = f5bd98 band.lit
+c = df9f80 band.base
+v = c27c6c band.shade
+m = 874250 rim.top
+k = 572b3c rim.bottom
+
+[worm 16x16 @ 0,0]
+................
+................
+.........mmmm...
+........mhhllm..
+.......mllrsrrm.
+......mabmdkmlk.
+......mbbck.mrk.
+......mvsk...k..
+.mm..mlrsk......
+.mlm.mhldk......
+.mrlmlrdk.......
+..mllrsk........
+...msdk.........
+....kk..........
+................
+................

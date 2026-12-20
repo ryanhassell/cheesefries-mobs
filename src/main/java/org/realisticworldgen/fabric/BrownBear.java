@@ -12,6 +12,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
@@ -26,8 +27,10 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -35,6 +38,8 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.bee.Bee;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.player.Player;
@@ -44,9 +49,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.RareCoat;
 import org.realisticworldgen.fabric.mob.DenDisturbance;
 import org.realisticworldgen.fabric.mob.DenGoal;
 import org.realisticworldgen.fabric.mob.FishTheShallowsGoal;
@@ -69,6 +77,7 @@ import org.realisticworldgen.planet.season.SeasonLaws;
 import org.realisticworldgen.planet.Year;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -137,10 +146,15 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     private static final EntityDataAccessor<Byte> CONDITION=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
     /** Whether it is reared up on its hind legs -- the threat, the reach for a nest, and the stand to scent the air. */
     private static final EntityDataAccessor<Boolean> REARED=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Boolean> HONEY=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> RESIDUE=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> SHOULDER=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> COAT=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> CLIMBING=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Long> COMB_START=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.LONG);
+    private static final int HONEY_FACE=1,HONEY_PAWS=2,BERRY_FACE=4,BERRY_PAWS=8;
     static final int HONEY_TICKS=20*90;
-    private int stickyTicks;
+    static final int COMB_TICKS=20*4;
+    private int stickyTicks,honeyPawsTicks,berryFaceTicks,berryPawsTicks,waitingForGround;
     private boolean needsLanding;
 
     // ---------------------------------------------------------------- the numbers
@@ -253,7 +267,17 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     public BrownBear(EntityType<? extends BrownBear> type,Level level) {
         super(type,level);
         setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER,0);
+        if(!level.isClientSide()) entityData.set(COAT,rolledCoat(getUUID()));
     }
+
+    /** The original coat gets 60% of ordinary rolls. Special UUID coats keep visual priority. */
+    static byte rolledCoat(UUID id) {
+        long roll=mix(id,0xC0A7L)%5;
+        return (byte)(RareCoat.present(id)||roll<3?0:roll-2);
+    }
+    public int coatVariant() {return entityData.get(COAT);}
+    public boolean isTreeClimbing() {return entityData.get(CLIMBING);}
+    void setTreeClimbing(boolean active) {entityData.set(CLIMBING,active);}
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
@@ -296,7 +320,9 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         goalSelector.addGoal(4,new org.realisticworldgen.fabric.mob.ScavengeGoal(this,1.0,32,true,
                 ()->grown()&&hungry(),()->ate(BELLY_CARRION)));
         goalSelector.addGoal(4,new StripBerriesGoal(this,this,1.0,()->grown()&&hungry()&&berrySeason(),this::ateBerries));
-        goalSelector.addGoal(5,new RaidNestGoal(this,this,1.0,()->!isTame()&&grown()&&hungry(),this::ateComb));
+        var climbing=new BearClimbing(this);
+        goalSelector.addGoal(5,new RaidNestGoal(this,this,1.0,()->!isTame()&&grown()&&hungry(),this::ateComb).climbing(climbing));
+        goalSelector.addGoal(9,climbing);
         goalSelector.addGoal(6,new GrazeGoal(this,this,.7,()->grown()?hungry():motherFeeding(),GrazeGoal::forage,this::grazed));
         // "Otherwise wants nothing to do with a player": it walks away, and only while it has no reason to stand.
         goalSelector.addGoal(7,new AvoidEntityGoal<>(this,Player.class,(float)AVOID,1.0,1.3,
@@ -353,8 +379,11 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         data.define(CONDITION,(byte)55);
         data.define(REARED,false);
         data.define(WAKE,(byte)0);
-        data.define(HONEY,false);
+        data.define(RESIDUE,(byte)0);
         data.define(SHOULDER,false);
+        data.define(COAT,(byte)0);
+        data.define(CLIMBING,false);
+        data.define(COMB_START,-1L);
     }
     @Override public MobBehaviour.Doing doing() {
         return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
@@ -698,10 +727,14 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         ate(BELLY_ROE);
         playSound(SoundEvents.GENERIC_EAT.value(),.4F,.65F+random.nextFloat()*.1F);
     }
-    private void ateBerries(int age) {ate(BELLY_BERRY*age);}
+    private void ateBerries(int age) {
+        ate(BELLY_BERRY*age);
+        berryFaceTicks=berryPawsTicks=HONEY_TICKS;
+        syncResidue();
+    }
     private void ateComb(ItemStack comb) {
         ate(BELLY_COMB*comb.getCount());
-        coatMuzzle(HONEY_TICKS);
+        takeComb();
     }
     /** A patch grazed: a cub crops beside its mother for the practice and is fed by her, so only a grown bear eats. */
     private void grazed(int worth) {if(grown()) ate(BELLY_GRAZE*worth);}
@@ -954,7 +987,17 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     @Override public void aiStep() {
         super.aiStep();
         if(!level().isClientSide()) {
-            if(stickyTicks>0&&(isInWater()||--stickyTicks==0)) coatMuzzle(0);
+            if(entityData.get(RESIDUE)!=0) {
+                if(isInWater()) stickyTicks=honeyPawsTicks=berryFaceTicks=berryPawsTicks=0;
+                else {
+                    if(stickyTicks>0) stickyTicks--;
+                    if(honeyPawsTicks>0) honeyPawsTicks--;
+                    if(berryFaceTicks>0) berryFaceTicks--;
+                    if(berryPawsTicks>0) berryPawsTicks--;
+                }
+                syncResidue();
+            }
+            if(waitingForGround>0||isEatingComb()) updateComb();
             if(onShoulder()) carryTick();
             return;
         }
@@ -979,7 +1022,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
 
     // ---------------------------------------------------------------- companions
 
-    /** Food is offered directly. Leaving isFood false keeps the wild den and birth cycle independent of love mode. */
+    /** A bottle can start courtship for a companion but never tames a wild bear. */
     private static float portion(ItemStack stack) {
         if(stack.is(Items.SALMON)||stack.is(Items.COOKED_SALMON)) return BELLY_FISH;
         if(stack.is(Items.HONEYCOMB)) return BELLY_COMB;
@@ -987,10 +1030,53 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return 0;
     }
 
-    public boolean honeyed() {return entityData.get(HONEY);}
-    private void coatMuzzle(int ticks) {
-        stickyTicks=Math.clamp(ticks,0,HONEY_TICKS);
-        entityData.set(HONEY,stickyTicks>0);
+    public boolean honeyed() {return (entityData.get(RESIDUE)&HONEY_FACE)!=0;}
+    public boolean hasHoneyPaws() {return (entityData.get(RESIDUE)&HONEY_PAWS)!=0;}
+    public boolean hasBerryFace() {return (entityData.get(RESIDUE)&BERRY_FACE)!=0;}
+    public boolean hasBerryPaws() {return (entityData.get(RESIDUE)&BERRY_PAWS)!=0;}
+    private void syncResidue() {
+        entityData.set(RESIDUE,(byte)((stickyTicks>0?HONEY_FACE:0)|(honeyPawsTicks>0?HONEY_PAWS:0)
+                |(berryFaceTicks>0?BERRY_FACE:0)|(berryPawsTicks>0?BERRY_PAWS:0)));
+    }
+    @Override public void makeStuckInBlock(BlockState state,Vec3 motion) {
+        if(!state.is(Blocks.SWEET_BERRY_BUSH)) {super.makeStuckInBlock(state,motion);return;}
+        if(level() instanceof ServerLevel&&!onShoulder()&&StripBerriesGoal.ripe(state)) {
+            berryPawsTicks=HONEY_TICKS;
+            syncResidue();
+        }
+    }
+    @Override public boolean isInvulnerableTo(ServerLevel level,DamageSource source) {
+        return source.is(DamageTypes.SWEET_BERRY_BUSH)||super.isInvulnerableTo(level,source);
+    }
+
+    /** One timestamp lets late observers join the same meal without per-tick animation packets. */
+    public boolean isEatingComb() {return entityData.get(COMB_START)>=0;}
+    public float combProgress(float partialTick) {
+        long start=entityData.get(COMB_START);
+        return start<0?0:Math.clamp((level().getGameTime()-start+partialTick)/COMB_TICKS,0F,1F);
+    }
+    private void takeComb() {
+        stickyTicks=honeyPawsTicks=HONEY_TICKS;
+        syncResidue();
+        waitingForGround=RaidNestGoal.FEED_TICKS;
+        updateComb();
+    }
+    private void putDownComb() {
+        waitingForGround=0;
+        entityData.set(COMB_START,-1L);
+    }
+    private void updateComb() {
+        if(asleep()||onShoulder()||isVehicle()||isPassenger()||isInWater()||isOnFire()
+                ||getTarget()!=null||retreating()) {putDownComb();return;}
+        // A motionless bear can briefly lose onGround before gravity's first downward step.
+        boolean grounded=!isTreeClimbing()&&(onGround()||getAvailableSpaceBelow(.05)<.01);
+        if(waitingForGround>0) {
+            waitingForGround--;
+            if(!grounded) return;
+            waitingForGround=0;
+            getNavigation().stop();
+            entityData.set(COMB_START,level().getGameTime());
+        } else if(!grounded||combProgress(0)>=1) putDownComb();
     }
 
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
@@ -1001,15 +1087,25 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(bottle||food>0) {
             if(!bottle&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
             if(!level().isClientSide()) {
+                boolean comb=held.is(Items.HONEYCOMB);
+                boolean berries=held.is(Items.SWEET_BERRIES)||held.is(Items.GLOW_BERRIES);
+                boolean court=isOwnedBy(player)&&availableToBreed()&&canFallInLove();
                 // Vanilla use remainders cover both hands, stacks, creative and a full inventory.
                 usePlayerItem(player,hand,held);
                 if(bottle) {
-                    coatMuzzle(HONEY_TICKS);
+                    stickyTicks=HONEY_TICKS;
+                    syncResidue();
                     playSound(SoundEvents.BEEHIVE_DRIP,.8F,.85F);
                 } else if(!isTame()) {
                     tame(player);
                     level().broadcastEntityEvent(this,(byte)7);
                 } else heal(3);
+                if(comb) takeComb();
+                if(berries) {
+                    berryFaceTicks=HONEY_TICKS;
+                    syncResidue();
+                }
+                if(court) setInLove(player);
                 ate(bottle?BELLY_COMB:food);
                 playSound(SoundEvents.GENERIC_EAT.value(),.5F,isBaby()?1.2F:.8F);
             }
@@ -1023,6 +1119,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             if(!level().isClientSide()) setOrderedToSit(!isOrderedToSit());
             return InteractionResult.SUCCESS;
         }
+        if(isTreeClimbing()) return InteractionResult.PASS;
         if(level().isClientSide()) return InteractionResult.SUCCESS;
         if(isBaby()) {
             if(!canCarry(player)||isLeashed()||!level().getEntitiesOfClass(BrownBear.class,
@@ -1061,20 +1158,37 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         }
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new MeleeAttackGoal(this,1.35,true));
-        goalSelector.addGoal(2,new FollowOwnerGoal(this,1.2,6,2.5F) {
+        // A wild raid already holds MOVE during feeding. Hand-fed companions sit until finished or called to fight.
+        goalSelector.addGoal(2,new Goal() {
+            {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
+            @Override public boolean canUse() {return isEatingComb()&&getTarget()==null;}
+            @Override public void start() {getNavigation().stop();}
+        });
+        goalSelector.addGoal(3,new BreedGoal(this,1) {
+            @Override public boolean canContinueToUse() {
+                return partner!=null&&canMate(partner)&&super.canContinueToUse();
+            }
+        });
+        goalSelector.addGoal(4,new FollowOwnerGoal(this,1.2,6,2.5F) {
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
             @Override public boolean canContinueToUse() {return freeToFollow()&&super.canContinueToUse();}
         });
-        goalSelector.addGoal(3,new LookAtPlayerGoal(this,Player.class,8) {
+        goalSelector.addGoal(5,new BearClimbing(this));
+        goalSelector.addGoal(6,new LookAtPlayerGoal(this,Player.class,8) {
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
         });
-        targetSelector.addGoal(1,new OwnerHurtByTargetGoal(this) {
+        if(blackBear()) targetSelector.addGoal(1,new OwnerHurtTargetGoal(this) {
+            @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
+            @Override public boolean canContinueToUse() {return freeToFollow()&&super.canContinueToUse();}
+        });
+        else targetSelector.addGoal(1,new OwnerHurtByTargetGoal(this) {
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
             @Override public boolean canContinueToUse() {return freeToFollow()&&super.canContinueToUse();}
         });
     }
 
     private void clearWildState() {
+        setTreeClimbing(false);
         denGoal=null;
         ownDen=expecting=foraging=false;
         mother=null;motherSeen=null;
@@ -1104,6 +1218,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
 
     private void stopCompanionGoals() {
+        putDownComb();
         for(var goal:targetSelector.getAvailableGoals()) if(goal.isRunning()) goal.stop();
         for(var goal:goalSelector.getAvailableGoals()) if(goal.isRunning()) goal.stop();
         setTarget(null);
@@ -1176,9 +1291,24 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
 
     // ---------------------------------------------------------------- the animal's own business
 
-    @Override public boolean isFood(ItemStack stack) {return false;}
+    @Override public boolean isFood(ItemStack stack) {return portion(stack)>0||stack.is(Items.HONEY_BOTTLE);}
+    private boolean availableToBreed() {
+        return isTame()&&isAlive()&&getAge()==0&&freeToFollow()&&!shouldTryTeleportToOwner()
+                &&!isTreeClimbing()&&getTarget()==null;
+    }
+    @Override public boolean canMate(Animal other) {
+        return other instanceof BrownBear bear&&getType()==bear.getType()&&availableToBreed()
+                &&bear.availableToBreed()&&super.canMate(other);
+    }
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
-        return other.getType()==getType()?familyType().create(level,EntitySpawnReason.BREEDING):null;
+        if(other.getType()!=getType()) return null;
+        var cub=familyType().create(level,EntitySpawnReason.BREEDING);
+        if(cub!=null&&other!=this&&isTame()&&other instanceof BrownBear mate&&mate.isTame()
+                &&getOwnerReference()!=null) {
+            cub.setOwnerReference(getOwnerReference());
+            cub.setTame(true,true);
+        }
+        return cub;
     }
     @Override public EntityDimensions getDefaultDimensions(Pose pose) {
         if(isBaby()&&onShoulder()) return BrownBearContent.CUB_SIZE.scale(.5F);
@@ -1224,30 +1354,43 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     /** The cub's own sounds are already a cub's; no more pitch is added on top of them. */
     @Override public float getVoicePitch() {return .94F+random.nextFloat()*.12F;}
 
-    /** A sow with cubs, one bear in three: one cub, two (most often), or three, which is a brown bear's litter. */
+    /** Keep one adult per natural pack. Disable AgeableMob's independent baby roll. */
+    private static final class WildFamily extends AgeableMobGroupData {
+        final BrownBear sow;
+        WildFamily(BrownBear sow) {super(false);this.sow=sow;}
+    }
+
+    /** A protochunk serializes the adult immediately and cannot see earlier members in collision queries.
+     *  Record her sex before that save and let worldgen retry occupied or cliff-separated spots. */
+    public boolean prepareGeneratedFamily(SpawnGroupData group,int count) {
+        if(group==null&&count>1&&!isTame()&&!isBaby()) setFemale(true);
+        if(!(group instanceof WildFamily family)) return true;
+        var sow=family.sow;
+        if(sow.distanceToSqr(this)>12*12||Math.abs(sow.getY()-getY())>3
+                ||sow.getBoundingBox().intersects(getBoundingBox())) return false;
+        for(var sibling:sow.cubsSeen) if(sibling.getBoundingBox().intersects(getBoundingBox())) return false;
+        return true;
+    }
+
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
                                                   EntitySpawnReason reason,SpawnGroupData data) {
+        boolean wild=(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION)
+                &&!isTame()&&!isBaby();
+        if(wild&&data==null) data=new WildFamily(this);
         var result=super.finalizeSpawn(level,difficulty,reason,data);
         float at=Seasons.localPhase(level,blockPosition());
         // Condition follows the season it was spawned in: a bear met in October is fat and one met in April is not.
         condition=Math.clamp(.30F+.55F*Year.autumn(at)+.25F*Year.summer(at),.18F,.95F);
         belly=.35F+random.nextFloat()*.6F;
         home=blockPosition();
-        entityData.set(CONDITION,(byte)Math.round(condition*100));
-        if(reason==EntitySpawnReason.NATURAL&&!isBaby()&&random.nextInt(3)==0) {
-            int litter=litterOf(random.nextInt(20));
-            setFemale(true);
-            for(int i=0;i<litter;i++) {
-                var cub=familyType().create(level.getLevel(),EntitySpawnReason.NATURAL);
-                if(cub==null) continue;
-                cub.setBaby(true);
-                // A natural-spawn cub stays a cub until the second spring, like a born one (5.1), not for a day.
-                cub.setAge(cubSpawnAge(at));
-                cub.snapTo(getX()+(i-1)*.6,getY(),getZ()+.4,getYRot(),0);
-                adopt(cub);
-                level.addFreshEntity(cub);
-            }
+        // Only turn a successfully placed pack member into a cub. NaturalSpawner counts each one normally.
+        if(wild&&data instanceof WildFamily family&&family.getGroupSize()<=3&&family.sow!=this
+                &&family.sow.getType()==getType()&&!family.sow.isTame()&&!family.sow.isBaby()) {
+            family.sow.setFemale(true);
+            setAge(cubSpawnAge(at));
+            family.sow.adopt(this);
         }
+        entityData.set(CONDITION,(byte)Math.round(condition*100));
         return result;
     }
 
@@ -1256,6 +1399,10 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         out.putFloat("Condition",condition);
         out.putFloat("Belly",belly);
         if(stickyTicks>0) out.putInt("HoneyTicks",stickyTicks);
+        if(honeyPawsTicks>0) out.putInt("HoneyPawsTicks",honeyPawsTicks);
+        if(berryFaceTicks>0) out.putInt("BerryFaceTicks",berryFaceTicks);
+        if(berryPawsTicks>0) out.putInt("BerryPawsTicks",berryPawsTicks);
+        out.putInt("CoatVariant",coatVariant());
         if(onShoulder()||needsLanding) out.putBoolean("WasCarried",true);
         out.putBoolean("Foraging",foraging);
         out.putInt("Angry",angry);
@@ -1274,7 +1421,12 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         super.readAdditionalSaveData(in);
         condition=Math.clamp(in.getFloatOr("Condition",.55F),0,1);
         belly=Math.clamp(in.getFloatOr("Belly",.6F),0,1);
-        coatMuzzle(in.getIntOr("HoneyTicks",0));
+        stickyTicks=Math.clamp(in.getIntOr("HoneyTicks",0),0,HONEY_TICKS);
+        honeyPawsTicks=Math.clamp(in.getIntOr("HoneyPawsTicks",0),0,HONEY_TICKS);
+        berryFaceTicks=Math.clamp(in.getIntOr("BerryFaceTicks",0),0,HONEY_TICKS);
+        berryPawsTicks=Math.clamp(in.getIntOr("BerryPawsTicks",0),0,HONEY_TICKS);
+        syncResidue();
+        entityData.set(COAT,(byte)Math.clamp(in.getIntOr("CoatVariant",0),0,2));
         needsLanding=isTame()&&in.getBooleanOr("WasCarried",false);
         foraging=in.getBooleanOr("Foraging",false);
         angry=in.getIntOr("Angry",0);

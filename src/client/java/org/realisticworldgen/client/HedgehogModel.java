@@ -96,6 +96,11 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         body.zRot=.04F*drive*Mth.sin(gait*Mth.TWO_PI);
         body.xRot=.05F*sn*open+.02F*Mth.sin(gait*Mth.TWO_PI*2)*drive;
         body.yRot=.04F*Mth.sin(t*.05F+own)*(1-speed)*open;
+        if(st.onShoulder) {
+            // Settle onto the right shoulder and lean a little toward the neck.
+            body.y+=.8F;
+            body.zRot=.06F;
+        }
 
         // ---- THE SPINE GROUP: swells, tips forward over the face and sinks to the ground as it rolls; trembles in the ball ----
         spine.xRot=.06F*(1-tuck)+.04F*tuck+.30F*Mth.sin(Mth.PI*b)+.012F*breath+.01F*trem*b-.12F*peek*tuck;
@@ -165,6 +170,7 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
             float length=Mth.sqrt(fy*fy+fz*fz);
             leg.yScale=length/LEG*(1-.62F*tuck);
             leg.xRot=(float)Math.atan2(fz,fy);
+            if(st.onShoulder)leg.xRot+=fore?.26F:-.26F;
             leg.zRot=side*(.10F+.05F*ModelShapes.jitter(i,2))+side*.25F*tuck;
         }
     }

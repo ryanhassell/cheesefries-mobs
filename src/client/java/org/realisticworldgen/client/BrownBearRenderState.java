@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 
 /** R304, R334. What the brown bear's model needs of one animal this frame.
  *
@@ -40,7 +41,12 @@ public final class BrownBearRenderState extends LivingEntityRenderState {
     /** Feeding on a salmon (the one it carries): the model draws the fish only then, pinned under a paw or held at the mouth. */
     public boolean salmon;
     /** The honey is independent of the current activity and coat, including closed eyes. */
-    public boolean honeyed;
+    public boolean honeyed,berryFace,honeyPaws,berryPaws;
+    public int coatVariant;
+    public boolean climbing,eatingComb;
+    /** Normalized server meal time, including settling back and getting up. */
+    public float combProgress;
+    public ItemStackRenderState comb;
     /** A carried cub sits in the owner's frame, even while the owner runs. */
     public boolean onShoulder;
     /** The server's clock through the current piece of work, 0 to 1. */

@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -12,16 +14,20 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.realisticworldgen.fabric.RealisticWorldgen;
+import org.realisticworldgen.fabric.fauna.BurrowMouth;
 import org.realisticworldgen.fabric.fauna.FlatSprite;
 import org.realisticworldgen.fabric.fauna.FlatSpriteContent;
 import org.realisticworldgen.fabric.fauna.FlatSpriteVariant;
+import org.realisticworldgen.fabric.mob.DigBurrowGoal;
 
 /** SMALL FAUNA 2.17 (SF-3). The ONE renderer for every flat sprite (the earthworm, the lizard's tail): a single quad
  *  lying on the ground, a frame of a vertical sprite strip chosen by the sprite's age. Each type registers it with its own
@@ -38,7 +44,8 @@ import org.realisticworldgen.fabric.fauna.FlatSpriteVariant;
  *  picture upright (the top of every frame is world up) and spun in the plane by the same per-sprite yaw. The pure
  *  {@link #faceRotation} says how.
  *
- *  COST: one entity and one quad each. Sprites farther than {@link #CULL} blocks are not drawn and no more than
+ *  COST: one quad each, plus up to two turf layers for badger holes on bare soil.
+ *  Sprites farther than {@link #CULL} blocks are not drawn and no more than
  *  {@link #MOST_DRAWN} are drawn in a frame ({@link Budget}); the server keeps the real number far below both. */
 public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpriteRenderer.State> {
     /** The farthest a sprite is drawn, blocks. */
@@ -67,6 +74,8 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
         public int frame;
         private float travel;
         public boolean alt;
+        private boolean badgerSett;
+        private int turfTint;
         public float yaw;
         public Direction face=Direction.UP;
         /** SF2-26: the index of the strip a sprite with more than one is drawn from (0 for every other sprite). */
@@ -176,6 +185,10 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
      *  at a multiple of 90 degrees. The strip is the bank hole; the alternate (the synched {@code alt}, set for a ground mouth) is
      *  the ground hole with its fan of spoil. */
     public static final Strip BURROW_MOUTH=new Strip(texture("burrow_mouth/bank_hole.png"),texture("burrow_mouth/ground_hole.png"),1,1,false,0,1,1F,true,true);
+    static final Identifier BADGER_SETT=texture("burrow_mouth/badger_sett.png");
+    private static final Identifier GRASS_TOP=Identifier.withDefaultNamespace("textures/block/grass_block_top.png");
+    private static final Identifier GRASS_SIDE=Identifier.withDefaultNamespace("textures/block/grass_block_side.png");
+    private static final Identifier GRASS_FRINGE=Identifier.withDefaultNamespace("textures/block/grass_block_side_overlay.png");
 
     /** SF2-24: the ice worm, picked look A (the plain thread, "ice worm a"): 8 frames, the first six the wriggle (S, S, stretch, S,
      *  coil, tight coil) played ping-pong, 3 ticks a frame, then the two leaving frames (the worm into its dark slot in the ice), a .6
@@ -221,6 +234,16 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
         state.frame=BUDGET.admit(stamp,sprite.getId())
                 ?frame(strip,sprite.age(),sprite.phase(),sprite.leaving(),sprite.leaveAge(),FlatSprite.LEAVE_TICKS)
                 :-1;
+        state.badgerSett=sprite instanceof BurrowMouth mouth&&mouth.isBadgerSett();
+        state.turfTint=0;
+        if(state.badgerSett&&state.frame>=0&&sprite.level() instanceof ClientLevel level) {
+            BlockPos host=sprite.blockPosition().relative(state.face.getOpposite());
+            if(!level.hasChunkAt(host)) {state.frame=-1;return;}
+            var soil=level.getBlockState(host);
+            if(!DigBurrowGoal.earth(soil)) {state.frame=-1;return;}
+            // Existing grass already has the world's lighting, resource pack, snow and biome tint.
+            if(!soil.is(Blocks.GRASS_BLOCK)) state.turfTint=0xff000000|BiomeColors.getAverageGrassColor(level,host);
+        }
     }
 
     @Override public void submit(State state,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera) {
@@ -236,6 +259,12 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
         } else {
             pose.translate(state.face.getStepX()*LIFT,0,state.face.getStepZ()*LIFT);
             pose.rotate(faceRotation(state.face));
+        }
+        if(state.badgerSett) {
+            // Keep the arch upright on banks and the excavated lip aligned to the block grid.
+            settLayers(state.face,state.turfTint,(image,y,color)->settLayer(pose,collector,image,y,color,light));
+            pose.popPose();
+            return;
         }
         pose.rotate(new Quaternionf().rotationY((float)Math.toRadians(-state.yaw)));
         collector.submitCustomGeometry(pose,RenderTypes.entityCutout(texture),(at,buffer)->{
@@ -253,6 +282,28 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
         pose.popPose();
     }
 
+    @FunctionalInterface interface SettLayer {
+        void draw(Identifier image,float offset,int color);
+    }
+
+    /** Local Y points out of the supporting face. A zero tint keeps the real grass underneath. */
+    static void settLayers(Direction face,int tint,SettLayer layer) {
+        if(tint!=0) {
+            if(face!=Direction.UP) layer.draw(GRASS_SIDE,-.007F,-1);
+            layer.draw(face==Direction.UP?GRASS_TOP:GRASS_FRINGE,-.0035F,tint);
+        }
+        layer.draw(BADGER_SETT,0,-1);
+    }
+
+    private static void settLayer(PoseStack pose,SubmitNodeCollector collector,Identifier texture,float y,int color,int light) {
+        collector.submitCustomGeometry(pose,RenderTypes.entityCutout(texture),(at,buffer)->{
+            vertex(buffer,at,-.5F,y,-.5F,0,0,light,color);
+            vertex(buffer,at,-.5F,y, .5F,0,1,light,color);
+            vertex(buffer,at, .5F,y, .5F,1,1,light,color);
+            vertex(buffer,at, .5F,y,-.5F,1,0,light,color);
+        });
+    }
+
     private static void lane(VertexConsumer buffer,PoseStack.Pose at,float x,float u,float travel,int light) {
         float seam=2*travel-1;
         if(travel>0)lanePart(buffer,at,x,u,-1,seam,1-travel,1,light);
@@ -268,6 +319,9 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
     }
 
     private static void vertex(VertexConsumer buffer,PoseStack.Pose pose,float x,float y,float z,float u,float v,int light) {
-        buffer.addVertex(pose,x,y,z).setColor(-1).setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,0,1,0);
+        vertex(buffer,pose,x,y,z,u,v,light,-1);
+    }
+    private static void vertex(VertexConsumer buffer,PoseStack.Pose pose,float x,float y,float z,float u,float v,int light,int color) {
+        buffer.addVertex(pose,x,y,z).setColor(color).setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose,0,1,0);
     }
 }

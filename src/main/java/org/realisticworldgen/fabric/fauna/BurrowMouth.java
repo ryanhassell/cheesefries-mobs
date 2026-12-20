@@ -2,6 +2,9 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -28,12 +31,22 @@ public class BurrowMouth extends FlatSprite {
     /** How far outside the block face the decal's point is put, so its light reads the air block and not the bank. */
     public static final double OUT=.002;
 
+    // The owner is server-only and can be outside the client's tracking range.
+    private static final EntityDataAccessor<Boolean> BADGER_SETT=
+            SynchedEntityData.defineId(BurrowMouth.class,EntityDataSerializers.BOOLEAN);
     private UUID owner;
 
     public BurrowMouth(EntityType<? extends BurrowMouth> type,Level level) {
         super(type,level);
         setAlt(true);
     }
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(BADGER_SETT,false);
+    }
+
+    public boolean isBadgerSett() {return entityData.get(BADGER_SETT);}
 
     // ---------------------------------------------------------------- the pure rules (a test calls these)
 
@@ -51,6 +64,7 @@ public class BurrowMouth extends FlatSprite {
     /** Binds the decal to its owner and puts it on {@code face} of {@code solid}: a bank face, or UP for the ground. */
     public void bind(UUID owner,BlockPos solid,Direction face) {
         this.owner=owner;
+        entityData.set(BADGER_SETT,ownerEntity() instanceof Badger);
         setFace(face);
         setPos(surfacePoint(solid,face));
     }

@@ -20,6 +20,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
+import org.realisticworldgen.fabric.BrownBearContent;
 import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
@@ -88,7 +89,9 @@ public final class VanillaWildlife {
                 min=Math.min(4,a.small.getFirst().groupMin);
                 max=Math.min(4,a.small.getFirst().groupMax);
             }
-            var data=new SpawnerData(a.type,min==max?ConstantInt.of(min):UniformInt.of(min,max));
+            // Extra habitats such as dappled forests use the same family size as registered bear biomes.
+            var data=new SpawnerData(a.type,a.type==BrownBearContent.BROWN_BEAR||a.type==BrownBearContent.BLACK_BEAR
+                    ?BrownBearContent.NATURAL_GROUP:min==max?ConstantInt.of(min):UniformInt.of(min,max));
             if(data.type()!=a.type)throw new IllegalStateException("Invalid natural spawn type "+a.id);
             CHOICES.computeIfAbsent(a.category,c->new ArrayList<>()).add(new Choice(a,data));
         }
@@ -195,6 +198,8 @@ public final class VanillaWildlife {
                                 RandomSource random,java.util.function.BooleanSupplier original) {
         var a=TYPES.get(type);
         if(a==null||level.getLevel().dimension()!=Level.OVERWORLD)return original.getAsBoolean();
+        if(a.id.equals("earthworm")&&reason==EntitySpawnReason.NATURAL&&!custom(level.getLevel()))
+            return WormRain.natural(level.getLevel(),pos);
         var planet=MobSpawns.planet(level);
         if(planet!=null) {
             if(SpawnRates.custom()||reason!=EntitySpawnReason.NATURAL||!a.stockOnly())return original.getAsBoolean();

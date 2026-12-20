@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.BearClimbing;
 
 import java.util.EnumSet;
 
@@ -58,6 +59,7 @@ public final class RaidNestGoal extends Goal {
     private final double speed;
     private final java.util.function.BooleanSupplier hungry;
     private final java.util.function.Consumer<ItemStack> ate;
+    private BearClimbing climbing;
     private BlockPos nest;
     private BeehiveBlockEntity colony;
     private int look,pass,timer,fed,walking;
@@ -71,6 +73,9 @@ public final class RaidNestGoal extends Goal {
         this.mob=mob;this.busy=busy;this.speed=speed;this.hungry=hungry;this.ate=ate;
         setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.LOOK));
     }
+
+    /** Only bears can reach high colonies by climbing the supporting tree. */
+    public RaidNestGoal climbing(BearClimbing climbing) {this.climbing=climbing;return this;}
 
     @Override public boolean canUse() {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
@@ -94,13 +99,25 @@ public final class RaidNestGoal extends Goal {
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
-    @Override public void start() {pass=0;timer=0;fed=0;walking=0;busy.setDoing(MobBehaviour.Doing.RAID);}
-    @Override public void stop() {nest=null;colony=null;busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();}
+    @Override public void start() {
+        pass=0;timer=0;fed=0;walking=0;
+        busy.setDoing(MobBehaviour.Doing.RAID);
+        if(climbing!=null) climbing.approachNest(nest);
+    }
+    @Override public void stop() {
+        nest=null;colony=null;
+        if(climbing!=null) climbing.stop();
+        busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();
+    }
 
     @Override public void tick() {
         if(nest==null) return;
         var level=(ServerLevel)mob.level();
         mob.getLookControl().setLookAt(nest.getX()+.5,nest.getY()+.5,nest.getZ()+.5);
+        if(climbing!=null) {
+            if(pass<PASSES&&climbing.ascend()) {walking++;return;}
+            if(pass>=PASSES&&climbing.descend()) return;
+        }
         if(pass<PASSES&&!inReach(level,nest)) {
             if(walking++%10==0&&mob.getNavigation().isDone()) mob.getNavigation().moveTo(nest.getX()+.5,nest.getY(),nest.getZ()+.5,speed);
             return;
@@ -183,7 +200,7 @@ public final class RaidNestGoal extends Goal {
     }
 
     /** ServerLevel.mayInteract only tests spawn protection for players. Apply the non-op radius to wildlife too. */
-    private static boolean protectedSpawn(ServerLevel level,BlockPos pos) {
+    static boolean protectedSpawn(ServerLevel level,BlockPos pos) {
         if(!(level.getServer() instanceof DedicatedServer server)||server.spawnProtectionRadius()<=0
                 ||server.getPlayerList().getOps().isEmpty()) return false;
         var spawn=level.getRespawnData();

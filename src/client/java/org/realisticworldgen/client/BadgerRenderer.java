@@ -10,9 +10,7 @@ import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Badger;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 
-/** MORE FAUNA MF-I3. Draws the badger with the picked look ({@link BadgerModel}, look B) in its two skins: {@code textures/entity/badger/badger.png}
- *  and {@code badger_cub.png} (both 64 x 32). The cub is its own rig, already drawn at half size by the model, so it is drawn at scale 1
- *  (an {@link AgeableMobRenderer}: the cub model for a young one), the way the brown bear's cub is.
+/** The two age layers share a 32 by 64 coat. Their scale is baked into the model layers.
  *
  *  <p>The renderer copies the animal's render contract ({@link Badger#doing}, {@code burrowed}, {@code trend}, the display and bite flags,
  *  {@code phase}, {@code mouthFace}, {@code individual}) into a {@link BadgerRenderState}; the pure part is {@link #fill}, so the mapping

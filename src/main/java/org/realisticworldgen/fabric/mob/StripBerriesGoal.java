@@ -52,14 +52,17 @@ public final class StripBerriesGoal extends Goal {
 
     @Override public boolean canUse() {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
-        if(mob.level().isClientSide()) return false;
+        if(!(mob.level() instanceof ServerLevel level)) return false;
         if(--look>0) return false;
         look=LOOK_EVERY;
-        if(!wants.getAsBoolean()) return false;
-        bush=find();
+        if(!wants.getAsBoolean()||!NaturalSite.griefing(level)) return false;
+        bush=find(level);
         return bush!=null;
     }
-    @Override public boolean canContinueToUse() {return bush!=null&&stripped<IN_A_ROW&&walking<WALK_LIMIT&&wants.getAsBoolean();}
+    @Override public boolean canContinueToUse() {
+        return bush!=null&&stripped<IN_A_ROW&&walking<WALK_LIMIT&&wants.getAsBoolean()&&!LandStock.stocked(mob)
+                &&mob.level() instanceof ServerLevel level&&NaturalSite.griefing(level)&&level.hasChunkAt(bush);
+    }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {timer=0;stripped=0;walking=0;busy.setDoing(MobBehaviour.Doing.BROWSE);}
     @Override public void stop() {bush=null;busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();}
@@ -77,17 +80,19 @@ public final class StripBerriesGoal extends Goal {
         busy.setDoing(MobBehaviour.Doing.BROWSE);
         busy.setDoingPhase(timer/(float)STRIP_TICKS);
         if(++timer<STRIP_TICKS) return;
+        // The rule or the animal's ownership can change between the selector check and this bite.
+        if(!canContinueToUse()||!mayPick(level,bush)) {stop();return;}
         timer=0;stripped++;walking=0;
         var state=level.getBlockState(bush);
         if(ripe(state)) {
             int age=state.getValue(SweetBerryBushBlock.AGE);
             // The bush is STRIPPED, not broken: it is left bare and it grows back, which is what makes a patch a place
             // an animal comes back to rather than a resource it destroys.
-            level.setBlock(bush,state.setValue(SweetBerryBushBlock.AGE,1),3);
+            if(!level.setBlockAndUpdate(bush,state.setValue(SweetBerryBushBlock.AGE,1))) {stop();return;}
             level.playSound(null,bush,SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES,SoundSource.NEUTRAL,.8F,.9F);
             ate.accept(age);
         }
-        bush=find();
+        bush=find(level);
         if(bush==null) stripped=IN_A_ROW;
     }
 
@@ -97,16 +102,21 @@ public final class StripBerriesGoal extends Goal {
                 &&state.getValue(SweetBerryBushBlock.AGE)>=2;
     }
 
-    private BlockPos find() {
-        var level=mob.level();
+    private boolean mayPick(ServerLevel level,BlockPos pos) {
+        return level.getWorldBorder().isWithinBounds(pos)&&!RaidNestGoal.protectedSpawn(level,pos)
+                &&mob.mayInteract(level,pos)&&level.mayInteract(mob,pos);
+    }
+
+    private BlockPos find(ServerLevel level) {
         var from=mob.blockPosition();
         var cursor=new BlockPos.MutableBlockPos();
         for(int r=1;r<=RANGE;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                if(!level.hasChunk((from.getX()+dx)>>4,(from.getZ()+dz)>>4)) continue;
                 for(int dy=-3;dy<=3;dy++) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                    if(ripe(level.getBlockState(cursor))) return cursor.immutable();
+                    if(ripe(level.getBlockState(cursor))&&mayPick(level,cursor)) return cursor.immutable();
                 }
             }
         }

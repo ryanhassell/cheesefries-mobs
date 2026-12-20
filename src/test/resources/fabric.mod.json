@@ -5,11 +5,16 @@
   "environment": "server",
   "entrypoints": {"fabric-gametest": [
     "org.realisticworldgen.fabric.BearCompanionGameTests",
+    "org.realisticworldgen.fabric.BearBerryGameTests",
+    "org.realisticworldgen.fabric.BearBreedingGameTests",
+    "org.realisticworldgen.fabric.BearClimbingGameTests",
     "org.realisticworldgen.fabric.BearMountGameTests",
     "org.realisticworldgen.fabric.BearRaidGameTests",
     "org.realisticworldgen.fabric.StockGameTests",
     "org.realisticworldgen.fabric.fauna.MoleBurrowGameTests",
     "org.realisticworldgen.fabric.fauna.GopherBurrowGameTests",
+    "org.realisticworldgen.fabric.fauna.HedgehogCompanionGameTests",
+    "org.realisticworldgen.fabric.fauna.WildlifeBreedingGameTests",
     "org.realisticworldgen.fabric.fauna.SharedStockGameTests"
   ]}
 }
