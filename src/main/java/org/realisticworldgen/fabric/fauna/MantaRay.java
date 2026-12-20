@@ -131,7 +131,8 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
      *  eat (which refuses a kept swarm, the manta being a discarder). */
     public static boolean mayTake(PathfinderMob hunter,SwarmEntity swarm) {
         return swarm.isAlive()&&swarm.count()>0&&swarm.isInWater()
-                &&WildPrey.ok(swarm)&&swarm.takeableBy(hunter)&&FoodWeb.allows(hunter,swarm);
+                &&WildPrey.ok(swarm)&&swarm.takeableBy(hunter)&&FoodWeb.allows(hunter,swarm)
+                &&hunter.hasLineOfSight(swarm);
     }
 
     /** What it has eaten: the satiety clock of design 5 and 6, pure. Six krill takes, or 2,400 ticks of plankton feeding, and it is sated for

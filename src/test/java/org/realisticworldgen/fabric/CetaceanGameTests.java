@@ -14,6 +14,10 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.BelugaContent;
 import org.realisticworldgen.fabric.fauna.GreySealContent;
+import org.realisticworldgen.fabric.fauna.KrillContent;
+import org.realisticworldgen.fabric.fauna.MantaRay;
+import org.realisticworldgen.fabric.fauna.MantaRayContent;
+import org.realisticworldgen.fabric.fauna.WhaleSharkContent;
 import org.realisticworldgen.fabric.mob.BreathingHoleGoal;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.OrcaSealChaseGoal;
@@ -162,6 +166,47 @@ public class CetaceanGameTests {
             rules.set(GameRules.MOB_GRIEFING,old,level.getServer());
             for(var p:pool) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
             level.setBlock(at.above(),Blocks.AIR.defaultBlockState(),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void filterFeedersCannotEatThroughGlass(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3)).above(6);
+        var pool=BlockPos.betweenClosed(at.offset(-1,-1,-1),at.offset(1,4,3));
+        var krill=KrillContent.KRILL_SWARM.create(level,EntitySpawnReason.COMMAND);
+        try {
+            for(var p:pool) level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            var shark=WhaleSharkContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+            var ray=MantaRayContent.MANTA_RAY.create(level,EntitySpawnReason.COMMAND);
+            shark.setNoAi(true);
+            ray.setNoAi(true);
+            krill.setNoAi(true);
+            krill.setCount(40);
+            shark.snapTo(Vec3.atBottomCenterOf(at));
+            ray.snapTo(Vec3.atBottomCenterOf(at.above(2)));
+            krill.snapTo(Vec3.atBottomCenterOf(at.above(2).south(2)));
+            level.addFreshEntity(krill);
+            shark.tick();
+            ray.tick();
+            krill.tick();
+            shark.setYRot(0);
+            var feed=shark.getGoalSelector().getAvailableGoals().stream().filter(g->g.getPriority()==1)
+                    .findFirst().orElseThrow().getGoal();
+            helper.assertTrue(MantaRay.mayTake(ray,krill),"manta can see prey in same pool");
+            for(int y=0;y<=4;y++) level.setBlock(at.south().above(y),Blocks.GLASS.defaultBlockState(),18);
+            feed.start();
+            for(int i=1;i<100;i++) feed.tick();
+            helper.assertTrue(krill.count()==40,"whale shark cannot eat through glass");
+            helper.assertFalse(MantaRay.mayTake(ray,krill),"manta cannot eat through glass");
+            for(int y=0;y<=4;y++) level.setBlock(at.south().above(y),Blocks.WATER.defaultBlockState(),18);
+            for(int i=0;i<80;i++) feed.tick();
+            helper.assertTrue(krill.count()<40,"whale shark takes krill in open water");
+            feed.stop();
+        } finally {
+            krill.discard();
+            for(var p:pool) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
         }
         helper.succeed();
     }
