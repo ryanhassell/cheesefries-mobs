@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityProcessor;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -17,6 +18,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.bird.BirdBurrowBlock;
+import org.realisticworldgen.fabric.bird.BirdContent;
+import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.bird.NestClaims;
+import org.realisticworldgen.fabric.bird.NestingGoal;
 import org.realisticworldgen.fabric.mob.Sett;
 import org.realisticworldgen.fabric.mob.SettGoal;
 import org.realisticworldgen.fabric.mob.Tell;
@@ -26,6 +32,101 @@ import java.util.List;
 /** Independent scenarios for a Fabric GameTest world. Each public check takes its own helper. */
 public final class SocialHabitatChecks {
     private SocialHabitatChecks() {}
+
+    public static void craneHandlesCancelledInvitation(GameTestHelper helper) {dance(helper,"cancel");}
+    public static void craneIgnoresRemovedPartner(GameTestHelper helper) {dance(helper,"removed");}
+    public static void craneRespectsExistingPair(GameTestHelper helper) {dance(helper,"taken");}
+    public static void craneAcceptsLiveInvitation(GameTestHelper helper) {dance(helper,"pair");}
+
+    private static void dance(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,1,3)));
+        var first=CraneContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        var second=CraneContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        var third=CraneContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        first.snapTo(at);
+        second.snapTo(at.add(2,0,0));
+        third.snapTo(at.add(4,0,0));
+        for(var crane:List.of(first,second,third))crane.setOnGround(true);
+        var offer=first.displayGoal();
+        var accept=second.displayGoal();
+        var rival=third.displayGoal();
+        helper.assertTrue(level.addFreshEntity(second),"partner nearby");
+        try {
+            helper.assertTrue(offer.canUse(),"dance partner selected");
+            if(change.equals("taken")) {
+                helper.assertTrue(rival.canUse(),"other crane selected the same bird");
+                rival.start();
+                offer.start();
+                helper.assertTrue(rival.canContinueToUse(),"existing pair preserved");
+                helper.assertFalse(offer.canContinueToUse(),"late offer withdrawn");
+            } else {
+                offer.start();
+                if(change.equals("removed")) {
+                    first.discard();
+                    helper.assertFalse(accept.canUse(),"missing partner cannot start a dance");
+                } else {
+                    helper.assertTrue(accept.canUse(),"invitation received");
+                    if(change.equals("cancel"))offer.stop();
+                    accept.start();
+                    accept.tick();
+                    helper.assertTrue(accept.canContinueToUse()==change.equals("pair"),"invitation rechecked at start");
+                }
+            }
+        } finally {
+            offer.stop();accept.stop();rival.stop();
+            second.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void kingfisherSitsAfterMateLeaves(GameTestHelper helper) {clutch(helper,"left");}
+    public static void kingfisherCannotBeRelievedByDeadMate(GameTestHelper helper) {clutch(helper,"dead");}
+    public static void kingfisherWaitsForLiveMateToLay(GameTestHelper helper) {clutch(helper,"absent");}
+    public static void kingfisherRejectsUnrelatedMateId(GameTestHelper helper) {clutch(helper,"wrong");}
+    public static void kingfisherLetsLiveMateSit(GameTestHelper helper) {clutch(helper,"pair");}
+
+    private static void clutch(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        boolean full=!change.equals("absent")&&!change.equals("wrong");
+        level.setBlockAndUpdate(at,BirdContent.BIRD_BURROW.defaultBlockState()
+                .setValue(BirdBurrowBlock.FACING,Direction.EAST)
+                .setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.KINGFISHER)
+                .setValue(BirdBurrowBlock.EGGS,full?4:0));
+        var bird=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);
+        var mate=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);
+        var stray=EntityTypes.FOX.create(level,EntitySpawnReason.NATURAL);
+        bird.snapTo(Vec3.atBottomCenterOf(at.east()));
+        mate.snapTo(bird.position());
+        stray.snapTo(bird.position());
+        var partner=change.equals("wrong")?stray:mate;
+        helper.assertTrue(level.addFreshEntity(partner),"mate reference resolves");
+        bird.setMate(partner.getUUID());
+        bird.setNest(at);
+        var goal=new NestingGoal(bird,bird);
+        try {
+            goal.start();
+            goal.tick();
+            helper.assertTrue(goal.phase()==NestingGoal.Phase.LAY,"standing nest found");
+            if(change.equals("left")||change.equals("absent"))mate.discard();
+            for(int i=0;i<NestingGoal.LOOK_EVERY/4;i++)goal.tick();
+            if(full) {
+                helper.assertTrue(goal.phase()==NestingGoal.Phase.SIT,"full clutch ready for incubation");
+                mate.setNest(at);
+                mate.setSitting(true);
+                if(change.equals("dead"))mate.setHealth(0);
+                goal.tick();
+                helper.assertTrue(bird.sitting()!=change.equals("pair"),"only a living mate can relieve the sitter");
+            } else helper.assertTrue(level.getBlockState(at).getValue(BirdBurrowBlock.EGGS)==0,
+                    "no egg laid without a living mate of the same species");
+        } finally {
+            goal.stop();
+            NestClaims.release(level,at,bird.getUUID(),partner.getUUID());
+            partner.discard();
+        }
+        helper.succeed();
+    }
 
     private static Sett.Site warren(BlockPos at) {
         return new Sett.Site(at,List.of(new Sett.Mouth(at.below(),Direction.UP)),true);

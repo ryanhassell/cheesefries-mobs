@@ -279,6 +279,28 @@ Eight of the eleven new checks failed on the original classes. All 22
 checks passed with the visitor cases included. Controls exercised an
 intact shelter, a saved warren and a member taking over after a death.
 
+## Crane invitations and kingfisher mates
+
+The first crane invited a partner. The partner accepted in `canUse()`,
+then the first crane stopped before the second called `start()`. This
+sequence reproduced a `NullPointerException` assigning `partner` at the
+original `Crane$Dance.start` line 81. This is a controlled interruption
+between goal calls. The test does not establish how often it occurs in
+ordinary play.
+
+The dance now checks the invitation and the partner again before pairing.
+A removed crane cannot start a dance, and a late offer cannot split an
+existing pair. A valid invitation still starts the shared display.
+
+A kingfisher with four eggs stayed in the laying phase after its mate
+left. Another let a dead mate relieve it, and an unrelated fox's UUID
+was accepted for laying. Nest sharing and relief now require a live mate
+of the same species. A complete clutch can be incubated by one parent.
+An empty nest still needs a mate for the first egg.
+
+Six of the nine new cases failed before the changes. The combined
+isolated run passed all 31 checks, including Fabric's built-in check.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
@@ -299,7 +321,10 @@ suites were outside these runs.
 
 The later `SocialHabitatChecks` cases run separately. A temporary test
 class calls each public static method with its own `GameTestHelper`.
-These cases do not change the shared test entrypoints.
+The final run used a fresh extraction of the cached 0.58.0 jar with the
+tested 26.3 sources compiled over it. These cases do not change the
+shared test entrypoints. The 26.3 test helper for an in-level mock
+player, `makeMockServerPlayerInLevel()`, is deprecated for removal.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and
 `fillBiomesFromNoise`. The rain test uses those methods both to set the test
