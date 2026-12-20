@@ -116,6 +116,13 @@ public final class SeaOtterModel extends EntityModel<SeaOtterRenderState> {
         return Math.copySign(MobAnimations.ease(Math.abs(s.raftSide)*ready),s.raftSide);
     }
 
+    private static float care(SeaOtterRenderState s) {
+        if(s.pupCare<=0||s.prey!=0||s.riding==s.carrying||s.riding!=s.isBaby) return 0;
+        float ready=s.riding?1:Math.clamp((s.back-.8F)*5,0F,1F)*(1-s.land);
+        float busy=s.alarm+s.forage+s.groom+s.eat+s.crack+s.wrapping+s.wrap+s.sleep+s.haul+s.shake;
+        return MobAnimations.ease(s.pupCare*ready-busy);
+    }
+
     @Override public void setupAnim(SeaOtterRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
@@ -125,6 +132,14 @@ public final class SeaOtterModel extends EntityModel<SeaOtterRenderState> {
         float sleep=state.sleep,alarm=state.alarm,shake=state.shake*land;
         float wrapping=state.wrapping,crack=state.crack,eat=state.eat,strike=state.strike;
         float groom=state.groom,gp=state.groomPhase;
+        // Two slow passes over the pup's cheek. The pup lifts its chin a beat later.
+        float care=care(state);
+        float attend=0,nuzzle=0;
+        if(care>0) {
+            float phase=state.carePhase-(state.riding?.035F:0);
+            attend=care*MobAnimations.ease(phase*5)*MobAnimations.ease((1-phase)*5);
+            nuzzle=attend*(.5F-.5F*Mth.cos(phase*2*Mth.TWO_PI));
+        }
         float breath=MobAnimations.breathe(t,.072F-.03F*sleep,own);
         float paddle=state.effort,wave=state.stroke;
         float dive=Math.clamp(state.pitch+.36F*state.forage,-.95F,1.25F);
@@ -170,6 +185,17 @@ public final class SeaOtterModel extends EntityModel<SeaOtterRenderState> {
         head.yRot=(.17F*Mth.sin(t*.037F+own)+.33F*alarm*Mth.sin(t*.14F))*(1-sleep)*(1-eat);
         head.zRot=.06F*Mth.sin(t*.053F+own)+.28F*shake*Mth.sin(t*1.9F-1.2F);
         muzzle.xRot=.1F*eat*Mth.sin(t*.9F)+.04F*state.forage*Mth.sin(t*.53F);
+        if(state.carrying) {
+            head.xRot=Mth.lerp(nuzzle,head.xRot,2.83F);
+            head.yRot=Mth.lerp(attend,head.yRot,.12F);
+            head.zRot*=1-attend;
+            head.z+=.45F*nuzzle;
+            muzzle.xRot+=.08F*nuzzle;
+        } else if(state.riding) {
+            head.xRot-=.26F*nuzzle;
+            head.yRot=Mth.lerp(attend,head.yRot,-.16F);
+            head.zRot+=.12F*nuzzle;
+        }
         for(int i=0;i<4;i++) {
             var limb=limbs[i];
             var foot=feet[i];
@@ -196,6 +222,18 @@ public final class SeaOtterModel extends EntityModel<SeaOtterRenderState> {
                 limb.y-=back*(.55F-.42F*groom);
                 foot.xRot=lie*1.4F+wS*.45F+back*(.8F-.65F*eat-.2F*groom+.2F*strike);
                 foot.zRot=side*back*(.45F+.17F*rub);
+                if(state.carrying) {
+                    // Cup underneath the crosswise pup. One paw steadies it while the other follows the muzzle.
+                    float stroke=side<0?nuzzle:attend;
+                    limb.xRot+=back*(.25F-.14F*stroke);
+                    limb.y-=back*(.14F+.27F*stroke);
+                    limb.zRot-=side*back*(.36F+.5F*stroke);
+                    limb.z-=.65F*stroke;
+                    foot.xRot+=back*(.46F+.08F*stroke);
+                } else if(state.riding) {
+                    limb.xRot+=.22F*nuzzle;
+                    foot.xRot-=.28F*nuzzle;
+                }
                 // Either direction of the belly-up roll puts the left arm on +X at yaw zero.
                 // Turn the paw out at the wrist so its broad end meets its partner at 0.97 blocks.
                 float clasp=-side*raft;

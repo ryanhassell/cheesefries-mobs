@@ -80,6 +80,10 @@ public final class WildlifeCourtship {
         if(animal instanceof BrownBear||animal instanceof AntTrail||animal instanceof Hedgehog h&&h.onShoulder()||player.isSpectator()||!player.isAlive()
                 ||!animal.isAlive()||animal.isPassenger()||animal.isVehicle()||player.level()!=animal.level())
             return InteractionResult.PASS;
+        // Tamed yaks already track breeding in Animal. A second timer on sneak-feed
+        // charges twice and leaves mixed pairs unable to mate. Respect the yak's lead check too.
+        if(animal instanceof Yak yak&&(yak.isTamed()||yak.getLeashHolder() instanceof Player holder&&holder!=player))
+            return InteractionResult.PASS;
         var stack=player.getItemInHand(hand);
         if(stack.isEmpty()) return InteractionResult.PASS;
         String id=species(animal);

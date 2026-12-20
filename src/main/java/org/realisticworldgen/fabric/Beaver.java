@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -96,6 +97,9 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
      *  takes it straight back to {@code IDLE} on its next tick, which can be before the client has been told at all;
      *  a count cannot be taken back, so the splash goes up on every slap the server made and on no other tick. */
     private static final EntityDataAccessor<Byte> SLAPS=SynchedEntityData.defineId(Beaver.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> MEAL=SynchedEntityData.defineId(Beaver.class,EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Float> MEAL_YAW=SynchedEntityData.defineId(Beaver.class,EntityDataSerializers.FLOAT);
+    private BrowseGoal browse;
 
     // ---------------------------------------------------------------- the numbers
 
@@ -171,7 +175,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         // No lodge, or no room in it: lie up on the bank through the day.
         goalSelector.addGoal(5,new org.realisticworldgen.fabric.mob.RestGoal(this,this,kept(()->bed,p->bed=p),.8,
                 ()->!outHours(level())&&!roomAtHome(),()->alarmed>0,()->1200+random.nextInt(1200),200));
-        goalSelector.addGoal(5,new BrowseGoal());
+        goalSelector.addGoal(5,browse=new BrowseGoal());
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.7));
         goalSelector.addGoal(7,new LookAtPlayerGoal(this,Player.class,7F));
         goalSelector.addGoal(8,new RandomLookAroundGoal(this));
@@ -191,6 +195,8 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         data.define(PHASE,(byte)0);
         data.define(CARRYING,false);
         data.define(SLAPS,(byte)0);
+        data.define(MEAL,-1L);
+        data.define(MEAL_YAW,0F);
     }
     @Override public MobBehaviour.Doing doing() {
         return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
@@ -205,6 +211,14 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     public int alarmed() {return alarmed;}
     /** R378. The slap count. It wraps; only its CHANGING means anything. */
     public byte slaps() {return entityData.get(SLAPS);}
+    public float mealTime(float partial) {
+        return BeaverMeal.time(entityData.get(MEAL),level().getGameTime(),partial);
+    }
+    public float mealYaw() {return entityData.get(MEAL_YAW);}
+    private void share(long start,float yaw) {
+        entityData.set(MEAL_YAW,yaw);
+        entityData.set(MEAL,start);
+    }
 
     // ---------------------------------------------------------------- the colony's memory
 
@@ -386,19 +400,78 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         return food!=null&&feet.getY()==food.getY()&&feet.distManhattan(food)==1;
     }
 
+    private boolean steadyAtBank() {
+        return isAlive()&&!isNoAi()&&onGround()&&!isInWater()&&!isInLava()&&hurtTime==0
+                &&getScale()==1&&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<.0004
+                &&getMainHandItem().isEmpty()&&getOffhandItem().isEmpty();
+    }
+
     /** A short browse within reach of the bank. No path, harvest, drops or changes to the colony's supply. */
     private final class BrowseGoal extends net.minecraft.world.entity.ai.goal.Goal {
         private BlockPos food;
         private BlockState plant;
         private int checkAt,elapsed;
+        private BeaverMeal offer;
+        private Beaver giver;
+        private long nextTaste;
+        private boolean shared;
 
         BrowseGoal() {setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
         private boolean available() {
-            return !isBaby()&&!housed&&!peeking()&&exitTicks==0&&!carrying()&&!homing()
+            return !housed&&!peeking()&&exitTicks==0&&!carrying()&&!homing()
                     &&!isPassenger()&&!isVehicle()&&!isLeashed()&&!isInLove()&&!isOnFire()&&!isUnderWater();
         }
+
+        private boolean canTaste(Beaver adult) {
+            return isBaby()&&BeaverMeal.pose(true,doing())&&steadyAtBank()&&available()
+                    &&!adult.isBaby()&&BeaverMeal.pose(false,adult.doing())&&adult.steadyAtBank()
+                    &&BeaverMeal.sameFamily(site==null?null:site.keystone(),adult.site==null?null:adult.site.keystone(),
+                            lodge,adult.lodge)&&hasLineOfSight(adult);
+        }
+
+        /** Only the actual bank meal can offer a bite. Tree cutting, lodge
+         * peeks and carrying a construction log use some of the same poses. */
+        private void offerBite(ServerLevel level) {
+            if(!steadyAtBank())return;
+            long now=level.getGameTime();
+            BrowseGoal closest=null;
+            BeaverMeal bite=null;
+            double best=3;
+            for(var young:level.getEntitiesOfClass(Beaver.class,getBoundingBox().inflate(1.7),Beaver::isBaby)) {
+                var goal=young.browse;
+                double d=distanceToSqr(young);
+                if(goal==null||d>=best||now<goal.nextTaste||goal.offer!=null&&goal.offer.fresh(now)
+                        ||!BeaverMeal.inReach(position(),young.position())||!goal.canTaste(Beaver.this))continue;
+                var meal=new BeaverMeal(getUUID(),now,position(),young.position());
+                if(Math.abs(Mth.wrapDegrees(meal.bearing(false)-yBodyRot))>105
+                        ||Math.abs(Mth.wrapDegrees(meal.bearing(true)-young.yBodyRot))>105
+                        ||!meal.clear(this::openBank))continue;
+                closest=goal;
+                bite=meal;
+                best=d;
+            }
+            if(closest!=null)closest.offer=bite;
+        }
+
+        private boolean openBank(BlockPos cell) {
+            return level().isLoaded(cell)&&level().getBlockState(cell).getCollisionShape(level(),cell).isEmpty()
+                    &&level().getFluidState(cell).isEmpty();
+        }
+
+        private boolean together(Beaver adult) {
+            return adult.level()==level()&&adult.browse!=null&&adult.browse.feeding()
+                    &&offer.stillHere(adult.position(),position())&&canTaste(adult)
+                    &&offer.clear(this::openBank);
+        }
+
         @Override public boolean canUse() {
-            if(level().isClientSide()||tickCount<checkAt) return false;
+            if(!(level() instanceof ServerLevel level))return false;
+            if(isBaby()) {
+                if(offer==null)return false;
+                if(!offer.fresh(level.getGameTime())) {offer=null;return false;}
+                return level.getEntity(offer.adult()) instanceof Beaver adult&&together(adult);
+            }
+            if(tickCount<checkAt) return false;
             checkAt=tickCount+80;
             if(!available()) return false;
             for(var side:Direction.Plane.HORIZONTAL) {
@@ -409,12 +482,28 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
             }
             return false;
         }
-        @Override public boolean canContinueToUse() {
-            return elapsed<40&&available()&&withinBite(blockPosition(),food)
+        private boolean feeding() {
+            return !isBaby()&&elapsed<40&&available()&&withinBite(blockPosition(),food)
                     &&level().isLoaded(food)&&level().getBlockState(food)==plant;
+        }
+        @Override public boolean canContinueToUse() {
+            if(giver==null)return feeding();
+            float time=mealTime(0);
+            return time>=0&&giver.mealTime(0)==time&&together(giver);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
+            if(isBaby()) {
+                var level=(ServerLevel)level();
+                if(!(level.getEntity(offer.adult()) instanceof Beaver adult))return;
+                giver=adult;
+                long now=level.getGameTime();
+                nextTaste=now+BeaverMeal.COOLDOWN;
+                share(now,offer.bearing(true));
+                adult.share(now,offer.bearing(false));
+                return;
+            }
+            shared=false;
             checkAt=tickCount+1200;
             elapsed=0;
             getNavigation().stop();
@@ -423,16 +512,40 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
             setDoing(MobBehaviour.Doing.GNAW);
         }
         @Override public void tick() {
-            if(!canContinueToUse()) {elapsed=40;return;}
+            if(!canContinueToUse()) {
+                if(giver!=null)stop();
+                else elapsed=40;
+                return;
+            }
+            if(giver!=null) {
+                if(mealTime(0)==BeaverMeal.PASS&&!giver.browse.shared&&level() instanceof ServerLevel server) {
+                    // Redirect the second pair of plant flecks into the kit's bite.
+                    giver.browse.shared=true;
+                    var fleck=new BlockParticleOption(ParticleTypes.BLOCK,giver.browse.plant);
+                    var from=offer.mouth(false);
+                    var to=offer.mouth(true);
+                    server.sendParticles(fleck,from.x,from.y,from.z,1,.01,.01,.01,.005);
+                    server.sendParticles(fleck,to.x,to.y,to.z,1,.01,.01,.01,.005);
+                }
+                return;
+            }
             getLookControl().setLookAt(food.getX()+.5,food.getY()+.2,food.getZ()+.5);
             elapsed++;
-            if((elapsed==14||elapsed==30)&&level() instanceof ServerLevel server) {
+            if((elapsed==BeaverMeal.FIRST||elapsed==30&&!shared)&&level() instanceof ServerLevel server) {
                 var mouth=getEyePosition().add(getLookAngle().scale(.5));
                 server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,plant),
                         mouth.x,mouth.y-.06,mouth.z,2,.05,.03,.05,.01);
+                if(elapsed==BeaverMeal.FIRST)offerBite(server);
             }
         }
         @Override public void stop() {
+            entityData.set(MEAL,-1L);
+            offer=null;
+            if(giver!=null) {
+                giver.entityData.set(MEAL,-1L);
+                giver=null;
+                return;
+            }
             food=null;plant=null;
             if(doing()==MobBehaviour.Doing.GNAW) setDoing(MobBehaviour.Doing.IDLE);
         }

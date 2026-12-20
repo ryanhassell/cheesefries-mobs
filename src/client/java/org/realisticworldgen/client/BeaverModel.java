@@ -11,6 +11,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
+import org.realisticworldgen.fabric.BeaverMeal;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 
 /** The chest can rise independently while the beaver braces on its broad rump and paddle.
@@ -63,6 +64,13 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
         float time=s.ageInTicks,own=s.individual*Mth.TWO_PI;
         float haul=s.haul,swim=s.swim,slap=s.slap;
         float sit=s.doing==MobBehaviour.Doing.GNAW?s.work:0;
+        float meal=s.sharingTime(),reach=BeaverMeal.reach(meal);
+        float taste=s.isBaby?BeaverMeal.sit(meal):0;
+        // Bend to the kit. It stretches up, closes both paws and chews
+        // twice as the adult draws away. No forestry bite or carried log.
+        sit=Mth.lerp(reach,sit,.16F);
+        if(s.isBaby&&meal>=0)sit=taste;
+        float chew=meal<=BeaverMeal.PASS?0:taste*.5F*(1-Mth.cos((meal-BeaverMeal.PASS)*1.52F));
         float build=s.doing==MobBehaviour.Doing.BUILD?s.work:0;
         float bite=sit*MobAnimations.stroke(s.phase*6%1,.3F);
         float pack=build*MobAnimations.stroke(s.phase*4%1,.35F);
@@ -78,9 +86,10 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
         chest.xRot=-sit*.69F+swim*-.085F+pack*.054F;
         chest.y-=sit*.64F;
         head.xRot=sit*.51F+bite*.23F+haul*.055F+pack*.11F-.08F*swim+.023F*breath;
-        head.yRot=(1-s.work)*(1-haul)*Math.clamp(s.yRot,-26,26)*Mth.DEG_TO_RAD;
+        head.xRot+=reach*(s.isBaby?-.10F:.14F)+chew*.10F;
+        head.yRot=(1-s.work)*(1-haul)*(1-taste)*(1-reach)*Math.clamp(s.yRot,-26,26)*Mth.DEG_TO_RAD;
         head.z-=bite*.7F+pack*.4F;
-        muzzle.xRot=.23F*bite+.12F*pack;
+        muzzle.xRot=.23F*bite+.12F*pack+.16F*chew;
         muzzle.y+=.36F*bite;
         earR.zRot=.09F+.16F*Math.max(0,(Mth.cos(time*.18F+own)-.88F)*8);
         earL.zRot=-.1F-.15F*Math.max(0,Mth.sin(time*.155F+own));
@@ -103,12 +112,14 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
             Gait.path(step,cycle.phase(s.walkAnimationPos,i,4),cycle.duty(),cycle.reach(),0,.95F);
             foot.z+=walk*step.back;
             // The sole stays level while the shoulders rock from side to side.
-            foot.y+=(lift-body.zRot*foot.x-step.clearance*walk)*(1-swim)*(front?1-s.work:1);
+            foot.y+=(lift-body.zRot*foot.x-step.clearance*walk)*(1-swim)*(front?1-Math.max(taste,s.work):1);
             foot.zRot=-body.zRot;
             if(front) {
                 foot.xRot=-1.09F*sit-.32F*pack+.98F*swim;
                 foot.z-=sit*1.25F+pack*.9F;
                 foot.y-=sit*.72F+build*.7F;
+                foot.x-=side*.38F*taste;
+                foot.y-=chew*.35F;
             } else {
                 float kick=side*Mth.sin(time*.46F+own);
                 foot.xRot=swim*(1.27F+.46F*kick);

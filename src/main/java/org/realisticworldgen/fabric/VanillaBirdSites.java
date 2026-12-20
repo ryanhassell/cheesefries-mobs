@@ -15,6 +15,7 @@ import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdEggs.Species;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.WildlifeGround;
 import org.realisticworldgen.fabric.wood.Hollows;
 import org.realisticworldgen.fabric.wood.TreeHollowBlock;
 import org.realisticworldgen.fabric.wood.TreeHollowBlock.Held;
@@ -53,7 +54,7 @@ final class VanillaBirdSites {
             int y=Heights.top(chunk,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
             var top=cursor.set(x0+x,y,z0+z);
             var state=chunk.getBlockState(top);
-            if(water!=null&&bank==null&&state.is(BlockTags.DIRT)&&Math.abs(y-water.getY())<=1
+            if(water!=null&&bank==null&&WildlifeGround.dirtOrGrass(state)&&Math.abs(y-water.getY())<=1
                     &&water.closerThan(top,6)&&chunk.getBlockState(top.above()).isAir()) bank=top.above();
             if(!state.is(BlockTags.LOGS)||!Hollows.trunk(state)) continue;
             int leaves=Heights.top(chunk,Heightmap.Types.MOTION_BLOCKING,x,z);

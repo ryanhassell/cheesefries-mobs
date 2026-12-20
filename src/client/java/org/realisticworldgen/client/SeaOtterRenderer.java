@@ -44,6 +44,16 @@ public final class SeaOtterRenderer extends AgeableMobRenderer<SeaOtter,SeaOtter
         state.stone=entity.hasStone();state.stoneOut=look.stoneOut(p);
         state.riding=entity.getVehicle() instanceof SeaOtter;
         state.carrying=entity.getFirstPassenger() instanceof SeaOtter;
+        state.pupCare=state.carePhase=0;
+        if(state.riding||state.carrying) {
+            var carrier=entity.getVehicle() instanceof SeaOtter parent?parent:entity;
+            var action=carrier.act();
+            if((action==SeaOtter.Act.GROOM||action==SeaOtter.Act.FLOAT)&&carrier.isInWater()&&carrier.isAlive()
+                    &&carrier.getFirstPassenger() instanceof SeaOtter pup&&pup.isBaby()&&pup.act()==SeaOtter.Act.FLOAT) {
+                state.pupCare=carrier.look().pupCare(p);
+                state.carePhase=carrier.look().phase(p);
+            }
+        }
         state.raftSide=entity.act()==SeaOtter.Act.FLOAT&&!entity.isPassenger()&&entity.getFirstPassenger()==null
                 ?look.raftSide(p):0F;
         state.individual=(entity.getUUID().getMostSignificantBits()>>>40)/(float)(1<<24);

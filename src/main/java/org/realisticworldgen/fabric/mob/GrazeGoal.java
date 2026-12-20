@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import org.realisticworldgen.fabric.fauna.DesertTortoise;
 
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
@@ -136,7 +138,18 @@ public final class GrazeGoal extends Goal {
     private int worthAt(BlockPos pos,BlockPos.MutableBlockPos below) {
         var level=mob.level();
         var state=level.getBlockState(pos);
-        if((!state.isAir()&&!state.canBeReplaced())||!state.getFluidState().isEmpty())return 0;
+        if(!state.isAir()&&!state.canBeReplaced()) {
+            // Tortoises nibble planted flowers without replacing them. Only count a
+            // safe plant at mouth height, never the block underneath it.
+            if(!(mob instanceof DesertTortoise)||pos.getY()!=mob.getBlockY()||state.isSolid()
+                    ||state.is(Blocks.WITHER_ROSE)||!state.getFluidState().isEmpty()) return 0;
+            int bite=worth.applyAsInt(state);
+            if(bite<=0||!state.getCollisionShape(level,pos).isEmpty()) return 0;
+            var support=level.getBlockState(below.set(pos).move(0,-1,0));
+            return support.getFluidState().isEmpty()&&!support.is(Blocks.MAGMA_BLOCK)
+                    &&support.isFaceSturdy(level,below,Direction.UP)?bite:0;
+        }
+        if(!state.getFluidState().isEmpty())return 0;
         var ground=level.getBlockState(below.set(pos).move(0,-1,0));
         if(!ground.isSolid())return 0;
         return Math.max(worth.applyAsInt(state),worth.applyAsInt(ground));

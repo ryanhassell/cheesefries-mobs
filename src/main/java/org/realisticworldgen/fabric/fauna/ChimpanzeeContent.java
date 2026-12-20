@@ -20,6 +20,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.Trees;
+import org.realisticworldgen.fabric.mob.WildlifeGround;
 import org.realisticworldgen.planet.PlanetModel;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.server.level.WorldGenRegion;
@@ -56,7 +57,7 @@ public final class ChimpanzeeContent {
         var planet=MobSpawns.planet(level);
         return planet!=null&&range(planet,pos.getX(),pos.getZ())&&MobSpawns.freeCell(level,pos)
                 &&MobSpawns.freeCell(level,pos.above())
-                &&level.getBlockState(pos.below()).is(net.minecraft.tags.BlockTags.DIRT)
+                &&WildlifeGround.dirtOrGrass(level.getBlockState(pos.below()))
                 &&Trees.trunkNear(level,pos,6,2,level instanceof WorldGenRegion)!=null;
     }
 }

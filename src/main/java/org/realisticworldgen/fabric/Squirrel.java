@@ -782,8 +782,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         setPhase(threat!=null?100:0,100);
         // Hungry in its den with a store beside it: it eats from the store.
         if(fed<=0&&state.getValue(TreeHollowBlock.HELD).store()&&level() instanceof ServerLevel server&&random.nextInt(200)==0) {
-            if(canChangeWoodland()) TreeHollowBlock.empty(server,den,state);
-            fed=FED;
+            if(!canChangeWoodland()||TreeHollowBlock.empty(server,den,state)) fed=FED;
         }
         if(level().isBrightOutside()&&!PlanetGlobalWeather.precipitatingOver(level(),blockPosition())&&random.nextInt(40)==0) {
             inDen=false;

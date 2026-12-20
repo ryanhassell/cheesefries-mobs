@@ -183,14 +183,30 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         };
         goalSelector.addGoal(7,haul);
         goalSelector.addGoal(7,new ReturnToWaterGoal(this,1.0,16,()->haul.hauledOut()));
-        goalSelector.addGoal(8,new GroomGoal(this,this,70,140,420,
-                ()->isInWater()&&(work==Act.FLOAT||work==Act.GROOM)&&prey()==Prey.NONE&&!isPassenger()));
+        goalSelector.addGoal(8,new GroomGoal(this,this,70,140,420,this::canGroom) {
+            // A pup boarding or leaving mustn't turn a stroke into a mid-roll, or vice versa.
+            private Entity rider;
+            @Override public void start() {rider=getFirstPassenger();super.start();}
+            @Override public boolean canContinueToUse() {return rider==getFirstPassenger()&&super.canContinueToUse();}
+            @Override public void stop() {rider=null;super.stop();}
+        });
         raft=new SeaOtterRaftGoal(this);
         goalSelector.addGoal(9,raft);
         goalSelector.addGoal(10,new RaftGoal(this,.8,16,3,1.6,40,
                 m->m instanceof SeaOtter o&&!o.isPassenger()&&!o.raft.paired()&&o.warnedOf()==null
                         &&o.prey()==Prey.NONE&&(o.work==Act.FLOAT||o.work==Act.GROOM)));
         goalSelector.addGoal(11,new RandomLookAroundGoal(this));
+    }
+
+    private boolean canGroom() {
+        if(!isInWater()||isPassenger()||(work!=Act.FLOAT&&work!=Act.GROOM)||prey()!=Prey.NONE) return false;
+        if(!(getFirstPassenger() instanceof SeaOtter pup)) return true;
+        return !isBaby()&&pup.isBaby()&&getScale()==1&&pup.getScale()==1
+                &&!hungry()&&!isInLove()&&pup.work==Act.FLOAT
+                &&calm()&&pup.calm()&&pup.prey()==Prey.NONE;
+    }
+    private boolean calm() {
+        return isAlive()&&!isNoAi()&&!isLeashed()&&!wrapped()&&hurtTime==0&&warnedOf()==null&&getTarget()==null;
     }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
@@ -636,7 +652,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         public final SwimMotion swim=new SwimMotion(8,.12F,.05F,.30F);
         public float back=1,backO=1,land,landO,forage,forageO,groom,groomO,crack,crackO,eat,eatO,wrapping,wrappingO,
                 sleep,sleepO,wrap,wrapO,alarm,alarmO,haul,haulO,shake,shakeO,stoneOut,stoneOutO,strike,strikeO,phase,phaseO;
-        private float raftSide,raftSideO;
+        private float raftSide,raftSideO,pupCare,pupCareO;
         private byte seenBlows;
         private boolean seen;
 
@@ -657,7 +673,13 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
             back=approach(back,wantBack?1:0,.06F);
             land=approach(land,!wet&&!riding?1:0,.1F);
             forage=approach(forage,act==Act.FORAGE?1:0,.08F);
-            groom=approach(groom,act==Act.GROOM?1:0,.08F);
+            // Both renderers read the carrier's clock. A carried pup never starts its own groom.
+            pupCareO=pupCare;
+            boolean tending=act==Act.GROOM&&!o.isNoAi()&&o.hurtTime==0
+                    &&o.getFirstPassenger() instanceof SeaOtter pup&&!pup.isNoAi()
+                    &&pup.isBaby()&&pup.isAlive()&&pup.hurtTime==0&&pup.act()==Act.FLOAT;
+            pupCare=approach(pupCare,tending?1:0,.12F);
+            groom=approach(groom,act==Act.GROOM&&!carrying&&pupCareO==0?1:0,.08F);
             crack=approach(crack,act==Act.CRACK?1:0,.08F);
             eat=approach(eat,act==Act.EAT?1:0,.08F);
             sleep=approach(sleep,act==Act.SLEEP?1:0,.03F);
@@ -671,7 +693,8 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
             if(act==Act.WRAP) wrapping=Math.max(wrapping,o.phase());
             else if(act!=Act.SLEEP) {wrapping=0;wrappingO=0;}
             // Grooming's own phase comes from the server; eased a little so the bout's roll never steps.
-            float want=o.phase();
+            // If a quiet bout ends early, ease out from the current stroke before resetting its clock.
+            float want=pupCare>0&&act==Act.FLOAT?phase:o.phase();
             phase=Math.abs(want-phase)>.3F?want:phase+(want-phase)*.5F;
             byte now=o.blows();
             if(seen&&now!=seenBlows) strike=1;
@@ -683,6 +706,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         public float back(float p) {return Mth.lerp(p,backO,back);}
         public float land(float p) {return Mth.lerp(p,landO,land);}
         public float forage(float p) {return Mth.lerp(p,forageO,forage);}
+        public float pupCare(float p) {return Mth.lerp(p,pupCareO,pupCare);}
         public float groom(float p) {return Mth.lerp(p,groomO,groom);}
         public float crack(float p) {return Mth.lerp(p,crackO,crack);}
         public float eat(float p) {return Mth.lerp(p,eatO,eat);}

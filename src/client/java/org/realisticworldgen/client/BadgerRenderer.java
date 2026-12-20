@@ -61,6 +61,8 @@ public final class BadgerRenderer extends AgeableMobRenderer<Badger,BadgerRender
         var motion=badger.getDeltaMovement();
         fill(state,badger.doing(),badger.displaying(),badger.biting(),badger.burrowed(),badger.trend(),Math.hypot(motion.x,motion.z),
                 badger.phase(),badger.mouthFace(),badger.individual(),badger.isBaby());
+        if(state.state==BadgerRenderState.State.GROOM&&state.mouthFace!=null)
+            state.phase=Math.min(1F,state.phase+partialTicks/Badger.SETT_GROOM_TICKS);
     }
     @Override protected void setupRotations(BadgerRenderState state,PoseStack poseStack,float bodyRot,float scale) {
         super.setupRotations(state,poseStack,digYaw(state.state,state.mouthFace,bodyRot),scale);

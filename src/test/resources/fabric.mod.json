@@ -36,6 +36,7 @@
     "org.realisticworldgen.fabric.fauna.GiraffeBrowseLessonGameTests",
     "org.realisticworldgen.fabric.fauna.ZebraLessonGameTests",
     "org.realisticworldgen.fabric.fauna.WhaleSharkShelterGameTests",
+    "org.realisticworldgen.fabric.HollowInventoryGameTests",
     "org.realisticworldgen.fabric.fauna.SharedStockGameTests"
   ]}
 }

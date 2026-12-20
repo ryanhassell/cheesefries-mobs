@@ -23,6 +23,8 @@ public final class SeaOtterRenderState extends LivingEntityRenderState {
     public float forage;
     /** A bout of grooming, 0 to 1, and how far through the bout it is, 0 to 1 (the server's phase). */
     public float groom,groomPhase;
+    /** A carrier and the pup across its chest share a grooming bout and its phase. */
+    public float pupCare,carePhase;
     /** Cracking a shell on the stone on its chest, 0 to 1; the blow, 1 the moment it lands and falling away; and how many
      *  blows it has struck, so the paws turn the shell between them. */
     public float crack,strike;

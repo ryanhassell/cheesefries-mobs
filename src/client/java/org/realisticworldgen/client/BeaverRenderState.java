@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import org.realisticworldgen.fabric.BeaverMeal;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 
 /** R301, R334. What the beaver model needs of one beaver this frame. */
@@ -20,5 +21,10 @@ public final class BeaverRenderState extends LivingEntityRenderState {
     public float swim;
     /** A number of its own, 0 to 1, that puts its breath and its ears out of step with the rest of the colony. */
     public float individual;
+    /** Both partners count from the same server tick. No wood-working phase is used. */
+    public float meal=-1;
+    public float sharingTime() {
+        return swim==0&&haul<.1F&&slap==0&&BeaverMeal.pose(isBaby,doing)?meal:-1;
+    }
     public boolean piebald;
 }

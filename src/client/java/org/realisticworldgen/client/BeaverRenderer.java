@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.Beaver;
+import org.realisticworldgen.fabric.BeaverMeal;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.RareCoat;
 
@@ -47,6 +48,8 @@ public final class BeaverRenderer extends MobRenderer<Beaver,BeaverRenderState,B
         state.haul=Mth.lerp(partialTicks,entity.haulO,entity.haul);
         state.slap=Mth.lerp(partialTicks,entity.slapO,entity.slap);
         state.swim=entity.isInWater()?1:0;
+        state.meal=entity.mealTime(partialTicks);
+        if(state.sharingTime()>=0)state.bodyRot=Mth.rotLerp(BeaverMeal.reach(state.meal),state.bodyRot,entity.mealYaw());
         state.individual=(entity.getUUID().getMostSignificantBits()>>>40)/(float)(1<<24);
         state.piebald=RareCoat.present(entity.getUUID());
         ItemStackRenderState wood=null;

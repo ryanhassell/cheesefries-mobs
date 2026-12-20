@@ -149,6 +149,7 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
     private static long gcd(long a,long b) {return b==0?a:gcd(b,a%b);}
 
     private static float c(float v) {return Math.clamp(v,0,1);}
+    private static float ease(float v) {float p=c(v);return p*p*(3-2*p);}
     private static final float TAU=Mth.TWO_PI;
 
     /** One dig stroke of one forepaw, 0 at rest to 1 at the held reach: ease out, HOLD, rake back and recover. {@code u} is the paw's own
@@ -195,6 +196,7 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
         float[] footBend=new float[4];
         float lowTail=0;
         float lookScale=1F;
+        boolean atSett=st==BadgerRenderState.State.GROOM&&s.mouthFace!=null;
 
         switch(st) {
             case IDLE -> {
@@ -257,6 +259,31 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
                 snoutPitch=.05F*(sL+sR);
             }
             case GROOM -> {
+                if(atSett) {
+                    // A sniff, three hind-paw scratches, then a shake running
+                    // from head to rump. Blend back into the current idle pose.
+                    float u=c(s.phase);
+                    float envelope=ease(u/.13F)*ease((1-u)/.14F);
+                    float sniff=envelope*ease((.29F-u)/.12F);
+                    float sit=ease((u-.15F)/.12F)*ease((.78F-u)/.12F);
+                    float scratch=.5F-.5F*Mth.cos(3*TAU*c((u-.27F)/.40F));
+                    float shake=ease((u-.70F)/.07F)*ease((.96F-u)/.08F);
+                    float wave=(u-.70F)*TAU*9;
+                    lookScale=1-envelope;
+                    pitch=.012F*breath*(1-envelope)-.075F*sit;
+                    dy=Mth.lerp(envelope,.10F*a*breath,levelHind(pitch));
+                    headPitch+=.04F*breath*(1-envelope)-.34F*sniff+.13F*sit;
+                    headYaw=.30F*glance*(1-envelope)-(.44F+.07F*scratch)*sit+.23F*shake*Mth.sin(wave);
+                    headRoll=.15F*sit+.12F*shake*Mth.sin(wave+.55F);
+                    snoutPitch=.095F*sniff*Mth.sin(17F*TAU*u);
+                    coreYaw=.09F*shake*Mth.sin(wave-.8F);
+                    hipYaw=.06F*shake*Mth.sin(wave-1.5F);
+                    pose[3]=(-.42F-.90F*scratch)*sit;
+                    free[3]=sit;
+                    tailPitch+=.05F*tailDrift-.12F*sit;
+                    tailYaw=.14F*tailDrift+.28F*sit+.21F*shake*Mth.sin(wave-2.4F);
+                    break;
+                }
                 // sat back on the haunches, the head turned to the flank, a hind leg scratching
                 float scratch=Mth.sin(t*.45F+own);
                 pitch=-.20F;dy=levelHind(pitch);
@@ -350,14 +377,25 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
             if(f>0&&b<=0F) {
                 float soleDepth=length*Mth.cos(angle+pitch)+ankle+Math.abs(Mth.sin(angle+pitch))*.6F*a;
                 float hipHeight=(bodyH+dy)-(leg[i].y)*Mth.cos(pitch)*Mth.cos(roll)+leg[i].z*Mth.sin(pitch)-hipX[i]*Mth.sin(roll);
+                if(atSett&&i==3) {
+                    // The rear paw extends 1.5 units either side of its pivot.
+                    // Lift its low corner even on the first, partial stroke.
+                    float depth=length*Mth.cos(angle+pitch)+1.5F*Math.abs(Mth.sin(angle+pitch));
+                    leg[i].y-=Math.max(0F,depth-hipHeight)/Mth.cos(pitch)+.10F*f;
+                    continue;
+                }
                 float under=soleDepth-hipHeight;
                 if(under>0) leg[i].y-=f*under;
             }
         }
 
         // ---- the head, the ears, the snout and the tail ----
-        boolean looks=st==BadgerRenderState.State.IDLE||walks;
+        boolean looks=st==BadgerRenderState.State.IDLE||walks||atSett;
         headPitch+=Math.clamp(s.xRot,-35F,35F)*Mth.DEG_TO_RAD*lookScale*.6F*(looks?1F:.25F);
+        // A low gaze can carry over from foraging. Keep the same ground limit
+        // on both sides of the transition into or out of the sett groom.
+        if((st==BadgerRenderState.State.IDLE||atSett)&&s.xRot>0&&headPitch>.20F)
+            headPitch=Math.min(headPitch,skullPitchFor(cub,.35F,dy,pitch));
         headYaw+=Math.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD*lookScale*(looks?1F:.3F);
         if(cub) head.xScale=head.yScale=head.zScale=CUB_HEAD;
         head.xRot=Math.clamp(headPitch,-HEAD_MAX_PITCH,HEAD_MAX_PITCH);

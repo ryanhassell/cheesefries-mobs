@@ -108,6 +108,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
     public static final int FLEE_MOUTH=24;
     /** Meals before it is sated, and how long it stays so (design 6: 6000 ticks after 12 meals). */
     public static final int MEALS_SATED=12,SATED_TICKS=6000;
+    public static final int SETT_GROOM_TICKS=80;
     /** Looks for prey every this many ticks (GroundForage.LOOK_EVERY is 40), snuffles per meal. */
     public static final int SNUFFLES=3;
     /** The dig at the mouth after emerging, and the dry snuffle dig, in ticks (min, max); the dry dig's wait between two. */
@@ -165,10 +166,16 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
     public static final class Appetite {
         private int meals;
         private long satedUntil=Long.MIN_VALUE;
+        private boolean returnDue;
         public void meal(long now) {
-            if(++meals>=MEALS_SATED) {meals=0;satedUntil=now+SATED_TICKS;}
+            if(++meals>=MEALS_SATED) {meals=0;satedUntil=now+SATED_TICKS;returnDue=true;}
         }
         public boolean sated(long now) {return now<satedUntil;}
+        boolean takeReturn(long now) {
+            if(!returnDue||!sated(now))return false;
+            returnDue=false;
+            return true;
+        }
         public int meals() {return meals;}
     }
     /** The bite state of one engagement: the tell, the gap and the count. Pure on the clock. */
@@ -465,11 +472,10 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
 
     // ---------------------------------------------------------------- snuffle: worms and snails, the dry dig, the dig at the mouth
 
-    /** The night's work on the ground. Modes, in order: the dig at the mouth it has just come out of; a worm or snail sprite it can take
-     *  (one look every {@link GroundForage#LOOK_EVERY} ticks in one box; the prey claimed so two badgers never go for one); a dry dig
-     *  at a claimed {@code ROOT} cell. Nothing is written to any block: the dirt is particles only. */
+    /** Dig on emergence, forage for worms and snails or dig for show. Once
+     * full, try one trip back to groom beside a mouth of the clan's sett. */
     public final class SnuffleGoal extends Goal {
-        enum Mode {NONE,MOUTH,WORM,DRY}
+        enum Mode {NONE,MOUTH,WORM,DRY,RETURN}
         private Mode mode=Mode.NONE;
         private final GroundForage<Entity> forage=new GroundForage<>(SNUFFLES);
         private CosmeticDig dig,voicedDig;
@@ -479,6 +485,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         private int repath;
         private BlockPos cell,floor;
         private Spots.Approach approach;
+        private BadgerSettVisit visit;
         private long nextLook,nextDry;
         private int trip;
         public SnuffleGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
@@ -493,7 +500,14 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             if(level().isClientSide()||!free()) return false;
             long now=level().getGameTime();
             if(digPending) {startMouthDig();return true;}
-            if(appetite.sated(now)) return false;
+            if(appetite.sated(now)) {
+                if(!onGround()||!appetite.takeReturn(now)||!canRelax())return false;
+                visit=BadgerSettVisit.choose(sett(),ground(),position(),Spots.Claims.of(level()),getUUID(),now);
+                if(visit==null)return false;
+                approach=Spots.approach(Badger.this,visit.target,.78);
+                mode=Mode.RETURN;
+                return true;
+            }
             if(now>=nextLook) {
                 nextLook=now+GroundForage.LOOK_EVERY+random.nextInt(8);
                 if(forage.mayLook(now,level().getNearestPlayer(Badger.this,GroundForage.SHY)!=null)&&startWorm(now)) return true;
@@ -536,8 +550,13 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             mode=Mode.DRY;trip=0;dig=null;
             return true;
         }
+        private boolean canRelax() {
+            return !isInLove()&&!isLeashed()&&!isVehicle()&&!isOnFire()&&!isInLava()&&hurtTime==0&&!biting()
+                    &&BadgerSettVisit.calm(mind().fear(),mind().need())&&level().getGameTime()>=playUntil;
+        }
         @Override public boolean canContinueToUse() {
-            return mode!=Mode.NONE&&free()&&(mode!=Mode.WORM||prey!=null)&&trip<400;
+            return mode!=Mode.NONE&&free()&&(mode!=Mode.WORM||prey!=null)&&trip<400
+                    &&(mode!=Mode.RETURN||canRelax()&&appetite.sated(level().getGameTime()));
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void tick() {
@@ -546,6 +565,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             long now=level().getGameTime();
             switch(mode) {
                 case MOUTH -> digTick();
+                case RETURN -> visitTick(now);
                 case DRY -> {
                     // A dry dig only feeds the animal while it still holds a reachable patch of earth.
                     if(!level().hasChunkAt(cell)||!level().getBlockState(cell).isAir()
@@ -563,6 +583,23 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
                 }
                 case WORM -> wormTick(now);
                 default -> {}
+            }
+        }
+        private void visitTick(long now) {
+            if(!visit.keep(sett(),ground(),Spots.Claims.of(level()),getUUID(),now)) {
+                mode=Mode.NONE;
+                return;
+            }
+            boolean still=onGround()&&getDeltaMovement().horizontalDistanceSqr()<.02*.02;
+            switch(visit.advance(approach.tick(),position(),still)) {
+                case WALK -> {}
+                case END -> mode=Mode.NONE;
+                case GROOM -> {
+                    getNavigation().stop();
+                    entityData.set(FACE,(byte)visit.mouth.face().get3DDataValue());
+                    setDoing(MobBehaviour.Doing.GROOM);
+                    setDoingPhase(visit.phase());
+                }
             }
         }
         private void digTick() {
@@ -610,6 +647,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             setDoing(MobBehaviour.Doing.IDLE);setDoingPhase(0);
             entityData.set(FACE,(byte)NO_FACE);
             var claims=Spots.Claims.of(level());
+            if(visit!=null) {visit.release(claims,getUUID());visit=null;}
             if(cell!=null) {claims.release(cell,LooseSpots.ROOT,getUUID());claims.release(cell,LooseSpots.PREY,getUUID());cell=null;}
             if(forage.busy()) forage.abandon(level().getGameTime(),false);
         }

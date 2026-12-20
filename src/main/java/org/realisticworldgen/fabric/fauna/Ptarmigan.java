@@ -36,6 +36,7 @@ import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.Minds;
+import org.realisticworldgen.fabric.mob.WildlifeGround;
 import org.realisticworldgen.fabric.season.FaunaClimate;
 import org.realisticworldgen.fabric.season.SeasonRules;
 import org.realisticworldgen.fabric.season.Seasons;
@@ -250,7 +251,8 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     /** The ground it walks on: soil, snow, moss, gravel, stone. */
     public static boolean ground(LevelReader level,BlockPos cell) {
         var state=level.getBlockState(cell);
-        return state.is(BlockTags.DIRT)||state.is(Blocks.SNOW_BLOCK)||state.is(Blocks.GRAVEL)||state.is(Blocks.COBBLESTONE)
+        return WildlifeGround.dirtOrGrass(state)||state.is(BlockTags.MOSS_BLOCKS)
+                ||state.is(Blocks.SNOW_BLOCK)||state.is(Blocks.GRAVEL)||state.is(Blocks.COBBLESTONE)
                 ||state.is(BlockTags.BASE_STONE_OVERWORLD)||state.is(Blocks.SAND);
     }
     /** A browse: the head down and up, over the pause. */

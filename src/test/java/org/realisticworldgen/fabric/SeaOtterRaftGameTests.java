@@ -227,6 +227,50 @@ public class SeaOtterRaftGameTests {
     }
 
     @GameTest
+    public void groomingFollowsThePupAndYieldsToDanger(GameTestHelper helper) {
+        var at=helper.absolutePos(new BlockPos(3,82,3));
+        helper.assertTrue(helper.getLevel().hasChunksAt(at.offset(-5,0,-4),at.offset(5,1,4)),"loaded pool");
+        try(var pool=new Pool(helper,82)) {
+            var adult=pool.add(0,0);
+            var pup=pool.add(1,0);
+            pup.setBaby(true);
+            pup.setParent(adult.getUUID());
+            var groom=adult.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(GroomGoal.class::isInstance).findFirst().orElseThrow();
+            // Start the actual goal directly to skip only its random idle roll.
+            groom.start();
+            helper.assertTrue(groom.canContinueToUse(),"solo grooming");
+            helper.assertTrue(pup.startRiding(adult,true,false),"pup aboard");
+            helper.assertFalse(groom.canContinueToUse(),"no roll with a new rider");
+            groom.stop();
+            groom.start();
+            for(int i=0;i<40;i++) {
+                helper.assertTrue(groom.canContinueToUse()&&pup.getVehicle()==adult,"still tending the same pup");
+                groom.tick();
+            }
+            helper.assertTrue(adult.act()==SeaOtter.Act.GROOM&&adult.phase()>.25F
+                    &&pup.act()==SeaOtter.Act.FLOAT,"one shared grooming clock");
+            adult.hunger(0);
+            helper.assertFalse(groom.canContinueToUse(),"foraging takes priority");
+            groom.stop();
+            adult.fed();
+            groom.start();
+            helper.assertTrue(groom.canContinueToUse(),"ready after feeding");
+            pup.stopRiding();
+            helper.assertFalse(groom.canContinueToUse(),"no stroke after separation");
+            groom.stop();
+            helper.assertTrue(pup.startRiding(adult,true,false),"riding again");
+            groom.start();
+            helper.assertTrue(groom.canContinueToUse(),"resumed with pup");
+            helper.assertTrue(pup.hurtServer(pool.level,pup.damageSources().generic(),1),"pup hurt");
+            helper.assertFalse(groom.canContinueToUse(),"pup danger interrupts grooming");
+            groom.stop();
+            helper.assertTrue(adult.act()==SeaOtter.Act.FLOAT&&adult.phase()==0,"gesture cleared");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void actualDamageAndHungerBreakContact(GameTestHelper helper) {
         try(var pool=new Pool(helper,135)) {
             var a=pool.add(0,-1);
