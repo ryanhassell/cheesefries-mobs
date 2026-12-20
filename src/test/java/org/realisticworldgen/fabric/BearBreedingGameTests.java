@@ -63,6 +63,37 @@ public class BearBreedingGameTests {
     }
 
     @GameTest
+    public void aNewWallSeparatesCourtingBears(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(CENTER.south())));
+        for(var type:SPECIES) {
+            var first=bear(helper,type,-1);
+            var second=bear(helper,type,1);
+            for(var parent:List.of(first,second)) {
+                helper.assertTrue(level.addFreshEntity(parent),"parent added");
+                parent.tame(owner);
+                helper.assertTrue(feed(parent,owner,Items.SALMON),"feed parent");
+            }
+            var goal=first.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(BreedGoal.class::isInstance).findFirst().orElseThrow();
+            helper.assertTrue(goal.canUse(),"clear path at start");
+            goal.start();
+            goal.tick();
+            for(int y=0;y<3;y++) helper.setBlock(CENTER.above(y),Blocks.STONE);
+            helper.assertFalse(first.hasLineOfSight(second),"stone separates the pair");
+            for(int i=0;i<60&&goal.canContinueToUse();i++) goal.tick();
+            goal.stop();
+            helper.assertTrue(first.isInLove()&&second.isInLove()
+                    &&level.getEntitiesOfClass(BrownBear.class,first.getBoundingBox().inflate(3),BrownBear::isBaby).isEmpty(),
+                    "no cub or cooldown through a wall");
+            for(int y=0;y<3;y++) helper.setBlock(CENTER.above(y),Blocks.AIR);
+            first.discard();second.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void breedingGoalProducesOneOwnedCubAndBothParentsRest(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);

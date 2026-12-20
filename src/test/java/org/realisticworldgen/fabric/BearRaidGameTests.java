@@ -29,6 +29,22 @@ public class BearRaidGameTests {
     private static final int OPEN=RaidNestGoal.PASSES*RaidNestGoal.PASS_TICKS;
 
     @GameTest
+    public void aStingDoesNotEraseAnUnrelatedThreat(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(4,3,3));
+        var bear=hungry(level,at,BrownBearContent.BROWN_BEAR);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(bear.position().add(2,0,0));
+        var bee=EntityTypes.BEE.create(level,EntitySpawnReason.COMMAND);
+        bee.snapTo(bear.position().add(.5,0,0));
+        helper.assertTrue(bear.hurtServer(level,player.damageSources().playerAttack(player),1)
+                &&bear.getTarget()==player&&bear.angry(),"bear defending against player");
+        helper.assertTrue(bear.hurtServer(level,bee.damageSources().sting(bee),2),"bee stung");
+        helper.assertTrue(bear.getTarget()==player&&bear.angry(),"sting preserves original threat");
+        helper.succeed();
+    }
+
+    @GameTest
     public void wildAiCompletesRaidThroughASting(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(4,3,3));
