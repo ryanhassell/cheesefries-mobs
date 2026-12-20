@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -248,7 +249,12 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
 
     /** WATCH: once per scan, look in the box below for a fish that fits; or, with no perch in reach, go and hover over the water. */
     private void idle(ServerLevel server) {
-        if(tickCount<nextScan||flight().flying()||!onGround()||carryingFood()||super.nestBusy()||isInWater()) return;
+        // The catch is saved but the flight and beating timers are transient.
+        if(carryingFood()) {
+            if(!super.nestBusy()) {fish=Fish.RETURN;fishTicks=0;}
+            return;
+        }
+        if(tickCount<nextScan||flight().flying()||!onGround()||super.nestBusy()||isInWater()) return;
         nextScan=tickCount+PlungeRules.SCAN_EVERY;
         if(!day(server)||!PlungeRules.fishes(belly,feedingYoung())) return;
         var box=PlungeRules.scanBox(position());
@@ -468,26 +474,30 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
 
     // ---------------------------------------------------------------- the burrow
 
-    private BlockPos burrow() {
+    private Direction burrowFacing() {
         var nest=nest();
-        return nest!=null&&level().getBlockState(nest).getBlock() instanceof BirdBurrowBlock?nest:null;
+        if(nest==null||!level().hasChunkAt(nest)) return null;
+        var state=level().getBlockState(nest);
+        if(!(state.getBlock() instanceof BirdBurrowBlock)
+                ||state.getValue(BirdBurrowBlock.SPECIES)!=BirdEggs.Species.KINGFISHER) return null;
+        var facing=state.getValue(BirdBurrowBlock.FACING);
+        return facing.getAxis().isHorizontal()?facing:null;
     }
     /** SITTING IS BEING IN THE BURROW: invisible, no collision, silent but for its calls; out at the mouth between stays. */
     @Override public void setSitting(boolean down) {
         super.setSitting(down);
         if(level().isClientSide()) return;
-        if(down&&!inBurrow()&&outLeft<=0&&burrow()!=null) enterBurrow();
+        if(down&&!inBurrow()&&outLeft<=0) enterBurrow();
         else if(!down&&inBurrow()) leaveBurrow(false);
     }
     private void enterBurrow() {
-        var nest=burrow();
-        if(nest==null) return;
-        var mouth=nest.relative(level().getBlockState(nest).getValue(BirdBurrowBlock.FACING));
+        var facing=burrowFacing();
+        if(facing==null) return;
+        var mouth=nest().relative(facing);
         flight().stop();
         endHover();
         entityData.set(IN_BURROW,true);
         setInvisible(true);
-        setNoGravity(true);
         noPhysics=true;
         setDeltaMovement(Vec3.ZERO);
         setPos(mouth.getX()+.5,mouth.getY(),mouth.getZ()+.5);
@@ -499,17 +509,16 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
         setInvisible(false);
         noPhysics=false;
         // Out at the mouth between stays it hangs in the air there (the mouth is over a drop to the water); sent out for good it falls.
-        setNoGravity(stayOut);
         outLeft=stayOut?PlungeRules.burrowOut(random):0;
     }
     private void burrowTick() {
         if(outLeft>0) {
             setDeltaMovement(Vec3.ZERO);
-            if(--outLeft==0&&!sitting()) setNoGravity(false);
+            outLeft--;
             return;
         }
         setDeltaMovement(Vec3.ZERO);
-        if(burrow()==null||!sitting()) {leaveBurrow(false);return;}
+        if(!sitting()||burrowFacing()==null) {leaveBurrow(false);return;}
         if(--stayLeft<=0) leaveBurrow(true);
     }
     @Override public boolean isPickable() {return !inBurrow()&&super.isPickable();}
@@ -559,7 +568,8 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
         @Override public void tick() {getNavigation().stop();}
         @Override public void stop() {pin=null;setBeg(false);setCrouch(false);crouchTicks=0;}
     }
-    @Override protected double getDefaultGravity() {return pin!=null||inBurrow()?0:super.getDefaultGravity();}
+    // Vanilla saves NoGravity, but the burrow stay and the pause at its mouth end on unload.
+    @Override protected double getDefaultGravity() {return pin!=null||inBurrow()||outLeft>0?0:super.getDefaultGravity();}
     @Override public void travel(Vec3 input) {
         if(pin!=null||inBurrow()) return;
         super.travel(input);
@@ -629,10 +639,12 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
 
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+        if(carryingFood()) output.putFloat("CatchWorth",lastWorth);
         life.save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        lastWorth=input.getFloatOr("CatchWorth",.2F);
         life.load(input);
         entityData.set(MALE,life.male());
     }

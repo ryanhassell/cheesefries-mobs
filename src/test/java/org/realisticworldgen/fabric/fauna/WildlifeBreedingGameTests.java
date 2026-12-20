@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -27,12 +28,137 @@ import org.realisticworldgen.fabric.HeronContent;
 import org.realisticworldgen.fabric.SeaOtterContent;
 import org.realisticworldgen.fabric.SeaShellsBlock;
 import org.realisticworldgen.fabric.ShoreLife;
+import org.realisticworldgen.fabric.bird.BirdBurrowBlock;
+import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.TreeSet;
 
 public class WildlifeBreedingGameTests {
+    private static PerchBird reloadBird(GameTestHelper helper,PerchBird bird) {
+        var level=helper.getLevel();
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(bird.save(out),"bird saved");
+        var input=TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult());
+        var copy=EntityType.loadEntityRecursive(input,level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
+        helper.assertTrue(copy instanceof PerchBird&&copy.getUUID().equals(bird.getUUID()),"same bird restored");
+        return (PerchBird)copy;
+    }
+
+    private static void checkBurrowReload(GameTestHelper helper,PerchBird bird,BirdEggs.Species species,Direction facing) {
+        var level=helper.getLevel();
+        var nest=helper.absolutePos(new BlockPos(3,3,3));
+        var burrow=BuiltInRegistries.BLOCK.stream().filter(BirdBurrowBlock.class::isInstance).findFirst().orElseThrow();
+        level.setBlockAndUpdate(nest,burrow.defaultBlockState().setValue(BirdBurrowBlock.SPECIES,species)
+                .setValue(BirdBurrowBlock.FACING,facing));
+        bird.snapTo(Vec3.atBottomCenterOf(nest.relative(facing)));
+        bird.setNest(nest);
+        bird.setSitting(true);
+        helper.assertTrue(bird.getGravity()==0&&bird.isInvisible()&&bird.noPhysics,"bird went inside");
+        level.setBlockAndUpdate(nest,Blocks.AIR.defaultBlockState());
+        var copy=reloadBird(helper,bird);
+        copy.getGoalSelector().removeAllGoals(goal->true);
+        copy.aiStep();
+        helper.assertTrue(copy.getGravity()>0&&!copy.isInvisible()&&!copy.noPhysics,"reloaded bird falls outside missing burrow");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void kingfisherRegainsGravityAfterBurrowReload(GameTestHelper helper) {
+        checkBurrowReload(helper,FaunaTwoContent.KINGFISHER.create(helper.getLevel(),EntitySpawnReason.NATURAL),
+                BirdEggs.Species.KINGFISHER,Direction.EAST);
+    }
+
+    @GameTest
+    public void owlRegainsGravityAfterBurrowReload(GameTestHelper helper) {
+        checkBurrowReload(helper,FaunaTwoContent.BURROWING_OWL.create(helper.getLevel(),EntitySpawnReason.NATURAL),
+                BirdEggs.Species.BURROWING_OWL,Direction.UP);
+    }
+
+    @GameTest
+    public void kingfisherLeavesAnOwlBurrow(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var nest=helper.absolutePos(new BlockPos(3,3,3));
+        var burrow=BuiltInRegistries.BLOCK.stream().filter(BirdBurrowBlock.class::isInstance).findFirst().orElseThrow();
+        level.setBlockAndUpdate(nest,burrow.defaultBlockState().setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.KINGFISHER)
+                .setValue(BirdBurrowBlock.FACING,Direction.EAST));
+        var bird=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.NATURAL);
+        bird.getGoalSelector().removeAllGoals(goal->true);
+        bird.setNest(nest);
+        bird.setSitting(true);
+        helper.assertTrue(bird.inBurrow(),"inside the bank burrow");
+        level.setBlockAndUpdate(nest,burrow.defaultBlockState().setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.BURROWING_OWL)
+                .setValue(BirdBurrowBlock.FACING,Direction.UP));
+        bird.aiStep();
+        bird.setSitting(true);
+        helper.assertTrue(!bird.inBurrow()&&!bird.isInvisible()&&!bird.noPhysics,"owl burrow cannot hide a kingfisher");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void reloadedOwlClearsAnUndeliverableCatch(GameTestHelper helper) {
+        var bird=FaunaTwoContent.BURROWING_OWL.create(helper.getLevel(),EntitySpawnReason.NATURAL);
+        bird.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3))));
+        bird.setCarrying(true);
+        var copy=reloadBird(helper,bird);
+        helper.assertTrue(copy.carryingFood(),"catch restored");
+        copy.getGoalSelector().removeAllGoals(goal->true);
+        copy.aiStep();
+        helper.assertFalse(copy.carryingFood(),"owl no longer waiting on an absent brood");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void reloadedKingfisherFinishesItsCatch(GameTestHelper helper) {
+        var bird=FaunaTwoContent.KINGFISHER.create(helper.getLevel(),EntitySpawnReason.NATURAL);
+        bird.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3))));
+        bird.setCarrying(true);
+        var copy=(Kingfisher)reloadBird(helper,bird);
+        helper.assertTrue(copy.carrying(),"catch restored");
+        copy.getGoalSelector().removeAllGoals(goal->true);
+        for(int i=0;i<=PlungeRules.BEAT_SWING_TICKS*PlungeRules.BEAT_SWINGS+2;i++) {copy.tickCount++;copy.aiStep();}
+        helper.assertFalse(copy.carrying(),"bird swallowed its own catch");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void owlRechecksPreyDuringItsDrop(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        level.setBlockAndUpdate(at.below(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(at.below().east(),Blocks.STONE.defaultBlockState());
+        for(boolean leaving:new boolean[]{false,true}) {
+            var bird=FaunaTwoContent.BURROWING_OWL.create(level,EntitySpawnReason.NATURAL);
+            bird.snapTo(Vec3.atBottomCenterOf(at));
+            bird.setOnGround(true);
+            bird.getGoalSelector().removeAllGoals(goal->true);
+            bird.relieved();
+            bird.tickCount=HoverDropRules.SCAN_EVERY;
+            var worm=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.NATURAL);
+            worm.snapTo(Vec3.atBottomCenterOf(at.east()));
+            helper.assertTrue(level.addFreshEntity(worm),"worm in reach");
+            try {
+                for(int i=0;i<5&&bird.hoverPoint()==null;i++) {
+                    bird.tickCount++;bird.aiStep();bird.flight().stop();
+                }
+                helper.assertTrue(bird.hoverPoint()!=null,"owl hovering over a worm");
+                for(int i=0;i<=HoverDropRules.HOVER_HOLD_MOST&&bird.hoverPoint()!=null;i++) {
+                    bird.tickCount++;bird.aiStep();
+                }
+                helper.assertTrue(bird.hoverPoint()==null&&worm.isAlive(),"drop started");
+                if(leaving)worm.leave();
+                for(int i=0;i<HoverDropRules.DROP_MOST;i++) {bird.tickCount++;bird.aiStep();}
+                if(leaving)helper.assertTrue(worm.isAlive(),"owl spares a worm that started leaving");
+                else helper.assertTrue(worm.isRemoved(),"owl caught the available worm");
+            } finally {
+                Spots.Claims.of(level).release(at.east(),HoverDropRules.CLAIM_PREY,bird.getUUID());
+                if(!worm.isRemoved())worm.discard();
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void gliderGivesUpAfterRejectedBoarding(GameTestHelper helper) {
         var level=helper.getLevel();

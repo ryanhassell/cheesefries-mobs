@@ -83,17 +83,35 @@ rejected ride ends the attempt and uses the existing cooldown. Stopping can
 only dismount the glider from that owner. Both tests failed before the fix.
 Actual player shoulder rides remain unavailable under that vanilla restriction.
 
+## Kingfishers and burrowing owls
+
+Both birds set Minecraft's persistent `NoGravity` flag while inside a burrow.
+The burrow stay itself ends at unload. The reload tests removed the nest and
+found that the birds still floated after a save and load. Gravity now depends
+on the current burrow stay, including a kingfisher's pause at the entrance.
+This prevents new bad saves. An explicit `NoGravity` value in older data
+has no record of who set it and is left alone.
+
+The two birds also saved food in their bills but lost the activity that would
+finish the meal. With no active nest to feed, the kingfisher now resumes the
+return and beating sequence and the owl eats its catch. Both save the food
+value with the catch. Previously saved meals use each bird's original default.
+
+Two more tests changed the target during an activity. Replacing a bank nest
+with a ground burrow left the kingfisher hidden. It now checks species and
+orientation. An owl took a worm that had already started retreating during
+its drop. It now checks eligibility again on impact. A worm still available
+at impact is eaten as usual.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
 selected goal, passenger, block, and save paths. Runtime checks used a disposable
 Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
-Tests are in the existing `WildlifeBreedingGameTests` class. The three ant and
-crab tests, three heron interruption tests, snow leopard test and fox test
+Tests are in the existing `WildlifeBreedingGameTests` class. Seventeen cases
 failed before their respective fixes. The isolated run with recompiled animals
-passed all 14 checks including the kingfisher and glider cases, the heron
-reload control, the existing
-`showersBringCollectibleWorms` test and Fabric's built-in check.
+passed all 20 checks including those cases, the heron reload control, the
+existing `showersBringCollectibleWorms` test and Fabric's built-in check.
 Other suites were outside this run.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and

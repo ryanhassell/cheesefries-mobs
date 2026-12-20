@@ -220,7 +220,12 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     // ---------------------------------------------------------------- idle: look for prey, or go back to the mound
 
     private void idle(ServerLevel server) {
-        if(tickCount<nextThink||flying()||!onGround()||carryingFood()||super.nestBusy()||isInWater()) return;
+        // A saved catch outlives the brood goal. Keep it for the young only while the nest needs it.
+        if(carryingFood()) {
+            if(!super.nestBusy()) {gaveFood();swallow();}
+            return;
+        }
+        if(tickCount<nextThink||flying()||!onGround()||super.nestBusy()||isInWater()) return;
         nextThink=tickCount+HoverDropRules.SCAN_EVERY;
         if(!HoverDropRules.active(server.getDefaultClockTime())) return;
         if(HoverDropRules.hunts(belly,feedingYoung())&&huntScan(server)) return;
@@ -234,7 +239,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     /** Whether a thing is prey it may take now: listed for it, fits the mouth, edible, not a kept animal, and it agrees. A lizard is
      *  prey with its tail whole (the strike sheds it); the tag decides who may hunt it. */
     private boolean preyOk(Entity e) {
-        if(e==this||e instanceof Player||!e.isAlive()||e.isPassenger()||e.isInWater()) return false;
+        if(e==this||e instanceof Player||!e.isAlive()||e.level()!=level()||e.isPassenger()||e.isInWater()) return false;
         String h=FoodWeb.id(this),p=FoodWeb.id(e);
         if(!FoodWeb.allowsFor(h,e)) return false;
         if(e instanceof Lizard) return FaunaTags.eats(FoodWeb.LIZARD,this);
@@ -271,7 +276,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     private Vec3 holdPoint() {return prey.position().add(holdOffset);}
 
     private boolean preyGone() {
-        return prey==null||!prey.isAlive()||!preyOk(prey);
+        return prey==null||!preyOk(prey);
     }
 
     private void go(ServerLevel server) {
@@ -299,7 +304,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         faceTo(landing);
         setDropSynced(Math.max(1,Math.round(HoverDropRules.dropAt(taskTicks,dropFor)*100)));
         if(taskTicks<dropFor) return;
-        boolean reach=prey!=null&&prey.isAlive()&&HoverDropRules.inReach(prey.position(),landing);
+        boolean reach=!preyGone()&&HoverDropRules.inReach(prey.position(),landing);
         if(reach) take(server,prey);
         releasePrey(server);
         setDropSynced(0);
@@ -332,10 +337,11 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         else food.discard();
         // With young in the burrow the meal goes to them; else it is swallowed on the spot.
         if(brooding()) setCarrying(true);
-        else {
-            belly=HoverDropRules.ate(belly,lastWorth);
-            playSound(SoundEvents.GENERIC_EAT.value(),.3F,1.5F);
-        }
+        else swallow();
+    }
+    private void swallow() {
+        belly=HoverDropRules.ate(belly,lastWorth);
+        playSound(SoundEvents.GENERIC_EAT.value(),.3F,1.5F);
     }
 
     private void returning(ServerLevel server) {
@@ -501,7 +507,6 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         ducking=duck;
         entityData.set(IN_BURROW,true);
         setInvisible(true);
-        setNoGravity(true);
         noPhysics=true;
         setDeltaMovement(Vec3.ZERO);
         setPos(b.getX()+.5,b.getY()+1.0,b.getZ()+.5);
@@ -512,7 +517,6 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         entityData.set(IN_BURROW,false);
         setInvisible(false);
         noPhysics=false;
-        setNoGravity(false);
         ducking=false;
         outLeft=stayOut?HoverDropRules.burrowOut(random):0;
         if(stayOut) guardAfter=tickCount+300+random.nextInt(300);
@@ -524,6 +528,8 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         // A ducking owl stays while the person is still there, then comes out; a sitter stays until it is relieved.
         if(--stayLeft<=0&&(ducking||tickCount%2==0)) leaveBurrow(true);
     }
+    // The burrow stay ends on unload. Do not set vanilla's persistent NoGravity flag.
+    @Override protected double getDefaultGravity() {return inBurrow()?0:super.getDefaultGravity();}
     @Override public boolean isPickable() {return !inBurrow()&&super.isPickable();}
     @Override public boolean isPushable() {return !inBurrow()&&super.isPushable();}
     @Override public boolean isInWall() {return !inBurrow()&&super.isInWall();}
@@ -598,10 +604,12 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
 
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+        if(carryingFood()) output.putFloat("CatchWorth",lastWorth);
         life.save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        lastWorth=input.getFloatOr("CatchWorth",.1F);
         life.load(input);
     }
 }
