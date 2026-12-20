@@ -1,7 +1,9 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -9,11 +11,66 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
 /** Exercise the live meat index in the isolated GameTest level, outside the normal planet generator. */
 public final class ScavengeChecks {
     private ScavengeChecks() {}
+
+    public static void interrupted(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var rules=level.getGameRules();
+        var previous=rules.get(GameRules.MOB_GRIEFING);
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
+        var wolf=EntityTypes.WOLF.create(level,EntitySpawnReason.NATURAL);
+        wolf.snapTo(at);
+        var food=new ItemEntity(level,at.x,at.y,at.z,new ItemStack(Items.BEEF,2));
+        var next=new ItemEntity(level,at.x,at.y,at.z,new ItemStack(Items.CHICKEN));
+        var eat=new ScavengeGoal(wolf,1,10,true,()->!wolf.isTame(),null);
+        helper.assertTrue(level.addFreshEntity(food),"beef on ground");
+        Meat.track(level,food);
+        try {
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            helper.assertTrue(eat.canUse(),"beef available");
+            eat.start();
+            for(int i=1;i<ScavengeGoal.PICK_UP;i++)eat.tick();
+            switch(change) {
+                case "rule"->rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+                case "name"->food.getItem().set(DataComponents.CUSTOM_NAME,Component.literal("Lunch"));
+                case "owner"->{
+                    var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+                    owner.snapTo(at);
+                    food.setThrower(owner);
+                }
+                case "next"->{
+                    food.discard();
+                    helper.assertTrue(level.addFreshEntity(next),"next drop present");
+                    Meat.track(level,next);
+                }
+                case "eat"->{}
+                default->throw new IllegalArgumentException(change);
+            }
+            eat.tick();
+            if(change.equals("next")) {
+                helper.assertTrue(next.isAlive()&&!eat.carrying(),"different item needs its own pickup");
+                for(int i=1;i<ScavengeGoal.PICK_UP;i++)eat.tick();
+                helper.assertTrue(next.isRemoved()&&eat.carrying(),"replacement taken after full stoop");
+            } else if(change.equals("eat")) {
+                helper.assertTrue(eat.carrying()&&food.getItem().getCount()==1,"one bite taken");
+                rules.set(GameRules.MOB_GRIEFING,false,level.getServer());
+                for(int i=0;i<Meat.EAT_TICKS+ScavengeGoal.PICK_UP;i++)eat.tick();
+                helper.assertTrue(wolf.getMainHandItem().isEmpty()&&food.isAlive()&&food.getItem().getCount()==1,
+                        "finish held bite and leave second portion alone");
+            } else helper.assertTrue(!eat.carrying()&&food.isAlive()&&food.getItem().getCount()==2,
+                    "protected stack left intact");
+        } finally {
+            rules.set(GameRules.MOB_GRIEFING,previous,level.getServer());
+            eat.stop();
+            for(var item:java.util.List.of(food,next)) {Meat.untrack(level,item);item.discard();}
+        }
+        helper.succeed();
+    }
 
     public static void meal(GameTestHelper helper,String change) {
         var level=helper.getLevel();

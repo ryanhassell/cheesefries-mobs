@@ -301,6 +301,25 @@ An empty nest still needs a mate for the first egg.
 Six of the nine new cases failed before the changes. The combined
 isolated run passed all 31 checks, including Fabric's built-in check.
 
+## Interrupted ground feeding
+
+On 26.3 vanilla mob pickup checks `MOB_GRIEFING`. A wolf could still
+collect beef when the rule changed during its stoop. It also took a
+replacement chicken on the very tick the beef disappeared. Shared
+ground pickup now rechecks the rule, pickup delay, name and nearby
+thrower. A replacement item requires a fresh stoop. A wolf may finish
+its current mouthful after a rule change. A wolverine leaves a newly
+named meal in its hand.
+
+Bearded vultures apply the same protections to bones both at pickup
+and on impact. A bone claimed by a nearby player during the fall used
+to turn into bone meal and heal the bird.
+
+Eight checks failed before these changes. All 12 passed after the fix,
+including Fabric's built-in check. The isolated runner calls each
+public scenario in `InterruptedWildlifeChecks` through a temporary
+GameTest class. Each rule change is restored in a finally block.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
