@@ -21,6 +21,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.Meat;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
 import org.realisticworldgen.fabric.mob.ScavengeChecks;
@@ -136,6 +137,133 @@ public final class InterruptedWildlifeChecks {
             helper.assertTrue(first.getControllingPassenger()==null&&pup.getNavigation()!=first.getNavigation(),
                     "passenger cannot take over the parent's path");
             goal.stop();
+        }
+        helper.succeed();
+    }
+
+    private static FollowMotherGoal followGoal(AgeableMob child) {
+        return child.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(FollowMotherGoal.class::isInstance).map(FollowMotherGoal.class::cast).findFirst().orElseThrow();
+    }
+
+    public static void kittenResolvesUpdatedMother(GameTestHelper helper) {kitten(helper,true);}
+    public static void kittenIgnoresOwnId(GameTestHelper helper) {kitten(helper,false);}
+
+    private static void kitten(GameTestHelper helper,boolean change) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var young=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        var adult=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        var near=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        young.snapTo(at);
+        young.setAge(-500);
+        adult.snapTo(at.add(8,0,0));
+        near.snapTo(at.add(1,0,0));
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(young.save(out),"kitten saved");
+        var data=out.buildResult();
+        data.putString("Mother",(change?adult:young).getUUID().toString());
+        young.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        var follow=followGoal(young);
+        try {
+            helper.assertTrue(level.addFreshEntity(young)&&level.addFreshEntity(adult),"family in level");
+            helper.assertTrue(follow.canUse(),"kitten found a grown lynx");
+            if(change) {
+                follow.start();
+                follow.stop();
+                helper.assertTrue(level.addFreshEntity(near),"new mother nearby");
+                data.putString("Mother",near.getUUID().toString());
+                young.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+                for(int n=0;n<4;n++)helper.assertFalse(follow.canUse(),"kitten already with the newly loaded mother");
+            }
+        } finally {
+            young.discard();
+            adult.discard();
+            near.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void joeyFollowsAdultAfterReload(GameTestHelper helper) {joey(helper,"self");}
+    public static void joeyFindsMotherAfterReload(GameTestHelper helper) {joey(helper,"male");}
+    public static void orphanedJoeyFindsPouch(GameTestHelper helper) {joey(helper,"gone");}
+    public static void joeyWaitsForOwnMother(GameTestHelper helper) {joey(helper,"busy");}
+    public static void joeyBoardsDuringAlarm(GameTestHelper helper) {joey(helper,"normal");}
+
+    private static void joey(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var baby=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var adult=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var old=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var sibling=KangarooContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        for(var k:java.util.List.of(baby,adult,old,sibling))k.snapTo(at);
+        baby.setAge(-500);
+        sibling.setAge(-500);
+        boolean follow=change.equals("self")||change.equals("male");
+        old.setMale(follow);
+        if(follow)adult.snapTo(at.add(7,0,0));
+        baby.setParent(switch(change) {
+            case "self"->baby.getUUID();
+            case "normal"->adult.getUUID();
+            default->old.getUUID();
+        });
+        var young=(Kangaroo)reload(helper,baby);
+        try {
+            helper.assertTrue(level.addFreshEntity(young)&&level.addFreshEntity(adult)&&level.addFreshEntity(old),"group loaded");
+            if(follow) {
+                young.tickCount=Math.floorMod(-young.getId(),20);
+                helper.assertTrue(followGoal(young).canUse()&&adult.getUUID().equals(young.parent()),"follow adult female");
+            } else {
+                if(change.equals("gone"))old.discard();
+                if(change.equals("busy"))helper.assertTrue(sibling.startRiding(old,true,false),"pouch occupied");
+                var threat=EntityTypes.ZOMBIE.create(level,EntitySpawnReason.COMMAND);
+                threat.snapTo(at.add(2,0,0));
+                helper.assertTrue(adult.hurtServer(level,level.damageSources().mobAttack(threat),1),"alarm raised");
+                var ride=new RideParentGoal(young,1.35,14);
+                if(change.equals("busy")) {
+                    helper.assertTrue(!ride.canUse()&&old.getUUID().equals(young.parent()),"keep existing mother while busy");
+                } else {
+                    helper.assertTrue(ride.canUse(),"alert joey found a pouch");
+                    ride.start();
+                    ride.tick();
+                    helper.assertTrue(young.getVehicle()==adult&&adult.getUUID().equals(young.parent()),"safe in pouch");
+                    ride.stop();
+                }
+            }
+        } finally {
+            sibling.stopRiding();
+            young.discard();
+            old.discard();
+            adult.discard();
+        }
+        helper.succeed();
+    }
+
+    public static void infantFindsCarrierWhenLinkedToSilverback(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var infant=GorillaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var silverback=GorillaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var mother=GorillaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        infant.snapTo(at);
+        silverback.snapTo(at);
+        mother.snapTo(at);
+        infant.setAge(-500);
+        silverback.setSilverback(true);
+        infant.setParent(silverback.getUUID());
+        var goal=new RideParentGoal(infant,1.2,12);
+        try {
+            helper.assertTrue(level.addFreshEntity(mother)&&level.addFreshEntity(silverback),"troop loaded");
+            helper.assertTrue(goal.canUse(),"adult carrier available");
+            goal.start();
+            goal.tick();
+            helper.assertTrue(infant.getVehicle()==mother&&mother.getUUID().equals(infant.parent()),"mother carries infant");
+        } finally {
+            goal.stop();
+            infant.stopRiding();
+            mother.discard();
+            silverback.discard();
         }
         helper.succeed();
     }

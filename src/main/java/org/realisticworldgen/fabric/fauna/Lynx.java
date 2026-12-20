@@ -214,7 +214,8 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         if(--motherLook<=0) {
             motherLook=40;
             mother=null;
-            if(motherId!=null) for(var m:level().getEntitiesOfClass(Lynx.class,getBoundingBox().inflate(24),l->l.getUUID().equals(motherId)&&l.isAlive())) mother=m;
+            if(motherId!=null) for(var m:level().getEntitiesOfClass(Lynx.class,getBoundingBox().inflate(24),
+                    l->l.getUUID().equals(motherId)&&l.isAlive()&&!l.isBaby())) mother=m;
             if(mother==null) {
                 double best=Double.MAX_VALUE;
                 for(var m:level().getEntitiesOfClass(Lynx.class,getBoundingBox().inflate(24),l->!l.isBaby()&&l.isAlive())) {
@@ -223,7 +224,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
                 }
             }
         }
-        if(mother==null||!mother.isAlive()) return null;
+        if(mother==null||!mother.isAlive()||mother.isBaby()||mother.level()!=level()) return null;
         return mother.crouched?null:mother;
     }
 
@@ -348,6 +349,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         lastKillSquirrel=input.getBooleanOr("KillSquirrel",false);
         try {motherId=input.getString("Mother").map(UUID::fromString).orElse(null);}
         catch(IllegalArgumentException malformed) {motherId=null;}
+        mother=null;motherLook=0;
         alarm=0;hissLeft=0;crouched=false;
     }
 

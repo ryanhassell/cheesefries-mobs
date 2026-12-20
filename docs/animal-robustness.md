@@ -366,6 +366,20 @@ loose flower and normal consumption of a freshly killed rabbit. The
 cached mod predates a dependency of the current lynx class, so the
 isolated compile included the current stock dependencies unchanged.
 
+## Orphans finding an eligible adult
+
+A gorilla infant with a saved silverback ID waited for an adult that
+could never carry it. A joey could follow itself or a male on reload,
+or reject a nearby pouch during an alarm after its mother vanished.
+The ride goal now distinguishes adults capable of carrying young from
+carriers temporarily unavailable. The joey checks its saved mother
+before accepting another adult. A kitten ignores links to juveniles,
+including itself, and clears its cached mother when reading changed data.
+
+Six of eight new checks failed before these changes. All 45 checks
+passed afterwards. The joey cases include an actual alarm from a hit,
+an absent mother and a busy mother whose pouch is already occupied.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

@@ -120,8 +120,9 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
         }
         return baby;
     }
+    @Override public boolean canCarryYoung() {return !silverback();}
     @Override public boolean willCarry(LivingEntity young) {
-        return young instanceof Gorilla pup&&pup.isBaby()&&!isBaby()&&isAlive()&&!silverback()
+        return young instanceof Gorilla pup&&pup.isBaby()&&!isBaby()&&isAlive()&&canCarryYoung()
                 &&!isInWater()&&!isPassenger()&&(getPassengers().isEmpty()||hasPassenger(pup));
     }
     @Override public UUID parent() {return parent;}

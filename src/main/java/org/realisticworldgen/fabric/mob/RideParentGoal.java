@@ -21,8 +21,12 @@ import java.util.UUID;
  *
  *  Cheap: the parent is looked up by id, and only when the young is not already riding does it ever search. */
 public class RideParentGoal extends Goal {
-    /** The parent's half: whether it will carry this young one now. */
-    public interface Carrier {boolean willCarry(LivingEntity young);}
+    public interface Carrier {
+        /** Whether this adult can ever be a carrier, regardless of seat occupancy or activity. */
+        default boolean canCarryYoung() {return true;}
+        /** Whether it will carry this particular young animal now. */
+        boolean willCarry(LivingEntity young);
+    }
     /** The young one's half: who its parent is. */
     public interface Young {
         UUID parent();
@@ -59,7 +63,8 @@ public class RideParentGoal extends Goal {
             Entity own=server.getEntity(y.parent());
             // Preserve a real parent whose seat is temporarily occupied, but do not let an invalid saved
             // link (including a self-link) prevent an orphan from finding an adult.
-            if(own instanceof LivingEntity living&&living instanceof Carrier&&living.isAlive()&&!living.isBaby()
+            if(own instanceof LivingEntity living&&living instanceof Carrier carrier&&carrier.canCarryYoung()
+                    &&living.isAlive()&&!living.isBaby()
                     &&MobBehaviour.sameKind(young,living)&&living.distanceToSqr(young)<range*range*4) return living;
         }
         LivingEntity best=null;double closest=range*range;
