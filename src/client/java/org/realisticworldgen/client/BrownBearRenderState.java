@@ -30,6 +30,9 @@ public final class BrownBearRenderState extends LivingEntityRenderState {
     public float mark;
     /** Reared with its back to a trunk, working itself up and down the bark. */
     public float rub;
+    /** Near face of the adjacent trunk and its sideways offset, in model units. */
+    public float treeDistance=8F,treeSide;
+    public boolean black;
     /** Lying up in its day bed. */
     public float rest;
     /** Curled in the den, and nothing moving but the breath. */

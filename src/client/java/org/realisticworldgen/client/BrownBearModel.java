@@ -339,33 +339,71 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
     }
     /** Claw sharpening, 160 ticks: rear against a trunk (to tick 30), five long downward rakes, alternating paws, landing on
      *  {@link #RAKE_TICKS}, then settle back to all fours. The paw is raised in the ten ticks before a beat and drawn down by it. */
-    private void rake(float[] f,float tick) {
+    private void rake(float[] f,float tick,float distance) {
         begin(f);
         float up=MobAnimations.ease(tick/30F)*(1-MobAnimations.ease((tick-118F)/34F));
         float p=-1.2F*up;
         standUp(f,p);
+        // Shift the shoulders back enough to clear the muzzle and keep the hind legs vertical.
+        f[DZ]+=(12.5F-distance)*up;
+        f[FW+2]=f[FW+3]=1;
+        f[FX+2]=f[FX+3]=-p;
         float strike=0;
         for(int i=0;i<2;i++) {
             f[FW+i]=up;
-            float local=-1.05F,hit=0;
+            float angle=-1.42F,release=0;
             for(int k=0;k<RAKE_TICKS.length;k++) {
                 if(k%2!=i) continue;
                 float a=tick-(RAKE_TICKS[k]-16);
                 if(a<0||a>26) continue;
-                if(a<11) local=Mth.lerp(MobAnimations.ease(a/11F),-1.05F,-1.85F);
-                else if(a<16) {local=Mth.lerp(MobAnimations.easeIn((a-11F)/5F),-1.85F,-.15F);hit=MobAnimations.easeIn((a-11F)/5F);}
-                else local=Mth.lerp(MobAnimations.ease((a-16F)/10F),-.15F,-1.05F);
-                if(a>=14&&a<=20) strike=Math.max(strike,1-Math.abs(a-16F)/4F);
+                release=ramp(a,0,5)*(1-ramp(a,8,11));
+                angle-=.61F*ramp(a,0,11);
+                angle+=.94F*ramp(a,11,16)-.33F*ramp(a,16,26);
+                strike=Math.max(strike,ramp(a,11,16)*(1-ramp(a,16,21)));
             }
-            f[FX+i]=local;
-            f[FZR+i]=(i==0?-1:1)*(.2F+.1F*hit);
+            f[FX+i]=angle-p;
+            // As on a climb, project the leading paw corner onto the near face of the log.
+            if(up>.5F) {
+                float reach=-leg*Mth.sin(angle)+thick*.5F*Math.abs(Mth.cos(angle));
+                f[LY+i]=ramp(up,.5F,1)*(-distance+1.6F*release+reach-f[DZ]-Mth.cos(p)*fz)/Mth.sin(p);
+            }
         }
-        f[ROLL]=.04F*strike;
-        f[PITCH]=p+.05F*strike;
         f[HEADX]=Mth.lerp(up,headDefault,-.50F-p)+.18F*strike;
+        // On all fours the nose reaches beyond the wrists. Leave room for its sweep on the way up and down.
+        float tilt=p+f[HEADX];
+        float nose=9F*Mth.cos(p)+12F*Mth.cos(tilt)+3.5F*Math.abs(Mth.sin(tilt))+.45F;
+        f[DZ]=Math.max(f[DZ],nose-distance);
         f[HEADY]=.15F*Mth.sin(tick*.07F);
         f[TAILY]=.12F*Mth.sin(tick*.12F);
         f[EARL]=-.2F*strike;
+    }
+
+    /** The server faces away from the tree for a rub. Press the upper back against
+     * the bark and slide it over a sixteen-tick cycle, with the feet planted. */
+    private void rub(float[] f,BrownBearRenderState state) {
+        begin(f);
+        float up=ramp(state.phase,0,.17F)*(1-ramp(state.phase,.8F,1));
+        float beat=Mth.sin(state.ageInTicks*Mth.TWO_PI/16F);
+        float pitch=-1.64F*up;
+        standUp(f,pitch);
+        float slide=up*(.75F+.75F*beat);
+        // The tail and rump are closer than the back until the shoulders rotate past vertical.
+        float sn=Mth.sin(pitch),cs=Mth.cos(pitch);
+        float back=-(state.black?6.25F:8F)*sn-(cs>0?1F:12F)*cs;
+        float rump=Math.max(10*cs-6*sn,12*cs-3.5F*sn);
+        float contact=state.treeDistance-Math.max(back,rump);
+        f[DZ]=Math.min(contact,Mth.lerp(up,f[DZ],contact));
+        f[DY]+=slide;
+        f[HEADX]=Mth.lerp(up,headDefault,-.35F-pitch+.10F*beat);
+        f[HEADY]=.18F*up*beat;
+        for(int i=0;i<2;i++) {
+            f[FW+i]=up;
+            f[FX+i]=-.48F-pitch+(i==0?1:-1)*.09F*beat;
+            f[FW+i+2]=1;
+            f[FX+i+2]=-pitch;
+            f[LY+i+2]=-slide*cs;
+            f[LZ+i+2]=slide*sn;
+        }
     }
 
     /** Sit back on the haunches with the forepaws tucked onto the hind feet. Use
@@ -519,7 +557,9 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
 
         // ---- the weights, eased on the entity; if they overlap (a transition) they share the frame
         Arrays.fill(wk,0F);
-        wk[K_REAR]=s.rear;wk[K_SNIFF]=s.sniff;wk[K_RUB]=s.rub;wk[K_RAKE]=s.mark;
+        wk[K_REAR]=s.rear;wk[K_SNIFF]=s.sniff;
+        // RubTreeGoal is adult-only. Never project a stale tree contact onto the shorter cub rig.
+        wk[K_RUB]=cub?0:s.rub;wk[K_RAKE]=cub?0:s.mark;
         // the swipe is the server's own phase, not eased: fade it in and out at the ends of the stroke
         wk[K_SWIPE]=s.swipe>.001F?Math.min(1F,Math.min(s.swipe/.12F,(1-s.swipe)/.12F)):0F;
         wk[K_SLEEP]=s.sleep;wk[K_REST]=s.rest;wk[K_EAT]=s.feed;wk[K_GRAZE]=s.graze;wk[K_BROWSE]=s.browse;
@@ -550,8 +590,8 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
                 switch(k) {
                     case K_REAR -> upright(scratch,frac(age/64F+ind),false);
                     case K_SNIFF -> upright(scratch,frac(age/56F+ind),true);
-                    case K_RAKE -> rake(scratch,s.phase*RAKE_LENGTH);
-                    case K_RUB -> rake(scratch,frac(age/RAKE_LENGTH+ind)*RAKE_LENGTH);
+                    case K_RAKE -> rake(scratch,s.phase*RAKE_LENGTH,s.treeDistance);
+                    case K_RUB -> rub(scratch,s);
                     case K_SWIPE -> swipe(scratch,s.swipe);
                     case K_SLEEP -> curl(scratch,frac(age/(cub?96F:144F)+ind));
                     case K_DEN -> denWalk(scratch,age+ind*42F);
@@ -574,6 +614,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
 
         // ---- over the blended pose: the year's fat (a thin bear is a narrower one), and where the animal is looking
         condition(s.fat);
+        body.x=s.treeSide*(wk[K_RAKE]+wk[K_RUB]);
         boolean stepping=(drive>0&&sum<1)||wk[K_DEN]>0||wk[K_PLAY]>0;
         if(stepping||wk[K_SLEEP]>0||wk[K_REST]>0||wk[K_GROGGY]>0||wk[K_CHARGE]>0) clearFloor();
         // The head follows the eyes, except where the pose has put it (asleep, lying up, at the bark, striking).

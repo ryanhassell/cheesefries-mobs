@@ -66,6 +66,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/"+id+".png");
     }
     private final boolean black;
+    private final java.util.WeakHashMap<BrownBear,TreeContact> visits=new java.util.WeakHashMap<>();
 
     public BrownBearRenderer(EntityRendererProvider.Context context) {this(context,false);}
     public BrownBearRenderer(EntityRendererProvider.Context context,boolean black) {
@@ -186,6 +187,43 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         return state.onShoulder?0:super.getShadowRadius(state);
     }
 
+    /** RubTreeGoal stands in a horizontally adjacent cell, facing the trunk for a rake and away for a rub.
+     * Resolve the face of that cell without a client-side search or a second target. */
+    static void alignToTree(BrownBearRenderState state,float yaw) {
+        int side=Math.round(yaw/90F);
+        int dx=switch(Math.floorMod(side,4)) {case 1->-1;case 3->1;default->0;};
+        int dz=switch(Math.floorMod(side,4)) {case 0->1;case 2->-1;default->0;};
+        float x=(float)(Math.floor(state.x)+.5-state.x),z=(float)(Math.floor(state.z)+.5-state.z);
+        float units=16F/Math.max(.01F,state.scale);
+        state.treeDistance=(.5F+(state.rub>0?-1:1)*(x*dx+z*dz))*units;
+        state.treeSide=(x*dz-z*dx)*units;
+        state.bodyRot=Mth.rotLerp(Math.max(state.mark,state.rub),state.bodyRot,side*90F);
+    }
+
+    /** The activity flag clears before the ten-tick work blend. Retain just the last
+     * contact per visible bear so walking away cannot snap the model back to its origin. */
+    static final class TreeContact {
+        private float age,phase,side,distance;
+        private boolean rake;
+
+        void remember(BrownBearRenderState s) {
+            age=s.ageInTicks;
+            phase=s.phase;
+            side=s.treeSide;
+            distance=s.treeDistance;
+            rake=s.mark>0;
+        }
+
+        void release(BrownBearRenderState s,float weight) {
+            if(s.ageInTicks<age||s.ageInTicks>age+11) return;
+            s.mark=rake?weight:0;
+            s.rub=rake?0:weight;
+            s.phase=phase;
+            s.treeDistance=distance;
+            s.treeSide=side;
+        }
+    }
+
     @Override public void extractRenderState(BrownBear bear,BrownBearRenderState state,float partialTicks) {
         super.extractRenderState(bear,state,partialTicks);
         state.honeyed=bear.honeyed();
@@ -241,6 +279,14 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         state.feed=doing==MobBehaviour.Doing.SCAVENGE||doing==MobBehaviour.Doing.STUNG?work:0;
         state.mark=doing==MobBehaviour.Doing.MARK?work:0;
         state.rub=doing==MobBehaviour.Doing.RUB?work:0;
+        state.black=black;
+        if(state.mark>0||state.rub>0) {
+            alignToTree(state,bear.getYRot());
+            visits.computeIfAbsent(bear,key->new TreeContact()).remember(state);
+        } else if(doing==MobBehaviour.Doing.IDLE&&work>0) {
+            var contact=visits.get(bear);
+            if(contact!=null) contact.release(state,work);
+        } else if(!visits.isEmpty()) visits.remove(bear);
         state.play=doing==MobBehaviour.Doing.PLAY?work:0;
         state.individual=MobAnimations.individual(bear.getUUID());
         // The salmon prop is drawn only while it is a salmon being eaten: then the model holds it, and the meat layer
