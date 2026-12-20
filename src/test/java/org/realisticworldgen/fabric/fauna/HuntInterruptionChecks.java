@@ -2,14 +2,89 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.rabbit.Rabbit;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.Mind;
+import org.realisticworldgen.fabric.mob.StalkGoal;
 
 /** Independent scenarios for a temporary Fabric GameTest world. */
 public final class HuntInterruptionChecks {
     private HuntInterruptionChecks() {}
+
+    private static <T extends Mob & Mind.Holder> void hungry(T hunter) {
+        var data=new CompoundTag();
+        var mind=new CompoundTag();
+        mind.putFloat("Hunger",1);
+        mind.putFloat("Thirst",0);
+        mind.putFloat("Fatigue",0);
+        data.put("Mind",mind);
+        hunter.mind().load(TagValueInput.create(ProblemReporter.DISCARDING,hunter.level().registryAccess(),data));
+        for(int i=0;i<40;i++) {hunter.tickCount++;hunter.mind().tick(hunter);}
+    }
+
+    public static void stalkHandlesStopInsideDamage(GameTestHelper helper) {stalk(helper,"stop");}
+    public static void stalkCannotEatRemovedQuarry(GameTestHelper helper) {stalk(helper,"remove");}
+    public static void stalkCannotClaimOtherDeath(GameTestHelper helper) {stalk(helper,"other");}
+    public static void stalkCancelsForAlarm(GameTestHelper helper) {stalk(helper,"alarm");}
+    public static void stalkCancelsWhenHunterDies(GameTestHelper helper) {stalk(helper,"dead");}
+    public static void stalkCooldownUsesGameTime(GameTestHelper helper) {stalk(helper,"cool");}
+    public static void stalkRegistersRealKill(GameTestHelper helper) {stalk(helper,"kill");}
+
+    private static void stalk(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,4,3)));
+        var cat=SnowLeopardContent.SNOW_LEOPARD.create(level,EntitySpawnReason.COMMAND);
+        cat.snapTo(at);
+        hungry(cat);
+        var hunt=new SnowLeopardHunt(cat);
+        // Simulate a damage callback without installing any global event handlers.
+        var rabbit=new Rabbit(EntityTypes.RABBIT,level) {
+            @Override public boolean hurtServer(ServerLevel server,DamageSource source,float amount) {
+                if(change.equals("stop"))hunt.stop();
+                if(change.equals("remove")) {discard();return false;}
+                if(change.equals("other"))return super.hurtServer(server,server.damageSources().fall(),100);
+                return super.hurtServer(server,source,amount);
+            }
+        };
+        rabbit.snapTo(at.add(1,0,0));
+        rabbit.setHealth(1);
+        helper.assertTrue(level.addFreshEntity(rabbit),"wild rabbit present");
+        try {
+            helper.assertTrue(hunt.canUse()&&hunt.quarry()==rabbit,"rabbit selected");
+            hunt.start();
+            for(int n=1;n<12;n++)hunt.tick();
+            if(change.equals("alarm"))cat.setAlarm(true);
+            if(change.equals("dead"))cat.discard();
+            if(change.equals("cool")) {
+                hunt.stop();
+                for(int i=0;i<1300;i++)helper.assertFalse(hunt.canUse(),"repeated polls cannot advance time");
+            } else {
+                hunt.tick();
+                if(change.equals("kill")) {
+                    helper.assertTrue(hunt.stage()==StalkGoal.Stage.EAT&&rabbit.isDeadOrDying()
+                            &&cat.lastKill()==level.getGameTime(),"first killing hit records a meal");
+                } else {
+                    if(change.equals("alarm")||change.equals("dead"))helper.assertTrue(rabbit.isAlive(),"interruption prevented attack");
+                    helper.assertTrue(!hunt.canContinueToUse()&&hunt.stage()!=StalkGoal.Stage.EAT&&cat.lastKill()<0,
+                            "no meal or kill clock for an interrupted strike");
+                }
+            }
+        } finally {
+            hunt.stop();
+            hunt.stop();
+            if(!rabbit.isRemoved())rabbit.discard();
+        }
+        helper.succeed();
+    }
 
     public static void foxGetsCreditOnSelectorStop(GameTestHelper helper) {fox(helper,"stop");}
     public static void foxGetsCreditOnRunningTick(GameTestHelper helper) {fox(helper,"kill");}

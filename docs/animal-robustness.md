@@ -417,6 +417,21 @@ All ten checks passed, including Fabric's built-in check. These and
 the following cases use a separate temporary wrapper for the public
 methods of `HuntInterruptionChecks`.
 
+## Stalking predators interrupted during damage
+
+A rabbit test double stopped a snow leopard's goal during the real
+damage call. The original `StalkGoal.tick` dereferenced the cleared
+`quarry` at line 101 and threw a NullPointerException. The goal now
+checks that the same hunt and prey survived the callback before
+reading the result. Discarding prey or a fatal hit from another source
+no longer advances the kill clock. Alarmed and removed hunters cannot
+strike between selector checks.
+
+The failed hunt delay was counted in selector polls. Asking 1,300 times
+in one game tick bypassed the one-minute break. It now uses game time,
+and repeated stops leave the clock alone. Six of the seven new cases
+failed before the fix. All 17 isolated checks passed afterwards.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
