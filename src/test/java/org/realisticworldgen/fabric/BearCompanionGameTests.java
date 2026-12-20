@@ -306,6 +306,36 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void freshRaidResidueLastsTheFullNinetySeconds(GameTestHelper helper) {
+        var at=floor(helper);
+        var level=helper.getLevel();
+        var nest=CENTER.east(2).above();
+        var full=Blocks.BEE_NEST.defaultBlockState().setValue(net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL,5);
+        for(var type:SPECIES) {
+            helper.setBlock(nest,full);
+            var bear=type.create(level,EntitySpawnReason.COMMAND);
+            bear.snapTo(at);
+            bear.setOnGround(true);
+            for(int tick=1;tick<=200&&!bear.honeyed();tick++) {
+                bear.tickCount=tick;
+                bear.aiStep();
+            }
+            helper.assertTrue(bear.hasHoneyPaws()&&bear.honeyed(),"honey collected during AI step");
+            var tag=save(bear);
+            for(var key:List.of("HoneyTicks","HoneyPawsTicks"))
+                helper.assertTrue(tag.getIntOr(key,0)==20*90,key+" on the harvest tick was "+tag.getIntOr(key,0));
+            var copy=load(helper,type,tag);
+            copy.setNoAi(true);
+            for(int i=1;i<20*90;i++) copy.aiStep();
+            helper.assertTrue(copy.hasHoneyPaws()&&copy.honeyed(),"residue still visible one tick before expiry");
+            copy.aiStep();
+            helper.assertFalse(copy.hasHoneyPaws()||copy.honeyed(),"dry residue expires on tick 1800");
+            helper.setBlock(nest,Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void mixedResiduesAgeIndependentlyAndWashOff(GameTestHelper helper) {
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);
         var at=floor(helper);
@@ -323,6 +353,8 @@ public class BearCompanionGameTests {
             bear.makeStuckInBlock(Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(
                     net.minecraft.world.level.block.SweetBerryBushBlock.AGE,3),Vec3.ZERO);
             var data=save(bear);
+            for(var key:List.of("HoneyTicks","HoneyPawsTicks","BerryFaceTicks","BerryPawsTicks"))
+                helper.assertTrue(data.getIntOr(key,0)==20*90,"fresh "+key);
             bear.setOrderedToSit(true);
             helper.assertTrue(!bear.isEatingComb()&&bear.asleep(),"stay ends eating immediately");
             data.putInt("HoneyPawsTicks",1);

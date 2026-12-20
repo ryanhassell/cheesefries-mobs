@@ -21,7 +21,6 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
-import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -63,7 +62,7 @@ import java.util.List;
  *  in the class reads a player at all -- the wave-wash refuses to take one off a floe ({@link #provokedBy}), and the
  *  baitball's shoal test excludes them. A player can swim in a pod of orcas indefinitely and be ignored, which is both
  *  what the requirement asks for and what actually happens. */
-public final class Orca extends WaterAnimal implements Mind.Holder,BlowGoal.Rises,BaitBallGoal.Pod,FollowLeaderGoal.Follower {
+public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,BaitBallGoal.Pod,FollowLeaderGoal.Follower {
     /** Everything one can be caught doing. */
     public enum Work {CRUISE,RISE,BLOW,BALL,PASS,LINE,HARRY,DIVE}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Orca.class,EntityDataSerializers.BYTE);

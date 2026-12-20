@@ -83,17 +83,76 @@ rejected ride ends the attempt and uses the existing cooldown. Stopping can
 only dismount the glider from that owner. Both tests failed before the fix.
 Actual player shoulder rides remain unavailable under that vanilla restriction.
 
+## Kingfishers and burrowing owls
+
+Both birds set Minecraft's persistent `NoGravity` flag while inside a burrow.
+The burrow stay itself ends at unload. The reload tests removed the nest and
+found that the birds still floated after a save and load. Gravity now depends
+on the current burrow stay, including a kingfisher's pause at the entrance.
+This prevents new bad saves. An explicit `NoGravity` value in older data
+has no record of who set it and is left alone.
+
+The two birds also saved food in their bills but lost the activity that would
+finish the meal. With no active nest to feed, the kingfisher now resumes the
+return and beating sequence and the owl eats its catch. Both save the food
+value with the catch. Previously saved meals use each bird's original default.
+
+Two more tests changed the target during an activity. Replacing a bank nest
+with a ground burrow left the kingfisher hidden. It now checks species and
+orientation. An owl took a worm that had already started retreating during
+its drop. It now checks eligibility again on impact. A worm still available
+at impact is eaten as usual.
+
+## Parent rides and boats
+
+Adult opossums and gorillas dismounted an ordinary oak boat on their first
+`rideTick()`. Their age check now applies only when riding another animal
+of their own species. Growing up still ends a ride on the mother.
+
+If a pup moved into a boat and its mother disappeared, stopping the old
+parent goal ejected the pup from the boat. The goal also mistook any living
+mount for a parent. It now recognizes a mounted parent by species and carrier
+capability, and only dismounts the child from that same parent. The four
+tests cover both adults, a replacement boat with duplicate cleanup, and a
+young opossum riding an unrelated horse.
+
+## A replacement burrow during laying
+
+The kingfisher had claimed a bank nest and reached the laying phase. Replacing
+the block with an empty owl burrow before the first egg left the original bird
+with the same coordinates. The old goal then produced an upward-facing burrow
+with one kingfisher egg. The bird had changed the species of the owl's nest.
+
+The nesting goal now checks the species of the loaded burrow before acting
+or joining a mate there. A mismatch releases the old claim without erasing
+the new nest's ledger entry. The test covers a normal first egg, both empty
+and occupied owl burrows, and another pair claiming the replacement.
+
+## Bearded vulture flights
+
+Clearing `Ossuary` from the saved data of a live vulture during its climb
+caused a `NullPointerException` at the original `Vulture$Ossuary.tick` line
+171. The next tick tried to call `above()` on the missing position. Replacing
+the bone in its beak with two diamonds also made the bird drop both diamonds.
+
+The flight now remembers its stone and the single unnamed bone it picked
+up. It rechecks both before acting between selector passes. Losing the bone
+or changing the stone cancels the flight without touching the new hand.
+
+Two of the four focused checks failed before this change. All four passed
+afterward, including the Fabric check and a control that exercises a real
+player pickup before impact and successful bone breaking after reload.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
 selected goal, passenger, block, and save paths. Runtime checks used a disposable
 Fabric GameTest world with cached dependencies, JDK 25 and two active processors.
-Tests are in the existing `WildlifeBreedingGameTests` class. The three ant and
-crab tests, three heron interruption tests, snow leopard test and fox test
-failed before their respective fixes. The isolated run with recompiled animals
-passed all 14 checks including the kingfisher and glider cases, the heron
-reload control, the existing
-`showersBringCollectibleWorms` test and Fabric's built-in check.
+Tests use the registered `WildlifeBreedingGameTests` class, with additional
+item and hunt fixtures in `AnimalCarryChecks`. For the first seven commits, the comparison
+run with the cached 0.58.0 animal classes failed 22 of 25 checks. The isolated
+run with recompiled animals passed all 25 including the heron reload control, the
+existing `showersBringCollectibleWorms` test and Fabric's built-in check.
 Other suites were outside this run.
 
 `javap` on the mapped 26.3 jar confirms `LevelChunkSection.getNoiseBiome` and

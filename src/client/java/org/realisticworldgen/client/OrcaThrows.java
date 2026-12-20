@@ -76,10 +76,11 @@ final class OrcaThrows extends AnimalThrows {
                 watched.put(orca.getId(),was);
                 continue;
             }
-            double yaw=Math.toRadians(orca.getYRot()),fx=-Math.sin(yaw),fz=Math.cos(yaw);
+            float size=orca.getScale()*orca.getAgeScale();
+            double yaw=Math.toRadians(orca.yBodyRot),fx=-Math.sin(yaw),fz=Math.cos(yaw);
             double top=orca.getY()+orca.getBbHeight();
             if(blows!=was.blows) {
-                double bx=orca.getX()+fx*BLOWHOLE,bz=orca.getZ()+fz*BLOWHOLE;
+                double bx=orca.getX()+fx*BLOWHOLE*size,bz=orca.getZ()+fz*BLOWHOLE*size;
                 double surface=s.waterSurface((int)Math.floor(bx),(int)Math.floor(bz));
                 if(surface>Air.DRY&&top>=surface-WhaleThrows.AT_SURFACE)
                     add(new Throw(BLOW,bx,bz,fx,fz,Math.clamp(orca.getY()+orca.getBbHeight()*.8,surface+.1,surface+.9),
@@ -90,7 +91,7 @@ final class OrcaThrows extends AnimalThrows {
             if(running&&near<=AirThrows.ORCA_WAVE_FAR) {
                 double moved=Math.hypot(orca.getX()-was.lastX,orca.getZ()-was.lastZ);
                 if(Math.abs(phase-RUN)<=2&&moved>=PUSHING) {
-                    double hx=orca.getX()+fx*1.2,hz=orca.getZ()+fz*1.2;
+                    double hx=orca.getX()+fx*1.2*size,hz=orca.getZ()+fz*1.2*size;
                     double surface=s.waterSurface((int)Math.floor(hx),(int)Math.floor(hz));
                     if(surface>Air.DRY&&top>=surface-.6) add(new Throw(BOW,hx,hz,fx,fz,surface,AirThrows.ORCA_BOW));
                 }

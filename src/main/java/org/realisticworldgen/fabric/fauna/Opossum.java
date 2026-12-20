@@ -117,7 +117,7 @@ public final class Opossum extends Animal implements SmallFauna,RideParentGoal.C
             roll=Mth.approach(roll,playingDead()&&onGround()?1:0,playingDead()?.16F:.085F);
             return;
         }
-        if(isPassenger()&&!isBaby())stopRiding();
+        if(getVehicle() instanceof Opossum&&!isBaby())stopRiding();
         if(cooldown>0)cooldown--;
         if(playingDead()) {
             // A hit can lift the animal briefly. Let the roll finish when it lands.

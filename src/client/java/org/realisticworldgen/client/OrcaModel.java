@@ -116,7 +116,7 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         // the dorsal comes through, then carry the stock up into the dive.
         float breath=p*Orca.BLOWS;
         float exhale=blowing?up*pulse(breath-Mth.floor(breath),0,.17F,.78F):0;
-        float lift=10.5F*up+2*exhale;
+        float lift=(10.5F+CetaceanMotion.surfaceCorrection(s,1.9F,Orca.SURFACED))*up+2*exhale;
         body.y=SWIM_Y-lift-SCALE*power*sample(HEAVE,cycle);
         body.xRot=steering+.36F*arch+.42F*plunge-.10F*exhale-DEG*power*sample(CHEST,cycle);
         body.yRot=12*DEG*turn;
@@ -151,6 +151,8 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         pecLeft.zRot=DEG*sample(DROP_L,cycle)-.56F*bank-.18F*tuck;
         tipRight.zRot=DEG*sample(TIP_R,cycle)+.08F*turn;
         tipLeft.zRot=DEG*sample(TIP_L,cycle)+.08F*turn;
-        if(s.floorDistance<4) clearance.apply(body,s.floorDistance);
+        float available=s.floorDistance/(s.scale*s.ageScale);
+        if(available<4) clearance.apply(body,available);
+        CetaceanMotion.scaleCalf(body,s.ageScale);
     }
 }

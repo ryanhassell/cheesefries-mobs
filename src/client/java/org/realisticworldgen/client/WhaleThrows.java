@@ -78,10 +78,11 @@ final class WhaleThrows extends AnimalThrows {
                 watched.put(whale.getId(),was);
                 continue;
             }
-            double yaw=Math.toRadians(whale.getYRot()),fx=-Math.sin(yaw),fz=Math.cos(yaw);
+            float size=whale.getScale()*whale.getAgeScale();
+            double yaw=Math.toRadians(whale.yBodyRot),fx=-Math.sin(yaw),fz=Math.cos(yaw);
             double top=whale.getY()+whale.getBbHeight();
             if(blows!=was.blows) {
-                double bx=whale.getX()+fx*BLOWHOLE,bz=whale.getZ()+fz*BLOWHOLE;
+                double bx=whale.getX()+fx*BLOWHOLE*size,bz=whale.getZ()+fz*BLOWHOLE*size;
                 double surface=s.waterSurface((int)Math.floor(bx),(int)Math.floor(bz));
                 if(surface>Air.DRY&&top>=surface-AT_SURFACE) {
                     // From the water's top face, or from the back where the drawn animal stands out of it.
@@ -97,7 +98,7 @@ final class WhaleThrows extends AnimalThrows {
             }
             if(work==(byte)Whale.Work.SOUND.ordinal()&&was.work==(byte)Whale.Work.BLOW.ordinal()) was.fluke=0;
             if(was.fluke>=0) {
-                double tx=whale.getX()-fx*FLUKES,tz=whale.getZ()-fz*FLUKES;
+                double tx=whale.getX()-fx*FLUKES*size,tz=whale.getZ()-fz*FLUKES*size;
                 double surface=s.waterSurface((int)Math.floor(tx),(int)Math.floor(tz));
                 // How far the tail stands out of the water: the back's height over the surface, and the flukes a little
                 // over that as the model pitches the animal down and lifts them. Measured every tick, so the curtain

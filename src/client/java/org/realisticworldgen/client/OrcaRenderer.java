@@ -22,14 +22,16 @@ public final class OrcaRenderer extends MobRenderer<Orca,OrcaRenderState,OrcaMod
     }
     @Override public Identifier getTextureLocation(OrcaRenderState state) {return TEXTURE;}
     // The 8-block body can cross the edge of the camera while the collision box is out of view.
-    static AABB visibleBounds(double x,double y,double z) {
+    static AABB visibleBounds(double x,double y,double z) {return visibleBounds(x,y,z,1);}
+    static AABB visibleBounds(double x,double y,double z,float size) {
         // On a shallow plunge the nose clears the bed and the stock rises above seven blocks.
-        return new AABB(x-5.25,y-4.5,z-5.25,x+5.25,y+8,z+5.25);
+        double radius=5.25*size;
+        return new AABB(x-radius,y-4.5*size,z-radius,x+radius,y+8*size,z+radius);
     }
 
     @Override protected AABB getBoundingBoxForCulling(Orca orca,float partialTicks) {
         return super.getBoundingBoxForCulling(orca,partialTicks)
-                .minmax(visibleBounds(orca.getX(),orca.getY(),orca.getZ()));
+                .minmax(visibleBounds(orca.getX(),orca.getY(),orca.getZ(),orca.getScale()*orca.getAgeScale()));
     }
 
     // The deepest part of a dive can reach almost three blocks below the box.
@@ -37,7 +39,8 @@ public final class OrcaRenderer extends MobRenderer<Orca,OrcaRenderState,OrcaMod
     private static float floorDistance(Orca orca,double x,double y,double z) {
         var level=orca.level();
         var pos=new BlockPos.MutableBlockPos().set(x,y,z);
-        for(int i=0;i<=4;i++,pos.move(Direction.DOWN)) {
+        int reach=(int)Math.ceil(4*orca.getScale()*orca.getAgeScale());
+        for(int i=0;i<=reach;i++,pos.move(Direction.DOWN)) {
             var shape=level.getBlockState(pos).getCollisionShape(level,pos);
             if(!shape.isEmpty()) return (float)Math.max(0,y-pos.getY()-shape.max(Direction.Axis.Y));
         }

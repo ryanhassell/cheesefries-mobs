@@ -130,4 +130,28 @@ class WhaleMotionTests {
         }
     }
 
+
+    @Test void calfIsHalfLengthAndCanStillReachTheSurface() {
+        var root=WhaleModel.createBodyLayer().bakeRoot();
+        var model=new WhaleModel(root);
+        var s=new WhaleRenderState();
+        s.work=Whale.Work.BLOW;
+        s.up=1;
+        s.phase=.04F;
+        for(int i=0;i<4;i++) {
+            s.isBaby=i==1||i==2;
+            s.ageScale=s.isBaby?.5F:1;
+            s.boundingBoxHeight=s.isBaby?1.8F:3.4F;
+            model.setupAnim(s);
+            var stack=new PoseStack();
+            var body=root.getChild("body");
+            body.translateAndRotate(stack);
+            var stern=stack.last().pose().transformPosition(0,0,45/16F,new Vector3f());
+            body.getChild("head").translateAndRotate(stack);
+            var nose=stack.last().pose().transformPosition(0,0,-20/16F,new Vector3f());
+            var crown=stack.last().pose().transformPosition(0,-6/16F,-3.6F/16,new Vector3f());
+            assertEquals(s.isBaby?7:14,nose.distance(stern),.3F);
+            assertTrue(1.501F-crown.y>=s.boundingBoxHeight+Whale.SURFACED-.12,"blowhole at the surface");
+        }
+    }
 }

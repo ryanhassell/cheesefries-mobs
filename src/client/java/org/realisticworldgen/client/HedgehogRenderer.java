@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -30,13 +31,17 @@ public final class HedgehogRenderer extends MobRenderer<Hedgehog,HedgehogRenderS
             state.walkAnimationSpeed=state.walkAnimationPos=0;
         }
         state.ball=ball;
-        state.peek=Math.clamp(1F-Math.abs(ball-Hedgehog.PEEK)/.05F,0F,1F);
+        // BALL is synced in hundredths. Closing passes through 67, while the peek holds at 70.
+        state.peek=ball==Hedgehog.PEEK?1F:0F;
         state.snout=snout;
         state.individual=individual;
     }
 
     @Override public Identifier getTextureLocation(HedgehogRenderState state) {return TEXTURE;}
     @Override public HedgehogRenderState createRenderState() {return new HedgehogRenderState();}
+    @Override protected void scale(HedgehogRenderState state,PoseStack pose) {
+        pose.scale(state.ageScale,state.ageScale,state.ageScale);
+    }
     @Override public boolean shouldRender(Hedgehog entity,Frustum frustum,double x,double y,double z,float partialTicks) {
         if(entity.onShoulder()&&entity.getOwner() instanceof Player owner) {
             var client=Minecraft.getInstance();

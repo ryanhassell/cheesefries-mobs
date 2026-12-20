@@ -20,14 +20,15 @@ public final class WhaleRenderer extends MobRenderer<Whale,WhaleRenderState,Whal
         super(context,new WhaleModel(context.bakeLayer(LAYER)),2.6F);
     }
     @Override public Identifier getTextureLocation(WhaleRenderState state) {return TEXTURE;}
-    static AABB visibleBounds(AABB box) {
+    static AABB visibleBounds(AABB box) {return visibleBounds(box,1);}
+    static AABB visibleBounds(AABB box,float size) {
         // In a breach the low flukes stay near the water while the head rises
         // above the ordinary horizontal reach of the fourteen-block body.
-        return box.inflate(8).expandTowards(0,2,0);
+        return box.inflate(8*size).expandTowards(0,2*size,0);
     }
 
     @Override protected AABB getBoundingBoxForCulling(Whale whale,float partialTicks) {
-        return visibleBounds(super.getBoundingBoxForCulling(whale,partialTicks));
+        return visibleBounds(super.getBoundingBoxForCulling(whale,partialTicks),whale.getScale()*whale.getAgeScale());
     }
 
     @Override public WhaleRenderState createRenderState() {return new WhaleRenderState();}

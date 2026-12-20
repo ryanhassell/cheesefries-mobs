@@ -78,6 +78,12 @@ public class NestingGoal extends Goal {
     @Override public void tick() {
         if(!(bird.level() instanceof ServerLevel level)) return;
         var kind=nester.kind();
+        // A bank burrow and a ground burrow use the same block. A replacement at the
+        // same address belongs to the new pair, including any plan in the ledger.
+        if(otherBurrow(level,nester.nest(),kind)) {
+            NestClaims.release(level,nester.nest(),bird.getUUID(),nester.mate());
+            nester.setNest(null);nester.setSitting(false);phase=Phase.SITE;beat=0;return;
+        }
         // BN-9. A nest is held by the pair, whoever else is looking: the claim is renewed as the goal runs, and a bird
         // that finds another pair holding its nest gives it up and looks again.
         if(phase!=Phase.SITE&&nester.nest()!=null&&--hold<=0) {
@@ -94,6 +100,12 @@ public class NestingGoal extends Goal {
             case BROOD->brood(level,kind);
             default->{}
         }
+    }
+
+    private static boolean otherBurrow(ServerLevel level,BlockPos nest,BirdBehaviour.Kind kind) {
+        if(kind.nest()!=BirdNestBlock.Kind.BURROW||nest==null||!level.hasChunkAt(nest)) return false;
+        var state=level.getBlockState(nest);
+        return state.getBlock() instanceof BirdBurrowBlock&&Nests.speciesOf(state)!=kind.species();
     }
 
     /** The kind of nest that is really at the bird's nest cell: a duck that took a hollow follows the hollow. */
@@ -124,7 +136,7 @@ public class NestingGoal extends Goal {
         var own=nester.nest();
         // BN-11. A mate's nest is the pair's: a bird with a mate and no nest of its own joins the nest its mate holds.
         if(own==null&&mate!=null&&level.getEntity(mate) instanceof BirdBehaviour.Nester pair&&pair.nest()!=null
-                &&NestClaims.claim(level,pair.nest(),self,mate)) {
+                &&!otherBurrow(level,pair.nest(),kind)&&NestClaims.claim(level,pair.nest(),self,mate)) {
             var there=Nests.standing(level,pair.nest(),Nests.kindAt(level,pair.nest(),kind.nest()));
             if(there!=null) {
                 nester.setNest(pair.nest());hold=HOLD_EVERY;

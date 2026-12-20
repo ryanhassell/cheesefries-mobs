@@ -29,6 +29,92 @@ public class BearRaidGameTests {
     private static final int OPEN=RaidNestGoal.PASSES*RaidNestGoal.PASS_TICKS;
 
     @GameTest
+    public void blockedNestDoesNotMonopolizeHungryBears(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var blocked=helper.absolutePos(new BlockPos(4,3,3));
+        var open=blocked.west(2).south(3);
+        var full=Blocks.BEE_NEST.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+        level.setBlockAndUpdate(blocked,full);
+        level.setBlockAndUpdate(blocked.west(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(blocked.west().below(),Blocks.STONE.defaultBlockState());
+        var bear=hungry(level,blocked,BrownBearContent.BROWN_BEAR);
+        var goal=raid(bear);
+        try {
+            helper.assertTrue(goal.canUse(),"nearest nest selected");
+            goal.start();
+            for(int i=0;i<RaidNestGoal.WALK_LIMIT&&goal.canContinueToUse();i++) {
+                bear.tickCount++;
+                goal.tick();
+            }
+            helper.assertFalse(goal.canContinueToUse()||bear.honeyed(),"blocked approach times out");
+            goal.stop();
+            bear.tickCount+=RaidNestGoal.LOOK_EVERY;
+            helper.assertFalse(goal.canUse(),"do not immediately start another blocked approach");
+            level.setBlockAndUpdate(open,full);
+            bear.tickCount+=RaidNestGoal.LOOK_EVERY;
+            helper.assertTrue(goal.canUse(),"second nest available");
+            goal.start();
+            advance(goal,OPEN);
+            helper.assertTrue(bear.honeyed()&&level.getBlockState(blocked)==full
+                    &&level.getBlockState(open)==full.setValue(BeehiveBlock.HONEY_LEVEL,0),
+                    "timed-out nest must not monopolize the search");
+        } finally {
+            goal.stop();
+            for(var pos:List.of(blocked,blocked.west(),blocked.west().below(),open))
+                level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void reopenedNestCanBeRaidedAfterRetryDelay(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(4,3,3));
+        var full=Blocks.BEE_NEST.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+        level.setBlockAndUpdate(at,full);
+        level.setBlockAndUpdate(at.west(),Blocks.STONE.defaultBlockState());
+        var bear=hungry(level,at,BrownBearContent.BLACK_BEAR);
+        var goal=raid(bear);
+        try {
+            helper.assertTrue(goal.canUse(),"colony found");
+            goal.start();
+            advance(goal,RaidNestGoal.WALK_LIMIT);
+            helper.assertFalse(goal.canContinueToUse()||bear.honeyed(),"tree inaccessible");
+            goal.stop();
+            level.setBlockAndUpdate(at.west(),Blocks.AIR.defaultBlockState());
+            bear.tickCount+=RaidNestGoal.LOOK_EVERY;
+            helper.assertFalse(goal.canUse(),"delay applies to this bear");
+            helper.assertTrue(raid(hungry(level,at,BrownBearContent.BLACK_BEAR)).canUse(),"another bear may approach");
+            bear.tickCount+=2*RaidNestGoal.WALK_LIMIT;
+            helper.assertTrue(goal.canUse(),"bear tries again");
+            goal.start();
+            advance(goal,OPEN);
+            helper.assertTrue(bear.hasHoneyPaws()&&bear.honeyed(),"comb reached on the second attempt");
+        } finally {
+            goal.stop();
+            level.setBlockAndUpdate(at.west(),Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aStingDoesNotEraseAnUnrelatedThreat(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(4,3,3));
+        var bear=hungry(level,at,BrownBearContent.BROWN_BEAR);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(bear.position().add(2,0,0));
+        var bee=EntityTypes.BEE.create(level,EntitySpawnReason.COMMAND);
+        bee.snapTo(bear.position().add(.5,0,0));
+        helper.assertTrue(bear.hurtServer(level,player.damageSources().playerAttack(player),1)
+                &&bear.getTarget()==player&&bear.angry(),"bear defending against player");
+        helper.assertTrue(bear.hurtServer(level,bee.damageSources().sting(bee),2),"bee stung");
+        helper.assertTrue(bear.getTarget()==player&&bear.angry(),"sting preserves original threat");
+        helper.succeed();
+    }
+
+    @GameTest
     public void wildAiCompletesRaidThroughASting(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(4,3,3));

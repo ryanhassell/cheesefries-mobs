@@ -105,14 +105,19 @@ public final class Vulture extends ForestBird {
         return true;
     }
     private boolean available(ItemEntity item) {
-        return item!=null&&item.isAlive()&&item.onGround()&&!item.hasPickUpDelay()&&item.getItem().is(Items.BONE)
+        return item!=null&&item.isAlive()&&item.level()==level()&&item.onGround()&&!item.hasPickUpDelay()&&item.getItem().is(Items.BONE)
                 &&!item.getItem().has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)
                 &&(!(item.getOwner() instanceof Player owner)||!owner.isAlive()
                 ||owner.distanceToSqr(item)>Meat.OWNER_KEEP*Meat.OWNER_KEEP);
     }
+    private static boolean singleBone(ItemStack stack) {
+        return stack.is(Items.BONE)&&stack.getCount()==1&&!stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+    }
     private final class Ossuary extends Goal {
         private int ready,time,opened;
         private ItemEntity bone,dropped;
+        private BlockPos stone;
+        private ItemStack carried=ItemStack.EMPTY;
         private boolean done;
         Ossuary() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -123,7 +128,7 @@ public final class Vulture extends ForestBird {
                 bone=level().getEntitiesOfClass(ItemEntity.class,getBoundingBox().inflate(11,5,11),Vulture.this::available)
                         .stream().min(Comparator.comparingDouble(b->distanceToSqr(b))).orElse(null);
                 if(bone==null)return false;
-            } else if(!getMainHandItem().is(Items.BONE))return false;
+            } else if(!singleBone(getMainHandItem()))return false;
             if(slab!=null&&runway(slab))return true;
             for(var p:BlockPos.withinManhattan(blockPosition().below(),8)) {
                 if(Math.abs(p.getY()-getBlockY())>4||!runway(p))continue;
@@ -135,20 +140,29 @@ public final class Vulture extends ForestBird {
         @Override public void start() {
             navigation.stop();
             done=false;
+            stone=slab;
+            carried=getMainHandItem();
             dropped=null;
             time=0;
         }
         @Override public boolean canContinueToUse() {
-            return !done&&time<268&&!isPassenger()&&!isLeashed()&&!isInWater()&&level().hasChunkAt(slab);
+            if(done||time>=268||!isAlive()||isPassenger()||isLeashed()||isInWater()
+                    ||stone==null||!stone.equals(slab)||!level().hasChunkAt(stone))return false;
+            if(action()==OPEN||action()==RETURN)return true;
+            if(carried.isEmpty())return action()==REST&&getMainHandItem().isEmpty();
+            return carried==getMainHandItem()&&singleBone(carried);
         }
         @Override public void stop() {
             navigation.stop();
             ready=tickCount+175;
             entityData.set(STAGE,REST);
+            stone=null;
+            carried=ItemStack.EMPTY;
             bone=dropped=null;
         }
         @Override public void tick() {
-            if(done)return;
+            // Entity data and equipment may change between selector passes, including during the climb.
+            if(!canContinueToUse()) {done=true;return;}
             time++;
             if(action()==REST) {
                 if(getMainHandItem().isEmpty()) {
@@ -159,6 +173,7 @@ public final class Vulture extends ForestBird {
                     }
                     var source=bone.getItem();
                     setItemSlot(EquipmentSlot.MAINHAND,source.copyWithCount(1));
+                    carried=getMainHandItem();
                     setDropChance(EquipmentSlot.MAINHAND,1);
                     if(source.getCount()==1)bone.discard();
                     else bone.setItem(source.copyWithCount(source.getCount()-1));
@@ -168,15 +183,16 @@ public final class Vulture extends ForestBird {
                 entityData.set(STAGE,LIFT);
                 time=0;
             }
-            var target=Vec3.atBottomCenterOf(slab.above());
+            var target=Vec3.atBottomCenterOf(stone.above());
             var to=target.subtract(position()).multiply(1,0,1);
             double height=getY()-target.y;
             if(action()==LIFT&&height>=10)entityData.set(STAGE,SOAR);
             if(action()==SOAR&&to.lengthSqr()<.024&&height>9) {
-                if(!runway(slab)||!(level() instanceof ServerLevel server)) {done=true;return;}
-                dropped=spawnAtLocation(server,getMainHandItem().copy());
+                if(!runway(stone)||!(level() instanceof ServerLevel server)) {done=true;return;}
+                dropped=spawnAtLocation(server,carried.copy());
                 if(dropped==null) {done=true;return;}
                 setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+                carried=ItemStack.EMPTY;
                 dropped.setDeltaMovement(Vec3.ZERO);
                 dropped.setPickUpDelay(10);
                 opened=time;
@@ -184,8 +200,8 @@ public final class Vulture extends ForestBird {
             }
             if(action()==OPEN&&time-opened>=10)entityData.set(STAGE,RETURN);
             if(dropped!=null&&dropped.isAlive()&&dropped.onGround()) {
-                if(dropped.blockPosition().below().equals(slab)&&runway(slab)&&dropped.getItem().is(Items.BONE)
-                        &&dropped.getItem().getCount()==1) {
+                if(dropped.level()==level()&&dropped.blockPosition().below().equals(stone)
+                        &&runway(stone)&&singleBone(dropped.getItem())) {
                     dropped.setItem(new ItemStack(Items.BONE_MEAL,3));
                     dropped.playSound(BigFaunaCall.BEARDED_VULTURE_CRACK.event(),.27F,1);
                     heal(3);

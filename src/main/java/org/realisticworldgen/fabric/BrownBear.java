@@ -729,8 +729,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 ()->isTame()==companion&&grown()&&honeyRest==0&&waitingForGround==0&&climb.canSeekHoney(),
                 this::ateComb).climbing(climb));
         goalSelector.addGoal(companion?5:9,new RubTreeGoal(this,this,this,.85,
-                ()->grown()&&climb.canSeekHoney()&&(companion?distanceToSqr(getOwner())<16:belly>.3F)
-                        &&random.nextInt(8)==0,2400).onRake(this::scratch));
+                ()->(companion?distanceToSqr(getOwner())<16:belly>.3F)&&random.nextInt(8)==0,2400)
+                .whileSafe(()->isTame()==companion&&grown()&&climb.canSeekHoney()).onRake(this::scratch));
     }
 
     private void ateComb(ItemStack comb) {
@@ -970,8 +970,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {
         boolean hurt=super.hurtServer(level,source,amount);
         if(isTame()) return hurt;
-        // Bees: "it takes the stings and shrugs them off".
-        if(hurt&&source.getEntity() instanceof Bee) {
+        // Ignore stings without cancelling a confrontation with somebody else.
+        if(hurt&&source.getEntity() instanceof Bee&&getTarget() instanceof Bee) {
             angry=0;setTarget(null);
         } else if(hurt&&source.getEntity() instanceof Player player) {
             // A cub that is hurt squalls and its mother comes: the cub itself runs to her.
@@ -989,17 +989,19 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     // ---------------------------------------------------------------- the client's easing
 
     @Override public void aiStep() {
+        // Age only marks that existed before this step. A raid or berry harvest during AI
+        // starts with the same full lifetime as food handed to the bear between steps.
+        if(!level().isClientSide()&&entityData.get(RESIDUE)!=0) {
+            if(stickyTicks>0) stickyTicks--;
+            if(honeyPawsTicks>0) honeyPawsTicks--;
+            if(berryFaceTicks>0) berryFaceTicks--;
+            if(berryPawsTicks>0) berryPawsTicks--;
+        }
         super.aiStep();
         if(!level().isClientSide()) {
             if(honeyRest>0) honeyRest--;
             if(entityData.get(RESIDUE)!=0) {
                 if(isInWater()) stickyTicks=honeyPawsTicks=berryFaceTicks=berryPawsTicks=0;
-                else {
-                    if(stickyTicks>0) stickyTicks--;
-                    if(honeyPawsTicks>0) honeyPawsTicks--;
-                    if(berryFaceTicks>0) berryFaceTicks--;
-                    if(berryPawsTicks>0) berryPawsTicks--;
-                }
                 syncResidue();
             }
             if(waitingForGround>0||isEatingComb()) updateComb();
@@ -1173,6 +1175,10 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         goalSelector.addGoal(3,new BreedGoal(this,1) {
             @Override public boolean canContinueToUse() {
                 return partner!=null&&canMate(partner)&&super.canContinueToUse();
+            }
+            @Override protected void breed() {
+                // The search can see through a pen divider. Recheck contact before spending either parent's cooldown.
+                if(partner!=null&&canMate(partner)&&hasLineOfSight(partner)) super.breed();
             }
         });
         goalSelector.addGoal(4,new FollowOwnerGoal(this,1.2,6,2.5F) {

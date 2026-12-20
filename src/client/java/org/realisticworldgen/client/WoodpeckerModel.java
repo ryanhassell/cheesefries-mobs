@@ -123,7 +123,9 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
         float chick=state.chick,beg=Math.clamp(state.beg,0,1)*chick;
         float breath=MobAnimations.breathe(t,.11F,own);
         float work=Math.max(drum,peck);
-        float still=(1-work)*(1-fly);
+        // Ease idle turns, calls and preening out with the catch and back in after delivery.
+        float carry=Math.clamp(state.grub,0,1);
+        float still=(1-work)*(1-fly)*(1-carry);
         float launching=state.launch>0&&state.launch<1?1:0;
         float[] off=BirdAnimations.takeOff(state.launch);
         float crouch=off[0]*launching,spring=off[1]*launching;
@@ -176,7 +178,8 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
         billLower.xRot=.20F*call+.60F*beg*(.6F+.4F*Mth.sin(t*1.3F))+preening*preen[2]*.2F;
         // The nape lifts as the head strikes and settles a beat later.
         nape.xRot=.12F+.40F*MobAnimations.stroke(MobAnimations.lagPhase(state.strike,.2F),.3F)*work+.04F*Mth.sin(t*.09F+own);
-        grub.xScale=grub.yScale=grub.zScale=Math.clamp(state.grub,0,1);
+        grub.visible=carry>0;
+        grub.xScale=grub.yScale=grub.zScale=carry;
         float blink=BirdAnimations.blink(t*.011F+own*1.9F);
         lidRight.yScale=lidLeft.yScale=blink;
         lidRight.zScale=lidLeft.zScale=blink>0?1:0;

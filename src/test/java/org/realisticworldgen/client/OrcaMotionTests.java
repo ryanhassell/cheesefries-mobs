@@ -205,4 +205,28 @@ class OrcaMotionTests {
         r.model.setupAnim(r.s);
         assertEquals(free,r.body.y,.001);
     }
+
+    @Test void calfUsesHalfLengthAndMeasuresWaterInWorldBlocks() {
+        var r=new Rig();
+        var s=r.s;
+        s.effort=1;
+        s.stroke=2.8F;
+        s.turn=1;
+        s.work=Orca.Work.DIVE;
+        s.phase=.5F;
+        for(float ageScale:new float[]{1,.5F,.5F,1}) {
+            s.isBaby=ageScale<1;
+            s.ageScale=ageScale;
+            s.boundingBoxHeight=s.isBaby?.9F:1.9F;
+            s.floorDistance=0;
+            r.model.setupAnim(s);
+            assertEquals(8*ageScale,r.body.xScale*48/16,.001);
+            float shallow=r.body.y;
+            s.floorDistance=.125F;
+            r.model.setupAnim(s);
+            assertEquals(shallow+2,r.body.y,.001);
+            assertEquals(r.body.xScale,r.body.yScale);
+            assertEquals(r.body.yScale,r.body.zScale);
+        }
+    }
 }
