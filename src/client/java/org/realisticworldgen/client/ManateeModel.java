@@ -150,6 +150,13 @@ public final class ManateeModel extends EntityModel<ManateeRenderState> {
 
     private static float rad(float deg) {return deg*Mth.DEG_TO_RAD;}
 
+    private float nuzzle(ManateeRenderState state) {
+        if(state.nuzzle==0||state.pose!=Pose.GRAZE||state.calf||state.isBaby||unit<1F) return 0;
+        float graze=state.weight==null||state.weight.length<POSES.length?1F:state.weight[Pose.GRAZE.ordinal()];
+        float a=Mth.clamp(Math.abs(state.nuzzle),0,1);
+        return Math.copySign(a*a*(3F-2F*a),state.nuzzle)*graze;
+    }
+
     @Override public void setupAnim(ManateeRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI,p=Mth.clamp(state.phase,0,1);
@@ -186,9 +193,13 @@ public final class ManateeModel extends EntityModel<ManateeRenderState> {
 
         // ---- THE HEAD: nearly still in the stroke, counter to the body; chewing when it grazes, suckling when it nurses
         float chew=m[BITE]*Mth.sin(t*Mth.TWO_PI/CHEW_TICKS+own);
+        float sweep=nuzzle(state);
+        // Lift the hinge slightly as the muzzle turns so its downhill corner clears the bed.
+        head.y-=.74F*Math.abs(sweep);
         head.xRot=restHeadX-pitch[HEAD]*.5F-pitch[BODY]*.6F+rad(m[HEAD_X])+rad(2.5F)*chew-rad(20F)*raised;
-        head.yRot=yaw[HEAD]-yaw[BODY]+rad(7F)*look*calm;
+        head.yRot=yaw[HEAD]-yaw[BODY]+rad(7F)*look*calm-rad(16F)*sweep;
         snout.xRot=restSnoutX+rad(m[SNOUT_X])+rad(5F)*chew;
+        snout.yRot=-rad(5F)*sweep;
 
         // ---- THE FLIPPERS: held to the flanks in a cruise, out on the inside of a turn, walking the bed in graze, spread when stranded
         float walk=Mth.sin(t*Mth.TWO_PI/WALK_TICKS+own),walkOther=Mth.sin(t*Mth.TWO_PI/WALK_TICKS+own+Mth.PI);

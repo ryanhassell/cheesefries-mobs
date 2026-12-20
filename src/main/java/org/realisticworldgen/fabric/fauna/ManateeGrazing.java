@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LooseSpots;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.NaturalSite;
@@ -65,6 +66,23 @@ public final class ManateeGrazing {
     /** {@link #kind(BlockState,BlockState)} for the floor block {@code floor} of a level. */
     public static Kind kind(Level level,BlockPos floor) {
         return kind(level.getBlockState(floor.above()),level.getBlockState(floor.above(2)));
+    }
+
+    // One brief sweep per hundred work ticks. Offset the first by the individual's
+    // UUID so two neighbors do not comb their tufts in sync. A puff is three flecks.
+    static int nuzzleSide(int elapsed,UUID animal) {
+        if(elapsed<0||elapsed>=Manatee.WORK_TICKS) return 0;
+        int start=40+(int)(animal.getLeastSignificantBits()&15);
+        if(elapsed%100<start||elapsed%100>=start+14) return 0;
+        return ((elapsed/100+animal.getMostSignificantBits())&1)==0?1:-1;
+    }
+    static boolean wispDue(int elapsed,UUID animal) {
+        return nuzzleSide(elapsed,animal)!=0&&elapsed%100==51+(int)(animal.getLeastSignificantBits()&15);
+    }
+    /** Centre of the posed lower lip in world coordinates at the peak of the sweep. */
+    static Vec3 lip(Vec3 feet,float bodyYaw,float scale,int side) {
+        double yaw=Math.toRadians(bodyYaw),sin=Math.sin(yaw),cos=Math.cos(yaw);
+        return feet.add(scale*(.14*side*cos-.84*sin),scale*.086,scale*(.14*side*sin+.84*cos));
     }
 
     // ---------------------------------------------------------------- the crop plan

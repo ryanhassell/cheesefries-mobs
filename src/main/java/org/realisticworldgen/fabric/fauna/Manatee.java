@@ -59,14 +59,15 @@ import java.util.UUID;
  *  <p><b>It never attacks</b>, on any difficulty. No breeding item (feeding wild manatees is the harm, not the help). A stocked body
  *  ({@link LandStock#stocked}) crops nothing: the natural spawner is its only door, because a stocked animal writes no block.
  *
- *  <p>Cheap: the boat scan is one box every 20 ticks, the graze search at most every 20 ticks (the dive goal's own), and nothing
- *  else looks at the world. */
+ *  <p>Cheap: the boat scan is one box every 20 ticks, the graze search at most every 20 ticks (the dive goal's own), and the
+ *  muzzle checks only the claimed tuft. */
 public final class Manatee extends AgeableWaterCreature implements Mind.Holder,BreathGoal.Diver,DiveForageGoal.Forager<ManateeGrazing.Kind> {
     /** Every state the model draws (manatee.md 9). The server decides them; the client only reads them. */
     public enum Pose {IDLE,SWIM,DESCEND,GRAZE,RISE,BREATHE,REST,DUCK,NURSE,STRANDED}
 
     private static final EntityDataAccessor<Byte> POSE=SynchedEntityData.defineId(Manatee.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Manatee.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> NUZZLE=SynchedEntityData.defineId(Manatee.class,EntityDataSerializers.BYTE);
 
     /** The hitbox (3 units a block): .95 wide, .8 tall, the eyes just under the top of the back. */
     public static final float WIDE=.95F,TALL=.8F,EYES=.6F;
@@ -79,6 +80,9 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
 
     /** A dive's budget (ticks) when it is active, and when it is resting: it surfaces every 45 to 90 s active, 2 to 3 min resting. */
     public static final int ACTIVE_MIN=900,ACTIVE_MAX=1800,REST_MIN=2400,REST_MAX=3600;
+    // Match Mind's emergency reserve. An uninterrupted rest can use the remaining 40%.
+    private static final double AIR_RESERVE=.60;
+    private static final int LUNG_TICKS=(int)Math.round(REST_MAX/(1-AIR_RESERVE));
     /** A rest bout (ticks) and how often one is thought of (about one hour in six). */
     public static final int REST_BOUT_MIN=600,REST_BOUT_MAX=1200,REST_THINK=1200;
     /** How long a graze works one floor (ticks). */
@@ -114,6 +118,9 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
     private BlockPos claimed;
     private DiveForageGoal.Stage stage=DiveForageGoal.Stage.NONE;
     private int stageSince;
+    private float grazeYaw,nuzzle,nuzzleO;
+    private boolean returnPending;
+    private AirTrip emergency,returnForAir;
     /** The dive clock: set when the eyes go under; the budget rolled for that dive; the breath held at the top. */
     private boolean diving,breathing;
     private int underSince,diveBudget,restFor,restThink;
@@ -143,14 +150,17 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
     @Override protected PathNavigation createNavigation(Level level) {return new WaterBoundPathNavigation(this,level);}
 
     @Override protected void registerGoals() {
-        goalSelector.addGoal(0,new BreathGoal(this,this,.9));
+        emergency=new AirTrip(true);
+        returnForAir=new AirTrip(false);
+        goalSelector.addGoal(0,emergency);
         goalSelector.addGoal(1,new PanicGoal(this,1.6));
         goalSelector.addGoal(2,new DuckGoal());
         // R433: a mind. It shies from a swimmer who comes too close, away through the water.
         Minds.wire(this,mind(),goalSelector).wary(2,1.3,Minds.AWAY_IN_WATER);
         goalSelector.addGoal(3,new NurseGoal());
         goalSelector.addGoal(3,new FollowMotherGoal(this,()->isBaby()?mother():null,CALF_START,CALF_SETTLE,1.0,1.5));
-        goalSelector.addGoal(4,new DiveForageGoal<>(this,this,GRAZE_SPEED,LOOK,LOOK_TRIES,DEEPEST,WORK_TICKS));
+        goalSelector.addGoal(3,returnForAir);
+        goalSelector.addGoal(4,new Graze());
         goalSelector.addGoal(5,new RandomSwimmingGoal(this,.6,120) {
             @Override public boolean canUse() {return !resting()&&super.canUse();}
         });
@@ -163,6 +173,7 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         super.defineSynchedData(data);
         data.define(POSE,(byte)Pose.IDLE.ordinal());
         data.define(PHASE,(byte)0);
+        data.define(NUZZLE,(byte)0);
     }
     public Pose pose() {return Pose.values()[Mth.clamp(entityData.get(POSE),(byte)0,(byte)(Pose.values().length-1))];}
     /** 0 to 1 through the current state's cycle (the graze's work, the duck's roll, the nurse). */
@@ -219,7 +230,21 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
     @Override public int underSince() {return diving?underSince:-1;}
     @Override public int diveBudget() {return diveBudget;}
     @Override public boolean hunting() {return false;}
-    @Override public void holdSurface(boolean hold) {breathing=hold;}
+    @Override public void holdSurface(boolean hold) {
+        breathing=hold;
+        if(hold&&!isUnderWater()) {
+            returnPending=false;
+            getMoveControl().setWantedPosition(getX(),getY(),getZ(),0);
+        }
+    }
+    // A water creature normally refills to 300 on every wet tick. Keep the living
+    // entity's eye-based air use and only apply the original stranding rule ashore.
+    @Override protected void handleAirSupply(int previous) {
+        if(!isInWater()) super.handleAirSupply(Math.min(previous,300));
+    }
+    @Override public int getMaxAirSupply() {return LUNG_TICKS;}
+    private boolean hasReserve() {return getAirSupply()>=getMaxAirSupply()*AIR_RESERVE;}
+    @Override protected int increaseAirSupply(int air) {return Math.min(getMaxAirSupply(),air+80);}
     /** PURE. A dive's budget in ticks: 900 to 1800 active, 2400 to 3600 resting. */
     public static int budget(RandomSource random,boolean resting) {
         return resting?REST_MIN+random.nextInt(REST_MAX-REST_MIN+1):ACTIVE_MIN+random.nextInt(ACTIVE_MAX-ACTIVE_MIN+1);
@@ -229,7 +254,8 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
     // ---------------------------------------------------------------- the graze (DiveForageGoal.Forager)
 
     @Override public boolean hungry() {
-        return fed<=0&&!isBaby()&&restFor<=0&&duckFor<=0&&mayGraze(this);
+        return fed<=0&&!isBaby()&&restFor<=0&&duckFor<=0&&!breathing&&!returnPending
+                &&hasReserve()&&mayGraze(this);
     }
     /** A STOCKED body crops nothing (AB-2b: a stocked animal writes no block): the natural spawner is the manatee's only door, and
      *  this is belt and braces if anyone ever stocks one. */
@@ -237,7 +263,7 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
     /** Sets the ticks until it is hungry (tests). */
     void feed(int ticks) {fed=ticks;}
     @Override public ManateeGrazing.Kind prey(ServerLevel level,BlockPos floor) {
-        if(!mayGraze(this)) return null;
+        if(isBaby()||!mayGraze(this)) return null;
         var kind=ManateeGrazing.kind(level,floor);
         var claims=Spots.Claims.of(level);
         if(!ManateeGrazing.accept(kind,floor,trail,claims,getUUID(),level.getGameTime())) return null;
@@ -246,7 +272,8 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         return kind;
     }
     @Override public void take(ServerLevel level,BlockPos floor,ManateeGrazing.Kind prey) {
-        if(!mayGraze(this)) return;
+        if(isBaby()||duckFor>0||isPassenger()||!isInWater()||!mayGraze(this)
+                ||!hasReserve()) return;
         long now=level.getGameTime();
         long day=SiteLedger.day(now);
         if(day!=cropDay) {cropDay=day;cropsToday=0;}
@@ -262,11 +289,20 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         }
     }
     @Override public void stage(DiveForageGoal.Stage next) {
+        // Also come back from a spoiled or interrupted dive. Another search starts at the surface.
+        boolean interrupted=next==DiveForageGoal.Stage.NONE
+                &&(stage==DiveForageGoal.Stage.WORK||stage==DiveForageGoal.Stage.DOWN);
+        if(next==DiveForageGoal.Stage.UP||interrupted)
+            returnPending=!isBaby()&&isInWater()&&!isPassenger();
         if(next==DiveForageGoal.Stage.NONE) {
             trail.ended(level().getGameTime());
             if(level() instanceof ServerLevel server) ManateeGrazing.release(Spots.Claims.of(server),claimed,getUUID());
             claimed=null;
         }
+        if(next==DiveForageGoal.Stage.WORK&&claimed!=null) {
+            double dx=claimed.getX()+.5-getX(),dz=claimed.getZ()+.5-getZ();
+            grazeYaw=dx*dx+dz*dz<.01?getYRot():(float)(Mth.atan2(dz,dx)*Mth.RAD_TO_DEG)-90;
+        } else setNuzzle(0);
         stage=next;stageSince=tickCount;
     }
     @Override public double surface() {
@@ -274,11 +310,93 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         return Double.isNaN(top)?getY()+1:top;
     }
 
+    /** Only the lower-priority trip back from the meadow can be interrupted by a boat
+     * or panic. The normal emergency breath remains at priority zero for both ages. */
+    private final class AirTrip extends Goal {
+        private final boolean urgent;
+        private final BreathGoal breath=new BreathGoal(Manatee.this,Manatee.this,.9);
+        AirTrip(boolean urgent) {
+            this.urgent=urgent;
+            setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));
+        }
+        boolean active() {return breath.active();}
+        private boolean safe() {return duckFor<=0&&!isBaby()&&!isPassenger()&&isInWater();}
+        @Override public boolean canUse() {
+            if(urgent) return breath.canUse()||isInWater()&&isUnderWater()&&!hasReserve();
+            return returnPending&&safe();
+        }
+        @Override public boolean canContinueToUse() {return (urgent||safe())&&breath.canContinueToUse();}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void start() {breath.start();}
+        @Override public void tick() {breath.tick();}
+        @Override public void stop() {
+            // Keep a pending trip through panic or avoidance, but respect the shared rise timeout.
+            if(!breath.canContinueToUse()) returnPending=false;
+            breath.stop();
+        }
+    }
+
+    /** Keep the lip over the claimed tuft, with the body's pivot just behind it.
+     * The shared descent, crop gate, timing and release still belong to DiveForageGoal. */
+    private final class Graze extends DiveForageGoal<ManateeGrazing.Kind> {
+        private int nextTuftCheck;
+        Graze() {super(Manatee.this,Manatee.this,GRAZE_SPEED,LOOK,LOOK_TRIES,DEEPEST,WORK_TICKS);}
+        @Override public boolean canContinueToUse() {
+            if(isBaby()||duckFor>0||!super.canContinueToUse()) return false;
+            if(stage()!=Stage.WORK||tickCount<nextTuftCheck) return true;
+            nextTuftCheck=tickCount+10;
+            return claimed!=null&&level().hasChunkAt(claimed)&&ManateeGrazing.kind(level(),claimed)!=null;
+        }
+        @Override public void tick() {
+            super.tick();
+            if(stage()!=Stage.WORK||claimed==null||isBaby()||duckFor>0) return;
+            double angle=Math.toRadians(grazeYaw);
+            double reach=Math.min(.95,.84*getScale());
+            double dx=claimed.getX()+.5+Math.sin(angle)*reach-getX();
+            double dz=claimed.getZ()+.5-Math.cos(angle)*reach-getZ();
+            double dy=claimed.getY()+1.15-getY();
+            getMoveControl().setWantedPosition(getX(),getY(),getZ(),0);
+            float yaw=getYRot()+Mth.clamp(Mth.wrapDegrees(grazeYaw-getYRot()),-5,5);
+            setYRot(yaw);
+            yHeadRot=yBodyRot=yaw;
+            var v=getDeltaMovement();
+            double gain=Math.min(.08,.032/Math.max(.001,Math.hypot(dx,dz)));
+            setDeltaMovement(.7*v.x+.3*gain*dx,.7*v.y+.3*Mth.clamp(dy*.09,-.025,.025),.7*v.z+.3*gain*dz);
+        }
+    }
+
+    private void setNuzzle(int side) {
+        if(entityData.get(NUZZLE)!=side) entityData.set(NUZZLE,(byte)side);
+    }
+    public float nuzzle(float partialTick) {return Mth.lerp(partialTick,nuzzleO,nuzzle);}
+    int nuzzleSide() {return entityData.get(NUZZLE);}
+
+    private void grazeWisps(ServerLevel server) {
+        int elapsed=tickCount-stageSince;
+        int side=ManateeGrazing.nuzzleSide(elapsed,getUUID());
+        if(side==0||isBaby()||duckFor>0||isPassenger()||!isInWater()
+                ||!server.hasChunkAt(claimed)||!mayGraze(this)
+                ||!hasReserve()) {setNuzzle(0);return;}
+        var lip=ManateeGrazing.lip(position(),yBodyRot,getScale(),side);
+        var tuft=claimed.above();
+        var plant=server.getBlockState(tuft);
+        if(!BlockPos.containing(lip).equals(tuft)||ManateeGrazing.kind(plant,server.getBlockState(tuft.above()))==null) {
+            setNuzzle(0);
+            return;
+        }
+        boolean working=nuzzleSide()==side;
+        setNuzzle(side);
+        if(!working||!ManateeGrazing.wispDue(elapsed,getUUID())) return;
+        server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,plant),
+                lip.x,lip.y,lip.z,3,.08,.045,.08,.015);
+    }
+
     // ---------------------------------------------------------------- hurt, ducked and nursed
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
         if(hurt&&isAlive()) {
+            setNuzzle(0);
             duckFor=DUCK_TICKS;duckSince=tickCount;
             var by=source.getEntity();
             duckFrom=by!=null?by.position():position();
@@ -335,7 +453,11 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {
+            nuzzleO=nuzzle;
+            nuzzle=Mth.approach(nuzzle,pose()==Pose.GRAZE&&!isBaby()?nuzzleSide():0,.1F);
+            return;
+        }
         if(fed>0) fed--;
         if(restFor>0) restFor--;
         else if(--restThink<=0) {
@@ -354,12 +476,7 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
                 ManateeGrazing.hold(Spots.Claims.of(server),claimed,getUUID(),server.getGameTime());
             // the boat: one box, once in twenty ticks
             if(duckFor<=0&&(tickCount+getId())%BOAT_EVERY==0) boatScan();
-            // silt and torn blades, only while it works
-            if(stage==DiveForageGoal.Stage.WORK&&claimed!=null&&tickCount%5==0) {
-                var state=server.getBlockState(claimed);
-                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,state),
-                        claimed.getX()+.5,claimed.getY()+1.1,claimed.getZ()+.5,5,.35,.2,.35,.01);
-            }
+            if(stage==DiveForageGoal.Stage.WORK&&claimed!=null) grazeWisps(server);
         }
         decidePose();
     }
@@ -379,10 +496,11 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         float phase=0;
         Pose next;
         if(!isInWater()&&onGround()) next=Pose.STRANDED;
+        else if(emergency.active()) next=breathing&&!isUnderWater()?Pose.BREATHE:Pose.RISE;
         else if(duckFor>0) {next=Pose.DUCK;phase=Mth.clamp((tickCount-duckSince)/(float)DUCK_TICKS,0,1);}
         else if(nurseFor>0&&isBaby()) {next=Pose.NURSE;phase=1-nurseFor/(float)Math.max(1,nurseLen);}
-        else if(breathing) next=Pose.BREATHE;
-        else if(stage==DiveForageGoal.Stage.UP) next=Pose.RISE;
+        else if(breathing&&!isUnderWater()) next=Pose.BREATHE;
+        else if(stage==DiveForageGoal.Stage.UP||returnForAir.active()) next=Pose.RISE;
         else if(stage==DiveForageGoal.Stage.DOWN) next=Pose.DESCEND;
         else if(stage==DiveForageGoal.Stage.WORK) {next=Pose.GRAZE;phase=Mth.clamp((tickCount-stageSince)/(float)WORK_TICKS,0,1);}
         else if(restFor>0&&getDeltaMovement().horizontalDistanceSqr()<4e-4) next=Pose.REST;

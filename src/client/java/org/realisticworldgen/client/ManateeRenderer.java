@@ -51,6 +51,7 @@ public final class ManateeRenderer extends AgeableMobRenderer<Manatee,ManateeRen
         state.phase=entity.phase();
         state.individual=entity.individual();
         state.calf=entity.isBaby();
+        state.nuzzle=!state.calf&&state.pose==Manatee.Pose.GRAZE?entity.nuzzle(partialTicks):0F;
         state.algae=entity.algae();
         if(state.calf) state.scale=1F;
         int n=Manatee.Pose.values().length;
