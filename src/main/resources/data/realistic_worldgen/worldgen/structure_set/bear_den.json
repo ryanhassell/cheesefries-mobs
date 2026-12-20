@@ -1,0 +1,11 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 59742043,
+    "spacing": 26,
+    "separation": 10
+  },
+  "structures": [
+    { "structure": "realistic_worldgen:bear_den", "weight": 1 }
+  ]
+}
