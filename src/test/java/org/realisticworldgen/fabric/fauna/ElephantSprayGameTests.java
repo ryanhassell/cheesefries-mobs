@@ -50,7 +50,11 @@ public class ElephantSprayGameTests {
             e.setBaby(young);
             e.setSilent(true);
             e.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(x,2,1))));
-            e.setOnGround(true);
+            // A completed drink normally follows many grounded ticks. Settle on
+            // the bank using collision physics before starting the timed drink.
+            e.move(net.minecraft.world.entity.MoverType.SELF,new Vec3(0,-.08,0));
+            e.setDeltaMovement(0,-.08,0);
+            helper.assertTrue(e.onGround(),"elephant settled on the bank");
             e.setYRot(0);
             helper.assertTrue(level.addFreshEntity(e),"elephant placed on bank");
             var mind=new CompoundTag();
