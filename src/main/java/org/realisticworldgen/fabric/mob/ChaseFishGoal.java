@@ -108,10 +108,22 @@ public final class ChaseFishGoal extends Goal {
     /** Whether the mob has a catch in its jaws. */
     private boolean holdsMeal() {return OtterPrey.isMeal(mob.getMainHandItem());}
 
+    static boolean sameMeal(ItemStack hand,ItemStack serving) {
+        return !hand.isEmpty()&&!serving.isEmpty()&&ItemStack.isSameItemSameComponents(hand,serving);
+    }
+
+    /** Take one serving from the current slot, never the whole stack or a replacement. */
+    static boolean swallow(ItemStack hand,ItemStack serving,Consumer<ItemStack> replace) {
+        if(!sameMeal(hand,serving)) return false;
+        replace.accept(hand.getCount()==1?ItemStack.EMPTY:hand.copyWithCount(hand.getCount()-1));
+        return true;
+    }
+
     @Override public boolean canUse() {
         if(mob.level().isClientSide()) return false;
         // OTTER-SWIM 2.4: an otter with a catch in its mouth finishes it (after a fright, after a load), hungry or not.
         if(holdsMeal()) return calm.getAsBoolean();
+        if(!mob.getMainHandItem().isEmpty()) return false;
         if(!hungry.getAsBoolean()) return false;
         if(--think>0) return false;
         think=THINK_EVERY;
@@ -119,7 +131,7 @@ public final class ChaseFishGoal extends Goal {
         return quarry!=null;
     }
     @Override public boolean canContinueToUse() {
-        if(carrying) return holdsMeal();
+        if(carrying) return calm.getAsBoolean()&&sameMeal(mob.getMainHandItem(),meal);
         return quarry!=null&&keepChasing(quarry.isAlive(),chase,quarry instanceof MobBehaviour.Prey prey?prey:null,mob,refused(quarry));
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -144,11 +156,18 @@ public final class ChaseFishGoal extends Goal {
 
     @Override public void tick() {
         var level=(ServerLevel)mob.level();
-        if(carrying) {meal(level);return;}
+        if(carrying) {
+            if(!canContinueToUse()) {
+                carrying=false;quarry=null;
+                releasePerch();wantSurface(false);
+                return;
+            }
+            meal(level);return;
+        }
         if(quarry==null) return;
         // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so a quarry that died or was taken by
         // another hunter since is dropped here and never taken twice.
-        if(!quarry.isAlive()) {quarry=null;return;}
+        if(!quarry.isAlive()||!mob.getMainHandItem().isEmpty()) {quarry=null;return;}
         chase++;
         busy.setDoing(MobBehaviour.Doing.CHASE);
         busy.setDoingPhase(Math.min(1,chase/(float)CHASE_MOST));
@@ -162,8 +181,8 @@ public final class ChaseFishGoal extends Goal {
             if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(quarry,speed);
         }
         if(mob.distanceToSqr(quarry)>TAKE*TAKE) return;
-        // A crayfish may have burrowed or been lifted by a heron since it was picked: out of reach, so dropped.
-        if(quarry instanceof MobBehaviour.Prey held&&!held.takeableBy(mob)) {quarry=null;return;}
+        // The target may have been caught, protected or separated from the otter during the chase.
+        if(!eligible(quarry)||!mob.hasLineOfSight(quarry)) {quarry=null;return;}
         // Taken: the REAL item goes into the jaws (it drops only if the otter dies carrying it), and the prey is removed
         // with no loot, fish and crayfish alike -- the old kill dropped its own cod as well, doubling the meal.
         // ABUNDANCE 2.1 C: an awake, exposed crayfish may pinch the hunter instead: the chase ends, the hunter stays off
@@ -190,7 +209,7 @@ public final class ChaseFishGoal extends Goal {
      *  dry bank block, or failing that at the surface. */
     private void beginMeal(ServerLevel level) {
         carrying=true;eat=0;haul=0;rise=0;
-        meal=mob.getMainHandItem().copy();
+        meal=mob.getMainHandItem().copyWithCount(1);
         atSurface=OtterPrey.eatsAtSurface(meal);
         releasePerch();
         if(!atSurface) {
@@ -242,9 +261,10 @@ public final class ChaseFishGoal extends Goal {
         if(eat%OtterPrey.CHEW_EVERY==0) Meat.chew(level,mob,meal,OtterPrey.crunchesLikeCrayfish(meal)
                 ?org.realisticworldgen.fabric.AtmosphereContent.voice("crayfish","crunch"):null);
         if(++eat<total) return;
-        Meat.swallowed(mob,meal);
-        mob.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
-        took.ate(meal,OtterPrey.worth(meal));
+        if(swallow(mob.getMainHandItem(),meal,left->mob.setItemSlot(EquipmentSlot.MAINHAND,left))) {
+            Meat.swallowed(mob,meal);
+            took.ate(meal,OtterPrey.worth(meal));
+        }
         wantSurface(false);
         carrying=false;
         releasePerch();
@@ -292,13 +312,17 @@ public final class ChaseFishGoal extends Goal {
     /** The nearest thing it will run down: a fish in the water that {@link #QUARRY} passes, or a Prey that is
      *  takeable by it. */
     private LivingEntity nearestQuarry() {
-        Entity best=MobBehaviour.nearest(mob,RANGE,entity->entity instanceof LivingEntity living&&living.isAlive()
+        Entity best=MobBehaviour.nearest(mob,RANGE,this::eligible);
+        return best instanceof LivingEntity living?living:null;
+    }
+    private boolean eligible(Entity entity) {
+        return entity instanceof LivingEntity living&&living.isAlive()&&!living.isPassenger()&&!living.hasCustomName()
+                &&(!(living instanceof AbstractFish kept)||!kept.fromBucket())
                 // SMALL FAUNA 2.0.3: the food web decides for the new small animals (listed, fits the mouth, edible);
                 // anything it does not know is as it always was.
                 &&org.realisticworldgen.fabric.fauna.FoodWeb.allows(mob,living)
                 &&isQuarry(entity instanceof AbstractFish,entity instanceof AbstractFish fish&&fish.isInWater()&&QUARRY.test(mob,fish),
-                        entity instanceof MobBehaviour.Prey prey?prey:null,mob,refused(entity),pinchedRecently(entity)));
-        return best instanceof LivingEntity living?living:null;
+                        entity instanceof MobBehaviour.Prey prey?prey:null,mob,refused(entity),pinchedRecently(entity));
     }
 
     /** WHAT IS QUARRY, pure: a fish is quarry when it is fair ({@link #QUARRY}, in the water) -- exactly as before -- and
