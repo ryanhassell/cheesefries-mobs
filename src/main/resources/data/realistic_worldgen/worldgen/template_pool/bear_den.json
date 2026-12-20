@@ -2,10 +2,37 @@
   "fallback": "minecraft:empty",
   "elements": [
     {
-      "weight": 1,
+      "weight": 14,
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "realistic_worldgen:bear_den",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 12,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "realistic_worldgen:bear_den_hook",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 12,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "realistic_worldgen:bear_den_bank",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "realistic_worldgen:bear_den_fork",
         "processors": "minecraft:empty",
         "projection": "rigid"
       }
