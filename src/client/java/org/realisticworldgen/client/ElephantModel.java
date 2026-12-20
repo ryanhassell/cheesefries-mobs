@@ -8,6 +8,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
+import org.realisticworldgen.fabric.fauna.ElephantSaltGoal;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -173,9 +174,11 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
             earL.yRot+=.12F; earR.yRot-=.12F;
             tr1.xScale=1.06F;
             tr3.xScale=.93F; tr3.yScale=.98F; tr3.zScale=.96F;
-            if(pose==ElephantRenderState.Pose.IDLE||pose==ElephantRenderState.Pose.WALK||pose==ElephantRenderState.Pose.AMBLE) {
+            if(pose==ElephantRenderState.Pose.IDLE||pose==ElephantRenderState.Pose.WALK||pose==ElephantRenderState.Pose.AMBLE
+                    ||pose==ElephantRenderState.Pose.SALT) {
                 tr1.xRot+=.140F; tr2.xRot+=.070F; tr3.xRot-=.593F;
             }
+            if(pose==ElephantRenderState.Pose.SALT) salt(state);
             var left=head.getChild("tusk_l");
             var right=head.getChild("tusk_r");
             left.xScale=right.xScale=left.yScale=right.yScale=1.08F;
@@ -239,6 +242,37 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
     }
 
     // ---------------------------------------------------------------------------------------------------- the poses the pick never drew
+    /** Touch twice, lift a taste to the lip, then relax back into the current idle swing. */
+    private void salt(ElephantRenderState s) {
+        float t=s.saltTime;
+        float active=smooth(t/ElephantSaltGoal.FIRST)*smooth((ElephantSaltGoal.DURATION-t)/11F);
+        float curl=smooth((t-ElephantSaltGoal.SECOND-2F)/16F);
+        float lift=1.5F*Math.abs(sin((t-ElephantSaltGoal.FIRST)*Mth.PI/(ElephantSaltGoal.SECOND-ElephantSaltGoal.FIRST)));
+        boolean wall=s.saltHeight>.65F;
+        float high=Mth.clamp((s.saltHeight-3F)/16F,0,1);
+        float pitch=wall?.35F-.25F*high:.25F;
+        float y=wall?-6F-4F*high:-8F;
+        // Undo head rotation and scale before solving the eleven-pixel base and the
+        // extended distal pair. At a wall the elbow bends down, at a shelf it bends out.
+        float dy=24F-s.saltHeight-y-(wall?0:lift+.5F);
+        // Leave the width of the tilted tip between its centreline and the salt.
+        float dz=-s.saltReach-head.z+(wall?lift+1.27F-.73F*high:0);
+        float c=Mth.cos(pitch),sn=Mth.sin(pitch);
+        float down=(dy*c+dz*sn)/head.yScale-tr1.y;
+        float back=(dz*c-dy*sn)/head.zScale-tr1.z;
+        float base=tr2.y,end=tr3.y+9F*tr3.yScale;
+        float bend=(float)Math.acos(Mth.clamp((down*down+back*back-base*base-end*end)/(2*base*end),-1,1));
+        if(wall) bend=-bend;
+        float reach=(float)(Math.atan2(back,down)-Math.atan2(end*Mth.sin(bend),base+end*Mth.cos(bend)));
+        float dip=active*active*active;
+        float raise=smooth((t-ElephantSaltGoal.SECOND-1F)/7F);
+        head.y=Mth.lerp(dip,head.y,Mth.lerp(raise,y,ypos(head)));
+        head.xRot=Mth.lerp(dip,head.xRot,Mth.lerp(raise,pitch,.15F));
+        tr1.xRot=Mth.lerp(active,tr1.xRot,Mth.lerp(curl,reach,-.55F));
+        tr2.xRot=Mth.lerp(active,tr2.xRot,Mth.lerp(curl,bend,1.24F));
+        tr3.xRot=Mth.lerp(active,tr3.xRot,curl*2.06F);
+    }
+
     /** Curl from ground to the lower lip. The calf's 3/2/3 links need a shallower hook than the adult's 11/9/9. */
     private void curlToLip(float amount) {
         tr1.xRot=Mth.lerp(amount,rx(tr1)-.30F,calf?-.40F:-.55F);

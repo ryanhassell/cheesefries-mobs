@@ -3,7 +3,10 @@ package org.realisticworldgen.client;
 import org.realisticworldgen.fabric.fauna.BigFaunaCall;
 
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.util.Mth;
+import org.joml.Vector3fc;
 import org.realisticworldgen.fabric.fauna.Elephant;
+import org.realisticworldgen.fabric.fauna.ElephantSaltGoal;
 import org.realisticworldgen.fabric.mob.DigSeepGoal;
 import org.realisticworldgen.fabric.mob.PushTreeGoal;
 import org.realisticworldgen.fabric.mob.Tell;
@@ -16,7 +19,7 @@ import org.realisticworldgen.fabric.mob.Tell;
 public final class ElephantRenderState extends LivingEntityRenderState {
     /** Every state the model draws: idle (ear fan, trunk sway), walk, amble, drink (trunk to mouth), dig, push, browse, dust, ring, mock charge
      *  (ears out, trunk up), sleep (standing). */
-    public enum Pose {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP}
+    public enum Pose {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP,SALT}
     public enum Voice {RUMBLE,TRUMPET,CALF_SQUEAL,DIG,EAR_FLAP}
 
     public Pose pose=Pose.IDLE;
@@ -34,17 +37,30 @@ public final class ElephantRenderState extends LivingEntityRenderState {
 
     /** The dig's and the push's progress, 0 to 1 over the server's 70 ticks (the tick and the frame's partial tick): the pick's dig loop phase. 0 when none runs. */
     public float digPhase,pushPhase;
+    /** Position of the exposed salt relative to the feet, in unscaled model pixels. */
+    public float saltTime,saltReach,saltHeight;
 
     /** Reads the entity: every field of the contract. The ticks of the dig and the push step in whole ticks, so the frame's partial tick is added to them. */
     public void from(Elephant elephant,float partialTicks) {
         individual=elephant.individual();
         male=elephant.male();
         pose=Pose.values()[elephant.work().ordinal()];
+        if(pose==Pose.SALT) salt(elephant.saltTick(),partialTicks,elephant.saltOffset());
         digTick=elephant.digTick();pushTick=elephant.pushTick();
         digPhase=progress(digTick,DigSeepGoal.DIG_TICKS,partialTicks);
         pushPhase=progress(pushTick,PushTreeGoal.PUSH_TICKS,partialTicks);
         tell=Tell.ticks(elephant.tellSync());
         tellProgress=elephant.tellSync()<=0?0F:Math.min(1F,(Tell.ticks(elephant.tellSync())+Math.max(0F,Math.min(1F,partialTicks)))/Tell.STANDARD);
+    }
+
+    void salt(int tick,float partialTicks,Vector3fc offset) {
+        if(tick<0||isBaby||scale<=0) {pose=Pose.IDLE;return;}
+        saltTime=progress(tick,ElephantSaltGoal.DURATION,partialTicks)*ElephantSaltGoal.DURATION;
+        saltReach=(float)Math.hypot(offset.x(),offset.z())*16F/scale;
+        saltHeight=offset.y()*16F/scale;
+        // The body yaw can still be interpolating when the animal stops at the face.
+        float alignment=Math.min(1F,Math.min(saltTime,ElephantSaltGoal.DURATION-saltTime)/8F);
+        bodyRot=Mth.rotLerp(alignment,bodyRot,(float)Math.toDegrees(Math.atan2(-offset.x(),offset.z())));
     }
 
     /** Progress 0 to 1 of an action {@code ticks} long that has run {@code tick} ticks (-1 when none runs), with the partial tick added. */
