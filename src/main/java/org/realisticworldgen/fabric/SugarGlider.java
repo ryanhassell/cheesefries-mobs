@@ -25,6 +25,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
@@ -137,6 +138,11 @@ public final class SugarGlider extends TamableAnimal
         goalSelector.addGoal(0,new FloatGoal(this));
         // R313 SEAM. An owl is the thing it actually dies of, so this sits above everything including the den.
         goalSelector.addGoal(1,new AvoidEntityGoal<>(this,Mob.class,CanopyLife::isOwl,14F,1.6,2.0,mob->true));
+        // Reserve movement while sitting. Vanilla can also start this goal just because the owner is offline.
+        goalSelector.addGoal(2,new SitWhenOrderedToGoal(this) {
+            @Override public boolean canUse() {return isTame()&&isOrderedToSit()&&super.canUse();}
+            @Override public boolean canContinueToUse() {return isTame()&&super.canContinueToUse();}
+        });
         goalSelector.addGoal(2,new RideShoulderGoal(this,this,this::getOwnerOrNull,1.2,this::willingToRide));
         if(flight==null) flight=new GliderFlight(this,GLIDE_RATIO,GLIDE_SPEED,GLIDE_SHOVE);
         goalSelector.addGoal(3,new GlideGoal(this,this,this,flight,this::willingToGlide));

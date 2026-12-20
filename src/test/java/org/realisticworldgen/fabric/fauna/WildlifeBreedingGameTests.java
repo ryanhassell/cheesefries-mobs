@@ -28,11 +28,13 @@ import org.realisticworldgen.fabric.HeronContent;
 import org.realisticworldgen.fabric.SeaOtterContent;
 import org.realisticworldgen.fabric.SeaShellsBlock;
 import org.realisticworldgen.fabric.ShoreLife;
+import org.realisticworldgen.fabric.SugarGlider;
 import org.realisticworldgen.fabric.bird.BirdBurrowBlock;
 import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.bird.NestClaims;
 import org.realisticworldgen.fabric.bird.NestingGoal;
+import org.realisticworldgen.fabric.mob.ColonyDenGoal;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 import org.realisticworldgen.fabric.mob.ScavengeChecks;
@@ -351,6 +353,58 @@ public class WildlifeBreedingGameTests {
                 Spots.Claims.of(level).release(at.east(),HoverDropRules.CLAIM_PREY,bird.getUUID());
                 if(!worm.isRemoved())worm.discard();
             }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void gliderStaysWhenOrdered(GameTestHelper helper) {gliderStay(helper,"present");}
+    @GameTest
+    public void gliderStaysAfterOwnerDeath(GameTestHelper helper) {gliderStay(helper,"death");}
+    @GameTest
+    public void gliderStaysAfterReload(GameTestHelper helper) {gliderStay(helper,"reload");}
+    @GameTest
+    public void gliderCanReturnToDenWhenReleased(GameTestHelper helper) {gliderStay(helper,"release");}
+
+    private static void gliderStay(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(1,3,3));
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at));
+        var glider=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+        glider.snapTo(owner.position());
+        glider.keep(at.east(5));
+        glider.tame(owner);
+        glider.mobInteract(owner,InteractionHand.MAIN_HAND);
+        helper.assertTrue(glider.isOrderedToSit(),"owner ordered a stay");
+        var visitor=helper.makeMockPlayer(GameType.SURVIVAL);
+        glider.mobInteract(visitor,InteractionHand.MAIN_HAND);
+        helper.assertTrue(glider.isOrderedToSit(),"visitor cannot release the pet");
+        if(change.equals("death")) {
+            owner.setHealth(0);
+            helper.assertFalse(owner.isAlive(),"owner died");
+        } else if(change.equals("release")) {
+            glider.mobInteract(owner,InteractionHand.MAIN_HAND);
+            helper.assertFalse(glider.isOrderedToSit(),"owner released the pet");
+        }
+        if(change.equals("reload")||change.equals("release")) {
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            helper.assertTrue(glider.save(out),"saved pet");
+            var in=TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult());
+            glider=(SugarGlider)EntityType.loadEntityRecursive(in,level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
+            helper.assertTrue(glider.isTame()&&glider.getOwnerReference().matches(owner),"owner survived reload");
+        }
+        glider.setOnGround(true);
+        var selector=glider.getGoalSelector();
+        // Let the real den behaviour compete for movement at any time of day.
+        selector.addGoal(4,new ColonyDenGoal(glider,glider,glider,1.1,()->true));
+        selector.tick();
+        boolean goingHome=selector.getAvailableGoals().stream()
+                .anyMatch(g->g.isRunning()&&g.getGoal() instanceof ColonyDenGoal);
+        if(change.equals("release"))helper.assertTrue(goingHome,"released pet can seek its den while owner is away");
+        else {
+            helper.assertTrue(glider.isOrderedToSit()&&glider.isInSittingPose(),"stay order retained");
+            helper.assertFalse(goingHome,"sitting pet cannot start walking to its den");
         }
         helper.succeed();
     }

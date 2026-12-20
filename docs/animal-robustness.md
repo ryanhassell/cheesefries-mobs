@@ -201,6 +201,18 @@ and consumes only one new, plain, unowned rabbit drop. The tests also
 leave an identical earlier drop at the rabbit's feet. Both it and the
 player's stack survive. Five of these six cases failed before the fixes.
 
+## A sugar glider ordered to stay
+
+The glider remembered both the player and the sitting pose. Its den goal
+could still claim movement while the pet sat, including after the owner
+died or the pet was saved and loaded. All three stay tests failed.
+
+The vanilla sitting goal now takes priority over den trips and ordinary
+movement, below swimming and owl avoidance. It only starts for a tamed pet
+actually told to sit. Vanilla can otherwise sit a pet with an absent owner.
+The release control checks that a pet can still go home after reload when
+the owner is away. A visitor cannot cancel the order.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced
@@ -211,9 +223,9 @@ Tests use the registered `WildlifeBreedingGameTests` class. `AnimalCarryChecks`,
 For the first seven commits, the comparison run with the cached 0.58.0 animal
 classes failed 22 of 25 checks. Another 20 failures were reproduced across
 the subsequent vulture, wolf, scavenger, raccoon and wolverine runs. Five
-more failed in the sable and lynx checks.
+more failed in the sable and lynx checks and three in the glider stay checks.
 
-The combined isolated run passed all 57 checks, including those regressions,
+The combined isolated run passed all 61 checks, including those regressions,
 successful hunts, player pickups, reload controls, the existing
 `showersBringCollectibleWorms` test and Fabric's built-in check. Other suites
 were outside this run.
