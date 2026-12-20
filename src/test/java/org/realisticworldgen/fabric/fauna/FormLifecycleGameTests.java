@@ -11,11 +11,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import org.realisticworldgen.fabric.BeaverLodgeVentBlock;
+import org.realisticworldgen.fabric.CaveWaterLife;
 import org.realisticworldgen.fabric.StreamLife;
 import org.realisticworldgen.fabric.mob.TradeRatGoal;
 import net.minecraft.world.level.GameType;
@@ -195,6 +197,50 @@ public class FormLifecycleGameTests {
         }
         var range=java.util.Set.of(0,1,2);
         helper.assertTrue(feathers.equals(range)&&hides.equals(range),"maleo feathers "+feathers+" kangaroo leather "+hides);
+        helper.succeed();
+    }
+
+    @GameTest public void olmStackFullInventory(GameTestHelper helper) {
+        collectMucus(helper,InteractionHand.MAIN_HAND,2,true,GameType.SURVIVAL);
+    }
+    @GameTest public void olmSingleBottleOffhand(GameTestHelper helper) {
+        collectMucus(helper,InteractionHand.OFF_HAND,1,true,GameType.SURVIVAL);
+    }
+    @GameTest public void olmStackFreeSlot(GameTestHelper helper) {
+        collectMucus(helper,InteractionHand.MAIN_HAND,2,false,GameType.SURVIVAL);
+    }
+    @GameTest public void olmCreativeFullInventory(GameTestHelper helper) {
+        collectMucus(helper,InteractionHand.MAIN_HAND,2,true,GameType.CREATIVE);
+    }
+
+    private void collectMucus(GameTestHelper helper,InteractionHand hand,int count,boolean full,GameType mode) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        player.setGameMode(mode);
+        player.snapTo(center(helper));
+        var inv=player.getInventory();
+        if(full) for(int i=0;i<Inventory.INVENTORY_SIZE;i++) inv.setItem(i,new ItemStack(Items.STONE,64));
+        player.setItemInHand(hand,new ItemStack(Items.GLASS_BOTTLE,count));
+        var olm=CaveWaterLife.CAVE_OLM.create(level,EntitySpawnReason.COMMAND);
+        olm.snapTo(center(helper).add(0,0,1));
+        helper.assertTrue(level.addFreshEntity(olm),"olm present");
+        helper.assertTrue(player.interactOn(olm,hand,Vec3.ZERO).consumesAction(),"first collection succeeds");
+        var other=helper.makeMockPlayer(GameType.SURVIVAL);
+        other.snapTo(center(helper));
+        other.setItemInHand(hand,new ItemStack(Items.GLASS_BOTTLE));
+        var restored=reload(helper,olm);
+        for(var target:new Entity[]{olm,restored}) {
+            helper.assertTrue(!other.interactOn(target,hand,Vec3.ZERO).consumesAction()
+                    &&other.getItemInHand(hand).is(Items.GLASS_BOTTLE),"cooldown protects the second player's bottle");
+        }
+        var mucus=CaveWaterLife.BOTTLE_OF_OLM_MUCUS;
+        int empty=inv.countItem(Items.GLASS_BOTTLE),given=inv.countItem(mucus);
+        int dropped=level.getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(3)).stream()
+                .map(ItemEntity::getItem).filter(s->s.is(mucus)).mapToInt(ItemStack::getCount).sum();
+        int expected=count-(player.hasInfiniteMaterials()?0:1);
+        helper.assertTrue(empty==expected&&given+dropped==1&&(!full||expected==0||dropped==1)
+                &&(expected!=0||player.getItemInHand(hand).is(mucus)),
+                "empty bottles="+empty+" expected="+expected+" given="+given+" dropped="+dropped);
         helper.succeed();
     }
 
