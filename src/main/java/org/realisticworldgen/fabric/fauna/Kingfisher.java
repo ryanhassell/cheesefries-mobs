@@ -197,6 +197,11 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     // ---------------------------------------------------------------- the tick
 
     @Override public void aiStep() {
+        // Stop the old route before the shared bird tick can steer back to it after transport.
+        // A reloaded catch enters RETURN with no route so it can be eaten where the bird is.
+        if((fish==Fish.GO||fish==Fish.HOVER||fish==Fish.DIVE||fish==Fish.RETURN)
+                &&returnPoint!=null&&level() instanceof ServerLevel server
+                &&(isPassenger()||distanceToSqr(returnPoint)>24*24)) cancelDive(server);
         super.aiStep();
         if(level().isClientSide()) {
             plungeO=plunge;beatO=beat;
@@ -330,7 +335,13 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
 
     private void diving(ServerLevel server) {
         fishTicks++;
-        setDeltaMovement(PlungeRules.diveStep(position(),splash,dive-fishTicks+1));
+        var step=PlungeRules.diveStep(position(),splash,dive-fishTicks+1);
+        // The scan is four blocks deep. Abort an unreachable dive before the splash or the catch, even on the final tick.
+        if(distanceToSqr(splash)>6*6||step.lengthSqr()>1.5*1.5||quarryCell==null||!server.isLoaded(quarryCell)) {
+            cancelDive(server);
+            return;
+        }
+        setDeltaMovement(step);
         faceTo(splash);
         setSynced(PLUNGE,Math.max(1,Math.round(PlungeRules.plungeAt(fishTicks,dive)*100)));
         if(fishTicks<dive) return;
@@ -410,6 +421,14 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
         setSynced(PLUNGE,0);setSynced(BEAT,0);
         flushFrom(from);
         return true;
+    }
+    private void cancelDive(ServerLevel server) {
+        flight().stop();
+        releaseQuarry(server);
+        releaseHover(server,false);
+        splash=returnPoint=null;
+        returnCell=null;
+        finishFishing(PlungeRules.SCAN_EVERY*3);
     }
     private void releaseQuarry(ServerLevel server) {
         if(quarryCell!=null) Spots.Claims.of(server).release(quarryCell,PlungeRules.CLAIM,getUUID());

@@ -43,6 +43,7 @@ public final class UpsideDownJellyfish extends WaterAnimal {
 
     private int drift,calm;
     private boolean crowded;
+    private JellyfishLanding landing;
     private double headingX,headingZ;
     /** Client only: where the pulse is in its cycle, 0 to 1, now and last tick. */
     public float pulse,pulseO;
@@ -90,21 +91,39 @@ public final class UpsideDownJellyfish extends WaterAnimal {
         var v=getDeltaMovement();
         if(!isInWater()) {
             // Out of the water it is a wet lump: it falls and lies where it lands.
-            drift=0;setDrifting(false);
+            drift=0;landing=null;setDrifting(false);
             setDeltaMovement(v.x*.5,(v.y-getGravity())*.98,v.z*.5);
             return;
         }
         if(drift>0) {
             drift--;
             double vy=v.y-SINK*.5;double vx=v.x,vz=v.z;
-            // One push a pulse, at the moment the bell closes.
-            if(tickCount%period(true)==0) {
-                if(!waterAhead(headingX,headingZ)) turnToWater();
-                vx+=headingX*THRUST;vz+=headingZ*THRUST;vy+=LIFT;
+            // Once near the end of a drift, look for a soft landing in
+            // the direction of travel. Never steer the resting animal.
+            int beat=period(true);
+            boolean pulseNow=tickCount%beat==0;
+            if(JellyfishLanding.due(drift,beat)&&canSettle()) {
+                var others=level().getEntitiesOfClass(UpsideDownJellyfish.class,getBoundingBox().inflate(2.5),
+                        other->other!=this&&other.isAlive());
+                landing=JellyfishLanding.choose(level(),position(),v,new Vec3(headingX,0,headingZ),
+                        end->others.stream().anyMatch(other->other.occupies(end)));
+            }
+            if(landing!=null&&(!canSettle()||!landing.clear(level(),position(),v)))landing=null;
+            if(pulseNow) {
+                if(landing!=null) {
+                    // A fresh disturbance can lift it again. Keep that impulse.
+                    disturbance();
+                    if(landing==null)return;
+                    var push=landing.push(position(),v,drift,beat);
+                    vx+=push.x;vz+=push.z;vy+=push.y;
+                } else {
+                    if(!waterAhead(headingX,headingZ))turnToWater();
+                    vx+=headingX*THRUST;vz+=headingZ*THRUST;vy+=LIFT;
+                }
             }
             if(vy>0&&!waterAbove()) vy=0;
             setDeltaMovement(vx*DRAG,vy*DRAG,vz*DRAG);
-            if(drift==0) {setDrifting(false);calm=CALM;}
+            if(drift==0) {landing=null;setDrifting(false);calm=CALM;}
         } else {
             setDeltaMovement(v.x*REST_DRAG,Math.max(-.08,v.y-SINK)*REST_DRAG,v.z*REST_DRAG);
             if(calm>0) calm--;
@@ -126,7 +145,15 @@ public final class UpsideDownJellyfish extends WaterAnimal {
         crowded=near!=null;
         if(near!=null&&(arrived&&calm==0||fast)) lift(near,DRIFT_MIN+random.nextInt(DRIFT_MAX-DRIFT_MIN));
     }
+    private boolean canSettle() {
+        return isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&hurtTime==0
+                &&!horizontalCollision&&getScale()==1;
+    }
+    private boolean occupies(Vec3 end) {
+        return position().distanceToSqr(end)<1||landing!=null&&landing.centre().equals(end);
+    }
     private void lift(Entity from,int ticks) {
+        landing=null;
         double dx=getX()-from.getX(),dz=getZ()-from.getZ(),d=Math.sqrt(dx*dx+dz*dz);
         double angle=d<.01?random.nextDouble()*Math.PI*2:Math.atan2(dz,dx)+(random.nextDouble()-.5)*1.2;
         headingX=Math.cos(angle);headingZ=Math.sin(angle);
@@ -143,11 +170,11 @@ public final class UpsideDownJellyfish extends WaterAnimal {
         headingX=headingZ=0;
     }
     private boolean waterAhead(double hx,double hz) {
-        var at=BlockPos.containing(getX()+hx*1.5,getY()+.1,getZ()+hz*1.5);
-        return level().getFluidState(at).is(FluidTags.WATER);
+        return JellyfishLanding.ahead(level(),getBoundingBox(),hx,hz);
     }
     private boolean waterAbove() {
-        return level().getFluidState(BlockPos.containing(getX(),getY()+getBbHeight()+.35,getZ())).is(FluidTags.WATER);
+        var at=BlockPos.containing(getX(),getY()+getBbHeight()+.35,getZ());
+        return level().hasChunkAt(at)&&level().getFluidState(at).is(FluidTags.WATER);
     }
     private void setDrifting(boolean drifting) {if(drifting()!=drifting) entityData.set(DRIFTING,drifting);}
 

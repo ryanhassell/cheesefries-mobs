@@ -105,11 +105,13 @@ public final class MooseGuardGoal extends Goal {
         var level=(ServerLevel)moose.level();
         var player=level.getNearestPlayer(calf.getX(),calf.getY(),calf.getZ(),PROVOKE,
                 p->p instanceof Player pl&&counts(pl.isSpectator(),pl.isCreative()));
-        if(player==null) return false;
+        if(!GuardTarget.present(moose,player)) return false;
         target=player;
         return true;
     }
-    @Override public boolean canContinueToUse() {return round!=null&&!round.done()&&target!=null&&target.isAlive();}
+    @Override public boolean canContinueToUse() {
+        return round!=null&&!round.done()&&!peaceful()&&GuardTarget.present(moose,target);
+    }
 
     @Override public void start() {
         round=new Round();
@@ -118,14 +120,16 @@ public final class MooseGuardGoal extends Goal {
         moose.setTell(round.tell());
     }
     @Override public void stop() {
-        if(round!=null) round.tell().cancel();
-        moose.setTell(round==null?null:round.tell());
+        if(round==null) return;
+        round.tell().cancel();
+        moose.setTell(round.tell());
         moose.setCharging(false);
         round=null;target=null;
         cooldown=COOLDOWN;
         moose.getNavigation().stop();
     }
     @Override public void tick() {
+        if(!canContinueToUse()) {stop();return;}
         var calf=moose.calfNear(CALF_REACH);
         boolean still=calf!=null&&provoked(Math.sqrt(target.distanceToSqr(calf)))&&counts(target.isSpectator(),target.isCreative());
         double fromStart=Math.hypot(moose.getX()-startX,moose.getZ()-startZ);

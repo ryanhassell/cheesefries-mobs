@@ -174,6 +174,10 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     // ---------------------------------------------------------------- the tick
 
     @Override public void aiStep() {
+        // Stop the old route before the shared bird tick can steer back to it after transport.
+        if((task==Task.GO||task==Task.HOVER||task==Task.DROP||task==Task.RETURN)
+                &&returnPoint!=null&&level() instanceof ServerLevel server
+                &&(isPassenger()||distanceToSqr(returnPoint)>24*24)) cancelHunt(server);
         super.aiStep();
         if(level().isClientSide()) {
             dropO=drop;
@@ -300,7 +304,13 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     }
     private void dropping(ServerLevel server) {
         taskTicks++;
-        setDeltaMovement(HoverDropRules.dropStep(position(),landing,dropFor-taskTicks+1));
+        var step=HoverDropRules.dropStep(position(),landing,dropFor-taskTicks+1);
+        // A normal drop starts 3-4 blocks up and takes at least six ticks. Never make up a teleport in one step.
+        if(distanceToSqr(landing)>6*6||step.lengthSqr()>1.5*1.5||!server.isLoaded(BlockPos.containing(landing))) {
+            cancelHunt(server);
+            return;
+        }
+        setDeltaMovement(step);
         faceTo(landing);
         setDropSynced(Math.max(1,Math.round(HoverDropRules.dropAt(taskTicks,dropFor)*100)));
         if(taskTicks<dropFor) return;
@@ -362,6 +372,13 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         setYRot(yaw);yBodyRot=yaw;setYHeadRot(yaw);
     }
 
+    private void cancelHunt(ServerLevel server) {
+        flight().stop();
+        releasePrey(server);
+        landing=returnPoint=null;
+        returnCell=null;
+        finish(HoverDropRules.SCAN_EVERY*3);
+    }
     private void releasePrey(ServerLevel server) {
         if(preyCell!=null) Spots.Claims.of(server).release(preyCell,HoverDropRules.CLAIM_PREY,getUUID());
         prey=null;preyCell=null;

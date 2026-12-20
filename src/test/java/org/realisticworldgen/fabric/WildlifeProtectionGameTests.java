@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import org.realisticworldgen.fabric.fauna.CaveColonyContent;
+import org.realisticworldgen.fabric.fauna.OilbirdNest;
 import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.planet.WhaleFalls;
@@ -20,6 +22,41 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class WildlifeProtectionGameTests {
+    @GameTest
+    public void oilbirdBroodSurvivesStaleHarvestAndHatch(GameTestHelper h) {
+        var level=h.getLevel();
+        var pos=h.absolutePos(new BlockPos(3,75,3));
+        var player=h.makeMockServerPlayerInLevel();
+        player.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(pos.north()));
+        var hit=new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),net.minecraft.core.Direction.UP,pos,false);
+        var egg=CaveColonyContent.NEST.defaultBlockState();
+        var chick=egg.setValue(OilbirdNest.STAGE,OilbirdNest.CHICK);
+        var fledged=egg.setValue(OilbirdNest.STAGE,OilbirdNest.FLEDGED);
+        var spent=egg.setValue(OilbirdNest.STAGE,OilbirdNest.SPENT);
+        var floor=level.getBlockState(pos.below());
+        var before=level.getBlockState(pos);
+        try {
+            level.setBlockAndUpdate(pos.below(),Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pos,chick);
+            chick.tick(level,pos,RandomSource.create(5));
+            h.assertTrue(level.getBlockState(pos)==fledged,"chick fledged");
+            h.assertTrue(fledged.useWithoutItem(level,player,hit).consumesAction(),"first harvest accepted");
+            h.assertTrue(level.getBlockState(pos)==spent,"only one chance per brood");
+            int paid=player.getInventory().countItem(CaveColonyContent.FAT);
+            level.setBlockAndUpdate(pos,egg);
+            h.assertFalse(fledged.useWithoutItem(level,player,hit).consumesAction(),"old click rejected");
+            h.assertTrue(level.getBlockState(pos)==egg,"new egg protected against stale harvest");
+            h.assertTrue(player.getInventory().countItem(CaveColonyContent.FAT)==paid,"no duplicate reward");
+            chick.tick(level,pos,RandomSource.create(6));
+            spent.tick(level,pos,RandomSource.create(7));
+            h.assertTrue(level.getBlockState(pos)==egg,"late hatch and cleanup leave the egg intact");
+        } finally {
+            level.setBlockAndUpdate(pos,before);
+            level.setBlockAndUpdate(pos.below(),floor);
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void cachePaysOnceAndRespectsGriefing(GameTestHelper h) {
         var level=h.getLevel();

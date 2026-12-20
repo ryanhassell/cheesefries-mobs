@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric.fauna;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -48,12 +49,15 @@ public final class OilbirdNest extends Block {
     }
     @Override protected void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random) {
         int stage=state.getValue(STAGE);
-        if(stage==SPENT) {
-            level.removeBlock(pos,false);
+        if(stage==FLEDGED||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state)return;
+        boolean changed=stage==SPENT?level.removeBlock(pos,false)
+                :level.setBlockAndUpdate(pos,state.setValue(STAGE,stage+1));
+        if(!changed) {
+            // A denied transition leaves the same brood waiting. Only a committed one can add a bird.
+            if(level.getBlockState(pos)==state)level.scheduleTick(pos,this,2000);
             return;
         }
-        if(stage>=FLEDGED)return;
-        level.setBlockAndUpdate(pos,state.setValue(STAGE,stage+1));
+        if(stage==SPENT)return;
         if(stage==CHICK) {
             var nearby=level.getEntitiesOfClass(CaveColony.class,new net.minecraft.world.phys.AABB(pos).inflate(16),
                     c->!c.bats()&&c.mode()==BirdFlock.Mode.ROOST);
@@ -61,11 +65,14 @@ public final class OilbirdNest extends Block {
         } else level.scheduleTick(pos,this,stage==EGG?2000:12000);
     }
     @Override protected InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,Player player,BlockHitResult hit) {
-        if(state.getValue(STAGE)!=FLEDGED||!player.mayBuild())return InteractionResult.PASS;
+        if(state.getValue(STAGE)!=FLEDGED||!player.mayBuild()||player.isSpectator()||!player.isAlive()
+                ||player.level()!=level||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state)return InteractionResult.PASS;
         if(level instanceof ServerLevel server) {
-            if(!server.setBlockAndUpdate(pos,state.setValue(STAGE,SPENT)))return InteractionResult.PASS;
+            if(!server.mayInteract(player,pos)||!server.setBlockAndUpdate(pos,state.setValue(STAGE,SPENT)))return InteractionResult.PASS;
             server.scheduleTick(pos,this,24000);
-            if(server.getRandom().nextBoolean())popResource(server,pos,new ItemStack(CaveColonyContent.FAT));
+            // A successful scrape belongs to the player even when block drops are disabled.
+            if(server.getRandom().nextBoolean())player.getInventory().placeItemBackInInventory(
+                    new ItemStack(CaveColonyContent.FAT),true,Prediction.SERVER_ONLY);
         }
         return InteractionResult.SUCCESS;
     }

@@ -4,7 +4,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.player.Player;
 import org.realisticworldgen.fabric.mob.Tell;
 
 import java.util.EnumSet;
@@ -78,27 +77,29 @@ public final class SnowLeopardDefendGoal extends Goal {
         if(cooldown>0) {cooldown--;return false;}
         if(peaceful()||cat.isBaby()) return false;
         var hitBy=cat.getLastHurtByMob();
-        if(hitBy==null||!hitBy.isAlive()||cat.tickCount-cat.getLastHurtByMobTimestamp()>MEMORY) return false;
-        if(hitBy instanceof Player p&&!counts(p.isSpectator(),p.isCreative())) return false;
+        if(!GuardTarget.present(cat,hitBy)||cat.tickCount-cat.getLastHurtByMobTimestamp()>MEMORY) return false;
         if(cat.distanceTo(hitBy)>ANSWER_REACH) return false;
         target=hitBy;
         return true;
     }
-    @Override public boolean canContinueToUse() {return round!=null&&!round.done()&&target!=null&&target.isAlive();}
+    @Override public boolean canContinueToUse() {
+        return round!=null&&!round.done()&&!peaceful()&&GuardTarget.present(cat,target);
+    }
     @Override public void start() {
         round=new Round();
         round.begin(true,peaceful(),cat.isBaby());
         cat.setHiss(round.tell());
     }
     @Override public void stop() {
-        if(round!=null) round.tell().cancel();
-        cat.setHiss(round==null?null:round.tell());
+        if(round==null) return;
+        round.tell().cancel();
+        cat.setHiss(round.tell());
         round=null;target=null;
         cooldown=COOLDOWN;
         cat.getNavigation().stop();
     }
     @Override public void tick() {
-        if(round==null||target==null) return;
+        if(!canContinueToUse()) {stop();return;}
         boolean wasHit=cat.getLastHurtByMob()==target;
         double reach=cat.getBbWidth()*.5+target.getBbWidth()*.5+1.4;
         var step=round.tick(wasHit,peaceful(),cat.distanceTo(target),reach);

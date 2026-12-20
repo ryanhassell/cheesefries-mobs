@@ -158,7 +158,15 @@ public final class CuttlefishModel extends EntityModel<CuttlefishRenderState> {
         fl0.y=fl0Y+dy;fl1.y=fl1Y+dy;fr0.y=fr0Y+dy;fr1.y=fr1Y+dy;
         // the first arm pair up to 60 degrees (STALK, STRIKE) and spread with the flatten (DEIMATIC); the tentacles out and back
         raised.xRot=raisedX-1.05F*Math.max(s.armRaise,.8F*s.flatten);
-        tentacles.z=tentZ-TENTACLE_REACH*s.tentacle;
+        // Preserve the picked tip travel. Lengthen toward the base so the
+        // rear of the tentacles stays inside the arms at full extension.
+        // The strike tests contact at the centre of the .2-block body.
+        // Account for the eased pose's vertical offset as the arms unfold.
+        float level=(float)Math.asin((FLOOR-1.6F-arms.y)/5.4F);
+        arms.xRot+=(level-arms.xRot)*s.tentacle;
+        float stretch=.32F*s.tentacle;
+        tentacles.zScale=1+stretch;
+        tentacles.z=tentZ-TENTACLE_REACH*s.tentacle+1.9F*stretch;
         if(s.pose==Pose.STRANDED) {
             float flop=(float)Math.sin(tau*a/18F);
             mantle.xRot+=.05F*flop;cap.xRot+=.08F*flop;

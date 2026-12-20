@@ -162,7 +162,10 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
     public float armRaise(float partial) {return Mth.lerp(partial,armRaiseO,armRaiseV);}
     public float flatten(float partial) {return Mth.lerp(partial,flattenO,flattenV);}
     /** 0..1..0 through a strike's six ticks. */
-    public float tentacle() {return mode()==Mode.STRIKE?CuttlefishRules.tentacleAt(modeAge):0F;}
+    public float tentacle() {return tentacle(0);}
+    public float tentacle(float partial) {
+        return mode()==Mode.STRIKE&&isInWater()?CuttlefishRules.tentacleAt(modeAge+Math.clamp(partial,0F,1F)):0F;
+    }
     /** Ticks since the ink went up (client; -1 when none). */
     public int inkAge() {return clientInkAge;}
 
@@ -384,8 +387,9 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
         private LivingEntity prey;
         private BlockPos claimed;
         private List<LivingEntity> others=List.of();
-        private int stalkAge,strikeAge;
-        private boolean striking,miss;
+        private int stalkAge,nextScan=-1;
+        private CuttlefishStrike cast;
+        private boolean miss;
         private long restUntil;
         HuntGoal() {setFlags(EnumSet.of(Flag.MOVE));}
 
@@ -393,7 +397,9 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
             if(level().isClientSide()||!isInWater()||alarm.phase()!=Alarm.Phase.CALM||hurtPending) return false;
             long now=level().getGameTime();
             if(appetite.sated(now)||now<restUntil) return false;
-            if((tickCount+getId())%CuttlefishRules.SCAN_EVERY!=0) return false;
+            if(nextScan<0)nextScan=tickCount+Math.floorMod(-tickCount-getId(),CuttlefishRules.SCAN_EVERY);
+            if(tickCount<nextScan||!calm()) return false;
+            nextScan=tickCount+CuttlefishRules.SCAN_EVERY;
             var box=getBoundingBox().inflate(CuttlefishRules.SCAN_X,CuttlefishRules.SCAN_Y,CuttlefishRules.SCAN_X);
             var found=new ArrayList<LivingEntity>();
             int seen=0;
@@ -410,49 +416,81 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
             others.remove(pick);
             return true;
         }
+        private Vec3 centre() {return getBoundingBox().getCenter();}
+        private boolean calm() {
+            return isAlive()&&isInWater()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&hurtTime==0
+                    &&alarm.phase()==Alarm.Phase.CALM&&!hurtPending&&!WildlifeCourtship.seeking(Cuttlefish.this,level().getGameTime());
+        }
+        private boolean fair(LivingEntity fish) {
+            return fish!=null&&fish.level()==level()&&!fish.isRemoved()&&!fish.isVehicle()&&accepts(fish);
+        }
         @Override public boolean canContinueToUse() {
-            if(prey==null||!prey.isAlive()||!isInWater()||alarm.phase()!=Alarm.Phase.CALM||hurtPending) return false;
-            return striking?strikeAge<CuttlefishRules.STRIKE_TICKS:stalkAge<CuttlefishRules.STALK_GIVE_UP;
+            if(!calm())return false;
+            if(cast!=null&&cast.recovering())return !cast.done();
+            return fair(prey)&&distanceToSqr(prey)<=64&&(cast!=null||stalkAge<CuttlefishRules.STALK_GIVE_UP);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
-            stalkAge=0;strikeAge=0;striking=false;settledStill=false;
+            stalkAge=0;cast=null;settledStill=false;
             setMode(Mode.STALK);
         }
-        @Override public void stop() {
+        private void release() {
             if(claimed!=null) Spots.Claims.of(level()).release(claimed,LooseSpots.PREY,getUUID());
-            claimed=null;prey=null;striking=false;
-            if(alarm.phase()==Alarm.Phase.CALM&&mode()!=Mode.JET&&mode()!=Mode.DEIMATIC) setMode(Mode.HOVER);
+            claimed=null;prey=null;others=List.of();
+        }
+        @Override public void stop() {
+            if(cast==null&&prey==null)return;
+            release();cast=null;
+            if(mode()==Mode.STALK||mode()==Mode.STRIKE) {
+                getMoveControl().setWantedPosition(getX(),getY(),getZ(),0);
+                setMode(Mode.HOVER);
+            }
             restUntil=level().getGameTime()+CuttlefishRules.HUNT_REST;
         }
         @Override public void tick() {
-            if(prey==null) return;
-            getLookControl().setLookAt(prey,60,30);
-            if(!striking) {
+            // The selector also ticks goals between continuation checks.
+            if(!canContinueToUse()) {stop();return;}
+            if(cast==null) {
                 stalkAge++;
-                var towardUs=position().subtract(prey.position());
-                double len=towardUs.horizontalDistance();
-                var stand=len<1e-3?prey.position():prey.position().add(towardUs.x/len*CuttlefishRules.STANDOFF,0,towardUs.z/len*CuttlefishRules.STANDOFF);
-                getMoveControl().setWantedPosition(stand.x,prey.getY()+prey.getBbHeight()*.5,stand.z,CuttlefishRules.CREEP);
-                if(distanceTo(prey)<=CuttlefishRules.STRIKE_AT) {
-                    striking=true;strikeAge=0;strikes++;
-                    miss=random.nextInt(CuttlefishRules.MISS_ONE_IN)==0;
-                    setDeltaMovement(Vec3.ZERO);
-                    setMode(Mode.STRIKE);
+                var fish=prey.getBoundingBox();
+                var here=centre();
+                var stand=CuttlefishStrike.stalk(here,fish.getCenter(),prey.getDeltaMovement());
+                getLookControl().setLookAt(prey,60,30);
+                var facing=Vec3.directionFromRotation(0,yBodyRot);
+                cast=CuttlefishStrike.launch(level(),here,facing,fish);
+                if(cast==null) {
+                    var d=stand.subtract(here);
+                    var step=d.lengthSqr()>1?d.normalize():d;
+                    if(!CuttlefishStrike.water(level(),getBoundingBox().expandTowards(step))) {stop();return;}
+                    var next=here.add(step);
+                    getMoveControl().setWantedPosition(next.x,next.y-getBbHeight()*.5,next.z,CuttlefishRules.CREEP);
+                    return;
                 }
-                return;
+                if(!Spots.Claims.of(level()).refresh(claimed,LooseSpots.PREY,getUUID(),level().getGameTime())) {stop();return;}
+                strikes++;
+                miss=random.nextInt(CuttlefishRules.MISS_ONE_IN)==0;
+                getMoveControl().setWantedPosition(getX(),getY(),getZ(),0);
+                faceToward(cast.heading().x,cast.heading().z);
+                setMode(Mode.STRIKE);
             }
-            strikeAge++;
-            setDeltaMovement(getDeltaMovement().scale(.5));
-            if(strikeAge!=CuttlefishRules.TAKE_TICK) return;
-            say("strike");   // MF-V4: the tentacles' snap, once per strike, hit or miss
+            var frame=cast.advance(level(),centre(),prey==null?null:prey.getBoundingBox());
+            if(frame==null) {stop();return;}
+            if(!cast.recovering()||frame.snap())setDeltaMovement(frame.motion());
+            if(!frame.snap())return;
+            if(!Spots.Claims.of(level()).refresh(claimed,LooseSpots.PREY,getUUID(),level().getGameTime())) {stop();return;}
+            say("strike");
+            var here=centre();
+            others.removeIf(e->!fair(e)||PreyFright.shoaled(e)
+                    ||!CuttlefishStrike.nearby(level(),here,e.getBoundingBox(),e.getDeltaMovement()));
             PreyFright.list(Cuttlefish.this,others,PreyFright.MAX);
-            if(!prey.isAlive()||distanceTo(prey)>CuttlefishRules.STRIKE_AT+.6) return;
-            if(miss) {
-                prey.setDeltaMovement(prey.getDeltaMovement().add(CuttlefishRules.dart(position(),prey.position())));
-                return;
+            if(frame.contact()) {
+                if(miss) {
+                    var dart=CuttlefishStrike.escape(level(),here,prey.getBoundingBox(),prey.getDeltaMovement());
+                    if(dart.lengthSqr()>0)prey.setDeltaMovement(dart);
+                } else eat(prey);
             }
-            eat(prey);
+            // No victim or reservation is needed for the return stroke.
+            release();
         }
         private void eat(LivingEntity target) {
             if(!accepts(target)) return;

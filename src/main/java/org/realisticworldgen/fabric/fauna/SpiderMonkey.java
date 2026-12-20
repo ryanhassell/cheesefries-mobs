@@ -79,7 +79,7 @@ public final class SpiderMonkey extends PathfinderMob implements SmallFauna {
         private int limit,rest;
         Canopy() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         private boolean lined(BlockPos p,Direction side) {
-            return level().hasChunkAt(p)&&level().hasChunkAt(p.relative(side))
+            return level().isLoaded(p)&&level().isLoaded(p.relative(side))
                     &&Trees.barkAt(level(),p.relative(side));
         }
         private boolean hold(BlockPos p) {
@@ -87,7 +87,7 @@ public final class SpiderMonkey extends PathfinderMob implements SmallFauna {
             return Trees.bark(state)||state.is(BlockTags.LEAVES);
         }
         private BlockPos branch(BlockPos base,Direction side) {
-            if(!level().hasChunkAt(base)||!level().getBlockState(base.below()).isFaceSturdy(level(),base.below(),Direction.UP))
+            if(!level().isLoaded(base)||!level().getBlockState(base.below()).isFaceSturdy(level(),base.below(),Direction.UP))
                 return null;
             for(int i=0;i<=10;i++) {
                 var pos=base.above(i);
@@ -97,7 +97,8 @@ public final class SpiderMonkey extends PathfinderMob implements SmallFauna {
             return null;
         }
         @Override public boolean canUse() {
-            if(tickCount<10||tickCount<next||!onGround()||isInWater()||!(level() instanceof ServerLevel))return false;
+            if(tickCount<10||tickCount<next||!onGround()||!isAlive()||isPassenger()||hurtTime>0
+                    ||isInWater()||!(level() instanceof ServerLevel))return false;
             next=tickCount+60+random.nextInt(60);
             var from=blockPosition();
             var log=Trees.trunkNear(level(),from,7,2);
@@ -124,11 +125,15 @@ public final class SpiderMonkey extends PathfinderMob implements SmallFauna {
             getNavigation().moveTo(foot.getX()+.5,foot.getY(),foot.getZ()+.5,1.04);
         }
         @Override public boolean canContinueToUse() {
-            return tickCount<limit&&hurtTime==0&&!isInWater()&&!isPassenger()
-                    &&level().hasChunkAt(support)&&(action()==Action.WALK||blockPosition().getX()==foot.getX()
-                    &&blockPosition().getZ()==foot.getZ()&&lined(blockPosition(),facing));
+            if(foot==null||tickCount>=limit||!isAlive()||hurtTime>0||isInWater()||isPassenger())return false;
+            var at=blockPosition();
+            if(action()==Action.WALK)return at.distSqr(foot)<=12*12&&level().isLoaded(foot)&&level().isLoaded(foot.relative(facing));
+            return at.getX()==foot.getX()&&at.getZ()==foot.getZ()&&at.getY()>=foot.getY()
+                    &&at.getY()<support.getY()&&lined(at,facing);
         }
         @Override public void tick() {
+            // Running goals also tick between selector checks. Never pull back toward a distant tree.
+            if(!canContinueToUse()) {stop();return;}
             double dx=foot.getX()+.5-getX(),dz=foot.getZ()+.5-getZ();
             if(action()==Action.WALK) {
                 if(!onGround()||dx*dx+dz*dz>.245||Math.abs(foot.getY()-getY())>.35)return;
@@ -154,6 +159,8 @@ public final class SpiderMonkey extends PathfinderMob implements SmallFauna {
             setDeltaMovement(dx*.31,dy,dz*.31);
         }
         @Override public void stop() {
+            if(foot==null)return;
+            foot=support=null;
             getNavigation().stop();
             if(action()!=Action.WALK) {
                 next=tickCount+290+random.nextInt(300);

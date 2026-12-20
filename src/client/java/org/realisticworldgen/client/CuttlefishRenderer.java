@@ -65,7 +65,7 @@ public final class CuttlefishRenderer extends MobRenderer<Cuttlefish,CuttlefishR
     @Override public void extractRenderState(Cuttlefish entity,CuttlefishRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         fill(state,entity.mode(),entity.inWater(),entity.skin(),entity.individual(),entity.fin(partialTicks),entity.armRaise(partialTicks),
-                entity.flatten(partialTicks),entity.tentacle(),entity.settleAge(),entity.inkAge());
+                entity.flatten(partialTicks),entity.tentacle(partialTicks),entity.settleAge(),entity.inkAge());
         int n=Pose.values().length;
         float now=entity.tickCount+partialTicks;
         var w=weights.computeIfAbsent(entity,e->start(n,state.pose,now));

@@ -102,11 +102,13 @@ public final class ElephantChargeGoal extends Goal {
         var level=(ServerLevel)elephant.level();
         var player=level.getNearestPlayer(calf.getX(),calf.getY(),calf.getZ(),PROVOKE,
                 p->p instanceof Player pl&&counts(pl.isSpectator(),pl.isCreative()));
-        if(player==null) return false;
+        if(!GuardTarget.present(elephant,player)) return false;
         target=player;
         return true;
     }
-    @Override public boolean canContinueToUse() {return round!=null&&!round.done()&&target!=null&&target.isAlive();}
+    @Override public boolean canContinueToUse() {
+        return round!=null&&!round.done()&&!peaceful()&&GuardTarget.present(elephant,target);
+    }
 
     @Override public void start() {
         round=new Round();
@@ -115,17 +117,17 @@ public final class ElephantChargeGoal extends Goal {
         elephant.setTell(round.tell());
     }
     @Override public void stop() {
-        if(round!=null) round.tell().cancel();
-        elephant.setTell(round==null?null:round.tell());
+        if(round==null) return;
+        round.tell().cancel();
+        elephant.setTell(round.tell());
         elephant.setCharging(false);
         round=null;target=null;
         cooldown=COOLDOWN;
         elephant.getNavigation().stop();
     }
     @Override public void tick() {
-        // Guarded at the top: stop() nulls both, and this goal asks for every tick.
+        if(!canContinueToUse()) {stop();return;}
         var r=round;var player=target;
-        if(r==null||player==null) return;
         var calf=elephant.calfNear(CALF_REACH);
         boolean still=calf!=null&&provoked(Math.sqrt(player.distanceToSqr(calf)))&&counts(player.isSpectator(),player.isCreative());
         double fromStart=Math.hypot(elephant.getX()-startX,elephant.getZ()-startZ);

@@ -116,6 +116,7 @@ public final class WildBoarGuardGoal extends Goal {
     private boolean peaceful() {return boar.level().getDifficulty()==Difficulty.PEACEFUL;}
 
     private boolean mayTarget(Entity e) {
+        if(!(e instanceof LivingEntity t)||!GuardTarget.present(boar,t)) return false;
         if(!(e instanceof Player p)) return e instanceof Wolf w&&!w.isTame()&&w.isAlive();
         return mayTarget(true,p.isSpectator(),p.isCreative(),boar.knows(p),p.isPassenger());
     }
@@ -147,7 +148,9 @@ public final class WildBoarGuardGoal extends Goal {
         for(var w:wolves) {double d=w.distanceToSqr(young);if(d<bestD) {bestD=d;best=w;}}
         return best;
     }
-    @Override public boolean canContinueToUse() {return round!=null&&!round.done()&&target!=null&&target.isAlive();}
+    @Override public boolean canContinueToUse() {
+        return round!=null&&!round.done()&&!peaceful()&&mayTarget(target);
+    }
 
     @Override public void start() {
         round=new Round();
@@ -157,23 +160,25 @@ public final class WildBoarGuardGoal extends Goal {
         boar.setTell(round.tell());
     }
     @Override public void stop() {
-        if(round!=null) round.tell().cancel();
-        boar.setTell(round==null?null:round.tell());
+        if(round==null) return;
+        round.tell().cancel();
+        boar.setTell(round.tell());
         boar.setCharging(false);
         round=null;target=null;piglet=null;
         cooldown=COOLDOWN;
         boar.getNavigation().stop();
     }
     @Override public void tick() {
+        if(!canContinueToUse()) {stop();return;}
         boolean sow=!boar.male();
         boolean may,still;
         if(sow) {
             var young=boar.pigletNear(PIGLET_REACH);
             may=young!=null;
-            still=may&&provoked(Math.sqrt(target.distanceToSqr(young)))&&mayTarget(target);
+            still=may&&provoked(Math.sqrt(target.distanceToSqr(young)));
         } else {
             may=true;
-            still=mayTarget(target)&&boar.tickCount-boar.getLastHurtByMobTimestamp()<=GRUDGE_TICKS;
+            still=boar.tickCount-boar.getLastHurtByMobTimestamp()<=GRUDGE_TICKS;
         }
         double fromStart=Math.hypot(boar.getX()-startX,boar.getZ()-startZ);
         double reach=boar.getBbWidth()*.5+target.getBbWidth()*.5+1.0;

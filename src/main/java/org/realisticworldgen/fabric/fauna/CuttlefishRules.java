@@ -61,7 +61,7 @@ public final class CuttlefishRules {
     public static final double SCAN_X=6,SCAN_Y=3,CREEP=.3,STRIKE_AT=1.3,STANDOFF=1.0;
     /** One strike in this many misses: the fish darts away at {@link #DART} (about four blocks under water's drag). */
     public static final int MISS_ONE_IN=3;
-    public static final double DART=.8;
+    public static final double DART=.4;
     /** The fright: a feared mob within {@link #FEARED_WITHIN}, a player faster than {@link #FAST} (blocks a tick) or sprinting within
      *  {@link #SPEED_WITHIN}, or any player within {@link #PLAYER_WITHIN}, flashes; a threat within {@link #JET_WITHIN} (or closing) jets. */
     public static final double FEARED_WITHIN=8,SPEED_WITHIN=6,PLAYER_WITHIN=2.5,FAST=.15,JET_WITHIN=3;
@@ -127,6 +127,7 @@ public final class CuttlefishRules {
     /** The bed read: the first block with a sturdy top at most {@code maxDown} below {@code from} (1 to {@code maxDown}), and weed in
      *  the 3 x 1 x 3 ring just over it. Null when there is none. One column and nine blocks at most. */
     public static Bed readBed(LevelReader level,BlockPos from,int maxDown) {
+        if(!level.hasChunksAt(from.offset(-1,-maxDown,-1),from.offset(1,0,1)))return null;
         var m=from.mutable();
         for(int i=1;i<=maxDown;i++) {
             m.set(from.getX(),from.getY()-i,from.getZ());
@@ -196,7 +197,8 @@ public final class CuttlefishRules {
         return away.scale(DART/len);
     }
     /** The tentacle's reach through a strike: out and back, 0 at both ends, 1 at the middle. */
-    public static float tentacleAt(int age) {
+    public static float tentacleAt(int age) {return tentacleAt((float)age);}
+    public static float tentacleAt(float age) {
         if(age<=0||age>=STRIKE_TICKS) return 0F;
         return (float)Math.sin(Math.PI*age/STRIKE_TICKS);
     }

@@ -180,14 +180,15 @@ public final class Jacana extends Animal {
         }
     }
     private final class Pad extends Goal {
+        private static final int RANGE=5;
         private BlockPos pad;
         private int next,age;
         Pad() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean canUse() {
-            if(tickCount<next||!onGround()||isPassenger()||isVehicle()||isLeashed())return false;
+            if(tickCount<next||!onGround()||!isAlive()||isPassenger()||isVehicle()||isLeashed())return false;
             next=tickCount+112;
-            for(var p:BlockPos.withinManhattan(blockPosition(),5))
-                if(level().hasChunkAt(p)&&level().getBlockState(p).is(Blocks.LILY_PAD)
+            for(var p:BlockPos.withinManhattan(blockPosition(),RANGE))
+                if(level().isLoaded(p)&&level().getBlockState(p).is(Blocks.LILY_PAD)
                         &&level().getBlockState(p.above()).isAir()&&Math.abs(p.getY()-getY())<.85
                         &&distanceToSqr(Vec3.atBottomCenterOf(p))>1.12) {
                     pad=p.immutable();
@@ -197,20 +198,28 @@ public final class Jacana extends Animal {
         }
         @Override public void start() {age=0;navigation.stop();}
         @Override public boolean requiresUpdateEveryTick() {return true;}
+        private boolean nearPad() {
+            return pad!=null&&Math.abs(pad.getY()-getY())<=2&&distanceToSqr(Vec3.atBottomCenterOf(pad))<=(RANGE+1)*(RANGE+1);
+        }
         @Override public boolean canContinueToUse() {
-            return !isPassenger()&&!isLeashed()&&age<23&&level().getBlockState(pad).is(Blocks.LILY_PAD)
+            return isAlive()&&!isPassenger()&&!isVehicle()&&!isLeashed()&&age<23&&nearPad()
+                    &&level().isLoaded(pad)&&level().getBlockState(pad).is(Blocks.LILY_PAD)&&level().getBlockState(pad.above()).isAir()
                     &&distanceToSqr(Vec3.atBottomCenterOf(pad))>.042;
         }
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             age++;
             Vec3 d=Vec3.atBottomCenterOf(pad).subtract(position());
             face(d);
             entityData.set(FLIGHT,!isBaby()&&d.lengthSqr()>1);
-            setDeltaMovement(PoolLife.cap(d.multiply(1,0,1),isBaby()?.16:.25).add(0,age<4?.19:Math.max(-.22,d.y*.52+.028),0));
+            double up=age<4?.19:Math.clamp(d.y*.52+.028,-.22,.28);
+            setDeltaMovement(PoolLife.cap(d.multiply(1,0,1),isBaby()?.16:.25).add(0,up,0));
         }
         @Override public void stop() {
+            if(pad==null)return;
             entityData.set(FLIGHT,false);
-            setDeltaMovement(0,Math.min(0,getDeltaMovement().y),0);
+            if(nearPad()&&!isPassenger()&&!isVehicle())setDeltaMovement(0,Math.min(0,getDeltaMovement().y),0);
+            pad=null;
         }
     }
 }

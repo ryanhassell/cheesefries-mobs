@@ -121,9 +121,8 @@ public final class HippoWarnGoal extends Goal {
         var level=(ServerLevel)hippo.level();
         // The charge: only the answer to a hit.
         var by=hippo.getLastHurtByMob();
-        if(by!=null&&by.isAlive()&&by!=hippo&&cooldown==0&&!peaceful()
-                &&revenge(hippo.tickCount-hippo.getLastHurtByMobTimestamp(),hippo.distanceTo(by))
-                &&!(by instanceof Player p&&!counts(p.isSpectator(),p.isCreative()))) {
+        if(cooldown==0&&!peaceful()&&GuardTarget.present(hippo,by)
+                &&revenge(hippo.tickCount-hippo.getLastHurtByMobTimestamp(),hippo.distanceTo(by))) {
             target=by;
             round=new Round(true);
             return true;
@@ -140,7 +139,9 @@ public final class HippoWarnGoal extends Goal {
         }
         return false;
     }
-    @Override public boolean canContinueToUse() {return round!=null&&!round.done()&&target!=null&&target.isAlive();}
+    @Override public boolean canContinueToUse() {
+        return round!=null&&!round.done()&&(!round.isCharge()||!peaceful())&&GuardTarget.present(hippo,target);
+    }
 
     @Override public void start() {
         if(round==null||target==null) return;
@@ -149,21 +150,16 @@ public final class HippoWarnGoal extends Goal {
         hippo.setTell(round.tell());
     }
     @Override public void stop() {
-        if(round!=null) {
-            round.tell().cancel();
-            if(round.isCharge()) cooldown=CHARGE_COOLDOWN; else yawnCooldown=YAWN_COOLDOWN;
-        }
-        hippo.setTell(round==null?null:round.tell());
+        if(round==null) return;
+        round.tell().cancel();
+        if(round.isCharge()) cooldown=CHARGE_COOLDOWN; else yawnCooldown=YAWN_COOLDOWN;
+        hippo.setTell(round.tell());
         hippo.setCharging(false);
         round=null;target=null;
         hippo.getNavigation().stop();
     }
     @Override public void tick() {
-        if(round==null||target==null) return;
-        if(target instanceof Player player&&!counts(player.isSpectator(),player.isCreative())) {
-            stop();
-            return;
-        }
+        if(!canContinueToUse()) {stop();return;}
         double fromStart=Math.hypot(hippo.getX()-startX,hippo.getZ()-startZ);
         double reach=hippo.getBbWidth()*.5+target.getBbWidth()*.5+1.2;
         boolean warranted=round.isCharge()?revenge(hippo.tickCount-hippo.getLastHurtByMobTimestamp(),hippo.distanceTo(target))

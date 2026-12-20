@@ -84,6 +84,10 @@ public final class UpsideDownJellyfishModel extends EntityModel<UpsideDownJellyf
         float drift=state.ageInTicks*.05F+state.individual*Mth.TWO_PI;
         bell.zRot+=(.03F+.09F*flight)*Mth.sin(drift);
         bell.xRot+=(.02F+.07F*flight)*Mth.cos(drift*.77F);
+        // A corner hangs .1 units below the core. Account for the
+        // low edge of the rocking margin as the bell opens on the bed.
+        float tilt=(float)Math.hypot(Mth.sin(bell.xRot),Mth.sin(bell.zRot));
+        bell.y=Math.min(bell.y,24F-.1F*bell.yScale-4.72F*tilt);
         // The arms: the pulse reaches them a beat late, and under it each waves at its own pace, its upper length trailing.
         float flex=closing(state.pulse-.16F),draw=closing(state.pulse-.26F);
         for(int i=0;i<ARMS;i++) {
