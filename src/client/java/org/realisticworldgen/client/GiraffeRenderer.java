@@ -33,7 +33,7 @@ public final class GiraffeRenderer extends AgeableMobRenderer<Giraffe,GiraffeRen
     @Override public GiraffeRenderState createRenderState() {return new GiraffeRenderState();}
     @Override public void extractRenderState(Giraffe giraffe,GiraffeRenderState state,float partialTicks) {
         super.extractRenderState(giraffe,state,partialTicks);
-        state.from(giraffe);
+        state.from(giraffe,partialTicks);
     }
 
     /** The one call {@link BigFaunaClient} makes: both layers and the renderer. */

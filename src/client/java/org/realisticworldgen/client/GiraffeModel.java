@@ -10,6 +10,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.fabric.fauna.Giraffe;
+import org.realisticworldgen.fabric.fauna.GiraffeBrowseLessonGoal;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -242,6 +243,28 @@ public final class GiraffeModel extends EntityModel<GiraffeRenderState> {
             head.xScale=1.04F; head.zScale=1.13F;
             earL.xScale=earR.xScale=1.24F; earL.yScale=earR.yScale=1.06F;
             tail.yScale=1.22F; tail.xRot-=rad(2);
+        }
+        if(!calf&&s.work==Giraffe.Work.BROWSE_HIGH&&s.stoop) {
+            // A four-block crown needs a forward reach. Keep the horns below
+            // it even at bull scale, tipping the lips up for the pluck.
+            float nip=s.lessonWeight()*smooth(1-Math.abs(s.lesson-GiraffeBrowseLessonGoal.PLUCK)/5);
+            float lean=(s.scale>1?51.5F:39.6F)+1.8F*(1-nip);
+            base.xRot=rad(lean);
+            head.xRot=rad(-lean-32F+sin(t*4)*1.7F*(1-nip));
+        }
+        if(calf&&s.lessonWeight()>0) {
+            // Watch the adult first, then stretch the last few inches and chew.
+            float weight=s.lessonWeight(),time=s.lesson;
+            float stretch=smooth((time-GiraffeBrowseLessonGoal.PLUCK)/13F);
+            float chew=smooth((time-GiraffeBrowseLessonGoal.CATCH)/3F);
+            float nod=chew*(5F+sin((time-GiraffeBrowseLessonGoal.CATCH)*1.5F)*4F);
+            base.xRot+=weight*(rad(15F-8F*stretch+chew*4F)-base.xRot);
+            mid.xRot*=1-weight;
+            top.xRot*=1-weight;
+            head.xRot+=weight*(rad(-31F-7F*stretch+nod)-head.xRot);
+            body.xRot*=1-weight;
+            earL.yRot-=weight*.22F;
+            earR.yRot+=weight*.22F;
         }
     }
 

@@ -13,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -68,6 +67,8 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
     private static final EntityDataAccessor<Boolean> STOOP=SynchedEntityData.defineId(Giraffe.class,EntityDataSerializers.BOOLEAN);
     /** The kick: 0 none; {@code 1 + ticks} while the foreleg is lifted ({@link Tell#sync}); {@code -n} for the n ticks the kick has left. */
     private static final EntityDataAccessor<Integer> KICK=SynchedEntityData.defineId(Giraffe.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> LESSON=SynchedEntityData.defineId(Giraffe.class,EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Float> LESSON_YAW=SynchedEntityData.defineId(Giraffe.class,EntityDataSerializers.FLOAT);
 
     // ---------------------------------------------------------------- the numbers
     public static final double BULL_SCALE=1.08;
@@ -96,6 +97,8 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
     private SentinelGoal sentinel;
     private Giraffe adult;
     private int adultLook;
+    private long browseStart=-1;
+    GiraffeBrowseLessonGoal lesson;
 
     public Giraffe(EntityType<? extends Giraffe> type,Level level) {
         super(type,level);
@@ -112,8 +115,7 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
     }
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.GIRAFFE,random);return mind;}
 
-    /** Nine goals of its own (giraffe.md 5): the kick, the mind wary (a loose herd that walks off bunched), drink, the browse, the lookout, necking,
-     *  a calf mother, the nearest of its kind to follow, and rest; with float and a stroll. */
+    /** The calf's imitation comes after feeding, staying with the herd and resting. */
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(2,RUN,null);
@@ -126,13 +128,15 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
         goalSelector.addGoal(8,new FollowMotherGoal(this,this::nearestAdult,6,2.5,1.1,1.5));
         goalSelector.addGoal(9,new FollowLeaderGoal(this,1.0,KIN,6,600).steady());
         wiring.rest(10);
-        goalSelector.addGoal(11,new WaterAvoidingRandomStrollGoal(this,STROLL,100));
+        lesson=new GiraffeBrowseLessonGoal(this);
+        goalSelector.addGoal(11,lesson);
+        goalSelector.addGoal(12,new WaterAvoidingRandomStrollGoal(this,STROLL,100));
     }
     /** For a calf: the nearest grown giraffe within {@link #KIN}, looked for once in 40 ticks. */
-    private LivingEntity nearestAdult() {
+    Giraffe nearestAdult() {
         if(!isBaby()) return null;
-        if(adult==null||!adult.isAlive()||--adultLook<=0) {
-            adultLook=40;
+        if(tickCount>=adultLook||adult!=null&&(!adult.isAlive()||adult.isBaby()||adult.level()!=level())) {
+            adultLook=tickCount+40;
             adult=null;double best=KIN*KIN;
             for(var other:level().getEntitiesOfClass(Giraffe.class,getBoundingBox().inflate(KIN),g->g!=this&&!g.isBaby()&&g.isAlive())) {
                 double d=distanceToSqr(other);
@@ -148,6 +152,8 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
         data.define(MALE,false);
         data.define(STOOP,false);
         data.define(KICK,0);
+        data.define(LESSON,-1L);
+        data.define(LESSON_YAW,0F);
     }
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
@@ -158,6 +164,17 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
     public boolean stooping() {return entityData.get(STOOP);}
     /** The synced kick number: see {@link #KICK}. */
     public int kickValue() {return entityData.get(KICK);}
+    /** One shared start time keeps the two poses together, including for late viewers. */
+    public int lessonTick() {
+        long start=entityData.get(LESSON),elapsed=level().getGameTime()-start;
+        return start>=0&&elapsed>=0&&elapsed<GiraffeBrowseLessonGoal.DURATION?(int)elapsed:-1;
+    }
+    public float lessonYaw() {return entityData.get(LESSON_YAW);}
+    void startLesson(long now,float yaw) {
+        entityData.set(LESSON_YAW,yaw);
+        entityData.set(LESSON,now);
+    }
+    void endLesson() {entityData.set(LESSON,-1L);}
     /** 0 to 1 from the UUID: puts the tail swish, the head tilt and the ear flick out of step with the next giraffe. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
     private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
@@ -187,8 +204,15 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
     // ---------------------------------------------------------------- what the goals set
 
     @Override public void setBrowsing(boolean on) {
+        if(on&&!browsing) {browseStart=level().getGameTime();stoopIn=1;}
+        if(!on&&browsing) {browseStart=-1;endLesson();}
         browsing=on;
         doing=on?MobBehaviour.Doing.BROWSE:MobBehaviour.Doing.IDLE;
+    }
+    long browseStart() {return browseStart;}
+    boolean freeForLesson() {
+        return !alarmed()&&provoker==null&&!necking&&kickValue()==0&&getTarget()==null
+                &&(isBaby()?doing==MobBehaviour.Doing.IDLE&&!browsing:doing==MobBehaviour.Doing.BROWSE&&browsing);
     }
     @Override public void alarm(boolean on) {if(on) alarm=Math.max(alarm,40);}
     @Override public void voice() {voice(Voice.SNORT);}
@@ -308,6 +332,7 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
         entityData.set(MALE,input.getBooleanOr("Male",false));
         mind().load(input);
         alarm=0;browsing=false;necking=false;provoker=null;challenger=null;
+        browseStart=-1;endLesson();
     }
 
     @Override protected float getSoundVolume() {return .7F;}
