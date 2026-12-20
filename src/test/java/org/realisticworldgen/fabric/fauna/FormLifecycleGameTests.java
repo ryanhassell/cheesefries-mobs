@@ -223,6 +223,36 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void aGuestCannotOpenAnOwnedYakPack(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockServerPlayerInLevel();
+        guest.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        guest.snapTo(center(helper));
+        var yak=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        yak.snapTo(center(helper));
+        yak.tameWithName(owner);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.CHEST));
+        owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(yak.hasChest()&&yak.getSlot(500).set(new ItemStack(Items.DIAMOND,7)),"packed");
+        var copy=(Yak)reload(helper,yak);
+        helper.assertTrue(level.addFreshEntity(copy),"pack in world");
+        guest.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        var original=guest.containerMenu;
+        guest.interactOn(copy,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(guest.containerMenu==original,"guest cannot open the saved cargo");
+        copy.openCustomInventoryScreen(guest);
+        helper.assertTrue(guest.containerMenu==original,"direct open checks ownership");
+        copy.setOwner(guest);
+        guest.interactOn(copy,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(guest.containerMenu!=original&&copy.getSlot(500).get().getCount()==7,"current owner can open intact pack");
+        guest.closeContainer();
+        copy.discard();
+        helper.succeed();
+    }
+
+    @GameTest
     public void chestDoesNotBlockTheYaksOffhandMeal(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockServerPlayerInLevel();
@@ -240,6 +270,12 @@ public class FormLifecycleGameTests {
         if(!blocked) owner.interactOn(yak,InteractionHand.OFF_HAND,Vec3.ZERO);
         helper.assertTrue(!blocked&&yak.isInLove()&&owner.getOffhandItem().getCount()==1,
                 "offhand wheat reaches packed yak, blocked="+blocked+" love="+yak.isInLove()+" left="+owner.getOffhandItem().getCount());
+        for(var item:new net.minecraft.world.item.Item[]{Items.SHEARS,Items.BUCKET}) {
+            owner.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(item));
+            helper.assertFalse(owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction(),"offhand available "+item);
+            owner.interactOn(yak,InteractionHand.OFF_HAND,Vec3.ZERO);
+        }
+        helper.assertTrue(yak.shorn()&&owner.getOffhandItem().is(Items.MILK_BUCKET),"wool and milk accessible");
         helper.succeed();
     }
 

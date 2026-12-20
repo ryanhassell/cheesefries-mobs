@@ -127,6 +127,14 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         return calf;
     }
     @Override public boolean readyForShearing() {return isAlive()&&!shorn()&&!isBaby();}
+    private boolean canUsePack(Player player) {
+        // Older tamed yaks may lack a recorded owner. Keep their existing cargo accessible.
+        var owner=getOwnerReference();
+        return isTamed()&&!isBaby()&&(owner==null||owner.matches(player));
+    }
+    @Override public void openCustomInventoryScreen(Player player) {
+        if(hasChest()&&canUsePack(player)) super.openCustomInventoryScreen(player);
+    }
     @Override public void shear(ServerLevel level,SoundSource source,ItemStack tool) {
         if(!readyForShearing())return;
         level.playSound(null,this,SoundEvents.SHEEP_SHEAR,source,.4F,.85F);
@@ -172,7 +180,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
             }
             return InteractionResult.SUCCESS;
         }
-        if(isTamed()&&!isBaby()) {
+        if(canUsePack(player)) {
             if(!hasChest()&&held.is(Items.CHEST)&&!player.isSecondaryUseActive())return super.mobInteract(player,hand);
             if(hasChest()&&(held.isEmpty()||player.isSecondaryUseActive())) {
                 // Let the second hand perform an available action before opening the pack.
