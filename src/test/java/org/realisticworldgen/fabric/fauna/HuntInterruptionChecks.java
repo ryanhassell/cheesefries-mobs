@@ -27,6 +27,68 @@ import org.realisticworldgen.fabric.mob.StalkGoal;
 public final class HuntInterruptionChecks {
     private HuntInterruptionChecks() {}
 
+    public static void hummingbirdLosesFlowerInFlight(GameTestHelper helper) {sip(helper,"approach");}
+    public static void hummingbirdLosesFlowerWhileSipping(GameTestHelper helper) {sip(helper,"flower");}
+    public static void hummingbirdLeavesRivalBloom(GameTestHelper helper) {sip(helper,"rival");}
+    public static void hummingbirdStopsAfterDisplacement(GameTestHelper helper) {sip(helper,"moved");}
+    public static void hummingbirdStopsOnBoat(GameTestHelper helper) {sip(helper,"boat");}
+    public static void hummingbirdFinishesRealVisit(GameTestHelper helper) {sip(helper,"normal");}
+
+    private static void sip(GameTestHelper helper,String change) {
+        var level=helper.getLevel();
+        var flower=helper.absolutePos(new BlockPos(3,18,3));
+        var original=level.getBlockState(flower);
+        var soil=level.getBlockState(flower.below());
+        var bird=FaunaTwoContent.HUMMINGBIRD.create(level,EntitySpawnReason.COMMAND);
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        var goal=bird.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(g->g.getClass().getEnclosingClass()==Hummingbird.class).findFirst().orElseThrow();
+        var claims=Spots.Claims.of(level);
+        var rival=java.util.UUID.randomUUID();
+        long now=level.getGameTime();
+        try {
+            level.setBlock(flower.below(),Blocks.DIRT.defaultBlockState(),18);
+            level.setBlock(flower,Blocks.DANDELION.defaultBlockState(),18);
+            bird.snapTo(Vec3.atCenterOf(flower));
+            boolean found=false;
+            for(int i=0;i<FlowerVisit.SCAN_EVERY&&!found;i++)found=goal.canUse();
+            helper.assertTrue(found&&claims.held(flower,FlowerVisit.CLAIM,now),"reserved the dandelion");
+            goal.start();
+            bird.snapTo(bird.hoverPoint());
+            if(!change.equals("approach"))goal.tick();
+            switch(change) {
+                case "approach","flower" -> level.setBlock(flower,Blocks.AIR.defaultBlockState(),18);
+                case "rival" -> {
+                    claims.release(flower,FlowerVisit.CLAIM,bird.getUUID());
+                    helper.assertTrue(claims.claim(flower,FlowerVisit.CLAIM,rival,1,now),"rival reserved the dandelion");
+                }
+                case "moved" -> bird.snapTo(bird.position().add(5,0,0));
+                case "boat" -> {
+                    boat.snapTo(bird.position());
+                    helper.assertTrue(bird.startRiding(boat,true,true),"hummingbird boarded");
+                }
+            }
+            for(int i=0;i<20;i++) {bird.tickCount++;goal.tick();}
+            if(change.equals("normal")) {
+                helper.assertTrue(goal.canContinueToUse()&&bird.hoverPoint()!=null,"still sipping");
+                for(int i=0;i<FlowerVisit.HOVER_MOST&&goal.canContinueToUse();i++) {bird.tickCount++;goal.tick();}
+            }
+            helper.assertFalse(goal.canContinueToUse(),"flower visit ended after "+change);
+            goal.stop();
+            helper.assertTrue(bird.hoverPoint()==null,"no stale hover target");
+            helper.assertTrue(claims.holders(flower,FlowerVisit.CLAIM,null,now)==(change.equals("rival")?1:0),
+                    "only the visiting bird's claim released");
+        } finally {
+            claims.releaseAll(bird.getUUID());
+            claims.releaseAll(rival);
+            bird.discard();
+            boat.discard();
+            level.setBlock(flower,original,18);
+            level.setBlock(flower.below(),soil,18);
+        }
+        helper.succeed();
+    }
+
     public static void pikaRefusesReplacedFlower(GameTestHelper helper) {sprig(helper,"stone");}
     public static void pikaAbandonsLostCache(GameTestHelper helper) {sprig(helper,"cache");}
     public static void pikaCannotFinishOnLead(GameTestHelper helper) {sprig(helper,"lead");}

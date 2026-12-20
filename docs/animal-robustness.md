@@ -547,6 +547,20 @@ The old classes failed 11 of the 13 new cases. Both successful feeding
 controls passed. The combined 26.3 run passed 67 hunting and foraging
 checks and Fabric's built-in check.
 
+## Hummingbird visits
+
+A bird kept sipping after a flower was removed, another bird took its
+claim, it was moved five blocks, or it boarded a boat. It also hummed
+on arrival at an empty cell. A visit now requires a flower throughout
+the approach and hover. The bird must stay within one block of its
+hover point and hold the claim through the last sip, before a brood
+can receive food. Repeated cleanup leaves a newer activity alone.
+
+Five new cases failed before the change and the uninterrupted control
+passed. All 74 checks passed afterward, including Fabric's built-in
+test. The combined run used a temporary wrapper for the 73 methods of
+`HuntInterruptionChecks` without changing the shared test entrypoints.
+
 ## Verification on Minecraft 26.3
 
 The audit scanned main and client Java sources for lifecycle risks and traced

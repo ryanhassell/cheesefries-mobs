@@ -171,7 +171,7 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
         VisitGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
 
         @Override public boolean canUse() {
-            if(level().isClientSide()||!(level() instanceof ServerLevel server)||isBaby()||isPassenger()) return false;
+            if(level().isClientSide()||!(level() instanceof ServerLevel server)||!isAlive()||isBaby()||isPassenger()) return false;
             if(tickCount<restUntil||--think>0) return false;
             think=FlowerVisit.SCAN_EVERY;
             if(night()||flying()||nestHolds()||chasing()||cold||mind().fear()>.3F) return false;
@@ -188,7 +188,8 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
             return true;
         }
         @Override public boolean canContinueToUse() {
-            return !over&&flower!=null&&!isBaby()&&!flying()&&!night()&&!nestHolds()&&!cold&&mind().fear()<=.6F;
+            return running&&!over&&flower!=null&&isAlive()&&!isBaby()&&!isPassenger()&&!flying()
+                    &&!night()&&!nestHolds()&&!cold&&mind().fear()<=.6F;
         }
         @Override public void start() {
             running=true;over=false;done=0;bout=FlowerVisit.BOUT_LEAST+random.nextInt(FlowerVisit.BOUT_MOST-FlowerVisit.BOUT_LEAST+1);
@@ -199,10 +200,16 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
         @Override public void tick() {
             // An every-tick goal is ticked on odd ticks without canContinueToUse (Mob.serverAiStep), so the tick after
             // next() ends the bout (flower null, over set) still lands here before stop(): it crashed the game on 2026-10-27.
-            if(over||flower==null) return;
-            ticks++;
+            if(!running||over||flower==null) return;
             var server=(ServerLevel)level();
-            if(ticks%20==0) Spots.Claims.of(server).refresh(flower,FlowerVisit.CLAIM,getUUID(),server.getGameTime());
+            if(!canContinueToUse()||!server.hasChunkAt(flower)||!FlowerVisit.isFlower(server.getBlockState(flower))
+                    ||phase==Phase.HOVER&&position().distanceToSqr(point)>1) {stop();return;}
+            ticks++;
+            // The final sip can feed the brood. Check ownership again before taking it.
+            if((ticks%20==0||phase==Phase.HOVER&&ticks>=hoverFor)
+                    &&!Spots.Claims.of(server).refresh(flower,FlowerVisit.CLAIM,getUUID(),server.getGameTime())) {
+                stop();return;
+            }
             getLookControl().setLookAt(flower.getX()+.5,flower.getY()+.3,flower.getZ()+.5);
             if(++look>=4) {
                 look=0;
@@ -239,12 +246,13 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
             go();
         }
         @Override public void stop() {
-            running=false;
+            if(!running&&flower==null) return;
+            running=false;over=true;
             if(flower!=null&&level() instanceof ServerLevel server) {
                 Spots.Claims.of(server).release(flower,FlowerVisit.CLAIM,getUUID());
                 memory.add(flower,server.getGameTime());
             }
-            flower=null;
+            flower=null;point=null;
             entityData.set(SIP,(byte)0);
             if(!chasing()) endHover();
             restUntil=tickCount+FlowerVisit.REST_LEAST+random.nextInt(FlowerVisit.REST_MOST-FlowerVisit.REST_LEAST+1);
