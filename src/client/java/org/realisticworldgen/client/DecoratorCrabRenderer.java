@@ -32,7 +32,7 @@ public final class DecoratorCrabRenderer extends MobRenderer<DecoratorCrab,Decor
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     private final ItemModelResolver items;
     public static final class State extends LivingEntityRenderState {
-        public float phase,step;
+        public float phase,step,lean;
         public boolean grounded;
         public int cover;
         final ItemStackRenderState sprig=new ItemStackRenderState();
@@ -70,6 +70,7 @@ public final class DecoratorCrabRenderer extends MobRenderer<DecoratorCrab,Decor
         s.grounded=e.onGround();
         s.step=e.step==0?0:Mth.lerp(partial,e.stepO,e.step);
         s.cover=e.cover();
+        s.lean=e.lean(partial);
         if(s.cover!=DecoratorCrab.BARE)items.updateForLiving(s.sprig,new ItemStack(
                 s.cover==DecoratorCrab.KELP?net.minecraft.world.item.Items.KELP:net.minecraft.world.item.Items.SEAGRASS),
                 ItemDisplayContext.NONE,e);
@@ -155,7 +156,28 @@ public final class DecoratorCrabRenderer extends MobRenderer<DecoratorCrab,Decor
             angle(foot_l,0,0,34);
             angle(rear_r,0,0,-39);
             angle(rear_l,0,0,39);
+            if(s.step==0&&s.cover!=DecoratorCrab.BARE&&s.lean!=0) {
+                float bank=s.lean*(1-speed)*(s.phase<Mth.PI?.15F:-.15F);
+                shell.zRot=bank;
+                shell.x=2.85F*bank;
+                face.zRot=-.55F*bank;
+                claw_r.zRot-=bank;
+                claw_l.zRot-=bank;
+                // Counter-rotate each hip and knee for its segment lengths
+                // and yaw. The existing sprig layer inherits the shell tilt.
+                brace(upper_r,toe_r,bank,1.42F,.63F);
+                brace(upper_l,toe_l,bank,1.42F,.63F);
+                brace(mid_r,foot_r,bank,1.49F,.49F);
+                brace(mid_l,foot_l,bank,1.49F,.49F);
+                brace(back_r,rear_r,bank,1.37F,.58F);
+                brace(back_l,rear_l,bank,1.37F,.58F);
+            }
             contact.settle(shell);
+        }
+
+        private static void brace(ModelPart upper,ModelPart foot,float bank,float hip,float knee) {
+            upper.zRot-=hip*bank;
+            foot.zRot+=knee*bank;
         }
     }
 }

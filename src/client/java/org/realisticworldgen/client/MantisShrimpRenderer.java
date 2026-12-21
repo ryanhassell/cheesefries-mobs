@@ -23,7 +23,7 @@ public final class MantisShrimpRenderer extends MobRenderer<MantisShrimp,MantisS
     private static final Identifier STANDARD=ID.withPath("textures/entity/peacock_mantis_shrimp.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,step,right,left;
+        public float phase,step,right,left,spread;
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -39,6 +39,7 @@ public final class MantisShrimpRenderer extends MobRenderer<MantisShrimp,MantisS
     @Override public void extractRenderState(MantisShrimp e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
+        s.spread=e.spread(partial);
         s.step=e.step==0?0:Mth.lerp(partial,e.stepO,e.step);
         s.right=Mth.lerp(partial,e.rightO,e.right);
         s.left=Mth.lerp(partial,e.leftO,e.left);
@@ -110,6 +111,20 @@ public final class MantisShrimpRenderer extends MobRenderer<MantisShrimp,MantisS
             angle(leg_l,-7-18*walk,0,-14);
             angle(swimmer_r,-12-18*walk,0,10);
             angle(swimmer_l,-12+18*walk,0,-10);
+            // A two-sided warning with folded clubs. The shell strike
+            // still owns the entire right arm from its first frame.
+            if(s.step==0&&s.spread>0) {
+                float open=s.spread*(1-speed);
+                arm_r.yRot-=.95F*open;
+                arm_l.yRot+=.95F*open;
+                arm_r.xRot-=.56F*open;
+                arm_l.xRot-=.56F*open;
+                hammer_r.yRot+=.72F*open;
+                hammer_l.yRot-=.72F*open;
+                hammer_r.xRot+=1.27F*open;
+                hammer_l.xRot+=1.27F*open;
+                fan.xRot-=.14F*open;
+            }
             contact.settle(shield);
         }
     }

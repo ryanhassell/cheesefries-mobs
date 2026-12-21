@@ -1,6 +1,9 @@
 package org.realisticworldgen.client;
 
+import com.mojang.math.Axis;
+import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,11 +16,15 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.Items;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.GrassMouse;
+import org.realisticworldgen.fabric.fauna.GrassMouseForage;
 
 public final class GrassMouseRenderer extends MobRenderer<GrassMouse,GrassMouseRenderer.State,GrassMouseRenderer.Model> {
     private static final Identifier ID=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"grass_mouse");
@@ -25,10 +32,12 @@ public final class GrassMouseRenderer extends MobRenderer<GrassMouse,GrassMouseR
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
         public float phase,sniff;
+        public float forage=-1;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public GrassMouseRenderer(EntityRendererProvider.Context context) {
         super(context,new Model(context.bakeLayer(MAIN)),.12F);
+        addLayer(new HeldMeat.Layer<>(this,m->new ModelPart[]{m.body,m.head},Model.SEEDS));
     }
     @Override public State createRenderState() {return new State();}
     @Override public void scale(State state,com.mojang.blaze3d.vertex.PoseStack pose) {
@@ -39,9 +48,21 @@ public final class GrassMouseRenderer extends MobRenderer<GrassMouse,GrassMouseR
     @Override public void extractRenderState(GrassMouse e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.sniff=Mth.lerp(partial,e.sniffO,e.sniff);
+        s.forage=e.onGround()&&s.walkAnimationSpeed<.15F?e.forageTicks(partial):-1;
+        ItemStackRenderState seeds=null;
+        if(GrassMouseForage.holding(s.forage)) {
+            seeds=new ItemStackRenderState();
+            Minecraft.getInstance().getItemModelResolver().updateForLiving(seeds,Items.WHEAT_SEEDS.getDefaultInstance(),
+                    ItemDisplayContext.NONE,e);
+        }
+        ((FabricRenderState)s).setData(HeldMeat.KEY,seeds);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
+        static final HeldMeat.Mouth SEEDS=new HeldMeat.Mouth(0,1.78F,-3.32F,.18F,pose->{
+            pose.rotateDegrees(Axis.ZP,180);
+            pose.rotateDegrees(Axis.YP,17);
+        });
         final ModelPart body,head,earR,earL,tail,tip,nose;
         final ModelPart[] legs;
         Model(ModelPart root) {
@@ -78,8 +99,9 @@ public final class GrassMouseRenderer extends MobRenderer<GrassMouse,GrassMouseR
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float t=s.ageInTicks,p=s.phase;
-            float move=Gait.settle(s.walkAnimationSpeed),stride=3.45F*s.walkAnimationPos;
-            float sniff=s.sniff*(1-move);
+            boolean gathering=s.forage>=0&&s.forage<GrassMouseForage.END;
+            float move=gathering?0:Gait.settle(s.walkAnimationSpeed),stride=3.45F*s.walkAnimationPos;
+            float sniff=gathering?1:s.sniff*(1-move);
             float twitch=Mth.sin(1.36F*t+p);
             body.xRot=-.27925F*sniff;
             body.y-=.67F*sniff+.125F*move*Math.abs(Mth.cos(stride));
@@ -100,6 +122,38 @@ public final class GrassMouseRenderer extends MobRenderer<GrassMouse,GrassMouseR
                 float beat=Mth.sin(stride+(i==0||i==3?0:Mth.PI))*move;
                 legs[i].xRot=.37F*beat+(i<2?.46F:0)*sniff;
                 legs[i].y-=Math.abs(beat)*(i<2?.45F:.71F);
+            }
+            if(gathering)gather(s.forage);
+        }
+
+        private static float ease(float u) {
+            u=Math.clamp(u,0,1);
+            return u*u*(3-2*u);
+        }
+
+        private void gather(float age) {
+            float lower=ease(age/GrassMouseForage.DIP);
+            float lift=ease((age-GrassMouseForage.DIP)/(GrassMouseForage.LIFT-GrassMouseForage.DIP));
+            float settle=ease((age-GrassMouseForage.SWALLOW)/(GrassMouseForage.END-GrassMouseForage.SWALLOW));
+            float hold=lower-settle,cup=lift-settle;
+            float chew=Mth.sin((age-GrassMouseForage.LIFT)*Mth.PI/3)*cup;
+            // Bring the nose down first, then sit back on the rear corners of both hind feet.
+            body.xRot=Mth.lerp(hold,body.xRot,-.48F*lift);
+            body.y=24-2.5F*Mth.cos(body.xRot)+2.77F*Mth.sin(body.xRot);
+            head.yRot*=1-hold;
+            head.xRot=Mth.lerp(hold,head.xRot,.24F+.19F*lift+.048F*chew);
+            nose.xRot=Mth.lerp(hold,nose.xRot,.16F+.095F*chew);
+            earR.xRot-=.19F*cup;
+            earL.xRot-=.15F*cup;
+            tail.xRot=Mth.lerp(hold,tail.xRot,-.13F+.61F*lift);
+            tip.xRot=Mth.lerp(hold,tip.xRot,.16F-.08F*lift);
+            float clasp=ease((age-GrassMouseForage.DIP)/(GrassMouseForage.GRIP-GrassMouseForage.DIP))-settle;
+            for(int i=0;i<2;i++) {
+                var paw=legs[i];
+                paw.xRot=Mth.lerp(hold,paw.xRot,-.09F*lift+.05F*chew);
+                paw.x+=(i==0?-.42F:.42F)*clasp;
+                paw.y+=.26F*clasp+.08F*chew;
+                paw.z-=1.36F*clasp-.07F*chew;
             }
         }
     }

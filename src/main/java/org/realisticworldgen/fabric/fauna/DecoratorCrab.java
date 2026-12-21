@@ -19,6 +19,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 public final class DecoratorCrab extends ReefForager {
     private static final EntityDataAccessor<Integer> COVER=SynchedEntityData.defineId(DecoratorCrab.class,EntityDataSerializers.INT);
     public static final int BARE=0,GRASS=1,KELP=2;
+    private final DecoratorSway sway=new DecoratorSway();
+    private int swayAt=-1,stopAt=-1;
     public DecoratorCrab(EntityType<? extends DecoratorCrab> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return fishAttributes(8);}
     @Override protected SoundEvent getAmbientSound() {return BigFaunaCall.DECORATOR_CRAB_RUSTLE.event();}
@@ -36,6 +38,39 @@ public final class DecoratorCrab extends ReefForager {
         super.readAdditionalSaveData(in);
         entityData.set(COVER,Math.clamp(in.getIntOr("Cover",BARE),BARE,KELP));
     }
+    @Override public void aiStep() {
+        super.aiStep();
+        if(!(level() instanceof ServerLevel server)||cover()==BARE&&!sway.active())return;
+        boolean idle=action()==0&&isAlive()&&!isNoAi()&&isInWater()&&onGround()&&hurtTime==0
+                &&!isPassenger()&&!isVehicle()&&getTarget()==null&&getScale()==1
+                &&getDeltaMovement().horizontalDistanceSqr()<.01*.01;
+        byte event=sway.step(server,server.getGameTime(),position(),cover(),idle);
+        if(event!=0)server.broadcastEntityEvent(this,event);
+    }
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event==DecoratorSway.START) {
+            swayAt=tickCount;
+            stopAt=-1;
+        } else if(event==DecoratorSway.STOP)stopAt=tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    public float lean(float partial) {
+        if(swayAt<0||action()!=0||!isInWater()||hurtTime>0)return 0;
+        return lean(cover(),tickCount-swayAt+partial,stopAt<0?0:tickCount-stopAt+partial);
+    }
+
+    /** Two light sweeps for a grass sprig and a slower one for kelp.
+     * On interruption ease directly back from the current bank. */
+    public static float lean(int cover,float age,float release) {
+        if(cover==BARE||age<=0||age-release>=DecoratorSway.DURATION||release>=5)return 0;
+        float t=(age-release)/DecoratorSway.DURATION;
+        float edge=Math.clamp(Math.min(t,1-t)*6,0,1);
+        float wave=net.minecraft.util.Mth.sin(t*net.minecraft.util.Mth.TWO_PI*(cover==GRASS?2:1));
+        return wave*edge*edge*(3-2*edge)*(1-release/5);
+    }
+
     @Override int contact() {return 22;}
     @Override int duration() {return 74;}
     @Override boolean accepts(BlockState state) {

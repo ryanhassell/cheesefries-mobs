@@ -78,6 +78,7 @@ import org.realisticworldgen.fabric.season.Seasons;
 import org.realisticworldgen.planet.season.SeasonLaws;
 import org.realisticworldgen.planet.Year;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -1234,6 +1235,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             if(!canCarry(player)||isLeashed()||HedgehogShoulder.occupied(player,true))
                 return InteractionResult.PASS;
             stopCompanionGoals();
+            shoulderCarrier=new WeakReference<>(player);
             entityData.set(SHOULDER,true);
             carryTick();
         } else {
@@ -1404,7 +1406,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     // The old rider may still be at the owner's previous position until its next AI step.
     // Use the same range for reserving the shoulder and following the owner.
     private static final int CARRY_RANGE=8;
-    private int carrierId;
+    // A respawn can reuse both owner UUID and entity ID before the next carry tick.
+    private WeakReference<Player> shoulderCarrier;
     private boolean withinCarryRange(Player player) {return distanceToSqr(player)<=CARRY_RANGE*CARRY_RANGE;}
     private boolean canCarry(Player player) {
         return !player.isShiftKeyDown()&&canTravelWith(player);
@@ -1416,14 +1419,15 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 &&player.getShoulderParrotLeft().isEmpty()&&!isOrderedToSit()&&!isPassenger();
     }
     private void carryTick() {
-        if(!isBaby()||!isAlive()||!(getOwner() instanceof Player owner)||!canTravelWith(owner)) {
+        if(!isBaby()||!isAlive()||!(getOwner() instanceof Player owner)
+                ||shoulderCarrier==null||!shoulderCarrier.refersTo(owner)||!canTravelWith(owner)) {
             leaveShoulder();
             return;
         }
         if(owner.isShiftKeyDown()) {
             // Show a bed while setting down a cub to give the normal stay order in one action.
             // A forced landing, replacement owner or last-resort shared space must never pin a cub there.
-            boolean settle=carrierId==owner.getId()&&isTame()&&owner.onGround()&&!owner.isOnFire()
+            boolean settle=isTame()&&owner.onGround()&&!owner.isOnFire()
                     &&!isOnFire()&&!isInWater()&&!isInLava()&&hurtTime==0&&getTarget()==null
                     &&owner.isHolding(stack->stack.is(net.minecraft.tags.ItemTags.BEDS)||stack.is(Items.STRAW_BED));
             boolean landed=leaveShoulder();
@@ -1431,7 +1435,6 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                     &&!HedgehogShoulder.otherPetAt(this,getBoundingBox())) setOrderedToSit(true);
             return;
         }
-        carrierId=owner.getId();
         setPos(shoulderOf(owner,1));
         setYRot(owner.yBodyRot);
         yBodyRot=yHeadRot=owner.yBodyRot;
@@ -1440,6 +1443,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
     private boolean leaveShoulder() {
         entityData.set(SHOULDER,false);
+        shoulderCarrier=null;
         var owner=getOwner();
         var anchor=owner!=null&&owner.level()==level()&&distanceToSqr(owner)<16?owner:this;
         return landAfterCarry(anchor)&&anchor==owner;
@@ -1586,6 +1590,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
         entityData.set(SHOULDER,false);
+        shoulderCarrier=null;
         super.readAdditionalSaveData(in);
         condition=Math.clamp(in.getFloatOr("Condition",.55F),0,1);
         belly=Math.clamp(in.getFloatOr("Belly",.6F),0,1);

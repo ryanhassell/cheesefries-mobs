@@ -24,10 +24,11 @@ import net.minecraft.world.phys.Vec3;
 
 /** The quills stay attached. After an audible warning only contact behind the animal can hurt. */
 public final class Porcupine extends PathfinderMob {
-    public enum Work { CALM, RATTLE, BACK, ESCAPE }
+    public enum Work { CALM, RATTLE, BACK, ESCAPE, TUCK, REVERSE, DOZE }
     private static final Work[] ACTIONS=Work.values();
     private static final EntityDataAccessor<Integer> WORK=SynchedEntityData.defineId(Porcupine.class,EntityDataSerializers.INT);
     public float fan,fanO,rattle,rattleO;
+    public float tuck,tuckO,doze,dozeO;
 
     public Porcupine(EntityType<? extends Porcupine> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
@@ -38,7 +39,7 @@ public final class Porcupine extends PathfinderMob {
         data.define(WORK,0);
     }
     public Work work() {return ACTIONS[entityData.get(WORK)];}
-    private void show(Work work) {entityData.set(WORK,work.ordinal());}
+    void show(Work work) {entityData.set(WORK,work.ordinal());}
     @Override protected float getSoundVolume() {return .31F;}
     @Override public int getAmbientSoundInterval() {return 240;}
     @Override protected SoundEvent getAmbientSound() {
@@ -48,6 +49,7 @@ public final class Porcupine extends PathfinderMob {
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new Warn());
+        goalSelector.addGoal(4,new PorcupineBurrow(this));
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.84,76));
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
     }
@@ -58,6 +60,10 @@ public final class Porcupine extends PathfinderMob {
             fan=Mth.approach(fan,work()==Work.RATTLE||work()==Work.BACK?1:0,.092F);
             rattleO=rattle;
             rattle=Mth.approach(rattle,work()==Work.RATTLE?1:0,.185F);
+            tuckO=tuck;
+            dozeO=doze;
+            tuck=Mth.approach(tuck,PorcupineBurrow.sheltering(work())?1:0,.13F);
+            doze=Mth.approach(doze,work()==Work.DOZE?1:0,.08F);
         }
     }
     private final class Warn extends Goal {

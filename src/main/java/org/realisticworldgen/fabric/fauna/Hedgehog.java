@@ -55,6 +55,7 @@ import org.realisticworldgen.fabric.mob.Spots;
 import org.realisticworldgen.fabric.mob.StrikeGoal;
 import org.realisticworldgen.fabric.season.FaunaClimate;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -124,6 +125,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     public static final byte CLAIM_WANDER=51,CLAIM_PREY=52,CLAIM_NEST=53;
 
     private boolean stocked,struck,needsLanding;
+    // A respawn can reuse both owner UUID and entity ID before the next carry tick.
+    private WeakReference<Player> shoulderCarrier;
     private final StepContacts contacts=new StepContacts();
     private Mind mind;
     private float ballTarget,ball,snoutEased,snoutTarget;
@@ -638,8 +641,10 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         var held=player.getItemInHand(hand);
         // Crouch with a rod to ask for the marked bait. Stand to cast or pick the pet up as usual.
         if(player.isShiftKeyDown()&&isTame()&&isOwnedBy(player)) {
-            if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&player.getOffhandItem().is(Items.FISHING_ROD))
+            if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()
+                    &&(player.getOffhandItem().is(Items.FISHING_ROD)||player.getOffhandItem().is(Items.STICK)))
                 return InteractionResult.PASS;
+            if(held.is(Items.STICK)) return toggleStay(player);
             if(held.is(Items.FISHING_ROD)) {
                 if(level().isClientSide()) return InteractionResult.SUCCESS;
                 if(goalOf(SnuffleGoal.class) instanceof SnuffleGoal goal&&goal.collectBait(player,hand))
@@ -662,6 +667,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
                     stopGroundActivity();
                     tame(player);
                     level().broadcastEntityEvent(this,(byte)7);
+                    player.sendOverlayMessage(net.minecraft.network.chat.Component.translatableWithFallback(
+                            "message.realistic_worldgen.hedgehog.command","Crouch and use a stick to tell your hedgehog to stay or follow."));
                 } else {
                     baitTick=0;
                     entityData.set(SHELL_TICK,(byte)0);
@@ -683,9 +690,37 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(!level().isClientSide()) {
             lastHint=null;
             stopGroundActivity();
+            // A successful pickup supersedes the saved ground order. A blocked pickup keeps it.
+            setOrderedToSit(false);
+            setInSittingPose(false);
+            shoulderCarrier=new WeakReference<>(player);
             entityData.set(SHOULDER,true);
             carryTick();
         }
+        return InteractionResult.SUCCESS;
+    }
+
+    private InteractionResult toggleStay(Player owner) {
+        if(owner.level()!=level()||owner.isRemoved()||owner.isSleeping()||isPassenger()||isVehicle()||isLeashed())
+            return InteractionResult.PASS;
+        if(level().isClientSide()) return InteractionResult.SUCCESS;
+        boolean stay=!isOrderedToSit();
+        if(stay&&(!onGround()||isInWater()||isInLava()||isOnFire()||isInPowderSnow)) {
+            owner.sendOverlayMessage(net.minecraft.network.chat.Component.translatableWithFallback(
+                    "message.realistic_worldgen.hedgehog.ground","Move your hedgehog to dry ground first."));
+            return InteractionResult.SUCCESS;
+        }
+        setOrderedToSit(stay);
+        setInSittingPose(stay);
+        // Release claims before the next bite or step, without interrupting a defensive curl or escape.
+        if(stay) for(var wrapped:goalSelector.getAvailableGoals()) {
+            var goal=wrapped.getGoal();
+            if(wrapped.isRunning()&&(goal instanceof SnuffleGoal||goal instanceof WanderGoal||goal instanceof FollowOwnerGoal))
+                wrapped.stop();
+        }
+        owner.sendOverlayMessage(net.minecraft.network.chat.Component.translatableWithFallback(
+                "message.realistic_worldgen.hedgehog."+(stay?"stay":"follow"),
+                stay?"Your hedgehog will wait here.":"Your hedgehog will follow you."));
         return InteractionResult.SUCCESS;
     }
 
@@ -732,8 +767,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         return !onShoulder()&&super.canUsePortal(allowPassengers);
     }
     private void carryTick() {
-        if(!(getOwner() instanceof Player player)||!HedgehogShoulder.canCarry(this,player)
-                ||!HedgehogShoulder.inRange(distanceToSqr(player))) {
+        if(!(getOwner() instanceof Player player)||shoulderCarrier==null||!shoulderCarrier.refersTo(player)
+                ||!HedgehogShoulder.canCarry(this,player)||!HedgehogShoulder.inRange(distanceToSqr(player))) {
             leaveShoulder();
             return;
         }
@@ -745,6 +780,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     }
     private void leaveShoulder() {
         entityData.set(SHOULDER,false);
+        shoulderCarrier=null;
         if(isPassenger()) return;
         setPos(HedgehogShoulder.landing(this));
         setDeltaMovement(Vec3.ZERO);
@@ -898,6 +934,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         entityData.set(SHOULDER,false);
+        shoulderCarrier=null;
         needsLanding=isTame()&&input.getBooleanOr("WasCarried",false);
         mind().load(input);
     }

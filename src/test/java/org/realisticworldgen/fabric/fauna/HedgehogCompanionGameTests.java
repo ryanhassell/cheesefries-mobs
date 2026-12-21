@@ -129,6 +129,53 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void stickOrderSurvivesReloadUntilOwnerResumesOrPicksUp(GameTestHelper helper) {
+        var at=floor(helper);
+        var level=helper.getLevel();
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(at);
+        owner.setOnGround(true);
+        var guest=player(helper,at);
+        var hog=add(helper,at.add(1,0,0));
+        hog.tame(owner);
+        owner.setShiftKeyDown(true);
+        owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(OFF_HAND,new ItemStack(Items.STICK,3));
+        helper.assertTrue(!use(hog,owner,MAIN_HAND)&&use(hog,owner,OFF_HAND)&&hog.isOrderedToSit()
+                &&hog.isInSittingPose()&&!hog.onShoulder()&&owner.getOffhandItem().getCount()==3,"offhand stay costs nothing");
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(hog.save(out),"waiting pet saves");
+        hog.discard();
+        var restored=FaunaTwoContent.HEDGEHOG.create(level,EntitySpawnReason.LOAD);
+        restored.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+        helper.assertTrue(level.addFreshEntity(restored)&&restored.isOwnedBy(owner)&&restored.isOrderedToSit()
+                &&restored.isInSittingPose()&&!restored.onShoulder(),"ground order and owner survive reload");
+        guest.setShiftKeyDown(true);
+        guest.setItemInHand(MAIN_HAND,new ItemStack(Items.STICK));
+        helper.assertFalse(use(restored,guest,MAIN_HAND)||!restored.isOrderedToSit(),"guest cannot recall");
+        helper.assertTrue(use(restored,owner,OFF_HAND)&&!restored.isOrderedToSit()&&!restored.isInSittingPose(),"follow");
+        restored.setOnGround(true);
+        owner.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(MAIN_HAND,new ItemStack(Items.STICK));
+        helper.assertTrue(use(restored,owner,MAIN_HAND)&&restored.isOrderedToSit(),"main hand stay");
+        owner.setShiftKeyDown(false);
+        owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(OFF_HAND,new ItemStack(Items.COOKED_CHICKEN));
+        helper.assertTrue(!use(restored,owner,MAIN_HAND)&&restored.isOrderedToSit()
+                &&restored.isInSittingPose()&&!restored.onShoulder(),"blocked pickup preserves the stay order");
+        owner.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+        helper.assertTrue(use(restored,owner,MAIN_HAND)&&restored.onShoulder()&&restored.isOrderedToSit()
+                &&!restored.isInSittingPose(),"only the shoulder keeps a carried hedgehog stationary");
+        owner.setShiftKeyDown(true);
+        restored.aiStep();
+        checkLanding(helper,restored,at.y);
+        helper.assertFalse(restored.isInSittingPose(),"no ground stay pose after a successful pickup and release");
+        restored.discard();
+        helper.succeed();
+    }
+
+    @GameTest
     public void pickupHintsRespectOwnershipAndOffhandCare(GameTestHelper helper) {
         var at=floor(helper);
         var owner=player(helper,at);

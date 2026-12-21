@@ -289,6 +289,26 @@ final class PetTransportChecks {
         for(var pet:pets) landed(helper,pet);
         var fresh=helper.getLevel().getServer().getPlayerList().respawn(player,false,Entity.RemovalReason.KILLED);
         recognize(helper,pets,fresh);
+        if(!glider) {
+            // With immediate respawn neither shoulder pet necessarily ticks while its owner is dead.
+            fresh.setHealth(0);
+            fresh.die(helper.getLevel().damageSources().genericKill());
+            var back=helper.getLevel().getServer().getPlayerList().respawn(fresh,false,Entity.RemovalReason.KILLED);
+            back.snapTo(floor(helper),0,0);
+            back.setGameMode(GameType.SURVIVAL);
+            back.setOnGround(true);
+            back.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.STRAW_BED));
+            for(var pet:pets) {
+                // A reused entity ID must not authorize a bed command for the previous ride.
+                back.setShiftKeyDown(pet instanceof org.realisticworldgen.fabric.BrownBear);
+                helper.assertTrue(pet.getOwner()==back,"replacement owner in reach "+pet.getType());
+                landed(helper,pet);
+                helper.assertFalse(pet.isOrderedToSit(),"no inherited stay order "+pet.getType());
+            }
+            back.setShiftKeyDown(false);
+            back.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+            recognize(helper,pets,back);
+        }
         helper.succeed();
     }
     static void logout(GameTestHelper helper,boolean glider) {

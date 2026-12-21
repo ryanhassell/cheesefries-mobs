@@ -6,6 +6,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,9 +21,58 @@ public final class MantisShrimp extends ReefForager {
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.PEACOCK_MANTIS_SHRIMP_RATTLE.event();}
     public float right,rightO,left,leftO;
     private float first,second;
+    private final MantisWarning warning=new MantisWarning();
+    private int spreadAt=-1,foldAt=-1;
+
+    private boolean watching(Player p) {
+        return p!=null&&p.isAlive()&&!p.isSpectator()&&!p.isInvisible()&&p.isInWater()
+                &&MantisWarning.facing(position(),yBodyRot,p.getEyePosition(),p.getLookAngle());
+    }
+
+    private void warn(ServerLevel sea) {
+        long now=sea.getGameTime();
+        if(!warning.due(now,getId()))return;
+        boolean idle=action()==0&&isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()
+                &&getScale()==1&&getTarget()==null&&hurtTime==0&&isInWater()&&onGround()
+                &&getDeltaMovement().horizontalDistanceSqr()<.01*.01;
+        Player diver=null;
+        if(idle) {
+            if(warning.viewer()==null) {
+                diver=sea.getNearestPlayer(getX(),getY(),getZ(),4.5,e->e instanceof Player p&&watching(p));
+            } else {
+                var current=sea.getPlayerByUUID(warning.viewer());
+                if(watching(current))diver=current;
+            }
+        }
+        byte event=warning.step(sea,now,position(),diver==null?null:diver.getUUID(),diver==null?null:diver.getEyePosition());
+        if(event!=0)sea.broadcastEntityEvent(this,event);
+    }
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event==MantisWarning.START) {
+            spreadAt=tickCount;
+            foldAt=-1;
+        } else if(event==MantisWarning.STOP)foldAt=tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    public float spread(float partial) {
+        if(spreadAt<0||action()!=0||!isInWater()||hurtTime>0)return 0;
+        return spread(tickCount-spreadAt+partial,foldAt<0?0:tickCount-foldAt+partial);
+    }
+
+    public static float spread(float age,float release) {
+        // Fold from the angle at interruption, even halfway through raising the arms.
+        float x=Math.clamp(Math.min((age-release)/6,(MantisWarning.DURATION-age)/9),0,1);
+        return x*x*(3-2*x)*Math.clamp(1-release/4,0,1);
+    }
+
     @Override public void aiStep() {
         super.aiStep();
-        if(!level().isClientSide())return;
+        if(!level().isClientSide()) {
+            if(level() instanceof ServerLevel sea)warn(sea);
+            return;
+        }
         if(tickCount%6==0) {
             var objects=level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
                     getBoundingBox().inflate(4),e->e!=this&&e.isAlive()&&!e.isInvisible()&&!e.isSpectator());
