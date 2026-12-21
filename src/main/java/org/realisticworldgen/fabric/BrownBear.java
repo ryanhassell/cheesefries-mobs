@@ -45,6 +45,8 @@ import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.world.entity.animal.fish.Salmon;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -61,6 +63,7 @@ import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.RareCoat;
@@ -209,6 +212,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     private boolean foraging;
     private int honeyRest;
     private BeeWatchGoal beeWatch;
+    private FishAlongsideGoal fishAlongside;
     private static final int HONEY_REST=20*90;
     private int angry,seen,near=Integer.MAX_VALUE;
     private int warning,retreat,afterHit;
@@ -1433,6 +1437,108 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         @Override public void stop() {bush=null;keeper=null;}
     }
 
+    private boolean onBank() {
+        var feet=blockPosition();
+        return level().hasChunkAt(feet)&&level().getBlockState(feet).isAir()
+                &&level().getBlockState(feet.below()).isFaceSturdy(level(),feet.below(),Direction.UP);
+    }
+    private boolean openWater(BlockPos pos) {
+        if(!level().hasChunkAt(pos)||Math.abs(getY()-pos.getY()-1)>.15
+                ||pos.above().distToCenterSqr(position())>2.5) return false;
+        var state=level().getBlockState(pos);
+        return state.is(Blocks.WATER)&&state.getFluidState().isSource()&&level().getBlockState(pos.above()).isAir();
+    }
+
+    /** Watch the keeper's float from the bank. A passing wild salmon prompts one practice stroke.
+     *  No prey claim, navigation, hook update or fishing reward. */
+    final class FishAlongsideGoal extends Goal {
+        private static final int WATCH=80, LOOK_EVERY=10;
+        private Player keeper;
+        private FishingHook line;
+        private UUID lastCast;
+        private BlockPos edge;
+        private int next,time,stroke;
+
+        FishAlongsideGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        private boolean watching(Player owner,FishingHook hook,BlockPos water) {
+            if(owner!=getOwner()||owner.isRemoved()||owner.isSleeping()||owner.isPassenger()
+                    ||!owner.isHolding(Items.FISHING_ROD)||owner.fishing!=hook||!hook.isAlive()||hook.level()!=level()
+                    ||hook.getPlayerOwner()!=owner||hook.getHookedIn()!=null||hook.onGround()
+                    ||distanceToSqr(hook)>16*16||Math.abs(hook.getY()-getY())>.5
+                    ||hook.getDeltaMovement().horizontalDistanceSqr()>.04||Math.abs(hook.getDeltaMovement().y)>.3
+                    ||!settledCompanion()||isNoAi()||isInPowderSnow||mayBeLeashed()||isInSittingPose()
+                    ||waitingForGround>0||hasCombMeal()||isEatingSalmon()||playKeeper!=null
+                    ||!onBank()||!openWater(water))return false;
+            var surface=BlockPos.containing(hook.getX(),getY()-.5,hook.getZ());
+            int x=getBlockX(),z=getBlockZ();
+            return level().hasChunksAt(Math.min(x-5,surface.getX()),Math.min(z-5,surface.getZ()),
+                    Math.max(x+5,surface.getX()),Math.max(z+5,surface.getZ()))
+                    &&level().getBlockState(surface).is(Blocks.WATER)&&level().getBlockState(surface.above()).isAir()
+                    &&hasLineOfSight(owner)&&hasLineOfSight(hook);
+        }
+        @Override public boolean canUse() {
+            if(tickCount<next||doing()!=MobBehaviour.Doing.IDLE)return false;
+            next=tickCount+LOOK_EVERY;
+            if(!(getOwner() instanceof Player owner)||owner.fishing==null)return false;
+            var hook=owner.fishing;
+            if(hook.getUUID().equals(lastCast))return false;
+            double dx=hook.getX()-getX(),dz=hook.getZ()-getZ();
+            var side=Math.abs(dx)>Math.abs(dz)?(dx>0?Direction.EAST:Direction.WEST):(dz>0?Direction.SOUTH:Direction.NORTH);
+            var water=blockPosition().below().relative(side);
+            if(!watching(owner,hook,water))return false;
+            edge=water;
+            keeper=owner;
+            line=hook;
+            return true;
+        }
+        @Override public void start() {
+            lastCast=line.getUUID();
+            time=stroke=0;
+            endShoreShake();
+            setDoingPhase(0);
+            setDoing(MobBehaviour.Doing.FISH);
+        }
+        @Override public boolean canContinueToUse() {
+            return line!=null&&(stroke==0?time<WATCH&&doing()==MobBehaviour.Doing.FISH
+                    :stroke<FishTheShallowsGoal.SWIPE_TICKS&&doing()==MobBehaviour.Doing.SWIPE)
+                    &&watching(keeper,line,edge);
+        }
+        private boolean passingSalmon() {
+            for(var fish:level().getEntitiesOfClass(Salmon.class,new AABB(edge))) {
+                if(edge.equals(fish.blockPosition())&&!fish.isInvisible()&&!fish.onGround()&&!fish.isOnFire()
+                        &&fish.getY()<edge.getY()+level().getFluidState(edge).getHeight(level(),edge)
+                        &&fish.getDeltaMovement().horizontalDistanceSqr()>.0001
+                        &&FishTheShallowsGoal.takeable(fish)&&hasLineOfSight(fish))return true;
+            }
+            return false;
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            time++;
+            boolean swipe=stroke>0||time%LOOK_EVERY==0&&passingSalmon();
+            double x=swipe?edge.getX()+.5:line.getX(),z=swipe?edge.getZ()+.5:line.getZ();
+            float aim=(float)Math.toDegrees(Math.atan2(z-getZ(),x-getX()))-90;
+            setYRot(Mth.approachDegrees(getYRot(),aim,20));
+            yBodyRot=yHeadRot=getYRot();
+            getLookControl().setLookAt(x,swipe?edge.getY()+.8:line.getY(),z);
+            if(swipe) {
+                setDoing(MobBehaviour.Doing.SWIPE);
+                setDoingPhase(++stroke/(float)FishTheShallowsGoal.SWIPE_TICKS);
+            }
+        }
+        @Override public void stop() {
+            if(line==null)return;
+            line=null;keeper=null;edge=null;
+            next=tickCount+100;
+            if(doing()==MobBehaviour.Doing.FISH||doing()==MobBehaviour.Doing.SWIPE) {
+                setDoing(MobBehaviour.Doing.IDLE);
+                setDoingPhase(0);
+            }
+        }
+    }
+
     /** A stationary companion can rinse its paws from the bank. Immersion still washes the whole coat. */
     final class RinsePawsGoal extends Goal {
         static final int TURN=10,CONTACT=TURN+6;
@@ -1442,18 +1548,6 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
 
         RinsePawsGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
-
-        private boolean onBank() {
-            var feet=blockPosition();
-            return level().hasChunkAt(feet)&&level().getBlockState(feet).isAir()
-                    &&level().getBlockState(feet.below()).isFaceSturdy(level(),feet.below(),Direction.UP);
-        }
-        private boolean openWater(BlockPos pos) {
-            if(!level().hasChunkAt(pos)||Math.abs(getY()-pos.getY()-1)>.15
-                    ||pos.above().distToCenterSqr(position())>2.5) return false;
-            var state=level().getBlockState(pos);
-            return state.is(Blocks.WATER)&&state.getFluidState().isSource()&&level().getBlockState(pos.above()).isAir();
-        }
 
         @Override public boolean canUse() {
             if(tickCount<nextLook||!(hasHoneyPaws()||hasBerryPaws())) return false;
@@ -1711,6 +1805,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 usePlayerItem(player,hand,held);
                 endShoreShake();
                 endStickPlay();
+                if(fishAlongside!=null)fishAlongside.stop();
                 if(bottle) {
                     stickyTicks=HONEY_TICKS;
                     syncResidue();
@@ -1829,6 +1924,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         goalSelector.addGoal(5,beeWatch);
         goalSelector.addGoal(5,new BerryScentGoal());
         goalSelector.addGoal(5,new RinsePawsGoal());
+        fishAlongside=new FishAlongsideGoal();
+        goalSelector.addGoal(5,fishAlongside);
         registerTreeGoals(true);
         goalSelector.addGoal(6,new LookAtPlayerGoal(this,Player.class,8) {
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
@@ -1849,6 +1946,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
 
     private void clearWildState() {
         beeWatch=null;
+        fishAlongside=null;
         endShoreShake();
         endStickPlay();
         setTreeClimbing(false);

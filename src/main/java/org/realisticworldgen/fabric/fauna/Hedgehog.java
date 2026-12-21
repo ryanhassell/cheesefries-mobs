@@ -142,7 +142,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private boolean cold;
     private BlockPos curledAt;
     private long mealAt=Long.MIN_VALUE;
-    private int chewLeft,handChewLeft,baitTick,litterTick;
+    private int chewLeft,handChewLeft,baitTick,litterTick,offerSniff;
     private boolean napping;
     private int greetingTick;
 
@@ -281,6 +281,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         goalSelector.addGoal(3,new SnuffleGoal());
         goalSelector.addGoal(3,new NestNapGoal());
         goalSelector.addGoal(3,new LitterGoal());
+        goalSelector.addGoal(3,new WormOfferGoal());
         goalSelector.addGoal(4,new WanderGoal());
         goalSelector.addGoal(5,new RandomLookAroundGoal(this));
     }
@@ -509,6 +510,103 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             spot=null;
             leaves=null;
             litterTick=0;
+        }
+    }
+
+    /** A wild adult can nose up to a still hand. Taming and spending the worm stay in mobInteract. */
+    final class WormOfferGoal extends Goal {
+        private static final double RANGE=4.5, STOP=2.5;
+        private static final int PAUSE=12, APPROACH_LIMIT=100, SNIFF_TICKS=48;
+        private Player visitor;
+        private Vec3 offeredAt,end;
+        private int next,elapsed;
+        private boolean walking;
+
+        WormOfferGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        private boolean curious() {
+            return !isTame()&&!isBaby()&&freeToRoam()&&!isInSittingPose()&&!mayBeLeashed()&&!isVehicle()
+                    &&!isNoAi()&&!cold&&!struck&&hurtTime==0&&ball==0&&!isInLove()&&!eating()
+                    &&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isInPowderSnow
+                    &&level().getGameTime()>=mealAt+MEAL_REST;
+        }
+        private boolean offering(Player p) {
+            return p.isAlive()&&!p.isRemoved()&&!p.isSpectator()&&p.level()==level()&&p.isShiftKeyDown()&&p.onGround()
+                    &&!p.isPassenger()&&!p.isSleeping()&&!p.isInWater()&&!p.isOnFire()
+                    &&p.isHolding(SmallFaunaContent.EARTHWORM_ITEM)
+                    &&p.getDeltaMovement().horizontalDistanceSqr()<.001;
+        }
+        // A short, level walk only. The destination is outside the defensive radius but in feeding range.
+        static Vec3 destination(Vec3 feet,Vec3 player) {
+            Vec3 gap=player.subtract(feet).multiply(1,0,1);
+            double d=gap.length();
+            if(rollsAt(d)||d>RANGE||Math.abs(player.y-feet.y)>=.1) return null;
+            return d<=STOP?feet:feet.add(gap.scale((d-STOP)/d));
+        }
+        private boolean findApproach(Player p) {
+            var stop=destination(position(),p.position());
+            int x=getBlockX(),z=getBlockZ();
+            if(stop==null||!level().hasChunksAt(x-5,z-5,x+5,z+5))return false;
+            var route=getBoundingBox().expandTowards(stop.subtract(position()));
+            if(!level().getWorldBorder().isWithinBounds(route))return false;
+            for(var cell:BlockPos.betweenClosed(route)) {
+                var state=level().getBlockState(cell);
+                if(!(state.isAir()||state.is(Blocks.SHORT_GRASS)||state.is(Blocks.LEAF_LITTER))
+                        ||!level().getBlockState(cell.below()).is(SmallFaunaContent.WORM_SOIL)
+                        ||!standable(level(),cell))return false;
+            }
+            if(!hasLineOfSight(p))return false;
+            end=stop;
+            return true;
+        }
+        @Override public boolean canUse() {
+            if(isTame()||tickCount<next||level().isClientSide())return false;
+            next=tickCount+SCAN_EVERY;
+            if(!curious())return false;
+            visitor=null;
+            for(var p:level().getEntitiesOfClass(Player.class,getBoundingBox().inflate(RANGE,.1,RANGE),this::offering)) {
+                if(visitor!=null&&distanceToSqr(p)>=distanceToSqr(visitor))continue;
+                if(findApproach(p))visitor=p;
+            }
+            return visitor!=null;
+        }
+        @Override public void start() {
+            navigation.stop();
+            offeredAt=visitor.position();
+            elapsed=offerSniff=0;
+        }
+        @Override public boolean canContinueToUse() {
+            return visitor!=null&&(offerSniff==0?elapsed<APPROACH_LIMIT:offerSniff<SNIFF_TICKS)&&curious()&&offering(visitor)
+                    &&visitor.distanceToSqr(offeredAt)<.01&&findApproach(visitor);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            float yaw=(float)Math.toDegrees(Math.atan2(visitor.getZ()-getZ(),visitor.getX()-getX()))-90F;
+            setYRot(Mth.approachDegrees(getYRot(),yaw,16F));
+            yBodyRot=yHeadRot=getYRot();
+            getLookControl().setLookAt(visitor,20,15);
+            if(++elapsed<=PAUSE)return; // Give the visitor time to hold still before taking a step.
+            if(offerSniff==0&&distanceToSqr(end)>.15*.15) {
+                walking=true;
+                getMoveControl().setWantedPosition(end.x,end.y,end.z,SPEED_SNUFFLE);
+            } else {
+                halt();
+                offerSniff++;
+            }
+        }
+        private void halt() {
+            if(!walking)return;
+            walking=false;
+            getMoveControl().setWantedPosition(getX(),getY(),getZ(),0);
+            setZza(0);
+        }
+        @Override public void stop() {
+            halt();
+            next=tickCount+MEAL_REST;
+            offerSniff=0;
+            visitor=null;
+            offeredAt=end=null;
         }
     }
 
@@ -1046,6 +1144,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         else if(ball>.05F) snoutTarget=0F;
         else if(greetingTick>0) snoutTarget=sweep(2*Math.max(0,greetingTick-OPEN_TICKS));
         else if(baitTick>0) snoutTarget=lookingBack()?0F:1F;
+        else if(offerSniff>0) snoutTarget=.1F+.9F*sweep(offerSniff);
         else if(litterTick>0) snoutTarget=.35F+.65F*sweep(litterTick);
         else snoutTarget=getDeltaMovement().horizontalDistanceSqr()>1e-5?1F:.35F;
         snoutEased+=Math.clamp(snoutTarget-snoutEased,-.15F,.15F);

@@ -40,6 +40,10 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 **Play with a bear cub.** Stand about two blocks from your calm, standing cub on level ground. Right-click with a stick in either hand and keep the other hand empty. Your cub turns toward you, rocks back and bats at the stick with each paw. You keep the stick. Put it away to stop, or wait five seconds after the game to play again.
 
+**Fish with a bear.** Remove the lead and let your tamed bear or cub stand on a bank level with the water. Stay within four blocks and cast so the bobber settles within 16 blocks of the bear. It watches for up to four seconds. If a wild salmon swims past its paws, it may take one practice swipe. The swipe leaves the fish and your line untouched. Wait five seconds before casting again.
+
+**Coax a wild hedgehog.** Collect an earthworm after rain. Crouch three or four blocks from a calm adult on level grass or dirt and hold the worm still in either hand. Give it a few seconds to turn, step closer and sniff twice. Right-click to tame it with one worm. If you move or put the worm away, it loses interest. Give it ten seconds before trying again.
+
 **Hedgehogs.** Offer cooked chicken or an earthworm. A hedgehog investigating a closed snail shell may draw back and sniff. Give a curled hedgehog room so you don't step on its spines.
 
 **Shoulder rides.** Stand on dry ground, stop sneaking and empty both hands. Remove the lead, then right-click your tamed cub or hedgehog. The cub uses your left shoulder and the hedgehog uses your right. A parrot on that side needs to hop off first. Sneak near a clear patch of ground to let your companion down.
@@ -77,7 +81,10 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | On rocky slopes | Crouch within three blocks of an idle pika and right-click it with a poppy or cornflower. Stay still while the pika turns and dips its nose twice. You keep the flower. |
 | Near an orca family | A mother rolls gently underwater. Her calf mirrors the roll a moment later. Both can break away to breathe. |
 | On an exposed riverbank | Macaws seek out clay. Where laterite is available, they can scrape it if they find no suitable clay. |
+| In vanilla rivers and swamps | Look for ducks on open water and on banks up to one block above it. Try ponds in plains and meadows too. |
+| In vanilla badlands | On a dry day, look for lizards basking on exposed terracotta or red sandstone. |
 | During a salmon run with World Generator | A hungry adult heron can wade toward repeated leaps and face the fish from a shallow spot. |
+| At a fresh salmon nest with World Generator | Watch for a brook trout two or three blocks downstream of the gravel mound. It may dart upstream, pause short of the nest and slip back, leaving the eggs intact. |
 | At an iron-rich pool | A rust-stained bearded vulture can crouch for a three-second mineral bath on a clear bank. Try watching quietly from a distance. |
 | Over sand or gravel at night | A sturgeon sweeps its whiskers over the bottom twice. Look for small puffs of sediment. |
 | Near a salt lick | Bighorn sheep wait beside an occupied lick and step up as it becomes free. |
@@ -95,6 +102,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |
 | By a bee nest | Use an empty glass bottle on your calm adult bear, then keep the bottle in hand. If a returning bee is in sight within six blocks, the bear rises and turns to follow its flight. It leaves the bee, hive and bottle alone. |
 | Outside a marmot burrow | Watch an adult shake off gravel as it emerges. Gray grit comes from ordinary gravel. Amber flecks point to exposed lean gilded gravel beside the entrance. Try a brush there. |
+| Near a marmot colony on a Cheesefries planet | A calm adult may pause to sniff and shake beside Gold Float or exposed Native Gold. Look for three golden flecks at its feet. It only reacts to gold on the surface. |
 | On a low riverbank | Watch from across the river at dawn or dusk. A well-fed river otter can belly-slide down a grassy or sandy terrace into deep water, then climb back for up to two more runs. The bank stays intact. |
 | On the water | Look for a sea otter grooming a pup as the pair float together. |
 | Under the ice | Listen for a nearby narwhal to turn toward a calling podmate and whistle back. |
@@ -102,3 +110,5 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | At a living reef | At dusk, look for midnight parrotfish settling beside the coral. At dawn they rise before feeding. |
 | In a kelp forest | Watch an orca brush a stalk with a flipper. It may roll and sweep the flipper back, even as a calf. |
 | In open ocean | An adult humpback approaching a tight school of fish can send up a curtain of bubbles before lunging. |
+
+**Herring.** When a grey seal approaches, watch for free-swimming herring darting into kelp or seagrass. Keep your distance so you don’t startle the school.

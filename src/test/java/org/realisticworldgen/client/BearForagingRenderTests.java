@@ -70,6 +70,29 @@ class BearForagingRenderTests {
         }
     }
 
+    @Test void bankStanceAndSwipeKeepTheSupportingFeetPlanted() {
+        for(boolean cub:new boolean[]{false,true})for(boolean black:new boolean[]{false,true}) {
+            var rig=new Rig(black,cub);
+            for(float fat:new float[]{0,.35F,1}) {
+                float lift=0;
+                for(int tick=1;tick<=94;tick++) {
+                    rig.s.ageInTicks=tick;
+                    rig.s.fat=fat;
+                    rig.s.xRot=35;
+                    rig.s.fish=tick<=80?Math.min(1,tick*.1F):0;
+                    rig.s.swipe=tick>80?(int)((tick-80)/14F*100)/100F:0;
+                    rig.model.setupAnim(rig.s);
+                    assertEquals(24,rig.limits()[0],.05F,"floor at tick "+tick+" cub="+cub);
+                    for(int leg=0;leg<4;leg++) {
+                        if(tick>80&&leg==1)lift=Math.max(lift,24-rig.toes[leg]);
+                        else assertEquals(24,rig.toes[leg],.02F);
+                    }
+                }
+                assertTrue(lift>(cub?5:10),"right forepaw still rises");
+            }
+        }
+    }
+
     // Project the other leg onto this leg's local axes. In a side view the
     // vertical spans can overlap even when the toes pass at different depths.
     private record Leg(Matrix4f pose,ModelPart.Cube box) {

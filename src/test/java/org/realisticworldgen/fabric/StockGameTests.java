@@ -100,6 +100,48 @@ public class StockGameTests {
     }
 
     @GameTest
+    public void vanillaDuckRaftsUseWaterAndWetBanks(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=new BlockPos(15,63,7);
+        var river=net.minecraft.core.Holder.Reference.createStandAlone(
+                new net.minecraft.core.HolderOwner<net.minecraft.world.level.biome.Biome>(){},Biomes.RIVER);
+        var cells=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.Block>();
+        var access=net.minecraft.world.level.ServerLevelAccessor.class;
+        var view=(net.minecraft.world.level.ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(
+                access.getClassLoader(),new Class<?>[]{access},(proxy,method,args)->switch(method.getName()) {
+                    case "getBiome" -> river;
+                    case "getRawBrightness" -> 15;
+                    case "hasChunkAt" -> ((BlockPos)args[0]).getX()<16;
+                    case "getBlockState" -> {
+                        var p=(BlockPos)args[0];
+                        check(p.getX()<16,"duck read unloaded bank");
+                        yield cells.getOrDefault(p,Blocks.AIR).defaultBlockState();
+                    }
+                    default -> method.invoke(level,args);
+                });
+        for(var reason:List.of(EntitySpawnReason.NATURAL,EntitySpawnReason.CHUNK_GENERATION)) {
+            java.util.function.BooleanSupplier allowed=()->VanillaWildlife.rules(DuckContent.DUCK,view,
+                    reason,at,level.getRandom(),()->false);
+            cells.clear();
+            cells.put(at.below(),Blocks.WATER);
+            check(allowed.getAsBoolean(),"duck on open river");
+            cells.put(at,Blocks.WATER);
+            check(!allowed.getAsBoolean(),"duck underwater");
+            cells.remove(at);
+            cells.put(at.below(),Blocks.GRASS_BLOCK);
+            check(!allowed.getAsBoolean(),"inland meadow");
+            cells.put(at.below().west(),Blocks.WATER);
+            check(allowed.getAsBoolean(),"wet bank");
+            cells.remove(at.below().west());
+            cells.put(at.below(2).west(),Blocks.WATER);
+            check(allowed.getAsBoolean(),"raised bank");
+            cells.put(at.below().west(),Blocks.STONE);
+            check(!allowed.getAsBoolean(),"buried water");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void ordinaryBiomeListsKeepVanillaWeightsAndDropIneligiblePlanetRows(GameTestHelper helper) {
         var registry=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
         var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;

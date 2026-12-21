@@ -52,6 +52,57 @@ public class BearCompanionGameTests {
     private static final BlockPos CENTER=new BlockPos(3,3,3);
 
     @GameTest
+    public void aFishingCompanionPractisesOnceWithoutTakingTheCatch(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var feet=BlockPos.containing(at);
+        level.setBlockAndUpdate(feet.south().below(),Blocks.WATER.defaultBlockState());
+        level.setBlockAndUpdate(feet.south(2).below(),Blocks.WATER.defaultBlockState());
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at.add(2,0,0));
+        owner.setOnGround(true);
+        var fish=EntityTypes.SALMON.create(level,EntitySpawnReason.COMMAND);
+        fish.snapTo(at.add(.3,-.56,1));
+        fish.setDeltaMovement(.06,0,0);
+        helper.assertTrue(level.addFreshEntity(fish),"swimming salmon");
+        try {
+            for(var type:SPECIES)for(boolean cub:new boolean[]{false,true}) {
+                var bear=type.create(level,EntitySpawnReason.COMMAND);
+                bear.setBaby(cub);
+                bear.tame(owner);
+                bear.snapTo(at);
+                for(int i=0;i<2;i++) {bear.tickCount++;bear.aiStep();}
+                var rod=new ItemStack(Items.FISHING_ROD);
+                owner.setItemInHand(OFF_HAND,rod);
+                var watch=bear.getGoalSelector().getAvailableGoals().stream()
+                        .filter(w->w.getGoal() instanceof BrownBear.FishAlongsideGoal).findFirst().orElseThrow();
+                bear.tickCount+=10;
+                helper.assertFalse(watch.canUse(),"holding a rod alone does nothing");
+                var hook=new net.minecraft.world.entity.projectile.FishingHook(owner,level,0,0);
+                try {
+                    hook.snapTo(at.add(0,-.12,2));
+                    hook.setDeltaMovement(Vec3.ZERO);
+                    bear.tickCount+=10;
+                    helper.assertTrue(watch.canUse(),"watch the keeper's cast");
+                    watch.start();
+                    for(int i=0;i<9;i++)watch.tick();
+                    helper.assertTrue(bear.doing()==MobBehaviour.Doing.FISH,"look at the float first");
+                    watch.tick();
+                    helper.assertTrue(bear.doing()==MobBehaviour.Doing.SWIPE&&bear.phase()>0,"paw stroke");
+                    bear.setOrderedToSit(true);
+                    helper.assertTrue(!watch.isRunning()&&bear.asleep()&&bear.phase()==0,"stay interrupts the stroke");
+                    helper.assertTrue(fish.isAlive()&&fish.getHealth()==fish.getMaxHealth()&&bear.fishLanded()==0
+                            &&owner.fishing==hook&&hook.getHookedIn()==null&&rod.getDamageValue()==0,"fish and cast intact");
+                    bear.setOrderedToSit(false);
+                    bear.tickCount+=200;
+                    helper.assertFalse(watch.canUse(),"no replay on the same cast");
+                } finally {hook.discard();}
+            }
+        } finally {fish.discard();}
+        helper.succeed();
+    }
+
+    @GameTest
     public void keeperCanPointOutAReturningBeeWithoutSendingTheBearAfterIt(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=floor(helper);

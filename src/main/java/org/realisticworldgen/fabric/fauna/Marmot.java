@@ -113,7 +113,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
     }
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.MARMOT,random);return mind;}
 
-    // ---------------------------------------------------------------- goals (none of its own)
+    // ---------------------------------------------------------------- goals
 
     @Override protected void registerGoals() {
         var wiring=Minds.wire(this,mind(),goalSelector).wary(2,1.4,null);
@@ -127,6 +127,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
         goalSelector.addGoal(3,sentinel);
         goalSelector.addGoal(5,new GrazeGoal(this,this,.8,this::hungryOut,GrazeGoal::forage,worth->mind().ate(null,Math.min(.4F,worth*.1F))));
         goalSelector.addGoal(6,new FollowMotherGoal(this,this::mother,5,2.5,1.0,1.4));
+        goalSelector.addGoal(6,new MarmotShowingGoal(this));
         goalSelector.addGoal(7,new RoamGoal(this,.8,3,8,LEASH,this::colonyCentre,160,()->sink()<.05F&&mind().awake(this)>=.5&&mind().fear()<.3F&&!cold));
         goalSelector.addGoal(8,new RandomLookAroundGoal(this));
         wiring.rest(10);
@@ -246,13 +247,17 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
     MarmotSpoil emergedAt(Sett.Mouth mouth) {
         if(mouth==null||mouth.face()!=Direction.UP||sett==null||!sett.mouths().contains(mouth)
                 ||!mouth.cell().equals(blockPosition())||Math.abs(getY()-mouth.solid().getY()-1)>.01
-                ||tickCount-lastDust<DUST_REST||isBaby()||!onGround()||isNoAi()||!canListen()
-                ||cold||sinkAmount>0||alarmed()||whistling||whistleTicks>0
-                ||doing!=MobBehaviour.Doing.IDLE||sentinel!=null&&sentinel.watch().holds()
-                ||mind().fear()>=.25F||mind().toldWithin(40)) return null;
+                ||!calmForDust()) return null;
         var grit=MarmotSpoil.find(level(),mouth.solid());
         if(grit!=null) lastDust=tickCount;
         return grit;
+    }
+
+    boolean calmForDust() {
+        return tickCount-lastDust>=DUST_REST&&!isBaby()&&onGround()&&!isNoAi()&&canListen()
+                &&!cold&&sinkAmount<=0&&!alarmed()&&!whistling&&whistleTicks<=0
+                &&doing==MobBehaviour.Doing.IDLE&&(sentinel==null||!sentinel.watch().holds())
+                &&mind().fear()<.25F&&!mind().toldWithin(40);
     }
 
     @Override public void handleEntityEvent(byte event) {

@@ -43,7 +43,8 @@ import java.util.EnumSet;
  *  <h2>Cheap by construction</h2>
  *  The server reads the river and the blocks about it at most once every {@link TroutHold#RECHECK} ticks (the flow), every 4
  *  (the lee factor, six block reads), every 100 (the search for a lee, thirty block reads) and, only on a successful leap roll,
- *  a short step search and takeoff recheck. The one entity query is the dart's, once in 200 to 400 ticks,
+ *  a short step search and takeoff recheck. At dart time a trout below freshly laid salmon eggs
+ *  can dip into the drift and back without disturbing the nest. The one entity query is the dart's, once in 200 to 400 ticks,
  *  inside a box 2.5 blocks round the fish. Nothing scans every tick.
  *
  *  <h2>Render contract (2.3 + 2.6)</h2>
@@ -232,6 +233,7 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
         private boolean holding,flowKnown,onLee;
         private Vec3 river;
         private TroutStep step;
+        private TroutRoeDrift drift;
         private Vec3 station;
         private double lastX,lastZ,lastDisp;
         private boolean havePrev;
@@ -281,7 +283,13 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
             if(river==null&&fish.getRandom().nextInt(BrookTroutRules.LEAP_ODDS/RECHECK)==0&&calm()) {
                 step=TroutStep.find(fish.level(),fish.blockPosition(),null);
             }
-            return holding||step!=null;
+            // Below holding speed borrow only the dart, never a station. Use the
+            // river check and the same dart clock, with no query in Wildlife.
+            if(!holding&&step==null&&BrookTroutRules.faces(free)&&now>=nextDart) {
+                nextDart=now+BrookTroutRules.nextDart(fish.getRandom());
+                if(fish.getNavigation().isDone()) tryDrift(now);
+            }
+            return holding||step!=null||drift!=null;
         }
         private boolean calm() {
             return fish.isAlive()&&!fish.isNoAi()&&!fish.isPassenger()&&!fish.isVehicle()&&!fish.isLeashed()
@@ -294,6 +302,11 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
             return now<leapPendingUntil&&fish.isInWater()&&step.overChannel(fish.blockPosition());
         }
         @Override public boolean canContinueToUse() {
+            if(drift!=null) {
+                if(!driftSafe()) return false;
+                if(now()-drift.start()<TroutRoeDrift.END) return true;
+                drift=null; // Resume the original station and its dart clock in fast water.
+            }
             if(step!=null) return active(now());
             if(!holding||fish.fleeingNow()||!fish.isInWater()) return false;
             long now=now();
@@ -303,6 +316,10 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
         @Override public boolean requiresUpdateEveryTick() {return true;}
 
         @Override public void start() {
+            if(drift!=null) {
+                fish.setAction(Action.DART);
+                return;
+            }
             if(step!=null) {
                 beginRise(now());
                 return;
@@ -314,6 +331,7 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
             fish.setAction(Action.HOLD);
         }
         @Override public void stop() {
+            drift=null;
             if(step!=null) {
                 step=null;
                 leapUntil=leapPendingUntil=0;
@@ -327,6 +345,19 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
 
         @Override public void tick() {
             long now=now();
+            if(drift!=null) {
+                var motion=drift.move(fish.level(),fish.getBoundingBox(),now,driftSafe());
+                if(motion==null) {
+                    drift=null;
+                    fish.setAction(holding?Action.HOLD:Action.FREE);
+                    return;
+                }
+                fish.setYRot(drift.turn(fish.getYRot(),now));
+                fish.yHeadRot=fish.yBodyRot=fish.getYRot();
+                fish.setAction(drift.darting(now)?Action.DART:Action.HOLD);
+                fish.setDeltaMovement(motion);
+                return;
+            }
             if(step!=null) {
                 if(!active(now)) stop();
                 else if(leapUntil!=0) fish.setXRot(fish.getDeltaMovement().y>0?-50:35);
@@ -398,6 +429,16 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
 
         // ---- the dart: out 1 to 2 blocks for a drifting prey (or into the stream), and back
 
+        private boolean driftSafe() {
+            return calm()&&fish.isInWater()&&!fish.horizontalCollision&&!fish.verticalCollision;
+        }
+
+        private boolean tryDrift(long now) {
+            if(!driftSafe()||strength<=0) return false;
+            drift=TroutRoeDrift.find(fish.level(),fish.getBoundingBox(),river,now,TroutRoeDrift::fresh);
+            return drift!=null;
+        }
+
         private void startDart(long now) {
             var random=fish.getRandom();
             double dist=BrookTroutRules.dartDistance(random.nextFloat());
@@ -415,6 +456,13 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
                 double bx=best.getX()-fish.getX(),bz=best.getZ()-fish.getZ(),bl=Math.hypot(bx,bz);
                 if(bl>1e-3) {hx=bx/bl;hz=bz/bl;dist=Math.min(dist,Math.max(.5,bl));}
             } else {
+                // Live prey always wins. Otherwise a fresh mound can direct this dart.
+                if(now>=riseUntil&&tryDrift(now+1)) {
+                    havePrev=false;
+                    nextDart=now+BrookTroutRules.nextDart(random);
+                    fish.setAction(Action.DART);
+                    return;
+                }
                 // Into the stream, a little to either side of straight up it.
                 double turn=(random.nextDouble()-.5)*1.4,cos=Math.cos(turn),sin=Math.sin(turn);
                 double rx=hx*cos-hz*sin,rz=hx*sin+hz*cos;

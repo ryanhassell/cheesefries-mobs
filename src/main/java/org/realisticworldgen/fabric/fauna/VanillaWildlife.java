@@ -297,6 +297,8 @@ public final class VanillaWildlife {
         if(a.id.equals("ice_worm"))return level.getBlockState(pos).isAir()&&MobSpawns.iceTop(level.getBlockState(pos.below()))
                 &&IceWorm.dim(level.getLevel().getDefaultClockTime(),level.getLevel().isRaining());
         if(reason==EntitySpawnReason.NATURAL&&a.land!=null&&!a.land.when().allows(level.getLevel().isDarkOutside()))return false;
+        if(a.id.equals("duck")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION))
+            return level.getBlockState(pos).isAir()&&level.getRawBrightness(pos,0)>8&&duckSurface(level,pos);
         if(a.id.equals("vicuna")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION))
             return VicunaContent.openGround(level,pos)&&level.getRawBrightness(pos,0)>8;
         if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL&&YetiCrabCluster.hasVanillaSite(level.getLevel(),pos);
@@ -309,6 +311,12 @@ public final class VanillaWildlife {
         if(CAVE.contains(a.id)&&level.canSeeSky(pos))return false;
         if(reason==EntitySpawnReason.NATURAL&&a.water())return vanillaWater(a,level,pos);
         if(!a.small.isEmpty()) {
+            // The vanilla biome replaces the climate column. Keep the lizard's registered
+            // rock and sky checks and the same dry daylight window as the stock row.
+            if(reason==EntitySpawnReason.NATURAL&&a.id.equals("lizard")) {
+                var row=a.small.getFirst();
+                return location(row,level,pos)&&original.getAsBoolean()&&row.when.accepts(level.getLevel(),pos);
+            }
             // Open-country birds keep their own hours and need sky on vanilla terrain.
             boolean tundra=a.id.equals("snowy_owl")||a.id.equals("ptarmigan")||a.id.equals("snow_bunting");
             if(reason==EntitySpawnReason.NATURAL&&(tundra||a.id.equals("barn_owl")||a.id.equals("burrowing_owl"))) {
@@ -391,6 +399,22 @@ public final class VanillaWildlife {
             if(row.spot==SmallFaunaStock.Spot.BED) {
                 if(level.getFluidState(pos).is(FluidTags.WATER)&&bedBelow(level,pos))return true;
             } else if(location(row,level,pos))return true;
+        }
+        return false;
+    }
+
+    // MOTION_BLOCKING puts the duck in air above the pond. A dry bank may be
+    // flush with the surface or one block higher. Never fetch a missing neighbour.
+    private static boolean duckSurface(ServerLevelAccessor level,BlockPos pos) {
+        var floor=pos.below();
+        if(swimmable(level,floor))return true;
+        var ground=level.getBlockState(floor);
+        if(!ground.isSolid()||!ground.getFluidState().isEmpty())return false;
+        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var edge=floor.relative(side);
+            if(!level.hasChunkAt(edge))continue;
+            if(swimmable(level,edge)&&level.getBlockState(edge.above()).isAir()
+                    ||level.getBlockState(edge).isAir()&&swimmable(level,edge.below()))return true;
         }
         return false;
     }

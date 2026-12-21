@@ -63,6 +63,35 @@ public class SharedStockGameTests {
     }
 
     @GameTest
+    public void vanillaLizardsNeedSunnyBaskingRock(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(1,2,1));
+        var biome=net.minecraft.core.Holder.Reference.createStandAlone(
+                new net.minecraft.core.HolderOwner<net.minecraft.world.level.biome.Biome>(){},Biomes.BADLANDS);
+        var floor=new net.minecraft.world.level.block.Block[]{Blocks.RED_SANDSTONE};
+        var sky=new boolean[]{true};
+        var view=(ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
+                    case "getBiome" -> biome;
+                    case "canSeeSky" -> sky[0];
+                    case "getBlockState" -> (at.below().equals(args[0])?floor[0]:Blocks.AIR).defaultBlockState();
+                    default -> method.invoke(level,args);
+                });
+        var type=SmallFaunaContent.LIZARD;
+        var reason=EntitySpawnReason.NATURAL;
+        java.util.function.BooleanSupplier allowed=()->VanillaWildlife.rules(type,view,reason,at,level.getRandom(),
+                ()->SpawnPlacements.checkSpawnRules(type,view,reason,at,level.getRandom()));
+        check(Lizard.basking.test(floor[0].defaultBlockState()),"standalone rock must support basking");
+        check(allowed.getAsBoolean()==(SmallFaunaStock.Rules.day(level)&&!level.isRainingAt(at)),"dry daylight");
+        sky[0]=false;
+        check(!allowed.getAsBoolean(),"covered rock");
+        sky[0]=true;
+        floor[0]=Blocks.GRASS_BLOCK;
+        check(!allowed.getAsBoolean(),"unrelated solid floor");
+        helper.succeed();
+    }
+
+    @GameTest
     public void tundraBirdsUseThinSnowAtFootLevel(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=new BlockPos(7,75,7);

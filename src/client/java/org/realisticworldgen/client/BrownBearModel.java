@@ -298,7 +298,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
     private void fish(float[] f,float phase) {
         float t=phase*Mth.TWO_PI;
         begin(f);
-        f[DY]=0F;f[PITCH]=.10F;f[HEADX]=.38F+.015F*Mth.sin(t);f[HEADY]=.10F*Mth.sin(t);
+        f[DY]=0F;f[PITCH]=.10F;f[HEADX]=(cub?.29F:.38F)+.015F*Mth.sin(t);f[HEADY]=.10F*Mth.sin(t);
         f[EARL]=-.2F*flick(phase,.4F,.08F);f[TAILY]=.06F*Mth.sin(2*t);
     }
     private void upright(float[] f,float phase,boolean sniff) {
@@ -720,8 +720,9 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         body.x=s.treeSide*(wk[K_RAKE]+wk[K_RUB]);
         boolean stepping=(drive>0&&sum<1)||wk[K_DEN]>0||wk[K_PLAY]>0;
         float feeding=wk[K_EAT]+wk[K_GRAZE]+wk[K_BROWSE];
+        boolean fishing=!stepping&&(wk[K_FISH]>0||wk[K_SWIPE]>0);
         if(stepping||feeding>0||wk[K_SLEEP]>0||wk[K_REST]>0||wk[K_GROGGY]>0||wk[K_CHARGE]>0
-                ||wk[K_SNIFF]>0) clearFloor(feeding);
+                ||wk[K_SNIFF]>0||fishing) clearFloor(feeding,fishing);
         // The head follows the eyes, except where the pose has put it (asleep, lying up, at the bark, striking).
         float freeLook=(1-wk[K_SLEEP])*(1-.7F*wk[K_REST])*(1-wk[K_RAKE])*(1-wk[K_RUB])*(1-wk[K_SWIPE]*.7F);
         freeLook*=1-Math.min(1F,wk[K_DEN]*.82F+wk[K_CHARGE]*.85F+wk[K_GROGGY]);
@@ -731,7 +732,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         // The feeding pose already lowers the muzzle. Adding the look controller's downward
         // pitch a second time puts a cub's chin or the end of a held salmon through the soil.
         float nod=Math.clamp(s.xRot*(Mth.PI/180F),-.8F,.8F)*.5F*freeLook;
-        if(nod>0) nod*=1-ramp(feeding,0,.30F);
+        if(nod>0) nod*=1-ramp(feeding+wk[K_FISH],0,.30F);
         head.xRot+=nod;
         // The salmon is drawn only while it is a salmon being eaten.
         salmon.visible=s.salmon&&wk[K_EAT]>.3F;
@@ -751,7 +752,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
      *  endpoints of a blend can both clear the ground while a corner in between
      *  passes through it. Unfold from the shoulder, keeping the joint inside
      *  the body, and reserve vertical adjustment for the last fraction of a texel. */
-    private void clearFloor(float feeding) {
+    private void clearFloor(float feeding,boolean fishing) {
         hipBasis.rotationZYX(body.zRot,body.yRot,body.xRot).scale(body.xScale,1,1);
         float fold=ramp(wk[K_SLEEP]+wk[K_REST],0,.15F);
         for(var l:legs) {
@@ -772,7 +773,9 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
             }
             // When the shoulders tip forward over a meal the planted feet may also fall just short.
             // Cubs scenting comb and adults watching bees both rock back on their hind feet.
-            if(wk[K_SNIFF]>0&&(l==legs[2]||l==legs[3])) l.y-=sink/Math.max(.3F,hipBasis.m11());
+            // At the bank only the right forepaw leaves the ground during a swipe.
+            if((wk[K_SNIFF]>0&&(l==legs[2]||l==legs[3]))||(fishing&&(wk[K_SWIPE]==0||l!=legs[1])))
+                l.y-=sink/Math.max(.3F,hipBasis.m11());
             else if(sink>0||feeding>0) l.y-=Math.max(sink,-.35F*feeding)/Math.max(.3F,hipBasis.m11());
         }
     }

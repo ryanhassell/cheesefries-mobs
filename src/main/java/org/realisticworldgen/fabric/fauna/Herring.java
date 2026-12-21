@@ -41,7 +41,7 @@ import org.realisticworldgen.fabric.mob.ShoalMember;
  *  <li><b>Bait balls.</b> {@code Baitballs} makes a ball of herring where the sea is temperate or colder
  *      ({@code Shoal.start(..., species)}). A herring is a {@link ShoalMember} DIRECTLY (a field and the same four guarded methods
  *      {@code ShoalCodMixin} adds to the cod; no mixin): while it belongs to a {@link Shoal} it runs NO AI of its own, so a ball
- *      of seventy-two costs one shoal's tick. Nothing here ticks per fish beyond one rate-limited flash check.</li>
+ *      of seventy-two costs one shoal's tick. Free fish use the same alarm to dart into adjacent fronds. Ball members never seek cover.</li>
  *  <li><b>Bounded.</b> A stocked herring is not persistent and is never written to a chunk unless a bucket or a name tag asked it
  *      to stay; a ball's herring are never saved either (a ball is an event that lives in memory).</li>
  *  </ul>
@@ -67,6 +67,8 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
     private final HerringBank bank=new HerringBank();
     private Mind mind;
     private int splitAfter;
+    private HerringCover cover;
+    private long coverAfter;
 
     public Herring(EntityType<? extends Herring> type,Level level) {super(type,level);}
 
@@ -127,7 +129,10 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
     // ---------------------------------------------------------------- a member of a bait ball (the cod mixin's four methods)
 
     @Override public Shoal realisticWorldgen$shoal() {return shoal;}
-    @Override public void realisticWorldgen$setShoal(Shoal shoal) {this.shoal=shoal;}
+    @Override public void realisticWorldgen$setShoal(Shoal shoal) {
+        this.shoal=shoal;
+        cover=null;
+    }
     /** In a shoal a herring does not think: the whole of vanilla's {@code aiStep} is replaced on the server by the shoal's one
      *  step along the velocity it chose for this fish. The client is untouched: it interpolates as it always did. */
     @Override public void aiStep() {
@@ -172,6 +177,7 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
     public void flashTick() {
         bank.tick(getYRot(),isInWater()&&isAlive()&&!isPassenger()&&!isVehicle());
         if(level().isClientSide()) return;
+        if(cover!=null)seekCover(mind().fear());
         if((tickCount+getId())%LOOK_EVERY!=0)return;
         if(shoal!=null) {
             setFlee(fright(shoal.state()==Shoal.State.BALL,true,0));
@@ -179,6 +185,8 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
         }
         float fear=mind().fear();
         setFlee(fright(false,false,fear));
+        if(cover==null&&fear>=.45F&&level().getGameTime()>=coverAfter
+                &&mind().threat() instanceof Mob)seekCover(fear);
         // The existing alarm supplies the swimmer. Never search for one or steer a bait ball.
         if(fear<.45F||tickCount<splitAfter||!isAlive()||isNoAi()||!isInWater()||isPassenger()
                 ||isVehicle()||mayBeLeashed()||hurtTime>0||horizontalCollision||verticalCollision
@@ -190,6 +198,34 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
         splitAfter=tickCount+80;
         setDeltaMovement(kick);
         float heading=PelagicFish.bearing(kick);
+        setYRot(heading);
+        setYBodyRot(heading);
+        setYHeadRot(heading);
+    }
+
+    private void seekCover(float fear) {
+        if(shoal!=null||fear<.45F||!isInWater()||!isAlive()||isNoAi()||isPassenger()||isVehicle()
+                ||mayBeLeashed()||FoodWeb.kept(this)||hurtTime>0
+                ||horizontalCollision||verticalCollision||getDeltaMovement().lengthSqr()>.25*.25
+                ||!(mind().threat() instanceof Mob hunter)||hunter.level()!=level()
+                ||!hunter.isAlive()||!hunter.isInWater()||hunter.isPassenger()||hunter.isNoAi()) {
+            cover=null;
+            return;
+        }
+        var now=level().getGameTime();
+        var danger=hunter.getBoundingBox().getCenter();
+        var pursuit=hunter.getKnownMovement();
+        if(cover==null) {
+            coverAfter=now+HerringCover.RETRY;
+            if(!HerringCover.hunter(FoodWeb.id(hunter),getScale()))return;
+            cover=HerringCover.find(level(),getBoundingBox(),danger,pursuit,hunter.getId(),now,individual());
+            if(cover==null)return;
+            coverAfter=now+HerringCover.COOLDOWN;
+        }
+        var stroke=cover.stroke(level(),getBoundingBox(),danger,pursuit,hunter.getId(),now);
+        if(stroke==null) {cover=null;return;}
+        setDeltaMovement(stroke);
+        float heading=net.minecraft.util.Mth.approachDegrees(getYRot(),PelagicFish.bearing(stroke),48);
         setYRot(heading);
         setYBodyRot(heading);
         setYHeadRot(heading);
