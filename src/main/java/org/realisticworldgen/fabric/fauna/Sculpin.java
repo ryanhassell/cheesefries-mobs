@@ -35,6 +35,7 @@ import org.realisticworldgen.fabric.mob.SnapPreyGoal;
  *      ({@link SculpinRules#MAX_ABOVE_BED}); a hop is a low arc of {@link SculpinRules#HOP_LIFT}.</li>
  *  <li><b>REFUGE.</b> By day it prefers a bed cell with a stone, cobble or gravel block standing up beside it
  *      ({@link SculpinRules#cover}): in one it stays (it hops only to another covered cell), out of one it hops towards the nearest.
+ *      A submerged stone shelf with a sheltered back takes priority. In slack water it turns to watch the opening.
  *      By night it hops where it likes.</li>
  *  <li><b>RHEOTAXIS.</b> In a river current, holding still, it turns its nose upstream (one read of the river every
  *      {@link FishRheotaxisGoal#RECHECK} ticks).</li>
@@ -72,6 +73,7 @@ public final class Sculpin extends AbstractFish implements Mind.Holder,SmallFaun
     /** Ticks of stillness left, ticks into the hop (0: not hopping), ticks of flight left. */
     private int holdLeft,hopTick,fleeing;
     private double hopX,hopZ,fleeX=1,fleeZ,upstreamYaw,fleeBed=Double.NaN;
+    private SculpinLedge ledge;
     private boolean river;
     private int riverCheck;
     /** Where the river's push is read (a test hands its own; the world reads the river model). */
@@ -176,11 +178,30 @@ public final class Sculpin extends AbstractFish implements Mind.Holder,SmallFaun
         if(level().isClientSide()) {ease();return;}
         serverStep();
     }
+    private void leaveLedge() {
+        ledge=null;
+        if(hopTick>0) {
+            hopTick=0;
+            holdLeft=SculpinRules.HOLD_MIN;
+            setMode(Mode.HOLD);
+            setHopTicks(0);
+        }
+    }
+
     /** What a sculpin does each server tick after vanilla's own step. Package-private so a test drives it on the plain test level,
      *  which is no {@code ServerLevel} and so cannot run {@code Mob.serverAiStep}. */
     void serverStep() {
-        if(!isInWater()) return;
+        if(!isInWater()) {
+            if(ledge!=null) leaveLedge();
+            return;
+        }
         mind().tick(this);
+        if(ledge!=null) {
+            boolean day=SculpinRules.day(level().getDefaultClockTime());
+            boolean check=hopTick>0||riverCheck<=1;
+            if(lunging||!SculpinLedge.calm(day,hurtTime,mind().fear())||!ledge.onCourse(position(),hopTick)
+                    ||(check&&!ledge.intact(level()))) leaveLedge();
+        }
         if(lunging) return;
         if(fleeing==0&&mind().fear()>=.8F&&mind().threatAt() instanceof Vec3 at) {
             double dx=getX()-at.x,dz=getZ()-at.z,d=Math.sqrt(dx*dx+dz*dz);
@@ -196,6 +217,7 @@ public final class Sculpin extends AbstractFish implements Mind.Holder,SmallFaun
 
     /** Starts a dart along the unit vector (dx, dz): what the mind's fear does, and a test does without a mind. */
     void startFlee(double dx,double dz) {
+        ledge=null;
         fleeX=dx;fleeZ=dz;
         fleeing=SculpinRules.FLEE_FOR;hopTick=0;
     }
@@ -209,6 +231,7 @@ public final class Sculpin extends AbstractFish implements Mind.Holder,SmallFaun
         drive(0,0,want(bed));
         faceUpstream();
         if(--holdLeft>0) return;
+        ledge=null;
         if(!startHop(bed)) holdLeft=SculpinRules.holdTicks(random);
     }
 
@@ -254,6 +277,17 @@ public final class Sculpin extends AbstractFish implements Mind.Holder,SmallFaun
         double x=getX(),z=getZ();
         boolean day=SculpinRules.day(level().getDefaultClockTime());
         var cell=BlockPos.containing(x,bedHere+.1,z);
+        // A low shelf takes precedence over simply sitting beside a stone. Use the normal hop,
+        // then turn back towards the stream as the pectorals unfold on the bed.
+        if(SculpinLedge.calm(day,hurtTime,mind().fear())) {
+            ledge=SculpinLedge.find(level(),position(),bedHere);
+            if(ledge!=null) {
+                hopX=ledge.seat().getX()+.5-x;
+                hopZ=ledge.seat().getZ()+.5-z;
+                hopTick=1;hops++;
+                return true;
+            }
+        }
         boolean covered=day&&SculpinRules.cover(level(),cell);
         double toward=day&&!covered?SculpinRules.towardCover(level(),cell):Double.NaN;
         double start=random.nextDouble()*Math.PI*2;
@@ -305,8 +339,8 @@ public final class Sculpin extends AbstractFish implements Mind.Holder,SmallFaun
             river=u!=null&&Math.hypot(u.x,u.z)>=FishRheotaxisGoal.MIN_CURRENT;
             if(river) upstreamYaw=FishRheotaxisGoal.upstreamYaw(u.x,u.z);
         }
-        if(!river) return;
-        float yaw=Mth.rotLerp(.12F,getYRot(),(float)upstreamYaw);
+        if(!river&&ledge==null) return;
+        float yaw=river?Mth.rotLerp(.12F,getYRot(),(float)upstreamYaw):ledge.faceOpening(getYRot());
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
     }
     private void faceAlong(double dx,double dz) {

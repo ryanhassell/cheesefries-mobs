@@ -28,7 +28,8 @@ import org.realisticworldgen.fabric.mob.LandStock;
 public final class MountainGoat extends Animal {
     private static final EntityDataAccessor<Integer> SIDE=SynchedEntityData.defineId(MountainGoat.class,EntityDataSerializers.INT);
     private BlockPos lastStep;
-    private int lastMove;
+    private int lastMove,nextContact;
+    private static final int CONTACT_REST=900,MIN_REPLY_DELAY=6,TRAIL_AGE=64;
     public float lean,leanO,spring,springO;
     public MountainGoat(EntityType<? extends MountainGoat> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
@@ -83,11 +84,19 @@ public final class MountainGoat extends Animal {
                 &&Scree.clear(level(),pos.below(2));
     }
 
+    static boolean followsUp(BlockPos from,BlockPos to,BlockPos vacated,int age) {
+        return age>=0&&age<TRAIL_AGE&&to.equals(vacated)&&to.getY()==from.getY()+1;
+    }
+    private boolean calm() {
+        return isAlive()&&!isNoAi()&&!isSilent()&&!isInvisible()&&!isPassenger()&&!isLeashed()
+                &&!isInWater()&&!isInLava()&&!isOnFire()&&!isInLove()&&hurtTime==0&&getLastHurtByMob()==null;
+    }
+
     private final class Traverse extends Goal {
         private MountainGoat lead;
         private BlockPos from,to,previous;
         private Direction heading,out;
-        private int ready,deadline,count,expires;
+        private int ready,deadline,count,expires,answerAfter;
         Traverse() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canUse() {
@@ -97,7 +106,7 @@ public final class MountainGoat extends Animal {
             previous=null;
             if(isBaby()) {
                 lead=level().getEntitiesOfClass(MountainGoat.class,getBoundingBox().inflate(8,5,8),
-                        g->!g.isBaby()&&g.isAlive()&&g.lastStep!=null&&g.tickCount-g.lastMove<64)
+                        g->!g.isBaby()&&g.isAlive()&&g.lastStep!=null&&g.tickCount-g.lastMove<TRAIL_AGE)
                         .stream().min(Comparator.comparingDouble(g->distanceToSqr(g))).orElse(null);
                 if(lead==null)return false;
             }
@@ -139,10 +148,27 @@ public final class MountainGoat extends Animal {
             expires=tickCount+128;
             begin();
         }
+        // Only the kid already following this adult can start an exchange. No new herd search.
+        private boolean inContact() {
+            if(lead==null||lead.level()!=level()||!isBaby()||lead.isBaby()||!calm()||!lead.calm()
+                    ||!onGround()||distanceToSqr(lead)>36)return false;
+            return level().hasChunksAt(Mth.floor(Math.min(getX(),lead.getX())-1e-5),Mth.floor(Math.min(getZ(),lead.getZ())-1e-5),
+                    Mth.floor(Math.max(getX(),lead.getX())+1e-5),Mth.floor(Math.max(getZ(),lead.getZ())+1e-5))
+                    &&hasLineOfSight(lead);
+        }
         private void begin() {
             count++;
+            answerAfter=0;
             entityData.set(SIDE,out==heading.getClockWise()?1:-1);
             if(to.getY()>from.getY()) {
+                if(lead!=null&&tickCount>=nextContact&&lead.tickCount>=lead.nextContact
+                        &&followsUp(from,to,lead.lastStep,lead.tickCount-lead.lastMove)
+                        &&lead.onGround()&&lead.getY()>=to.getY()&&inContact()) {
+                    lead.playSound(lead.getAmbientSound(),lead.getSoundVolume(),1);
+                    nextContact=tickCount+CONTACT_REST;
+                    lead.nextContact=lead.tickCount+CONTACT_REST;
+                    answerAfter=tickCount+MIN_REPLY_DELAY;
+                }
                 setDeltaMovement(0,.46,0);
                 playSound(BigFaunaCall.MOUNTAIN_GOAT_SCRAPE.event(),.16F,isBaby()?1.19F:1);
             }
@@ -159,6 +185,9 @@ public final class MountainGoat extends Animal {
             setYBodyRot(yaw);
             setYHeadRot(yaw-35*edging());
             if(d.horizontalDistanceSqr()<.012&&onGround()&&blockPosition().equals(to)) {
+                if(answerAfter>0&&tickCount>=answerAfter&&canContinueToUse()&&inContact())
+                    playSound(getAmbientSound(),getSoundVolume(),1.08F);
+                answerAfter=0;
                 lastStep=previous=from;
                 lastMove=tickCount;
                 setDeltaMovement(0,getDeltaMovement().y,0);
@@ -172,6 +201,8 @@ public final class MountainGoat extends Animal {
         @Override public void stop() {
             ready=tickCount+(isBaby()?4:88);
             entityData.set(SIDE,0);
+            answerAfter=0;
+            to=null;
             lead=null;
         }
     }

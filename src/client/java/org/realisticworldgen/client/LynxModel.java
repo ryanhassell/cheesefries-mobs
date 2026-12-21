@@ -173,7 +173,7 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
 
     /** Poses the model for {@code st.pose}, eased {@code blend} (0..1) from {@code from}, the current pose having run {@code poseTicks}. */
     public void pose(LynxRenderState st,LynxRenderState.Pose from,float blend,float poseTicks) {
-        root.getAllParts().forEach(ModelPart::resetPose);
+        resetPose();
         compute(st.pose,st,poseTicks,cur);
         float e=MobAnimations.ease(blend);
         if(e<1F&&from!=st.pose) {

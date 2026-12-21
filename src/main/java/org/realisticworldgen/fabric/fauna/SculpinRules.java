@@ -10,7 +10,12 @@ import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import org.realisticworldgen.fabric.RockContent;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import org.realisticworldgen.fabric.RealisticWorldgen;
 
 /** SMALL FAUNA 2.13 (SF-13). The sculpin's rules as plain functions of numbers and a block reader, so a test reads each one
  *  without an entity: how long it holds, how far it hops, the arc of a hop, what is a refuge, and whether a hop has water and a
@@ -76,20 +81,33 @@ public final class SculpinRules {
 
     // ---------------------------------------------------------------- refuge
 
+    // As for flounder, optional rock tags must not initialize Worldgen block registrations.
+    private static final TagKey<Block> ROCKS=TagKey.create(Registries.BLOCK,Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"rocks"));
+    private static final TagKey<Block> GRAVELS=TagKey.create(Registries.BLOCK,Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"gravels"));
+
+    static boolean stone(BlockState state) {
+        return state.is(Blocks.STONE)||state.is(Blocks.COBBLESTONE)||state.is(Blocks.MOSSY_COBBLESTONE)
+                ||state.is(BlockTags.BASE_STONE_OVERWORLD)||state.is(ROCKS);
+    }
     /** A stone, cobble or gravel block: what it shelters by (design 2.13). */
     public static boolean isRock(BlockState state) {
-        return state.is(BlockTags.BASE_STONE_OVERWORLD)||state.is(Blocks.COBBLESTONE)||state.is(Blocks.MOSSY_COBBLESTONE)
-                ||state.is(Blocks.GRAVEL)||state.is(RockContent.GRAVELS_TAG);
+        return stone(state)||state.is(Blocks.GRAVEL)||state.is(GRAVELS);
     }
     /** Whether the water cell {@code cell} (the cell just over the bed) is a refuge: a stone, cobble or gravel block stands in one
      *  of the four neighbouring cells at its own height, i.e. rises from the bed beside it. A flat stone bed alone is no shelter. */
     public static boolean cover(BlockGetter level,BlockPos cell) {
-        for(var d:Direction.Plane.HORIZONTAL) if(isRock(level.getBlockState(cell.relative(d)))) return true;
+        for(var d:Direction.Plane.HORIZONTAL) {
+            var side=cell.relative(d);
+            if(level instanceof LevelReader reader&&!reader.hasChunkAt(side)) continue;
+            if(isRock(level.getBlockState(side))) return true;
+        }
         return false;
     }
     /** The direction (radians, atan2(dz,dx)) from {@code cell} to the nearest rock standing at its height within
      *  {@link #COVER_REACH} columns, or NaN when there is none. Reads at most 169 columns at two heights, once per hop decision. */
     public static double towardCover(BlockGetter level,BlockPos cell) {
+        if(level instanceof LevelReader reader&&!reader.hasChunksAt(cell.offset(-COVER_REACH,0,-COVER_REACH),
+                cell.offset(COVER_REACH,0,COVER_REACH))) return Double.NaN;
         double best=Double.MAX_VALUE,heading=Double.NaN;
         var m=new BlockPos.MutableBlockPos();
         for(int dx=-COVER_REACH;dx<=COVER_REACH;dx++) for(int dz=-COVER_REACH;dz<=COVER_REACH;dz++) {
@@ -123,7 +141,14 @@ public final class SculpinRules {
         double best=bedTop(level,x,fromY,z);
         if(Double.isNaN(best)) return best;
         for(int dx=-1;dx<=1;dx+=2) for(int dz=-1;dz<=1;dz+=2) {
-            double b=bedTop(level,x+dx*HALF,fromY,z+dz*HALF);
+            double px=x+dx*HALF,pz=z+dz*HALF;
+            // A cancelled hop can stop with one fin across a chunk edge. A corner with
+            // no loaded bed is optional. Skip duplicate reads inside the centre column too.
+            int cx=(int)Math.floor(x),cz=(int)Math.floor(z),fx=(int)Math.floor(px),fz=(int)Math.floor(pz);
+            if(cx==fx&&cz==fz) continue;
+            if(((cx>>4)!=(fx>>4)||(cz>>4)!=(fz>>4))&&level instanceof LevelReader reader
+                    &&!reader.hasChunk(fx>>4,fz>>4)) continue;
+            double b=bedTop(level,px,fromY,pz);
             if(!Double.isNaN(b)&&b>best) best=b;
         }
         return best;
@@ -147,6 +172,9 @@ public final class SculpinRules {
      *  clips it, so it lands where the hop says (the refuge rule depends on that).</li></ul> */
     public static boolean canHop(CollisionGetter level,double x,double fromY,double z,double bedFrom,double heading,double length) {
         double c=Math.cos(heading),s=Math.sin(heading),lo=bedFrom,hi=bedFrom,lastX=x,lastZ=z,lastBed=bedFrom;
+        if(level instanceof LevelReader reader&&!reader.hasChunksAt(
+                BlockPos.containing(Math.min(x,x+c*length)-BODY,fromY,Math.min(z,z+s*length)-BODY),
+                BlockPos.containing(Math.max(x,x+c*length)+BODY,fromY,Math.max(z,z+s*length)+BODY))) return false;
         int n=Math.max(1,(int)Math.ceil(length/SAMPLE-1e-9));
         for(int k=1;k<=n;k++) {
             double d=length*k/n,px=x+c*d,pz=z+s*d,bed=bedUnder(level,px,fromY,pz);

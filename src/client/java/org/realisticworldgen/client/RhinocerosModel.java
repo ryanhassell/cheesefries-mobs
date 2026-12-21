@@ -130,7 +130,6 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
 
     @Override public void setupAnim(RhinocerosRenderState s) {
         super.setupAnim(s);
-        root().getAllParts().forEach(ModelPart::resetPose);
         Work w=s.work;
         boolean walk=w==Work.WALK,trot=w==Work.TROT,charge=w==Work.CHARGE,graze=w==Work.GRAZE,tell=w==Work.TELL,lost=w==Work.LOST,
                 wallow=w==Work.WALLOW,sleep=w==Work.SLEEP;

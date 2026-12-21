@@ -73,7 +73,8 @@ import java.util.function.Predicate;
  *
  *  Bounded like every stocked small animal: stocked, not persistent, never saved unless a name tag asked it to stay
  *  ({@link SmallFauna}). Costs: one box scan per {@link #WATCH_EVERY} ticks while ashore and none in the water; the cascade's
- *  own scan once per alarm; the duckweed look samples {@link #NIBBLE_SAMPLES} blocks once per {@link #NIBBLE_EVERY} ticks.
+ *  own scan once per alarm. The duckweed look samples {@link #NIBBLE_SAMPLES} blocks once per {@link #NIBBLE_EVERY} ticks.
+ *  On a miss, a turtle near the surface may sample the rim of a lily pad directly in front of it.
  *
  *  Render contract (2.3 and 2.19): {@link #individual}, {@link #inWater}, {@link #swim}, {@link #flee}, {@link #variant}, and
  *  the public eased floats {@link #bask} (0..1 legs out), {@link #neck} (0..1 neck stretched), {@link #slide} (0..1 through the
@@ -470,9 +471,11 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         @Override public boolean requiresUpdateEveryTick() {return true;}
     }
 
-    /** Nibbles at the duckweed on the water over it. Cosmetic: the block is never removed or changed. */
+    /** Duckweed first, then a lily pad within neck reach. Both plants stay intact. */
     private final class NibbleGoal extends Goal {
         private BlockPos weed;
+        private TurtleLilyPad pad;
+        private int nibbling;
         private int left;
         private long next;
         NibbleGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
@@ -482,7 +485,11 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
             if(now<next) return false;
             next=now+NIBBLE_EVERY+random.nextInt(NIBBLE_EVERY);
             weed=look();
-            return weed!=null;
+            pad=weed==null&&calmAtPad()?TurtleLilyPad.ahead(level(),position(),getYRot(),getDeltaMovement()):null;
+            return weed!=null||pad!=null;
+        }
+        private boolean calmAtPad() {
+            return TurtleLilyPad.calm(working(),hurtTime,mind().fear(),slideAt,submergeUntil)&&!isVehicle();
         }
         /** A few random samples of the water round it, the first duckweed block found. */
         private BlockPos look() {
@@ -495,17 +502,36 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
             return null;
         }
         @Override public boolean canContinueToUse() {
+            if(pad!=null) return left>0&&isAlive()&&!isPassenger()&&isInWater()&&calmAtPad()
+                    &&pad.inReach(position(),getDeltaMovement())&&(nibbling<0||pad.atRim(position()));
             return weed!=null&&isAlive()&&!isPassenger()&&isInWater()&&left>0&&working()!=Work.SLIDE
                     &&blockPosition().distSqr(weed)<=2*NIBBLE_REACH*NIBBLE_REACH+9
                     &&level().hasChunkAt(weed)&&level().getBlockState(weed).getBlock() instanceof DuckweedBlock;
         }
         @Override public void start() {
+            if(pad!=null) {
+                getNavigation().stop();
+                left=NIBBLE_TICKS;
+                nibbling=-1;
+                return;
+            }
             left=NIBBLE_TICKS+(int)Math.round(Math.sqrt(distanceToSqr(weed.getX()+.5,weed.getY(),weed.getZ()+.5)))*10;
             getNavigation().moveTo(weed.getX()+.5,weed.getY()-.4,weed.getZ()+.5,.8);
         }
         @Override public void tick() {
-            if(!canContinueToUse()) {stop();return;}
+            if(!canContinueToUse()||(pad!=null&&!pad.intact(level()))) {stop();return;}
             left--;
+            if(pad!=null) {
+                float yaw=pad.turn(getYRot());
+                setYRot(yaw);
+                yHeadRot=yBodyRot=yaw;
+                if(nibbling<0&&pad.ready(position(),yaw)) nibbling=0;
+                boolean reach=TurtleLilyPad.reaching(nibbling);
+                setDeltaMovement(pad.paddle(position(),getDeltaMovement(),reach));
+                work(reach?Work.FORAGE:Work.IDLE);
+                if(nibbling>=0&&++nibbling>=TurtleLilyPad.DURATION) left=0;
+                return;
+            }
             double d=distanceToSqr(weed.getX()+.5,weed.getY()-.4,weed.getZ()+.5);
             if(d>1.6) {if(tickCount%20==0) getNavigation().moveTo(weed.getX()+.5,weed.getY()-.4,weed.getZ()+.5,.8);return;}
             getNavigation().stop();
@@ -515,7 +541,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
                 server.sendParticles(ParticleTypes.BUBBLE,weed.getX()+.5,weed.getY()-.1,weed.getZ()+.5,2,.1,.05,.1,.01);
         }
         @Override public void stop() {
-            weed=null;left=0;
+            weed=null;pad=null;left=0;
             getNavigation().stop();
             if(working()==Work.FORAGE) work(Work.IDLE);
         }

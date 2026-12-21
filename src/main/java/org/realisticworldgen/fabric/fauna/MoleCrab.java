@@ -36,7 +36,7 @@ import org.realisticworldgen.fabric.mob.Spots;
  *  crab's own random, so a bed of six never surfaces in step.
  *
  *  <p>The hop is the ONLY way it moves, and it is bounded two ways. It goes only to a cell the swash rule accepts
- *  ({@code MobSpawns.inSwash}: wet sand within two blocks under the sea and one over it, on a BEACH column), so no crab ever walks
+ *  (the planet swash or a wet vanilla beach at sea level), so no crab ever walks
  *  inland or onto rock; and it is chosen through {@link Spots} (a ring scan from a random angle, a softmax over what is free, a
  *  claim of one crab to a cell) and rejects a cell with another crab already on it, so a bed spreads along the strand and never
  *  stacks on one block. The target is a point inside the cell ({@code Spots.jitter}), not its centre.
@@ -51,8 +51,8 @@ import org.realisticworldgen.fabric.mob.Spots;
  *  PLAYER: right-click with an EMPTY hand picks it up as the
  *  {@code mole_crab} item (bait: {@code #realistic_worldgen:fishing_bait}; not food); a hit discards it with no item.
  *
- *  <p>BUDGET: per tick one counter. Once per cycle (at most every 300 ticks) one Spots scan of at most 16 columns and a box query
- *  of one block; no scan any other time. The stock's pool is {@code SmallFaunaBudget.MOLE_CRABS}. */
+ *  <p>BUDGET: per tick one counter. Once per cycle (at most every 300 ticks) one Spots scan of at most 16 columns and one
+ *  local crowd query for the hop. The stock's pool is {@code SmallFaunaBudget.MOLE_CRABS}. */
 public class MoleCrab extends FlatSprite {
     /** Ticks buried between two surfacings, and ticks out. */
     public static final int BURIED_MIN=300,BURIED_MAX=800,OUT_MIN=30,OUT_MAX=60;
@@ -70,6 +70,7 @@ public class MoleCrab extends FlatSprite {
     public static final double CROWD_BOX=.75;
 
     private int timer,hopAt=-1;
+    private java.util.List<MoleCrab> bed; // held only during a single hop search
 
     public MoleCrab(EntityType<? extends MoleCrab> type,Level level) {
         super(type,level);
@@ -103,10 +104,14 @@ public class MoleCrab extends FlatSprite {
     /** Whether the block under {@code at} is wet sand. */
     protected boolean wetSandUnder(BlockPos at) {return MobSpawns.wetSand(level(),at.below());}
     /** Whether {@code cell} (the air or water cell above the sand) is a cell of the swash a crab may hop to. */
-    protected boolean swashAt(BlockPos cell) {return MobSpawns.inSwash(level(),cell);}
+    protected boolean swashAt(BlockPos cell) {return MoleCrabSwash.accepts(level(),cell);}
     /** Whether another crab is already on or beside this cell. */
     protected boolean crabNear(BlockPos cell) {
-        var box=new net.minecraft.world.phys.AABB(cell).inflate(CROWD_BOX-.5,.5,CROWD_BOX-.5);
+        var box=MoleCrabSwash.crowdBox(cell);
+        if(bed!=null) {
+            for(var other:bed)if(box.intersects(other.getBoundingBox()))return true;
+            return false;
+        }
         return !level().getEntitiesOfClass(MoleCrab.class,box,other->other!=this&&other.isAlive()).isEmpty();
     }
     /** HOOK: {@code count} sand puffs where it digs in. Server side only. */
@@ -152,6 +157,7 @@ public class MoleCrab extends FlatSprite {
 
     /** The one hop of a cycle: to a free cell of the swash 1 to 2 blocks off, or nowhere if there is none (it stays and still buries). */
     private void hop() {
+        if(isPassenger()||isVehicle()||hasCustomName())return;
         var cell=hopTarget();
         if(cell==null) return;
         var env=new Spots.LevelEnv(level());
@@ -165,25 +171,21 @@ public class MoleCrab extends FlatSprite {
     protected BlockPos hopTarget() {
         var level=level();
         var here=blockPosition();
-        var env=new Spots.LevelEnv(level);
-        var claims=Spots.Claims.of(level);
-        long now=level.getGameTime();
-        var cells=Spots.scan(env,here.below(),HOP_MAX,HOP_UP_DOWN,random,sand->{
-            var cell=sand.above();
-            return hopRange(here,cell)&&swashAt(cell)&&!crabNear(cell);
-        },HOP_CANDIDATES);
-        // a little farther is a little better (it rides the wave a bit up the strand), the same level is better than another; the
-        // softmax over the best eight keeps the choice loose, and a cell another crab holds is skipped
-        var got=Spots.pick(random,cells,sand->-Math.abs(sand.getY()-(here.getY()-1))+.4*Math.sqrt(sand.distSqr(here.below())),1.0,
-                sand->claims.free(sand,CLAIM_KIND,getUUID(),1,now));
-        if(got==null||!claims.claim(got,CLAIM_KIND,getUUID(),1,now)) return null;
-        return got.above();
+        var reach=MoleCrabSwash.crowdBox(here).inflate(HOP_MAX,HOP_UP_DOWN,HOP_MAX);
+        bed=level.getEntitiesOfClass(MoleCrab.class,reach,other->other!=this&&other.isAlive());
+        try {
+            return MoleCrabSwash.pick(level,here,getUUID(),random,Spots.Claims.of(level),level.getGameTime(),
+                    this::swashAt,this::crabNear);
+        } finally {
+            bed=null;
+        }
     }
 
     // ---------------------------------------------------------------- the server's check
 
     @Override protected void periodic() {
-        if(!stays(wetSandUnder(blockPosition()))) leave();
+        // wetSand checks adjacent cells. A missing neighbour is not evidence the beach dried up.
+        if(MoleCrabSwash.ready(level(),blockPosition(),1)&&!stays(wetSandUnder(blockPosition())))leave();
     }
     /** A crab is simply gone: no leaving frames. */
     @Override protected int leaveTicks() {return 0;}

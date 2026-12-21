@@ -5,6 +5,7 @@ import org.realisticworldgen.fabric.HedgehogShoulder;
 import org.realisticworldgen.fabric.HedgehogShoulder.Pickup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -43,6 +44,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -133,7 +135,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private int nextCold;
     private boolean cold;
     private long mealAt=Long.MIN_VALUE;
-    private int chewLeft,baitTick;
+    private int chewLeft,baitTick,litterTick;
 
     public Hedgehog(EntityType<? extends Hedgehog> type,Level level) {
         super(type,level);
@@ -244,6 +246,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     @Override protected void registerGoals() {
         Minds.wire(this,mind(),goalSelector);
         goalSelector.addGoal(0,new FloatGoal(this));
+        // A curl holds off ordinary movement, but floating and emergency escape must still preempt it.
         goalSelector.addGoal(1,new RollGoal());
         goalSelector.addGoal(2,new HibernateGoal());
         goalSelector.addGoal(2,new FollowOwnerGoal(this,1.15,5,2) {
@@ -264,6 +267,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             @Override public void stop() {following=null;super.stop();}
         });
         goalSelector.addGoal(3,new SnuffleGoal());
+        goalSelector.addGoal(3,new LitterGoal());
         goalSelector.addGoal(4,new WanderGoal());
         goalSelector.addGoal(5,new RandomLookAroundGoal(this));
     }
@@ -313,7 +317,6 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             return rollsAt(nearestThreat(ROLL_AT));
         }
         @Override public boolean canContinueToUse() {return held>0||peeking;}
-        @Override public boolean isInterruptable() {return false;}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
             struck=false;peeking=false;peekLeft=0;
@@ -356,6 +359,67 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
 
     private boolean freeToRoam() {
         return isAlive()&&!isPassenger()&&!isOrderedToSit()&&!needsLanding&&!rolled();
+    }
+
+    // Two short sweeps, drawing the nose back up between them. This is never a defensive curl.
+    static float sweep(int tick) {
+        return Math.clamp(1F-Math.abs(tick%24-12)/10F,0F,1F);
+    }
+    static boolean bedding(BlockState state) {
+        return state.is(Blocks.LEAF_LITTER)&&state.getValue(BlockStateProperties.SEGMENT_AMOUNT)>=3;
+    }
+    /** A daytime pause in fallen leaves already under a hedge. No travel, block edits or hibernation. */
+    private final class LitterGoal extends Goal {
+        private int next;
+        private BlockPos spot;
+        private BlockState leaves;
+        private float facing;
+        LitterGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        private boolean calm() {
+            return freeToRoam()&&!isInSittingPose()&&getLeashData()==null&&!isVehicle()&&onGround()
+                    &&!isBaby()&&!isInLove()&&!isNoAi()&&!isInWater()&&!isOnFire()&&!isInLava()
+                    &&!struck&&hurtTime==0&&ball==0&&!eating()&&baitTick==0&&!cold&&!night()
+                    &&getDeltaMovement().horizontalDistanceSqr()<.0025;
+        }
+        @Override public boolean canUse() {
+            if(tickCount<next||!(level() instanceof ServerLevel))return false;
+            next=tickCount+20;
+            var at=blockPosition();
+            if(!calm()||!level().hasChunkAt(at))return false;
+            var state=level().getBlockState(at);
+            if(!bedding(state)||!nest(level(),at))return false;
+            spot=at;
+            leaves=state;
+            return true;
+        }
+        @Override public void start() {
+            navigation.stop();
+            facing=getYRot();
+            litterTick=0;
+        }
+        @Override public boolean canContinueToUse() {
+            return spot!=null&&litterTick<48&&calm()&&spot.equals(blockPosition())&&level().hasChunkAt(spot)
+                    &&level().getBlockState(spot)==leaves&&nest(level(),spot);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            litterTick++;
+            setYRot(facing+(litterTick<=24?-24:24)*sweep(litterTick));
+            yBodyRot=yHeadRot=getYRot();
+            if((litterTick==12||litterTick==36)&&level() instanceof ServerLevel server) {
+                var nose=position().add(Vec3.directionFromRotation(0,getYRot()).scale(.2));
+                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,leaves),
+                        nose.x,getY()+.08,nose.z,2,.06,.025,.06,.012);
+            }
+        }
+        @Override public void stop() {
+            if(spot==null)return;
+            next=tickCount+(litterTick>=48?600:100);
+            spot=null;
+            leaves=null;
+            litterTick=0;
+        }
     }
 
     /** A new loose point every {@link #TURN_MIN}..{@link #TURN_MAX} ticks, nose down. */
@@ -715,7 +779,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         // Release claims before the next bite or step, without interrupting a defensive curl or escape.
         if(stay) for(var wrapped:goalSelector.getAvailableGoals()) {
             var goal=wrapped.getGoal();
-            if(wrapped.isRunning()&&(goal instanceof SnuffleGoal||goal instanceof WanderGoal||goal instanceof FollowOwnerGoal))
+            if(wrapped.isRunning()&&(goal instanceof SnuffleGoal||goal instanceof LitterGoal
+                    ||goal instanceof WanderGoal||goal instanceof FollowOwnerGoal))
                 wrapped.stop();
         }
         owner.sendOverlayMessage(net.minecraft.network.chat.Component.translatableWithFallback(
@@ -819,6 +884,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(chewLeft>0) snoutTarget=chewSnout(chewLeft);
         else if(ball>.05F) snoutTarget=0F;
         else if(baitTick>0) snoutTarget=lookingBack()?0F:1F;
+        else if(litterTick>0) snoutTarget=.35F+.65F*sweep(litterTick);
         else snoutTarget=getDeltaMovement().horizontalDistanceSqr()>1e-5?1F:.35F;
         snoutEased+=Math.clamp(snoutTarget-snoutEased,-.15F,.15F);
         sync(SNOUT,snoutEased);

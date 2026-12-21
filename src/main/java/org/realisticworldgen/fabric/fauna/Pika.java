@@ -29,10 +29,12 @@ import org.realisticworldgen.planet.season.SeasonCalendar;
 
 /** A pika clips a sprig, then carries it back to a rock. Its little haystack dries there. */
 public final class Pika extends PathfinderMob {
-    private static final NaturalSite.Quota CACHE=new NaturalSite.Quota("pika_hay",2,12);
+    static final NaturalSite.Quota CACHE=new NaturalSite.Quota("pika_hay",2,12);
+    static final long CACHE_LIFE=SiteLedger.DAY_TICKS*3;
     private static final EntityDataAccessor<Boolean> CUT=SynchedEntityData.defineId(Pika.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<BlockState> SPRIG=SynchedEntityData.defineId(Pika.class,EntityDataSerializers.BLOCK_STATE);
-    public float nibble,nibbleO;
+    private static final EntityDataAccessor<Boolean> SORTING=SynchedEntityData.defineId(Pika.class,EntityDataSerializers.BOOLEAN);
+    public float nibble,nibbleO,sort,sortO;
     public Pika(EntityType<? extends Pika> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,5).add(Attributes.MOVEMENT_SPEED,.264)
@@ -42,14 +44,17 @@ public final class Pika extends PathfinderMob {
         super.defineSynchedData(data);
         data.define(CUT,false);
         data.define(SPRIG,Blocks.AIR.defaultBlockState());
+        data.define(SORTING,false);
     }
     public boolean clipping() {return entityData.get(CUT);}
+    void sortHay(boolean sorting) {entityData.set(SORTING,sorting);}
     public BlockState sprig() {return entityData.get(SPRIG);}
     public boolean black() {return RareCoat.present(getUUID());}
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new PanicGoal(this,1.42));
         goalSelector.addGoal(2,new Harvest());
+        goalSelector.addGoal(3,new PikaHayGoal(this,()->level() instanceof ServerLevel server?SiteLedger.of(server):null));
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.85,75));
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
     }
@@ -59,10 +64,15 @@ public final class Pika extends PathfinderMob {
     @Override protected SoundEvent getHurtSound(DamageSource source) {return getAmbientSound();}
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) {
-            nibbleO=nibble;
-            nibble=Mth.approach(nibble,clipping()?1:0,.24F);
-        }
+        if(level().isClientSide())easeFeeding();
+    }
+    void easeFeeding() {
+        nibbleO=nibble;
+        nibble=Mth.approach(nibble,clipping()?1:0,.24F);
+        sortO=sort;
+        boolean checking=entityData.get(SORTING)&&isAlive()&&!isNoAi()&&hurtTime==0
+                &&onGround()&&!isInWater()&&!isPassenger()&&!clipping()&&sprig().isAir();
+        sort=Mth.approach(sort,checking?1:0,checking?.125F:.2F);
     }
     private boolean flowers(BlockPos p) {
         var plant=level().getBlockState(p);
@@ -155,7 +165,7 @@ public final class Pika extends PathfinderMob {
                 var book=SiteLedger.of(server);
                 if(pile.canSurvive(server,home)&&book.reverts().size()<SiteLedger.MAX_REVERTS
                         &&NaturalSite.claim(server,home,CACHE).ok()
-                        &&book.schedule(home,pile,server.getBlockState(home),server.getGameTime()+SiteLedger.DAY_TICKS*3,CACHE.kind()))
+                        &&book.schedule(home,pile,server.getBlockState(home),server.getGameTime()+CACHE_LIFE,CACHE.kind()))
                     server.setBlock(home,pile,3);
             }
             playSound(BigFaunaCall.AMERICAN_PIKA_RUSTLE.event(),.16F,1);

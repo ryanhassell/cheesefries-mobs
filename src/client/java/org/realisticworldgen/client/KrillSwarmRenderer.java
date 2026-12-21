@@ -29,6 +29,20 @@ public final class KrillSwarmRenderer extends MobRenderer<KrillSwarm,KrillSwarmR
     public static void fill(KrillSwarmRenderState state,int count,int seed,float flee,boolean night) {
         state.count=count;state.seed=seed;state.flee=flee;state.night=night;
     }
+    private static boolean hasMembers(KrillSwarmRenderState state) {
+        return SwarmDraw.members(state.count,state.distanceToCameraSq,KrillSwarmModel.MEMBERS)>0;
+    }
+    // A nonempty layer list makes vanilla pose the full model even when Glow will submit nothing.
+    // Keep any additional layers installed by other mods.
+    @Override protected boolean shouldRenderLayers(KrillSwarmRenderState state) {
+        if(layers.size()==1&&layers.getFirst() instanceof Glow&&(!state.night||!hasMembers(state))) return false;
+        return super.shouldRenderLayers(state);
+    }
+    // Skip only the empty model. Vanilla still handles names, leashes and shadows.
+    @Override protected RenderType getRenderType(KrillSwarmRenderState state,boolean visible,boolean translucent,boolean glowing) {
+        if(!hasMembers(state)) return null;
+        return super.getRenderType(state,visible,translucent,glowing);
+    }
     @Override public Identifier getTextureLocation(KrillSwarmRenderState state) {return TEXTURE;}
     @Override public KrillSwarmRenderState createRenderState() {return new KrillSwarmRenderState();}
     @Override public void extractRenderState(KrillSwarm entity,KrillSwarmRenderState state,float partialTicks) {
@@ -40,7 +54,7 @@ public final class KrillSwarmRenderer extends MobRenderer<KrillSwarm,KrillSwarmR
     static final class Glow extends EyesLayer<KrillSwarmRenderState,KrillSwarmModel> {
         Glow(RenderLayerParent<KrillSwarmRenderState,KrillSwarmModel> parent) {super(parent);}
         @Override public void submit(PoseStack pose,SubmitNodeCollector collector,int light,KrillSwarmRenderState state,float yaw,float pitch) {
-            if(state.night) super.submit(pose,collector,light,state,yaw,pitch);
+            if(state.night&&hasMembers(state)) super.submit(pose,collector,light,state,yaw,pitch);
         }
         @Override public RenderType renderType() {return RenderTypes.eyes(GLOW);}
     }

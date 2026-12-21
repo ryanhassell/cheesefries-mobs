@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -44,13 +45,30 @@ public final class CaveColonyRenderer extends EntityRenderer<CaveColony,CaveColo
         var result=new ArrayList<Vec3>();
         boolean bats=e.bats();
         var face=bats?Direction.DOWN:Direction.UP;
-        for(var cell:BlockPos.withinManhattan(home,18)) {
-            if(!level.hasChunkAt(cell)||!level.getBlockState(cell).isAir())continue;
-            var support=cell.relative(face.getOpposite());
-            if(!level.getBlockState(support).isFaceSturdy(level,support,face))continue;
+        // Both cells share a chunk. ClientLevel.hasChunkAt also accepts missing chunks.
+        // Remember hits and misses only for this search so a retry sees newly arrived terrain.
+        int radius=18;
+        int x0=(home.getX()-radius)>>4,z0=(home.getZ()-radius)>>4;
+        int width=((home.getX()+radius)>>4)-x0+1,depth=((home.getZ()+radius)>>4)-z0+1;
+        var chunks=new LevelChunk[width*depth];
+        var checked=new boolean[chunks.length];
+        var support=new BlockPos.MutableBlockPos();
+        var toward=face.getOpposite();
+        for(var cell:BlockPos.withinManhattan(home,radius)) {
+            int cx=cell.getX()>>4,cz=cell.getZ()>>4;
+            int slot=(cz-z0)*width+(cx-x0);
+            if(!checked[slot]) {
+                chunks[slot]=level.getChunkSource().getChunkNow(cx,cz);
+                checked[slot]=true;
+            }
+            var chunk=chunks[slot];
+            if(chunk==null)continue;
+            support.setWithOffset(cell,toward);
+            if(!level.isInValidBounds(support)||chunk.getSection(chunk.getSectionIndex(support.getY())).hasOnlyAir())continue;
+            if(!chunk.getBlockState(cell).isAir()||!chunk.getBlockState(support).isFaceSturdy(level,support,face))continue;
             var at=Vec3.atBottomCenterOf(cell);
             if(bats) {
-                for(int dx:new int[]{-1,1})for(int dz:new int[]{-1,1})
+                for(int dx=-1;dx<=1;dx+=2)for(int dz=-1;dz<=1;dz+=2)
                     result.add(at.add(.247*dx,.44,.247*dz));
             } else {
                 result.add(at.add(-.24,0,-.16));

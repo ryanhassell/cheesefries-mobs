@@ -2,6 +2,7 @@ package org.realisticworldgen.client;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.ShrimpSwarm;
@@ -26,6 +27,11 @@ public final class ShrimpSwarmRenderer extends MobRenderer<ShrimpSwarm,ShrimpSwa
         state.since=scatterAge<0?-1F:scatterAge*ShrimpSwarmLayout.LOOK_PER_TICK;
     }
 
+    // Skip only the empty model. Vanilla still handles names, leashes and shadows.
+    @Override protected RenderType getRenderType(ShrimpSwarmRenderState state,boolean visible,boolean translucent,boolean glowing) {
+        if(SwarmDraw.members(state.count,state.distanceToCameraSq)==0) return null;
+        return super.getRenderType(state,visible,translucent,glowing);
+    }
     @Override public Identifier getTextureLocation(ShrimpSwarmRenderState state) {return TEXTURE;}
     @Override public ShrimpSwarmRenderState createRenderState() {return new ShrimpSwarmRenderState();}
     @Override public void extractRenderState(ShrimpSwarm entity,ShrimpSwarmRenderState state,float partialTicks) {

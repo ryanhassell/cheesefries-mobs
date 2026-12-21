@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,6 +22,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -95,6 +102,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
             .lived(ROUTINE,Courtship.Display.HEAD_PUMP,0,BirdBehaviour.Young.PRECOCIAL);
 
     private int timer,span,scan;
+    private long nextSieve=Long.MIN_VALUE;
     private BlockPos nestAt;
     /** BN-12. The pair, the sex, the act and the loose walk ({@link BirdLife}); a duckling's crouch; and whether a raft of
      *  adults or a mother is near (looked at once a second, not every tick). */
@@ -335,12 +343,39 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         long now=level.getGameTime();
         if(!forage.mayLook(now,playerNear())) return false;
         var found=GroundForage.nearAtHand(level,this);
-        if(found.isEmpty()) return false;
-        var prey=forage.nearest(found,e->e.distanceToSqr(this),now);
-        if(prey==null||distanceToSqr(prey)>GroundForage.TAKE_REACH*GroundForage.TAKE_REACH) return false;
+        var prey=found.isEmpty()?null:forage.nearest(found,e->e.distanceToSqr(this),now);
+        if(prey==null||distanceToSqr(prey)>GroundForage.TAKE_REACH*GroundForage.TAKE_REACH) {
+            sieve(level,now);
+            return false;
+        }
         forage.begin(prey);
         setWork(Work.FORAGE);
         return true;
+    }
+    /** Only the exposed tips in the duck's own column. Match the brief lift above water allowed by onPond. */
+    static BlockState surfaceGrass(LevelReader level,BlockPos feet,double lift) {
+        if(!level.hasChunkAt(feet)) return null;
+        var state=level.getBlockState(feet);
+        boolean lifted=state.isAir();
+        if(lifted) {
+            if(lift>=.35) return null;
+            state=level.getBlockState(feet.below());
+        }
+        if(!state.is(Blocks.SEAGRASS)&&!(state.is(Blocks.TALL_SEAGRASS)
+                &&state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF)==DoubleBlockHalf.UPPER)) return null;
+        return lifted||level.getBlockState(feet.above()).isAir()?state:null;
+    }
+    /** Once at mid-dip, after the usual prey check. Strain a small meal from the blades without uprooting them. */
+    private void sieve(ServerLevel level,long now) {
+        if(now<nextSieve||!isAlive()||isBaby()||sitting()||nestBusy()||getLeashData()!=null||isPassenger()||isVehicle()
+                ||isNoAi()||hurtTime>0||isOnFire()||mind().fear()>=.2F||!mind().wants(Mind.Need.HUNGER)) return;
+        var feet=blockPosition();
+        var grass=surfaceGrass(level,feet,getY()-feet.getY());
+        if(grass==null) return;
+        nextSieve=now+GroundForage.COOLDOWN;
+        mind().ate(feet,.1F);
+        if(trips!=null) trips.fed();
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,grass),getX(),getY()+.12,getZ(),3,.1,.04,.1,.015);
     }
     /** Whether any water is within {@code reach} columns of a spot (a square of columns, the surface and one block under). */
     private static boolean waterNear(ServerLevel level,BlockPos at,int reach) {

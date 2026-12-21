@@ -29,6 +29,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.DustRollGoal;
@@ -109,6 +110,9 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
     private boolean rolling;
     private UUID cock;
     private LivingEntity cockCached;
+    private Ostrich teacher;
+    private int nextLesson,peckAt;
+    static final int CHICK_PECK=30;
 
     public Ostrich(EntityType<? extends Ostrich> type,Level level) {super(type,level);}
 
@@ -128,7 +132,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         goalSelector.addGoal(0,new FloatGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,RUN,null);
         goalSelector.addGoal(1,new ScatterGoal(this,RUN,FRIGHTENED,RUNS_ON,Ostrich::wolfAfraid));
-        goalSelector.addGoal(3,new FollowMotherGoal(this,this::cockNow,6,2.5,1.0,1.4));
+        goalSelector.addGoal(3,new FollowMotherGoal(this,this::watchCock,6,2.5,1.0,1.4));
         wiring.drink(4,WALK);
         goalSelector.addGoal(5,new GrazeGoal(this,this,.6,()->mind().hunger()>.35F&&mind().fear()<.4F,GrazeGoal::forage,worth->mind().ate(null,Math.min(.4F,worth*.1F))));
         goalSelector.addGoal(6,new DustRollGoal(this,.7,()->!isBaby()&&mind().fear()<.2F&&mind().awake(this)>.6,
@@ -196,6 +200,68 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         return cockCached;
     }
 
+    // Use the follow goal's existing lookup. It also runs when the chick is already close enough.
+    private LivingEntity watchCock() {
+        var father=cockNow();
+        if(teacher==null&&tickCount>=nextLesson&&father instanceof Ostrich adult
+                &&adult.doing==MobBehaviour.Doing.GRAZE&&(cock==null||cock.equals(adult.getUUID()))) {
+            nextLesson=tickCount+60;
+            if(canCopy(adult)&&canWatch(adult)) {
+                teacher=adult;
+                peckAt=tickCount+peckDelay(tickCount,individual());
+            }
+        }
+        return father;
+    }
+    // Wait at least four ticks, then start at the upright end of the chick's own peck cycle.
+    static int peckDelay(int age,float individual) {
+        return 4+Math.floorMod(-age-Math.round(CHICK_PECK*individual)-4,CHICK_PECK);
+    }
+    private boolean settled() {
+        return isAlive()&&!isNoAi()&&!alarmed()&&!rolling&&!isPassenger()&&!isInLove()
+                &&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&hurtTime==0
+                &&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<=.0004&&mind().fear()<.2F;
+    }
+    private boolean canCopy(Ostrich adult) {
+        if(!isBaby()||adult.isBaby()||!adult.male()||adult.level()!=level()||adult.isInvisible()
+                ||doing!=MobBehaviour.Doing.IDLE||adult.doing!=MobBehaviour.Doing.GRAZE
+                ||!settled()||!adult.settled()||mind().need()!=Mind.Need.NONE)return false;
+        double d=distanceToSqr(adult);
+        return d>=4&&d<=20.25&&Math.abs(getY()-adult.getY())<=.5;
+    }
+    private boolean canWatch(Ostrich adult) {
+        return level().hasChunksAt(Mth.floor(Math.min(getX(),adult.getX())-1e-5),Mth.floor(Math.min(getZ(),adult.getZ())-1e-5),
+                Mth.floor(Math.max(getX(),adult.getX())+1e-5),Mth.floor(Math.max(getZ(),adult.getZ())+1e-5))
+                &&hasLineOfSight(adult);
+    }
+    private boolean grassAtBill() {
+        float yaw=yBodyRot*Mth.DEG_TO_RAD;
+        if(Math.abs(getY()-getBlockY())>.01)return false;
+        // The two-unit-wide bill touches 0.32 to 0.38 blocks ahead. Include edges across a block seam.
+        double x=getX()-.35*Mth.sin(yaw),z=getZ()+.35*Mth.cos(yaw);
+        for(var patch:BlockPos.betweenClosed(BlockPos.containing(x-.08,getY(),z-.08),BlockPos.containing(x+.08,getY(),z+.08))) {
+            if(!level().hasChunkAt(patch))return false;
+            var plant=level().getBlockState(patch);
+            if(!plant.isAir()&&!plant.is(Blocks.SHORT_GRASS))return false;
+            var floor=level().getBlockState(patch.below());
+            if(!floor.is(Blocks.GRASS_BLOCK)&&!floor.is(Blocks.MOSS_BLOCK)&&!floor.is(Blocks.PODZOL))return false;
+        }
+        return true;
+    }
+    // Pose only. A practice peck never takes a bite, sets a need or claims a patch.
+    private Work lesson(Work normal) {
+        if(teacher==null)return normal;
+        int elapsed=tickCount-peckAt;
+        if(normal!=Work.IDLE||elapsed>=CHICK_PECK||!canCopy(teacher)
+                ||elapsed>=0&&elapsed%5==0&&(!grassAtBill()||!canWatch(teacher))) {
+            teacher=null;
+            return normal;
+        }
+        if(elapsed<0)return normal;
+        if(elapsed==0)nextLesson=tickCount+600;
+        return Work.PECK;
+    }
+
     // ---------------------------------------------------------------- the tick
 
     /** Pure: the state to show, in the order of what beats what. {@code speed} is blocks per tick on the ground. */
@@ -219,7 +285,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         if(speedNow.getBaseValue()!=want) speedNow.setBaseValue(want);
         double speed=getDeltaMovement().horizontalDistance();
         if(Mth.abs((float)speed)>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
-        setWork(workFor(rolling,doing,speed));
+        setWork(lesson(workFor(rolling,doing,speed)));
         if(!fleeing&&(work()==Work.IDLE||work()==Work.PECK||work()==Work.WALK)) {
             if(isBaby()) {
                 if(SavannaCalls.due(this,740)) SavannaCalls.play(this,BigFaunaCall.OSTRICH_CHICK_PEEP,.43F);
@@ -286,6 +352,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         try {cock=c.isEmpty()?null:UUID.fromString(c);} catch(IllegalArgumentException e) {cock=null;}
         mind().load(input);
         alarm=0;rolling=false;sprint=Sprint.FRESH;
+        teacher=null;nextLesson=peckAt=0;
     }
 
     @Override protected float getSoundVolume() {return .7F;}

@@ -222,7 +222,7 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
     private final float[] mix=new float[N],one=new float[N];
 
     @Override public void setupAnim(BelugaRenderState st) {
-        root.getAllParts().forEach(ModelPart::resetPose);
+        super.setupAnim(st);
         var poses=BelugaRenderState.Pose.values();
         Arrays.fill(mix,0F);
         float t=st.ageInTicks;
@@ -257,10 +257,11 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
 
     private void keepOffTheBed() {
         float[] low={-1e9F};
+        var corner=new Vector3f();
         root.visit(new PoseStack(),(pose,path,index,cube)->{
             for(int i=0;i<8;i++) {
                 float x=(i&1)==0?cube.minX:cube.maxX,y=(i&2)==0?cube.minY:cube.maxY,z=(i&4)==0?cube.minZ:cube.maxZ;
-                low[0]=Math.max(low[0],pose.pose().transformPosition(new Vector3f(x/16F,y/16F,z/16F),new Vector3f()).y*16F);
+                low[0]=Math.max(low[0],pose.pose().transformPosition(x/16F,y/16F,z/16F,corner).y*16F);
             }
         });
         if(low[0]>FLOOR+SINK_OK) chest.y-=low[0]-FLOOR-SINK_OK;

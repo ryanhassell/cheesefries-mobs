@@ -117,7 +117,6 @@ public final class SturgeonModel extends EntityModel<SturgeonRenderState> {
     // ------------------------------------------------------------------------------------------------------ the animation
     @Override public void setupAnim(SturgeonRenderState st) {
         super.setupAnim(st);
-        root.getAllParts().forEach(ModelPart::resetPose);   // every angle below is ADDED to the rest value read here, so no pass can drift it
         State state=st.state;
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
         float dir=st.individual<.5F?1F:-1F;

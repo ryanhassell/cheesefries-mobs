@@ -9,6 +9,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -172,6 +173,39 @@ public class HedgehogCompanionGameTests {
         checkLanding(helper,restored,at.y);
         helper.assertFalse(restored.isInSittingPose(),"no ground stay pose after a successful pickup and release");
         restored.discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void floodedHedgehogUncurlsWithoutLosingStay(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=player(helper,at.add(1,0,0));
+        var hog=add(helper,at);
+        hog.tame(owner);
+        owner.setShiftKeyDown(true);
+        owner.setItemInHand(MAIN_HAND,new ItemStack(Items.STICK));
+        helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.isOrderedToSit(),"stay on dry ground");
+
+        var goals=hog.getGoalSelector();
+        hog.struck();
+        goals.tick();
+        for(int i=0;i<Hedgehog.CLOSE_TICKS;i++) hog.tickOwn();
+        helper.assertTrue(hog.rolled()&&hog.ball()==1,"waiting pet defends itself");
+
+        var cell=hog.blockPosition();
+        helper.assertTrue(helper.getLevel().setBlockAndUpdate(cell,Blocks.WATER.defaultBlockState()),"set water at the hedgehog");
+        hog.baseTick();
+        goals.tick();
+        helper.assertTrue(hog.isInWater()&&!hog.rolled()&&goals.getAvailableGoals().stream()
+                .anyMatch(w->w.isRunning()&&w.getGoal() instanceof FloatGoal),"swim before finishing the curl");
+        for(int i=0;i<Hedgehog.OPEN_TICKS;i++) hog.tickOwn();
+        helper.assertTrue(hog.ball()==0&&hog.isOrderedToSit(),"opens without cancelling stay");
+
+        helper.assertTrue(helper.getLevel().setBlockAndUpdate(cell,Blocks.AIR.defaultBlockState()),"set air at the hedgehog");
+        hog.baseTick();
+        hog.struck();
+        goals.tick();
+        helper.assertTrue(!hog.isInWater()&&hog.rolled()&&hog.isOrderedToSit(),"dry defense resumes");
         helper.succeed();
     }
 

@@ -168,7 +168,6 @@ public final class BadgerModel extends EntityModel<BadgerRenderState> {
 
     @Override public void setupAnim(BadgerRenderState s) {
         super.setupAnim(s);
-        root.getAllParts().forEach(ModelPart::resetPose);
         var st=s.state;
         float t=s.ageInTicks,ind=s.individual,own=ind*TAU,amp=1F+.3F*(ind-.5F);
         boolean walks=st==BadgerRenderState.State.WALK||st==BadgerRenderState.State.TROT||st==BadgerRenderState.State.RUN;

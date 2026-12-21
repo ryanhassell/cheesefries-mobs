@@ -145,7 +145,6 @@ public final class OstrichModel extends EntityModel<OstrichRenderState> {
 
     @Override public void setupAnim(OstrichRenderState s) {
         super.setupAnim(s);
-        root().getAllParts().forEach(ModelPart::resetPose);
         float pos=BabyWalk.pos(s.walkAnimationPos,s.isBaby);
         pose(stateOf(s.work,chick),phaseOf(s.work,chick,pos,s.ageInTicks,s.individual));
     }

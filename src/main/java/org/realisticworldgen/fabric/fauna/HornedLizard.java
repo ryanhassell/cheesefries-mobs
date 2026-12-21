@@ -2,9 +2,11 @@ package org.realisticworldgen.fabric.fauna;
 
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -23,6 +25,7 @@ import org.realisticworldgen.planet.PlanetModel;
 
 /** The lizard settles into loose sand without disturbing the floor block. */
 public final class HornedLizard extends PathfinderMob {
+    private static final Identifier GYPSUM_SAND=Identifier.fromNamespaceAndPath("realistic_worldgen","gypsum_sand");
     private static final EntityDataAccessor<Integer> DEPTH=SynchedEntityData.defineId(HornedLizard.class,EntityDataSerializers.INT);
     private static final int COVER=24,HIDE_TICKS=152;
     public float buried,buriedO;
@@ -36,7 +39,7 @@ public final class HornedLizard extends PathfinderMob {
     static boolean loose(LevelAccessor level,BlockPos floor) {
         if(!level.hasChunkAt(floor))return false;
         var b=level.getBlockState(floor);
-        return b.is(Blocks.SAND)||b.is(Blocks.RED_SAND)||b.is(org.realisticworldgen.fabric.WorldgenContent.GYPSUM_SAND);
+        return b.is(Blocks.SAND)||b.is(Blocks.RED_SAND)||GYPSUM_SAND.equals(BuiltInRegistries.BLOCK.getKey(b.getBlock()));
     }
     static boolean ground(LevelAccessor level,BlockPos pos) {
         var p=MobSpawns.planet(level);

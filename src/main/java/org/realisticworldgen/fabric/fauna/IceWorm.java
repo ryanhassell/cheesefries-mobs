@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -49,6 +50,11 @@ public class IceWorm extends FlatSprite {
     /** The check: it stays while the rule holds and the ice it lies on is still there. */
     public static boolean stays(boolean open,boolean iceUnder) {return open&&iceUnder;}
 
+    /** Past the first successful watch, a clear day sends the worm back under intact ice. */
+    static boolean daylightRetreat(int age,boolean ice,boolean vanillaFrozen,long clock,boolean wet,double air) {
+        return age>CHECK_EVERY&&ice&&!dim(clock,wet)&&(vanillaFrozen||airOpen(air));
+    }
+
     // ---------------------------------------------------------------- the server's check
 
     /** The day clock the rule reads. A seam: a test sets it. (The checks run on the server only, where the level is a {@code ServerLevel}.) */
@@ -65,7 +71,16 @@ public class IceWorm extends FlatSprite {
         var server=(ServerLevel)level();
         boolean vanillaFrozen=server.dimension()==Level.OVERWORLD&&MobSpawns.planet(server)==null
                 &&VanillaHabitats.accepts("ice_worm",VanillaWildlife.biome(server,at));
-        if(!stays(openOnIce(vanillaFrozen,clockTime(),precipitating(),surfaceAirC(at)),iceUnder(at))) leave();
+        long clock=clockTime();
+        boolean wet=precipitating();
+        double air=vanillaFrozen?Double.NaN:surfaceAirC(at);
+        boolean ice=iceUnder(at);
+        if(stays(openOnIce(vanillaFrozen,clock,wet,air),ice)) return;
+        // One small puff with the first burrowing frame, never on expiry, damage or missing ice.
+        if(daylightRetreat(age(),ice,vanillaFrozen,clock,wet,air)&&!leaving()&&isAlive()&&!isInvisible()
+                &&!isPassenger()&&!isVehicle()&&server.hasChunkAt(at)&&server.getBlockState(at).isAir()&&server.canSeeSky(at))
+            server.sendParticles(ParticleTypes.SNOWFLAKE,getX(),getY()+.14,getZ(),2,.055,.015,.055,.01);
+        leave();
     }
 
     // ---------------------------------------------------------------- food, the player

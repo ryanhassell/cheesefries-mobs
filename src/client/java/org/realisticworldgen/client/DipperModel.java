@@ -222,7 +222,6 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
 
     @Override public void setupAnim(DipperRenderState s) {
         super.setupAnim(s);
-        root().getAllParts().forEach(ModelPart::resetPose);
         var p=pose(s);
         float look=young?0F:BirdAnimations.look(s.yRot,70)*(1F-Math.clamp(s.under,0F,1F))*(1F-Math.clamp(s.fly,0F,1F));
         body.setPos(body.x,baseY+p.bodyY,body.z);body.xRot=p.bodyPitch;

@@ -126,7 +126,6 @@ public final class MarmotModel extends EntityModel<MarmotRenderState> {
 
     @Override public void setupAnim(MarmotRenderState s) {
         super.setupAnim(s);
-        root().getAllParts().forEach(ModelPart::resetPose);
         float ind=s.individual,t=s.ageInTicks;
         float stand=Math.max(0F,Math.min(1F,s.stand)),sink=Math.max(0F,Math.min(1F,s.sink));
         float speed=Math.min(1F,s.walkAnimationSpeed*1.6F),pos=BabyWalk.pos(s.walkAnimationPos,s.isBaby)*WALK_RATE;

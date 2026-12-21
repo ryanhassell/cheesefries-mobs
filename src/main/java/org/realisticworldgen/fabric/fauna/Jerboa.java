@@ -16,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobSpawns;
@@ -63,20 +64,33 @@ public final class Jerboa extends PathfinderMob {
     private boolean pad(BlockPos p) {
         return HornedLizard.loose(level(),p.below())&&Scree.step(level(),p);
     }
-    private boolean shelf(BlockPos p) {
-        return level().hasChunkAt(p)&&level().getBlockState(p).isAir()
-                &&level().getBlockState(p.above()).isSolid()&&level().getBlockState(p.below()).isSolid();
+    static boolean shelf(LevelAccessor level,BlockPos p) {
+        if(!level.hasChunkAt(p)||!level.getBlockState(p).isAir()
+                ||!level.getBlockState(p.above()).isSolid())return false;
+        var floor=p.below();
+        var state=level.getBlockState(floor);
+        return state.isSolid()&&state.getFluidState().isEmpty()&&!state.is(Blocks.MAGMA_BLOCK)
+                &&state.isFaceSturdy(level,floor,Direction.UP);
+    }
+    static final int LISTEN_TICKS=36;
+    // Check the side of the last bound, look across the entrance, then face forward to slip inside.
+    static int glance(int elapsed,int side) {
+        return elapsed<10?side:elapsed<24?-side:0;
     }
     private final class Bound extends Goal {
-        private int ready,side,jumps,air,wait;
+        private int ready,side,jumps,air,wait,listen;
         private Vec3 end,across,landing;
         private BlockPos hole;
         private boolean done;
         Bound() {setFlags(EnumSet.of(Flag.LOOK,Flag.MOVE,Flag.JUMP));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         private boolean night() {return !Lion.daylight(level().getDefaultClockTime());}
+        private boolean free() {
+            return isAlive()&&!isNoAi()&&hurtTime==0&&!isLeashed()&&!isPassenger()&&!isVehicle()
+                    &&!isInWater()&&!isInLava()&&!isOnFire();
+        }
         @Override public boolean canUse() {
-            if(tickCount<ready||!onGround()||isLeashed()||isPassenger()||isInWater())return false;
+            if(tickCount<ready||!onGround()||!free())return false;
             ready=tickCount+74;
             if(!night()||!pad(blockPosition()))return false;
             var start=blockPosition();
@@ -86,7 +100,7 @@ public final class Jerboa extends PathfinderMob {
                 int d=dx*dx+dz*dz;
                 if(d<36||d>100)continue;
                 var p=start.offset(dx,0,dz);
-                if(!shelf(p))continue;
+                if(!shelf(level(),p))continue;
                 for(Direction dir:Direction.Plane.HORIZONTAL) {
                     var lip=p.relative(dir);
                     if(!pad(lip)||lip.distSqr(start)>=d)continue;
@@ -108,25 +122,56 @@ public final class Jerboa extends PathfinderMob {
         }
         @Override public void start() {
             navigation.stop();
-            jumps=air=wait=0;
+            jumps=air=wait=listen=0;
             done=false;
         }
         @Override public boolean canContinueToUse() {
-            return !done&&night()&&!isLeashed()&&!isPassenger()&&!isInWater()&&air<22&&(hole==null||shelf(hole));
+            return !done&&night()&&free()&&air<22&&(listen>0||hole==null||shelf(level(),hole));
         }
         @Override public void stop() {
+            done=true;
             entityData.set(LEAN,0);
             ready=tickCount+132;
         }
+        private void enter() {
+            done=true;
+            if(hole!=null&&hole.closerThan(blockPosition(),2))
+                navigation.moveTo(hole.getX()+.5,hole.getY(),hole.getZ()+.5,.78);
+        }
+        private void listenAtLip() {
+            if(!canContinueToUse()||!onGround()||!navigation.isDone()||horizontalCollision
+                    ||position().distanceToSqr(end)>.09) {done=true;return;}
+            // Only two columns. Recheck on arrival, every five ticks and immediately before entry.
+            if(listen%5==1) {
+                var lip=BlockPos.containing(end);
+                if(!shelf(level(),hole)||!HornedLizard.loose(level(),lip.below())
+                        ||!level().getBlockState(lip).isAir()||!level().getBlockState(lip.above()).isAir()) {
+                    done=true;
+                    return;
+                }
+            }
+            // The lip and shelter are cardinal neighbours. Reuse this axis instead of searching again.
+            double dx=hole.getX()+.5-end.x,dz=hole.getZ()+.5-end.z;
+            int turn=glance(LISTEN_TICKS-listen,side);
+            float facing=(float)(Mth.atan2(dz,dx)*Mth.RAD_TO_DEG)-90;
+            setYRot(Mth.approachDegrees(getYRot(),facing+turn*11,8));
+            setYBodyRot(getYRot());
+            getLookControl().setLookAt(getX()+dx-turn*dz,getEyeY()+(turn==0?-.12:.28),getZ()+dz+turn*dx,8,6);
+            if(--listen==0)enter();
+        }
         @Override public void tick() {
             if(done)return;
+            if(listen>0) {listenAtLip();return;}
+            if(!free()||!night()) {stop();return;}
             if(onGround()&&air>1) {
+                if(hole!=null&&!shelf(level(),hole)) {stop();return;}
                 setDeltaMovement(Vec3.ZERO);
                 entityData.set(LEAN,0);
                 air=0;
                 if(++jumps>=3||horizontalCollision) {
-                    done=true;
-                    if(hole!=null&&hole.closerThan(blockPosition(),2))navigation.moveTo(hole.getX()+.5,hole.getY(),hole.getZ()+.5,.78);
+                    if(hole!=null&&!horizontalCollision&&position().distanceToSqr(end)<=.09)
+                        listen=LISTEN_TICKS;
+                    else enter();
                     return;
                 }
                 wait=3;

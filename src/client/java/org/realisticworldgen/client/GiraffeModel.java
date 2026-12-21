@@ -140,7 +140,6 @@ public final class GiraffeModel extends EntityModel<GiraffeRenderState> {
 
     @Override public void setupAnim(GiraffeRenderState s) {
         super.setupAnim(s);
-        root().getAllParts().forEach(ModelPart::resetPose);
         float ind=s.individual;
         float t=(s.ageInTicks/(period(s.work)*(1F+.1F*ind)))*(float)(Math.PI*2)+ind*6.28F;
         float b=base0,m=mid0,p=top0,h=head0,yaw=0,roll=0,rollMid=0;

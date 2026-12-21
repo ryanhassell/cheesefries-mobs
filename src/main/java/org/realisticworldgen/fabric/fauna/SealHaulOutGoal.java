@@ -1,7 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -48,7 +47,7 @@ public final class SealHaulOutGoal extends Goal {
     private final BooleanSupplier wants;
     private BlockPos spot;
     private Spots.Approach approach;
-    private int resting,search,stay;
+    private int resting,search,stay,landing;
 
     public SealHaulOutGoal(PathfinderMob mob,double speed,int reach,int stayMin,int stayMax,BooleanSupplier wants) {
         this.mob=mob;this.speed=speed;this.reach=reach;this.stayMin=stayMin;this.stayMax=Math.max(stayMin,stayMax);this.wants=wants;
@@ -94,15 +93,6 @@ public final class SealHaulOutGoal extends Goal {
             return score;
         },LooseSpots.NEAR_TEMP,now);
     }
-    /** A haul-out cell: free air over a solid top with water beside it (the waterline), as R366 defines it. */
-    private boolean haulOut(BlockPos pos) {
-        var level=mob.level();
-        if(!level.getBlockState(pos).isAir()||!level.getBlockState(pos.below()).isSolidRender()) return false;
-        if(!level.getFluidState(pos).isEmpty()) return false;
-        for(var side:Direction.Plane.HORIZONTAL) if(!level.getFluidState(pos.relative(side)).isEmpty()) return true;
-        return false;
-    }
-
     // ---------------------------------------------------------------- the goal
 
     @Override public boolean canUse() {
@@ -110,37 +100,61 @@ public final class SealHaulOutGoal extends Goal {
         if(--search>0) return false;
         search=MobBehaviour.SEARCH_EVERY*2;
         var level=mob.level();
-        spot=find(new Spots.LevelEnv(level),this::haulOut,Spots.Claims.of(level),mob.getUUID(),mob.blockPosition(),reach,mob.getRandom(),
+        var shore=new SealLanding(level,mob.blockPosition());
+        spot=find(new Spots.LevelEnv(level),shore::available,Spots.Claims.of(level),mob.getUUID(),mob.blockPosition(),reach,mob.getRandom(),
                 level.getGameTime());
         return spot!=null;
     }
     @Override public boolean canContinueToUse() {
-        return spot!=null&&resting>=0&&(resting>0||approach!=null&&approach.state()==Spots.State.MOVING);
+        return spot!=null&&(resting>0||landing>0||approach!=null&&approach.state()==Spots.State.MOVING);
     }
+    // Stay length and 20-tick claim renewals use real ticks, regardless of entity ID parity.
+    @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
-        resting=0;
+        resting=landing=0;
         stay=stayMin+mob.getRandom().nextInt(stayMax-stayMin+1);
-        approach=Spots.approach(mob,Spots.jitter(new Spots.LevelEnv(mob.level()),spot,mob.getRandom(),LooseSpots.POINT_R),speed);
+        approach=Spots.approach(mob,SealLanding.point(spot,mob.getBbWidth(),mob.getRandom()),speed);
     }
     @Override public void tick() {
         if(spot==null) return;
-        if(mob.tickCount%20==0) Spots.Claims.of(mob.level()).refresh(spot,CLAIM,mob.getUUID(),mob.level().getGameTime());
+        if(mob.getTarget()!=null||!wants.getAsBoolean()||resting>0&&!dry()) {stop();return;}
+        if((mob.tickCount+mob.getId())%20==0&&!new SealLanding(mob.level(),spot).renew(spot,
+                Spots.Claims.of(mob.level()),mob.getUUID(),mob.level().getGameTime())) {
+            stop();
+            return;
+        }
         if(resting==0) {
             var state=approach.tick();
             if(state==Spots.State.MOVING) return;
-            if(state==Spots.State.GAVE_UP) {resting=-1;return;}
+            if(state==Spots.State.GAVE_UP) {stop();return;}
+            // The feet may still be coming down from the final step out of the water.
+            if(!dry()) {
+                if(++landing>=6)stop();
+                return;
+            }
+            if(!new SealLanding(mob.level(),spot).available(spot)) {stop();return;}
+            landing=0;
             mob.getNavigation().stop();
             resting=stay;
             return;
         }
-        if(resting>0) resting--;
+        if(--resting==0)stop();
     }
     @Override public void stop() {
-        if(spot!=null) Spots.Claims.of(mob.level()).release(spot,CLAIM,mob.getUUID());
-        spot=null;approach=null;resting=0;mob.getNavigation().stop();
+        if(spot==null)return;
+        Spots.Claims.of(mob.level()).release(spot,CLAIM,mob.getUUID());
+        var target=point();
+        var move=mob.getMoveControl();
+        if(target!=null&&move.hasWanted()&&move.getSpeedModifier()==speed&&move.getWantedX()==target.x
+                &&move.getWantedY()==target.y&&move.getWantedZ()==target.z)
+            move.setWantedPosition(mob.getX(),mob.getY(),mob.getZ(),0);
+        spot=null;approach=null;resting=landing=0;mob.getNavigation().stop();
     }
     /** Whether it is out of the water and settled (the model draws it lying rather than swimming). */
-    public boolean hauledOut() {return resting>0;}
+    public boolean hauledOut() {return resting>0&&dry();}
+    private boolean dry() {
+        return SealLanding.settled(spot,mob.position(),mob.onGround(),mob.isInWater());
+    }
     /** The ticks it has left to lie. */
     public int restLeft() {return Math.max(0,resting);}
     /** The cell it holds, or null. */

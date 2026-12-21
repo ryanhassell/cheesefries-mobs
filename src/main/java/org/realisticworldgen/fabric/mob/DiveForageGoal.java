@@ -95,6 +95,10 @@ public class DiveForageGoal<P> extends Goal {
     }
     @Override public boolean canContinueToUse() {return stage!=Stage.NONE&&mob.isInWater()&&!mob.isPassenger();}
     @Override public void start() {to(Stage.DOWN);}
+    /** A diver that lost its food can swim back up normally without collecting the old find. */
+    protected final void surfaceEmpty() {
+        if(stage==Stage.DOWN||stage==Stage.WORK) to(Stage.UP);
+    }
     private void to(Stage next) {stage=next;timer=0;forager.stage(next);}
     @Override public boolean requiresUpdateEveryTick() {return true;}
 

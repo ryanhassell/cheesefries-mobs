@@ -1,10 +1,15 @@
 package org.realisticworldgen.fabric.fauna;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
@@ -21,6 +26,8 @@ public class GardenSnail extends Snail {
     public static final int DRY_LEAVE=1200,DRY_SPREAD=600;
 
     private int dry;
+    private int nextRasp;
+    private Rasp rasping;
 
     public GardenSnail(EntityType<? extends GardenSnail> type,Level level) {super(type,level);}
 
@@ -42,11 +49,49 @@ public class GardenSnail extends Snail {
 
     @Override public boolean garden() {return true;}
     @Override public String preyId() {return FoodWeb.GARDEN_SNAIL;}
-    @Override protected double crawlSpeed() {return Crawler.GARDEN_SNAIL;}
+    @Override protected double crawlSpeed() {return rasping==null?Crawler.GARDEN_SNAIL:0;}
+
+    @Override public void withdraw(int ticks) {
+        rasping=null;
+        super.withdraw(ticks);
+    }
 
     @Override protected void onWatch() {
         if(rainingHere()) dry=0; else dry+=WATCH_EVERY;
-        if(shouldLeave(dry,isDay(),dryLifeOf(getUUID()))) beginLeaving();
+        boolean day=isDay();
+        if(shouldLeave(dry,day,dryLifeOf(getUUID()))) {beginLeaving();return;}
+        if(rasping!=null||age()>=nextRasp) rasp(!day||dry==0);
+    }
+
+    record Rasp(Vec3 anchor,BlockState surface) {
+        static boolean edible(BlockState state) {
+            return state.is(Blocks.MOSS_BLOCK)||state.is(Blocks.PALE_MOSS_BLOCK)
+                    ||state.is(Blocks.MELON)||state.is(Blocks.PUMPKIN);
+        }
+        boolean stillHere(Vec3 feet,BlockState underfoot) {
+            return surface==underfoot&&anchor.equals(feet);
+        }
+    }
+
+    /** SF2-13. Rest for one watch between strokes, sampling only the top already under the mouth. */
+    private void rasp(boolean activeHours) {
+        var previous=rasping;
+        rasping=null;
+        if(!activeHours||withdrawn()||stuck()||isPassenger()||isVehicle()||isOnFire()
+                ||!(level() instanceof ServerLevel server)) return;
+        var feet=blockPosition();
+        if(getY()!=feet.getY()||!server.hasChunkAt(feet)) return;
+        var surface=server.getBlockState(feet.below());
+        if(!Rasp.edible(surface)||!server.getBlockState(feet).isAir()) return;
+        if(previous!=null&&!previous.stillHere(position(),surface)) return;
+        var mouth=position().add(Vec3.directionFromRotation(0,getYRot()).scale(.15));
+        if(!BlockPos.containing(mouth).equals(feet)) return;
+        if(previous==null) {
+            rasping=new Rasp(position(),surface);
+            nextRasp=age()+8*WATCH_EVERY;
+        }
+        server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,surface),
+                mouth.x,getY()+.025,mouth.z,1,.015,.01,.015,.005);
     }
 
     /** It climbs a flower, a crop and the grass and fern tufts one block (the stem it hangs on); not a leaf or a bush. */

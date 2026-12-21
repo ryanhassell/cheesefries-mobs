@@ -29,6 +29,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -54,7 +56,7 @@ import java.util.function.Predicate;
  *      {@link #HOLD_MIN} to {@link #HOLD_MAX} ticks, climbs down and rests before the next.</li>
  *  <li>ROCK: the gait phase {@link #rock()} advances with the distance moved ({@link #ROCK_STRIDE} blocks a cycle); {@link #rockSway}
  *      is two steps forward and a sway back, and the same phase drifts slowly on a perch (a leaf in the wind).</li>
- *  <li>TONGUE: every {@link #TONGUE_MIN} to {@link #TONGUE_MAX} ticks, at a flower head (an erica, a king protea's head) within
+ *  <li>TONGUE: every {@link #TONGUE_MIN} to {@link #TONGUE_MAX} ticks, at an erica or king protea, or a nearby garden bloom within
  *      {@link #TONGUE_REACH} of its mouth, out in 3 ticks, back in 4 ({@link #tongueAt}). NOTHING IS TAKEN: practice, like the
  *      archerfish's leaf; no block changes, no entity is touched, never an insect.</li>
  *  <li>DISPLAY: another chameleon within {@link #DISPLAY_RANGE}: skin DISPLAY and the body flattened sideways ({@link #puff()}).</li>
@@ -119,6 +121,7 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
     private int stressUntil=Integer.MIN_VALUE,lastHiss=Integer.MIN_VALUE / 2,nextTongue,tongueT;
     private float puffAmount,hideAmount,rockPhase,rockPhaseO,walk,walkO,lastHealth;
     private Vec3 tonguePoint;
+    private Bloom practice;
 
     public DwarfChameleon(EntityType<? extends DwarfChameleon> type,Level level) {
         super(type,level);
@@ -198,10 +201,9 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
         var cell=new BlockPos.MutableBlockPos();
         for(int dx=-r;dx<=r;dx++) for(int dy=-r;dy<=r;dy++) for(int dz=-r;dz<=r;dz++) {
             cell.set(base.getX()+dx,base.getY()+dy,base.getZ()+dz);
-            if(!flowerHead(level,cell)) continue;
             double cx=cell.getX()+.5,cy=cell.getY()+.5,cz=cell.getZ()+.5;
             double d=(cx-x)*(cx-x)+(cy-y)*(cy-y)+(cz-z)*(cz-z);
-            if(d<=bestD) {bestD=d;best=new Vec3(cx,cy,cz);}
+            if(d<=bestD&&level.hasChunkAt(cell)&&flowerHead(level,cell)) {bestD=d;best=new Vec3(cx,cy,cz);}
         }
         return best;
     }
@@ -507,6 +509,35 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
 
     // ---------------------------------------------------------------- the tongue
 
+    /** A fallback for vanilla gardens. Only face neighbours at mouth height, never through a corner. */
+    record Bloom(BlockPos cell,BlockState state) {
+        static Bloom nearest(LevelReader level,Vec3 mouth) {
+            var here=BlockPos.containing(mouth);
+            Bloom best=null;
+            double distance=TONGUE_REACH*TONGUE_REACH;
+            for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var cell=here.relative(side);
+                double d=cell.distToCenterSqr(mouth);
+                if(d>distance||!level.hasChunkAt(cell)) continue;
+                var state=level.getBlockState(cell);
+                if(state.is(Blocks.DANDELION)||state.is(Blocks.POPPY)||state.is(Blocks.CORNFLOWER)||state.is(Blocks.OXEYE_DAISY)) {
+                    best=new Bloom(cell,state);
+                    distance=d;
+                }
+            }
+            return best;
+        }
+        boolean reachable(LevelReader level,Vec3 mouth) {
+            var here=BlockPos.containing(mouth);
+            return here.getY()==cell.getY()&&here.distManhattan(cell)==1&&cell.distToCenterSqr(mouth)<=TONGUE_REACH*TONGUE_REACH
+                    &&level.hasChunkAt(cell)&&level.getBlockState(cell)==state;
+        }
+    }
+    private boolean canPractice() {
+        return isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&getLeashData()==null&&!isInWater()&&!isOnFire()
+                &&!asleep&&!stressed()&&!displaying&&hurtTime==0&&(perched()||stage==Stage.GROUND&&onGround());
+    }
+
     /** Starts a strike at {@code flower}: it turns to it and the tongue goes out (nothing is taken). */
     public void strike(Vec3 flower) {
         if(tongueT>0||flower==null) return;
@@ -522,8 +553,8 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
     private void tongueStep() {
         if(tongueT>0) {
             tongueT++;
-            if(tongueT>TONGUE_OUT+TONGUE_BACK) {
-                tongueT=0;tonguePoint=null;
+            if(tongueT>TONGUE_OUT+TONGUE_BACK||practice!=null&&(!canPractice()||!practice.reachable(level(),getEyePosition()))) {
+                tongueT=0;tonguePoint=null;practice=null;
                 entityData.set(TONGUE,(byte)0);entityData.set(REACH,(byte)0);
                 nextTongue=tickCount+rollTongue(random);
             } else entityData.set(TONGUE,(byte)tongueT);
@@ -532,6 +563,10 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
         if(tickCount<nextTongue) return;
         boolean calm=!asleep&&!stressed()&&(stage==Stage.GROUND||stage==Stage.PERCHED);
         var flower=calm?flowerHeadNear(level(),getX(),getY()+getEyeHeight(),getZ(),TONGUE_REACH):null;
+        if(flower==null&&canPractice()) {
+            practice=Bloom.nearest(level(),getEyePosition());
+            if(practice!=null) flower=Vec3.atCenterOf(practice.cell());
+        }
         if(flower==null) {nextTongue=tickCount+TONGUE_RETRY;return;}
         strike(flower);
     }

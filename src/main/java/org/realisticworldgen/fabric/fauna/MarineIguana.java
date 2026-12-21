@@ -152,7 +152,7 @@ public final class MarineIguana extends Animal implements Mind.Holder,BreathGoal
         goalSelector.addGoal(0,new BreathGoal(this,this,1.0));
         Minds.wire(this,mind(),goalSelector).wary(1,1.3,Minds.TO_WATER);
         // Rolled here, not in the constructor: a Mob registers its goals from inside super(), before this class's fields are set.
-        dive=new DiveForageGoal<>(this,this,.9,LOOK,TRIES,DEEPEST,workTicks(random));
+        dive=new Graze();
         goalSelector.addGoal(3,dive);
         bask=new IguanaBaskGoal(this,this,1.0,12,this::wantsBask,this::baskLength);
         goalSelector.addGoal(4,bask);
@@ -255,15 +255,47 @@ public final class MarineIguana extends Animal implements Mind.Holder,BreathGoal
         setDeltaMovement(v.x,RiverOtter.holdVelocity(v.y,getY(),RiverOtter.holdTarget(top,getEyeHeight())),v.z);
     }
 
+    /** Approach with the ordinary swim. Fold out the legs only once the feet actually reach the weed. */
+    private final class Graze extends DiveForageGoal<BlockPos> {
+        private int worked;
+        Graze() {super(MarineIguana.this,MarineIguana.this,.9,LOOK,TRIES,DEEPEST,workTicks(random));}
+        @Override public void start() {worked=0;super.start();}
+        @Override public void tick() {
+            if((stage()==Stage.DOWN||stage()==Stage.WORK)&&!canGraze()) {
+                surfaceEmpty();
+                releaseFloor();
+            }
+            super.tick();
+            if(stage()!=Stage.WORK) return;
+            if(worked++%20==0&&!keepPatch(pendingFloor)) {
+                getMoveControl().setWantedPosition(getX(),getY(),getZ(),0);
+                surfaceEmpty();
+                releaseFloor();
+                return;
+            }
+            var grip=IguanaForage.grip(pendingFloor,position(),getDeltaMovement());
+            if(grip==null) return;
+            getMoveControl().setWantedPosition(getX(),getY(),getZ(),0);
+            setDeltaMovement(grip);
+        }
+    }
+    private boolean canGraze() {
+        return isAlive()&&isInWater()&&!isPassenger()&&!breathing&&hurtTime==0&&!isInLove();
+    }
+    private boolean keepPatch(BlockPos floor) {
+        return floor!=null&&floor.equals(pendingFloor)&&IguanaForage.keep(level(),floor,
+                Spots.Claims.of(level()),getUUID(),level().getGameTime());
+    }
+
     // DiveForageGoal.Forager: weed on the bottom; the floor and the weed are left as they were.
-    @Override public boolean hungry() {return midday();}
+    @Override public boolean hungry() {return midday()&&canGraze();}
     /** The weed on this floor, or null for none or for a floor two iguanas already work. Holds the claim of the cell it offers until the
      *  dive is over (a call that offers a cell the dive then does not take lets the last one go first). */
     @Override public BlockPos prey(ServerLevel level,BlockPos floor) {return offer(level,floor);}
     /** {@link #prey} on any level (a test calls it on the plain one). */
     BlockPos offer(Level level,BlockPos floor) {
         var plant=floor.above();
-        if(!algae(level.getBlockState(plant))) return null;
+        if(!IguanaForage.rooted(level,floor)) return null;
         var claims=Spots.Claims.of(level);
         long now=level.getGameTime();
         if(pendingFloor!=null&&!pendingFloor.equals(floor)) claims.release(pendingFloor,FLOOR_CLAIM,getUUID());
@@ -273,7 +305,8 @@ public final class MarineIguana extends Animal implements Mind.Holder,BreathGoal
     }
     /** A bite: the mind is fed. No block is touched (the weed grows and the floor stays). */
     @Override public void take(ServerLevel level,BlockPos floor,BlockPos plant) {
-        mind().ate(plant,BITE);
+        if(canGraze()&&floor.above().equals(plant)&&IguanaForage.planted(floor,position(),getDeltaMovement())&&keepPatch(floor))
+            mind().ate(plant,BITE);
     }
     @Override public void stage(DiveForageGoal.Stage stage) {
         if(stage==DiveForageGoal.Stage.DOWN) dived=true;
@@ -307,7 +340,8 @@ public final class MarineIguana extends Animal implements Mind.Holder,BreathGoal
         if(level().isClientSide()) return;
         trackDive();
         if(pendingFloor!=null) {
-            if(tickCount%20==0) Spots.Claims.of(level()).refresh(pendingFloor,FLOOR_CLAIM,getUUID(),level().getGameTime());
+            if(diveStage()!=DiveForageGoal.Stage.WORK&&tickCount%20==0)
+                Spots.Claims.of(level()).refresh(pendingFloor,FLOOR_CLAIM,getUUID(),level().getGameTime());
             // An offer the dive did not take frees itself a moment after it was made.
             if(diveStage()==DiveForageGoal.Stage.NONE&&tickCount-pendingAt>5) releaseFloor();
         }
@@ -344,7 +378,7 @@ public final class MarineIguana extends Animal implements Mind.Holder,BreathGoal
     Work decide() {
         if(sneezeLeft>0) return Work.SNEEZE;
         if(freezing()) return Work.FREEZE;
-        if(diveStage()==DiveForageGoal.Stage.WORK) return Work.CLING_GRAZE;
+        if(diveStage()==DiveForageGoal.Stage.WORK&&IguanaForage.planted(pendingFloor,position(),getDeltaMovement())) return Work.CLING_GRAZE;
         if(basking) return Work.BASK;
         if(isInWater()) return Work.SWIM;
         return Work.IDLE;

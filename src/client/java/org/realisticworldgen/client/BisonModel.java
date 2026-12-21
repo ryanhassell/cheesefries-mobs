@@ -149,7 +149,6 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
 
     @Override public void setupAnim(BisonRenderState s) {
         super.setupAnim(s);
-        root().getAllParts().forEach(ModelPart::resetPose);
         float ind=s.individual,t=s.ageInTicks;
         float breath=(float)Math.sin(t*6.2832F/(IDLE_PERIODS[0]*(1F+.1F*ind))+ind*6.28F);
         float look=(float)Math.sin(t*6.2832F/(IDLE_PERIODS[1]*(1F+.1F*ind))+.8F+ind*3.1F);

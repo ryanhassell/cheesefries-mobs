@@ -105,7 +105,6 @@ public final class SnowLeopardModel extends EntityModel<SnowLeopardRenderState> 
     // Every value below is ADDED to the rest value the reset just restored, never accumulated across frames.
     @Override public void setupAnim(SnowLeopardRenderState s) {
         super.setupAnim(s);
-        root().getAllParts().forEach(ModelPart::resetPose);
         float ind=s.individual,t=s.ageInTicks;
         float breath=(float)Math.sin(t*6.2832F/(IDLE_PERIODS[0]*(1F+.1F*ind))+ind*6.28F);
         float look=(float)Math.sin(t*6.2832F/(IDLE_PERIODS[1]*(1F+.1F*ind))+.8F+ind*3.1F);

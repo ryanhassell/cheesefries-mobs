@@ -2,6 +2,7 @@ package org.realisticworldgen.client;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.RealisticWorldgen;
@@ -42,6 +43,11 @@ public final class YetiCrabClusterRenderer extends MobRenderer<YetiCrabCluster,Y
     }
     @Override protected AABB getBoundingBoxForCulling(YetiCrabCluster entity,float partialTicks) {
         return cullingBox(entity.getX(),entity.getY(),entity.getZ()).minmax(super.getBoundingBoxForCulling(entity,partialTicks));
+    }
+    // Skip only the empty model. Vanilla still handles names, leashes and shadows.
+    @Override protected RenderType getRenderType(YetiCrabClusterRenderState state,boolean visible,boolean translucent,boolean glowing) {
+        if(SwarmDraw.members(state.count,state.distanceToCameraSq,YetiCrabClusterModel.MEMBERS)==0) return null;
+        return super.getRenderType(state,visible,translucent,glowing);
     }
     @Override public Identifier getTextureLocation(YetiCrabClusterRenderState state) {return TEXTURE;}
     @Override public YetiCrabClusterRenderState createRenderState() {return new YetiCrabClusterRenderState();}

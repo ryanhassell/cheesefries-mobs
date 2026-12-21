@@ -24,7 +24,7 @@ public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,Pika
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     private static final Identifier SPECIAL=ID.withPath("textures/entity/american_pika_black.png");
     public static final class State extends LivingEntityRenderState {
-        public float phase,nibble;
+        public float phase,nibble,sort;
         public boolean grounded,special;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -39,6 +39,7 @@ public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,Pika
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
         s.nibble=Mth.lerp(partial,e.nibbleO,e.nibble);
+        s.sort=e.sprig().isAir()?Mth.lerp(partial,e.sortO,e.sort):0;
         s.special=e.black();
         net.minecraft.client.renderer.item.ItemStackRenderState plant=null;
         if(!e.sprig().isAir()) {
@@ -101,6 +102,19 @@ public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,Pika
             angle(fore_l,-6+11*step+16*bound,0,-3*clip);
             angle(hind_r,-6-17*step-28*bound,0,0);
             angle(hind_l,-6-16*step-21*bound,0,0);
+            // Nose through the hay, then lift the head and cock an ear before the next pass.
+            if(s.grounded&&s.sort>0&&clip==0) {
+                float weight=s.sort*s.sort*(3-2*s.sort)*(1-speed);
+                float beat=t*.25F;
+                float dip=.5F+.5F*Mth.cos(beat);
+                float sweep=Mth.sin(beat*.5F+.7F);
+                head.y+=.96F*dip*weight;
+                head.xRot=Mth.lerp(weight,head.xRot,(-12+54*dip)*Mth.DEG_TO_RAD);
+                head.yRot=Mth.lerp(weight,head.yRot,.29F*sweep);
+                head.zRot=.085F*sweep*weight;
+                ear_r.xRot+=weight*(.32F*dip-.19F);
+                ear_l.zRot+=weight*.25F*(1-dip);
+            }
             if(s.grounded)contact.settle(body);
         }
     }
