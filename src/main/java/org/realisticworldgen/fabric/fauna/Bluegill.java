@@ -112,7 +112,7 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
     private boolean tending;
     private BluegillFeint feint;
     private int lunge,chaseTicks,playerCooldown;
-    private Vec3 chaseVelocity=Vec3.ZERO;
+    private Vec3 chaseVelocity=Vec3.ZERO,chaseCentre;
     /** How many tail sweeps threw their particles (a test reads it; the world never does). */
     private int sweeps,darts;
     /** Client only: the eased guard and the flee burst, now and last tick. */
@@ -187,8 +187,7 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
         private final Bluegill fish;
         NestGoal(Bluegill fish) {this.fish=fish;setFlags(EnumSet.of(Goal.Flag.MOVE));}
         @Override public boolean canUse() {
-            return fish.holdsNest()&&fish.hurtTime==0&&!fish.isOnFire()&&!fish.isPassenger()&&!fish.isVehicle()
-                    &&!fish.mayBeLeashed()&&!fish.isNoAi();
+            return fish.holdsNest()&&fish.freeToGuard();
         }
         @Override public boolean canContinueToUse() {return canUse();}
         @Override public void start() {fish.tending=true;}
@@ -307,19 +306,24 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
      *  a plain level (which cannot run a mob's whole server step). */
     public void nestStep() {
         long phase=tickCount+stagger();
-        if(phase%LOOK==0) season=nestingSeason(Seasons.localPhase(level(),blockPosition()));
+        nestStep(phase,phase%LOOK==0?nestingSeason(Seasons.localPhase(level(),blockPosition())):season);
+    }
+
+    // Allow a pond test to advance the local nesting clock without changing the world's season.
+    void nestStep(long phase,boolean inSeason) {
+        season=inSeason;
         if(playerCooldown>0) playerCooldown--;
-        // The chase of an intruder runs on, whatever happens to the nest.
+        // A local chase can finish even if the nest goes away.
         driveChase();
         if(!male()||!season) {
-            nest=null;lunge=0;lungeTarget=null;feint=null;
+            nest=null;cancelDart();
             setFlags(false,false);
             return;
         }
-        if(!isInWater()) {cancelFeint();setFlags(false,false);return;}
+        if(!isInWater()) {cancelDart();setFlags(false,false);return;}
         if(nest!=null&&!nestLoaded()) {
             // Pause visits, including a pending intruder dart, without erasing the nest.
-            lunge=0;lungeTarget=null;feint=null;
+            cancelDart();
             setFlags(false,false);
             return;
         }
@@ -327,7 +331,7 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
             if(nest!=null&&!siteStillOk(nest)) nest=null;
             if(nest==null) nest=findNest();
         }
-        if(nest==null) {cancelFeint();setFlags(false,false);return;}
+        if(nest==null) {cancelDart();setFlags(false,false);return;}
         Vec3 at=centre(nest);
         if(lunge>0) driveLunge(at);
         else if(phase%LOOK==0) guardLook(at);
@@ -416,10 +420,23 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
 
     // ---- the guard
 
+    private boolean freeToGuard() {
+        return isAlive()&&hurtTime==0&&!isOnFire()&&!isPassenger()&&!isVehicle()&&!mayBeLeashed()&&!isNoAi();
+    }
+
+    // Check both ends against the original nest, including when a teleport moved them together.
+    private boolean localIntruder(Entity other,Vec3 at,double reach) {
+        double dart=GUARD_RANGE+SnapPreyGoal.SLACK;
+        return other!=null&&other.level()==level()&&other.isAlive()&&!other.isRemoved()
+                &&!other.isPassenger()&&!other.isVehicle()&&other.distanceToSqr(at)<=reach*reach
+                &&freeToGuard()&&isInWater()&&distanceToSqr(at)<=dart*dart;
+    }
+
     /** The 20 tick look round the nest: one box for an intruder fish or swarm, one player read. */
     private void guardLook(Vec3 at) {
         AABB box=new AABB(at,at).inflate(GUARD_RANGE);
-        List<Entity> intruders=level().getEntities(this,box,e->e.isAlive()&&isIntruder(e instanceof AbstractFish,e instanceof Bluegill,e instanceof Swarm));
+        List<Entity> intruders=level().getEntities(this,box,e->isIntruder(e instanceof AbstractFish,e instanceof Bluegill,e instanceof Swarm)
+                &&localIntruder(e,at,GUARD_RANGE));
         if(!intruders.isEmpty()&&chaseTicks==0) {
             Entity nearest=intruders.get(0);
             for(Entity e:intruders) if(e.distanceToSqr(at)<nearest.distanceToSqr(at)) nearest=e;
@@ -439,8 +456,10 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
 
     private void startLunge(Entity target) {lungeTarget=target;lunge=LUNGE_TICKS;darts++;}
 
+    private void cancelDart() {feint=null;lungeTarget=null;lunge=0;}
+
     private void cancelFeint() {
-        if(feint!=null) {feint=null;lungeTarget=null;lunge=0;}
+        if(feint!=null) cancelDart();
     }
 
     /** A player is never passed to the intruder chase. Give up the MOVE slot to panic or food. */
@@ -462,11 +481,11 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
             if(--lunge==0) cancelFeint();
             return;
         }
-        if(target==null||!target.isAlive()||target.isRemoved()||target instanceof Player) {lunge=0;lungeTarget=null;return;}
+        if(target instanceof Player||!localIntruder(target,at,GUARD_RANGE)) {cancelDart();return;}
         var middle=target.position().add(0,target.getBbHeight()*.5,0);
         setDeltaMovement(SnapPreyGoal.lungeVelocity(position(),middle,false));
         if(--lunge==0) {
-            chased=target;chaseTicks=CHASE_TICKS;chaseVelocity=chaseVelocity(at,target.position());
+            chased=target;chaseTicks=CHASE_TICKS;chaseCentre=at;chaseVelocity=chaseVelocity(at,target.position());
             lungeTarget=null;
         }
     }
@@ -474,11 +493,13 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
     /** The push of a chased intruder away from the nest: {@link #CHASE_DISTANCE} blocks in all, a velocity only (no damage). */
     private void driveChase() {
         if(chaseTicks<=0) return;
-        chaseTicks--;
-        Entity victim=chased;
-        if(victim==null||!victim.isAlive()||victim.isRemoved()) {chaseTicks=0;chased=null;return;}
-        victim.setDeltaMovement(chaseVelocity);
-        if(chaseTicks==0) chased=null;
+        // A fish can cross the nest without leaving the chase radius. Never drive it back in.
+        if(localIntruder(chased,chaseCentre,GUARD_RANGE+CHASE_DISTANCE)
+                &&chased.position().subtract(chaseCentre).dot(chaseVelocity)>=0) {
+            chased.setDeltaMovement(chaseVelocity);
+            if(--chaseTicks>0) return;
+        }
+        chaseTicks=0;chased=null;chaseCentre=null;
     }
 
     /** The client eases the guard so the dart reads as a dart, and the flee burst after a hit. */

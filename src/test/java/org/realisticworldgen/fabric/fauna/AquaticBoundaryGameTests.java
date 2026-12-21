@@ -66,6 +66,78 @@ public class AquaticBoundaryGameTests {
     }
 
     @GameTest
+    public void bluegillGuardCannotPushAFishAfterTeleport(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var base=helper.absolutePos(new BlockPos(3,3,3));
+        var nest=new BlockPos(Bluegill.cell(base.getX()),base.getY(),Bluegill.cell(base.getZ()));
+        var centre=Vec3.atCenterOf(nest);
+        var water=java.util.List.of(nest.west(),nest,nest.east(),nest.east(2),nest.east(3),nest.east(4));
+        var bed=level.getBlockState(nest.below());
+        var saved=water.stream().map(level::getBlockState).toList();
+        var guard=SmallFaunaContent.BLUEGILL.create(level,EntitySpawnReason.COMMAND);
+        var cod=net.minecraft.world.entity.EntityTypes.COD.create(level,EntitySpawnReason.COMMAND);
+        var own=new Vec3(-.01,.02,.03);
+        try {
+            level.setBlock(nest.below(),Blocks.GRAVEL.defaultBlockState(),18);
+            for(var cell:water) level.setBlock(cell,Blocks.WATER.defaultBlockState(),18);
+            guard.setUUID(new UUID(1,1)); // male, stagger zero
+            guard.snapTo(centre);
+            guard.setNoAi(true);
+            guard.tick();
+            guard.tick();
+            guard.setNoAi(false);
+            var start=centre.add(Bluegill.GUARD_RANGE,0,0);
+            cod.snapTo(start);
+            helper.assertTrue(level.addFreshEntity(cod),"cod present at guard boundary");
+            float health=cod.getHealth();
+            for(int pass=1;pass<=5;pass++) {
+                int tick=pass*Bluegill.LOOK;
+                guard.snapTo(centre);
+                cod.snapTo(start);
+                guard.nestStep(tick,true);
+                helper.assertTrue(nest.equals(guard.nest())&&guard.darts()==pass&&guard.guarding(),"local dart "+pass);
+                for(int i=1;i<=Bluegill.LUNGE_TICKS;i++) {
+                    if(pass==2&&i==Bluegill.LUNGE_TICKS) cod.setPos(centre.add(12,0,0));
+                    guard.setDeltaMovement(own);
+                    guard.nestStep(++tick,true);
+                }
+                if(pass==2) {
+                    helper.assertTrue(!guard.guarding()&&guard.getDeltaMovement().equals(own),"target left during dart");
+                    continue;
+                }
+                for(int i=0;i<Bluegill.CHASE_TICKS;i++) {
+                    if(i==1&&pass==3) cod.setPos(centre.add(12,0,0));
+                    if(i==1&&pass==4) guard.setPos(centre.add(12,0,0));
+                    if(i==1&&pass==5) cod.setPos(centre.add(-1,0,0));
+                    cod.setDeltaMovement(own);
+                    guard.nestStep(++tick,true);
+                    if(i==1&&pass>=3) {
+                        helper.assertTrue(!guard.guarding()&&cod.getDeltaMovement().equals(own),"no remote or inward push "+pass);
+                        guard.snapTo(centre);
+                        cod.snapTo(start);
+                        cod.setDeltaMovement(own);
+                        guard.nestStep(++tick,true);
+                        helper.assertTrue(cod.getDeltaMovement().equals(own),"return does not resume a cancelled push");
+                        break;
+                    }
+                    var push=new Vec3(Bluegill.CHASE_DISTANCE/Bluegill.CHASE_TICKS,0,0);
+                    helper.assertTrue(cod.getDeltaMovement().equals(push),"outward pulse "+i);
+                    cod.setPos(cod.position().add(push));
+                }
+                if(pass==1) helper.assertTrue(!guard.guarding()&&cod.position().equals(start.add(2,0,0)),
+                        "full two-block chase from the edge");
+            }
+            helper.assertTrue(cod.getHealth()==health&&level.getBlockState(nest.below()).is(Blocks.GRAVEL),"no damage or digging");
+        } finally {
+            guard.discard();
+            cod.discard();
+            for(int i=0;i<water.size();i++)level.setBlock(water.get(i),saved.get(i),18);
+            level.setBlock(nest.below(),bed,18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void octopusChecksTheShellsAtItsDenOpening(GameTestHelper helper) {
         var level=helper.getLevel();
         var p=helper.absolutePos(new BlockPos(3,3,3));

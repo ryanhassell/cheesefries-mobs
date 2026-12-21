@@ -372,11 +372,51 @@ public final class Robin extends PerchBird implements SmallFauna {
 
     // ---------------------------------------------------------------- the goals
 
+    /** One tentative dip, then a full stab at the same damp patch. No worm is created or taken. */
+    static final class SoilProbe {
+        private BlockPos patch;
+        private boolean used,paired;
+
+        void reset() {used=false;beginStop();}
+        void beginStop() {paired=false;patch=null;}
+        void interrupt() {patch=null;}
+        boolean active() {return patch!=null;}
+
+        // The opening ten-tick pause cannot start a pair. Keep the usual one-in-three
+        // stab on other stops, but never restart a cancelled pair with that roll.
+        boolean stroke(int left,BlockPos feet,boolean ordinary,Predicate<BlockPos> damp) {
+            if(left==18&&!used&&damp.test(feet)) {
+                patch=feet.immutable();
+                used=paired=true;
+                return true;
+            }
+            if(left!=8)return false;
+            if(!paired)return ordinary;
+            if(active()&&patch.equals(feet)&&damp.test(feet))return true;
+            interrupt();
+            return false;
+        }
+
+        float depth(int remaining,int left) {
+            float dip=1F-Math.abs(remaining-4F)/4F;
+            return active()&&left>8 ? .65F*dip : dip;
+        }
+    }
+
     /** RUN, STOP, cock, stab: a bout of {@link #RUNS_MIN} to {@link #RUNS_MAX} runs over the grass. */
     public final class RunStopGoal extends Goal {
         private enum Mode {RUN,STOP}
         private Mode mode=Mode.STOP;
         private int runsLeft,stopped,stopLength,stab,look=10;
+        private final SoilProbe probe=new SoilProbe();
+        private boolean freeToProbe() {
+            return groundMode()&&!isPassenger()&&!isVehicle()&&getLeashData()==null&&!isOnFire()
+                    &&hurtTime==0&&getTarget()==null&&!carryingFood()&&!life.displaying()&&!crouching();
+        }
+        private boolean damp(BlockPos feet) {
+            return freeToProbe()&&level() instanceof ServerLevel server&&server.hasChunkAt(feet)
+                    &&WormRain.natural(server,feet);
+        }
         private Spots.Approach approach;
         private BlockPos cell;
         private long lastCell;
@@ -392,10 +432,12 @@ public final class Robin extends PerchBird implements SmallFauna {
         @Override public boolean canContinueToUse() {return runsLeft>0&&groundMode();}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
+            probe.reset();
             runsLeft=runs(random);
             beginStop(STOP_MIN/2);
         }
         private void beginStop(int length) {
+            probe.beginStop();
             mode=Mode.STOP;stopped=0;stopLength=length;stab=0;approach=null;
             getNavigation().stop();
         }
@@ -404,8 +446,18 @@ public final class Robin extends PerchBird implements SmallFauna {
             if(mode==Mode.STOP) {
                 stopped++;
                 sync(COCK,cockAt(stopped,stopLength));
-                if(stab>0) {stab--;setPeck(Math.clamp(1F-Math.abs(stab-4F)/4F,0F,1F));}
-                else if(stopped==stopLength-8&&random.nextInt(3)==0) stab=8;
+                int left=stopLength-stopped;
+                if(probe.active()&&(!freeToProbe()||!probe.patch.equals(blockPosition()))) {
+                    probe.interrupt();
+                    stab=0;
+                    setPeck(0F);
+                }
+                if(stab>0) {
+                    setPeck(probe.depth(--stab,left));
+                } else if(left==18||left==8) {
+                    boolean ordinary=left==8&&random.nextInt(3)==0;
+                    if(probe.stroke(left,blockPosition(),ordinary,this::damp)) stab=8;
+                }
                 if(stopped>=stopLength) {
                     if(--runsLeft<=0) return;
                     startRun();
@@ -430,6 +482,7 @@ public final class Robin extends PerchBird implements SmallFauna {
         }
         @Override public void stop() {
             release();
+            probe.interrupt();
             runsLeft=0;approach=null;
             getNavigation().stop();
             sync(COCK,0F);setPeck(0F);
