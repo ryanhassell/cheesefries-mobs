@@ -27,6 +27,7 @@ public final class MacawFlock extends BirdFlock {
     private boolean outward;
     private List<MacawSites.Landing> seats=List.of();
     private BlockPos seatCentre;
+    private boolean wallSeats;
     private int refresh;
     public MacawFlock(EntityType<? extends BirdFlock> type,Level level) {super(type,level);}
 
@@ -47,19 +48,29 @@ public final class MacawFlock extends BirdFlock {
         return super.surfaceAt(x,z);
     }
     @Override public void roost(BlockPos pos,Direction face) {
+        // A daytime trip can end at a different tree from home. Check the actual touchdown cell.
+        if(face==Direction.UP&&mode()==Mode.STREAM&&!MacawCanopy.holds(level(),pos)) {
+            startWheel(getX()+1,getZ());
+            return;
+        }
         resetFallDistance();
         super.roost(pos,face);
         setArea(position());
     }
     public boolean onBank() {return mode()==Mode.ROOST&&roostFace().getAxis().isHorizontal();}
     static boolean morning(long time) {return Math.floorMod(time,24000)<3500;}
-    /** Client cache. A member with no place on the face keeps flying above the river. */
+    /** Client cache. Birds without a free place keep circling above the bank or the tree. */
     public List<MacawSites.Landing> perches() {
-        if(!onBank())return List.of();
-        var wall=blockPosition().relative(roostFace());
-        if(tickCount>=refresh||!wall.equals(seatCentre)) {
-            seatCentre=wall;
-            seats=MacawSites.faces(level(),wall);
+        if(mode()!=Mode.ROOST) {
+            seatCentre=null;
+            return List.of();
+        }
+        boolean wall=onBank();
+        var centre=wall?blockPosition().relative(roostFace()):blockPosition();
+        if(tickCount>=refresh||wall!=wallSeats||!centre.equals(seatCentre)) {
+            seatCentre=centre;
+            wallSeats=wall;
+            seats=wall?MacawSites.faces(level(),centre):MacawCanopy.seats(level(),centre,count());
             refresh=tickCount+20;
         }
         return seats;
@@ -84,12 +95,24 @@ public final class MacawFlock extends BirdFlock {
         beginStream(new Stream(start.distanceToSqr(position())>4?List.of(start,up,high,end):List.of(up,high,end),End.ROOST,dest,face));
     }
     private void returnHome() {
-        if(home==null||!level().hasChunkAt(home)){startWheel(getX()+1,getZ());return;}
+        if(home==null||!MacawCanopy.holds(level(),home)) {
+            var near=home!=null&&level().hasChunkAt(home)?home:blockPosition();
+            var choices=MacawCanopy.seats(level(),near,1);
+            if(choices.isEmpty()&&!near.equals(blockPosition()))choices=MacawCanopy.seats(level(),blockPosition(),1);
+            if(choices.isEmpty()) {
+                startWheel(getX()+1,getZ());
+                return;
+            }
+            home=choices.getFirst().air();
+        }
         fly(home,Direction.UP);
     }
     @Override protected void onWheelEnd() {
-        if(home!=null&&level().hasChunkAt(home))returnHome();
-        else if(stocked())discard();
+        if((home==null||!level().hasChunkAt(home))&&stocked()&&!isPersistenceRequired()&&!requiresCustomPersistence())discard();
+        else returnHome();
+    }
+    void checkCanopy() {
+        if(mode()==Mode.ROOST&&!onBank()&&!MacawCanopy.holds(level(),blockPosition()))startWheel(getX()+1,getZ());
     }
     @Override public void serverStep() {
         if(!(level() instanceof ServerLevel server))return;
@@ -102,6 +125,7 @@ public final class MacawFlock extends BirdFlock {
                     &&!MacawSites.holds(server,bank))returnHome();
         }
         super.serverStep();
+        if(tickCount%5==0)checkCanopy();
         if(mode()!=Mode.ROOST)return;
         long clock=server.getDefaultClockTime();
         if(tickCount%5==0) {

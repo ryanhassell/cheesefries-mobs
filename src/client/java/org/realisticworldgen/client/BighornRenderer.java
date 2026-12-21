@@ -29,6 +29,7 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
 
     public static final class State extends LivingEntityRenderState {
         public float phase,lick,rear,struck;
+        public float crop=-1;
         public boolean ram,layered;
         public CliffGrazer.Work work=CliffGrazer.Work.STAND;
     }
@@ -45,6 +46,7 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
         super.extractRenderState(e,s,partial);
         s.phase=MobAnimations.individual(e.getUUID());
         s.work=e.working();
+        s.crop=e.cropTicks(partial);
         s.ram=e.male()&&!e.isBaby();
         s.lick=Mth.lerp(partial,e.lickO,e.lick);
         s.layered=s.lick>0&&e.getInBlockState().getBlock() instanceof SnowLayerBlock;
@@ -109,7 +111,9 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
             float t=s.ageInTicks+41*s.phase;
             float step=Mth.sin(.68F*s.walkAnimationPos)*Math.min(1,s.walkAnimationSpeed*1.55F);
             float lick=s.lick, rear=s.rear;
-            step*=1-lick;
+            boolean cropping=s.crop>=0&&s.crop<Bighorn.CROP_TICKS&&s.work==CliffGrazer.Work.STAND
+                    &&lick==0&&rear==0&&s.struck==0;
+            step*=cropping?0:1-lick;
             float brace=s.work==CliffGrazer.Work.CHARGE?1:0;
             float climb=s.work==CliffGrazer.Work.CLIMB?1:0;
             float breath=Mth.sin(.106F*t);
@@ -154,6 +158,31 @@ public final class BighornRenderer extends MobRenderer<Bighorn,BighornRenderer.S
                 back_r.y-=back;
             }
             angle(tail,-16-32*flick,7*step,0);
+            if(cropping)crop(s.crop);
+        }
+        private void crop(float t) {
+            // Reach between the blades, tug three times, then finish chewing with the head lifted.
+            float down=ease(t/11)*ease((46-t)/10);
+            float pluck=t>11&&t<35?Mth.sin((t-11)*Mth.PI/8):0;
+            float tug=pluck*pluck;
+            float chew=ease((t-12)/4)*ease((Bighorn.CROP_TICKS-t)/5)*Mth.sin(t*1.08F);
+            float dip=down*(1.65F-.28F*tug);
+            body.y+=dip;
+            front_l.y-=dip;
+            front_r.y-=dip;
+            back_l.y-=dip;
+            back_r.y-=dip;
+            neck.y+=down*(.95F-.45F*tug);
+            neck.z-=down*(1.35F-.5F*tug);
+            neck.xRot=Mth.lerp(down,neck.xRot,(50-5*tug)*Mth.DEG_TO_RAD);
+            head.xRot=Mth.lerp(down,head.xRot,(19-4*tug)*Mth.DEG_TO_RAD);
+            head.yRot=Mth.lerp(down,head.yRot,6*Mth.sin(.26F*t)*Mth.DEG_TO_RAD);
+            muzzle.xRot+=chew*6*Mth.DEG_TO_RAD;
+            muzzle.y+=chew*.16F;
+        }
+        private static float ease(float time) {
+            float t=Math.clamp(time,0,1);
+            return t*t*(3-2*t);
         }
         private static float braceDrop(float degrees) {
             float a=degrees*Mth.DEG_TO_RAD;

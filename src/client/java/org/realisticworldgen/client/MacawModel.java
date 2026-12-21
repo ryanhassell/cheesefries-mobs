@@ -54,11 +54,11 @@ public final class MacawModel extends EntityModel<FlockRenderState> {
             float phase=FlockDraw.flapPhase(s.seed,i);
             boolean roost=s.mode==BirdFlock.Mode.ROOST;
             boolean wall=roost&&s.face.getAxis().isHorizontal();
-            boolean waiting=wall&&i>=s.perches.size();
+            boolean waiting=roost&&i>=s.perches.size();
             boolean air=!roost||waiting;
             FlockDraw.place(waiting?BirdFlock.Mode.WHEEL:s.mode,s.seed,i,s.ageInTicks,s.fx,s.fz,s.speed,s.turn,s.patchSide,s.face,out);
             float peek=(float)Math.sin(s.ageInTicks*.115F+phase);
-            if(waiting)out[FlockDraw.Y]+=3;
+            if(waiting)out[FlockDraw.Y]+=wall?3:4;
             else if(wall) {
                 var seat=s.perches.get(i);
                 var face=seat.face();
@@ -68,9 +68,10 @@ public final class MacawModel extends EntityModel<FlockRenderState> {
                 out[FlockDraw.Y]=seat.air().getY()-s.origin.getY()+.66F;
                 out[FlockDraw.YAW]=(float)Math.atan2(-face.getStepX(),-face.getStepZ());
             } else if(roost) {
-                out[FlockDraw.X]=(i%5-2)*.59F;
-                out[FlockDraw.Z]=(i/5-(shown-1)/10F)*.87F;
-                out[FlockDraw.Y]=0;
+                var at=s.perches.get(i).air();
+                out[FlockDraw.X]=at.getX()-s.origin.getX();
+                out[FlockDraw.Z]=at.getZ()-s.origin.getZ();
+                out[FlockDraw.Y]=at.getY()-s.origin.getY();
             }
             FlockDraw.toModel(out);
             group.x=out[FlockDraw.X]*16;
@@ -97,7 +98,30 @@ public final class MacawModel extends EntityModel<FlockRenderState> {
             if(air){left.z+=5;right.z+=5;}
             body.getChild("foot_l").xRot=body.getChild("foot_r").xRot=unit*(air?64:12);
             if(wall&&!waiting) cling(body,s.ageInTicks,phase,peek,s.perches.get(i).laterite());
+            else if(!air)preen(body,s.ageInTicks,phase);
         }
+    }
+
+    /** A short nibble through the folded shoulder feathers, staggered across the crown. */
+    private static void preen(ModelPart body,float time,float phase) {
+        // Centre the bill and long pennant within a single leaf top, with both feet planted.
+        body.z=-3.25F;
+        var foot=body.getChild("foot_l");
+        foot.y=body.getChild("foot_r").y=(-body.y-2.1F+foot.z*Mth.sin(body.xRot))/Mth.cos(body.xRot);
+        float u=(time+phase*32)%200;
+        if(u>=44)return;
+        float bend=Math.clamp(Math.min(u,44-u)/12,0,1);
+        bend=bend*bend*(3-2*bend);
+        float nibble=Mth.cos(.68F*u);
+        int side=phase<Mth.PI?1:-1;
+        var head=body.getChild("head");
+        head.yRot=Mth.lerp(bend,head.yRot,side*(110+4*nibble)*Mth.DEG_TO_RAD);
+        // Tuck the hook before turning past the near edge of the wing.
+        float lift=1-bend;
+        head.xRot=Mth.lerp(1-lift*lift*lift,head.xRot,(64.5F+4*nibble)*Mth.DEG_TO_RAD);
+        head.getChild("bill").xRot+=bend*nibble*.13F;
+        body.getChild(side>0?"wing_l":"wing_r").zRot=side*bend*.21F;
+        body.getChild("tail").xRot+=bend*.07F;
     }
 
     /** A slow bite in soft clay, a pair of quick scrapes at the harder red bank. */

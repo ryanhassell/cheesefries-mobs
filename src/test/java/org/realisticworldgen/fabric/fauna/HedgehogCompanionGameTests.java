@@ -271,6 +271,47 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void petPointsOutBaitUntilRodIsLowered(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var owner=player(helper,at.add(-1,0,0));
+        var hog=add(helper,at);
+        hog.tame(owner);
+        hog.setNoAi(true);
+        hog.setHealth(hog.getMaxHealth()-2);
+        var goal=(Hedgehog.SnuffleGoal)hog.goalOf(Hedgehog.SnuffleGoal.class);
+        helper.assertFalse(goal.canUse(),"staggered search");
+        helper.runAfterDelay(Hedgehog.SCAN_EVERY+1,()->{
+            var worm=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.COMMAND);
+            worm.snapTo(hog.position().add(.35,0,0));
+            hog.setOnGround(true);
+            hog.setDeltaMovement(Vec3.ZERO);
+            helper.assertTrue(level.addFreshEntity(worm)&&goal.canUse()&&goal.prey()==worm,"selected live worm");
+            float health=hog.getHealth();
+            goal.start();
+            for(int i=0;i<Hedgehog.CHEW_NODS*Hedgehog.NOD_TICKS;i++) goal.tick();
+            helper.assertTrue(hog.eating(),"ordinary meal started");
+            owner.setItemInHand(OFF_HAND,new ItemStack(Items.FISHING_ROD));
+            for(int i=1;i<=32;i++) {
+                goal.tick();
+                hog.tickOwn();
+                if(i==10||i==32) helper.assertTrue(hog.snout()>.9F,"points to the worm");
+                if(i==22) helper.assertTrue(hog.snout()<.1F,"looks back at owner");
+            }
+            helper.assertTrue(worm.isPickable()&&!hog.eating()&&hog.getHealth()==health,"bait left alive");
+            owner.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+            goal.tick();
+            helper.assertTrue(goal.prey()==null&&!goal.canContinueToUse()&&worm.isPickable(),"putting away rod cancels");
+            helper.assertTrue(Spots.Claims.of(level).holders(worm.blockPosition(),Hedgehog.CLAIM_PREY,null,
+                    level.getGameTime())==0,"claim released");
+            helper.assertTrue(worm.interact(owner,MAIN_HAND,Vec3.ZERO).consumesAction()
+                    &&owner.getInventory().countItem(SmallFaunaContent.EARTHWORM_ITEM)==1,"one bait pickup");
+            hog.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
     public void aClosingShellStopsTheFirstNod(GameTestHelper helper) {snailMeal(helper,"inspect");}
 
     @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)

@@ -624,6 +624,28 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void companionStopsTargetingAMountWhenItsOwnerTamesIt(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at);
+        for(var type:SPECIES) {
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            bear.snapTo(at);
+            bear.tame(owner);
+            var horse=EntityTypes.HORSE.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            horse.snapTo(at.add(1,0,0));
+            bear.setTarget(horse);
+            helper.assertTrue(bear.getTarget()==horse,"unowned horse is eligible");
+            horse.setOwner(owner);
+            horse.setTamed(true);
+            helper.assertTrue(bear.getTarget()==null&&!bear.canAttack(horse),"owner's horse breaks the chase");
+            bear.setTarget(horse);
+            helper.assertTrue(bear.getTargetUnchecked()==null,"cannot reacquire owner's horse");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void followAndRespectSpeciesCombatRolesUnlessStaying(GameTestHelper helper) {
         var at=floor(helper);
         for(var type:SPECIES) for(boolean cub:new boolean[]{false,true}) {

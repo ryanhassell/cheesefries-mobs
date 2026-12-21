@@ -71,7 +71,7 @@ import java.util.UUID;
  *  what the requirement asks for and what actually happens. */
 public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,BaitBallGoal.Pod,FollowLeaderGoal.Follower {
     /** Everything one can be caught doing. */
-    public enum Work {CRUISE,RISE,BLOW,BALL,PASS,LINE,HARRY,DIVE,KELP_LEFT,KELP_RIGHT,FAMILY_LEFT,FAMILY_RIGHT}
+    public enum Work {CRUISE,RISE,BLOW,BALL,PASS,LINE,HARRY,DIVE,KELP_LEFT,KELP_RIGHT,FAMILY_LEFT,FAMILY_RIGHT,GRAVEL_RUB}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Orca.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Orca.class,EntityDataSerializers.BYTE);
     /** Whether this one is a calf's mother -- a cow with a calf beside her -- which is drawn nowhere but is what the
@@ -135,6 +135,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     private float brushO,brush;
     private final OrcaFamilyRoll family=new OrcaFamilyRoll();
     private float rollO,roll;
+    private final OrcaGravelRub gravel=new OrcaGravelRub();
+    private float rubO,rub;
 
     /** R433. What it knows, wants and fears ({@link Mind}): made on first asking, because the goals that read it are
      *  built inside the Mob constructor, before this class's own fields are. Server-side only in use. */
@@ -307,6 +309,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         return working()==Work.BLOW?OrcaSpyhop.lift(Math.round(phase()*UP),entityData.get(LOOKOUT),isBaby()):0;
     }
     public float familyRoll(float partial) {return Mth.lerp(partial,rollO,roll);}
+    public float gravelRub(float partial) {return Mth.lerp(partial,rubO,rub);}
     public float kelpBrush(float partial) {return Mth.lerp(partial,brushO,brush);}
     public float spyhop(float partial) {return Mth.lerp(partial,spyhopO,spyhop);}
 
@@ -375,6 +378,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             float p=phase();
             rollO=roll;
             roll=OrcaFamilyRoll.ease(roll,work,p,isBaby());
+            rubO=rub;
+            rub=OrcaGravelRub.ease(rub,work,p);
             float rising=work==Work.BLOW?1:work==Work.RISE?.6F:0;
             up+=Math.clamp(rising-up,-.05F,.05F);
             boolean line=work==Work.LINE;
@@ -422,8 +427,25 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             setWork(family.work(),family.phase(now));
             return;
         }
-        // Only a free cruise reaches here. Keep the actual speed and the calf's flank target.
-        setWork(fronds.tick(this),(float)Math.min(1,getDeltaMovement().length()*4));
+        // The existing flank order owns movement throughout a gravel rub.
+        var work=fronds.tick(this);
+        if(work==Work.CRUISE&&gravel.due(tickCount)) {
+            float progress=gravel.step(level(),tickCount,working(),readyToRub(),isBaby(),
+                    position(),yBodyRot,getDeltaMovement());
+            if(progress>=0) {setWork(Work.GRAVEL_RUB,progress);return;}
+        }
+        setWork(work,(float)Math.min(1,getDeltaMovement().length()*4));
+    }
+
+    private boolean readyToRub() {
+        if(!freeSwim()||lookout.active()||family.active()||hurtTime>0||getLastHurtByMob()!=null
+                ||horizontalCollision||verticalCollision||!isUnderWater()||getScale()!=1
+                ||getAirSupply()<getMaxAirSupply()||Math.abs(getXRot())>5
+                ||Math.abs(Mth.wrapDegrees(yBodyRot-yBodyRotO))>1.2F)return false;
+        if(!isBaby())return !cow();
+        return mother!=null&&flankTarget!=null&&teacher()==mother&&mother.getUUID().equals(motherId)
+                &&mother.working()==Work.CRUISE&&mother.calm()
+                &&OrcaGravelRub.beside(position(),mother.position(),mother.yBodyRot,yBodyRot,flankSide());
     }
 
     /** The blow. Smaller and lower than a great whale's, and the pod does it together, which is the thing R333 asks a
@@ -492,6 +514,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         family.finish();
+        gravel.reset();
         releaseFlank();
         motherId=isBaby()?input.read("Mother",UUIDUtil.CODEC).orElse(null):null;
         mother=null;

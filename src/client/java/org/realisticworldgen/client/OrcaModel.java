@@ -151,13 +151,40 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         pecLeft.zRot=DEG*sample(DROP_L,cycle)-.56F*bank-.18F*tuck;
         tipRight.zRot=DEG*sample(TIP_R,cycle)+.08F*turn;
         tipLeft.zRot=DEG*sample(TIP_L,cycle)+.08F*turn;
+        float pressure=0;
         if(s.kelpBrush!=0) brushPast(s.kelpBrush);
         else if(s.familyRoll!=0&&(s.work==Orca.Work.FAMILY_LEFT||s.work==Orca.Work.FAMILY_RIGHT
                 ||s.work==Orca.Work.CRUISE)) showBelly(s);
+        else if(s.gravelRub>0&&(s.work==Orca.Work.GRAVEL_RUB||s.work==Orca.Work.CRUISE)) {
+            pressure=s.gravelRub;
+            rub(pressure,cycle);
+        }
         if(blowing&&s.spyhop!=0) lookAround(s,up,cycle);
         float available=s.floorDistance/(s.scale*s.ageScale);
-        if(available<4) clearance.apply(body,available);
+        // The rounded midsection extends .32 model units beyond its box on
+        // each axis. Include that painted edge when it rocks across the bed.
+        if(available<4) clearance.apply(body,available-pressure/16F);
         CetaceanMotion.scaleCalf(body,s.ageScale);
+    }
+
+    /** Settle the belly onto the gravel and rock gently with the swim stroke.
+     * Draw both paddles back and raise the chin so the jaw stays off the bed. */
+    private void rub(float pressure,float cycle) {
+        float rock=Mth.sin(cycle*Mth.TWO_PI);
+        body.y+=5.2F*pressure;
+        body.xRot=Mth.lerp(pressure,body.xRot,-.012F);
+        body.zRot=Mth.lerp(pressure,body.zRot,.16F*rock);
+        head.xRot=Mth.lerp(pressure,head.xRot,-.11F);
+        mid.xRot*=1-.9F*pressure;
+        mid.zRot-=.04F*rock*pressure;
+        tail.xRot=Mth.lerp(pressure,tail.xRot,.11F+.04F*rock);
+        stock.xRot*=1-.75F*pressure;
+        pecRight.yRot+=.54F*pressure;
+        pecLeft.yRot-=.54F*pressure;
+        pecRight.zRot=Mth.lerp(pressure,pecRight.zRot,.23F);
+        pecLeft.zRot=Mth.lerp(pressure,pecLeft.zRot,-.23F);
+        tipRight.zRot=Mth.lerp(pressure,tipRight.zRot,.06F);
+        tipLeft.zRot=Mth.lerp(pressure,tipLeft.zRot,-.06F);
     }
 
     /** Bank away, exposing the white belly to the other swimmer. Bring the

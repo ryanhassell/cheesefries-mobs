@@ -39,6 +39,37 @@ public class BearBerryGameTests {
     }
 
     @GameTest
+    public void companionsRinseBerryPawsOnlyOnContact(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        var water=at.east().below();
+        level.setBlockAndUpdate(at.below(),Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(water,Blocks.WATER.defaultBlockState());
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at.west()));
+        for(var type:SPECIES) for(boolean blocked:new boolean[]{false,true}) {
+            var bear=type.create(level,EntitySpawnReason.COMMAND);
+            bear.snapTo(Vec3.atBottomCenterOf(at));
+            bear.setOnGround(true);
+            bear.tame(owner);
+            bear.makeStuckInBlock(Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,3),Vec3.ZERO);
+            var rinse=bear.getGoalSelector().getAvailableGoals().stream()
+                    .filter(w->w.getGoal() instanceof BrownBear.RinsePawsGoal).findFirst().orElseThrow();
+            helper.assertTrue(rinse.canUse(),"ripe berry stains by open water");
+            rinse.start();
+            for(int t=1;t<BrownBear.RinsePawsGoal.CONTACT;t++) rinse.tick();
+            helper.assertTrue(bear.hasBerryPaws()&&bear.phase()>0,"still stained during the reach");
+            if(blocked) level.setBlockAndUpdate(water.above(),Blocks.STONE.defaultBlockState());
+            rinse.tick();
+            helper.assertTrue(bear.hasBerryPaws()==blocked,"only an unobstructed dip rinses the paws");
+            helper.assertTrue(level.getBlockState(water).is(Blocks.WATER),"source remains");
+            rinse.stop();
+            level.setBlockAndUpdate(water.above(),Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void bushContactOnlyStainsPawsWhenFruiting(GameTestHelper helper) {
         var level=helper.getLevel();
         var pos=helper.absolutePos(new BlockPos(3,3,3));

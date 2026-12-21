@@ -4,6 +4,7 @@ import org.realisticworldgen.fabric.WildlifeSounds;
 import org.realisticworldgen.fabric.HedgehogShoulder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -128,7 +129,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private int nextCold;
     private boolean cold;
     private long mealAt=Long.MIN_VALUE;
-    private int chewLeft;
+    private int chewLeft,baitTick;
 
     public Hedgehog(EntityType<? extends Hedgehog> type,Level level) {
         super(type,level);
@@ -404,6 +405,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     public final class SnuffleGoal extends Goal {
         private long nextScan;private boolean staggered;private Entity prey;private BlockPos reserved;
         private GardenSnail shell;
+        private Player angler;
         private Spots.Approach approach;private int trip;
         private int scans;
         public SnuffleGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
@@ -440,8 +442,28 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         }
         @Override public boolean canContinueToUse() {
             if(!canForage()) return false;
+            if(angler!=null) return baitTick>0&&baitTick<40&&angler==nearbyAngler()&&canShowWorm(angler);
             if(shell!=null) return shellTick()>0&&shellTick()<SHELL_TICKS&&canInspect(shell);
             return prey!=null&&prey.isAlive()&&trip<FOOD_GIVE_UP;
+        }
+        private Player nearbyAngler() {
+            return isTame()&&getOwner() instanceof Player owner&&owner.isAlive()&&!owner.isSpectator()
+                    &&owner.level()==level()&&distanceToSqr(owner)<=25&&owner.isHolding(Items.FISHING_ROD)?owner:null;
+        }
+        private boolean canShowWorm(Player owner) {
+            return onGround()&&!struck&&hurtTime==0&&ball==0&&!isLeashed()&&!isVehicle()&&!isInLove()
+                    &&!isOnFire()&&!isInLava()&&prey instanceof Earthworm worm&&worm.isPickable()
+                    &&worm.level()==level()&&!worm.isPassenger()&&!worm.isInWater()
+                    &&distanceToSqr(worm)<=CHEW_REACH*CHEW_REACH&&Math.abs(getY()-worm.getY())<=.3
+                    &&hasLineOfSight(worm)&&owner.hasLineOfSight(worm);
+        }
+        /** Nod at the live bait, look back at the owner, then point again. Pickup stays with Earthworm. */
+        private void showWorm() {
+            getNavigation().stop();
+            baitTick++;
+            getLookControl().setLookAt(lookingBack()?angler:prey,60,30);
+            if(baitTick==6&&level() instanceof ServerLevel server)
+                server.sendParticles(ParticleTypes.HAPPY_VILLAGER,prey.getX(),prey.getY()+.16,prey.getZ(),4,.09,.04,.09,0);
         }
         private boolean canInspect(GardenSnail snail) {
             return onGround()&&!struck&&hurtTime==0&&ball==0&&!isLeashed()&&!isVehicle()&&!isOnFire()&&!isInLava()
@@ -472,6 +494,20 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
                     inspect();
                 } else getNavigation().stop();
                 return;
+            }
+            if(angler!=null) {showWorm();return;}
+            // Use the existing hunt and claim. A rod raised during the final chew can still save the worm.
+            if(prey instanceof Earthworm&&(chewLeft>0||distanceToSqr(prey)<=CHEW_REACH*CHEW_REACH)) {
+                var owner=nearbyAngler();
+                if(owner!=null) {
+                    if(!canShowWorm(owner)) {restAfterMiss();stop();return;}
+                    nextScan=level().getGameTime()+MEAL_REST;
+                    angler=owner;
+                    if(chewLeft==0) snuffle();
+                    chewLeft=0;
+                    showWorm();
+                    return;
+                }
             }
             getLookControl().setLookAt(prey,60,30);
             trip++;
@@ -515,6 +551,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             getNavigation().stop();
             releasePrey();
             shell=null;
+            angler=null;baitTick=0;
             entityData.set(SHELL_TICK,(byte)0);
         }
     }
@@ -600,6 +637,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
                     tame(player);
                     level().broadcastEntityEvent(this,(byte)7);
                 } else {
+                    baitTick=0;
                     entityData.set(SHELL_TICK,(byte)0);
                     heal(2F);
                 }
@@ -688,6 +726,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(level().isClientSide()) return;
         tickOwn();
     }
+    private boolean lookingBack() {return baitTick>12&&baitTick<=24;}
     /** The server half of a tick, public so the tests (which have no ServerLevel to run vanilla's {@code aiStep} in) drive it. */
     public void tickOwn() {
         ball=easeBall(ball,ballTarget);
@@ -696,6 +735,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         // The nose: down while it works, dipping through a chew, up in a ball.
         if(chewLeft>0) snoutTarget=chewSnout(chewLeft);
         else if(ball>.05F) snoutTarget=0F;
+        else if(baitTick>0) snoutTarget=lookingBack()?0F:1F;
         else snoutTarget=getDeltaMovement().horizontalDistanceSqr()>1e-5?1F:.35F;
         snoutEased+=Math.clamp(snoutTarget-snoutEased,-.15F,.15F);
         sync(SNOUT,snoutEased);

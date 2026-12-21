@@ -1,6 +1,9 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -9,15 +12,69 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.tags.BlockTags;
 import org.realisticworldgen.fabric.CliffGrazer;
 import org.realisticworldgen.fabric.bird.BirdSeason;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** Desert bighorn sheep forage below the alpine crags. Salt changes visits, never spawn eligibility. */
-public final class Bighorn extends CliffGrazer {
+public final class Bighorn extends CliffGrazer implements MobBehaviour.Busy {
+    private static final EntityDataAccessor<Long> CROP_START=SynchedEntityData.defineId(Bighorn.class,EntityDataSerializers.LONG);
+    public static final int CROP_TICKS=56;
+    private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
+    private BlockPos feedingAt,tuft;
+    private boolean tried;
+
     public Bighorn(EntityType<? extends Bighorn> type,Level level) {super(type,level);}
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(CROP_START,-1L);
+    }
+    @Override public MobBehaviour.Doing doing() {return doing;}
+    // NeedGoals.Forage and Drink both signal BROWSE on arrival, after setting their look target.
+    @Override public void setDoing(MobBehaviour.Doing activity) {
+        doing=activity;
+        if(activity==MobBehaviour.Doing.BROWSE) {
+            feedingAt=BlockPos.containing(getLookControl().getWantedPosition());
+        } else {
+            feedingAt=null;
+            tried=false;
+            stopCrop();
+        }
+    }
+    @Override public void setDoingPhase(float phase) {} // The needs goals send no phase.
+    public float cropTicks(float partial) {
+        long start=entityData.get(CROP_START);
+        if(start<0)return -1;
+        float elapsed=level().getGameTime()-start+partial;
+        return elapsed>=CROP_TICKS?-1:Math.max(0,elapsed);
+    }
+    @Override public void aiStep() {
+        super.aiStep();
+        if(!level().isClientSide())checkCrop();
+    }
+    void checkCrop() {
+        var target=feedingAt;
+        feedingAt=null; // No fresh arrival this tick means the animal has moved off the food.
+        if(tuft!=null) {
+            if(!tuft.equals(target)||cropTicks(0)<0||!BighornGraze.canReach(this,tuft))stopCrop();
+        } else if(!tried&&target!=null&&BighornGraze.canReach(this,target)) {
+            tuft=target;
+            tried=true;
+            entityData.set(CROP_START,level().getGameTime());
+        }
+    }
+    private void stopCrop() {
+        tuft=null;
+        entityData.set(CROP_START,-1L);
+    }
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        setDoing(MobBehaviour.Doing.IDLE);
+    }
     @Override protected boolean visitsInBands() {return true;}
     @Override public float getVoicePitch() {return super.getVoicePitch()*(isBaby()?1.22F:.87F);}
     @Override protected float getSoundVolume() {return .48F;}

@@ -1,12 +1,15 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -21,9 +24,9 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
@@ -1045,6 +1048,77 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         entityData.set(RESIDUE,(byte)((stickyTicks>0?HONEY_FACE:0)|(honeyPawsTicks>0?HONEY_PAWS:0)
                 |(berryFaceTicks>0?BERRY_FACE:0)|(berryPawsTicks>0?BERRY_PAWS:0)));
     }
+    /** A stationary companion can rinse its paws from the bank. Immersion still washes the whole coat. */
+    final class RinsePawsGoal extends Goal {
+        static final int TURN=10,CONTACT=TURN+6;
+        private BlockPos water;
+        private LivingEntity keeper;
+        private int time,nextLook;
+
+        RinsePawsGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        private boolean settled() {
+            return isTame()&&isAlive()&&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isLeashed()
+                    &&hurtTime==0&&!isTreeClimbing()&&!isEatingComb()&&!isInLove()&&!asleep()&&!needsLanding
+                    &&freeToFollow()&&distanceToSqr(getOwner())<25&&getTarget()==null
+                    &&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<.04*.04;
+        }
+
+        private boolean onBank() {
+            var feet=blockPosition();
+            return level().hasChunkAt(feet)&&level().getBlockState(feet).isAir()
+                    &&level().getBlockState(feet.below()).isFaceSturdy(level(),feet.below(),Direction.UP);
+        }
+        private boolean openWater(BlockPos pos) {
+            if(!level().hasChunkAt(pos)||Math.abs(getY()-pos.getY()-1)>.15
+                    ||pos.above().distToCenterSqr(position())>2.5) return false;
+            var state=level().getBlockState(pos);
+            return state.is(Blocks.WATER)&&state.getFluidState().isSource()&&level().getBlockState(pos.above()).isAir();
+        }
+
+        @Override public boolean canUse() {
+            if(tickCount<nextLook||!(hasHoneyPaws()||hasBerryPaws())) return false;
+            nextLook=tickCount+20;
+            if(!settled()||!onBank()) return false;
+            for(var side:Direction.Plane.HORIZONTAL) {
+                var edge=blockPosition().below().relative(side);
+                if(openWater(edge)) {water=edge;keeper=getOwner();return true;}
+            }
+            return false;
+        }
+        @Override public void start() {time=0;}
+        @Override public boolean canContinueToUse() {
+            return water!=null&&time<TURN+FishTheShallowsGoal.SWIPE_TICKS&&keeper==getOwner()&&settled()
+                    &&(time>=CONTACT||hasHoneyPaws()||hasBerryPaws())&&onBank()&&openWater(water);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            double x=water.getX()+.5,z=water.getZ()+.5;
+            float aim=(float)Math.toDegrees(Math.atan2(z-getZ(),x-getX()))-90;
+            float yaw=Mth.approachDegrees(getYRot(),aim,20);
+            setYRot(yaw);
+            yBodyRot=yHeadRot=yaw;
+            getLookControl().setLookAt(x,water.getY()+.9,z);
+            // Reuse the bank pose and paw stroke without starting a hunt or reserving a fish.
+            int stroke=++time-TURN;
+            setDoing(stroke<=0?MobBehaviour.Doing.FISH:MobBehaviour.Doing.SWIPE);
+            setDoingPhase(Math.max(0,stroke)/(float)FishTheShallowsGoal.SWIPE_TICKS);
+            if(time==CONTACT) {
+                honeyPawsTicks=berryPawsTicks=0;
+                syncResidue();
+                level().playSound(null,water,SoundEvents.PLAYER_SPLASH,SoundSource.NEUTRAL,.35F,1.1F);
+            }
+        }
+        @Override public void stop() {
+            if(water==null) return;
+            water=null;keeper=null;
+            nextLook=tickCount+100;
+            setDoing(MobBehaviour.Doing.IDLE);
+            setDoingPhase(0);
+        }
+    }
+
     @Override public void makeStuckInBlock(BlockState state,Vec3 motion) {
         if(!state.is(Blocks.SWEET_BERRY_BUSH)) {super.makeStuckInBlock(state,motion);return;}
         if(level() instanceof ServerLevel&&!onShoulder()&&StripBerriesGoal.ripe(state)) {
@@ -1210,6 +1284,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             }
             @Override public void stop() {following=null;super.stop();}
         });
+        goalSelector.addGoal(5,new RinsePawsGoal());
         registerTreeGoals(true);
         goalSelector.addGoal(6,new LookAtPlayerGoal(this,Player.class,8) {
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
@@ -1257,7 +1332,11 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                     ||!(getOwner() instanceof Player owner)||(combatOwner!=null&&combatOwner!=owner)
                     ||owner.isAlliedTo(target)) return false;
             if(target instanceof Player other&&!owner.canHarmPlayer(other)) return false;
-            if(target instanceof TamableAnimal pet&&pet.isOwnedBy(owner)) return false;
+            // Equines have an owner but do not inherit the owner's team like TamableAnimal pets.
+            if(target instanceof OwnableEntity pet) {
+                var keeper=pet.getOwnerReference();
+                if(keeper!=null&&(keeper.matches(owner)||owner.isAlliedTo(pet.getOwner()))) return false;
+            }
         }
         return super.canAttack(target);
     }

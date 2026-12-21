@@ -44,6 +44,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 | Where to look | What to watch for |
 | --- | --- |
+| At the water’s edge | Bring a tamed bear with honey or berry stains on its paws to a level bank beside still water. Stay nearby and let it stand. It can dip a paw to wash off the stains. Its muzzle stays sticky until it wades in or the stains wear off. |
 | Near a kangaroo family | When startled, a mother can carry her joey in her pouch while she flees. |
 | In shallow water at dawn | Bonded seahorses approach each other, brighten and circle for ten seconds. Frightening either partner ends the dance. |
 | Near ferns and grass | Watch a tapir turn toward a plant and curl its upper lip as it browses. |
@@ -65,6 +66,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | In a shallow vanilla river | A hungry heron can wade toward a pair of wild salmon when at least one is swimming. |
 | Just after a maleo hatches | The chick crouches, scratches, rises and shakes its wings. Danger interrupts it. |
 | In deep water at dusk | Marine hatchetfish rise together and descend toward dawn. |
+| Near a bighorn herd | Watch rams, ewes and lambs tug at tufts of grass. |
+| Swimming above a gravel shelf | An orca can tuck its paddles and rub its belly along the gravel. |
 | During a rain shower | A pebble toad pulses its throat three times during its call. On planet terrain it also calls when low fog surrounds it. |
 | Above open water | A flying fish rises, spreads its fins and skims the water. Look for a small splash when the tail kicks. |
 | Beside exposed salt | Calm adult saiga can pause on a migration to lick halite or a shallow pile of dry salt. The salt stays in place. |

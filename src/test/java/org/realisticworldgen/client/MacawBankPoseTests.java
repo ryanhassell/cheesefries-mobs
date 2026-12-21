@@ -65,6 +65,7 @@ class MacawBankPoseTests {
         assertTrue(bird.getChild("wing_l").zRot>1);
         assertTrue(bird.getChild("foot_l").z>0);
         state.face=Direction.UP;
+        state.perches=List.of(new MacawSites.Landing(BlockPos.ZERO,Direction.UP));
         model.setupAnim(state);
         assertEquals(0,bird.getChild("wing_l").zRot);
         assertEquals(-4.2F,bird.y,.0001F);

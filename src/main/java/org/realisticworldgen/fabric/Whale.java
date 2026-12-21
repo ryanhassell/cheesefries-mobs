@@ -23,6 +23,9 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.BlowGoal;
@@ -229,6 +232,13 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
             if(--breachFor==0) setWork(Work.CRUISE,0);
             return;
         }
+        // Stop the roll on the first alarm tick. Its release pose must not keep
+        // touching the water or resume when the animal is clear again.
+        if(rollFor>0&&!readyToRoll()) {
+            rollFor=0;
+            setWork(Work.CRUISE,0);
+            return;
+        }
         if(rollFor>0) {
             setWork(Work.ROLL,1-rollFor/(float)ROLL_TICKS);
             if(--rollFor==0) setWork(Work.CRUISE,0);
@@ -242,8 +252,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
                 case RISING->Work.RISE;case BLOWING->Work.BLOW;default->Work.SOUND;},breath.progress());
             return;
         }
-        // A BREACH IS ONLY POSSIBLE NEAR THE SURFACE, which is the only condition on either of these: R319 asks for
-        // them to happen "now and then" and not for a reason, so they have a clock and nothing else.
+        // A clear patch of surface can bring the next roll forward, never add a second one.
         if(!isInWater()||isNoAi()) {setWork(Work.CRUISE,0);return;}
         if(--breachIn<=0) {
             breachIn=BREACH_EVERY+random.nextInt(BREACH_EVERY);
@@ -255,13 +264,61 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
                 return;
             }
         }
-        if(--rollIn<=0) {
+        if(--rollIn<=0||earlySurfaceRoll()) {
             rollIn=ROLL_EVERY+random.nextInt(ROLL_EVERY);
-            rollFor=ROLL_TICKS;
-            return;
+            if(readyToRoll()) {
+                rollFor=ROLL_TICKS;
+                return;
+            }
         }
         if(bubbles>=0) setWork(Work.BUBBLES,bubbles);
         else setWork(Work.CRUISE,(float)Math.min(1,getDeltaMovement().length()*5));
+    }
+
+    private boolean earlySurfaceRoll() {
+        return surfaceWindow(rollIn)&&!isBaby()&&getScale()==1&&working()==Work.CRUISE
+                &&readyToRoll()&&surfaceLane(level(),position(),getDeltaMovement(),yBodyRot);
+    }
+
+    // Seven chances at most per normal interval. An invited roll starts at
+    // 32..55 ticks, so a neighbour's reply always keeps its own timing.
+    static boolean surfaceWindow(int remaining) {
+        return remaining>=60&&remaining<=180&&remaining%20==0;
+    }
+
+    static boolean surfaceLane(LevelReader sea,Vec3 feet,Vec3 drift,float yaw) {
+        var forward=Vec3.directionFromRotation(0,yaw);
+        double speed=drift.dot(forward);
+        if(speed<.035||speed>.16||Math.abs(drift.y)>.012
+                ||Math.abs(drift.x*forward.z-drift.z*forward.x)>.035)return false;
+        // The raised paddle trails a little behind the shoulder and reaches
+        // three to four blocks out. Sample its path without directing the swim.
+        var side=new Vec3(-forward.z,0,forward.x);
+        var here=BlockPos.containing(feet.add(0,3.6,0));
+        var peak=BlockPos.containing(feet.add(drift.scale(50)).add(side.scale(3.2)).subtract(forward)).atY(here.getY());
+        var end=BlockPos.containing(feet.add(drift.scale(80)).add(side.scale(3.8)).subtract(forward)).atY(here.getY());
+        if(!sea.hasChunkAt(here)||!sea.hasChunkAt(peak)||!sea.hasChunkAt(end))return false;
+        return openPaddle(sea,here)&&openPaddle(sea,peak)&&openPaddle(sea,end);
+    }
+
+    private static boolean openPaddle(LevelReader sea,BlockPos cap) {
+        for(int i=0;i<4;i++) {
+            var state=sea.getBlockState(cap.below(i));
+            if(!state.is(Blocks.WATER)||!state.getFluidState().isSource())return false;
+        }
+        for(int i=1;i<=3;i++)if(!sea.getBlockState(cap.above(i)).isAir())return false;
+        return sea.canSeeSky(cap.above());
+    }
+
+    private boolean readyToRoll() {
+        return rollAllowed(isAlive()&&isInWater()&&!isNoAi()&&!isPassenger()&&!isVehicle(),
+                hurtTime,getLastHurtByMob()!=null||getTarget()!=null||mind().threat()!=null,mind().fear(),
+                breath.canUse(),lunge.phase());
+    }
+
+    static boolean rollAllowed(boolean free,int hurt,boolean danger,float fear,boolean due,
+                               org.realisticworldgen.fabric.mob.LungeGoal.Phase feeding) {
+        return free&&hurt==0&&!danger&&fear<.3F&&!due&&feeding==org.realisticworldgen.fabric.mob.LungeGoal.Phase.NONE;
     }
 
     /** A pocket under ice reads as a surface to a fluid-only test. Require open

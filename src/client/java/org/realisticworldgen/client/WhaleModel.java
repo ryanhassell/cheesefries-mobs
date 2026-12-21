@@ -24,6 +24,7 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
     public static final float SWIM_Y=-3F;
     private static final float CRUISE_Y=SWIM_Y-18;
     public static final int PECTORAL=66;
+    static final float PEAK_BANK=.45F;
     public static final float BEND=.70F,BANK=.35F,PITCH=.35F,ROLL=.85F;
     public static final float BOX=3.4F,SEA=(float)((BOX+Whale.SURFACED)*16);
     public static final float SURFACE_LIFT=12;
@@ -114,6 +115,16 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         stack.popPose();
     }
 
+    /** Last painted unit of the long paddle that lifts during the roll. */
+    void rollingTip(PoseStack stack,Vector3f out) {
+        stack.pushPose();
+        body.translateAndRotate(stack);
+        pecRight.translateAndRotate(stack);
+        wristRight.translateAndRotate(stack);
+        stack.last().pose().transformPosition(-10/16F,0,0,out);
+        stack.popPose();
+    }
+
     /** Just clear of the crown of the posed head, 3.6 blocks forward at rest. */
     void vent(PoseStack stack,Vector3f out) {
         stack.pushPose();
@@ -146,7 +157,7 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         float twist=weight>0?weight*pulse(arc,.10F,.44F,.95F):0;
         float bankPhase=s.work==Whale.Work.ROLL?p:s.release.phase();
         float bank=s.work==Whale.Work.ROLL?roll:s.release.amount(Whale.Work.ROLL);
-        float side=bank>0?bank*MobAnimations.stroke(bankPhase,.45F):0;
+        float side=bank>0?bank*MobAnimations.stroke(bankPhase,PEAK_BANK):0;
         float steer=Math.clamp(s.pitch,-PITCH,PITCH)*(1-Math.max(Math.max(up,lunge),Math.max(dive,bow)));
 
         // The server supplies phase in radians and effort independently. A

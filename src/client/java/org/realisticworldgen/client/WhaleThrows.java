@@ -35,15 +35,15 @@ import java.util.List;
  *      their trailing edge -- R378's "a whale's fluke drags a curtain of water as it sounds" -- for as long as the tail
  *      is actually above the water, which is measured, not assumed; and when it has gone under, the flat slick a tail
  *      leaves, a fluke print, spreads where it went.</li>
- *  </ul>
- *  A ROLL throws nothing: it is slow, and the flipper coming out is the model's to show. */
+ *  <li>A slow roll leaves a small ring only where the lifted paddle cuts back into open water.</li>
+ *  </ul> */
 final class WhaleThrows extends AnimalThrows {
     /** Half the span of the flukes on an adult. */
     static final double FLUKE_SPAN=2.4;
     /** How deep an animal can be and still be breathing at the surface: its back within this of the water's top. */
     static final double AT_SURFACE=1.0,NEAR_SURFACE=2.5;
 
-    private static final byte SPOUT=0,LEAVE=1,CRASH=2;
+    private static final byte SPOUT=0,LEAVE=1,CRASH=2,PADDLE=5;
     private record Throw(byte kind,double x,double z,double fx,double fz,double surface,double high,double rate) {}
     static final byte NONE=-1,CURTAIN=3,PRINT=4;
     static final class Watch {
@@ -51,6 +51,7 @@ final class WhaleThrows extends AnimalThrows {
         boolean out;
         int fluke=-1;
         Plume release;
+        WhaleFinWake wake;
 
         byte drain(boolean wet,double clearance,float size) {
             if(fluke<0) return NONE;
@@ -195,13 +196,25 @@ final class WhaleThrows extends AnimalThrows {
             boolean net=work==(byte)Whale.Work.BUBBLES.ordinal()&&s.distanceSqr(whale.getX(),whale.getY(),whale.getZ())<56*56;
             if(!net) was.release=null;
             boolean start=net&&was.release==null&&whale.phase()<=.15F;
-            if(was.fluke>=0||start||blowing) {
+            boolean roll=action==Whale.Work.ROLL&&WhaleFinWake.tracking(action,
+                    whale.isAlive()&&whale.isInWater()&&!whale.isNoAi(),whale.hurtTime,
+                    s.distanceSqr(whale.getX(),whale.getY(),whale.getZ()));
+            if(!roll)was.wake=null;
+            else if(was.wake==null||!was.wake.owner.equals(whale.getUUID()))was.wake=new WhaleFinWake(whale.getUUID());
+            boolean paddle=roll&&!was.wake.done();
+            if(was.fluke>=0||start||blowing||paddle) {
                 if(sounding==null) sounding=new WhaleModel(WhaleModel.createBodyLayer().bakeRoot());
                 WhaleRenderer.copyMotion(whale,motion,1);
                 motion.scale=whale.getScale();
                 motion.ageScale=whale.getAgeScale();
                 motion.boundingBoxHeight=whale.getBbHeight();
                 sounding.setupAnim(motion);
+            }
+            if(paddle) {
+                sounding.rollingTip(stack,right);
+                var tip=ventPosition(whale.position(),fx,fz,motion.scale,right);
+                var cut=was.wake.step(s.level,s::waterSurface,tip,size,whale.tickCount,motion.phase);
+                if(cut!=null) add(new Throw(PADDLE,cut.x,cut.z,fx,fz,cut.y,size,4));
             }
             if(blowing||start) {
                 sounding.vent(stack,left);
@@ -280,6 +293,14 @@ final class WhaleThrows extends AnimalThrows {
                                     outX*(.10+random.nextDouble()*.14),.40+random.nextDouble()*.30,outZ*(.10+random.nextDouble()*.14));
                         }
                     }
+                }
+                case PADDLE->{
+                    double x=thrown.x(),y=thrown.surface(),z=thrown.z();
+                    if(count<1||!Air.inSight(s,x,y,z))break;
+                    Air.draw(s,AtmosphereContent.RIPPLE,x,y+.01,z,0,.85*thrown.high(),0);
+                    for(int i=1;i<Math.min(4,count);i++)
+                        Air.draw(s,ParticleTypes.SPLASH,x,y+.02,z,
+                                (random.nextDouble()-.5)*.08,.04+.06*random.nextDouble(),(random.nextDouble()-.5)*.08);
                 }
                 case CURTAIN->{
                     // Water pouring off the trailing edge of the flukes, the width of both lobes, falling back.
