@@ -15,6 +15,8 @@ public final class HedgehogRenderState extends LivingEntityRenderState {
     public float snout;
     /** Elapsed ticks of the recoil after a garden snail shuts, zero at rest. */
     public float shellTime;
+    /** Elapsed ticks since a footfall close to the raised quills. */
+    public float bristleTime;
     /** A number of its own, 0 to 1 (from the UUID), that puts its nose sweep and its step out of step with the next. */
     public float individual;
 }

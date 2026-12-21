@@ -43,6 +43,40 @@ class HedgehogContactTests {
         assertEquals(1,state.peek);
     }
 
+    @Test void warningLiftsTheQuillsWhileTheRimStaysPlanted() {
+        var model=new HedgehogModel(HedgehogModel.createBodyLayer().bakeRoot());
+        var s=new HedgehogRenderState();
+        for(float ball:new float[]{Hedgehog.PEEK,.83F,1F})for(int phase=0;phase<8;phase++) {
+            HedgehogRenderer.fill(s,ball,0,phase/8F);
+            s.ageInTicks=phase*11;
+            float start=0;
+            for(int frame=0;frame<=2*Hedgehog.BRISTLE_TICKS;frame++) {
+                s.bristleTime=frame*.5F;
+                model.setupAnim(s);
+                float[] bounds={0,100,100,100};
+                var p=new Vector3f();
+                model.root().visit(new PoseStack(),(pose,path,index,cube)->{
+                    for(var face:cube.polygons) for(var v:face.vertices()) {
+                        pose.pose().transformPosition(v.worldX(),v.worldY(),v.worldZ(),p).mul(16);
+                        bounds[0]=Math.max(bounds[0],p.y);
+                        if(path.endsWith("/spine")) bounds[1]=Math.min(bounds[1],p.y);
+                        if(path.endsWith("/snout")) bounds[2]=Math.min(bounds[2],p.z);
+                        if(path.endsWith("/hood")) bounds[3]=Math.min(bounds[3],p.z);
+                    }
+                });
+                assertEquals(24,bounds[0],.001F);
+                if(ball==1) assertTrue(bounds[2]>bounds[3]+.3F,"nose stays tucked");
+                if(frame==0) start=bounds[1];
+                if(frame==4) assertTrue(start-bounds[1]>.42F,"visible lift");
+                if(frame==2*Hedgehog.BRISTLE_TICKS) assertEquals(start,bounds[1],.001F);
+            }
+        }
+        s.bristleTime=2;
+        s.onShoulder=true;
+        HedgehogRenderer.fill(s,1,0,.5F);
+        assertEquals(0,s.bristleTime);
+    }
+
     @Test void noseContinuesOutwardAsThePeekEnds() {
         var model=new HedgehogModel(HedgehogModel.createBodyLayer().bakeRoot());
         var s=new HedgehogRenderState();

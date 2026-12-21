@@ -58,6 +58,10 @@ public class SwiftletFlock extends BirdFlock {
 
     private SwiftletPlan.Kind kind=SwiftletPlan.Kind.DAY;
     private boolean planned;
+    private int nextPlan;
+    private static final int PLAN_RETRY=100;
+    // Allow a full sky approach, the offset mouth and room to wheel. Never trace a route across a teleport.
+    private static final int MAX_RETURN=3*SwiftletPlan.OUT_FAR;
     private BlockPos roost;
     private SwiftletPlan.Way way;
     private int nextClick,nextTwitter,nextDuty,turn;
@@ -90,12 +94,18 @@ public class SwiftletFlock extends BirdFlock {
         return new SwiftletPlan.World() {
             private final BlockPos.MutableBlockPos m=new BlockPos.MutableBlockPos();
             @Override public boolean air(int x,int y,int z) {
-                var s=level.getBlockState(m.set(x,y,z));
+                if(!level.hasChunkAt(m.set(x,y,z))) return false;
+                var s=level.getBlockState(m);
                 return s.getCollisionShape(level,m).isEmpty()&&s.getFluidState().isEmpty();
             }
-            @Override public boolean stone(int x,int y,int z) {return org.realisticworldgen.fabric.mob.MobSpawns.wallStone(level.getBlockState(m.set(x,y,z)));}
-            @Override public boolean sky(int x,int y,int z) {return level.canSeeSky(m.set(x,y,z));}
-            @Override public int surface(int x,int z) {return Heights.free(level,Heightmap.Types.MOTION_BLOCKING,x,z);}
+            @Override public boolean stone(int x,int y,int z) {
+                return level.hasChunkAt(m.set(x,y,z))&&org.realisticworldgen.fabric.mob.MobSpawns.wallStone(level.getBlockState(m));
+            }
+            @Override public boolean sky(int x,int y,int z) {return level.hasChunkAt(m.set(x,y,z))&&level.canSeeSky(m);}
+            @Override public int surface(int x,int z) {
+                // Rim and cruise take the maximum over the known columns.
+                return level.hasChunkAt(m.set(x,0,z))?Heights.free(level,Heightmap.Types.MOTION_BLOCKING,x,z):level.getMinY();
+            }
         };
     }
 
@@ -121,14 +131,17 @@ public class SwiftletFlock extends BirdFlock {
 
     /** Takes the first step after birth: find the roost and go there. Public so a test starts a flock without a server. */
     public void plan() {
-        if(planned) return;
+        if(planned||tickCount<nextPlan) return;
+        if(roost!=null) {
+            // The flock may have loaded before its cave or the opening may be temporarily blocked.
+            way=canReachRoost()?SwiftletPlan.way(world(),roost,random):null;
+            planned=way!=null;
+            if(!planned) nextPlan=tickCount+PLAN_RETRY;
+            return;
+        }
         planned=true;
         var w=world();
         long clock=clock();
-        if(roost!=null) { // loaded from a save: the roost is kept, the way is read again
-            way=SwiftletPlan.way(w,roost,random);
-            return;
-        }
         var chosen=SwiftletPlan.pickRoost(w,blockPosition(),random,cell->roostClaims().free(cell,ROOST_CLAIM,getUUID(),1,gameTime()));
         if(chosen==null) {
             // Nowhere to roost: put down by an egg or a command it just wheels; a stocked one goes.
@@ -143,6 +156,18 @@ public class SwiftletFlock extends BirdFlock {
             stream(SwiftletPlan.arrival(w,way,from,SwiftletPlan.rollWheel(random)),End.ROOST);
         } else roost(roost,Direction.UP);
     }
+    private boolean canReachRoost() {
+        return Math.hypot(getX()-roost.getX()-.5,getZ()-roost.getZ()-.5)<=MAX_RETURN&&level().hasChunkAt(roost);
+    }
+    /** A route can go stale between planning and the next landing, alarm or nest visit. */
+    private boolean validatePlan() {
+        if(!planned) return false;
+        if(roost==null||canReachRoost()) return true;
+        way=null;
+        planned=false;
+        nextPlan=tickCount+PLAN_RETRY;
+        return false;
+    }
     private void stream(List<Vec3> route,End end) {
         beginStream(new Stream(route,end,roost,Direction.UP));
     }
@@ -153,7 +178,7 @@ public class SwiftletFlock extends BirdFlock {
         if(!planned) plan();
         super.serverStep();
         if(tickCount%20==Math.floorMod(getUUID().hashCode(),20)) upkeep();
-        if(tickCount>=nextDuty&&mode()==Mode.ROOST) {
+        if(tickCount>=nextDuty&&mode()==Mode.ROOST&&validatePlan()) {
             nextDuty=tickCount+SwiftletCups.EVERY;
             duty();
         }
@@ -162,13 +187,14 @@ public class SwiftletFlock extends BirdFlock {
     /** Dawn: a night flock goes out; a flock in the sky past its time is sent the same way. */
     private void upkeep() {
         if(roost==null||way==null) return;
-        if(mode()==Mode.ROOST&&SwiftletPlan.leaves(kind,clock())) leave();
+        if(mode()==Mode.ROOST&&SwiftletPlan.leaves(kind,clock())&&validatePlan()) leave();
     }
     private void leave() {
         stream(SwiftletPlan.departure(world(),way,random.nextDouble()*Math.PI*2),End.DISCARD);
     }
     /** After a wheel: home to the roost, or out when it is past its time. A flock with no roost wheels on. */
     @Override protected void onWheelEnd() {
+        if(!validatePlan()) return;
         if(roost==null||way==null) {
             if(stocked()) discard();
             return;
@@ -182,7 +208,7 @@ public class SwiftletFlock extends BirdFlock {
     }
     /** In the cave a hit or a flush startles the flock round its roost; in the open it wheels as any flock does. */
     @Override public void startWheel(double fromX,double fromZ) {
-        if(roost!=null&&way!=null&&mode()!=Mode.WHEEL&&!inOpen()) {
+        if(roost!=null&&way!=null&&mode()!=Mode.WHEEL&&validatePlan()&&!inOpen()) {
             stream(SwiftletPlan.startle(world(),roost,100+random.nextInt(101)),End.ROOST);
             return;
         }
@@ -289,6 +315,8 @@ public class SwiftletFlock extends BirdFlock {
         super.readAdditionalSaveData(input);
         try {kind=SwiftletPlan.Kind.valueOf(input.getStringOr("Kind","DAY"));} catch(IllegalArgumentException e) {kind=SwiftletPlan.Kind.DAY;}
         planned=false;
+        way=null;
+        nextPlan=0;
         var r=parse(input.getStringOr("Roost",""));
         roost=r;
         cups.clear();

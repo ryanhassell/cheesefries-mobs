@@ -23,7 +23,10 @@ import org.realisticworldgen.fabric.season.Seasons;
 import org.realisticworldgen.planet.Year;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /** MORE FAUNA MF-B19 (design/more-fauna/freshwater_mussel.md 5 to 7, 9). THE FRESHWATER MUSSEL: a {@link Crawler} (the cheap
  *  non-living shelled body of the snails: no AI, no goals, no health, no gravity, never saved, tracked to 32 blocks, updated every
@@ -31,9 +34,9 @@ import java.util.List;
  *  six small pieces of one tick, each with a number:
  *  <ul>
  *  <li>CLAMP. Every {@link #SCAN_EVERY} ticks (the phase from its UUID, so a bed ripples) it reads one box of radius
- *      {@link #SCAN_RADIUS}: a survival or adventure player (not creative, not spectator), a boat, or any entity whose type
+ *      {@link #SCAN_RADIUS}: a new or moving survival or adventure player, a boat, or any entity whose type
  *      {@code FoodWeb} lists as a hunter of it ({@link #threatens}) pulls it into the shell for {@link Crawler#WITHDRAW_MIN} to
- *      {@link Crawler#WITHDRAW_MAX} ticks after the LAST sighting. A minnow, a creative player and another mussel do not.</li>
+ *      {@link Crawler#WITHDRAW_MAX} ticks after the last disturbance. A minnow, a creative player and another mussel do not.</li>
  *  <li>SINK. Shut, it sits one unit deeper ({@link #buryTarget}); in the local winter, one deeper again, and its gape opens half as
  *      often ({@link #gapeRate}). The eased {@link #bury} is the renderer's.</li>
  *  <li>PLOUGH. One bout every {@link #PLOUGH_GAP_MIN} to {@link #PLOUGH_GAP_MAX} ticks, {@link #PLOUGH_MIN} to
@@ -106,13 +109,37 @@ public class FreshwaterMussel extends Crawler {
         data.define(PLOUGHING,false);
     }
 
+    /** MF-B19. When a wader stands still the valves reopen. Compare feet with the last disturbance, so small
+     *  steps accumulate but position jitter does not keep the bed shut. Forget absent players after one scan. */
+    static final class Waders {
+        private static final double STEP=1.0/16;
+        private Map<UUID,Vec3> previous=Map.of();
+        private Map<UUID,Vec3> seen;
+
+        boolean disturbs(UUID id,Vec3 feet,boolean harmless) {
+            if(harmless) return false;
+            if(seen==null) seen=HashMap.newHashMap(1);
+            Vec3 anchor=previous.get(id);
+            boolean moved=anchor==null||anchor.distanceToSqr(feet)>=STEP*STEP;
+            seen.put(id,moved?feet:anchor);
+            return moved;
+        }
+
+        void finishScan() {
+            previous=seen==null?Map.of():seen;
+            seen=null;
+        }
+    }
+
+    private final Waders waders=new Waders();
+
     // ---------------------------------------------------------------- the pure rules (a test calls these)
 
     /** What the scan found in the box: a player, a boat or another entity, with the type id and whether a player is harmless
-     *  (creative or spectator). */
+     *  (creative, spectator or standing still). */
     public record Threat(boolean player,boolean harmless,boolean boat,String typeId) {}
 
-    /** Whether one thing in the box shuts it: a player who is not creative or spectator, a boat, or a hunter {@code FoodWeb}
+    /** Whether one thing in the box shuts it: a wader who disturbed the bed, a boat, or a hunter {@code FoodWeb}
      *  lists for it. A minnow, a creative player and a spectator do not. */
     public static boolean threatens(Threat t) {
         if(t.player()) return !t.harmless();
@@ -214,10 +241,14 @@ public class FreshwaterMussel extends Crawler {
         var level=level();
         var box=new AABB(getX()-SCAN_RADIUS,getY()-SCAN_RADIUS,getZ()-SCAN_RADIUS,getX()+SCAN_RADIUS,getY()+SCAN_RADIUS,getZ()+SCAN_RADIUS);
         for(Entity e:level.getEntities(this,box,x->x!=this&&!(x instanceof FreshwaterMussel))) {
-            if(e instanceof Player p) out.add(new Threat(true,p.isCreative()||p.isSpectator(),false,"minecraft:player"));
+            if(e instanceof Player p) {
+                if(waders.disturbs(p.getUUID(),p.position(),p.isCreative()||p.isSpectator()))
+                    out.add(new Threat(true,false,false,"minecraft:player"));
+            }
             else if(e instanceof AbstractBoat) out.add(new Threat(false,false,true,FoodWeb.id(e)));
             else if(FoodWeb.eats(FoodWeb.id(e),FoodWeb.MUSSEL)) out.add(new Threat(false,false,false,FoodWeb.id(e)));
         }
+        waders.finishScan();
         return out;
     }
     /** The other mussels within a block of this one that have already found their place (their positions), for the spread: a body

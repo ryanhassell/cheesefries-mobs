@@ -66,7 +66,7 @@ public final class GrassMouse extends PathfinderMob {
         }
     }
     boolean exposed() {
-        return isAlive()&&!isLeashed()&&!hasCustomName()&&!isPassenger()&&!isInWater()&&!isPersistenceRequired();
+        return isAlive()&&!mayBeLeashed()&&!hasCustomName()&&!isPassenger()&&!isInWater()&&!isPersistenceRequired();
     }
     void flush(Vec3 from) {
         if(!exposed()||!onGround()||isNoAi())return;

@@ -160,6 +160,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     private static final int HONEY_FACE=1,HONEY_PAWS=2,BERRY_FACE=4,BERRY_PAWS=8;
     static final int HONEY_TICKS=20*90;
     static final int COMB_TICKS=20*4;
+    // Uncurl at the existing .06 per tick before the seated meal takes over.
+    static final int COMB_RISE=18;
     private int stickyTicks,honeyPawsTicks,berryFaceTicks,berryPawsTicks,waitingForGround;
     private boolean needsLanding;
 
@@ -403,7 +405,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     /** Whether it is in its den and under. A client reads the synced work, which the den goal holds at SLEEP for exactly
      *  as long as the animal is under; goals are made on the server only. */
     public boolean asleep() {
-        if(isTame()) return isInSittingPose();
+        if(isTame()) return isInSittingPose()&&!hasCombMeal();
         if(level().isClientSide()) return doing()==MobBehaviour.Doing.SLEEP;
         return denGoal!=null&&denGoal.asleep();
     }
@@ -1017,7 +1019,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 if(isInWater()) stickyTicks=honeyPawsTicks=berryFaceTicks=berryPawsTicks=0;
                 syncResidue();
             }
-            if(waitingForGround>0||isEatingComb()) updateComb();
+            if(waitingForGround>0||hasCombMeal()) updateComb();
             if(onShoulder()) carryTick();
             return;
         }
@@ -1217,8 +1219,13 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return source.is(DamageTypes.SWEET_BERRY_BUSH)||super.isInvulnerableTo(level,source);
     }
 
-    /** One timestamp lets late observers join the same meal without per-tick animation packets. */
-    public boolean isEatingComb() {return entityData.get(COMB_START)>=0;}
+    /** A future start lets a sleeping companion uncurl without spending any of its four bites.
+     * Keep the stay order throughout, including when a client starts watching halfway through. */
+    private boolean hasCombMeal() {return entityData.get(COMB_START)>=0;}
+    public boolean isEatingComb() {
+        long start=entityData.get(COMB_START);
+        return start>=0&&level().getGameTime()>=start;
+    }
     public float combProgress(float partialTick) {
         long start=entityData.get(COMB_START);
         return start<0?0:Math.clamp((level().getGameTime()-start+partialTick)/COMB_TICKS,0F,1F);
@@ -1234,16 +1241,19 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         entityData.set(COMB_START,-1L);
     }
     private void updateComb() {
-        if(asleep()||onShoulder()||isVehicle()||isPassenger()||isInWater()||isOnFire()
+        boolean staying=isTame()&&isOrderedToSit()&&isInSittingPose();
+        if((!staying&&asleep())||onShoulder()||isVehicle()||isPassenger()||isInWater()||isOnFire()
                 ||getTarget()!=null||retreating()) {putDownComb();return;}
         // A motionless bear can briefly lose onGround before gravity's first downward step.
         boolean grounded=!isTreeClimbing()&&(onGround()||getAvailableSpaceBelow(.05)<.01);
+        if(staying&&(!grounded||hurtTime>0||isInLava()||isInPowderSnow)) {putDownComb();return;}
         if(waitingForGround>0) {
             waitingForGround--;
             if(!grounded) return;
             waitingForGround=0;
             getNavigation().stop();
-            entityData.set(COMB_START,level().getGameTime());
+            // A second offering during the rise or a bite must not restart the animation.
+            if(!staying||!hasCombMeal()) entityData.set(COMB_START,level().getGameTime()+(staying?COMB_RISE:0));
         } else if(!grounded||combProgress(0)>=1) putDownComb();
     }
 
@@ -1384,7 +1394,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         // A wild raid already holds MOVE during feeding. Hand-fed companions sit until finished or called to fight.
         goalSelector.addGoal(2,new Goal() {
             {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
-            @Override public boolean canUse() {return isEatingComb()&&getTarget()==null;}
+            @Override public boolean canUse() {return hasCombMeal()&&getTarget()==null;}
             @Override public void start() {getNavigation().stop();}
         });
         goalSelector.addGoal(3,new BreedGoal(this,1) {

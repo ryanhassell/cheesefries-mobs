@@ -27,6 +27,7 @@ public final class DuckRenderer extends MobRenderer<Duck,DuckRenderState,DuckMod
     @Override public void extractRenderState(Duck entity,DuckRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         state.tip=Mth.lerp(partialTicks,entity.tipO,entity.tip);
+        state.peck=Mth.lerp(partialTicks,entity.peckO,entity.peck);
         state.fly=Mth.lerp(partialTicks,entity.flightO,entity.flight);
         state.brood=Mth.lerp(partialTicks,entity.broodO,entity.brood);
         state.beat=BirdAnimations.phase(entity.beatO,entity.beat,partialTicks);

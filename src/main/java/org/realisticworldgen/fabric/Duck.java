@@ -114,7 +114,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
     public ForageTrips.TripGoal forageTrip() {return trips;}
     private final BirdFlight wings=new BirdFlight(this,CRUISE_HEIGHT,CRUISE_SPEED,CLIMB);
     /** Client only, eased: how far it is tipped up, how far into flight, the wingbeat, and how far down on the nest. */
-    public float tip,tipO,flight,flightO,beat,beatO,brood,broodO;
+    public float tip,tipO,peck,peckO,flight,flightO,beat,beatO,brood,broodO;
     /** R430. Client only: the take-off (a dabbling duck SPRINGS straight up off the water), the climb and the landing,
      *  eased from the synced flight phase. */
     public final BirdMotion motion=new BirdMotion();
@@ -176,7 +176,20 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         data.define(FLIGHT,(byte)0);
     }
     public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
-    public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
+    public float phase() {return Math.clamp(Math.abs(entityData.get(PHASE))/100F,0,1);}
+    // SF-2b. Reuse PHASE. Positive is a water dip, negative a shore peck. Zero leaves the duck free to waddle.
+    static byte foragePhase(float phase,boolean onGround,boolean inWater) {
+        int percent=Math.clamp(Math.round(phase*100),0,100);
+        return (byte)(inWater?Math.max(1,percent):onGround?-percent:0);
+    }
+    static boolean tips(Work work,byte phase) {
+        return work==Work.DABBLE||work==Work.FORAGE&&phase>0&&phase<50;
+    }
+    static float shorePeck(float old,Work work,byte phase) {
+        // A full down-and-up stroke per peck. Blend back if the prey moves or the bird flushes.
+        float dip=work==Work.FORAGE&&phase<0?Mth.sin(-phase*.01F*Mth.PI):0;
+        return approach(old,dip*dip,.24F);
+    }
     private void setWork(Work next) {
         if(next==Work.FLY) life.stopWalk(this);
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
@@ -350,6 +363,8 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         }
         forage.begin(prey);
         setWork(Work.FORAGE);
+        // Carry the water dip through the hand-off from DABBLE to the first peck.
+        entityData.set(PHASE,(byte)1);
         return true;
     }
     /** Only the exposed tips in the duck's own column. Match the brief lift above water allowed by onPond. */
@@ -394,13 +409,14 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         var act=forage.tick(level.getGameTime(),distanceToSqr(prey),playerNear(),()->held.takeableBy(this));
         switch(act) {
             case WALK->{
+                entityData.set(PHASE,(byte)0);
                 getLookControl().setLookAt(prey.getX(),prey.getY(),prey.getZ());
                 if(getNavigation().isDone()||tickCount%10==0) getNavigation().moveTo(prey,.7);
             }
             case PECK->{
                 getNavigation().stop();
                 setDeltaMovement(getDeltaMovement().multiply(.5,1,.5));
-                entityData.set(PHASE,(byte)Math.clamp(Math.round(forage.peckPhase()*100),0,100));
+                entityData.set(PHASE,foragePhase(forage.peckPhase(),onGround(),isInWater()));
             }
             case TAKE->{
                 getNavigation().stop();
@@ -468,10 +484,14 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
     private BlockPos flushedTo;private long flushedAt;
     private void ease() {
         tipO=tip;flightO=flight;beatO=beat;broodO=brood;
-        tip=approach(tip,working()==Work.DABBLE||working()==Work.FORAGE&&phase()<.5F?1:0,.12F);
-        flight=approach(flight,working()==Work.FLY?1:0,.15F);
+        Work work=working();
+        byte step=entityData.get(PHASE);
+        peckO=peck;
+        peck=shorePeck(peck,work,step);
+        tip=approach(tip,tips(work,step)?1:0,.12F);
+        flight=approach(flight,work==Work.FLY?1:0,.15F);
         brood=approach(brood,sitting()?1:0,.05F);
-        motion.tick(working()==Work.FLY,onGround()||isInWater(),BirdFlight.phase(entityData.get(FLIGHT)));
+        motion.tick(work==Work.FLY,onGround()||isInWater(),BirdFlight.phase(entityData.get(FLIGHT)));
         // A duck's wingbeat is FAST, several beats a second, which is half of why it reads as a duck and not a heron.
         if(flight>.02F) beat=(beat+.16F)%1;
     }

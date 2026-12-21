@@ -21,6 +21,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -116,6 +117,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
      *  peeks ({@link #PEEK}) for {@link #PEEK_TICKS}. */
     public static final int CLOSE_TICKS=6,OPEN_TICKS=10,HOLD_MIN=100,HOLD_MAX=300,PEEK_TICKS=20,ROLL_LOOK_EVERY=5;
     public static final float PEEK=.7F;
+    public static final int BRISTLE_TICKS=12;
+    private static final int BRISTLE_REST=20;
     /** While rolled it takes this share of a blow; a melee attacker takes this much (a vanilla {@code thorns} hit). */
     public static final float SPINE_FACTOR=.5F,THORNS_DAMAGE=1F;
     /** The week temperature (C) under which it is dormant: no stock, and a stocked one goes to its nest. */
@@ -130,6 +133,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     // A respawn can reuse both owner UUID and entity ID before the next carry tick.
     private WeakReference<Player> shoulderCarrier;
     private final StepContacts contacts=new StepContacts();
+    private int lastBristle=-BRISTLE_REST;
     private Mind mind;
     private float ballTarget,ball,snoutEased,snoutTarget;
     private int nextCold;
@@ -818,6 +822,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         sync(SNOUT,0);
         entityData.set(SHELL_TICK,(byte)0);
         contacts.clear();
+        lastBristle=-BRISTLE_REST;
     }
 
     public boolean onShoulder() {return entityData.get(SHOULDER);}
@@ -829,6 +834,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if(SHOULDER.equals(key)) noPhysics=onShoulder();
+        if(BALL.equals(key)&&ball()<PEEK&&level().isClientSide()) lastBristle=-BRISTLE_REST;
     }
     @Override public boolean isPickable() {return !onShoulder()&&super.isPickable();}
     @Override public boolean canBeLeashed() {return !onShoulder()&&super.canBeLeashed();}
@@ -920,11 +926,48 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
 
     @Override public void playerTouch(Player player) {
         super.playerTouch(player);
-        if(!(level() instanceof ServerLevel server)||!isAlive()||isPassenger()||!player.isAlive()||player.isSpectator()
-                ||player.isCreative()||player.isPassenger()||player.getAbilities().flying) return;
-        if(touchesSpines(rolled(),ball(),onShoulder(),onGround()&&player.onGround(),getBoundingBox(),player.getBoundingBox())
-                &&contacts.touch(player.getUUID(),tickCount))
+        if(level() instanceof ServerLevel server&&feelStep(player))
             player.hurtServer(server,server.damageSources().thorns(this),THORNS_DAMAGE);
+    }
+
+    /** A close footfall lifts the quills. Only a foot actually on them spends the walker's contact. */
+    boolean feelStep(Player player) {
+        if(!rolled()||!isAlive()||isPassenger()||!player.isAlive()||player.isSpectator()||player.isCreative()
+                ||player.isPassenger()||player.getAbilities().flying||player.level()!=level()) return false;
+        boolean grounded=onGround()&&player.onGround();
+        var body=getBoundingBox();
+        var feet=player.getBoundingBox();
+        boolean touch=touchesSpines(rolled(),ball(),onShoulder(),grounded,body,feet);
+        if(touch&&!contacts.touch(player.getUUID(),tickCount)) return false;
+        // A single pulse serves every observer, even when several players arrive together.
+        if(tickCount-lastBristle>=BRISTLE_REST&&(touch
+                ||grounded&&ball()>=PEEK&&!onShoulder()&&approaching(player,body,feet))) {
+            lastBristle=tickCount;
+            level().broadcastEntityEvent(this,EntityEvent.SHAKE);
+        }
+        return touch;
+    }
+
+    private boolean approaching(Player player,AABB body,AABB feet) {
+        if(player.isShiftKeyDown()||player.isInWater()||isInWater()||feet.minY<body.minY-.0625
+                ||feet.minY>body.minY+.0625) return false;
+        double dx=Math.max(0,Math.max(feet.minX-body.maxX,body.minX-feet.maxX));
+        double dz=Math.max(0,Math.max(feet.minZ-body.maxZ,body.minZ-feet.maxZ));
+        if(dx*dx+dz*dz>.45*.45) return false;
+        var step=player.getKnownMovement();
+        return step.horizontalDistanceSqr()>.04*.04
+                &&step.x*(getX()-player.getX())+step.z*(getZ()-player.getZ())>0;
+    }
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event==EntityEvent.SHAKE) lastBristle=tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    public float bristleTime(float partialTick) {
+        int elapsed=tickCount-lastBristle;
+        return elapsed>=0&&elapsed<BRISTLE_TICKS&&ball()>=PEEK&&!onShoulder()&&!isPassenger()&&isAlive()
+                ?elapsed+partialTick:0F;
     }
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {

@@ -9,7 +9,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -44,14 +46,14 @@ public final class RockDoveFlock extends BirdFlock {
         var data=super.finalizeSpawn(level,difficulty,reason,group);
         setCount(rollCount(random,8,20));
         ledge=blockPosition().immutable();
-        roost(ledge,wall());
+        roost(ledge,wall(ledge));
         nextTrip=tickCount+60+random.nextInt(60);
         return data;
     }
 
-    private Direction wall() {
+    private Direction wall(BlockPos at) {
         for(var d:Direction.Plane.HORIZONTAL) {
-            var side=ledge.relative(d);
+            var side=at.relative(d);
             if(level().hasChunkAt(side)&&level().getBlockState(side).isSolidRender()) return d;
         }
         return Direction.NORTH;
@@ -69,6 +71,48 @@ public final class RockDoveFlock extends BirdFlock {
     }
 
     static boolean daytime(long ticks) {return Math.floorMod(ticks,24000)<11600;}
+
+    // A fledgling flock starts above its nest. Ordinary roosts need a dry, intact floor.
+    private static boolean supported(LevelReader level,BlockPos at) {
+        if(!level.hasChunkAt(at)) return false;
+        var cell=level.getBlockState(at);
+        if(!cell.getFluidState().isEmpty()||!cell.getCollisionShape(level,at).isEmpty()
+                ||cell.is(Blocks.FIRE)||cell.is(Blocks.SOUL_FIRE)) return false;
+        var below=at.below();
+        var floor=level.getBlockState(below);
+        if(floor.getBlock() instanceof BirdNestBlock&&floor.getValue(BirdNestBlock.KIND)==BirdNestBlock.Kind.LEDGE
+                &&floor.getValue(BirdNestBlock.SPECIES)==DOVE) {
+            below=below.below();
+            floor=level.getBlockState(below);
+        }
+        return !floor.is(Blocks.MAGMA_BLOCK)&&floor.getFluidState().isEmpty()&&floor.isFaceSturdy(level,below,Direction.UP);
+    }
+
+    // The flight descends vertically. Require a clear approach, rock at the back and an open drop.
+    private static boolean shelf(LevelReader level,BlockPos at) {
+        if(!level.hasChunkAt(at)||!level.getBlockState(at).isAir()||!level.getBlockState(at.above()).isAir()
+                ||!level.canSeeSky(at)) return false;
+        var terrain=new NestSites.LevelTerrain(level);
+        if(!terrain.stone(at.below())||!terrain.solid(at.below())) return false;
+        boolean wall=false,drop=false;
+        for(var d:Direction.Plane.HORIZONTAL) {
+            var side=at.relative(d);
+            if(!level.hasChunkAt(side)) continue;
+            if(terrain.stone(side)&&terrain.solid(side)) wall=true;
+            if(level.getBlockState(side).isAir()&&level.getBlockState(side.below()).isAir()) drop=true;
+        }
+        return wall&&drop;
+    }
+
+    static BlockPos returnLedge(LevelReader level,BlockPos home) {
+        if(!level.hasChunkAt(home)) return null;
+        if(supported(level,home)) return home;
+        for(var d:Direction.Plane.HORIZONTAL) {
+            var side=home.relative(d);
+            if(shelf(level,side)) return side;
+        }
+        return null;
+    }
 
     // Only an intact commute can carry the diversion. Fall back to ordinary alarm flight on obstruction.
     void checkTrip() {
@@ -89,6 +133,11 @@ public final class RockDoveFlock extends BirdFlock {
         super.serverStep();
         updateDiversion();
         if(mode()==Mode.STREAM||mode()==Mode.WHEEL) return;
+        if(mode()==Mode.ROOST&&((tickCount+seed())&31)==0&&server.hasChunkAt(ledge)&&!supported(server,ledge)) {
+            startWheel(getX()+1,getZ());
+            nextTrip=tickCount+180;
+            return;
+        }
         if(mode()==Mode.ROOST && ((tickCount+seed())&255)==0) duty(server);
         if(((tickCount+seed())&511)==0&&!isSilent()&&Math.floorMod(server.getDefaultClockTime(),24000)<13300)
             playSound(BigFaunaCall.ROCK_DOVE_COO.event(),.22F,.97F+.06F*random.nextFloat());
@@ -98,9 +147,9 @@ public final class RockDoveFlock extends BirdFlock {
         if(mode()==Mode.ROOST&&day) {
             if(field==null||!landable(field)) field=findField(server);
             if(field!=null) fly(server,field,false);
-        } else if(mode()==Mode.FEED&&!day&&server.hasChunkAt(ledge)) {
-            if(!landable(ledge)) ledge=blockPosition().immutable();
-            fly(server,ledge,true);
+        } else if(mode()==Mode.FEED&&!day) {
+            var home=returnLedge(server,ledge);
+            if(home!=null) fly(server,home,true);
         }
     }
 
@@ -140,7 +189,7 @@ public final class RockDoveFlock extends BirdFlock {
         arcEnd=flight.confused()?DoveRoute.ARC+1:0;
         returning=home;
         entityData.set(LOOSE,false);
-        beginStream(new Stream(route,home?End.ROOST:End.FEED,to,home?wall():Direction.UP));
+        beginStream(new Stream(route,home?End.ROOST:End.FEED,to,home?wall(to):Direction.UP));
     }
 
     void updateDiversion() {
@@ -175,7 +224,17 @@ public final class RockDoveFlock extends BirdFlock {
     public boolean returning() {return mode()==Mode.STREAM&&returning;}
 
     @Override public void land(Vec3 at) {resetFallDistance();super.land(at);setArea(at);}
-    @Override public void roost(BlockPos at,Direction face) {resetFallDistance();super.roost(at,face);setArea(position());}
+    @Override public void roost(BlockPos at,Direction face) {
+        if(returning()) {
+            // The cliff can change in flight. Only a successful landing moves the saved home.
+            if(!(at.equals(ledge)?supported(level(),at):shelf(level(),at))) {
+                startWheel(getX()+1,getZ());
+                return;
+            }
+            ledge=at.immutable();
+        }
+        resetFallDistance();super.roost(at,face);setArea(position());
+    }
 
     private void duty(ServerLevel level) {
         if(!level.hasChunkAt(ledge)||!BirdSeason.nesting(level,ledge)||
@@ -217,7 +276,7 @@ public final class RockDoveFlock extends BirdFlock {
             var young=RockDoveContent.ROCK_DOVE.create(level,EntitySpawnReason.NATURAL);
             if(young==null) return;
             young.ledge=nest.above();
-            young.roost(young.ledge,young.wall());
+            young.roost(young.ledge,young.wall(young.ledge));
             young.setCount(Math.max(COUNT_MIN,n));
             young.setStocked(true);
             level.addFreshEntity(young);

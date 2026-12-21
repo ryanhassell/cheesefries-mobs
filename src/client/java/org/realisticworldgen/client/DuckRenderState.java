@@ -6,6 +6,8 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 public final class DuckRenderState extends LivingEntityRenderState {
     /** How far it is tipped up, 0 riding level to 1 upended with the tail straight in the air: the dabble. */
     public float tip;
+    /** Downstroke at a worm. Both feet stay planted on the bank. */
+    public float peck;
     /** How far into flight it is, and the wingbeat's own phase. */
     public float fly,beat;
     /** How far down on its clutch it is sitting. */

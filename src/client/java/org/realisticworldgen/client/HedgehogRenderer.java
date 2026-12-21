@@ -34,6 +34,7 @@ public final class HedgehogRenderer extends MobRenderer<Hedgehog,HedgehogRenderS
             state.walkAnimationSpeed=state.walkAnimationPos=0;
         }
         state.ball=ball;
+        state.bristleTime=0;
         // BALL is synced in hundredths. Closing passes through 67, while the peek holds at 70.
         state.peek=ball==Hedgehog.PEEK?1F:0F;
         state.snout=snout;
@@ -61,6 +62,7 @@ public final class HedgehogRenderer extends MobRenderer<Hedgehog,HedgehogRenderS
         super.extractRenderState(entity,state,partialTicks);
         state.onShoulder=entity.onShoulder();
         fill(state,entity.ball(),entity.snout(),MobAnimations.individual(entity.getUUID()),entity.shellTick(),partialTicks);
+        state.bristleTime=entity.bristleTime(partialTicks);
         if(state.onShoulder&&entity.getOwner() instanceof Player owner) {
             // Interpolate the wearer locally so turns stay in step between movement packets.
             var seat=Hedgehog.shoulderOf(owner,partialTicks);

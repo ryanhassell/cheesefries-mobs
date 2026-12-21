@@ -673,6 +673,51 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void footfallsWarnWithoutUsingAContactOrWakingACompanion(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=player(helper,at.add(.8,0,0));
+        var guest=player(helper,at);
+        var hog=add(helper,at);
+        hog.tame(owner);
+        hog.setOrderedToSit(true);
+        hog.setInSittingPose(true);
+        curl(hog);
+        float health=owner.getHealth();
+        for(var step:List.of(Vec3.ZERO,new Vec3(.12,0,0),new Vec3(0,0,.12))) {
+            owner.setDeltaMovement(step);
+            hog.playerTouch(owner);
+            helper.assertTrue(hog.bristleTime(.5F)==0,"only approaching footsteps");
+        }
+        owner.setDeltaMovement(-.12,0,0);
+        owner.setShiftKeyDown(true);
+        hog.playerTouch(owner);
+        helper.assertTrue(hog.bristleTime(.5F)==0,"quiet approach");
+        owner.setShiftKeyDown(false);
+        hog.playerTouch(owner);
+        helper.assertTrue(hog.bristleTime(.5F)==.5F&&owner.getHealth()==health,"warning without injury");
+        hog.tickCount+=3;
+        owner.snapTo(at);
+        owner.setOnGround(true);
+        hog.playerTouch(owner);
+        hog.playerTouch(guest);
+        helper.assertTrue(owner.getHealth()==health-Hedgehog.THORNS_DAMAGE
+                &&guest.getHealth()==guest.getMaxHealth()-Hedgehog.THORNS_DAMAGE,"separate contacts");
+        helper.assertTrue(hog.bristleTime(.5F)==3.5F,"one uninterrupted warning");
+        hog.tickCount+=Hedgehog.BRISTLE_TICKS;
+        helper.assertTrue(hog.bristleTime(.5F)==0&&hog.ball()==1&&hog.isOwnedBy(owner)
+                &&hog.isOrderedToSit()&&hog.isInSittingPose(),"settles without changing the stay order");
+        hog.tickCount+=5;
+        owner.snapTo(at.add(.8,0,0));
+        owner.setOnGround(true);
+        owner.setDeltaMovement(-.12,0,0);
+        hog.playerTouch(owner);
+        helper.assertTrue(hog.bristleTime(.5F)>0&&use(hog,owner,MAIN_HAND)&&hog.onShoulder()
+                &&hog.bristleTime(.5F)==0,"owner can interrupt the warning with a pickup");
+        hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
     public void onlyFeetOnCurledSpinesHurt(GameTestHelper helper) {
         var at=floor(helper);
         var hog=add(helper,at);

@@ -508,6 +508,54 @@ public class BearCompanionGameTests {
         });
     }
 
+    @GameTest(maxTicks=BrownBear.COMB_RISE+BrownBear.COMB_TICKS+10)
+    public void aWaitingBearSitsUpForCombThenCurlsBackDown(GameTestHelper helper) {
+        var at=floor(helper);
+        var level=helper.getLevel();
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(at);
+        var bears=new java.util.ArrayList<BrownBear>();
+        for(var type:SPECIES) for(boolean cub:new boolean[]{false,true}) {
+            var bear=type.create(level,EntitySpawnReason.COMMAND);
+            bear.snapTo(at.add(cub?-1:1,0,bear.blackBear()?-1:1));
+            bear.setBaby(cub);
+            bear.setOnGround(true);
+            bear.tame(owner);
+            bear.setOrderedToSit(true);
+            helper.assertTrue(level.addFreshEntity(bear)&&bear.asleep(),"waiting on dry ground");
+            var hand=cub?OFF_HAND:MAIN_HAND;
+            owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+            owner.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+            owner.setItemInHand(hand,new ItemStack(Items.HONEYCOMB,2));
+            if(cub) helper.assertFalse(use(bear,owner,MAIN_HAND),"let offhand feed before waking");
+            helper.assertTrue(use(bear,owner,hand)&&owner.getItemInHand(hand).getCount()==1
+                    &&bear.isOrderedToSit()&&!bear.asleep()&&!bear.isEatingComb()&&!bear.isInLove(),
+                    "uncurl in place before eating");
+            bears.add(bear);
+        }
+        helper.runAfterDelay(BrownBear.COMB_RISE+BrownBear.COMB_TICKS/2,()->{
+            for(var bear:bears) {
+                helper.assertTrue(bear.isEatingComb()&&Math.abs(bear.combProgress(0)-.5F)<.06F
+                        &&bear.isOrderedToSit()&&bear.isInSittingPose()&&bear.honeyed()&&bear.hasHoneyPaws()
+                        &&bear.getNavigation().isDone()&&!bear.isInLove(),"four bites without following or courting");
+                var restored=load(helper,bear.blackBear()?BrownBearContent.BLACK_BEAR:BrownBearContent.BROWN_BEAR,save(bear));
+                helper.assertTrue(restored.getUUID().equals(bear.getUUID())&&restored.isOwnedBy(owner)
+                        &&restored.isOrderedToSit()&&restored.asleep()&&!restored.isEatingComb(),
+                        "reload keeps the command without replaying the meal");
+            }
+        });
+        helper.runAfterDelay(BrownBear.COMB_RISE+BrownBear.COMB_TICKS+3,()->{
+            for(var bear:bears) {
+                helper.assertTrue(!bear.isEatingComb()&&bear.asleep()&&bear.isOrderedToSit()&&bear.isOwnedBy(owner)
+                        &&bear.position().distanceTo(at.add(bear.isBaby()?-1:1,0,bear.blackBear()?-1:1))<.1,
+                        "back to sleep in the same spot");
+                bear.discard();
+            }
+            helper.succeed();
+        });
+    }
+
     @GameTest
     public void coatPersistsThroughGrowthAndReload(GameTestHelper helper) {
         var counts=new int[3];

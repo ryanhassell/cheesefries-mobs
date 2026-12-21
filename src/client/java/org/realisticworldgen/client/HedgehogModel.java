@@ -150,6 +150,15 @@ public final class HedgehogModel extends EntityModel<HedgehogRenderState> {
         spine.xScale=1+.1F*tuck+shake;
         spine.yScale=1+.45F*tuck-shake+.13F*recoil;
         spine.zScale=1+.1F*tuck+shake*.5F;
+        // The quills flare up quickly, shiver and settle. Solve the rim afterwards
+        // so the feet and face stay tucked and the ball keeps its weight on the ground.
+        if(st.bristleTime>0&&b>=Hedgehog.PEEK&&!st.onShoulder) {
+            float tick=st.bristleTime;
+            float flare=rise(0,2,tick)*(1-rise(3,Hedgehog.BRISTLE_TICKS,tick));
+            spine.yScale+=.19F*flare;
+            spine.xScale+=.065F*flare;
+            spine.zRot+=.065F*flare*Mth.sin(tick*1.35F);
+        }
         // a ball is a round, not a loaf: it swells up more than along, and slides half a texel forward to close over the collar
         spine.z=1F-.7F*tuck;
         // THE BALL CLOSES: the hood stands up to the height of the dome and draws back onto its front (a plate, not a bench), and the

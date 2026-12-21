@@ -671,6 +671,43 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void savedLeadsProtectBothEndsOfAManedWolfPounce(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var wolf=ManedWolfContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var mouse=GrassMouseContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var at=center(helper);
+        wolf.snapTo(at);
+        mouse.snapTo(at.add((wolf.getBlockX()&15)<8?1.25:-1.25,0,0));
+        var pounce=wolf.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(g->g.getClass().getEnclosingClass()==ManedWolf.class).findFirst().orElseThrow();
+        var saved=TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        saved.child("leash").store("UUID",net.minecraft.core.UUIDUtil.CODEC,UUID.randomUUID());
+        try {
+            helper.assertTrue(level.addFreshEntity(wolf)&&level.addFreshEntity(mouse),"wolf and mouse present");
+            wolf.setOnGround(true);
+            mouse.setOnGround(true);
+            wolf.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved.buildResult()));
+            helper.assertTrue(wolf.mayBeLeashed()&&!wolf.isLeashed()&&!pounce.canUse(),"pending lead restrains the wolf");
+            wolf.setLeashData(null);
+            helper.assertTrue(pounce.canUse(),"unrestrained pair can hunt");
+            pounce.start();
+            for(int i=0;i<34;i++)pounce.tick();
+            helper.assertTrue(wolf.work()==ManedWolf.Work.LEAP,"wolf has launched");
+            mouse.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved.buildResult()));
+            var lead=mouse.getLeashData();
+            helper.assertTrue(lead!=null&&!mouse.isLeashed()&&!mouse.exposed(),"pending lead protects the mouse");
+            wolf.setOnGround(true);
+            for(int i=0;i<3;i++)pounce.tick();
+            helper.assertTrue(mouse.getHealth()==mouse.getMaxHealth()&&mouse.getLeashData()==lead,
+                    "landing leaves mouse and saved lead intact");
+        } finally {
+            pounce.stop();
+            mouse.discard();
+            wolf.discard();
+        }
+        helper.succeed();
+    }
+
     @GameTest public void guestCannotCageAnotherPlayersLeashedCanary(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);

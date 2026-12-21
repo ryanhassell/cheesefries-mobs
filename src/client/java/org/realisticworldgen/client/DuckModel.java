@@ -45,6 +45,8 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
     /** The neck's poses as each link's lean off the vertical in the world: UP on the water and on land, FORWARD in the
      *  air, DOWN under the water in the dabble. */
     static final float[] UP={.20F,-.05F},OUT={1.45F,1.50F},UNDER={2.6F,2.7F},SIT={.05F,-.15F};
+    // The first link reaches forward, then the second curls down toward the bank.
+    private static final float[] PECK={2.07F,2.59F};
     public static final int TAIL=3;
 
     private final ModelPart body,head,billUpper,billLower,curl,lidRight,lidLeft;
@@ -115,7 +117,9 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
         float settled=launching>0?MobAnimations.ease(Math.clamp((state.launch-.55F)/.45F,0,1)):1;
         float[] flare=BirdAnimations.flare(state.land);
         float air=Math.max(fly,spring),cruising=fly*settled;
-        float still=(1-drive)*(1-air)*(1-brood)*(1-tip);
+        float peck=state.peck*(1-air)*(1-brood)*(1-tip)*(1-swim);
+        drive*=1-peck;
+        float still=(1-drive)*(1-air)*(1-brood)*(1-tip)*(1-peck);
         float breath=MobAnimations.breathe(t,.09F,own);
         float[] preen=BirdAnimations.preen(BirdAnimations.bout(t*.0045F+own*1.3F,.25F));
         float preening=still*(preen[0]>0?1:0);
@@ -127,6 +131,8 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
                 +1.0F*crouch-2.6F*spring*(1-settled)-1.8F*flare[1]*fly+.08F*breath*(1-drive)-1.0F*swim*(1-tip);
         body.xRot=tip*1.45F+.06F*cruising-.25F*spring*(1-stroke)-.35F*flare[1]*fly
                 +swim*(1-tip)*.035F*Mth.sin(t*.07F+own*1.3F)+.10F*preening*preen[0];
+        // A slight lean over the planted feet. The waterline pivot would lift them off the ground.
+        body.xRot+=.125F*peck;
         body.zRot=Gait.roll(WADDLE,pos,2)*drive*.16F+.02F*breath+still*.012F*BirdAnimations.shift(t,own);
         body.yRot=(1-air)*(1-tip)*.05F*Mth.sin(t*.02F+own);
 
@@ -151,20 +157,24 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
             lean=Mth.lerp(brood,lean,SIT[i]);
             // A WADDLING DUCK'S HEAD BOBS a beat behind the foot taking the weight.
             lean+=drive*BirdAnimations.bob(gait-.2F,.06F)-preening*preen[0]*(i==0?.2F:.9F);
+            lean=Mth.lerp(peck,lean,PECK[i]);
             neck[i].xRot=lean-prev;
             prev=lean;column=lean;
-            neck[i].yRot=look*.15F+preening*preen[1]*.30F;
+            neck[i].yRot=look*.15F*(1-peck)+preening*preen[1]*.30F;
             if(i>0) neck[i].y=-NECK_LINKS[i-1].length()*(1-.4F*brood);
         }
         // Neck lean already points the head forward. Keep the bill level in flight.
         float pitchWorld=Mth.lerp(air,.05F,.02F)+tip*.4F+.5F*preening*preen[0]+swim*.03F*Mth.sin(t*.21F+own);
-        head.xRot=pitchWorld-column;
+        head.xRot=Mth.lerp(peck,pitchWorld,1.01F)-column;
         head.yRot=look*.7F+(1-air)*(1-tip)*(1-preening)*.45F*Mth.sin(t*.013F+own*2.3F)*Math.clamp(Mth.sin(t*.005F+own)*3,0,1)
                 +preening*preen[1]*1.1F;
+        head.yRot*=1-peck;
         head.zRot=preening*preen[1]*.3F;
         // Dabbling, the bill works: a duck sieves the surface with it.
         billLower.xRot=.10F*Math.max(0,Mth.sin(t*.9F+own))*(swim+tip)+preening*preen[2]*.2F;
         billUpper.xRot=-.03F*Math.max(0,Mth.sin(t*.9F+own))*(swim+tip);
+        // Part the bill on the way down and close it at contact.
+        billLower.xRot+=.32F*peck*(1-peck);
         float blink=BirdAnimations.blink(t*.0091F+own*1.6F);
         lidRight.yScale=lidLeft.yScale=blink;
         lidRight.zScale=lidLeft.zScale=blink>0?1:0;
