@@ -22,6 +22,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -107,6 +108,8 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     private boolean ducking,walkingHome;
     private Entity prey;
     private BlockPos preyCell,returnCell,homeCache;
+    /** The exact hole used for this stay, retained briefly for the lookout on emergence. */
+    private BlockPos entrance;
     private Vec3 holdOffset=Vec3.ZERO,landing,returnPoint,homePoint;
     private Spots.Approach homeApproach;
     private float lastWorth=.1F;
@@ -417,11 +420,16 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
      *  looked for at most every 400 ticks. Null when there is none. */
     private BlockPos home(Level server) {
         var nest=nest();
+        if(nest!=null&&!server.hasChunkAt(nest)) return null;
         if(nest!=null&&ownBurrow(server.getBlockState(nest))) return nest;
-        if(homeCache!=null&&!ownBurrow(server.getBlockState(homeCache))) homeCache=null;
+        if(homeCache!=null&&(!server.hasChunkAt(homeCache)||!ownBurrow(server.getBlockState(homeCache)))) homeCache=null;
         if(homeCache==null&&tickCount>=homeLook) {
             homeLook=tickCount+400;
-            for(var p:Nests.near(server,blockPosition(),HoverDropRules.HOME_LOOK,BirdNestBlock.Kind.BURROW,4)) {
+            // Nests.near reads the entire search square without checking its chunk boundaries.
+            var from=blockPosition();
+            int r=HoverDropRules.HOME_LOOK;
+            if(!server.hasChunksAt(from.getX()-r,from.getZ()-r,from.getX()+r,from.getZ()+r)) return null;
+            for(var p:Nests.near(server,from,r,BirdNestBlock.Kind.BURROW,4)) {
                 if(ownBurrow(server.getBlockState(p))) {homeCache=p;break;}
             }
         }
@@ -469,7 +477,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
             getLookControl().setLookAt(player,60,30);
             double d=player.distanceTo(this);
             if(d<=HoverDropRules.DUCK_NEAR) {
-                if(burrowAt(server)!=null) {duck(server);return;}
+                if(home(server)!=null) {duck(server);return;}
                 abort(server);
                 flushFrom(player.position());
                 return;
@@ -498,17 +506,11 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
 
     // ---------------------------------------------------------------- the burrow: in, out
 
-    /** The burrow block it can go into: the nest, or its home. */
-    private BlockPos burrowAt(Level server) {
-        var nest=nest();
-        if(nest!=null&&ownBurrow(server.getBlockState(nest))) return nest;
-        return home(server);
-    }
     /** SITTING IS BEING IN THE BURROW: invisible, no collision, silent but for its calls. */
     @Override public void setSitting(boolean down) {
         super.setSitting(down);
         if(level().isClientSide()) return;
-        if(down&&!inBurrow()&&outLeft<=0&&burrowAt(level())!=null) {task=Task.IDLE;enterBurrow(level(),false);}
+        if(down&&!inBurrow()&&outLeft<=0&&home(level())!=null) {task=Task.IDLE;enterBurrow(level(),false);}
         else if(!down&&inBurrow()&&!ducking) leaveBurrow(false);
     }
     private void duck(ServerLevel server) {
@@ -517,10 +519,12 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         enterBurrow(server,true);
     }
     private void enterBurrow(Level server,boolean duck) {
-        var b=burrowAt(server);
+        var b=home(server);
         if(b==null) return;
         flight().stop();
         endHover();
+        if(duck&&perchAct()==Act.BOB) setAct(Act.NONE);
+        entrance=b.immutable();
         ducking=duck;
         entityData.set(IN_BURROW,true);
         setInvisible(true);
@@ -531,18 +535,44 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     }
     /** @param stayOut whether it is the stay running out (it is out at the mouth for a while), else it was sent out. */
     private void leaveBurrow(boolean stayOut) {
+        boolean lookout=emergeWithBob(stayOut,ducking,perchAct());
         entityData.set(IN_BURROW,false);
         setInvisible(false);
         noPhysics=false;
         ducking=false;
         outLeft=stayOut?HoverDropRules.burrowOut(random):0;
         if(stayOut) guardAfter=tickCount+300+random.nextInt(300);
+        // After hiding from a visitor, check the open mouth with one quiet head-bob sequence.
+        if(lookout&&canLookOut()) setAct(Act.BOB);
+        else entrance=null;
+    }
+    static boolean emergeWithBob(boolean stayOut,boolean ducking,Act previous) {
+        return stayOut&&ducking&&(previous==Act.NONE||previous==Act.BOB);
+    }
+    static boolean atEntrance(LevelReader level,BlockPos entrance,BlockPos feet) {
+        return entrance!=null&&entrance.above().equals(feet)&&level.hasChunkAt(entrance)
+                &&ownBurrow(level.getBlockState(entrance));
+    }
+    private boolean canLookOut() {
+        return isAlive()&&!isBaby()&&!crouching()&&!isPassenger()&&!isVehicle()&&getLeashData()==null
+                &&!isNoAi()&&!isInWater()&&!isOnFire()&&!flying()&&!carryingFood()&&hurtTime==0
+                &&level().getBlockState(blockPosition()).isAir();
     }
     private void burrowTick() {
         setDeltaMovement(Vec3.ZERO);
-        if(outLeft>0) {outLeft--;return;}
-        if(burrowAt(level())==null||!(sitting()||ducking)) {leaveBurrow(false);return;}
-        // A ducking owl stays while the person is still there, then comes out; a sitter stays until it is relieved.
+        if(outLeft>0) {
+            outLeft--;
+            if(entrance!=null) {
+                if(perchAct()!=Act.BOB) entrance=null;
+                else if(actTicks()>=Act.BOB.ticks||!atEntrance(level(),entrance,blockPosition())||!canLookOut()) {
+                    setAct(Act.NONE);
+                    entrance=null;
+                }
+            }
+            return;
+        }
+        if(!(sitting()||ducking)||!atEntrance(level(),entrance,blockPosition())) {leaveBurrow(false);return;}
+        // The visitor hide ends on its timer. Sitters use their existing even-tick check.
         if(--stayLeft<=0&&(ducking||tickCount%2==0)) leaveBurrow(true);
     }
     // The burrow stay ends on unload. Do not set vanilla's persistent NoGravity flag.

@@ -424,7 +424,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
     }
 
     /** Claws travel down the bark on the planted half of the step. Take the clock
-     *  from interpolated height so a bear gripping a nest holds still and a
+     *  from interpolated height so a bear at a nest keeps its footing and a
      *  descending bear retraces the same holds. The route faces the adjacent
      *  block, whose near face is eight model units in front of the bear. */
     private void climb(BrownBearRenderState s) {
@@ -449,13 +449,27 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
             // The opposite paw takes weight before this one lifts away.
             float release=ramp(u,.58F,.73F)*(1-ramp(u,.82F,1));
             float angle=u<.58F?Mth.lerp(u/.58F,-2.03F,-1.13F):Mth.lerp(ramp(u,.58F,1),-1.13F,-2.03F);
+            float spread=0;
+            if(s.raiding&&!cub&&fore&&u>=.5F) {
+                // Keep the other forepaw planted. Lift clear of the bark, hook
+                // higher, then pull down on the same beat as the hive strike.
+                // Each 26-tick pass sends 0 through .96, including the last one before descent.
+                float reachUp=ramp(s.phase,.04F,.48F)*(1-ramp(s.phase,.62F,.96F));
+                float hook=ramp(s.phase,.26F,.51F)*(1-ramp(s.phase,.82F,.96F));
+                angle=Mth.lerp(reachUp,angle,-2.42F);
+                release=Mth.lerp(hook,Math.max(release,flick(s.phase,.06F,.36F)),0);
+                spread=ramp(s.phase,.04F,.34F)*(1-ramp(s.phase,.75F,.96F));
+            }
             float reach=-leg*Mth.sin(angle)+thick*.5F*Math.abs(Mth.cos(angle));
             // Adult hind cubes sit .2 units farther back on their pivots.
             if(!fore&&!cub) reach-=.2F*Mth.cos(angle);
             out[FW+i]=1;
             out[FX+i]=angle-pitch;
             out[LY+i]=(-8.08F+release*2.2F*scale+reach-out[DZ]-Mth.cos(pitch)*(fore?fz:hz))/Mth.sin(pitch);
-            out[LX+i]=(left?1:-1)*(release*.75F*scale+(fore?foreSpread:0));
+            float side=release*.75F*scale+(fore?foreSpread:0);
+            // Clear the cheek even when thin, while keeping the shoulder attached.
+            if(spread>0)side=Mth.lerp(spread,side,9.1F/body.xScale-hx);
+            out[LX+i]=(left?1:-1)*side;
         }
         apply(out);
     }

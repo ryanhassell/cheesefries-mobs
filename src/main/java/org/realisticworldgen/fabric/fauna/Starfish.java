@@ -56,6 +56,7 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
             Blocks.DRIPSTONE_BLOCK,Blocks.SANDSTONE,Blocks.RED_SANDSTONE,Blocks.COBBLED_DEEPSLATE);
 
     private boolean settled;
+    private StarfishExposure exposure=StarfishExposure.UNSEEN;
 
     public Starfish(EntityType<? extends Starfish> type,Level level) {
         super(type,level);
@@ -97,7 +98,7 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
         return new Vec3(cell.getX()+.5-face.getStepX()*.5,cell.getY()+SIZE/2,cell.getZ()+.5-face.getStepZ()*.5);
     }
 
-    /** The check: it stays while its water is still water, what it lies on is still there, and (past {@link #MAX_AGE}) someone is near. */
+    /** The check: it stays while wet (including the brief ebb allowance), what it lies on is still there, and (past {@link #MAX_AGE}) someone is near. */
     public static boolean stays(boolean wet,boolean held,int age,boolean playerNear) {
         return wet&&held&&(age<MAX_AGE||playerNear);
     }
@@ -184,18 +185,30 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
     @Override protected void periodic() {
         var level=level();
         BlockPos cell=cell();
-        // A picture on the chunk boundary can be tracked from the rock side.
-        boolean waterUnknown=onWall()&&!level.hasChunkAt(cell);
+        exposure=exposure.sample(level,cell,onWall(),this::wetAt);
         boolean near=age()>=MAX_AGE&&level.getNearestPlayer(getX(),getY(),getZ(),WATCH,false)!=null;
-        if(!stays(waterUnknown||wetAt(cell),heldAt(cell),age(),near)) leave();
+        if(!stays(exposure!=StarfishExposure.LOST,heldAt(cell),age(),near)) {
+            leave();
+            return;
+        }
+        if(alt()!=exposure.curled()) setAlt(exposure.curled());
     }
+
+    /** SF2-26 has no alternate strip. The synced alternate bit holds its third frame
+     *  (one arm drawn in) until water returns, even for a client that just arrived. */
+    public static int armPhase(boolean curled,int age,int normalPhase) {
+        return curled?2*8-age:normalPhase;
+    }
+
+    @Override public int phase() {return armPhase(alt(),age(),super.phase());}
+
     /** No leaving frames: a starfish that must go is simply gone. */
     @Override protected int leaveTicks() {return 0;}
 
     // ---------------------------------------------------------------- food, the player
 
-    /** The hunters in {@code #realistic_worldgen:eats/starfish} take it (SF2-40 lists the sea otter), while it is alive. */
-    @Override public boolean takeableBy(PathfinderMob hunter) {return super.takeableBy(hunter)&&FaunaTags.eats(FoodWeb.STARFISH,hunter);}
+    /** The hunters in {@code #realistic_worldgen:eats/starfish} take it (SF2-40 lists the sea otter), while it is alive and not curled on the exposed shore. */
+    @Override public boolean takeableBy(PathfinderMob hunter) {return !alt()&&super.takeableBy(hunter)&&FaunaTags.eats(FoodWeb.STARFISH,hunter);}
     /** The food web's worth of a starfish to a hunter (the table's .20). */
     @Override public float worth() {return .20F;}
 

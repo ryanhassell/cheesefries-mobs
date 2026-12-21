@@ -158,10 +158,12 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
     // ---------------------------------------------------------------- facing the current (slow water)
 
     /** Rheotaxis for water too slow to hold in: it turns its nose into any current over {@link BrookTroutRules#FACE_FLOW}, as
-     *  the salmon and the cod do. LOOK only, so it never stops a swim; one lookup every 20 ticks, on the level clock. */
+     *  the salmon and the cod do. Without a river field, a trout drifting in flowing water can briefly fan its fins
+     *  to brake. LOOK only, so it yields to a swim. One current lookup every 20 ticks, on the level clock. */
     static final class TroutFace extends Goal {
         private final BrookTrout fish;
-        private long next;
+        private long next,nextBrace;
+        private BrookTroutCurrent brace;
         private float yaw;
         private boolean river;
         TroutFace(BrookTrout fish) {this.fish=fish;setFlags(EnumSet.of(Goal.Flag.LOOK));}
@@ -169,16 +171,43 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
             var level=fish.level();
             if(level.isClientSide()||!fish.isInWater()||fish.getMoveControl().hasWanted()) return false;
             long now=level.getGameTime();
+            if(brace!=null) return freeToBrace()&&now<brace.until();
             if(now>=next) {
                 next=now+TroutHold.RECHECK;
                 Vec3 u=RiverFlow.velocity(level,fish.blockPosition());
                 river=u!=null&&BrookTroutRules.faces(Math.hypot(u.x,u.z));
                 if(river) yaw=(float)(Mth.atan2(-u.z,-u.x)*Mth.RAD_TO_DEG)-90;
+                if(!river&&freeToBrace()) {
+                    brace=BrookTroutCurrent.catchDrift(level,u,fish.position(),fish.getDeltaMovement(),now,nextBrace);
+                    if(brace!=null) nextBrace=now+BrookTroutCurrent.COOLDOWN;
+                }
             }
-            return river;
+            return river||brace!=null;
+        }
+        private boolean freeToBrace() {
+            return fish.isAlive()&&!fish.isPassenger()&&!fish.fleeingNow()&&fish.hurtTime==0&&fish.mind().fear()<.8F
+                    &&fish.getNavigation().isDone()&&!fish.getMoveControl().hasWanted();
+        }
+        @Override public void stop() {
+            if(brace!=null&&fish.action()==Action.HOLD) fish.setAction(Action.FREE);
+            brace=null;
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void tick() {
+            if(brace!=null) {
+                Vec3 v=fish.getDeltaMovement();
+                if(!fish.isInWater()||!freeToBrace()||!brace.valid(fish.level(),fish.position(),v,fish.level().getGameTime())) {
+                    stop();
+                    return;
+                }
+                float turn=brace.turn(fish.getYRot());
+                fish.setYRot(turn);
+                fish.yHeadRot=fish.yBodyRot=turn;
+                fish.setAction(Action.HOLD);
+                fish.setDeltaMovement(brace.brake(v,turn));
+                return;
+            }
+            if(!river) return;
             fish.setYRot(Mth.rotLerp(.12F,fish.getYRot(),yaw));
             fish.yBodyRot=fish.getYRot();
         }

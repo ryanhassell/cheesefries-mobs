@@ -477,13 +477,24 @@ public final class LandStock {
     }
     public static boolean mayGo(Mob mob) {
         if(!stocked(mob)) return false;
-        return mayGo(true,mob.hasCustomName(),mob.isLeashed(),mob.isPassenger(),mob instanceof Animal a&&a.isInLove());
+        return mayGo(true,mob.hasCustomName(),mob.mayBeLeashed(),mob.isPassenger(),mob instanceof Animal a&&a.isInLove())
+                &&!carriesResident(mob);
     }
     /** Whether the body is dropped from its chunk's save: tagged, no custom name, not leashed. A named or leashed stocked
      *  animal is saved like any pet. */
     public static boolean transientBody(boolean tagged,boolean named,boolean leashed) {return tagged&&!named&&!leashed;}
     public static boolean transientBody(Mob mob) {
-        return stocked(mob)&&transientBody(true,mob.hasCustomName(),mob.isLeashed());
+        return stocked(mob)&&transientBody(true,mob.hasCustomName(),mob.mayBeLeashed())&&!carriesResident(mob);
+    }
+
+    /** A riding youngster is saved only through its carrier. Check both jacana seats, and count a
+     *  saved lead even while the holder is still loading. Riding alone never keeps a temporary family. */
+    private static boolean carriesResident(Mob carrier) {
+        if(!carrier.isVehicle()) return false;
+        for(var passenger:carrier.getPassengers()) {
+            if(passenger instanceof Mob rider&&!transientBody(stocked(rider),rider.hasCustomName(),rider.mayBeLeashed())) return true;
+        }
+        return false;
     }
     /** The cap rule: vanilla's own answer, or the body is stocked (stocked bodies take no place in a mob cap). */
     public static boolean skipsCap(boolean vanillaSkips,boolean tagged) {return vanillaSkips||tagged;}

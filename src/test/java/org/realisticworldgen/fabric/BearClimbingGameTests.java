@@ -367,7 +367,12 @@ public class BearClimbingGameTests {
         pet.tickCount+=RaidNestGoal.LOOK_EVERY;
         helper.assertTrue(raid.canUse(),"unprotected hive");
         raid.start();
+        for(int t=0;t<RaidNestGoal.PASS_TICKS/2+1;t++)raid.tick();
+        helper.assertFalse(pet.reared(),"paws stay down through the first half of the pass");
+        raid.tick();
+        helper.assertTrue(pet.reared()&&!pet.isTreeClimbing(),"companion rises to reach a low hive");
         pet.setOrderedToSit(true);
+        helper.assertFalse(pet.reared(),"stay cancels the reach immediately");
         helper.assertFalse(raid.canContinueToUse(),"stay interrupts raid");
         raid.stop();
         helper.assertTrue(level.getBlockState(pos)==full,"hive intact");

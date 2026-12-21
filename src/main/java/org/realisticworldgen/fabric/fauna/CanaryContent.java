@@ -70,7 +70,10 @@ public final class CanaryContent {
         public CageItem(Properties properties) {super(properties);}
         @Override public InteractionResult interactLivingEntity(ItemStack stack,Player player,LivingEntity target,InteractionHand hand) {
             if(!(target instanceof Canary canary)||canary.isBaby()||!canary.isAlive()) return InteractionResult.PASS;
-            if(canary.getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
+            // A saved lead can be waiting for its holder. Caging now would discard that link.
+            var holder=canary.getLeashHolder();
+            if(holder==null&&canary.mayBeLeashed()) return InteractionResult.PASS;
+            if(holder instanceof Player&&holder!=player) return InteractionResult.PASS;
             // Creative invokes the callback on a copy. Survival must still hold this exact cage.
             var held=player.getItemInHand(hand);
             if(!held.is(this)||held!=stack&&!(player.hasInfiniteMaterials()&&ItemStack.matches(held,stack)))

@@ -33,6 +33,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -56,7 +57,7 @@ import java.util.function.Predicate;
  *      one that is old enough but dry walks to the nearest water ({@link MatureGoal}).</li>
  *  <li><b>ADULT</b> (olive green, a row of red spots, a yellow belly): lives in the pond, walks the bed
  *      ({@link AmphibiousPathNavigation}), rises to the surface to breathe every {@link #BREATHE_MIN} to {@link #BREATHE_MAX}
- *      ticks ({@link BreatheGoal}), rests on submerged leaves ({@link RestGoal}), snaps at shrimp ({@link SnapPreyGoal}); the
+ *      ticks ({@link BreatheGoal}), rests on leaves or under lily pads ({@link RestGoal}), snaps at shrimp ({@link SnapPreyGoal}); the
  *      heron takes it one strike in four. An adult out of the water goes back to it ({@link ReturnGoal}). It never takes a worm
  *      (a worm never enters the water).</li>
  *  </ul>
@@ -202,14 +203,39 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     public static BlockPos leafBed(LevelReader level,BlockPos from) {
         var cursor=new BlockPos.MutableBlockPos();
         BlockPos best=null;double closest=Double.MAX_VALUE;
-        for(int dx=-3;dx<=3;dx++) for(int dz=-3;dz<=3;dz++) for(int dy=1;dy>=-3;dy--) {
-            cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-            if(!level.getFluidState(cursor).is(FluidTags.WATER)) continue;
-            if(!level.getBlockState(cursor.below()).is(BlockTags.LEAVES)) continue;
-            double d=dx*dx+dz*dz+dy*dy;
-            if(d<closest) {closest=d;best=cursor.immutable();}
+        for(int dx=-3;dx<=3;dx++) for(int dz=-3;dz<=3;dz++) {
+            cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz);
+            if(!level.hasChunkAt(cursor)) continue;
+            for(int dy=1;dy>=-3;dy--) {
+                cursor.setY(from.getY()+dy);
+                if(!level.getFluidState(cursor).is(FluidTags.WATER)) continue;
+                if(!level.getBlockState(cursor.below()).is(BlockTags.LEAVES)) continue;
+                double d=dx*dx+dz*dz+dy*dy;
+                if(d<closest) {closest=d;best=cursor.immutable();}
+            }
         }
         return best;
+    }
+
+    private static boolean openWater(LevelReader level,BlockPos pos) {
+        if(!level.hasChunkAt(pos)) return false;
+        var state=level.getBlockState(pos);
+        return state.is(Blocks.WATER)&&state.getFluidState().isSource();
+    }
+    private static boolean shadedBed(LevelReader level,BlockPos pos) {
+        if(!level.getBlockState(pos.above()).is(Blocks.LILY_PAD)) return false;
+        var floor=pos.below();
+        return level.getBlockState(floor).isFaceSturdy(level,floor,Direction.UP);
+    }
+    /** In a shallow pond, tuck under a pad here or one unobstructed swim away. */
+    static BlockPos lilyCover(LevelReader level,BlockPos from) {
+        if(!openWater(level,from)) return null;
+        if(shadedBed(level,from)) return from.immutable();
+        for(var side:Direction.Plane.HORIZONTAL) {
+            var pos=from.relative(side);
+            if(openWater(level,pos)&&shadedBed(level,pos)) return pos;
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- the stage
@@ -382,24 +408,50 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
         }
     }
 
-    /** The adult lies still on a bed of submerged leaves for a while (the nearest within three, or where it is). */
+    /** Rest on submerged leaves first, then under a nearby lily pad, otherwise in place. */
     public final class RestGoal extends Goal {
-        private int next=200;private BlockPos leaves;
+        private int next=200;private BlockPos leaves,pad;
         public RestGoal() {setFlags(EnumSet.of(Flag.MOVE));}
+        private boolean freeToSwim() {
+            return isAlive()&&hurtTime==0&&!isPassenger()&&!isVehicle()&&getLeashData()==null;
+        }
+        private boolean stillCovered() {
+            var here=blockPosition();
+            return freeToSwim()&&here.getY()==pad.getY()&&here.distManhattan(pad)<=1
+                    &&openWater(level(),here)&&(here.equals(pad)||openWater(level(),pad))&&shadedBed(level(),pad);
+        }
         @Override public boolean canUse() {
             if(!adult()||!isInWater()||work()!=Work.IDLE||tickCount<next) return false;
             next=tickCount+300+random.nextInt(300);
             if(random.nextInt(3)!=0) return false;
             leaves=leafBed(level(),blockPosition());
+            pad=leaves==null&&freeToSwim()?lilyCover(level(),blockPosition()):null;
             return true;
         }
-        @Override public boolean canContinueToUse() {return restLeft>0&&adult()&&isInWater();}
+        @Override public boolean canContinueToUse() {
+            return restLeft>0&&adult()&&isInWater()&&(pad==null||work()==Work.REST&&stillCovered());
+        }
         @Override public void start() {
+            if(pad!=null&&(!adult()||!isInWater()||work()!=Work.IDLE||!stillCovered())) return;
             restLeft=REST_MIN+random.nextInt(REST_SPREAD);work(Work.REST);
             if(leaves!=null) getNavigation().moveTo(leaves.getX()+.5,leaves.getY(),leaves.getZ()+.5,SPEED_ADULT);
+            if(pad!=null) {
+                getNavigation().stop();
+                getMoveControl().setWantedPosition(pad.getX()+.5,pad.getY(),pad.getZ()+.5,SPEED_ADULT);
+            }
         }
         @Override public void tick() {restLeft--;}
-        @Override public void stop() {restLeft=0;leaves=null;getNavigation().stop();if(work()==Work.REST) work(Work.IDLE);}
+        @Override public void stop() {
+            if(pad==null) getNavigation().stop();
+            else {
+                // Direct swim commands outlive navigation. Cancel only our own destination.
+                var move=getMoveControl();
+                if(move.hasWanted()&&move.getWantedX()==pad.getX()+.5&&move.getWantedY()==pad.getY()
+                        &&move.getWantedZ()==pad.getZ()+.5) move.strafe(0,0);
+            }
+            restLeft=0;leaves=null;pad=null;
+            if(work()==Work.REST) work(Work.IDLE);
+        }
     }
 
     /** Wanders: an eft over the land when it is active, an adult over the pond bed. */

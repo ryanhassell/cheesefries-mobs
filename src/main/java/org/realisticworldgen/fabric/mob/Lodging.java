@@ -183,12 +183,15 @@ public abstract class Lodging extends BlockEntity implements HomeGoal.Housing {
         if(outUntil.size()>16) outUntil.values().removeIf(until->until<=gameTime);
     }
     @Override public boolean admits(Mob mob) {
+        // A saved lead can still be waiting for its holder after load. Residents cannot store
+        // that link, and vanilla drops no lead item while the holder is unresolved.
+        if(mob.mayBeLeashed()) return false;
         return level==null||admitsAt(mob.getUUID(),level.getGameTime(),alarmed(mob));
     }
 
     @Override public boolean take(Mob mob) {
         if(!room()||level==null||!accepts(mob)||!admits(mob)) return false;
-        mob.stopRiding();mob.ejectPassengers();mob.dropLeash();
+        mob.stopRiding();mob.ejectPassengers();
         stays.add(arriving(mob));
         level.gameEvent(GameEvent.BLOCK_CHANGE,getBlockPos(),GameEvent.Context.of(mob,getBlockState()));
         mob.discard();

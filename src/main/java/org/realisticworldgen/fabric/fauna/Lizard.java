@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -25,7 +27,9 @@ import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -396,7 +400,9 @@ public class Lizard extends PathfinderMob implements Mind.Holder,SmallFauna,Bask
                 if(!burst()) {rhythm.giveUp();return;}
                 dartTo(true);
             }
-            var phase=rhythm.tick(getNavigation().isDone(),random);
+            boolean arrived=getNavigation().isDone();
+            if(snapDue(rhythm,arrived)) snapAtGround();
+            var phase=rhythm.tick(arrived,random);
             if(phase==LizardMoves.Rhythm.Phase.FREEZE) {getNavigation().stop();dartTo(false);}
         }
         /** Aims one burst: a heading at random, 1 to 3 blocks, onto firm free ground. */
@@ -425,6 +431,35 @@ public class Lizard extends PathfinderMob implements Mind.Holder,SmallFauna,Bask
             rhythm.giveUp();
             restUntil=tickCount+LizardMoves.REST_LEAST+random.nextInt(LizardMoves.REST_SPREAD);
         }
+    }
+
+    static boolean snapDue(LizardMoves.Rhythm rhythm,boolean arrived) {
+        return arrived&&rhythm.phase()==LizardMoves.Rhythm.Phase.RUN&&rhythm.burstsLeft()==1;
+    }
+
+    /** SF-18: one cosmetic snap as the last dash ends. The lowered pose eases back out in tickOwn. */
+    private void snapAtGround() {
+        if(this instanceof LavaLizard||!(level() instanceof ServerLevel server)||!isAlive()||!onGround()
+                ||isInWater()||isPassenger()||isVehicle()||getLeashData()!=null||hurtTime>0||sprint>0
+                ||threat()!=null||getTarget()!=null||displaying||baskOn||bask()>0
+                ||!LizardMoves.day(server.getDefaultClockTime())) return;
+        float yaw=yBodyRot*Mth.DEG_TO_RAD;
+        double x=getX()-.24*Mth.sin(yaw),z=getZ()+.24*Mth.cos(yaw);
+        var mouth=BlockPos.containing(x,getY(),z);
+        if(getY()-mouth.getY()>.05) return;
+        var ground=snapGround(server,mouth);
+        if(ground==null) return;
+        sync(BASK,.8F);
+        server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,ground),x,getY()+.045,z,3,.035,.015,.035,.01);
+    }
+
+    static BlockState snapGround(LevelReader level,BlockPos mouth) {
+        if(!level.hasChunkAt(mouth)) return null;
+        var cover=level.getBlockState(mouth);
+        if(!cover.isAir()&&!cover.is(Blocks.SHORT_DRY_GRASS)&&!cover.is(Blocks.LEAF_LITTER)) return null;
+        var ground=level.getBlockState(mouth.below());
+        return ground.is(Blocks.SAND)||ground.is(Blocks.RED_SAND)||ground.is(Blocks.DIRT)
+                ||ground.is(Blocks.COARSE_DIRT)||ground.is(Blocks.GRASS_BLOCK)?ground:null;
     }
 
     private void dartTo(boolean on) {

@@ -41,7 +41,8 @@ public final class WildPrey {
     public static Traits traits(LivingEntity e) {
         boolean tamed=e instanceof TamableAnimal t&&t.isTame()||e instanceof AbstractHorse h&&h.isTamed();
         boolean owned=e instanceof OwnableEntity o&&o.getOwnerReference()!=null;
-        boolean leashed=e instanceof Leashable l&&l.isLeashed();
+        // Keep the lead protection while the saved holder is still loading.
+        boolean leashed=e instanceof Leashable l&&l.mayBeLeashed();
         return new Traits(tamed,owned,e.hasCustomName(),leashed,e instanceof AbstractVillager,e instanceof Player);
     }
 }

@@ -46,7 +46,7 @@ public final class BrownBearRenderState extends LivingEntityRenderState {
     /** The honey is independent of the current activity and coat, including closed eyes. */
     public boolean honeyed,berryFace,honeyPaws,berryPaws;
     public int coatVariant;
-    public boolean climbing,eatingComb;
+    public boolean climbing,eatingComb,raiding;
     /** Normalized server meal time, including settling back and getting up. */
     public float combProgress;
     public ItemStackRenderState comb;

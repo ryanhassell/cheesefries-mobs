@@ -23,6 +23,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.GrazeGoal;
+import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Meat;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
 import org.realisticworldgen.fabric.mob.ScavengeChecks;
@@ -385,9 +386,19 @@ public final class InterruptedWildlifeChecks {
                     adult.aiStep();
                     helper.assertTrue(!first.isPassenger()&&second.getVehicle()==adult,"growing up only releases that chick");
                 } else if(change.equals("reload")) {
+                    adult.addTag(LandStock.TAG);
+                    first.addTag(LandStock.TAG);
+                    second.addTag(LandStock.TAG);
+                    helper.assertFalse(adult.shouldBeSaved(),"a temporary family stays temporary");
+                    var named=adult.getPassengers().get(1);
+                    named.setCustomName(Component.literal("Pip"));
+                    helper.assertTrue(adult.shouldBeSaved()&&!named.shouldBeSaved()&&!LandStock.mayGo(adult),
+                            "a named second chick needs its carrier as the only save root");
                     adult.tickCount+=40;
                     var copy=(Jacana)reload(helper,adult);
                     helper.assertTrue(copy.getPassengers().size()==2,"both chick passengers restored");
+                    var restored=copy.getPassengers().stream().filter(p->p.getUUID().equals(named.getUUID())).findFirst().orElseThrow();
+                    helper.assertTrue(restored.hasCustomName()&&copy.shouldBeSaved(),"second chick still protected after reload");
                     copy.aiStep();
                     helper.assertTrue(copy.getPassengers().size()==2,"shelter continues on first loaded tick");
                     copy.tickCount+=63;
@@ -396,6 +407,12 @@ public final class InterruptedWildlifeChecks {
                     copy.tickCount+=2;
                     copy.aiStep();
                     helper.assertFalse(copy.isVehicle(),"remaining shelter time runs out without a new goal");
+                    helper.assertTrue(!copy.shouldBeSaved()&&restored.shouldBeSaved(),"only the named chick is saved after release");
+                    var lead=TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+                    lead.child("leash").store("UUID",net.minecraft.core.UUIDUtil.CODEC,visitor.getUUID());
+                    copy.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),lead.buildResult()));
+                    helper.assertTrue(!copy.isLeashed()&&copy.shouldBeSaved()&&!LandStock.mayGo(copy),
+                            "a second unload must keep a lead still waiting for its holder");
                 } else {
                     collect.stop();
                     helper.assertFalse(first.isPassenger()||second.isPassenger(),"shelter ended");

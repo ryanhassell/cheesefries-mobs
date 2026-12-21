@@ -275,6 +275,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         // The server's own phase through the stroke, NOT lerped: the paw lands as the fish is taken.
         state.swipe=doing==MobBehaviour.Doing.SWIPE?bear.phase():0;
         state.phase=bear.phase();
+        state.raiding=doing==MobBehaviour.Doing.RAID;
         // Every piece of work has its own number, so the model poses each one differently rather than drawing one
         // behaviour several times.
         float work=Mth.lerp(partialTicks,bear.workO,bear.work);

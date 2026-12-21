@@ -20,6 +20,7 @@ public final class BisonRenderState extends LivingEntityRenderState {
     public float wallow=-1;
     /** 0..1 how far the ring is closed (head low, facing out). */
     public float ring;
+    public float lick;
 
     /** Reads the entity: the synced state and the eased amounts, at {@code partialTick}. */
     public void from(Bison bison,float partialTick) {
@@ -29,5 +30,6 @@ public final class BisonRenderState extends LivingEntityRenderState {
         int tick=bison.wallowTick();
         wallow=tick<0?-1:Math.min(1F,tick/(float)WallowGoal.TOTAL);
         ring=bison.ringO+(bison.ring-bison.ringO)*partialTick;
+        lick=bison.lick(partialTick);
     }
 }

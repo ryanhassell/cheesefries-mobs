@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.Beaver;
 import org.realisticworldgen.fabric.BeaverLodgeBlockEntity;
@@ -40,6 +42,15 @@ final class BeaverSightingChecks {
     static void staleEntry(GameTestHelper helper) {
         var house=lodge(helper);
         var mob=resident(helper,false);
+        var saved=TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        saved.child("leash").store("UUID",UUIDUtil.CODEC,new UUID(1,2));
+        mob.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,helper.getLevel().registryAccess(),saved.buildResult()));
+        var pending=mob.getLeashData();
+        helper.assertTrue(pending!=null&&!mob.isLeashed(),"saved lead waiting for its holder");
+        helper.assertTrue(!house.admits(mob),"a pending lead prevents the walk home");
+        helper.assertTrue(!house.take(mob)&&mob.isAlive()&&house.count()==0&&mob.getLeashData()==pending,
+                "lodge must leave the animal and its pending lead together");
+        mob.setLeashData(null);
         helper.assertTrue(house.take(mob)&&mob.isRemoved(),"first entry");
         boolean repeated=house.take(mob);
         var released=house.flush(helper.getLevel());

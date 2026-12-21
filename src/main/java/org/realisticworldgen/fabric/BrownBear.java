@@ -390,7 +390,13 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
     /** How fat it is, 0 to 1: the client narrows the animal with it. */
     public float condition() {return Math.clamp(entityData.get(CONDITION)/100F,0,1);}
-    public boolean reared() {return entityData.get(REARED);}
+    public boolean reared() {
+        // Companions skip the wild threat/scent update. Their hive reach uses
+        // the same synced pass clock, with no extra flag or second AI pass.
+        if(!isTame())return entityData.get(REARED);
+        return phase()>.5F&&doing()==MobBehaviour.Doing.RAID&&!isBaby()&&!isTreeClimbing()
+                &&!isEatingComb()&&!isInSittingPose()&&!isVehicle()&&!isPassenger();
+    }
     /** Whether it is in its den and under. A client reads the synced work, which the den goal holds at SLEEP for exactly
      *  as long as the animal is under; goals are made on the server only. */
     public boolean asleep() {

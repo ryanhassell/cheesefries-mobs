@@ -11,7 +11,7 @@ final class OtterBank {
     static boolean mayAlter(boolean stocked,boolean griefing) {return !stocked&&griefing;}
 
     static boolean free(PathfinderMob mob) {
-        return mob.isAlive()&&independent(mob.isLeashed(),mob.isPassenger(),mob.isVehicle());
+        return mob.isAlive()&&independent(mob.mayBeLeashed(),mob.isPassenger(),mob.isVehicle());
     }
 
     static boolean independent(boolean leashed,boolean passenger,boolean carryingRider) {

@@ -651,6 +651,18 @@ public class FormLifecycleGameTests {
         bird.snapTo(center(helper).add(1,0,0));
         helper.assertTrue(level.addFreshEntity(bird),"bird present");
         var hand=InteractionHand.MAIN_HAND;
+        var saved=TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        saved.child("leash").store("UUID",net.minecraft.core.UUIDUtil.CODEC,owner.getUUID());
+        bird.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved.buildResult()));
+        var pending=bird.getLeashData();
+        helper.assertTrue(pending!=null&&!bird.isLeashed(),"lead loaded before its holder");
+        guest.setItemInHand(hand,new ItemStack(CanaryContent.CANARY_CAGE));
+        guest.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(bird.isAlive()&&bird.getLeashData()==pending&&guest.getMainHandItem().is(CanaryContent.CANARY_CAGE),
+                "a guest cannot take the bird during lead restoration");
+        helper.assertFalse(org.realisticworldgen.fabric.mob.WildPrey.ok(bird),"pending lead protects prey");
+        bird.setLeashData(null);
+        helper.assertTrue(org.realisticworldgen.fabric.mob.WildPrey.ok(bird),"no protection after the lead clears");
         owner.setItemInHand(hand,new ItemStack(Items.LEAD));
         owner.interactOn(bird,hand,Vec3.ZERO);
         helper.assertTrue(bird.getLeashHolder()==owner,"vanilla lead attached");

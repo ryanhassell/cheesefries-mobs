@@ -57,7 +57,7 @@ import org.realisticworldgen.fabric.mob.WallowGoal;
 public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Displays,MobBehaviour.Busy,
         WallowGoal.Wallower {
     /** The states of BIG-FAUNA 1.2: idle (chew cud), walk, trot, gallop, graze, wallow, ring, bellow, sleep. New values go on the END. */
-    public enum Work {IDLE,WALK,TROT,GALLOP,GRAZE,WALLOW,RING,BELLOW,SLEEP}
+    public enum Work {IDLE,WALK,TROT,GALLOP,GRAZE,WALLOW,RING,BELLOW,SLEEP,LICK}
     public enum Voice {BELLOW,GRUNT,CALF_BLEAT,ROLL}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Bison.class,EntityDataSerializers.BYTE);
@@ -91,11 +91,14 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     private int alarm,bellowIn,bellowing;
     private long nextWallow;
     private BisonCalfWallowGoal calfWallow;
+    private final BisonSalt salt=new BisonSalt();
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
     private boolean ringing;
     /** Client only, eased 0..1: how far the ring is closed and how far into the wallow. */
     public float ring,ringO,wallow,wallowO;
+    private float lick,lickO;
+    public float lick(float partialTick) {return Mth.lerp(partialTick,lickO,lick);}
 
     public Bison(EntityType<? extends Bison> type,Level level) {
         super(type,level);
@@ -224,11 +227,14 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         }
         double speed=getDeltaMovement().horizontalDistance();
         if(Mth.abs((float)speed)>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
-        setWork(workFor(wallowTick()>=0,ringing,bellowing>0,doing,speed));
+        setWork(salt.update(this,workFor(wallowTick()>=0,ringing,bellowing>0,doing,speed)));
     }
     private void ease() {
         ringO=ring;wallowO=wallow;
-        ring=Math.clamp(ring+Math.clamp((work()==Work.RING?1:0)-ring,-.06F,.06F),0,1);
+        var pose=work();
+        lickO=lick;
+        lick=pose==Work.LICK?Math.min(1F,lick+.08F):pose==Work.IDLE?Math.max(0F,lick-.08F):0;
+        ring=Math.clamp(ring+Math.clamp((pose==Work.RING?1:0)-ring,-.06F,.06F),0,1);
         wallow=wallowTick()<0?0:Math.clamp(wallowTick()/(float)WallowGoal.TOTAL,0,1);
     }
 
@@ -279,6 +285,7 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         nextWallow=input.getLongOr("NextWallow",0L);
         mind().load(input);
         alarm=0;ringing=false;bellowing=0;
+        salt.stop(this);
     }
 
     @Override protected float getSoundVolume() {return .7F;}

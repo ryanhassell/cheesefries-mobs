@@ -84,6 +84,26 @@ public final class Sailfish extends PelagicFish {
         entityData.set(TURN,0);
         steer(getYRot()+side*56);
     }
+    /** Bank in while the sail is up, fold before accelerating, then hold one heading
+     *  through the school. A blocked swim redirects cruise(), cancelling the fast pass. */
+    private boolean pass(Vec3 line,double radius,double lift) {
+        if(elapsed<=SailfishPass.DASH) {
+            if(!SailfishPass.ready(elapsed,turn(),radius,line.y,school.balled(),horizontalCollision)) return false;
+            float aim=bearing(line);
+            if(elapsed<SailfishPass.DASH) {
+                if(elapsed<=SailfishPass.LAST_BANK) school.hunted(this);
+                else entityData.set(TURN,0);
+                swim(aim,SailfishPass.speed(elapsed),lift,1.9);
+                return true;
+            }
+            steer(aim);
+        }
+        float course=cruise();
+        if(!SailfishPass.aligned(getYRot(),course,horizontalCollision)) return false;
+        swim(course,SailfishPass.speed(elapsed),lift,2.5);
+        return true;
+    }
+
     @Override void swimTick(ServerLevel level) {
         if(rest>0)rest--;
         if(disturbed(3)) {
@@ -93,26 +113,25 @@ public final class Sailfish extends PelagicFish {
         if(school==null&&rest==0&&tickCount%16==0)search(level);
         if(school!=null) {
             Vec3 line=school.centre().subtract(position());
-            if(school.over()||school.size()<=Shoal.END||line.lengthSqr()>28*28||++elapsed>180
+            if(school.over()||school.size()<=Shoal.END||line.lengthSqr()>28*28||++elapsed>SailfishPass.LAST_TICK
                     ||school.fish().stream().anyMatch(m->!(m instanceof Herring h)||!wild(h))) {
                 breakOff();
             } else {
                 double radius=line.horizontalDistance();
                 double lift=Math.clamp(line.y*.12,-.16,.16);
-                if(elapsed<=140&&radius>6.4) {
-                    swim(bearing(line),.28,lift,2);
-                } else if(elapsed<=140) {
-                    if(turn()==0)playSound(BigFaunaCall.SAILFISH_SWEEP.event(),.18F,1.06F);
-                    entityData.set(TURN,side);
-                    school.hunted(this);
-                    float tangent=90+Math.clamp((float)(3.8-radius)*13,-35,35);
-                    swim(bearing(line)+side*tangent,.21,lift,1.9);
-                } else {
-                    entityData.set(TURN,0);
-                    if(elapsed<=154)steer(bearing(line));
-                    swim(cruise(),.39,lift,2.5);
+                if(elapsed<=SailfishPass.LAST_SWEEP) {
+                    if(radius>SailfishPass.REACH) swim(bearing(line),.28,lift,2);
+                    else {
+                        if(turn()==0)playSound(BigFaunaCall.SAILFISH_SWEEP.event(),.18F,1.06F);
+                        entityData.set(TURN,side);
+                        school.hunted(this);
+                        float tangent=90+Math.clamp((float)(3.8-radius)*13,-35,35);
+                        swim(bearing(line)+side*tangent,.21,lift,1.9);
+                    }
+                    return;
                 }
-                return;
+                if(pass(line,radius,lift)) return;
+                breakOff();
             }
         }
         var p=blockPosition();

@@ -226,10 +226,21 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                 fore.xRot=fore0-.05F+throb*.02F;
                 tail.xRot=tail0-.4F+swish*.1F;
             }
-            default -> {
+            case IDLE,LICK -> {
                 fore.xRot=fore0+breath*.012F;
                 head.xRot=head0+look*.03F;
                 tail.xRot=tail0+swish*.1F;
+                if(!calf&&s.lick>0) {
+                    // A low, sustained brush across the rock with small lifts between strokes.
+                    float d=smooth(s.lick);
+                    float stroke=(float)Math.sin(t*.33F+ind*6F);
+                    head.xRot+=d*(head0+.92F+.028F*stroke-head.xRot);
+                    head.y=headY+d*(4F-.18F*stroke*stroke);
+                    head.z-=2.8F*d;
+                    head.yRot=.085F*d*stroke;
+                    fore.xRot+=d*.055F;
+                    tail.xRot+=d*swish*.08F;
+                }
             }
         }
     }

@@ -74,7 +74,7 @@ public final class HoltGoal extends Goal {
 
     @Override public void tick() {
         var holt=keeps.kept();
-        // Lodging detaches all leads and riders on entry. A player may have attached one mid-trip.
+        // A lead or rider may have been attached mid-trip.
         if(holt==null||!OtterBank.free(mob)||LandStock.stocked(mob)) {lain=LIE_MOST;return;}
         if(!mob.level().isLoaded(holt)||!mob.level().getBlockState(holt).is(StreamLife.OTTER_HOLT)) {
             lain=LIE_MOST;return;
