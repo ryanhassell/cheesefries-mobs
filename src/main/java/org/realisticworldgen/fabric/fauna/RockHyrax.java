@@ -1,10 +1,12 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
@@ -114,12 +117,7 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
         goalSelector.addGoal(0,new FloatGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,1.6,RockHyraxContent::toCrevice);
 
-        goalSelector.addGoal(3,new CallGoal(this,this::willSing,RockHyraxContent.SONG_LENGTH,RockHyraxContent.SONG_EVERY,8,null,.6F,
-                phase->{
-                    // MF-V2: the male's song begins as the call does (wails, chucks and snorts in one event).
-                    if(!singing&&phase>=0) FaunaVoice.say(this,"rock_hyrax","song",1F);
-                    singing=phase>=0;
-                }));
+        goalSelector.addGoal(3,new SongGoal());
         goalSelector.addGoal(4,new BaskGoal(this,this,RockHyraxContent.BASK));
         goalSelector.addGoal(5,new GrazeGoal(this,this,.8,this::hungryAtHome,GrazeGoal::forage,worth->mind().ate(null,Math.min(.4F,worth*.1F))));
         goalSelector.addGoal(5,new FollowMotherGoal(this,this::mother,5,2.5,1.0,1.4));
@@ -166,9 +164,62 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
     private boolean hungryAtHome() {
         return mind().hunger()>.3F&&dayOut()&&(home==null||home.distSqr(blockPosition())<=LEASH*LEASH);
     }
-    private boolean willSing() {
-        return male()&&!isBaby()&&dayOut()&&!sheltered&&alarm<=0&&mind().fear()<.3F
-                &&RockHyraxContent.singing(Year.withinDay(level().getDefaultClockTime()));
+    private boolean readyToSing() {
+        return male()&&!isBaby()&&isAlive()&&onGround()&&!isInWater()&&!isPassenger()&&!isVehicle()
+                &&getLeashData()==null&&hurtTime==0&&!sheltered&&!sentryAlarm&&alarm<=0&&mind().fear()<.3F
+                &&level().hasChunkAt(blockPosition())&&dayOut();
+    }
+
+    // A lip is high relative to the ground beside it. Face the drop, preferring the current heading.
+    static Direction songEdge(RockHyraxContent.Ground ground,BlockPos at,Direction facing) {
+        if(openEdge(ground,at,facing)) return facing;
+        for(var side:Direction.Plane.HORIZONTAL) if(side!=facing&&openEdge(ground,at,side)) return side;
+        return null;
+    }
+    private static boolean openEdge(RockHyraxContent.Ground ground,BlockPos at,Direction side) {
+        int x=at.getX()+side.getStepX(),z=at.getZ()+side.getStepZ();
+        return ground.open(x,at.getY()-1,z)&&ground.open(x,at.getY(),z);
+    }
+
+    /** MF-B9: sing out over an exposed rock edge. The existing call owns the roll, length and cooldown. */
+    private final class SongGoal extends Goal {
+        private BlockPos perch;
+        private Direction out;
+        private final CallGoal call=new CallGoal(RockHyrax.this,
+                ()->RockHyraxContent.singing(Year.withinDay(level().getDefaultClockTime()))&&readyToSing(),
+                RockHyraxContent.SONG_LENGTH,RockHyraxContent.SONG_EVERY,8,null,.6F,phase->{
+                    if(!singing&&phase>=0) FaunaVoice.say(RockHyrax.this,"rock_hyrax","song",1F);
+                    singing=phase>=0;
+                });
+        SongGoal() {setFlags(call.getFlags());}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canUse() {
+            if(!call.canUse()) return false;
+            perch=blockPosition();
+            var ground=new RockHyraxContent.LevelGround(level());
+            if(!RockHyraxContent.standable(ground,level()::canSeeSky,perch)) return false;
+            out=songEdge(ground,perch,getDirection());
+            return out!=null;
+        }
+        @Override public void start() {call.start();}
+        @Override public boolean canContinueToUse() {return out!=null&&call.canContinueToUse();}
+        @Override public void tick() {
+            if(out==null) return;
+            if(!perch.equals(blockPosition())||!readyToSing()||((!singing||tickCount%10==0)&&!stillOpen())) {
+                singing=false;
+                out=null;
+                return;
+            }
+            setYRot(Mth.approachDegrees(getYRot(),out.toYRot(),12F));
+            setYBodyRot(getYRot());
+            getLookControl().setLookAt(getX()+out.getStepX()*4,getEyeY(),getZ()+out.getStepZ()*4);
+            call.tick();
+        }
+        private boolean stillOpen() {
+            var ground=new RockHyraxContent.LevelGround(level());
+            return RockHyraxContent.standable(ground,level()::canSeeSky,perch)&&openEdge(ground,perch,out);
+        }
+        @Override public void stop() {call.stop();out=null;perch=null;}
     }
     /** The nearest grown hyrax within 12 for a young one to follow; null for an adult, and looked for once a second. */
     private LivingEntity mother() {

@@ -107,29 +107,37 @@ public final class DartFrogModel extends EntityModel<DartFrogRenderState> {
         }
         float air=Math.clamp(lift/1.0F,0,1),contact=1-air;
         float call=st.call,hold=st.callHold;
+        float tg=h>0||call>0||hold>0?0:st.tongue;
 
         // ---- THE BODY: breathes, drops into the crouch, rises in an arc, nose up leaving and down arriving ----
         body.y=BODY_Y+.5F*crouch+dip+(.05F*breath+.035F*call)*(h>0?0:1)-.2F*hold;
         float pitch=BODY_REST-.14F*crouch-.22F*hold+.02F*breath+.06F*call;
         if(f>0&&f<1) pitch+=-.34F*Mth.cos(Mth.PI*f);
         pitch+=.12F*dip/.7F;
-        pitch+=.05F*st.tongue;
+        // Steady the body so the snout lines up with the server's target at full reach.
+        pitch=Mth.lerp(tg,pitch,BODY_REST);
+        body.y=Mth.lerp(tg,body.y,BODY_Y);
         body.xRot=pitch;
         body.zRot=.03F*Mth.sin(t*.037F+own)*(1-Math.clamp(h*20,0,1));
         body.yRot=.05F*Mth.sin(t*.021F+own*2)*(1-Math.clamp(h*20,0,1))+.025F*Mth.sin(t*.9F)*call;
 
         // ---- THE HEAD: glances, tilts up to call, dips to the litter for the tongue; the throat pouch swells with the call ----
         float glance=Mth.sin(t*.045F+own)*.28F+Mth.sin(t*.113F+own*3)*.10F;
-        head.xRot=.12F+.035F*breath-.34F*hold+.12F*st.tongue+(air>.5F?-.12F:0)+.05F*Mth.sin(t*.07F+own*2);
+        head.xRot=.12F+.035F*breath-.34F*hold+(air>.5F?-.12F:0)+.05F*Mth.sin(t*.07F+own*2);
         head.y=HEAD_Y-.5F*Math.max(crouch,dip/.7F);
         head.yRot=glance*(h>0?.15F:1F)*(1-hold*.7F);
         head.zRot=.05F*Mth.sin(t*.031F+own*3);
         pouch.yScale=.3F+1.25F*call;pouch.xScale=1+.2F*call;pouch.zScale=1+.1F*call;
         head.yScale=head.xScale=head.zScale=1;
-        float tg=st.tongue;
+        // Lift on extension, then dip to the vanilla litter plane (0.25 model units above ground).
+        if(tg>0) {
+            body.yRot*=1-tg;body.zRot*=1-tg;
+            head.yRot*=1-tg;head.zRot*=1-tg;
+            head.xRot=Mth.lerp(tg,head.xRot,.06F)-.08F*tg*(1-tg);
+        }
         tongue.visible=tg>.03F;
         tongue.zScale=Math.max(.01F,tg);
-        tongue.xRot=.18F*tg+(tg>.5F?-.10F:0);
+        tongue.xRot=.035F*tg;
 
         // ---- THE FORE PROPS: elbows back in the crouch, reaching forward in flight, solved to the ground at rest ----
         for(int i=0;i<2;i++) {

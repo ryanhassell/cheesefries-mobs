@@ -34,6 +34,7 @@
     "org.realisticworldgen.fabric.fauna.ElephantSprayGameTests",
     "org.realisticworldgen.fabric.WalrusShelterGameTests",
     "org.realisticworldgen.fabric.fauna.GiraffeBrowseLessonGameTests",
+    "org.realisticworldgen.fabric.fauna.DartFrogLitterGameTests",
     "org.realisticworldgen.fabric.fauna.ZebraLessonGameTests",
     "org.realisticworldgen.fabric.fauna.WhaleSharkShelterGameTests",
     "org.realisticworldgen.fabric.WildlifeProtectionGameTests",

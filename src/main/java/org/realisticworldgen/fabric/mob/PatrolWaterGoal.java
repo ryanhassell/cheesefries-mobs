@@ -187,6 +187,8 @@ public final class PatrolWaterGoal extends Goal {
         double height();
         /** The nearest player a curious pass would go to (a swimmer when {@link Patrol#swimmersOnly}), or null. This is the box query. */
         Vec3 swimmerNear(double reach);
+        /** Optional two-leg pass. Other species retain their ordinary single-point approach. */
+        default SwimmerArc.Observer observer() {return null;}
         /** The tick the swimmer was last hurt, or {@code Long.MIN_VALUE}. */
         long hurtAt();
         /** Where the attacker was. */
@@ -226,6 +228,9 @@ public final class PatrolWaterGoal extends Goal {
         private byte legKind;
         private long legEnd,holdUntil,restUntil,hurtHandled=Long.MIN_VALUE;
         private boolean stationLeg;
+        private SwimmerArc arc;
+        /** The second leg banks around the swimmer. Approach the first point level. */
+        public boolean circling() {return arc!=null&&circle.isEmpty()&&phase==Phase.MOVE;}
         private final ArrayList<Vec3> circle=new ArrayList<>();
         private final ArrayList<BlockPos> circleCells=new ArrayList<>();
         /** Counted for the tests: legs picked, player queries made. */
@@ -250,12 +255,18 @@ public final class PatrolWaterGoal extends Goal {
             if(hurt!=Long.MIN_VALUE&&hurt>hurtHandled&&now-hurt<=40&&w.attacker()!=null) {
                 hurtHandled=hurt;
                 var away=boltPoint(w.sea(),p,w.position(),w.attacker(),w.height(),who,random);
+                if(away==null&&arc!=null) return cancelArc(w);
                 if(away!=null) {
                     release(w);
                     circle.clear();
                     phase=Phase.BOLT;target=away;legEnd=now+BOLT_TICKS;stationLeg=false;
                     return new Step(phase,target,p.cruise()*p.boltSpeed());
                 }
+            }
+            if(arc!=null) {
+                boolean reached=arrived(w);
+                var aim=reached&&!circle.isEmpty()?circle.getFirst():target;
+                if(now>=legEnd&&!reached||!arc.safe(w.position(),aim,p.never())) return cancelArc(w);
             }
             if(sites!=null&&phase==Phase.MOVE&&!stationLeg&&now>=nextCheck) {
                 nextCheck=now+10;
@@ -301,6 +312,12 @@ public final class PatrolWaterGoal extends Goal {
             return phase==Phase.IDLE?new Step(Phase.IDLE,null,0):new Step(phase,target,p.cruise());
         }
 
+        private Step cancelArc(World w) {
+            release(w);
+            phase=Phase.IDLE;
+            target=null;
+            return new Step(phase,null,0);
+        }
         private boolean arrived(World w) {return target!=null&&w.position().distanceTo(target)<=ARRIVED;}
 
         private void refresh(World w) {
@@ -314,6 +331,8 @@ public final class PatrolWaterGoal extends Goal {
             if(stationCell!=null) w.claims().release(stationCell,p.stationKind(),who);
             for(var c:circleCells) w.claims().release(c,p.kind(),who);
             legCell=null;stationCell=null;circleCells.clear();
+            if(arc!=null) restUntil=w.now()+p.curiousRest();
+            circle.clear();arc=null;
         }
 
         private void beginLeg(World w) {
@@ -322,8 +341,22 @@ public final class PatrolWaterGoal extends Goal {
             stationLeg=false;
             if(p.curiousOneIn()>0&&now>=restUntil&&gate.due(now)) {
                 queries++;
-                var swimmer=w.swimmerNear(p.curiousReach());
-                if(swimmer!=null&&random.nextInt(p.curiousOneIn())==0&&beginCircle(w,swimmer)) return;
+                var observer=w.observer();
+                if(observer!=null) {
+                    var pass=observer.observe(p.curiousReach());
+                    if(pass!=null&&random.nextInt(p.curiousOneIn())==0
+                            &&pass.plan(w,p,who,home,random,circleCells,circle)) {
+                        arc=pass;
+                        nextCirclePoint(w);
+                        // At the edge of the 12-block range, turning from behind can
+                        // take 45 ticks at 4 degrees/tick, plus the old glide's drag.
+                        legEnd+=SwimmerArc.APPROACH_ALLOWANCE;
+                        return;
+                    }
+                } else {
+                    var swimmer=w.swimmerNear(p.curiousReach());
+                    if(swimmer!=null&&random.nextInt(p.curiousOneIn())==0&&beginCircle(w,swimmer)) return;
+                }
             }
             if(p.stationKind()!=0&&p.stationOneIn()>0&&random.nextInt(p.stationOneIn())==0&&beginStation(w)) return;
             var cell=legCell(w);
@@ -428,6 +461,7 @@ public final class PatrolWaterGoal extends Goal {
     private Run run;private BlockPos home;
     private final LegSites sites;
     private Step lastOrder;
+    private long arcRest;
 
     /** {@code stationBlock} may be null for an animal without stations. */
     public PatrolWaterGoal(Mob mob,Patrol patrol,Predicate<BlockPos> stationBlock) {
@@ -446,10 +480,16 @@ public final class PatrolWaterGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
         if(home==null) home=mob.blockPosition();
-        if(run==null) run=new Run(patrol,mob.getUUID(),home,mob.getRandom(),sites);
+        if(run==null) {
+            run=new Run(patrol,mob.getUUID(),home,mob.getRandom(),sites);
+            if(mob instanceof SwimmerArc.Observer) run.restUntil=arcRest;
+        }
     }
     @Override public void stop() {
-        if(run!=null) run.release(new LiveWorld(mob,patrol,stationBlock));
+        if(run!=null) {
+            run.release(new LiveWorld(mob,patrol,stationBlock));
+            if(mob instanceof SwimmerArc.Observer) arcRest=run.restUntil;
+        }
         run=null;
         clearOrder();
         mob.getNavigation().stop();
@@ -457,7 +497,7 @@ public final class PatrolWaterGoal extends Goal {
     @Override public void tick() {
         var step=run.tick(new LiveWorld(mob,patrol,stationBlock));
         if(step.target()==null) {clearOrder();return;}
-        if(sites!=null)lastOrder=step;
+        if(sites!=null||mob instanceof SwimmerArc.Observer)lastOrder=step;
         mob.getMoveControl().setWantedPosition(step.target().x,step.target().y,step.target().z,step.speed());
     }
 
@@ -489,6 +529,9 @@ public final class PatrolWaterGoal extends Goal {
         @Override public long now() {return mob.level().getGameTime();}
         @Override public Vec3 position() {return mob.position();}
         @Override public double height() {return mob.getBbHeight();}
+        @Override public SwimmerArc.Observer observer() {
+            return mob instanceof SwimmerArc.Observer o?o:null;
+        }
         @Override public Vec3 swimmerNear(double reach) {
             var player=mob.level().getNearestPlayer(mob,reach);
             if(player==null||p.swimmersOnly()&&!player.isInWater()) return null;

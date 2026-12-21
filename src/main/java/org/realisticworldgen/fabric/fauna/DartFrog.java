@@ -2,6 +2,9 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -30,6 +33,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -54,7 +58,7 @@ import java.util.function.Predicate;
  *      ({@link #buzzVoice}, a vanilla stand-in until SF2-41a's {@code dart_frog.buzz}).</li>
  *  <li>CARRY: one male in {@link #CARRY_ONE_IN} carries one to three tadpoles on its back, drawn as dark texels ({@link #tadpoles()}).
  *      No tadpole entity.</li>
- *  <li>TONGUE: a flick every {@link #TONGUE_MIN} to {@link #TONGUE_MAX} ticks, cosmetic.</li>
+ *  <li>TONGUE: a grounded flick, stirring real leaf litter at full extension without consuming it.</li>
  *  <li>FLEE ({@link HopAwayGoal}): only a player within {@link #FRIGHT} blocks ({@link #FRIGHT_SNEAK} sneaking) makes it hop away. It
  *      does not flee birds or anything else (toxic).</li>
  *  </ul>
@@ -119,6 +123,8 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
     private boolean stocked;
     private Mind mind;
     private int hopCool,nextCall,callLeft,nextTongue,tongueLeft,airTicks;
+    private BlockPos tongueSite;
+    private BlockState tongueCover;
     private float hop,hopO,callHold,callHoldO;
     private Entity threat;
     private long threatAt=Long.MIN_VALUE;
@@ -449,9 +455,67 @@ public final class DartFrog extends PathfinderMob implements Mind.Holder,SmallFa
         } else if(tickCount>=nextCall) {
             nextCall=tickCount+rollCall(random,raining);
         }
-        // The tongue: a cosmetic flick at the litter. It takes nothing: no target, no damage, nothing discarded.
-        if(tongueLeft>0) {tongueLeft--;sync(TONGUE,tongueAt(tongueLeft));}
-        else if(tickCount>=nextTongue) {tongueLeft=TONGUE_TICKS;nextTongue=tickCount+rollTongue(random);}
+        if(tongueLeft>0||tickCount>=nextTongue) tickTongue();
+    }
+
+    /** Vanilla litter fills NW, SW, SE, NE when facing north. Rotate the occupied quarters with the block. */
+    static boolean litterAt(BlockState state,double x,double z) {
+        var facing=state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        int quarter=x<.5?(z<.5?0:1):(z<.5?3:2);
+        int turns=switch(facing) {case EAST->1;case SOUTH->2;case WEST->3;default->0;};
+        return (quarter+turns)%4<state.getValue(BlockStateProperties.SEGMENT_AMOUNT);
+    }
+
+    // SF2-36: only the point under the extended tongue, five model units in front of the body.
+    private void tickTongue() {
+        if(tongueLeft==1) {endFlick();return;}
+        boolean starting=tongueLeft==0;
+        if(starting) nextTongue=tickCount+rollTongue(random);
+        if(!isAlive()||!onGround()||isInWater()||isPassenger()||isVehicle()||getLeashData()!=null
+                ||hurtTime>0||fleeing||threat()!=null||callLeft>0||callHold>0||getDeltaMovement().y>0) {
+            endFlick();
+            return;
+        }
+        float yaw=yBodyRot*Mth.DEG_TO_RAD;
+        double reach=5.0/16;
+        double x=getX()-Mth.sin(yaw)*reach,z=getZ()+Mth.cos(yaw)*reach;
+        var pos=BlockPos.containing(x,getY(),z);
+        if(blockPosition().distManhattan(pos)>1||!level().hasChunkAt(pos)||getY()-pos.getY()>.05
+                ||!starting&&!pos.equals(tongueSite)) {
+            endFlick();
+            return;
+        }
+        var cover=level().getBlockState(pos);
+        boolean litter=cover.is(Blocks.LEAF_LITTER);
+        boolean clear=litter?litterAt(cover,x-pos.getX(),z-pos.getZ()):cover.isAir();
+        if(!clear||(!starting&&cover!=tongueCover)) {
+            endFlick();
+            return;
+        }
+        // Keep quiet practice flicks on ordinary rainforest ground where there is no litter.
+        var below=pos.below();
+        var ground=level().getBlockState(below);
+        boolean supported=litter?ground.isFaceSturdy(level(),below,Direction.UP):floor.test(ground);
+        if(!supported||!ground.getFluidState().isEmpty()) {
+            endFlick();
+            return;
+        }
+        if(starting) {
+            tongueSite=pos;
+            tongueCover=cover;
+            tongueLeft=TONGUE_TICKS;
+            return;
+        }
+        sync(TONGUE,tongueAt(--tongueLeft));
+        if(litter&&tongueLeft==TONGUE_TICKS/2&&level() instanceof ServerLevel server)
+            server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,cover),x,getY()+.02,z,2,.025,.012,.025,.01);
+    }
+
+    private void endFlick() {
+        tongueSite=null;
+        tongueCover=null;
+        tongueLeft=0;
+        sync(TONGUE,0);
     }
 
     // ---------------------------------------------------------------- where it lives

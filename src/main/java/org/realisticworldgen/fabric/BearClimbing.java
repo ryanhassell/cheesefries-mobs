@@ -164,6 +164,12 @@ public final class BearClimbing extends Goal {
         return true;
     }
 
+    /** A planned route must not pull a bear off a ledge where it can already reach the hive.
+     * Once it grips the trunk, ascend must keep running to support its weight. */
+    public boolean groundedApproach() {
+        return route!=null&&bear.onGround()&&!bear.isTreeClimbing();
+    }
+
     /** True while approaching. At the top keep holding on while the raid checks reach and works the hive. */
     public boolean ascend() {
         if(route==null) return false;

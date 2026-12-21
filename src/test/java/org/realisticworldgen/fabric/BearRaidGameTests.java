@@ -35,6 +35,48 @@ public class BearRaidGameTests {
     }
 
     @GameTest
+    public void groundedBearsUseTheReachableFaceBeforeWalkingDownToClimb(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var base=helper.absolutePos(new BlockPos(3,2,3));
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        level.setBlockAndUpdate(base.below(),Blocks.GRASS_BLOCK.defaultBlockState());
+        for(int i=0;i<=5;i++)level.setBlockAndUpdate(base.north().above(i),Blocks.OAK_LOG.defaultBlockState());
+        for(var type:List.of(BrownBearContent.BROWN_BEAR,BrownBearContent.BLACK_BEAR))
+            for(boolean pet:new boolean[]{false,true})for(int ledge:new int[]{0,2}) {
+                var feet=ledge==0?base:base.south().above(ledge);
+                var nest=base.above(3+ledge);
+                var full=(ledge==0?Blocks.BEE_NEST:Blocks.BEEHIVE).defaultBlockState()
+                        .setValue(BeehiveBlock.HONEY_LEVEL,5);
+                level.setBlockAndUpdate(feet.below(),Blocks.GRASS_BLOCK.defaultBlockState());
+                level.setBlockAndUpdate(nest,full);
+                var animal=type.create(level,EntitySpawnReason.COMMAND);
+                var start=net.minecraft.world.phys.Vec3.atBottomCenterOf(feet);
+                animal.snapTo(start);
+                animal.setOnGround(true);
+                owner.snapTo(start.add(1,0,0));
+                if(pet)animal.tame(owner);
+                var goal=raid(animal);
+                try {
+                    helper.assertTrue(goal.canUse(),"full colony by an upright trunk");
+                    goal.start();
+                    advance(goal,OPEN-1);
+                    helper.assertTrue(!animal.isTreeClimbing()&&animal.position().equals(start)
+                            &&animal.getNavigation().isDone()&&!animal.honeyed()&&level.getBlockState(nest)==full,
+                            "work from solid ground without a detour or an early reward");
+                    goal.tick();
+                    helper.assertTrue(animal.honeyed()&&animal.hasHoneyPaws()&&animal.isEatingComb()
+                            &&level.getBlockState(nest)==full.setValue(BeehiveBlock.HONEY_LEVEL,0),
+                            "last strike takes the comb on the ledge");
+                } finally {
+                    goal.stop();
+                    level.setBlockAndUpdate(nest,Blocks.AIR.defaultBlockState());
+                    if(ledge!=0)level.setBlockAndUpdate(feet.below(),Blocks.AIR.defaultBlockState());
+                }
+            }
+        helper.succeed();
+    }
+
+    @GameTest
     public void blockedNestDoesNotMonopolizeHungryBears(GameTestHelper helper) {
         var level=helper.getLevel();
         var blocked=helper.absolutePos(new BlockPos(4,3,3));

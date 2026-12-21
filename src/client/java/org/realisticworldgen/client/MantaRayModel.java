@@ -33,8 +33,9 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
     /** PERIOD ticks a cycle; GLIDE the share of the cycle with no stroke; LIFT the inner wing's stroke (rad); TIP the tip's; FIN the fins' unroll
      *  (1 FEED, 0 CRUISE, below 0 rolled tight); JAW the gape (0..1); HEAVE the core's rise on a downstroke (units); PITCH the body's pitch
      *  (negative is nose up); BANK its roll; TAIL the tail's swing; CARRY the wings' bias (up positive); IDLE the weight of the idle life;
-     *  FLOP 1 where the wings only slap down (STRANDED); BEND 1 where the tail keeps its rest bend, 0 where it is straight (FLEE). */
-    public static final int PERIOD=0,GLIDE=1,LIFT=2,TIP=3,FIN=4,JAW=5,HEAVE=6,PITCH=7,BANK=8,TAIL=9,CARRY=10,IDLE=11,FLOP=12,BEND=13,N=14;
+     *  FLOP 1 where the wings only slap down (STRANDED); BEND 1 where the tail keeps its rest bend, 0 where it is straight (FLEE);
+     *  TURN the weight of the head lead during a curious pass. */
+    public static final int PERIOD=0,GLIDE=1,LIFT=2,TIP=3,FIN=4,JAW=5,HEAVE=6,PITCH=7,BANK=8,TAIL=9,CARRY=10,IDLE=11,FLOP=12,BEND=13,TURN=14,N=15;
 
     /** The fractions of a cycle the mid and the tip trail the inner wing, and the core's pitch trails the beat, and the tail the core. */
     public static final float MID_LAG=.12F,TIP_LAG=.22F,CORE_LAG=.04F,TAIL_LAG=.12F;
@@ -138,7 +139,7 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
 
     private static float[] row(float period,float glide,float lift,float tip,float fin,float jaw,float heave,float pitch,float bank,float tail,
                                float carry,float idle,float flop,float bend) {
-        return new float[] {period,glide,lift,tip,fin,jaw,heave,pitch,bank,tail,carry,idle,flop,bend};
+        return new float[] {period,glide,lift,tip,fin,jaw,heave,pitch,bank,tail,carry,idle,flop,bend,0F};
     }
     private static final float[][] TARGETS=new float[MantaRay.State.values().length][];
     static {
@@ -154,7 +155,10 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
         t(MantaRay.State.FLEE,     row(20F,0F,  .40F,.45F,-.3F,0F,.8F, -.10F,0F,  0F,  0F,   0F,  0F,0F));   // fast beats, fins tight, the tail straight
         t(MantaRay.State.STRANDED, row(36F,.30F,.50F,.20F,0F,  .3F,.1F,0F,   .15F,.30F,0F,   0F,  1F,1F));   // out of water: slow, heavy slaps
     }
-    private static void t(MantaRay.State s,float[] r) {TARGETS[s.ordinal()]=r;}
+    private static void t(MantaRay.State s,float[] r) {
+        if(s==MantaRay.State.CIRCLE) r[TURN]=1F;
+        TARGETS[s.ordinal()]=r;
+    }
     /** The pose numbers of a state (a copy). */
     public static float[] target(MantaRay.State s) {return TARGETS[s.ordinal()].clone();}
 
@@ -221,7 +225,12 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
         float loopRaw=loop?loopPitch(age):0F;
         float loopShown=loop&&age>=LOOP_TICKS?0F:loopRaw;     // a full turn is the pose it began in
         float pitch=coreX+p[PITCH]+.05F*stroke(wave(u+skew[0]-CORE_LAG,glide),flop)+loopShown;
-        float bank=p[BANK]*(ind<.5F?1F:-1F);
+        // The forward edge leads into the turn and the tail trails the core.
+        // Ease with the bank so a retreat or a feed can interrupt mid-turn.
+        float turn=MantaRay.circleTurn(ind);
+        float bank=-p[BANK]*turn;
+        float lead=p[TURN]*turn;
+        core.yRot=.09F*lead;
         float cp=Mth.cos(pitch),sp=Mth.sin(pitch),cb=Mth.cos(bank),sb=Mth.sin(bank);
         core.xRot=pitch;core.zRot=bank;
         float heave=p[HEAVE]*stroke(wave(u+skew[0],glide),flop);          // wings up, body down: it rises on the downstroke
@@ -239,7 +248,7 @@ public final class MantaRayModel extends EntityModel<MantaRayRenderState> {
             tailLoop=loopPitch(age-delay)-loopRaw;
         }
         tail.xRot=tailX+p[TAIL]*stroke(wave(u+skew[0]-CORE_LAG-TAIL_LAG,glide),flop)+tailLoop;
-        tail.yRot=tailY+TAIL_BEND*p[BEND]+.1F*p[IDLE]*Mth.sin(Mth.TWO_PI*(st.ageInTicks/IDLE_PERIODS[2]+ind*.7F))
+        tail.yRot=tailY-.24F*lead+TAIL_BEND*p[BEND]+.1F*p[IDLE]*Mth.sin(Mth.TWO_PI*(st.ageInTicks/IDLE_PERIODS[2]+ind*.7F))
                 +.05F*Mth.sin(u*Mth.PI);
         whip.yRot=whipY-.15F*p[BEND]+p[TAIL]*1.2F*stroke(wave(u+skew[0]-CORE_LAG-TAIL_LAG-.1F,glide),flop);
     }

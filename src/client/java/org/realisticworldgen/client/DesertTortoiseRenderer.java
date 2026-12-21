@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.google.common.collect.MapMaker;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
@@ -8,7 +9,6 @@ import net.minecraft.resources.Identifier;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.DesertTortoise;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /** MF-I7. Draws the desert tortoise ({@link DesertTortoiseModel}, design/more-fauna/desert_tortoise.md 9 and 10): the picked look B for
@@ -27,15 +27,14 @@ public final class DesertTortoiseRenderer extends AgeableMobRenderer<DesertTorto
             YOUNG=texture("desert_tortoise_young");
     /** The shadow of an adult (the shell is .25 wide). */
     static final float SHADOW=.2F;
-    /** A pose-easing record is kept for this many tortoises in view at most; past it the table is cleared (they snap, once). */
-    static final int MAX_EASED=128;
 
     private static Identifier texture(String name) {
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/desert_tortoise/"+name+".png");
     }
 
     private record Eased(DesertTortoiseEase ease,float[] last) {}
-    private final Map<Integer,Eased> eased=new HashMap<>();
+    // Weak identity keys let unloaded tortoises go without resetting the others mid-pose.
+    private final Map<DesertTortoise,Eased> eased=new MapMaker().weakKeys().makeMap();
 
     public DesertTortoiseRenderer(EntityRendererProvider.Context context) {
         super(context,new DesertTortoiseModel(context.bakeLayer(LAYER),false),
@@ -63,12 +62,11 @@ public final class DesertTortoiseRenderer extends AgeableMobRenderer<DesertTorto
         fill(state,entity.state(),entity.withdrawn(),entity.phase(),entity.male(),entity.isBaby(),entity.individual());
         float now=entity.tickCount+partialTicks;
         var want=DesertTortoiseEase.want(state.state,state.withdrawn);
-        if(eased.size()>MAX_EASED) eased.clear();
-        var e=eased.get(entity.getId());
+        var e=eased.get(entity);
         if(e==null) {
             e=new Eased(new DesertTortoiseEase(),new float[] {now});
             e.ease().snap(want);
-            eased.put(entity.getId(),e);
+            eased.put(entity,e);
         } else {
             float dt=now-e.last()[0];
             // a new frame of the same tick adds nothing; a long gap (it left view) is not an animation

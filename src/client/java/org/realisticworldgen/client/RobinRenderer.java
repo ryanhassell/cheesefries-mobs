@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.google.common.collect.MapMaker;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -12,7 +13,6 @@ import org.realisticworldgen.fabric.bird.BirdFlight;
 import org.realisticworldgen.fabric.fauna.PerchBird;
 import org.realisticworldgen.fabric.fauna.Robin;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /** SF2-50. Draws a robin with {@link RobinModel} (built on the woodpecker's) and its authored skin. It maps the entity's render
@@ -26,7 +26,8 @@ public final class RobinRenderer extends MobRenderer<Robin,RobinRenderState,Robi
 
     /** What one bird's eased channels are, and when they were last moved (the level's game time). */
     private static final class Eased {float time=-1,fly,crouch,pulling;}
-    private final Map<Integer,Eased> eased=new HashMap<>();
+    // Weak identity keys keep poses with live birds without sweeping the flock on every draw.
+    private final Map<Robin,Eased> eased=new MapMaker().weakKeys().makeMap();
 
     public RobinRenderer(EntityRendererProvider.Context context) {
         super(context,new RobinModel(context.bakeLayer(LAYER)),.15F);
@@ -41,7 +42,7 @@ public final class RobinRenderer extends MobRenderer<Robin,RobinRenderState,Robi
     @Override public void extractRenderState(Robin entity,RobinRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         float now=entity.level().getGameTime()+partialTicks;
-        var e=eased.computeIfAbsent(entity.getId(),k->new Eased());
+        var e=eased.computeIfAbsent(entity,k->new Eased());
         float dt=e.time<0?100:Math.clamp(now-e.time,0,100);
         e.time=now;
         boolean aloft=entity.flightPhase()!=BirdFlight.Phase.GROUNDED;
@@ -50,7 +51,6 @@ public final class RobinRenderer extends MobRenderer<Robin,RobinRenderState,Robi
         e.crouch=dt>=100?(entity.crouching()?1:0):approach(e.crouch,entity.crouching()?1:0,.16F*dt,.10F*dt);
         state.carrying=entity.carryingFood();
         e.pulling=aloft?0:approach(e.pulling,!state.carrying&&entity.pull()>.02F?1:0,.5F*dt,state.carrying?.20F*dt:.06F*dt);
-        if(eased.size()>192) eased.values().removeIf(v->now-v.time>400);
         state.fly=Math.max(e.fly,launch>0&&launch<1?launch:0);
         state.launch=launch;
         state.land=entity.motion.land(partialTicks);

@@ -38,6 +38,7 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.PatrolWaterGoal;
 import org.realisticworldgen.fabric.mob.Spots;
 import org.realisticworldgen.fabric.mob.SwimControl;
+import org.realisticworldgen.fabric.mob.SwimmerArc;
 import org.realisticworldgen.fabric.mob.WildPrey;
 
 import java.util.ArrayList;
@@ -60,7 +61,7 @@ import java.util.UUID;
  *  <h2>Render contract</h2>
  *  {@link #state()} (one synced byte, {@link State}), {@link #stateTicks()} (client: ticks in this state), {@link #individual()},
  *  {@link #pup()} and {@link #skin()} (from the UUID: chevrons by parity, black one in twelve). */
-public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFauna {
+public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFauna, SwimmerArc.Observer {
     /** The whole of the animal, as the model sees it (design 9). */
     public enum State {IDLE,CRUISE,CIRCLE,FEED,LOOP,RISE,AIRBORNE,SPLASH,FLEE,STRANDED}
     /** The three skins: two belly-spot sets and the black morph. */
@@ -321,14 +322,22 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
         if(patrol!=null&&patrol.run()!=null) {
             var phase=patrol.run().phase();
             if(phase==PatrolWaterGoal.Phase.HOLD) return State.IDLE;
-            if(phase==PatrolWaterGoal.Phase.MOVE&&swimmerClose()) return State.CIRCLE;
+            if(patrol.run().circling()) return State.CIRCLE;
         }
         return State.CRUISE;
     }
-    private boolean swimmerClose() {
-        var player=level().getNearestPlayer(this,7);
-        return player!=null&&player.isInWater();
+    /** One lookup at a patrol decision. Keep the same swimmer during the pass, without chasing them. */
+    @Override public SwimmerArc observe(double reach) {
+        if(horizontalCollision||fleeing()) return null;
+        var player=level().getNearestPlayer(this,reach);
+        if(player==null||!player.isInWater()) return null;
+        return new SwimmerArc(player.position(),circleTurn(individual()),()->
+                !horizontalCollision&&!fleeing()&&player.level()==level()&&player.isAlive()
+                        &&!player.isSpectator()&&player.isInWater()?player.position():null);
     }
+
+    /** Increasing Minecraft yaw turns right. The server and both rigs use the same handedness. */
+    public static int circleTurn(float individual) {return individual<.5F?-1:1;}
 
     /** Out of the water on a bar: flop toward the nearest water, a hop every 8 ticks. The look for water is a bounded box read once in 20
      *  ticks, and only while stranded. */

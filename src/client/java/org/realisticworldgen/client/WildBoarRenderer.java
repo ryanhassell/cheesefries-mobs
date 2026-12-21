@@ -1,6 +1,6 @@
 package org.realisticworldgen.client;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import com.google.common.collect.MapMaker;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
@@ -10,6 +10,8 @@ import org.realisticworldgen.client.WildBoarRenderState.Pose;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.WildBoar;
 import org.realisticworldgen.fabric.mob.Tell;
+
+import java.util.Map;
 
 /** MORE FAUNA MF-I2. Draws the wild boar ({@link WildBoarModel}, the picked look B and the redo's piglet) in three skins:
  *  {@code textures/entity/wild_boar/male.png} (the picked look, byte for byte), {@code sow.png} (the same grid with the grey face swapped to the
@@ -40,7 +42,9 @@ public final class WildBoarRenderer extends AgeableMobRenderer<WildBoar,WildBoar
         Air.install(new WildBoarThrows());
     }
 
-    private final Int2ObjectOpenHashMap<Ease> eases=new Int2ObjectOpenHashMap<>();
+    // Each boar has its own age clock. Weak identity keys retire its pose on unload
+    // without comparing unrelated clocks or scanning the whole herd on every draw.
+    private final Map<WildBoar,Ease> eases=new MapMaker().weakKeys().makeMap();
 
     public WildBoarRenderer(EntityRendererProvider.Context context) {
         super(context,new WildBoarModel(context.bakeLayer(LAYER)),new WildBoarModel(context.bakeLayer(PIGLET_LAYER)),.5F);
@@ -49,12 +53,12 @@ public final class WildBoarRenderer extends AgeableMobRenderer<WildBoar,WildBoar
     /** One boar's easing between poses: the pose it is in, the one it left and how far through the change it is. */
     static final class Ease {
         Pose pose=Pose.IDLE,from=Pose.IDLE;
-        float blend=1F,last=Float.NaN,seen;
+        float blend=1F,last=Float.NaN;
         /** Advance to {@code target} at the clock {@code now} (ticks); a new target starts a new change from the pose it was in. */
         void step(Pose target,float now) {
             float dt=Float.isNaN(last)?EASE_TICKS:Math.max(0F,Math.min(now-last,EASE_TICKS));
             boolean first=Float.isNaN(last);
-            last=now;seen=now;
+            last=now;
             if(first) {pose=target;from=target;blend=1F;return;}
             if(target!=pose) {from=pose;pose=target;blend=0F;}
             blend=Math.min(1F,blend+dt/EASE_TICKS);
@@ -97,9 +101,8 @@ public final class WildBoarRenderer extends AgeableMobRenderer<WildBoar,WildBoar
     @Override public void extractRenderState(WildBoar boar,WildBoarRenderState state,float partialTicks) {
         super.extractRenderState(boar,state,partialTicks);
         fill(state,boar.work(),boar.tellSync(),boar.male(),boar.individual(),state.walkAnimationSpeed);
-        var ease=eases.computeIfAbsent(boar.getId(),k->new Ease());
+        var ease=eases.computeIfAbsent(boar,k->new Ease());
         ease.step(state.pose,state.ageInTicks);
         state.from=ease.from;state.blend=ease.blend;
-        if(eases.size()>64) eases.values().removeIf(e->Math.abs(state.ageInTicks-e.seen)>200F);
     }
 }

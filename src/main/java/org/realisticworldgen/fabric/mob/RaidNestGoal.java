@@ -118,14 +118,9 @@ public final class RaidNestGoal extends Goal {
         if(!canContinueToUse()) {stop();return;}
         var level=(ServerLevel)mob.level();
         mob.getLookControl().setLookAt(nest.getX()+.5,nest.getY()+.5,nest.getZ()+.5);
-        if(climbing!=null) {
-            if(pass<PASSES&&climbing.ascend()) {walking++;return;}
-            if(pass>=PASSES&&climbing.descend()) return;
-        }
-        if(pass<PASSES&&!inReach(level,nest)) {
-            if(walking++%10==0&&mob.getNavigation().isDone()) mob.getNavigation().moveTo(nest.getX()+.5,nest.getY(),nest.getZ()+.5,speed);
-            return;
-        }
+        if(pass<PASSES) {
+            if(!positionForStrike())return;
+        } else if(climbing!=null&&climbing.descend())return;
         mob.getNavigation().stop();
         if(pass<PASSES) {
             busy.setDoing(MobBehaviour.Doing.RAID);
@@ -235,7 +230,22 @@ public final class RaidNestGoal extends Goal {
                 Math.abs(pos.getZ()-spawn.pos().getZ()))<=server.spawnProtectionRadius();
     }
 
-    private boolean inReach(ServerLevel level,BlockPos pos) {
+    private boolean positionForStrike() {
+        // A nearby trunk is a fallback. Test a grounded strike before committing to
+        // the climb, but keep an active grip until the bear reaches the top.
+        // Four blocks overhead is still a climb, even if the ray from a brown
+        // bear's eyes can just touch the underside at the outer reach limit.
+        boolean ground=climbing!=null&&nest.getY()-mob.getY()<=REACH&&climbing.groundedApproach();
+        if(ground&&inReach(nest))return true;
+        if(climbing!=null&&climbing.ascend()) {walking++;return false;}
+        if(!ground&&inReach(nest))return true;
+        if(walking++%10==0&&mob.getNavigation().isDone())
+            mob.getNavigation().moveTo(nest.getX()+.5,nest.getY(),nest.getZ()+.5,speed);
+        return false;
+    }
+
+    private boolean inReach(BlockPos pos) {
+        var level=mob.level();
         var eye=mob.getEyePosition();
         var centre=Vec3.atCenterOf(pos);
         if(eye.distanceToSqr(centre)>(REACH+1)*(REACH+1)||!NaturalSite.loaded(level,pos)) return false;

@@ -137,12 +137,12 @@ public final class HedgehogShoulder {
                     ||pet.getType().isBlockDangerous(below)) continue;
             // The owner's feet can already be underwater when the shoulder releases.
             // Look up through water only, never through ice or a low ceiling.
-            if(state.is(Blocks.WATER)) {
+            if(landingWater(state)) {
                 for(int up=1;up<=2;up++) {
                     var above=cell.above(up);
                     if(!level.isInWorldBounds(above)) break;
                     var next=level.getBlockState(above);
-                    if(next.is(Blocks.WATER)) continue;
+                    if(landingWater(next)) continue;
                     var surface=Vec3.atBottomCenterOf(above);
                     var box=size.makeBoundingBox(surface);
                     if(next.isAir()&&fallbackClear(pet,box)) {
@@ -154,11 +154,11 @@ public final class HedgehogShoulder {
             }
             var spot=Vec3.atBottomCenterOf(cell);
             if(!fallbackClear(pet,size.makeBoundingBox(spot))) continue;
-            if(state.is(Blocks.WATER)) {
+            if(landingWater(state)) {
                 if(submerged==null) submerged=spot;
                 continue;
             }
-            if(below.is(Blocks.WATER)) {
+            if(landingWater(below)) {
                 if(!otherPetAt(pet,size.makeBoundingBox(spot))) return spot;
                 if(sharedSurface==null) sharedSurface=spot;
                 continue;
@@ -169,7 +169,7 @@ public final class HedgehogShoulder {
                 var feet=cell.below(down);
                 if(!level.isInWorldBounds(feet.below())) break;
                 below=level.getBlockState(feet.below());
-                if(!below.is(Blocks.WATER)) continue;
+                if(!landingWater(below)) continue;
                 var surface=Vec3.atBottomCenterOf(feet);
                 var box=size.makeBoundingBox(surface);
                 if(!fallbackClear(pet,box)) break;
@@ -214,8 +214,15 @@ public final class HedgehogShoulder {
                         state.is(BlockTags.PORTALS)||pet.getType().isBlockDangerous(state));
     }
 
+    // Seagrass and kelp occupy source water without blocking the pet. A fluid check
+    // alone would also admit solid waterlogged blocks and bubble columns.
+    static boolean landingWater(BlockState state) {
+        return state.is(Blocks.WATER)||state.is(Blocks.SEAGRASS)||state.is(Blocks.TALL_SEAGRASS)
+                ||state.is(Blocks.KELP)||state.is(Blocks.KELP_PLANT);
+    }
+
     static boolean fallbackSpace(BlockState state,BlockState below) {
-        return (state.isAir()||state.is(Blocks.WATER))&&!below.is(BlockTags.PORTALS)&&!below.is(Blocks.LAVA)
+        return (state.isAir()||landingWater(state))&&!below.is(BlockTags.PORTALS)&&!below.is(Blocks.LAVA)
                 &&!below.is(Blocks.MAGMA_BLOCK)&&!below.is(Blocks.POWDER_SNOW);
     }
 }
