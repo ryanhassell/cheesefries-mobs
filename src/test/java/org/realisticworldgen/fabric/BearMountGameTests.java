@@ -102,6 +102,43 @@ public class BearMountGameTests {
     }
 
     @GameTest
+    public void dismountFromMagmaBankIntoOneBlockOfWater(GameTestHelper helper) {
+        var center=Vec3.atBottomCenterOf(helper.absolutePos(CENTER));
+        var water=CENTER.west().below();
+        var step=center.add(-1,-1,0);
+        for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) helper.setBlock(CENTER.offset(x,-1,z),Blocks.MAGMA_BLOCK);
+        for(var type:List.of(BrownBearContent.BROWN_BEAR,BrownBearContent.BLACK_BEAR)) {
+            var rider=helper.makeMockPlayer(GameType.SURVIVAL);
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            bear.snapTo(center,0,0);
+            bear.tame(rider);
+            rider.snapTo(center);
+            helper.setBlock(water.below(),Blocks.STONE);
+            helper.setBlock(water,Blocks.WATER);
+            check(rider.startRiding(bear),"mounted on bank");
+            rider.stopRiding();
+            check(rider.position().distanceTo(step)<.001&&rider.getPose()==Pose.STANDING,"step down into the shallows");
+
+            rider.snapTo(center.add(0,.56,0));
+            helper.setBlock(water.above(2),Blocks.STONE);
+            check(bear.getDismountLocationForPassenger(rider).equals(rider.position()),"no step through an overhang");
+            helper.setBlock(water.above(2),Blocks.AIR);
+            helper.setBlock(water.below(),Blocks.WATER);
+            check(bear.getDismountLocationForPassenger(rider).equals(rider.position()),"no submerged landing");
+            helper.setBlock(water.below(),Blocks.MAGMA_BLOCK);
+            check(bear.getDismountLocationForPassenger(rider).equals(rider.position()),"no submerged magma");
+
+            helper.setBlock(water.below(),Blocks.STONE);
+            helper.setBlock(water,Blocks.SEAGRASS);
+            var plant=helper.getLevel().getBlockState(helper.absolutePos(water));
+            check(plant.is(Blocks.SEAGRASS),"seagrass setup");
+            var expected=HedgehogShoulder.fallbackSpace(plant,Blocks.STONE.defaultBlockState())?step:rider.position();
+            check(bear.getDismountLocationForPassenger(rider).distanceTo(expected)<.001,"same water plants as shoulder pets");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void shoulderFollowsBodyYawAndCrouch(GameTestHelper helper) {
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);
         var center=Vec3.atBottomCenterOf(helper.absolutePos(CENTER));

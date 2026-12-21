@@ -62,6 +62,7 @@ public final class PtarmiganRenderer extends MobRenderer<Ptarmigan,PtarmiganRend
         fill(state,bird.fly(partialTicks),phase==BirdFlight.Phase.CLIMB,phase==BirdFlight.Phase.DESCEND,bird.motion.launch(partialTicks),
                 bird.motion.land(partialTicks),bird.crouchAmount(partialTicks),bird.roost(partialTicks),bird.peck(partialTicks),bird.display(),
                 bird.isBaby(),MobAnimations.individual(bird.getUUID()));
+        state.bathTime=bird.bathTime(partialTicks);
         state.texture=textureFor(bird.coat().ordinal(),bird.isBaby());
     }
 

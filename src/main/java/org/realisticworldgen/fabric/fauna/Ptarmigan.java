@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -89,6 +90,8 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     private static final EntityDataAccessor<Byte> ROOST=SynchedEntityData.defineId(Ptarmigan.class,net.minecraft.network.syncher.EntityDataSerializers.BYTE);
 
     private boolean roosting,freezing,displayHeld,stocked;
+    private BlockPos bathAt;
+    private int bathTicks,lastActTicks;
     /** The pair, the sex and the courtship act (BirdLife), as every program-2 card wires its own (Robin is the pattern). */
     private final BirdLife life=new BirdLife(getUUID());
     /** Client only, eased. */
@@ -105,7 +108,57 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     @Override protected double flushDistance() {return FLUSH;}
     /** It browses, preens, and takes a snow bath (DUST); it does not sing or drink from a perch. */
     @Override protected int actWeight(Act act) {
-        return switch(act) {case PECK->4;case PREEN->2;case DUST->1;case STRETCH->1;default->0;};
+        return switch(act) {
+            case PECK->4;
+            case PREEN->2;
+            case DUST->canBathe()&&bathSurface(level(),blockPosition())?1:0;
+            case STRETCH->1;
+            default->0;
+        };
+    }
+
+    /** SF2-19 / A7. Only surface snow. Powder snow is a sinking hazard, not a bath. */
+    static boolean bathSurface(LevelReader level,BlockPos feet) {
+        if(!level.hasChunkAt(feet)) return false;
+        var here=level.getBlockState(feet);
+        if(here.is(Blocks.SNOW)) return true;
+        if(!here.isAir()) return false;
+        var below=level.getBlockState(feet.below());
+        return below.is(Blocks.SNOW_BLOCK)||below.is(Blocks.SNOW);
+    }
+    private boolean canBathe() {
+        return isAlive()&&!isBaby()&&onGround()&&!isInWater()&&!isPassenger()&&!isVehicle()&&getLeashData()==null
+                &&hurtTime==0&&!flying()&&!nestBusy()&&!crouching()&&!freezing&&!roosting&&!displayHeld&&!courting()
+                &&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<.0004
+                &&!night(level().getDefaultClockTime());
+    }
+    @Override protected void setAct(Act act) {
+        super.setAct(act);
+        bathAt=act==Act.DUST?blockPosition():null;
+    }
+    /** The shared perch clock keeps ticking even if another goal takes over the bird. */
+    void bathStep() {
+        if(bathAt==null) return;
+        if(perchAct()!=Act.DUST) {bathAt=null;return;}
+        int age=actTicks();
+        // Check the bird every tick, the supporting snow on entry and every eight ticks including both shakes.
+        if(age>=Act.DUST.ticks||!bathAt.equals(blockPosition())||!canBathe()
+                ||((age==1||age%8==0)&&!bathSurface(level(),bathAt))) {
+            setAct(Act.NONE);
+            return;
+        }
+        if((age==16||age==40)&&level() instanceof ServerLevel server)
+            server.sendParticles(ParticleTypes.SNOWFLAKE,getX(),getY()+.14,getZ(),4,.19,.055,.19,.018);
+    }
+    public float bathTime(float partial) {
+        return bathTicks==0?0:bathTicks+partial;
+    }
+    /** Two short, opposite rolls. The snow lifts as each wing pushes down. */
+    public static float bathRoll(float age) {
+        float d=age<28?age-16:age-40;
+        if(Math.abs(d)>=8) return 0;
+        float wave=Mth.cos(d*Mth.PI/16);
+        return (age<28?1:-1)*wave*wave;
     }
     @Override protected void flushed() {cry("ptarmigan","flush",flushSound(),.7F,.8F);}
 
@@ -161,6 +214,9 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
+            int age=actTicks();
+            if(age!=lastActTicks||bathTicks!=0) bathTicks=age>0&&age<Act.DUST.ticks&&perchAct()==Act.DUST?age:0;
+            lastActTicks=age;
             roostO=roostEased;
             float target=entityData.get(ROOST)/100F;
             roostEased+=Math.clamp(target-roostEased,-.05F,.05F);
@@ -170,6 +226,7 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
             crouchEased+=Math.clamp((crouching()?1F:0F)-crouchEased,-.10F,.10F);
             return;
         }
+        bathStep();
         coatStep();
         boolean displaying=courting()||displayHeld;
         if(displaying!=(display()>0)) setDisplay(displaying?1F:0F);
@@ -257,6 +314,7 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     }
     /** A browse: the head down and up, over the pause. */
     private void browsing(int left) {
+        if(bathAt!=null) setAct(Act.NONE);
         setPeck(left%12<6?Mth.abs(Mth.sin(left*.5F)):0F);
     }
 

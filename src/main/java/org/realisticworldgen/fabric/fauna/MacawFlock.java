@@ -28,7 +28,7 @@ public final class MacawFlock extends BirdFlock {
     private List<MacawSites.Landing> seats=List.of();
     private BlockPos seatCentre;
     private boolean wallSeats;
-    private int refresh;
+    private int refresh,seatLimit;
     public MacawFlock(EntityType<? extends BirdFlock> type,Level level) {super(type,level);}
 
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
@@ -67,10 +67,14 @@ public final class MacawFlock extends BirdFlock {
         }
         boolean wall=onBank();
         var centre=wall?blockPosition().relative(roostFace()):blockPosition();
-        if(tickCount>=refresh||wall!=wallSeats||!centre.equals(seatCentre)) {
+        // A growing flock only needs another scan if the previous one stopped at its limit.
+        int limit=count();
+        boolean moreSeats=wall&&limit>seatLimit&&seats.size()==seatLimit;
+        if(tickCount>=refresh||wall!=wallSeats||!centre.equals(seatCentre)||moreSeats) {
             seatCentre=centre;
             wallSeats=wall;
-            seats=wall?MacawSites.faces(level(),centre):MacawCanopy.seats(level(),centre,count());
+            seatLimit=limit;
+            seats=wall?MacawSites.faces(level(),centre,limit):MacawCanopy.seats(level(),centre,limit);
             refresh=tickCount+20;
         }
         return seats;

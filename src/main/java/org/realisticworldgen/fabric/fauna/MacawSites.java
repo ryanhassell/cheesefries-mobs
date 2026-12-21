@@ -79,8 +79,13 @@ public final class MacawSites {
     }
     /** A patch needs five places on the same material. Two walls at a corner can share one air cell. */
     public static List<Landing> faces(Level level,BlockPos centre) {
+        return faces(level,centre,Integer.MAX_VALUE);
+    }
+    /** The renderer seats birds in search order. Stop once every visible member has a place. */
+    static List<Landing> faces(Level level,BlockPos centre,int limit) {
+        if(limit<=0)return List.of();
         var block=mineral(level,centre);
-        return block==null?List.of():faces(level,centre,block,Integer.MAX_VALUE);
+        return block==null?List.of():List.copyOf(faces(level,centre,block,limit));
     }
     private static List<Landing> faces(Level level,BlockPos centre,Block block,int limit) {
         var out=new ArrayList<Landing>();

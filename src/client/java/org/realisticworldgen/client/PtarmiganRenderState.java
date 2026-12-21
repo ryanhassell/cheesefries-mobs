@@ -17,6 +17,8 @@ public final class PtarmiganRenderState extends LivingEntityRenderState {
     public float roost;
     /** A peck, 0 (head up) to 1 (bill at the ground). */
     public float peck;
+    /** Elapsed ticks of the snow bath, zero when inactive. */
+    public float bathTime;
     /** The male's spring display: the head thrown up, the tail fanned, the wings bowed. */
     public float display;
     /** Whether this one is a chick (the baby look: a big head, little wings). */

@@ -26,6 +26,7 @@ import net.minecraft.world.level.LocalMobCapCalculator;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -338,6 +339,65 @@ public class BearCompanionGameTests {
             copy.aiStep();
             helper.assertFalse(copy.hasHoneyPaws()||copy.honeyed(),"dry residue expires on tick 1800");
             helper.setBlock(nest,Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void berryStainedCompanionsPointWithoutPicking(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var feet=helper.absolutePos(CENTER);
+        var fruit=feet.east(2);
+        var full=Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,3);
+        var partial=full.setValue(SweetBerryBushBlock.AGE,2);
+        for(var pos:List.of(feet,feet.west(),fruit))level.setBlockAndUpdate(pos.below(),Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(feet.west(),partial);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(feet.north()));
+        for(var type:SPECIES)for(boolean cub:new boolean[]{false,true}) {
+            level.setBlockAndUpdate(fruit,full);
+            var bear=type.create(level,EntitySpawnReason.COMMAND);
+            bear.setBaby(cub);
+            bear.snapTo(Vec3.atBottomCenterOf(feet));
+            bear.setOnGround(true);
+            bear.setYRot(90);
+            bear.tame(owner);
+            var hand=cub?OFF_HAND:MAIN_HAND;
+            owner.setItemInHand(hand,new ItemStack(Items.BOWL,2));
+            owner.setShiftKeyDown(true);
+            var goal=bear.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                    .filter(BrownBear.BerryScentGoal.class::isInstance).findFirst().orElseThrow();
+            helper.assertFalse(goal.canUse(),"no berry scent yet");
+            bear.makeStuckInBlock(full,Vec3.ZERO);
+            helper.assertTrue(goal.canUse(),"scent on the paws and a bowl");
+            goal.start();
+            for(int tick=1;tick<=44;tick++) {
+                goal.tick();
+                bear.getLookControl().tick();
+                if(tick==14||tick==22)helper.assertTrue(bear.getXRot()>20,"nose dips twice");
+                if(tick==18)helper.assertTrue(Math.abs(bear.getXRot())<1,"head lifts between sniffs");
+            }
+            helper.assertTrue(!goal.canContinueToUse()&&Math.abs(bear.getYRot()+90)<.01
+                    &&bear.getNavigation().isDone()&&bear.hasBerryPaws(),"points east and stays put");
+            helper.assertTrue(level.getBlockState(fruit)==full&&level.getBlockState(feet.west())==partial
+                    &&owner.getItemInHand(hand).getCount()==2,"leaves the berries and bowls for the player");
+            goal.stop();
+            owner.setShiftKeyDown(false);
+            helper.assertFalse(goal.canUse(),"release");
+            owner.setShiftKeyDown(true);
+            bear.tickCount=99;
+            helper.assertFalse(goal.canUse(),"cooldown");
+            bear.tickCount=100;
+            helper.assertTrue(goal.canUse(),"new request");
+            goal.start();
+            level.setBlockAndUpdate(fruit,partial);
+            goal.tick();
+            helper.assertFalse(goal.canContinueToUse(),"player picked the bush");
+            goal.stop();
+            bear.tickCount=300;
+            level.setBlockAndUpdate(fruit,full);
+            helper.assertFalse(goal.canUse(),"one search per presentation");
+            owner.setItemInHand(hand,ItemStack.EMPTY);
         }
         helper.succeed();
     }

@@ -693,6 +693,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
 
     @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
         // Vanilla handles leads, leash transfers and shears before mobInteract sees the click.
+        if(HedgehogShoulder.restoringLead(this)&&player.getItemInHand(hand).is(Items.LEAD)) return InteractionResult.PASS;
         if(isTame()&&!isOwnedBy(player)) {
             var stack=player.getItemInHand(hand);
             if(stack.is(Items.LEAD)||stack.is(Items.SHEARS)||player.isSecondaryUseActive()) return InteractionResult.PASS;
@@ -724,7 +725,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(held.is(Items.GOLDEN_DANDELION)&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
         if(isFood(held)) {
             if(isTame()&&(!isOwnedBy(player)||getHealth()>=getMaxHealth())) return InteractionResult.PASS;
-            if(!isTame()&&getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
+            if(!isTame()&&(HedgehogShoulder.restoringLead(this)
+                    ||getLeashHolder() instanceof Player holder&&holder!=player)) return InteractionResult.PASS;
             if(!level().isClientSide()) {
                 usePlayerItem(player,hand,held);
                 if(!isTame()) {
@@ -765,7 +767,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     }
 
     private InteractionResult toggleStay(Player owner) {
-        if(owner.level()!=level()||owner.isRemoved()||owner.isSleeping()||isPassenger()||isVehicle()||isLeashed())
+        if(owner.level()!=level()||owner.isRemoved()||owner.isSleeping()||isPassenger()||isVehicle()||mayBeLeashed())
             return InteractionResult.PASS;
         if(level().isClientSide()) return InteractionResult.SUCCESS;
         boolean stay=!isOrderedToSit();

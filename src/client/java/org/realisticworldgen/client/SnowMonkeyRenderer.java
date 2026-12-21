@@ -47,6 +47,11 @@ public final class SnowMonkeyRenderer extends MobRenderer<SnowMonkey,SnowMonkeyR
         fill(state,Mth.lerp(partialTicks,entity.sitO(),entity.sit()),entity.bathe(),entity.snow(),entity.shake(),entity.groom(),
                 entity.grooming(),entity.huddle(),entity.alarm(),entity.snowball(),entity.individual());
         state.warmth=entity.warmth(partialTicks);
+        if(entity.pickingBark()&&!state.alarm&&!state.huddle&&state.bathe==0) {
+            // The seated grooming animation makes nine picks per cycle. Use one pick per second.
+            state.grooming=true;
+            state.groom=(state.ageInTicks%180F)/180F;
+        }
     }
     @Override protected void scale(SnowMonkeyRenderState state,PoseStack pose) {
         super.scale(state,pose);

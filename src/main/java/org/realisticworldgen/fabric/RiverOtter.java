@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric;
 
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -92,6 +94,23 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     public static final float REST_FROM=.13F,REST_TO=.36F;
 
     private float fed=.5F;
+    // RL-34. The parent which produced the litter remembers its youngest pup, never a live entity reference.
+    private UUID pupId;
+
+    public static boolean dependent(int age) {return age<AgeableMob.BABY_START_AGE/4;}
+
+    /** Resolve a loaded family member only when bringing back a real catch.
+     *  A saved lead still binds either otter while its holder is loading. */
+    public RiverOtter pupForMeal() {
+        if(pupId==null||!(level() instanceof ServerLevel server)||isBaby()||!isAlive()||housed||isNoAi()
+                ||isPassenger()||isVehicle()||mayBeLeashed()||isOnFire()||hurtTime>0||breathing||mind().fear()>=.3F) return null;
+        if(!(server.getEntity(pupId) instanceof RiverOtter pup)) return null;
+        if(!dependent(pup.getAge())) {pupId=null;return null;}
+        if(!pup.isAlive()||pup.isNoAi()||pup.isPassenger()||pup.isVehicle()||pup.mayBeLeashed()
+                ||pup.isOnFire()||pup.hurtTime>0||pup.fed>=HUNGRY||pup.doing()!=MobBehaviour.Doing.IDLE
+                ||!pup.freeToPlay()||pup.getAirSupply()<MAX_AIR/2+110) return null;
+        return pup;
+    }
     /** What a meal does to the belly, pure: fed rises by the worth handed over and tops out at full. */
     public static float feed(float fed,float worth) {return Math.min(1,fed+worth);}
     /** ABUNDANCE 2.1 D. The belly of a fresh spawn for a roll in [0,1): uniform over {@link #SPAWN_FED_MIN} to {@link #SPAWN_FED_MAX}. */
@@ -394,6 +413,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
         var child=StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.BREEDING);
         org.realisticworldgen.fabric.mob.LandStock.inherit(this,other,child);
+        if(child!=null) pupId=child.getUUID();
         return child;
     }
     @Override public boolean isFood(net.minecraft.world.item.ItemStack stack) {return otterFood(stack);}
@@ -467,6 +487,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putFloat("Fed",fed);
+        if(pupId!=null) output.store("OtterPup",UUIDUtil.CODEC,pupId);
         output.putLong("CrayfishFreeAt",crayfishFreeAt);
         put(output,"Chute",chute);put(output,"Holt",holt);put(output,"Perch",perch);
         mind().save(output);
@@ -474,6 +495,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         fed=input.getFloatOr("Fed",.5F);
+        pupId=input.read("OtterPup",UUIDUtil.CODEC).orElse(null);
         crayfishFreeAt=input.getLongOr("CrayfishFreeAt",0L);
         chute=get(input,"Chute");holt=get(input,"Holt");perch=get(input,"Perch");
         mind().load(input);

@@ -46,6 +46,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 | Where to look | What to watch for |
 | --- | --- |
+| In a berry patch | Crouch with an empty bowl in either hand near your standing bear or cub while its paws or muzzle have berry stains. It sniffs twice and faces the nearest fully ripe sweet berry bush it can see within four blocks on the same level. You keep the bowl and pick the fruit. Stand up between requests and allow five seconds before trying again. |
 | At the water’s edge | Bring a tamed bear with honey or berry stains on its paws to a level bank beside still water. Stay nearby and let it stand. It can dip a paw to wash off the stains. Its muzzle stays sticky until it wades in or the stains wear off. |
 | Near a kangaroo family | When startled, a mother can carry her joey in her pouch while she flees. |
 | In shallow water at dawn | Bonded seahorses approach each other, brighten and circle for ten seconds. Frightening either partner ends the dance. |

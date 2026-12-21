@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
@@ -11,6 +12,8 @@ import net.minecraft.world.entity.ai.goal.FollowParentGoal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobBehaviour.Doing;
 import org.realisticworldgen.fabric.mob.BreathGoal;
@@ -63,16 +66,21 @@ public class RiverOtterPlayGameTests {
         final GameTestHelper helper;
         final RiverOtter adult,pup;
         final Vec3 origin;
-        Pool(GameTestHelper helper) {
+        final boolean peers;
+        Pool(GameTestHelper helper) {this(helper,false);}
+        Pool(GameTestHelper helper,boolean peers) {
             this.helper=helper;
-            for(int x=1;x<=6;x++) for(int z=1;z<=6;z++) {
+            this.peers=peers;
+            int low=peers?0:1,high=peers?7:6;
+            for(int x=low;x<=high;x++) for(int z=low;z<=high;z++) {
                 helper.setBlock(x,1,z,Blocks.STONE);
                 helper.setBlock(x,2,z,Blocks.WATER);
                 helper.setBlock(x,3,z,Blocks.WATER);
             }
-            origin=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,3,2)));
-            adult=add(false,0,0);
-            pup=add(true,1.75,0);
+            origin=peers?Vec3.atLowerCornerOf(helper.absolutePos(new BlockPos(4,3,4))).add(1.25,0,0):
+                    Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,3,2)));
+            adult=add(peers,0,0);
+            pup=add(true,peers?1.65:1.75,0);
         }
         RiverOtter add(boolean baby,double x,double z) {
             var level=helper.getLevel();
@@ -80,7 +88,10 @@ public class RiverOtterPlayGameTests {
             o.setNoAi(true);
             o.setBaby(baby);
             o.setSilent(true);
-            o.snapTo(origin.add(x,baby?.68:.54,z));
+            // Start peers at their still-water height. Spawning lower gives the first
+            // pup an upward push that makes it ineligible during the second pup's scan.
+            double height=peers?.83:(baby?.68:.54);
+            o.snapTo(origin.add(x,height,z));
             o.tick();
             o.setNoAi(false);
             o.setAirSupply(o.getMaxAirSupply());
@@ -111,6 +122,69 @@ public class RiverOtterPlayGameTests {
             helper.assertTrue(adult.phase()>0&&Math.abs(adult.phase()-pup.phase())<.04,"shared phase");
         }
         @Override public void close() {pup.discard();adult.discard();}
+    }
+
+    @GameTest public void savedFenceLeadCancelsBothPupsBeforeTheirFirstStroke(GameTestHelper helper) {
+        try(var pool=new Pool(helper,true)) {
+            pool.join();
+            var saved=TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+            saved.store("leash",BlockPos.CODEC,pool.pup.blockPosition().above());
+            pool.pup.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,helper.getLevel().registryAccess(),saved.buildResult()));
+            var pending=pool.pup.getLeashData();
+            helper.assertTrue(pending!=null&&!pool.pup.isLeashed(),"waiting for the saved fence knot");
+            pool.adult.play.tick();
+            helper.assertTrue(!pool.adult.play.canContinueToUse()&&!pool.pup.play.canContinueToUse()
+                    &&pool.pup.getLeashData()==pending,"both pups stop and keep the lead intact");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks=300)
+    public void twoPupsTradeTheLeadWithoutAHunt(GameTestHelper helper) {
+        var pool=new Pool(helper,true);
+        var inner=pool.adult;
+        var outer=pool.pup;
+        for(int leg=0;leg<4;leg++) {
+            boolean first=(leg&1)==0;
+            helper.runAfterDelay(43+leg*60,()->{
+                helper.assertTrue(inner.doing()==(first?Doing.PLAY:Doing.CHASE)
+                        &&outer.doing()==(first?Doing.CHASE:Doing.PLAY),"pups trade roles");
+                helper.assertTrue(!outer.hunting()&&!inner.hunting()&&inner.getTarget()==null&&outer.getTarget()==null,
+                        "no actual hunting");
+                helper.assertTrue(inner.distanceTo(outer)>1.15&&inner.isInWater()&&outer.isInWater(),"separate water lanes");
+                var center=pool.origin.add(-1.25,0,0);
+                var a=inner.position().subtract(center);
+                var b=outer.position().subtract(center);
+                helper.assertTrue((a.z*b.x-a.x*b.z)*(first?1:-1)>.5,"runner physically leads");
+            });
+        }
+        helper.runAfterDelay(278,()->{
+            try(pool) {
+                for(var o:new RiverOtter[]{inner,outer}) {
+                    helper.assertTrue(o.doing()==Doing.IDLE&&!o.play.canUse()&&o.phase()==0,"released and resting");
+                    helper.assertTrue(o.getHealth()==o.getMaxHealth()&&o.getMainHandItem().isEmpty(),"no bite or catch");
+                }
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(maxTicks=70)
+    public void growthStopsBothPupsAndPreservesTheCatch(GameTestHelper helper) {
+        var pool=new Pool(helper,true);
+        helper.runAfterDelay(40,()->{
+            try(pool) {
+                helper.assertTrue(pool.pup.doing()==Doing.CHASE,"a pup is following");
+                pool.adult.setAge(0);
+                helper.assertFalse(pool.pup.play.canContinueToUse(),"one grew up");
+                var catchItem=new ItemStack(Items.COD,2);
+                pool.pup.setItemSlot(EquipmentSlot.MAINHAND,catchItem);
+                pool.pup.play.tick();
+                helper.assertTrue(pool.pup.doing()==Doing.IDLE&&pool.adult.doing()==Doing.IDLE,"joint release");
+                helper.assertTrue(pool.pup.getMainHandItem()==catchItem&&catchItem.getCount()==2,"untouched catch");
+            }
+            helper.succeed();
+        });
     }
 
     @GameTest(maxTicks=96)

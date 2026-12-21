@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -37,6 +38,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -72,7 +75,7 @@ import java.util.UUID;
  *      moment it moves ({@code shake}, ten snow BLOCK particles); it melts when the snow stops ({@link #nextSnow}).</li>
  *  <li>GROOM ({@link GroomGoal}, pairs, 200-600 ticks), HUDDLE (a juvenile tucked beside an adult or the troop's
  *      {@link HuddleGoal}) on cold nights out of the water, FORAGE (a cosmetic
- *      dig: BLOCK particles of the ground), SNOWBALL (a juvenile on snow rolls a prop up in its hands over 100 ticks, pushes it a few
+ *      pick at bark or dig at snow and ground), SNOWBALL (a juvenile on snow rolls a prop up in its hands over 100 ticks, pushes it a few
  *      blocks and drops it: no item, no block), ALARM (a sprinting player within 6: bark, the troop moves off 8 to 12), COO.</li>
  *  </ul>
  *  Eats: nothing in the mod. Eaten by: nothing ({@code FoodWeb.SNOW_MONKEY} weight 0 and no hunter lists it). Drops: none.
@@ -89,7 +92,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     private static final EntityDataAccessor<Float> PHASE=SynchedEntityData.defineId(SnowMonkey.class,EntityDataSerializers.FLOAT);
     /** Posture flags independent of {@link MobBehaviour.Doing}. */
     private static final EntityDataAccessor<Byte> FLAGS=SynchedEntityData.defineId(SnowMonkey.class,EntityDataSerializers.BYTE);
-    private static final int HUDDLING=1,ALARMED=2,PAIRED=4;
+    private static final int HUDDLING=1,ALARMED=2,PAIRED=4,PICKING_BARK=8;
 
     // ---------------------------------------------------------------- the numbers of section 2.33
     public static final double MAX_HEALTH=16,MOVEMENT_SPEED=.24;
@@ -553,25 +556,80 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         @Override public void stop() {release();getNavigation().stop();}
     }
 
-    /** A cosmetic dig at the ground: BLOCK particles of the top block; takes nothing. */
+    public boolean pickingBark() {return (entityData.get(FLAGS)&PICKING_BARK)!=0;}
+
+    /** The monkey stays where it is. Only the near face of a log within arm's reach is of interest. */
+    record Bark(BlockPos trunk,BlockState state,Vec3 face) {
+        // The seated muzzle extends about seven model pixels, the reaching hand eight.
+        boolean inReach(Vec3 feet) {
+            double d=face.distanceToSqr(feet.x,face.y,feet.z);
+            return d>=.46*.46&&d<=.54*.54&&Math.abs(face.y-(feet.y+.43))<.1;
+        }
+        boolean reachable(LevelReader level,Vec3 feet) {
+            return inReach(feet)&&level.hasChunkAt(trunk)&&level.getBlockState(trunk)==state;
+        }
+    }
+    static Bark barkBeside(LevelReader level,Vec3 feet) {
+        var at=BlockPos.containing(feet);
+        for(var d:Direction.Plane.HORIZONTAL) {
+            var p=at.relative(d);
+            if(!level.hasChunkAt(p)) continue;
+            var state=level.getBlockState(p);
+            if(!state.hasProperty(BlockStateProperties.AXIS)||state.getValue(BlockStateProperties.AXIS)!=Direction.Axis.Y) continue;
+            var path=BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+            if(!path.endsWith("_log")||path.startsWith("stripped_")) continue;
+            var face=new Vec3(d.getStepX()==0?feet.x:p.getX()+.5-.5*d.getStepX(),feet.y+.43,
+                    d.getStepZ()==0?feet.z:p.getZ()+.5-.5*d.getStepZ());
+            var bark=new Bark(p,state,face);
+            if(face.y<p.getY()+1&&bark.inReach(feet)) return bark;
+        }
+        return null;
+    }
+
+    /** Cosmetic only. The picking motion shares the grooming pose, never a social grooming invitation. */
     public final class ForageGoal extends Goal {
-        private int left;
+        private int left,elapsed;
+        private Bark bark;
         public ForageGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean settled() {
+            return isAlive()&&onGround()&&!isInWater()&&!isPassenger()&&!isVehicle()&&getLeashData()==null
+                    &&!bathing&&!huddle()&&!ballRolling&&alarmLeft<=0&&hurtTime==0;
+        }
         @Override public boolean canUse() {
-            if(bathing||alarmLeft>0||isInWater()||tickCount<nextForage) return false;
+            if(tickCount<nextForage||!settled()) return false;
             nextForage=tickCount+100+random.nextInt(200);
             return random.nextInt(3)==0;
         }
-        @Override public boolean canContinueToUse() {return left>0&&alarmLeft<=0;}
-        @Override public void start() {left=40+random.nextInt(40);getNavigation().stop();setDoing(MobBehaviour.Doing.BROWSE);}
+        @Override public boolean canContinueToUse() {
+            return left>0&&settled()&&entityData.get(DOING)==MobBehaviour.Doing.BROWSE.ordinal();
+        }
+        @Override public void start() {
+            left=40+random.nextInt(40);elapsed=0;
+            getNavigation().stop();
+            bark=isBaby()?null:barkBeside(level(),position());
+            flag(PICKING_BARK,bark!=null);
+            setDoing(MobBehaviour.Doing.BROWSE);
+        }
         @Override public void tick() {
-            left--;
-            if(left%10==0&&level() instanceof ServerLevel server) {
-                var top=server.getBlockState(blockPosition().below());
+            if(!canContinueToUse()) {stop();return;}
+            left--;elapsed++;
+            if(bark!=null) {
+                if(isBaby()||!bark.reachable(level(),position())) {stop();return;}
+                var face=bark.face();
+                getLookControl().setLookAt(face.x,face.y,face.z,30F,30F);
+                if(elapsed%10==0&&level() instanceof ServerLevel server)
+                    server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,bark.state()),
+                            Mth.lerp(.1,face.x,getX()),face.y,Mth.lerp(.1,face.z,getZ()),2,.04,.04,.04,.015);
+            } else if(left%10==0&&level() instanceof ServerLevel server) {
+                var top=server.getBlockState(blockPosition());
+                if(!top.is(Blocks.SNOW)) top=server.getBlockState(blockPosition().below());
                 if(!top.isAir()) server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,top),getX(),getY()+.1,getZ(),3,.15,.05,.15,.04);
             }
         }
-        @Override public void stop() {left=0;setDoing(MobBehaviour.Doing.IDLE);}
+        @Override public void stop() {
+            left=0;bark=null;flag(PICKING_BARK,false);
+            if(doing()==MobBehaviour.Doing.BROWSE) setDoing(MobBehaviour.Doing.IDLE);
+        }
     }
 
     /** A juvenile on snow: a snowball grows in its hands over {@link #BALL_TICKS}, it walks a few blocks pushing it, and drops it (the
@@ -617,9 +675,9 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
 
     @Override public void aiStep() {
         super.aiStep();
-        // SF2-61: the client-side ease of the sitting posture (the render contract): bathing, huddling and grooming all sit it down.
+        // SF2-61: bark picking shares the ease into the seated grooming posture.
         sitO=sit;
-        sit+=Math.clamp(Math.max(bathe(),huddle()||grooming()?1F:0F)-sit,-.1F,.1F);
+        sit+=Math.clamp(Math.max(bathe(),huddle()||grooming()||pickingBark()?1F:0F)-sit,-.1F,.1F);
         warmthO=warmthAmount;
         boolean paired=(entityData.get(FLAGS)&PAIRED)!=0;
         warmthAmount+=Math.clamp((paired?1F:0F)-warmthAmount,-.1F,.1F);

@@ -11,6 +11,7 @@ import org.realisticworldgen.client.mob.BirdBody;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.ModelShapes;
+import org.realisticworldgen.fabric.fauna.Ptarmigan;
 
 /** SF2-53, R430. THE PTARMIGAN (look B), BUILT ON THE WOODPECKER: the same bird on the same {@link BirdBody} -- a body of three slabs, a
  *  tail of three planes, a one-link neck, a skull with an upper and a lower mandible and two painted eyes under flat lids, two
@@ -99,6 +100,13 @@ public final class PtarmiganModel extends EntityModel<PtarmiganRenderState> {
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float fly=Math.clamp(state.fly,0,1),crouch=Math.clamp(state.crouch,0,1),roost=Math.clamp(state.roost,0,1);
         float peck=Math.clamp(state.peck,0,1)*(1-fly),display=Math.clamp(state.display,0,1),chick=state.chick;
+        float bath=fly==0&&roost==0&&crouch==0&&chick==0&&display==0?state.bathTime:0;
+        float roll=0;
+        if(bath>0) {
+            roll=Ptarmigan.bathRoll(bath);
+            crouch=.62F*MobAnimations.ease(Math.clamp(Math.min(bath,Ptarmigan.Act.DUST.ticks-bath)/10F,0,1));
+            peck=0;
+        }
         float low=Math.max(crouch,roost);
         float speed=Math.min(1,state.walkAnimationSpeed),pos=state.walkAnimationPos;
         float drive=Gait.settle(speed)*(1-fly)*(1-low);
@@ -117,7 +125,7 @@ public final class PtarmiganModel extends EntityModel<PtarmiganRenderState> {
                 -2.2F*spring*(1-settled)-1.2F*cruising-1.5F*flare[1]*fly+.07F*breath*(1-drive);
         body.xRot=STAND_PITCH+.52F*peck-.25F*spring*(1-stroke)-.35F*flare[1]*fly+.05F*cruising-.06F*crouch
                 -.30F*display*fly;
-        body.zRot=Gait.roll(WALK,pos,2)*drive*.14F+.015F*breath+still*.012F*BirdAnimations.shift(t,own);
+        body.zRot=Gait.roll(WALK,pos,2)*drive*.14F+.015F*breath+still*.012F*BirdAnimations.shift(t,own)+.17F*roll;
         body.yRot=still*.04F*Mth.sin(t*.02F+own);
 
         // ---- THE TAIL: cocked a little, flicked now and then, cocked higher as the head dips, a fan for the flush and the display ----
@@ -173,7 +181,8 @@ public final class PtarmiganModel extends EntityModel<PtarmiganRenderState> {
         float settle=still*BirdAnimations.ruffle(t*.0058F+own*2.4F)+.5F*roost;
         for(int s=0;s<2;s++) {
             int side=s==0?1:-1;
-            BirdAnimations.wing(wings[s],side,FOLD,open,armBeat,handBeat,flare[0]*fly,settle);
+            float shake=Math.max(0,side*roll);
+            BirdAnimations.wing(wings[s],side,FOLD,Math.max(open,.21F*shake),armBeat,handBeat,flare[0]*fly,settle);
             wings[s].root().xScale=wings[s].root().yScale=wings[s].root().zScale=1-.45F*chick;
         }
 

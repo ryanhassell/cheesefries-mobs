@@ -80,6 +80,16 @@ public final class ChaseFishGoal extends Goal {
     /** Eaten treading water (small prey, or no perch could be reached) rather than on a bank. */
     private boolean atSurface;
     private ItemStack meal=ItemStack.EMPTY;
+    private OtterProvision offer;
+    private int mealTicks;
+
+    private boolean dependent() {
+        return mob instanceof RiverOtter otter&&RiverOtter.dependent(otter.getAge());
+    }
+
+    private void endOffer() {
+        if(offer!=null) {offer.cancel(mob.getMoveControl(),mob.position());offer=null;}
+    }
     /** The last quarry that pinched this hunter off it, and until when it is refused (not saved). */
     private java.util.UUID pinchedBy;
     private int pinchedUntil;
@@ -128,7 +138,7 @@ public final class ChaseFishGoal extends Goal {
         if(mob.level().isClientSide()) return false;
         // OTTER-SWIM 2.4: an otter with a catch in its mouth finishes it (after a fright, after a load), hungry or not.
         if(holdsMeal()) return calm.getAsBoolean();
-        if(!mob.getMainHandItem().isEmpty()) return false;
+        if(dependent()||!mob.getMainHandItem().isEmpty()) return false;
         if(!hungry.getAsBoolean()) return false;
         if(--think>0) return false;
         think=THINK_EVERY;
@@ -149,7 +159,7 @@ public final class ChaseFishGoal extends Goal {
     }
     @Override public void stop() {
         // The catch STAYS in the mouth: an otter flees with its meal, and finishes it when it is calm again.
-        endPursuit();
+        endPursuit();endOffer();
         carrying=false;running=false;chase=0;eat=0;haul=0;rise=0;meal=ItemStack.EMPTY;
         releasePerch();
         wantSurface(false);
@@ -168,7 +178,7 @@ public final class ChaseFishGoal extends Goal {
         var level=(ServerLevel)mob.level();
         if(carrying) {
             if(!canContinueToUse()) {
-                carrying=false;quarry=null;
+                endOffer();carrying=false;quarry=null;
                 releasePerch();wantSurface(false);
                 return;
             }
@@ -216,6 +226,11 @@ public final class ChaseFishGoal extends Goal {
         if(catches.isEmpty()) {endPursuit();return;}
         mob.setItemSlot(EquipmentSlot.MAINHAND,catches);
         mob.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+        if(mob instanceof RiverOtter parent&&quarry instanceof AbstractFish&&OtterProvision.fish(catches)) {
+            var pup=parent.pupForMeal();
+            if(pup!=null&&parent.distanceToSqr(pup)<=PERCH_RANGE*PERCH_RANGE)
+                offer=new OtterProvision(catches,pup.getUUID(),pup.blockPosition());
+        }
         var told=TAKEN;
         if(told!=null) told.accept(mob,quarry);
         if(quarry instanceof MobBehaviour.Prey prey) prey.taken(mob);
@@ -230,7 +245,9 @@ public final class ChaseFishGoal extends Goal {
     private void beginMeal(ServerLevel level) {
         carrying=true;eat=0;haul=0;rise=0;
         meal=mob.getMainHandItem().copyWithCount(1);
-        atSurface=OtterPrey.eatsAtSurface(meal);
+        boolean supplied=dependent()&&OtterProvision.fish(meal);
+        mealTicks=supplied?OtterProvision.EAT:OtterPrey.eatTicks(meal);
+        atSurface=supplied||OtterPrey.eatsAtSurface(meal);
         releasePerch();
         if(!atSurface) {
             // The kept perch is the one it comes back to, if it is still a perch and nobody else is on it; else a free one
@@ -275,7 +292,23 @@ public final class ChaseFishGoal extends Goal {
             return;
         }
         mob.getNavigation().stop();
-        int total=OtterPrey.eatTicks(meal);
+        if(offer!=null) {
+            var result=offer.offer((RiverOtter)mob,meal,atSurface);
+            if(result==OtterProvision.Result.APPROACH) {
+                busy.setDoing(MobBehaviour.Doing.HAUL);
+                return;
+            }
+            endOffer();
+            if(result==OtterProvision.Result.GIVEN) {
+                carrying=false;
+                wantSurface(false);
+                releasePerch();
+                busy.setDoing(MobBehaviour.Doing.IDLE);
+                busy.setDoingPhase(0);
+                return;
+            }
+        }
+        int total=mealTicks;
         busy.setDoing(MobBehaviour.Doing.BROWSE);
         busy.setDoingPhase(Math.min(1,eat/(float)total));
         if(eat%OtterPrey.CHEW_EVERY==0) Meat.chew(level,mob,meal,OtterPrey.crunchesLikeCrayfish(meal)
@@ -312,9 +345,12 @@ public final class ChaseFishGoal extends Goal {
         var level=mob.level();
         // BIRDS-NESTS 2.7 (BN-6): up to eight candidates by a ring scan from a random start, one by softmax over the distance,
         // claimed (one animal to a perch, two to a bank block). Was the first hit of a fixed ring.
-        return LooseSpots.nearby(new Spots.LevelEnv(level),Spots.Claims.of(level),bank?LooseSpots.BANK:LooseSpots.PERCH,
-                bank?LooseSpots.BANK_CAPACITY:LooseSpots.PERCH_CAPACITY,mob.getUUID(),mob.blockPosition(),PERCH_RANGE,3,mob.getRandom(),
-                c->c.getY()>=mob.getBlockY()-2&&(bank?isBank(level,c):isPerch(level,c)),level.getGameTime());
+        // Same scan, claim capacity and temperature as LooseSpots.nearby. Prefer a seat by the pup.
+        var from=mob.blockPosition();
+        return Spots.choose(new Spots.LevelEnv(level),Spots.Claims.of(level),bank?LooseSpots.BANK:LooseSpots.PERCH,
+                bank?LooseSpots.BANK_CAPACITY:LooseSpots.PERCH_CAPACITY,mob.getUUID(),from,PERCH_RANGE,3,mob.getRandom(),
+                c->c.getY()>=mob.getBlockY()-2&&(bank?isBank(level,c):isPerch(level,c)),
+                c->offer==null?-Math.sqrt(c.distSqr(from)):offer.score(c,from),LooseSpots.NEAR_TEMP,level.getGameTime());
     }
 
     /** A bank block: open air to stand in, solid ground under it, water beside it at its own level or one below. */

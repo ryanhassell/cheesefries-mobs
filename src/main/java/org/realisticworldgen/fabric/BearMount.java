@@ -14,7 +14,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -103,11 +102,20 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
         var size=rider.getDimensions(Pose.STANDING);
         // The checked space is one water block and one air block above it.
         if(size.width()>1||size.height()>2) return null;
-        for(var offset:DismountHelper.offsetsForDirection(getDirection())) {
-            var pos=blockPosition().offset(offset[0],0,offset[1]);
-            if(!level().isInWorldBounds(pos.above())||!level().isLoaded(pos)
-                    ||!level().getBlockState(pos).is(Blocks.WATER)||!level().getBlockState(pos.above()).isAir()
-                    ||level().getBlockFloorHeight(pos)!=0||rider.getType().isBlockDangerous(level().getBlockState(pos.below()))) continue;
+        var offsets=DismountHelper.offsetsForDirection(getDirection());
+        // Prefer level water. At a bank the surface can be flush with the bear's feet.
+        // Keep headroom clear through the step down, including above the final pose.
+        for(int dy=0;dy>=-1;dy--) for(var offset:offsets) {
+            var pos=blockPosition().offset(offset[0],dy,offset[1]);
+            if(!level().isInWorldBounds(pos.below())||!level().isInWorldBounds(pos.above(1-dy))
+                    ||!level().isLoaded(pos)) continue;
+            var water=level().getBlockState(pos);
+            // Shoulder pets may land in air too. A rider here needs actual water over a safe floor.
+            if(water.getFluidState().isEmpty()) continue;
+            var below=level().getBlockState(pos.below());
+            if(!HedgehogShoulder.fallbackSpace(water,below)||rider.getType().isBlockDangerous(below)
+                    ||level().getBlockFloorHeight(pos)!=0||!level().getBlockState(pos.above()).isAir()
+                    ||dy<0&&!level().getBlockState(pos.above(2)).isAir()) continue;
             Vec3 feet=Vec3.atBottomCenterOf(pos);
             var box=size.makeBoundingBox(feet);
             if(!box.intersects(getBoundingBox())&&DismountHelper.canDismountTo(level(),rider,box)) return feet;

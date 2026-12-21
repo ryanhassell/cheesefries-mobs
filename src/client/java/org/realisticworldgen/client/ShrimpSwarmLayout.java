@@ -14,6 +14,7 @@ import org.realisticworldgen.client.mob.MobAnimations;
  *  periods (60 and 97 ticks) for 45 and 90 so a ninety-tick studio preview loops cleanly. */
 public final class ShrimpSwarmLayout {
     private ShrimpSwarmLayout() {}
+    private static final float[] PREVIEW_PERIODS={18,30,45,90};
     /** One block, in model units. */
     public static final float DISC=16F;
     /** What a scare is measured in: look time per game tick of the 40-tick scatter (the look's envelope is 60 long). */
@@ -46,29 +47,10 @@ public final class ShrimpSwarmLayout {
         return MobAnimations.easeOut(Math.min(1,flick/.25F))*(1-MobAnimations.ease((flick-.3F)/.7F));
     }
 
-    private static float[] drift(int seed,int i,float t,boolean loop) {
-        float p1=loop?45:60,p2=loop?90:97;
-        float a=h(seed,i,10)*Mth.TWO_PI,b=h(seed,i,11)*Mth.TWO_PI,c=h(seed,i,12)*Mth.TWO_PI,d=h(seed,i,13)*Mth.TWO_PI;
-        return new float[]{2.4F*Mth.sin(Mth.TWO_PI*t/p1+a)+1.3F*Mth.sin(Mth.TWO_PI*t/p2+b),
-                2.4F*Mth.sin(Mth.TWO_PI*t/p1+c)+1.3F*Mth.sin(Mth.TWO_PI*t/p2+d)};
+    private static float drift(float phase1,float phase2,float offset1,float offset2) {
+        return 2.4F*Mth.sin(phase1+offset1)+1.3F*Mth.sin(phase2+offset2);
     }
-    private static float[] home(int seed,int i,int k) {
-        float ang=i*2.39996F+h(seed,i,0)*1.2F;
-        float r=DISC*Mth.sqrt((i+.5F)/k)*(.78F+.3F*h(seed,i,1));
-        return new float[]{r*Mth.cos(ang),r*Mth.sin(ang)};
-    }
-    /** Away from the threat: the unit vector from it to this shrimp's home. */
-    private static float[] away(int seed,int i,int k,float threatX,float threatZ) {
-        var home=home(seed,i,k);
-        float dx=home[0]-threatX,dz=home[1]-threatZ,len=Mth.sqrt(dx*dx+dz*dz);
-        return len<1e-4F?new float[]{0,-1}:new float[]{dx/len,dz/len};
-    }
-    private static float[] position(int seed,int i,int k,float t,float since,boolean loop,float threatX,float threatZ) {
-        var home=home(seed,i,k);var aw=away(seed,i,k,threatX,threatZ);var dr=drift(seed,i,t,loop);
-        float e=envelope(since),push=5F*(.7F+.6F*h(seed,i,3));
-        float spread=1+.6F*e,calm=1-.6F*e;
-        return new float[]{home[0]*spread+aw[0]*push*e+dr[0]*calm,home[1]*spread+aw[1]*push*e+dr[1]*calm};
-    }
+
     private static float angleLerp(float from,float to,float f) {
         float d=Mth.wrapDegrees((to-from)*Mth.RAD_TO_DEG)*Mth.DEG_TO_RAD;
         return from+d*f;
@@ -80,19 +62,34 @@ public final class ShrimpSwarmLayout {
     }
     /** The same with the threat where the caller says (the studio's sheets put it beside the swarm). */
     public static Placed place(int seed,int i,int k,float t,float since,boolean loop,float threatX,float threatZ) {
-        var a=position(seed,i,k,t-1,since,loop,threatX,threatZ);var b=position(seed,i,k,t+1,since,loop,threatX,threatZ);
-        var c=position(seed,i,k,t,since,loop,threatX,threatZ);
-        var d0=drift(seed,i,t-1,loop);var d1=drift(seed,i,t+1,loop);
-        float e=envelope(since);
+        // All three time samples share the home, threat direction and scatter age.
+        float ang=i*2.39996F+h(seed,i,0)*1.2F;
+        float r=DISC*Mth.sqrt((i+.5F)/k)*(.78F+.3F*h(seed,i,1));
+        float homeX=r*Mth.cos(ang),homeZ=r*Mth.sin(ang);
+        float dx=homeX-threatX,dz=homeZ-threatZ,len=Mth.sqrt(dx*dx+dz*dz);
+        float awayX=len<1e-4F?0:dx/len,awayZ=len<1e-4F?-1:dz/len;
+        float e=envelope(since),scatter=h(seed,i,3),push=5F*(.7F+.6F*scatter);
+        float spread=1+.6F*e,calm=1-.6F*e;
+        float baseX=homeX*spread+awayX*push*e,baseZ=homeZ*spread+awayZ*push*e;
+
+        // Reuse the two neighbouring drift samples for both heading and speed.
+        float p1=loop?45:60,p2=loop?90:97;
+        float x1=h(seed,i,10)*Mth.TWO_PI,x2=h(seed,i,11)*Mth.TWO_PI;
+        float z1=h(seed,i,12)*Mth.TWO_PI,z2=h(seed,i,13)*Mth.TWO_PI;
+        float prev=Mth.TWO_PI*(t-1),now=Mth.TWO_PI*t,next=Mth.TWO_PI*(t+1);
+        float prevX=drift(prev/p1,prev/p2,x1,x2),prevZ=drift(prev/p1,prev/p2,z1,z2);
+        float nextX=drift(next/p1,next/p2,x1,x2),nextZ=drift(next/p1,next/p2,z1,z2);
+        float x=baseX+drift(now/p1,now/p2,x1,x2)*calm,z=baseZ+drift(now/p1,now/p2,z1,z2)*calm;
         // A model yaw of theta faces (-sin theta, -cos theta): the head leads along the drift.
-        float driftYaw=(float)Mth.atan2(-(d1[0]-d0[0]),-(d1[1]-d0[1]));
-        var aw=away(seed,i,k,threatX,threatZ);
-        float threatYaw=(float)Mth.atan2(aw[0],aw[1]);   // facing the threat: it flicks backwards, away from it
+        float driftYaw=(float)Mth.atan2(-(nextX-prevX),-(nextZ-prevZ));
+        float threatYaw=(float)Mth.atan2(awayX,awayZ);   // facing the threat: it flicks backwards, away from it
         float yaw=angleLerp(driftYaw,threatYaw,Math.clamp(e*3,0,1));
-        float speed=Mth.sqrt((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1]))/2;
+        // Subtract the rounded positions, as before, so a slow swim keeps exactly the same beat.
+        float vx=(baseX+nextX*calm)-(baseX+prevX*calm),vz=(baseZ+nextZ*calm)-(baseZ+prevZ*calm);
+        float speed=Mth.sqrt(vx*vx+vz*vz)/2;
         float swim=Math.clamp(speed/.3F,0,1);
         // The pick: a bump eight ticks long every 20 to 40 ticks (in the preview, 18, 30, 45 or 90).
-        float period=loop?new float[]{18,30,45,90}[(int)(h(seed,i,4)*4)%4]:20+20*h(seed,i,4);
+        float period=loop?PREVIEW_PERIODS[(int)(h(seed,i,4)*4)%4]:20+20*h(seed,i,4);
         float u=((t+h(seed,i,5)*period)%period)/8F;
         float pick=(u<1?Mth.sin(u*Mth.PI):0)*(1-e);
         float y=.7F+.7F*Mth.sin(Mth.TWO_PI*t/(loop?90:73)+h(seed,i,14)*Mth.TWO_PI);
@@ -100,10 +97,10 @@ public final class ShrimpSwarmLayout {
         // The flicks: one right at the scare, a second for most of them nine ticks later.
         float flick=0;
         if(since>=0) {
-            float ev=since-h(seed,i,3)*3.2F;
+            float ev=since-scatter*3.2F;
             if(ev>=0&&ev<6) flick=ev/6F;
             else if(h(seed,i,6)<.6F&&ev-9>=0&&ev-9<6) flick=(ev-9)/6F;
         }
-        return new Placed(c[0],y,c[1],yaw,pick,flick,flick>0?0:swim,h(seed,i,8),h(seed,i,7)<.3F);
+        return new Placed(x,y,z,yaw,pick,flick,flick>0?0:swim,h(seed,i,8),h(seed,i,7)<.3F);
     }
 }

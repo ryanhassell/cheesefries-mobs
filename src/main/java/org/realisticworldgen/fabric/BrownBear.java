@@ -48,14 +48,17 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.RareCoat;
 import org.realisticworldgen.fabric.mob.DenDisturbance;
@@ -1055,6 +1058,90 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         entityData.set(RESIDUE,(byte)((stickyTicks>0?HONEY_FACE:0)|(honeyPawsTicks>0?HONEY_PAWS:0)
                 |(berryFaceTicks>0?BERRY_FACE:0)|(berryPawsTicks>0?BERRY_PAWS:0)));
     }
+    private boolean settledCompanion() {
+        return isTame()&&isAlive()&&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isLeashed()
+                &&hurtTime==0&&!isTreeClimbing()&&!isEatingComb()&&!isInLove()&&!asleep()&&!needsLanding
+                &&freeToFollow()&&distanceToSqr(getOwner())<25&&getTarget()==null
+                &&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<.04*.04;
+    }
+
+    /** Show a berry-stained bear an empty bowl. It scents a full bush and leaves the fruit for its owner. */
+    final class BerryScentGoal extends Goal {
+        private static final int RANGE=4,TURN=10,DURATION=44,COOLDOWN=100;
+        private BlockPos bush;
+        private Player keeper;
+        private boolean shown;
+        private int time,nextLook;
+
+        BerryScentGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        private boolean offering(Player player) {
+            return player.isShiftKeyDown()&&player.isHolding(Items.BOWL);
+        }
+        private boolean ready(Player player) {
+            if(!settledCompanion()||getY()-getBlockY()>.1||player.isPassenger()||player.isSleeping())return false;
+            // Guard both short sight lines, including diagonal chunk crossings.
+            int x=getBlockX(),z=getBlockZ();
+            for(int cx=(x-6)>>4;cx<=(x+6)>>4;cx++)for(int cz=(z-6)>>4;cz<=(z+6)>>4;cz++)
+                if(level().getChunkSource().getChunkNow(cx,cz)==null)return false;
+            var ground=blockPosition().below();
+            return level().getBlockState(ground).isFaceSturdy(level(),ground,Direction.UP)&&hasLineOfSight(player);
+        }
+        private boolean fullBush(BlockPos at) {
+            var state=level().getBlockState(at);
+            return state.is(Blocks.SWEET_BERRY_BUSH)&&state.getValue(SweetBerryBushBlock.AGE)==3
+                    &&level().getWorldBorder().isWithinBounds(at)
+                    &&level().clip(new ClipContext(getEyePosition(),Vec3.atCenterOf(at),ClipContext.Block.COLLIDER,
+                            ClipContext.Fluid.NONE,BrownBear.this)).getType()==HitResult.Type.MISS;
+        }
+        @Override public boolean canUse() {
+            if(berryFaceTicks<=0&&berryPawsTicks<=0) {shown=false;return false;}
+            if(!(getOwner() instanceof Player owner)||!offering(owner)) {shown=false;return false;}
+            if(shown||tickCount<nextLook)return false;
+            if(!ready(owner)) {nextLook=tickCount+10;return false;}
+            // One search per presentation, even on a miss. Never walk to or harvest the bush.
+            shown=true;
+            nextLook=tickCount+COOLDOWN;
+            var from=blockPosition();
+            double best=RANGE*RANGE+1;
+            bush=null;
+            for(var at:BlockPos.betweenClosed(from.offset(-RANGE,0,-RANGE),from.offset(RANGE,0,RANGE))) {
+                double d=at.distSqr(from);
+                if(d==0||d>=best||!fullBush(at))continue;
+                best=d;
+                bush=at.immutable();
+            }
+            if(bush==null)return false;
+            keeper=owner;
+            return true;
+        }
+        @Override public void start() {time=0;}
+        @Override public boolean canContinueToUse() {
+            return bush!=null&&time<DURATION&&(berryFaceTicks>0||berryPawsTicks>0)&&keeper==getOwner()
+                    &&offering(keeper)&&ready(keeper)&&bush.getY()==getBlockY()
+                    &&!bush.equals(blockPosition())&&bush.distSqr(blockPosition())<=RANGE*RANGE&&fullBush(bush);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            double x=bush.getX()+.5,z=bush.getZ()+.5;
+            float aim=(float)Math.toDegrees(Math.atan2(z-getZ(),x-getX()))-90;
+            float yaw=Mth.approachDegrees(getYRot(),aim,180F/TURN);
+            setYRot(yaw);
+            yBodyRot=yHeadRot=yaw;
+            // Turn on all fours, dip the nose twice, then hold the direction of the fruit.
+            int sniff=++time-TURN;
+            if(sniff>=0&&sniff<16) {
+                float dip=Mth.sin((sniff%8)*Mth.PI/8);
+                double angle=Math.toRadians(yaw);
+                double depth=isBaby()?.5:.8;
+                getLookControl().setLookAt(getX()-Math.sin(angle),getEyeY()-depth*dip,getZ()+Math.cos(angle),18,40);
+                if(sniff==3||sniff==11)playSound(SoundEvents.FOX_SNIFF,.45F,isBaby()?1.1F:.75F);
+            } else getLookControl().setLookAt(x,bush.getY()+.65,z,18,30);
+        }
+        @Override public void stop() {bush=null;keeper=null;}
+    }
+
     /** A stationary companion can rinse its paws from the bank. Immersion still washes the whole coat. */
     final class RinsePawsGoal extends Goal {
         static final int TURN=10,CONTACT=TURN+6;
@@ -1064,13 +1151,6 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
 
         RinsePawsGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
-
-        private boolean settled() {
-            return isTame()&&isAlive()&&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isLeashed()
-                    &&hurtTime==0&&!isTreeClimbing()&&!isEatingComb()&&!isInLove()&&!asleep()&&!needsLanding
-                    &&freeToFollow()&&distanceToSqr(getOwner())<25&&getTarget()==null
-                    &&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<.04*.04;
-        }
 
         private boolean onBank() {
             var feet=blockPosition();
@@ -1087,7 +1167,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         @Override public boolean canUse() {
             if(tickCount<nextLook||!(hasHoneyPaws()||hasBerryPaws())) return false;
             nextLook=tickCount+20;
-            if(!settled()||!onBank()) return false;
+            if(!settledCompanion()||!onBank()) return false;
             for(var side:Direction.Plane.HORIZONTAL) {
                 var edge=blockPosition().below().relative(side);
                 if(openWater(edge)) {water=edge;keeper=getOwner();return true;}
@@ -1096,7 +1176,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         }
         @Override public void start() {time=0;}
         @Override public boolean canContinueToUse() {
-            return water!=null&&time<TURN+FishTheShallowsGoal.SWIPE_TICKS&&keeper==getOwner()&&settled()
+            return water!=null&&time<TURN+FishTheShallowsGoal.SWIPE_TICKS&&keeper==getOwner()&&settledCompanion()
                     &&(time>=CONTACT||hasHoneyPaws()||hasBerryPaws())&&onBank()&&openWater(water);
         }
         @Override public void tick() {
@@ -1169,6 +1249,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
 
     @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
         // Vanilla handles leads, leash transfers and shears before mobInteract sees the click.
+        if(HedgehogShoulder.restoringLead(this)&&player.getItemInHand(hand).is(Items.LEAD)) return InteractionResult.PASS;
         if(isTame()&&!isOwnedBy(player)) {
             var stack=player.getItemInHand(hand);
             if(stack.is(Items.LEAD)||stack.is(Items.SHEARS)||player.isSecondaryUseActive()) return InteractionResult.PASS;
@@ -1212,7 +1293,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         float food=portion(held);
         if(bottle||food>0) {
             if(isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
-            if(!isTame()&&!bottle&&getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
+            if(!isTame()&&!bottle&&(HedgehogShoulder.restoringLead(this)
+                    ||getLeashHolder() instanceof Player holder&&holder!=player)) return InteractionResult.PASS;
             if(!level().isClientSide()) {
                 boolean comb=held.is(Items.HONEYCOMB);
                 boolean berries=held.is(Items.SWEET_BERRIES)||held.is(Items.GLOW_BERRIES);
@@ -1240,6 +1322,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         }
         if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND||!isTame()||!isOwnedBy(player)
                 ||isVehicle()||isPassenger()||onShoulder()) return super.mobInteract(player,hand);
+        // An empty hand normally detaches the owner's lead before reaching these commands.
+        if(HedgehogShoulder.restoringLead(this)) return InteractionResult.PASS;
         var off=player.getOffhandItem();
         // Repeated brushing leaves the bear asleep. Sneak with an empty main hand to explicitly sit or wake it.
         if((isInSittingPose()&&off.is(Items.BRUSH)&&!player.isSecondaryUseActive())
@@ -1325,6 +1409,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             }
             @Override public void stop() {following=null;super.stop();}
         });
+        goalSelector.addGoal(5,new BerryScentGoal());
         goalSelector.addGoal(5,new RinsePawsGoal());
         registerTreeGoals(true);
         goalSelector.addGoal(6,new LookAtPlayerGoal(this,Player.class,8) {

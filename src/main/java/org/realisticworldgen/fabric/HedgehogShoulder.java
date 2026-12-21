@@ -80,11 +80,16 @@ public final class HedgehogShoulder {
         return carryStatus(pet,player)==Pickup.READY;
     }
 
+    /** A saved lead can still be waiting for its player or fence knot to load. */
+    public static boolean restoringLead(TamableAnimal pet) {
+        return pet.mayBeLeashed()&&pet.getLeashHolder()==null;
+    }
+
     public static Pickup carryStatus(Hedgehog pet,Player player) {
         if(!pet.isTame()||!pet.isOwnedBy(player)||!pet.isAlive()||player.level()!=pet.level()
                 ||!player.isAlive()||player.isRemoved()||player.isSpectator()||player.isSleeping()
                 ||pet.isPassenger()||pet.isVehicle()) return Pickup.UNAVAILABLE;
-        if(pet.isLeashed()) return Pickup.LEASHED;
+        if(pet.mayBeLeashed()) return Pickup.LEASHED;
         if(player.isPassenger()) return Pickup.RIDING;
         if(player.isVehicle()) return Pickup.PASSENGER;
         if(player.getShoulderParrotRight().isPresent()) return Pickup.OCCUPIED;

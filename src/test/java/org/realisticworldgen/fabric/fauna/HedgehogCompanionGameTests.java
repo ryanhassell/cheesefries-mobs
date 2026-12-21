@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.BrownBearContent;
 import org.realisticworldgen.fabric.HedgehogShoulder.Pickup;
 import org.realisticworldgen.fabric.mob.Spots;
 
@@ -126,6 +127,62 @@ public class HedgehogCompanionGameTests {
             helper.assertTrue(hog.isOwnedBy(owner),"ownership unchanged");
             hog.discard();
         }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void unresolvedSavedLeadProtectsOwnershipAndStay(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var keeper=helper.makeMockServerPlayerInLevel();
+        keeper.setGameMode(GameType.SURVIVAL);
+        keeper.snapTo(at);
+        var guest=player(helper,at);
+        for(var type:List.of(FaunaTwoContent.HEDGEHOG,BrownBearContent.BROWN_BEAR,BrownBearContent.BLACK_BEAR))
+            for(boolean waiting:new boolean[]{true,false}) {
+                var original=type.create(level,EntitySpawnReason.COMMAND);
+                original.snapTo(at.add(1,0,0));
+                original.setBaby(true);
+                if(waiting) {
+                    original.tame(keeper);
+                    original.setOrderedToSit(true);
+                    original.setInSittingPose(true);
+                }
+                original.setLeashedTo(keeper,false);
+                var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                original.saveWithoutId(out);
+                var pet=type.create(level,EntitySpawnReason.LOAD);
+                pet.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+                pet.setOnGround(true);
+                var lead=pet.getLeashData();
+                helper.assertTrue(lead!=null&&!pet.isLeashed()&&pet.getUUID().equals(original.getUUID()),"lead awaits holder");
+                guest.setItemInHand(OFF_HAND,new ItemStack(Items.LEAD,2));
+                helper.assertFalse(guest.interactOn(pet,OFF_HAND,Vec3.ZERO).consumesAction()
+                        ||guest.getOffhandItem().getCount()!=2||pet.isLeashed(),"do not replace a saved lead");
+                if(waiting) {
+                    keeper.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+                    keeper.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+                    helper.assertFalse(keeper.interactOn(pet,MAIN_HAND,Vec3.ZERO).consumesAction(),"no pickup or wake");
+                    if(pet instanceof Hedgehog hog) {
+                        keeper.setShiftKeyDown(true);
+                        keeper.setItemInHand(OFF_HAND,new ItemStack(Items.STICK));
+                        helper.assertFalse(use(hog,keeper,OFF_HAND),"no follow order while tethered");
+                        keeper.setShiftKeyDown(false);
+                    }
+                    helper.assertTrue(pet.isOwnedBy(keeper)&&pet.isOrderedToSit()&&pet.isInSittingPose()
+                            &&!pet.noPhysics&&pet.getLeashData()==lead,"preserve waiting pet");
+                } else {
+                    guest.setItemInHand(OFF_HAND,new ItemStack(pet instanceof Hedgehog?Items.COOKED_CHICKEN:Items.SALMON,2));
+                    helper.assertFalse(guest.interactOn(pet,OFF_HAND,Vec3.ZERO).consumesAction()
+                            ||pet.isTame()||guest.getOffhandItem().getCount()!=2,"do not claim before lead recovery");
+                    pet.setLeashedTo(keeper,false);
+                    helper.assertTrue(pet.getLeashHolder()==keeper,"original holder can return");
+                    keeper.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+                    keeper.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+                    helper.assertTrue(!pet.mayBeLeashed()&&guest.interactOn(pet,OFF_HAND,Vec3.ZERO).consumesAction()
+                            &&pet.isOwnedBy(guest)&&guest.getOffhandItem().getCount()==1,"normal taming after release");
+                }
+            }
         helper.succeed();
     }
 
