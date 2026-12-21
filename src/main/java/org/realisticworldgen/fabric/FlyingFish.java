@@ -138,11 +138,15 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
      *  mod from the model's own temperature and depth at that column. Off one (a vanilla world, another mod's dimension) the
      *  model is absent and the water and the depth are the whole rule, so the fish still behaves rather than never spawning. */
     public static boolean checkSpawnRules(EntityType<FlyingFish> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,RandomSource random) {
-        int sea=level.getSeaLevel();
-        if(pos.getY()>sea||pos.getY()<sea-6) return false;
-        if(!level.getFluidState(pos).is(FluidTags.WATER)) return false;
+        if(!surfaceWater(level,pos)) return false;
         var planet=PlanetWater.model(level);
         return planet==null||FlyingFishWater.water(planet.column(pos.getX(),pos.getZ()),planet.config.seaLevel());
+    }
+
+    /** Shared by planet placement and vanilla biome fallback. */
+    public static boolean surfaceWater(LevelAccessor level,BlockPos pos) {
+        int sea=level.getSeaLevel();
+        return pos.getY()<=sea&&pos.getY()>=sea-6&&level.getFluidState(pos).is(FluidTags.WATER);
     }
 
     @Override public void aiStep() {

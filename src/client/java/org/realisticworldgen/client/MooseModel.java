@@ -151,6 +151,8 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
         float cyc=pos/cycle.stride()*Mth.TWO_PI;
         float breath=MobAnimations.breathe(t,.11F,own);
         boolean grazing=pose==MooseRenderState.Pose.GRAZE;
+        float lick=!calf&&!state.isBaby&&pose==MooseRenderState.Pose.IDLE?MobAnimations.ease(state.lick):0;
+        float spread=grazing?1:0;
         float feed=pose==MooseRenderState.Pose.WADE_FEED?Math.clamp(Mth.sin(state.feed*Mth.PI)*1.6F,0,1):0;
         if(grazing) feed=GRAZE_FEED+.04F*Mth.sin(t*.05F+own);
         float bob=Mth.abs(Mth.sin(cyc))*drive;
@@ -181,6 +183,22 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
             neck.xRot=(calf?1.10F:1.18F)-body.xRot+.012F*breath;
             head.xRot=(calf?-.21F:-.16F)+.01F*Mth.sin(t*.05F+own);
             head.zRot*=.5F;
+        }
+        if(lick>0) {
+            // Keep the neck's world pitch steady. Rock forward about the rear hips just far enough
+            // for the lip to brush the surface, then work the nose from side to side.
+            int layers=Math.clamp(state.saltLayers,0,3);
+            float bow=.233F-.090F*layers-.0005F*layers*layers;
+            float sweep=t*.28F+own;
+            body.xRot=Mth.lerp(lick,body.xRot,bow);
+            body.zRot*=1-lick;
+            body.y=Mth.lerp(lick,body.y,d.bodyY()+d.hipZ()[2]*Mth.sin(bow)+d.hipY()[2]*(1-Mth.cos(bow)));
+            neck.xRot=Mth.lerp(lick,neck.xRot,1.18F-bow);
+            head.xRot=Mth.lerp(lick,head.xRot,-.16F);
+            head.yRot=Mth.lerp(lick,head.yRot,.09F*Mth.sin(sweep));
+            head.zRot*=1-lick;
+            muzzle.xRot=Mth.lerp(lick,muzzle.xRot,muz0+.025F*Mth.cos(2*sweep));
+            spread=lick*(1-.32F*layers);
         }
         float flickL=Math.max(0,Mth.sin(t*.113F+own))*Math.max(0,Mth.sin(t*.031F+own*1.3F-1));
         float flickR=Math.max(0,Mth.sin(t*.097F+own*2.2F+2.1F))*Math.max(0,Mth.sin(t*.037F+own*.7F+1));
@@ -227,7 +245,7 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
 
         if(swim) swimming(t,own);
         else if(sleep) lying(t,own,breath);
-        else if(!walking&&pose!=MooseRenderState.Pose.WADE_FEED) plantHooves(grazing);
+        else if(!walking&&pose!=MooseRenderState.Pose.WADE_FEED) plantHooves(spread);
         if(!calf) {
             muzzle.xScale=.97F; muzzle.yScale=.94F; muzzle.xRot-=.035F;
             if(palmL!=null) {
@@ -240,14 +258,14 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
 
     /** The idle sway comes after the gait solve. Project the final hoof corners, including
      * the offset second link on a grown moose, and slide each leg along the body's Y axis. */
-    private void plantHooves(boolean grazing) {
+    private void plantHooves(float spread) {
         torso.rotationZYX(body.zRot,body.yRot,body.xRot);
         for(int i=0;i<4;i++) {
             ModelPart leg=legs[i],shank=shanks[i];
-            if(grazing&&i<2) {
-                leg.z=d.hipZ()[i];
-                leg.zRot=i==0?-.52F:.52F;
-                leg.xRot=-body.xRot;
+            if(spread>0&&i<2) {
+                leg.z=Mth.lerp(spread,leg.z,d.hipZ()[i]);
+                leg.zRot=Mth.lerp(spread,leg.zRot,i==0?-.52F:.52F);
+                leg.xRot=Mth.lerp(spread,leg.xRot,-body.xRot);
             }
             float bottom=body.y+torso.m01()*leg.x+torso.m11()*leg.y+torso.m21()*leg.z;
             limb.set(torso).rotateZYX(leg.zRot,leg.yRot,leg.xRot);

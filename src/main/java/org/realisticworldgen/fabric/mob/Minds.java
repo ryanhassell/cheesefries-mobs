@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.HermitCrab;
 
 import java.util.function.Predicate;
 
@@ -70,7 +71,8 @@ public final class Minds {
     public static final Mind.Profile CRAB=new Mind.Profile(Senses.Perception.small(10,10))
             .wary(10,5).style(Mind.Style.FREEZE).fears(SMALL_HUNTERS).needs(3,0,0).hours(Mind.Hours.ANY);
     public static final Mind.Profile HERMIT_CRAB=new Mind.Profile(Senses.Perception.small(6,8))
-            .wary(7,4.5).style(Mind.Style.HIDE).fears(SMALL_HUNTERS).needs(2,0,0).hours(Mind.Hours.ANY).falls(24);
+            .wary(7,4.5).style(Mind.Style.HIDE).fears(SMALL_HUNTERS.or(HermitCrab::huntingOctopus))
+            .needs(2,0,0).hours(Mind.Hours.ANY).falls(24);
     /** CRAYFISH 2.1. A night animal of the stream bed that goes under a stone by day: it feels the water move more than it
      *  sees, flinches at a few blocks (the tail flip answers it) and hides rather than runs. */
     public static final Mind.Profile CRAYFISH=new Mind.Profile(Senses.Perception.small(6,8))

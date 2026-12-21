@@ -12,6 +12,8 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
@@ -27,6 +29,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -135,6 +138,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
 
     private Act work=Act.FLOAT;
     private int fed,carryFor,shakeTicks,blows;
+    private int handMealUntil;
     SeaOtterRaftGoal raft;
     private boolean wasWet=true;
     private BlockPos haulSpot,stipe;
@@ -247,7 +251,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
 
     /** The one place the work changes, and therefore the one place a held thing is let go. */
     void setWork(Act next) {
-        if(next!=Act.FLOAT) leaveRaft();
+        if(next!=Act.FLOAT) {handMealUntil=0;leaveRaft();}
         work=next;
         if(!carries(next)) setPrey(Prey.NONE);
         publish();
@@ -604,13 +608,39 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         if(pup!=null) pup.setParent(getUUID());
         return pup;
     }
+    /** A normal adult feed can show the same urchin the otter brings up from a dive.
+     * Vanilla alone uses the item and starts courtship. Sneak-feeding keeps its own handler. */
+    @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
+        var stack=player.getItemInHand(hand);
+        boolean offer=level() instanceof ServerLevel&&!player.isSecondaryUseActive()&&!player.isSpectator()
+                &&getAge()==0&&!isInLove()&&!stack.isEmpty()&&stack.is(KelpForestContent.SEA_URCHIN.asItem())
+                &&work==Act.FLOAT&&prey()==Prey.NONE&&handMealSafe();
+        var result=super.mobInteract(player,hand);
+        if(offer&&result.consumesAction()&&isInLove())handMealUntil=tickCount+6;
+        return result;
+    }
+
+    boolean handMealSafe() {
+        return calm()&&!isBaby()&&!isPassenger()&&!isVehicle()&&!isOnFire()&&shakeTicks==0&&isInWater()
+                &&SeaOtterGoals.Eat.openSurface(level(),blockPosition(),getY());
+    }
+    static boolean pendingHandMeal(int tick,int until,Act act,Prey held,boolean courting) {
+        return tick<until&&act==Act.FLOAT&&held==Prey.NONE&&courting;
+    }
+    boolean handMealReady() {
+        if(handMealUntil==0)return false;
+        if(pendingHandMeal(tickCount,handMealUntil,work,prey(),isInLove())&&handMealSafe())return true;
+        handMealUntil=0;
+        return false;
+    }
+
     @Override public boolean isFood(ItemStack stack) {
         return stack.is(Items.COD)||stack.is(Items.SALMON)||stack.is(KelpForestContent.SEA_URCHIN.asItem());
     }
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
-        if(hurt) leaveRaft();
+        if(hurt) {handMealUntil=0;leaveRaft();}
         if(hurt&&isAlive()&&(work==Act.SLEEP||work==Act.WRAP)) {moor(null);setWork(Act.FLOAT);}
         return hurt;
     }
@@ -624,6 +654,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        handMealUntil=0;
         fed=input.getIntOr("Fed",FED/2);
         entityData.set(STONE,input.getBooleanOr("Stone",false));
         var id=input.getStringOr("Parent","");

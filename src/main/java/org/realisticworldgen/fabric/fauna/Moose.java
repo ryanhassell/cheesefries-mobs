@@ -56,6 +56,7 @@ import java.util.UUID;
  *      or only nibbles a lily pad (the pad stays). A waterline of {@link #WATERLINE} blocks over the feet is the number the model's
  *      wade_feed pose is judged against.</li>
  *  <li>DRINKS, GRAZES, BROWSES ({@link Minds#MOOSE}): the shared drink, graze and forage goals.</li>
+ *  <li>At twilight a passing adult can stop at an exposed salt surface ({@link MooseSaltGoal}).</li>
  *  <li>WOLVES meet a stand: a grown moose answers {@link Herd.Answer#RING} with a {@link #stand()} no pack of three commits to; the
  *      calf is the only thing a pack wants.</li>
  *  <li>A COW WITH A CALF guards it ({@link MooseGuardGoal}): a 20-tick tell, then one short charge, never on Peaceful.</li>
@@ -72,6 +73,7 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
     private static final EntityDataAccessor<Byte> FEED=SynchedEntityData.defineId(Moose.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> MALE=SynchedEntityData.defineId(Moose.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> TELL=SynchedEntityData.defineId(Moose.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> SALT=SynchedEntityData.defineId(Moose.class,EntityDataSerializers.BYTE);
 
     /** Hitbox (design 1.0): 1.4 wide, 2.2 tall; a calf is half. */
     public static final float WIDE=1.4F,TALL=2.2F,EYES=1.95F,CALF_WIDE=.72F,CALF_TALL=1.1F;
@@ -93,6 +95,8 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
     private boolean feeding,charging;
     private float feedPhase;
     private int alarm;
+    private float lick,lickO;
+    private int layers;
 
     public Moose(EntityType<? extends Moose> type,Level level) {
         super(type,level);
@@ -113,8 +117,7 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
 
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.MOOSE,random);return mind;}
 
-    /** Ten goals of its own, no vanilla float (the {@link WadeControl} decides when it floats): the guard, the stand, the wade-feed,
-     *  the drink, the graze, the browse, the rest, a stroll, a look at a player and a look round. */
+    /** The guard, stand, wade-feed, drink, graze, browse and rest take priority over salt and roaming. */
     @Override protected void registerGoals() {
         guard=new MooseGuardGoal(this);
         goalSelector.addGoal(1,guard);
@@ -124,6 +127,7 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
         goalSelector.addGoal(5,new GrazeGoal(this,this,.7,()->mind().hunger()>.35F&&!baby(),GrazeGoal::forage,
                 worth->mind().ate(null,Math.min(.4F,worth*.1F))));
         wiring.forage(5,.8,Minds.BROWSE).rest(6);
+        goalSelector.addGoal(7,new MooseSaltGoal(this,()->SaigaRoute.Sites.registered(level())));
         goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,.7,120));
         goalSelector.addGoal(8,new LookAtPlayerGoal(this,Player.class,10));
         goalSelector.addGoal(9,new RandomLookAroundGoal(this));
@@ -137,6 +141,7 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
         data.define(FEED,(byte)0);
         data.define(MALE,false);
         data.define(TELL,0);
+        data.define(SALT,(byte)-1);
     }
 
     // ---------------------------------------------------------------- the render contract
@@ -155,6 +160,17 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
     public int tellSync() {return entityData.get(TELL);}
     /** 0 to 1 through the head-under dip of a wade-feed. */
     public float feedPhase() {return entityData.get(FEED)/100F;}
+    /** -1 off, 0 exposed rock, 1..3 dry salt pile layers. Retain the height as the head rises. */
+    void salt(int height) {entityData.set(SALT,(byte)height);}
+    public float lick(float partial) {return lickO+(lick-lickO)*partial;}
+    public int saltLayers() {return layers;}
+    void easeSalt() {
+        lickO=lick;
+        int height=entityData.get(SALT);
+        if(height>=0) layers=height;
+        lick=Math.clamp(lick+(height>=0?.0625F:-.08334F),0,1);
+    }
+    boolean freeForSalt() {return !charging&&!feeding&&tellSync()==0&&doing==MobBehaviour.Doing.IDLE&&!alarmed();}
     /** 0 to 1 from the UUID: puts its ear flicks and glances out of step with the next moose. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
 
@@ -199,7 +215,7 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {easeSalt();return;}
         if(alarm>0) alarm--;
         var buoyancy=wade.tick(this,false);
         Work work=Work.IDLE;

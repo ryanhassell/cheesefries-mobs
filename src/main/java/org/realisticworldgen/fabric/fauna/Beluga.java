@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
@@ -448,6 +449,22 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
     public static boolean checkSpawnRules(EntityType<Beluga> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,
                                           RandomSource random) {
         return BelugaContent.checkSpawnRules(type,level,reason,pos,random);
+    }
+
+    // Vanilla biomes replace the model's estuary and ice fields. Keep the seasonal depth
+    // at the final natural placement check, before finalizeSpawn initializes this pod.
+    @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
+        if(!super.checkSpawnRules(level,reason)) return false;
+        if(!(level instanceof ServerLevel server)||!SchoolingWater.vanilla(server,reason)) return true;
+        var pos=blockPosition();
+        return vanillaDepth(server,pos,Seasons.season(server,pos));
+    }
+
+    static boolean vanillaDepth(ServerLevel level,BlockPos pos,SeasonCalendar.Season season) {
+        if(!level.hasChunkAt(pos)) return false;
+        return season==SeasonCalendar.Season.SUMMER
+                ?SchoolingWater.depth(level,pos,BelugaContent.MOUTH_LEAST,BelugaContent.MOUTH_MOST)
+                :SchoolingWater.atLeast(level,pos,BelugaContent.ICE_EDGE_LEAST);
     }
 
     // ---------------------------------------------------------------- the body

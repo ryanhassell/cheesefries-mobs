@@ -98,7 +98,43 @@ public final class Maleo extends PerchBird implements SmallFauna {
         spent=null;
         entityData.set(EMERGED_AT,-1L);
     }
-    @Override protected void flushed() {finishEmergence();}
+    // PF-V5b. A startled lookout warns its own partner while she works the pit.
+    @Override protected void flushed() {
+        finishEmergence();
+        if(level().isClientSide()||!cock||task()!=Task.WATCH||!flight().flying()||isSilent()
+                ||!isAlive()||isBaby()||isPassenger()||isVehicle()||isLeashed()||isNoAi())return;
+        var hen=partner;
+        if(hen==null||hen.partner!=this||hen.cock||level()!=hen.level()||!hen.readyToPair()
+                ||hen.isNoAi()||hen.isLeashed()||hen.isVehicle()||hen.isInWater()||!hen.onGround()
+                ||!atWork(hen.task(),distanceToSqr(hen))
+                ||!level().hasChunksAt(Math.min(getBlockX(),hen.getBlockX()),Math.min(getBlockZ(),hen.getBlockZ()),
+                        Math.max(getBlockX(),hen.getBlockX()),Math.max(getBlockZ(),hen.getBlockZ()))
+                ||!hen.hasLineOfSight(this))return;
+        var to=alongside(blockPosition(),hen.blockPosition(),flight().target());
+        if(to==null||!level().isInWorldBounds(to)||!level().isInWorldBounds(to.above())
+                ||!level().getWorldBorder().isWithinBounds(to)||!level().hasChunkAt(to)
+                ||!level().getBlockState(to).isAir()||!level().getBlockState(to.above()).isAir())return;
+        playSound(BigFaunaCall.MALEO_WHISTLE.event(),.28F,1.24F);
+        getNavigation().stop();
+        hen.getNavigation().stop();
+        task(Task.FORAGE);
+        hen.task(Task.FORAGE);
+        hen.setAct(Act.NONE);
+        hen.goTo(to);
+    }
+
+    static boolean atWork(Task task,double distanceSqr) {
+        return (task==Task.DIG||task==Task.COVER)&&distanceSqr<=12;
+    }
+
+    /** Follow the lookout's escape heading, two blocks to one side. Never turn this into a walk. */
+    static BlockPos alongside(BlockPos guard,BlockPos hen,BlockPos target) {
+        if(target==null||guard.distSqr(target)>24*24||guard.distSqr(target.atY(guard.getY()))<64)return null;
+        boolean eastWest=Math.abs(target.getX()-guard.getX())>Math.abs(target.getZ()-guard.getZ());
+        var to=eastWest?target.offset(0,0,hen.getZ()<guard.getZ()?-2:2)
+                :target.offset(hen.getX()<guard.getX()?-2:2,0,0);
+        return to.distSqr(hen)>16?to:null;
+    }
     @Override protected void registerBirdGoals() {
         goalSelector.addGoal(1,new Visit());
         goalSelector.addGoal(1,new Watch());

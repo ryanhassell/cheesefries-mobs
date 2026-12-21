@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -19,8 +20,10 @@ public final class BurrowSoil {
         var before=level.getBlockState(ground);
         if(!before.is(Blocks.GRASS_BLOCK)&&!before.is(Blocks.DIRT))return false;
         var dirt=Blocks.DIRT.defaultBlockState();
+        var spoil=BurrowSpoil.sample(level,ground,Direction.UP);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,dirt),
-                cell.getX()+.5,cell.getY()+.06,cell.getZ()+.5,6,.14,.05,.14,.035);
+                cell.getX()+.5,cell.getY()+.06,cell.getZ()+.5,spoil==null?6:3,.14,.05,.14,.035);
+        if(spoil!=null)spoil.scatter(level,3);
         return before.is(Blocks.GRASS_BLOCK)&&level.getGameRules().get(GameRules.MOB_GRIEFING)
                 &&level.setBlock(ground,dirt,Block.UPDATE_ALL);
     }

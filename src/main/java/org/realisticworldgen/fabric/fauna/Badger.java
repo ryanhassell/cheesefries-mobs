@@ -486,6 +486,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         private Mode mode=Mode.NONE;
         private final GroundForage<Entity> forage=new GroundForage<>(SNUFFLES);
         private CosmeticDig dig,voicedDig;
+        private CosmeticDig.Stage digStage;
         private Entity prey;
         /** A countdown between path searches toward the worm, never {@code tickCount % n} or {@code isDone()}: with prey that
          *  cannot be reached {@code isDone} stays true and every tick would search. 0 searches at once (the first walk tick). */
@@ -506,7 +507,12 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         @Override public boolean canUse() {
             if(level().isClientSide()||!free()) return false;
             long now=level().getGameTime();
-            if(digPending) {startMouthDig();return true;}
+            if(digPending) {
+                digPending=false;
+                if(!BurrowSpoil.atMouth(level(),sett(),digMouth,position()))return false;
+                startMouthDig();
+                return true;
+            }
             if(appetite.sated(now)) {
                 if(!onGround()||!appetite.takeReturn(now)||!canRelax())return false;
                 visit=BadgerSettVisit.choose(sett(),ground(),position(),Spots.Claims.of(level()),getUUID(),now);
@@ -526,12 +532,11 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             return false;
         }
         private void startMouthDig() {
-            digPending=false;
             mode=Mode.MOUTH;
             dig=new CosmeticDig(MOUTH_DIG_MIN+random.nextInt(MOUTH_DIG_MAX-MOUTH_DIG_MIN+1));
             dig.start();
-            floor=digMouth==null?blockPosition().below():digMouth.solid();
-            if(digMouth!=null) entityData.set(FACE,(byte)digMouth.face().get3DDataValue());
+            floor=digMouth.solid();
+            entityData.set(FACE,(byte)digMouth.face().get3DDataValue());
         }
         private boolean startWorm(long now) {
             var claims=Spots.Claims.of(level());
@@ -571,7 +576,10 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             trip++;
             long now=level().getGameTime();
             switch(mode) {
-                case MOUTH -> digTick();
+                case MOUTH -> {
+                    if(!BurrowSpoil.atMouth(level(),sett(),digMouth,position())) {mode=Mode.NONE;return;}
+                    digTick();
+                }
                 case RETURN -> visitTick(now);
                 case DRY -> {
                     // A dry dig only feeds the animal while it still holds a reachable patch of earth.
@@ -616,7 +624,12 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             // MF-V1: the scratch is voiced once per dig (very quiet), on the edge where this dig begins, at the mouth and in the dry dig alike.
             if(voicedDig!=dig) {voicedDig=dig;FaunaVoice.say(Badger.this,"badger","dig",.5F);}
             setDoingPhase(dig.pose());
-            boolean running=dig.tick(CosmeticDig.stage((ServerLevel)level(),floor),floor);
+            if(digStage==null) {
+                var server=(ServerLevel)level();
+                digStage=CosmeticDig.stage(server,floor);
+                if(mode==Mode.MOUTH)digStage=BurrowSpoil.settDig(server,digMouth.face(),digStage,s->s.scatter(server,6));
+            }
+            boolean running=dig.tick(digStage,floor);
             if(!running) {
                 if(mode==Mode.DRY) mind().ate(cell,DRY_MEAL);
                 mode=Mode.NONE;
@@ -655,7 +668,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             }
         }
         @Override public void stop() {
-            getNavigation().stop();approach=null;dig=null;prey=null;mode=Mode.NONE;trip=0;
+            getNavigation().stop();approach=null;dig=null;digStage=null;prey=null;mode=Mode.NONE;trip=0;
             setDoing(MobBehaviour.Doing.IDLE);setDoingPhase(0);
             entityData.set(FACE,(byte)NO_FACE);
             var claims=Spots.Claims.of(level());

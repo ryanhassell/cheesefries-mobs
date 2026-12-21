@@ -37,6 +37,14 @@ final class SchoolingWater {
                 &&count(level,pos,Direction.DOWN,below)==below&&count(level,pos,Direction.UP,above)==above;
     }
 
+    /** An ice-edge pod can swim over a trench. Stop as soon as the minimum depth is proven. */
+    static boolean atLeast(ServerLevel level,BlockPos pos,int minimum) {
+        if(!open(level,pos))return false;
+        int below=count(level,pos,Direction.DOWN,minimum-1);
+        int needed=minimum-1-below;
+        return needed==0||count(level,pos,Direction.UP,needed)==needed;
+    }
+
     /** Freshwater rows use the depth of the entire column, including the occupied cell. */
     static boolean depth(ServerLevel level,BlockPos pos,int min,int max) {
         if(!open(level,pos))return false;

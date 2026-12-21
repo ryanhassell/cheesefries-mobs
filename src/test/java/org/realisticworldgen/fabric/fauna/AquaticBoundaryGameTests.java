@@ -23,6 +23,7 @@ import org.realisticworldgen.fabric.mob.BedRefugeGoal;
 import org.realisticworldgen.fabric.mob.DabbleGoal;
 import org.realisticworldgen.fabric.DeepFloorLife;
 import org.realisticworldgen.fabric.mob.GatherGoal;
+import org.realisticworldgen.planet.season.SeasonCalendar.Season;
 import java.util.ArrayList;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -62,6 +63,54 @@ public class AquaticBoundaryGameTests {
             copy.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
             helper.assertTrue(copy.getUUID().equals(fresh)&&male.test(copy)==original,"retained sex after reload "+type);
         }
+    }
+
+    @GameTest
+    public void hermitRecognisesOctopusHuntAndReleasesForAir(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(2,3,2));
+        var crab=org.realisticworldgen.fabric.ShoreLife.HERMIT_CRAB.create(level,EntitySpawnReason.COMMAND);
+        var hunter=OctopusContent.OCTOPUS.create(level,EntitySpawnReason.COMMAND);
+        var cells=java.util.List.of(at,at.above(),at.east(),at.east().above(),at.east(2),at.east(2).above());
+        var saved=cells.stream().map(level::getBlockState).toList();
+        try {
+            for(var pos:cells)level.setBlock(pos,Blocks.WATER.defaultBlockState(),18);
+            crab.snapTo(Vec3.atBottomCenterOf(at));
+            hunter.snapTo(Vec3.atBottomCenterOf(at.east(2)));
+            for(var animal:java.util.List.of(crab,hunter)) {
+                animal.setNoAi(true);
+                animal.tick();
+                animal.tick(); // refresh both the water contact and eye immersion flags
+                animal.setNoAi(false);
+            }
+            helper.assertTrue(crab.isUnderWater()&&hunter.isInWater(),"submerged tide pool");
+            var door=goal(crab,"ShellDoor");
+            // Supply a perceived threat without waiting for the staggered senses tick.
+            crab.mind().told(hunter,hunter.position());
+            hunter.setMode(Octopus.Mode.REST);
+            helper.assertTrue(crab.mind().flightFrom(crab,hunter)==crab.mind().flightFrom(crab,null),"quiet visitor");
+            helper.assertFalse(door.canUse(),"resting octopus ignored");
+            hunter.beginHunt(crab);
+            helper.assertTrue(hunter.getTarget()==null,"private hunt has no vanilla attack target");
+            helper.assertTrue(crab.mind().flightFrom(crab,hunter)>crab.mind().flightFrom(crab,null),"recognised predator");
+            boolean shut=false;
+            for(int i=0;i<24&&!shut;i++)shut=door.canUse();
+            helper.assertTrue(shut,"withdraw from the hunt");
+            door.start();
+            helper.assertTrue(crab.withdrawn()&&door.canContinueToUse(),"shell closed");
+            crab.setAirSupply(10);
+            crab.mind().tick(crab);
+            helper.assertFalse(door.canContinueToUse(),"release the hold for air");
+            door.stop();
+            helper.assertFalse(crab.withdrawn()||door.canUse(),"no immediate reclose");
+            hunter.endHunt();
+            helper.assertTrue(crab.mind().flightFrom(crab,hunter)==crab.mind().flightFrom(crab,null),"hunt ended");
+        } finally {
+            hunter.discard();
+            crab.discard();
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),saved.get(i),18);
+        }
+        helper.succeed();
     }
 
     private static Goal goal(Mob mob,String name) {
@@ -133,6 +182,40 @@ public class AquaticBoundaryGameTests {
         } finally {
             level.setBlock(water,priorWater,18);
             level.setBlock(bed,priorBed,18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void belugasKeepSeasonalDepthInVanillaWater(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var bed=helper.absolutePos(new BlockPos(2,12,2));
+        var cells=java.util.stream.IntStream.rangeClosed(-1,15).mapToObj(bed::above).toList();
+        var prior=cells.stream().map(level::getBlockState).toList();
+        try {
+            for(var pos:cells) level.setBlock(pos,Blocks.AIR.defaultBlockState(),18);
+            var whale=BelugaContent.BELUGA.create(level,EntitySpawnReason.COMMAND);
+            whale.snapTo(Vec3.atBottomCenterOf(bed));
+            for(int depth=1;depth<=15;depth++) {
+                level.setBlock(bed.above(depth-1),Blocks.WATER.defaultBlockState(),18);
+                for(var pos:java.util.List.of(bed,bed.above(depth-1))) {
+                    helper.assertTrue(Beluga.vanillaDepth(level,pos,Season.SUMMER)==(depth>=2&&depth<=14),
+                            "river mouth at depth "+depth);
+                    helper.assertTrue(Beluga.vanillaDepth(level,pos,Season.WINTER)==(depth>=4),
+                            "ice edge at depth "+depth);
+                }
+                if(depth==1) {
+                    helper.assertFalse(whale.checkSpawnRules(level,EntitySpawnReason.NATURAL),"natural pod in puddle");
+                    helper.assertTrue(whale.checkSpawnRules(level,EntitySpawnReason.SPAWN_ITEM_USE),"egg unchanged");
+                }
+                if(depth==4) helper.assertTrue(whale.checkSpawnRules(level,EntitySpawnReason.NATURAL),"all-season depth");
+            }
+            level.setBlock(bed.above(),Blocks.OAK_SLAB.defaultBlockState()
+                    .setValue(BlockStateProperties.WATERLOGGED,true),18);
+            helper.assertFalse(Beluga.vanillaDepth(level,bed,Season.SUMMER),"blocked above bed");
+            helper.assertTrue(Beluga.vanillaDepth(level,bed.above(2),Season.WINTER),"clear above slab");
+        } finally {
+            for(int i=0;i<cells.size();i++) level.setBlock(cells.get(i),prior.get(i),18);
         }
         helper.succeed();
     }

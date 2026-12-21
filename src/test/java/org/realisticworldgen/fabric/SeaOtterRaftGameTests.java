@@ -5,7 +5,10 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.GroomGoal;
@@ -88,6 +91,44 @@ public class SeaOtterRaftGameTests {
             pool.released(a,b);
             helper.assertTrue(a.distanceTo(b)>1.6,"room to drift apart");
             helper.assertTrue(pool.level.getEntitiesOfClass(SeaOtter.class,a.getBoundingBox().inflate(5,1,5)).size()==2,"no new animals");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void handFedUrchinUsesOneItemAndYieldsToAlarm(GameTestHelper helper) {
+        var player=helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var hand=InteractionHand.MAIN_HAND;
+        var food=new ItemStack(KelpForestContent.SEA_URCHIN.asItem(),3);
+        player.setItemInHand(hand,food);
+        try(var pool=new Pool(helper,30)) {
+            var adult=pool.add(0,0);
+            adult.hunger(0);
+            var eating=new SeaOtterGoals.Eat(adult);
+            helper.assertTrue(adult.mobInteract(player,hand).consumesAction(),"feed accepted");
+            helper.assertTrue(adult.isInLove()&&food.getCount()==2,"native courtship and single charge");
+            helper.assertTrue(eating.canUse(),"hand meal ready");
+            eating.start();
+            for(int t=0;t<SeaOtter.EAT_OPENED;t++) {
+                helper.assertTrue(eating.canContinueToUse()&&adult.act()==SeaOtter.Act.EAT
+                        &&adult.prey()==SeaOtter.Prey.URCHIN,"urchin in paws at "+t);
+                eating.tick();
+            }
+            eating.stop();
+            helper.assertTrue(!adult.hungry()&&adult.prey()==SeaOtter.Prey.NONE&&!eating.canUse(),"meal completed once");
+            helper.assertTrue(adult.isInLove()&&food.getCount()==2,"courtship intact");
+            var other=pool.add(2,0);
+            other.hunger(0);
+            var interrupted=new SeaOtterGoals.Eat(other);
+            other.mobInteract(player,hand);
+            helper.assertTrue(interrupted.canUse(),"second feed ready");
+            interrupted.start();
+            interrupted.tick();
+            other.warn(player);
+            helper.assertFalse(interrupted.canContinueToUse(),"alarm takes priority");
+            interrupted.stop();
+            helper.assertTrue(other.hungry()&&other.prey()==SeaOtter.Prey.NONE&&!interrupted.canUse(),"no stale prop or reward");
+            helper.assertTrue(food.getCount()==1,"no second item use or refund");
         }
         helper.succeed();
     }

@@ -23,6 +23,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Blocks;
 import org.realisticworldgen.fabric.BrownBearContent;
+import org.realisticworldgen.fabric.FlyingFish;
 import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
@@ -318,6 +319,7 @@ public final class VanillaWildlife {
             case "wandering_albatross": return Albatross.water(level,pos);
             case "marine_hatchetfish": return Hatchetfish.water(level,pos);
             case "oarfish": return Oarfish.water(level,pos);
+            case "flying_fish": return FlyingFish.surfaceWater(level,pos);
             case "sailfish": return Sailfish.water(level,pos);
             case "ocean_sunfish": return Sunfish.water(level,pos);
             case "spotted_garden_eel": return GardenEelContent.onSand(level,pos);

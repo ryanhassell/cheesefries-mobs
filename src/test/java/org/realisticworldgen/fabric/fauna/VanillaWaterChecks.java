@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-/** Substitute only the queried biome. Placement and habitat checks read the test level's actual water. */
+/** Substitute the biome and, for surface bands, sea level. Placement reads the test level's actual water. */
 final class VanillaWaterChecks implements AutoCloseable {
     private final GameTestHelper helper;
     private final BlockPos bed;
@@ -49,11 +49,18 @@ final class VanillaWaterChecks implements AutoCloseable {
         put(depth+1,Blocks.AIR.defaultBlockState());
     }
     private void check(ResourceKey<Biome> biome,int y,boolean expected,String... ids) {
+        checkAtSea(helper.getLevel().getSeaLevel(),biome,y,expected,ids);
+    }
+    private void checkAtSea(int sea,ResourceKey<Biome> biome,int y,boolean expected,String... ids) {
         var level=helper.getLevel();
         var holder=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome);
         var view=(ServerLevelAccessor)Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
                 new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->
-                        method.getName().equals("getBiome")?holder:method.invoke(level,args));
+                        switch(method.getName()) {
+                            case "getBiome" -> holder;
+                            case "getSeaLevel" -> sea;
+                            default -> method.invoke(level,args);
+                        });
         for(String id:ids) {
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen",id)).orElseThrow();
             var pos=bed.above(y);
@@ -195,6 +202,13 @@ final class VanillaWaterChecks implements AutoCloseable {
         try(var c=new VanillaWaterChecks(helper)) {
             c.put(-1,Blocks.SAND.defaultBlockState());
             c.water(16);
+            // Flat test worlds can put sea level below this pool. Leave water one block above the test sea.
+            int sea=c.bed.getY()+14;
+            c.checkAtSea(sea,Biomes.DEEP_OCEAN,7,false,"flying_fish");
+            c.checkAtSea(sea,Biomes.DEEP_OCEAN,8,true,"flying_fish");
+            c.checkAtSea(sea,Biomes.WARM_OCEAN,14,true,"flying_fish");
+            c.checkAtSea(sea,Biomes.WARM_OCEAN,15,false,"flying_fish");
+            c.checkAtSea(sea,Biomes.COLD_OCEAN,13,false,"flying_fish");
             c.check(Biomes.DEEP_OCEAN,15,true,"wandering_albatross");
             c.check(Biomes.DEEP_OCEAN,4,false,"wandering_albatross");
             c.check(Biomes.DEEP_OCEAN,4,true,"marine_hatchetfish","oarfish","sailfish");

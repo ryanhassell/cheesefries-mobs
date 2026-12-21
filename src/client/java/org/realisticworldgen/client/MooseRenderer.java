@@ -36,6 +36,8 @@ public final class MooseRenderer extends AgeableMobRenderer<Moose,MooseRenderSta
     @Override public void extractRenderState(Moose moose,MooseRenderState state,float partialTicks) {
         super.extractRenderState(moose,state,partialTicks);
         state.from(moose);
+        state.lick=moose.lick(partialTicks);
+        state.saltLayers=moose.saltLayers();
     }
 
     /** The one call the {@code // SLOT BF-I2} block of {@link BigFaunaClient} makes: both layers and the renderer. */

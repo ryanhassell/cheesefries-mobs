@@ -2,6 +2,8 @@ package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.material.Fluids;
 
 import java.util.EnumSet;
 
@@ -19,17 +21,33 @@ final class SeaOtterGoals {
     static final class Eat extends Goal {
         private final SeaOtter otter;
         private int timer,wanted,length;
-        private boolean opened;
+        private boolean opened,fromHand;
 
         Eat(SeaOtter otter) {this.otter=otter;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
 
-        @Override public boolean canUse() {
-            return otter.prey()!=SeaOtter.Prey.NONE&&otter.isInWater()&&otter.getY()>=otter.surface()-1.4;
+        static boolean openSurface(LevelReader level,BlockPos feet,double y) {
+            if(!level.hasChunkAt(feet)||y<feet.getY()+.43||!level.getBlockState(feet.above()).isAir())return false;
+            var water=level.getBlockState(feet);
+            return water.getFluidState().is(Fluids.WATER)&&water.getCollisionShape(level,feet).isEmpty();
         }
-        @Override public boolean canContinueToUse() {return otter.prey()!=SeaOtter.Prey.NONE&&otter.isInWater();}
+        @Override public boolean canUse() {
+            if(otter.prey()==SeaOtter.Prey.NONE)return otter.handMealReady();
+            return otter.isInWater()&&otter.getY()>=otter.surface()-1.4;
+        }
+        @Override public boolean canContinueToUse() {
+            if(fromHand)return otter.work()==SeaOtter.Act.EAT&&otter.prey()==SeaOtter.Prey.URCHIN&&otter.handMealSafe();
+            return otter.prey()!=SeaOtter.Prey.NONE&&otter.isInWater();
+        }
         @Override public void start() {
             otter.getNavigation().stop();
             timer=0;opened=false;otter.resetBlows();
+            fromHand=otter.prey()==SeaOtter.Prey.NONE;
+            if(fromHand) {
+                if(!otter.handMealReady())return;
+                otter.setWork(SeaOtter.Act.EAT);
+                otter.setPrey(SeaOtter.Prey.URCHIN);
+                return;
+            }
             var prey=otter.prey();
             if(prey==SeaOtter.Prey.CLAM&&otter.hasStone()) {
                 wanted=SeaOtter.BLOWS_MIN+otter.getRandom().nextInt(SeaOtter.BLOWS_MAX-SeaOtter.BLOWS_MIN+1);
@@ -47,6 +65,15 @@ final class SeaOtterGoals {
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void tick() {
             timer++;
+            if(fromHand) {
+                // One short paw-to-mouth bout. No second use, wild-catch sound or shell placement.
+                if(!canContinueToUse()) {stop();return;}
+                if(timer>=SeaOtter.EAT_OPENED) {
+                    otter.fed();
+                    otter.setWork(SeaOtter.Act.FLOAT);
+                }
+                return;
+            }
             if(!opened) {
                 if(timer%SeaOtter.BLOW_EVERY!=0) return;
                 otter.blow();

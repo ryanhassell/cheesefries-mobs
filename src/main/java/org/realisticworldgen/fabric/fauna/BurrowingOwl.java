@@ -543,7 +543,13 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         outLeft=stayOut?HoverDropRules.burrowOut(random):0;
         if(stayOut) guardAfter=tickCount+300+random.nextInt(300);
         // After hiding from a visitor, check the open mouth with one quiet head-bob sequence.
-        if(lookout&&canLookOut()) setAct(Act.BOB);
+        if(lookout&&canLookOut()) {
+            setAct(Act.BOB);
+            if(level() instanceof ServerLevel server&&atEntrance(server,entrance,blockPosition())) {
+                var spoil=BurrowSpoil.sample(server,entrance,Direction.UP);
+                if(spoil!=null)spoil.scatter(server,4);
+            }
+        }
         else entrance=null;
     }
     static boolean emergeWithBob(boolean stayOut,boolean ducking,Act previous) {

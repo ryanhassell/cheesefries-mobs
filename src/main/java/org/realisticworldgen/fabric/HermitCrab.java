@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.realisticworldgen.fabric.fauna.Octopus;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
@@ -117,9 +118,37 @@ public final class HermitCrab extends PathfinderMob implements Mind.Holder,MobBe
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,5.0).add(Attributes.MOVEMENT_SPEED,.22)
                 .add(Attributes.STEP_HEIGHT,1.0);
     }
+    // SF2-29 uses a private prey claim, not Mob.getTarget(). Let the existing senses
+    // notice the dark hunting approach, but never a resting, curious or fleeing octopus.
+    public static boolean huntingOctopus(Entity e) {
+        return e instanceof Octopus o&&o.isAlive()&&o.isInWater()&&!o.isNoAi()&&!o.isPassenger()
+                &&!o.isVehicle()&&huntingMode(o.mode());
+    }
+    static boolean huntingMode(Octopus.Mode mode) {
+        return mode==Octopus.Mode.HUNT||mode==Octopus.Mode.POUNCE;
+    }
+    static boolean canSeal(Work work,byte shell,boolean wet,double distanceSqr) {
+        // The mind widens flight distance for predators. Only shut at the usual close range.
+        return wet&&shell!=NAKED&&work!=Work.SWAP&&distanceSqr<=FRIGHTENED*FRIGHTENED;
+    }
+    private boolean closesFor(Entity threat) {
+        return MobBehaviour.A_BODY_COMING.test(threat)||huntingOctopus(threat)
+                &&canSeal(work,shell(),isInWater(),distanceToSqr(threat));
+    }
+
+    // WithdrawGoal holds MOVE and JUMP without interruption. Let the existing safety
+    // goals take over when the crab needs air, even mid-hold.
+    private final class ShellDoor extends WithdrawGoal {
+        ShellDoor() {super(HermitCrab.this,FRIGHTENED,SHUT_FOR,HermitCrab.this::closesFor);}
+        private boolean needsAir() {
+            return mind().drowning()||mind().choking();
+        }
+        @Override public boolean canUse() {return !needsAir()&&super.canUse();}
+        @Override public boolean canContinueToUse() {return !needsAir()&&super.canContinueToUse();}
+    }
     @Override protected void registerGoals() {
         // The door comes first: a crab that has seen something coming does nothing else at all until it has gone.
-        goalSelector.addGoal(0,new WithdrawGoal(this,FRIGHTENED,SHUT_FOR));
+        goalSelector.addGoal(0,new ShellDoor());
         // R433: it stops and watches before the door shuts -- and it could drown, having no float of its own.
         Minds.wire(this,mind(),goalSelector).wary(1,1.0,null);
         goalSelector.addGoal(3,new WaterAvoidingRandomStrollGoal(this,.7));

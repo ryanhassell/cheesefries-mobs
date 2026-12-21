@@ -26,6 +26,9 @@ public final class MooseRenderState extends LivingEntityRenderState {
     public float individual=.31F;
     /** 0 to 1 through the head-under dip of a wade_feed. */
     public float feed;
+    /** A dry salt stop, with the last surface height retained through the lift. */
+    public float lick;
+    public int saltLayers;
     /** 0 to 1 through the 20-tick tell of a guarding cow (ears back, head low, hackles). */
     public float tell;
     /** 0 walk, 1 trot, 2 gallop: read from the speed. */
