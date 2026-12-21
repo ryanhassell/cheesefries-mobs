@@ -431,6 +431,13 @@ public class FormLifecycleGameTests {
         var pet=(SugarGlider)reload(helper,wild);
         var pending=pet.getLeashData();
         helper.assertTrue(!pet.isTame()&&pet.trust()==.75F&&pending!=null&&!pet.isLeashed(),"saved before the last meal");
+        for(var side:InteractionHand.values()) {
+            guest.setItemInHand(side,new ItemStack(Items.LEAD,2));
+            helper.assertFalse(guest.interactOn(pet,side,Vec3.ZERO).consumesAction(),"no replacement "+side);
+            helper.assertTrue(guest.getItemInHand(side).getCount()==2&&pet.getLeashData()==pending
+                    &&!pet.isLeashed(),"keep both leads and the original pending holder");
+            guest.setItemInHand(side,ItemStack.EMPTY);
+        }
         guest.setItemInHand(hand,new ItemStack(Items.APPLE));
         guest.interactOn(pet,hand,Vec3.ZERO);
         helper.assertTrue(!pet.isTame()&&pet.trust()==.75F&&guest.getMainHandItem().is(Items.APPLE)
@@ -1250,6 +1257,12 @@ public class FormLifecycleGameTests {
         var yak=(Yak)reload(helper,wild);
         var lead=yak.getLeashData();
         helper.assertTrue(lead!=null&&!yak.isLeashed(),"saved lead awaits the holder");
+        guest.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.LEAD,2));
+        helper.assertFalse(guest.interactOn(yak,InteractionHand.OFF_HAND,Vec3.ZERO).consumesAction(),
+                "a new lead cannot replace the saved holder before taming");
+        helper.assertTrue(guest.getOffhandItem().getCount()==2&&!yak.isLeashed()&&yak.getLeashData()==lead,
+                "saved tether and both spare leads intact");
+        guest.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
         guest.setItemInHand(hand,new ItemStack(Items.WHEAT,2));
         guest.setShiftKeyDown(true);
         helper.assertTrue(WildlifeCourtship.offer(guest,hand,yak)==InteractionResult.PASS,"guest cannot start courtship");

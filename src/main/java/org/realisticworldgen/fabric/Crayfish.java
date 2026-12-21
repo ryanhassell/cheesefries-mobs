@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -121,6 +123,8 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
     private TailFlipGoal flip;
     private Mind mind;
     /** Client only, the render contract: each eased, with its previous value. */
+    /** Client-local clock from the existing WORK transition. Bait still uses its own eating pose. */
+    public int rakeTicksO,rakeTicks;
     public float flip01,flipO,display,displayO,hide,hideO,burrow,burrowO,forage,forageO,pinch,pinchO;
 
     /** What it knows, wants and fears: made on first asking, because the goals that read it are built inside the Mob
@@ -338,6 +342,9 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
         hide=approach(hide,w==Work.HIDE||w==Work.DIG?1:0,.08F);
         burrow=approach(burrow,burrowed(),.06F);
         forage=approach(forage,w==Work.FORAGE||w==Work.EAT?1:0,.12F);
+        rakeTicksO=rakeTicks;
+        if(w==Work.FORAGE) rakeTicks=Math.min(CrayfishRake.LENGTH,rakeTicks+1);
+        else if(forage==0||w==Work.EAT) rakeTicks=0;
         pinch=approach(pinch,w==Work.PINCH?1:0,.5F);
     }
     private static float approach(float value,float target,float rate) {return value+Math.clamp(target-value,-rate,rate);}
@@ -429,13 +436,33 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
     }
     /** Night: every three to six seconds it stops and picks at the bed for 40 ticks, claws to the mouth in turn. */
     private final class ForageBoutGoal extends Goal {
-        private int next=60,left;
+        private final CrayfishRake rake=new CrayfishRake();
         ForageBoutGoal() {setFlags(EnumSet.of(Flag.MOVE));}
-        @Override public boolean canUse() {return isInWater()&&upAndAbout()&&tickCount>=next&&working()==Work.IDLE;}
-        @Override public boolean canContinueToUse() {return left>0&&isInWater()&&upAndAbout();}
-        @Override public void start() {left=40;getNavigation().stop();work(Work.FORAGE);}
-        @Override public void tick() {left--;}
-        @Override public void stop() {workDone(Work.FORAGE);next=tickCount+60+random.nextInt(120);}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        private boolean settled() {
+            return onGround()&&isInWater()&&!isPassenger()&&isAlive()&&hurtTime==0&&upAndAbout();
+        }
+        @Override public boolean canUse() {return rake.ready(tickCount)&&settled()&&working()==Work.IDLE;}
+        @Override public boolean canContinueToUse() {return rake.active()&&settled()&&working()==Work.FORAGE;}
+        @Override public void start() {
+            rake.begin(tickCount,random.nextInt(61));
+            getNavigation().stop();
+            work(Work.FORAGE);
+        }
+        @Override public void tick() {
+            // The selector can tick running goals between its continuation checks.
+            boolean proceed=canContinueToUse();
+            int side=rake.stroke(proceed);
+            if(!proceed) workDone(Work.FORAGE);
+            if(side==0||!(level() instanceof ServerLevel server)) return;
+            Vec3 point=CrayfishRake.contact(position(),yBodyRot,side);
+            var bed=CrayfishRake.bed(server,point,Crayfish.this::canBurrowInto);
+            if(bed!=null) {
+                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,bed),
+                        point.x,point.y,point.z,2,.03,.01,.03,.012);
+            }
+        }
+        @Override public void stop() {rake.cancel();workDone(Work.FORAGE);}
     }
     /** Night: a slow walk to a cell of the bed a few blocks off (a random water position in mid-column is no destination
      *  for a walker). */

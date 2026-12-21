@@ -85,9 +85,9 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
         MobBehaviour.Activity {
     private static final EntityDataAccessor<Byte> DOING=SynchedEntityData.defineId(Sable.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> PHASE=SynchedEntityData.defineId(Sable.class,EntityDataSerializers.FLOAT);
-    /** Climbing, head down, standing, curled, alarmed: five bits the model has to know that are not a {@link MobBehaviour.Doing}. */
+    /** Climbing, head down, standing, curled, alarmed and scenting a larder. */
     private static final EntityDataAccessor<Byte> FLAGS=SynchedEntityData.defineId(Sable.class,EntityDataSerializers.BYTE);
-    private static final int CLIMBING=1,HEAD_DOWN=2,STANDING=4,CURLED=8,ALARMED=16;
+    private static final int CLIMBING=1,HEAD_DOWN=2,STANDING=4,CURLED=8,ALARMED=16,SCENTING=32;
 
     // ---------------------------------------------------------------- the numbers
 
@@ -128,6 +128,7 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
     public float stand,standO,climb,climbO,curl,curlO,run,runO,tailPuff,tailPuffO,flee,fleeO;
     /** Client only, eased (SF-32): head first down a trunk, flat out after prey or from danger, crouched over food. */
     public float down,downO,chase,chaseO,eat,eatO;
+    public float scent,scentO;
 
     public Sable(EntityType<? extends Sable> type,Level level) {
         super(type,level);
@@ -254,6 +255,7 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
     public void climbing(boolean on) {setFlag(CLIMBING,on);}
     public void headDown(boolean on) {setFlag(HEAD_DOWN,on);}
     public void standing(boolean on) {setFlag(STANDING,on);}
+    void scenting(boolean on) {setFlag(SCENTING,on);}
     public void curled(boolean on) {
         setFlag(CURLED,on);
         if(on) chuckled=false;
@@ -317,6 +319,8 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
     void ease() {
         standO=stand;climbO=climb;curlO=curl;tailPuffO=tailPuff;fleeO=flee;runO=run;
         stand=approach(stand,flag(STANDING)?1:0,.08F);
+        scentO=scent;
+        scent=approach(scent,flag(SCENTING)?1:0,.2F);
         climb=approach(climb,flag(CLIMBING)?1:0,.15F);
         curl=approach(curl,flag(CURLED)?1:0,.05F);
         tailPuff=approach(tailPuff,flag(ALARMED)?1:0,.10F);

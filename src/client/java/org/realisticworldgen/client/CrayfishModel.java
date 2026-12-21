@@ -117,6 +117,12 @@ public final class CrayfishModel extends EntityModel<CrayfishRenderState> {
         fan.xRot=-(1.0F*snap+.15F*hide)+.12F*display+.06F*Mth.sin(t*.2F+own+1);
         fan.xScale=1+.55F*snap+.06F*Mth.sin(t*.17F+own);
 
+        // Two deliberate picks, out to the bed, close, then carry inward. No extra phase packets.
+        float rake=st.rakeTicks>0&&st.inWater?forage*free*(1-display)*(1-pinch):0;
+        // Keep the body steady so the reaches land at the same height for all individuals.
+        body.y=Mth.lerp(rake,body.y,BODY_Y);
+        body.xRot=Mth.lerp(rake,body.xRot,.08F);
+        body.zRot*=1-rake;
         // ---- THE CLAWS ----
         for(int s=0;s<2;s++) {
             float side=s==0?1:-1;
@@ -134,6 +140,18 @@ public final class CrayfishModel extends EntityModel<CrayfishRenderState> {
             float snip=(s==0?.10F:.05F)+(s==0?.16F:.08F)*(.5F+.5F*Mth.sin(t*(.22F+.07F*s)+own+s*2.7F));
             float open=snip*(1-display)*(1-hide)*(1-snap)+.78F*display*(1-hide)+.35F*burrow+.55F*forage*u
                     +(s==0?.8F*snapShut(pinch):0);
+            if(rake>0) {
+                float time=st.rakeTicks-20*s;
+                float reach=MobAnimations.ease((time-2)/7)*(1-MobAnimations.ease((time-10)/5));
+                float carry=MobAnimations.ease((time-10)/5)*(1-MobAnimations.ease((time-16)/4));
+                float spread=MobAnimations.ease((time-2)/5)*(1-MobAnimations.ease((time-9)/3));
+                float aim=-.16F+.42F*carry;
+                float pitch=-.13F+(s==0?.32F:.31F)*reach-.14F*carry;
+                hands[s].xRot=Mth.lerp(rake,lift,pitch);
+                hands[s].zScale*=1-.33F*rake*carry; // retract towards the rostrum without moving the shoulder
+                hands[s].yRot=side*Mth.lerp(rake,inward,aim);
+                open=Mth.lerp(rake,open,.06F+.34F*spread);
+            }
             fingers[s].yRot=side*open;
         }
 

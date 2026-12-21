@@ -16,6 +16,8 @@ public final class CrayfishRenderState extends LivingEntityRenderState {
     public float burrow;
     /** 0..1 how much it is foraging: claws picking at the bed and going to the mouth, alternately. */
     public float forage;
+    /** A riverbed bout, with right and left contacts at ticks 10 and 30. Zero for bait. */
+    public float rakeTicks;
     /** 0..1 through ONE pinch: the right claw opens, then snaps shut forward. */
     public float pinch;
     /** A number of its own, 0 to 1 (from the UUID), that puts its antennae, its claws and its step out of step with the next. */

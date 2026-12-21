@@ -261,7 +261,7 @@ public final class RedDeerModel extends EntityModel<RedDeerRenderState> {
         // ---- idle life: the periods in IDLE_PERIODS, every one shifted by the UUID
         float idleW=weightOf(st,RedDeerRenderState.State.IDLE)+.6F*weightOf(st,RedDeerRenderState.State.ALERT)+.5F*weightOf(st,RedDeerRenderState.State.LIE)
                 +.5F*weightOf(st,RedDeerRenderState.State.GRAZE);
-        float idle=still*c01(idleW);
+        float idle=still*c01(idleW)*(calf?1F-lieW:1F);
         float breath=MobAnimations.breathe(t*(1F-.3F*lieW),turn/IDLE_PERIODS[0],own);
         float look=Mth.sin(t*turn/IDLE_PERIODS[3]+own*1.9F);
         float burst=c01((Mth.sin(t*turn/IDLE_PERIODS[4]+own*2.7F)-.1F)*3F);
@@ -356,6 +356,16 @@ public final class RedDeerModel extends EntityModel<RedDeerRenderState> {
             if(low!=null) low.xRot=Mth.lerp(freeW,solvedL,ownL);
             leg.y+=(1F-freeW)*slideY;leg.z+=(1F-freeW)*slideZ;
             leg.zRot+=padW*.12F*side*Mth.sin(pa*.5F);
+            // A calf folds onto the broad thigh before the short lower leg finishes tucking.
+            // Seat whichever corner is lowest, including the frames between standing and lying.
+            if(calf&&lieW>0&&padW==0) {
+                float upper=leg.xRot;
+                float reach=fore?foreLen*Mth.cos(upper)+Math.abs(Mth.sin(upper)):
+                        Math.max(4*Mth.cos(upper)+1.5F*Math.abs(Mth.sin(upper)),
+                                hindUpper*Mth.cos(upper)+hindLower*Mth.cos(upper+low.xRot)+Math.abs(Mth.sin(upper+low.xRot)));
+                float seat=Gait.GROUND-reach;
+                leg.y=Math.min(seat,Mth.lerp(Math.min(1,lieW*8)*(1-gaitW),leg.y,seat));
+            }
         }
         // the stamp: the near fore foot lifts forward and comes down
         legFl.xRot-=mix[STAMP]*.95F;

@@ -171,6 +171,8 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         }
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
+        // Vanilla can replace a saved lead before its holder loads, bypassing leadAllows on the next wheat offer.
+        if(mayBeLeashed()&&!isLeashed()&&player.getItemInHand(hand).is(Items.LEAD)) return InteractionResult.PASS;
         // Vanilla unties a led yak before mobInteract. Keep the rope through a hay offer and repeat clicks.
         if(!player.isSecondaryUseActive()&&canUsePack(player)&&(level().isClientSide()||getOwnerReference()!=null)
                 &&(shorn()||getLeashHolder()==player)) {
@@ -355,7 +357,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         ComeToLead() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         private Player signal() {
-            if(!isTamed()||!hasChest()||isBaby()||!isAlive()||isNoAi()||isLeashed()||isPassenger()||isVehicle()
+            if(!isTamed()||!hasChest()||isBaby()||!isAlive()||isNoAi()||mayBeLeashed()||isPassenger()||isVehicle()
                     ||isInLove()||isInWater()||isInLava()||isOnFire()||hurtTime>0||tickCount<alarmUntil
                     ||getTarget()!=null||!(level() instanceof ServerLevel server))return null;
             var owner=getOwnerReference();

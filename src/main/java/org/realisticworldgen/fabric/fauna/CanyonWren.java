@@ -58,7 +58,8 @@ import java.util.UUID;
  *      out ({@link #probe}); nothing is taken and no block changes. Between bouts it is {@link PerchBird}'s: a bob, a preen, then another
  *      face.</li>
  *  <li>SONG ({@link #SONG_LEAST} to {@link #SONG_MOST} ticks apart, by day, louder at dawn): from a ledge (a rock top), to which it moves
- *      when the song is due; it is also the call of its territory ({@link Territory.ChaseGoal} cries it, {@link Courtship} SINGS it).</li>
+ *      when the song is due. On a rainy ledge it preens once and postpones the solo. The song is also the call of its territory
+ *      ({@link Territory.ChaseGoal} cries it, {@link Courtship} SINGS it).</li>
  *  <li>FLUSH at {@link #FLUSH} blocks, to another face: {@link PerchBird#flushFrom} (14 away, then a face of its own choosing).</li>
  *  <li>THE NEST (BIRD NESTS A5): a {@code bird_nest} LEDGE on a block that juts from the wall, an overhang preferred
  *      ({@link NestSites#ledge}), four freckled white eggs, altricial chicks pinned on the nest until they fly. A STOCKED wren never
@@ -96,6 +97,7 @@ public final class CanyonWren extends PerchBird implements SmallFauna {
     private boolean stocked;
     private final BirdLife life=new BirdLife(getUUID());
     private int restUntil,songAt,songDueSince=-1;
+    private final RainPause rainPause=new RainPause();
     private BlockPos held;
     private int sprays;
     private WallHop.Spray lastSpray;
@@ -153,6 +155,22 @@ public final class CanyonWren extends PerchBird implements SmallFauna {
     public static float songVolume(long dayTime) {return dawn(dayTime)?1F:.7F;}
     /** Ticks to the next song: 1200 to 2400. */
     public static int songIn(RandomSource random) {return SONG_LEAST+random.nextInt(SONG_MOST-SONG_LEAST+1);}
+
+    // One preen per delayed solo, even in a long shower. On a vertical face
+    // the bird needs both feet for the hold and simply waits. A dry ledge
+    // under an overhang is enough to resume the normal song schedule.
+    static final class RainPause {
+        private boolean preened;
+
+        Act choose(boolean ledge,boolean wet) {
+            if(!wet) {preened=false;return Act.SING;}
+            if(!ledge||preened) return Act.NONE;
+            preened=true;
+            return Act.PREEN;
+        }
+
+        static int retry(RandomSource random) {return 100+random.nextInt(101);}
+    }
 
     // ---------------------------------------------------------------- synced state and the render contract
 
@@ -365,8 +383,13 @@ public final class CanyonWren extends PerchBird implements SmallFauna {
         // it sings from a ledge; a song that has found none in SONG_WAITS ticks is sung from the wall
         boolean ledge=perched()&&!onWall(),waited=tickCount-songDueSince>=SONG_WAITS&&perched();
         if((ledge||waited)&&perchAct()==Act.NONE&&mind().fear()<.2F) {
-            setAct(Act.SING);
-            songAt=tickCount+songIn(random);
+            if(life.displaying()||crouching()||carryingFood()||isPassenger()||isInWater()
+                    ||!isAlive()||isNoAi()||hurtTime>0||isOnFire()) return;
+            var here=blockPosition();
+            if(!level().hasChunkAt(here)) return;
+            Act choice=rainPause.choose(ledge,level().isRainingAt(here));
+            if(choice!=Act.NONE) setAct(choice);
+            songAt=tickCount+(choice==Act.SING?songIn(random):RainPause.retry(random));
             songDueSince=-1;
         }
     }

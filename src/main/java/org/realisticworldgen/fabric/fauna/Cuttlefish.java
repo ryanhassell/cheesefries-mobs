@@ -59,6 +59,7 @@ import java.util.UUID;
  *  <p>Synced: the {@link Mode} and the {@link Skin} byte (one whole-skin swap on the tick it changes), nothing else; the client derives
  *  the fin phase, the arm raise, the flattening and the tentacle from the mode and the ticks it has been in it. */
 public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFauna,MobBehaviour.Prey {
+    private static final Skin[] SKINS=Skin.values();
     static final EntityDataAccessor<Byte> SKIN=SkinStates.define(Cuttlefish.class);
     static final EntityDataAccessor<Byte> MODE=SynchedEntityData.defineId(Cuttlefish.class,EntityDataSerializers.BYTE);
 
@@ -84,6 +85,7 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
     private Vec3 inkAt;
     private int inkAge=-1;
     private double lastThreatDistance=Double.MAX_VALUE;
+    private final CuttlefishWatch watch=new CuttlefishWatch();
     private Vec3 watchedAt=Vec3.ZERO;
     private UUID watched;
     private int watchedTick;
@@ -130,8 +132,8 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
         entityData.set(MODE,(byte)mode.ordinal());
         modeAge=0;
     }
-    public Skin skin() {return SkinStates.get(entityData,SKIN,Skin.values());}
-    boolean setSkin(Skin skin) {return SkinStates.set(entityData,SKIN,skin,Skin.values());}
+    public Skin skin() {return SkinStates.get(entityData,SKIN,SKINS);}
+    boolean setSkin(Skin skin) {return SkinStates.set(entityData,SKIN,skin,SKINS);}
     public Alarm alarm() {return alarm;}
     public CuttlefishRules.Escape escape() {return escape;}
     public CuttlefishRules.Appetite appetite() {return appetite;}
@@ -234,6 +236,7 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
 
     /** What it does each server tick after vanilla's own step. Package-private so a test drives it on the plain test level. */
     void serverStep() {
+        if(watch.diver()!=null) watchFish();
         if(!isInWater()) return;
         modeAge++;
         if(inkAge>=0) {
@@ -243,8 +246,33 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
         }
         updateSkin();
     }
-    /** One whole-skin swap on the tick the state changes: CLOUDS while it hunts, PALE while it flashes and jets, otherwise the bed. */
+
+    private static boolean offering(Player p) {
+        return p.isAlive()&&!p.isRemoved()&&!p.isSpectator()&&!p.isCreative()&&!p.isSprinting()
+                &&p.isUnderWater()&&CuttlefishWatch.offered(p.getMainHandItem(),p.getOffhandItem());
+    }
+
+    private void watchFish() {
+        long now=level().getGameTime();
+        boolean quiet=isAlive()&&isUnderWater()&&!isNoAi()&&!isPassenger()&&!isVehicle()
+                &&hurtTime==0&&!hurtPending&&alarm.phase()==Alarm.Phase.CALM&&getTarget()==null
+                &&getDeltaMovement().lengthSqr()<.04*.04;
+        if(!CuttlefishWatch.available(mode(),quiet,appetite.sated(now),WildlifeCourtship.seeking(this,now))
+                ||!(level().getEntity(watch.diver()) instanceof Player p)||!offering(p)) {
+            if(watch.showing()&&!isInWater()) setSkin(bedSense.skin());
+            watch.stop();
+            return;
+        }
+        float yaw=watch.step(level(),now,getBoundingBox().getCenter(),yBodyRot,p.getEyePosition(),p.getLookAngle());
+        if(watch.diver()!=null) {
+            setYRot(yaw);
+            yBodyRot=yHeadRot=yaw;
+        }
+    }
+
+    /** The passing bands also accompany the brief raised-arm sighting. */
     void updateSkin() {
+        if(watch.showing()&&mode()==Mode.HOVER) {setSkin(Skin.CLOUDS);return;}
         Skin target=switch(mode()) {
             case STALK,STRIKE->Skin.CLOUDS;
             case DEIMATIC,JET->Skin.PALE;
@@ -257,8 +285,7 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
         var mode=mode();
         if(mode!=clientMode) {clientMode=mode;modeAge=0;} else modeAge++;
         armRaiseO=armRaiseV;flattenO=flattenV;finO=finV;
-        boolean hunting=mode==Mode.STALK||mode==Mode.STRIKE;
-        armRaiseV=Math.clamp(armRaiseV+(hunting?.15F:-.15F),0F,1F);
+        armRaiseV=CuttlefishWatch.arms(armRaiseV,mode,skin());
         flattenV=Math.clamp(flattenV+(mode==Mode.DEIMATIC?.2F:-.2F),0F,1F);
         // The fin wave: a phase that runs faster the faster it swims, and is tucked (stopped) in a jet.
         finV+=mode==Mode.JET?0F:.2F+(float)(getDeltaMovement().horizontalDistance()/SWIM_TOP)*.6F;
@@ -305,6 +332,7 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
                 watched=p.getUUID();watchedAt=p.position();watchedTick=tickCount;
             } else watched=null;
             threatened=CuttlefishRules.threatened(fd,pd,speed,sprint);
+            watch.notice(level().getGameTime(),!threatened&&p!=null&&mode()==Mode.HOVER&&offering(p)?p.getUUID():null);
             double nearest=Math.min(fd,pd);
             closing=nearest<lastThreatDistance-.05;
             lastThreatDistance=nearest;

@@ -122,6 +122,16 @@ public final class SableModel extends EntityModel<SableRenderState> {
         earR.zRot=.22F+.12F*Mth.sin(t*.10F+own)+chase*.35F;
         earR.xRot=-chase*.25F+stand*.10F*Mth.sin(t*.13F+own);
         earL.xRot=-chase*.25F;
+        float scent=st.kit?0:c01(st.scent)*stand*(1-curl)*(1-climb)*(1-chase)*(1-eat)*(1-c01(st.tailPuff));
+        if(scent>0) {
+            // Counter the upright spine to point the nose at the opening, then sniff twice.
+            float sniff=Math.max(0,1-Math.abs(st.phase-.46F)*12)+Math.max(0,1-Math.abs(st.phase-.66F)*12);
+            head.xRot=Mth.lerp(scent,head.xRot,-body.xRot+Math.clamp(st.xRot*Mth.DEG_TO_RAD,-.9F,.25F)-.09F*sniff);
+            head.yRot*=1-scent;
+            snout.xRot-=.18F*sniff*scent;
+            earL.xRot-=.26F*scent;
+            earR.xRot-=.26F*scent;
+        }
         if(st.kit) {head.xScale=head.yScale=head.zScale=1.35F;}
 
         // ---- THE TAIL: two hinges, the tip a beat behind the base

@@ -22,6 +22,7 @@ import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.StalkGoal;
 import org.realisticworldgen.fabric.mob.Trees;
 import org.realisticworldgen.fabric.mob.WildPrey;
+import org.realisticworldgen.fabric.season.Seasons;
 import org.realisticworldgen.fabric.wood.Hollows;
 
 import java.util.EnumSet;
@@ -427,6 +428,7 @@ public final class SableGoals {
         private final Sable sable;
         private int wait,spent,lasts;
         private float turn;
+        private SableLarder larder;
 
         public Stand(Sable sable) {
             this.sable=sable;
@@ -446,12 +448,15 @@ public final class SableGoals {
             sable.standing(true);
             sable.getNavigation().stop();
             sable.setDoing(MobBehaviour.Doing.SNIFF);
+            larder=SableLarder.find(sable,Seasons.localPhase(sable.level(),sable.blockPosition()));
             if(!sable.chuckled) {
                 sable.chuckled=true;
                 sable.playSound(sable.chuckleSound(),.7F,.95F+sable.getRandom().nextFloat()*.2F);
             }
         }
         @Override public void stop() {
+            larder=null;
+            sable.scenting(false);
             sable.standing(false);
             sable.setDoing(MobBehaviour.Doing.IDLE);sable.setDoingPhase(0);
             wait=EVERY_LOW+sable.getRandom().nextInt(EVERY_HIGH-EVERY_LOW+1);
@@ -462,6 +467,14 @@ public final class SableGoals {
             sable.getNavigation().stop();
             sable.setDoingPhase(spent/(float)Math.max(1,lasts));
             if(spent%TURN_EVERY==1) turn=(sable.getRandom().nextFloat()-.5F)*140F;
+            if(larder!=null) {
+                if(larder.point(sable,spent)) {
+                    sable.scenting(true);
+                    return;
+                }
+                sable.scenting(false);
+                larder=null;
+            }
             double yaw=Math.toRadians(sable.getYRot()+turn);
             sable.getLookControl().setLookAt(sable.getX()-Math.sin(yaw)*6,sable.getEyeY()+.4,sable.getZ()+Math.cos(yaw)*6);
         }

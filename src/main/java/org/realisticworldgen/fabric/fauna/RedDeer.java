@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
@@ -27,6 +28,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.fauna.AntlerYear.Stage;
@@ -43,6 +46,7 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.season.Seasons;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -109,6 +113,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
     private UUID motherId;
     private LivingEntity mother;
     private int motherCheck;
+    private boolean lyingLow;
 
     public RedDeer(EntityType<? extends RedDeer> type,Level level) {
         super(type,level);
@@ -136,7 +141,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         goalSelector.addGoal(3,new CallGoal(this,()->rutNow&&!isBaby()&&beat==null,ROAR_TICKS,ROAR_COOL,ROAR_CHANCE,FaunaVoice.of("red_deer","roar"),1F,
                 phase->roar=phase).singleCall());
         goalSelector.addGoal(3,new BreedGoal(this,1.0));
-        goalSelector.addGoal(4,new FollowMotherGoal(this,this::mother,8,3,1.0,1.3));
+        goalSelector.addGoal(4,new CalfGoal());
         goalSelector.addGoal(5,new GrazeGoal(this,this,.7,()->mind().hunger()>.35F&&!isBaby(),GrazeGoal::forage,
                 worth->mind().ate(null,Math.min(.4F,worth*.1F))).claim(LooseSpots.GRAZE,LooseSpots.GRAZE_CAPACITY));
         follow=new FollowLeaderGoal(this,1.05,FOLLOW,KEEP_BEHIND,220) {
@@ -229,6 +234,75 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         return mother;
     }
 
+    private static boolean softCover(BlockState cover) {
+        return cover.isAir()||cover.is(Blocks.SHORT_GRASS)||cover.is(Blocks.TALL_GRASS)
+                ||cover.is(Blocks.FERN)||cover.is(Blocks.LARGE_FERN)||cover.is(Blocks.LEAF_LITTER);
+    }
+
+    private boolean bedding() {
+        var here=blockPosition();
+        if(!level().hasChunkAt(here)||!softCover(level().getBlockState(here))) return false;
+        var floor=level().getBlockState(here.below());
+        if(!floor.is(Blocks.GRASS_BLOCK)&&!floor.is(Blocks.MOSS_BLOCK)&&!floor.is(Blocks.PODZOL)&&!floor.is(Blocks.ROOTED_DIRT)) return false;
+        // The lowered muzzle reaches nearly fourteen model pixels forward, beyond the calf's hitbox.
+        double yaw=Math.toRadians(yBodyRot);
+        var nose=BlockPos.containing(getX()-.875*Math.sin(yaw),getY(),getZ()+.875*Math.cos(yaw));
+        return nose.equals(here)||level().hasChunkAt(nose)&&softCover(level().getBlockState(nose));
+    }
+
+    private boolean undisturbed() {
+        return isAlive()&&!isNoAi()&&onGround()&&!isInWater()&&!isOnFire()&&!isInLava()&&!isInPowderSnow
+                &&!isLeashed()&&!isPassenger()&&!isVehicle()&&!isInLove()&&hurtTime==0&&getTarget()==null
+                &&!alarmed()&&mind().fear()<.3F;
+    }
+
+    /** A hider settles where it stands while its hind grazes. No search for a bed or a second parent. */
+    final class CalfGoal extends Goal {
+        private final FollowMotherGoal keepUp=new FollowMotherGoal(RedDeer.this,RedDeer.this::mother,8,3,1.0,1.3);
+        private RedDeer hind;
+        private int until,retry;
+
+        CalfGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+
+        private boolean sheltered(RedDeer dam) {
+            if(dam!=mother||dam.level()!=level()||dam.isBaby()||dam.male()||dam.doing!=MobBehaviour.Doing.GRAZE
+                    ||!dam.undisturbed()||!undisturbed()||doing!=MobBehaviour.Doing.IDLE
+                    ||getDeltaMovement().horizontalDistanceSqr()>.02*.02) return false;
+            double gap=distanceToSqr(dam);
+            return gap>=1&&gap<=16*16&&Math.abs(getY()-dam.getY())<=3&&bedding();
+        }
+
+        @Override public boolean canUse() {
+            if(!isBaby()||level().isClientSide()) return false;
+            // Keep the existing follow goal's staggered lookup and reuse its resolved hind.
+            boolean followNow=keepUp.canUse();
+            hind=null;
+            if(tickCount>=retry&&mother instanceof RedDeer dam&&dam.doing==MobBehaviour.Doing.GRAZE) {
+                retry=tickCount+10;
+                if(sheltered(dam)&&level().hasChunksAt(blockPosition(),dam.blockPosition())&&hasLineOfSight(dam)) hind=dam;
+            }
+            return hind!=null||followNow;
+        }
+        @Override public void start() {
+            if(hind==null) {keepUp.start();return;}
+            until=tickCount+2*GrazeGoal.BITE_TICKS;
+            lyingLow=true;
+            getNavigation().stop();
+        }
+        @Override public boolean canContinueToUse() {
+            return isBaby()&&(hind==null?keepUp.canContinueToUse():tickCount<until&&sheltered(hind));
+        }
+        @Override public void tick() {
+            if(hind==null) keepUp.tick();
+        }
+        @Override public void stop() {
+            if(hind!=null) retry=tickCount+200;
+            lyingLow=false;
+            hind=null;
+            keepUp.stop();
+        }
+    }
+
     // ---------------------------------------------------------------- what a pack sees
 
     @Override public Answer answer() {return Answer.SCATTER;}
@@ -315,6 +389,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         else if(roar>=0) {work=Work.ROAR;phase=roar;}
         else if(isInWater()) work=Work.SWIM;
         else if(alarm>0) work=Work.ALERT;
+        else if(lyingLow&&isBaby()&&onGround()) work=Work.LIE;
         else switch(doing) {
             case SLEEP->work=Work.LIE;
             case GRAZE->{work=Work.GRAZE;phase=doingPhase;}

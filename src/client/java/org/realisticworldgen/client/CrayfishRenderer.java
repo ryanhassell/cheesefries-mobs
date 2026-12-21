@@ -38,7 +38,7 @@ public final class CrayfishRenderer extends MobRenderer<Crayfish,CrayfishRenderS
     public static void fill(CrayfishRenderState state,int variant,float flip,float display,float hide,float burrow,float forage,
                             float pinch,boolean backing,boolean inWater,float individual) {
         state.variant=variant;
-        state.flip=flip;state.display=display;state.hide=hide;state.burrow=burrow;state.forage=forage;state.pinch=pinch;
+        state.flip=flip;state.display=display;state.hide=hide;state.burrow=burrow;state.forage=forage;state.rakeTicks=0;state.pinch=pinch;
         state.backing=backing;state.inWater=inWater;state.individual=individual;
     }
 
@@ -58,5 +58,6 @@ public final class CrayfishRenderer extends MobRenderer<Crayfish,CrayfishRenderS
                 Mth.lerp(partialTicks,entity.forageO,entity.forage),
                 Mth.lerp(partialTicks,entity.pinchO,entity.pinch),
                 entity.backing(),entity.isInWater(),MobAnimations.individual(entity.getUUID()));
+        if(entity.rakeTicks>0) state.rakeTicks=Mth.lerp(partialTicks,(float)entity.rakeTicksO,entity.rakeTicks);
     }
 }

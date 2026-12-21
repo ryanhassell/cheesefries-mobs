@@ -47,6 +47,7 @@ public final class SableRenderer extends MobRenderer<Sable,SableRenderState,Sabl
     @Override protected float getShadowRadius(SableRenderState state) {return super.getShadowRadius(state)*(state.kit?KIT:1F);}
     @Override public void extractRenderState(Sable entity,SableRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.scent=Mth.lerp(partialTicks,entity.scentO,entity.scent);
         fill(state,Mth.lerp(partialTicks,entity.standO,entity.stand),Mth.lerp(partialTicks,entity.climbO,entity.climb),
                 Mth.lerp(partialTicks,entity.downO,entity.down),Mth.lerp(partialTicks,entity.curlO,entity.curl),
                 Mth.lerp(partialTicks,entity.chaseO,entity.chase),Mth.lerp(partialTicks,entity.eatO,entity.eat),

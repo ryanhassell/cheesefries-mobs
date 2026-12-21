@@ -543,6 +543,8 @@ public final class SugarGlider extends TamableAnimal
 
     @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
         // Vanilla attaches, transfers and cuts leads before mobInteract runs.
+        // A saved holder may still be loading. Replacing its lead also bypasses the last offering's owner check.
+        if(player.getItemInHand(hand).is(Items.LEAD)&&HedgehogShoulder.restoringLead(this)) return InteractionResult.PASS;
         if(isTame()&&!isOwnedBy(player)) {
             var held=player.getItemInHand(hand);
             if(held.is(Items.LEAD)||held.is(Items.SHEARS)||player.isSecondaryUseActive()) return InteractionResult.PASS;

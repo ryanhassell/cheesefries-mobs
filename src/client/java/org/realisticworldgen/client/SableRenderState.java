@@ -8,6 +8,8 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 public final class SableRenderState extends LivingEntityRenderState {
     /** 0..1 sat up on its hind legs to look. */
     public float stand;
+    /** Focus on a seasonal food store during a stand. */
+    public float scent;
     /** 0..1 on bark, belly to the trunk, head up. */
     public float climb;
     /** 0..1 of the climb that is going DOWN head first (only with climb). */
