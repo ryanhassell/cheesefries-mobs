@@ -66,6 +66,32 @@ public class AquaticBoundaryGameTests {
     }
 
     @GameTest
+    public void octopusChecksTheShellsAtItsDenOpening(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var p=helper.absolutePos(new BlockPos(3,3,3));
+        var door=p.north();
+        var north=net.minecraft.core.Direction.NORTH;
+        var cells=java.util.List.of(p.below(),door.below(),p.above(),p.east(),p.west(),p.south(),p,door);
+        var saved=cells.stream().map(level::getBlockState).toList();
+        try {
+            for(var pos:cells)level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(p,Blocks.WATER.defaultBlockState());
+            var pair=org.realisticworldgen.fabric.SeaShellsBlock.laid(2,true,north);
+            level.setBlockAndUpdate(door,pair);
+            var site=OctopusDens.siteAt(level,p,0);
+            helper.assertTrue(site!=null&&site.face()==north,"rock den opens onto the shells");
+            var brush=new OctopusMidden();
+            byte cue=brush.step(32,0,OctopusMidden.reachable(level,site));
+            helper.assertTrue(cue==OctopusMidden.LEFT&&level.getBlockState(door)==pair,"touch near shell without taking it");
+            level.setBlockAndUpdate(door,org.realisticworldgen.fabric.SeaShellsBlock.laid(1,true,north));
+            helper.assertTrue(brush.step(33,0,OctopusMidden.reachable(level,site))==OctopusMidden.STOP,"only far shell remains");
+        } finally {
+            for(int i=0;i<cells.size();i++)level.setBlockAndUpdate(cells.get(i),saved.get(i));
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void hermitRecognisesOctopusHuntAndReleasesForAir(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(2,3,2));

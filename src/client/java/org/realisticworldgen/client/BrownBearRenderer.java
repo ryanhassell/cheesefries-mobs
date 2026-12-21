@@ -240,6 +240,13 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         return Math.clamp((bear.hurtDuration-bear.hurtTime+partialTicks)/bear.hurtDuration,0F,1F);
     }
 
+    static float cubBawl(BrownBear bear,float partialTicks) {
+        if(bear.hurtTime<=0||bear.hurtDuration<=0||!bear.isBaby()||!bear.isAlive()||bear.onShoulder()
+                ||bear.asleep()||bear.resting()||bear.isInSittingPose()||bear.isPassenger()||bear.isVehicle()
+                ||bear.isTreeClimbing()||bear.isEatingComb())return 0;
+        return Math.clamp((bear.hurtDuration-bear.hurtTime+partialTicks)/bear.hurtDuration,0F,1F);
+    }
+
     @Override public void extractRenderState(BrownBear bear,BrownBearRenderState state,float partialTicks) {
         super.extractRenderState(bear,state,partialTicks);
         state.honeyed=bear.honeyed();
@@ -306,6 +313,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
             if(contact!=null) contact.release(state,work);
         } else if(!visits.isEmpty()) visits.remove(bear);
         state.play=doing==MobBehaviour.Doing.PLAY?work:0;
+        state.bawl=cubBawl(bear,partialTicks);
         state.individual=MobAnimations.individual(bear.getUUID());
         // The salmon prop is drawn only while it is a salmon being eaten: then the model holds it, and the meat layer
         // (which would draw the same stack in the jaws) is cleared.

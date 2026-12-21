@@ -291,6 +291,10 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
     @Override public SeasonCalendar.Season season() {return season;}
     @Override public boolean alarmed() {return doing==MobBehaviour.Doing.ALARM||warnedOf()!=null;}
     @Override public boolean calf() {return isBaby();}
+    @Override public boolean freeToRub() {
+        return !feeding()&&spyhopFor<=0&&breath.breath()==BlowGoal.Breath.DOWN
+                &&!breathing.surfacing()&&breathing.hole()==null&&getAirSupply()>=getMaxAirSupply();
+    }
     @Override public void rubbing(float progress) {rubProgress=progress;}
     /** A test seam: the season the animal reads. */
     void setSeason(SeasonCalendar.Season season) {this.season=season;}

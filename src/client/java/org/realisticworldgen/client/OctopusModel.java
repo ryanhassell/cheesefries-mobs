@@ -118,6 +118,10 @@ public class OctopusModel extends EntityModel<OctopusRenderState> {
         head.xRot=-.05F+.06F*Mth.sin(t*.041F+own*2)-.20F*r+.12F*web+.15F*jb;
         head.yRot=.13F*Mth.sin(t*.031F+own*1.3F)*(1-jb)+.30F*r;
 
+        // Only the near arm leaves the den. Uncurl the tip, skim the
+        // one-pixel shell surface and fold it back under the mantle.
+        int brushArm=st.brush>0?0:1;
+        float brush=Math.abs(st.brush)*dn*(1-r)*(1-jb)*(1-walk);
         for(int k=0;k<8;k++) {
             float phi=PHI[k];
             boolean hooked=tips[k]!=null;
@@ -154,6 +158,14 @@ public class OctopusModel extends EntityModel<OctopusRenderState> {
                 if(k==0) curl=Mth.lerp(r,curl,0F);
                 tips[k].xRot=curl;
                 tips[k].yRot=(k==3?.34F:-Math.signum(phi)*.28F)*(1-jb)*(1-walk)*(k==0?1-r:1F);
+                if(k==brushArm&&brush>0) {
+                    float spreadAngle=Mth.lerp(MobAnimations.ease(st.sweep),.41F,.24F);
+                    arm.yRot=Mth.lerp(brush,yaw,Mth.PI-Math.copySign(spreadAngle,phi));
+                    arm.xRot=Mth.lerp(brush,lift,-.24F);
+                    arm.zScale=Mth.lerp(brush,len,1.04F);
+                    tips[k].xRot=Mth.lerp(brush,curl,-.06F);
+                    tips[k].yRot*=1-brush;
+                }
             }
         }
     }

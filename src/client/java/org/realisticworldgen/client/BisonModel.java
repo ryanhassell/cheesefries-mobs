@@ -180,7 +180,7 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                 tail.xRot=tail0-.6F*speed+(float)Math.sin(ph*2F+1F)*.12F;
             }
             case GRAZE -> {
-                float d=smooth(.5F+.95F*(float)Math.sin(t*6.2832F/(90F*(1F+.1F*ind))+ind*6F));
+                float d=smooth(s.graze)*smooth(.5F+.95F*(float)Math.sin(t*6.2832F/(90F*(1F+.1F*ind))+ind*6F));
                 head.xRot=head0+d*(1.15F+(float)Math.sin(t*.4F)*.05F);
                 head.y=headY+d*(calf?5.6F:4.1F);
                 fore.xRot=fore0+d*.06F;

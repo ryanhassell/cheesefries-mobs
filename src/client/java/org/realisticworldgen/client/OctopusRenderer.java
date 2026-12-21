@@ -61,6 +61,8 @@ public final class OctopusRenderer extends MobRenderer<Octopus,OctopusRenderStat
         super.extractRenderState(octopus,state,partial);
         fill(state,octopus.skin(),octopus.den(partial),octopus.crawl(partial),state.walkAnimationSpeed,octopus.pounce(partial),
                 octopus.jet(partial),octopus.reach(partial),octopus.individual());
+        state.brush=octopus.brush(partial);
+        state.sweep=state.brush==0?0:octopus.sweep(partial);
     }
 
     /** The one line the octopus's slot in {@link FaunaTwoClient} calls: the layer, then the renderer. */

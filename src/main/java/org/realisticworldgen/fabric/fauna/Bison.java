@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
@@ -26,8 +28,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdSeason;
 import org.realisticworldgen.fabric.mob.Herd;
 import org.realisticworldgen.fabric.mob.HerdRingGoal;
@@ -35,6 +40,7 @@ import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.Minds;
+import org.realisticworldgen.fabric.mob.NeedGoals;
 import org.realisticworldgen.fabric.mob.WallowGoal;
 
 /** BIG FAUNA BF-B1 (1.2, 2.5). THE PLAINS BISON: a dark humped herd on the open grassland, calves the colour of rust.
@@ -97,7 +103,10 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     private boolean ringing;
     /** Client only, eased 0..1: how far the ring is closed and how far into the wallow. */
     public float ring,ringO,wallow,wallowO;
-    private float lick,lickO;
+    private WrappedGoal forage;
+    private int biteTick=-1;
+    private float lick,lickO,graze,grazeO;
+    public float graze(float partialTick) {return Mth.lerp(partialTick,grazeO,graze);}
     public float lick(float partialTick) {return Mth.lerp(partialTick,lickO,lick);}
 
     public Bison(EntityType<? extends Bison> type,Level level) {
@@ -121,6 +130,9 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         goalSelector.addGoal(2,new HerdRingGoal(this,1.0,HERD_LOOK,PERSONAL,RING_RADIUS,FRIGHTENED,Bison::wolfAfraid));
         goalSelector.addGoal(3,new WallowGoal(this,this,WALK));
         wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).cohesion(5,1.0).rest(6);
+        for(var entry:goalSelector.getAvailableGoals()) {
+            if(entry.getGoal() instanceof NeedGoals.Forage)forage=entry;
+        }
         goalSelector.addGoal(6,calfWallow=new BisonCalfWallowGoal(this));
         goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,STROLL,100));
         goalSelector.addGoal(8,new LookAtPlayerGoal(this,Player.class,8));
@@ -174,7 +186,11 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     @Override public void setAlarm(boolean alarmed) {if(alarmed) alarm=Math.max(alarm,40);}
     @Override public boolean alarmed() {return alarm>0;}
 
-    @Override public void setDoing(MobBehaviour.Doing doing) {this.doing=doing;}
+    @Override public void setDoing(MobBehaviour.Doing doing) {
+        this.doing=doing;
+        // Drink and Forage both signal BROWSE. Only a fresh forage arrival is a bite.
+        if(doing==MobBehaviour.Doing.BROWSE&&forage!=null&&forage.isRunning())biteTick=tickCount;
+    }
     @Override public MobBehaviour.Doing doing() {return doing;}
     @Override public void setDoingPhase(float phase) {doingPhase=phase;}
 
@@ -214,6 +230,42 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         return Work.IDLE;
     }
 
+    /** NeedGoals.Forage accepts both turf below the feet and plants at hoof height. */
+    static boolean canCrop(LevelReader level,Vec3 feet,BlockPos food) {
+        var here=BlockPos.containing(feet);
+        int y=here.getY();
+        if(food.getY()<y-1||food.getY()>y||feet.y-y>.1)return false;
+        double dx=food.getX()+.5-feet.x,dz=food.getZ()+.5-feet.z;
+        // The goal stops up to 1.6 blocks from a point jittered by .4 on either axis.
+        if(dx*dx+dz*dz>2.17*2.17||!level.hasChunkAt(food)||!Minds.GRAZE.test(level.getBlockState(food)))return false;
+        var soil=new BlockPos(food.getX(),y-1,food.getZ());
+        if(!level.getBlockState(soil).isFaceSturdy(level,soil,Direction.UP))return false;
+        for(var p:BlockPos.betweenClosed(here,soil.above(2))) {
+            if(!level.hasChunkAt(p))return false;
+            var state=level.getBlockState(p);
+            if(state.isAir()||state.is(Blocks.LEAF_LITTER)||state.is(Blocks.MOSS_CARPET))continue;
+            if(!Minds.GRAZE.test(state)||!state.getCollisionShape(level,p).isEmpty()||!state.getFluidState().isEmpty())return false;
+        }
+        return true;
+    }
+
+    private Work grazing(Work base) {
+        if(base!=Work.IDLE||doing!=MobBehaviour.Doing.BROWSE||biteTick!=tickCount
+                ||!calm()||!isAlive()||hurtTime>0||!onGround()||isInWater()||isInLava()||isOnFire()
+                ||isPassenger()||isVehicle()||!navigation.isDone()||!getLookControl().isLookingAtTarget())return base;
+        var aim=getLookControl().getWantedPosition();
+        if(!canCrop(level(),position(),BlockPos.containing(aim)))return base;
+        var offset=aim.subtract(position());
+        if(offset.horizontalDistanceSqr()>.25) {
+            float bearing=(float)(Mth.atan2(-offset.x,offset.z)*Mth.RAD_TO_DEG);
+            float turn=Mth.approachDegrees(getYRot(),bearing,10);
+            setYRot(turn);
+            setYBodyRot(turn);
+            if(Math.abs(Mth.wrapDegrees(bearing-turn))>12)return base;
+        }
+        return Work.GRAZE;
+    }
+
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
@@ -227,11 +279,14 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         }
         double speed=getDeltaMovement().horizontalDistance();
         if(Mth.abs((float)speed)>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
-        setWork(salt.update(this,workFor(wallowTick()>=0,ringing,bellowing>0,doing,speed)));
+        var base=workFor(wallowTick()>=0,ringing,bellowing>0,doing,speed);
+        setWork(salt.update(this,grazing(base)));
     }
     private void ease() {
         ringO=ring;wallowO=wallow;
         var pose=work();
+        grazeO=graze;
+        graze=pose==Work.GRAZE?Math.min(1F,graze+.1F):pose==Work.IDLE?Math.max(0F,graze-.1F):0;
         lickO=lick;
         lick=pose==Work.LICK?Math.min(1F,lick+.08F):pose==Work.IDLE?Math.max(0F,lick-.08F):0;
         ring=Math.clamp(ring+Math.clamp((pose==Work.RING?1:0)-ring,-.06F,.06F),0,1);

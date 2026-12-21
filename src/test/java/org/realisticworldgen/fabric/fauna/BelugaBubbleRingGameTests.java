@@ -74,6 +74,51 @@ public class BelugaBubbleRingGameTests {
     }
 
     @GameTest
+    public void summerMoultNeedsContactUntilTheLastStroke(GameTestHelper helper) {
+        for(boolean interrupt:new boolean[]{false,true})try(var pool=new Pool(helper,91,false)) {
+            var whale=pool.whale;
+            var bed=pool.at.south(3);
+            // Only this gravel cell is a candidate. Keep the two-block water
+            // column and exposed surface wide enough for the entire roll.
+            for(var p:BlockPos.betweenClosed(bed.offset(-3,-1,-3),bed.offset(3,3,3))) {
+                int y=p.getY()-bed.getY();
+                Block block=y<0?Blocks.STONE:y<=1?Blocks.WATER:Blocks.AIR;
+                pool.level.setBlock(p,block.defaultBlockState(),18);
+            }
+            pool.level.setBlock(bed.below(),Blocks.GRAVEL.defaultBlockState(),18);
+            whale.snapTo(Vec3.atBottomCenterOf(bed).add(0,.86,0));
+            whale.setDeltaMovement(Vec3.ZERO);
+            whale.setMoulted(false);
+            whale.setSeason(org.realisticworldgen.planet.season.SeasonCalendar.Season.SUMMER);
+            // Drive just the actual goal and the animal's normal water travel.
+            var goal=new org.realisticworldgen.fabric.mob.MoultRubGoal(whale,whale);
+            helper.assertTrue(goal.canUse(),"summer bed claimed");
+            whale.getRandom().setSeed(42L);
+            goal.start();
+            try {
+                int contacts=0;
+                for(int tick=0;tick<125&&!whale.moulted();tick++) {
+                    whale.tickCount++;
+                    if(interrupt&&contacts==79) {
+                        pool.level.setBlock(bed.below(),Blocks.STONE.defaultBlockState(),18);
+                        goal.tick();
+                        helper.assertFalse(goal.canContinueToUse()||whale.moulted(),"last-tick substrate loss");
+                        break;
+                    }
+                    helper.assertTrue(goal.canContinueToUse(),"still on the summer bed");
+                    if(whale.getY()-bed.getY()<=.05501)contacts++;
+                    goal.tick();
+                    whale.getMoveControl().tick();
+                    whale.travelInWater(new Vec3(whale.xxa,whale.yya,whale.zza),0,false,whale.getY());
+                }
+                helper.assertTrue(contacts==(interrupt?79:80)&&whale.moulted()!=interrupt,"only a complete moult turns white");
+                helper.assertTrue(pool.level.getBlockState(bed.below()).is(interrupt?Blocks.STONE:Blocks.GRAVEL),"bed unchanged");
+            } finally {goal.stop();}
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void adultAndBullSwimThroughOneRingAndWait(GameTestHelper helper) {
         for(double scale:new double[]{1,Beluga.BULL_SCALE}) try(var pool=new Pool(helper,63)) {
             var whale=pool.whale;

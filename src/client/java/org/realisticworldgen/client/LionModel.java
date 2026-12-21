@@ -161,6 +161,20 @@ public final class LionModel extends EntityModel<LionRenderState> {
                     tailYaw=(float)Math.sin(t)*.08F;breath=(float)Math.sin(t*3)*.015F*e;}
                 case FEED -> {neckX=(float)Math.toRadians(male?20:28);headX=(float)Math.toRadians(male?8:14)+(float)Math.sin(t*2)*.05F;jw=(float)Math.toRadians(9)*(1F+(float)Math.sin(t*2));
                     tailYaw=(float)Math.sin(t)*.12F;breath=(float)Math.sin(t)*.02F;}
+                case DRINK -> {
+                    // Settle on all four paws, lap at the bank, then lift clear. The male's
+                    // longer muzzle needs less drop. The cub has no separate jaw.
+                    float reach=ease(Math.min(1F,Math.min(phase,1F-phase)*8F));
+                    float lap=(.5F-.5F*(float)Math.cos(t*6))*reach;
+                    drop=(cub?1F:male?3F:3.5F)*reach;
+                    fold=.32F*reach;
+                    neckX=(cub?.61F:.68F)*reach+.026F*lap;
+                    headX=(cub?.18F:male?.12F:.20F)*reach+.016F*lap;
+                    jw=.085F*lap;
+                    tailRot+=.36F*reach;
+                    tailYaw=.12F*(float)Math.sin(t);
+                    breath=.015F*(float)Math.sin(2*t);
+                }
                 case LOOK_LEFT -> {yaw=(float)Math.toRadians(60)+(float)Math.sin(t)*.03F;neckX=-.04F;tailYaw=(float)Math.sin(t)*.15F;breath=(float)Math.sin(t)*.02F;
                     flickL=(float)Math.pow(Math.max(0,Math.sin(t*2)),6)*.3F;}
                 case SLEEP -> {

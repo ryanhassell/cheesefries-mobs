@@ -36,7 +36,7 @@ public final class LionRenderer extends MobRenderer<Lion,LionRenderState,LionMod
         state.pose=LionRenderState.Pose.valueOf(cat.work().name());
         float t=(cat.poseTicks()+partialTick)/state.pose.ticks;
         state.phase=switch(state.pose) {
-            case POUNCE,ROAR,SWIPE -> Math.min(1,t);
+            case POUNCE,ROAR,SWIPE,DRINK -> Math.min(1,t);
             default -> t%1;
         };
     }

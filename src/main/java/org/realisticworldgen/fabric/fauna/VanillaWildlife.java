@@ -330,6 +330,20 @@ public final class VanillaWildlife {
                 return fluid.is(FluidTags.WATER)&&(fluid.isSource()||a.id.equals("blind_cave_fish"))
                         &&level.getBrightness(LightLayer.BLOCK,pos)<=BlindCaveFish.LIGHT;
             }
+            case "hippo": {
+                // Hippos walk the bed. Count open water up to the first cell beyond their pool depth.
+                if(!bedBelow(level,pos))return false;
+                var cursor=pos.mutable();
+                int depth=0;
+                while(depth<=HippoContent.DEPTH_MAX&&swimmable(level,cursor)) {
+                    depth++;
+                    cursor.move(net.minecraft.core.Direction.UP);
+                }
+                return HippoContent.depthInRange(depth);
+            }
+            case "american_white_pelican": return PoolLife.vanillaSite(level,pos,PoolLife.BAY);
+            case "alligator_snapping_turtle": return PoolLife.vanillaSite(level,pos,PoolLife.RIVER);
+            case "australian_lungfish": return PoolLife.vanillaSite(level,pos,PoolLife.STILL);
             case "whale": return deepWater(level,pos,WhaleRoads.ROAD_DEEP);
             case "orca": return deepWater(level,pos,WhaleRoads.ORCA_DEEP);
             case "narwhal": return deepWater(level,pos,MobSpawns.NARWHAL_DEEP);

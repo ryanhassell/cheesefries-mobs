@@ -24,16 +24,33 @@ abstract class PoolLife extends WaterAnimal {
         return level.hasChunkAt(pos)&&level.getFluidState(pos).is(FluidTags.WATER)
                 &&level.getBlockState(pos).getCollisionShape(level,pos).isEmpty();
     }
+    private static boolean surface(LevelAccessor level,BlockPos pos) {
+        return water(level,pos)&&level.getBlockState(pos.above()).isAir();
+    }
+    private static boolean fits(LevelAccessor level,BlockPos pos,Pool pool) {
+        return switch(pool) {
+            case BAY -> !water(level,pos.below(5));
+            case RIVER -> water(level,pos.below())&&!water(level,pos.below(8));
+            case STILL -> water(level,pos.below())&&still(level,pos);
+        };
+    }
     static boolean habitat(LevelAccessor level,BlockPos pos,Pool pool) {
-        if(!water(level,pos)||!level.getBlockState(pos.above()).isAir())return false;
+        if(!surface(level,pos))return false;
         var planet=MobSpawns.planet(level);
         if(planet==null)return false;
         int x=pos.getX(),z=pos.getZ();
-        return switch(pool) {
-            case BAY -> MobSpawns.freshMarginColumn(planet,x,z)&&!water(level,pos.below(5));
-            case RIVER -> RiverHunt.channel(planet,x,z)&&water(level,pos.below())&&!water(level,pos.below(8));
-            case STILL -> RiverHunt.margin(planet,x,z)&&water(level,pos.below())&&still(level,pos);
+        boolean suitable=switch(pool) {
+            case BAY -> MobSpawns.freshMarginColumn(planet,x,z);
+            case RIVER -> RiverHunt.channel(planet,x,z);
+            case STILL -> RiverHunt.margin(planet,x,z);
         };
+        return suitable&&fits(level,pos,pool);
+    }
+    static boolean vanillaSite(LevelAccessor level,BlockPos pos,Pool pool) {
+        if(!surface(level,pos))return false;
+        // Vanilla fluid flow reads neighboring columns. Never load a chunk to test a lungfish site.
+        if(pool==STILL&&!level.hasChunksAt(pos.getX()-1,pos.getZ()-1,pos.getX()+1,pos.getZ()+1))return false;
+        return fits(level,pos,pool);
     }
     static Vec3 cap(Vec3 v,double max) {
         return v.lengthSqr()>max*max?v.normalize().scale(max):v;

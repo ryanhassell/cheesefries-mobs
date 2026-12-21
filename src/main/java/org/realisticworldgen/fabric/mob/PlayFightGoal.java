@@ -5,6 +5,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 /** TWO YOUNG ANIMALS WRESTLING. Bear cubs spend a startling share of their waking time play-fighting -- reared up on
  *  each other, swatting, mouthing, rolling -- and it is the thing that makes a sow with cubs a scene rather than three
@@ -20,6 +21,7 @@ public final class PlayFightGoal extends Goal {
     private final MobBehaviour.Busy busy;
     private final double speed;
     private final BooleanSupplier willing;
+    private Predicate<PathfinderMob> safe=animal->true;
     private PathfinderMob partner;
     private int timer,length,walking;
     private long last=Long.MIN_VALUE/2;
@@ -32,26 +34,33 @@ public final class PlayFightGoal extends Goal {
         this.mob=mob;this.busy=busy;this.speed=speed;this.willing=willing;
         setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.LOOK));
     }
+    /** Species may veto play for either participant without rerolling their willingness. */
+    public PlayFightGoal whileSafe(Predicate<PathfinderMob> safe) {this.safe=safe;return this;}
+
     @Override public boolean canUse() {
         if(mob.level().isClientSide()||!mob.isBaby()) return false;
         if(mob.tickCount-last<COOL||--look>0) return false;
         look=10;
-        if(!willing.getAsBoolean()||mob.getRandom().nextInt(2)!=0) return false;
+        if(!safe.test(mob)||!willing.getAsBoolean()||mob.getRandom().nextInt(2)!=0) return false;
         partner=null;
         for(var other:mob.level().getEntitiesOfClass(PathfinderMob.class,mob.getBoundingBox().inflate(LOOK),
-                e->e!=mob&&e.isBaby()&&e.getType()==mob.getType()&&e.isAlive())) {partner=other;break;}
+                e->e!=mob&&e.isBaby()&&e.getType()==mob.getType()&&e.isAlive()&&safe.test(e))) {partner=other;break;}
         return partner!=null;
     }
     @Override public boolean canContinueToUse() {
-        return partner!=null&&partner.isAlive()&&timer<length&&walking<120&&mob.distanceToSqr(partner)<LOOK*LOOK*2;
+        return partner!=null&&partner.isAlive()&&timer<length&&walking<120&&mob.distanceToSqr(partner)<LOOK*LOOK*2
+                &&safe.test(mob)&&safe.test(partner);
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {timer=0;walking=0;length=SHORTEST+mob.getRandom().nextInt(LONGEST-SHORTEST);}
     @Override public void stop() {
+        if(partner==null)return;
         last=mob.tickCount+mob.getRandom().nextInt(COOL);partner=null;
         busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();
     }
     @Override public void tick() {
+        // The selector can run another tick between continuation checks, including a shove.
+        if(partner==null||!safe.test(mob)||!safe.test(partner)) {stop();return;}
         MobBehaviour.face(mob,partner);
         if(mob.distanceTo(partner)>CLOSE+mob.getBbWidth()) {
             walking++;

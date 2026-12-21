@@ -21,10 +21,13 @@ public final class BisonRenderState extends LivingEntityRenderState {
     /** 0..1 how far the ring is closed (head low, facing out). */
     public float ring;
     public float lick;
+    public float graze=1;
 
     /** Reads the entity: the synced state and the eased amounts, at {@code partialTick}. */
     public void from(Bison bison,float partialTick) {
         work=bison.work();
+        graze=bison.graze(partialTick);
+        if(work==Bison.Work.IDLE&&graze>0)work=Bison.Work.GRAZE;
         individual=bison.individual();
         male=bison.male();
         int tick=bison.wallowTick();

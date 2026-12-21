@@ -36,6 +36,7 @@ import org.realisticworldgen.fabric.fauna.VanillaWildlife;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.PlayFightGoal;
 import org.realisticworldgen.fabric.mob.RaidNestGoal;
 import org.realisticworldgen.fabric.season.Seasons;
 
@@ -48,6 +49,45 @@ import static net.minecraft.world.InteractionHand.OFF_HAND;
 public class BearCompanionGameTests {
     private static final List<EntityType<BrownBear>> SPECIES=List.of(BrownBearContent.BROWN_BEAR,BrownBearContent.BLACK_BEAR);
     private static final BlockPos CENTER=new BlockPos(3,3,3);
+
+    @GameTest
+    public void aBawlOrTamingStopsEvenTheNextPlayShove(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        for(var type:SPECIES)for(int change=0;change<5;change++) {
+            var cub=type.create(level,EntitySpawnReason.COMMAND);
+            var sibling=type.create(level,EntitySpawnReason.COMMAND);
+            cub.setBaby(true);sibling.setBaby(true);
+            cub.snapTo(at);sibling.snapTo(at.add(1,0,0));
+            cub.getRandom().setSeed(173);
+            level.addFreshEntity(sibling);
+            try {
+                var game=cub.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                        .filter(PlayFightGoal.class::isInstance).map(PlayFightGoal.class::cast).findFirst().orElseThrow();
+                boolean start=false;
+                for(int i=0;i<150&&!start;i++)start=game.canUse();
+                helper.assertTrue(start,"healthy playmates");
+                game.start();
+                for(int i=0;i<22;i++)game.tick();
+                helper.assertTrue(cub.doing()==MobBehaviour.Doing.PLAY,"wrestling");
+                if(change==1)sibling.hurtTime=9;
+                if(change==2)cub.hurtTime=9;
+                if(change==3)sibling.tame(owner);
+                if(change==4)sibling.setBaby(false);
+                helper.assertTrue(game.canContinueToUse()==(change==0),"recheck both cubs");
+                game.tick();
+                helper.assertTrue((sibling.getDeltaMovement().horizontalDistance()>.01)==(change==0),"shove tick");
+                if(change!=0) {
+                    helper.assertTrue(cub.doing()==MobBehaviour.Doing.IDLE,"release the play pose");
+                    cub.hurtTime=sibling.hurtTime=0;
+                    for(int i=0;i<150;i++)helper.assertFalse(game.canUse(),"cooldown");
+                }
+                game.stop();
+            } finally {sibling.discard();cub.discard();}
+        }
+        helper.succeed();
+    }
 
     private static Vec3 floor(GameTestHelper helper) {
         for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++)

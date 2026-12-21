@@ -343,7 +343,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         // Up on the hind legs to place a scent: a player, a wolf, another bear -- or nothing, now and then.
         goalSelector.addGoal(8,new SniffAirGoal(this,this,BrownBear::worthScenting,SURPRISE+2,24,70,500,120,
                 ()->grown()&&!foraging&&!resting(),this::placed));
-        goalSelector.addGoal(8,new PlayFightGoal(this,this,1.1,this::playful));
+        goalSelector.addGoal(8,new PlayFightGoal(this,this,1.1,this::playful)
+                .whileSafe(other->other instanceof BrownBear cub&&cub.readyToPlay()));
         goalSelector.addGoal(10,new RestGoal(this,this,kept(()->bed,p->bed=p),.8,this::drowsy,this::disturbed,
                 this::spell,900));
         goalSelector.addGoal(11,new RoamGoal(this,.8,12,28,()->roamRange(ownDen&&den!=null),()->home,500,this::free));
@@ -825,6 +826,15 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return motherSeen;
     }
     private boolean wildCub() {return isBaby()&&!isTame()&&isAlive()&&!isRemoved();}
+
+    /** Both cubs must still be free to wrestle. A bawl ends the bout even on the shove tick. */
+    private boolean readyToPlay() {
+        if(!wildCub()||hurtTime>0||retreating()||getTarget()!=null||asleep()||isLeashed()||isPassenger()
+                ||isVehicle()||isOnFire()||isInWater()||isInLava()||isInPowderSnow||isTreeClimbing()
+                ||hasCombMeal()||onShoulder()||needsLanding)return false;
+        var activity=doing();
+        return activity==MobBehaviour.Doing.IDLE||activity==MobBehaviour.Doing.PLAY;
+    }
 
     /** Recheck cached cubs immediately when a player tames one or it grows up between searches. */
     private List<BrownBear> cubs() {

@@ -26,7 +26,7 @@ import org.realisticworldgen.fabric.mob.*;
 import java.util.List;
 
 public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,MobBehaviour.Keeps {
-    public enum Work {IDLE,WALK,TROT,RUN,CROUCH,STALK,POUNCE,FEED,REST,ROAR,GROWL_TELL,CUB_PLAY,SLEEP,SWIPE,LOOK_LEFT}
+    public enum Work {IDLE,WALK,TROT,RUN,CROUCH,STALK,POUNCE,FEED,REST,ROAR,GROWL_TELL,CUB_PLAY,SLEEP,SWIPE,LOOK_LEFT,DRINK}
     private static final EntityDataAccessor<Boolean> MALE=SynchedEntityData.defineId(Lion.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Lion.class,EntityDataSerializers.BYTE);
     private static final EntityDimensions CUB=EntityDimensions.scalable(.36F,.44F).withEyeHeight(.38F);
@@ -37,6 +37,7 @@ public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarm
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private long lastMeal=-1,lastRoar=-1;
     private int alarm,roaring,warn,poseTicks;
+    private int sipTick=-1;
     private float resting;
     private BlockPos bed;
     private Lion mother;
@@ -79,7 +80,12 @@ public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarm
     @Override public EntityDimensions getDefaultDimensions(Pose pose) {
         return isBaby()?CUB:male()?MANED:super.getDefaultDimensions(pose);
     }
-    @Override public void setDoing(MobBehaviour.Doing next) {doing=next;}
+    @Override public void setDoing(MobBehaviour.Doing next) {
+        doing=next;
+        // Drink is the lion's only BROWSE producer. It signals each sip, but leaves the
+        // previous activity set if the animal has to walk back to the bank.
+        if(next==MobBehaviour.Doing.BROWSE)sipTick=tickCount;
+    }
     @Override public MobBehaviour.Doing doing() {return doing;}
     @Override public void setDoingPhase(float phase) {resting=phase;}
     @Override public void setAlarm(boolean active) {if(active)alarm=60;}
@@ -144,6 +150,16 @@ public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarm
         poseTicks=previous==current?poseTicks+1:0;
         previous=current;
     }
+    private boolean drinking() {
+        if(doing!=MobBehaviour.Doing.BROWSE||sipTick!=tickCount||!onGround()||isInWater()||isInLava()
+                ||isPassenger()||!isAlive()||isOnFire()||alarmed()||hurtTime>0)return false;
+        // NeedGoals.Drink points the gaze at the exact water cell before each sip.
+        var target=getLookControl().getWantedPosition();
+        if(target==null)return false;
+        var water=BlockPos.containing(target);
+        return Math.abs(water.getY()+1-getY())<.5&&water.closerToCenterThan(position(),2.75)
+                &&level().hasChunkAt(water)&&MobBehaviour.waterTop(level(),water);
+    }
     private Work action() {
         if(defence.pose()!=null) return defence.pose();
         if(warn>0&&!isBaby()) return Work.GROWL_TELL;
@@ -155,6 +171,7 @@ public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarm
         if(speed>.21) return Work.RUN;
         if(speed>.11) return Work.TROT;
         if(speed>.02) return Work.WALK;
+        if(drinking()) return Work.DRINK;
         return getYHeadRot()-yBodyRot>32?Work.LOOK_LEFT:Work.IDLE;
     }
 

@@ -41,6 +41,8 @@ public final class BrownBearRenderState extends LivingEntityRenderState {
     public float denWalk,groggy,denCharge;
     /** A cub wrestling another. */
     public float play;
+    /** The cub's head-up call, timed to the existing hurt event. */
+    public float bawl;
     /** Feeding on a salmon (the one it carries): the model draws the fish only then, pinned under a paw or held at the mouth. */
     public boolean salmon;
     /** The honey is independent of the current activity and coat, including closed eyes. */

@@ -245,6 +245,46 @@ public class SharedStockGameTests {
         helper.succeed();
     }
 
+    @GameTest
+    public void riverAnimalsStartInTheirSurfaceWater(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var river=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.RIVER);
+        var top=helper.absolutePos(new BlockPos(2,2,2));
+        var depth=new int[]{3};
+        var view=(ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
+                    case "getBiome" -> river;
+                    case "hasChunkAt","hasChunksAt" -> true;
+                    case "getBlockState","getFluidState" -> {
+                        int down=top.getY()-((BlockPos)args[0]).getY();
+                        var state=(down<0?Blocks.AIR:down<depth[0]?Blocks.WATER:Blocks.GRAVEL).defaultBlockState();
+                        yield method.getName().equals("getBlockState")?state:state.getFluidState();
+                    }
+                    default -> method.invoke(level,args);
+                });
+        java.util.function.BiPredicate<net.minecraft.world.entity.EntityType<?>,BlockPos> allowed=(type,pos)->
+                VanillaWildlife.rules(type,view,EntitySpawnReason.NATURAL,pos,level.getRandom(),()->false);
+        for(var type:List.of(PelicanContent.TYPE,SnapperContent.TYPE,LungfishContent.TYPE)) {
+            check(allowed.test(type,top),"three-deep surface "+type);
+            check(!allowed.test(type,top.below()),"submerged "+type);
+        }
+        depth[0]=1;
+        check(allowed.test(PelicanContent.TYPE,top),"shallow bay");
+        check(!allowed.test(SnapperContent.TYPE,top)&&!allowed.test(LungfishContent.TYPE,top),"too shallow");
+        depth[0]=6;
+        check(!allowed.test(PelicanContent.TYPE,top)&&allowed.test(SnapperContent.TYPE,top),"channel depth");
+        depth[0]=9;
+        check(!allowed.test(SnapperContent.TYPE,top),"too deep for snapper");
+
+        // The hippo shares this river but starts on the bed of a shallow pool.
+        for(int d=1;d<=4;d++) {
+            depth[0]=d;
+            check(allowed.test(HippoContent.HIPPO,top.below(d-1))==(d==2||d==3),"hippo bed depth "+d);
+            if(d>1)check(!allowed.test(HippoContent.HIPPO,top.below(d-2)),"hippo above bed "+d);
+        }
+        helper.succeed();
+    }
+
     private static void check(boolean passed,String detail) {
         if(!passed)throw new AssertionError(detail);
     }

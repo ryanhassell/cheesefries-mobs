@@ -99,6 +99,8 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     private int nextScan;
     private int satiated,cooldown,curiousCooldown,calm,awake,wakeDelay,wanderLeft,watchedTick;
     private OctopusDens.Site den;
+    private final OctopusMidden midden=new OctopusMidden();
+    private int brushStart=-1,brushStop=-1,brushSide;
     private BlockPos spot;
     private double headingX=1,headingZ;
     private Vec3 fearAt;
@@ -235,6 +237,37 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
         serverStep();
+        if(level() instanceof ServerLevel server&&(midden.active()||den!=null&&midden.due(tickCount,getId()))) {
+            boolean quiet=den!=null&&mode()==Mode.DEN&&modeAge>=24&&!night()&&isAlive()&&isInWater()
+                    &&!isNoAi()&&!isPassenger()&&!isVehicle()&&!hunting&&hurtTime==0&&getTarget()==null
+                    &&getScale()==1&&OctopusMidden.settled(den,position(),getDeltaMovement());
+            byte cue=midden.step(tickCount,getId(),quiet?OctopusMidden.reachable(server,den):0);
+            if(cue!=0)server.broadcastEntityEvent(this,cue);
+        }
+    }
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event==OctopusMidden.LEFT||event==OctopusMidden.RIGHT) {
+            brushStart=tickCount;
+            brushSide=event==OctopusMidden.LEFT?1:-1;
+            brushStop=-1;
+        } else if(event==OctopusMidden.STOP)brushStop=tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    /** Signed extension of a front arm. Freeze and ease out if the shells vanish. */
+    public float brush(float partial) {
+        if(brushStart<0||tickCount-brushStart>=OctopusMidden.DURATION||mode()!=Mode.DEN||!isInWater())return 0;
+        return brushSide*brush(tickCount-brushStart+partial,brushStop<0?0:tickCount-brushStop+partial);
+    }
+
+    public static float brush(float age,float release) {
+        float t=Math.clamp(Math.min((age-release)/16,(OctopusMidden.DURATION-age)/18),0,1);
+        return t*t*(3-2*t)*Math.clamp(1-release/5,0,1);
+    }
+
+    public float sweep(float partial) {
+        return Math.clamp(((brushStop<0?tickCount+partial:brushStop)-brushStart-14)/16,0,1);
     }
 
     /** What an octopus does each server tick after vanilla's own step. Package-private so a test drives it on the plain test level,

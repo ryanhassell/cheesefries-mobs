@@ -20,4 +20,6 @@ public class OctopusRenderState extends LivingEntityRenderState {
     public float jetting,jetPhase;
     /** The curious reach of the front-right arm: out and back, 0 at both ends and 1 half way; 0 = none. */
     public float reach;
+    /** A den-bound shell inspection, signed by the reaching side. */
+    public float brush,sweep;
 }

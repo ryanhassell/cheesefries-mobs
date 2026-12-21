@@ -582,6 +582,20 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         earR.zRot+=weight*(.42F-.22F*Mth.sin(wave-1.4F));
     }
 
+    /** BD-10. Lift the muzzle quickly, let the ears fold a beat later and keep the legs free to flee. */
+    private void bawl(BrownBearRenderState s) {
+        float t=s.bawl;
+        if(!cub||t<=0||t>=1)return;
+        float awake=1-Math.max(s.sleep,s.rest);
+        float lift=awake*ramp(t,0,.33F)*(1-ramp(t,.47F,1));
+        float fold=awake*ramp(t,.07F,.38F)*(1-ramp(t,.55F,1));
+        head.xRot=Mth.lerp(lift,head.xRot,-.54F-body.xRot);
+        head.y-=.36F*lift;
+        head.yRot*=1-.72F*lift;
+        earL.zRot-=.54F*fold;
+        earR.zRot+=.54F*fold;
+    }
+
     // ------------------------------------------------------------------------------------------------ the frame to the parts
     @Override public void setupAnim(BrownBearRenderState s) {
         super.setupAnim(s);
@@ -684,6 +698,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         // The salmon is drawn only while it is a salmon being eaten.
         salmon.visible=s.salmon&&wk[K_EAT]>.3F;
         if(salmon.visible) {salmon.yRot=.7F+.15F*Mth.sin(out[HEADY]*3);salmon.zRot=.1F;}
+        else if(cub)bawl(s);
         else shrugOffSting(s);
     }
 
