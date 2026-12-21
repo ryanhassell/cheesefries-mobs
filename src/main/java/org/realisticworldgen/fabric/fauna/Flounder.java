@@ -3,16 +3,19 @@ package org.realisticworldgen.fabric.fauna;
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySelector;
@@ -24,10 +27,11 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.realisticworldgen.fabric.RockContent;
+import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.Shoal;
@@ -38,6 +42,7 @@ import org.realisticworldgen.fabric.mob.SnapPreyGoal;
  *  and settles again.
  *
  *  <ul>
+ *  <li><b>DESCEND.</b> Over a deep shelf, a clear column above soft sediment lets it bank down to the bed.</li>
  *  <li><b>SETTLE.</b> On a soft bed ({@link #softBed}) it lies flat: {@link #settle()} runs 0 to {@link #SETTLE_TICKS} (30)
  *      ticks, six BLOCK particles of the bed are puffed on the way ({@link #PUFFS}) and the bed's own place sound is played once
  *      ({@link #settleSound}, the {@code flounder.settle} hook until SF-22). Settled it is {@link #bottomBound()}, so no
@@ -61,8 +66,8 @@ import org.realisticworldgen.fabric.mob.SnapPreyGoal;
  *  {@link #settled()} 0..1, {@link #buried()} 0..{@link #BURIED}, {@link #ripple()} the fin wave phase. All of them are
  *  eased on the client from two synchronised values (the settle counter and the mode). */
 public final class Flounder extends AbstractFish implements Mind.Holder, SmallFauna, FoodWeb.BottomBound {
-    /** What it is doing: lying (or on its way down to lie), moving to a new spot, or getting away. */
-    public enum Mode {REST,GLIDE,FLEE}
+    /** What it is doing: lying, relocating, fleeing, or descending to the local settling range. */
+    public enum Mode {REST,GLIDE,FLEE,DESCEND}
     static final EntityDataAccessor<Integer> SETTLE=SynchedEntityData.defineId(Flounder.class,EntityDataSerializers.INT);
     static final EntityDataAccessor<Byte> MODE=SynchedEntityData.defineId(Flounder.class,EntityDataSerializers.BYTE);
     /** Whether the ambush goal is lunging: the one bit the client needs to play the strike (SF-29; the goal runs on the server only). */
@@ -94,6 +99,9 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
     /** The mouth of the flounder (FoodWeb) is .45 and a herring is .4 wide. */
 
     private boolean stocked;
+    private final FlounderDescent descent=new FlounderDescent();
+    private float dive,diveO;
+    public float dive(float partial) {return Mth.lerp(partial,diveO,dive);}
     private int restLeft,glideLeft,extensions,turns;
     private double headingX=1,headingZ;
     /** True while the ambush goal is lunging: nothing else moves it. */
@@ -140,10 +148,14 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
 
     // ---------------------------------------------------------------- pure rules (the tests read these)
 
+    // Reading a bed must not initialize Worldgen's block registrations.
+    private static final TagKey<Block> GRAVELS=TagKey.create(Registries.BLOCK,
+            Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"gravels"));
+
     /** The beds it lies on: sand, mud, clay, gravel (the mod's gravels too). */
     public static boolean softBed(BlockState bed) {
         return bed.is(Blocks.SAND)||bed.is(Blocks.RED_SAND)||bed.is(Blocks.MUD)||bed.is(Blocks.CLAY)||bed.is(Blocks.GRAVEL)
-                ||bed.is(BlockTags.SAND)||bed.is(RockContent.GRAVELS_TAG);
+                ||bed.is(BlockTags.SAND)||bed.is(GRAVELS);
     }
     /** What it ambushes: a herring that is not part of a bait ball (a herring in a free shoal, or alone, is fair), or a shrimp
      *  swarm. Nothing else, whatever the food web lists for it. */
@@ -238,14 +250,22 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
     /** What a flounder does each server tick after vanilla's own step: read the threat, then lie or glide. Package-private so a
      *  test drives it on the plain test level, which is no {@code ServerLevel} and so cannot run {@code Mob.serverAiStep}. */
     void serverStep() {
-        if(!isInWater()) return;
+        if(!isInWater()) {stopDescent();return;}
         mind().tick(this);
-        if(lunging) return;
+        if(lunging) {stopDescent();return;}
         if(mode()!=Mode.FLEE&&(tickCount+getId())%LOOK_EVERY==0) {
             var threat=threatAt();
             if(threat!=null) flee(threat);
         }
-        if(mode()==Mode.REST) rest(); else glide();
+        switch(mode()) {
+            case REST,DESCEND -> rest();
+            case GLIDE,FLEE -> glide();
+        }
+    }
+
+    private void stopDescent() {
+        descent.cancel();
+        if(entityData.get(MODE)==Mode.DESCEND.ordinal())setMode(Mode.REST);
     }
 
     /** Where what sends it off is: a player inside the radius, the thing the mind has noticed inside the radius, or what hurt it. */
@@ -276,9 +296,25 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
     /** Lying, or on its way down to lie: only on a soft bed. */
     private void rest() {
         var bed=bedPos();
-        boolean soft=bed!=null&&softBed(level().getBlockState(bed));
         var v=getDeltaMovement();
-        if(!soft) {
+        if(bed==null) {
+            var down=descent.step(level(),position(),v,tickCount+getId(),
+                    isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&getScale()==1&&hurtTime==0
+                    &&!horizontalCollision&&!verticalCollision&&getTarget()==null);
+            if(down!=null) {
+                setSettle(settleStep(settle(),false));
+                if(entityData.get(MODE)!=Mode.DESCEND.ordinal()) {
+                    // Waiting for the first scan may have shortened the rest
+                    // to the hard-bed timeout. Give a landing its usual rest.
+                    restLeft=REST_MIN+random.nextInt(REST_MAX-REST_MIN+1);
+                    setMode(Mode.DESCEND);
+                }
+                setDeltaMovement(down);
+                return;
+            }
+        }
+        stopDescent();
+        if(bed==null||!softBed(level().getBlockState(bed))) {
             // nothing here to lie on: float level over whatever it is, and move on soon
             setSettle(settleStep(settle(),false));
             if(restLeft>NO_BED_REST) restLeft=NO_BED_REST;
@@ -320,6 +356,7 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
         beginGlide(Mode.FLEE,GLIDE_MIN+random.nextInt(GLIDE_MAX-GLIDE_MIN+1),FLEE_SPEED);
     }
     private void beginGlide(Mode mode,int blocks,double speed) {
+        descent.cancel();
         setMode(mode);
         glideLeft=glideTicks(blocks,speed);
         extensions=0;turns=0;
@@ -355,7 +392,7 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
     private boolean blockedAhead() {
         if(horizontalCollision) return true;
         var ahead=BlockPos.containing(getX()+headingX,getY()+.1,getZ()+headingZ);
-        return !level().getFluidState(ahead).is(FluidTags.WATER);
+        return !level().hasChunkAt(ahead)||!level().getFluidState(ahead).is(FluidTags.WATER);
     }
     /** Turns a quarter to a half turn away; a glide that cannot find a way out ends. */
     private void turn() {
@@ -378,7 +415,10 @@ public final class Flounder extends AbstractFish implements Mind.Holder, SmallFa
         settledO=settled;swimO=swim;fleeO=flee;rippleO=ripple;
         settled=Math.clamp(settle()/(float)SETTLE_TICKS,0,1);
         var mode=mode();
-        swim=Math.clamp(swim+Math.clamp((mode==Mode.REST?0F:1F)-swim,-.1F,.1F),0,1);
+        diveO=dive;
+        dive=mode==Mode.DESCEND?Math.min(1,dive+.08F):Math.max(0,dive-.12F);
+        float drive=mode==Mode.REST?0F:mode==Mode.DESCEND?.55F:1F;
+        swim=Math.clamp(swim+Math.clamp(drive-swim,-.1F,.1F),0,1);
         flee=Math.clamp(flee+Math.clamp((mode==Mode.FLEE?1F:0F)-flee,-.3F,.3F),0,1);
         ripple+=.12F+.9F*swim;
         boolean striking=entityData.get(STRIKING);

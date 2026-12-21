@@ -71,6 +71,7 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
     private static final EntityDataAccessor<Byte> SINK=SynchedEntityData.defineId(Meerkat.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> SCAN=SynchedEntityData.defineId(Meerkat.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> GUARDED=SynchedEntityData.defineId(Meerkat.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Long> PECK_START=SynchedEntityData.defineId(Meerkat.class,EntityDataSerializers.LONG);
 
     public static final double MAX_HEALTH=4,MOVEMENT_SPEED=.3;
     /** A sentinel is "guarding" every kin within this many blocks (a render flag: the foragers look up half as often). */
@@ -149,14 +150,15 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
         data.define(SINK,(byte)0);
         data.define(SCAN,(byte)0);
         data.define(GUARDED,false);
+        data.define(PECK_START,-1L);
     }
 
     // ---------------------------------------------------------------- the render contract
 
     public State state() {return State.values()[Math.clamp(entityData.get(STATE),0,State.values().length-1)];}
     /** 0 up to 1 fully under (PEEK holds {@code .6}). */
-    @Override public float burrowed() {return sinkAmount;}
-    public float sink() {return sinkAmount;}
+    @Override public float burrowed() {return sink();}
+    public float sink() {return level().isClientSide()?entityData.get(SINK)/100F:sinkAmount;}
     /** -1 to 1: where the sentinel's head is turned (steps of a slow sweep). */
     public float scan() {return entityData.get(SCAN)/100F;}
     /** A sentinel is up within {@value #GUARD_RADIUS} blocks. */
@@ -190,7 +192,14 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
     public long satedUntil() {return satedUntil;}
     public void sated(long until) {satedUntil=until;}
     /** Sits up on its haunches with its prey in its forepaws (a render hint the forage goal sets). */
-    public void sit(boolean up) {}
+    public void sit(boolean up) {
+        if(up!=(entityData.get(PECK_START)>=0))entityData.set(PECK_START,up?level().getGameTime():-1L);
+    }
+    /** Time since first contact with a willing prey. A dig find and the final chew have no peck clock. */
+    public float peckTicks(float partial) {
+        long start=entityData.get(PECK_START);
+        return start<0?-1F:Math.max(0F,level().getGameTime()-start+partial);
+    }
 
     /** Who may stand watch (5.1 item 1): a grown meerkat, up and about by day, not under, fed (hunger under .35), with a warren. */
     public boolean mayStandWatch() {
@@ -309,10 +318,8 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
         if(alarmTicks>0) alarmTicks--;
         if(alarmTicks==0) alarmPose=false;
         warren(server,now);
-        sync(State.values()[stateNow().ordinal()]);
+        syncPose();
         if(sinkAmount>0F&&!getNavigation().isDone()) getNavigation().stop();
-        byte sinkByte=(byte)Math.clamp(Math.round(sinkAmount*100F),0,100);
-        if(entityData.get(SINK)!=sinkByte) entityData.set(SINK,sinkByte);
         boolean watching=sentinel!=null&&sentinel.watch().holds()&&state()==State.SENTRY;
         if(watching) {
             // MF-V2: the watchman's song, a soft peep every 40 to 80 ticks on post.
@@ -351,8 +358,10 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
     @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {return FaunaVoice.of("meerkat","hurt");}
     @Override protected net.minecraft.sounds.SoundEvent getDeathSound() {return FaunaVoice.of("meerkat","hurt");}
 
-    private void sync(State state) {
-        byte b=(byte)state.ordinal();
+    void syncPose() {
+        byte sinkByte=(byte)Math.clamp(Math.round(sinkAmount*100F),0,100);
+        if(entityData.get(SINK)!=sinkByte) entityData.set(SINK,sinkByte);
+        byte b=(byte)stateNow().ordinal();
         if(entityData.get(STATE)!=b) entityData.set(STATE,b);
     }
     /** The state this tick, by the priority of the render contract: the bark, a peek, the post, the sun row, a meal, a dig, then the doing. */
@@ -362,22 +371,17 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
         if(sinkAmount>=.5F) return State.IDLE;
         if(sentinel!=null&&sentinel.watch().holds()&&getNavigation().isDone()) return State.SENTRY;
         if(basking) return State.BASK;
-        if(forage!=null) switch(forage.phase()) {
-            case EAT,FIND -> {return State.EAT;}
-            case DIG -> {if(forage.digPose()>0F) return State.FORAGE;}
-            default -> {}
-        }
         return switch(doing) {
             case GROOM -> State.GROOM;
             case PLAY -> State.PLAY;
             case SLEEP -> State.SPRAWL;
-            case GRAZE -> State.FORAGE;
+            case GRAZE -> forage==null?State.IDLE:forage.pose();
             default -> State.IDLE;
         };
     }
 
     /** Hidden: over half sunk it is not pushed, fully under only a creative player hurts it (the crab's rules, {@code SettGoal}'s pure helpers). */
-    @Override public boolean isPushable() {return SettGoal.pushable(sinkAmount)&&super.isPushable();}
+    @Override public boolean isPushable() {return SettGoal.pushable(sink())&&super.isPushable();}
     @Override public boolean isInvulnerableTo(ServerLevel level,DamageSource source) {
         return SettGoal.invulnerable(sinkAmount,source.isCreativePlayer())||super.isInvulnerableTo(level,source);
     }

@@ -4,6 +4,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
@@ -41,6 +42,7 @@ public final class RideShoulderGoal extends Goal {
     private final BooleanSupplier willing;
     private int wait,restless;
     private LivingEntity shoulder;
+    private Vec3 approach;
     /** Set on launch or failed boarding, until the next selector pass stops the goal. */
     private boolean letGo;
 
@@ -64,7 +66,7 @@ public final class RideShoulderGoal extends Goal {
     @Override public void stop() {
         if(mob instanceof Rider rider&&rider.onShoulder()) rider.leaveShoulder(false);
         if(shoulder!=null&&mob.getVehicle()==shoulder) mob.stopRiding();
-        shoulder=null;
+        shoulder=null;approach=null;
         busy.setDoing(MobBehaviour.Doing.IDLE);
         mob.getNavigation().stop();
         wait=COOLDOWN;
@@ -72,18 +74,27 @@ public final class RideShoulderGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void tick() {
-        // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so after letting go the next tick must
-        // not climb straight back on (force-boarding would defeat the glide that follows).
-        if(!canContinueToUse()) return;
+        // Navigation runs after the selector, even on ticks that skip continuation checks.
+        if(letGo||shoulder==null) return;
+        if(!canContinueToUse()) {stop();return;}
         var on=shoulder;
         if(!mob.isPassenger()&&!(mob instanceof Rider rider&&rider.onShoulder())) {
             // THE CLIMB ON. It runs up the player the same way it runs up a tree, which is why the state is CLIMB and
             // not IDLE: the last stride before it is on the shoulder is an animal going up something vertical.
             busy.setDoing(mob.distanceToSqr(on)<9?MobBehaviour.Doing.CLIMB:MobBehaviour.Doing.IDLE);
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(on,speed);
+            var navigation=mob.getNavigation();
             mob.getLookControl().setLookAt(on,30,30);
-            if(mob.distanceToSqr(on)<CLIMB_ON*CLIMB_ON)
+            if(mob.distanceToSqr(on)<CLIMB_ON*CLIMB_ON) {
+                navigation.stop();
                 letGo=!(mob instanceof Rider pet?pet.perch((Player)on):mob.startRiding(on,true,true));
+                return;
+            }
+            // The path ends at a snapshot of the player's position. Keep it while that spot is in boarding range.
+            if(navigation.isDone()||approach==null||on.position().distanceToSqr(approach)>=CLIMB_ON*CLIMB_ON) {
+                navigation.stop();
+                approach=on.position();
+                navigation.moveTo(on,speed);
+            }
             return;
         }
         // ON THE SHOULDER. It rides; it does not steer, it does not path, and its own navigation is off.

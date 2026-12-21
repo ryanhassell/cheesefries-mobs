@@ -25,6 +25,8 @@ public final class MeerkatRenderState extends LivingEntityRenderState {
     public float sink;
     /** -1 to 1: the sentinel's head turned left to right, in steps. */
     public float scan;
+    /** Elapsed ticks holding live prey in the forepaws, or -1 for an ordinary chew. */
+    public float peckTicks=-1;
     /** A sentinel is up within 12 blocks (the foragers look up half as often). */
     public boolean guarded;
     public boolean isBaby;

@@ -2,6 +2,8 @@ package org.realisticworldgen.fabric.fauna;
 
 import java.util.EnumSet;
 import java.util.UUID;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -41,11 +43,13 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
     private static final Action[] ACTIONS=Action.values();
     private static final EntityDataAccessor<Boolean> SILVER=SynchedEntityData.defineId(Gorilla.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> ACTION=SynchedEntityData.defineId(Gorilla.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> SHOOT_START=SynchedEntityData.defineId(Gorilla.class,EntityDataSerializers.LONG);
     private boolean stocked;
     private UUID parent,leader,offender,guest;
     private int graceUntil;
     private int offendedUntil,quietUntil;
     public float rise,riseO,fold,foldO,feeding,feedingO,hit,hitO;
+    public float reach,reachO,cup,cupO;
     public int drumming;
 
     public Gorilla(EntityType<? extends Gorilla> type,Level level) {super(type,level);}
@@ -58,6 +62,7 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
         super.defineSynchedData(data);
         data.define(SILVER,false);
         data.define(ACTION,(byte)0);
+        data.define(SHOOT_START,-1L);
     }
     public boolean silverback() {return entityData.get(SILVER)&&!isBaby();}
     public void setSilverback(boolean value) {
@@ -172,8 +177,18 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
         drumming=state==Action.BEAT?drumming+1:0;
         rise=Mth.approach(rise,state==Action.BEAT?1:0,.16F);
         fold=Mth.approach(fold,state==Action.REST?1:0,.0625F);
-        feeding=Mth.approach(feeding,state==Action.FEED?1:0,.1F);
+        updateFeeding();
         hit=Mth.approach(hit,state==Action.STRIKE?1:0,.25F);
+    }
+
+    void updateFeeding() {
+        long start=entityData.get(SHOOT_START);
+        boolean eating=action()==Action.FEED;
+        feeding=Mth.approach(feeding,eating&&start<0?1:0,.1F);
+        float t=eating&&start>=0?level().getGameTime()-start:0;
+        reachO=reach;cupO=cup;
+        reach=Mth.approach(reach,GorillaShoot.reach(t),.25F);
+        cup=Mth.approach(cup,GorillaShoot.cup(t),.25F);
     }
 
     boolean invited(Player p) {
@@ -241,22 +256,35 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
         }
         @Override public void stop() {getNavigation().stop();male=null;}
     }
-    private final class Forage extends Goal {
+    final class Forage extends Goal {
         private int end;
         private boolean rest;
+        private GorillaShoot shoot;
+        private Vec3 planted;
         Forage() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean restTime() {
+            long time=Math.floorMod(level().getDefaultClockTime(),24000L);
+            return time>=5300&&time<=7800||SmallFaunaStock.Rules.night(time);
+        }
         @Override public boolean canUse() {
-            if(tickCount<quietUntil||!onGround()||isInWater()||isPassenger()||!(level() instanceof ServerLevel server))return false;
+            if(tickCount<quietUntil||!onGround()||isInWater()||isPassenger()||level().isClientSide())return false;
             quietUntil=tickCount+40;
-            long time=Math.floorMod(server.getDefaultClockTime(),24000L);
-            rest=time>=5300&&time<=7800||SmallFaunaStock.Rules.night(time);
+            shoot=null;
+            rest=restTime();
             if(rest)return true;
             var at=blockPosition();
             for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL) {
                 var pos=at.relative(dir);
-                if(!server.hasChunkAt(pos))continue;
-                var state=server.getBlockState(pos);
-                if(state.is(Blocks.BAMBOO)||state.is(BlockTags.LEAVES)||server.getBlockState(pos.above()).is(BlockTags.LEAVES)) {
+                if(!level().hasChunkAt(pos))continue;
+                var state=level().getBlockState(pos);
+                if(state.is(Blocks.BAMBOO_SAPLING)) {
+                    var stem=GorillaShoot.at(Gorilla.this,pos);
+                    if(stem!=null&&stem.ready(Gorilla.this)) {
+                        shoot=stem;
+                        return true;
+                    }
+                }
+                if(state.is(Blocks.BAMBOO)||state.is(BlockTags.LEAVES)||level().getBlockState(pos.above()).is(BlockTags.LEAVES)) {
                     getLookControl().setLookAt(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,40,30);
                     return true;
                 }
@@ -265,13 +293,50 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
         }
         @Override public void start() {
             getNavigation().stop();
+            if(shoot!=null) {
+                end=tickCount+18; // face it first, even if the stem is behind the animal
+                return;
+            }
             act(rest?Action.REST:Action.FEED);
             end=tickCount+(rest?320:90);
         }
-        @Override public boolean canContinueToUse() {return tickCount<end&&onGround()&&!isInWater()&&!isPassenger();}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {
+            if(tickCount>=end||!onGround()||isInWater()||isPassenger())return false;
+            if(shoot==null)return true;
+            return action()==(planted==null?Action.WALK:Action.FEED)&&!restTime()&&shoot.ready(Gorilla.this)
+                    &&(planted==null||position().distanceToSqr(planted)<.01)
+                    &&level().hasChunkAt(shoot.block())&&level().getBlockState(shoot.block()).is(Blocks.BAMBOO_SAPLING);
+        }
+        @Override public void tick() {
+            if(shoot==null)return;
+            if(!canContinueToUse()) {stop();return;}
+            float yaw=shoot.heading(position());
+            float facing=Mth.approachDegrees(getYRot(),yaw,18);
+            setYRot(facing);
+            setYBodyRot(facing);
+            setYHeadRot(facing);
+            long now=level().getGameTime();
+            if(planted==null) {
+                if(Math.abs(Mth.wrapDegrees(yaw-facing))>1||getDeltaMovement().horizontalDistance()>.02)return;
+                planted=position();
+                act(Action.FEED);
+                entityData.set(SHOOT_START,now);
+                end=tickCount+GorillaShoot.DURATION;
+            }
+            if(now-entityData.get(SHOOT_START)==GorillaShoot.CONTACT&&level() instanceof ServerLevel server) {
+                var tip=shoot.tip();
+                var fleck=new BlockParticleOption(ParticleTypes.BLOCK,server.getBlockState(shoot.block()));
+                server.sendParticles(fleck,tip.x,tip.y,tip.z,2,.04,.04,.04,.01);
+            }
+        }
         @Override public void stop() {
+            if(end==0)return;
+            end=0;
+            shoot=null;planted=null;
+            entityData.set(SHOOT_START,-1L);
             quietUntil=tickCount+120+random.nextInt(90);
-            act(Action.WALK);
+            if(action()==Action.FEED||action()==Action.REST)act(Action.WALK);
         }
     }
 

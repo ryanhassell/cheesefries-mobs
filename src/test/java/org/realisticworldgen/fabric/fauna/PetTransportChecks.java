@@ -92,8 +92,15 @@ final class PetTransportChecks {
         var brush=new ItemStack(Items.BRUSH);
         var pollen=player.blockPosition();
         glider.carryPollen(pollen);
+        for(int i=0;i<59;i++) glider.aiStep();
+        helper.assertTrue(!glider.asleepNow(),"glider waits for a quiet shoulder");
+        glider.aiStep();
+        helper.assertTrue(glider.asleepNow()==!glider.awake()&&glider.onShoulder()&&glider.noPhysics,
+                "the shoulder nap follows the same hours as the den");
         player.setItemInHand(InteractionHand.OFF_HAND,brush);
-        for(int i=0;i<16;i++) glider.aiStep();
+        glider.aiStep();
+        helper.assertTrue(!glider.asleepNow()&&glider.onShoulder(),"brush wakes the rider before grooming");
+        for(int i=1;i<16;i++) glider.aiStep();
         helper.assertTrue(glider.onShoulder()&&glider.doing()==MobBehaviour.Doing.GROOM&&glider.phase()>0,
                 "a still owner holding a brush cues a face wash");
         helper.assertTrue(player.getOffhandItem().is(Items.BRUSH)&&player.getOffhandItem().getCount()==1

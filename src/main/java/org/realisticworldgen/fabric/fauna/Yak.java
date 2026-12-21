@@ -6,6 +6,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -271,17 +272,23 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
     enum PackCall {
         STOP,LOOK,PATH,WALK;
         static final int RANGE=16,NOTICE=8;
+        static final double ARRIVAL_SQR=2.5*2.5;
         static boolean aimed(Vec3 eye,Vec3 view,AABB body) {
             return body.inflate(.1).clip(eye,eye.add(view.scale(RANGE))).isPresent();
         }
         static PackCall step(int elapsed,double distanceSqr,boolean signal,boolean aimed) {
-            if(!signal||elapsed<0||elapsed>=128||distanceSqr>RANGE*RANGE||distanceSqr<=2.5*2.5)return STOP;
+            if(!signal||elapsed<0||elapsed>=128||distanceSqr>RANGE*RANGE||distanceSqr<=ARRIVAL_SQR)return STOP;
             if(elapsed<NOTICE)return aimed&&distanceSqr>=16?LOOK:STOP;
             return (elapsed-NOTICE)%20==0?PATH:WALK;
+        }
+        static boolean arrived(int elapsed,double distanceSqr,Vec3 start,Vec3 here) {
+            return start!=null&&elapsed>NOTICE&&elapsed<128&&distanceSqr<=ARRIVAL_SQR
+                    &&here.subtract(start).horizontalDistanceSqr()>=1;
         }
     }
     private final class ComeToLead extends Goal {
         private Player caller;
+        private Vec3 walkFrom;
         private int next,began;
         ComeToLead() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -313,16 +320,32 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         @Override public boolean canContinueToUse() {return caller!=null;}
         @Override public void tick() {
             if(caller==null)return;
-            var step=instruction(signal(),tickCount-began);
-            if(step==PackCall.STOP) {stop();return;}
+            var player=signal();
+            int elapsed=tickCount-began;
+            var step=instruction(player,elapsed);
+            if(step==PackCall.STOP) {
+                // A lost signal or the owner walking up to a stationary yak is not a completed recall.
+                if(player==caller&&onGround()&&PackCall.arrived(elapsed,distanceToSqr(player),walkFrom,position())) {
+                    getLookControl().setLookAt(player,25,20);
+                    int size=inventory.getContainerSize(),free=0;
+                    for(int i=0;i<size;i++)if(inventory.getItem(i).isEmpty())free++;
+                    player.sendOverlayMessage(Component.translatableWithFallback("message.realistic_worldgen.yak.arrival",
+                            "Your yak has %s of %s pack slots free.",free,size));
+                    if(!isSilent())playSound(BigFaunaCall.YAK_GRUNT.event(),.13F,1F);
+                }
+                stop();
+                return;
+            }
             getLookControl().setLookAt(caller,25,20);
             if(step==PackCall.PATH) {
                 var path=navigation.createPath(caller,1);
                 if(path==null||!path.canReach()||!navigation.moveTo(path,1.05))stop();
+                else if(walkFrom==null)walkFrom=position();
             }
         }
         @Override public void stop() {
             caller=null;
+            walkFrom=null;
             next=tickCount+30;
             navigation.stop();
         }

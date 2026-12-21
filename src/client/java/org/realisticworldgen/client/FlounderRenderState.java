@@ -14,6 +14,8 @@ public final class FlounderRenderState extends LivingEntityRenderState {
     public float ripple;
     /** 0..1 how far it is gliding off low over the bed. */
     public float glide;
+    /** Eased descent from deep water to the ordinary settling range. */
+    public float dive;
     /** 0..1 how hard it is fleeing (the fringes beat harder). */
     public float flee;
     /** 0..1 through ONE strike (twenty ticks): the head cocks up, the body lunges forward, it falls flat again. */

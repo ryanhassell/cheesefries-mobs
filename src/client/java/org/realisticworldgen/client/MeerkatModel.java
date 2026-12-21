@@ -15,6 +15,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
+import org.realisticworldgen.fabric.fauna.MeerkatForageGoal;
+import org.realisticworldgen.fabric.mob.GroundForage;
 
 import java.util.HashMap;
 import java.util.List;
@@ -205,6 +207,14 @@ public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
     }
     private static float angle(int k,float own) {return Mth.sin(k*2.399F+own);}
 
+    /** One smooth lift per inspection, after the first few ticks of sitting up. */
+    static float liftFood(float t) {
+        if(t<0||t>=MeerkatForageGoal.PECKS*GroundForage.PECK_TICKS)return 0;
+        float phase=t%GroundForage.PECK_TICKS;
+        float pulse=Mth.sin(Mth.PI*c((phase-3)/(GroundForage.PECK_TICKS-4)));
+        return pulse*pulse;
+    }
+
     // ------------------------------------------------------------------------------------------------------- the animation
 
     @Override public void setupAnim(MeerkatRenderState s) {
@@ -247,8 +257,9 @@ public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
 
         // ---- the head: level in the world whatever the spine does, then looks about; the neck carries its share ----
         float spine=hipP+chestP;
+        float bite=s.peckTicks>=0?liftFood(s.peckTicks):.55F+.35F*Mth.sin(t*1.1F);
         float headWorld=.04F*breath*still
-                +dig*(.35F+.06F*Mth.sin(t*.9F))+eat*(.55F+.12F*Mth.sin(t*1.1F))+groom*(.45F+.12F*Mth.sin(t*.45F+own))
+                +dig*(.35F+.06F*Mth.sin(t*.9F))+eat*(.33F+.19F*bite)+groom*(.45F+.12F*Mth.sin(t*.45F+own))
                 +stand*.17F   // gold r6: the stand tucks the chin 10 degrees so the head's underside goes out of a front view
                 -bask*.85F+sprawl*.25F+play*.2F*Mth.sin(t*.55F+own+1.5F)
                 +drive*(.05F*Mth.sin(wp*2F)-.05F);
@@ -284,7 +295,8 @@ public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
         turn(neck,NECK_YAW*yaw,neckCarry);
         turn(head,(1F-NECK_YAW)*yaw,headCarry);
         head.zRot+=side*.04F*(1F-drive*.7F)*(1F-stand*.6F)+alarm*.06F*Mth.sin(t*1.7F)+groom*.15F*Mth.sin(t*.4F+own+.7F);
-        snout.xRot+=.05F*Mth.sin(t*.35F+own)*(1F-pose)+dig*.12F*Mth.sin(t*.9F)+eat*.15F*Mth.sin(t*1.1F);
+        snout.xRot+=.05F*Mth.sin(t*.35F+own)*(1F-pose)+dig*.12F*Mth.sin(t*.9F)
+                +eat*(s.peckTicks>=0?.12F*bite:.15F*Mth.sin(t*1.1F));
         if(!pup) {
             float fw=Math.max(0F,Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[3]+own)-.6F)/.4F*calm;
             float fe=Math.max(0F,Mth.sin(t*Mth.TWO_PI/(IDLE_PERIODS[3]+13)+own*2F+1F)-.6F)/.4F*calm;
@@ -292,6 +304,11 @@ public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
             earE.xRot+=-.35F*fe+.10F*run*drive;
             earW.yRot+=-.18F*run*drive+.10F*fw+alarm*.10F;
             earE.yRot+=.18F*run*drive-.10F*fe-alarm*.05F;
+            // Close the ear flaps during a scoop. They open again on each lookout pause.
+            float fold=dig*(1-lookGate)*(1-stand);
+            earW.x+=.2F*fold;earE.x-=.2F*fold;
+            earW.yRot-=.20944F*fold;earE.yRot+=.261799F*fold;
+            earW.xRot-=.65F*fold;earE.xRot-=.65F*fold;
         }
 
         // ---- the tail: three links, each a beat behind the one before ----
@@ -333,7 +350,8 @@ public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
             if(fore) {
                 float aStand=(HIP_ROCK+CHEST_ROCK);
                 float aDig=Mth.sin(turns*3F+(i==0?0F:Mth.PI))*.9F-.35F;
-                float aEat=-1.15F+.12F*Mth.sin(t*1.1F+sgn);
+                // The chest already rears .75 radians. Bring the paws up underneath the snout.
+                float aEat=-.145F-.31F*bite;
                 float aBask=.9F;
                 float aGroom=-1.35F+.3F*Mth.sin(t*.9F+(i==0?0F:Mth.PI));
                 float aSprawl=.6F;
@@ -341,7 +359,7 @@ public final class MeerkatModel extends EntityModel<MeerkatRenderState> {
                 float den=stand+dig+eat+bask+groom+sprawl+play;
                 posed=den>0F?(aStand*stand+aDig*dig+aEat*eat+aBask*bask+aGroom*groom+aSprawl*sprawl+aPlay*play)/den:0F;
                 posedY=den>0F?stand/den:0F;
-                posedZ=den>0F?(bask*sgn*.8F+sprawl*sgn*1.1F+play*sgn*.1F)/den:0F;
+                posedZ=den>0F?(bask*sgn*.8F+sprawl*sgn*1.1F+play*sgn*.1F+eat*sgn*.08F*bite)/den:0F;
             } else {
                 float aPlay=Mth.sin(t*.55F+own+Mth.PI+(i==2?0F:.9F))*.8F;
                 float den=sprawl+play;

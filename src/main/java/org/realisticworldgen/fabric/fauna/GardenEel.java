@@ -19,6 +19,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.Vec3;
@@ -30,6 +31,7 @@ public final class GardenEel extends WaterAnimal implements SmallFauna {
     private static final EntityDimensions HIDDEN=EntityDimensions.scalable(.25F,.06F).withEyeHeight(.03F);
     private boolean stocked;
     private long start=Long.MAX_VALUE,clear;
+    private final GardenEelWake wake=new GardenEelWake();
     private float previous=1;
 
     public GardenEel(EntityType<? extends GardenEel> type,Level level) {
@@ -110,12 +112,18 @@ public final class GardenEel extends WaterAnimal implements SmallFauna {
         if(!burrow(server,blockPosition())) {
             start=Long.MAX_VALUE;
             clear=0;
+            wake.reset();
             entityData.set(HEIGHT,(byte)OPEN);
             return;
         }
         if(now%4==0) {
             for(Player p:server.players()) {
-                if(!p.isAlive()||p.isSpectator()||!p.isInWater()||distanceToSqr(p)>16||!hasLineOfSight(p))continue;
+                if(!p.isAlive()||p.isSpectator())continue;
+                // Only the burrows beneath a passing hull duck. Keep the diver's
+                // wider patch alarm independent, even during wake recovery.
+                if(p.getVehicle() instanceof AbstractBoat boat&&boat.isAlive()&&boat.getControllingPassenger()==p)
+                    wake.pass(server,blockPosition(),boat.position(),boat.getKnownMovement(),now);
+                if(!p.isInWater()||distanceToSqr(p)>16||!hasLineOfSight(p))continue;
                 if(start==Long.MAX_VALUE)warn(server,p,now);
                 else clear=Math.max(clear,now+50);
                 break;
@@ -123,7 +131,7 @@ public final class GardenEel extends WaterAnimal implements SmallFauna {
         }
         if(now>=clear)start=Long.MAX_VALUE;
         int h=entityData.get(HEIGHT);
-        int next=step(h,now>=start);
+        int next=step(h,wake.retreat(now,start));
         if(next==0&&h>0)server.sendParticles(ParticleTypes.BUBBLE,getX(),getY()+.08,getZ(),2,.04,.02,.04,.01);
         if(h!=next)entityData.set(HEIGHT,(byte)next);
     }

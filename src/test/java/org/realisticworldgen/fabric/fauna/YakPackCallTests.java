@@ -46,4 +46,21 @@ class YakPackCallTests {
         assertEquals(6,attempts);
         assertEquals(STOP,step(128,36,true,true));
     }
+
+    @Test void onlyTheYakWalkingInCompletesTheCall() {
+        var start=new Vec3(10,65,-7);
+        assertFalse(arrived(19,4,null,start));
+        assertFalse(arrived(19,4,start,start));
+        assertFalse(arrived(19,4,start,start.add(.5,-2,0)));
+        assertTrue(arrived(19,4,start,start.add(-1,0,0)));
+    }
+
+    @Test void arrivalUsesTheSameDistanceAndTimeoutAsTheCall() {
+        var end=new Vec3(2,0,0);
+        assertFalse(arrived(NOTICE,4,Vec3.ZERO,end));
+        assertTrue(arrived(NOTICE+1,6.25,Vec3.ZERO,end));
+        assertFalse(arrived(24,6.26,Vec3.ZERO,end));
+        assertTrue(arrived(127,4,Vec3.ZERO,end));
+        assertFalse(arrived(128,4,Vec3.ZERO,end));
+    }
 }

@@ -305,8 +305,13 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
         var state=level.getBlockState(pos);
         return state.getFluidState().is(FluidTags.WATER)&&state.getCollisionShape(level,pos).isEmpty();
     }
+    private boolean ready(BlockPos pos) {
+        // A ticket alone does not mean the water can be read without waiting for a chunk.
+        return level() instanceof ServerLevel server
+                ?server.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null:level().hasChunkAt(pos);
+    }
     private boolean swimSpace(BlockPos pos) {
-        return level().hasChunkAt(pos)&&openWater(level(),pos);
+        return ready(pos)&&openWater(level(),pos);
     }
     /** Where the water's velocity is read from: the river model. A seam for the tests, which have no river. */
     public static volatile BiFunction<BlockGetter,BlockPos,Vec3> flowSource=RiverFlow::velocity;
@@ -325,6 +330,12 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
         @Override public void start() {getNavigation().stop();retarget=0;}
         @Override public void stop() {getNavigation().stop();}
         @Override public void tick() {
+            // The destination can unload or close between bursts. Try a shorter escape immediately.
+            var target=getNavigation().getTargetPos();
+            if(target!=null&&!getNavigation().isDone()&&!swimSpace(target)) {
+                getNavigation().stop();
+                retarget=0;
+            }
             if(scatter<BURST) {
                 if(--retarget<=0) {
                     retarget=8;
@@ -349,6 +360,7 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
             var below=blockPosition().below();
             if(swimSpace(below)&&!fastAt(below))
                 getNavigation().moveTo(getX(),below.getY()+.4,getZ(),speed);
+            else getNavigation().stop();
         }
     }
 
@@ -362,7 +374,7 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
             look=LOOK_EVERY;
             if(scatter>=0||!isInWater()) return false;
             var here=blockPosition();
-            if(!level().hasChunkAt(here)) return false;
+            if(!ready(here)) return false;
             boolean tooFast=fastAt(here),deep=tooDeep(waterAbove(level(),here,DEEPEST+2));
             if(!tooFast&&!deep) return false;
             for(int i=0;i<8;i++) {

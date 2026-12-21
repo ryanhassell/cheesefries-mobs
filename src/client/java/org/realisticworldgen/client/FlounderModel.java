@@ -80,6 +80,12 @@ public final class FlounderModel extends EntityModel<FlounderRenderState> {
         float sink=buried*2F;
         float pitch=-.04F*g*free-.30F*wind+.24F*lunge-.20F*Mth.sin(Mth.PI*s)+.012F*breath*s;
         float roll=.05F*g*Mth.sin(r*.5F+1.2F+own)+.03F*free*Mth.sin(t*.07F+own);
+        // On the way down, lead with the nose and bank gently with the
+        // fin wave. Keep the strike, escape and burial poses independent.
+        if(st.dive>0&&st.inWater&&s==0&&flee==0&&k==0) {
+            pitch+=st.dive*.18F;
+            roll+=st.dive*.13F*Mth.sin(r*.25F+own);
+        }
         float yaw=.07F*g*Mth.sin(r*.5F+own);
         float surge=1.0F*wind-3.0F*lunge;
 

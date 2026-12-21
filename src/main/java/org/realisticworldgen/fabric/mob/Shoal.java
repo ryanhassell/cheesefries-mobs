@@ -94,7 +94,7 @@ public final class Shoal {
      *  null and no fish is made. */
     public static Shoal start(ServerLevel level,double x,double y,double z,int count,long key,EntityType<? extends Mob> species) {
         var at=BlockPos.containing(x,y,z);
-        if(!level.getFluidState(at).is(FluidTags.WATER)) return null;
+        if(!water(level,at)) return null;
         var shoal=new Shoal(level,x,y,z,key,count);
         var random=level.getRandom();
         for(int i=0;i<count;i++) {
@@ -102,7 +102,7 @@ public final class Shoal {
             if(fish==null) break;
             double r=Math.sqrt(count)*.35;
             double px=x+(random.nextDouble()-.5)*2*r,py=y+(random.nextDouble()-.5)*r*.6,pz=z+(random.nextDouble()-.5)*2*r;
-            if(!level.getFluidState(BlockPos.containing(px,py,pz)).is(FluidTags.WATER)) {px=x;py=y;pz=z;}
+            if(!water(level,BlockPos.containing(px,py,pz))) {px=x;py=y;pz=z;}
             fish.snapTo(px,py,pz,random.nextFloat()*360,0);
             if(!shoal.join(fish)) continue;
             level.addFreshEntity(fish);
@@ -370,7 +370,7 @@ public final class Shoal {
 
         var cursor=new BlockPos.MutableBlockPos(Mth.floor(balled>.5?bx:lx),Mth.floor(balled>.5?by:ly),Mth.floor(balled>.5?bz:lz));
         int top=level.getMaxY();
-        if(level.getFluidState(cursor).is(FluidTags.WATER)) {
+        if(water(level,cursor)) {
             while(cursor.getY()<top&&level.getFluidState(cursor.above()).is(FluidTags.WATER)) cursor.move(0,1,0);
             surface=cursor.getY()+level.getFluidState(cursor).getHeight(level,cursor);
             int y0=Mth.floor(balled>.5?by:ly);
@@ -416,10 +416,15 @@ public final class Shoal {
             wantY=Math.max(floor+2,surface-under);
         }
     }
+    // The leader and the outer slots can cross an unloading edge before the fish themselves.
+    // Read the ready column directly. Vertical probes stay in that same column.
+    private static boolean water(ServerLevel level,BlockPos at) {
+        var chunk=level.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
+        return chunk!=null&&chunk.getFluidState(at).is(FluidTags.WATER);
+    }
     private boolean open(double x,double y,double z) {
         var at=BlockPos.containing(x,y,z);
-        return level.getFluidState(at).is(FluidTags.WATER)&&level.getFluidState(at.below(2)).is(FluidTags.WATER)
-                &&level.hasChunkAt(at);
+        return water(level,at)&&level.getFluidState(at.below(2)).is(FluidTags.WATER);
     }
 
     /** The middle of the body, from a spread of its fish -- eight of them, not all of them. */
@@ -449,7 +454,7 @@ public final class Shoal {
         // Never into rock: the ball's four edges are checked once a second and it is pushed back off any that are not water.
         if(ticks%20==0) {
             double[][] edges={{r+.5,0},{-r-.5,0},{0,r+.5},{0,-r-.5}};
-            for(var e:edges) if(!level.getFluidState(BlockPos.containing(bx+e[0],by,bz+e[1])).is(FluidTags.WATER)) {
+            for(var e:edges) if(!water(level,BlockPos.containing(bx+e[0],by,bz+e[1]))) {
                 bx-=Math.signum(e[0])*.5;bz-=Math.signum(e[1])*.5;
             }
         }
@@ -521,7 +526,7 @@ public final class Shoal {
             // ROCK IN THE WAY. Staggered, one block read: a fish whose place is in rock is pushed to its own side of the
             // body's line, and the push decays once its place is water again -- so the body parts round a pillar and closes.
             if(((i+ticks)%PROBE)==0) {
-                boolean blocked=balled<.5&&!level.getFluidState(BlockPos.containing(tx,ty,tz)).is(FluidTags.WATER);
+                boolean blocked=balled<.5&&!water(level,BlockPos.containing(tx,ty,tz));
                 if(blocked) aside[i]=(float)Math.clamp(aside[i]+(across[i]>=0?1.4:-1.4),-6,6);
                 else aside[i]*=.7F;
                 lost[i]=(short)(dx*dx+dy*dy+dz*dz>14*14?lost[i]+PROBE:Math.max(0,lost[i]-PROBE));

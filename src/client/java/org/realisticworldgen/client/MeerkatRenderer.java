@@ -69,6 +69,7 @@ public final class MeerkatRenderer extends AgeableMobRenderer<Meerkat,MeerkatRen
         state.state=stateFor(meerkat.state().name(),state.walkAnimationSpeed);
         state.sink=meerkat.sink();
         state.scan=meerkat.scan();
+        state.peckTicks=meerkat.peckTicks(partialTicks);
         state.guarded=meerkat.guarded();
         state.individual=meerkat.individual();
         var mix=eased.computeIfAbsent(meerkat,m->new float[MeerkatModel.POSES+1]);

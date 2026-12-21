@@ -87,6 +87,19 @@ public final class MeerkatForageGoal extends Goal {
     public Phase phase() {return phase;}
     /** The pose of the head, 0 up to 1 down, for the render contract. */
     public float digPose() {return phase==Phase.DIG&&dig!=null?dig.pose():0F;}
+    /** An IDLE animal in motion walks or runs on the client. Only planted paws should scratch or hold food. */
+    Meerkat.State pose() {
+        if(!canContinueToUse())return Meerkat.State.IDLE;
+        return poseFor(phase,mob.peckTicks(0)>=0,digPose()>0);
+    }
+    static Meerkat.State poseFor(Phase phase,boolean holding,boolean digging) {
+        return switch(phase) {
+            case EAT,FIND -> Meerkat.State.EAT;
+            case DIG -> digging?Meerkat.State.FORAGE:Meerkat.State.IDLE;
+            case SEEK -> holding?Meerkat.State.EAT:Meerkat.State.IDLE;
+            case NONE -> Meerkat.State.IDLE;
+        };
+    }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     private boolean ready() {
@@ -133,6 +146,7 @@ public final class MeerkatForageGoal extends Goal {
         if(mob.level() instanceof ServerLevel level&&spot!=null) Spots.Claims.of(level).release(spot,LooseSpots.ROOT,mob.getUUID());
         spot=null;approach=null;dig=null;
         if(forage.busy()) forage.abandon(mob.level().getGameTime(),false);
+        mob.sit(false);
         phase=Phase.NONE;
         mob.getNavigation().stop();
         mob.setDoing(MobBehaviour.Doing.IDLE);
@@ -157,15 +171,14 @@ public final class MeerkatForageGoal extends Goal {
     }
     private void seek(ServerLevel level,long now) {
         var prey=forage.target();
-        if(prey==null||!prey.isAlive()) {phase=Phase.NONE;forage.abandon(now,false);return;}
+        if(prey==null||!prey.isAlive()) {phase=Phase.NONE;mob.sit(false);forage.abandon(now,false);return;}
         boolean player=level.getNearestPlayer(mob,GroundForage.SHY)!=null;
-        var act=forage.tick(now,mob.distanceToSqr(prey),player,()->takes(mob,prey));
+        var act=step(now,mob.distanceToSqr(prey),player,()->takes(mob,prey));
         switch(act) {
             case WALK -> {if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(prey,.9);}
-            case PECK -> {mob.getNavigation().stop();mob.getLookControl().setLookAt(prey,30,30);mob.sit(true);}
+            case PECK -> {mob.getNavigation().stop();mob.getLookControl().setLookAt(prey,30,30);}
             case TAKE -> {
                 String id=FoodWeb.id(prey);
-                mob.sit(false);
                 if(prey instanceof MobBehaviour.Prey eaten) eaten.taken(mob);
                 FoodWeb.ate(FoodWeb.id(mob),id);
                 mob.mind().ate(mob.blockPosition(),worthOf(id));
@@ -173,9 +186,14 @@ public final class MeerkatForageGoal extends Goal {
                 phase=Phase.EAT;
                 eatLeft=FIND_EAT;
             }
-            case ABORT -> {mob.sit(false);phase=Phase.NONE;}
+            case ABORT -> phase=Phase.NONE;
             default -> {}
         }
+    }
+    GroundForage.Act step(long now,double distanceSqr,boolean player,java.util.function.BooleanSupplier takeable) {
+        var act=forage.tick(now,distanceSqr,player,takeable);
+        mob.sit(act==GroundForage.Act.PECK);
+        return act;
     }
     private void digTick(ServerLevel level,long now) {
         if(!Meerkat.digCell(level,spot)

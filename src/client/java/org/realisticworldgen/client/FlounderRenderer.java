@@ -46,5 +46,6 @@ public final class FlounderRenderer extends MobRenderer<Flounder,FlounderRenderS
         fill(state,entity.settled(partialTicks),entity.buried(partialTicks),entity.ripple(partialTicks),
                 Mth.lerp(partialTicks,entity.swimO,entity.swim),Mth.lerp(partialTicks,entity.fleeO,entity.flee),
                 entity.strike(partialTicks),entity.inWater(),entity.individual());
+        state.dive=entity.dive(partialTicks);
     }
 }

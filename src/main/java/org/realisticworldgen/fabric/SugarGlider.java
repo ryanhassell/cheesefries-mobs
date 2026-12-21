@@ -93,6 +93,9 @@ public final class SugarGlider extends TamableAnimal
     private @Nullable Vec3 brushStart;
     private int brushTicks,brushReady;
     private boolean brushShown;
+    private static final int SETTLE_TICKS=60;
+    private @Nullable Vec3 restAt;
+    private int stillTicks;
 
     // ---------------------------------------------------------------- the numbers the animal is
 
@@ -259,7 +262,7 @@ public final class SugarGlider extends TamableAnimal
         setDoingPhase(0);
         climbing(false);
         headDown(false);
-        setFlag(ASLEEP,false);
+        endNap();
     }
     private void followShoulder(Player owner) {
         setPos(shoulderOf(owner,1));
@@ -269,16 +272,34 @@ public final class SugarGlider extends TamableAnimal
         resetFallDistance();
     }
 
-    /** The brush is a visual cue. Leave both hands and vanilla brushing completely alone. */
-    private void shoulderGroom(Player owner) {
+    private boolean quietShoulder(Player owner) {
+        return owner.onGround()&&!owner.isUsingItem()&&!owner.isSprinting()&&!owner.isOnFire()&&!isOnFire()
+                &&owner.hurtTime==0&&hurtTime==0;
+    }
+
+    // Reuse the closed eyes and curled tail. The ride stays in charge of movement and release.
+    private void endNap() {
+        restAt=null;
+        stillTicks=0;
+        setFlag(ASLEEP,false);
+    }
+
+    private void shoulderActivity(Player owner) {
         if(!owner.isHolding(Items.BRUSH)) {
             brushShown=false;
             if(brushTicks>0) endGroom();
+            if(awake()||!quietShoulder(owner)||restAt!=null&&owner.position().distanceToSqr(restAt)>.01) {
+                if(restAt!=null) endNap();
+                return;
+            }
+            if(restAt==null) restAt=owner.position();
+            if(stillTicks<SETTLE_TICKS&&++stillTicks==SETTLE_TICKS) setFlag(ASLEEP,true);
             return;
         }
+        // A brush wakes it even during the grooming cooldown. Leave the tool in the owner's hand.
+        if(restAt!=null) endNap();
         if(brushTicks==0&&(brushShown||tickCount<brushReady)) return;
-        if(!owner.onGround()||owner.isUsingItem()||owner.isSprinting()||owner.isOnFire()||isOnFire()
-                ||owner.hurtTime>0||hurtTime>0||brushStart!=null&&owner.position().distanceToSqr(brushStart)>.01) {
+        if(!quietShoulder(owner)||brushStart!=null&&owner.position().distanceToSqr(brushStart)>.01) {
             endGroom();
             return;
         }
@@ -305,6 +326,7 @@ public final class SugarGlider extends TamableAnimal
         brushTicks=0;
     }
     @Override public void leaveShoulder(boolean launch) {
+        endNap();
         endGroom();
         brushShown=false;
         setFlag(SHOULDER,false);
@@ -382,7 +404,7 @@ public final class SugarGlider extends TamableAnimal
             ride.tick();
             if(onShoulder()) {
                 followShoulder(player);
-                shoulderGroom(player);
+                shoulderActivity(player);
             }
             return;
         }

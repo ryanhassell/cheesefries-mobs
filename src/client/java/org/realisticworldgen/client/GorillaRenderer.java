@@ -24,7 +24,7 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
     private static final Identifier STANDARD=ID.withPath("textures/entity/gorilla.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,rise,rest,feed,hit,beats;
+        public float phase,rise,rest,feed,hit,beats,reach,cup;
         public boolean riding,silver;
     }
     private static final ModelLayerLocation INFANT=new ModelLayerLocation(ID,"infant");
@@ -46,6 +46,8 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
         s.rise=Mth.lerp(partial,e.riseO,e.rise);
         s.rest=Mth.lerp(partial,e.foldO,e.fold);
         s.feed=Mth.lerp(partial,e.feedingO,e.feeding);
+        s.reach=Mth.lerp(partial,e.reachO,e.reach);
+        s.cup=Mth.lerp(partial,e.cupO,e.cup);
         s.hit=Mth.lerp(partial,e.hitO,e.hit);
         s.beats=e.drumming+partial;
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
@@ -103,7 +105,10 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
             float t=s.ageInTicks,breath=Mth.sin(t*.104F+s.phase);
             float rear=s.rise,rest=s.rest*(1-rear);
             float eating=s.feed*(.5F+.5F*Mth.cos(t*.24F+s.phase));
-            float walk=Gait.settle(s.walkAnimationSpeed)*(1-Math.max(rest,rear));
+            float free=young?0:1-Math.max(Math.max(rest,rear),s.hit);
+            float reach=s.reach*free,cupToMouth=s.cup*free;
+            float holding=Math.min(1,reach+cupToMouth);
+            float walk=Gait.settle(s.walkAnimationSpeed)*(1-Math.max(rest,rear))*(1-holding);
             head.yRot=Math.clamp(s.yRot,-22,22)*Mth.DEG_TO_RAD*(1-rear);
             head.xRot=Math.clamp(s.xRot,-18,16)*Mth.DEG_TO_RAD+.02F*breath;
             if(young&&s.riding) {
@@ -119,6 +124,8 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
                 body.y+=2.42F*rest-.4F*rear;
                 body.xRot=-1.274F*rear-.16F*rest;
                 head.xRot=head.xRot*(1-rear)+1.117F*rear+.32F*rest+.15F*eating;
+                head.xRot=head.xRot*(1-holding)+.26F*reach+(.12F+.045F*Mth.sin(t*1.05F))*cupToMouth;
+                head.yRot=head.yRot*(1-holding)-.16F*reach-.09F*cupToMouth;
                 chest.y-=.085F*breath;
                 chest.zRot=.025F*rear*Mth.sin(s.beats*.7854F);
             }
@@ -146,6 +153,15 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
                     hand.xRot=(.16F-.344F*cup)*rear-.97F*rest-(i==0?1.4F*eating:.34F*s.hit);
                     hand.yRot=sign*((.577F+.301F*cup)*rear+.47F*rest+(i==0?.55F*eating:0));
                     hand.zRot=sign*(.516F+.408F*cup)*rear;
+                    if(i==0&&holding>0) {
+                        // One hand leaves the ground, closes over the shoot, then cups beside the muzzle.
+                        // Lift the back edge of the knuckles clear as the hand rolls off the ground.
+                        limb.y-=3.2F*holding*(1-holding);
+                        limb.x+=.25F*cupToMouth;
+                        limb.xRot-=.76F*reach+.44F*cupToMouth;
+                        hand.xRot-=.25F*reach+1.23F*cupToMouth;
+                        hand.yRot+=.245F*reach+.046F*cupToMouth;
+                    }
                 } else {
                     limb.xRot+=1.274F*rear-1.18F*rest;
                     limb.zRot=-sign*.20F*rest;
