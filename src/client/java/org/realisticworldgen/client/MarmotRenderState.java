@@ -8,12 +8,13 @@ import org.realisticworldgen.fabric.fauna.Marmot;
  *  are read from {@code walkAnimationSpeed}, and a pup's {@code walkAnimationPos} is divided by vanilla's baby scale in the model ({@link BabyWalk}). */
 public final class MarmotRenderState extends LivingEntityRenderState {
     public Marmot.Work work=Marmot.Work.IDLE;
-    public float stand,sink;
+    public float stand,sink,warningAge;
     /** 0 to 1 from the UUID: puts its breath, ear flick and glance out of step with the next marmot. */
     public float individual=.37F;
 
     public void from(Marmot marmot,float stand) {
         work=marmot.work();
+        warningAge=marmot.warningAge(ageInTicks);
         sink=marmot.sink();
         individual=marmot.individual();
         this.stand=stand;

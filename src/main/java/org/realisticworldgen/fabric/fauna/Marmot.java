@@ -13,6 +13,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -73,6 +74,8 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
     public static final double LEASH=14;
     /** The upright pose after a whistle, ticks ({@code SentinelGoal.Rules.alarmTicks}). */
     public static final int WHISTLE_POSE=30;
+    public static final int LISTEN_TICKS=14;
+    private static final int LISTEN_REST=60;
     /** One young in this many spawned wild. */
     public static final int YOUNG_ONE_IN=6;
     /** The old fixed bar, degrees C: now only the fallback on a level with no planet behind it (no site year to cut a bar from). Under a planet the bar is the colony's own ({@link #WAKE_WEEKS}). */
@@ -92,6 +95,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private boolean whistling,cold;
     private int whistleTicks,look;
+    private int lastWarning=-LISTEN_REST;
     private float sinkAmount;
     private LivingEntity mother;
 
@@ -207,6 +211,30 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
     @Override public void setAlarm(boolean alarmed) {if(alarmed) alarmTicks=Math.max(alarmTicks,MobBehaviour.SEARCH_EVERY*3);}
     @Override public boolean alarmed() {return alarmTicks>0;}
 
+    /** Mind.told is the colony warning. An overheard call from a different species
+     *  does not set it. Consume it even under cover so emerging cannot replay it. */
+    void listenForWarning() {
+        if(mind==null||!mind.toldWithin(2)||tickCount-lastWarning<LISTEN_REST) return;
+        lastWarning=tickCount;
+        if(whistling||whistleTicks>0||cold||sinkAmount>0||!onGround()||isNoAi()
+                ||sentinel!=null&&sentinel.watch().holds()||!canListen()) return;
+        level().broadcastEntityEvent(this,EntityEvent.SHAKE);
+    }
+
+    private boolean canListen() {
+        return isAlive()&&!isPassenger()&&!isVehicle()&&!isInWater()&&!isInLava()&&!isOnFire()&&hurtTime==0;
+    }
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event==EntityEvent.SHAKE) lastWarning=tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    public float warningAge(float ageInTicks) {
+        float elapsed=ageInTicks-lastWarning;
+        return elapsed>0&&elapsed<LISTEN_TICKS&&canListen()?elapsed:0;
+    }
+
     /** Who may stand watch: a grown marmot, up and about by day, not under, not in its winter, fed (hunger under .5), with a colony. */
     public boolean mayStandWatch() {
         return !isBaby()&&sett!=null&&sink()<.05F&&!cold&&mind().awake(this)>=.5&&mind().hunger()<.5F;
@@ -256,6 +284,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
         if(alarmTicks>0) alarmTicks--;
         if(whistleTicks>0&&--whistleTicks==0) whistling=false;
         if((tickCount+getId())%200==0) cold=wake(server,blockPosition()).stays(cold);
+        listenForWarning();
         if(sett!=null&&Math.floorMod(now+getId(),KEEP_EVERY)==0) keepMouths(server);
         else if(sett==null&&owner!=null) owner=null;
         Work work=whistling?Work.WHISTLE:sentinel!=null&&sentinel.watch().holds()&&getNavigation().isDone()?Work.SENTRY

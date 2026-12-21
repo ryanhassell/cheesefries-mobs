@@ -25,7 +25,8 @@ import net.minecraft.world.level.pathfinder.PathType;
 /** Follows a fish in the river and sweeps past it. No attack goal targets a swimmer. */
 public final class Gharial extends PathfinderMob {
     private static final EntityDataAccessor<Integer> STROKE=SynchedEntityData.defineId(Gharial.class,EntityDataSerializers.INT);
-    public float swim,swimO,sweep,sweepO,jaw,jawO;
+    private static final EntityDataAccessor<Boolean> BASKING=SynchedEntityData.defineId(Gharial.class,EntityDataSerializers.BOOLEAN);
+    public float swim,swimO,sweep,sweepO,jaw,jawO,bask,baskO;
     public Gharial(EntityType<? extends Gharial> type,Level level) {
         super(type,level);
         setPathfindingMalus(PathType.WATER,0);
@@ -36,7 +37,10 @@ public final class Gharial extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(STROKE,0);
+        data.define(BASKING,false);
     }
+    boolean basking() {return entityData.get(BASKING);}
+    void setBasking(boolean value) {entityData.set(BASKING,value);}
     public int stroke() {return entityData.get(STROKE);}
     @Override public int getMaxAirSupply() {return 2800;}
     @Override public void aiStep() {
@@ -46,12 +50,16 @@ public final class Gharial extends PathfinderMob {
             sweepO=sweep;
             jawO=jaw;
             int age=Math.abs(stroke());
+            baskO=bask;
+            bask=GharialBankGoal.ease(bask,basking()&&onGround()&&!isInWater()&&hurtTime==0,age);
             swim=Mth.approach(swim,isInWater()?1:0,.12F);
             float bend=age==0?0:age<=8?age/8F:age<15?1-(age-8)*.34F:-1;
             sweep=Mth.approach(sweep,bend*Math.signum(stroke()),age==0?.085F:.36F);
             jaw=Mth.approach(jaw,age>=5&&age<=11?1:0,.42F);
-        } else if(isInWater()&&stroke()==0&&getAirSupply()<2500) {
-            setDeltaMovement(getDeltaMovement().add(0,.038,0));
+        } else {
+            if(isNoAi()&&basking())setBasking(false);
+            if(isInWater()&&stroke()==0&&getAirSupply()<2500)
+                setDeltaMovement(getDeltaMovement().add(0,.038,0));
         }
     }
     @Override protected float getSoundVolume() {return .22F;}
@@ -60,6 +68,7 @@ public final class Gharial extends PathfinderMob {
     @Override public int getAmbientSoundInterval() {return 453;}
     @Override protected void registerGoals() {
         goalSelector.addGoal(1,new Sweep());
+        goalSelector.addGoal(3,new GharialBankGoal(this));
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.83,92));
     }
     private final class Sweep extends Goal {

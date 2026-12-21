@@ -8,6 +8,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import org.realisticworldgen.fabric.fauna.Marmot;
 
 import java.util.HashMap;
 import java.util.List;
@@ -168,6 +169,19 @@ public final class MarmotModel extends EntityModel<MarmotRenderState> {
         tail.xRot=tail0+(UP-tail0)*s1+(bolt?.9F:0F)+(float)Math.sin(breathT*2)*.08F*(1F-s1)+(walk?(float)Math.sin(pos*2)*.1F*speed:0F);
         tail.y=ty0+(tailT[0]-ty0)*s1;tail.z=tz0+(tailT[1]-tz0)*s1;
         if(earR!=NONE) {earR.zRot=er0+(s.work==Phase.IDLE&&!walk&&!bolt?(float)Math.max(0,Math.sin(t*.19F+ind*9F))*.15F:0F);earL.zRot=el0;}
+        // A listener breaks off grazing. The head comes up first, then the tail flags.
+        // The hindquarters, feet and stride stay free to bolt on the same tick.
+        if(s.warningAge>0&&sink==0&&stand==0&&s.work!=Phase.WHISTLE&&s.work!=Phase.SENTRY) {
+            float age=s.warningAge;
+            float alert=ramp(age/3F)*(1-ramp((age-7)/(Marmot.LISTEN_TICKS-7F)));
+            float flag=ramp((age-1)/4F)*(1-ramp((age-6)/(Marmot.LISTEN_TICKS-6F)));
+            head.xRot-=(down+(young?.41F:.34F))*alert;
+            tail.xRot+=(bolt?.22F:.80F)*flag;
+            if(earR!=NONE) {
+                earR.zRot+=.24F*alert;
+                earL.zRot-=.24F*alert;
+            }
+        }
         // Under the ground: the whole marmot sinks (a hidden one is drawn inside its mouth's block).
         root().y=rootY0+sink*SINK_DEPTH;
     }

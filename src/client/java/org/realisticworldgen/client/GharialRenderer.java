@@ -23,7 +23,7 @@ public final class GharialRenderer extends MobRenderer<Gharial,GharialRenderer.S
     private static final Identifier STANDARD=ID.withPath("textures/entity/gharial.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,swim,sweep,jaw;
+        public float phase,swim,sweep,jaw,bask;
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -38,6 +38,7 @@ public final class GharialRenderer extends MobRenderer<Gharial,GharialRenderer.S
         s.swim=Mth.lerp(partial,e.swimO,e.swim);
         s.sweep=Mth.lerp(partial,e.sweepO,e.sweep);
         s.jaw=Mth.lerp(partial,e.jawO,e.jaw);
+        s.bask=Mth.lerp(partial,e.baskO,e.bask);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -101,11 +102,13 @@ public final class GharialRenderer extends MobRenderer<Gharial,GharialRenderer.S
             float pulse=t*.29F;
             float travel=swim*(.25F+.75F*speed);
             float bend=travel*Mth.sin(pulse);
-            float look=Math.clamp(s.yRot,-36,36)*(1-Math.abs(swipe));
+            float sun=s.grounded?s.bask*(1-swim)*(1-Math.abs(swipe)):0;
+            float look=Math.clamp(s.yRot,-36,36)*(1-Math.abs(swipe))*(1-sun);
             angle(body,0,8*bend+5*stride,1.6F*stride);
-            angle(neck,4-3*swim,look*.47F+25*swipe-8*bend,0);
-            angle(head,2-3*swim,look*.53F+24*swipe,0);
-            angle(lower,-13*s.jaw,0,0);
+            angle(neck,4-3*swim+3*sun,look*.47F+25*swipe-8*bend,0);
+            angle(head,2-3*swim+5*sun,look*.53F+24*swipe,0);
+            float gape=sun>0?(16+Mth.sin(t*.12F))*sun:0;
+            angle(lower,-13*s.jaw-gape,0,0);
             angle(arm_r,-11-61*swim+28*stride,0,28-8*swim);
             angle(arm_l,-11-61*swim-28*stride,0,-28+8*swim);
             angle(leg_r,-25-56*swim-24*stride,0,35-11*swim);
