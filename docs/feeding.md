@@ -16,6 +16,8 @@ Minecraft slimeballs stand in for insects and other tiny prey, as they do for va
 
 ## Grazers and browsers
 
+When an **okapi** freezes, crouch 3–12 blocks away with oak or jungle leaves in either hand. Stay still in clear view and watch for it to turn and stretch its muzzle toward you before slipping away. No click is needed, and you keep the leaves.
+
 | Food | Wildlife |
 | --- | --- |
 | Wheat | Bighorn Sheep, Bison, Gemsbok (Southern Oryx), Giraffe, Ibex, Moose, Mountain Goat, Musk Ox, Plains Zebra, Red Kangaroo, Saiga, Springbok, Vicuna, White Rhinoceros, Wildebeest, Yak |

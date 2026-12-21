@@ -38,6 +38,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 **Shoulder rides.** Stand on dry ground, stop sneaking and empty both hands. Remove the lead, then right-click your tamed cub or hedgehog. The cub uses your left shoulder and the hedgehog uses your right. A parrot on that side needs to hop off first. Sneak near a clear patch of ground to let your companion down.
 
+**Sugar gliders.** When your tamed glider settles on your shoulder, stand still with a brush in either hand. After half a second it chirps and washes its face with its paws. Just hold the brush. It keeps its durability. Moving or putting it away ends the wash. To cue another wash, put the brush away and show it again after five seconds.
+
 **Breeding pets.** Bring two adult hedgehogs you own together on the ground. Sneak and feed each one cooked chicken or an earthworm. Their young will recognize you as their owner. Sugar gliders also need to be off your shoulder. Try glow berries or an apple.
 
 ## Behaviors to watch for

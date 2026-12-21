@@ -157,6 +157,9 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
             return level().hasChunkAt(top)&&level().hasChunkAt(corner)&&Trees.barkAt(level(),top.below())
                     &&Hollows.room(level(),corner)&&Hollows.room(level(),top);
         }
+        private boolean exposed(Direction face) {
+            return level().isRainingAt(cling.trunk().relative(face));
+        }
         @Override public void tick() {
             timeout--;
             if(!cling.on()) {
@@ -174,10 +177,12 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
             if(cling.face()!=side&&!branch(cling.face())) {finished=true;return;}
             if(cling.turning())return;
             if(cling.face()!=side) {
-                act(Activity.REST);
-                if(--pause>0)return;
+                // Check on arrival and twice a second in case the canopy opens or a shower starts.
+                boolean leave=--pause<=0||((activity()!=Activity.REST||pause%10==0)&&exposed(cling.face()));
+                if(!leave) {act(Activity.REST);return;}
+                // Keep the supported perch if the return face has become blocked.
+                if(!cling.turnTo(level(),side)) {pause=10;act(Activity.REST);return;}
                 returning=true;
-                if(!cling.turnTo(level(),side))finished=true;
                 act(Activity.DESCEND);
                 return;
             }
@@ -189,7 +194,7 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
             double rise=cling.y()-base;
             if(rise>=2&&rise==Math.floor(rise)) {
                 for(var face:new Direction[]{side.getClockWise(),side.getCounterClockWise()}) {
-                    if(branch(face)&&cling.turnTo(level(),face)) {pause=90+random.nextInt(80);return;}
+                    if(branch(face)&&!exposed(face)&&cling.turnTo(level(),face)) {pause=90+random.nextInt(80);return;}
                 }
             }
             if(rise>=7||!cling.climb(level(),.125))returning=true;

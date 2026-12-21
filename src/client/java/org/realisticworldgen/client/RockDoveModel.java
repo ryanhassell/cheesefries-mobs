@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.BirdFlock;
+import org.realisticworldgen.fabric.fauna.RockDoveFlock;
 
 /** A folded wing opens along its long edge. Flight drives both shoulders, neck extension and tucked feet. */
 public final class RockDoveModel extends EntityModel<FlockRenderState> {
@@ -16,6 +17,7 @@ public final class RockDoveModel extends EntityModel<FlockRenderState> {
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"rock_dove"),"main");
     private final ModelPart[] groups=new ModelPart[BirdFlock.COUNT_MAX];
     private final float[] out=new float[FlockDraw.SIZE];
+    private final float[] ahead=new float[FlockDraw.SIZE];
 
     RockDoveModel(ModelPart root) {
         super(root);
@@ -50,15 +52,25 @@ public final class RockDoveModel extends EntityModel<FlockRenderState> {
 
     @Override public void setupAnim(FlockRenderState s) {
         super.setupAnim(s);
-        int shown=FlockDraw.members(s.count,s.distanceToCameraSq);
+        boolean commute=s.mode==BirdFlock.Mode.STREAM;
+        boolean inRange=commute&&s.distanceToCameraSq<=RockDoveFlock.COMMUTE_RANGE*RockDoveFlock.COMMUTE_RANGE;
+        int shown=FlockDraw.members(s.count,inRange?0:s.distanceToCameraSq);
+        float loose=commute?s.doveSpread:0;
         for(int i=0;i<groups.length;i++) {
             var group=groups[i];
             group.visible=i<shown;
             if(!group.visible) continue;
             float phase=FlockDraw.flapPhase(s.seed,i);
-            FlockDraw.place(s.mode,s.seed,i,s.ageInTicks,s.fx,s.fz,s.speed,s.turn,s.patchSide,s.face,out);
             boolean roost=s.mode==BirdFlock.Mode.ROOST;
             boolean air=s.mode==BirdFlock.Mode.WHEEL||s.mode==BirdFlock.Mode.STREAM;
+            if(commute) {
+                // Follow the tangent of the actual compressed column and its opening/closing motion.
+                position(s,i,phase,shown,0,out);
+                position(s,i,phase,shown,.5F,ahead);
+                float vx=s.fx*s.speed+2*(ahead[FlockDraw.X]-out[FlockDraw.X]);
+                float vz=s.fz*s.speed+2*(ahead[FlockDraw.Z]-out[FlockDraw.Z]);
+                out[FlockDraw.YAW]=(float)Math.atan2(vx,vz);
+            } else FlockDraw.place(s.mode,s.seed,i,s.ageInTicks,s.fx,s.fz,s.speed,s.turn,s.patchSide,s.face,out);
             if(roost) {
                 float side=(i-(shown-1)*.5F)*.39F;
                 out[FlockDraw.X]=-s.face.getStepZ()*side;
@@ -70,7 +82,8 @@ public final class RockDoveModel extends EntityModel<FlockRenderState> {
             group.x=out[FlockDraw.X]*16;
             group.y=24-out[FlockDraw.Y]*16;
             group.z=out[FlockDraw.Z]*16;
-            group.yRot=out[FlockDraw.YAW];
+            // FlockDraw aims local +Z along the heading. This rig's bill is at -Z.
+            group.yRot=out[FlockDraw.YAW]+(air?Mth.PI:0);
             group.xScale=group.yScale=group.zScale=.69F;
             var body=group.getChild("body");
             var neck=body.getChild("neck");
@@ -83,6 +96,7 @@ public final class RockDoveModel extends EntityModel<FlockRenderState> {
             body.xRot=(air?9:37*peck)*Mth.DEG_TO_RAD;
             body.y-=.83F*peck;
             body.zRot=air?Math.clamp(-s.turn*2,-.42F,.42F)+peek*.06F:0;
+            body.zRot+=loose*((s.seed&4)==0?-.16F:.16F);
             neck.xRot=(air?45:9+39*peck+peek*3)*Mth.DEG_TO_RAD;
             head.xRot=-(air?51:9+9*peck)*Mth.DEG_TO_RAD;
             head.yRot=peek*(air?.08F:.41F);
@@ -97,5 +111,22 @@ public final class RockDoveModel extends EntityModel<FlockRenderState> {
             l.z=r.z=-1.4F*peck;
             l.y=r.y=2.4F+.59F*peck;
         }
+    }
+
+    /** The server already steers the wind-drifted arc. Split its tight travelling column
+     *  into birds circling at staggered heights, then rejoin the original course. */
+    private static void position(FlockRenderState s,int i,float phase,int shown,float dt,float[] pos) {
+        float t=Math.clamp(s.doveSpread+s.doveChange*dt,0,1);
+        if(t<1)FlockDraw.place(s.mode,s.seed,i,s.ageInTicks+dt,s.fx,s.fz,s.speed,s.turn,s.patchSide,s.face,pos);
+        if(t==0)return;
+        float omega=((s.seed&4)==0?1:-1)*Mth.TWO_PI/200;
+        float bearing=FlockDraw.flapPhase(s.seed,0)+i*Mth.TWO_PI/shown+(s.doveOrbit+dt)*omega;
+        float angle=bearing+.08F*Mth.sin(phase)+.06F*Mth.sin(2*bearing+phase);
+        float radius=3.15F+(i&1)*.85F+.42F*Mth.sin(phase)+.32F*Mth.sin(bearing+phase);
+        float x=radius*Mth.cos(angle),z=radius*Mth.sin(angle);
+        float height=.5F+((i&1)==0?-.68F:.68F)+.24F*Mth.sin(2*angle+phase);
+        pos[FlockDraw.X]=t==1?x:Mth.lerp(t,pos[FlockDraw.X],x);
+        pos[FlockDraw.Y]=t==1?height:Mth.lerp(t,pos[FlockDraw.Y],height);
+        pos[FlockDraw.Z]=t==1?z:Mth.lerp(t,pos[FlockDraw.Z],z);
     }
 }

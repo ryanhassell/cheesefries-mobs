@@ -9,6 +9,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -17,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.BrownBearContent;
 import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.SugarGlider;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 
 import java.util.List;
@@ -86,9 +89,21 @@ final class PetTransportChecks {
     static void ride(GameTestHelper helper) {
         var player=owner(helper);
         var glider=board(helper,player,true);
+        var brush=new ItemStack(Items.BRUSH);
+        var pollen=player.blockPosition();
+        glider.carryPollen(pollen);
+        player.setItemInHand(InteractionHand.OFF_HAND,brush);
+        for(int i=0;i<16;i++) glider.aiStep();
+        helper.assertTrue(glider.onShoulder()&&glider.doing()==MobBehaviour.Doing.GROOM&&glider.phase()>0,
+                "a still owner holding a brush cues a face wash");
+        helper.assertTrue(player.getOffhandItem().is(Items.BRUSH)&&player.getOffhandItem().getCount()==1
+                &&player.getOffhandItem().getDamageValue()==0
+                &&pollen.equals(glider.pollenFrom()),"brush and pollen intact");
         player.yBodyRot=90;
         player.snapTo(player.position().add(0,0,1));
         glider.aiStep();
+        helper.assertTrue(glider.doing()==MobBehaviour.Doing.IDLE&&glider.phase()==0,"movement ends grooming");
+        player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
         helper.assertTrue(glider.position().distanceTo(glider.shoulderOf(player,1))<.001&&!glider.canUsePortal(true),
                 "perched glider follows and cannot independently portal");
         player.setShiftKeyDown(true);

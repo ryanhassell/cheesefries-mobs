@@ -8,6 +8,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
+import org.realisticworldgen.fabric.fauna.SeaSlug;
 
 /** SMALL FAUNA 2.22 (SF2-56). The sea slug, the picked look B (user, 2026-10-20: "B fix the dark spots", sf2/look-sea_slug, r2b
  *  01aa4e1c5: no dark front patches on the head, one soft dark texel a side only), in the game. EIGHT parts, six long and three wide
@@ -116,5 +117,28 @@ public final class SeaSlugModel extends EntityModel<SeaSlugRenderState> {
         gill.yRot=.18F*Mth.sin(t*.045F+own);
         gill.yScale=GILL_Y*(1-.88F*w);
         gill.xScale=gill.zScale=1-.4F*w;
+        if(st.graze>0&&st.graze<SeaSlug.GRAZE_TICKS&&w==0) graze(st.graze);
+    }
+
+    private void graze(float tick) {
+        float settle=Math.min(1F,Math.min(tick,SeaSlug.GRAZE_TICKS-tick)/4F);
+        settle=settle*settle*(3F-2F*settle);
+        // Plant the sole. Two slow lifts and rasps, with a small sideways sweep of the rhinophores.
+        float phase=Math.clamp((tick-4F)/(SeaSlug.GRAZE_TICKS-8F),0F,1F)*Mth.TWO_PI;
+        float press=.5F-.5F*Mth.cos(phase*2F);
+        float sweep=Mth.sin(phase);
+        body.y=Mth.lerp(settle,body.y,BODY_Y);
+        body.xRot*=1-settle;
+        body.zRot*=1-settle;
+        body.zScale=Mth.lerp(settle,body.zScale,1F);
+        tail.xRot*=1-settle;
+        head.yRot=Mth.lerp(settle,head.yRot,.14F*sweep);
+        head.zRot*=1-settle;
+        head.xRot=Mth.lerp(settle,head.xRot,-.34F+.62F*press);
+        // A 2 by 1 plate pivoted at its rear centre. Lift the hinge as the lip presses down.
+        float floor=Mth.cos(head.xRot)+Math.max(0F,Mth.sin(head.xRot));
+        head.y=Mth.lerp(settle,head.y,-floor-.02F);
+        hornL.zRot-=settle*(.23F*press+.10F*sweep);
+        hornR.zRot+=settle*(.23F*press-.10F*sweep);
     }
 }

@@ -70,8 +70,12 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
             state.origin=parrots.blockPosition();
         }
         state.plumage=entity instanceof BuntingFlock b?b.plumage().ordinal():0;
-        if(entity instanceof org.realisticworldgen.fabric.fauna.RockDoveFlock flock&&flock.confused())
-            state.mode=BirdFlock.Mode.WHEEL; // spread the members out while the route itself drifts
+        state.doveSpread=state.doveChange=state.doveOrbit=0;
+        if(entity instanceof org.realisticworldgen.fabric.fauna.RockDoveFlock flock) {
+            state.doveSpread=flock.spread(partialTicks);
+            state.doveChange=flock.spread(1)-flock.spread(0);
+            state.doveOrbit=Math.floorMod(flock.level().getGameTime(),200)+partialTicks;
+        }
     }
 
     /** The one registration a flock species' slot makes: its model layer and its renderer. */

@@ -6,12 +6,12 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.nautilus.Nautilus;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 
@@ -35,69 +35,81 @@ public final class NautilusReef {
         return !n.isTame()&&!n.hasCustomName()&&!n.isPassenger()&&!n.isVehicle()&&!n.isLeashed()
                 &&!n.isPersistenceRequired()&&!n.isNoAi()&&!n.isBaby()&&!n.isDashing()&&n.isInWater();
     }
-    private static boolean wall(ServerLevel level,BlockPos p) {
-        var planet=MobSpawns.planet(level);
-        boolean reef=GardenEelContent.warm(planet,p.getX(),p.getZ());
-        for(var dir:Direction.Plane.HORIZONTAL) {
-            for(int d=1;d<=4;d++) {
-                var side=p.relative(dir,d);
-                if(!level.hasChunkAt(side))break;
-                var block=level.getBlockState(side);
-                if(block.is(BlockTags.CORAL_BLOCKS)||block.is(BlockTags.CORALS))return true;
-                if(reef&&block.isFaceSturdy(level,side,dir.getOpposite()))return true;
-            }
-        }
-        return false;
-    }
-    private static boolean clear(Nautilus n,ServerLevel level,Vec3 step) {
-        var p=BlockPos.containing(n.position().add(step));
-        return level.hasChunkAt(p)&&level.getFluidState(p).is(FluidTags.WATER)
-                &&level.getFluidState(p.above()).is(FluidTags.WATER)
-                &&level.noCollision(n,n.getBoundingBox().move(step));
-    }
-    private static final class Drift {
-        private int next,until,jet;
+    static final class Drift {
+        private int next,jet;
+        private NautilusLedge climb;
         private Vec3 away=Vec3.ZERO;
+
+        boolean due(int tick) {return tick>=next;}
+        boolean active() {return climb!=null||jet>0;}
+        private void release(int resume) {
+            climb=null;
+            jet=0;
+            next=resume;
+        }
+        boolean available(int tick,long time,boolean calm) {
+            if(!calm||time<13000||time>23000) release(tick+16);
+            return due(tick);
+        }
+        boolean begin(LevelReader sea,BlockPos p,boolean warm,int tick) {
+            climb=NautilusLedge.find(sea,p,warm,tick);
+            if(climb==null) next=tick+32;
+            return climb!=null;
+        }
+
+        /** A visible diver cancels the climb even if the shell cannot jet away safely. */
+        Vec3 move(LevelReader sea,Vec3 feet,AABB box,Vec3 velocity,int tick,float yaw,Vec3 diver) {
+            if(!due(tick)||!active()) return null;
+            if(diver!=null&&jet==0) {
+                Vec3 delta=feet.subtract(diver);
+                away=new Vec3(delta.x,0,delta.z).normalize().scale(.43).add(0,-.105,0);
+                climb=null;
+                if(away.horizontalDistance()<=.3) {release(tick+16);return null;}
+                jet=11;
+            }
+            if(jet>0) {
+                if(!NautilusLedge.clear(sea,box,away)) {release(tick+180);return null;}
+                if(--jet==0) next=tick+180;
+                return away;
+            }
+            var step=climb.step(sea,feet,box,velocity,tick,yaw);
+            if(step==null) release(tick+65);
+            return step;
+        }
+
         void tick(Nautilus n,ServerLevel level) {
             int t=n.tickCount;
-            if(t<next)return;
+            if(!due(t))return;
             long time=Math.floorMod(level.getDefaultClockTime(),24000);
-            if(!wild(n)||time<13000||time>23000) {
-                jet=until=0;
-                next=t+16;
-                return;
+            if(!available(t,time,wild(n)&&n.hurtTime==0&&n.getTarget()==null&&!n.isInLove()))return;
+            if(!active()) {
+                BlockPos p=n.blockPosition();
+                boolean warm=GardenEelContent.warm(MobSpawns.planet(level),p.getX(),p.getZ());
+                if(!begin(level,p,warm,t)) return;
             }
-            if(t>=until) {
-                if(!wall(level,n.blockPosition())) {next=t+32;return;}
-                until=t+92;
-            }
+            Vec3 diver=null;
             if(jet==0) {
                 var player=level.getNearestPlayer(n.getX(),n.getY(),n.getZ(),4,entity->
                         entity instanceof net.minecraft.world.entity.player.Player p&&!p.isSpectator()&&!p.isCreative());
-                if(player!=null&&n.hasLineOfSight(player)) {
-                    Vec3 delta=n.position().subtract(player.position());
-                    away=new Vec3(delta.x,0,delta.z).normalize().scale(.43).add(0,-.105,0);
-                    if(away.horizontalDistance()>.3&&clear(n,level,away))jet=11;
-                }
+                if(player!=null&&n.hasLineOfSight(player)) diver=player.position();
             }
-            if(jet>0) {
-                if(clear(n,level,away)) {
-                    n.getNavigation().stop();
-                    n.setYRot(PelagicFish.bearing(away.reverse()));
-                    n.setYBodyRot(n.getYRot());
-                    n.setYHeadRot(n.getYRot());
-                    n.setDeltaMovement(away);
-                    level.sendParticles(ParticleTypes.BUBBLE,n.getX()-away.x,n.getY()+.35,n.getZ()-away.z,
-                            3,.11,.09,.11,.02);
-                } else jet=1;
-                if(--jet==0) {until=0;next=t+180;}
+            Vec3 step=move(level,n.position(),n.getBoundingBox(),n.getDeltaMovement(),t,n.getYRot(),diver);
+            if(step==null) return;
+            boolean escaping=climb==null;
+            if(!level.noCollision(n,n.getBoundingBox().move(step))) {
+                release(t+(escaping?180:65));
                 return;
             }
-            if(clear(n,level,new Vec3(0,.32,0))) {
-                n.getNavigation().stop();
-                var v=n.getDeltaMovement();
-                n.setDeltaMovement(v.x*.3,.079,v.z*.3);
-            } else {until=0;next=t+65;}
+            n.getNavigation().stop();
+            if(escaping||climb.gliding()) {
+                float heading=PelagicFish.bearing(step.reverse());
+                n.setYRot(escaping?heading:Mth.approachDegrees(n.getYRot(),heading,8F));
+                n.setYBodyRot(n.getYRot());
+                n.setYHeadRot(n.getYRot());
+            }
+            n.setDeltaMovement(step);
+            if(escaping) level.sendParticles(ParticleTypes.BUBBLE,n.getX()-away.x,n.getY()+.35,n.getZ()-away.z,
+                    3,.11,.09,.11,.02);
         }
     }
 }

@@ -17,8 +17,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LooseSpots;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.Spots;
@@ -96,6 +98,9 @@ public final class Okapi extends PathfinderMob {
         private BlockPos destination;
         private Player observer;
         private float yaw;
+        private Vec3 offerFrom;
+        private int quietTicks;
+        private static final int WAIT=12,REACH=24,SETTLE=8;
         Vanish() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean canUse() {
             if(tickCount<scan||tickCount<next||!free())return false;
@@ -109,7 +114,9 @@ public final class Okapi extends PathfinderMob {
             navigation.stop();
             held=54+random.nextInt(40);
             steps=0;
-            float direction=(float)Math.toDegrees(Math.atan2(observer.getZ()-getZ(),observer.getX()-getX()));
+            offerFrom=null;
+            quietTicks=0;
+            float direction=bearing();
             yaw=Mth.wrapDegrees(direction-getYRot())>90||Mth.wrapDegrees(direction-getYRot())< -90?direction-180:direction;
             show(FREEZE);
         }
@@ -117,10 +124,34 @@ public final class Okapi extends PathfinderMob {
             return observer.isAlive()&&observer.level()==level()&&!isLeashed()&&!isInWater()&&hurtTime==0
                     &&(held>0||destination!=null&&steps<180&&(steps<8||observer.hasLineOfSight(Okapi.this)));
         }
+        private float bearing() {
+            return (float)Math.toDegrees(Math.atan2(observer.getZ()-getZ(),observer.getX()-getX()));
+        }
+        private boolean offeringLeaves() {
+            double d=distanceToSqr(observer);
+            return d>=9&&d<=144&&observer.isShiftKeyDown()&&observer.onGround()&&!observer.isUsingItem()
+                    &&observer.isAlive()&&observer.level()==level()&&!observer.isCreative()&&!observer.isSpectator()
+                    &&(observer.isHolding(Items.OAK_LEAVES)||observer.isHolding(Items.JUNGLE_LEAVES))
+                    &&(offerFrom==null||observer.position().distanceToSqr(offerFrom)<=.01)
+                    &&free()&&hurtTime==0&&hasLineOfSight(observer);
+        }
+        // One curious reach inside the normal freeze. Always leave time to turn broadside again.
+        private boolean scentLeaves() {
+            if(quietTicks>=WAIT+REACH||(quietTicks<=WAIT&&held<REACH+SETTLE))return false;
+            if(!offeringLeaves()) {
+                offerFrom=null;
+                quietTicks=quietTicks>WAIT?WAIT+REACH:0;
+                return false;
+            }
+            if(offerFrom==null)offerFrom=observer.position();
+            return ++quietTicks>WAIT;
+        }
         @Override public void tick() {
             if(held>0) {
                 navigation.stop();
-                setYRot(Mth.approachDegrees(getYRot(),yaw,24));
+                boolean reach=scentLeaves();
+                if(reach!=(act()==BROWSE))show(reach?BROWSE:FREEZE);
+                setYRot(Mth.approachDegrees(getYRot(),reach?bearing()-90:yaw,reach?6:24));
                 setYBodyRot(getYRot());
                 setYHeadRot(getYRot());
                 if(--held>0)return;

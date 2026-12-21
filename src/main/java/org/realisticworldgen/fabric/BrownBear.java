@@ -1206,7 +1206,11 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND||!isTame()||!isOwnedBy(player)
                 ||isVehicle()||isPassenger()||onShoulder()) return super.mobInteract(player,hand);
         var off=player.getOffhandItem();
-        if(isFood(off)||isBaby()&&off.is(Items.GOLDEN_DANDELION)) return InteractionResult.PASS;
+        // Allow a usable offhand item before an empty main hand changes the bear's orders or mounts it.
+        if(isFood(off)||isBaby()&&off.is(Items.GOLDEN_DANDELION)
+                ||off.is(Items.LEAD)&&!(getLeashHolder() instanceof Player)&&canHaveALeashAttachedTo(player)
+                ||off.is(Items.NAME_TAG)&&off.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))
+            return InteractionResult.PASS;
         if(player.isSecondaryUseActive()||isInSittingPose()) {
             if(!level().isClientSide()) setOrderedToSit(!isOrderedToSit());
             return InteractionResult.SUCCESS;

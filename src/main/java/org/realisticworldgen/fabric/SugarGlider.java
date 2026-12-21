@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -88,6 +89,10 @@ public final class SugarGlider extends TamableAnimal
     private static final int CLIMBING=1,HEAD_DOWN=2,GLIDING=4,ASLEEP=8,POLLEN=16,SHOULDER=32;
     private RideShoulderGoal ride;
     private boolean needsLanding;
+    private static final int BRUSH_PAUSE=10,GROOM_TICKS=36;
+    private @Nullable Vec3 brushStart;
+    private int brushTicks,brushReady;
+    private boolean brushShown;
 
     // ---------------------------------------------------------------- the numbers the animal is
 
@@ -142,9 +147,12 @@ public final class SugarGlider extends TamableAnimal
         goalSelector.addGoal(0,new FloatGoal(this));
         // R313 SEAM. An owl is the thing it actually dies of, so this sits above everything including the den.
         goalSelector.addGoal(1,new AvoidEntityGoal<>(this,Mob.class,CanopyLife::isOwl,14F,1.6,2.0,mob->true));
-        // Reserve movement while sitting. Vanilla can also start this goal just because the owner is offline.
+        // Gliders don't defend their owner. A recent hit on the owner mustn't release a stay order
+        // to lower-priority goals. Swimming and owl avoidance can still interrupt it.
         goalSelector.addGoal(2,new SitWhenOrderedToGoal(this) {
-            @Override public boolean canUse() {return isTame()&&isOrderedToSit()&&super.canUse();}
+            @Override public boolean canUse() {
+                return isTame()&&isOrderedToSit()&&isAlive()&&onGround()&&!isInWater()&&!isPassenger();
+            }
             @Override public boolean canContinueToUse() {return isTame()&&super.canContinueToUse();}
         });
         ride=new RideShoulderGoal(this,this,this::getOwnerOrNull,1.2,this::willingToRide);
@@ -154,7 +162,7 @@ public final class SugarGlider extends TamableAnimal
         goalSelector.addGoal(4,new ColonyDenGoal(this,this,this,1.1,this::sleepy));
         goalSelector.addGoal(5,new ClimbTrunkGoal(this,this,this,1.2,this::wantsToBeUp));
         goalSelector.addGoal(6,new NectarGoal(this,this,this,1.1,this::feeding));
-        goalSelector.addGoal(7,new TemptGoal(this,1.0,stack->isFood(stack),false));
+        goalSelector.addGoal(7,new TemptGoal(this,1.0,stack->freeToMove()&&isFood(stack),false));
         goalSelector.addGoal(8,new BreedGoal(this,1.0));
         goalSelector.addGoal(9,new FollowParentGoal(this,1.1));
         goalSelector.addGoal(10,new WaterAvoidingRandomStrollGoal(this,.8));
@@ -172,11 +180,11 @@ public final class SugarGlider extends TamableAnimal
         return isAlive()&&!isOrderedToSit()&&!onShoulder()&&!needsLanding&&!isPassenger();
     }
     private boolean sleepy() {return !awake()&&freeToMove();}
-    private boolean feeding() {return awake()&&fed<HUNGRY&&alarmed<=0;}
+    private boolean feeding() {return awake()&&fed<HUNGRY&&alarmed<=0&&freeToMove();}
     /** It goes up when it is awake and has a reason: it is hungry, or it simply is not in a tree and night has come. */
     private boolean wantsToBeUp() {return awake()&&alarmed<=0&&freeToMove()&&(fed<HUNGRY||onGround());}
     /** R313. It will not be in the air while an owl is up, which is the whole point of the alarm. */
-    private boolean willingToGlide() {return awake()&&alarmed<=0&&!isPassenger()&&!isBaby();}
+    private boolean willingToGlide() {return awake()&&alarmed<=0&&freeToMove()&&!isBaby();}
     private boolean willingToRide() {
         return isAlive()&&isTame()&&!isOrderedToSit()&&!isBaby()&&!isPassenger()&&!isVehicle()&&!isLeashed()
                 &&!needsLanding&&!flight.gliding()&&alarmed<=0;
@@ -260,7 +268,45 @@ public final class SugarGlider extends TamableAnimal
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
     }
+
+    /** The brush is a visual cue. Leave both hands and vanilla brushing completely alone. */
+    private void shoulderGroom(Player owner) {
+        if(!owner.isHolding(Items.BRUSH)) {
+            brushShown=false;
+            if(brushTicks>0) endGroom();
+            return;
+        }
+        if(brushTicks==0&&(brushShown||tickCount<brushReady)) return;
+        if(!owner.onGround()||owner.isUsingItem()||owner.isSprinting()||owner.isOnFire()||isOnFire()
+                ||owner.hurtTime>0||hurtTime>0||brushStart!=null&&owner.position().distanceToSqr(brushStart)>.01) {
+            endGroom();
+            return;
+        }
+        if(brushStart==null) brushStart=owner.position();
+        int washing=++brushTicks-BRUSH_PAUSE;
+        if(washing<0) return;
+        if(washing>=GROOM_TICKS) {endGroom();return;}
+        setDoing(MobBehaviour.Doing.GROOM);
+        setDoingPhase(washing/(float)GROOM_TICKS);
+        if(washing==0) {
+            brushShown=true;
+            brushReady=tickCount+100;
+            playSound(AtmosphereContent.voice("sugar_glider","chirp"),.3F,1.1F);
+            if(!isSilent()&&level() instanceof ServerLevel server)
+                server.sendParticles(ParticleTypes.NOTE,getX(),getY()+.38,getZ(),1,0,0,0,0);
+        }
+    }
+    private void endGroom() {
+        if(brushTicks>=BRUSH_PAUSE) {
+            setDoing(MobBehaviour.Doing.IDLE);
+            setDoingPhase(0);
+        }
+        brushStart=null;
+        brushTicks=0;
+    }
     @Override public void leaveShoulder(boolean launch) {
+        endGroom();
+        brushShown=false;
         setFlag(SHOULDER,false);
         if(!launch&&!isPassenger()) setPos(HedgehogShoulder.landing(this));
         setDeltaMovement(Vec3.ZERO);
@@ -334,7 +380,10 @@ public final class SugarGlider extends TamableAnimal
                 return;
             }
             ride.tick();
-            if(onShoulder()) followShoulder(player);
+            if(onShoulder()) {
+                followShoulder(player);
+                shoulderGroom(player);
+            }
             return;
         }
         super.aiStep();
@@ -519,6 +568,8 @@ public final class SugarGlider extends TamableAnimal
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        endGroom();
+        brushShown=false;
         if(doing()==MobBehaviour.Doing.CLIMB||doing()==MobBehaviour.Doing.SLEEP) setDoing(MobBehaviour.Doing.IDLE);
         clearTreePose();
         setFlag(SHOULDER,false);

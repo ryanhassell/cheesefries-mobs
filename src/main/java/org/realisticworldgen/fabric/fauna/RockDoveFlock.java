@@ -33,6 +33,9 @@ public final class RockDoveFlock extends BirdFlock {
     }
     private int nextTrip,tripTicks,arcEnd;
     private boolean returning;
+    public static final int COMMUTE_RANGE=96;
+    private static final int OPEN_TICKS=40;
+    private int spread,previousSpread;
 
     public RockDoveFlock(EntityType<? extends BirdFlock> type,Level level) {super(type,level);}
 
@@ -67,21 +70,24 @@ public final class RockDoveFlock extends BirdFlock {
 
     static boolean daytime(long ticks) {return Math.floorMod(ticks,24000)<11600;}
 
+    // Only an intact commute can carry the diversion. Fall back to ordinary alarm flight on obstruction.
+    void checkTrip() {
+        if(mode()==Mode.STREAM&&(stream()==null||++tripTicks>880||horizontalCollision
+                ||!level().hasChunkAt(BlockPos.containing(stream().route().get(waypoint()))))) {
+            startWheel(getX()+1,getZ());
+            nextTrip=tickCount+180;
+        }
+    }
+
     @Override public void serverStep() {
         if(!(level() instanceof ServerLevel server)) return;
         if(ledge==null) ledge=blockPosition().immutable();
-        if(mode()==Mode.STREAM) {
-            // Never push into unloaded terrain or hover indefinitely behind a player-built obstruction.
-            if(stream()==null||++tripTicks>880||horizontalCollision||!server.hasChunkAt(BlockPos.containing(stream().route().get(waypoint())))) {
-                startWheel(getX()+1,getZ());
-                nextTrip=tickCount+180;
-            }
-        }
+        checkTrip();
         // Mob.move accumulates fall distance even on a powered descent. A landing must not
         // damage the flock and trigger a second, spurious panic wheel.
         if(mode()!=Mode.FEED) resetFallDistance();
         super.serverStep();
-        entityData.set(LOOSE,mode()==Mode.STREAM&&waypoint()>1&&waypoint()<=arcEnd);
+        updateDiversion();
         if(mode()==Mode.STREAM||mode()==Mode.WHEEL) return;
         if(mode()==Mode.ROOST && ((tickCount+seed())&255)==0) duty(server);
         if(((tickCount+seed())&511)==0&&!isSilent()&&Math.floorMod(server.getDefaultClockTime(),24000)<13300)
@@ -125,15 +131,47 @@ public final class RockDoveFlock extends BirdFlock {
         var weather=RegionalWeatherService.sampleAt(server,getX(),getZ());
         Vec3 wind=weather==null?Vec3.ZERO:new Vec3(weather.windXMps(),0,weather.windZMps());
         var flight=DoveRoute.plan(MobSpawns.planet(server),new DoveRoute.Leg(a,b),wind,seed());
+        startTrip(flight,to,home);
+    }
+    void startTrip(DoveRoute.Flight flight,BlockPos to,boolean home) {
         var route=new ArrayList<>(flight.path());
-        route.add(dest);
+        route.add(Vec3.atBottomCenterOf(to));
         tripTicks=0;
         arcEnd=flight.confused()?DoveRoute.ARC+1:0;
         returning=home;
+        entityData.set(LOOSE,false);
         beginStream(new Stream(route,home?End.ROOST:End.FEED,to,home?wall():Direction.UP));
     }
 
+    void updateDiversion() {
+        if(mode()!=Mode.STREAM)arcEnd=0;
+        entityData.set(LOOSE,mode()==Mode.STREAM&&waypoint()>1&&waypoint()<=arcEnd);
+    }
+
     public boolean confused() {return mode()==Mode.STREAM&&entityData.get(LOOSE);}
+    // A commute is watched as a whole flock. The normal distance uses the size of a single bird.
+    @Override public boolean shouldRenderAtSqrDistance(double distance) {
+        if(mode()!=Mode.STREAM)return super.shouldRenderAtSqrDistance(distance);
+        double range=COMMUTE_RANGE*Math.min(1,Entity.getViewScale());
+        return distance<=range*range;
+    }
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide())easeSpread();
+    }
+    void easeSpread() {
+        if(mode()!=Mode.STREAM)previousSpread=spread=0;
+        else if(tickCount<=1&&confused())previousSpread=spread=OPEN_TICKS;
+        else {
+            previousSpread=spread;
+            spread=Math.clamp(spread+(confused()?1:-1),0,OPEN_TICKS);
+        }
+    }
+    public float spread(float partial) {
+        if(mode()!=Mode.STREAM)return 0;
+        float t=(previousSpread+(spread-previousSpread)*partial)/OPEN_TICKS;
+        return t*t*(3-2*t);
+    }
     public boolean returning() {return mode()==Mode.STREAM&&returning;}
 
     @Override public void land(Vec3 at) {resetFallDistance();super.land(at);setArea(at);}
@@ -193,6 +231,8 @@ public final class RockDoveFlock extends BirdFlock {
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        arcEnd=previousSpread=spread=0;
+        entityData.set(LOOSE,false);
         ledge=BlockPos.of(input.getLongOr("DoveLedge",blockPosition().asLong()));
         field=input.getLong("DoveField").map(BlockPos::of).orElse(null);
     }

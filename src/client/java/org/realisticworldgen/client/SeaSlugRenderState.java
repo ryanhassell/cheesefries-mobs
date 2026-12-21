@@ -20,4 +20,6 @@ public final class SeaSlugRenderState extends EntityRenderState {
     public float sway;
     /** 0..1 how far the rhinophores and the gill plume are drawn in. Only those two: the body never withdraws. */
     public float withdraw;
+    /** Elapsed ticks of the two grazing strokes, zero when crawling. */
+    public float graze;
 }
