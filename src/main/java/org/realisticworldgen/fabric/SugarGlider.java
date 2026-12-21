@@ -34,10 +34,15 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import org.realisticworldgen.fabric.mob.LandStock;
@@ -48,6 +53,7 @@ import org.realisticworldgen.fabric.mob.GlideGoal;
 import org.realisticworldgen.fabric.mob.GliderFlight;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.NaturalSite;
 import org.realisticworldgen.fabric.mob.NectarGoal;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 import org.realisticworldgen.fabric.mob.Trees;
@@ -96,6 +102,9 @@ public final class SugarGlider extends TamableAnimal
     private static final int SETTLE_TICKS=60;
     private @Nullable Vec3 restAt;
     private int stillTicks;
+    private @Nullable BlockPos berryAt;
+    private @Nullable Vec3 berryStart;
+    private int berryAge,berryTicks;
 
     // ---------------------------------------------------------------- the numbers the animal is
 
@@ -285,7 +294,12 @@ public final class SugarGlider extends TamableAnimal
     }
 
     private void shoulderActivity(Player owner) {
-        if(!owner.isHolding(Items.BRUSH)) {
+        boolean brush=owner.isHolding(Items.BRUSH);
+        boolean tending=!brush&&carryingPollen()&&awake()&&quietShoulder(owner)
+                &&owner.isHolding(stack->stack.is(BlockItemTags.FLOWERS.item())&&!stack.is(Items.GOLDEN_DANDELION))
+                &&level() instanceof ServerLevel server&&tendBerries(server,owner);
+        if(!tending&&berryAt!=null) endBerries();
+        if(!brush) {
             brushShown=false;
             if(brushTicks>0) endGroom();
             if(awake()||!quietShoulder(owner)||restAt!=null&&owner.position().distanceToSqr(restAt)>.01) {
@@ -317,6 +331,43 @@ public final class SugarGlider extends TamableAnimal
                 server.sendParticles(ParticleTypes.NOTE,getX(),getY()+.38,getZ(),1,0,0,0,0);
         }
     }
+    private void endBerries() {
+        berryAt=null;
+        berryStart=null;
+        berryTicks=0;
+    }
+    /** A flower cues one delivery of pollen gathered by NectarGoal. Never harvest the bush or renew the pollen here. */
+    private boolean tendBerries(ServerLevel server,Player owner) {
+        if(!owner.mayBuild()||!NaturalSite.griefing(server)||berryStart!=null&&berryStart.distanceToSqr(owner.position())>.01)
+            return false;
+        var origin=owner.blockPosition();
+        // Bound both sight lines to loaded terrain, including the offset shoulder.
+        if(!blockPosition().closerThan(origin,3)||!server.hasChunksAt(origin.offset(-3,0,-3),origin.offset(3,0,3))
+                ||!(owner.pick(Math.min(2.5,owner.blockInteractionRange()),1,false) instanceof BlockHitResult hit)
+                ||hit.getType()!=HitResult.Type.BLOCK) return false;
+        var at=hit.getBlockPos();
+        if(at.equals(pollenFrom)||!server.isLoaded(at)||!server.mayInteract(owner,at)
+                ||!mayInteract(server,at)||!server.mayInteract(this,at)) return false;
+        var state=server.getBlockState(at);
+        if(!state.is(Blocks.SWEET_BERRY_BUSH)||server.clip(new ClipContext(getEyePosition(),hit.getLocation(),
+                ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()!=HitResult.Type.MISS) return false;
+        int age=state.getValue(SweetBerryBushBlock.AGE);
+        if(age==0||age>=3) return false;
+        if(berryAt==null) {
+            berryAt=at;
+            berryAge=age;
+            berryStart=owner.position();
+        }
+        if(!berryAt.equals(at)||berryAge!=age) return false;
+        if(++berryTicks==10) server.sendParticles(ParticleTypes.FALLING_NECTAR,at.getX()+.5,at.getY()+1,at.getZ()+.5,3,.1,.05,.1,0);
+        if(berryTicks<40) return true;
+        if(server.setBlockAndUpdate(at,state.setValue(SweetBerryBushBlock.AGE,age+1))) {
+            carryPollen(null);
+            pollinated();
+            server.sendParticles(ParticleTypes.HAPPY_VILLAGER,at.getX()+.5,at.getY()+.8,at.getZ()+.5,4,.15,.12,.15,0);
+        }
+        return false;
+    }
     private void endGroom() {
         if(brushTicks>=BRUSH_PAUSE) {
             setDoing(MobBehaviour.Doing.IDLE);
@@ -326,6 +377,7 @@ public final class SugarGlider extends TamableAnimal
         brushTicks=0;
     }
     @Override public void leaveShoulder(boolean launch) {
+        endBerries();
         endNap();
         endGroom();
         brushShown=false;
@@ -582,7 +634,8 @@ public final class SugarGlider extends TamableAnimal
 
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
-        if(onShoulder()||needsLanding) output.putBoolean("WasCarried",true);
+        // A vehicle can take the glider before its next tick clears the old perch or pending landing.
+        if(!isPassenger()&&(onShoulder()||needsLanding)) output.putBoolean("WasCarried",true);
         output.putFloat("Fed",fed);
         output.putInt("Trust",trustScore);
         output.putInt("Pollinations",pollinations);

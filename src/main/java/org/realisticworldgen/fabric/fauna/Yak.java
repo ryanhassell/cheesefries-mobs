@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric.fauna;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.UUID;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -228,6 +229,12 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         }
         if(canUsePack(player)) {
             if(!hasChest()&&held.is(Items.CHEST)&&!player.isSecondaryUseActive())return super.mobInteract(player,hand);
+            // Load a mining haul directly. Sneaking still opens the normal pack menu.
+            if(hasChest()&&!player.isSecondaryUseActive()&&(level().isClientSide()||getOwnerReference()!=null)) {
+                if(held.is(ConventionalItemTags.RAW_MATERIALS))return loadOre(player,hand,held);
+                if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&player.getOffhandItem().is(ConventionalItemTags.RAW_MATERIALS))
+                    return InteractionResult.PASS;
+            }
             if(hasChest()&&(held.isEmpty()||player.isSecondaryUseActive())) {
                 // Let the second hand perform an available action before opening the pack.
                 if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()) {
@@ -242,6 +249,24 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
             }
         }
         return InteractionResult.PASS;
+    }
+    private InteractionResult loadOre(Player player,InteractionHand hand,ItemStack held) {
+        if(!isAlive()||!player.isAlive()||player.isSpectator()||player.level()!=level())return InteractionResult.PASS;
+        if(level().isClientSide())return InteractionResult.SUCCESS;
+        if(!(level() instanceof ServerLevel server)||server.getEntity(player.getUUID())!=player
+                ||!player.isWithinEntityInteractionRange(this,0)||!player.hasLineOfSight(this)
+                ||held.getCount()>inventory.getMaxStackSize(held))return InteractionResult.PASS;
+        // SimpleContainer merges matching components first and returns a separate remainder.
+        // Replace the hand like a slot move so creative mode cannot refill the transferred stack.
+        var rest=inventory.addItem(held);
+        int loaded=held.getCount()-rest.getCount();
+        if(loaded>0) {
+            player.setItemInHand(hand,rest);
+            player.sendOverlayMessage(Component.translatableWithFallback("message.realistic_worldgen.yak.loaded",
+                    "Packed %s × %s.",loaded,held.getHoverName()));
+        } else player.sendOverlayMessage(Component.translatableWithFallback("message.realistic_worldgen.yak.full",
+                "No room in your yak’s pack."));
+        return InteractionResult.SUCCESS;
     }
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));

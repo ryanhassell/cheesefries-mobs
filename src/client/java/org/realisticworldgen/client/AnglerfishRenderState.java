@@ -16,6 +16,8 @@ public final class AnglerfishRenderState extends LivingEntityRenderState {
     /** A number of its own, 0 to 1 (from the UUID): one fish's phase, side and sway, so no two beat together. */
     public float individual;
     public boolean inWater;
+    /** Local time and interrupted release of the server's empty-post sweep. */
+    public float searchAge=-1,searchWeight;
     /** MF-I15: the pose before this one, the share of the change to {@link #pose} that has run (0 to 1) and the ticks this pose has been
      *  shown. The renderer keeps them between frames; the model mixes the two poses over {@link AnglerfishModel#easeTicks}. */
     public Anglerfish.Pose prior=Anglerfish.Pose.HOVER;

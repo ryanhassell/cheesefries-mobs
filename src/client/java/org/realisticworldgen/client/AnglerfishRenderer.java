@@ -67,6 +67,8 @@ public final class AnglerfishRenderer extends MobRenderer<Anglerfish,AnglerfishR
         state.swim=entity.swim();
         state.individual=entity.individual();
         state.inWater=entity.inWater();
+        state.searchAge=entity.searchAge(partialTicks);
+        state.searchWeight=entity.searchWeight(partialTicks);
         float now=entity.tickCount+partialTicks;
         var was=seen.get(entity);
         if(was==null) was=new Seen(state.pose,state.pose,now-AnglerfishModel.EASE_TICKS,-1);

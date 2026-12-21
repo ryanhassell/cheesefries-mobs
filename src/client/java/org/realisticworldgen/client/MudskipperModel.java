@@ -24,7 +24,7 @@ public final class MudskipperModel extends EntityModel<MudskipperRenderState> {
         float head=.06F,headYaw,headRoll,jaw,gill;                                      // head: on the chest
         final float[] eyeSink=new float[2],eyeRoll={.05F,.08F};
         final float[] arm={.10F,.22F},splay={.08F,.13F},fan={.30F,.22F};
-        float prop=1,air,spin,forward,reach=1;
+        float prop=1,air,spin,forward,reach=1,bank;
         float sail1=0,sail2=0,flutter;
     }
 
@@ -187,6 +187,22 @@ public final class MudskipperModel extends EntityModel<MudskipperRenderState> {
             for(int i=0;i<2;i++) p.eyeSink[i]=Math.max(p.eyeSink[i],dive);
         }
 
+        // A flank dip after the slide. Fold the sails, draw in the fins,
+        // blink and counterturn the tail. Swimming always has first call.
+        if(wet&&s.bathDip>0&&s.slide<0&&s.hop<0&&s.display<0&&s.peck<0&&s.flee<=0) {
+            float dip=s.bathDip*(1-sw);
+            p.bank=side*.86F*dip;
+            p.sail1*=1-dip;p.sail2*=1-dip;
+            p.headRoll-=.14F*side*dip;
+            p.headYaw*=1-dip;
+            p.tailYaw-=side*.52F*dip;
+            for(int i=0;i<2;i++) {
+                p.eyeSink[i]=Math.max(p.eyeSink[i],dip);
+                p.arm[i]=Mth.lerp(dip,p.arm[i],.72F);
+                p.splay[i]=Mth.lerp(dip,p.splay[i],.76F);
+            }
+        }
+
         // ---- FLEEING and DRY: the sails go down (a fleeing fish is streamlined; a dry one droops), the gills labour
         float dry=Math.clamp(1-s.moist*2.5F,0,1);
         float low=Math.max(s.flee,.8F*dry);
@@ -310,6 +326,9 @@ public final class MudskipperModel extends EntityModel<MudskipperRenderState> {
             v=Math.clamp(v-f/d,-.9F,.7F);
         }
         lastProp=v;
+        // Solve the ordinary stance first. During a dip the lower flank
+        // takes the weight, so the opposite fin can come off the bed.
+        chest.zRot+=p.bank;
         pitches(p,v*p.prop);place(p);
         // nothing ever goes through the mud: an arm swinging low lifts the whole fish rather than sinking into the floor
         float over=Math.max(armLow(0),armLow(1))-(GROUND-p.air);

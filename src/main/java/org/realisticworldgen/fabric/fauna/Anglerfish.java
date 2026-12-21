@@ -71,6 +71,8 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
     // Mob registers goals inside super(), before this class's field initializers run.
     // Both goals and the pose reader must keep the same lure for this fish's lifetime.
     private AnglerfishGoals.Lure lure;
+    private final AnglerfishSearch search=new AnglerfishSearch();
+    private int searchStart=-1,searchStop=-1;
     /** The water column's top and the bed's top (world y) from the last read. NaN before the first read. */
     private double surfaceTop=Double.NaN,bedTop=Double.NaN;
     private int bandIn;
@@ -186,11 +188,35 @@ public final class Anglerfish extends AbstractFish implements SmallFauna {
         long now=level().getGameTime();
         // Hurt: the lure goes dark while it panics (vanilla's PanicGoal runs the escape).
         if(hurtTime>0&&!lure.dark(now)) lure.startle(now,AnglerfishRules.darkFor(random),null);
-        setPose(poseNow(now));
+        var pose=poseNow(now);
+        setPose(pose);
+        // An idle lure can advertise without inventing a victim or
+        // starting the much quicker tell used by a real strike.
+        boolean free=pose==Pose.HOVER&&isAlive()&&!fromBucket()&&!isNoAi()
+                &&!isPassenger()&&!isVehicle()&&getTarget()==null&&hurtTime==0
+                &&!horizontalCollision&&!verticalCollision&&getScale()==1;
+        byte event=search.step(level(),now,getId(),position(),surfaceTop,bedTop,lure,free);
+        if(event!=0)level().broadcastEntityEvent(this,event);
         if(lure.gulpedAt>=0&&entityData.get(GULP)!=(int)(lure.gulpedAt&0x7fffffffL)) {
             entityData.set(GULP,(int)(lure.gulpedAt&0x7fffffffL));
             voice(Voice.GULP);   // MF-V3: once per gulp (the synced tick is new)
         }
+    }
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event==AnglerfishSearch.START) {
+            searchStart=tickCount;
+            searchStop=-1;
+        } else if(event==AnglerfishSearch.STOP)searchStop=tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    public float searchAge(float partial) {
+        return searchStart<0?-1:tickCount-searchStart+partial;
+    }
+
+    public float searchWeight(float partial) {
+        return searchStop<0?1:Math.clamp(1-(tickCount-searchStop+partial)/4F,0,1);
     }
 
     /** The pose now, pure on the lure and the clock. */

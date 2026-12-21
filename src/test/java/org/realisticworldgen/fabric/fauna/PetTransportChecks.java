@@ -113,10 +113,49 @@ final class PetTransportChecks {
         player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
         helper.assertTrue(glider.position().distanceTo(glider.shoulderOf(player,1))<.001&&!glider.canUsePortal(true),
                 "perched glider follows and cannot independently portal");
+        pollinate(helper,glider,player);
         player.setShiftKeyDown(true);
         glider.aiStep();
         landed(helper,glider);
         helper.succeed();
+    }
+    private static void pollinate(GameTestHelper helper,SugarGlider glider,ServerPlayer player) {
+        var level=helper.getLevel();
+        long clock=level.getDefaultClockTime();
+        var rule=net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING;
+        boolean griefing=level.getGameRules().get(rule);
+        var at=player.blockPosition().south();
+        var age=net.minecraft.world.level.block.SweetBerryBushBlock.AGE;
+        var original=level.getBlockState(at);
+        var below=level.getBlockState(at.below());
+        try {
+            helper.setTime(18000);
+            level.getGameRules().set(rule,true,level.getServer());
+            level.setBlockAndUpdate(at.below(),Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(at,Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(age,1));
+            player.snapTo(player.position(),0,50);
+            // Player.pick reads head yaw, which can differ from the body angle after snapTo.
+            player.setYHeadRot(0);
+            helper.assertTrue(player.pick(2.5,1,false) instanceof net.minecraft.world.phys.BlockHitResult hit
+                    &&hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK&&hit.getBlockPos().equals(at),
+                    "owner must be looking at the berry bush");
+            player.setOnGround(true);
+            player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.POPPY));
+            for(int i=0;i<39;i++)glider.aiStep();
+            level.getGameRules().set(rule,false,level.getServer());
+            glider.aiStep();
+            helper.assertTrue(glider.carryingPollen()&&level.getBlockState(at).getValue(age)==1,"last tick denial keeps pollen");
+            level.getGameRules().set(rule,true,level.getServer());
+            for(int i=0;i<82;i++)glider.aiStep();
+            helper.assertTrue(!glider.carryingPollen()&&glider.pollinations()==1&&level.getBlockState(at).getValue(age)==2
+                    &&player.getMainHandItem().is(Items.POPPY),"one delivery, one stage, flower kept");
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+            level.setBlockAndUpdate(at.below(),below);
+            level.setBlockAndUpdate(at,original);
+            level.getGameRules().set(rule,griefing,level.getServer());
+            helper.setTime(clock);
+        }
     }
     static void reload(GameTestHelper helper) {
         var player=owner(helper);

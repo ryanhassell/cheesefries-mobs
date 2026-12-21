@@ -112,6 +112,9 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     private boolean stocked,fromBucket,wasWet,fleeing,rained;
     private float moist=1F,wetBelow=.5F;
     private int dry,skipCool,displayCool,shyUntil,peckLeft;
+    public static final int BATH_TICKS=22;
+    private final MudskipperBath bath=new MudskipperBath();
+    private int bathStart=-1,bathEnd=-1;
     /** Client only: the render contract, each with its previous value where the look eases it. */
     public float hop,hopO,dorsal,dorsalO,flee,fleeO,crutch,crutchO,moistClient=1F;
     /** Client only, for the model's progress values (SF-30): ticks each show has run (display, peck, in the air, the slide into the
@@ -513,6 +516,18 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     public void serverStep() {
         boolean wet=isInWater();
         if(tickCount%10==0) rained=level().isRaining()&&level().canSeeSky(blockPosition());
+        // Remember the dry arrival before normal water recovery erases it.
+        boolean arrivedDry=MudskipperBath.arrivedDry(wet,wasWet,tickCount,moist);
+        if(arrivedDry||bath.pending()) {
+            boolean calm=wet&&isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&getScale()==1
+                    &&work()==Work.IDLE&&!fleeing&&tickCount>=shyUntil&&hurtTime==0&&getTarget()==null
+                    &&(tickCount%PLAYER_EVERY!=0||nearPlayer()==null)
+                    &&(tickCount%SCAN_EVERY!=0||nearHunter()==null);
+            boolean settled=calm&&getNavigation().isDone()&&!horizontalCollision
+                    &&getDeltaMovement().lengthSqr()<.02*.02;
+            byte event=bath.step(level(),level().getGameTime(),position(),arrivedDry,calm,settled);
+            if(event!=0)level().broadcastEntityEvent(this,event);
+        }
         moist=moistStep(moist,wet,rained);
         byte pct=(byte)Math.round(moist*100F);
         if(pct!=entityData.get(MOIST)) entityData.set(MOIST,pct);
@@ -535,6 +550,28 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
             skipCool=SKIP_EVERY;
         }
     }
+    @Override public void handleEntityEvent(byte event) {
+        if(event==MudskipperBath.START) {
+            bathStart=tickCount;
+            bathEnd=-1;
+        } else if(event==MudskipperBath.STOP)bathEnd=tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    public float bathDip(float partial) {
+        if(bathStart<0)return 0;
+        return bathDip(tickCount-bathStart+partial,bathEnd<0?0:tickCount-bathEnd+partial);
+    }
+
+    /** Zero time since stop also denotes an uninterrupted roll. */
+    public static float bathDip(float age,float sinceStop) {
+        float phase=age/BATH_TICKS;
+        if(phase<=0||phase>=1)return 0;
+        float dip=net.minecraft.util.Mth.sin(phase*net.minecraft.util.Mth.PI);
+        float release=Math.clamp(1-sinceStop/4F,0,1);
+        return dip*dip*release;
+    }
+
     /** The client eases the shows so the dorsal lifts and the hops land rather than snap. */
     private void ease() {
         hopO=hop;dorsalO=dorsal;fleeO=flee;crutchO=crutch;

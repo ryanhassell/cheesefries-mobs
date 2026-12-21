@@ -1404,38 +1404,55 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     // The old rider may still be at the owner's previous position until its next AI step.
     // Use the same range for reserving the shoulder and following the owner.
     private static final int CARRY_RANGE=8;
+    private int carrierId;
     private boolean withinCarryRange(Player player) {return distanceToSqr(player)<=CARRY_RANGE*CARRY_RANGE;}
     private boolean canCarry(Player player) {
+        return !player.isShiftKeyDown()&&canTravelWith(player);
+    }
+    private boolean canTravelWith(Player player) {
         return player.isAlive()&&player.level()==level()&&withinCarryRange(player)&&!player.isSpectator()&&!player.isPassenger()
-                &&!player.isVehicle()&&!player.isShiftKeyDown()&&!player.isSleeping()&&!player.isFallFlying()
+                &&!player.isVehicle()&&!player.isSleeping()&&!player.isFallFlying()
                 &&!player.getAbilities().flying&&!player.isInWater()&&!player.isInLava()&&!player.isInPowderSnow
                 &&player.getShoulderParrotLeft().isEmpty()&&!isOrderedToSit()&&!isPassenger();
     }
     private void carryTick() {
-        if(!isBaby()||!isAlive()||!(getOwner() instanceof Player owner)||!canCarry(owner)) {
+        if(!isBaby()||!isAlive()||!(getOwner() instanceof Player owner)||!canTravelWith(owner)) {
             leaveShoulder();
             return;
         }
+        if(owner.isShiftKeyDown()) {
+            // Show a bed while setting down a cub to give the normal stay order in one action.
+            // A forced landing, replacement owner or last-resort shared space must never pin a cub there.
+            boolean settle=carrierId==owner.getId()&&isTame()&&owner.onGround()&&!owner.isOnFire()
+                    &&!isOnFire()&&!isInWater()&&!isInLava()&&hurtTime==0&&getTarget()==null
+                    &&owner.isHolding(stack->stack.is(net.minecraft.tags.ItemTags.BEDS)||stack.is(Items.STRAW_BED));
+            boolean landed=leaveShoulder();
+            if(landed&&settle&&!getBoundingBox().intersects(owner.getBoundingBox())
+                    &&!HedgehogShoulder.otherPetAt(this,getBoundingBox())) setOrderedToSit(true);
+            return;
+        }
+        carrierId=owner.getId();
         setPos(shoulderOf(owner,1));
         setYRot(owner.yBodyRot);
         yBodyRot=yHeadRot=owner.yBodyRot;
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
     }
-    private void leaveShoulder() {
+    private boolean leaveShoulder() {
         entityData.set(SHOULDER,false);
         var owner=getOwner();
         var anchor=owner!=null&&owner.level()==level()&&distanceToSqr(owner)<16?owner:this;
-        landAfterCarry(anchor);
+        return landAfterCarry(anchor)&&anchor==owner;
     }
-    private void landAfterCarry(LivingEntity anchor) {
+    private boolean landAfterCarry(LivingEntity anchor) {
         // A real vehicle positions its own passengers, including on the first tick after load.
-        if(isPassenger()) return;
+        if(isPassenger()) return false;
         var landing=safeLanding(this,anchor);
         // The owner stepping into lava can be the reason for leaving the shoulder.
         setPos(landing!=null?landing:HedgehogShoulder.landing(this));
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
+        return landing!=null;
     }
 
     // ---------------------------------------------------------------- the animal's own business

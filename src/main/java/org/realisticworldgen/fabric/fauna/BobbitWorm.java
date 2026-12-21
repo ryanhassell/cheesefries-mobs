@@ -15,6 +15,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BobbitWorm extends ReefAnimal {
     private AbstractFish quarry;
     private int ready;
+    private final BobbitFeelers feelers=new BobbitFeelers();
+    private int rippleStart=-1,rippleSide;
     public BobbitWorm(EntityType<? extends BobbitWorm> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return fishAttributes(10);}
     @Override protected SoundEvent getAmbientSound() {return action()==0?null:BigFaunaCall.BOBBIT_WORM_SCRAPE.event();}
@@ -27,8 +29,36 @@ public final class BobbitWorm extends ReefAnimal {
     public boolean buried() {return GardenEel.burrow(level(),blockPosition());}
     private boolean overhead(AbstractFish fish) {
         return RiverHunt.wild(this,fish)&&fish.getY()>=getY()&&fish.getY()<getY()+1.19
-                &&fish.position().subtract(position()).horizontalDistanceSqr()<.41&&hasLineOfSight(fish);
+                &&fish.position().subtract(position()).horizontalDistanceSqr()<BobbitFeelers.BITE_RADIUS_SQR&&hasLineOfSight(fish);
     }
+    private boolean calm() {
+        return action()==0&&isAlive()&&hurtTime==0&&!isNoAi()&&!isPassenger()&&!isVehicle()
+                &&getTarget()==null&&getScale()==1&&isInWater();
+    }
+
+    @Override public void aiStep() {
+        super.aiStep();
+        // The ordinary swim tick can be skipped on lost support or leaving water.
+        if(level() instanceof ServerLevel server&&feelers.active()) {
+            byte event=feelers.update(server,server.getGameTime(),position(),calm()&&server.hasChunkAt(blockPosition())&&buried());
+            if(event!=0)server.broadcastEntityEvent(this,event);
+        }
+    }
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event==BobbitFeelers.RIGHT||event==BobbitFeelers.LEFT) {
+            rippleStart=tickCount;
+            rippleSide=event==BobbitFeelers.RIGHT?1:-1;
+        } else if(event==BobbitFeelers.STOP)rippleStart=-1;
+        else super.handleEntityEvent(event);
+    }
+
+    public int rippleSide() {return rippleSide;}
+    public float rippleAge(float partial) {
+        if(rippleStart<0||tickCount-rippleStart>=BobbitFeelers.DURATION||!calm())return -1;
+        return tickCount-rippleStart+partial;
+    }
+
     @Override boolean encounter(ServerLevel level) {
         if(!buried()) {
             frame(0);
@@ -38,9 +68,22 @@ public final class BobbitWorm extends ReefAnimal {
         setDeltaMovement(Vec3.ZERO);
         if(action()==0) {
             if(tickCount<ready||tickCount%3!=0)return true;
-            var prey=level.getEntitiesOfClass(AbstractFish.class,getBoundingBox().inflate(.75,1.3,.75),this::overhead);
-            if(prey.isEmpty())return true;
-            quarry=prey.getFirst();
+            // Share the existing box and cadence. Check every possible bite
+            // before responding to a passing fish, even if it came first.
+            var prey=level.getEntitiesOfClass(AbstractFish.class,getBoundingBox().inflate(.75,1.3,.75),f->RiverHunt.wild(this,f));
+            quarry=null;
+            for(var fish:prey)if(overhead(fish)) {quarry=fish;break;}
+            if(quarry==null) {
+                if(prey.isEmpty())return true;
+                long now=level.getGameTime();
+                if(!feelers.ready(now)||!calm())return true;
+                for(int i=0;i<Math.min(3,prey.size());i++) {
+                    var fish=prey.get(i);
+                    byte event=feelers.pass(level,now,position(),yBodyRot,fish.position(),fish.getDeltaMovement());
+                    if(event!=0) {level.broadcastEntityEvent(this,event);break;}
+                }
+                return true;
+            }
             face(quarry.position());
             playSound(BigFaunaCall.BOBBIT_WORM_SNAP.event(),.17F,.96F);
         }

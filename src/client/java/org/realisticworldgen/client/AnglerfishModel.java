@@ -191,13 +191,26 @@ public final class AnglerfishModel extends EntityModel<AnglerfishRenderState> {
         }
     }
 
+    // Sweep out to one side and back past centre, lifting the rod on
+    // the return. The existing pendulum samples this same arc 7.5 ticks late.
+    private static void search(AnglerfishRenderState s,float lag,float[] values) {
+        float age=s.searchAge-lag;
+        if(!s.inWater||age<=0||age>=24||s.searchWeight<=0)return;
+        float envelope=smooth(age/5)*smooth((24-age)/5)*s.searchWeight;
+        float side=s.individual<.5F?1:-1;
+        values[ROD_Z]+=side*23F*envelope*sin(age/24);
+        values[ROD_X]-=10F*envelope*smooth((age-4)/8);
+    }
+
     /** The blended channels of a state {@code lag} ticks ago (0 for now): the prior pose mixed into the current over its ease. */
     static void blended(AnglerfishRenderState s,float lag,float[] o) {
         float[] a=new float[N],b=new float[N];
         float t=s.ageInTicks-lag,age=Math.max(0F,s.poseAge-lag);
         channels(s.pose,t,age,s.individual,s.swim,b);
+        if(s.pose==Pose.HOVER)search(s,lag,b);
         if(s.blend>=1F||s.prior==s.pose) {System.arraycopy(b,0,o,0,N);return;}
         channels(s.prior,t,age+(s.prior==Pose.GULP?GULP_EASE_TICKS*2F:0F)+10F,s.individual,s.swim,a);
+        if(s.prior==Pose.HOVER)search(s,lag,a);
         float k=Math.clamp(s.blend,0F,1F);
         for(int i=0;i<N;i++) o[i]=Mth.lerp(k,a[i],b[i]);
     }

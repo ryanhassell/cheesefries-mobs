@@ -978,6 +978,38 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void yakLoadsOnlyTheOwnersOreThatFits(GameTestHelper helper) {
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        guest.snapTo(center(helper));
+        var yak=packedYak(helper,owner);
+        for(int i=1;i<14;i++)yak.getSlot(500+i).set(new ItemStack(Items.STONE,64));
+        yak.getSlot(514).set(new ItemStack(Items.RAW_IRON,61));
+        guest.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.RAW_IRON,7));
+        guest.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(guest.getMainHandItem().getCount()==7&&yak.getSlot(514).get().getCount()==61,"guest denied");
+        owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.RAW_IRON,7));
+        helper.assertFalse(owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction(),"defer to ore");
+        owner.interactOn(yak,InteractionHand.OFF_HAND,Vec3.ZERO);
+        helper.assertTrue(owner.getOffhandItem().getCount()==4&&yak.getSlot(514).get().getCount()==64,"three fit");
+        owner.interactOn(yak,InteractionHand.OFF_HAND,Vec3.ZERO);
+        owner.setGameMode(GameType.CREATIVE);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.RAW_COPPER,9));
+        yak.getSlot(501).set(ItemStack.EMPTY);
+        owner.interactOn(yak,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(owner.getMainHandItem().isEmpty()&&yak.getSlot(501).get().is(Items.RAW_COPPER)
+                &&yak.getSlot(501).get().getCount()==9,"creative moves the stack once");
+        var restored=(Yak)reload(helper,yak);
+        helper.assertTrue(owner.getOffhandItem().getCount()==4&&restored.getSlot(514).get().getCount()==64
+                &&restored.getSlot(500).get().getCount()==7,"full pack keeps remainder and old cargo across reload");
+        yak.discard();
+        helper.succeed();
+    }
+
+    @GameTest
     public void yakPackKeepsContentsAndDropsThemOnce(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);

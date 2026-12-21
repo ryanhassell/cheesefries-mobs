@@ -34,7 +34,7 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
     final boolean canMount(Player rider) {
         if(!canSteer(rider)||isVehicle()||rider.isPassenger()) return false;
         Vec3 feet=getPassengerRidingPosition(rider).subtract(rider.getVehicleAttachmentPoint(this));
-        return clear(rider,rider.getDimensions(Pose.STANDING).makeBoundingBox(feet));
+        return clear(rider,rider.getDimensions(Pose.STANDING).makeBoundingBox(feet),false);
     }
 
     @Override protected boolean canAddPassenger(Entity passenger) {
@@ -164,15 +164,17 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
         Vec3 feet=Vec3.upFromBottomCenterOf(pos,floor);
         var box=size.makeBoundingBox(feet);
         if(!center&&box.intersects(mount.getBoundingBox())) return null;
-        return clear(passenger,box)?feet:null;
+        return clear(passenger,box,true)?feet:null;
     }
 
-    private static boolean clear(LivingEntity passenger,AABB box) {
+    private static boolean clear(LivingEntity passenger,AABB box,boolean avoidPortals) {
         var level=passenger.level();
+        // Nether portals have no collision and are absent from INVALID_SPAWN_INSIDE.
+        // Never pick one as a landing for a rider or cub. Mounting checks the seat only.
         return DismountHelper.canDismountTo(level,passenger,box)
                 &&level.getBlockStates(box.deflate(1.0E-6)).noneMatch(state->
                     !state.getFluidState().isEmpty()||state.is(BlockTags.INVALID_SPAWN_INSIDE)
-                    ||passenger instanceof BearMount&&state.is(BlockTags.PORTALS)
+                    ||avoidPortals&&state.is(BlockTags.PORTALS)
                     ||passenger.getType().isBlockDangerous(state));
     }
 }

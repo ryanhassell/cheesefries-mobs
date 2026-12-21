@@ -25,6 +25,8 @@ public final class BobbitWormRenderer extends MobRenderer<BobbitWorm,BobbitWormR
     public static final class State extends LivingEntityRenderState {
         public float phase,step;
         public boolean grounded,sand;
+        public float rippleAge=-1;
+        public int rippleSide;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public BobbitWormRenderer(EntityRendererProvider.Context context) {
@@ -41,6 +43,8 @@ public final class BobbitWormRenderer extends MobRenderer<BobbitWorm,BobbitWormR
         s.grounded=e.onGround();
         s.step=e.step==0?0:Mth.lerp(partial,e.stepO,e.step);
         s.sand=e.buried();
+        s.rippleAge=e.rippleAge(partial);
+        s.rippleSide=e.rippleSide();
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -82,6 +86,14 @@ public final class BobbitWormRenderer extends MobRenderer<BobbitWorm,BobbitWormR
             part.yRot=yaw*Mth.DEG_TO_RAD;
             part.zRot=-roll*Mth.DEG_TO_RAD;
         }
+        // The near pair lifts first. The central feeler bends toward
+        // the passing fish, then the far pair follows and settles.
+        private static float pulse(float age) {
+            if(age<=0||age>=10)return 0;
+            float wave=Mth.sin(age*Mth.PI/10);
+            return wave*wave;
+        }
+
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float t=s.ageInTicks+s.phase*9;
@@ -100,6 +112,15 @@ public final class BobbitWormRenderer extends MobRenderer<BobbitWorm,BobbitWormR
             angle(inner_l,12+26*snap,0,26+3*Mth.sin(t*.12F));
             angle(outer_r,-8+7*Mth.sin(t*.17F),0,-49-3*wave);
             angle(outer_l,-11+8*Mth.sin(t*.10F),0,49-4*wave);
+            if(s.sand&&s.step==0&&s.rippleAge>0&&s.rippleAge<15.5F) {
+                float age=s.rippleAge,side=s.rippleSide;
+                float right=side>0?0:4,left=side>0?4:0;
+                outer_r.zRot-=.27F*pulse(age-right);
+                outer_l.zRot+=.27F*pulse(age-left);
+                inner_r.xRot-=.31F*pulse(age-right-1.5F);
+                inner_l.xRot-=.31F*pulse(age-left-1.5F);
+                crown.zRot+=side*.37F*pulse(age-3);
+            }
         }
     }
 }

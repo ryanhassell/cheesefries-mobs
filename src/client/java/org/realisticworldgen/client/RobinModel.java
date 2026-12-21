@@ -7,6 +7,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
+import org.realisticworldgen.fabric.fauna.RobinBerries;
 import org.realisticworldgen.client.mob.BirdAnimations;
 import org.realisticworldgen.client.mob.BirdBody;
 import org.realisticworldgen.client.mob.Gait;
@@ -108,9 +109,13 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         float still=perch*(1-moving);
         float pulling=Math.clamp(state.pulling,0,1)*perch,tug=Math.clamp(state.pull,0,1)*perch;
         float free=state.carrying?0:1-pulling;
+        float fruit=state.berryTicks<0||state.berryTicks>=RobinBerries.DURATION||fly>0||chick>0||state.crouch>0
+                ||state.launch>0&&state.launch<1||free<1||tug>0?0:1;
+        float bite=fruit*RobinBerries.bite(state.berryTicks),swallow=fruit*RobinBerries.swallow(state.berryTicks);
+        float brace=fruit*Math.clamp(Math.min(state.berryTicks/4,(RobinBerries.DURATION-state.berryTicks)/7),0,1);
         float cock=Math.clamp(state.cock,0,1)*still*free;
         float sing=Math.clamp(state.sing,0,1)*still*free;
-        float peck=Math.clamp(state.peck,0,1)*perch*free;
+        float peck=Math.clamp(state.peck,0,1)*perch*free*(1-fruit);
         float drink=Math.clamp(state.drink,0,1)*still*free,preen=Math.clamp(state.preen,0,1)*still*free,stretch=Math.clamp(state.stretch,0,1)*still;
         float crouch=Math.clamp(state.crouch,0,1)*perch;
         float launching=state.launch>0&&state.launch<1?1:0;
@@ -127,12 +132,13 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         base=Mth.lerp(pulling,base,PULL_PITCH-.40F*tug);
         base=Mth.lerp(crouch,base,-.16F);
         base+=.55F*peck+.65F*drink-.20F*stretch+.10F*preen;
+        base+=.37F*bite-.17F*swallow;
         float flyPitch=FLY_PITCH-.60F*flare[1]-.18F*state.climb+.12F*cr;
         body.xRot=perch*base+fly*flyPitch+.02F*breath*perch;
         body.y=perch*(STAND_Y+1.9F*crouch+.4F*pulling+.5F*peck+.4F*drink)+fly*FLY_Y+.9F*cr-1.1F*spring;
         body.y-=moving*.35F*Math.abs(Mth.sin(gait*Mth.TWO_PI));
-        body.z=-.9F*pulling+.5F*tug;
-        body.zRot=.03F*Mth.sin(t*.031F+own)*still+.012F*BirdAnimations.shift(t,own)*still;
+        body.z=-.9F*pulling+.5F*tug-.95F*bite;
+        body.zRot=(.03F*Mth.sin(t*.031F+own)*still+.012F*BirdAnimations.shift(t,own)*still)*(1-brace);
 
         // ---- THE TAIL: cocked on a perch (and flicked now and then), a closed blade in the air, fanned to brake ----
         float flick=Math.max(0,Mth.sin(t*.083F+own*3F)-.88F)*5F*still;
@@ -154,12 +160,15 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         lean=Mth.lerp(sing,lean,-.20F);
         lean=Mth.lerp(pulling,lean,.85F-.45F*tug);
         lean+=.85F*peck+.90F*drink+.35F*preen-.15F*stretch;
+        lean+=.57F*bite-.20F*swallow;
         lean=Mth.lerp(crouch,lean,.55F);
         lean=Mth.lerp(fly,lean,line*.62F);
         lean=Mth.lerp(beg,lean,0);
         neck[0].xRot=lean-body.xRot+still*.02F*Mth.sin(t*.06F+own);
         float jerk=still*(1-pulling)*(1-preen)*(1-sing*.8F)*BirdAnimations.headTurn(t*.013F+own,1);
         float glance=BirdAnimations.look(state.yRot,70)*(1-pulling);
+        jerk*=1-brace;
+        glance*=1-brace;
         neck[0].yRot=.25F*jerk+.15F*glance*(1-fly*.7F);
         // The head HOLDS an angle and SNAPS to the next (a robin looks with one eye at a time) -- and at the stop it cocks:
         // rolled to one side, the eye to the ground, held, then to the other.
@@ -170,6 +179,7 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         pitch=Mth.lerp(sing,pitch,-.60F);
         pitch=Mth.lerp(pulling,pitch,.95F-.55F*tug);
         pitch+=.35F*peck+.25F*drink+.50F*preen*Mth.sin(t*.30F+own);
+        pitch-=.08F*bite+.64F*swallow;
         pitch=Mth.lerp(fly,pitch,body.xRot*.5F+.02F);
         pitch=Mth.lerp(beg,pitch,-1.0F-.25F*Math.abs(Mth.sin(t*.9F)));
         head.xRot=pitch-lean;
@@ -181,7 +191,9 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
         // The bill: shut, parted for a note, wide open for a begging chick, working at a preen.
         float call=sing*note;
         billUpper.xRot=-.16F*call-.30F*beg;
+        billUpper.xRot-=.08F*bite;
         billLower.xRot=.55F*call+.60F*beg*(.6F+.4F*Mth.sin(t*1.3F))+.15F*preen*Math.abs(Mth.sin(t*.5F))+.30F*drink*Math.abs(Mth.sin(t*.4F));
+        billLower.xRot+=.24F*bite+.08F*swallow;
         // Stretch toward the ground as the bill rises, then hang from the bill until the food is delivered.
         float vis=state.carrying?1:Math.clamp(pulling*2F-.2F,0,1);
         grub.visible=vis>0;
@@ -235,6 +247,8 @@ public final class RobinModel extends EntityModel<RobinRenderState> {
             float tz=Mth.lerp(moving,anchor+idle,hz+dz);
             lift*=moving;
             solve(s,hy,hz,tz,ANKLE_Y-lift,pitchNow,fly,state,flare[2]);
+            thighs[s].zRot*=1-brace;
+            feet[s].yRot*=1-brace;
         }
     }
 

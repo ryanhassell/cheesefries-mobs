@@ -2,11 +2,14 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -20,10 +23,10 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -55,6 +58,7 @@ import java.util.function.Predicate;
 public final class Robin extends PerchBird implements SmallFauna {
     private static final EntityDataAccessor<Byte> COCK=SynchedEntityData.defineId(Robin.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PULL=SynchedEntityData.defineId(Robin.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> FRUIT=SynchedEntityData.defineId(Robin.class,EntityDataSerializers.LONG);
 
     // ---------------------------------------------------------------- the numbers of section 2.4
     public static final double MAX_HEALTH=6,MOVEMENT_SPEED=.22;
@@ -213,6 +217,7 @@ public final class Robin extends PerchBird implements SmallFauna {
         super.defineSynchedData(data);
         data.define(COCK,(byte)0);
         data.define(PULL,(byte)0);
+        data.define(FRUIT,-1L);
     }
     private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
@@ -228,6 +233,12 @@ public final class Robin extends PerchBird implements SmallFauna {
     public float cock() {return entityData.get(COCK)/100F;}
     /** 0..1: the tug of war with a worm (the worm stretched in the bill). */
     public float pull() {return entityData.get(PULL)/100F;}
+    public float berryTicks(float partial) {
+        long at=entityData.get(FRUIT);
+        if(at<0||isBaby()||carryingFood()||crouching()||!isAlive()||isNoAi())return -1;
+        long age=level().getGameTime()-at;
+        return age>=0&&age<RobinBerries.DURATION?age+partial:-1;
+    }
     /** 0..1: singing (the beak open, the throat up): a perch song or a courtship display. */
     public float sing() {return perchAct()==Act.SING||display()>0F?1F:0F;}
 
@@ -438,46 +449,100 @@ public final class Robin extends PerchBird implements SmallFauna {
         }
     }
 
-    /** A cold week: it walks to a sweet berry bush and pecks at it three times. Nothing is taken and no block changes. */
+    /** In a cold week three bites and a head toss point to ripe fruit. The player can still pick it. */
     public final class BerryPeckGoal extends Goal {
-        private BlockPos bush,cell;private Spots.Approach approach;private int trip,pecking,look=40;
+        private BlockPos bush,cell;
+        private Spots.Approach approach;
+        private int trip,look=40;
+        private boolean crumbs;
         public BerryPeckGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+
+        private boolean available() {
+            return cold&&groundMode()&&!isNoAi()&&isAlive()&&!isPassenger()&&!isVehicle()&&!isLeashed()
+                    &&!isOnFire()&&hurtTime==0&&!crouching()&&!carryingFood()&&!life.displaying()&&perchAct()==Act.NONE;
+        }
+
         @Override public boolean canUse() {
-            if(!cold||--look>0||!groundMode()) return false;
+            if(level().isClientSide()||!cold||--look>0)return false;
             look=60+random.nextInt(60);
-            bush=null;
-            for(int i=0;i<10&&bush==null;i++) {
-                var p=blockPosition().offset(random.nextInt(11)-5,random.nextInt(3)-1,random.nextInt(11)-5);
-                if(level().getBlockState(p).is(Blocks.SWEET_BERRY_BUSH)) bush=p;
-            }
-            if(bush==null) return false;
+            if(!available())return false;
+            // Check the eight neighbours before the occasional wider search.
+            var here=blockPosition();
+            for(var p:BlockPos.betweenClosed(here.offset(-1,0,-1),here.offset(1,0,1)))
+                if(!p.equals(here)&&reserve(p))return true;
+            for(int i=0;i<10;i++)
+                if(reserve(here.offset(random.nextInt(11)-5,random.nextInt(3)-1,random.nextInt(11)-5)))return true;
+            return false;
+        }
+
+        private boolean reserve(BlockPos at) {
+            if(!RobinBerries.fruit(level(),at))return false;
             var claims=Spots.Claims.of(level());
-            var cells=new ArrayList<BlockPos>();
-            for(var side:Direction.Plane.HORIZONTAL) if(Hedgehog.standable(level(),bush.relative(side))) cells.add(bush.relative(side));
-            cell=Spots.pick(random,cells,c->0.0,1.5,c->claims.free(c,CLAIM_BERRY,getUUID(),2,level().getGameTime()));
-            if(cell==null||!claims.claim(cell,CLAIM_BERRY,getUUID(),2,level().getGameTime())) return false;
-            var point=Spots.jitter(env(),cell,random,.3);
-            approach=Spots.approach(Robin.this,point!=null?point:Vec3.atBottomCenterOf(cell),1.0);
+            var from=position().subtract(Vec3.atBottomCenterOf(at));
+            BlockPos best=null;
+            double nearest=Double.MAX_VALUE;
+            for(var side:Direction.Plane.HORIZONTAL) {
+                // Never aim through the thorns at a spot on the other side.
+                if(from.x()*side.getStepX()+from.z()*side.getStepZ()<.5)continue;
+                var p=at.relative(side);
+                double d=position().distanceToSqr(RobinBerries.stand(at,p));
+                if(d<nearest&&RobinBerries.footing(level(),p)&&claims.free(p,CLAIM_BERRY,getUUID(),1,level().getGameTime())) {
+                    nearest=d;
+                    best=p;
+                }
+            }
+            if(best==null||!claims.claim(best,CLAIM_BERRY,getUUID(),1,level().getGameTime()))return false;
+            bush=at.immutable();
+            cell=best;
+            approach=Spots.approach(Robin.this,RobinBerries.stand(bush,cell),1);
             return true;
         }
-        @Override public boolean canContinueToUse() {return cold&&groundMode()&&trip<300&&(pecking>0||approach!=null);}
-        @Override public void start() {trip=0;pecking=0;}
+
+        private boolean close() {return RobinBerries.inReach(position(),bush,cell,getBbWidth(),getScale());}
+        @Override public boolean canContinueToUse() {
+            return cell!=null&&trip<300&&available()&&RobinBerries.fruit(level(),bush)&&RobinBerries.footing(level(),cell)
+                    &&(approach!=null||close()&&berryTicks(0)>=0);
+        }
+        @Override public void start() {trip=0;crumbs=false;}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void tick() {
-            trip++;
-            if(trip%4==0&&spooked()) {approach=null;pecking=0;return;}
-            if(pecking>0) {
-                getNavigation().stop();
-                getLookControl().setLookAt(bush.getX()+.5,bush.getY()+.4,bush.getZ()+.5);
-                setPeck(tug(PULL_TICKS-pecking));
-                if(--pecking==0) approach=null;
+            boolean bite=!crumbs&&berryTicks(0)==RobinBerries.LAST_BITE;
+            if(!canContinueToUse()||((++trip%4==0||bite)&&spooked())
+                    ||!Spots.Claims.of(level()).refresh(cell,CLAIM_BERRY,getUUID(),level().getGameTime())) {
+                stop();
                 return;
             }
-            if(approach!=null&&approach.tick()!=Spots.State.MOVING) pecking=PULL_TICKS;
+            if(approach!=null) {
+                var result=approach.tick();
+                if(result==Spots.State.MOVING)return;
+                if(result!=Spots.State.ARRIVED||!close()) {stop();return;}
+            }
+            var to=Vec3.atBottomCenterOf(bush).subtract(position());
+            float yaw=(float)(Mth.atan2(to.z(),to.x())*Mth.RAD_TO_DEG)-90;
+            setYRot(Mth.approachDegrees(getYRot(),yaw,24));
+            setYHeadRot(getYRot());
+            yBodyRot=getYRot();
+            if(approach!=null) {
+                if(Math.abs(Mth.wrapDegrees(yaw-getYRot()))>4)return;
+                approach=null;
+                entityData.set(FRUIT,level().getGameTime());
+            }
+            if(bite) {
+                crumbs=true;
+                if(level() instanceof ServerLevel server) {
+                    var tip=position().add(to.normalize().scale(.46*getScale()));
+                    server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,Items.SWEET_BERRIES),
+                            tip.x(),getY()+.30*getScale(),tip.z(),2,.025,.022,.025,.012);
+                }
+            }
         }
         @Override public void stop() {
-            getNavigation().stop();approach=null;pecking=0;setPeck(0F);
-            if(cell!=null) {Spots.Claims.of(level()).release(cell,CLAIM_BERRY,getUUID());cell=null;}
+            if(cell==null)return;
+            getNavigation().stop();
+            entityData.set(FRUIT,-1L);
+            Spots.Claims.of(level()).release(cell,CLAIM_BERRY,getUUID());
+            cell=null;
+            approach=null;
         }
     }
 

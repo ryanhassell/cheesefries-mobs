@@ -50,7 +50,7 @@ public final class MudskipperRenderer extends MobRenderer<Mudskipper,MudskipperR
         state.walkAnimationSpeed=onGround&&!state.isInWater?Math.clamp(walkSpeed,0F,1F):0F;
         state.display=display;
         state.hop=display>=0?-1F:hop;
-        state.peck=peck;state.slide=slide;state.bask=-1F;
+        state.peck=peck;state.slide=slide;state.bask=-1F;state.bathDip=0;
         state.flee=flee;state.swim=swim;state.beat=beat;state.moist=moist;state.individual=individual;
     }
 
@@ -66,5 +66,6 @@ public final class MudskipperRenderer extends MobRenderer<Mudskipper,MudskipperR
                 progress(entity.slideT,partialTicks,Mudskipper.SLIDE_TICKS),
                 Mth.lerp(partialTicks,entity.fleeO,entity.flee),Mth.lerp(partialTicks,entity.swimEO,entity.swimE),
                 Mth.lerp(partialTicks,entity.beatO,entity.beat),entity.moist(),MobAnimations.individual(entity.getUUID()));
+        state.bathDip=entity.bathDip(partialTicks);
     }
 }

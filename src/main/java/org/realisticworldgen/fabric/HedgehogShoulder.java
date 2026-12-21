@@ -111,7 +111,7 @@ public final class HedgehogShoulder {
         if(underOwner!=null) return underOwner;
         if(shared!=null) return shared;
         // Collision alone also accepts lava. Prefer the surface of nearby water to unsupported air.
-        Vec3 open=null,submerged=null;
+        Vec3 open=null,submerged=null,lower=null,sharedSurface=null;
         for(var cell:BlockPos.spiralAround(origin,2,Direction.EAST,Direction.SOUTH)) {
             if(!level.isInWorldBounds(cell)||!level.isLoaded(cell)) continue;
             var state=level.getBlockState(cell);
@@ -127,7 +127,11 @@ public final class HedgehogShoulder {
                     var next=level.getBlockState(above);
                     if(next.is(Blocks.WATER)) continue;
                     var surface=Vec3.atBottomCenterOf(above);
-                    if(next.isAir()&&fallbackClear(pet,size.makeBoundingBox(surface))) return surface;
+                    var box=size.makeBoundingBox(surface);
+                    if(next.isAir()&&fallbackClear(pet,box)) {
+                        if(!otherPetAt(pet,box)) return surface;
+                        if(sharedSurface==null) sharedSurface=surface;
+                    }
                     break;
                 }
             }
@@ -137,9 +141,28 @@ public final class HedgehogShoulder {
                 if(submerged==null) submerged=spot;
                 continue;
             }
-            if(below.is(Blocks.WATER)) return spot;
+            if(below.is(Blocks.WATER)) {
+                if(!otherPetAt(pet,size.makeBoundingBox(spot))) return spot;
+                if(sharedSurface==null) sharedSurface=spot;
+                continue;
+            }
+            // After logout the search starts at shoulder height. A single air gap can hide
+            // a safe water surface beside a lava drop. Descend through clear air only.
+            for(int down=1;down<=2&&lower==null&&below.isAir();down++) {
+                var feet=cell.below(down);
+                if(!level.isInWorldBounds(feet.below())) break;
+                below=level.getBlockState(feet.below());
+                if(!below.is(Blocks.WATER)) continue;
+                var surface=Vec3.atBottomCenterOf(feet);
+                var box=size.makeBoundingBox(surface);
+                if(!fallbackClear(pet,box)) break;
+                if(!otherPetAt(pet,box)) lower=surface;
+                else if(sharedSurface==null) sharedSurface=surface;
+            }
             if(open==null) open=spot;
         }
+        if(lower!=null) return lower;
+        if(sharedSurface!=null) return sharedSurface;
         // In a fully enclosed hazard stay where the pet was, never snap it into the owner's lava cell.
         if(submerged!=null) return submerged;
         return open!=null?open:pet.position();

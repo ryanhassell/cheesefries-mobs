@@ -620,6 +620,43 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void aBedOnSetDownGivesTheCubAStayOrder(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        guest.snapTo(at.add(-2,0,0));
+        guest.setShiftKeyDown(true);
+        guest.setItemInHand(OFF_HAND,new ItemStack(Items.BED.red()));
+        for(var type:SPECIES) for(var hand:InteractionHand.values()) {
+            owner.snapTo(at,0,0);
+            owner.setOnGround(true);
+            owner.setShiftKeyDown(false);
+            var cub=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            cub.snapTo(at.add(1,0,0));
+            cub.setBaby(true);
+            cub.tame(owner);
+            helper.assertTrue(helper.getLevel().addFreshEntity(cub)&&use(cub,owner,MAIN_HAND),"pick up cub");
+            cub.aiStep();
+            helper.assertTrue(cub.onShoulder()&&!cub.isOrderedToSit(),"guest cannot settle cub");
+            var bed=hand==MAIN_HAND?Items.BED.blue():Items.STRAW_BED;
+            owner.setItemInHand(hand,new ItemStack(bed));
+            owner.setShiftKeyDown(true);
+            cub.aiStep();
+            helper.assertTrue(!cub.onShoulder()&&!cub.noPhysics&&cub.asleep()&&cub.isOrderedToSit()
+                    &&cub.getY()==at.y&&owner.getItemInHand(hand).is(bed),"settle safely, keep bed");
+            var restored=load(helper,type,save(cub));
+            cub.discard();
+            helper.assertTrue(!use(restored,guest,MAIN_HAND)&&restored.asleep(),"guest cannot wake cub");
+            owner.setItemInHand(hand,ItemStack.EMPTY);
+            owner.setShiftKeyDown(false);
+            helper.assertTrue(restored.asleep()&&restored.isOwnedBy(owner)&&use(restored,owner,MAIN_HAND)
+                    &&!restored.isOrderedToSit()&&!restored.asleep(),"normal wake after reload");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void shoulderReleaseGrowthAndOwnerLoss(GameTestHelper helper) {
         var at=floor(helper);
         for(var type:SPECIES) {

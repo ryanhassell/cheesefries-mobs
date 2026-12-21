@@ -19,6 +19,8 @@ public final class MudskipperRenderState extends LivingEntityRenderState {
     public float bask=-1;
     /** Progress through the slide back into the water (a lean, a shove with both arms swept back, nose first under); -1 when not. */
     public float slide=-1;
+    /** How far the resting fish is rolling onto a flank to wet it. */
+    public float bathDip;
     /** 0..1: how fast it is moving through the water (the arms swept back, the tail beating); only read in water. */
     public float swim;
     /** The tail's phase in radians, accumulated by the entity so the beat rate can change without a jump. */

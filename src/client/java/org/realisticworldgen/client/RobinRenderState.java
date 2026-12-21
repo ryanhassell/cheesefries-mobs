@@ -24,7 +24,9 @@ public final class RobinRenderState extends LivingEntityRenderState {
     public boolean carrying;
     /** Singing from a perch or in a display: the bill open in bursts, the throat pulsing. */
     public float sing;
-    /** A peck at the ground or at a berry: the head dips, 0 to 1 to 0. */
+    /** The cold-weather fruit display is timed separately from a downward peck. */
+    public float berryTicks=-1;
+    /** A peck at the ground. */
     public float peck;
     /** The routine acts, each as a bout envelope 0 to 1 to 0. */
     public float preen,drink,stretch;
