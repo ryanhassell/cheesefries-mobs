@@ -11,6 +11,12 @@ import org.realisticworldgen.fabric.JellyfishContent;
 /** Keeps optional entity models and their ambient effects out of the base client. */
 public final class CheesefriesMobsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        WildlifeDiscoveries.install();
+        WildlifeAtlas.install();
+        org.realisticworldgen.fabric.fauna.FaunaMinecraftia.open = () -> {
+            var client = net.minecraft.client.Minecraft.getInstance();
+            if (client.player != null && client.gui.screen() == null) client.gui.setScreen(new FaunaMinecraftiaScreen());
+        };
         ModelLayerRegistry.registerModelLayer(UpsideDownJellyfishRenderer.LAYER,UpsideDownJellyfishModel::createBodyLayer);
         // R318, R321. The two animals of the termite mound savanna.
         ModelLayerRegistry.registerModelLayer(PangolinRenderer.LAYER,PangolinModel::createBodyLayer);

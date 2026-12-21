@@ -26,6 +26,7 @@ public final class WildlifeJournal {
 
     public static void install() {
         WildlifeChecklist.install(COMMON,ALL);
+        WildlifeSightings.install(COMMON,ALL);
         ServerTickEvents.END_LEVEL_TICK.register(level->{
             for(var player:level.players()) {
                 if((player.tickCount+player.getId())%10==0) observe(level,player);
@@ -49,9 +50,9 @@ public final class WildlifeJournal {
         var path=BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
         String form=form(path,mob);
         if(form.equals("shiny")) {
-            record(level,player,FIRST,"first");
-            record(level,player,ALL,path);
-        } else record(level,player,COMMON,path+"."+form);
+            record(level,player,FIRST,"first",null);
+            record(level,player,ALL,path,mob);
+        } else record(level,player,COMMON,path+"."+form,mob);
     }
 
     static boolean observable(Entity entity) {
@@ -83,11 +84,14 @@ public final class WildlifeJournal {
     }
     private static String key(Enum<?> variant) {return variant.name().toLowerCase(Locale.ROOT);}
 
-    private static void record(ServerLevel level,ServerPlayer player,Identifier id,String key) {
+    private static void record(ServerLevel level,ServerPlayer player,Identifier id,String key,Entity animal) {
         var entry=level.getServer().getAdvancements().get(id);
         if(entry==null) return;
         var journal=player.getAdvancements();
         var criterion=journal.getOrStartProgress(entry).getCriterion(key);
-        if(criterion!=null&&!criterion.isDone()) journal.award(entry,key);
+        if(criterion==null) return;
+        boolean earned=!criterion.isDone()&&journal.award(entry,key);
+        if(animal!=null&&criterion.isDone())
+            WildlifeSightings.observed(player,animal,id.equals(ALL)?key+".shiny":key,earned);
     }
 }

@@ -1,0 +1,105 @@
+package org.realisticworldgen.client;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.TreeMap;
+import org.realisticworldgen.client.WildlifeDiscoveries.Entry;
+
+/** The two pages share a selection. A new sighting can move a species in the index. */
+final class FaunaIndex {
+    static final int COLUMNS = 5, PAGE = COLUMNS * COLUMNS;
+    record Animal(String species, List<Entry> forms, int seen) {
+        boolean discovered() { return seen > 0; }
+
+        int preferred(String dimension) {
+            int first = -1;
+            for (int i = 0; i < forms.size(); i++) {
+                var entry = forms.get(i);
+                if (onMap(entry, dimension)) return i;
+                if (first < 0 && entry.seen()) first = i;
+            }
+            return Math.max(0, first);
+        }
+    }
+
+    private List<Entry> source = List.of();
+    private List<Animal> animals = List.of();
+    private String dimension = "";
+    private int found, formsFound, selected, variant;
+
+    void refresh(List<Entry> entries, String world) {
+        if (source == entries && dimension.equals(world)) return;
+        Entry old = empty() ? null : entry();
+        dimension = world;
+        source = entries;
+        var bySpecies = new TreeMap<String, List<Entry>>();
+        for (var e : entries) bySpecies.computeIfAbsent(e.species(), k -> new ArrayList<>()).add(e);
+        var ordered = new ArrayList<Animal>();
+        found = formsFound = 0;
+        for (var group : bySpecies.entrySet()) {
+            var forms = group.getValue();
+            forms.sort(Comparator.comparingInt((Entry e) -> switch (e.form()) {
+                case "base" -> 0;
+                case "shiny" -> 2;
+                default -> 1;
+            }).thenComparing(Entry::form));
+            int seen = (int) forms.stream().filter(Entry::seen).count();
+            if (seen > 0) found++;
+            formsFound += seen;
+            ordered.add(new Animal(group.getKey(), List.copyOf(forms), seen));
+        }
+        ordered.sort(Comparator.comparing(Animal::discovered).reversed());
+        animals = List.copyOf(ordered);
+        selected = variant = 0;
+        if (empty()) return;
+        if (old != null) {
+            for (int i = 0; i < size(); i++) if (at(i).species().equals(old.species())) {
+                select(i);
+                for (int j = 0; j < animal().forms().size(); j++) {
+                    if (animal().forms().get(j).form().equals(old.form())) variant = j;
+                }
+                return;
+            }
+        }
+        for (int i = 0; i < found; i++) {
+            if (at(i).forms().stream().anyMatch(e -> onMap(e, world))) {
+                select(i);
+                return;
+            }
+        }
+        select(0);
+    }
+
+    static boolean onMap(Entry e, String world) {
+        return e.seen() && !e.dimension().isEmpty() && e.dimension().equals(world);
+    }
+
+    boolean empty() { return animals.isEmpty(); }
+    int size() { return animals.size(); }
+    int found() { return found; }
+    int formsFound() { return formsFound; }
+    int totalForms() { return source.size(); }
+    int selected() { return selected; }
+    int variant() { return variant; }
+    Animal at(int index) { return animals.get(index); }
+    Animal animal() { return at(selected); }
+    Entry entry() { return animal().forms().get(variant); }
+    int page() { return selected / PAGE; }
+    int pages() { return (size() + PAGE - 1) / PAGE; }
+
+    void select(int index) {
+        if (empty()) return;
+        selected = Math.clamp(index, 0, size() - 1);
+        variant = animal().preferred(dimension);
+    }
+
+    void turn(int step) {
+        int next = page() + step;
+        if (next >= 0 && next < pages()) select(next * PAGE);
+    }
+
+    void chooseVariant(int index) {
+        if (!empty() && animal().discovered()) variant = Math.floorMod(index, animal().forms().size());
+    }
+}

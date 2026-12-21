@@ -53,8 +53,7 @@ import org.realisticworldgen.planet.Year;
  *  goals, different water.
  *
  *  <h2>The slide is the animal (R302)</h2>
- *  {@link SlideGoal} brings the otter back to the same bank to slide into the water. Repeated
- *  runs leave a strip of mud when the otter is allowed to alter terrain.
+ *  {@link SlideGoal} brings the otter back to the same bank to slide into the water. The bank stays intact.
  *
  *  <h2>The rest of the animal</h2>
  *  {@link ChaseFishGoal} runs fish down and eats them on a kept perch, which drives shoals into the shallows where a
@@ -202,7 +201,9 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         // OTTER-SWIM 2.3: it plays when it is fed and not fishing, and at most once in two minutes; the rest of the time
         // it is in the water.
         goalSelector.addGoal(2,new SlideGoal(this,this,kept(()->chute,p->chute=p),1.1)
-                .gated(()->slideWanted(fed,hunting())&&!resting(),SLIDE_GAP));
+                .gated(()->slideWanted(fed,hunting())&&freeToPlay()
+                        &&(doing()==MobBehaviour.Doing.IDLE||doing()==MobBehaviour.Doing.SLIDE)
+                        &&getAirSupply()>MAX_AIR/2+80,SLIDE_GAP));
         // OTTER-SWIM 2.4: the catch is the REAL item in its jaws; the worth is fed when it is swallowed, and a catch it
         // already holds is finished once it is calm (fear < .4), whatever its belly says.
         chasing=new ChaseFishGoal(this,this,kept(()->perch,p->perch=p),SPEED_CHASE,

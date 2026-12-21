@@ -5,6 +5,7 @@ import net.fabricmc.api.ModInitializer;
 /** Optional animal registries, spawning, and server events. Invoked after the terrain registries. */
 public final class CheesefriesMobs implements ModInitializer {
     static void registerContent() {
+        org.realisticworldgen.fabric.fauna.FaunaMinecraftia.register();
         WildlifeSounds.register();
         AnimalHabitats.install(new MobHabitats());
         SaltedFoods.registerAnimals(org.realisticworldgen.fabric.fauna.MoreFaunaContent::live);

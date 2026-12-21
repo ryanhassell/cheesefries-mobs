@@ -208,6 +208,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     public int fishLanded() {return fishing==null?0:fishing.landed();}
     private boolean foraging;
     private int honeyRest;
+    private BeeWatchGoal beeWatch;
     private static final int HONEY_REST=20*90;
     private int angry,seen,near=Integer.MAX_VALUE;
     private int warning,retreat,afterHit;
@@ -423,6 +424,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         // Companions skip the wild threat/scent update. Their hive reach uses
         // the same synced pass clock, with no extra flag or second AI pass.
         if(!isTame())return entityData.get(REARED);
+        if(doing()==MobBehaviour.Doing.SNIFF)return phase()<1&&!isNoAi()&&!isInSittingPose()&&!isVehicle()&&!isPassenger();
         return phase()>.5F&&doing()==MobBehaviour.Doing.RAID&&!isBaby()&&!isTreeClimbing()
                 &&!isEatingComb()&&!isInSittingPose()&&!isVehicle()&&!isPassenger();
     }
@@ -1280,6 +1282,80 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         else if(settledCompanion()) entityData.set(SHAKE_START,level().getGameTime());
     }
 
+    /** When the keeper reserves the honey, watch one returning bee from the ground.
+     *  Follow the bee's flight, never read its hive coordinates or send the bear after it. */
+    final class BeeWatchGoal extends Goal {
+        private static final int RANGE=6, WATCH=48, LOWER=12;
+        private WeakReference<Player> keeper;
+        private InteractionHand hand;
+        private Bee bee;
+        private int requestedUntil=-1,next,time;
+
+        BeeWatchGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        void request(Player player,InteractionHand bottle) {
+            if(tickCount<next||isNoAi()||doing()!=MobBehaviour.Doing.IDLE||!settledCompanion())return;
+            keeper=new WeakReference<>(player);
+            hand=bottle;
+            requestedUntil=tickCount+5; // Allow the next selector pass, never queue a later search.
+            next=tickCount+100;
+        }
+        private boolean ready() {
+            var owner=keeper==null?null:keeper.get();
+            if(owner==null||owner!=getOwner()||owner.isRemoved()||owner.isPassenger()||owner.isSleeping()
+                    ||!owner.getItemInHand(hand).is(Items.GLASS_BOTTLE)||!grown()||isNoAi()||mayBeLeashed()
+                    ||isInPowderSnow||isInSittingPose()||waitingForGround>0||isEatingSalmon()||!settledCompanion())return false;
+            int x=getBlockX(),z=getBlockZ();
+            return level().hasChunksAt(x-RANGE,z-RANGE,x+RANGE,z+RANGE)&&hasLineOfSight(owner)
+                    &&level().getBlockState(blockPosition().below()).isFaceSturdy(level(),blockPosition().below(),Direction.UP)
+                    &&level().noBlockCollision(BrownBear.this,getBoundingBox().inflate(.75,0,.75).expandTowards(0,1.55,0));
+        }
+        private boolean returning(Bee b) {
+            return b.isAlive()&&b.level()==level()&&b.hasNectar()&&b.hasHive()&&!b.hasStung()&&!b.isAngry()
+                    &&b.getTarget()==null&&!b.isInvisible()&&!b.isNoAi()&&!b.mayBeLeashed()&&!b.isPassenger()
+                    &&!b.isVehicle()&&!b.onGround()&&!b.isInWater()&&!b.isOnFire()
+                    &&distanceToSqr(b)<=RANGE*RANGE&&hasLineOfSight(b);
+        }
+        @Override public boolean canUse() {
+            if(tickCount>requestedUntil)return false;
+            requestedUntil=-1;
+            if(doing()!=MobBehaviour.Doing.IDLE||!ready())return false;
+            bee=null;
+            for(var candidate:level().getEntitiesOfClass(Bee.class,getBoundingBox().inflate(RANGE))) {
+                if((bee==null||distanceToSqr(candidate)<distanceToSqr(bee))&&returning(candidate))bee=candidate;
+            }
+            return bee!=null;
+        }
+        @Override public void start() {
+            time=0;
+            endShoreShake();
+            setDoingPhase(0);
+            setDoing(MobBehaviour.Doing.SNIFF);
+        }
+        @Override public boolean canContinueToUse() {
+            return bee!=null&&time<WATCH+LOWER&&doing()==MobBehaviour.Doing.SNIFF&&ready()&&returning(bee);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            float aim=(float)Math.toDegrees(Math.atan2(bee.getZ()-getZ(),bee.getX()-getX()))-90;
+            float yaw=Mth.approachDegrees(getYRot(),aim,12);
+            setYRot(yaw);
+            yBodyRot=yHeadRot=yaw;
+            getLookControl().setLookAt(bee,18,15);
+            if(++time==WATCH)setDoingPhase(1); // Lower the paws before switching out of the sniff pose.
+        }
+        @Override public void stop() {
+            requestedUntil=-1;
+            keeper=null;
+            bee=null;
+            if(doing()==MobBehaviour.Doing.SNIFF) {
+                setDoing(MobBehaviour.Doing.IDLE);
+                setDoingPhase(0);
+            }
+        }
+    }
+
     /** Show a berry-stained bear an empty bowl. It scents a full bush and leaves the fruit for its owner. */
     final class BerryScentGoal extends Goal {
         private static final int RANGE=4,TURN=10,DURATION=44,COOLDOWN=100;
@@ -1584,6 +1660,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                     if(!player.isWithinEntityInteractionRange(this,0)||!player.hasLineOfSight(this))return InteractionResult.PASS;
                     // RaidNestGoal rechecks this before each strike. A comb already taken stays taken.
                     honeyRest=HONEY_REST;
+                    if(beeWatch!=null)beeWatch.request(player,hand);
                     player.sendOverlayMessage(net.minecraft.network.chat.Component.translatableWithFallback(
                             "message.realistic_worldgen.bear.leave_honey","Your bear will leave hives alone for %s seconds.",HONEY_REST/20));
                 }
@@ -1748,6 +1825,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             }
             @Override public void stop() {following=null;super.stop();}
         });
+        beeWatch=new BeeWatchGoal();
+        goalSelector.addGoal(5,beeWatch);
         goalSelector.addGoal(5,new BerryScentGoal());
         goalSelector.addGoal(5,new RinsePawsGoal());
         registerTreeGoals(true);
@@ -1769,6 +1848,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
 
     private void clearWildState() {
+        beeWatch=null;
         endShoreShake();
         endStickPlay();
         setTreeClimbing(false);
@@ -1809,6 +1889,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
 
     private void stopCompanionGoals() {
+        if(beeWatch!=null)beeWatch.stop();
         endShoreShake();
         endStickPlay();
         putDownComb();

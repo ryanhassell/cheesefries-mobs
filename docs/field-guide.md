@@ -2,6 +2,10 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
+Craft **Fauna Minecraftia** with a book and a feather. Use it to browse your wildlife journal. The nine pages cover 202 species and 257 collectible forms. Each unseen form stays behind a gray question mark. The book follows its reader, so handing your book to another player keeps your discoveries private.
+
+Click an animal and a form or use the arrow keys and Tab. Your first sighting records the place where you saw the animal. On a Cheesefries planet, carry an Atlas and choose **Show on map** or press Enter to see the paw print in your current dimension. Creative players can use this without carrying an Atlas. Your earlier discoveries stay unlocked. Look at those animals again to add their locations.
+
 Use the following commands in chat. You can only see your own progress.
 
 | Command | Result |
@@ -89,6 +93,9 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | By a pool at dusk | Two capybaras sharing a dusk bath may turn their ears and take turns purring. This can happen in thermal springs too. |
 | Beside a tree | A calm adult wild boar may turn sideways and rub its shoulder against the trunk. The bark stays intact. |
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |
+| By a bee nest | Use an empty glass bottle on your calm adult bear, then keep the bottle in hand. If a returning bee is in sight within six blocks, the bear rises and turns to follow its flight. It leaves the bee, hive and bottle alone. |
+| Outside a marmot burrow | Watch an adult shake off gravel as it emerges. Gray grit comes from ordinary gravel. Amber flecks point to exposed lean gilded gravel beside the entrance. Try a brush there. |
+| On a low riverbank | Watch from across the river at dawn or dusk. A well-fed river otter can belly-slide down a grassy or sandy terrace into deep water, then climb back for up to two more runs. The bank stays intact. |
 | On the water | Look for a sea otter grooming a pup as the pair float together. |
 | Under the ice | Listen for a nearby narwhal to turn toward a calling podmate and whistle back. |
 | In a bat roost by day | Walk quietly and keep torches at least seven blocks away. A sprint within eight blocks sends the bats circling for 10–20 seconds. Let them settle between scares. On the third scare that day, watch them cross the chamber if another dark ceiling is within reach. At dusk, look for a tall spiral over the cave mouth. |

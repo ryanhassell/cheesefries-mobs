@@ -52,6 +52,58 @@ public class BearCompanionGameTests {
     private static final BlockPos CENTER=new BlockPos(3,3,3);
 
     @GameTest
+    public void keeperCanPointOutAReturningBeeWithoutSendingTheBearAfterIt(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(at.add(2,0,0));
+        owner.setOnGround(true);
+        owner.setItemInHand(OFF_HAND,new ItemStack(Items.GLASS_BOTTLE,3));
+        var bee=EntityTypes.BEE.create(level,EntitySpawnReason.COMMAND);
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        bee.saveWithoutId(out);
+        var data=out.buildResult();
+        data.putBoolean("HasNectar",true);
+        bee.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        bee.snapTo(at.add(-2,1.5,0));
+        bee.setHivePos(helper.absolutePos(CENTER.west(2)));
+        helper.assertTrue(level.addFreshEntity(bee),"test bee");
+        try {
+            for(var type:SPECIES) {
+                var bear=type.create(level,EntitySpawnReason.COMMAND);
+                bear.tame(owner);
+                bear.snapTo(at);
+                for(int i=0;i<2;i++) {bear.tickCount++;bear.aiStep();}
+                bear.setYRot(0);
+                var watch=bear.getGoalSelector().getAvailableGoals().stream()
+                        .filter(w->w.getGoal() instanceof BrownBear.BeeWatchGoal).findFirst().orElseThrow();
+                helper.assertFalse(watch.canUse(),"a held bottle alone does nothing");
+                helper.assertTrue(use(bear,owner,OFF_HAND)&&watch.canUse(),"explicit request");
+                watch.start();
+                for(int i=0;i<10;i++)watch.tick();
+                helper.assertTrue(bear.reared()&&Math.abs(bear.getYRot()-90)<1,"point west");
+                bee.setPos(at.add(0,1.5,2));
+                for(int i=0;i<10;i++)watch.tick();
+                helper.assertTrue(Math.abs(bear.getYRot())<1&&bear.getNavigation().isDone()
+                        &&!bear.isTreeClimbing()&&bear.getTarget()==null,"turn south in place");
+                bear.setOrderedToSit(true);
+                helper.assertTrue(!watch.isRunning()&&!bear.reared()&&bear.asleep(),"stay wins immediately");
+                helper.assertTrue(save(bear).getIntOr("HoneyRest",0)==1800&&bee.hasNectar()
+                        &&owner.getOffhandItem().getCount()==3,"honey reserved and bottle and nectar untouched");
+                bee.setPos(at.add(-2,1.5,0));
+                bear.setOrderedToSit(false);
+                helper.assertTrue(use(bear,owner,OFF_HAND)&&!watch.canUse(),"cooldown after interruption");
+                bear.tickCount+=100;
+                bee.setOnGround(true);
+                helper.assertTrue(use(bear,owner,OFF_HAND)&&!watch.canUse(),"ignore a grounded bee");
+                bee.setOnGround(false);
+                helper.assertFalse(watch.canUse(),"one lookup per request");
+            }
+        } finally {bee.discard();}
+        helper.succeed();
+    }
+
+    @GameTest
     public void aBawlOrTamingStopsEvenTheNextPlayShove(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=floor(helper);

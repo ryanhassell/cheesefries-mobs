@@ -714,7 +714,13 @@ public final class BeaverPond {
 
     /** Leave a bare trunk in the pond and strip the leaves around it. */
     public static void drown(LevelAccessor level,BlockPos log) {
-        if(!mayBuild(level)) return;
+        if(!mayBuild(level)||!level.hasChunkAt(log.getX(),log.getZ())) return;
+        // The canopy reaches beyond the pond's one-block safety margin. Check each column
+        // once for this synchronous pass, including diagonal chunks at a corner.
+        int width=2*STRIP+1;
+        boolean[] loaded=new boolean[width*width];
+        for(int dx=-STRIP;dx<=STRIP;dx++) for(int dz=-STRIP;dz<=STRIP;dz++)
+            loaded[(dx+STRIP)*width+dz+STRIP]=level.hasChunkAt(log.getX()+dx,log.getZ()+dz);
         var cursor=new BlockPos.MutableBlockPos();
         for(int up=0;up<TRUNK_UP;up++) {
             var at=log.above(up);
@@ -724,11 +730,14 @@ public final class BeaverPond {
                     :Direction.Axis.Y;
             level.setBlock(at,Blocks.STRIPPED_OAK_LOG.defaultBlockState()
                     .setValue(RotatedPillarBlock.AXIS,axis),Block.UPDATE_ALL);
-            for(int dx=-STRIP;dx<=STRIP;dx++) for(int dz=-STRIP;dz<=STRIP;dz++) for(int dy=-1;dy<=STRIP;dy++) {
-                var leaf=cursor.set(at.getX()+dx,at.getY()+dy,at.getZ()+dz);
-                if(!level.getBlockState(leaf).is(BlockTags.LEAVES)) continue;
-                // A leaf the pond stands against is not taken out from under it (RunningWater#clear).
-                RunningWater.clear(level,leaf.immutable(),Block.UPDATE_ALL);
+            for(int dx=-STRIP;dx<=STRIP;dx++) for(int dz=-STRIP;dz<=STRIP;dz++) {
+                if(!loaded[(dx+STRIP)*width+dz+STRIP]) continue;
+                for(int dy=-1;dy<=STRIP;dy++) {
+                    var leaf=cursor.set(at.getX()+dx,at.getY()+dy,at.getZ()+dz);
+                    if(!level.getBlockState(leaf).is(BlockTags.LEAVES)) continue;
+                    // A leaf the pond stands against is not taken out from under it (RunningWater#clear).
+                    RunningWater.clear(level,leaf.immutable(),Block.UPDATE_ALL);
+                }
             }
         }
     }

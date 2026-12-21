@@ -721,7 +721,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         boolean stepping=(drive>0&&sum<1)||wk[K_DEN]>0||wk[K_PLAY]>0;
         float feeding=wk[K_EAT]+wk[K_GRAZE]+wk[K_BROWSE];
         if(stepping||feeding>0||wk[K_SLEEP]>0||wk[K_REST]>0||wk[K_GROGGY]>0||wk[K_CHARGE]>0
-                ||cub&&wk[K_SNIFF]>0) clearFloor(feeding);
+                ||wk[K_SNIFF]>0) clearFloor(feeding);
         // The head follows the eyes, except where the pose has put it (asleep, lying up, at the bark, striking).
         float freeLook=(1-wk[K_SLEEP])*(1-.7F*wk[K_REST])*(1-wk[K_RAKE])*(1-wk[K_RUB])*(1-wk[K_SWIPE]*.7F);
         freeLook*=1-Math.min(1F,wk[K_DEN]*.82F+wk[K_CHARGE]*.85F+wk[K_GROGGY]);
@@ -771,8 +771,8 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
                 sink=reachY(l,l.xRot)-room;
             }
             // When the shoulders tip forward over a meal the planted feet may also fall just short.
-            // The cub rocks back onto its hind feet to smell the comb.
-            if(cub&&wk[K_SNIFF]>0&&(l==legs[2]||l==legs[3])) l.y-=sink/Math.max(.3F,hipBasis.m11());
+            // Cubs scenting comb and adults watching bees both rock back on their hind feet.
+            if(wk[K_SNIFF]>0&&(l==legs[2]||l==legs[3])) l.y-=sink/Math.max(.3F,hipBasis.m11());
             else if(sink>0||feeding>0) l.y-=Math.max(sink,-.35F*feeding)/Math.max(.3F,hipBasis.m11());
         }
     }

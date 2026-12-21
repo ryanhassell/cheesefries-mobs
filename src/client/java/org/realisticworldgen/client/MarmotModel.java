@@ -169,6 +169,18 @@ public final class MarmotModel extends EntityModel<MarmotRenderState> {
         tail.xRot=tail0+(UP-tail0)*s1+(bolt?.9F:0F)+(float)Math.sin(breathT*2)*.08F*(1F-s1)+(walk?(float)Math.sin(pos*2)*.1F*speed:0F);
         tail.y=ty0+(tailT[0]-ty0)*s1;tail.z=tz0+(tailT[1]-tz0)*s1;
         if(earR!=NONE) {earR.zRot=er0+(s.work==Phase.IDLE&&!walk&&!bolt?(float)Math.max(0,Math.sin(t*.19F+ind*9F))*.15F:0F);earL.zRot=el0;}
+        // A quick shake from nose to tail on emerging from loose spoil. Never delay flight or a warning.
+        if(s.dustAge>0&&s.dustAge<Marmot.DUST_TICKS&&!young&&!walk&&!bolt
+                &&stand==0&&sink==0&&s.work==Phase.IDLE&&s.warningAge==0) {
+            float age=s.dustAge;
+            float strength=ramp(age/3)*(1-ramp((age-10)/(Marmot.DUST_TICKS-10)));
+            float shake=(float)Math.sin(age*1.15F)*strength;
+            head.zRot=.29F*shake;
+            head.yRot+=.19F*shake;
+            earR.zRot+=.23F*shake;
+            earL.zRot+=.23F*shake;
+            tail.yRot=.46F*strength*(float)Math.sin((age-2)*1.15F);
+        }
         // A listener breaks off grazing. The head comes up first, then the tail flags.
         // The hindquarters, feet and stride stay free to bolt on the same tick.
         if(s.warningAge>0&&sink==0&&stand==0&&s.work!=Phase.WHISTLE&&s.work!=Phase.SENTRY) {

@@ -75,15 +75,16 @@ class BearGroundTests {
         }
     }
 
-    @Test void cubPlantsBothHindFeetWhileScentingTheComb() {
-        for(boolean black:new boolean[]{false,true}) {
-            var rig=new Rig(black,true);
+    @Test void cubScentingCombAndAdultWatchingBeesPlantBothHindFeet() {
+        for(boolean black:new boolean[]{false,true}) for(boolean cub:new boolean[]{true,false}) {
+            var rig=new Rig(black,cub);
             var s=rig.state;
             var point=new Vector3f();
-            for(int tick=0;tick<56;tick++) for(float fat:new float[]{0,.35F,1}) {
+            int duration=cub?56:60;
+            for(int tick=0;tick<duration;tick++) for(float fat:new float[]{0,.35F,1}) {
                 s.ageInTicks=tick;
                 s.fat=fat;
-                s.sniff=Math.min(1F,Math.min(tick+1,56-tick)*.09F);
+                s.sniff=Math.min(1F,Math.min(tick+1,duration-tick)*.09F);
                 s.yRot=50F*(float)Math.sin(.14F*tick);
                 s.xRot=-20;
                 assertEquals(24F,rig.bottom(),.02F);

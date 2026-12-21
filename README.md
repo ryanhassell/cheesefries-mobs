@@ -1,6 +1,8 @@
-# Cheesefries’ Mobs 0.62.67
+# Cheesefries’ Mobs 0.62.68
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
+
+Craft **Fauna Minecraftia** with a book and a feather to browse the 202 species in your [field guide](docs/field-guide.md) and revisit first sightings on the Atlas.
 
 Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters forage along the coast and herds move through open country. The mod adds animal behaviors, food webs, habitat rules, spawn eggs, drops and volcanic creatures.
 
@@ -8,9 +10,9 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 ## Install
 
-Use Core 0.14.67 and World Generator 0.15.67. Biomes 0.6.67 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.68 and World Generator 0.15.68. Biomes 0.6.68 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.67.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.68.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -82,7 +84,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.67 · World Generator 0.15.67 · Biomes 0.6.67 · Mobs 0.62.67 · Weather & Effects 0.1.67
+Core 0.14.68 · World Generator 0.15.68 · Biomes 0.6.68 · Mobs 0.62.68 · Weather & Effects 0.1.68
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

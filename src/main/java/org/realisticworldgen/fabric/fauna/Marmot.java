@@ -5,6 +5,8 @@ import org.realisticworldgen.fabric.Heights;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -33,6 +35,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.GrazeGoal;
 import org.realisticworldgen.fabric.mob.LandStock;
@@ -76,6 +79,8 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
     public static final int WHISTLE_POSE=30;
     public static final int LISTEN_TICKS=14;
     private static final int LISTEN_REST=60;
+    public static final int DUST_TICKS=16;
+    private static final int DUST_REST=200;
     /** One young in this many spawned wild. */
     public static final int YOUNG_ONE_IN=6;
     /** The old fixed bar, degrees C: now only the fallback on a level with no planet behind it (no site year to cut a bar from). Under a planet the bar is the colony's own ({@link #WAKE_WEEKS}). */
@@ -96,6 +101,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
     private boolean whistling,cold;
     private int whistleTicks,look;
     private int lastWarning=-LISTEN_REST;
+    private int lastDust=-DUST_REST;
     private float sinkAmount;
     private LivingEntity mother;
 
@@ -113,6 +119,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
         var wiring=Minds.wire(this,mind(),goalSelector).wary(2,1.4,null);
         under=new SettGoal(this,MarmotContent.settRules(),new SettGoal.Hooks() {
             @Override public boolean stay(PathfinderMob mob) {return cold;}
+            @Override public void emerged(PathfinderMob mob) {dustOff(under.mouth());}
             @Override public Sett.Site join(PathfinderMob mob) {return mob instanceof Marmot m?m.join():null;}
         });
         goalSelector.addGoal(1,under);
@@ -225,9 +232,38 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
         return isAlive()&&!isPassenger()&&!isVehicle()&&!isInWater()&&!isInLava()&&!isOnFire()&&hurtTime==0;
     }
 
+    /** Once on a completed rise, flick loose grit from the lip. No effects on the spoil or its loot. */
+    private void dustOff(Sett.Mouth mouth) {
+        if(!(level() instanceof ServerLevel server)) return;
+        var grit=emergedAt(mouth);
+        if(grit==null) return;
+        server.broadcastEntityEvent(this,EntityEvent.SHAKE_WETNESS);
+        var edge=Vec3.atCenterOf(mouth.solid()).lerp(Vec3.atCenterOf(grit.at()),.65);
+        server.sendParticles(grit.gilded()?ParticleTypes.WAX_ON:new BlockParticleOption(ParticleTypes.BLOCK,Blocks.GRAVEL.defaultBlockState()),
+                edge.x,edge.y+.59,edge.z,3,.08,.035,.08,.025);
+    }
+
+    MarmotSpoil emergedAt(Sett.Mouth mouth) {
+        if(mouth==null||mouth.face()!=Direction.UP||sett==null||!sett.mouths().contains(mouth)
+                ||!mouth.cell().equals(blockPosition())||Math.abs(getY()-mouth.solid().getY()-1)>.01
+                ||tickCount-lastDust<DUST_REST||isBaby()||!onGround()||isNoAi()||!canListen()
+                ||cold||sinkAmount>0||alarmed()||whistling||whistleTicks>0
+                ||doing!=MobBehaviour.Doing.IDLE||sentinel!=null&&sentinel.watch().holds()
+                ||mind().fear()>=.25F||mind().toldWithin(40)) return null;
+        var grit=MarmotSpoil.find(level(),mouth.solid());
+        if(grit!=null) lastDust=tickCount;
+        return grit;
+    }
+
     @Override public void handleEntityEvent(byte event) {
-        if(event==EntityEvent.SHAKE) lastWarning=tickCount;
+        if(event==EntityEvent.SHAKE_WETNESS) lastDust=tickCount;
+        else if(event==EntityEvent.SHAKE) {lastWarning=tickCount;lastDust=-DUST_REST;}
         else super.handleEntityEvent(event);
+    }
+
+    public float dustAge(float ageInTicks) {
+        float elapsed=ageInTicks-lastDust;
+        return elapsed>0&&elapsed<DUST_TICKS&&canListen()?elapsed:0;
     }
 
     public float warningAge(float ageInTicks) {
