@@ -16,6 +16,8 @@ public final class OrcaRenderState extends LivingEntityRenderState {
     public float kelpBrush;
     /** Signed bank in the underwater mother and calf exchange. */
     public float familyRoll;
+    /** Signed attention to a mother's passing silhouette at a baitball. */
+    public float watch;
     /** Pressure against the bed during a low glide. */
     public float gravelRub;
     /** Effective clearance in world blocks across the posed jaw, fins and body. */

@@ -36,6 +36,7 @@ import org.realisticworldgen.fabric.mob.RideParentGoal;
 /** A woodland-edge family. A threatened adult lies on its side until the danger moves on. */
 public final class Opossum extends Animal implements SmallFauna,RideParentGoal.Carrier,RideParentGoal.Young {
     private static final EntityDataAccessor<Boolean> STILL=SynchedEntityData.defineId(Opossum.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Long> SEARCH=SynchedEntityData.defineId(Opossum.class,EntityDataSerializers.LONG);
     private boolean stocked;
     private UUID parent;
     private int freeze,cooldown;
@@ -48,8 +49,16 @@ public final class Opossum extends Animal implements SmallFauna,RideParentGoal.C
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(STILL,false);
+        data.define(SEARCH,-1L);
     }
     public boolean playingDead() {return entityData.get(STILL);}
+    boolean recovering() {return cooldown>0;}
+    void searchingSince(long start) {entityData.set(SEARCH,start);}
+    public float litterTicks(float partial) {
+        long start=entityData.get(SEARCH);
+        if(start<0||playingDead()||isVehicle()||isPassenger()||isBaby()||isNoAi()||!isAlive())return -1;
+        return OpossumLitter.elapsed(start,level().getGameTime(),partial);
+    }
     @Override public boolean stocked() {return stocked;}
     @Override public void setStocked(boolean value) {stocked=value;}
     @Override public void checkDespawn() {if(!SmallFaunaStock.farGone(this))super.checkDespawn();}
@@ -64,8 +73,9 @@ public final class Opossum extends Animal implements SmallFauna,RideParentGoal.C
         goalSelector.addGoal(3,new PanicGoal(this,1.4));
         goalSelector.addGoal(4,new BreedGoal(this,1));
         goalSelector.addGoal(5,new FollowParentGoal(this,1));
-        goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.84,80));
-        goalSelector.addGoal(7,new RandomLookAroundGoal(this));
+        goalSelector.addGoal(6,new OpossumLitter(this));
+        goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,.84,80));
+        goalSelector.addGoal(8,new RandomLookAroundGoal(this));
     }
     @Override public boolean isFood(ItemStack food) {return food.is(Items.SWEET_BERRIES);}
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
@@ -108,6 +118,7 @@ public final class Opossum extends Animal implements SmallFauna,RideParentGoal.C
         if(playingDead())return;
         getNavigation().stop();
         freeze=100+random.nextInt(41);
+        searchingSince(-1);
         entityData.set(STILL,true);
     }
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {

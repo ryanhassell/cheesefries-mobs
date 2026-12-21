@@ -91,6 +91,13 @@ public final class SeahorseModel extends EntityModel<SeahorseRenderState> {
         neck.xRot+=.05F*Mth.sin(t*W*3+ind)-hold*.06F+s.snick*.2F;
         head.xRot+=-.07F*Mth.sin(t*W*2+ind+.5F)-s.snick*.7F+s.greet*.3F*Mth.sin(t*W*2+ind+1.2F);
         head.yRot+=.12F*Mth.sin(t*W+ind+2F)*calm;
+        // Keep the tail fixed on the blade. The neck leads the snout
+        // through the existing six-tick click and releases with it.
+        if(s.isInWater&&!s.bright&&s.greet==0&&s.snickTurn!=0) {
+            float angle=s.snickTurn*s.snick*hold;
+            neck.yRot-=angle*.38F;
+            head.yRot-=angle*.62F;
+        }
         coronet.xRot+=-s.snick*.3F+.1F*Mth.sin(t*W*2+ind+2.2F);
         dorsal.yRot+=s.fin*.55F*Mth.sin(t*W*9+ind);
         dorsal.xRot+=s.fin*.12F*Mth.sin(t*W*9+ind+1.2F);

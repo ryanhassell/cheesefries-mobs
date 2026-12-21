@@ -151,6 +151,17 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         pecLeft.zRot=DEG*sample(DROP_L,cycle)-.56F*bank-.18F*tuck;
         tipRight.zRot=DEG*sample(TIP_R,cycle)+.08F*turn;
         tipLeft.zRot=DEG*sample(TIP_L,cycle)+.08F*turn;
+        // Follow the adult with a short neck turn and an inside shoulder
+        // adjustment. Counter-turn the next joint to preserve the tail stroke.
+        if(s.isBaby&&s.watch!=0) {
+            float look=s.watch*(1-Math.max(Math.max(up,dash),Math.max(press,plunge)))
+                    *(1-.75F*Math.abs(turn));
+            body.yRot-=.075F*look;
+            mid.yRot+=.075F*look;
+            head.yRot-=.14F*look;
+            pecLeft.yRot+=.12F*look;
+            pecRight.yRot+=.12F*look;
+        }
         float pressure=0;
         if(s.kelpBrush!=0) brushPast(s.kelpBrush);
         else if(s.familyRoll!=0&&(s.work==Orca.Work.FAMILY_LEFT||s.work==Orca.Work.FAMILY_RIGHT

@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Opossum;
+import org.realisticworldgen.fabric.fauna.OpossumLitter;
 import org.realisticworldgen.fabric.fauna.RareCoat;
 
 public final class OpossumRenderer extends MobRenderer<Opossum,OpossumRenderer.State,OpossumRenderer.Model> {
@@ -28,6 +29,7 @@ public final class OpossumRenderer extends MobRenderer<Opossum,OpossumRenderer.S
     public static final class State extends LivingEntityRenderState {
         public boolean cinnamon;
         public float phase,roll;
+        public float litter=-1;
         public boolean riding;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -45,6 +47,7 @@ public final class OpossumRenderer extends MobRenderer<Opossum,OpossumRenderer.S
         s.cinnamon=RareCoat.present(e.getUUID());
         s.riding=e.isPassenger();
         s.roll=Mth.lerp(partial,e.rollO,e.roll);
+        s.litter=e.litterTicks(partial);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -86,7 +89,8 @@ public final class OpossumRenderer extends MobRenderer<Opossum,OpossumRenderer.S
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float t=s.ageInTicks,rest=s.roll,awake=1-rest;
-            float gait=s.walkAnimationPos,walk=s.riding?0:awake*Gait.settle(s.walkAnimationSpeed);
+            float seek=s.riding||s.isBaby||rest>0?0:ease(Math.min(s.litter,OpossumLitter.DURATION-s.litter)/9);
+            float gait=s.walkAnimationPos,walk=s.riding?0:awake*(1-seek)*Gait.settle(s.walkAnimationSpeed);
             float sniff=awake*Math.max(0,Mth.cos(t*.125F+s.phase));
             float sway=walk*.04F*Gait.roll(PACE,gait,4);
             float angle=rest*Mth.HALF_PI;
@@ -109,6 +113,16 @@ public final class OpossumRenderer extends MobRenderer<Opossum,OpossumRenderer.S
             tail.yRot=-.244F+.27F*awake*Mth.cos(t*.105F+s.phase);
             curl.xRot=.367F-.15F*walk;
             curl.yRot=-.506F+.31F*awake*Mth.cos(t*.105F+s.phase-.9F);
+            if(seek>0) {
+                float beat=(s.litter-OpossumLitter.FIRST)*Mth.PI/(OpossumLitter.SECOND-OpossumLitter.FIRST);
+                float dip=.5F+.5F*Mth.cos(2*beat-1.6F);
+                head.xRot=Mth.lerp(seek,head.xRot,.345F+.095F*dip);
+                head.yRot=Mth.lerp(seek,head.yRot,.19F*Mth.cos(beat+.77F));
+                bridge.xRot=Mth.lerp(seek,bridge.xRot,.11F);
+                nose.xRot=Mth.lerp(seek,nose.xRot,.026F*Mth.sin(s.litter*1.34F));
+                base.xRot+=.17F*seek;
+                tail.yRot+=.19F*seek*Mth.sin(beat);
+            }
             for(int i=0;i<4;i++) {
                 var leg=legs[i];
                 float height=i<2?3.6F:3.7F;
@@ -119,7 +133,19 @@ public final class OpossumRenderer extends MobRenderer<Opossum,OpossumRenderer.S
                 leg.zRot=-sway;
                 leg.y+=height*(1-Mth.cos(pitch))-walk*step.clearance-sway*leg.x
                         -Math.abs(Mth.sin(pitch))*(i<2?1.75F:2.3F)-(s.riding?1.7F:0);
+                if(seek>0&&i<2) {
+                    // Reach with the paw off the soil, then pull it back flat as the leaves rustle.
+                    float dt=s.litter-(i==0?OpossumLitter.FIRST:OpossumLitter.SECOND);
+                    float reach=ease((dt+8)/6);
+                    leg.y-=seek*1.24F*4*reach*(1-reach);
+                    leg.z-=seek*2.4F*(reach-ease((dt+2)/6));
+                }
             }
+        }
+
+        private static float ease(float x) {
+            x=Math.clamp(x,0,1);
+            return x*x*(3-2*x);
         }
     }
 }

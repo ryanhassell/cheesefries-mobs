@@ -458,7 +458,16 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
                     &&distanceToSqr(worm)<=CHEW_REACH*CHEW_REACH&&Math.abs(getY()-worm.getY())<=.3
                     &&hasLineOfSight(worm)&&owner.hasLineOfSight(worm);
         }
-        /** Nod at the live bait, look back at the owner, then point again. Pickup stays with Earthworm. */
+        /** The pet can cover the worm's tiny hitbox. Only relay a click on the live worm being pointed out. */
+        private boolean collectBait(Player player,InteractionHand hand) {
+            if(angler!=player||!canContinueToUse()||!(prey instanceof Earthworm worm)
+                    ||!player.isWithinEntityInteractionRange(worm,0)||!player.hasLineOfSight(Hedgehog.this)
+                    ||!level().getWorldBorder().isWithinBounds(worm.blockPosition())) return false;
+            // Release the claim before the pickup callback. Earthworm alone awards the item and discards itself.
+            stop();
+            return player.interactOn(worm,hand,Vec3.ZERO).consumesAction();
+        }
+        /** Nod at the live bait, look back at the owner, then point again. */
         private void showWorm() {
             getNavigation().stop();
             baitTick++;
@@ -627,6 +636,22 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         var held=player.getItemInHand(hand);
+        // Crouch with a rod to ask for the marked bait. Stand to cast or pick the pet up as usual.
+        if(player.isShiftKeyDown()&&isTame()&&isOwnedBy(player)) {
+            if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&player.getOffhandItem().is(Items.FISHING_ROD))
+                return InteractionResult.PASS;
+            if(held.is(Items.FISHING_ROD)) {
+                if(level().isClientSide()) return InteractionResult.SUCCESS;
+                if(goalOf(SnuffleGoal.class) instanceof SnuffleGoal goal&&goal.collectBait(player,hand))
+                    return InteractionResult.SUCCESS;
+                if(tickCount>=nextBaitHint) {
+                    player.sendOverlayMessage(net.minecraft.network.chat.Component.translatableWithFallback(
+                            "message.realistic_worldgen.hedgehog.bait","Stay close and wait for your hedgehog to point at a worm."));
+                    nextBaitHint=tickCount+40;
+                }
+                return InteractionResult.SUCCESS;
+            }
+        }
         if(held.is(Items.GOLDEN_DANDELION)&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
         if(isFood(held)) {
             if(isTame()&&(!isOwnedBy(player)||getHealth()>=getMaxHealth())) return InteractionResult.PASS;
@@ -665,7 +690,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     }
 
     private Pickup lastHint;
-    private int hintTick;
+    private int hintTick,nextBaitHint;
 
     // Only an empty main-hand request can give hints. Never scan for other pets during carry ticks.
     Pickup pickupStatus(Player player) {

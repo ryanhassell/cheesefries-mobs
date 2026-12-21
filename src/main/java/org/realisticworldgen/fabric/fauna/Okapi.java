@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -30,6 +32,7 @@ import org.realisticworldgen.planet.PlanetModel;
 /** Turns broadside, goes still, then puts a trunk between itself and the observer. */
 public final class Okapi extends PathfinderMob {
     private static final EntityDataAccessor<Integer> ACT=SynchedEntityData.defineId(Okapi.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> STRIP_START=SynchedEntityData.defineId(Okapi.class,EntityDataSerializers.LONG);
     public static final int IDLE=0,FREEZE=1,SLIP=2,BROWSE=3;
     public float still,stillO,reach,reachO;
     public Okapi(EntityType<? extends Okapi> type,Level level) {super(type,level);}
@@ -51,8 +54,16 @@ public final class Okapi extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(ACT,IDLE);
+        data.define(STRIP_START,-1L);
     }
     public int act() {return entityData.get(ACT);}
+    /** Only a natural canopy browse has a strip clock. A visitor offering leaves gets a sniff. */
+    public float stripTicks(float partial) {
+        long start=entityData.get(STRIP_START);
+        if(start<0||act()!=BROWSE)return -1;
+        float elapsed=level().getGameTime()-start+partial;
+        return elapsed<OkapiBrowse.DURATION?Math.max(0,elapsed):-1;
+    }
     private void show(int activity) {entityData.set(ACT,activity);}
     @Override protected float getSoundVolume() {return .14F;}
     @Override public int getAmbientSoundInterval() {return 1170;}
@@ -64,7 +75,7 @@ public final class Okapi extends PathfinderMob {
             stillO=still;
             reachO=reach;
             still=Mth.approach(still,act()==FREEZE?1:0,.18F);
-            reach=Mth.approach(reach,act()==BROWSE?1:0,.057F);
+            reach=Mth.approach(reach,act()==BROWSE&&stripTicks(0)<45?1:0,.057F);
         }
     }
     @Override protected void registerGoals() {
@@ -186,20 +197,55 @@ public final class Okapi extends PathfinderMob {
             next=tickCount+260;
         }
     }
-    private final class Browse extends Goal {
+    final class Browse extends Goal {
         private int end;
+        private OkapiBrowse site;
+        private boolean plucked;
         Browse() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
-        @Override public boolean canUse() {
-            if(tickCount<end||!free())return false;
-            end=tickCount+76;
-            return level().getBlockState(blockPosition().relative(getDirection()).above(2)).is(BlockTags.LEAVES);
+        private boolean ready() {
+            return free()&&isAlive()&&!isNoAi()&&hurtTime==0&&!isOnFire()&&!isInLava()&&getTarget()==null;
         }
-        @Override public void start() {show(BROWSE);navigation.stop();end=tickCount+64;}
-        @Override public boolean canContinueToUse() {return tickCount<end&&free();}
+        @Override public boolean canUse() {
+            if(tickCount<end||act()!=IDLE||!ready()||level().isClientSide())return false;
+            end=tickCount+76;
+            var target=OkapiBrowse.at(position(),getYRot(),getScale());
+            if(!target.aligned(position(),getScale())||!target.accessible(level()))return false;
+            site=target;
+            return true;
+        }
+        @Override public void start() {
+            navigation.stop();
+            show(BROWSE);
+            plucked=false;
+            entityData.set(STRIP_START,level().getGameTime());
+            end=tickCount+OkapiBrowse.DURATION;
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {
+            return site!=null&&tickCount<end&&stripTicks(0)>=0&&ready()
+                    &&site.aligned(position(),getScale())&&site.accessible(level());
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            setYRot(site.yaw());
+            setYBodyRot(site.yaw());
+            setYHeadRot(site.yaw());
+            if(!plucked&&stripTicks(0)==OkapiBrowse.TOUCH) {
+                plucked=true;
+                playSound(BigFaunaCall.OKAPI_TONGUE.event(),.16F,1);
+                if(level() instanceof ServerLevel server) {
+                    var fleck=new BlockParticleOption(ParticleTypes.BLOCK,server.getBlockState(site.leaf()));
+                    var tip=site.contact();
+                    server.sendParticles(fleck,tip.x,site.leaf().getY()-.04,tip.z,2,.04,.02,.04,.01);
+                }
+            }
+        }
         @Override public void stop() {
-            if(tickCount>=end)playSound(BigFaunaCall.OKAPI_TONGUE.event(),.16F,1);
+            if(site==null)return;
+            site=null;
+            entityData.set(STRIP_START,-1L);
             end=tickCount+128;
-            show(IDLE);
+            if(act()==BROWSE)show(IDLE);
         }
     }
 }

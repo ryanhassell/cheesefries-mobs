@@ -28,7 +28,7 @@ import java.util.EnumSet;
  *  and no loot table invented for it. It weathers the way snow weathers: it fills in when it snows again, which is what
  *  a feeding crater does and what a bespoke block would have had to be taught.
  *
- *  Cheap: the ground is read once when the goal starts, the blocks are written ONCE at the end of the dig rather than
+ *  Cheap: the ground is checked at the start and finish, the blocks are written ONCE at the end of the dig rather than
  *  per tick, and the whole thing is behind a feeding timer so a herd is not digging continuously. */
 public class CraterSnowGoal extends Goal {
     /** How long one crater takes to dig, in ticks, and how long an animal is fed by one. */
@@ -41,6 +41,7 @@ public class CraterSnowGoal extends Goal {
     private final PathfinderMob mob;
     private int timer,fed,look;
     private BlockPos at;
+    private ServerLevel digLevel;
 
     public CraterSnowGoal(PathfinderMob mob) {
         this.mob=mob;
@@ -56,42 +57,63 @@ public class CraterSnowGoal extends Goal {
         if(fed>0) {fed--;return false;}
         if(look>0) {look--;return false;}
         look=MobBehaviour.SEARCH_EVERY;
-        if(!(mob.level() instanceof ServerLevel)) return false;
-        at=diggable();
+        if(!(mob.level() instanceof ServerLevel level)||!mob.isAlive()||mob.isPassenger()) return false;
+        at=diggable(level);
+        if(at!=null) digLevel=level;
         return at!=null;
     }
-    @Override public boolean canContinueToUse() {return timer<DIG_TICKS&&at!=null;}
+    @Override public boolean canContinueToUse() {
+        if(timer>=DIG_TICKS||at==null||mob.level()!=digLevel||!mob.isAlive()||mob.isPassenger()||LandStock.stocked(mob)) return false;
+        // The same nine columns and two heights as the original search, including a step onto the drift.
+        var feet=mob.blockPosition();
+        int dy=feet.getY()-at.getY();
+        return dy>=0&&dy<=1&&Math.abs(feet.getX()-at.getX())<=1&&Math.abs(feet.getZ()-at.getZ())<=1
+                &&ready(digLevel,at,0);
+    }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void start() {timer=0;mob.getNavigation().stop();}
     @Override public void tick() {
+        // Running-only selector ticks can reach the last scrape without a continuation check.
+        if(!canContinueToUse()) {stop();return;}
         mob.getNavigation().stop();
-        if(at==null) return;
         // Head down into the snow, and throw powder while it works: R378's rule that a behaviour must show in the air,
         // and the thing that tells a player at forty blocks what the animal is doing.
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY(),at.getZ()+.5);
         timer++;
-        if(mob.level() instanceof ServerLevel server&&timer%6==0)
-            server.sendParticles(ParticleTypes.SNOWFLAKE,at.getX()+.5,at.getY()+.35,at.getZ()+.5,
+        if(timer%6==0)
+            digLevel.sendParticles(ParticleTypes.SNOWFLAKE,at.getX()+.5,at.getY()+.35,at.getZ()+.5,
                     6,.35,.12,.35,.02);
         if(timer%18==0) mob.playSound(SoundEvents.SNOW.breakSound().orElseThrow().value(),.45F,1.1F+mob.getRandom().nextFloat()*.3F);
         if(timer>=DIG_TICKS) {
-            crater((ServerLevel)mob.level(),at);
+            if(!deep(digLevel.getBlockState(at))) {stop();return;}
+            crater(digLevel,at);
             fed=FED+mob.getRandom().nextInt(FED_SPREAD);
         }
     }
-    @Override public void stop() {timer=0;at=null;}
+    @Override public void stop() {timer=0;at=null;digLevel=null;}
+
+    /** A ticket alone can still leave a column loading. Check the entire dish before changing any snow. */
+    private static boolean ready(ServerLevel level,BlockPos pos,int radius) {
+        var chunks=level.getChunkSource();
+        int lastX=(pos.getX()+radius)>>4,lastZ=(pos.getZ()+radius)>>4;
+        for(int x=(pos.getX()-radius)>>4;x<=lastX;x++)
+            for(int z=(pos.getZ()-radius)>>4;z<=lastZ;z++)
+                if(chunks.getChunkNow(x,z)==null) return false;
+        return true;
+    }
 
     /** Snow deep enough to be worth digging, at the animal's own feet or a step from them. Nine columns read, once
      *  every {@link MobBehaviour#SEARCH_EVERY} ticks, and only when the animal is actually hungry. */
-    private BlockPos diggable() {
+    private BlockPos diggable(ServerLevel level) {
         var cursor=new BlockPos.MutableBlockPos();
         var feet=mob.blockPosition();
         for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) {
             cursor.set(feet.getX()+dx,feet.getY(),feet.getZ()+dz);
-            if(deep(mob.level().getBlockState(cursor))) return cursor.immutable();
+            if(!ready(level,cursor,0)) continue;
+            if(deep(level.getBlockState(cursor))) return cursor.immutable();
             cursor.setY(feet.getY()-1);
-            if(deep(mob.level().getBlockState(cursor))) return cursor.immutable();
+            if(deep(level.getBlockState(cursor))) return cursor.immutable();
         }
         return null;
     }
@@ -109,8 +131,10 @@ public class CraterSnowGoal extends Goal {
 
     /** THE CRATER: a dish, cut once. The middle goes to bare ground, the first ring is left at a single layer, and the
      *  second is halved -- so the hole has a rim and reads as a bowl rather than as a square hole punched in the snow.
-     *  Twenty-five columns written, once, at the end of a seventy-tick dig. */
+     *  Up to twenty-one columns written, once, at the end of a seventy-tick dig. */
     public static void crater(ServerLevel level,BlockPos middle) {
+        // Feeding still completes with mob griefing off. Only the terrain change needs permission.
+        if(!NaturalSite.griefing(level)||!ready(level,middle,REACH)) return;
         var cursor=new BlockPos.MutableBlockPos();
         for(int dx=-REACH;dx<=REACH;dx++) for(int dz=-REACH;dz<=REACH;dz++) {
             int ring=Math.max(Math.abs(dx),Math.abs(dz));

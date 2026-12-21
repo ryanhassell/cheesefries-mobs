@@ -92,6 +92,8 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     /** Client only: the hold eased 0..1, the fin's phase, the click's age in ticks (-1 when none). */
     public float holdAmt,holdAmtO,finPhase,finPhaseO,greetAmt,greetAmtO;
     private int snickAge=-1;
+    private float snickTurn;
+    public float snickTurn() {return holding()&&snickAge>=0&&hurtTime==0?snickTurn:0;}
 
     public Seahorse(EntityType<? extends Seahorse> type,Level level) {
         super(type,level);
@@ -189,13 +191,43 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
         if(--snickIn<=0) {
             snickIn=SeahorseRules.snickTicks(random);
             if(isInWater()) {
-                level().broadcastEntityEvent(this,SNICK_EVENT);
+                level().broadcastEntityEvent(this,click());
                 level().playSound(null,getX(),getY(),getZ(),snickVoice(),SoundSource.NEUTRAL,.25F,1.7F);
             }
         }
     }
+    // A single check on an already scheduled click. Never steer away from
+    // the blade, claim prey or compete with the dawn dance and escape goals.
+    private byte click() {
+        if(!holding()||plant==null||!isAlive()||isNoAi()||isPassenger()||isVehicle()
+                ||getTarget()!=null||getLastHurtByMob()!=null||getAirSupply()<getMaxAirSupply()
+                ||!SeahorseSnick.available(holdLeft,greetingMotion!=null||greeting.invited()||skin()==Skin.BRIGHT,
+                        hurtTime,mind().fear(),mind().threat()!=null)
+                ||WildlifeCourtship.seeking(this,level().getGameTime())
+                ||!SeahorseSnick.anchored(level(),plant,position()))return SNICK_EVENT;
+        var eye=getEyePosition();
+        double nearest=Double.POSITIVE_INFINITY;
+        byte result=SNICK_EVENT;
+        for(var swarm:level().getEntitiesOfClass(SwarmEntity.class,getBoundingBox().inflate(1.7,.7,1.7),
+                s->(s instanceof BrineShrimpSwarm||s instanceof ShrimpSwarm||s instanceof KrillSwarm)
+                        &&s.isAlive()&&s.isInWater()&&!s.isPassenger()&&s.count()>0&&s.flee()==0)) {
+            var centre=swarm.getBoundingBox().getCenter();
+            double distance=centre.distanceToSqr(eye);
+            if(distance>=nearest)continue;
+            byte aim=SeahorseSnick.event(level(),eye,yBodyRot,centre,swarm.getBbWidth(),swarm.getBbHeight());
+            if(aim!=0) {
+                nearest=distance;
+                result=aim;
+            }
+        }
+        return result;
+    }
+
     @Override public void handleEntityEvent(byte event) {
-        if(event==SNICK_EVENT) snickAge=0;
+        if(SeahorseSnick.click(event)) {
+            snickTurn=SeahorseSnick.turn(event);
+            snickAge=0;
+        }
         else super.handleEntityEvent(event);
     }
 

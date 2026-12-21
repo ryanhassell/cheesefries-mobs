@@ -80,7 +80,7 @@ public final class RaidNestGoal extends Goal {
 
     @Override public boolean canUse() {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
-        if(!(mob.level() instanceof ServerLevel level)) return false;
+        if(!mob.isAlive()||!(mob.level() instanceof ServerLevel level)) return false;
         if(mob.tickCount<nextSearch) return false;
         if(!willing.getAsBoolean()||!NaturalSite.griefing(level)) return false;
         nextSearch=mob.tickCount+LOOK_EVERY;
@@ -90,12 +90,12 @@ public final class RaidNestGoal extends Goal {
         return true;
     }
     @Override public boolean canContinueToUse() {
-        if(nest==null||walking>=WALK_LIMIT) return false;
+        if(nest==null||walking>=WALK_LIMIT||!mob.isAlive()||!(mob.level() instanceof ServerLevel level)) return false;
         // Two halves, and the first draft ran them together with an || that made the second unreachable: opening the
         // nest empties it, so `full` went false on the same tick, and the goal stopped INSTANTLY at the moment the
         // comb came out -- which is exactly the moment R304 is about. The tearing continues while there is comb in
         // there to get; the FEEDING continues for its own time afterwards, with the swarm on the animal.
-        if(pass<PASSES) return mayRaid((ServerLevel)mob.level());
+        if(pass<PASSES) return mayRaid(level);
         return fed<FEED_TICKS;
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -114,10 +114,9 @@ public final class RaidNestGoal extends Goal {
 
     @Override public void tick() {
         if(nest==null) return;
+        // Running-only ticks skip the selector's continuation check, including during the walk.
+        if(!canContinueToUse()) {stop();return;}
         var level=(ServerLevel)mob.level();
-        // Running goals can tick without a continuation check. Recheck before a bear walks or
-        // climbs toward the colony, but let it descend after a successful raid empties the hive.
-        if(climbing!=null&&pass<PASSES&&!mayRaid(level)) {stop();return;}
         mob.getLookControl().setLookAt(nest.getX()+.5,nest.getY()+.5,nest.getZ()+.5);
         if(climbing!=null) {
             if(pass<PASSES&&climbing.ascend()) {walking++;return;}
@@ -164,6 +163,7 @@ public final class RaidNestGoal extends Goal {
         var state=level.getBlockState(nest);
         int honey=state.getValue(BeehiveBlock.HONEY_LEVEL);
         if(!level.setBlockAndUpdate(nest,state.setValue(BeehiveBlock.HONEY_LEVEL,0))) {stop();return;}
+        colony=null; // Descent and feeding no longer need the block entity.
         ate.accept(new ItemStack(Items.HONEYCOMB,1+honey/3));
         level.playSound(null,nest,SoundEvents.BEEHIVE_DRIP,SoundSource.NEUTRAL,1,.8F);
     }
@@ -193,16 +193,31 @@ public final class RaidNestGoal extends Goal {
         return nearest;
     }
     private boolean mayRaid(ServerLevel level) {
+        // Allow detours to the far corners of the search square. A teleport must not restart a distant climb.
+        if(colony==null||colony.isRemoved()||colony.getLevel()!=level
+                ||nest.distToCenterSqr(mob.position())>4*RANGE*RANGE) return false;
         return !LandStock.stocked(mob)&&willing.getAsBoolean()&&NaturalSite.griefing(level)
                 &&(climbing==null||climbing.withinOwnerRange(nest))
-                &&level.hasChunk(nest.getX()>>4,nest.getZ()>>4)&&available(level,nest)==colony;
+                &&available(level,nest)==colony;
+    }
+
+    /** The site's tickets can be present while the hive or its entrance is still loading. */
+    private static boolean ready(ServerLevel level,BlockPos pos) {
+        if(!NaturalSite.loaded(level,pos)) return false;
+        int r=NaturalSite.RADIUS;
+        var chunks=level.getChunkSource();
+        for(int x=(pos.getX()-r)>>4;x<=(pos.getX()+r)>>4;x++)
+            for(int z=(pos.getZ()-r)>>4;z<=(pos.getZ()+r)>>4;z++)
+                if(chunks.getChunkNow(x,z)==null) return false;
+        return true;
     }
 
     private BeehiveBlockEntity available(ServerLevel level,BlockPos pos) {
+        if(!ready(level,pos)) return null;
         BlockState state=level.getBlockState(pos);
         if(!(state.is(Blocks.BEE_NEST)||state.is(Blocks.BEEHIVE))
                 ||state.getValue(BeehiveBlock.HONEY_LEVEL)!=BeehiveBlock.MAX_HONEY_LEVELS) return null;
-        if(!NaturalSite.loaded(level,pos)||!level.getWorldBorder().isWithinBounds(pos)||protectedSpawn(level,pos)
+        if(!level.getWorldBorder().isWithinBounds(pos)||protectedSpawn(level,pos)
                 ||!mob.mayInteract(level,pos)||!level.mayInteract(mob,pos)
                 ||!(level.getBlockEntity(pos) instanceof BeehiveBlockEntity hive)||hive.isSedated()) return null;
         // Emergency release can otherwise push the bees into a sealed block.

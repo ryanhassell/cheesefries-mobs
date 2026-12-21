@@ -76,6 +76,11 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
      *  rather than guessing a rhythm -- the same counter {@link SeaOtter} keeps for its blows. */
     private static final EntityDataAccessor<Byte> BREATHS=SynchedEntityData.defineId(Whale.class,EntityDataSerializers.BYTE);
 
+    // Transient tracked entity ID. Never write family animation to the save.
+    private static final EntityDataAccessor<Integer> STROKE_GUIDE=SynchedEntityData.defineId(Whale.class,EntityDataSerializers.INT);
+    final WhaleCalfStroke strokes=new WhaleCalfStroke();
+    private long motionTick=Long.MIN_VALUE;
+
     /** What one has. The health is large because the animal is, and for no other reason: nothing in this mod attacks it
      *  and there is nothing to win by killing it. It is slow -- R319's word is "unhurried" -- and a great whale's
      *  cruising speed really is a walking pace. */
@@ -198,6 +203,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         data.define(WORK,(byte)Work.CRUISE.ordinal());
         data.define(PHASE,(byte)0);
         data.define(BREATHS,(byte)0);
+        data.define(STROKE_GUIDE,-1);
     }
     public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public float phase() {return entityData.get(PHASE)/100F;}
@@ -214,6 +220,12 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
+        serverStep();
+        int guide=isBaby()&&isAlive()&&working()==Work.CRUISE&&!displaying()?strokes.guide(tickCount):-1;
+        if(entityData.get(STROKE_GUIDE)!=guide)entityData.set(STROKE_GUIDE,guide);
+    }
+
+    private void serverStep() {
         // OLD AGE. A whale that has never met a player dies eventually and leaves a fall, which is the only way a
         // world that is being played in keeps making them. One decrement a tick and one comparison.
         if(++livedTicks>lifespan) {hurt(damageSources().starve(),getMaxHealth()*2);return;}
@@ -376,8 +388,20 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         return display.phase(working(),phase(),partialTick);
     }
 
+    private boolean steady() {
+        return isAlive()&&isInWater()&&working()==Work.CRUISE&&hurtTime==0
+                &&up<=.01F&&leap<=.01F&&roll<=.01F&&lunging<=.01F;
+    }
+
     private void ease() {
         motion.tick(this);
+        motionTick=level().getGameTime();
+        int guide=entityData.get(STROKE_GUIDE);
+        if(guide!=-1&&isBaby()&&steady()&&level().getEntity(guide) instanceof Whale adult
+                &&!adult.isBaby()&&adult.steady()&&distanceToSqr(adult)<12*12
+                &&(adult.motionTick==motionTick||adult.motionTick==motionTick-1))
+            strokes.match(motion,getUUID(),adult.motion,adult.getUUID(),(int)(motionTick-adult.motionTick));
+        else strokes.release(motion);
         upO=up;rollO=roll;leapO=leap;lungingO=lunging;gulpO=gulp;
         var work=working();
         // R349. Into a lunge fast -- it is a burst -- and out of it slowly as the animal settles; the throat fills on

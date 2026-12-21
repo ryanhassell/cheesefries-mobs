@@ -135,6 +135,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     private float brushO,brush;
     private final OrcaFamilyRoll family=new OrcaFamilyRoll();
     private float rollO,roll;
+    private float watchO,watch;
     private final OrcaGravelRub gravel=new OrcaGravelRub();
     private float rubO,rub;
 
@@ -308,6 +309,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     float raised() {
         return working()==Work.BLOW?OrcaSpyhop.lift(Math.round(phase()*UP),entityData.get(LOOKOUT),isBaby()):0;
     }
+    public float watching(float partial) {return Mth.lerp(partial,watchO,watch);}
     public float familyRoll(float partial) {return Mth.lerp(partial,rollO,roll);}
     public float gravelRub(float partial) {return Mth.lerp(partial,rubO,rub);}
     public float kelpBrush(float partial) {return Mth.lerp(partial,brushO,brush);}
@@ -363,6 +365,23 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
                 &&OrcaFamilyRoll.cruising(working(),getAirSupply(),getMaxAirSupply());
     }
 
+    // The lesson is visual only. BaitBallGoal still owns the instructor,
+    // credit for a completed pass, the calf's turn and all movement orders.
+    private boolean attentive() {
+        return isAlive()&&isInWater()&&!isNoAi()&&!isPassenger()&&!isVehicle()
+                &&getTarget()==null&&hurtTime==0&&getLastHurtByMob()==null
+                &&!horizontalCollision&&!verticalCollision&&breath!=null&&!breath.canUse();
+    }
+
+    private float watchPass(Vec3 ball) {
+        if(!isBaby()||mother==null||mother.baitball==null||!mother.baitball.passing()
+                ||baitball.passing()||!attentive()||!mother.attentive())return 0;
+        var shoal=baitball.shoal();
+        if(shoal==null||shoal.over()||!OrcaLesson.paired(motherId,mother.getUUID(),
+                teacher()==mother,shoal==mother.baitball.shoal(),mother.working()))return 0;
+        return OrcaLesson.phase(level(),getEyePosition(),yBodyRot,mother.getEyePosition(),ball,shoal.radius());
+    }
+
     // ---------------------------------------------------------------- the tick
 
     @Override public void aiStep() {
@@ -376,6 +395,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             brushO=brush;
             brush=OrcaKelpBrush.ease(brush,work);
             float p=phase();
+            watchO=watch;
+            watch=OrcaLesson.ease(watch,work,p,isBaby());
             rollO=roll;
             roll=OrcaFamilyRoll.ease(roll,work,p,isBaby());
             rubO=rub;
@@ -405,7 +426,10 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             return;
         }
         if(harry!=null&&harry.quarry()!=null) {setWork(Work.HARRY,harry.passing()?1:.3F);return;}
-        if(baitball!=null&&baitball.ball()!=null) return;
+        if(baitball!=null&&baitball.shoal()!=null) {
+            if(working()==Work.BALL&&isBaby())setWork(Work.BALL,watchPass(baitball.ball()));
+            return;
+        }
         // R432. The breath is a sequence and the model is told where in it the animal is (see Whale.aiStep).
         if(breath!=null&&breath.breath()!=BlowGoal.Breath.DOWN) {
             setWork(switch(breath.breath()) {

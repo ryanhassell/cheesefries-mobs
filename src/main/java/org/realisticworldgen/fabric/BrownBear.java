@@ -1173,6 +1173,18 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         ItemStack held=player.getItemInHand(hand);
         if(held.is(Items.GOLDEN_DANDELION)&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
+        if(held.is(Items.BRUSH)) {
+            if(!isTame()||!isOwnedBy(player)||!isInSittingPose()||isPassenger()||isVehicle()
+                    ||(!honeyed()&&!hasBerryFace())) return InteractionResult.PASS;
+            if(!level().isClientSide()) {
+                if(!isOrderedToSit()) return InteractionResult.PASS;
+                // Groom the muzzle only. The paws still need a rinse or time to dry.
+                stickyTicks=berryFaceTicks=0;
+                syncResidue();
+                playSound(SoundEvents.BRUSH_GENERIC,.35F,1F);
+            }
+            return InteractionResult.SUCCESS;
+        }
         boolean bottle=held.is(Items.HONEY_BOTTLE);
         float food=portion(held);
         if(bottle||food>0) {
@@ -1206,8 +1218,9 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND||!isTame()||!isOwnedBy(player)
                 ||isVehicle()||isPassenger()||onShoulder()) return super.mobInteract(player,hand);
         var off=player.getOffhandItem();
-        // Allow a usable offhand item before an empty main hand changes the bear's orders or mounts it.
-        if(isFood(off)||isBaby()&&off.is(Items.GOLDEN_DANDELION)
+        // Repeated brushing leaves the bear asleep. Sneak with an empty main hand to explicitly sit or wake it.
+        if((isInSittingPose()&&off.is(Items.BRUSH)&&!player.isSecondaryUseActive())
+                ||isFood(off)||isBaby()&&off.is(Items.GOLDEN_DANDELION)
                 ||off.is(Items.LEAD)&&!(getLeashHolder() instanceof Player)&&canHaveALeashAttachedTo(player)
                 ||off.is(Items.NAME_TAG)&&off.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))
             return InteractionResult.PASS;

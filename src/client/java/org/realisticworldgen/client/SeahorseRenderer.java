@@ -40,6 +40,7 @@ public final class SeahorseRenderer extends MobRenderer<Seahorse,SeahorseRenderS
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(SeahorseRenderState state,float hold,float swim,float fin,float snick,float greet,float sway,
                             float individual,int variant,boolean bright) {
+        state.snickTurn=0;
         state.hold=hold;state.swim=swim;state.fin=fin;state.snick=snick;state.greet=greet;state.sway=sway;
         state.individual=individual;state.variant=variant;state.bright=bright;
     }
@@ -51,6 +52,7 @@ public final class SeahorseRenderer extends MobRenderer<Seahorse,SeahorseRenderS
         fill(state,entity.hold(partialTicks),entity.swim(),entity.fin(),entity.snick(),Mth.lerp(partialTicks,entity.greetAmtO,entity.greetAmt),
                 SeahorseRules.sway(entity.holdPhase(),state.ageInTicks),MobAnimations.individual(entity.getUUID()),
                 entity.variant().ordinal(),entity.skin()==SeahorseRules.Skin.BRIGHT);
+        state.snickTurn=entity.snickTurn();
     }
     @Override protected void setupRotations(SeahorseRenderState state,PoseStack pose,float bodyRot,float scale) {
         super.setupRotations(state,pose,bodyRot,scale);

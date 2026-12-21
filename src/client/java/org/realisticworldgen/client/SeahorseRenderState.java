@@ -12,6 +12,8 @@ public final class SeahorseRenderState extends LivingEntityRenderState {
     public float swim;
     /** 0..1: the snick pulse, the snout flicking up and the throat snapping. */
     public float snick;
+    /** Signed angle toward a passing shrimp cloud, in radians. */
+    public float snickTurn;
     /** 0..1: the dawn greeting circle with its pair (the BRIGHT skin eased in). */
     public float greet;
     /** 0..1: the dorsal fin's flutter strength. */

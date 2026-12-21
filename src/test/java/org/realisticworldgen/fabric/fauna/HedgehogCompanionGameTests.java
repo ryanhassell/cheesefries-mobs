@@ -300,6 +300,44 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void onlyTheAnglerCanCollectPointedBaitOnce(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var owner=player(helper,at.add(-1,0,0));
+        var guest=player(helper,at.add(0,0,1));
+        var hog=add(helper,at);
+        hog.tame(owner);
+        hog.setNoAi(true);
+        var goal=(Hedgehog.SnuffleGoal)hog.goalOf(Hedgehog.SnuffleGoal.class);
+        helper.assertFalse(goal.canUse(),"staggered search");
+        helper.runAfterDelay(Hedgehog.SCAN_EVERY+1,()->{
+            var worm=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.COMMAND);
+            worm.snapTo(hog.position().add(.35,0,0));
+            hog.setOnGround(true);
+            owner.setShiftKeyDown(true);
+            guest.setShiftKeyDown(true);
+            owner.setItemInHand(OFF_HAND,new ItemStack(Items.FISHING_ROD));
+            guest.setItemInHand(MAIN_HAND,new ItemStack(Items.FISHING_ROD));
+            helper.assertTrue(level.addFreshEntity(worm)&&goal.canUse()&&goal.prey()==worm,"selected worm");
+            goal.start();
+            for(int i=0;i<6;i++) goal.tick();
+            helper.assertTrue(!use(hog,guest,MAIN_HAND)&&worm.isPickable(),"guest cannot take the marked bait through the pet");
+            owner.snapTo(at.add(-2.7,0,0));
+            helper.assertTrue(use(hog,owner,OFF_HAND)&&worm.isPickable()&&goal.prey()==worm,"no extended reach");
+            owner.snapTo(at.add(-1,0,0));
+            helper.assertTrue(!use(hog,owner,MAIN_HAND)&&use(hog,owner,OFF_HAND)&&!hog.onShoulder(),"offhand bait request");
+            helper.assertTrue(!worm.isAlive()&&goal.prey()==null&&Spots.Claims.of(level).holders(worm.blockPosition(),
+                    Hedgehog.CLAIM_PREY,null,level.getGameTime())==0,"worm removed and claim released immediately");
+            use(hog,owner,OFF_HAND);
+            helper.assertTrue(owner.getInventory().countItem(SmallFaunaContent.EARTHWORM_ITEM)==1
+                    &&guest.getInventory().countItem(SmallFaunaContent.EARTHWORM_ITEM)==0
+                    &&owner.getOffhandItem().is(Items.FISHING_ROD)&&owner.getOffhandItem().getDamageValue()==0,"one bait, no rod wear");
+            hog.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
     public void petPointsOutBaitUntilRodIsLowered(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=floor(helper);

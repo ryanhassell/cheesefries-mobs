@@ -59,12 +59,15 @@ final class WhaleCalfGoal extends Goal {
         var order=course(calf.level(),young,guide,side);
         if(order==null) {stop();return;}
         // Only an actual, clear swim order can ask the parent to ease its own crossing.
+        // Only an unobstructed order to the recorded parent can start a shared stroke.
+        calf.strokes.observe(calf.tickCount,adult.getId(),young,guide);
         adult.rejoin.observe(calf.level().getGameTime(),calf.getUUID(),young,guide);
         wanted=order.point;
         calf.getMoveControl().setWantedPosition(wanted.x,wanted.y,wanted.z,order.speed);
     }
     @Override public void stop() {
         if(adult==null)return;
+        calf.strokes.clear();
         adult.rejoin.release(calf.level().getGameTime(),calf.getUUID());
         adult=null;
         nextTry=calf.tickCount+RETRY;

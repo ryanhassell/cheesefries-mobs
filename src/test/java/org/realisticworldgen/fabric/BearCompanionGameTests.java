@@ -343,6 +343,49 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void onlyTheOwnerBrushesASittingBearsMuzzle(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(at);
+        var guest=helper.makeMockPlayer(GameType.CREATIVE);
+        guest.snapTo(at);
+        guest.setItemInHand(MAIN_HAND,new ItemStack(Items.BRUSH));
+        for(var type:SPECIES) for(boolean cub:new boolean[]{false,true}) {
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            bear.snapTo(at);
+            bear.setBaby(cub);
+            bear.tame(owner);
+            bear.setOrderedToSit(true);
+            var tag=save(bear);
+            tag.putInt("HoneyTicks",400);
+            tag.putInt("BerryFaceTicks",300);
+            tag.putInt("HoneyPawsTicks",200);
+            tag.putInt("BerryPawsTicks",100);
+            bear=load(helper,type,tag);
+            helper.assertTrue(!use(bear,guest,MAIN_HAND)&&bear.honeyed()&&bear.hasBerryFace(),"guest cannot brush");
+            owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+            owner.setItemInHand(OFF_HAND,new ItemStack(Items.BRUSH));
+            helper.assertTrue(!use(bear,owner,MAIN_HAND)&&use(bear,owner,OFF_HAND),"brush before wake");
+            helper.assertFalse(use(bear,owner,MAIN_HAND)||use(bear,owner,OFF_HAND),"repeat stroke stays quiet");
+            var clean=save(bear);
+            var restored=load(helper,type,clean);
+            helper.assertTrue(!restored.honeyed()&&!restored.hasBerryFace()&&restored.isOwnedBy(owner)
+                    &&restored.isOrderedToSit()&&restored.asleep(),"clean muzzle and stay persist");
+            helper.assertTrue(clean.getIntOr("HoneyPawsTicks",0)==200&&clean.getIntOr("BerryPawsTicks",0)==100
+                    &&owner.getOffhandItem().is(Items.BRUSH)&&owner.getOffhandItem().getDamageValue()==0,
+                    "paw timers and brush unchanged");
+            owner.setShiftKeyDown(true);
+            helper.assertTrue(use(restored,owner,MAIN_HAND)&&!restored.isOrderedToSit()&&!restored.asleep(),
+                    "explicit wake with brush still in offhand");
+            helper.assertTrue(use(restored,owner,MAIN_HAND)&&restored.isOrderedToSit()&&restored.asleep(),
+                    "explicit sit with brush still in offhand");
+            owner.setShiftKeyDown(false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void mixedResiduesAgeIndependentlyAndWashOff(GameTestHelper helper) {
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);
         var at=floor(helper);

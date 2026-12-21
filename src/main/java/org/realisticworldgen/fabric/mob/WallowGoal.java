@@ -75,6 +75,7 @@ public final class WallowGoal extends Goal {
     private final Wallower who;
     private final double speed;
     private BlockPos spot;
+    private Spots.Claims claims;
     private int look,tick,walked;
     private boolean rolling,done;
 
@@ -158,8 +159,23 @@ public final class WallowGoal extends Goal {
 
     // ---------------------------------------------------------------- the goal
 
+    /** A chunk ticket can precede the terrain. Include the neighbours a grass or natural-site check will read. */
+    private static boolean ready(ServerLevel level,BlockPos at,int margin) {
+        var chunks=level.getChunkSource();
+        int lastX=(at.getX()+margin)>>4,lastZ=(at.getZ()+margin)>>4;
+        for(int x=(at.getX()-margin)>>4;x<=lastX;x++)
+            for(int z=(at.getZ()-margin)>>4;z<=lastZ;z++)
+                if(chunks.getChunkNow(x,z)==null) return false;
+        return true;
+    }
+
+    private boolean atSpot() {
+        double dx=spot.getX()+.5-mob.getX(),dz=spot.getZ()+.5-mob.getZ();
+        return dx*dx+dz*dz<=1.8&&Math.abs(mob.getY()-spot.getY())<=.5;
+    }
+
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()||!who.mayWallow()) return false;
+        if(mob.level().isClientSide()||!mob.isAlive()||mob.isPassenger()||!who.mayWallow()) return false;
         if(--look>0) return false;
         look=LOOK_EVERY+mob.getRandom().nextInt(20);
         var level=(ServerLevel)mob.level();
@@ -167,34 +183,44 @@ public final class WallowGoal extends Goal {
         if(!who.calm()||mob.isInWater()||!mob.onGround()||mob.getRandom().nextInt(ONE_IN)!=0) return false;
         // By day only: a herd lies down to roll in the light.
         if(!level.isBrightOutside()) return false;
-        var claims=Spots.Claims.of(level);
+        var local=Spots.Claims.of(level);
         var env=new Spots.LevelEnv(level);
-        spot=findSpot(env,claims,mob.getUUID(),mob.blockPosition(),mob.getRandom(),c->bare(level,c),c->flatGrass(level,c),level.getGameTime());
+        spot=findSpot(env,local,mob.getUUID(),mob.blockPosition(),mob.getRandom(),
+                c->ready(level,c,0)&&bare(level,c),c->ready(level,c,1)&&flatGrass(level,c),level.getGameTime());
+        if(spot!=null) claims=local;
         return spot!=null;
     }
-    @Override public boolean canContinueToUse() {return spot!=null&&!done&&who.calm()&&(rolling||walked<400);}
+    @Override public boolean canContinueToUse() {
+        if(spot==null||done||!mob.isAlive()||mob.isPassenger()||!who.mayWallow()||!who.calm()
+                ||!(mob.level() instanceof ServerLevel level)||claims!=Spots.Claims.of(level)) return false;
+        // Allow detours to the corners of the search square, but never a distant walk back after teleporting.
+        return (rolling?atSpot()&&mob.onGround()&&!mob.isInWater():walked<400&&spot.closerThan(mob.blockPosition(),2*REACH))
+                &&ready(level,spot,0);
+    }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {tick=0;walked=0;rolling=false;done=false;}
     @Override public void stop() {
-        if(spot!=null) Spots.Claims.of(mob.level()).release(spot,CLAIM,mob.getUUID());
+        if(spot==null) return;
+        claims.release(spot,CLAIM,mob.getUUID());
         // A wallow that was interrupted is not made up for the next hour: due again in a quarter of a day.
         if(rolling&&!done) who.setNextWallow(mob.level().getGameTime()+DAY_TICKS/4);
         who.setWallowTick(-1);
-        spot=null;rolling=false;done=false;tick=0;
+        spot=null;claims=null;rolling=false;done=false;tick=0;
         mob.getNavigation().stop();
     }
 
     @Override public void tick() {
-        if(spot==null) return;
+        // Running-only selector ticks skip continuation. The walk alone can outlast a claim.
+        if(!canContinueToUse()||!claims.refresh(spot,CLAIM,mob.getUUID(),mob.level().getGameTime())) {stop();return;}
         var level=(ServerLevel)mob.level();
         if(!rolling) {
             walked++;
-            double dx=spot.getX()+.5-mob.getX(),dz=spot.getZ()+.5-mob.getZ();
-            if(dx*dx+dz*dz>1.8) {
+            if(!atSpot()) {
                 if(mob.getNavigation().isDone()||walked%20==0)
                     Spots.Mover.of(mob).pathTo(spot,speed);
                 return;
             }
+            if(!mob.onGround()||mob.isInWater()) {stop();return;}
             rolling=true;tick=0;
             mob.getNavigation().stop();
         }
@@ -214,6 +240,7 @@ public final class WallowGoal extends Goal {
 
     /** The patch: only if some of it is grass, only through {@link NaturalSite#claim}, and booked for the backstop revert. */
     private void makePatch(ServerLevel level) {
+        if(!ready(level,spot,NaturalSite.RADIUS)) return;
         var ground=patch(spot.below());
         if(!anyGrass(ground,p->level.getBlockState(p).is(Blocks.GRASS_BLOCK))) return;
         var verdict=NaturalSite.claim(level,spot.below(),QUOTA);
