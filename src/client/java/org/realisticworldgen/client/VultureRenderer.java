@@ -114,25 +114,33 @@ public final class VultureRenderer extends MobRenderer<Vulture,VultureRenderer.S
             angle(tail,-4+3*breath-7*open,5*Mth.sin(.11F*t)*fly,0);
             float beat=.366F*t;
             float flap=1-Math.clamp(1.8F*Mth.sin(t*.089F)-.58F,0,1)*.96F;
-            float stroke=5+fly*(98+flap*57*Mth.sin(beat))*(1-open)+142*open;
+            // Both escape and the return to a bone drop can touch down with the wings still open.
+            // Brake on the downstroke and fold the long primaries before lowering the shoulders.
+            boolean planted=s.grounded&&fly>0&&open==0;
+            float wave=Mth.sin(beat);
+            float stroke=5+fly*(98+flap*57*wave)*(1-open)+142*open;
+            if(planted)stroke+=fly*Math.max(0,-flap*wave)*(24+32*(1-fly));
             float lag=-2+fly*(-6+flap*31*Mth.sin(beat-.92F))*(1-open)+13*open;
             angle(wing_r,-5-3*fly,0,stroke);
             angle(wing_l,-5-3*fly,0,-stroke);
-            angle(tip_r,-91+85*fly,6*(1-fly),lag);
-            angle(tip_l,-91+85*fly,-6*(1-fly),-lag);
+            float fold=-91+85*(planted?fly*fly:fly);
+            angle(tip_r,fold,6*(1-fly),lag);
+            angle(tip_l,fold,-6*(1-fly),-lag);
             tip_r.x+=.84F*fly;
             tip_l.x-=.84F*fly;
             tip_r.y-=.79F*fly;
             tip_l.y-=.79F*fly;
             tip_r.z+=2.61F*fly;
             tip_l.z+=2.61F*fly;
-            angle(leg_r,-23+24*stride-56*fly+86*open,0,0);
-            angle(leg_l,-23-24*stride-56*fly+86*open,0,0);
-            angle(foot_r,-21*stride-94*fly+41*open,-11+4*fly-6*open,0);
-            angle(foot_l,21*stride-94*fly+41*open,11-4*fly+6*open,0);
+            // Counter the body pitch at the hips while the claws are on the rock.
+            float hip=planted?-pitch:-23,trail=planted?0:fly;
+            angle(leg_r,hip+24*stride-56*trail+86*open,0,0);
+            angle(leg_l,hip-24*stride-56*trail+86*open,0,0);
+            angle(foot_r,-21*stride-94*trail+41*open,-11+4*fly-6*open,0);
+            angle(foot_l,21*stride-94*trail+41*open,11-4*fly+6*open,0);
             if(bath>0)scrub(bath,t);
             else if(s.grounded&&s.peck>0&&fly==0&&open==0&&speed<.05F)peck(s.peck,t);
-            if(s.grounded&&fly<.12F)contact.settle(body);
+            if(planted||s.grounded&&fly<.12F)contact.settle(body);
         }
 
         private void peck(float amount,float t) {

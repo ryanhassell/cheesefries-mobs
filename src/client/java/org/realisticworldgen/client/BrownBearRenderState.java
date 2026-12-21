@@ -42,6 +42,8 @@ public final class BrownBearRenderState extends LivingEntityRenderState {
     /** Wild cubs wrestle. An invited companion plays in place. */
     public float play;
     public boolean stickPlay;
+    /** One head-to-tail shake after washing in open water, zero when dry. */
+    public float shoreShake;
     /** The cub's head-up call, timed to the existing hurt event. */
     public float bawl;
     /** Feeding on a salmon (the one it carries): the model draws the fish only then, pinned under a paw or held at the mouth. */

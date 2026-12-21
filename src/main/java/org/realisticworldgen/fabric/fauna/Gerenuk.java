@@ -22,6 +22,9 @@ import net.minecraft.world.level.block.Blocks;
 /** Stands back from the trunk so its forefeet brace against bark below a low acacia branch. */
 public final class Gerenuk extends SavannaGrazer {
     private static final EntityDataAccessor<Boolean> STRETCH=SynchedEntityData.defineId(Gerenuk.class,EntityDataSerializers.BOOLEAN);
+    // Looking from the trunk towards the animal, +1 is the clockwise neighbour.
+    public static final int CROWN=2;
+    private static final EntityDataAccessor<Integer> AIM=SynchedEntityData.defineId(Gerenuk.class,EntityDataSerializers.INT);
     public float reach,reachO;
     public int feeding;
 
@@ -35,8 +38,15 @@ public final class Gerenuk extends SavannaGrazer {
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(STRETCH,false);
+        data.define(AIM,0);
     }
     public boolean browsing() {return entityData.get(STRETCH);}
+    public int aim() {return entityData.get(AIM);}
+    public float barkDistance() {
+        var forward=getDirection();
+        double along=(getX()-getBlockX()-.5)*forward.getStepX()+(getZ()-getBlockZ()-.5)*forward.getStepZ();
+        return 24-16*Math.clamp((float)along,-.07F,.07F);
+    }
     @Override protected SoundEvent getAmbientSound() {return browsing()?null:BigFaunaCall.GERENUK_WHISTLE.event();}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.GERENUK_BLEAT.event();}
     @Override protected void registerGoals() {
@@ -53,7 +63,7 @@ public final class Gerenuk extends SavannaGrazer {
     }
     private final class Browse extends Goal {
         private BlockPos brace,leaves,stand,gapCell;
-        private int next,stop,bites;
+        private int next,stop,bites,angle;
         Browse() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         private boolean bark(BlockPos pos) {
             var block=level().getBlockState(pos);
@@ -64,7 +74,16 @@ public final class Gerenuk extends SavannaGrazer {
             return block.getFluidState().isEmpty()&&block.getCollisionShape(level(),pos).isEmpty();
         }
         private boolean freeToBrowse() {
-            return isAlive()&&hurtTime<=0&&!isBaby()&&!isPassenger()&&!isInWater();
+            return isAlive()&&!isNoAi()&&hurtTime<=0&&!isBaby()&&!isPassenger()&&!isVehicle()
+                    &&!isInWater()&&!isInLava()&&!isOnFire()&&Math.abs(getScale()-1)<.01;
+        }
+        private boolean foliage(BlockPos p,boolean side) {
+            if(!level().hasChunkAt(p)||!level().getWorldBorder().isWithinBounds(p))return false;
+            var state=level().getBlockState(p);
+            return (side?state.is(Blocks.ACACIA_LEAVES):state.is(BlockTags.LEAVES))&&state.getFluidState().isEmpty();
+        }
+        private boolean sideBranch(BlockPos leaf) {
+            return foliage(leaf,true)&&clear(leaf.below());
         }
         @Override public boolean canUse() {
             if(tickCount<next||!freeToBrowse()||!onGround())return false;
@@ -73,21 +92,33 @@ public final class Gerenuk extends SavannaGrazer {
             double best=65;
             stand=null;
             var here=blockPosition();
+            if(!level().isInWorldBounds(here.below())||!level().isInWorldBounds(here.above(2)))return false;
             for(var trunk:BlockPos.betweenClosed(here.offset(-6,0,-6),here.offset(6,0,6))) {
-                if(!level().hasChunkAt(trunk)||!bark(trunk))continue;
+                if(!level().hasChunkAt(trunk)||!level().getWorldBorder().isWithinBounds(trunk)||!bark(trunk))continue;
                 for(var side:Direction.Plane.HORIZONTAL) {
                     var near=trunk.relative(side);
                     var feet=near.relative(side);
-                    if(!level().hasChunkAt(feet))continue;
+                    if(!level().hasChunkAt(feet)||!level().getWorldBorder().isWithinBounds(feet))continue;
                     double distance=distanceToSqr(feet.getX()+.5,feet.getY(),feet.getZ()+.5);
                     if(distance>=best||!clear(feet)||!clear(feet.above())||!clear(feet.above(2))
                             ||!clear(near)||!clear(near.above())
                             ||!level().getBlockState(feet.below()).isFaceSturdy(level(),feet.below(),Direction.UP))continue;
                     var leaf=near.above(2);
-                    if(!level().getBlockState(leaf).is(BlockTags.LEAVES)) {
-                        leaf=trunk.above(2);
-                        if(!level().getBlockState(leaf).is(BlockTags.LEAVES))continue;
+                    int aim=0;
+                    if(!foliage(leaf,false)) {
+                        if(!clear(leaf))continue;
+                        if(foliage(trunk.above(2),false)) {
+                            leaf=trunk.above(2);
+                            aim=CROWN;
+                        } else {
+                            var right=leaf.relative(side.getClockWise());
+                            var left=leaf.relative(side.getCounterClockWise());
+                            if(sideBranch(right)) {leaf=right;aim=1;}
+                            else if(sideBranch(left)) {leaf=left;aim=-1;}
+                            else continue;
+                        }
                     }
+                    angle=aim;
                     best=distance;
                     stand=feet;
                     gapCell=near;
@@ -100,17 +131,20 @@ public final class Gerenuk extends SavannaGrazer {
         @Override public void start() {
             stop=tickCount+122;
             bites=0;
-            getNavigation().moveTo(stand.getX()+.5,stand.getY(),stand.getZ()+.5,.9);
+            if(!canContinueToUse()) {stop();return;}
+            if(gap()>.004)getNavigation().moveTo(stand.getX()+.5,stand.getY(),stand.getZ()+.5,.9);
         }
         private double gap() {return distanceToSqr(stand.getX()+.5,stand.getY(),stand.getZ()+.5);}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canContinueToUse() {
-            return tickCount<stop&&freeToBrowse()&&level().hasChunkAt(brace)&&level().hasChunkAt(stand)&&bark(brace)
-                    &&level().getBlockState(leaves).is(BlockTags.LEAVES)
+            return stop!=0&&tickCount<stop&&freeToBrowse()&&gap()<100&&level().hasChunkAt(brace)&&level().hasChunkAt(stand)
+                    &&level().getWorldBorder().isWithinBounds(brace)&&level().getWorldBorder().isWithinBounds(stand)
+                    &&bark(brace)&&(Math.abs(angle)==1?clear(gapCell.above(2))&&sideBranch(leaves)
+                            :foliage(leaves,false)&&(angle!=CROWN||clear(gapCell.above(2))))
                     &&level().getBlockState(stand.below()).isFaceSturdy(level(),stand.below(),Direction.UP)
                     &&clear(stand)&&clear(stand.above())&&clear(stand.above(2))
                     &&clear(gapCell)&&clear(gapCell.above())
-                    &&(!browsing()||onGround()&&gap()<.08);
+                    &&(!browsing()||onGround()&&gap()<.005);
         }
         @Override public void tick() {
             if(stop==0)return;
@@ -128,6 +162,7 @@ public final class Gerenuk extends SavannaGrazer {
             yBodyRot=yHeadRot=yaw;
             if(!browsing()) {
                 setDeltaMovement(0,getDeltaMovement().y,0);
+                entityData.set(AIM,angle);
                 entityData.set(STRETCH,true);
                 stop=tickCount+79;
             }

@@ -136,6 +136,9 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
         // STILL is read off the same settle band the gait is: an idle term applied to a leg holding a planted foot
         // moves that foot, which is the note the beaver's model records at length.
         float still=(1-Gait.settle(speed))*floor*(1-asleep);
+        // A hand offering is held up to the mouth. Reaching down as for blossom would bury the nose.
+        float hold=state.doing==MobBehaviour.Doing.GNAW?still*Math.clamp(6*Math.min(state.phase,1-state.phase),0,1):0;
+        float bite=hold>0?hold*MobAnimations.stroke(state.phase*3%1,.5F):0;
         float breath=MobAnimations.breathe(t,asleep>.5F?.055F:.16F,own);
 
         // ---- THE GAIT ----
@@ -220,7 +223,7 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
                 // IN THE AIR THE HEAD IS UP AND LOOKING WHERE IT IS GOING, whatever the body is doing: an animal
                 // gliding with its face in the airstream reads as thrown rather than as flying.
                 +air*(.06F-body.xRot*.55F)
-                +asleep*.08F+groom*(.42F+wash*.30F)+feeding*.30F-alarm*.12F;
+                +asleep*.08F+groom*(.42F+wash*.30F)+feeding*.30F-alarm*.12F+bite*.16F;
         head.yRot=still*.22F*Mth.sin(t*.0155F+own*2.7F)*(1-alarm)
                 +asleep*.26F+groom*.26F*Mth.sin(state.phase*Mth.TWO_PI*3)
                 +air*.10F*state.steer;
@@ -230,7 +233,7 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
         // The burst is a cubed sine, so it is mostly off and then a flurry.
         float sniff=Mth.abs(Mth.sin(t*.037F+own));
         float twitch=sniff*sniff*sniff*MobAnimations.tremble(t,.9F);
-        muzzle.xRot=twitch*.10F+groom*wash*.16F+feeding*.14F;
+        muzzle.xRot=twitch*.10F+groom*wash*.16F+feeding*.14F+bite*.11F;
         muzzle.yRot=twitch*.06F;
         muzzle.zRot=twitch*.035F;
         // THE EARS: two of them, never together, and they swivel FORWARD and go still when the animal is alarmed --
@@ -273,6 +276,7 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
                 foot.down-=groom*(fore?4.4F:.4F);
             }
             if(feeding>0) {foot.back-=feeding*(fore?1.2F:-.8F);foot.down-=feeding*(fore?2.0F:0);}
+            if(fore&&hold>0) {foot.back-=hold*2.1F;foot.down-=hold*2.7F+bite*.22F;}
             Gait.intoBody(foot,body.xRot*floor);
             Gait.solve(foot,UPPER,LOWER,!fore);
             float groundUpper=foot.upper,groundLower=foot.lower,groundAnkle=foot.ankle;
@@ -303,7 +307,7 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
             // because the membrane is stretched between the wrist and the ankle and the limbs are its spars.
             upper[leg].zRot=Gait.againstRoll(body.zRot,HIP_Y,UPPER+LOWER)*floor
                     +side*(floor*(fore?.06F:.11F)+bark*.34F-air*(fore?1.46F:1.42F)*(1-land*.44F))
-                    +groom*side*(fore?.55F:.12F);
+                    +groom*side*(fore?.55F:.12F)+(fore?hold*side*.35F:0);
             upper[leg].yRot=side*(.05F+.07F*clearance/Math.max(.1F,CLEAR))*floor
                     +side*air*(fore?.12F:-.12F)
                     +ModelShapes.jitter(leg,7)*.07F;
@@ -323,7 +327,7 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
         // THE HANDS. R401 asks for fingers that grip, so they do: they close on bark and on a flower, they SPLAY in the
         // air, and in the groom they are the thing the animal is using.
         for(int i=0;i<2;i++) {
-            float close=bark*.55F+feeding*.45F+groom*(.30F+wash*.45F)+asleep*.60F;
+            float close=bark*.55F+feeding*.45F+groom*(.30F+wash*.45F)+asleep*.60F+hold*.45F+bite*.15F;
             grip[i].xRot=.05F-close*.85F+air*.30F;
             grip[i].yRot=(i==0?1:-1)*(.10F+air*.34F-close*.22F)
                     +groom*(i==0?1:-1)*.26F*Mth.sin(state.phase*Mth.TWO_PI*6);

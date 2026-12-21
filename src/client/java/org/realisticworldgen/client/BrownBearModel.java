@@ -701,6 +701,18 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
                 add(out,scratch,w);
             }
         }
+        // Let the head lead, with the ears and tail trailing. Apply roll before solving the planted feet.
+        if(s.shoreShake>0&&s.shoreShake<1) {
+            float t=s.shoreShake;
+            float w=still*(1-Math.max(s.sleep,s.rest))*ramp(t,0,.18F)*(1-ramp(t,.68F,1));
+            float a=Mth.TWO_PI*(3.6F*t-.65F*t*t);
+            out[HEADY]+=w*.43F*Mth.sin(a);
+            out[HEADZ]+=w*.19F*Mth.cos(a);
+            out[EARL]+=w*.42F*Mth.sin(a-.85F);
+            out[EARR]+=w*.42F*Mth.sin(a-1.22F);
+            out[ROLL]+=w*.06F*Mth.sin(a-1.65F);
+            out[TAILY]+=w*.46F*Mth.sin(a-2.6F);
+        }
         apply(out);
 
         // ---- over the blended pose: the year's fat (a thin bear is a narrower one), and where the animal is looking

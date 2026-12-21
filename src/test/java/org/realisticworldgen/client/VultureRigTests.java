@@ -43,6 +43,47 @@ class VultureRigTests {
         float down=edge(1,-1,m.body,m.wing_r,m.tip_r);
         assertTrue(up-down>12&&Math.abs(tip-m.tip_r.zRot)>.15,"stroke "+up+" "+down);
     }
+    @Test void returnToTheStonePlantsTheClawsBeforeTheWingsFold() {
+        var m=new VultureRenderer.Model(VultureRenderer.Model.layer().bakeRoot());
+        var s=new VultureRenderer.State();
+        s.grounded=true;
+        // RETURN has just become PECK. Lift fades by .16 per tick even on the stone.
+        float old=1;
+        for(int tick=0;tick<7;tick++) {
+            float next=Math.max(0,old-.16F);
+            for(int i=0;i<4;i++) {
+                s.lift=old+(next-old)*(i*.25F);
+                s.ageInTicks=80+tick+i*.25F;
+                m.setupAnim(s);
+                assertEquals(24,edge(1,1,m.body,m.leg_r,m.foot_r),.001F);
+                assertEquals(24,edge(1,1,m.body,m.leg_l,m.foot_l),.001F);
+            }
+            old=next;
+        }
+    }
+
+    @Test void escapeDownstrokeClearsTheRockWithoutFreezing() {
+        var m=new VultureRenderer.Model(VultureRenderer.Model.layer().bakeRoot());
+        var s=new VultureRenderer.State();
+        s.grounded=true;
+        float min=100,max=-100;
+        for(int phase=0;phase<32;phase++) {
+            s.phase=phase*net.minecraft.util.Mth.TWO_PI/32;
+            for(int frame=0;frame<=25;frame++) {
+                s.spread=Math.max(0,1-frame*.04F);
+                s.ageInTicks=80+frame*.25F;
+                m.setupAnim(s);
+                float low=edge(1,1,m.body,m.wing_r);
+                assertTrue(low<24&&edge(1,1,m.body,m.wing_l)<24,"wing through rock at spread "+s.spread);
+                if(frame==0) {
+                    min=Math.min(min,low);
+                    max=Math.max(max,low);
+                }
+            }
+        }
+        assertTrue(max-min>6,"keep a visible braking stroke");
+    }
+
     @Test void releasesFromBothFeet() {
         var m=new VultureRenderer.Model(VultureRenderer.Model.layer().bakeRoot());
         var s=new VultureRenderer.State();

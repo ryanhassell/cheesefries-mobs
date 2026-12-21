@@ -23,7 +23,7 @@ public final class SlothRenderer extends MobRenderer<Sloth,SlothRenderer.State,S
     private static final Identifier STANDARD=ID.withPath("textures/entity/three_toed_sloth.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float hang,fly,reach,feed,phase;
+        public float hang,fly,reach,feed,phase,stretch;
         public boolean right,landed;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -44,6 +44,7 @@ public final class SlothRenderer extends MobRenderer<Sloth,SlothRenderer.State,S
         s.feed=Mth.lerp(partial,e.feedO,e.feed);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
         s.right=e.rightHand();
+        s.stretch=Mth.lerp(partial,e.stretchO,e.stretch);
         s.landed=e.onGround();
     }
     static final class Model extends EntityModel<State> {
@@ -89,6 +90,25 @@ public final class SlothRenderer extends MobRenderer<Sloth,SlothRenderer.State,S
             part.yRot=yaw*Mth.DEG_TO_RAD;
             part.zRot=-roll*Mth.DEG_TO_RAD;
         }
+        private static void fold(ModelPart part,float pitch,float weight) {
+            part.xRot=Mth.lerp(weight,part.xRot,-pitch*Mth.DEG_TO_RAD);
+            part.zRot*=1-weight;
+        }
+        private void span(boolean right,float weight) {
+            // Lift the belly and plant the trailing feet on the near edge. Keep the other arm tucked.
+            body.y=Mth.lerp(weight,body.y,18.5F)+.92F*weight*(1-weight);
+            body.zRot*=1-weight;
+            fold(arm_r,right?-50:-72,weight);
+            fold(arm_l,right?-72:-50,weight);
+            fold(wrist_r,right?21:82,weight);
+            fold(wrist_l,right?82:21,weight);
+            fold(hand_r,right?29:-10,weight);
+            fold(hand_l,right?-10:29,weight);
+            fold(hip_r,54,weight);
+            fold(hip_l,54,weight);
+            fold(foot_r,-22,weight);
+            fold(foot_l,-22,weight);
+        }
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float t=s.ageInTicks+s.phase*17;
@@ -108,6 +128,7 @@ public final class SlothRenderer extends MobRenderer<Sloth,SlothRenderer.State,S
             angle(hip_l,15+12*walk+4*right,0,3);
             angle(foot_r,-35+11*left,0,18);
             angle(foot_l,-35+11*right,0,-18);
+            if(!s.landed&&s.stretch>0)span(s.right,s.stretch*s.hang);
             if(s.landed)contact.settle(body);
         }
         private final CanopyRenderer contact=new CanopyRenderer();

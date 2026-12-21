@@ -117,6 +117,61 @@ class WingbeatTests {
         check(root,t->{s.ageInTicks=t;s.fly=1;s.beat=(t*.09F)%1;model.setupAnim(s);});
     }
 
+    @Test void flamingoKeepsItsRunningStrokeUntilTheFlyingStrokeTakesOver() {
+        var root=FlamingoModel.createBodyLayer().bakeRoot();
+        var model=new FlamingoModel(root);
+        var s=new FlamingoRenderState();
+        var motion=new BirdMotion();
+        motion.tick(false,true,BirdFlight.Phase.GROUNDED);
+        var body=root.getChild("body");
+        var left=body.getChild("wing_left");
+        var right=body.getChild("wing_right");
+        s.ageInTicks=80;
+        FlamingoRenderer.fill(s,false,0,0,0,0,0,false,false,true,false,80,.25F);
+        model.setupAnim(s);
+        float start=height(left),min=100,max=-100;
+        for(int tick=0;tick<4;tick++) {
+            motion.tick(true,false,BirdFlight.Phase.CLIMB);
+            for(int i=0;i<8;i++) {
+                float partial=i/8F;
+                s.ageInTicks=80+tick+partial;
+                FlamingoRenderer.fill(s,true,motion.launch(partial),0,0,0,0,false,false,true,false,s.ageInTicks,.25F);
+                model.setupAnim(s);
+                float a=height(left),b=height(right);
+                assertEquals(a,b,.001F);
+                if(tick==0&&i==0)assertEquals(start,a,.001F,"stroke at liftoff");
+                else {min=Math.min(min,a);max=Math.max(max,a);}
+            }
+        }
+        assertTrue(max-min>1,"both wings must beat before the legs trail");
+        FlamingoRenderer.fill(s,true,0,0,0,0,0,false,false,false,false,86,.25F);
+        assertEquals(1F,s.fly,"a bird first seen in the air is already flying");
+        assertEquals(0F,s.run);
+    }
+
+    @Test void flamingoDoesNotResetItsBeatOnTouchdown() {
+        var root=FlamingoModel.createBodyLayer().bakeRoot();
+        var model=new FlamingoModel(root);
+        var wing=root.getChild("body").getChild("wing_left");
+        var motion=new BirdMotion();
+        var s=new FlamingoRenderState();
+        for(int i=0;i<14;i++)motion.tick(true,false,BirdFlight.Phase.DESCEND);
+        s.ageInTicks=112;
+        FlamingoRenderer.fill(s,true,0,motion.land(1),0,0,0,false,false,false,false,112,.25F);
+        model.setupAnim(s);
+        float last=height(wing);
+        for(int i=0;i<=12;i++) {
+            motion.tick(false,true,BirdFlight.Phase.GROUNDED);
+            s.ageInTicks=112+i;
+            FlamingoRenderer.fill(s,false,0,motion.land(0),0,0,0,false,false,false,false,s.ageInTicks,.25F);
+            model.setupAnim(s);
+            if(i==0)assertEquals(last,height(wing),.001F,"same instant either side of touchdown");
+            if(i<12)assertEquals(s.ageInTicks*.09F%1,s.beat,.0001F);
+        }
+        assertEquals(0F,s.fly);
+        assertEquals(0F,s.beat);
+    }
+
     @Test void heron() {
         var root=HeronModel.createBodyLayer().bakeRoot();
         var model=new HeronModel(root);

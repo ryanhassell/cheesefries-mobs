@@ -16,6 +16,8 @@ Both **brown and black bears** take honey bottles, honeycomb, raw or cooked salm
 
 Minecraft slimeballs stand in for insects and other tiny prey, as they do for vanilla frogs. You can also pick up earthworms and offer them to the species listed below.
 
+**Hand-feed a sugar glider.** Stand still within three blocks of a calm glider on dry ground and offer fruit with either hand. Watch it lift its paws for three quick bites. A wild one still needs six offerings to tame. Moving away or letting another player crowd it ends the pause. Your own glider stays calm beside you, and an empty main hand can still change its stay order.
+
 ## Grazers and browsers
 
 When an **okapi** freezes, crouch 3–12 blocks away with oak or jungle leaves in either hand. Stay still in clear view and watch for it to turn and stretch its muzzle toward you before slipping away. No click is needed, and you keep the leaves.

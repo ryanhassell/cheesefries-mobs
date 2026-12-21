@@ -126,6 +126,12 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
     /** Client only, eased from the synced values. */
     public float feedO,feed,flagO,flag,legO,leg,tuckO,tuck,sweepO,sweep;
     public final BirdMotion motion=new BirdMotion();
+    /** Client pose history only. A direct flight to the nest has no running stroke to carry over. */
+    private boolean ranUp;
+    public boolean runningStroke() {
+        Work state=work();
+        return state==Work.RUN||state==Work.FLY&&ranUp&&motion.launch>0&&motion.launch<1;
+    }
 
     public Flamingo(EntityType<? extends Flamingo> type,Level level) {
         super(type,level);
@@ -185,7 +191,9 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
 
     private void ease() {
         feedO=feed;flagO=flag;legO=leg;tuckO=tuck;sweepO=sweep;
-        motion.tick(work()==Work.FLY,onGround()||isInWater(),flightPhase());
+        Work state=work();
+        if(state!=Work.FLY) ranUp=state==Work.RUN;
+        motion.tick(state==Work.FLY,onGround()||isInWater(),flightPhase());
         feed=approach(feed,feeding()?1:0,.12F);
         sweep=feeding()?sweepPhase():0;
         flag=approach(flag,marching()?1:0,.08F);

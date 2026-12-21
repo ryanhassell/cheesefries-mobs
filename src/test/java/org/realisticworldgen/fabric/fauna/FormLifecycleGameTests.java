@@ -26,6 +26,7 @@ import org.realisticworldgen.fabric.CrayfishVariant;
 import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.StreamLife;
 import org.realisticworldgen.fabric.SugarGlider;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.mob.TradeRatGoal;
 import net.minecraft.world.level.GameType;
@@ -481,6 +482,33 @@ public class FormLifecycleGameTests {
         helper.assertTrue(owner.interactOn(copy,hand,Vec3.ZERO).consumesAction()&&copy.getHealth()==copy.getMaxHealth()
                 &&owner.getOffhandItem().getCount()==1&&copy.isOrderedToSit(),"creative keeps fruit and health caps");
         copy.discard();
+        helper.succeed();
+    }
+
+    @GameTest public void gliderTakesFruitCalmlyAndStillObeys(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(3,2,3),Blocks.DIRT);
+        var pet=glider(helper);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(center(helper).add(1,0,0));
+        owner.setOnGround(true);
+        pet.tame(owner);
+        pet.setOrderedToSit(true);
+        pet.setInSittingPose(true);
+        for(int i=0;i<2;i++) {pet.tickCount++;pet.aiStep();}
+        helper.assertTrue(pet.onGround(),"glider settled on the dirt before feeding");
+        pet.setHealth(pet.getMaxHealth()-3);
+        owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.APPLE));
+        helper.assertTrue(owner.interactOn(pet,InteractionHand.OFF_HAND,Vec3.ZERO).consumesAction()
+                &&owner.getOffhandItem().isEmpty()&&pet.getHealth()==pet.getMaxHealth()-1,"one apple heals once");
+        for(int i=0;i<12;i++) {pet.tickCount++;pet.aiStep();}
+        helper.assertTrue(pet.doing()==MobBehaviour.Doing.GNAW&&pet.phase()>.3F&&pet.isOrderedToSit()
+                &&pet.isInSittingPose()&&!pet.onShoulder(),"stays calm through the proximity check");
+        helper.assertTrue(owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction()
+                &&!pet.isOrderedToSit()&&pet.doing()==MobBehaviour.Doing.IDLE&&pet.phase()==0,
+                "an empty hand releases the pet immediately");
+        pet.discard();
         helper.succeed();
     }
 

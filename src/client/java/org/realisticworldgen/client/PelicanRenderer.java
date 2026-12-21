@@ -110,19 +110,25 @@ public final class PelicanRenderer extends MobRenderer<Pelican,PelicanRenderer.S
             angle(sac,-6-9*dip,0,0);
             angle(tail,-14+10*fly+3*breath,0,0);
             float lift=3+fly*(103+40*beat)+dip*14;
-            float hinge=-96+fly*94;
+            // Flight spread takes eight ticks to fade after touchdown. Brake above the bank
+            // while the wrists fold and put the feet down independently of the wingbeat.
+            boolean planted=s.grounded&&s.afloat==0&&fly>0;
+            if(planted)lift+=fly*(1-beat)*(4+24*(1-fly));
+            float hinge=-96+(planted?fly*fly:fly)*94;
             float lag=-3+fly*(26*Mth.sin(.329F*t-.96F)-9);
             angle(wing_r,-7*fly,0,lift);
             angle(wing_l,-7*fly,0,-lift);
             angle(tip_r,hinge,0,lag);
             angle(tip_l,hinge,0,-lag);
             float kick=stride*21+water*26*Mth.sin(.244F*t);
-            angle(leg_r,-8+kick-64*fly-22*water,0,0);
-            angle(leg_l,-8-kick-64*fly-22*water,0,0);
-            angle(foot_r,-kick*.76F-97*fly-33*water,-12,0);
-            angle(foot_l,kick*.76F-97*fly-33*water,12,0);
+            float trail=planted?0:fly;
+            float leg=planted?-8+5*fly:-8;
+            angle(leg_r,leg+kick-64*trail-22*water,0,0);
+            angle(leg_l,leg-kick-64*trail-22*water,0,0);
+            angle(foot_r,-kick*.76F-97*trail-33*water,-12,0);
+            angle(foot_l,kick*.76F-97*trail-33*water,12,0);
             body.y+=water*(.42F*breath+.65F);
-            if(s.grounded&&water<.1F&&fly<.1F)contact.settle(body);
+            if(planted||s.grounded&&water<.1F&&fly<.1F)contact.settle(body);
         }
     }
 }

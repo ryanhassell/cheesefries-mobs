@@ -25,7 +25,8 @@ public final class GerenukRenderer extends MobRenderer<Gerenuk,GerenukRenderer.S
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
         public boolean horned;
-        public float phase,reach,feeding;
+        public float phase,reach,feeding,bark;
+        public int aim;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public GerenukRenderer(EntityRendererProvider.Context context) {
@@ -42,6 +43,8 @@ public final class GerenukRenderer extends MobRenderer<Gerenuk,GerenukRenderer.S
         s.horned=e.horned();
         s.reach=Mth.lerp(partial,e.reachO,e.reach);
         s.feeding=e.feeding+partial;
+        s.bark=s.reach>0?e.barkDistance():0;
+        s.aim=e.aim();
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -103,7 +106,10 @@ public final class GerenukRenderer extends MobRenderer<Gerenuk,GerenukRenderer.S
             }
             float bite=rear*Math.max(0,Mth.cos((s.feeding-22)*Mth.PI/10));
             body.xRot=-.96F*rear;
-            body.z-=.2F*rear;
+            // The selected stance is two block centres from the log. Step into the brace as the chest rises.
+            float brace=s.bark>0&&!s.isBaby?rear:0;
+            float transfer=brace>0&&brace<1?Mth.sin(Mth.TWO_PI*brace):0;
+            body.z-=.2F*rear+(s.bark-16.06F)*brace;
             // The rising barrel rotates around the two hind feet. Account for the offset hock and hoof corner.
             float thigh=.244F+.559F*rear,shin=-.192F+.454F*rear;
             float rest=4.6F*Mth.cos(thigh)-.2F*Mth.sin(thigh)+7.53F*Mth.cos(shin)+Math.abs(Mth.sin(shin));
@@ -114,6 +120,12 @@ public final class GerenukRenderer extends MobRenderer<Gerenuk,GerenukRenderer.S
             neck.yRot=look*.3F;
             head.yRot=look*.7F+.04F*bite;
             head.xRot=.035F-1.089F*rear+.04F*bite+(1-rear)*Math.clamp(s.xRot,-12,21)*Mth.DEG_TO_RAD;
+            if(s.aim==Gerenuk.CROWN)neck.xRot+=.135F*bite*brace;
+            else if(s.aim!=0) {
+                neck.yRot-=s.aim*(.40F+.10F*bite)*brace;
+                head.xRot-=.12F*brace;
+                head.yRot-=s.aim*.08F*brace;
+            }
             hornR.xRot=hornL.xRot=-.628F;
             hornR.zRot=.384F;hornL.zRot=-.384F;
             tipR.xRot=tipL.xRot=1.012F;
@@ -137,13 +149,17 @@ public final class GerenukRenderer extends MobRenderer<Gerenuk,GerenukRenderer.S
                     leg.z+=sweep-12*Mth.sin(angle);
                     leg.y+=(1-rear)*(10-body.y)+12*(1-Mth.cos(angle))-Math.abs(Mth.sin(angle))-rise;
                 } else {
+                    // One hind hoof advances at a time and both are planted before the first bite.
+                    float pass=i==2?transfer:-transfer;
+                    angle-=.22F*pass;
+                    rise+=1.15F*Math.abs(pass)*(i==(brace<.5F?2:3)?1:0);
                     leg.xRot=thigh-body.xRot+angle;
                     var hoof=shins[i-2];
                     float low=shin+angle-.12F*rise;
                     hoof.xRot=low-thigh-angle;
                     float length=4.6F*Mth.cos(thigh+angle)-.2F*Mth.sin(thigh+angle)
                             +7.53F*Mth.cos(low)+Math.abs(Mth.sin(low));
-                    float slide=sweep-4.6F*(Mth.sin(thigh+angle)-Mth.sin(thigh))-7.53F*(Mth.sin(low)-Mth.sin(shin));
+                    float slide=sweep-2.4F*pass-4.6F*(Mth.sin(thigh+angle)-Mth.sin(thigh))-7.53F*(Mth.sin(low)-Mth.sin(shin));
                     float liftHip=rest-length-rise-bob;
                     leg.y+=liftHip*cos+slide*sin;
                     leg.z+=slide*cos-liftHip*sin;

@@ -105,7 +105,7 @@ public final class FlamingoModel extends EntityModel<FlamingoRenderState> {
         super.setupAnim(s);
         float t=s.ageInTicks,own=s.individual*Mth.TWO_PI,cyc=s.cycle;
         float chick=s.chick;
-        float fly=s.fly,run=s.run,feed=s.feed,one=s.oneLeg,tuck=s.tuck,flag=s.flagging;
+        float fly=s.fly,run=s.run*(1-fly),feed=s.feed,one=s.oneLeg,tuck=s.tuck,flag=s.flagging;
         float speed=Math.min(1,s.walkAnimationSpeed),pos=s.walkAnimationPos;
         float drive=Gait.settle(speed);
         float lift=Math.clamp((run-.55F)/.45F,0,1);
@@ -128,7 +128,7 @@ public final class FlamingoModel extends EntityModel<FlamingoRenderState> {
         tail.yRot=.05F*Mth.sin(t*.05F+own*1.3F)*still+.08F*flag*Math.max(0,sweep);
 
         // ---- THE NECK ---- every lean in the world, so the body's own pitch is taken out
-        float stretch=Math.max(fly,run*.8F);
+        float stretch=Math.max(fly,s.run*.8F);
         float prev=body.xRot,column=0;
         for(int i=0;i<neck.length;i++) {
             float lean=Mth.lerp(flag,poses[0][i],poses[1][i]);
@@ -161,12 +161,17 @@ public final class FlamingoModel extends EntityModel<FlamingoRenderState> {
         billTip.xRot=Mth.lerp(chick,BEND,BEND_CHICK)+.09F*feed*Mth.sin(t*.9F+own)+.03F*breath;
 
         // ---- THE WINGS ----
-        float open=Math.max(fly,run>0?MobAnimations.ease(Math.clamp(run*1.6F,0,1)):0);
+        // Keep the wings spread across the water-to-air handoff, including the legs' launch delay.
+        float open=s.run>0?Mth.lerp(fly,MobAnimations.ease(Math.clamp(s.run*1.6F,0,1)),1F):fly;
         float ph=s.beat;
         BirdAnimations.Beat armBeat,handBeat;
         if(fly>0) {
             armBeat=BirdAnimations.flapGlide(ph,.8F,3,SWING,FOLD_AT,t,own);
             handBeat=BirdAnimations.flapGlide(ph-.035F,.8F,3,SWING,FOLD_AT,t,own);
+            if(s.run>0) {
+                armBeat=BirdAnimations.mix(BirdAnimations.beat(ph,SWING,FOLD_AT),armBeat,fly);
+                handBeat=BirdAnimations.mix(BirdAnimations.beat(ph-.06F,SWING,FOLD_AT),handBeat,fly);
+            }
         } else {
             armBeat=BirdAnimations.beat(ph,SWING,FOLD_AT);
             handBeat=BirdAnimations.beat(ph-.06F,SWING,FOLD_AT);

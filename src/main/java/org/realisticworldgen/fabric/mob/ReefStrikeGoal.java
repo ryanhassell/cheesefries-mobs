@@ -5,6 +5,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.Cuttlefish;
 import org.realisticworldgen.fabric.fauna.FoodWeb;
 import org.realisticworldgen.fabric.fauna.Parrotfish;
 import org.realisticworldgen.fabric.fauna.ReefShark;
@@ -46,6 +48,7 @@ public class ReefStrikeGoal extends SnapPreyGoal {
     private double chosenD;
     private BlockPos claimed;
     private boolean lunging;
+    private ReefInkTurn turn;
 
     public ReefStrikeGoal(ReefShark shark) {
         super(shark,e->true,REACH,REST_MIN,REST_MAX,false);
@@ -98,6 +101,7 @@ public class ReefStrikeGoal extends SnapPreyGoal {
     public boolean lunging() {return lunging;}
 
     @Override protected boolean accepts(LivingEntity target) {
+        if(target instanceof Cuttlefish c&&!c.takeableBy(shark))return false;
         return takes(typeId(mob),typeId(target),scaleOf(target),FoodWeb.edible(target),target instanceof Player,wild(target),keptNow(target));
     }
     /** The one entity query (the base goal's), a hook so a test needs no level. */
@@ -125,6 +129,7 @@ public class ReefStrikeGoal extends SnapPreyGoal {
         return target!=null;
     }
     @Override public boolean canContinueToUse() {
+        if(turn!=null)return turn.active(now())&&canTurn();
         if(!inWaterNow()) return false;
         if(tell.winding()) return target!=null&&alive(target)&&inReach(hunterBox(),boxOf(target),REACH+SLACK);
         return super.canContinueToUse();
@@ -141,15 +146,24 @@ public class ReefStrikeGoal extends SnapPreyGoal {
         // The ambient flinch covers vanilla fish. Only warn the actual parrotfish target here.
         if(target instanceof Parrotfish fish&&accepts(fish))fish.evadeStrike(shark);
     }
-    @Override public void stop() {
+    private void releaseTarget() {
         tell.cancel();
         lunging=false;
         if(claimed!=null) {claims().release(claimed,CLAIM,who());claimed=null;}
         publish(false,false);
         target=null;
+        chosen=null;
+    }
+    @Override public void stop() {
+        turn=null;
+        releaseTarget();
         super.stop();
     }
     @Override public void tick() {
+        if(turn!=null) {
+            turnAway();
+            return;
+        }
         if(tell.winding()) {
             tell.tick();
             if(target!=null) face(target);
@@ -164,9 +178,52 @@ public class ReefStrikeGoal extends SnapPreyGoal {
     }
     @Override protected void eat(LivingEntity fish) {
         if(!accepts(fish)) return;
-        super.eat(fish);
+        // SnapPreyGoal credits a meal before Prey.taken. Give a charged cuttlefish
+        // its defence first. The normal 200-400 tick lunge cooldown still applies.
+        if(repelled(fish)) {
+            releaseTarget();
+            breakAway(fish);
+            return;
+        }
+        consume(fish);
         sate(satiety(random(),night()));
         took(fish);
+    }
+    protected boolean repelled(LivingEntity fish) {
+        return fish instanceof Cuttlefish c&&c.repelBite(shark);
+    }
+    protected void consume(LivingEntity fish) {super.eat(fish);}
+
+    private boolean canTurn() {
+        return inWaterNow()&&shark.isAlive()&&!babyNow()&&!satedNow()&&!shark.isNoAi()
+                &&!shark.isPassenger()&&!shark.isVehicle()&&shark.hurtTime==0&&shark.getTarget()==null
+                &&!shark.horizontalCollision&&!shark.verticalCollision&&shark.getScale()==1;
+    }
+    protected void breakAway(LivingEntity fish) {
+        if(!canTurn())return;
+        turn=ReefInkTurn.begin(shark.level(),hunterBox(),fish.position().subtract(shark.position()),shark.getYRot(),now());
+        // Cancel the old charge even at a wall where neither side is safe.
+        shark.getMoveControl().setWantedPosition(shark.getX(),shark.getY(),shark.getZ(),0);
+        shark.setDeltaMovement(Vec3.ZERO);
+        if(turn!=null)turnAway();
+    }
+    private void turnAway() {
+        long now=now();
+        if(!canTurn()||!turn.active(now)) {
+            turn=null;
+            return;
+        }
+        var step=turn.step(shark.level(),hunterBox(),now);
+        if(step==null) {
+            shark.setDeltaMovement(Vec3.ZERO);
+            turn=null;
+            return;
+        }
+        float yaw=turn.bearing(now);
+        shark.setYRot(yaw);
+        shark.setYBodyRot(yaw);
+        shark.setYHeadRot(yaw);
+        shark.setDeltaMovement(step);
     }
     /** The shark's head shake and the mind's meal. */
     protected void took(LivingEntity fish) {shark.tookFish(fish);}

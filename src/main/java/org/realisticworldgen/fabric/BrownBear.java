@@ -276,6 +276,9 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     private static final EntityDataAccessor<Byte> WAKE=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
     // Only a clock travels to observers. The fish was consumed by the hand interaction.
     private static final EntityDataAccessor<Long> SALMON_START=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> SHAKE_START=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.LONG);
+    static final int SHAKE_TICKS=28;
+    private int rinseDeadline;
     static final int SALMON_TICKS=32;
     public int wakeTicks() {return entityData.get(WAKE);}
     public float denStep,denStepO;
@@ -400,6 +403,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         data.define(CLIMBING,false);
         data.define(COMB_START,-1L);
         data.define(SALMON_START,-1L);
+        data.define(SHAKE_START,-1L);
     }
     @Override public MobBehaviour.Doing doing() {
         return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
@@ -1191,12 +1195,17 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(!level().isClientSide()) {
             if(honeyRest>0) honeyRest--;
             if(entityData.get(RESIDUE)!=0) {
-                if(isInWater()) stickyTicks=honeyPawsTicks=berryFaceTicks=berryPawsTicks=0;
+                if(isInWater()) {
+                    if(isTame()&&(stickyTicks|honeyPawsTicks|berryFaceTicks|berryPawsTicks)!=0)
+                        rinseDeadline=tickCount+200;
+                    stickyTicks=honeyPawsTicks=berryFaceTicks=berryPawsTicks=0;
+                }
                 syncResidue();
             }
             if(waitingForGround>0||hasCombMeal()) updateComb();
             if(entityData.get(SALMON_START)>=0) updateSalmon();
             if(playKeeper!=null) tickStickPlay();
+            if(rinseDeadline!=0) updateShoreShake();
             if(onShoulder()) carryTick();
             return;
         }
@@ -1242,6 +1251,33 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 &&hurtTime==0&&!isTreeClimbing()&&!isEatingComb()&&!isInLove()&&!asleep()&&!needsLanding
                 &&freeToFollow()&&distanceToSqr(getOwner())<25&&getTarget()==null
                 &&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<.04*.04;
+    }
+
+    // A full rinse can lead to one shake on the bank. No goal or navigation lock, and no wet state in saves.
+    public float shoreShake(float partialTick) {
+        long start=entityData.get(SHAKE_START);
+        if(start<0) return 0;
+        float age=level().getGameTime()-start+partialTick;
+        return age>=0&&age<SHAKE_TICKS?age/SHAKE_TICKS:0;
+    }
+    private void endShoreShake() {
+        if(rinseDeadline==0) return;
+        rinseDeadline=0;
+        entityData.set(SHAKE_START,-1L);
+    }
+    private void updateShoreShake() {
+        long start=entityData.get(SHAKE_START);
+        if(!isTame()||!isAlive()||isNoAi()||!freeToFollow()||mayBeLeashed()||isInSittingPose()
+                ||hurtTime>0||getTarget()!=null||isOnFire()||isInLava()||isInPowderSnow||isInLove()
+                ||isTreeClimbing()||hasCombMeal()||waitingForGround>0||isEatingSalmon()
+                ||doing()!=MobBehaviour.Doing.IDLE||entityData.get(RESIDUE)!=0) {
+            endShoreShake();
+            return;
+        }
+        if(start>=0) {
+            if(level().getGameTime()-start>=SHAKE_TICKS||!settledCompanion()) endShoreShake();
+        } else if(tickCount>=rinseDeadline) rinseDeadline=0;
+        else if(settledCompanion()) entityData.set(SHAKE_START,level().getGameTime());
     }
 
     /** Show a berry-stained bear an empty bowl. It scents a full bush and leaves the fruit for its owner. */
@@ -1527,6 +1563,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 if(!level().isClientSide()) {
                     if(tickCount<nextPlay||doing()!=MobBehaviour.Doing.IDLE||!canReachStick(player,hand))
                         return InteractionResult.PASS;
+                    endShoreShake();
                     playKeeper=new WeakReference<>(player);
                     playHand=hand;
                     playStart=tickCount;
@@ -1595,6 +1632,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 boolean court=isOwnedBy(player)&&availableToBreed()&&canFallInLove();
                 // Vanilla use remainders cover both hands, stacks, creative and a full inventory.
                 usePlayerItem(player,hand,held);
+                endShoreShake();
                 endStickPlay();
                 if(bottle) {
                     stickyTicks=HONEY_TICKS;
@@ -1731,6 +1769,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
 
     private void clearWildState() {
+        endShoreShake();
         endStickPlay();
         setTreeClimbing(false);
         denGoal=null;
@@ -1770,6 +1809,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
 
     private void stopCompanionGoals() {
+        endShoreShake();
         endStickPlay();
         putDownComb();
         entityData.set(SALMON_START,-1L);

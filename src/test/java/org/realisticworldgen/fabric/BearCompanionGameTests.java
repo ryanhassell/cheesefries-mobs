@@ -614,6 +614,39 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void aWashedCompanionShakesOnlyOnTheBankAndStopsForStay(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(at.add(2,0,0));
+        var bush=Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,3);
+        for(var type:SPECIES) for(boolean cub:new boolean[]{false,true}) {
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            bear.setBaby(cub);
+            bear.snapTo(at);
+            for(int i=0;i<2;i++) {bear.tickCount++;bear.aiStep();}
+            helper.assertTrue(bear.onGround(),"dry footing before washing");
+            bear.tame(owner);
+            bear.makeStuckInBlock(bush,Vec3.ZERO);
+            helper.assertTrue(bear.hasBerryPaws()&&bear.shoreShake(.5F)==0,"sticky paws");
+            helper.setBlock(CENTER,Blocks.WATER);
+            bear.tick();
+            helper.assertTrue(!bear.hasBerryPaws()&&bear.shoreShake(.5F)==0,"washed in the water");
+            helper.setBlock(CENTER,Blocks.AIR);
+            bear.snapTo(at);
+            bear.setDeltaMovement(Vec3.ZERO);
+            for(int i=0;i<2;i++) bear.tick();
+            helper.assertTrue(bear.onGround()&&bear.shoreShake(.5F)>0,"shake on the dry bank");
+            owner.setShiftKeyDown(true);
+            helper.assertTrue(use(bear,owner,MAIN_HAND)&&bear.isOrderedToSit()&&bear.shoreShake(.5F)==0,
+                    "stay interrupts immediately");
+            owner.setShiftKeyDown(false);
+            bear.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void onlyTheKeeperCanInviteAStandingCubToPlay(GameTestHelper helper) {
         var at=floor(helper);
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);

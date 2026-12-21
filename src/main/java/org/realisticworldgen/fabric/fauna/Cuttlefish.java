@@ -192,6 +192,13 @@ public final class Cuttlefish extends WaterAnimal implements Mind.Holder,SmallFa
 
     @Override public boolean takeableBy(PathfinderMob hunter) {return isAlive()&&isInWater();}
     @Override public float worth() {return WORTH;}
+    /** Resolve the escape before a reef shark records a meal. If the ink is spent, leave
+     * the ordinary take to the strike goal. There is only one call to taken per bite. */
+    public boolean repelBite(PathfinderMob hunter) {
+        if(!escape.ink().ready(level().getGameTime()))return false;
+        taken(hunter);
+        return true;
+    }
     /** A hunter has it. With ink ready the first take fails (it inks, jets and lives); otherwise it is eaten whole. */
     @Override public void taken(PathfinderMob hunter) {
         var verdict=escape.struck(level().getGameTime(),By.MOB);

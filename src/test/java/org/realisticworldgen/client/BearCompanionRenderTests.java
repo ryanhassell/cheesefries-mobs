@@ -18,6 +18,44 @@ class BearCompanionRenderTests {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    @Test void aRinsedBearShakesFromHeadToTailOnFourPlantedPaws() {
+        for(boolean black:new boolean[]{false,true}) for(boolean cub:new boolean[]{false,true}) {
+            var root=(cub?BrownBearModel.createCubLayer(black):BrownBearModel.createBodyLayer(black)).bakeRoot();
+            var model=new BrownBearModel(root,cub);
+            var s=new BrownBearRenderState();
+            s.isBaby=cub;
+            var body=root.getChild("body");
+            var head=body.getChild("head");
+            var tail=body.getChild("tail");
+            float headPeak=0,tailPeak=0;
+            for(int i=0;i<=112;i++) {
+                s.ageInTicks=45+i*.25F;
+                s.shoreShake=0;
+                model.setupAnim(s);
+                float yaw=head.yRot,swing=tail.yRot;
+                s.shoreShake=i/112F;
+                model.setupAnim(s);
+                headPeak=Math.max(headPeak,Math.abs(head.yRot-yaw));
+                tailPeak=Math.max(tailPeak,Math.abs(tail.yRot-swing));
+                if(i==0||i==112) {
+                    assertEquals(yaw,head.yRot,1e-5);
+                    assertEquals(swing,tail.yRot,1e-5);
+                }
+                float[] bottom=new float[4];
+                root.visit(new PoseStack(),(pose,path,index,cube)->{
+                    if(!path.startsWith("/body/leg")) return;
+                    int foot=path.charAt(path.length()-1)-'0';
+                    for(var face:cube.polygons) for(var v:face.vertices()) {
+                        var p=pose.pose().transformPosition(v.worldX(),v.worldY(),v.worldZ(),new Vector3f());
+                        bottom[foot]=Math.max(bottom[foot],p.y*16);
+                    }
+                });
+                for(float y:bottom) assertEquals(24,y,.15F,"paw height at "+i+" cub="+cub);
+            }
+            assertTrue(headPeak>.4F&&tailPeak>.4F);
+        }
+    }
+
     @Test void invitedCubsReachWithAlternatePawsWhileTheirHindFeetStayPlanted() {
         for(boolean black:new boolean[]{false,true}) {
             var root=BrownBearModel.createCubLayer(black).bakeRoot();

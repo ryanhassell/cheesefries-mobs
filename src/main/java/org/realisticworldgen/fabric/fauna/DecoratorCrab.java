@@ -10,15 +10,15 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-/** Clip a single sprig or the growing tip of kelp. Never uproot the column. */
+/** Take a small side clipping from a stand, a single sprig or a growing tip. Never uproot the column. */
 public final class DecoratorCrab extends ReefForager {
     private static final EntityDataAccessor<Integer> COVER=SynchedEntityData.defineId(DecoratorCrab.class,EntityDataSerializers.INT);
     public static final int BARE=0,GRASS=1,KELP=2;
+    private final DecoratorFrond frond=new DecoratorFrond();
     private final DecoratorSway sway=new DecoratorSway();
     private int swayAt=-1,stopAt=-1;
     public DecoratorCrab(EntityType<? extends DecoratorCrab> type,Level level) {super(type,level);}
@@ -73,12 +73,21 @@ public final class DecoratorCrab extends ReefForager {
 
     @Override int contact() {return 22;}
     @Override int duration() {return 74;}
+    @Override boolean canGather(ServerLevel level) {
+        // A rooted stand can supply a side clipping even with mob griefing disabled.
+        return isAlive()&&!isNoAi()&&isInWater()&&!isPassenger()&&!isVehicle()&&hurtTime==0&&getTarget()==null;
+    }
     @Override boolean accepts(BlockState state) {
-        return state.is(Blocks.SEAGRASS)&&cover()!=GRASS||state.is(Blocks.KELP)&&cover()!=KELP;
+        int type=DecoratorFrond.cover(state);
+        return type!=BARE&&type!=cover();
+    }
+    @Override boolean ready(ServerLevel level,BlockPos pos,BlockState state,boolean choosing) {
+        return frond.ready(level,pos,state,cover(),ArcherfishTargets.griefing(level),choosing,tickCount);
     }
     @Override boolean harvest(ServerLevel level,BlockPos pos,BlockState state) {
-        if(!level.setBlock(pos,Blocks.WATER.defaultBlockState(),3))return false;
-        entityData.set(COVER,state.is(Blocks.KELP)?KELP:GRASS);
+        int type=frond.take(level,pos,state,ArcherfishTargets.griefing(level),tickCount);
+        if(type==BARE)return false;
+        entityData.set(COVER,type);
         playSound(BigFaunaCall.DECORATOR_CRAB_SNIP.event(),.14F,1);
         return true;
     }

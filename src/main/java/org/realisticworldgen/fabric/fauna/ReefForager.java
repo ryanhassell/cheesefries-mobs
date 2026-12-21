@@ -21,11 +21,13 @@ abstract class ReefForager extends ReefAnimal {
         next=tickCount+pause;
         frame(0);
     }
-    private boolean valid(ServerLevel level,BlockPos p) {
+    boolean canGather(ServerLevel level) {return ArcherfishTargets.griefing(level);}
+    boolean ready(ServerLevel level,BlockPos p,BlockState state,boolean choosing) {return true;}
+    private boolean valid(ServerLevel level,BlockPos p,boolean choosing) {
         if(!level.hasChunkAt(p))return false;
         var state=level.getBlockState(p);
         if(state.is(net.minecraft.world.level.block.Blocks.KELP)&&!level.getBlockState(p.below()).is(net.minecraft.world.level.block.Blocks.KELP_PLANT))return false;
-        return state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)&&accepts(state);
+        return state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)&&accepts(state)&&ready(level,p,state,choosing);
     }
     @Override final boolean encounter(ServerLevel level) {
         if(action()>=contact()) {
@@ -33,21 +35,21 @@ abstract class ReefForager extends ReefAnimal {
             else frame(action()+1);
             return true;
         }
-        if(!ArcherfishTargets.griefing(level)) {
+        if(!canGather(level)) {
             if(target!=null)stop(0);
             return false;
         }
         if(target==null&&tickCount>=next) {
             next=tickCount+64;
             for(var cell:BlockPos.withinManhattan(blockPosition(),4)) {
-                if(cell.getY()!=getBlockY()||!valid(level,cell))continue;
+                if(cell.getY()!=getBlockY()||!valid(level,cell,true))continue;
                 target=cell.immutable();
                 timeout=tickCount+128;
                 break;
             }
         }
         if(target==null)return false;
-        if(!valid(level,target)||target.getY()!=getBlockY()||tickCount>timeout) {
+        if(!valid(level,target,false)||target.getY()!=getBlockY()||tickCount>timeout) {
             stop(32);
             return false;
         }

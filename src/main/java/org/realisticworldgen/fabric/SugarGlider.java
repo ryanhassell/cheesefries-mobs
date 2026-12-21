@@ -133,6 +133,10 @@ public final class SugarGlider extends TamableAnimal
 
     private float fed=.6F;
     private int trustScore;
+    private static final int HAND_FEED_TICKS=30;
+    private WeakReference<Player> feeder;
+    private Vec3 offeredAt;
+    private int biteLeft;
     private BlockPos den,trunk,pollenFrom;
     private int pollinations,alarmed;
     /** Made in {@link #registerGoals}, NOT by a field initializer: the goals are registered from inside Mob's own
@@ -196,7 +200,7 @@ public final class SugarGlider extends TamableAnimal
     /** NOCTURNAL: awake from dusk to just before dawn, and asleep through the whole of the day. */
     public boolean awake() {float at=hour();return at>=WAKES&&at<SLEEPS;}
     private boolean freeToMove() {
-        return isAlive()&&!isOrderedToSit()&&!onShoulder()&&!needsLanding&&!isPassenger();
+        return isAlive()&&feeder==null&&!isOrderedToSit()&&!onShoulder()&&!needsLanding&&!isPassenger();
     }
     private boolean sleepy() {return !awake()&&freeToMove();}
     private boolean feeding() {return awake()&&fed<HUNGRY&&alarmed<=0&&freeToMove();}
@@ -206,7 +210,7 @@ public final class SugarGlider extends TamableAnimal
     private boolean willingToGlide() {return awake()&&alarmed<=0&&freeToMove()&&!isBaby();}
     private boolean willingToRide() {
         return isAlive()&&isTame()&&!isOrderedToSit()&&!isBaby()&&!isPassenger()&&!isVehicle()&&!mayBeLeashed()
-                &&!needsLanding&&!flight.gliding()&&alarmed<=0;
+                &&feeder==null&&!needsLanding&&!flight.gliding()&&alarmed<=0;
     }
 
     /** How close it will let a body come before it freezes and stares: the visible face of trust (R401). */
@@ -501,6 +505,7 @@ public final class SugarGlider extends TamableAnimal
         setFlag(GLIDING,flight.gliding());
         setFlag(ASLEEP,doing()==MobBehaviour.Doing.SLEEP);
         if(alarmed>0) alarmed--;
+        if(feeder!=null) handFeedTick();
         // R369. The pollen it is carrying comes off it as it goes: R401's "the pollen it carries between trees is
         // R369's pollen", and the thing that makes the carrying visible rather than bookkeeping.
         if(carryingPollen()&&tickCount%7==0&&level() instanceof ServerLevel server)
@@ -518,14 +523,21 @@ public final class SugarGlider extends TamableAnimal
         for(var mob:level().getEntitiesOfClass(Mob.class,getBoundingBox().inflate(14),
                 other->other!=this&&(CanopyLife.isOwl(other)||other.getTarget()==this))) {
             alarmed=ALARMED_FOR;
+            finishBite();
             setDoing(MobBehaviour.Doing.ALARM);
             getLookControl().setLookAt(mob,60,60);
             return;
         }
-        var player=level().getNearestPlayer(this,keepAway());
-        if(player==null||player.isSpectator()) return;
+        // One search even with a feeder present. A familiar face must not hide a second, unfamiliar player.
+        var player=level().getNearestPlayer(getX(),getY(),getZ(),keepAway(),e->e instanceof Player p
+                &&p.isAlive()&&!p.isSpectator()&&!isOwnedBy(p)&&(feeder==null||!feeder.refersTo(p)));
+        if(player==null) {
+            if(alarmed==0&&doing()==MobBehaviour.Doing.ALARM) setDoing(MobBehaviour.Doing.IDLE);
+            return;
+        }
         // It does NOT flee. It goes still and looks straight at the thing, which is what a small animal in a tree
         // actually does and is the behaviour R401 names.
+        finishBite();
         setDoing(MobBehaviour.Doing.ALARM);
         getNavigation().stop();
         getLookControl().setLookAt(player,80,80);
@@ -586,6 +598,35 @@ public final class SugarGlider extends TamableAnimal
                 ||lead.delayedLeashInfo.map(id->id.equals(player.getUUID()),knot->true);
     }
 
+    // R401. A still feeder can watch the glider relax and eat. Trust and ownership are awarded by the click alone.
+    private boolean calmAtHand(Player player) {
+        return player!=null&&player.isAlive()&&!player.isRemoved()&&player.level()==level()&&!player.isSpectator()
+                &&(!isTame()||isOwnedBy(player))&&player.onGround()&&!player.isSprinting()&&!player.isSleeping()
+                &&player.getDeltaMovement().horizontalDistanceSqr()<=.01&&distanceToSqr(player)<=9
+                &&onGround()&&!isPassenger()&&!isVehicle()&&!onShoulder()&&!mayBeLeashed()&&!isNoAi()
+                &&!isInWater()&&!isOnFire()&&!isInLava()&&!isInPowderSnow&&hurtTime==0&&alarmed==0
+                &&!climbingNow()&&!glidingNow()&&!asleepNow()&&!isInLove();
+    }
+    private void handFeedTick() {
+        var player=feeder.get();
+        if(doing()!=MobBehaviour.Doing.GNAW||--biteLeft<=0||!calmAtHand(player)
+                ||player.position().distanceToSqr(offeredAt)>.04||biteLeft%5==0&&!hasLineOfSight(player)) {
+            finishBite();
+            return;
+        }
+        setDoingPhase(1-biteLeft/(float)HAND_FEED_TICKS);
+        getLookControl().setLookAt(player,60,60);
+    }
+    private void finishBite() {
+        if(feeder==null) return;
+        feeder=null;
+        offeredAt=null;
+        if(doing()==MobBehaviour.Doing.GNAW) {
+            setDoing(MobBehaviour.Doing.IDLE);
+            setDoingPhase(0);
+        }
+    }
+
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isRemoved()||player.isSpectator()||player.level()!=level()
                 ||onShoulder()||needsLanding) return InteractionResult.PASS;
@@ -599,6 +640,7 @@ public final class SugarGlider extends TamableAnimal
                         ||off.is(Items.LEAD)&&canBeLeashed()||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME))
                     return InteractionResult.PASS;
                 if(!level().isClientSide()) {
+                    finishBite();
                     setOrderedToSit(!isOrderedToSit());
                     setInSittingPose(isOrderedToSit());
                     getNavigation().stop();
@@ -632,8 +674,15 @@ public final class SugarGlider extends TamableAnimal
         } else {
             level().broadcastEntityEvent(this,(byte)6);
         }
-        // It comes a step closer every time, which is R401's "trust visible in how close it will come" happening at
-        // the moment the player can see it happen.
+        finishBite();
+        if((doing()==MobBehaviour.Doing.IDLE||doing()==MobBehaviour.Doing.ALARM)&&calmAtHand(player)&&hasLineOfSight(player)) {
+            feeder=new WeakReference<>(player);
+            offeredAt=player.position();
+            biteLeft=HAND_FEED_TICKS;
+            getNavigation().stop();
+            setDoing(MobBehaviour.Doing.GNAW);
+            setDoingPhase(0);
+        }
         getLookControl().setLookAt(player,60,60);
         return InteractionResult.SUCCESS;
     }

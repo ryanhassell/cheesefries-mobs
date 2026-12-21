@@ -50,14 +50,16 @@ public final class FlamingoRenderer extends MobRenderer<Flamingo,FlamingoRenderS
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(FlamingoRenderState s,boolean aloft,float launch,float land,float feed,float sweep,float flag,boolean oneLeg,
                             boolean tuck,boolean running,boolean baby,float age,float individual) {
-        s.fly=flyBlend(aloft,launch,land);
+        // At partial tick zero, a fresh launch and a bird first seen in flight both report zero.
+        s.fly=aloft&&running&&launch==0?0F:flyBlend(aloft,launch,land);
         s.feed=Math.clamp(feed,0F,1F);
         s.cycle=s.feed>.01F?Math.clamp(sweep,0F,1F):Mth.frac(age*FLAG_RATE);
         s.flagging=Math.clamp(flag,0F,1F);
         s.oneLeg=oneLeg?1F:0F;
         s.tuck=tuck?1F:0F;
-        s.run=running&&!aloft?RUNNING:0F;
-        s.beat=aloft||running?Mth.frac(age*.09F):0F;
+        s.run=running&&(!aloft||s.fly<1)?RUNNING:0F;
+        // Keep the same phase through touchdown until the wings have folded.
+        s.beat=aloft||running||s.fly>0?Mth.frac(age*.09F):0F;
         s.chick=baby?1F:0F;
         s.individual=individual;
     }
@@ -69,7 +71,7 @@ public final class FlamingoRenderer extends MobRenderer<Flamingo,FlamingoRenderS
         super.extractRenderState(entity,state,partialTicks);
         boolean aloft=entity.flightPhase()!=BirdFlight.Phase.GROUNDED;
         fill(state,aloft,entity.motion.launch(partialTicks),entity.motion.land(partialTicks),entity.feed(partialTicks),entity.sweep(partialTicks),
-                entity.flag(partialTicks),entity.oneLeg(),entity.tuck(),entity.run(),entity.isBaby(),state.ageInTicks,
+                entity.flag(partialTicks),entity.oneLeg(),entity.tuck(),entity.runningStroke(),entity.isBaby(),state.ageInTicks,
                 MobAnimations.individual(entity.getUUID()));
         state.james=entity.variant()==Flamingo.Kind.JAMES;
     }
