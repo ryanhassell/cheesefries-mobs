@@ -25,6 +25,7 @@ public final class Parrotfish extends PelagicFish {
     private BlockPos station;
     private ParrotfishShelter shelter;
     private Parrotfish leader;
+    private ParrotfishDodge dodge;
     private int rest,search,alert;
     private int untilSand;
     public float tilt,tiltO,glide,glideO;
@@ -51,7 +52,11 @@ public final class Parrotfish extends PelagicFish {
         } else {
             if(untilSand>0)untilSand--;
             // PelagicFish does not run swimTick while carried, out of water or without AI.
-            if((station!=null||shelter!=null)&&(!isAlive()||!isInWater()||isPassenger()||isNoAi())) release();
+            if((station!=null||shelter!=null||dodge!=null)&&(!isAlive()||!isInWater()||isPassenger()||isNoAi())) {
+                if(dodge!=null)alert=0;
+                dodge=null;
+                release();
+            }
         }
     }
 
@@ -113,12 +118,55 @@ public final class Parrotfish extends PelagicFish {
         });
     }
 
+    /** The strike goal already selected one visible wild fish. Remember a direction, never the shark. */
+    public void evadeStrike(ReefShark shark) {
+        if(!(level() instanceof ServerLevel level)||shark.level()!=level||!shark.isAlive()||shark.isBaby()
+                ||!shark.isInWater()||shark.isNoAi()||shark.sated()||shark.isPassenger()
+                ||alert>0||dodge!=null||!isAlive()||!isInWater()||isNoAi()||isPassenger()
+                ||busy(level)||getBbWidth()>.81||getBbHeight()>.51||ParrotfishShelter.shoved(getDeltaMovement()))return;
+        dodge=ParrotfishDodge.begin(position(),shark.position(),getYRot(),tickCount);
+        if(dodge==null)return;
+        release();
+        alert=ParrotfishShelter.alert(0,true,false,Vec3.ZERO);
+        steer(dodge.heading());
+    }
+
+    private boolean busy(ServerLevel level) {
+        return isVehicle()||getTarget()!=null||hurtTime>0||getAirSupply()<getMaxAirSupply()
+                ||WildlifeCourtship.seeking(this,level.getGameTime());
+    }
+
     @Override void swimTick(ServerLevel level) {
         boolean night=SmallFaunaStock.Rules.night(level);
         if(rest>0)rest--;
         if(night&&rest>0) {rest=0;search=0;}
         boolean committed=shelter!=null||asleep();
-        alert=ParrotfishShelter.alert(alert,disturbed(2),committed,getDeltaMovement());
+        boolean alarm=disturbed(2);
+        alert=ParrotfishShelter.alert(alert,alarm,committed,getDeltaMovement());
+        if(dodge!=null) {
+            if(busy(level)||getDeltaMovement().lengthSqr()>.21*.21) {
+                dodge=null;
+                alert=0;
+                release();
+                return;
+            }
+            if(alarm||alert==0)dodge=null;
+            else if(tickCount<dodge.until()) {
+                var step=dodge.step(level,getBoundingBox(),getYRot(),tickCount);
+                if(step==null) {
+                    dodge=null;
+                    release();
+                    setDeltaMovement(Vec3.ZERO);
+                    return;
+                }
+                setYRot(step.yaw());
+                setYBodyRot(step.yaw());
+                setYHeadRot(step.yaw());
+                setDeltaMovement(step.motion());
+                entityData.set(ACTION,step.motion().y>0?ParrotfishShelter.UP:0);
+                return;
+            }
+        }
         if(alert==0&&(night||committed)&&(getTarget()!=null||isVehicle()||getAirSupply()<getMaxAirSupply()
                 ||WildlifeCourtship.seeking(this,level.getGameTime()))) {
             release();

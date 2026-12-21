@@ -10,6 +10,7 @@
     "org.realisticworldgen.fabric.fauna.RedDeerCalfCoverGameTests",
     "org.realisticworldgen.fabric.fauna.SableLarderGameTests",
     "org.realisticworldgen.fabric.fauna.FennecDenGameTests",
+    "org.realisticworldgen.fabric.fauna.BoarFloatGameTests",
     "org.realisticworldgen.fabric.fauna.BurrowSpoilGameTests",
     "org.realisticworldgen.fabric.BearBerryGameTests",
     "org.realisticworldgen.fabric.BearBreedingGameTests",

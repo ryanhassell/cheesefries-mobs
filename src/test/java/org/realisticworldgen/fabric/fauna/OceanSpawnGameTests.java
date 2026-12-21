@@ -83,12 +83,51 @@ public class OceanSpawnGameTests {
         helper.succeed();
     }
 
+    @GameTest
+    public void vanillaCaveLobstersNeedSafePoolSpace(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var cave=oceanView(level,Biomes.DRIPSTONE_CAVES);
+        var type=SquatLobsterContent.SQUAT_LOBSTER;
+        var site=helper.absolutePos(new BlockPos(2,15,2));
+        var saved=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        var members=new java.util.IdentityHashMap<SquatLobster,SquatLobsterPool>();
+        try {
+            for(var pos:java.util.List.of(site.below(),site,site.above(),site.east()))
+                saved.put(pos,level.getBlockState(pos));
+            level.setBlock(site.below(),Blocks.STONE.defaultBlockState(),2);
+            level.setBlock(site,Blocks.WATER.defaultBlockState(),2);
+            level.setBlock(site.above(),Blocks.WATER.defaultBlockState(),2);
+            helper.assertTrue(allowed(cave,type,site),"still pool bed");
+            helper.assertFalse(allowed(cave,type,site.above()),"off the pool bed");
+            level.setBlock(site.east(),Blocks.WATER.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL,2),2);
+            helper.assertFalse(allowed(cave,type,site),"adjacent current");
+            level.setBlock(site.east(),Blocks.MAGMA_BLOCK.defaultBlockState(),2);
+            helper.assertFalse(allowed(cave,type,site),"magma beside pool");
+            level.setBlock(site.east(),Blocks.AIR.defaultBlockState(),2);
+            for(int i=0;i<SquatLobsterPool.MAX_MEMBERS;i++) {
+                var member=type.create(level,EntitySpawnReason.COMMAND);
+                member.snapTo(site.getX()+.5,site.getY(),site.getZ()+.5);
+                members.put(member,SquatLobsterPool.join(level,member));
+            }
+            helper.assertFalse(allowed(cave,type,site),"full colony");
+            var first=members.keySet().iterator().next();
+            SquatLobsterPool.leave(level,members.remove(first),first);
+            helper.assertTrue(allowed(cave,type,site),"vacated colony slot");
+        } finally {
+            members.forEach((member,pool)->SquatLobsterPool.leave(level,pool,member));
+            saved.forEach((pos,state)->level.setBlock(pos,state,2));
+        }
+        helper.succeed();
+    }
+
     private static ServerLevelAccessor oceanView(ServerLevelAccessor level,
             net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
         var ocean=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome);
         return (ServerLevelAccessor) Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
                 new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->{
                     if(method.getName().equals("getBiome")) return ocean;
+                    if(biome==Biomes.DRIPSTONE_CAVES&&method.getName().equals("canSeeSky")) return false;
                     return method.invoke(level,args);
                 });
     }

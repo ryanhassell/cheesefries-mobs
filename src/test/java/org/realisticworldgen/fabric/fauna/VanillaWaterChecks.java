@@ -11,14 +11,17 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import org.realisticworldgen.fabric.CaveWaterLife;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -137,8 +140,34 @@ final class VanillaWaterChecks implements AutoCloseable {
         }
         helper.succeed();
     }
+    private void cavePool() {
+        var level=helper.getLevel();
+        var biome=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.DRIPSTONE_CAVES);
+        water(3);
+        var pos=bed.above();
+        for(int light:new int[]{3,4}) {
+            // Fix the roof and torch light without waiting for a lighting update in the flat test world.
+            var view=(ServerLevelAccessor)Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
+                    new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
+                        case "getBiome" -> biome;
+                        case "canSeeSky" -> false;
+                        case "getBrightness" -> args[0]==LightLayer.BLOCK?light:0;
+                        default -> method.invoke(level,args);
+                    });
+            for(int flow:new int[]{0,2}) {
+                put(1,Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL,flow));
+                var fish=CaveWaterLife.BLIND_CAVE_FISH;
+                for(var type:List.of(fish,CaveWaterLife.CAVE_OLM)) {
+                    boolean allowed=SpawnPlacements.isSpawnPositionOk(type,view,pos)
+                            &&VanillaWildlife.rules(type,view,EntitySpawnReason.NATURAL,pos,level.getRandom(),()->false);
+                    if(allowed!=(light<=3&&(type==fish||flow==0)))failures.add(type+" light="+light+" flow="+flow);
+                }
+            }
+        }
+    }
     static void river(GameTestHelper helper) {
         try(var c=new VanillaWaterChecks(helper)) {
+            c.cavePool();
             c.put(-1,Blocks.GRAVEL.defaultBlockState());
             for(int above=1;above<=4;above++) {
                 c.water(above+1);

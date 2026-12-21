@@ -21,7 +21,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -74,7 +73,7 @@ import java.util.UUID;
 public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehaviour.Alarmable,MobBehaviour.Busy,
         ClashGoal.ClashPartner,FollowLeaderGoal.Follower {
     /** Every state the server decides (walk, trot and gallop are read from the speed on the client). */
-    public enum Work {IDLE,GRAZE,ALERT,LIE,ROAR,CLASH,CAST,SWIM}
+    public enum Work {IDLE,GRAZE,ALERT,LIE,ROAR,CLASH,CAST,SWIM,LICK}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(RedDeer.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> STAGE=SynchedEntityData.defineId(RedDeer.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> BEAT=SynchedEntityData.defineId(RedDeer.class,EntityDataSerializers.BYTE);
@@ -105,6 +104,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
     private float doingPhase;
     private ClashGoal clash;
     private FollowLeaderGoal follow;
+    private RedDeerSalt stroll;
     private ClashGoal.Beat beat;
     private float roar=-1F;
     private int alarm,castTimer,yearCheck;
@@ -150,7 +150,8 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         }.steady();
         goalSelector.addGoal(6,follow);
         wiring.rest(6);
-        goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,.7,120));
+        stroll=new RedDeerSalt(this,()->SaigaRoute.Sites.registered(level()));
+        goalSelector.addGoal(7,stroll);
     }
     private void showing(ClashGoal.Beat beat) {this.beat=beat;}
     /** How hard one pushes in the rut: its size from the UUID (.9 to 1.1) and its condition. */
@@ -189,7 +190,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         int i=entityData.get(BEAT);
         return i<=0||i>ClashGoal.Beat.values().length?null:ClashGoal.Beat.values()[i-1];
     }
-    /** 0 to 1 through the piece of work that has a phase (the graze's bite, the roar). */
+    /** 0 to 1 through the piece of work that has a phase (the graze's bite, the roar), or the salt layers divided by four. */
     public float phase() {return entityData.get(PHASE)/100F;}
     /** 0 to 1 from the UUID: puts its ear flicks and glances out of step with the next deer. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
@@ -254,6 +255,12 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         return isAlive()&&!isNoAi()&&onGround()&&!isInWater()&&!isOnFire()&&!isInLava()&&!isInPowderSnow
                 &&!isLeashed()&&!isPassenger()&&!isVehicle()&&!isInLove()&&hurtTime==0&&getTarget()==null
                 &&!alarmed()&&mind().fear()<.3F;
+    }
+
+    boolean freeForSalt() {
+        return !isBaby()&&undisturbed()&&!rutNow&&castTimer==0&&beat==null&&roar<0
+                &&doing==MobBehaviour.Doing.IDLE&&mind().need()==Mind.Need.NONE
+                &&Math.abs(getScale()-(male()?1F:HIND_SCALE))<.001F;
     }
 
     /** A hider settles where it stands while its hind grazes. No search for a bed or a second parent. */
@@ -390,6 +397,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         else if(isInWater()) work=Work.SWIM;
         else if(alarm>0) work=Work.ALERT;
         else if(lyingLow&&isBaby()&&onGround()) work=Work.LIE;
+        else if(stroll!=null&&stroll.layers()>=0&&freeForSalt()) {work=Work.LICK;phase=stroll.layers()*.25F;}
         else switch(doing) {
             case SLEEP->work=Work.LIE;
             case GRAZE->{work=Work.GRAZE;phase=doingPhase;}
@@ -458,6 +466,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         if(motherId!=null) output.putString("Mother",motherId.toString());
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        if(stroll!=null)stroll.quitSalt();
         super.readAdditionalSaveData(input);
         boolean stag=input.getBooleanOr("Stag",false);
         entityData.set(MALE,stag);

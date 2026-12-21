@@ -114,6 +114,9 @@ public final class RedDeerModel extends EntityModel<RedDeerRenderState> {
             case TROT -> {o[GAIT]=1;o[NECK]=-.06F;o[HEAD]=.05F;o[TAIL]=-.12F;}
             case GALLOP -> {o[GAIT]=1;o[NECK]=.30F;o[HEAD]=.12F;o[TAIL]=-.38F;o[EARF]=-.6F;}
             case SWIM -> {o[PADDLE]=1;o[PITCH]=-.06F;o[DROP]=.5F;o[NECK]=-.20F;o[HEAD]=-.14F;o[TAIL]=.30F;o[EARF]=-.3F;o[CHEW]=0;}
+            case LICK -> {
+                if(!calf) {o[PITCH]=.13F;o[DROP]=.8F;o[CHEW]=.5F;}
+            }
             case GRAZE -> {
                 // the bite: the head down, then a tearing lift (.55 to .9 of the phase) and the chew
                 float tear=Mth.sin(Mth.PI*c01((phase-.55F)/.35F));
@@ -253,6 +256,15 @@ public final class RedDeerModel extends EntityModel<RedDeerRenderState> {
         // The hind is this rig at SCALE .88 (the entity's attribute turns the render state's scale): its feet must travel 1/.88 as far in the
         // model for the same ground, and its walk position is read in the same units, so a hind's feet plant like the stag's.
         float sc=calf||st.scale<.05F?1F:st.scale;
+        float lick=calf?0F:weightOf(st,RedDeerRenderState.State.LICK);
+        if(lick>0) {
+            // Keep the muzzle pitched 1.4 radians. With the body tipped .13 the nose would sit
+            // 5.94 model pixels above ground for a horizontal neck. The neck is ten pixels long.
+            float top=(st.saltHeight+.003F+.014F*(1+Mth.cos(t*Mth.TWO_PI/16+own)))/sc;
+            float angle=(float)Math.acos(Math.clamp(-.59413F+1.6F*top,-1F,1F));
+            mix[NECK]+=lick*(angle-.13F-40*Mth.DEG_TO_RAD);
+            mix[HEAD]+=lick*(1.4F-angle+20*Mth.DEG_TO_RAD);
+        }
         var cyc=cycle(st.gait,calf).scaled(1F/sc);
         // a calf's position runs three times as fast as an adult's for the same ground (vanilla's positionScale)
         float pos=(calf?st.walkAnimationPos/3F:st.walkAnimationPos)/sc;
@@ -262,7 +274,7 @@ public final class RedDeerModel extends EntityModel<RedDeerRenderState> {
         float idleW=weightOf(st,RedDeerRenderState.State.IDLE)+.6F*weightOf(st,RedDeerRenderState.State.ALERT)+.5F*weightOf(st,RedDeerRenderState.State.LIE)
                 +.5F*weightOf(st,RedDeerRenderState.State.GRAZE);
         float idle=still*c01(idleW)*(calf?1F-lieW:1F);
-        float breath=MobAnimations.breathe(t*(1F-.3F*lieW),turn/IDLE_PERIODS[0],own);
+        float breath=(1F-lick)*MobAnimations.breathe(t*(1F-.3F*lieW),turn/IDLE_PERIODS[0],own);
         float look=Mth.sin(t*turn/IDLE_PERIODS[3]+own*1.9F);
         float burst=c01((Mth.sin(t*turn/IDLE_PERIODS[4]+own*2.7F)-.1F)*3F);
         float chew=Math.max(c01(mix[CHEW]),idle*burst);

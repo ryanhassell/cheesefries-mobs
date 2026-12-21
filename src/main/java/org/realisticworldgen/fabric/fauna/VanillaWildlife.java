@@ -19,9 +19,11 @@ import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Blocks;
+import org.realisticworldgen.fabric.BlindCaveFish;
 import org.realisticworldgen.fabric.BrownBearContent;
 import org.realisticworldgen.fabric.FlyingFish;
 import org.realisticworldgen.fabric.SpawnRates;
@@ -278,6 +280,8 @@ public final class VanillaWildlife {
             return false;
         }
         if(!VanillaHabitats.accepts(a.id,biome(level,pos)))return false;
+        // The woodrat's registered hall limit and lava clearance also work without a planet.
+        if(reason==EntitySpawnReason.NATURAL&&a.id.equals("cave_woodrat"))return original.getAsBoolean();
         if(a.id.equals("mole"))return Mole.softTop(level,pos);
         if(a.id.equals("mole_crab"))return level.getBlockState(pos).isAir()&&MobSpawns.wetSand(level.getLevel(),pos.below());
         if(a.id.equals("ice_worm"))return level.getBlockState(pos).isAir()&&MobSpawns.iceTop(level.getBlockState(pos.below()))
@@ -312,6 +316,12 @@ public final class VanillaWildlife {
      * that depend only on the blocks at the chosen site. */
     private static boolean vanillaWater(Animal a,ServerLevelAccessor level,BlockPos pos) {
         switch(a.id) {
+            case "blind_cave_fish","cave_olm": {
+                // Covered caves can still be lit. Only the fish takes running water.
+                var fluid=level.getFluidState(pos);
+                return fluid.is(FluidTags.WATER)&&(fluid.isSource()||a.id.equals("blind_cave_fish"))
+                        &&level.getBrightness(LightLayer.BLOCK,pos)<=BlindCaveFish.LIGHT;
+            }
             case "whale": return deepWater(level,pos,WhaleRoads.ROAD_DEEP);
             case "orca": return deepWater(level,pos,WhaleRoads.ORCA_DEEP);
             case "narwhal": return deepWater(level,pos,MobSpawns.NARWHAL_DEEP);
@@ -339,6 +349,7 @@ public final class VanillaWildlife {
             case "freshwater_mussel": return level.getFluidState(pos).is(FluidTags.WATER)
                     &&FreshwaterMusselContent.bedBlock(level.getBlockState(pos.below()))
                     &&SmallFaunaStock.Rules.depthIn(level,pos,FreshwaterMusselContent.DEPTH_LEAST,FreshwaterMusselContent.DEPTH_MOST);
+            case "squat_lobster": return SquatLobster.spawnPool(level,pos);
             case "crayfish": return level.getFluidState(pos).is(FluidTags.WATER)&&bedBelow(level,pos);
         }
         if(a.small.isEmpty())return level.getFluidState(pos).is(FluidTags.WATER);

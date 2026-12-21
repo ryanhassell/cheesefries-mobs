@@ -283,15 +283,19 @@ public final class SquatLobster extends PathfinderMob implements Bucketable,Squa
     public static boolean checkSpawnRules(EntityType<SquatLobster> type,LevelAccessor level,EntitySpawnReason reason,
                                           BlockPos pos,RandomSource random) {
         if(reason==EntitySpawnReason.SPAWN_ITEM_USE||reason==EntitySpawnReason.BUCKET||reason==EntitySpawnReason.COMMAND) return true;
-        if(!stillWater(level,pos)||nearHeat(level,pos)) return false;
+        if(!spawnPool(level,pos)) return false;
         // VU-F4: a Volcanic Depths hall takes it in its WARM pools only (the model's zone, not the biome: a pool's water is not always
         // in the hall's biome quart); elsewhere the lava tubes' and the volcanic caves' still water, as before
         var planet=MobSpawns.planet(level);
         var depths=planet==null?null:MobSpawns.volcanicDepthsZone(planet,pos.getX(),pos.getY(),pos.getZ());
-        if(depths!=null) {if(!MobSpawns.DepthsAnimal.SQUAT_LOBSTER.allows(depths)) return false;}
-        else if(!inVolcanicCave(level,pos)) return false;
+        return depths!=null?MobSpawns.DepthsAnimal.SQUAT_LOBSTER.allows(depths):inVolcanicCave(level,pos);
+    }
+    /** A vanilla cave replaces the volcanic geology only. Keep the same pool and colony requirements. */
+    static boolean spawnPool(LevelAccessor level,BlockPos pos) {
+        int x=pos.getX(),z=pos.getZ();
+        if(!level.hasChunksAt(x-HEAT_REACH,z-HEAT_REACH,x+HEAT_REACH,z+HEAT_REACH)||!stillWater(level,pos)) return false;
         Object key=level instanceof ServerLevelAccessor s?s.getLevel():level;
-        return SquatLobsterPool.crowd(key,pos.getX()+.5,pos.getZ()+.5)<SquatLobsterPool.MAX_MEMBERS;
+        return SquatLobsterPool.crowd(key,x+.5,z+.5)<SquatLobsterPool.MAX_MEMBERS&&!nearHeat(level,pos);
     }
     /** A still source block with a floor under it and no moving water beside it. */
     static boolean stillWater(LevelAccessor level,BlockPos pos) {

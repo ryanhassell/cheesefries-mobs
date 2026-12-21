@@ -245,10 +245,12 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
         int sky=level.getBrightness(LightLayer.SKY,pos);
         // Only the cheap reads first; the lava scan and the kin count only for a cell that passed them.
         // VU-F4: inside a Volcanic Depths hall only its WARM and OUTER zones (never the HOT floor by the lake, never the FAR rock beyond)
-        if(!floor||!room||sky!=0||!MobSpawns.depthsAllows(level,pos,MobSpawns.DepthsAnimal.CAVE_WOODRAT)||lavaWithin(level,pos,LAVA_CLEAR)) return false;
+        if(!floor||!room||sky!=0||!MobSpawns.depthsAllows(level,pos,MobSpawns.DepthsAnimal.CAVE_WOODRAT)) return false;
+        int x=pos.getX(),z=pos.getZ();
+        if(!level.hasChunksAt(x-LAVA_CLEAR,z-LAVA_CLEAR,x+LAVA_CLEAR,z+LAVA_CLEAR)) return false;
         int kin=level instanceof net.minecraft.server.level.WorldGenRegion?0
                 :level.getEntitiesOfClass(CaveWoodrat.class,new AABB(pos).inflate(HALL)).size();
-        return spawnAllowed(true,true,sky,false,kin);
+        return spawnAllowed(true,true,sky,false,kin)&&!lavaWithin(level,pos,LAVA_CLEAR);
     }
     /** Whether lava lies within {@code reach} blocks (a box of fluid reads, stopping at the first). */
     public static boolean lavaWithin(LevelAccessor level,BlockPos pos,int reach) {

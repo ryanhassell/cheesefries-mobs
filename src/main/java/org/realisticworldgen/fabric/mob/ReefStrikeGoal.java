@@ -6,6 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.fauna.FoodWeb;
+import org.realisticworldgen.fabric.fauna.Parrotfish;
 import org.realisticworldgen.fabric.fauna.ReefShark;
 
 import java.util.ArrayList;
@@ -21,7 +22,7 @@ import java.util.UUID;
  *      the base cooldown (200 to 400) when it does. Only then does the base goal's 6-tick lunge run.</li>
  *  <li>WHAT IT TAKES. A wild fish ({@link WildPrey}) that is not kept ({@link FoodWeb#kept}: a custom name, a persistent mob, a
  *      fish let go from a bucket) and that is either on the shark's vanilla prey rows ({@link FoodWeb#takesVanilla}: tropical fish
- *      and cod) or on its mod rows (none), and fits the mouth. Never a player, a pufferfish, a squid or a dolphin: they have no
+ *      and cod) or on its mod rows, and fits the mouth. Never a player, a pufferfish, a squid or a dolphin: they have no
  *      row, and {@link SnapPreyGoal#strictAllows} refuses an unknown type.</li>
  *  <li>ONE FISH, ONE SHARK. The chosen fish's cell is claimed ({@link LooseSpots#PREY}, capacity 1) for the tell and the lunge,
  *      and a fish another shark has claimed is not a candidate.</li>
@@ -137,6 +138,8 @@ public class ReefStrikeGoal extends SnapPreyGoal {
             claims().claim(claimed,CLAIM,who(),CLAIM_CAPACITY,now());
         }
         publish(true,false);
+        // The ambient flinch covers vanilla fish. Only warn the actual parrotfish target here.
+        if(target instanceof Parrotfish fish&&accepts(fish))fish.evadeStrike(shark);
     }
     @Override public void stop() {
         tell.cancel();

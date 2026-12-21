@@ -38,4 +38,25 @@ class ParrotfishShelterPoseTests {
             }
         }
     }
+
+    @Test void leavingShelterOrAnUnfinishedBiteRestoresTheSwimmingStroke() {
+        var model=new ParrotfishRenderer.Model(ParrotfishRenderer.Model.layer().bakeRoot());
+        for(boolean asleep:new boolean[]{true,false}) {
+            var state=new ParrotfishRenderer.State();
+            state.rest=asleep;
+            state.bite=asleep?0:1;
+            model.setupAnim(state);
+            float start=model.fork.yRot;
+            state.rest=false;
+            float sweep=0;
+            for(int i=1;i<=10;i++) {
+                state.ageInTicks=i;
+                state.bite=Math.max(0,state.bite-.12F);
+                model.setupAnim(state);
+                sweep=Math.max(sweep,Math.abs(model.fork.yRot-start));
+            }
+            assertEquals(0,model.body.xRot,.001);
+            assertTrue(sweep>.40F);
+        }
+    }
 }

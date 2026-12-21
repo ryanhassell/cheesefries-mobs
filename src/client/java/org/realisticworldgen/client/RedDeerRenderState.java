@@ -12,7 +12,7 @@ import org.realisticworldgen.fabric.mob.ClashGoal;
  *  the three gaits from the speed ({@link #gait}). Nothing here is eased: the renderer fills it each frame. */
 public final class RedDeerRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
-    public enum State {IDLE,WALK,TROT,GALLOP,SWIM,GRAZE,ALERT,LIE,ROAR,CLASH,CAST}
+    public enum State {IDLE,WALK,TROT,GALLOP,SWIM,GRAZE,ALERT,LIE,ROAR,CLASH,CAST,LICK}
     /** Every sound the red deer makes (MF-V1 gives each an event). */
     public enum Voice {ROAR("roar"),BARK("bark"),CLASH("clash"),CALF_BLEAT("calf.bleat");
         /** The part of the event name: {@code mob.red_deer.<part>}. */
@@ -36,6 +36,8 @@ public final class RedDeerRenderState extends LivingEntityRenderState {
     public float individual=.31F;
     /** 0 to 1 through the piece of work that has a phase (a graze's bite, the roar). */
     public float phase;
+    /** Height above the ground in blocks. Kept through the transition out of a lick. */
+    public float saltHeight;
     /** The beat of a clash in progress, or null. */
     public ClashGoal.Beat beat;
     /** 0 walk, 1 trot, 2 gallop: read from the speed. */

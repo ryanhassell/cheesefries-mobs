@@ -53,7 +53,7 @@ import java.util.UUID;
  *  <li>ROOTS ({@link DigForageGoal}): hungry ({@link Mind#hunger()} over .3, six meals a day), it works four patches in a row near its
  *      last (the trail), each turned to churned earth through {@code NaturalSite} (and a stocked body's through the {@code SiteLedger},
  *      put back after two days). Under an oak, dark oak, birch or pale oak within 5 a dig yields a truffle one time in three, at most one
- *      a boar a day ({@link WildBoarContent#truffleAt}); otherwise the goal's own hanging roots.</li>
+ *      a boar a day ({@link WildBoarContent#truffleAt}). A roots find over shallow ore can turn up float instead.</li>
  *  <li>THE SOUNDER: wary as one ({@code Mind.Style.BUNCH}), roams about its first sow, the piglets follow their mother.</li>
  *  <li>WOLVES meet it through {@link Herd} (SCATTER): a male is hard to pull down ({@link #MALE_STAND}), a sow less, a piglet barely.</li>
  *  <li>A SOW WITH PIGLETS charges ({@link WildBoarGuardGoal}): a 20-tick tell, one rush, one strike; a male only after he was hurt.</li>
@@ -136,14 +136,15 @@ public final class WildBoar extends Animal implements Mind.Holder,Herd,MobBehavi
         mind().ate(at,.2F);
         chew=CHEW_TICKS;
     }
-    /** What a finished dig turns up: a truffle (under a host tree, once a day), else the goal's own hanging roots. */
+    /** A truffle takes precedence. Only sift a successful roots find, after the usual terrain checks and write. */
     private ItemStack turnedUp(BlockPos at) {
         long day=SiteLedger.day(level().getGameTime());
         if(WildBoarContent.truffleAt(level(),at,getRandom(),day,lastTruffleDay)) {
             lastTruffleDay=day;
             return new ItemStack(WildBoarContent.TRUFFLE);
         }
-        return DigForageGoal.hangingRoots(getRandom());
+        var roots=DigForageGoal.hangingRoots(getRandom());
+        return level() instanceof ServerLevel server?BoarFloat.sift(server,at,roots):roots;
     }
     /** Lies up in the day bed, a spell of a minute or two, when it is tired (the mind's fatigue) or at midday. */
     private boolean drowsy() {return !isBaby()&&mind().fatigue()>.55F&&alarm==0;}

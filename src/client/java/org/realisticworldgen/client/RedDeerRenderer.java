@@ -72,11 +72,13 @@ public final class RedDeerRenderer extends AgeableMobRenderer<RedDeer,RedDeerRen
         state.rack=rack;
         state.halfSide=halfLeftFallen;
         state.phase=phase;
+        state.saltHeight=work==RedDeer.Work.LICK?phase*.5F:0;
         state.beat=beat;
         state.individual=individual;
         state.gait=speed>=GALLOP_AT?2:speed>=TROT_AT?1:0;
         state.state=switch(work) {
             case GRAZE->RedDeerRenderState.State.GRAZE;
+            case LICK->state.isBaby?RedDeerRenderState.State.IDLE:RedDeerRenderState.State.LICK;
             case ALERT->RedDeerRenderState.State.ALERT;
             case LIE->RedDeerRenderState.State.LIE;
             case ROAR->RedDeerRenderState.State.ROAR;
@@ -87,7 +89,7 @@ public final class RedDeerRenderer extends AgeableMobRenderer<RedDeer,RedDeerRen
                     :state.gait==2?RedDeerRenderState.State.GALLOP:state.gait==1?RedDeerRenderState.State.TROT:RedDeerRenderState.State.WALK;};
     }
 
-    /** The weights of each deer, kept between frames (the render state is new every frame); slot n of the array is the tick they were last moved at. */
+    /** The weights of each deer, kept between frames (the render state is new every frame); slot n stores the tick, n+1 the last salt height. */
     private final WeakHashMap<RedDeer,float[]> weights=new WeakHashMap<>();
 
     @Override public void extractRenderState(RedDeer entity,RedDeerRenderState state,float partialTicks) {
@@ -101,10 +103,12 @@ public final class RedDeerRenderer extends AgeableMobRenderer<RedDeer,RedDeerRen
         if(dt<0F||dt>40F) {Arrays.fill(w,0,n,0F);w[state.state.ordinal()]=1F;dt=0F;}
         easeTo(w,state.state,dt);
         w[n]=now;
+        if(state.state==RedDeerRenderState.State.LICK)w[n+1]=state.saltHeight;
+        else state.saltHeight=w[n+1];
         state.weight=Arrays.copyOf(w,n);
     }
     private static float[] start(int n,RedDeerRenderState.State s,float now) {
-        var w=new float[n+1];w[s.ordinal()]=1F;w[n]=now;return w;
+        var w=new float[n+2];w[s.ordinal()]=1F;w[n]=now;return w;
     }
 
     /** Moves each weight toward the one-hot of {@code target} by {@code dt / EASE_TICKS} of the way. Pure; the sum stays 1. */

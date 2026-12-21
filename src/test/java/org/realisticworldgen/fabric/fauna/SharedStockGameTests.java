@@ -4,9 +4,14 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.List;
@@ -37,6 +42,48 @@ public class SharedStockGameTests {
         check(!SmallFaunaStock.Counts.fitsPeer(owl,List.of(origin,origin.east()),peer,()->one),"pair would overflow");
         check(SmallFaunaStock.Counts.fitsPeer(owl,List.of(peer.east(32),peer.east(33)),peer,()->one),"only one overlaps");
         flock.forEach(e->e.discard());
+        helper.succeed();
+    }
+
+    @GameTest
+    public void vanillaCaveWoodratsRespectTheHallLimit(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var type=CaveWoodratContent.CAVE_WOODRAT;
+        var cave=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.DRIPSTONE_CAVES);
+        var site=helper.absolutePos(new BlockPos(2,64,2));
+        var sky=new int[]{0};
+        var view=(ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
+                    case "getBiome" -> cave;
+                    case "canSeeSky" -> false;
+                    case "getBrightness" -> args[0]==LightLayer.SKY?sky[0]:14;
+                    default -> method.invoke(level,args);
+                });
+        var random=level.getRandom();
+        java.util.function.BooleanSupplier allowed=()->VanillaWildlife.rules(type,view,EntitySpawnReason.NATURAL,site,random,
+                ()->SpawnPlacements.checkSpawnRules(type,view,EntitySpawnReason.NATURAL,site,random));
+        var floor=level.getBlockState(site.below());
+        var rats=new java.util.ArrayList<CaveWoodrat>();
+        try {
+            level.setBlock(site.below(),Blocks.STONE.defaultBlockState(),2);
+            check(allowed.getAsBoolean(),"safe cave with block light");
+            sky[0]=1;
+            check(!allowed.getAsBoolean(),"indirect skylight");
+            sky[0]=0;
+            for(int i=0;i<CaveWoodrat.MOST_PER_HALL;i++) {
+                check(allowed.getAsBoolean(),"space for rat "+i);
+                var rat=type.create(level,EntitySpawnReason.COMMAND);
+                rat.snapTo(site.east(i+1),0,0);
+                check(level.addFreshEntity(rat),"woodrat added");
+                rats.add(rat);
+            }
+            check(!allowed.getAsBoolean(),"full woodrat hall");
+            rats.removeLast().discard();
+            check(allowed.getAsBoolean(),"hall slot reopened");
+        } finally {
+            rats.forEach(CaveWoodrat::discard);
+            level.setBlock(site.below(),floor,2);
+        }
         helper.succeed();
     }
 
