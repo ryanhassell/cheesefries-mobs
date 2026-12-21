@@ -90,7 +90,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     }
     /** What a fish is worth and what it burns a tick. A fish holds it for about four in-game hours. */
     public static final float WORTH_FISH=ChaseFishGoal.FISH_WORTH,BURN=.00006F;
-    /** The hours it lies up in the holt: the middle of the day. An otter fishes at dawn and dusk. */
+    /** The normal midday holt window. Local winter moves the rest to night. */
     public static final float REST_FROM=.13F,REST_TO=.36F;
 
     private float fed=.5F;
@@ -202,7 +202,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         // OTTER-SWIM 2.3: it plays when it is fed and not fishing, and at most once in two minutes; the rest of the time
         // it is in the water.
         goalSelector.addGoal(2,new SlideGoal(this,this,kept(()->chute,p->chute=p),1.1)
-                .gated(()->slideWanted(fed,hunting()),SLIDE_GAP));
+                .gated(()->slideWanted(fed,hunting())&&!resting(),SLIDE_GAP));
         // OTTER-SWIM 2.4: the catch is the REAL item in its jaws; the worth is fed when it is swallowed, and a catch it
         // already holds is finished once it is calm (fear < .4), whatever its belly says.
         chasing=new ChaseFishGoal(this,this,kept(()->perch,p->perch=p),SPEED_CHASE,
@@ -217,6 +217,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         goalSelector.addGoal(5,new FollowLeaderGoal(this,SPEED_FOLLOW,12,2.5,240).adultLeaders().steady());
         // OTTER-SWIM 2.3. Water first. A timed haul-out to rest and groom (the holt and the slide stay as they were).
         goalSelector.addGoal(6,new OtterHaulOut());
+        goalSelector.addGoal(6,new OtterNightRest(this));
         // A pup can ask a nearby adult for a short swim before either wanders off.
         // Breath, flight, breeding, the chute, fishing and family travel all come first.
         play=new RiverOtterPlayGoal(this);
@@ -226,7 +227,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         goalSelector.addGoal(6,ride);
         // Swimming about is what it does (the walrus's pattern: a swimming goal that runs only in the water).
         goalSelector.addGoal(7,new RandomSwimmingGoal(this,SPEED_CRUISE,40) {
-            @Override public boolean canUse() {return isInWater()&&super.canUse();}
+            @Override public boolean canUse() {return isInWater()&&activity().cruise(tickCount,getId())&&super.canUse();}
         });
         // On land it goes back to the water, unless it is resting at its holt.
         goalSelector.addGoal(8,new TakeToWaterGoal(this,.9,()->!resting()&&!housed));
@@ -279,10 +280,20 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     @Override public void setDoingPhase(float phase) {entityData.set(PHASE,(byte)Math.clamp((int)(phase*100),0,100));}
     public float phase() {return Math.clamp(entityData.get(PHASE)/100F,0,1);}
 
-    /** The middle of the day: an otter is a dawn and dusk animal and lies up in the holt between. */
-    private boolean resting() {
-        float at=Year.withinDay(level().getDefaultClockTime());
-        return at>=REST_FROM&&at<=REST_TO&&fed>REST_FED;
+    private int rhythmTick=Integer.MIN_VALUE;
+    private OtterRhythm rhythm;
+    OtterRhythm activity() {
+        if(rhythmTick!=tickCount||rhythm==null) {
+            rhythm=OtterRhythm.at(level(),blockPosition());
+            rhythmTick=tickCount;
+        }
+        return rhythm;
+    }
+
+    private boolean resting() {return fed>REST_FED&&activity()==OtterRhythm.REST;}
+
+    boolean mayRestOnBank() {
+        return OtterNightRest.willing(fed,isBaby(),freeToPlay(),getAirSupply());
     }
 
     @Override public void aiStep() {
@@ -341,7 +352,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     /** Ticks in the water since it last hauled out (not saved). */
     private int inWater;
     private BlockPos haulSpot;
-    /** Awake: not in the middle-of-the-day hours it lies up in the holt. */
+    /** Awake outside the local holt hours. */
     private boolean awake() {return !resting()&&!housed;}
     /** Comes out of the water to lie on a rock or a log and groom, for twenty to thirty-five seconds. */
     private final class OtterHaulOut extends HaulOutGoal {
@@ -383,10 +394,10 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     @Override public void holdSurface(boolean hold) {breathing=hold;}
     private boolean breathing;
     boolean freeToPlay() {return (ride==null||!ride.busy())&&freeForLeisure();}
-    boolean readyToRide(float time) {
+    boolean readyToRide() {
         boolean young=pupId!=null&&level() instanceof ServerLevel level
                 &&level.getEntity(pupId) instanceof RiverOtter pup&&dependent(pup.getAge());
-        return RideCurrentGoal.willing(fed,time,isBaby(),young,freeForLeisure(),getAirSupply());
+        return RideCurrentGoal.willing(fed,activity(),isBaby(),young,freeForLeisure(),getAirSupply());
     }
     private boolean freeForLeisure() {
         return !housed&&!resting()&&!surfaceWanted&&!breathing&&!hunting()

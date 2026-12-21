@@ -373,14 +373,25 @@ public final class ChaseFishGoal extends Goal {
         return false;
     }
 
-    /** The nearest thing it will run down: a fish in the water that {@link #QUARRY} passes, or a Prey that is
-     *  takeable by it. */
+    /** RL-25. Score only the original eligible set. Lock the choice until pursuit ends. */
     private LivingEntity nearestQuarry() {
         // Survey only after the first eligible prey, never once per fish in a shoal.
-        if(refuge!=null) refuge.beginSearch();
-        Entity best=MobBehaviour.nearest(mob,RANGE,e->eligible(e)
-                &&(refuge==null||refuge.allows(mob.level().getGameTime(),mob.position(),e.position())));
-        return best instanceof LivingEntity living?living:null;
+        if(refuge==null) {
+            Entity best=MobBehaviour.nearest(mob,RANGE,this::eligible);
+            return best instanceof LivingEntity living?living:null;
+        }
+        refuge.beginSearch();
+        var level=mob.level();
+        long now=level.getGameTime();
+        var pool=new OtterPool<LivingEntity>(level,now,mob.blockPosition());
+        for(var e:level.getEntities(mob,mob.getBoundingBox().inflate(RANGE),this::eligible)) {
+            double distance=e.distanceToSqr(mob);
+            if(distance>=RANGE*RANGE||!refuge.allows(now,mob.position(),e.position())) continue;
+            pool.consider((LivingEntity)e,distance,e.blockPosition(),OtterPool.motion(e));
+        }
+        // Only a preference that changes the winner needs a sight check. Never chase through a bank for a bonus.
+        return pool.pick(fish->OtterPool.loaded(level,mob.blockPosition(),fish.blockPosition())
+                &&mob.hasLineOfSight(fish));
     }
     // A released crayfish is Bucketable too. Recheck protection even if it changed during pursuit.
     private boolean available(LivingEntity target) {

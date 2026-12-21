@@ -20,6 +20,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -82,6 +83,7 @@ import org.realisticworldgen.fabric.season.FaunaClimate;
 import org.realisticworldgen.fabric.season.Seasons;
 import org.realisticworldgen.planet.season.SeasonLaws;
 import org.realisticworldgen.planet.Year;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -1809,15 +1811,30 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return isTame()&&isAlive()&&getAge()==0&&freeToFollow()&&!shouldTryTeleportToOwner()
                 &&!isTreeClimbing()&&getTarget()==null;
     }
+    // A change of keeper requires a fresh meal. Loading the same UUID preserves courtship.
+    @Override public void setOwner(@Nullable LivingEntity owner) {
+        var current=getOwnerReference();
+        if(isInLove()&&(owner==null||current==null||!current.matches(owner))) resetLove();
+        super.setOwner(owner);
+    }
+    @Override public void setOwnerReference(@Nullable EntityReference<LivingEntity> owner) {
+        if(isInLove()&&!java.util.Objects.equals(owner,getOwnerReference())) resetLove();
+        super.setOwnerReference(owner);
+    }
+    private boolean sharesKeeper(BrownBear mate) {
+        var owner=getOwnerReference();
+        return isTame()&&mate.isTame()&&owner!=null&&owner.equals(mate.getOwnerReference());
+    }
     @Override public boolean canMate(Animal other) {
-        return other instanceof BrownBear bear&&getType()==bear.getType()&&availableToBreed()
+        return other instanceof BrownBear bear&&getType()==bear.getType()&&sharesKeeper(bear)&&availableToBreed()
                 &&bear.availableToBreed()&&super.canMate(other);
     }
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
-        if(other.getType()!=getType()) return null;
+        if(!(other instanceof BrownBear mate)||mate.getType()!=getType()) return null;
+        // Vanilla also calls the factory with the parent itself for a spawn egg.
+        if(mate!=this&&(isTame()||mate.isTame())&&!sharesKeeper(mate)) return null;
         var cub=familyType().create(level,EntitySpawnReason.BREEDING);
-        if(cub!=null&&other!=this&&isTame()&&other instanceof BrownBear mate&&mate.isTame()
-                &&getOwnerReference()!=null) {
+        if(cub!=null&&mate!=this&&isTame()) {
             cub.setOwnerReference(getOwnerReference());
             cub.setTame(true,true);
         }

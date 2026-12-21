@@ -63,6 +63,61 @@ public class BearBreedingGameTests {
     }
 
     @GameTest
+    public void aCloserNeighbourCannotClaimACub(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        guest.setUUID(java.util.UUID.randomUUID());
+        owner.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(CENTER.south())));
+        guest.snapTo(owner.position());
+        for(var type:SPECIES) {
+            var first=bear(helper,type,-1);
+            var neighbour=bear(helper,type,0);
+            var second=bear(helper,type,1);
+            for(var pet:List.of(first,neighbour,second)) {
+                helper.assertTrue(level.addFreshEntity(pet),"bear added");
+                pet.tame(pet==neighbour?guest:owner);
+            }
+            helper.assertTrue(feed(first,owner,Items.SALMON)&&feed(neighbour,guest,Items.SWEET_BERRIES)
+                    &&first.isInLove()&&neighbour.isInLove(),"independent meals");
+            var goal=first.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(BreedGoal.class::isInstance).findFirst().orElseThrow();
+            helper.assertFalse(first.canMate(neighbour)||neighbour.canMate(first)||goal.canUse(),
+                    "different keepers in either order");
+            helper.assertTrue(first.getBreedOffspring(level,neighbour)==null
+                    &&neighbour.getBreedOffspring(level,first)==null,"neither parent can claim the cub");
+            helper.assertTrue(feed(second,owner,Items.GLOW_BERRIES)&&goal.canUse(),"farther compatible partner");
+            goal.start();
+            helper.assertTrue(goal.canContinueToUse(),"pair in progress");
+            var returning=helper.makeMockPlayer(GameType.SURVIVAL);
+            returning.setUUID(owner.getUUID());
+            returning.snapTo(owner.position());
+            second.setOwner(returning);
+            helper.assertTrue(second.isInLove()&&goal.canContinueToUse(),"same UUID preserves the meal");
+            second.setOwner(guest);
+            helper.assertFalse(second.isInLove()||goal.canContinueToUse(),"a transfer cancels the old meal");
+            goal.stop();
+            second.setOwnerReference(first.getOwnerReference());
+            helper.assertFalse(goal.canUse(),"returning does not reuse the previous meal");
+            helper.assertTrue(feed(second,owner,Items.HONEY_BOTTLE)&&owner.getMainHandItem().is(Items.GLASS_BOTTLE)
+                    &&goal.canUse(),"new meal returns the bottle and restores pairing");
+            goal.start();
+            for(int tick=0;tick<60&&goal.canContinueToUse();tick++) goal.tick();
+            goal.stop();
+            var cubs=level.getEntitiesOfClass(BrownBear.class,first.getBoundingBox().inflate(3),BrownBear::isBaby);
+            helper.assertTrue(cubs.size()==1&&cubs.getFirst().isOwnedBy(owner)&&first.getAge()==6000
+                    &&second.getAge()==6000,"one cub for the intended pair");
+            helper.assertTrue(neighbour.isInLove()&&neighbour.getAge()==0&&neighbour.isOwnedBy(guest),
+                    "guest keeps their chance to pair");
+            neighbour.setOwnerReference(first.getOwnerReference());
+            helper.assertFalse(neighbour.isInLove(),"a reference transfer also needs a fresh meal");
+            cubs.getFirst().discard();
+            first.discard();neighbour.discard();second.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void aNewWallSeparatesCourtingBears(GameTestHelper helper) {
         var level=helper.getLevel();
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);

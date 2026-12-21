@@ -25,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -907,13 +908,21 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         for(int k=0;k<14;k++) {
             int x=Mth.floor(getX())+random.nextInt(SEA_LOOK*2+1)-SEA_LOOK;
             int z=Mth.floor(getZ())+random.nextInt(SEA_LOOK*2+1)-SEA_LOOK;
-            for(int y=Mth.floor(getY())+4;y>getY()-16;y--) {
-                cursor.set(x,y,z);
-                var state=level().getBlockState(cursor);
-                // Under ice the water is not water to a walking bird: it is the floor it is standing on.
-                if(!state.getCollisionShape(level(),cursor).isEmpty()&&!state.getFluidState().is(FluidTags.WATER)) break;
-                if(level().getFluidState(cursor).is(FluidTags.WATER)) return cursor.immutable();
-            }
+            var chunk=level().getChunkSource().getChunkNow(x>>4,z>>4);
+            var target=seaInColumn(level(),chunk,cursor.set(x,Mth.floor(getY())+4,z));
+            if(target!=null)return target;
+        }
+        return null;
+    }
+    /** A whole colony can bolt together. Never wait for distant terrain to find a lead in the ice. */
+    static BlockPos seaInColumn(BlockGetter level,BlockGetter chunk,BlockPos.MutableBlockPos cursor) {
+        if(chunk==null)return null;
+        for(int k=0;k<20;k++) {
+            var state=chunk.getBlockState(cursor);
+            if(state.getFluidState().is(FluidTags.WATER))return cursor.immutable();
+            // Ice is a floor to a walking penguin. Water underneath is out of reach.
+            if(!state.getCollisionShape(level,cursor).isEmpty())break;
+            cursor.move(0,-1,0);
         }
         return null;
     }
@@ -923,7 +932,8 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         for(int k=0;k<8;k++) {
             cursor.set(Mth.floor(getX())+random.nextInt(reach*2+1)-reach,Mth.floor(getY())+random.nextInt(5)-3-random.nextInt(deep+1),
                     Mth.floor(getZ())+random.nextInt(reach*2+1)-reach);
-            if(level().getFluidState(cursor).is(FluidTags.WATER)&&level().getFluidState(cursor.above()).is(FluidTags.WATER))
+            var chunk=level().getChunkSource().getChunkNow(cursor.getX()>>4,cursor.getZ()>>4);
+            if(chunk!=null&&chunk.getFluidState(cursor).is(FluidTags.WATER)&&chunk.getFluidState(cursor.above()).is(FluidTags.WATER))
                 return cursor.immutable();
         }
         return null;
@@ -936,11 +946,16 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         for(int k=0;k<16;k++) {
             int x=Mth.floor(getX())+random.nextInt(33)-16;
             int z=Mth.floor(getZ())+random.nextInt(33)-16;
+            var chunk=level().getChunkSource().getChunkNow(x>>4,z>>4);
+            if(chunk==null)continue;
             for(int y=Mth.floor(getY())+4;y>getY()-3;y--) {
                 cursor.set(x,y,z);
-                if(!level().getFluidState(cursor).isEmpty()||!level().getBlockState(cursor).getCollisionShape(level(),cursor).isEmpty()) continue;
-                if(!level().getBlockState(cursor.below()).isSolid()||!level().getFluidState(cursor.below()).isEmpty()) continue;
-                if(!level().getBlockState(cursor.above()).getCollisionShape(level(),cursor.above()).isEmpty()) continue;
+                var feet=chunk.getBlockState(cursor);
+                if(!feet.getFluidState().isEmpty()||!feet.getCollisionShape(level(),cursor).isEmpty()) continue;
+                var floor=chunk.getBlockState(cursor.below());
+                if(!floor.isSolid()||!floor.getFluidState().isEmpty()) continue;
+                var head=cursor.above();
+                if(!chunk.getBlockState(head).getCollisionShape(level(),head).isEmpty()) continue;
                 double score=cursor.distSqr(blockPosition())+(toward==null?0:cursor.distSqr(toward)*.5);
                 if(score<bestScore) {bestScore=score;best=cursor.immutable();}
                 break;

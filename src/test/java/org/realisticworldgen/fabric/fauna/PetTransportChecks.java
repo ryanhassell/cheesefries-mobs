@@ -21,6 +21,7 @@ import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.SugarGlider;
 import org.realisticworldgen.fabric.mob.GliderFlight;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.NectarGoal;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 
 import java.util.List;
@@ -171,6 +172,7 @@ final class PetTransportChecks {
             for(int i=0;i<82;i++)glider.aiStep();
             helper.assertTrue(!glider.carryingPollen()&&glider.pollinations()==1&&level.getBlockState(at).getValue(age)==2
                     &&player.getMainHandItem().is(Items.POPPY),"one delivery, one stage, flower kept");
+            gather(helper,glider,player,at);
         } finally {
             player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
             level.setBlockAndUpdate(at.below(),below);
@@ -178,6 +180,54 @@ final class PetTransportChecks {
             level.getGameRules().set(rule,griefing,level.getServer());
             helper.setTime(clock);
         }
+    }
+
+    private static void gather(GameTestHelper helper,SugarGlider glider,ServerPlayer player,BlockPos bush) {
+        var level=helper.getLevel();
+        var flower=player.blockPosition().east().above();
+        var old=level.getBlockState(flower);
+        var soil=level.getBlockState(flower.below());
+        var rule=net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING;
+        try {
+            level.setBlockAndUpdate(flower.below(),Blocks.DIRT.defaultBlockState());
+            level.setBlockAndUpdate(flower,Blocks.DANDELION.defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.POPPY,2));
+            aimAt(player,flower);
+            for(int i=1;i<NectarGoal.FEED_FOR;i++) glider.aiStep();
+            helper.assertTrue(glider.doing()==MobBehaviour.Doing.BROWSE&&!glider.carryingPollen(),"finish before gathering");
+            level.getGameRules().set(rule,false,level.getServer());
+            glider.aiStep();
+            helper.assertTrue(!glider.carryingPollen()&&glider.phase()==0,"last tick denial cancels collection");
+            level.getGameRules().set(rule,true,level.getServer());
+            for(int i=0;i<NectarGoal.FEED_FOR;i++) glider.aiStep();
+            helper.assertTrue(flower.equals(glider.pollenFrom())&&glider.pollinations()==1,"fresh pollen from this blossom");
+            aimAt(player,bush);
+            for(int i=0;i<40;i++) glider.aiStep();
+            helper.assertTrue(!glider.carryingPollen()&&glider.pollinations()==2
+                    &&level.getBlockState(bush).getValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE)==3,
+                    "second delivery ripens the bush");
+            aimAt(player,flower);
+            for(int i=0;i<NectarGoal.FEED_FOR;i++) glider.aiStep();
+            helper.assertTrue(glider.onShoulder()&&!glider.carryingPollen()&&level.getBlockState(flower).is(Blocks.DANDELION)
+                    &&player.getOffhandItem().is(Items.POPPY)&&player.getOffhandItem().getCount()==2,
+                    "cooldown preserves both flowers and the shoulder ride");
+        } finally {
+            player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+            level.setBlockAndUpdate(flower.below(),soil);
+            level.setBlockAndUpdate(flower,old);
+        }
+    }
+
+    // Aim at the actual offset flower rather than the center of its block.
+    private static void aimAt(ServerPlayer player,BlockPos at) {
+        var level=player.level();
+        var aim=level.getBlockState(at).getShape(level,at).bounds().move(at).getCenter().subtract(player.getEyePosition());
+        float yaw=(float)Math.toDegrees(Math.atan2(aim.z,aim.x))-90;
+        player.snapTo(player.position(),yaw,(float)-Math.toDegrees(Math.atan2(aim.y,aim.horizontalDistance())));
+        player.yBodyRot=yaw;
+        player.setYHeadRot(yaw);
+        player.setOnGround(true);
     }
     static void reload(GameTestHelper helper) {
         var player=owner(helper);

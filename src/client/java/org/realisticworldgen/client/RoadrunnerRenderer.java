@@ -23,7 +23,7 @@ public final class RoadrunnerRenderer extends MobRenderer<Roadrunner,RoadrunnerR
     private static final Identifier STANDARD=ID.withPath("textures/entity/greater_roadrunner.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,spread,run,brake;
+        public float phase,spread,run,brake,glance;
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -42,6 +42,7 @@ public final class RoadrunnerRenderer extends MobRenderer<Roadrunner,RoadrunnerR
         s.spread=Mth.lerp(partial,e.spreadO,e.spread);
         s.run=Mth.lerp(partial,e.runO,e.run);
         s.brake=Mth.lerp(partial,e.brakeO,e.brake);
+        s.glance=Mth.lerp(partial,e.glanceO,e.glance);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -103,9 +104,10 @@ public final class RoadrunnerRenderer extends MobRenderer<Roadrunner,RoadrunnerR
             float pitch=15-12*run-12*fly+9*stop;
             float reach=-45-24*run-29*fly;
             angle(body,pitch,0,2*swift*run);
-            angle(neck,reach,0,0);
+            float back=s.grounded&&fly==0?s.glance*stop*(1-run):0;
+            angle(neck,reach+18*Math.abs(back),38*back,0);
             angle(head,-reach-pitch-s.xRot*.43F*(1-run)+Mth.sin(t*.17F)*2,
-                    Math.clamp(s.yRot,-32,32)*(1-run),0);
+                    Mth.lerp(Math.abs(back),Math.clamp(s.yRot,-32,32)*(1-run),Math.signum(back)*73),-8*back);
             angle(bill,-4,0,0);
             angle(crest,-34-24*stop+22*run+23*fly,0,0);
             angle(tail,-28-28*stop+23*run+20*fly,7*swift*run,0);

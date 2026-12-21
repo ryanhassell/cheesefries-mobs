@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.Lodging;
-import org.realisticworldgen.planet.Year;
 
 /** R365, from play: "the river otters should do the same beehive like behavior". THE HOLT KEEPS ITS OTTERS.
  *
@@ -32,7 +31,7 @@ import org.realisticworldgen.planet.Year;
  *      bank with a face, and an otter comes out of that face -- into the water in front of it if there is water, onto
  *      the bank beside it if the river has dropped.</li>
  *  <li>ITS HOURS ARE THE OTHER WAY ROUND FROM A BEAVER'S. An otter fishes at dawn and dusk and lies up through the
- *      middle of the day ({@link RiverOtter}), so the holt is full at noon and empty at first light.</li>
+ *      middle of the day ({@link RiverOtter}), with night shelter instead in local winter.</li>
  *  <li>IT HOLDS A FAMILY, NOT A COLONY: a bitch and her cubs, {@link #CAPACITY}.</li>
  *  <li>IT HAS NO STORE. An otter hoards nothing, so there is no honey to harvest here -- what the block shows is
  *      simply whether anybody is home ({@link OtterHoltBlock#HOME}), which is the thing a player walking a river wants
@@ -45,9 +44,6 @@ public final class OtterHoltBlockEntity extends Lodging {
     public static final int LIE=600;
     /** How near a player keeps the family in: an otter is warier than a beaver and the bank is open ground. */
     public static final double WARY=4,SNEAK_WARY=2;
-    /** The hours it will come out in are the hours an otter is NOT lying up, read from the otter's own window
-     *  ({@link RiverOtter#REST_FROM}) rather than written again here: a holt that opened at a different hour from the
-     *  one its otters wanted to be in would let them out and take them straight back. */
 
     public OtterHoltBlockEntity(BlockPos pos,BlockState state) {super(StreamLife.HOLT_ENTITY,pos,state);}
 
@@ -69,10 +65,11 @@ public final class OtterHoltBlockEntity extends Lodging {
         return distanceSqr<range*range;
     }
 
-    static boolean outHours(float at) {return at<RiverOtter.REST_FROM||at>RiverOtter.REST_TO;}
+    static boolean outHours(float at) {return outHours(OtterRhythm.at(at,false));}
+    static boolean outHours(OtterRhythm rhythm) {return rhythm!=OtterRhythm.REST;}
 
     @Override protected boolean open(ServerLevel level,BlockPos pos) {
-        if(!outHours(Year.withinDay(level.getDefaultClockTime()))) return false;
+        if(!outHours(OtterRhythm.at(level,pos))) return false;
         double x=pos.getX()+.5,y=pos.getY(),z=pos.getZ()+.5;
         return level.getNearestPlayer(x,y,z,WARY,p->p.isAlive()&&!p.isSpectator()
                 &&disturbs(p.distanceToSqr(x,y,z),p.isShiftKeyDown()))==null;

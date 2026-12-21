@@ -8,7 +8,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobBehaviour.Doing;
-import org.realisticworldgen.planet.Year;
 
 /** RL-34. A surface glide, then a run back along a reachable shore. Each adult wins its own MOVE slot. */
 final class RideCurrentGoal extends Goal {
@@ -29,14 +28,18 @@ final class RideCurrentGoal extends Goal {
     }
 
     static boolean willing(float fed,float time,boolean baby,boolean dependent,boolean free,int air) {
-        return fed>RiverOtter.SLIDE_FED&&(time<RiverOtter.REST_FROM||time>=RiverOtter.REST_TO)
+        return willing(fed,OtterRhythm.at(time,false),baby,dependent,free,air);
+    }
+
+    static boolean willing(float fed,OtterRhythm activity,boolean baby,boolean dependent,boolean free,int air) {
+        return fed>RiverOtter.SLIDE_FED&&activity!=OtterRhythm.REST
                 &&!baby&&!dependent&&free&&air>=RiverOtter.MAX_AIR/2+80;
     }
 
     private boolean ready() {
         if(!otter.isAlive()||otter.isNoAi()||otter.isPassenger()||otter.isVehicle()||otter.mayBeLeashed()
                 ||otter.isOnFire()||otter.hurtTime>0||otter.getScale()>1.1F||otter.doing()!=Doing.IDLE
-                ||!otter.readyToRide(Year.withinDay(otter.level().getDefaultClockTime()))) return false;
+                ||!otter.readyToRide()) return false;
         int under=otter.underSince();
         return under<0||otter.tickCount-under+30<otter.diveBudget();
     }

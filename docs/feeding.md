@@ -2,7 +2,7 @@
 
 **Crouch and right-click both adults** of the same species with an appropriate food. Keep them within a few blocks of one another, with space for the baby and a clear line of sight. Hearts mark accepted food. They have 30 seconds to meet. A successful pair rests for five minutes. Young take about 20 minutes to mature. Ordinary right-click still handles trust, taming and existing food interactions.
 
-Tame both hedgehogs or sugar gliders first and put them down before feeding. A bear owner can feed two healthy, standing adult companions of the same species without crouching. A wild bear accepts salmon, honeycomb or berries to tame it. A honey bottle alone just coats its muzzle.
+Tame both hedgehogs or sugar gliders first and put them down before feeding. To breed bears, feed two of your own healthy, standing adults of the same species. You don’t need to crouch. Bears skip other players’ companions when choosing a mate, and the cub belongs to you. A wild bear accepts salmon, honeycomb or berries to tame it. A honey bottle alone just coats its muzzle.
 
 Hand a calm, standing bear or cub a raw or cooked salmon on dry ground. It pauses to chew the fish. You can still give a stay order, ride the adult or pick up the cub during the bite. A resting bear keeps its stay order.
 
@@ -41,6 +41,8 @@ When an **okapi** freezes, crouch 3–12 blocks away with oak or jungle leaves i
 | Cactus flower | Desert Tortoise |
 
 ## Fruit, flowers and seeds
+
+**Pollinate with a sugar glider.** At night, let your adult glider ride your shoulder. Hold an ordinary flower in either hand and stand still facing a nearby blossom at shoulder height. Try planting a dandelion on a raised dirt block. Watch your pet lean in for about 3.5 seconds until nectar droplets appear at its nose. Then aim at a young sweet berry bush with leaves for two seconds to advance its growth by one stage. You keep both flowers. The one-minute wait between collections starts when the glider gathers pollen. Crouch to put it down. Both steps need building permission and mob griefing enabled.
 
 | Food | Wildlife |
 | --- | --- |
