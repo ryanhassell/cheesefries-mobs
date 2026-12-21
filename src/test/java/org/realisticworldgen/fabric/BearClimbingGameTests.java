@@ -308,6 +308,41 @@ public class BearClimbingGameTests {
     }
 
     @GameTest
+    public void keeperCanReserveHoneyWithoutOrderingStay(GameTestHelper helper) {
+        var at=tree(helper);
+        var level=helper.getLevel();
+        var pos=at.above(2);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at.south().east()));
+        guest.snapTo(owner.position());
+        guest.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.GLASS_BOTTLE));
+        owner.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.GLASS_BOTTLE,3));
+        for(var type:SPECIES) for(var block:List.of(Blocks.BEE_NEST,Blocks.BEEHIVE)) {
+            var full=block.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+            level.setBlockAndUpdate(pos,full);
+            var pet=bear(helper,at.south(),type);
+            pet.tame(owner);
+            var raid=pet.getGoalSelector().getAvailableGoals().stream()
+                    .filter(w->w.getGoal() instanceof RaidNestGoal).findFirst().orElseThrow();
+            helper.assertTrue(raid.canUse(),"ripe colony in reach");
+            raid.start();
+            helper.assertFalse(guest.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction(),"guest cannot give orders");
+            helper.assertTrue(raid.canContinueToUse(),"guest has no effect");
+            helper.assertFalse(owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction(),"yield to offhand");
+            helper.assertTrue(owner.interactOn(pet,InteractionHand.OFF_HAND,Vec3.ZERO).consumesAction(),"owner reserves honey");
+            raid.tick(); // A running goal may tick before the selector checks it again.
+            helper.assertFalse(raid.canContinueToUse()||pet.isTreeClimbing()||pet.isOrderedToSit()||pet.isVehicle(),"raid alone stops");
+            raid.stop();
+            pet.tickCount+=RaidNestGoal.LOOK_EVERY;
+            helper.assertTrue(!raid.canUse()&&level.getBlockState(pos)==full&&owner.getOffhandItem().getCount()==3,
+                    "next search blocked, full colony and bottles intact");
+            level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void petRaidRespectsCommandsAndSmoke(GameTestHelper helper) {
         var at=tree(helper);
         var level=helper.getLevel();

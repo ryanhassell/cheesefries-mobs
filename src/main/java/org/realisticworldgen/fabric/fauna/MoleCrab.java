@@ -46,9 +46,9 @@ import org.realisticworldgen.fabric.mob.Spots;
  *  beach whose water has gone, or a dug-out cell, ends it); a hard {@link #MAX_AGE} ends one that never lost its sand, so the
  *  stock's 24 are always a fresh lot. It leaves at once (no leaving frames: a crab simply is not there).
  *
- *  <p>EATEN: the duck on the shore takes a SURFACED crab ({@link #takeableBy}: OUT, alive, and listed in
- *  {@code #realistic_worldgen:eats/mole_crab}); a buried one cannot be taken. (The heron's food-web row for it exists, but the
- *  heron's own hunt reaches only living prey: see the card report.) PLAYER: right-click with an EMPTY hand picks it up as the
+ *  <p>EATEN: a duck or a wading heron takes a SURFACED crab ({@link #takeableBy}: OUT, alive, and listed in
+ *  {@code #realistic_worldgen:eats/mole_crab}). A buried crab cannot be taken.
+ *  PLAYER: right-click with an EMPTY hand picks it up as the
  *  {@code mole_crab} item (bait: {@code #realistic_worldgen:fishing_bait}; not food); a hit discards it with no item.
  *
  *  <p>BUDGET: per tick one counter. Once per cycle (at most every 300 ticks) one Spots scan of at most 16 columns and a box query

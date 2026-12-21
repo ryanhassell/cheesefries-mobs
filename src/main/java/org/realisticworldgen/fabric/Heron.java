@@ -51,6 +51,7 @@ import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.fauna.FoodWeb;
+import org.realisticworldgen.fabric.fauna.MoleCrab;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.Spots;
@@ -156,6 +157,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     private Work work=Work.STAND;
     private int timer,wait,fed,look,scan,croaked;
     private LivingEntity prey;
+    private HeronCrab peck;
     private BlockPos roost,nestAt;
     /** Whether the fish it just swallowed is for a chick rather than for itself. */
     private boolean carrying;
@@ -238,6 +240,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     private void setWork(Work next) {
         // Nesting, flight and alarms can interrupt the hunt before its next tick.
         if(next!=Work.WADE&&next!=Work.STAND&&run!=null&&run.visit.active()) run.stop();
+        if(next!=Work.STRIKE) peck=null;
         if(prey!=null&&next!=Work.STRIKE&&next!=Work.HOLD&&next!=Work.TURN) {
             var released=prey;
             prey=null;
@@ -264,7 +267,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         if(level().isClientSide()) {ease();return;}
         // The death animation still ticks the bird. Release a catch before another bite or swallow.
         if(!isAlive()) {
-            if(prey!=null) setWork(Work.STAND);
+            if(prey!=null||peck!=null) setWork(Work.STAND);
             return;
         }
         if(!isLocalInstanceAuthoritative()) return;
@@ -461,23 +464,32 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
             if(++timer>wait) {wait=WAIT_MIN+random.nextInt(WAIT_MAX-WAIT_MIN);setWork(Work.WADE);}
             return;
         }
-        prey=found;
-        getLookControl().setLookAt(prey,60,30);
+        if(found instanceof MoleCrab crab) peck=new HeronCrab(crab,crab.relocations());
+        else prey=(LivingEntity)found;
+        getLookControl().setLookAt(found,60,30);
         setWork(Work.STRIKE);
         playSound(AtmosphereContent.voice("heron","step"),.25F,1.25F);
     }
-    /** One box in front of the bird, filtered to what a heron eats and to what is in the water. Called five times a
-     *  minute at most, over four and a half blocks. */
-    private LivingEntity seekPrey() {
+    /** One box per ordinary look. A surfaced mole crab is a fallback after living prey. */
+    private Entity seekPrey() {
         LivingEntity best=null;double closest=LOOK*LOOK;
-        for(var entity:level().getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(LOOK),e->isPrey(this,e))) {
+        MoleCrab snack=null;
+        boolean beach=standingInShallows()&&!carrying&&(run==null||!run.visit.active());
+        for(var seen:level().getEntitiesOfClass(Entity.class,getBoundingBox().inflate(LOOK),
+                e->e instanceof LivingEntity living?isPrey(this,living):beach&&e instanceof MoleCrab crab&&crab.out())) {
+            if(seen instanceof MoleCrab crab) {
+                if(best==null&&(snack==null||distanceToSqr(crab)<distanceToSqr(snack))
+                        &&HeronCrab.available(this,crab)) snack=crab;
+                continue;
+            }
+            var entity=(LivingEntity)seen;
             if(!inHuntingGround(entity)) continue;
             // SMALL FAUNA 2.0.3: an adult newt is refused one strike in four.
             if(FoodWeb.refuses(this,entity,random)) continue;
             double d=entity.distanceToSqr(this);
             if(d<closest&&hasLineOfSight(entity)) {closest=d;best=entity;}
         }
-        return best;
+        return best==null?snack:best;
     }
     private static boolean inHuntingGround(LivingEntity entity) {
         return entity.isInWater()||FoodWeb.landPrey(FoodWeb.id(entity));
@@ -537,6 +549,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     private void striking() {
         setPhase(timer,STRIKE_TICKS);
         getNavigation().stop();
+        if(peck!=null) {pecking();return;}
         if(prey==null||isVehicle()||prey.isPassenger()||!wild(this,prey)||prey.distanceToSqr(this)>LOOK*LOOK) {
             setWork(Work.STAND);look=LOOK_EVERY;
             return;
@@ -551,6 +564,21 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         prey.setDeltaMovement(Vec3.ZERO);
         setWork(Work.HOLD);
         playSound(AtmosphereContent.voice("heron","step"),.7F,.85F);
+    }
+    /** A flat sprite cannot ride the beak. Recheck its exposed position at the bottom of the strike. */
+    private void pecking() {
+        var crab=peck.crab();
+        var result=HeronCrab.result(timer++,standingInShallows()&&HeronCrab.available(this,crab),
+                peck.hops(),crab.relocations());
+        if(result==HeronCrab.Result.MISS) {setWork(Work.STAND);look=LOOK_EVERY;return;}
+        getLookControl().setLookAt(crab,60,30);
+        float yaw=Mth.approachDegrees(yBodyRot,HeronCrab.toward(position(),crab.position()),24);
+        setYRot(yaw);yBodyRot=yaw;
+        if(result==HeronCrab.Result.AIM) return;
+        crab.taken(this);
+        FoodWeb.ate(this,crab);
+        if(trips!=null) trips.fed();
+        setWork(Work.SWALLOW);
     }
     /** Held crosswise, and thrashing. The damage is what makes it a kill rather than a carry: a player watching sees
      *  the fish flash and go limp over a couple of seconds. */
@@ -851,11 +879,11 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         passenger.setXRot(alive*10*Mth.sin(tickCount*.7F));
     }
     @Override protected boolean canAddPassenger(Entity passenger) {
-        return getPassengers().isEmpty()&&passenger instanceof LivingEntity living&&isPrey(this,living);
+        return peck==null&&getPassengers().isEmpty()&&passenger instanceof LivingEntity living&&isPrey(this,living);
     }
     /** Nothing climbs onto a heron: the only thing that ever rides one is the fish it has just taken, and only at the
      *  moment it takes it. */
-    @Override protected boolean couldAcceptPassenger() {return working()==Work.STRIKE;}
+    @Override protected boolean couldAcceptPassenger() {return peck==null&&working()==Work.STRIKE;}
 
     /** {@link BirdFlight} moves the bird itself while it is in the air, so travel must keep out of its way entirely:
      *  two things calling move in one tick is how a flying mob ends up jittering. On the ground it walks like anything

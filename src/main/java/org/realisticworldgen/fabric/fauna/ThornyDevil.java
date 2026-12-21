@@ -5,8 +5,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -38,9 +38,16 @@ public final class ThornyDevil extends PathfinderMob {
         return p!=null&&range(p,pos.getX(),pos.getZ())&&Scree.step(level,pos)&&level.canSeeSky(pos)
                 &&HornedLizard.loose(level,pos.below());
     }
-    public static boolean coolMorning(long clock,double airC) {
+    private static boolean dawn(long clock) {
         long t=Math.floorMod(clock,24000L);
-        return (t>=23300||t<1800)&&airC>0&&airC<=19;
+        return t>=23300||t<1800;
+    }
+    public static boolean coolMorning(long clock,double airC) {
+        return dawn(clock)&&airC>0&&airC<=19;
+    }
+    // Vanilla biome temperatures have no overnight cooling. Use exposed desert dawn as the cue.
+    static boolean vanillaDew(long clock,ResourceKey<Level> dimension,String biome) {
+        return dawn(clock)&&dimension==Level.OVERWORLD&&VanillaHabitats.accepts("thorny_devil",biome);
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
@@ -70,11 +77,16 @@ public final class ThornyDevil extends PathfinderMob {
         private BlockPos patch;
         Drink() {setFlags(EnumSet.of(Flag.MOVE,Flag.JUMP,Flag.LOOK));}
         private boolean dew() {
-            if(!(level() instanceof ServerLevel server)||MobSpawns.planet(server)==null)return false;
-            return coolMorning(server.getDefaultClockTime(),FaunaClimate.at(server,blockPosition()).surfaceAirC());
+            if(!(level() instanceof ServerLevel server))return false;
+            long clock=server.getDefaultClockTime();
+            if(!dawn(clock))return false;
+            if(MobSpawns.planet(server)!=null)
+                return coolMorning(clock,FaunaClimate.at(server,blockPosition()).surfaceAirC());
+            return vanillaDew(clock,server.dimension(),VanillaWildlife.biome(server,blockPosition()));
         }
         private boolean still() {
-            return onGround()&&!isInWater()&&!isPassenger()&&!isLeashed()&&getOnPos().equals(patch)
+            return patch!=null&&isAlive()&&hurtTime==0&&onGround()&&!isInWater()&&!isPassenger()&&!isLeashed()
+                    &&getOnPos().equals(patch)&&level().hasChunkAt(blockPosition())
                     &&HornedLizard.loose(level(),patch)&&level().canSeeSky(blockPosition());
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -86,9 +98,12 @@ public final class ThornyDevil extends PathfinderMob {
         }
         @Override public void start() {navigation.stop();age=0;}
         @Override public boolean canContinueToUse() {
-            return age<SIP+12&&still()&&(age%5!=0&&age!=SIP-1||dew());
+            return age<SIP+12&&still()&&(age%5!=0||dew());
         }
         @Override public void tick() {
+            // The selector can tick a running goal between continuation checks.
+            if(patch==null)return;
+            if(age==SIP-1&&(!still()||!dew())) {stop();return;}
             age++;
             entityData.set(FLOW,age);
             if(age==SIP) {
@@ -97,6 +112,7 @@ public final class ThornyDevil extends PathfinderMob {
             }
         }
         @Override public void stop() {
+            patch=null;
             entityData.set(FLOW,0);
             ready=tickCount+(age>=SIP?3100:50);
         }

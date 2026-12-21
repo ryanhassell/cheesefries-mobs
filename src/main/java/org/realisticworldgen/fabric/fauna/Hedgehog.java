@@ -735,6 +735,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(isFood(off)) return getHealth()>=getMaxHealth()?Pickup.FOOD:Pickup.UNAVAILABLE;
         if(isBaby()&&off.is(Items.GOLDEN_DANDELION)||off.is(Items.LEAD)&&canBeLeashed()
                 ||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME)) return Pickup.UNAVAILABLE;
+        // A late click can still reach the hitbox after the owner has left carry range.
+        if(status==Pickup.READY&&!HedgehogShoulder.inRange(distanceToSqr(player))) return Pickup.UNAVAILABLE;
         if(status==Pickup.READY&&!level().isClientSide()&&HedgehogShoulder.occupied(player,false)) return Pickup.OCCUPIED;
         return status;
     }

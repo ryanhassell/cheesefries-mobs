@@ -42,7 +42,7 @@ import org.realisticworldgen.fabric.mob.SnapPreyGoal;
  *  <ul>
  *  <li><b>DAY.</b> It lies in the deepest water within {@link CatfishRules#SCAN_RADIUS} blocks (one bed scan every
  *      {@link CatfishRules#SCAN_EVERY} ticks, {@link CatfishRules#deepest}), swims there, and settles on the bed; its barbels
- *      sweep slowly. It leaves a place for another only when the other is {@link CatfishRules#WORTH_MOVING} blocks deeper.</li>
+ *      sweep slowly. An ordinary fish can ease under a bank on the same bed. It leaves a place for another only when the other is {@link CatfishRules#WORTH_MOVING} blocks deeper.</li>
  *  <li><b>NIGHT.</b> It gets up and roams along the bed at half its day speed ({@link #ROAM_SPEED}), tasting the mud; its
  *      barbels sweep fast.</li>
  *  <li><b>AMBUSH.</b> {@link SnapPreyGoal} with {@code bottomOnly}: a minnow, shrimp swarm, crayfish, bluegill or sculpin that
@@ -54,8 +54,8 @@ import org.realisticworldgen.fabric.mob.SnapPreyGoal;
  *
  *  <h2>Cheap by construction</h2>
  *  No wander goal and no path: its motion is arithmetic on its own velocity in {@link #aiStep}, like the flounder and the blind
- *  cave fish. The block reads of a tick are the bed under it and one cell ahead; the one scan of the world is the bed scan, once in
- *  400 ticks and only by day. The only entity query is the ambush goal's, every 20 ticks inside its reach box; the giant check
+ *  cave fish. The bed scan runs once in 400 ticks by day. After settling it can also check three blocks along the bed for
+ *  shelter, validating the short lane during approach and once per 40 ticks at rest. The only entity query is the ambush goal's, every 20 ticks inside its reach box; the giant check
  *  at birth is one box query, once per catfish.
  *
  *  <h2>Render contract (2.3 and 2.9)</h2>
@@ -98,6 +98,7 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     private long nextScan;
     private BlockPos target;
     private int targetDepth;
+    private final CatfishShelter shelter=new CatfishShelter();
     /** True while the ambush is lunging: nothing else moves it. */
     private boolean lunging;
     /** Bed scans made (a test counts them). */
@@ -261,9 +262,9 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     /** What a catfish does each server tick after vanilla's own step. Package-private so a test drives it on the plain test level,
      *  which is no {@code ServerLevel} and so cannot run {@code Mob.serverAiStep}. */
     void serverStep() {
-        if(!isInWater()) return;
+        if(!isInWater()) {shelter.stop();return;}
         mind().tick(this);
-        if(lunging) return;
+        if(lunging) {shelter.stop();return;}
         if(fleeing==0&&mind().fear()>=.8F&&mind().threatAt() instanceof Vec3 at) {
             double dx=getX()-at.x,dz=getZ()-at.z,d=Math.sqrt(dx*dx+dz*dz);
             if(d<mind().flightFrom(this,mind().threat())*1.2) {
@@ -272,8 +273,8 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
                 fleeing=FLEE_FOR;
             }
         }
-        if(fleeing>0) {fleeStep();return;}
-        if(CatfishRules.night(level().getDefaultClockTime())) roam(); else day();
+        if(fleeing>0) {shelter.stop();fleeStep();return;}
+        if(CatfishRules.night(level().getDefaultClockTime())) {shelter.stop();roam();} else day();
     }
 
     private void fleeStep() {
@@ -296,6 +297,20 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
         double bedHere=bedTop(getX(),getZ());
         if(target==null) {lie(bedHere);return;}
         double dx=target.getX()+.5-getX(),dz=target.getZ()+.5-getZ(),d=Math.sqrt(dx*dx+dz*dz);
+        boolean usingBank=shelter.active();
+        var cover=shelter.step(level(),target,position(),getScale(),now,lying(),hurtTime==0&&!isNoAi()&&isAlive());
+        if(cover!=null) {
+            if(CatfishShelter.distance(position(),cover)<=CatfishShelter.ARRIVE) {lie(bedHere);return;}
+            setMode(Mode.GO);
+            setSettle(settleStep(settle(),false));
+            float yaw=CatfishShelter.turn(position(),cover,getYRot());
+            setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
+            aim(Math.toRadians(yaw+90));
+            setDeltaMovement(CatfishShelter.glide(position(),cover,yaw,getScale()));
+            return;
+        }
+        // A changed bank or a push can close the way back. Fall back to the normal local rest.
+        if(usingBank) stuck=STUCK_LIMIT;
         if(d<=ARRIVE||stuck>=STUCK_LIMIT) {
             // there, or as near as it can get: down onto the bed and lie (one that cannot get down, its width over a rim, lies
             // where it rests once it has tried for STUCK_LIMIT ticks)
@@ -319,9 +334,14 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     /** One bed scan: the deepest water within reach; it goes there when that is worth the trip, and otherwise stays. */
     private void scan() {
         scans++;
-        var best=CatfishRules.deepest(level(),blockPosition());
+        // Under a bank, measuring from the roof would make a deeper pool look shallow.
+        var here=blockPosition();
+        // Resting on mud can put the feet a fraction below the water cell.
+        if(shelter.active()&&getY()>=target.getY()-.35&&here.getY()<target.getY()) here=here.above();
+        var best=CatfishRules.deepest(level(),here,shelter.surfaceColumn(level(),target,here));
         if(best==null) return;
         if(target==null||CatfishRules.worthMoving(targetDepth,best.depth())) {
+            shelter.stop();
             target=best.pos();
             targetDepth=best.depth();
             stuck=0;lastGap=Double.MAX_VALUE;
@@ -360,7 +380,7 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     /** The height it wants over a bed whose top is {@code bed}; with no bed in reach it sinks. */
     private double want(double bed) {return Double.isNaN(bed)?getY()-1:bed+HOVER*getScale();}
 
-    /** Points it along {@code radians} (a test aims it; the world never does). */
+    /** Points it along {@code radians} for the next leg. */
     void aim(double radians) {headingX=Math.cos(radians);headingZ=Math.sin(radians);}
     private void turn(double radians) {
         double a=Math.atan2(headingZ,headingX)+radians;

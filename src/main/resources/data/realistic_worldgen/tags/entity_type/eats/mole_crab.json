@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "realistic_worldgen:duck"
+    "realistic_worldgen:duck",
+    "realistic_worldgen:heron"
   ]
 }

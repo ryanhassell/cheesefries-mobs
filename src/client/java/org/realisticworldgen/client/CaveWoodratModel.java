@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.ModelShapes;
+import org.realisticworldgen.fabric.fauna.WoodratDenTap;
 
 /** VU-F2, look gate F-B. THE CAVE WOODRAT (bushy-tailed woodrat, the packrat of lava tubes), on the river otter's bar:
  *  simple, because the otter is best BECAUSE it is simple. ELEVEN parts, about a rabbit long (nose to rump eleven units).
@@ -159,6 +160,13 @@ public final class CaveWoodratModel extends EntityModel<CaveWoodratRenderState> 
         tail1.yRot=.22F*Mth.sin(gait*Mth.TWO_PI-.4F)*drive+.12F*Mth.sin(late*.027F+own*2.3F+2)*still
                 +.46F*Mth.sin(t*1.5F+own-.8F)*alert;
 
+        float tap=0;
+        if(st.denTap>0&&st.denTap<WoodratDenTap.DURATION&&alert==0&&carry>0&&speed<.2F) {
+            tap=ease(Math.min(st.denTap,WoodratDenTap.DURATION-st.denTap)/5)
+                    *ease((.2F-speed)/.14F)*carry;
+            settleFind(st.denTap,tap);
+        }
+
         // ---- THE LEGS: one link each, planted exactly ----
         for(int leg=0;leg<4;leg++) {
             boolean fore=leg<2;
@@ -181,6 +189,37 @@ public final class CaveWoodratModel extends EntityModel<CaveWoodratRenderState> 
             legs[leg].yRot=(leg%2==0?1:-1)*.04F+ModelShapes.jitter(leg,7)*.05F;
             float shift=still*(1-alert)*.035F*Mth.sin(t*.0125F+own*3.1F+leg*1.9F);
             legs[leg].xRot+=shift;
+            if(tap>0) {
+                legs[leg].y=Mth.lerp(tap,legs[leg].y,HIP_Y);
+                legs[leg].z=Mth.lerp(tap,legs[leg].z,LEG_Z[leg]);
+                legs[leg].xRot*=1-tap;
+                legs[leg].zRot*=1-tap;
+            }
         }
+    }
+
+    private static float ease(float f) {
+        f=Math.clamp(f,0,1);
+        return f*f*(3-2*f);
+    }
+
+    private void settleFind(float age,float weight) {
+        float distance=Math.min(Math.abs(age-WoodratDenTap.FIRST),Math.abs(age-WoodratDenTap.SECOND));
+        float dip=ease(1-distance/4);
+        // Brace the feet and level the plate so both corners meet the rock together.
+        body.y=Mth.lerp(weight,body.y,BODY_Y);
+        body.xRot*=1-weight;
+        body.yRot*=1-weight;
+        body.zRot*=1-weight;
+        body.yScale=Mth.lerp(weight,body.yScale,1);
+        body.zScale=Mth.lerp(weight,body.zScale,1);
+        head.xRot=Mth.lerp(weight,head.xRot,Mth.lerp(dip,-.15F,.292F));
+        head.yRot*=1-weight;
+        head.zRot*=1-weight;
+        trinket.zRot*=1-weight;
+        earLeft.xRot+=weight*dip*.28F;
+        earRight.xRot+=weight*dip*.22F;
+        tail0.xRot+=weight*(.20F+.11F*dip);
+        tail1.yRot+=weight*.53F*Mth.sin((age-2)*.40F);
     }
 }

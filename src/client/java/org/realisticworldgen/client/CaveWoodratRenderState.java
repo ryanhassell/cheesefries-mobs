@@ -10,6 +10,8 @@ public final class CaveWoodratRenderState extends LivingEntityRenderState {
     public float drumPhase;
     /** 0 to 1, how much it is carrying in its mouth: the trinket part shows, the head lifts, the tail comes up. */
     public float carry;
+    /** Time since arrival with a newly traded trinket, or -1 outside the gesture. */
+    public float denTap=-1;
     /** A number of its own, 0 to 1, that puts its breath, ears and tail out of step with the rest. */
     public float individual;
     /** The colour variant's ordinal ({@code CaveWoodratVariant}); picks the skin. */

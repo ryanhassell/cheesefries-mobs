@@ -74,10 +74,15 @@ public final class CatfishRules {
      *  Depth is counted in the same water level as {@code from}'s own pool: from the top water cell of its column straight down.
      *  Unloaded columns are skipped. Ties go to the roomiest, then the nearest ({@link #better}). */
     public static Spot deepest(LevelReader level,BlockPos from) {
+        return deepest(level,from,from);
+    }
+
+    /** A sheltered fish measures the surface in the open column, but the disc and tie distances stay centred on the fish. */
+    static Spot deepest(LevelReader level,BlockPos from,BlockPos opening) {
         if(!level.getFluidState(from).is(FluidTags.WATER)) return null;
         var m=from.mutable();
-        int surface=from.getY();
-        for(int i=0;i<SURFACE_REACH&&level.getFluidState(m.set(from.getX(),surface+1,from.getZ())).is(FluidTags.WATER);i++) surface++;
+        int surface=opening.getY();
+        for(int i=0;i<SURFACE_REACH&&level.getFluidState(m.set(opening.getX(),surface+1,opening.getZ())).is(FluidTags.WATER);i++) surface++;
         int r=SCAN_RADIUS,side=2*r+1;
         int[][] depths=new int[side][side];
         int most=0;

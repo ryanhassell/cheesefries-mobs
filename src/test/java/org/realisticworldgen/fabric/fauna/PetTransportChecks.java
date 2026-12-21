@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.BrownBearContent;
 import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.SugarGlider;
+import org.realisticworldgen.fabric.mob.GliderFlight;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 
@@ -126,6 +127,18 @@ final class PetTransportChecks {
         player.setShiftKeyDown(true);
         glider.aiStep();
         landed(helper,glider);
+        player.setShiftKeyDown(false);
+        // Exercise the controller between launch and the next AI step without relying on a random tree scan.
+        var flight=new GliderFlight(glider,SugarGlider.GLIDE_RATIO,SugarGlider.GLIDE_SPEED,SugarGlider.GLIDE_SHOVE);
+        var start=glider.position();
+        var target=glider.blockPosition().offset(8,-7,0);
+        helper.assertTrue(flight.wouldReach(start,target),"reachable glide");
+        flight.launch(target);
+        helper.assertTrue(player.interactOn(glider,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction()
+                &&glider.isOrderedToSit(),"owner orders stay after launch");
+        flight.tick();
+        helper.assertTrue(!flight.gliding()&&!flight.arrived()&&flight.target()==null
+                &&glider.position().equals(start),"stay cancels steering before the next push");
         helper.succeed();
     }
     private static void pollinate(GameTestHelper helper,SugarGlider glider,ServerPlayer player) {

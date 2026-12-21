@@ -30,7 +30,7 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
  *
  *  <ul>
  *  <li><b>It drifts.</b> Slowly, on no errand, nose a little down, because a fish in a cave has nowhere to be and
- *      nothing to save its energy for but the next time the water brings something past. This is the resting state and
+ *      nothing to save its energy for but the next time the water brings something past. In still water it angles along a nearby wall of rock. This is the resting state and
  *      it is most of the animal's life.</li>
  *  <li><b>It holds against the current.</b> In the running channel of a cave river it turns to face UPSTREAM and swims
  *      exactly hard enough to stay where it is -- rheotaxis, which is how a blind animal in moving water knows which
@@ -57,7 +57,7 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
  *  No goals. Three states, each a few lines of arithmetic on its own velocity, as R348's flying fish is. The light is
  *  read at the fish's own head once every {@link #LOOK} ticks and the four samples round it only if that one is lit at
  *  all; the halocline is read from the model once every {@link #READ} ticks and cached; the current is one fluid-state
- *  read of the block it is already standing in. Nothing scans an area and nothing queries an entity, ever. */
+ *  read of the block it is already standing in. A drifting fish feels ahead every eight ticks and checks clearance only at a rock face. */
 public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
     /** What it is doing. */
     public enum Action {DRIFT,HOLD,FLINCH}
@@ -83,6 +83,7 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
     public static final double SINK=.018,UNDER=1.2;
 
     private int flinch,wander,read;
+    private final CaveFishWall wall=new CaveFishWall();
     private double headingX=1,headingZ;
     /** The halocline this fish is under, or NaN where the water it is in has none. Read from the model, not every tick. */
     private double halocline=Double.NaN;
@@ -139,7 +140,7 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
-        if(!isLocalInstanceAuthoritative()||!isInWater()) return;
+        if(!isLocalInstanceAuthoritative()||!isInWater()) {wall.stop();return;}
         if(--read<=0) {read=READ;readTheWater();}
         // R433: a fish that feels something coming through the water -- a swimmer, a hand, the olm that eats it --
         // flinches away from where it felt it, the same straight bolt the light gives it.
@@ -152,8 +153,8 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
                 flinch=FLINCH_FOR;setAction(Action.FLINCH);
             }
         }
-        if(flinch>0) {flinching();return;}
-        if((tickCount+getId())%LOOK==0&&fromTheLight()) return;
+        if(flinch>0) {wall.stop();flinching();return;}
+        if((tickCount+getId())%LOOK==0&&fromTheLight()) {wall.stop();return;}
         swim();
     }
     /** The client eases the two shows rather than switching them, so the body stiffens into its hold and shivers out of
@@ -189,11 +190,13 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
 
     /** Drifting, or holding: the same method, because whether it holds is a fact about the water and not a decision. */
     private void swim() {
-        var flow=current();
+        boolean known=CaveFishWall.flowReady(level(),blockPosition());
+        var flow=known?current():Vec3.ZERO;
         boolean running=flow.x*flow.x+flow.z*flow.z>RUNNING;
         var v=getDeltaMovement();
         double up=sinkUnderTheLayer();
         if(running) {
+            wall.stop();
             setAction(Action.HOLD);
             // Facing INTO it, and giving back a little more than it takes: the fish holds station and creeps upstream.
             double length=Math.sqrt(flow.x*flow.x+flow.z*flow.z);
@@ -203,6 +206,15 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
             return;
         }
         setAction(Action.DRIFT);
+        var stroke=wall.step(level(),position(),headingX,headingZ,tickCount,getId(),
+                known&&hurtTime==0&&!isNoAi()&&isAlive()&&mind().fear()<.45F
+                        &&getScale()<=1&&CaveFishWall.steady(v,up));
+        if(stroke!=null) {
+            headingX=stroke.x();headingZ=stroke.z();
+            setDeltaMovement(stroke.velocity());
+            faceHeading();
+            return;
+        }
         if(--wander<=0) {
             wander=WANDER_MIN+random.nextInt(WANDER_MAX-WANDER_MIN);
             double angle=Mth.atan2(headingZ,headingX)+(random.nextDouble()-.5)*1.9;
@@ -214,7 +226,11 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
     /** R291's last clause, as one number. In an anchialine cave the fish is pushed DOWN whenever it is over the
      *  halocline and held a little under it; where there is no halocline this is zero and the fish swims level. */
     private double sinkUnderTheLayer() {
-        double above=aboveHalocline();
+        return layerPush(getY(),halocline);
+    }
+    static double layerPush(double y,double boundary) {
+        if(Double.isNaN(boundary)) return 0;
+        double above=y-boundary;
         if(above<=-UNDER) return 0;
         return -Math.clamp((above+UNDER)*.02,0,SINK);
     }
@@ -228,7 +244,7 @@ public final class BlindCaveFish extends AbstractFish implements Mind.Holder {
         double awayX=0,awayZ=0;int worst=lit;
         for(int k=0;k<4;k++) {
             double dx=k==0?LIGHT_STEP:k==1?-LIGHT_STEP:0,dz=k==2?LIGHT_STEP:k==3?-LIGHT_STEP:0;
-            int light=level().getBrightness(LightLayer.BLOCK,BlockPos.containing(getX()+dx,getY(),getZ()+dz));
+            int light=CaveFishWall.light(level(),BlockPos.containing(getX()+dx,getY(),getZ()+dz));
             if(light>worst) {worst=light;awayX=-dx;awayZ=-dz;}
         }
         if(awayX==0&&awayZ==0) {

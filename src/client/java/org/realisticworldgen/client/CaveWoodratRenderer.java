@@ -50,5 +50,6 @@ public final class CaveWoodratRenderer extends MobRenderer<CaveWoodrat,CaveWoodr
         float drum=entity.drum<entity.drumO?entity.drum:Mth.lerp(partialTicks,entity.drumO,entity.drum);
         fill(state,Mth.lerp(partialTicks,entity.alertO,entity.alert),Mth.lerp(partialTicks,entity.carryO,entity.carry),drum,
                 entity.individual(),entity.variant().ordinal());
+        state.denTap=entity.denTapTicks(partialTicks);
     }
 }

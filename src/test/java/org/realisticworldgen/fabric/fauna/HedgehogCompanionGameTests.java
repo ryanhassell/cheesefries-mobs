@@ -176,6 +176,30 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void delayedPickupKeepsTheGroundOrder(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.CREATIVE);
+        owner.snapTo(at.add(-1,0,0),0,0);
+        var hog=add(helper,at);
+        hog.tame(owner);
+        owner.setShiftKeyDown(true);
+        owner.setItemInHand(MAIN_HAND,new ItemStack(Items.STICK));
+        helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.isOrderedToSit(),"owner ordered stay");
+        owner.setShiftKeyDown(false);
+        owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+        owner.snapTo(at.add(-8.0625,0,0),0,0);
+        // The server allows three blocks of latency beyond creative reach, measured to the box.
+        helper.assertTrue(hog.getBoundingBox().distanceToSqr(owner.getEyePosition())<64
+                &&hog.distanceToSqr(owner)>64,"click can arrive outside carry range");
+        helper.assertTrue(!use(hog,owner,MAIN_HAND)&&hog.isOrderedToSit()&&hog.isInSittingPose()
+                &&!hog.onShoulder()&&!hog.noPhysics&&hog.position().equals(at),"failed pickup leaves the order intact");
+        owner.snapTo(at.add(-8,0,0),0,0);
+        helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.onShoulder()&&!hog.isInSittingPose(),"eight blocks still works");
+        hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
     public void pickupHintsRespectOwnershipAndOffhandCare(GameTestHelper helper) {
         var at=floor(helper);
         var owner=player(helper,at);

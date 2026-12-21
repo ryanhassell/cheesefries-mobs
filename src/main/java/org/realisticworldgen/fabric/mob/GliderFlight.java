@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.phys.Vec3;
 
 /** R401. A GLIDE, which is not a flight and is not a fall.
@@ -87,7 +88,11 @@ public final class GliderFlight {
 
     public Phase phase() {return phase;}
     public boolean gliding() {return phase!=Phase.GROUNDED;}
-    boolean canFly() {return glider.isAlive()&&!glider.isPassenger()&&!glider.isInWater();}
+    boolean canFly() {
+        // Stay can arrive after launch. The sitting goal waits for ground, but steering must stop now.
+        return glider.isAlive()&&!glider.isPassenger()&&!glider.isInWater()
+                &&!(glider instanceof TamableAnimal pet&&pet.isOrderedToSit());
+    }
     /** True for the one tick the glide finished on. */
     public boolean arrived() {return arrived;}
     public BlockPos target() {return to;}

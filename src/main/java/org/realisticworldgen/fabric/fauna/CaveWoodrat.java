@@ -58,6 +58,7 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
     private static final EntityDataAccessor<Boolean> ALERT=SynchedEntityData.defineId(CaveWoodrat.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> CARRYING=SynchedEntityData.defineId(CaveWoodrat.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> VARIANT=SynchedEntityData.defineId(CaveWoodrat.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> DEN_TAP=SynchedEntityData.defineId(CaveWoodrat.class,EntityDataSerializers.LONG);
 
     /** Rabbit-sized. */
     public static final float WIDTH=.4F,HEIGHT=.45F;
@@ -71,6 +72,8 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
     public static final double ALARM=DrumFleeGoal.REACH,ALARM_SNEAKING=4;
 
     private BlockPos home;
+    private long tradedAt=-1;
+    private ItemStack delivery;
     /** Client only, eased. */
     public float alert,alertO,carry,carryO,drum,drumO;
 
@@ -98,6 +101,7 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
         goalSelector.addGoal(2,new TradeRatGoal(this,this,stack->stack.is(CaveWoodratContent.TRINKETS),1.0));
         // By day it is at home; at night it goes about, with a stride, a range and a rest of its own.
         goalSelector.addGoal(3,new HomeRestGoal(this,this::home,()->!awake(),this::individualD,.9));
+        goalSelector.addGoal(3,new WoodratDenTap(this));
         float own=individual();
         goalSelector.addGoal(4,new RoamGoal(this,.85+.2*own,4+(int)(own*4),10+(int)(own*8),24+(int)(own*16),this::home,
                 60+(int)(own*140),this::awake));
@@ -109,6 +113,7 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
         data.define(ALERT,false);
         data.define(CARRYING,false);
         data.define(VARIANT,CaveWoodratVariant.BUFF_GREY.id());
+        data.define(DEN_TAP,-1L);
     }
 
     // ---------------------------------------------------------------- the hours, what it fears
@@ -146,6 +151,31 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
     @Override public void carry(ItemStack stack) {
         setItemSlot(EquipmentSlot.MAINHAND,stack);
         entityData.set(CARRYING,!stack.isEmpty());
+        if(!level().isClientSide()) {
+            denTap(-1);
+            tradedAt=stack.isEmpty()?-1:level().getGameTime();
+            delivery=stack.isEmpty()?null:carried();
+        }
+    }
+    long tradedAt() {
+        // An equipment change during the trip must not pass off a replacement as the find.
+        if(delivery!=null&&(delivery!=carried()||level().getGameTime()-tradedAt>TradeRatGoal.HOME_GIVE_UP))
+            clearDelivery();
+        return tradedAt;
+    }
+    private void clearDelivery() {
+        delivery=null;
+        tradedAt=-1;
+    }
+    void denTap(long start) {
+        if(start>=0)clearDelivery();
+        entityData.set(DEN_TAP,start);
+    }
+    public float denTapTicks(float partial) {
+        long start=entityData.get(DEN_TAP);
+        if(start<0)return -1;
+        long elapsed=level().getGameTime()-start;
+        return elapsed>=WoodratDenTap.DURATION?-1:Math.max(0,elapsed+partial);
     }
     public boolean carrying() {return entityData.get(CARRYING);}
     /** Its colour form (synced; saved by name). */
@@ -220,6 +250,8 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        clearDelivery();
+        denTap(-1);
         home=input.getInt("HomeY").isPresent()?new BlockPos(input.getIntOr("HomeX",0),input.getIntOr("HomeY",0),input.getIntOr("HomeZ",0)):null;
         entityData.set(CARRYING,!carried().isEmpty());
         setVariant(CaveWoodratVariant.byName(input.getStringOr("Variant","BUFF_GREY")));

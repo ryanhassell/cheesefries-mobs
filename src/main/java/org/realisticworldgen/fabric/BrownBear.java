@@ -1173,6 +1173,22 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         ItemStack held=player.getItemInHand(hand);
+        // Reserve the honey for the keeper. Crouching still gives the normal sit or wake order.
+        if(isTame()&&grown()&&!isPassenger()&&!isVehicle()&&!player.isSecondaryUseActive()&&isOwnedBy(player)) {
+            if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&player.getOffhandItem().is(Items.GLASS_BOTTLE))
+                return InteractionResult.PASS;
+            if(held.is(Items.GLASS_BOTTLE)) {
+                if(player.isRemoved()||player.level()!=level())return InteractionResult.PASS;
+                if(!level().isClientSide()) {
+                    if(!player.isWithinEntityInteractionRange(this,0)||!player.hasLineOfSight(this))return InteractionResult.PASS;
+                    // RaidNestGoal rechecks this before each strike. A comb already taken stays taken.
+                    honeyRest=HONEY_REST;
+                    player.sendOverlayMessage(net.minecraft.network.chat.Component.translatableWithFallback(
+                            "message.realistic_worldgen.bear.leave_honey","Your bear will leave hives alone for %s seconds.",HONEY_REST/20));
+                }
+                return InteractionResult.SUCCESS;
+            }
+        }
         if(held.is(Items.GOLDEN_DANDELION)&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
         if(held.is(Items.BRUSH)) {
             if(!isTame()||!isOwnedBy(player)||!isInSittingPose()||isPassenger()||isVehicle()
