@@ -43,6 +43,8 @@ public class HarryGoal extends Goal {
     private final java.util.function.Predicate<LivingEntity> quarryIs;
     private LivingEntity quarry;
     private int search,ticks,pass,rest;
+    private double aimX,aimY,aimZ,pace;
+    private boolean lost;
     /** R433: when the pod is hungry enough to go after one at all, and what it does with a kill. */
     private java.util.function.BooleanSupplier when=()->true;
     private java.util.function.Consumer<LivingEntity> killed=prey->{};
@@ -84,23 +86,38 @@ public class HarryGoal extends Goal {
      *  for {@code Beluga.harriable}) ends the harry at once and the pod rests {@link #GIVEN_UP}. A whale stays a quarry for as long
      *  as it is alive, so the test changes nothing for it. */
     public boolean continues(boolean inWater) {
-        return quarry!=null&&quarry.isAlive()&&quarryIs.test(quarry)&&ticks<PRESS_TICKS&&inWater
+        return !lost&&quarry!=null&&quarry.isAlive()&&quarryIs.test(quarry)&&ticks<PRESS_TICKS&&inWater
                 &&mob.distanceToSqr(quarry)<LOOK*LOOK*4;
     }
-    @Override public void start() {ticks=0;pass=0;}
+    @Override public void start() {ticks=0;pass=0;lost=false;}
+
+    private void steer(double x,double y,double z,double modifier) {
+        aimX=x;aimY=y;aimZ=z;pace=modifier;
+        mob.getMoveControl().setWantedPosition(x,y,z,modifier);
+    }
+
+    // Navigation.stop alone leaves SwimControl following the previous pass into the refuge.
+    private void releaseOrder() {
+        var move=mob.getMoveControl();
+        if(pace>0&&move.hasWanted()&&move.getSpeedModifier()==pace&&move.getWantedX()==aimX
+                &&move.getWantedY()==aimY&&move.getWantedZ()==aimZ)
+            move.setWantedPosition(mob.getX(),mob.getY(),mob.getZ(),0);
+        pace=0;
+    }
     @Override public void stop() {
         // THE GIVING UP IS THE POINT. Written here, at the one place the goal ends, so every way out of it -- the
         // clock, the quarry swimming away, the pod breaking up -- leaves the same rest behind it.
+        releaseOrder();
         quarry=null;pass=0;rest=GIVEN_UP;
         mob.getNavigation().stop();
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void tick() {
+        // The selector can skip its continuation check between AI ticks. A beluga can reach the shelf
+        // on the last tick of a pass. End the order before any steering, bite or kill credit.
+        if(!continues(mob.isInWater())) {lost=true;pass=0;releaseOrder();return;}
         ticks++;
-        // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so a quarry that another orca killed
-        // since must not be bitten again or credited as this orca's kill.
-        if(quarry==null||!quarry.isAlive()) return;
         var others=pod.pod(LOOK);
         int index=Math.max(0,others.indexOf(mob));
         boolean mine=others.isEmpty()||(ticks/PASS)%Math.max(1,others.size())==index;
@@ -108,7 +125,7 @@ public class HarryGoal extends Goal {
         if(mine&&pass<=0) pass=PASS;
         if(pass>0) {
             var aim=quarry.position();
-            mob.getMoveControl().setWantedPosition(aim.x,aim.y,aim.z,speed*1.5);
+            steer(aim.x,aim.y,aim.z,speed*1.5);
             if(--pass<=0&&mob.distanceToSqr(quarry)<PRESS*PRESS) {
                 boolean calf=quarry.isBaby();
                 quarry.hurt(mob.damageSources().mobAttack(mob),calf?CALF_BITE:NIP);
@@ -117,7 +134,7 @@ public class HarryGoal extends Goal {
             return;
         }
         double around=index/(double)Math.max(1,others.size())*Math.PI*2+ticks*.01;
-        mob.getMoveControl().setWantedPosition(
+        steer(
                 quarry.getX()+Math.cos(around)*STATION,quarry.getY()+Math.sin(around*1.3)*2,
                 quarry.getZ()+Math.sin(around)*STATION,speed);
     }

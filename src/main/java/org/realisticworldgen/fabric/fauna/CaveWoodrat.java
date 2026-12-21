@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -9,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -16,6 +18,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -26,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -62,6 +66,8 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
 
     /** Rabbit-sized. */
     public static final float WIDTH=.4F,HEIGHT=.45F;
+    private static final EntityDataAccessor<Optional<BlockPos>> MIDDEN=SynchedEntityData.defineId(CaveWoodrat.class,EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    final WoodratMidden midden=new WoodratMidden();
     /** The drum loop in ticks (six beats a loop, the model's own count). */
     public static final int DRUM_LOOP=30;
     /** Spawn: no lava within this many blocks, and at most this many of its kind within {@link #HALL} blocks. */
@@ -110,6 +116,7 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
+        data.define(MIDDEN,Optional.empty());
         data.define(ALERT,false);
         data.define(CARRYING,false);
         data.define(VARIANT,CaveWoodratVariant.BUFF_GREY.id());
@@ -185,6 +192,14 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
     void rollVariant() {setVariant(CaveWoodratVariant.pick(random));}
     /** Test seam and spawn egg: where it calls home. */
     public void setHome(BlockPos pos) {home=pos;}
+    public BlockPos middenFloor() {return entityData.get(MIDDEN).orElse(null);}
+    void showMidden(BlockPos floor) {entityData.set(MIDDEN,Optional.ofNullable(floor));}
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,
+            EntitySpawnReason reason,SpawnGroupData data) {
+        var group=super.finalizeSpawn(level,difficulty,reason,data);
+        midden.spawned(reason);
+        return group;
+    }
 
     // ---------------------------------------------------------------- the tick
 
@@ -192,6 +207,7 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
         if(home==null) home=blockPosition();
+        if(level() instanceof ServerLevel server)midden.tick(this,server);
     }
     private void ease() {
         alertO=alert;carryO=carry;drumO=drum;
@@ -245,6 +261,7 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
 
     @Override protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+        midden.save(output);
         output.putString("Variant",variant().name());
         if(home!=null) {output.putInt("HomeX",home.getX());output.putInt("HomeY",home.getY());output.putInt("HomeZ",home.getZ());}
     }
@@ -255,5 +272,7 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
         home=input.getInt("HomeY").isPresent()?new BlockPos(input.getIntOr("HomeX",0),input.getIntOr("HomeY",0),input.getIntOr("HomeZ",0)):null;
         entityData.set(CARRYING,!carried().isEmpty());
         setVariant(CaveWoodratVariant.byName(input.getStringOr("Variant","BUFF_GREY")));
+        midden.load(input);
+        showMidden(null);
     }
 }

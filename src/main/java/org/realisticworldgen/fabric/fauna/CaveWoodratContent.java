@@ -49,6 +49,7 @@ public final class CaveWoodratContent {
         Registry.register(BuiltInRegistries.SOUND_EVENT,HURT.location(),HURT);
         Registry.register(BuiltInRegistries.SOUND_EVENT,DEATH.location(),DEATH);
         Registry.register(BuiltInRegistries.SOUND_EVENT,DRUM.location(),DRUM);
+        WoodratMidden.install();
         SpawnPlacements.register(CAVE_WOODRAT,SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 CaveWoodrat::checkSpawnRules);
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries->entries.accept(CAVE_WOODRAT_SPAWN_EGG));

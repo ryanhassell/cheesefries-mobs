@@ -73,6 +73,7 @@ public final class KrillSwarm extends SwarmEntity {
     private boolean locked;
     /** 1 or -1: the way it circulates; turned by a wall. */
     private int spin=1;
+    private final KrillIceEdge grazing=new KrillIceEdge();
     private double phase0;
     /** Server side only: how far it has risen, 0 at the day band's middle to 1 at the night band's (for a test and the census). */
     private float band;
@@ -177,6 +178,7 @@ public final class KrillSwarm extends SwarmEntity {
         if(home==null) home=blockPosition();
         if(Double.isNaN(surfaceY)) return;
         if(run>0&&runTo!=null) {
+            grazing.stop();
             var to=runTo.subtract(getX(),centreY(),getZ());
             double len=to.length();
             setDeltaMovement(len<.05?Vec3.ZERO:to.scale(Math.min(SCATTER_SPEED,len)/len));
@@ -186,7 +188,15 @@ public final class KrillSwarm extends SwarmEntity {
         if(horizontalCollision) spin=-spin;
         if(Math.hypot(getX()-home.getX()-.5,getZ()-home.getZ()-.5)>DRIFT_RADIUS+RUN_MAX+2) home=blockPosition();
         double target=targetCentreY(SHAPE,night,surfaceY,bedY,centreY());
-        setDeltaMovement(drift(getX(),centreY(),getZ(),home.getX()+.5,home.getZ()+.5,lap(tickCount),spin,phase0,target));
+        var cruise=drift(getX(),centreY(),getZ(),home.getX()+.5,home.getZ()+.5,lap(tickCount),spin,phase0,target);
+        if(!locked&&grazing.due(tickCount,getId())) {
+            boolean free=night&&isAlive()&&isInWater()&&!isNoAi()&&!isLeashed()&&!isPassenger()&&!isVehicle()
+                    &&!horizontalCollision&&!verticalCollision&&hurtTime==0&&run==0&&count()>0
+                    &&getBbWidth()==WIDTH&&getBbHeight()==HEIGHT&&SmallFaunaStock.Rules.night(level().getDefaultClockTime());
+            cruise=grazing.step(level(),tickCount,position(),surfaceY,cruise,
+                    KrillIceEdge.mayGraze(free,scatter,hasCustomName(),SmallFaunaStock.persistent(this)));
+        }
+        setDeltaMovement(cruise);
         band=bandOf(SHAPE,surfaceY,centreY());
     }
     /** The cloud swims on its own velocity, no drag and no gravity (the steering set it). */

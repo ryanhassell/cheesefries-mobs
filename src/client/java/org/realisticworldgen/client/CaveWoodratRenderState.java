@@ -4,6 +4,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 /** VU-F2. What the cave woodrat model needs of one rat this frame. */
 public final class CaveWoodratRenderState extends LivingEntityRenderState {
+    WoodratPile pile;
     /** 0 to 1, how far into the ALARM pose it is: head up, ears forward, the hind feet free to drum. */
     public float alert;
     /** 0 to 1 round the drum loop (six beats of a hind foot a loop). Read only while {@link #alert} is up. */

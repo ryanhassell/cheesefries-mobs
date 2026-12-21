@@ -63,7 +63,10 @@ public final class Opossum extends Animal implements SmallFauna,RideParentGoal.C
     @Override public void setStocked(boolean value) {stocked=value;}
     @Override public void checkDespawn() {if(!SmallFaunaStock.farGone(this))super.checkDespawn();}
     @Override public boolean shouldBeSaved() {
-        return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))&&super.shouldBeSaved();
+        if(!super.shouldBeSaved())return false;
+        // Only the carrier is saved as a root. Riding alone would mark every stocked infant persistent.
+        return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))
+                ||getFirstPassenger() instanceof Opossum pup&&SmallFauna.saves(pup.stocked(),pup.isPersistenceRequired());
     }
 
     @Override protected void registerGoals() {

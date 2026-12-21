@@ -119,6 +119,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     private BaitBallGoal baitball;
     private WashFloeGoal floe;
     private HarryGoal harry;
+    private OrcaBreakoff breakoff;
     private OrcaSealChaseGoal sealChase;
     private FollowLeaderGoal follow;
     /** The pod, cached between searches: a box query on the shared clock and never per tick. */
@@ -177,7 +178,14 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         goalSelector.addGoal(2,floe);
         baitball=new BaitBallGoal(this,1.0);
         goalSelector.addGoal(3,baitball);
-        harry=new HarryGoal(this,1.0,this,living->living instanceof Whale||org.realisticworldgen.fabric.fauna.Beluga.quarry(living))
+        breakoff=new OrcaBreakoff(this,this::freeSwim);
+        harry=new HarryGoal(this,1.0,this,OrcaBreakoff::quarry) {
+            @Override public void stop() {
+                var last=quarry();
+                super.stop();
+                breakoff.released(last);
+            }
+        }
                 .when(()->mind().hunger()>.35F).killed(prey->mind().ate(prey.blockPosition()));
         goalSelector.addGoal(4,harry);
         // BF-B4: a hungry orca runs down ONE grey seal in open water, then is sated for a day (OrcaSealChaseGoal).
@@ -187,6 +195,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         // below by holding its mother's flank instead, which is the formation R333 actually describes.
         follow=new FollowLeaderGoal(this,1.0,POD,BEHIND,LOYALTY).steady();
         goalSelector.addGoal(6,new HoldFlank());
+        goalSelector.addGoal(6,breakoff);
         goalSelector.addGoal(7,follow);
         goalSelector.addGoal(8,new RandomSwimmingGoal(this,1.0,30));
         // THE ONLY WAY A PLAYER IS EVER A TARGET. HurtByTargetGoal cannot pick anything that has not hurt this animal,
@@ -318,6 +327,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     @Override public void onRemoval(RemovalReason reason) {
         family.finish();
         lookout.finish();
+        if(breakoff!=null) breakoff.stop();
         super.onRemoval(reason);
     }
 
@@ -437,6 +447,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             return;
         }
         if(sealChase!=null&&sealChase.pursuing()) {setWork(Work.PASS,0);return;}
+        // The ordinary swim rig banks into the turn. Keep the other cruise displays out of it.
+        if(breakoff!=null&&breakoff.active()) {setWork(Work.CRUISE,0);return;}
         // A CALF HOLDS ITS MOTHER'S FLANK. This is the formation R333 names, and it is worth being a special case:
         // a calf in the pod's ordinary line would be somewhere behind an aunt, which is not what a player sees.
         if(isBaby()&&family.due(now)) {
@@ -539,6 +551,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         super.readAdditionalSaveData(input);
         family.finish();
         gravel.reset();
+        if(breakoff!=null) breakoff.stop();
         releaseFlank();
         motherId=isBaby()?input.read("Mother",UUIDUtil.CODEC).orElse(null):null;
         mother=null;

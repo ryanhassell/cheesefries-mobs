@@ -115,7 +115,7 @@ public final class InterruptedWildlifeChecks {
     public static void opossumTransferReloads(GameTestHelper helper) {transfer(helper,OpossumContent.TYPE,true);}
     public static void gorillaTransferReloads(GameTestHelper helper) {transfer(helper,GorillaContent.TYPE,true);}
 
-    private static <T extends AgeableMob & RideParentGoal.Young> void transfer(GameTestHelper helper,EntityType<T> type,boolean move) {
+    private static <T extends AgeableMob & RideParentGoal.Young & SmallFauna> void transfer(GameTestHelper helper,EntityType<T> type,boolean move) {
         var level=helper.getLevel();
         var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3)));
         var pup=type.create(level,EntitySpawnReason.COMMAND);
@@ -134,9 +134,21 @@ public final class InterruptedWildlifeChecks {
             goal.stop();
             goal.stop();
             helper.assertTrue(pup.getVehicle()==next,"replacement ride intact");
+            next.setStocked(true);
+            helper.assertTrue(next.shouldBeSaved()&&!pup.shouldBeSaved(),"one save root for a non-stocked child");
+            pup.setStocked(true);
+            helper.assertFalse(next.shouldBeSaved()||pup.shouldBeSaved(),"ordinary stocked family stays temporary");
+            pup.setCustomName(Component.literal("Juniper"));
+            pup.setPersistenceRequired();
+            helper.assertTrue(next.shouldBeSaved()&&!pup.shouldBeSaved(),"one save root for a named passenger");
             var restored=reload(helper,next);
-            helper.assertTrue(restored.getFirstPassenger() instanceof RideParentGoal.Young y
-                    &&restored.getUUID().equals(y.parent()),"reloaded child recognises current carrier");
+            var rider=restored.getFirstPassenger();
+            helper.assertTrue(rider instanceof RideParentGoal.Young y&&restored.getUUID().equals(y.parent()),
+                    "reloaded child recognises current carrier");
+            helper.assertTrue(restored.getPassengers().size()==1&&pup.getUUID().equals(rider.getUUID())
+                    &&pup.getCustomName().equals(rider.getCustomName()),"named passenger restored exactly once");
+            pup.stopRiding();
+            helper.assertTrue(!next.shouldBeSaved()&&pup.shouldBeSaved(),"dismount leaves only the named child persistent");
         } else {
             goal.tick();
             helper.assertTrue(first.getControllingPassenger()==null&&pup.getNavigation()!=first.getNavigation(),

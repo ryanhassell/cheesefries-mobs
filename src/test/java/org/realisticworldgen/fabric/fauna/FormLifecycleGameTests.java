@@ -1084,6 +1084,29 @@ public class FormLifecycleGameTests {
         return copy;
     }
 
+    @GameTest
+    public void reloadingAnExistingYakReplacesItsPack(GameTestHelper helper) {
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        var yak=packedYak(helper,owner);
+        var registries=helper.getLevel().registryAccess();
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,registries);
+        helper.assertTrue(yak.save(out),"packed yak saved");
+        var tag=out.buildResult();
+        var items=tag.getListOrEmpty("Items");
+        helper.assertTrue(items.size()==1,"one original stack");
+        items.getCompoundOrEmpty(0).putByte("Slot",(byte)14);
+        yak.load(TagValueInput.create(ProblemReporter.DISCARDING,registries,tag));
+        var copy=(Yak)reload(helper,yak);
+        helper.assertTrue(copy.getSlot(500).get().isEmpty()&&copy.getSlot(514).get().is(Items.DIAMOND)
+                &&copy.getSlot(514).get().getCount()==7,"moved stack saved exactly once");
+        tag.remove("Items");
+        yak.load(TagValueInput.create(ProblemReporter.DISCARDING,registries,tag));
+        helper.assertTrue(yak.hasChest()&&yak.getOwnerReference().matches(owner)
+                &&yak.getSlot(500).get().isEmpty()&&yak.getSlot(514).get().isEmpty(),"empty pack keeps chest and owner");
+        helper.succeed();
+    }
+
     @GameTest public void guestCannotLeadAwayAPackedYak(GameTestHelper helper) {yakLead(helper,false);}
     @GameTest public void guestCannotCutTheYakOwnersLead(GameTestHelper helper) {yakLead(helper,true);}
     private void yakLead(GameTestHelper helper,boolean cut) {

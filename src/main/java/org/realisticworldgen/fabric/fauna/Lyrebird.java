@@ -1,7 +1,9 @@
 package org.realisticworldgen.fabric.fauna;
 
 import java.util.EnumSet;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -12,7 +14,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.DynamicGameEventListener;
+import net.minecraft.world.level.gameevent.EntityPositionSource;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gameevent.GameEventListener;
+import net.minecraft.world.level.gameevent.PositionSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -21,7 +32,9 @@ import net.minecraft.tags.ItemTags;
 /** A short auditory memory. Only the original performer shares a call, so echoes never feed back. */
 public final class Lyrebird extends ForestBird {
     private static final EntityDataAccessor<Boolean> SHOW=SynchedEntityData.defineId(Lyrebird.class,EntityDataSerializers.BOOLEAN);
-    private SoundEvent song,lastEcho;
+    private final DynamicGameEventListener<Notes> notes=new DynamicGameEventListener<>(new Notes());
+    private Echo song;
+    private SoundEvent lastEcho;
     private long answerAt,expires,quietUntil;
     public float fan,fanO;
     public Lyrebird(EntityType<? extends Lyrebird> type,Level level) {super(type,level);}
@@ -37,11 +50,45 @@ public final class Lyrebird extends ForestBird {
         if(sound==null||!MoreFaunaContent.live("superb_lyrebird"))return;
         long now=level.getGameTime();
         for(var bird:level.getEntitiesOfClass(Lyrebird.class,new AABB(pos).inflate(18,10,18))) {
-            if(!bird.isAlive()||bird.isSilent()||bird.isNoAi()||bird.showing()||bird.quietUntil>now
-                    ||bird.song!=null||bird.distanceToSqr(Vec3.atCenterOf(pos))>324)continue;
-            bird.song=sound;
-            bird.answerAt=now+18+bird.random.nextInt(21);
-            bird.expires=now+180;
+            if(bird.listening(now)&&bird.distanceToSqr(Vec3.atCenterOf(pos))<=324)
+                bird.remember(new Echo(sound,1.055F,null),now);
+        }
+    }
+    private boolean listening(long now) {
+        return isAlive()&&!isSilent()&&!isNoAi()&&!showing()&&quietUntil<=now&&(song==null||now>expires);
+    }
+    private void remember(Echo echo,long now) {
+        song=echo;
+        answerAt=now+18+random.nextInt(21);
+        expires=now+180;
+    }
+    // Keep just the first audible note. Retuning the block cannot rewrite a remembered call.
+    record Echo(SoundEvent sound,float pitch,Vec3 source) {
+        static Echo note(BlockState state,Vec3 source) {
+            if(!state.is(Blocks.NOTE_BLOCK))return null;
+            var instrument=state.getValue(NoteBlock.INSTRUMENT);
+            if(!instrument.isTunable())return null;
+            return new Echo(instrument.getSoundEvent().value(),NoteBlock.getPitchFromNote(state.getValue(NoteBlock.NOTE)),source);
+        }
+    }
+    @Override public void updateDynamicGameEventListener(BiConsumer<DynamicGameEventListener<?>,ServerLevel> update) {
+        if(level() instanceof ServerLevel server)update.accept(notes,server);
+    }
+    private final class Notes implements GameEventListener {
+        private static final int RANGE=12;
+        private final PositionSource source=new EntityPositionSource(Lyrebird.this,0);
+        @Override public PositionSource getListenerSource() {return source;}
+        @Override public int getListenerRadius() {return RANGE;}
+        @Override public boolean handleGameEvent(ServerLevel server,Holder<GameEvent> event,GameEvent.Context context,Vec3 at) {
+            if(!event.is(GameEvent.NOTE_BLOCK_PLAY)||!(context.sourceEntity() instanceof Player player)
+                    ||player.isSpectator()||server!=level()||player.level()!=server||distanceToSqr(at)>RANGE*RANGE
+                    ||hurtTime>0||!listening(server.getGameTime()))return false;
+            var pos=BlockPos.containing(at);
+            if(!server.hasChunkAt(pos))return false;
+            var note=Echo.note(server.getBlockState(pos),at);
+            if(note==null)return false;
+            remember(note,server.getGameTime());
+            return true;
         }
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
@@ -63,31 +110,39 @@ public final class Lyrebird extends ForestBird {
     private final class Concert extends Goal {
         int beat;
         Concert() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
+        private boolean interruptedNote() {
+            return song!=null&&song.source()!=null&&(isSilent()||isNoAi()||hurtTime>0||!isAlive());
+        }
         @Override public boolean canUse() {
             long now=level().getGameTime();
+            if(interruptedNote()) {song=null;return false;}
             if(now>expires)song=null;
             if(!onGround()||isInWater()||isPassenger()||quietUntil>now)return false;
             if(song==null) {
                 if(tickCount<400||random.nextInt(250)!=0)return false;
-                song=BigFaunaCall.SUPERB_LYREBIRD_SONG.event();
+                song=new Echo(BigFaunaCall.SUPERB_LYREBIRD_SONG.event(),1.055F,null);
                 answerAt=now;
                 expires=now+80;
             }
             return answerAt<=now&&level().noCollision(Lyrebird.this,getBoundingBox().inflate(.46,0,.46).expandTowards(0,.83,0));
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
-        @Override public boolean canContinueToUse() {return beat<67&&onGround()&&!isPassenger()&&!isInWater();}
+        @Override public boolean canContinueToUse() {
+            return song!=null&&beat<67&&onGround()&&!isPassenger()&&!isInWater()&&!interruptedNote();
+        }
         @Override public void start() {
             beat=0;
             navigation.stop();
+            if(song.source()!=null)face(song.source().subtract(position()));
             entityData.set(SHOW,true);
             playSound(BigFaunaCall.SUPERB_LYREBIRD_RUSTLE.event(),.16F,1);
         }
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             beat++;
             if(beat==25) {
-                lastEcho=song;
-                playSound(song,.19F,1.055F);
+                lastEcho=song.sound();
+                playSound(lastEcho,.19F,song.pitch());
                 quietUntil=level().getGameTime()+230;
             }
         }

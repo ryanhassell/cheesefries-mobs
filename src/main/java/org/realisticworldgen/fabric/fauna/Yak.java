@@ -606,6 +606,8 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         if(mother!=null)out.putString("Dam",mother.toString());
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
+        // The horse rebuild copies slots for resizing. A saved pack replaces them, including empty slots.
+        inventory.clearContent();
         super.readAdditionalSaveData(in);
         entityData.set(BULL,in.getBooleanOr("Bull",false));
         entityData.set(SHORN,in.getBooleanOr("Shorn",false));
