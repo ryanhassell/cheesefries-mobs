@@ -21,6 +21,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LocalMobCapCalculator;
 import net.minecraft.world.level.NaturalSpawner;
@@ -441,6 +443,43 @@ public class BearCompanionGameTests {
             helper.assertTrue(use(restored,owner,MAIN_HAND)&&restored.isOrderedToSit()&&restored.asleep(),
                     "explicit sit with brush still in offhand");
             owner.setShiftKeyDown(false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlyTheOwnerRinsesWaitingPaws(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.snapTo(at);
+        var guest=helper.makeMockPlayer(GameType.CREATIVE);
+        guest.snapTo(at);
+        guest.setItemInHand(MAIN_HAND,PotionContents.createItemStack(Items.POTION,Potions.WATER));
+        for(var type:SPECIES) for(boolean cub:new boolean[]{false,true}) {
+            owner.setGameMode(cub?GameType.CREATIVE:GameType.SURVIVAL);
+            owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            bear.snapTo(at.add(1,0,0));
+            bear.setBaby(cub);
+            bear.tame(owner);
+            bear.setOrderedToSit(true);
+            var tag=save(bear);
+            tag.putInt("HoneyTicks",400);
+            tag.putInt("HoneyPawsTicks",200);
+            tag.putInt("BerryPawsTicks",100);
+            bear=load(helper,type,tag);
+            owner.setItemInHand(OFF_HAND,PotionContents.createItemStack(Items.POTION,Potions.HEALING));
+            helper.assertTrue(!use(bear,guest,MAIN_HAND)&&!use(bear,owner,OFF_HAND)
+                    &&bear.hasHoneyPaws()&&bear.hasBerryPaws(),"guest and healing potion leave the paws sticky");
+            owner.setItemInHand(OFF_HAND,PotionContents.createItemStack(Items.POTION,Potions.WATER));
+            helper.assertTrue(!use(bear,owner,MAIN_HAND)&&bear.asleep()&&use(bear,owner,OFF_HAND)
+                    &&owner.getOffhandItem().is(cub?Items.POTION:Items.GLASS_BOTTLE),"one rinse, correct bottle");
+            var clean=load(helper,type,save(bear));
+            owner.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+            owner.setItemInHand(MAIN_HAND,PotionContents.createItemStack(Items.POTION,Potions.WATER));
+            helper.assertTrue(clean.asleep()&&clean.isOwnedBy(owner)&&clean.honeyed()
+                    &&!clean.hasHoneyPaws()&&!clean.hasBerryPaws()&&!use(clean,owner,MAIN_HAND)
+                    &&owner.getMainHandItem().is(Items.POTION),"clean paws persist without a second charge");
         }
         helper.succeed();
     }

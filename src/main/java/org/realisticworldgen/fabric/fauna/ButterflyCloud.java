@@ -13,7 +13,8 @@ import net.minecraft.world.phys.Vec3;
 public final class ButterflyCloud extends BirdFlock {
     static final int RETURN=200,MEADOW_RETURN=60;
     private int settle;
-    private boolean patch,started;
+    private boolean started,leaving;
+    private ButterflySites.Patch site;
     private final Flight flight=new Flight();
 
     public ButterflyCloud(EntityType<? extends BirdFlock> type,Level level) {
@@ -66,13 +67,17 @@ public final class ButterflyCloud extends BirdFlock {
     }
 
     private void init(ServerLevel level) {
-        occupy(ButterflySites.puddle(level,blockPosition()));
+        occupy(ButterflySites.patch(level,blockPosition()));
     }
     void occupy(boolean runoff) {
+        occupy(runoff?ButterflySites.Patch.TRAIL:null);
+    }
+    private void occupy(ButterflySites.Patch patch) {
         started=true;
-        patch=runoff;
-        setCount(patch?rollCount(random,12,30):COUNT_MIN);
-        if(patch)land(position());
+        leaving=false;
+        site=patch;
+        setCount(site!=null?rollCount(random,12,30):COUNT_MIN);
+        if(site!=null)land(position());
         else roost(blockPosition(),Direction.UP);
         setNoGravity(true);
         setDeltaMovement(Vec3.ZERO);
@@ -91,7 +96,7 @@ public final class ButterflyCloud extends BirdFlock {
             }
         }
         setDeltaMovement(Vec3.ZERO);
-        settle=tickCount+(patch?RETURN:MEADOW_RETURN);
+        settle=tickCount+(site!=null?RETURN:MEADOW_RETURN);
     }
 
     @Override public void serverStep() {
@@ -99,9 +104,15 @@ public final class ButterflyCloud extends BirdFlock {
         if(!started)init(server);
         if(tickCount%20!=0)return;
         var at=blockPosition();
-        if(!ButterflySites.sunny(server,at)) {discard();return;}
-        if(patch) {
+        if(leaving||!ButterflySites.sunny(server,at)) {discard();return;}
+        if(site!=null) {
             if(!ButterflySites.crust(server,at)) {discard();return;}
+            if(!site.wet(server,at)) {
+                // One last lift away from the drained pool. Never settle back on a dry rim.
+                leaving=true;
+                startWheel(site.bead().x()+.5,site.bead().z()+.5);
+                return;
+            }
         } else if(stocked()&&tickCount%200==0&&!org.realisticworldgen.fabric.mob.MobSpawns.inBloom(server,at)) {
             discard();
             return;
@@ -112,7 +123,7 @@ public final class ButterflyCloud extends BirdFlock {
     void checkVisitor(Entity visitor) {
         if(visitor!=null)startWheel(visitor.getX(),visitor.getZ());
         else if(mode()==Mode.WHEEL&&tickCount>=settle) {
-            if(patch)land(position());
+            if(site!=null)land(position());
             else roost(blockPosition(),Direction.UP);
             setNoGravity(true);
         }

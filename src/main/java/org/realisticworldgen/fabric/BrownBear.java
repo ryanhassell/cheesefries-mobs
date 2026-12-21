@@ -48,6 +48,8 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -1267,6 +1269,12 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return super.interact(player,hand,location);
     }
 
+    private static boolean waterBottle(ItemStack stack) {
+        if(!stack.is(Items.POTION)) return false;
+        var contents=stack.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        return contents!=null&&contents.is(Potions.WATER);
+    }
+
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         ItemStack held=player.getItemInHand(hand);
@@ -1287,6 +1295,22 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             }
         }
         if(held.is(Items.GOLDEN_DANDELION)&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
+        // An owner can rinse the paws of a waiting bear away from the river. Leave the muzzle for the brush.
+        if(waterBottle(held)) {
+            if(!isTame()||!isOwnedBy(player)||!isInSittingPose()||isPassenger()||isVehicle()||hasCombMeal()
+                    ||(!hasHoneyPaws()&&!hasBerryPaws())||player.isRemoved()||player.level()!=level())
+                return InteractionResult.PASS;
+            if(!level().isClientSide()) {
+                if(!isOrderedToSit()||!player.isWithinEntityInteractionRange(this,0)||!player.hasLineOfSight(this))
+                    return InteractionResult.PASS;
+                honeyPawsTicks=berryPawsTicks=0;
+                syncResidue();
+                if(!player.hasInfiniteMaterials())
+                    player.setItemInHand(hand,ItemUtils.createFilledResult(held,player,new ItemStack(Items.GLASS_BOTTLE)));
+                level().playSound(null,blockPosition(),SoundEvents.PLAYER_SPLASH,SoundSource.NEUTRAL,.35F,1.1F);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if(held.is(Items.BRUSH)) {
             if(!isTame()||!isOwnedBy(player)||!isInSittingPose()||isPassenger()||isVehicle()
                     ||(!honeyed()&&!hasBerryFace())) return InteractionResult.PASS;
@@ -1335,8 +1359,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         // An empty hand normally detaches the owner's lead before reaching these commands.
         if(HedgehogShoulder.restoringLead(this)) return InteractionResult.PASS;
         var off=player.getOffhandItem();
-        // Repeated brushing leaves the bear asleep. Sneak with an empty main hand to explicitly sit or wake it.
-        if((isInSittingPose()&&off.is(Items.BRUSH)&&!player.isSecondaryUseActive())
+        // Repeated grooming leaves the bear asleep. Sneak with an empty main hand to explicitly sit or wake it.
+        if((isInSittingPose()&&!player.isSecondaryUseActive()&&(off.is(Items.BRUSH)||waterBottle(off)))
                 ||isFood(off)||isBaby()&&off.is(Items.GOLDEN_DANDELION)
                 ||off.is(Items.LEAD)&&!(getLeashHolder() instanceof Player)&&canHaveALeashAttachedTo(player)
                 ||off.is(Items.NAME_TAG)&&off.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))

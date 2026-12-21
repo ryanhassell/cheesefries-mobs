@@ -240,16 +240,16 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         }
         // A display cannot hide a new breath or resume halfway through after a lunge.
         if(breath.breath()!=BlowGoal.Breath.DOWN||!isInWater()) breachFor=rollFor=0;
+        // Neither display can outrank alarm, the approach under a fish ball or
+        // a breath already due. The client eases out of the pose it actually saw.
+        if(displaying()&&!readyToDisplay()) {
+            breachFor=rollFor=0;
+            setWork(Work.CRUISE,0);
+            return;
+        }
         if(breachFor>0) {
             setWork(Work.BREACH,1-breachFor/(float)BREACH_TICKS);
             if(--breachFor==0) setWork(Work.CRUISE,0);
-            return;
-        }
-        // Stop the roll on the first alarm tick. Its release pose must not keep
-        // touching the water or resume when the animal is clear again.
-        if(rollFor>0&&!readyToRoll()) {
-            rollFor=0;
-            setWork(Work.CRUISE,0);
             return;
         }
         if(rollFor>0) {
@@ -269,7 +269,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         if(!isInWater()||isNoAi()) {setWork(Work.CRUISE,0);return;}
         if(--breachIn<=0) {
             breachIn=BREACH_EVERY+random.nextInt(BREACH_EVERY);
-            if(canBreach()) {
+            if(readyToDisplay()&&canBreach()) {
                 breachFor=BREACH_TICKS;
                 inviteRoll();
                 setDeltaMovement(getDeltaMovement().add(getLookAngle().x*.35,BREACH_LIFT,getLookAngle().z*.35));
@@ -279,7 +279,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         }
         if(--rollIn<=0||earlySurfaceRoll()) {
             rollIn=ROLL_EVERY+random.nextInt(ROLL_EVERY);
-            if(readyToRoll()) {
+            if(readyToDisplay()) {
                 rollFor=ROLL_TICKS;
                 return;
             }
@@ -290,7 +290,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
 
     private boolean earlySurfaceRoll() {
         return surfaceWindow(rollIn)&&!isBaby()&&getScale()==1&&working()==Work.CRUISE
-                &&readyToRoll()&&surfaceLane(level(),position(),getDeltaMovement(),yBodyRot);
+                &&readyToDisplay()&&surfaceLane(level(),position(),getDeltaMovement(),yBodyRot);
     }
 
     // Seven chances at most per normal interval. An invited roll starts at
@@ -323,7 +323,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         return sea.canSeeSky(cap.above());
     }
 
-    private boolean readyToRoll() {
+    private boolean readyToDisplay() {
         return rollAllowed(isAlive()&&isInWater()&&!isNoAi()&&!isPassenger()&&!isVehicle(),
                 hurtTime,getLastHurtByMob()!=null||getTarget()!=null||mind().threat()!=null,mind().fear(),
                 breath.canUse(),lunge.phase());

@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
@@ -10,6 +11,7 @@ import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.HotSprings;
 import org.realisticworldgen.planet.PlanetModel;
+import java.util.function.Predicate;
 
 /** A mineral patch sits only where the final third of a warm runoff trail has actually laid its crust. */
 final class ButterflySites {
@@ -27,8 +29,11 @@ final class ButterflySites {
     }
 
     static boolean tail(HotSprings springs,HotSprings.Group group,int x,int z) {
-        return group!=null&&!group.cold()&&distal(group.path(),x,z)
-                &&springs.kind(group,x,z)==HotSprings.Kind.SINTER;
+        return warmTail(group,x,z)&&springs.kind(group,x,z)==HotSprings.Kind.SINTER;
+    }
+
+    static boolean warmTail(HotSprings.Group group,int x,int z) {
+        return group!=null&&!group.cold()&&distal(group.path(),x,z);
     }
 
     static boolean crust(ServerLevel level,BlockPos at) {
@@ -38,12 +43,45 @@ final class ButterflySites {
     }
 
     static boolean puddle(ServerLevel level,BlockPos pos) {
-        if(!crust(level,pos)) return false;
+        return patch(level,pos)!=null;
+    }
+
+    // Keep the pool identity with the flock. A dry lip must not borrow water from a nearby pond.
+    record Patch(HotSprings.Pool bead) {
+        static final Patch TRAIL=new Patch(null);
+
+        boolean wet(ServerLevel level,BlockPos at) {
+            return bead==null||touchesWater(bead,at,p->level.hasChunkAt(p)
+                    &&level.getBlockState(p).is(Blocks.WATER)&&level.getFluidState(p).isSource()
+                    &&level.getBlockState(p.above()).isAir());
+        }
+    }
+
+    static boolean touchesWater(HotSprings.Pool bead,BlockPos at,Predicate<BlockPos> exposed) {
+        int x=at.getX(),z=at.getZ();
+        if(!bead.bead()||!bead.rim(x,z)||at.getY()<bead.level()+1||at.getY()>bead.level()+2)return false;
+        for(var dir:Direction.Plane.HORIZONTAL) {
+            int nx=x+dir.getStepX(),nz=z+dir.getStepZ();
+            if(bead.water(nx,nz)&&exposed.test(new BlockPos(nx,bead.level(),nz)))return true;
+        }
+        return false;
+    }
+
+    static Patch patch(ServerLevel level,BlockPos pos) {
+        if(!crust(level,pos))return null;
         var model=MobSpawns.planet(level);
-        if(model==null)return false;
+        if(model==null)return null;
         var springs=HotSprings.of(model);
         int x=pos.getX(),z=pos.getZ();
-        return tail(springs,springs.nearest(x+.5,z+.5),x,z);
+        var group=springs.nearest(x+.5,z+.5);
+        if(!warmTail(group,x,z))return null;
+        var kind=springs.kind(group,x,z);
+        if(kind==HotSprings.Kind.SINTER)return Patch.TRAIL;
+        if(kind!=HotSprings.Kind.RIM||springs.top(group,x,z)+1!=pos.getY())return null;
+        int id=springs.pool(group,x,z);
+        if(id<0||id>=group.pools().size())return null;
+        var patch=new Patch(group.pools().get(id));
+        return patch.wet(level,pos)?patch:null;
     }
 
     static boolean sunny(ServerLevel level,BlockPos at) {
@@ -76,14 +114,33 @@ final class ButterflySites {
         double[] path=group.path();
         int points=path.length/2,first=(2*(points-1)+2)/3;
         int start=random.nextInt(points-first);
+        var springs=HotSprings.of(planet);
+        BlockPos margin=null;
         for(int n=0;n<Math.min(8,points-first);n++) {
             int index=(first+(start+n)%(points-first))*2;
             int x=(int)Math.floor(path[index]),z=(int)Math.floor(path[index+1]);
             double distance=Math.hypot(x-at.getX(),z-at.getZ());
             if(distance<8||distance>32||!level.hasChunkAt(new BlockPos(x,0,z))) continue;
-            if(!tail(HotSprings.of(planet),group,x,z)) continue;
+            if(!tail(springs,group,x,z)) {
+                var kind=springs.kind(group,x,z);
+                if(kind==HotSprings.Kind.RIM||margin==null&&kind==HotSprings.Kind.WATER)margin=new BlockPos(x,0,z);
+                continue;
+            }
             BlockPos pos=new BlockPos(x,Heights.top(level,Heightmap.Types.WORLD_SURFACE,x,z)+1,z);
             if(crust(level,pos))return pos;
+        }
+        // A centreline station can land in a bead. Only if the sinter search failed,
+        // try that one station and its four neighbours, within the original stock ring.
+        if(margin==null)return null;
+        for(int i=0;i<5;i++) {
+            var p=i==0?margin:margin.relative(Direction.from2DDataValue(i-1));
+            int x=p.getX(),z=p.getZ();
+            double distance=Math.hypot(x-at.getX(),z-at.getZ());
+            if(distance<8||distance>32||!level.hasChunkAt(p)||!distal(path,x,z)
+                    ||springs.kind(group,x,z)!=HotSprings.Kind.RIM)continue;
+            var pos=new BlockPos(x,springs.top(group,x,z)+1,z);
+            var site=patch(level,pos);
+            if(site!=null&&site.bead()!=null)return pos;
         }
         return null;
     }

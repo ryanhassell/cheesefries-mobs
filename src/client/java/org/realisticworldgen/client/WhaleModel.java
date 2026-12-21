@@ -165,9 +165,12 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         float phase=s.stroke/Mth.TWO_PI+s.individual;
         float cycle=phase-Mth.floor(phase);
         float power=(.28F+.72F*Math.clamp(s.effort,0,1))*(1-.70F*up)*(1-.92F*dive);
+        // A launch has one power stroke, independent of where the individual
+        // happened to be in its long cruise loop. Coast through the airborne
+        // twist, then pick up the still-running swim clock after re-entry.
         if(weight>0) {
-            float kick=1.18F*(1-SwimWave.ramp(arc,.04F,.24F))+.4F*SwimWave.ramp(arc,.56F,.94F);
-            power=Mth.lerp(weight,power,kick);
+            float coast=SwimWave.ramp(arc,0,.11F)-SwimWave.ramp(arc,.49F,.87F);
+            power*=1-weight*coast;
         }
         power+=lunge*.14F*(1-gulp);
         float breath=p*Whale.BLOWS;
@@ -195,6 +198,16 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         stock.xRot=.18F*dive+.12F*bow-DEG*power*sample(STOCK,cycle);
         peduncle.xRot=.24F*dive+.15F*bow-DEG*power*sample(TAIL,cycle);
         flukes.xRot=.76F*dive-DEG*power*sample(FLUKES,cycle);
+        if(weight>0&&arc<.36F) {
+            // Run the loaded half-beat down the existing spine. The flukes
+            // feather after the stock reverses. Release keeps this exact arc.
+            float kick=.92F*DEG*weight*pulse(arc,0,.11F,.36F);
+            float drive=.56F*SwimWave.ramp(arc,.10F,.24F);
+            mid.xRot-=kick*sample(MID,drive);
+            stock.xRot-=kick*sample(STOCK,drive);
+            peduncle.xRot-=kick*sample(TAIL,drive);
+            flukes.xRot-=kick*sample(FLUKES,drive);
+        }
         mid.yRot=-14*DEG*turn;
         stock.yRot=-12*DEG*turn;
         peduncle.yRot=-8*DEG*turn;
