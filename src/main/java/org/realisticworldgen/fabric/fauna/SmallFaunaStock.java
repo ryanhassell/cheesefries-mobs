@@ -136,14 +136,15 @@ public final class SmallFaunaStock {
         /** The radius the species' own count is taken in: its {@link #reach}, else its pool's. */
         public int countRadius() {return reach>0?reach:pool.radius;}
 
-        /** Burrows belong to a single animal. Free-swimming fish may still share a cell. */
+        /** Land groups and burrows need distinct sites. Leave a cramped site for another
+         *  attempt if the available cells cannot hold the minimum group within budget. */
         List<BlockPos> cells(List<BlockPos> placed,int toPut) {
             if(id.equals("gorilla")) {
                 var troop=List.copyOf(new LinkedHashSet<>(placed));
                 return troop.size()>=groupMin?troop:List.of();
             }
-            if(spot!=Spot.BURROW||placed.isEmpty())return placed;
-            var unique=List.copyOf(new LinkedHashSet<>(placed));
+            if(spot!=Spot.LAND&&spot!=Spot.BURROW)return placed;
+            var unique=placed.size()<2?placed:List.copyOf(new LinkedHashSet<>(placed));
             return unique.size()<Math.min(toPut,groupMin)?List.of():unique;
         }
     }
