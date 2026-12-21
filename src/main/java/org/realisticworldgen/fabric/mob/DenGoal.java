@@ -1,6 +1,10 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -17,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Predicate;
 
 /** R304, R366. FINDING A DEN IN AUTUMN, AND SLEEPING THE WINTER THROUGH IN IT.
@@ -66,7 +71,7 @@ public final class DenGoal extends Goal {
     /** BIRDS-NESTS 2.7 (BN-6): the walk to a jittered point of the den cell, so a mother and her cubs do not stop on one block. */
     private Spots.Approach approach;
     private int think,walking;
-    private boolean asleep;
+    private boolean asleep,following;
     /** How long it will walk at a den it cannot reach before it gives the den up and looks again later. Without it a
      *  bear whose den lay across a gap it could not pass walked at it for the whole of an autumn watch
      *  (BehaviourSmoke: eleven thousand ticks in one unbroken DEN). */
@@ -115,6 +120,8 @@ public final class DenGoal extends Goal {
         boolean follows();
         /** The cell beside the leader's den this animal lies in, or null while the leader has none. */
         BlockPos spot(ServerLevel level);
+        /** An early arrival watches the leader finish settling before curling up. */
+        default boolean readyToSleep(BlockPos bed) {return true;}
         /** The search range of an animal with nobody to follow (a cub orphaned: 20). */
         default int range(int normal) {return normal;}
     }
@@ -163,7 +170,8 @@ public final class DenGoal extends Goal {
         if(companion!=null&&companion.follows()) {
             // A cub lies where its mother does: no search, no scan of the world, no kept den of its own.
             den=companion.spot(level);
-            return den!=null;
+            following=den!=null;
+            return following;
         }
         den=keeps.kept();
         // Don't invalidate a saved den or start a jittered approach while its surroundings are unavailable.
@@ -190,11 +198,11 @@ public final class DenGoal extends Goal {
     }
     @Override public boolean canContinueToUse() {
         return den!=null&&!rousing.getAsBoolean()
-                &&(asleep||walking<WALK_LIMIT&&approachReady());
+                &&(asleep||walking<WALK_LIMIT&&(!following||companion.follows())&&approachReady());
     }
     private boolean approachReady() {
         var level=(ServerLevel)mob.level();
-        return ready(level,den,1)||companion!=null&&companion.follows()&&ready(level,den,0);
+        return ready(level,den,following?0:1);
     }
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
@@ -210,10 +218,10 @@ public final class DenGoal extends Goal {
     }
     @Override public void stop() {
         // A den it walked at and never reached is forgotten, so the next search finds one it can get into.
-        if(!asleep&&walking>=WALK_LIMIT&&forgetsAfterFailedWalk(owned.getAsBoolean())) keeps.keep(null);
+        if(!asleep&&!following&&walking>=WALK_LIMIT&&forgetsAfterFailedWalk(owned.getAsBoolean())) keeps.keep(null);
         if(asleep) {slept.accept(false);backoff.reset();}
         if(den!=null) Spots.Claims.of(mob.level()).release(den,LooseSpots.CAVE,mob.getUUID());
-        asleep=false;den=null;approach=null;
+        asleep=false;following=false;den=null;approach=null;
         busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);
         mob.getNavigation().stop();
     }
@@ -225,36 +233,63 @@ public final class DenGoal extends Goal {
                 &&Spots.arrived(position,Vec3.atBottomCenterOf(bed),2.75);
     }
 
+    /** A cub is .75 blocks wide. Keep all four feet in the chosen cell, even at a ledge. */
+    static boolean inCubBed(Vec3 position,BlockPos bed,boolean grounded) {
+        return grounded&&Math.abs(position.y-bed.getY())<.05
+                &&Spots.arrived(position,Vec3.atBottomCenterOf(bed),.12);
+    }
+
     @Override public void tick() {
         if(den==null) return;
         if(!asleep) {
-            boolean cub=companion!=null&&companion.follows();
             // Jitter can sample up to one column past the bed. Cubs walk to the exact centre instead.
-            if(!ready((ServerLevel)mob.level(),den,cub?0:1)) {
+            if(!approachReady()) {
                 mob.getNavigation().stop();
                 approach=null;
                 return;
             }
-            if(approach==null) approach=Spots.approach(mob,cub?Vec3.atBottomCenterOf(den)
-                    :Spots.jitter(new Spots.LevelEnv(mob.level()),den,mob.getRandom(),.8),speed);
-            if(!mob.blockPosition().closerThan(den,IN)||approach.state()==Spots.State.MOVING&&!Spots.arrived(mob,approach.target(),.9)) {
-                walking+=2;
-                busy.setDoing(MobBehaviour.Doing.DEN);
-                if(finishApproach(mob.position(),den,cub,mob.getNavigation().isDone())) {
-                    Spots.Mover.of(mob).steerTo(Vec3.atBottomCenterOf(den),speed);
-                } else if(approach.tick()!=Spots.State.MOVING&&!mob.blockPosition().closerThan(den,IN)) approach=null;
-                return;
-            }
-            // In. Everything stops.
-            mob.getNavigation().stop();
-            asleep=true;
-            slept.accept(true);
-            busy.setDoing(MobBehaviour.Doing.SLEEP);
+            walkToDen();
             return;
         }
         // Asleep: one call a goal tick and nothing else. No navigation, no look, no search.
         busy.setDoing(MobBehaviour.Doing.SLEEP);
         mob.setDeltaMovement(0,mob.getDeltaMovement().y,0);
+    }
+
+    private boolean holdsBed() {
+        return Spots.Claims.of(mob.level()).refresh(den,LooseSpots.CAVE,mob.getUUID(),mob.level().getGameTime());
+    }
+
+    private void walkToDen() {
+        if(following&&walking%40==0&&(!cubFloor(mob.level(),den)||!holdsBed())) {
+            walking=WALK_LIMIT;
+            mob.getNavigation().stop();
+            return;
+        }
+        if(approach==null) approach=Spots.approach(mob,following?Vec3.atBottomCenterOf(den)
+                :Spots.jitter(new Spots.LevelEnv(mob.level()),den,mob.getRandom(),.8),speed);
+        boolean arrived=following?inCubBed(mob.position(),den,mob.onGround())
+                :mob.blockPosition().closerThan(den,IN)&&(approach.state()!=Spots.State.MOVING||Spots.arrived(mob,approach.target(),.9));
+        if(!arrived) {
+            walking+=2;
+            busy.setDoing(MobBehaviour.Doing.DEN);
+            if(finishApproach(mob.position(),den,following,mob.getNavigation().isDone())) {
+                Spots.Mover.of(mob).steerTo(approach.target(),Spots.arrived(mob,approach.target(),.5)?speed*.45:speed);
+            } else if(approach.tick()!=Spots.State.MOVING&&(following||!mob.blockPosition().closerThan(den,IN))) approach=null;
+            return;
+        }
+        mob.getNavigation().stop();
+        if(following) {
+            walking+=2;
+            if(!companion.readyToSleep(den)) return;
+            if(!cubRoom(mob.level(),den,mob)||!holdsBed()) {
+                walking=WALK_LIMIT;
+                return;
+            }
+        }
+        asleep=true;
+        slept.accept(true);
+        busy.setDoing(MobBehaviour.Doing.SLEEP);
     }
 
     /** How far from the animal it looks for a day bed it can walk to, and how near wood or leaves must be. */
@@ -353,6 +388,37 @@ public final class DenGoal extends Goal {
             var floor=level.getBlockState(at.below());
             return floor.isSolid()||floor.is(DEN_FLOOR);
         });
+    }
+
+    /** Returning siblings can set off on the same tick. Hold each nook only for the walk;
+     *  after the claim expires a sleeper's actual body still excludes it. */
+    public static BlockPos reserveCubSpot(ServerLevel level,BlockPos sow,PathfinderMob cub) {
+        return reserveCubSpot(sow,Spots.Claims.of(level),cub.getUUID(),level.getGameTime(),
+                at->ready(level,at,0)&&cubRoom(level,at,cub));
+    }
+
+    static BlockPos reserveCubSpot(BlockPos sow,Spots.Claims claims,UUID who,long now,Predicate<BlockPos> usable) {
+        for(var offset:SPOT_ORDER) {
+            var at=sow.offset(offset[0],offset[1],offset[2]);
+            if(claims.free(at,LooseSpots.CAVE,who,LooseSpots.CAVE_CAPACITY,now)&&usable.test(at)
+                    &&claims.claim(at,LooseSpots.CAVE,who,LooseSpots.CAVE_CAPACITY,now)) return at;
+        }
+        return null;
+    }
+
+    static boolean cubFloor(BlockGetter level,BlockPos at) {
+        if(!level.getBlockState(at).isAir()) return false;
+        var below=at.below();
+        var floor=level.getBlockState(below);
+        return (floor.isSolid()||floor.is(DEN_FLOOR))&&floor.isFaceSturdy(level,below,Direction.UP)
+                &&floor.getFluidState().isEmpty()&&!floor.is(Blocks.MAGMA_BLOCK)
+                &&!floor.is(Blocks.CAMPFIRE)&&!floor.is(Blocks.SOUL_CAMPFIRE);
+    }
+
+    static boolean cubRoom(Level level,BlockPos at,PathfinderMob cub) {
+        if(!level.getWorldBorder().isWithinBounds(at)||!cubFloor(level,at)) return false;
+        var space=cub.getDimensions(cub.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(at));
+        return level.getEntitiesOfClass(LivingEntity.class,space,e->e!=cub&&e.isAlive()&&!e.isSpectator()).isEmpty();
     }
 
     /** The den, looked for once a year: up to eight caves or hollows by a ring scan from a random start (down more than up because a den is

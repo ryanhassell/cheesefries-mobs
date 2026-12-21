@@ -251,6 +251,13 @@ public final class RaidNestGoal extends Goal {
         if(eye.distanceToSqr(centre)>(REACH+1)*(REACH+1)||!NaturalSite.loaded(level,pos)) return false;
         var aim=climbing==null?centre:climbing.nestAim(pos);
         var hit=level.clip(new ClipContext(eye,aim,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mob));
+        // Close to a post the centre ray can strike the support first. Try the exposed hive
+        // face immediately above that hit, still requiring the hive to be the first collision.
+        if(climbing!=null&&hit.getType()==HitResult.Type.BLOCK&&hit.getDirection().getAxis().isHorizontal()
+                &&hit.getBlockPos().equals(pos.below())&&climbing.canBraceBelow(pos)) {
+            var face=centre.relative(hit.getDirection(),.499);
+            hit=level.clip(new ClipContext(eye,face,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mob));
+        }
         return hit.getType()==HitResult.Type.BLOCK&&pos.equals(hit.getBlockPos())
                 &&eye.distanceToSqr(hit.getLocation())<=REACH*REACH;
     }

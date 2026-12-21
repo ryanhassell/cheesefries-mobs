@@ -93,10 +93,9 @@ abstract class LightSpawnMixin {
     private static boolean realisticWorldgen$lightInRange(ServerLevel level,Entity body,MobCategory category) {
         var player=level.getNearestPlayer(body.getX(),body.getY(),body.getZ(),-1,false);
         if(player==null)return false;
-        double distance=player.distanceToSqr(body),max=category.getDespawnDistance();
+        if(!VanillaWildlife.lightInRange(body,category,player.distanceToSqr(body)))return false;
         var spawn=level.getRespawnData();
-        return distance>24*24&&distance<=max*max
-                &&(spawn.dimension()!=level.dimension()||!spawn.pos().closerToCenterThan(body.position(),24))
+        return (spawn.dimension()!=level.dimension()||!spawn.pos().closerToCenterThan(body.position(),24))
                 &&level.canSpawnEntitiesInChunk(ChunkPos.containing(body.blockPosition()));
     }
 }

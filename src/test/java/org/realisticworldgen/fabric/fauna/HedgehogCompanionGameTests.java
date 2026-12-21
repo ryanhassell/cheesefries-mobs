@@ -503,6 +503,53 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void rodPrioritizesVisibleBaitOverHiddenWormAndCloserSnail(GameTestHelper helper) {
+        baitChoice(helper,true);
+    }
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void withoutRodPetStillChoosesNearestMeal(GameTestHelper helper) {
+        baitChoice(helper,false);
+    }
+
+    private void baitChoice(GameTestHelper helper,boolean fishing) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var owner=player(helper,at.add(0,0,-2));
+        var hog=add(helper,at);
+        hog.tame(owner);
+        hog.setNoAi(true);
+        if(fishing) owner.setItemInHand(OFF_HAND,new ItemStack(Items.FISHING_ROD));
+        var goal=(Hedgehog.SnuffleGoal)hog.goalOf(Hedgehog.SnuffleGoal.class);
+        helper.assertFalse(goal.canUse(),"staggered search");
+        helper.runAfterDelay(Hedgehog.SCAN_EVERY+1,()->{
+            var wall=BlockPos.containing(at).north();
+            level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+            var snail=SnailContent.GARDEN_SNAIL.create(level,EntitySpawnReason.COMMAND);
+            var hidden=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.COMMAND);
+            var visible=SmallFaunaContent.EARTHWORM.create(level,EntitySpawnReason.COMMAND);
+            snail.snapTo(at.add(.28,0,0));
+            hidden.snapTo(at.add(.75,0,0));
+            visible.snapTo(at.add(-1.6,0,0));
+            try {
+                helper.assertTrue(level.addFreshEntity(snail)&&level.addFreshEntity(hidden)&&level.addFreshEntity(visible),"mixed prey");
+                helper.assertTrue(hog.hasLineOfSight(hidden)&&!owner.hasLineOfSight(hidden)
+                        &&hog.hasLineOfSight(visible)&&owner.hasLineOfSight(visible),"only the owner has an obstructed view");
+                helper.assertTrue(goal.canUse()&&goal.prey()==(fishing?visible:snail)&&goal.scans()==1,"one search");
+                var claims=Spots.Claims.of(level);
+                var skipped=fishing?snail.blockPosition():visible.blockPosition();
+                helper.assertTrue(claims.holders(skipped,Hedgehog.CLAIM_PREY,null,level.getGameTime())==0
+                        &&claims.holders(hidden.blockPosition(),Hedgehog.CLAIM_PREY,null,level.getGameTime())==0,"only the chosen cell reserved");
+            } finally {
+                goal.stop();
+                snail.discard();hidden.discard();visible.discard();hog.discard();
+                level.setBlockAndUpdate(wall,Blocks.AIR.defaultBlockState());
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
     public void onlyTheAnglerCanCollectPointedBaitOnce(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=floor(helper);

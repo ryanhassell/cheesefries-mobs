@@ -90,6 +90,46 @@ public class BearClimbingGameTests {
     }
 
     @GameTest
+    public void shortTrunkExposesTheHiveFaceUntilTheSupportChanges(GameTestHelper helper) {
+        var at=tree(helper);
+        var level=helper.getLevel();
+        var post=at.north();
+        var nest=post.above(2);
+        var log=Blocks.OAK_LOG.defaultBlockState();
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at.east()));
+        for(var type:SPECIES) for(boolean pet:new boolean[]{false,true}) for(var block:List.of(Blocks.BEE_NEST,Blocks.BEEHIVE)) {
+            var full=block.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5)
+                    .setValue(BeehiveBlock.FACING,Direction.SOUTH);
+            level.setBlockAndUpdate(nest,full);
+            var animal=bear(helper,at,type);
+            if(pet) animal.tame(owner);
+            var raid=animal.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                    .filter(RaidNestGoal.class::isInstance).map(RaidNestGoal.class::cast).findFirst().orElseThrow();
+            helper.assertTrue(raid.canUse(),"ripe colony on two upright logs");
+            raid.start();
+            try {
+                for(int i=1;i<RaidNestGoal.PASSES*RaidNestGoal.PASS_TICKS;i++) raid.tick();
+                helper.assertTrue(animal.phase()>.8F&&!animal.isTreeClimbing()&&animal.getNavigation().isDone()
+                        &&!animal.honeyed(),"working the near face from the ground");
+                level.setBlockAndUpdate(post,log.setValue(BlockStateProperties.AXIS,Direction.Axis.X));
+                raid.tick();
+                helper.assertTrue(!animal.honeyed()&&level.getBlockState(nest)==full,"lost support before last strike");
+                level.setBlockAndUpdate(post,log);
+                raid.tick();
+                helper.assertTrue(animal.honeyed()&&animal.hasHoneyPaws()&&animal.isEatingComb()&&animal.onGround()
+                        &&level.getBlockState(nest)==full.setValue(BeehiveBlock.HONEY_LEVEL,0)
+                        &&level.getBlockState(nest.below())==log,"landed strike leaves hive and trunk intact");
+            } finally {
+                raid.stop();
+                level.setBlockAndUpdate(post,log);
+                level.setBlockAndUpdate(nest,Blocks.AIR.defaultBlockState());
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void climbBesideNestOnTopOfUprightLogs(GameTestHelper helper) {
         var at=tree(helper);
         var level=helper.getLevel();

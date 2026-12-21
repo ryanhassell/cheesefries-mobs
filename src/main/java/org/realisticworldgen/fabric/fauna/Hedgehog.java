@@ -500,14 +500,21 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             if(level().isClientSide()||!canForage()||!scanDue()) return false;
             scans++;
             Entity best=null;double closest=Double.MAX_VALUE;int seen=0;
+            var owner=nearbyAngler();
+            Earthworm bait=null;double nearestBait=Double.MAX_VALUE;
             var claims=Spots.Claims.of(level());
             for(var candidate:level().getEntities(Hedgehog.this,scanBox(position()),e->e.isAlive()&&!e.isPassenger())) {
                 if(++seen>MAX_CANDIDATES) break;
                 if(!StrikeGoal.accepts(Hedgehog.this,candidate)||candidate.isInWater()) continue;
                 if(!claims.free(candidate.blockPosition(),CLAIM_PREY,getUUID(),1,level().getGameTime())) continue;
                 double d=candidate.distanceToSqr(Hedgehog.this);
-                if(d<closest) {closest=d;best=candidate;}
+                // A closer snack can cost the whole feeding break. Prefer bait both can see
+                // in this same bounded search, before committing to an approach or a claim.
+                if(owner!=null&&candidate instanceof Earthworm worm) {
+                    if(d<nearestBait&&visibleBait(owner,worm)) {nearestBait=d;bait=worm;}
+                } else if(d<closest) {closest=d;best=candidate;}
             }
+            if(bait!=null) best=bait;
             if(best==null||!claims.claim(best.blockPosition(),CLAIM_PREY,getUUID(),1,level().getGameTime())) return false;
             prey=best;reserved=best.blockPosition();
             return true;
@@ -522,12 +529,15 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             return isTame()&&getOwner() instanceof Player owner&&owner.isAlive()&&!owner.isSpectator()
                     &&owner.level()==level()&&distanceToSqr(owner)<=25&&owner.isHolding(Items.FISHING_ROD)?owner:null;
         }
+        private boolean visibleBait(Player owner,Earthworm worm) {
+            return worm.isPickable()&&hasLineOfSight(worm)&&owner.hasLineOfSight(worm);
+        }
         private boolean canShowWorm(Player owner) {
             return onGround()&&!struck&&hurtTime==0&&ball==0&&!isLeashed()&&!isVehicle()&&!isInLove()
-                    &&!isOnFire()&&!isInLava()&&prey instanceof Earthworm worm&&worm.isPickable()
+                    &&!isOnFire()&&!isInLava()&&prey instanceof Earthworm worm
                     &&worm.level()==level()&&!worm.isPassenger()&&!worm.isInWater()
                     &&distanceToSqr(worm)<=CHEW_REACH*CHEW_REACH&&Math.abs(getY()-worm.getY())<=.3
-                    &&hasLineOfSight(worm)&&owner.hasLineOfSight(worm);
+                    &&visibleBait(owner,worm);
         }
         /** The pet can cover the worm's tiny hitbox. Only relay a click on the live worm being pointed out. */
         private boolean collectBait(Player player,InteractionHand hand) {

@@ -1,6 +1,6 @@
 # Hedgehog companions
 
-- **Find bait** after rain. Hold a fishing rod in either hand and stay within five blocks of your pet on the ground. When it finds a worm, watch for green particles and a glance back at you. Right-click the worm to collect it. Putting the rod away ends the signal.
+- **Find bait** after rain. Hold a fishing rod in either hand and stay within five blocks of your pet on the ground. It prefers a worm you can both see over a closer snail. Watch for green particles and a glance back at you. Right-click the worm to collect it. If your pet covers it, crouch and use the rod on your pet within reach of the worm. Putting the rod away ends the signal.
 - **Tame** a wild hedgehog with one earthworm or cooked chicken in either hand. You can feed it even while it is curled. Wild hedgehogs still hunt earthworms and garden snails. A snail spawn egg is not food.
 - **Heal** your hedgehog with either food to restore one heart. Only its owner can do this. A meal from your hand spares any prey it was hunting. Watch for three chewing nods and a ten-second break from hunting. A tame hedgehog follows its owner and stays out of seasonal hibernation.
 - **Carry** your pet by using an empty main hand while standing. Put any food away from the offhand first. It sits on your right shoulder, leaving the left free for a bear cub. A parrot on the right or a passenger such as a sugar glider takes priority.

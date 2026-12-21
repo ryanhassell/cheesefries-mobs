@@ -19,6 +19,23 @@ import java.util.UUID;
 
 public class SharedStockGameTests {
     @GameTest
+    public void waterStockUsesTheFinalSchoolPositions(GameTestHelper helper) {
+        var at=new BlockPos(0,80,0);
+        var player=net.minecraft.world.phys.Vec3.atBottomCenterOf(at);
+        java.util.function.Predicate<BlockPos> near=p->SmallFaunaStock.waterInReach(p,player,List.of());
+        check(near.test(at.below(64))&&!near.test(at.above(65)),"inclusive despawn boundary");
+        var edge=at.below(60).east(22);
+        check(near.test(edge)&&!near.test(edge.east()),"horizontal ring misses vertical distance");
+        var row=SmallFaunaStock.byId("herring");
+        var attempts=List.of(at.below(80).east(12),edge).iterator();
+        var cells=SmallFaunaStock.choose(row,8,2,RandomSource.create(847),attempts::next,near);
+        check(!attempts.hasNext()&&cells.size()==8&&cells.getFirst().equals(edge),"retry in range");
+        check(cells.stream().allMatch(p->player.distanceToSqr(p.getX()+.5,p.getY(),p.getZ()+.5)<=64*64),
+                "no group members outside the despawn sphere");
+        helper.succeed();
+    }
+
+    @GameTest
     public void neighbouringPlayersCannotOverfillOneAnothersStock(GameTestHelper helper) {
         var origin=helper.absolutePos(new BlockPos(1,2,1));
         var peer=origin.east(8);

@@ -48,6 +48,9 @@ public final class HippoTripGoal extends Goal {
 
     public enum Trip {IN,OUT,GRAZE}
 
+    // Reaching the point may precede water contact or landing by a few ticks.
+    static final int SETTLE_TICKS=10;
+
     /** What the finders need to know about the world. */
     public interface World {
         /** The depth of the water over the bed at this cell, positive only for the LOWEST water cell of a column (else 0). */
@@ -64,6 +67,14 @@ public final class HippoTripGoal extends Goal {
     public static boolean poolCell(World world,BlockPos cell) {
         double depth=world.bedDepth(cell);
         return depth>=POOL_MIN&&depth<=POOL_MAX;
+    }
+    static boolean usable(World world,Trip trip,BlockPos spot) {
+        if(!world.env().loaded(spot))return false;
+        return switch(trip) {
+            case IN -> poolCell(world,spot);
+            case OUT -> world.bank(spot);
+            case GRAZE -> world.grass(spot);
+        };
     }
     /** The score of a pool cell: near the ideal depth, then near. */
     public static double poolScore(double depth,BlockPos cell,BlockPos from) {
@@ -107,6 +118,7 @@ public final class HippoTripGoal extends Goal {
             for(int dx=-2;dx<=2;dx++) for(int dz=-2;dz<=2;dz++) {
                 if(dx*dx+dz*dz>5) continue;
                 var p=cell.offset(dx,0,dz);
+                if(!level.hasChunkAt(p))continue;
                 if(level.getFluidState(p).is(FluidTags.WATER)||level.getFluidState(p.below()).is(FluidTags.WATER)) return true;
             }
             return false;
@@ -132,7 +144,7 @@ public final class HippoTripGoal extends Goal {
     private final java.util.function.IntSupplier jitter;
     private final Supplier<BlockPos> anchor;
     private final java.util.function.Consumer<BlockPos> anchored;
-    private int look,ran,idle;
+    private int look,ran,idle,settling;
     private Trip trip;
     private BlockPos spot;
     private Spots.Approach approach;
@@ -170,7 +182,8 @@ public final class HippoTripGoal extends Goal {
         return true;
     }
     @Override public boolean canContinueToUse() {
-        if(spot==null||trip==null||arrived&&idle<=0||ran>GIVE_UP||mob.isPassenger()||mind.fear()>.6F) return false;
+        if(spot==null||trip==null||arrived&&idle<=0||ran>GIVE_UP||!mob.isAlive()||mob.isPassenger()||mind.fear()>.6F) return false;
+        if(!mob.level().hasChunkAt(spot))return false;
         var level=(ServerLevel)mob.level();
         boolean ashoreTime=HippoDay.ashore(level.getDefaultClockTime(),jitter.getAsInt());
         return switch(trip) {
@@ -180,22 +193,33 @@ public final class HippoTripGoal extends Goal {
         };
     }
     @Override public void start() {
-        ran=0;arrived=false;idle=0;
+        ran=0;arrived=false;idle=settling=0;
+        if(spot==null||!mob.level().hasChunkAt(spot)) {stop();return;}
         var env=new Spots.LevelEnv(mob.level());
         Vec3 point=Spots.jitter(env,spot,mob.getRandom(),.35);
         approach=Spots.approach(mob,point,speed);
     }
     @Override public void stop() {
-        if(spot!=null&&trip!=null) Spots.Claims.of(mob.level()).release(spot,kindOf(trip),mob.getUUID());
+        if(spot==null||trip==null)return;
+        Spots.Claims.of(mob.level()).release(spot,kindOf(trip),mob.getUUID());
         spot=null;trip=null;approach=null;
         mob.getNavigation().stop();
     }
 
     @Override public void tick() {
-        if(spot==null||approach==null||trip==null) return;
+        if(approach==null)return;
+        if(!canContinueToUse()) {stop();return;}
         ran++;
         var level=(ServerLevel)mob.level();
-        if(ran%20==0) Spots.Claims.of(level).refresh(spot,kindOf(trip),mob.getUUID(),level.getGameTime());
+        boolean near=mob.distanceToSqr(spot.getX()+.5,spot.getY(),spot.getZ()+.5)<2.5;
+        // ARRIVED is terminal. There is no steering left to recover from a shove.
+        if(!near&&approach.state()==Spots.State.ARRIVED) {stop();return;}
+        // Check the chosen cell before committing and at each claim refresh along the way.
+        if((!arrived&&near||ran%20==0)&&!usable(new LevelWorld(level),trip,spot)) {stop();return;}
+        if(ran%20==0&&!Spots.Claims.of(level).refresh(spot,kindOf(trip),mob.getUUID(),level.getGameTime())) {
+            stop();
+            return;
+        }
         if(arrived) {
             idle--;
             mob.getNavigation().stop();
@@ -206,16 +230,17 @@ public final class HippoTripGoal extends Goal {
         switch(trip) {
             case IN->{
                 // Settled once it is in the water over the pool's bed; the pool becomes its anchor.
-                if(mob.isInWater()&&(there||mob.distanceToSqr(spot.getX()+.5,spot.getY(),spot.getZ()+.5)<2.5)) {
+                if(mob.isInWater()&&near) {
                     anchored.accept(spot);arrived=true;idle=0;
                 }
             }
             case OUT->{
-                if(!mob.isInWater()&&mob.onGround()&&(there||mob.distanceToSqr(spot.getX()+.5,spot.getY(),spot.getZ()+.5)<2.5)) {arrived=true;idle=0;}
+                if(!mob.isInWater()&&mob.onGround()&&near) {arrived=true;idle=0;}
             }
             case GRAZE->{
                 if(there) {arrived=true;idle=40+mob.getRandom().nextInt(80);}
             }
         }
+        if(there&&!arrived&&++settling>=SETTLE_TICKS)stop();
     }
 }

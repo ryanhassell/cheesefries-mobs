@@ -310,7 +310,14 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             @Override public boolean follows() {return isBaby()&&motherOf()!=null;}
             @Override public BlockPos spot(ServerLevel level) {
                 var mum=motherOf();
-                return mum==null||mum.den==null?null:DenGoal.cubSpot(level,mum.den,Math.floorMod(getUUID().hashCode(),DenGoal.SPOT_SLOTS));
+                return mum==null||mum.den==null?null:DenGoal.reserveCubSpot(level,mum.den,BrownBear.this);
+            }
+            @Override public boolean readyToSleep(BlockPos bed) {
+                var mum=motherOf();
+                if(mum==null||mum.den==null||mum.den.distSqr(bed)>4) return false;
+                if(mum.asleep()) return true;
+                getLookControl().setLookAt(mum,25,20);
+                return false;
             }
             @Override public int range(int normal) {return isBaby()?Math.min(normal,20):normal;}
         });
@@ -537,6 +544,9 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(isTame()) return;
         if(settling) {
             warmDays=0F;disturbedWake=false;sowWake=false;calm=0;disturbance.reset();
+            // A returning cub keeps the family den across a save just like a cub born there.
+            var mum=motherOf();
+            if(mum!=null&&mum.asleep()&&mum.den!=null) den=mum.den;
             // Slept in it: the den is this bear's own now, and its home (BD-7, 5.4).
             if(den!=null) {ownDen=true;home=den;}
             return;

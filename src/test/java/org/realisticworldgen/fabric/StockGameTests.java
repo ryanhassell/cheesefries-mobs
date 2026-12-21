@@ -130,6 +130,23 @@ public class StockGameTests {
     }
 
     @GameTest
+    public void lightSpawnsRespectTheFirstPlayerCheck(GameTestHelper helper) {
+        for(String id:List.of("garden_snail","pond_snail","sea_slug","earthworm","freshwater_mussel")) {
+            var type=SmallFaunaStock.byId(id).type();
+            var category=VanillaWildlife.category(type);
+            var body=type.create(helper.getLevel(),EntitySpawnReason.NATURAL);
+            check(body!=null&&VanillaWildlife.light(type),id+" light type");
+            check(!VanillaWildlife.lightInRange(body,category,24*24),id+" player buffer");
+            check(VanillaWildlife.lightInRange(body,category,63*63),id+" nearby");
+            boolean watched=id.endsWith("_snail")||id.equals("sea_slug");
+            check(VanillaWildlife.lightInRange(body,category,64*64)!=watched,id+" watch boundary");
+            check(VanillaWildlife.lightInRange(body,category,96*96)==id.equals("earthworm"),id+" distant");
+            check(!VanillaWildlife.lightInRange(body,category,129*129),id+" category limit");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void chargePreviouslyUncappedAnimalsToTheNaturalSpawnState(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(1,2,1));

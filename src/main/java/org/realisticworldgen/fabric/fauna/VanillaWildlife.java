@@ -10,6 +10,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -147,6 +148,15 @@ public final class VanillaWildlife {
         var animal=TYPES.get(type);
         return animal==null?type.getCategory():animal.category;
     }
+    /** Natural admission uses the same strict radius as the first snail/slug player check.
+     * Other light animals keep their category distance, including the boundary. */
+    public static boolean lightInRange(Entity body,MobCategory category,double distanceSq) {
+        int max=category.getDespawnDistance();
+        if(!(distanceSq>24*24&&distanceSq<=max*max))return false;
+        return !(body instanceof Snail||body instanceof SeaSlug)
+                ||distanceSq<SmallFaunaStock.FAR_GONE*SmallFaunaStock.FAR_GONE;
+    }
+
     public static boolean light(EntityType<?> type) {
         var animal=TYPES.get(type);
         return animal!=null&&LIGHT.contains(animal.id);

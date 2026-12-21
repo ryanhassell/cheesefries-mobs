@@ -33,6 +33,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.VanillaWildlife;
+import org.realisticworldgen.fabric.mob.DenGoal;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
@@ -287,6 +288,56 @@ public class BearCompanionGameTests {
                         &&bear.doing()==MobBehaviour.Doing.IDLE,"wake");
                 owner.setShiftKeyDown(false);
             }
+        helper.succeed();
+    }
+
+    private static DenGoal denGoal(BrownBear bear) {
+        return bear.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                .filter(DenGoal.class::isInstance).map(DenGoal.class::cast).findFirst().orElseThrow();
+    }
+
+    @GameTest
+    public void twinsWaitForTheSowAndRememberHerDen(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        for(var type:SPECIES) {
+            var mum=type.create(level,EntitySpawnReason.COMMAND);
+            var first=type.create(level,EntitySpawnReason.COMMAND);
+            var second=type.create(level,EntitySpawnReason.COMMAND);
+            mum.snapTo(at);
+            mum.adoptDen(mum.blockPosition(),true);
+            helper.assertTrue(denGoal(mum).canUse(),"family den armed");
+            mum.setDoing(MobBehaviour.Doing.DEN);
+            var twins=List.of(first,second);
+            for(var cub:twins) {
+                cub.setBaby(true);
+                cub.snapTo(at.add(2,0,0));
+                mum.adopt(cub);
+                var walk=denGoal(cub);
+                helper.assertTrue(walk.canUse(),"a space by the sow");
+                walk.start();
+                cub.snapTo(Vec3.atBottomCenterOf(walk.den()));
+                cub.setOnGround(true);
+                walk.tick();
+                helper.assertFalse(cub.asleep(),"mother still arriving");
+            }
+            helper.assertFalse(denGoal(first).den().equals(denGoal(second).den()),"different sleeping places");
+            denGoal(mum).start();
+            for(var cub:twins) {
+                denGoal(cub).tick();
+                helper.assertTrue(cub.asleep()&&cub.ownsDen(),"asleep beside mother");
+                var copy=load(helper,type,save(cub));
+                helper.assertTrue(mum.den().equals(copy.den())&&denGoal(copy).armed(),"family den on reload");
+                copy.discard();
+            }
+            denGoal(mum).stop();
+            for(var cub:twins) {
+                helper.assertFalse(denGoal(cub).canContinueToUse(),"wake with mother");
+                denGoal(cub).stop();
+                cub.discard();
+            }
+            mum.discard();
+        }
         helper.succeed();
     }
 

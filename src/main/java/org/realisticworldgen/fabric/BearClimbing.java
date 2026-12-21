@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
@@ -145,6 +146,16 @@ public final class BearClimbing extends Goal {
         return bear.level().getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null;
     }
 
+    private static boolean upright(BlockState log) {
+        return log.is(BlockTags.LOGS)&&log.getValueOrElse(BlockStateProperties.AXIS,Direction.Axis.Y)==Direction.Axis.Y;
+    }
+
+    /** A bear beside a short trunk can brace against it from the ground. Taller posts use approachNest. */
+    public boolean canBraceBelow(BlockPos nest) {
+        if(!bear.onGround()||bear.isTreeClimbing()||nest.getY()-bear.getY()>=3||!ready(nest)) return false;
+        return upright(bear.level().getBlockState(nest.below()))&&upright(bear.level().getBlockState(nest.below(2)));
+    }
+
     /** Check again as the bear moves. Neither a missing log nor a new obstacle becomes a ladder. */
     private boolean clear(Route path) {
         var level=bear.level();
@@ -154,11 +165,7 @@ public final class BearClimbing extends Goal {
         var ground=level.getBlockState(at.below());
         if(!ground.isFaceSturdy(level,at.below(),Direction.UP)||bear.getType().isBlockDangerous(ground)
                 ||!ground.getFluidState().isEmpty()) return false;
-        for(int i=0;i<=Math.ceil(path.rise);i++) {
-            var log=level.getBlockState(tree.above(i));
-            if(!log.is(BlockTags.LOGS)||log.getValueOrElse(BlockStateProperties.AXIS,Direction.Axis.Y)!=Direction.Axis.Y)
-                return false;
-        }
+        for(int i=0;i<=Math.ceil(path.rise);i++) if(!upright(level.getBlockState(tree.above(i)))) return false;
         for(int i=0;i<path.rise+bear.getBbHeight();i++)
             if(!level.getBlockState(at.above(i)).isAir()) return false;
         return true;

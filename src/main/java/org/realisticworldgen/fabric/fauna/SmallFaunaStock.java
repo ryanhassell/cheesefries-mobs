@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.Heights;
 import org.realisticworldgen.fabric.RiverFlow;
 import org.realisticworldgen.fabric.RockContent;
@@ -391,6 +392,17 @@ public final class SmallFaunaStock {
         if(distSq>(double)FAR_GONE*FAR_GONE&&mob.removeWhenFarAway(distSq)) {mob.discard();return true;}
         return false;
     }
+    /** The ring only bounds X/Z. Reject water cells that would lose their stock on
+     * the first despawn check, including individual members at the edge of a school. */
+    static boolean waterInReach(BlockPos cell,Vec3 owner,List<ServerPlayer> players) {
+        double x=cell.getX()+.5,y=cell.getY(),z=cell.getZ()+.5;
+        if(owner.distanceToSqr(x,y,z)<=FAR_GONE*FAR_GONE)return true;
+        for(var player:players) {
+            if(player.isAlive()&&!player.isSpectator()&&player.distanceToSqr(x,y,z)<=FAR_GONE*FAR_GONE)return true;
+        }
+        return false;
+    }
+
     /** A water animal waits while the local WATER_AMBIENT count is {@link #WA_ROOM} or more; land animals never do. */
     public static boolean noRoom(Species species,int waAmbient) {return species.water()&&waAmbient>=WA_ROOM;}
     /** {@link #noRoom(Species,int)} and also: an AMBIENT-typed animal waits while the local AMBIENT count is {@link #AMB_ROOM} or more
@@ -711,7 +723,9 @@ public final class SmallFaunaStock {
                 if(c==null||!level.hasChunkAt(c.getX(),c.getZ())) return null;
                 if(!domainHolds(planet,chosen,c.getX(),c.getZ())) return null;
                 return spot(level,chosen.spot,c.getX(),c.getZ(),random);
-            },pos->level.hasChunkAt(pos)&&chosen.accepts.accepts(level,pos));
+            },pos->level.hasChunkAt(pos)
+                    &&(forced!=null||chosen.spot!=Spot.WATER||waterInReach(pos,player.position(),level.players()))
+                    &&chosen.accepts.accepts(level,pos));
             tries-=Math.max(1,used[0]);
             if(places.isEmpty())continue;
             if(forced==null)for(var peer:level.players()) {
