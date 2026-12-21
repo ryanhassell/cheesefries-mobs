@@ -48,7 +48,12 @@ public final class BrookTroutRenderer extends MobRenderer<BrookTrout,BrookTroutR
     }
     @Override protected void setupRotations(BrookTroutRenderState state,PoseStack poseStack,float bodyRot,float scale) {
         super.setupRotations(state,poseStack,bodyRot,scale);
-        FishFlop.apply(state.isInWater,state.ageInTicks,poseStack,scale);
+        applyFlop(state,poseStack,scale);
+    }
+
+    static void applyFlop(BrookTroutRenderState state,PoseStack poseStack,float scale) {
+        // The airborne leap already has a nose/tail arc. Only a stranded fish rolls onto its side.
+        if(state.leap<=0) FishFlop.apply(state.isInWater,state.ageInTicks,poseStack,scale);
     }
     @Override public void extractRenderState(BrookTrout entity,BrookTroutRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
@@ -56,6 +61,11 @@ public final class BrookTroutRenderer extends MobRenderer<BrookTrout,BrookTroutR
         fill(state,state.walkAnimationPos,(float)move.horizontalDistance(),entity.flee(),
                 Mth.lerp(partialTicks,entity.holdO,entity.hold),Mth.lerp(partialTicks,entity.leapO,entity.leap),
                 Mth.lerp(partialTicks,entity.dartO,entity.dart),entity.dart-entity.dartO,
-                Mth.lerp(partialTicks,entity.riseO,entity.rise),(float)move.y,MobAnimations.individual(entity.getUUID()));
+                Mth.lerp(partialTicks,entity.riseO,entity.rise),climb(entity.getY(),entity.yo),MobAnimations.individual(entity.getUUID()));
+    }
+
+    // Remote fish move by interpolation. Their last velocity packet can still point up during descent.
+    static float climb(double y,double previousY) {
+        return (float)Math.clamp(y-previousY,-.5,.5);
     }
 }

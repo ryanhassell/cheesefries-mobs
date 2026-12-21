@@ -1029,6 +1029,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     @Override protected void ageBoundaryReached() {
         super.ageBoundaryReached();
         if(!level().isClientSide()) {
+            if(!isBaby()) endStickPlay();
             if(isBaby()&&isVehicle()) ejectPassengers();
             if(!isBaby()&&onShoulder()) leaveShoulder();
         }
@@ -1195,6 +1196,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             }
             if(waitingForGround>0||hasCombMeal()) updateComb();
             if(entityData.get(SALMON_START)>=0) updateSalmon();
+            if(playKeeper!=null) tickStickPlay();
             if(onShoulder()) carryTick();
             return;
         }
@@ -1417,6 +1419,46 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(!isEatingSalmon()||!canChewSalmon()) entityData.set(SALMON_START,-1L);
     }
 
+    // Wild cubs wrestle. A companion bats at a stick held by its keeper without taking it.
+    static final int PLAY_TICKS=48;
+    private WeakReference<Player> playKeeper;
+    private InteractionHand playHand;
+    private int playStart,nextPlay;
+
+    private boolean canReachStick(Player owner,InteractionHand hand) {
+        return isBaby()&&isOwnedBy(owner)&&!isNoAi()&&!isInSittingPose()&&!mayBeLeashed()
+                &&!isInPowderSnow&&!hasCombMeal()&&waitingForGround==0&&!isEatingSalmon()&&settledCompanion()
+                &&owner.getItemInHand(hand).is(Items.STICK)
+                &&!owner.isSecondaryUseActive()&&owner.onGround()&&!owner.isSleeping()
+                &&!owner.isPassenger()&&!owner.isVehicle()&&!owner.isOnFire()&&!owner.isInWater()
+                &&Math.abs(owner.getY()-getY())<.4&&distanceToSqr(owner)>=1&&distanceToSqr(owner)<=2.5*2.5
+                &&level().hasChunksAt(blockPosition().offset(-1,0,-1),blockPosition().offset(1,1,1))
+                &&level().noBlockCollision(this,getBoundingBox().inflate(.55,0,.55).expandTowards(0,.8,0))
+                &&hasLineOfSight(owner);
+    }
+    private void tickStickPlay() {
+        var keeper=playKeeper.get();
+        int age=tickCount-playStart;
+        if(age>=PLAY_TICKS||doing()!=MobBehaviour.Doing.PLAY||keeper==null||!canReachStick(keeper,playHand)) {
+            endStickPlay();
+            return;
+        }
+        float aim=(float)Math.toDegrees(Math.atan2(keeper.getZ()-getZ(),keeper.getX()-getX()))-90;
+        float yaw=Mth.approachDegrees(getYRot(),aim,20);
+        setYRot(yaw);
+        yBodyRot=yHeadRot=yaw;
+        getLookControl().setLookAt(keeper.getX(),keeper.getY()+.9,keeper.getZ(),20,15);
+        setDoingPhase(age/(float)PLAY_TICKS);
+    }
+    private void endStickPlay() {
+        if(playKeeper==null)return;
+        playKeeper=null;
+        if(doing()==MobBehaviour.Doing.PLAY) {
+            setDoing(MobBehaviour.Doing.IDLE);
+            setDoingPhase(0);
+        }
+    }
+
     /** A future start lets a sleeping companion uncurl without spending any of its four bites.
      * Keep the stay order throughout, including when a client starts watching halfway through. */
     private boolean hasCombMeal() {return entityData.get(COMB_START)>=0;}
@@ -1474,6 +1516,27 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         ItemStack held=player.getItemInHand(hand);
+        if(isBaby()&&isTame()&&isOwnedBy(player)&&!player.isSecondaryUseActive()
+                &&!isInSittingPose()&&!isPassenger()&&!isVehicle()) {
+            if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&player.getOffhandItem().is(Items.STICK))
+                return InteractionResult.PASS;
+            if(held.is(Items.STICK)) {
+                var off=player.getOffhandItem();
+                if(hand==InteractionHand.MAIN_HAND&&(isFood(off)||off.is(Items.GOLDEN_DANDELION)
+                        ||off.is(Items.LEAD)||off.is(Items.NAME_TAG))) return InteractionResult.PASS;
+                if(!level().isClientSide()) {
+                    if(tickCount<nextPlay||doing()!=MobBehaviour.Doing.IDLE||!canReachStick(player,hand))
+                        return InteractionResult.PASS;
+                    playKeeper=new WeakReference<>(player);
+                    playHand=hand;
+                    playStart=tickCount;
+                    nextPlay=tickCount+PLAY_TICKS+100;
+                    setDoingPhase(0);
+                    setDoing(MobBehaviour.Doing.PLAY);
+                }
+                return InteractionResult.SUCCESS;
+            }
+        }
         // Reserve the honey for the keeper. Crouching still gives the normal sit or wake order.
         if(isTame()&&grown()&&!isPassenger()&&!isVehicle()&&!player.isSecondaryUseActive()&&isOwnedBy(player)) {
             if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&player.getOffhandItem().is(Items.GLASS_BOTTLE))
@@ -1532,6 +1595,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 boolean court=isOwnedBy(player)&&availableToBreed()&&canFallInLove();
                 // Vanilla use remainders cover both hands, stacks, creative and a full inventory.
                 usePlayerItem(player,hand,held);
+                endStickPlay();
                 if(bottle) {
                     stickyTicks=HONEY_TICKS;
                     syncResidue();
@@ -1618,10 +1682,10 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 super.tick();
             }
         });
-        // A wild raid already holds MOVE. A companion pauses for a hand-fed meal until called to fight.
+        // A companion pauses for a hand-fed meal or a game until called to fight.
         goalSelector.addGoal(2,new Goal() {
             {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
-            @Override public boolean canUse() {return getTarget()==null&&(hasCombMeal()||isEatingSalmon());}
+            @Override public boolean canUse() {return getTarget()==null&&(hasCombMeal()||isEatingSalmon()||playKeeper!=null);}
             @Override public void start() {getNavigation().stop();}
         });
         goalSelector.addGoal(3,new BreedGoal(this,1) {
@@ -1667,6 +1731,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
 
     private void clearWildState() {
+        endStickPlay();
         setTreeClimbing(false);
         denGoal=null;
         ownDen=expecting=foraging=false;
@@ -1705,6 +1770,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
 
     private void stopCompanionGoals() {
+        endStickPlay();
         putDownComb();
         entityData.set(SALMON_START,-1L);
         for(var goal:targetSelector.getAvailableGoals()) if(goal.isRunning()) goal.stop();

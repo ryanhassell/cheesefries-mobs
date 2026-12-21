@@ -325,6 +325,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
             if(contact!=null) contact.release(state,work);
         } else if(!visits.isEmpty()) visits.remove(bear);
         state.play=doing==MobBehaviour.Doing.PLAY?work:0;
+        state.stickPlay=doing==MobBehaviour.Doing.PLAY&&bear.isBaby()&&bear.isTame();
         state.bawl=cubBawl(bear,partialTicks);
         state.individual=MobAnimations.individual(bear.getUUID());
         // The salmon prop is drawn only while it is a salmon being eaten: then the model holds it, and the meat layer

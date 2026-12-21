@@ -47,6 +47,7 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.wood.Hollows;
 import org.realisticworldgen.fabric.wood.LitterBlock;
 import org.realisticworldgen.fabric.wood.NutCacheBlock;
+import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.wood.TreeHollowBlock;
 import org.realisticworldgen.fabric.wood.Wood;
 import org.realisticworldgen.fabric.wood.WoodlandContent;
@@ -730,11 +731,8 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
                         var held=state.getValue(TreeHollowBlock.HELD);
                         // Over an old bed of chips or the tree's own litter as readily as into an empty hole: a squirrel
                         // lines its larder with whatever is in there.
-                        if(carrying()!=null&&held.room()) {
-                            server.setBlock(den,state.setValue(TreeHollowBlock.HELD,
-                                    carrying()==Wood.Nut.ACORN?TreeHollowBlock.Held.NUTS:TreeHollowBlock.Held.CONES),3);
-                            setCarrying(null);
-                        }
+                        if(hoard(held,state.getValue(TreeHollowBlock.SPECIES),carrying(),
+                                next->server.setBlock(den,state.setValue(TreeHollowBlock.HELD,next),3))) setCarrying(null);
                     }
                 }
                 down();
@@ -895,7 +893,16 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     }
     /** Whether its den has room for a store: nothing in it anybody is keeping. */
     private boolean stored(BlockPos hollow) {
-        return level().getBlockState(hollow).getValue(TreeHollowBlock.HELD).room();
+        var state=level().getBlockState(hollow);
+        return state.getBlock() instanceof TreeHollowBlock&&room(state.getValue(TreeHollowBlock.HELD),state.getValue(TreeHollowBlock.SPECIES));
+    }
+    private static boolean room(TreeHollowBlock.Held held,BirdEggs.Species species) {
+        return held.room()&&!held.kept(species);
+    }
+    /** Recheck at the end of the climb. The nut leaves the mouth only after the write succeeds. */
+    static boolean hoard(TreeHollowBlock.Held held,BirdEggs.Species species,Wood.Nut nut,
+                         java.util.function.Predicate<TreeHollowBlock.Held> put) {
+        return nut!=null&&room(held,species)&&put.test(nut==Wood.Nut.ACORN?TreeHollowBlock.Held.NUTS:TreeHollowBlock.Held.CONES);
     }
     /** A hollow no other squirrel calls its den. */
     private boolean free(BlockPos hollow) {

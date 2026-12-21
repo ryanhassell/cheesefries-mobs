@@ -23,6 +23,7 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.RiverFlow;
 import org.realisticworldgen.fabric.RiverLee;
@@ -41,8 +42,8 @@ import java.util.EnumSet;
  *
  *  <h2>Cheap by construction</h2>
  *  The server reads the river and the blocks about it at most once every {@link TroutHold#RECHECK} ticks (the flow), every 4
- *  (the lee factor, six block reads), every 100 (the search for a lee, thirty block reads) and, only on the one tick in six
- *  hundred that a leap is rolled, a step search of twenty reads. The one entity query is the dart's, once in 200 to 400 ticks,
+ *  (the lee factor, six block reads), every 100 (the search for a lee, thirty block reads) and, only on a successful leap roll,
+ *  a short step search and takeoff recheck. The one entity query is the dart's, once in 200 to 400 ticks,
  *  inside a box 2.5 blocks round the fish. Nothing scans every tick.
  *
  *  <h2>Render contract (2.3 + 2.6)</h2>
@@ -229,6 +230,8 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
         private int ux=1,uz;
         private double free,strength=1,lee,pushDown;
         private boolean holding,flowKnown,onLee;
+        private Vec3 river;
+        private TroutStep step;
         private Vec3 station;
         private double lastX,lastZ,lastDisp;
         private boolean havePrev;
@@ -244,6 +247,7 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
             var level=fish.level();
             Vec3 u=RiverFlow.velocity(level,fish.blockPosition());
             double speed=u==null?0:Math.hypot(u.x,u.z);
+            river=u;
             free=speed;
             flowKnown=speed>.002;
             holding=BrookTroutRules.holds(speed);
@@ -272,10 +276,26 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
             if(now<nextRead) return holding;
             nextRead=now+RECHECK;
             readRiver();
-            return holding;
+            // Wildlife lacks the river field. Roll at the same rate on the existing 20-tick clock,
+            // and borrow the goal only for a jump, never a simulated station in ordinary water.
+            if(river==null&&fish.getRandom().nextInt(BrookTroutRules.LEAP_ODDS/RECHECK)==0&&calm()) {
+                step=TroutStep.find(fish.level(),fish.blockPosition(),null);
+            }
+            return holding||step!=null;
+        }
+        private boolean calm() {
+            return fish.isAlive()&&!fish.isNoAi()&&!fish.isPassenger()&&!fish.isVehicle()&&!fish.isLeashed()
+                    &&!fish.fleeingNow()&&fish.hurtTime==0&&fish.mind().fear()<.8F;
+        }
+        private boolean active(long now) {
+            if(!calm()) return false;
+            if(leapUntil!=0) return TroutStep.inFlight(now,leapUntil,fish.isInWater(),
+                    fish.horizontalCollision||fish.verticalCollision);
+            return now<leapPendingUntil&&fish.isInWater()&&step.overChannel(fish.blockPosition());
         }
         @Override public boolean canContinueToUse() {
-            if(fish.fleeingNow()||!fish.isInWater()) return false;
+            if(step!=null) return active(now());
+            if(!holding||fish.fleeingNow()||!fish.isInWater()) return false;
             long now=now();
             if(now>=nextRead) {nextRead=now+RECHECK;readRiver();}
             return holding;
@@ -283,6 +303,10 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
         @Override public boolean requiresUpdateEveryTick() {return true;}
 
         @Override public void start() {
+            if(step!=null) {
+                beginRise(now());
+                return;
+            }
             readLee();
             chooseStation();
             nextDart=now()+BrookTroutRules.nextDart(fish.getRandom());
@@ -290,21 +314,33 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
             fish.setAction(Action.HOLD);
         }
         @Override public void stop() {
+            if(step!=null) {
+                step=null;
+                leapUntil=leapPendingUntil=0;
+                fish.setXRot(0);
+                // Forget the old lee after landing or interruption.
+                holding=false;
+            }
             station=null;
             fish.setAction(Action.FREE);
         }
 
         @Override public void tick() {
             long now=now();
+            if(step!=null) {
+                if(!active(now)) stop();
+                else if(leapUntil!=0) fish.setXRot(fish.getDeltaMovement().y>0?-50:35);
+                else risingToLeap(now);
+                return;
+            }
+            if(!holding) return;
             if(now>=nextLeeRead) {nextLeeRead=now+LEE_READ;readLee();}
             if(!onLee&&now>=nextLeeSearch) chooseStation();
             double px=fish.getX(),pz=fish.getZ();
             lastDisp=havePrev?(px-lastX)*upX+(pz-lastZ)*upZ:0;
             lastX=px;lastZ=pz;havePrev=true;
 
-            if(leapUntil>now) {leaping();return;}
             if(dartUntil>now) {darting(now);return;}
-            if(leapPendingUntil>now) {risingToLeap(now);return;}
             if(riseUntil>now) {rising();return;}
             fish.setAction(Action.HOLD);
 
@@ -314,8 +350,13 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
             // The rare things, each asked on the level clock and each cheap before it is rolled.
             if((fish.tickCount+fish.getId())%BrookTroutRules.LEAP_CHECK==0) {
                 var random=fish.getRandom();
-                if(BrookTroutRules.leapRoll(random)&&BrookTroutRules.leaps(BrookTroutRules.stepAhead(fish.level(),fish.blockPosition(),ux,uz),true)) {
-                    leapPendingUntil=now+RISE_TICKS;
+                if(BrookTroutRules.leapRoll(random)&&calm()) {
+                    var candidate=TroutStep.find(fish.level(),fish.blockPosition(),river);
+                    if(candidate!=null) {
+                        step=candidate;
+                        beginRise(now);
+                        return;
+                    }
                 } else if(random.nextInt(RISE_ODDS/BrookTroutRules.LEAP_CHECK)==0
                         &&fish.level().getFluidState(fish.blockPosition().above()).is(FluidTags.WATER)) {
                     riseUntil=now+20;
@@ -397,40 +438,35 @@ public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallF
 
         // ---- the leap: rise to the surface, then throw itself up and forward over the step
 
-        private void risingToLeap(long now) {
+        private void beginRise(long now) {
+            fish.getNavigation().stop();
+            leapPendingUntil=now+RISE_TICKS;
             fish.setAction(Action.RISE);
-            if(flowKnown) face();
+        }
+        private void risingToLeap(long now) {
+            float yaw=Mth.approachDegrees(fish.getYRot(),step.up().toYRot(),24F);
+            fish.setYRot(yaw);
+            fish.yHeadRot=fish.yBodyRot=yaw;
             var level=fish.level();
-            int surface=BrookTroutRules.ownSurface(level,fish.blockPosition());
-            if(surface==Integer.MIN_VALUE) {leapPendingUntil=0;return;}
-            if(surface-fish.getBlockY()<=0) {
-                // At the surface: only now the step is looked at again, and only a step is leapt at.
-                if(!BrookTroutRules.stepAhead(level,fish.blockPosition(),ux,uz)) {leapPendingUntil=0;return;}
-                launch(now);
+            var cell=fish.blockPosition();
+            if(!level.hasChunkAt(cell)||!level.getBlockState(cell).is(Blocks.WATER)) {
+                stop();
                 return;
             }
-            var v=fish.getDeltaMovement();
-            fish.setDeltaMovement(v.x*.9,Math.min(.14,v.y+.06),v.z*.9);
-        }
-        private void launch(long now) {
-            var random=fish.getRandom();
-            double vy=BrookTroutRules.leapVy(random.nextFloat());
-            fish.setDeltaMovement(ux*BrookTroutRules.LEAP_FORWARD,vy,uz*BrookTroutRules.LEAP_FORWARD);
+            var aim=step.approach(fish.position());
+            if(!step.aligned(aim,yaw)) {
+                fish.setDeltaMovement(aim);
+                return;
+            }
+            if(!step.equals(TroutStep.find(level,cell,RiverFlow.velocity(level,cell)))) {stop();return;}
+            var impulse=step.impulse(fish.position(),fish.getRandom().nextFloat());
+            if(impulse==null) {stop();return;}
+            fish.setDeltaMovement(impulse);
             leapUntil=now+LEAP_TICKS;leapPendingUntil=0;
             fish.setAction(Action.LEAP);
             if(fish.level() instanceof ServerLevel server) {
                 server.playSound(null,fish.blockPosition(),WildlifeSounds.BROOK_TROUT_SPLASH,SoundSource.NEUTRAL,.3F,1.5F);
                 server.sendParticles(ParticleTypes.SPLASH,fish.getX(),fish.getY()+.2,fish.getZ(),8,.15,.05,.15,.1);
-            }
-        }
-        private void leaping() {
-            // Nose up on the way up and down on the way down; the throw is real, so it arcs and lands where it lands.
-            fish.setXRot(fish.getDeltaMovement().y>0?-50:35);
-            if(fish.isInWater()&&leapUntil-now()<LEAP_TICKS-3) {
-                // Back in the water: over the step, or short of it. Either way it holds where it is now.
-                leapUntil=0;fish.setXRot(0);
-                onLee=false;nextLeeSearch=0;station=fish.position();
-                fish.setAction(Action.HOLD);
             }
         }
 

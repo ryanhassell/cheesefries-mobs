@@ -18,6 +18,39 @@ class BearCompanionRenderTests {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    @Test void invitedCubsReachWithAlternatePawsWhileTheirHindFeetStayPlanted() {
+        for(boolean black:new boolean[]{false,true}) {
+            var root=BrownBearModel.createCubLayer(black).bakeRoot();
+            var model=new BrownBearModel(root,true);
+            var state=new BrownBearRenderState();
+            state.isBaby=state.stickPlay=true;
+            state.play=1;
+            for(int i=0;i<=48;i++) {
+                state.phase=i/48F;
+                model.setupAnim(state);
+                float[] bottom=new float[4];
+                float[] toes=new float[4];
+                root.visit(new PoseStack(),(pose,path,index,cube)->{
+                    if(!path.startsWith("/body/leg"))return;
+                    int foot=path.charAt(path.length()-1)-'0';
+                    for(var face:cube.polygons) for(var v:face.vertices()) {
+                        var p=pose.pose().transformPosition(v.worldX(),v.worldY(),v.worldZ(),new Vector3f());
+                        bottom[foot]=Math.max(bottom[foot],p.y*16);
+                        if(v.y()>=cube.maxY)toes[foot]=Math.max(toes[foot],p.y*16);
+                    }
+                });
+                assertEquals(24,bottom[2],.05F);
+                assertEquals(24,bottom[3],.05F);
+                assertTrue(bottom[0]<=24.05F&&bottom[1]<=24.05F);
+                if(i==20||i==32) {
+                    int raised=i==20?0:1;
+                    assertTrue(toes[raised]>0&&toes[raised]<14&&toes[raised]+4<toes[1-raised],"paw tips "+java.util.Arrays.toString(toes));
+                }
+                if(i==0||i==48)assertEquals(0,root.getChild("body").xRot,.001F);
+            }
+        }
+    }
+
     @Test void onlyCubsDipTheNoseInsteadOfPullingTheCane() {
         var state=new BrownBearRenderState();
         for(boolean cub:new boolean[]{false,true}) {

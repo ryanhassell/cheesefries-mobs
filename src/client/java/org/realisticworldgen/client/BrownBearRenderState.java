@@ -39,8 +39,9 @@ public final class BrownBearRenderState extends LivingEntityRenderState {
     public float sleep;
     /** Weight of the nose-led approach and phases of the two one-shot wakes. */
     public float denWalk,groggy,denCharge;
-    /** A cub wrestling another. */
+    /** Wild cubs wrestle. An invited companion plays in place. */
     public float play;
+    public boolean stickPlay;
     /** The cub's head-up call, timed to the existing hurt event. */
     public float bawl;
     /** Feeding on a salmon (the one it carries): the model draws the fish only then, pinned under a paw or held at the mouth. */

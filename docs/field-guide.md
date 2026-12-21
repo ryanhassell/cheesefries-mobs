@@ -34,6 +34,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 **Bears.** Offer raw or cooked salmon, honeycomb, sweet berries or glow berries to tame a bear. A honey bottle leaves honey on its face. Once the bear is yours, sneak and use an empty hand to tell it to sit. It will curl up to sleep. Use an empty hand again to wake it before you try to ride it or pick it up.
 
+**Play with a bear cub.** Stand about two blocks from your calm, standing cub on level ground. Right-click with a stick in either hand and keep the other hand empty. Your cub turns toward you, rocks back and bats at the stick with each paw. You keep the stick. Put it away to stop, or wait five seconds after the game to play again.
+
 **Hedgehogs.** Offer cooked chicken or an earthworm. A hedgehog investigating a closed snail shell may draw back and sniff. Give a curled hedgehog room so you don't step on its spines.
 
 **Shoulder rides.** Stand on dry ground, stop sneaking and empty both hands. Remove the lead, then right-click your tamed cub or hedgehog. The cub uses your left shoulder and the hedgehog uses your right. A parrot on that side needs to hop off first. Sneak near a clear patch of ground to let your companion down.

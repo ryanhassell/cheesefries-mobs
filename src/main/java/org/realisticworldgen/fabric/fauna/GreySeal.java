@@ -94,6 +94,10 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
 
     private int underSince,diveBudget,catchLeft,alarmLeft,lying;
     private Entity warnedOf;
+    // Short server leases expire even if a pup stops ticking at a chunk boundary.
+    private long shoreTick=-1;
+    long nursingUntil=-1;
+    long nextNursing;
     private final MotherLink<GreySeal> family=new MotherLink<>(GreySeal.class);
 
     public GreySeal(EntityType<? extends GreySeal> type,Level level) {
@@ -259,6 +263,7 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
         if(isUnderWater()) {
             if(!diving) {diving=true;underSince=tickCount;diveBudget=DiveRhythm.budget(random);}
         } else diving=false;
+        if(haul!=null&&haul.hauledOut()) shoreTick=level().getGameTime();
         Work next=decide();
         if(next==Work.BOTTLE) setDeltaMovement(SealBottle.settle(getDeltaMovement()));
         if(next==Work.FLEE&&work()!=next&&!isBaby()&&!isUnderWater())BigFaunaCall.GREY_SEAL_SNORT.say(this);
@@ -274,9 +279,10 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
     /** The state the model draws, decided in one place so two can never both be true. */
     private Work decide() {
         if(doing==MobBehaviour.Doing.ALARM) return Work.FLEE;
+        if(nursingUntil>=level().getGameTime()&&nursingSafe()
+                &&(isBaby()||!male()&&haul!=null&&haul.hauledOut())) return Work.NURSE;
         if(haul!=null&&haul.hauledOut()) {
             lying++;
-            if(isBaby()&&motherNear()) return Work.NURSE;
             return lying>SLEEP_AFTER?Work.SLEEP:Work.HAUL;
         }
         lying=0;
@@ -290,9 +296,17 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
         }
         return Work.IDLE;
     }
-    private boolean motherNear() {
+    boolean nursingSafe() {
+        return isAlive()&&!isNoAi()&&!isInWater()&&onGround()&&!isPassenger()&&!isVehicle()
+                &&hurtTime==0&&!isOnFire()&&!mayBeLeashed()&&getTarget()==null&&alarmLeft==0
+                &&doing!=MobBehaviour.Doing.ALARM&&catchLeft==0&&!breathing;
+    }
+    GreySeal nursingMother() {
+        if(!isBaby()||!nursingSafe()) return null;
         var mum=motherOf();
-        return mum!=null&&!mum.male()&&!mum.isInWater()&&distanceToSqr(mum)<9;
+        return mum!=null&&!mum.isBaby()&&!mum.male()&&mum.nursingSafe()&&mum.haul!=null
+                &&mum.haul.hauledOut()&&mum.wantsShore()&&mum.shoreTick>=level().getGameTime()-1
+                &&distanceToSqr(mum)<=9?mum:null;
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

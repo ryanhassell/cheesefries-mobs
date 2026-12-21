@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -35,12 +36,16 @@ public class ReturnToWaterGoal extends Goal {
         if(mob.isInWater()||mob.isPassenger()||!mob.onGround()||content.getAsBoolean()) return false;
         if(search>0) {search--;return false;}
         search=MobBehaviour.SEARCH_EVERY;
-        water=MobBehaviour.nearestWater(mob.level(),mob.blockPosition(),reach,3,1);
+        water=ShoreEntry.find(mob.level(),mob.blockPosition(),reach,3,1,RandomSource.create());
         return water!=null;
     }
     @Override public boolean canContinueToUse() {
-        return water!=null&&!mob.isInWater()&&!mob.getNavigation().isDone()&&!content.getAsBoolean();
+        return water!=null&&!mob.isInWater()&&!mob.getNavigation().isDone()&&!content.getAsBoolean()
+                &&ShoreEntry.open(mob.level(),water);
     }
-    @Override public void start() {mob.getNavigation().moveTo(water.getX()+.5,water.getY(),water.getZ()+.5,speed);}
+    @Override public void start() {
+        if(!ShoreEntry.open(mob.level(),water)) {water=null;return;}
+        mob.getNavigation().moveTo(water.getX()+.5,water.getY(),water.getZ()+.5,speed);
+    }
     @Override public void stop() {mob.getNavigation().stop();water=null;}
 }

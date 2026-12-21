@@ -1,5 +1,7 @@
 package org.realisticworldgen.client;
 
+import com.mojang.math.Axis;
+import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -13,8 +15,12 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.Items;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Crane;
 
@@ -22,13 +28,16 @@ public final class CraneRenderer extends MobRenderer<Crane,CraneRenderer.State,C
     private static final Identifier ID=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"red_crowned_crane");
     private static final Identifier STANDARD=ID.withPath("textures/entity/red_crowned_crane.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
+    private final ItemModelResolver items;
     public static final class State extends LivingEntityRenderState {
-        public float phase,spread,bow,lift;
+        public float phase,spread,bow,lift,dip;
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public CraneRenderer(EntityRendererProvider.Context context) {
         super(context,new Model(context.bakeLayer(MAIN)),0.38F);
+        items=context.getItemModelResolver();
+        addLayer(new HeldMeat.Layer<>(this,m->new ModelPart[]{m.body,m.base,m.neck,m.head,m.bill},Model.TUFT));
     }
     @Override public State createRenderState() {return new State();}
     @Override public Identifier getTextureLocation(State state) {return STANDARD;}
@@ -38,9 +47,22 @@ public final class CraneRenderer extends MobRenderer<Crane,CraneRenderer.State,C
         s.spread=Mth.lerp(partial,e.spreadO,e.spread);
         s.bow=Mth.lerp(partial,e.bowO,e.bow);
         s.lift=Mth.lerp(partial,e.liftO,e.lift);
+        s.dip=Mth.lerp(partial,e.dipO,e.dip);
+        ItemStackRenderState tuft=null;
+        if(e.holdsGrass()&&s.grounded&&s.spread==0) {
+            tuft=new ItemStackRenderState();
+            items.updateForLiving(tuft,Items.SHORT_GRASS.getDefaultInstance(),ItemDisplayContext.NONE,e);
+        }
+        ((FabricRenderState)s).setData(HeldMeat.KEY,tuft);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
+        // Nearly flat against the sod at full reach, broadside as the bill rises.
+        static final HeldMeat.Mouth TUFT=new HeldMeat.Mouth(0,0,-6.05F,.30F,pose->{
+            pose.rotateDegrees(Axis.ZP,180);
+            pose.rotateDegrees(Axis.XP,-21);
+            pose.rotateDegrees(Axis.YP,11);
+        });
         private final CanopyRenderer contact=new CanopyRenderer();
         final ModelPart body,base,neck,head,bill,tail,wing_r,wing_l,tip_r,tip_l,leg_r,leg_l,foot_r,foot_l;
         Model(ModelPart root) {
@@ -96,7 +118,7 @@ public final class CraneRenderer extends MobRenderer<Crane,CraneRenderer.State,C
             float stride=Mth.sin(s.walkAnimationPos*.54F)*speed*(1-fly)*(1-leap)*(1-bow);
             float breathe=Mth.sin(.083F*t);
             float look=Math.clamp(s.yRot,-37,37)*(1-bow)*(1-fly);
-            float pitch=20-17*fly-33*bow+6*leap;
+            float pitch=20-17*fly-33*bow+6*leap-15*bow*s.dip;
             angle(body,pitch,0,1.28F*stride);
             angle(base,-47-57*fly-21*bow+8*leap,0,0);
             angle(neck,34-15*fly-47*bow+.92F*breathe,look*.61F,0);

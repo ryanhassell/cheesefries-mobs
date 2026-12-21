@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -518,6 +519,57 @@ public class HedgehogCompanionGameTests {
 
     @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
     public void anOwnersSnackSparesTheWormOnTheFinalChew(GameTestHelper helper) {lastBite(helper,"feed");}
+
+    @GameTest
+    public void waitingInLeafBeddingGreetsOnlyTheReturningOwner(GameTestHelper helper) {
+        var at=floor(helper);
+        var bed=new BlockPos(3,3,3);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(at.add(2,0,0));
+        var hog=add(helper,at);
+        var nap=hog.goalOf(Hedgehog.NestNapGoal.class);
+        long clock=helper.getLevel().getDefaultClockTime();
+        try {
+            helper.setTime(6000);
+            helper.setBlock(bed.above(2),Blocks.OAK_LEAVES);
+            helper.setBlock(bed,Blocks.LEAF_LITTER.defaultBlockState().setValue(BlockStateProperties.SEGMENT_AMOUNT,3));
+            hog.tame(owner);
+            owner.setShiftKeyDown(true);
+            owner.setItemInHand(MAIN_HAND,new ItemStack(Items.STICK));
+            helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.isOrderedToSit(),"stay on the leaf bed");
+            owner.setShiftKeyDown(false);
+            helper.assertFalse(nap.canUse(),"awake with the owner nearby");
+            owner.snapTo(at.add(4,0,0));
+            hog.tickCount+=20;
+            helper.assertTrue(nap.canUse(),"settles when left in shelter");
+            nap.start();
+            for(int i=0;i<40;i++) {hog.tickCount++;nap.tick();hog.tickOwn();}
+            helper.assertTrue(hog.ball()==.87F&&!hog.rolled()&&hog.shouldBeSaved(),"soft curl, never a defensive roll");
+            helper.setBlock(bed.east(),Blocks.STONE);
+            helper.setBlock(bed.east().above(),Blocks.STONE);
+            owner.snapTo(at.add(2,0,0));
+            for(int i=0;i<10;i++) {hog.tickCount++;nap.tick();hog.tickOwn();}
+            helper.assertTrue(hog.ball()==.87F,"no greeting through a wall");
+            helper.setBlock(bed.east(),Blocks.AIR);
+            helper.setBlock(bed.east().above(),Blocks.AIR);
+            int dips=0;
+            for(int i=0;i<42;i++) {
+                float before=hog.snout();
+                hog.tickCount++;
+                nap.tick();
+                hog.tickOwn();
+                if(before<.7F&&hog.snout()>=.7F) dips++;
+            }
+            helper.assertTrue(dips==2&&hog.ball()==0&&hog.isOrderedToSit()&&hog.position().equals(at)
+                    &&hog.isOwnedBy(owner)&&owner.getMainHandItem().getCount()==1,"two sniffs without leaving or spending the stick");
+        } finally {
+            nap.stop();
+            hog.discard();
+            helper.setTime(clock);
+        }
+        helper.succeed();
+    }
 
     @GameTest
     public void handFeedingKeepsStayAndYieldsToDefense(GameTestHelper helper) {

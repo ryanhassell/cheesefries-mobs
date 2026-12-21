@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -40,7 +41,7 @@ public class FleeToWaterGoal extends Goal {
         if(mob.isInWater()) return false;
         var near=MobBehaviour.feared(mob,frightened,feared);
         if(near==null) {water=null;return false;}
-        if(search>0) {search--;return water!=null;}
+        if(search>0) {search--;return foundWater();}
         search=MobBehaviour.SEARCH_EVERY;
         // Water on the far side of the thing frightening it is no escape, so the search is centred a little AWAY from
         // it: the same tide, reached by going the right way round.
@@ -48,14 +49,15 @@ public class FleeToWaterGoal extends Goal {
         double length=Math.sqrt(dx*dx+dz*dz);
         var from=length<.01?mob.blockPosition()
                 :BlockPos.containing(mob.getX()+dx/length*2,mob.getY(),mob.getZ()+dz/length*2);
-        water=MobBehaviour.nearestWater(mob.level(),from,reach,down,up);
-        if(water==null) water=MobBehaviour.nearestWater(mob.level(),mob.blockPosition(),reach,down,up);
+        water=ShoreEntry.find(mob.level(),from,reach,down,up,RandomSource.create());
+        if(water==null) water=ShoreEntry.find(mob.level(),mob.blockPosition(),reach,down,up,RandomSource.create());
         return water!=null;
     }
     @Override public boolean canContinueToUse() {
-        return water!=null&&!mob.isInWater()&&!mob.getNavigation().isDone();
+        return water!=null&&!mob.isInWater()&&!mob.getNavigation().isDone()&&foundWater();
     }
     @Override public void start() {
+        if(!foundWater()) {water=null;return;}
         if(mob instanceof MobBehaviour.Alarmable alarmable) alarmable.setAlarm(true);
         mob.getNavigation().moveTo(water.getX()+.5,water.getY(),water.getZ()+.5,speed);
     }
@@ -66,5 +68,5 @@ public class FleeToWaterGoal extends Goal {
     }
     /** Whether the animal could find water at all -- which is what {@link HoldGroundGoal} needs to know to decide that
      *  it is cornered, and the reason the two goals are written against each other rather than separately. */
-    public boolean foundWater() {return water!=null;}
+    public boolean foundWater() {return ShoreEntry.open(mob.level(),water);}
 }

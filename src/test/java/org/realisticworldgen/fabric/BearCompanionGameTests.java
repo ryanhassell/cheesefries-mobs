@@ -614,6 +614,54 @@ public class BearCompanionGameTests {
     }
 
     @GameTest
+    public void onlyTheKeeperCanInviteAStandingCubToPlay(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        guest.setUUID(java.util.UUID.randomUUID());
+        for(var player:List.of(owner,guest)) {
+            player.snapTo(at.add(2,0,0));
+            player.setOnGround(true);
+        }
+        for(var type:SPECIES) for(var hand:InteractionHand.values()) {
+            var cub=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            cub.setBaby(true);
+            cub.snapTo(at);
+            // Let gravity establish floor contact before the invitation. A freshly
+            // spawned cub starts with zero downward motion on its first step.
+            for(int i=0;i<2;i++) {
+                cub.tickCount++;
+                cub.aiStep();
+            }
+            helper.assertTrue(cub.onGround(),"cub settled on the stone floor");
+            cub.tame(owner);
+            owner.setShiftKeyDown(false);
+            guest.setItemInHand(hand,new ItemStack(Items.STICK));
+            owner.setItemInHand(hand,new ItemStack(Items.STICK,3));
+            helper.assertFalse(use(cub,guest,hand),"another keeper cannot invite it");
+            if(hand==OFF_HAND) helper.assertFalse(use(cub,owner,MAIN_HAND)||cub.onShoulder(),"defer to offhand stick");
+            helper.assertTrue(use(cub,owner,hand)&&cub.doing()==MobBehaviour.Doing.PLAY,"invitation accepted");
+            for(int tick=1;tick<=20;tick++) {
+                cub.tickCount++;
+                cub.aiStep();
+            }
+            helper.assertTrue(cub.doing()==MobBehaviour.Doing.PLAY&&cub.phase()>.39F&&cub.phase()<.45F
+                    &&cub.onGround()&&cub.getMainHandItem().isEmpty()&&owner.getItemInHand(hand).getCount()==3,
+                    "reach without taking a stick");
+            owner.setItemInHand(hand,ItemStack.EMPTY);
+            owner.setShiftKeyDown(true);
+            helper.assertTrue(use(cub,owner,MAIN_HAND)&&cub.asleep()&&cub.isOrderedToSit(),"stay interrupts");
+            owner.setShiftKeyDown(false);
+            owner.setItemInHand(hand,new ItemStack(Items.STICK));
+            cub.tickCount+=200;
+            helper.assertFalse(use(cub,owner,hand)||!cub.asleep(),"the invitation cannot wake a cub");
+            owner.setItemInHand(hand,ItemStack.EMPTY);
+            helper.assertTrue(use(cub,owner,MAIN_HAND)&&!cub.asleep(),"empty hand still wakes it");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void salmonFromEitherHandNeverBecomesBearEquipment(GameTestHelper helper) {
         var at=floor(helper);
         var owner=helper.makeMockServerPlayerInLevel();

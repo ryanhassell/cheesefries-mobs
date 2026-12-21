@@ -47,6 +47,8 @@ public final class SealHaulOutGoal extends Goal {
     private final BooleanSupplier wants;
     private BlockPos spot;
     private Spots.Approach approach;
+    private SealNursing nursing;
+    private int nurseSearch;
     private int resting,search,stay,landing;
 
     public SealHaulOutGoal(PathfinderMob mob,double speed,int reach,int stayMin,int stayMax,BooleanSupplier wants) {
@@ -96,7 +98,14 @@ public final class SealHaulOutGoal extends Goal {
     // ---------------------------------------------------------------- the goal
 
     @Override public boolean canUse() {
-        if(mob.level().isClientSide()||!mob.isInWater()||mob.getTarget()!=null||!wants.getAsBoolean()) return false;
+        if(mob.level().isClientSide()||mob.getTarget()!=null) return false;
+        if(!mob.isInWater()) {
+            if(!(mob instanceof GreySeal pup)||!pup.isBaby()||--nurseSearch>0) return false;
+            nurseSearch=MobBehaviour.SEARCH_EVERY*2;
+            nursing=SealNursing.begin(pup);
+            return nursing!=null;
+        }
+        if(!wants.getAsBoolean()) return false;
         if(--search>0) return false;
         search=MobBehaviour.SEARCH_EVERY*2;
         var level=mob.level();
@@ -106,16 +115,21 @@ public final class SealHaulOutGoal extends Goal {
         return spot!=null;
     }
     @Override public boolean canContinueToUse() {
-        return spot!=null&&(resting>0||landing>0||approach!=null&&approach.state()==Spots.State.MOVING);
+        return nursing!=null||spot!=null&&(resting>0||landing>0||approach!=null&&approach.state()==Spots.State.MOVING);
     }
     // Stay length and 20-tick claim renewals use real ticks, regardless of entity ID parity.
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
+        if(nursing!=null) {mob.getNavigation().stop();return;}
         resting=landing=0;
         stay=stayMin+mob.getRandom().nextInt(stayMax-stayMin+1);
         approach=Spots.approach(mob,SealLanding.point(spot,mob.getBbWidth(),mob.getRandom()),speed);
     }
     @Override public void tick() {
+        if(nursing!=null) {
+            if(!nursing.tick()) stop();
+            return;
+        }
         if(spot==null) return;
         if(mob.getTarget()!=null||!wants.getAsBoolean()||resting>0&&!dry()) {stop();return;}
         if((mob.tickCount+mob.getId())%20==0&&!new SealLanding(mob.level(),spot).renew(spot,
@@ -138,9 +152,19 @@ public final class SealHaulOutGoal extends Goal {
             resting=stay;
             return;
         }
+        // A pup can also have come ashore under its own ordinary haul-out claim.
+        if(resting==stay-20&&mob instanceof GreySeal pup&&pup.isBaby()) {
+            nursing=SealNursing.begin(pup);
+            if(nursing!=null) {
+                if(!spot.equals(nursing.pad)) Spots.Claims.of(mob.level()).release(spot,CLAIM,mob.getUUID());
+                spot=null;approach=null;resting=0;
+                return;
+            }
+        }
         if(--resting==0)stop();
     }
     @Override public void stop() {
+        if(nursing!=null) {nursing.stop();nursing=null;}
         if(spot==null)return;
         Spots.Claims.of(mob.level()).release(spot,CLAIM,mob.getUUID());
         var target=point();

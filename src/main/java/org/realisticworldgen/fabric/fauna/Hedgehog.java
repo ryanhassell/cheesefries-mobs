@@ -143,6 +143,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private BlockPos curledAt;
     private long mealAt=Long.MIN_VALUE;
     private int chewLeft,handChewLeft,baitTick,litterTick;
+    private boolean napping;
+    private int greetingTick;
 
     public Hedgehog(EntityType<? extends Hedgehog> type,Level level) {
         super(type,level);
@@ -277,6 +279,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             @Override public void stop() {following=null;super.stop();}
         });
         goalSelector.addGoal(3,new SnuffleGoal());
+        goalSelector.addGoal(3,new NestNapGoal());
         goalSelector.addGoal(3,new LitterGoal());
         goalSelector.addGoal(4,new WanderGoal());
         goalSelector.addGoal(5,new RandomLookAroundGoal(this));
@@ -401,6 +404,59 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     }
     static boolean bedding(BlockState state) {
         return state.is(Blocks.LEAF_LITTER)&&state.getValue(BlockStateProperties.SEGMENT_AMOUNT)>=3;
+    }
+    /** Only on the bed the owner chose. A nap borrows the winter pose, never the discard or spine defence. */
+    final class NestNapGoal extends Goal {
+        private BlockPos bed;
+        private int next;
+        NestNapGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        private boolean settled() {
+            return isTame()&&getOwnerReference()!=null&&isOrderedToSit()&&isInSittingPose()&&isAlive()
+                    &&!onShoulder()&&!needsLanding&&!mayBeLeashed()&&!isPassenger()&&!isVehicle()
+                    &&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isInPowderSnow&&!isNoAi()
+                    &&!struck&&hurtTime==0&&ballTarget==0&&!eating()&&!isInLove()&&!night()
+                    &&getDeltaMovement().horizontalDistanceSqr()<.0025;
+        }
+        @Override public boolean canUse() {
+            if(!isOrderedToSit()||tickCount<next||level().isClientSide()) return false;
+            next=tickCount+20;
+            var at=blockPosition();
+            if(ball!=0||!settled()||!level().hasChunkAt(at)||!bedding(level().getBlockState(at))) return false;
+            var owner=getOwner();
+            return (owner==null||distanceToSqr(owner)>=16)&&nest(level(),at);
+        }
+        @Override public void start() {
+            navigation.stop();
+            bed=blockPosition();
+            napping=true;
+        }
+        @Override public boolean canContinueToUse() {
+            return bed!=null&&greetingTick<OPEN_TICKS+24&&settled()&&bed.equals(blockPosition())
+                    &&level().hasChunkAt(bed)&&bedding(level().getBlockState(bed))
+                    &&(tickCount%10!=0||nest(level(),bed));
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            if(napping&&tickCount%5!=0) return;
+            var owner=getOwner();
+            if(!(owner instanceof Player)||!owner.isAlive()||owner.isSpectator()||owner.isSleeping()
+                    ||owner.level()!=level()||distanceToSqr(owner)>9||!hasLineOfSight(owner)) {
+                if(!napping) stop();
+                return;
+            }
+            napping=false;
+            greetingTick++;
+            float yaw=(float)Math.toDegrees(Math.atan2(owner.getZ()-getZ(),owner.getX()-getX()))-90F;
+            setYRot(Mth.approachDegrees(getYRot(),yaw,15F));
+            yBodyRot=yHeadRot=getYRot();
+        }
+        @Override public void stop() {
+            bed=null;
+            napping=false;
+            greetingTick=0;
+            next=tickCount+80;
+        }
     }
     /** A daytime pause in fallen leaves already under a hedge. No travel, block edits or hibernation. */
     private final class LitterGoal extends Goal {
@@ -835,14 +891,15 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(goalOf(SnuffleGoal.class) instanceof SnuffleGoal hunt
                 &&(hunt.reserved!=null||hunt.prey!=null||hunt.shell!=null)) hunt.stop();
         mealAt=level().getGameTime();
-        handChewLeft=canChewByHand()?CHEW_NODS*NOD_TICKS:0;
+        // A returning owner can feed a sleepy pet before it finishes opening.
+        handChewLeft=(ball==0||napping||greetingTick>0)&&canChewByHand()?CHEW_NODS*NOD_TICKS:0;
         if(handChewLeft>0&&!chewing) snuffle();
     }
 
     private boolean canChewByHand() {
         return isTame()&&isAlive()&&onGround()&&!onShoulder()&&!isPassenger()&&!isVehicle()
                 &&!isInWater()&&!isInLava()&&!isOnFire()&&!isInPowderSnow
-                &&!struck&&hurtTime==0&&!rolled()&&ball==0;
+                &&!struck&&hurtTime==0&&!rolled();
     }
 
     private InteractionResult toggleStay(Player owner) {
@@ -979,14 +1036,15 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private boolean lookingBack() {return baitTick>12&&baitTick<=24;}
     /** The server half of a tick, public so the tests (which have no ServerLevel to run vanilla's {@code aiStep} in) drive it. */
     public void tickOwn() {
-        ball=curledAt!=null&&ballTarget==0&&!isNoAi()?easeRest(ball):easeBall(ball,ballTarget);
+        ball=(curledAt!=null||napping)&&ballTarget==0&&!isNoAi()?easeRest(ball):easeBall(ball,ballTarget);
         sync(BALL,ball);
         if(rolled()||ball>0F) setDeltaMovement(getDeltaMovement().multiply(.3,1,.3));
         // The nose: down while it works, dipping through a chew, up in a ball.
         if(handChewLeft>0&&!canChewByHand()) handChewLeft=0;
-        if(handChewLeft>0) snoutTarget=chewSnout(handChewLeft--);
+        if(handChewLeft>0&&ball==0) snoutTarget=chewSnout(handChewLeft--);
         else if(chewLeft>0) snoutTarget=chewSnout(chewLeft);
         else if(ball>.05F) snoutTarget=0F;
+        else if(greetingTick>0) snoutTarget=sweep(2*Math.max(0,greetingTick-OPEN_TICKS));
         else if(baitTick>0) snoutTarget=lookingBack()?0F:1F;
         else if(litterTick>0) snoutTarget=.35F+.65F*sweep(litterTick);
         else snoutTarget=getDeltaMovement().horizontalDistanceSqr()>1e-5?1F:.35F;

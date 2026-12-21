@@ -4,7 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.mob.FaceMemory;
+import org.realisticworldgen.fabric.wood.TreeHollowBlock.Held;
 import org.realisticworldgen.fabric.wood.Wood;
 
 import java.util.HashSet;
@@ -43,6 +45,17 @@ class SquirrelForagingTests {
         }
         assertEquals(1,FLEE.accuracy());
         assertFalse(Squirrel.digHere(NONE,spot,spot,null));
+    }
+
+    @Test void hoardingProtectsDepositsAndKeepsTheNutOnARefusedWrite() {
+        var natural=BirdEggs.HOLE_DEFAULT;
+        // The hollow uses this existing species value for a single item put in by a player.
+        var deposited=BirdEggs.Species.HUMMINGBIRD;
+        assertFalse(Squirrel.hoard(Held.FEATHER,deposited,Wood.Nut.ACORN,next->fail("player deposit")));
+        assertFalse(Squirrel.hoard(Held.GEM,natural,Wood.Nut.CONE,next->fail("hidden find")));
+        assertFalse(Squirrel.hoard(Held.EMPTY,natural,Wood.Nut.ACORN,next->false));
+        assertTrue(Squirrel.hoard(Held.FEATHER,natural,Wood.Nut.ACORN,next->next==Held.NUTS));
+        assertTrue(Squirrel.hoard(Held.CHIPS,natural,Wood.Nut.CONE,next->next==Held.CONES));
     }
 
     @Test void noNeighbourSubstitutionOrFreeFoodWhenRemovalFails() {

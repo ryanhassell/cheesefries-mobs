@@ -316,6 +316,28 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         f[SNOUTX]=sniff?.1F*Mth.sin(8*t):.03F*Mth.sin(2*t);
         f[TAILY]=.1F*Mth.sin(2*t);f[EARL]=-.3F*flick(phase,.5F,.08F);
     }
+    /** Rock back on the hind feet and reach twice, alternating forepaws. */
+    private void stickPlay(float[] f,float t) {
+        begin(f);
+        float up=ramp(t,.12F,.36F)*(1-ramp(t,.75F,1));
+        float pitch=-.88F*up;
+        standUp(f,pitch);
+        f[FW+2]=f[FW+3]=1;
+        f[FX+2]=f[FX+3]=-pitch;
+        for(int i=0;i<2;i++) {
+            float beat=t-i*.24F;
+            float tap=ramp(beat,.29F,.42F)*(1-ramp(beat,.42F,.54F));
+            float side=i==0?1:-1;
+            f[FW+i]=up;
+            f[FX+i]=-.80F-.97F*tap-pitch;
+            f[LX+i]=side*(.4F*up+.8F*tap);
+            f[FZR+i]=-side*(.1F+.19F*tap);
+            f[HEADZ]+=side*.13F*tap;
+        }
+        f[HEADX]=Mth.lerp(up,headDefault,-.24F)-pitch;
+        f[TAILY]=.19F*up*Mth.sin(4*Mth.PI*t);
+    }
+
     /** The swipe: wind-up, a heavy swat of the right paw, recovery. {@code u} is the server's phase. */
     private void swipe(float[] f,float u) {
         float t=u*Mth.TWO_PI;
@@ -668,9 +690,12 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
                     case K_GRAZE -> graze(scratch,frac(age/64F+ind));
                     case K_BROWSE -> browse(scratch,s.phase,ind);
                     case K_FISH -> fish(scratch,frac(age/96F+ind));
-                    default -> {   // play: the run, on its own clock
-                        var run=(cub?CUB_CYCLES:CYCLES)[STEPS];
-                        gaitPose(scratch,run,1F,age*.5F*scale+ind*run.stride());
+                    default -> {
+                        if(cub&&s.stickPlay) stickPlay(scratch,s.phase);
+                        else {
+                            var run=(cub?CUB_CYCLES:CYCLES)[STEPS];
+                            gaitPose(scratch,run,1F,age*.5F*scale+ind*run.stride());
+                        }
                     }
                 }
                 add(out,scratch,w);
