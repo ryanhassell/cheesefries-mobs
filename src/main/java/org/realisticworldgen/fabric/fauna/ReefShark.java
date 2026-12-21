@@ -127,7 +127,10 @@ public final class ReefShark extends AgeableWaterCreature implements Mind.Holder
     public static final class GatedPatrol extends Goal {
         private final ReefShark shark;private final boolean pup;private final PatrolWaterGoal inner;
         GatedPatrol(ReefShark shark,boolean pup) {
-            this.shark=shark;this.pup=pup;inner=new PatrolWaterGoal(shark,patrol(pup),null);
+            this.shark=shark;this.pup=pup;
+            var settings=patrol(pup);
+            inner=new PatrolWaterGoal(shark,settings,null,pup?
+                    (cell,height)->ReefNursery.point(shark.level(),settings,cell,height):null);
             setFlags(EnumSet.of(Flag.MOVE));
         }
         /** Pure: whether the patrol made for {@code pup} runs for a shark that {@code baby} says is one. */

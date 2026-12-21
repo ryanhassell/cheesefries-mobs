@@ -140,6 +140,16 @@ public final class VicunaModel extends EntityModel<VicunaRenderState> {
     /** How a leg lies when folded under (kush): flat, pointing along the body; a fore leg points back and a hind leg forward. */
     private static float foldAngle(boolean fore) {return fore?Mth.HALF_PI:-Mth.HALF_PI;}
 
+    // At full reach the low corner of the muzzle meets the surface at 24 minus two units per layer.
+    private static float saltPitch(int layers) {
+        return switch(layers) {
+            case 1->118.23F;
+            case 2->101.35F;
+            case 3->88.11F;
+            default->135.11F;
+        };
+    }
+
     @Override public void setupAnim(VicunaRenderState s) {
         super.setupAnim(s);
         Pose pose=s.pose==null?Pose.IDLE:s.pose;
@@ -208,6 +218,17 @@ public final class VicunaModel extends EntityModel<VicunaRenderState> {
             }
         }
 
+        float dip=pose==Pose.IDLE&&!rig.cria()?s.lick:0;
+        if(dip>0) {
+            dip=dip*dip*(3-2*dip);
+            float lap=.5F+.5F*Mth.cos(t*.56F+own);
+            n=Mth.lerp(dip,n,(saltPitch(s.saltLayers)-3.6F*lap*lap)*Mth.DEG_TO_RAD);
+            h=Mth.lerp(dip,h,-34F*Mth.DEG_TO_RAD);
+            headYaw*=1-dip;
+            earX-=.14F*dip;
+            tailYaw+=.12F*dip*Mth.sin(t*.13F+own);
+        }
+
         // ---- the body's drop (kush) and the rigid group
         float drop=fold*((G-rig.bodyBottom())-1F);
         float rollDrop=0;
@@ -223,7 +244,7 @@ public final class VicunaModel extends EntityModel<VicunaRenderState> {
         // ---- the neck and head
         put(neck,0,rig.neckY(),rig.neckZ(),n,0,phi,theta,down);
         float look_x=look?Math.clamp(s.xRot,-35F,35F)*Mth.DEG_TO_RAD:0F,look_y=look?Math.clamp(s.yRot,-60F,60F)*Mth.DEG_TO_RAD:0F;
-        head.xRot=h+look_x*.7F;head.yRot=headYaw+look_y*.7F;head.zRot=headRoll;
+        head.xRot=h+look_x*.7F*(1-dip);head.yRot=headYaw+look_y*.7F*(1-dip);head.zRot=headRoll;
         ears.xRot=earX;ears.zRot=.07F*Mth.sin(t*.05F+own+1F)*(pose==Pose.ALARM?0F:1F);
         put(tail,0,rig.tailY(),rig.tailZ(),tailX,tailYaw,phi,theta,down);
         if(pose==Pose.IDLE||pose==Pose.WATCH||pose==Pose.GRAZE) tail.zRot+=.12F*Mth.sin(t*.058F+own);

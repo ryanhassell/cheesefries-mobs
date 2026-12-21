@@ -76,6 +76,7 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Vicuna.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> SHORN=SynchedEntityData.defineId(Vicuna.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> MALE=SynchedEntityData.defineId(Vicuna.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> SALT=SynchedEntityData.defineId(Vicuna.class,EntityDataSerializers.BYTE);
 
     /** Hitbox (page 3): .7 wide, 1.35 tall; a cria is half. */
     public static final float WIDE=.7F,TALL=1.35F,EYES=1.25F,CRIA_WIDE=.4F,CRIA_TALL=.7F;
@@ -104,6 +105,8 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
     private LivingEntity motherCached;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private boolean calling,wary,rolling;
+    private float lickO,lick;
+    private int saltLayers;
     private long shornAt;
     private int bites,regrowCheck,motherLook;
     private UUID mother;
@@ -149,6 +152,7 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
                 ()->mind().fear()>=.3F||getLastHurtByMob()!=null,()->level().isDarkOutside()?1200+random.nextInt(600):400+random.nextInt(400),1200));
         follow=new FollowLeaderGoal(this,.9,FOLLOW_LOOK,3.5,220).steady();
         goalSelector.addGoal(8,follow);
+        goalSelector.addGoal(9,new VicunaSaltGoal(this,()->SaigaRoute.Sites.registered(level())));
         goalSelector.addGoal(9,new WaterAvoidingRandomStrollGoal(this,.6,120));
         goalSelector.addGoal(10,new RandomLookAroundGoal(this));
     }
@@ -158,6 +162,7 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
         data.define(WORK,(byte)0);
         data.define(SHORN,false);
         data.define(MALE,false);
+        data.define(SALT,(byte)-1);
     }
 
     // ---------------------------------------------------------------- the render contract
@@ -165,6 +170,20 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
     public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
     /** Whether the fleece is off: a skin flag, not a state. */
     public boolean shorn() {return entityData.get(SHORN);}
+    boolean freeForSalt() {
+        return !calling&&!wary&&!rolling&&doing==MobBehaviour.Doing.IDLE
+                &&(sentinel==null||!sentinel.watch().holds());
+    }
+    void salt(int layers) {entityData.set(SALT,(byte)layers);}
+    public float lick(float partial) {return lickO+(lick-lickO)*partial;}
+    public int saltLayers() {return saltLayers;}
+    void easeSalt() {
+        lickO=lick;
+        int layers=entityData.get(SALT);
+        boolean dipping=layers>=0&&work()==Work.IDLE;
+        if(dipping)saltLayers=layers;
+        lick=Math.clamp(lick+(dipping?.0625F:-.08334F),0,1);
+    }
     /** Whether it is a male (the only sex that leads). */
     public boolean male() {return entityData.get(MALE);}
     public void setMale(boolean male) {entityData.set(MALE,male);}
@@ -295,7 +314,7 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {easeSalt();return;}
         if(--regrowCheck<=0) {
             regrowCheck=100;
             regrowIfDue(level().getGameTime());

@@ -204,10 +204,22 @@ public final class PatrolWaterGoal extends Goal {
         @Override public boolean openAt(double x,double y,double z) {return true;}
     };
 
+    /** An optional habitat rule for ordinary patrol and curious pass destinations. Bolts always use open water. */
+    @FunctionalInterface public interface LegSites {
+        /** A stable destination at the column centre or null if the habitat no longer fits. */
+        Vec3 point(BlockPos cell,double height);
+    }
+
+    private static Vec3 point(LegSites sites,Sea sea,Patrol p,UUID who,BlockPos cell,double height,boolean jitter) {
+        return sites!=null?sites.point(cell,height):legPoint(sea,p,who,cell.getX(),cell.getY(),cell.getZ(),height,jitter);
+    }
+
     /** The patrol of one swimmer: the whole machine, pure over {@link World}. */
     public static final class Run {
         private final Patrol p;private final UUID who;private final BlockPos home;private final RandomSource random;
         private final Gate gate;
+        private final LegSites sites;
+        private long retryAt=Long.MIN_VALUE,nextCheck;
         private Phase phase=Phase.IDLE;
         private Vec3 target;
         private BlockPos legCell,stationCell;
@@ -220,6 +232,10 @@ public final class PatrolWaterGoal extends Goal {
         public int legs,queries;
 
         public Run(Patrol p,UUID who,BlockPos home,RandomSource random) {
+            this(p,who,home,random,null);
+        }
+        public Run(Patrol p,UUID who,BlockPos home,RandomSource random,LegSites sites) {
+            this.sites=sites;
             this.p=p;this.who=who;this.home=home;this.random=random;this.gate=new Gate(p.curiousEvery());
         }
         public Phase phase() {return phase;}
@@ -239,6 +255,16 @@ public final class PatrolWaterGoal extends Goal {
                     circle.clear();
                     phase=Phase.BOLT;target=away;legEnd=now+BOLT_TICKS;stationLeg=false;
                     return new Step(phase,target,p.cruise()*p.boltSpeed());
+                }
+            }
+            if(sites!=null&&phase==Phase.MOVE&&!stationLeg&&now>=nextCheck) {
+                nextCheck=now+10;
+                var cell=BlockPos.containing(target.x,home.getY(),target.z);
+                if(!target.equals(sites.point(cell,w.height()))) {
+                    release(w);
+                    circle.clear();
+                    target=null;
+                    phase=Phase.IDLE;
                 }
             }
             switch(phase) {
@@ -266,7 +292,12 @@ public final class PatrolWaterGoal extends Goal {
                 }
                 default->{}
             }
+            if(sites!=null&&now<retryAt)return new Step(Phase.IDLE,null,0);
             beginLeg(w);
+            if(sites!=null) {
+                if(phase==Phase.IDLE)retryAt=now+20;
+                else nextCheck=now+10;
+            }
             return phase==Phase.IDLE?new Step(Phase.IDLE,null,0):new Step(phase,target,p.cruise());
         }
 
@@ -298,7 +329,7 @@ public final class PatrolWaterGoal extends Goal {
             var cell=legCell(w);
             if(cell==null) {phase=Phase.IDLE;return;}
             legCell=cell;legKind=p.kind();
-            target=legPoint(w.sea(),p,who,cell.getX(),cell.getY(),cell.getZ(),w.height(),true);
+            target=point(sites,w.sea(),p,who,cell,w.height(),true);
             if(target==null) {release(w);phase=Phase.IDLE;return;}
             phase=Phase.MOVE;
             legEnd=now+p.legTicksMin()+random.nextInt(Math.max(1,p.legTicksMax()-p.legTicksMin()+1));
@@ -307,16 +338,16 @@ public final class PatrolWaterGoal extends Goal {
         /** A claimed cell of the home area at the home's height, a leg long from here, with water and an open ring. */
         private BlockPos legCell(World w) {
             var here=w.position();
-            Predicate<BlockPos> valid=c->{
-                double d=Math.hypot(c.getX()+.5-here.x,c.getZ()+.5-here.z);
-                if(d<p.legMin()||d>p.legMax()) return false;
-                return legPoint(w.sea(),p,who,c.getX(),c.getY(),c.getZ(),w.height(),false)!=null;
-            };
             // What LooseSpots.inArea does (an Area.choose with the claim), at dy 0: inArea samples three layers, which would key
             // a claim by layer and let a column hold three times its capacity.
             var area=new Spots.Area(Vec3.atCenterOf(home),p.radius());
             for(int attempt=0;attempt<2;attempt++) {
-                var got=area.choose(w.claims(),p.kind(),p.capacity(),who,random,0,valid,w.now());
+                // A narrow flat can have no full-length leg. Use the existing second sample for a shorter turn.
+                double min=sites!=null&&attempt==1?Math.min(p.legMin(),2*ARRIVED):p.legMin();
+                var got=area.choose(w.claims(),p.kind(),p.capacity(),who,random,0,c->{
+                    double d=Math.hypot(c.getX()+.5-here.x,c.getZ()+.5-here.z);
+                    return d>=min&&d<=p.legMax()&&point(sites,w.sea(),p,who,c,w.height(),false)!=null;
+                },w.now());
                 if(got!=null) return got;
             }
             return null;
@@ -339,7 +370,14 @@ public final class PatrolWaterGoal extends Goal {
          *  {@code player}, never nearer than {@link Patrol#never}, each over open water. */
         private boolean beginCircle(World w,Vec3 player) {
             long now=w.now();
-            var points=ringPoints(w.sea(),p,who,player,w.height(),home.getY(),random,w.claims(),now,circleCells);
+            // A swimmer outside a nursery cannot draw a pup beyond its home radius.
+            LegSites pass=sites==null?null:(cell,height)->{
+                double d=Math.hypot(cell.getX()+.5-player.x,cell.getZ()+.5-player.z);
+                if(d<p.ringMin()||d>p.ringMax()
+                        ||Math.hypot(cell.getX()-home.getX(),cell.getZ()-home.getZ())>p.radius())return null;
+                return sites.point(cell,height);
+            };
+            var points=ringPoints(w.sea(),p,who,player,w.height(),home.getY(),random,w.claims(),now,circleCells,pass);
             if(points.isEmpty()) return false;
             circle.clear();circle.addAll(points);
             restUntil=now+p.curiousRest();
@@ -360,6 +398,10 @@ public final class PatrolWaterGoal extends Goal {
      *  {@link LooseSpots#pickClaimed}. Claimed cells are added to {@code cells}. */
     public static List<Vec3> ringPoints(Sea sea,Patrol p,UUID who,Vec3 player,double bbHeight,int y,RandomSource random,
                                         Spots.Claims claims,long now,List<BlockPos> cells) {
+        return ringPoints(sea,p,who,player,bbHeight,y,random,claims,now,cells,null);
+    }
+    private static List<Vec3> ringPoints(Sea sea,Patrol p,UUID who,Vec3 player,double bbHeight,int y,RandomSource random,
+                                         Spots.Claims claims,long now,List<BlockPos> cells,LegSites sites) {
         var out=new ArrayList<Vec3>();
         double base=random.nextDouble()*Math.PI*2;
         int n=Math.max(1,p.circlePoints());
@@ -369,12 +411,12 @@ public final class PatrolWaterGoal extends Goal {
                 double a=base+i*(Math.PI*2/(n+1))+k*Math.PI/4+(random.nextDouble()-.5)*.4;
                 double r=Math.max(p.never(),p.ringMin()+random.nextDouble()*(p.ringMax()-p.ringMin()));
                 var cell=new BlockPos((int)Math.floor(player.x+Math.cos(a)*r),y,(int)Math.floor(player.z+Math.sin(a)*r));
-                if(legPoint(sea,p,who,cell.getX(),cell.getY(),cell.getZ(),bbHeight,false)!=null) candidates.add(cell);
+                if(point(sites,sea,p,who,cell,bbHeight,false)!=null) candidates.add(cell);
             }
             var got=LooseSpots.pickClaimed(random,candidates,claims,p.kind(),p.capacity(),who,c->0,1,now);
             if(got==null) continue;
-            var pt=legPoint(sea,p,who,got.getX(),got.getY(),got.getZ(),bbHeight,true);
-            if(pt==null) continue;
+            var pt=point(sites,sea,p,who,got,bbHeight,true);
+            if(pt==null) {claims.release(got,p.kind(),who);continue;}
             cells.add(got);out.add(pt);
         }
         return out;
@@ -384,9 +426,15 @@ public final class PatrolWaterGoal extends Goal {
 
     private final Mob mob;private final Patrol patrol;private final Predicate<BlockPos> stationBlock;
     private Run run;private BlockPos home;
+    private final LegSites sites;
+    private Step lastOrder;
 
     /** {@code stationBlock} may be null for an animal without stations. */
     public PatrolWaterGoal(Mob mob,Patrol patrol,Predicate<BlockPos> stationBlock) {
+        this(mob,patrol,stationBlock,null);
+    }
+    public PatrolWaterGoal(Mob mob,Patrol patrol,Predicate<BlockPos> stationBlock,LegSites sites) {
+        this.sites=sites;
         this.mob=mob;this.patrol=patrol;this.stationBlock=stationBlock==null?b->false:stationBlock;
         setFlags(EnumSet.of(Flag.MOVE));
     }
@@ -398,17 +446,29 @@ public final class PatrolWaterGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
         if(home==null) home=mob.blockPosition();
-        if(run==null) run=new Run(patrol,mob.getUUID(),home,mob.getRandom());
+        if(run==null) run=new Run(patrol,mob.getUUID(),home,mob.getRandom(),sites);
     }
     @Override public void stop() {
         if(run!=null) run.release(new LiveWorld(mob,patrol,stationBlock));
         run=null;
+        clearOrder();
         mob.getNavigation().stop();
     }
     @Override public void tick() {
         var step=run.tick(new LiveWorld(mob,patrol,stationBlock));
-        if(step.target()==null) return;
+        if(step.target()==null) {clearOrder();return;}
+        if(sites!=null)lastOrder=step;
         mob.getMoveControl().setWantedPosition(step.target().x,step.target().y,step.target().z,step.speed());
+    }
+
+    private void clearOrder() {
+        if(lastOrder==null)return;
+        var move=mob.getMoveControl();
+        var dest=lastOrder.target();
+        if(move.hasWanted()&&move.getSpeedModifier()==lastOrder.speed()&&move.getWantedX()==dest.x
+                &&move.getWantedY()==dest.y&&move.getWantedZ()==dest.z)
+            move.setWantedPosition(mob.getX(),mob.getY(),mob.getZ(),0);
+        lastOrder=null;
     }
 
     /** The live sea: water cells of the level, the surface with the fluid's height, never reading an unloaded chunk. */

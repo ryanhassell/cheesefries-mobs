@@ -13,11 +13,16 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdEggs;
@@ -158,12 +163,31 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
         }
     }
 
+    // Player gardens join an existing bird's round without changing the wild stock or nest rules.
+    static Block gardenFlower(FlowerPotBlock pot) {
+        var plant=pot.getPotted();
+        return plant==Blocks.DANDELION||plant==Blocks.POPPY||plant==Blocks.BLUE_ORCHID||plant==Blocks.ALLIUM
+                ||plant==Blocks.AZURE_BLUET||plant==Blocks.RED_TULIP||plant==Blocks.ORANGE_TULIP
+                ||plant==Blocks.WHITE_TULIP||plant==Blocks.PINK_TULIP||plant==Blocks.OXEYE_DAISY
+                ||plant==Blocks.CORNFLOWER?plant:null;
+    }
+    private boolean openPot(ServerLevel level,BlockPos pos) {
+        // A window box behind glass must not draw a bird into the wall.
+        var head=Vec3.atBottomCenterOf(pos).add(0,.7,0);
+        return distanceToSqr(head)<=144&&level.getBlockState(pos.above()).isAir()
+                &&level.hasChunksAt(Mth.floor(Math.min(getX(),head.x)-1e-5),Mth.floor(Math.min(getZ(),head.z)-1e-5),
+                        Mth.floor(Math.max(getX(),head.x)+1e-5),Mth.floor(Math.max(getZ(),head.z)+1e-5))
+                &&level.clip(new ClipContext(getEyePosition(),head,
+                        ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS;
+    }
+
     /** One bout of flower visits: dart to a bloom flower, hover and sip, dart to the next, then a rest. */
     private final class VisitGoal extends Goal {
         private enum Phase {DART,HOVER}
         private int think=random.nextInt(FlowerVisit.SCAN_EVERY),ticks,hoverFor,bout,done,look;
         private Phase phase=Phase.DART;
         private BlockPos flower;
+        private FlowerPotBlock pot;
         private Vec3 point;
         private boolean over;
         boolean running;
@@ -181,11 +205,28 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
         private boolean choose(ServerLevel server,BlockPos from,int r) {
             var source=FlowerVisit.source(server,from);
             var found=FlowerVisit.choose(new Spots.LevelEnv(server),Spots.Claims.of(server),getUUID(),from,r,FlowerVisit.SCAN_DY,random,
-                    cell->source.bloom(server.getBlockState(cell),cell),memory,server.getGameTime());
+                    cell->{
+                        var state=server.getBlockState(cell);
+                        if(!(state.getBlock() instanceof FlowerPotBlock container))return source.bloom(state,cell);
+                        var plant=gardenFlower(container);
+                        return plant!=null&&source.bloom(plant.defaultBlockState(),cell)&&openPot(server,cell);
+                    },memory,server.getGameTime());
             if(found==null) return false;
             flower=found;
+            pot=server.getBlockState(found).getBlock() instanceof FlowerPotBlock container?container:null;
             point=FlowerVisit.hoverPoint(found,random);
+            if(pot!=null)point=point.add(0,.25,0);
             return true;
+        }
+        private boolean available(ServerLevel server) {
+            if(!server.hasChunkAt(flower))return false;
+            var state=server.getBlockState(flower);
+            if(pot==null)return FlowerVisit.isFlower(state);
+            if(!state.is(pot))return false;
+            boolean arriving=phase==Phase.DART&&position().distanceToSqr(point)<.2;
+            boolean finishing=phase==Phase.HOVER&&ticks+1>=hoverFor;
+            if((phase==Phase.DART||ticks%5==0||finishing)&&!openPot(server,flower))return false;
+            return !arriving&&!finishing||FlowerVisit.source(server,flower).bloom(pot.getPotted().defaultBlockState(),flower);
         }
         @Override public boolean canContinueToUse() {
             return running&&!over&&flower!=null&&isAlive()&&!isBaby()&&!isPassenger()&&!flying()
@@ -202,7 +243,7 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
             // next() ends the bout (flower null, over set) still lands here before stop(): it crashed the game on 2026-10-27.
             if(!running||over||flower==null) return;
             var server=(ServerLevel)level();
-            if(!canContinueToUse()||!server.hasChunkAt(flower)||!FlowerVisit.isFlower(server.getBlockState(flower))
+            if(!canContinueToUse()||!available(server)
                     ||phase==Phase.HOVER&&position().distanceToSqr(point)>1) {stop();return;}
             ticks++;
             // The final sip can feed the brood. Check ownership again before taking it.
@@ -210,7 +251,7 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
                     &&!Spots.Claims.of(server).refresh(flower,FlowerVisit.CLAIM,getUUID(),server.getGameTime())) {
                 stop();return;
             }
-            getLookControl().setLookAt(flower.getX()+.5,flower.getY()+.3,flower.getZ()+.5);
+            getLookControl().setLookAt(flower.getX()+.5,flower.getY()+(pot==null?.3:.55),flower.getZ()+.5);
             if(++look>=4) {
                 look=0;
                 var player=server.getNearestPlayer(Hummingbird.this,flushDistance());
@@ -226,7 +267,7 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
                     hoverFor=FlowerVisit.HOVER_LEAST+random.nextInt(FlowerVisit.HOVER_MOST-FlowerVisit.HOVER_LEAST+1);
                     hoverAt(point);
                     // hummingbird.hum: the wings, one second, on arrival at the flower (server side only)
-                    if(!level().isClientSide()) playSound(humSound(),.25F,1.0F+random.nextFloat()*.1F);
+                    if(!level().isClientSide()) playSound(humSound(),pot==null?.25F:.12F,1.0F+random.nextFloat()*.1F);
                 } else if(ticks>FlowerVisit.GIVE_UP) next(server);
             } else {
                 entityData.set(SIP,(byte)Math.round((.5F+.5F*Mth.sin(ticks*.6F))*100));
@@ -252,7 +293,7 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
                 Spots.Claims.of(server).release(flower,FlowerVisit.CLAIM,getUUID());
                 memory.add(flower,server.getGameTime());
             }
-            flower=null;point=null;
+            flower=null;point=null;pot=null;
             entityData.set(SIP,(byte)0);
             if(!chasing()) endHover();
             restUntil=tickCount+FlowerVisit.REST_LEAST+random.nextInt(FlowerVisit.REST_MOST-FlowerVisit.REST_LEAST+1);

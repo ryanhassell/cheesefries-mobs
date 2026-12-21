@@ -129,6 +129,18 @@ final class AnimalCarryChecks {
         var copy=(Raccoon)EntityType.loadEntityRecursive(input,level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
         helper.assertTrue(copy.held().is(Items.APPLE)&&copy.held().getCount()==1&&copy.meals().count()==0,
                 "one uneaten apple after reload");
+
+        // Exercise a pending grab when the same animal loads the saved hand before impact.
+        animal.carry(ItemStack.EMPTY);
+        var strike=new Raccoon.BankStrike(animal);
+        var prey=org.realisticworldgen.fabric.CrayfishContent.CRAYFISH.create(level,EntitySpawnReason.COMMAND);
+        prey.snapTo(animal.position());
+        helper.assertTrue(animal.canStrike()&&animal.fairPrey(prey),"empty paws before reload");
+        animal.load(TagValueInput.create(ProblemReporter.DISCARDING,registries,out.buildResult()));
+        var restored=animal.held();
+        strike.take(prey);
+        helper.assertTrue(prey.isAlive()&&animal.held()==restored&&restored.is(Items.APPLE)&&restored.getCount()==1,
+                "late grab leaves restored food and live prey intact");
         helper.succeed();
     }
 

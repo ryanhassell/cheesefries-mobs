@@ -6,7 +6,9 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -21,9 +23,11 @@ import net.minecraft.world.level.Level;
 
 public final class RingTailedLemur extends PathfinderMob implements SmallFauna {
     private static final EntityDataAccessor<Boolean> SUN=SynchedEntityData.defineId(RingTailedLemur.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> SIGNAL=SynchedEntityData.defineId(RingTailedLemur.class,EntityDataSerializers.BOOLEAN);
+    private final Alarm alarm=new Alarm();
     private boolean stocked;
-    private int nextBask,alarm;
-    public float sit,sitO;
+    private int nextBask;
+    public float sit,sitO,signal,signalO;
 
     public RingTailedLemur(EntityType<? extends RingTailedLemur> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
@@ -38,6 +42,7 @@ public final class RingTailedLemur extends PathfinderMob implements SmallFauna {
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(SUN,false);
+        data.define(SIGNAL,false);
     }
     public boolean basking() {return entityData.get(SUN);}
     @Override protected void registerGoals() {
@@ -58,20 +63,57 @@ public final class RingTailedLemur extends PathfinderMob implements SmallFauna {
     }
     @Override public void aiStep() {
         super.aiStep();
+        tickAlarm();
+    }
+    void tickAlarm() {
         if(level().isClientSide()) {
             sitO=sit;
             sit=Mth.approach(sit,basking()?1:0,basking()?.065F:.13F);
-        } else if(alarm>0)alarm--;
+            signalO=signal;
+            boolean show=entityData.get(SIGNAL)&&isAlive()&&!isNoAi()&&onGround()&&!isInWater()&&!isPassenger();
+            signal=Mth.approach(signal,show?1:0,show?.125F:.1F);
+        } else if(alarm.tick())entityData.set(SIGNAL,false);
+    }
+
+    // One short tail display within the existing six-second pause. A recipient cannot relay or renew it.
+    static final class Alarm {
+        private static final int QUIET=120,DISPLAY=40;
+        private int remaining;
+        boolean active() {return remaining>0;}
+        boolean begin() {
+            if(active())return false;
+            remaining=QUIET;
+            return true;
+        }
+        /** True just on the tick when the tail display ends. */
+        boolean tick() {return active()&&--remaining==QUIET-DISPLAY;}
+    }
+    @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount) {
+        boolean hurt=super.hurtServer(level,source,amount);
+        if(hurt&&amount>0)warnOfAttack(source);
+        return hurt;
+    }
+    void warnOfAttack(DamageSource source) {
+        if(source.getEntity() instanceof LivingEntity attacker&&attacker!=this)warnTroop();
+    }
+    private boolean receiveAlarm() {
+        if(!isAlive()||isNoAi()||!alarm.begin())return false;
+        entityData.set(SUN,false);
+        entityData.set(SIGNAL,true);
+        return true;
+    }
+    private void warnTroop() {
+        if(!receiveAlarm())return;
+        for(var neighbour:level().getEntitiesOfClass(RingTailedLemur.class,getBoundingBox().inflate(9)))
+            if(neighbour!=this)neighbour.receiveAlarm();
     }
     private boolean startled() {
-        if(alarm>0)return true;
+        if(alarm.active())return true;
         for(Player player:level().players()) {
             if(player.isSpectator()||!player.isAlive()||player.isShiftKeyDown())continue;
             if(distanceToSqr(player)<(player.isSprinting()?36:9)&&hasLineOfSight(player)) {
                 // The first lemur to spot the approach alerts neighbours facing the other way.
-                alarm=120;
-                for(var neighbour:level().getEntitiesOfClass(RingTailedLemur.class,getBoundingBox().inflate(9)))
-                    neighbour.alarm=120;
+                warnTroop();
                 return true;
             }
         }
@@ -81,7 +123,7 @@ public final class RingTailedLemur extends PathfinderMob implements SmallFauna {
         private int end;
         Sunbathe() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean canUse() {
-            return tickCount>8&&tickCount>=nextBask&&alarm==0&&sunlight()&&!startled();
+            return tickCount>8&&tickCount>=nextBask&&!alarm.active()&&sunlight()&&!startled();
         }
         @Override public boolean canContinueToUse() {
             return tickCount<end&&sunlight()&&!startled();

@@ -114,6 +114,14 @@ public class LurkGoal extends Goal {
 
         /** One goal tick. */
         public Phase tick(long now) {
+            return tick(now,p->true);
+        }
+        public Phase tick(long now,Predicate<BlockPos> keep) {
+            if(cell!=null&&!keep.test(cell)) {
+                mover.stopPath();
+                finish();
+                return phase;
+            }
             switch(phase) {
                 case GO -> {
                     var state=walk.tick();
@@ -154,6 +162,7 @@ public class LurkGoal extends Goal {
     private final BiPredicate<LevelReader,BlockPos> cover;
     private final BooleanSupplier when;
     private Lurk lurk;
+    private final Predicate<BlockPos> keep=this::keepSite;
     private int wait;
 
     /** @param cover the animal's own cover predicate over a water cell (a bulrush in it or beside it, the depth of the pool)
@@ -170,10 +179,13 @@ public class LurkGoal extends Goal {
         var level=mob.level();
         var env=new Spots.LevelEnv(level);
         lurk=new Lurk(spec,env,Spots.Claims.of(level),mob.getUUID(),Spots.Mover.of(mob),mob.getRandom(),
-                c->cover.test(level,c),c->level.getFluidState(c).is(net.minecraft.tags.FluidTags.WATER)
+                c->cover.test(level,c),c->level.hasChunkAt(c)&&level.getFluidState(c).is(net.minecraft.tags.FluidTags.WATER)
                         &&level.getBlockState(c).getCollisionShape(level,c).isEmpty());
         return lurk.pick(mob.blockPosition(),level.getGameTime());
     }
+    /** A species may release a post early when its habitat changes. */
+    protected boolean keepSite(BlockPos cell) {return true;}
+
     @Override public boolean canContinueToUse() {
         return lurk!=null&&(lurk.phase()==Lurk.Phase.GO||lurk.phase()==Lurk.Phase.HOLD)&&when.getAsBoolean();
     }
@@ -182,7 +194,7 @@ public class LurkGoal extends Goal {
         if(mob instanceof MobBehaviour.Busy busy) busy.setDoing(MobBehaviour.Doing.IDLE);
     }
     @Override public void tick() {
-        var phase=lurk.tick(mob.level().getGameTime());
+        var phase=lurk.tick(mob.level().getGameTime(),keep);
         if(phase!=Lurk.Phase.HOLD) return;
         // Settled: stopped in the water, turned to the open side.
         mob.getNavigation().stop();

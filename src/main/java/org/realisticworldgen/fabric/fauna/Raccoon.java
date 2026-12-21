@@ -305,6 +305,8 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
                     mob.distanceTo(target));
         }
         @Override protected void take(Entity target) {
+            // A reload can fill the paws during a lunge. Recheck before removing prey or awarding a catch.
+            if(!raccoon.isAlive()||target.level()!=raccoon.level()||!raccoon.canStrike()||!raccoon.fairPrey(target)) return;
             net.minecraft.world.item.ItemStack item=target instanceof LivingEntity living?OtterPrey.item(living):ItemStack.EMPTY;
             super.take(target);
             // A crayfish (or a raw fish) becomes its real item in the hands; a worm or a snail has none and is eaten whole.

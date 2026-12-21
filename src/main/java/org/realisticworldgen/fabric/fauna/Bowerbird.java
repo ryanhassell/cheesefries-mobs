@@ -17,6 +17,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.gamerules.GameRules;
 import org.realisticworldgen.fabric.mob.Meat;
@@ -76,18 +78,68 @@ public final class Bowerbird extends ForestBird {
         int colour=stones.next(base,twigs()>=8,(home,x,z)->BowerStones.surface((ServerLevel)level(),home,x,z));
         if(colour!=0)entityData.set(STONE,colour);
     }
+    static boolean blueFlower(Item item) {
+        return item==Items.CORNFLOWER||item==Items.BLUE_ORCHID;
+    }
     private boolean blue(ItemEntity item) {
         var stack=item.getItem();
         return item.level()==level()&&item.onGround()&&item.getAge()>20&&item.getAge()<5700&&Meat.mayScavenge(item)
-                &&(stack.is(Items.CORNFLOWER)||stack.is(Items.DYE.pick(net.minecraft.world.item.DyeColor.BLUE))||stack.is(Items.BLUE_ORCHID)
+                &&(blueFlower(stack.getItem())||stack.is(Items.DYE.pick(net.minecraft.world.item.DyeColor.BLUE))
                     ||stack.is(Items.DYE.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE)));
     }
+    // One dip toward the offered flower, then one toward the avenue. Never take the flower.
+    record Bow(int viewer,int start) {
+        static final int DURATION=36;
+        boolean facingViewer(int tick) {return tick-start<18;}
+        boolean dipping(int tick) {
+            int age=tick-start;
+            return age>=4&&age<13||age>=22&&age<31;
+        }
+        boolean finished(int tick) {return tick-start>=DURATION;}
+    }
     private final class Avenue extends Goal {
+        private static final int DISPLAY_TICKS=440;
         int checkAt,beat,slot;
+        int nextLook;
+        Bow bow;
         BlockPos home;
         ItemEntity token;
         Vec3 mark;
         Avenue() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean offering(Player player) {
+            return player.level()==level()&&distanceToSqr(player)<25&&player.isAlive()&&!player.isSpectator()
+                    &&!player.isInvisible()&&player.isShiftKeyDown()&&!player.isUsingItem()
+                    &&player.isHolding(stack->blueFlower(stack.getItem()))
+                    &&level().hasChunksAt(Math.min(getBlockX(),player.getBlockX()),Math.min(getBlockZ(),player.getBlockZ()),
+                            Math.max(getBlockX(),player.getBlockX()),Math.max(getBlockZ(),player.getBlockZ()))
+                    &&hasLineOfSight(player);
+        }
+        private void endBow() {
+            if(bow==null)return;
+            bow=null;
+            entityData.set(ACTION,REST);
+        }
+        private boolean greet() {
+            if(!onGround()||hurtTime>0||isNoAi()) {endBow();return false;}
+            Player viewer;
+            if(bow==null) {
+                if(tickCount<nextLook||beat>DISPLAY_TICKS-Bow.DURATION)return false;
+                nextLook=tickCount+20;
+                viewer=level().getNearestPlayer(getX(),getY(),getZ(),5,e->e instanceof Player p&&offering(p));
+                if(viewer==null)return false;
+                bow=new Bow(viewer.getId(),tickCount);
+                nextLook=tickCount+240;
+            } else {
+                if(bow.finished(tickCount)||!(level().getEntity(bow.viewer()) instanceof Player p)||!offering(p)) {
+                    endBow();
+                    return false;
+                }
+                viewer=p;
+            }
+            if(bow.facingViewer(tickCount))face(viewer.position().subtract(position()));
+            entityData.set(ACTION,bow.dipping(tickCount)?PLACE:REST);
+            return true;
+        }
         @Override public boolean canUse() {
             if(!allowed()||!onGround()||isPassenger()||isLeashed()||tickCount<checkAt)return false;
             checkAt=tickCount+40;
@@ -114,17 +166,19 @@ public final class Bowerbird extends ForestBird {
         }
         @Override public boolean canContinueToUse() {
             return home!=null&&isAlive()&&allowed()&&!isPassenger()&&!isLeashed()&&!isInWater()
-                    &&clear(home)&&clear(home.north())&&beat<440&&(!male()||site()!=null);
+                    &&clear(home)&&clear(home.north())&&beat<DISPLAY_TICKS&&(!male()||site()!=null);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void stop() {
+            bow=null;
+            home=null;
             token=null;
             navigation.stop();
             entityData.set(ACTION,REST);
             checkAt=tickCount+(male()?45:230);
         }
         @Override public void tick() {
-            if(!canContinueToUse())return;
+            if(!canContinueToUse()) {endBow();return;}
             beat++;
             var centre=Vec3.atBottomCenterOf(home);
             var front=centre.add(0,0,-.87);
@@ -139,6 +193,7 @@ public final class Bowerbird extends ForestBird {
             }
             scout(home);
             if(distanceToSqr(front)>.17) {
+                endBow();
                 if(distanceToSqr(front)<1.6)
                     getMoveControl().setWantedPosition(front.x,front.y,front.z,.66);
                 else if(beat%14==1)navigation.moveTo(front.x,front.y,front.z,1.02);
@@ -147,6 +202,7 @@ public final class Bowerbird extends ForestBird {
             navigation.stop();
             face(centre.subtract(position()));
             if(twigs()<12) {
+                endBow();
                 entityData.set(ACTION,beat%12<6?PLACE:REST);
                 if(beat%12==5) {
                     entityData.set(TWIGS,twigs()+1);
@@ -169,6 +225,7 @@ public final class Bowerbird extends ForestBird {
                     &&beat%56<20) {
                 Vec3 to=mark.subtract(token.position()).multiply(1,0,1);
                 if(to.lengthSqr()>.018) {
+                    endBow();
                     face(token.position().subtract(position()));
                     entityData.set(ACTION,PLACE);
                     token.setDeltaMovement(to.normalize().scale(Math.min(.11,to.length())));
@@ -177,6 +234,8 @@ public final class Bowerbird extends ForestBird {
                 }
                 token=null;
             }
+            if(seen)endBow();
+            else if(greet())return;
             if(seen&&beat%85<58) {
                 if(!courting()) {
                     var call=BigFaunaCall.SATIN_BOWERBIRD_BURR.event();

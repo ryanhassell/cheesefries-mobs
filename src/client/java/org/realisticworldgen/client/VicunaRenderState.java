@@ -4,7 +4,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 /** MORE FAUNA MF-B10 (design/more-fauna/vicuna.md 9). THE RENDER CONTRACT of the vicuna: what the install's model (MF-I10) reads off the
  *  entity, and the one hook MF-V2 fills with sound. The server decides every {@link Pose} (the entity's {@code Vicuna.Work}, the same
- *  names); nothing here is eased: the renderer fills it each frame from the synced pose, the shorn flag and the UUID. */
+ *  names). A salt dip is eased separately while standing. */
 public final class VicunaRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
     public enum Pose {IDLE,WALK,PACE,GALLOP,GRAZE,DRINK,WATCH,ALARM,DUST_ROLL,KUSH,SLEEP}
@@ -21,6 +21,8 @@ public final class VicunaRenderState extends LivingEntityRenderState {
     /** The fleece is off: the shorn skin. A skin flag, not a state. */
     public boolean shorn;
     public boolean male;
+    public float lick;
+    public int saltLayers;
     /** 0 to 1 from the UUID: puts its ear flicks and chewing out of step with the next vicuna. */
     public float individual=.31F;
 

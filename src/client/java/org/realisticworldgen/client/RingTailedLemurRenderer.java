@@ -24,7 +24,7 @@ public final class RingTailedLemurRenderer extends MobRenderer<RingTailedLemur,R
     private static final Identifier STANDARD=ID.withPath("textures/entity/ring_tailed_lemur.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,sit;
+        public float phase,sit,signal;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public RingTailedLemurRenderer(EntityRendererProvider.Context context) {
@@ -35,6 +35,7 @@ public final class RingTailedLemurRenderer extends MobRenderer<RingTailedLemur,R
     @Override public void extractRenderState(RingTailedLemur e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.sit=Mth.lerp(partial,e.sitO,e.sit);
+        s.signal=Mth.lerp(partial,e.signalO,e.signal);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -87,6 +88,20 @@ public final class RingTailedLemurRenderer extends MobRenderer<RingTailedLemur,R
             tip.xRot=(-19+16*seat)*Mth.DEG_TO_RAD+.11F*stand*Mth.sin(t*.126F+s.phase-1.1F);
             tail.yRot=.33F*seat+.12F*stand*wave;
             tip.yRot=.4F*seat+.17F*Mth.sin(t*.126F+s.phase-.8F);
+            // Raise the flag as the hands come down. The striped tip trails the sweep of the base.
+            float alert=stand*stand*s.signal*s.signal*(3-2*s.signal);
+            if(alert>0) {
+                float beat=t*.42F+s.phase;
+                head.xRot-=.16F*alert;
+                earR.zRot-=.23F*alert;
+                earL.zRot+=.23F*alert;
+                flag.xRot=Mth.lerp(alert,flag.xRot,1.22F);
+                flag.zRot=.25F*alert*Mth.sin(beat);
+                tail.xRot=Mth.lerp(alert,tail.xRot,.28F);
+                tail.yRot+=.19F*alert*Mth.sin(beat-.75F);
+                tip.yRot+=.29F*alert*Mth.sin(beat-1.41F);
+                tip.xRot-=.19F*alert;
+            }
             // Pivot on the hind feet as the chest rises. The rump takes the weight near full extension.
             float lower=80*seat*Mth.DEG_TO_RAD;
             body.y=24-Math.max(3.75F,10*Mth.cos(lower)+1.6F*Mth.sin(lower)+.12F*Mth.sin(seat*Mth.PI));

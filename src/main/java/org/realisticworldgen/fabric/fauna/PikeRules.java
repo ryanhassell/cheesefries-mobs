@@ -91,7 +91,7 @@ public final class PikeRules {
     // ---------------------------------------------------------------- the render mode (pike.md 9)
 
     /** The mode on its parts, pure. Out of water it flops; a flight outranks everything in water; then the strike's own phases;
-     *  then the swallow; then a hold (a REST at night); then motion. */
+     *  then the swallow; then a hold in cover (a REST at night). A still pike on a bare bed hovers in sight by day. */
     public static Pike.Mode mode(boolean inWater,boolean fleeing,Hunt.Phase hunt,int swallowLeft,boolean night,boolean holding,double speedSqr) {
         if(!inWater) return Pike.Mode.FLOP;
         if(fleeing) return Pike.Mode.FLEE;
@@ -134,7 +134,9 @@ public final class PikeRules {
             if((bits.applyAsInt(cell.relative(side))&(BULRUSH|SEA_PLANT))!=0) return true;
         }
         for(int k=1;k<=FLOATING_UP;k++) {
-            if((bits.applyAsInt(cell.above(k))&FLOATING)!=0) return true;
+            int above=bits.applyAsInt(cell.above(k));
+            if((above&FLOATING)!=0) return true;
+            if((above&WATER)==0) break;
         }
         return false;
     }
@@ -148,6 +150,33 @@ public final class PikeRules {
         }
         return false;
     }
+
+    /** Recheck the claimed patch on approach and while settled. Repick at dawn and dusk. */
+    static final class Shelter {
+        private final boolean plants;
+        private boolean dark;
+        private int checked;
+
+        Shelter(boolean plants) {this.plants=plants;}
+
+        boolean accepts(java.util.function.ToIntFunction<BlockPos> bits,BlockPos cell,boolean night) {
+            return plants?lurkCell(bits,cell,night):nearBed(bits,cell);
+        }
+
+        void chosen(int tick,boolean night) {
+            checked=tick;
+            dark=night;
+        }
+
+        boolean keep(java.util.function.ToIntFunction<BlockPos> bits,BlockPos cell,int tick,boolean night,
+                     boolean settled,net.minecraft.world.phys.Vec3 position) {
+            if(dark!=night||settled&&!cell.closerToCenterThan(position,1))return false;
+            if(tick-checked<10)return true;
+            checked=tick;
+            return accepts(bits,cell,night);
+        }
+    }
+
     /** The lurk's cell by day: cover. By night: cover that is also low over the bed (the rest). */
     public static boolean lurkCell(java.util.function.ToIntFunction<BlockPos> bits,BlockPos cell,boolean night) {
         return cover(bits,cell)&&(!night||nearBed(bits,cell));

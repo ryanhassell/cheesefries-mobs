@@ -37,6 +37,8 @@ public final class VicunaRenderer extends AgeableMobRenderer<Vicuna,VicunaRender
         state.shorn=vicuna.shorn();
         state.male=vicuna.male();
         state.individual=vicuna.individual();
+        state.lick=vicuna.lick(partialTicks);
+        state.saltLayers=vicuna.saltLayers();
     }
 
     /** The model layers of the two builds: called by the {@code // SLOT MF-I10} block of {@link MoreFaunaClient}. */

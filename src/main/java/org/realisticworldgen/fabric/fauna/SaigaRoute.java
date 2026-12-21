@@ -69,11 +69,14 @@ final class SaigaRoute extends MigrateRouteGoal {
         // A flush rock surface or a shallow, dry pile. A raised block or taller pile
         // would meet the head before the nose can move into the licking pose.
         private int layers(BlockPos p,int y) {
-            if(!level.hasChunkAt(p)||!level.getBlockState(p.above()).isAir())return -1;
+            if(!level.hasChunkAt(p))return -1;
             var state=level.getBlockState(p);
-            if(!state.getFluidState().isEmpty())return -1;
-            if(halite!=null&&p.getY()==y-1&&state.is(halite)&&level.getBlockState(p.above(2)).isAir())return 0;
-            if(pile==null||p.getY()!=y||!state.is(pile)||!state.hasProperty(SnowLayerBlock.LAYERS)||!firm(p.below()))return -1;
+            // Most columns have no salt. Only read clearance and support for a matching surface.
+            boolean rock=halite!=null&&p.getY()==y-1&&state.is(halite);
+            if(!rock&&(pile==null||p.getY()!=y||!state.is(pile)))return -1;
+            if(!state.getFluidState().isEmpty()||!level.getBlockState(p.above()).isAir())return -1;
+            if(rock)return level.getBlockState(p.above(2)).isAir()?0:-1;
+            if(!state.hasProperty(SnowLayerBlock.LAYERS)||!firm(p.below()))return -1;
             int layers=state.getValue(SnowLayerBlock.LAYERS);
             return layers<=3?layers:-1;
         }

@@ -30,7 +30,9 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.realisticworldgen.fabric.WorldgenContent;
+import org.realisticworldgen.fabric.BulrushBlock;
+import org.realisticworldgen.fabric.DuckweedBlock;
+import org.realisticworldgen.fabric.FloweringLilyPadBlock;
 import org.realisticworldgen.fabric.mob.Concealed;
 import org.realisticworldgen.fabric.mob.LooseSpots;
 import org.realisticworldgen.fabric.mob.LurkGoal;
@@ -105,30 +107,47 @@ public final class Pike extends AbstractFish implements Mind.Holder,SmallFauna,C
 
     /** What a block read says about a cell (see {@link PikeRules#cover}): one read per cell. */
     static int bits(LevelReader level,BlockPos pos) {
+        if(!level.hasChunkAt(pos)) return 0;
         var state=level.getBlockState(pos);
         int b=0;
-        boolean water=level.getFluidState(pos).is(FluidTags.WATER);
+        var fluid=state.getFluidState();
+        boolean water=(fluid.is(net.minecraft.world.level.material.Fluids.WATER)||fluid.is(FluidTags.WATER))
+                &&state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,pos).isEmpty();
         if(water) b|=PikeRules.WATER;
-        if(state.is(WorldgenContent.BULRUSH)) b|=PikeRules.BULRUSH;
-        if(state.is(net.minecraft.world.level.block.Blocks.LILY_PAD)||state.is(WorldgenContent.FLOWERING_LILY_PAD)
-                ||state.is(WorldgenContent.DUCKWEED)) b|=PikeRules.FLOATING;
+        if(state.getBlock() instanceof BulrushBlock) b|=PikeRules.BULRUSH;
+        if(state.is(net.minecraft.world.level.block.Blocks.LILY_PAD)||state.getBlock() instanceof FloweringLilyPadBlock
+                ||state.getBlock() instanceof DuckweedBlock) b|=PikeRules.FLOATING;
         if(state.is(net.minecraft.world.level.block.Blocks.SEAGRASS)||state.is(net.minecraft.world.level.block.Blocks.TALL_SEAGRASS)
                 ||state.is(net.minecraft.world.level.block.Blocks.KELP)||state.is(net.minecraft.world.level.block.Blocks.KELP_PLANT)) b|=PikeRules.SEA_PLANT;
-        if(!water&&state.isFaceSturdy(level,pos,Direction.UP)) b|=PikeRules.SOLID;
+        if(!water&&state.isFaceSturdy(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,pos,Direction.UP)) b|=PikeRules.SOLID;
         return b;
     }
-    private static ToIntFunction<BlockPos> reader(LevelReader level) {return p->bits(level,p);}
     private boolean night() {return PikeRules.night(level().getDefaultClockTime());}
     private boolean calm() {return fleeing==0&&swallowLeft==0;}
+
+    private LurkGoal post(boolean plants) {
+        var shelter=new PikeRules.Shelter(plants);
+        ToIntFunction<BlockPos> read=p->bits(level(),p);
+        return new LurkGoal(this,LURK,(level,cell)->shelter.accepts(read,cell,night()),this::calm) {
+            @Override public boolean canUse() {
+                if(!super.canUse())return false;
+                shelter.chosen(tickCount,night());
+                return true;
+            }
+            @Override protected boolean keepSite(BlockPos cell) {
+                return isInWater()&&shelter.keep(read,cell,tickCount,night(),holding(),position());
+            }
+        };
+    }
 
     /** The strike, the lurk in cover and the lurk over the bed when there is no cover. No wander, no panic, no avoid goal. */
     @Override protected void registerGoals() {
         strike=new PikeStrike(this);
         goalSelector.addGoal(1,strike);
-        lurkCover=new LurkGoal(this,LURK,(level,cell)->PikeRules.lurkCell(reader(level),cell,night()),this::calm);
+        lurkCover=post(true);
         goalSelector.addGoal(3,lurkCover);
         // Reached only when the cover goal found no cell in reach (it is the lower priority).
-        lurkBed=new LurkGoal(this,LURK,(level,cell)->PikeRules.nearBed(reader(level),cell),this::calm);
+        lurkBed=post(false);
         goalSelector.addGoal(4,lurkBed);
     }
     /** Its goals (a test counts them and finds the strike). */
@@ -333,7 +352,9 @@ public final class Pike extends AbstractFish implements Mind.Holder,SmallFauna,C
             if(fleeing>0) fleeStep();
             else if(swallowLeft>0) swallowStep();
         }
-        setMode(PikeRules.mode(true,fleeing>0,strike==null?PikeRules.Hunt.Phase.NONE:strike.hunt.phase(),swallowLeft,night(),holding(),
+        boolean dark=night();
+        boolean settled=dark?holding():lurkCover!=null&&lurkCover.holding();
+        setMode(PikeRules.mode(true,fleeing>0,strike==null?PikeRules.Hunt.Phase.NONE:strike.hunt.phase(),swallowLeft,dark,settled,
                 getDeltaMovement().lengthSqr()));
     }
     /** The catfish's burst: 30 ticks at 2.5 times cruise, easing, the claim dropped (the lurk goals' {@code calm} turns false). */
