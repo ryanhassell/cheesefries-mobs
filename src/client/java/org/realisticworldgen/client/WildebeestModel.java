@@ -228,6 +228,12 @@ public final class WildebeestModel extends EntityModel<WildebeestRenderState> {
                 float s=sin(t)*.3F;
                 float stamp=ph>.6F&&ph<.8F?sin((ph-.6F)/.2F*(float)Math.PI):0F;
                 v=new float[]{-Math.abs(sin(t))*.3F,0F,0F,0F,-10F+sin(t*2F)*4F,sin(t*3F)*.1F,s-.6F*stamp,-s,-s,s,-5F-8F*stamp,sin(t)*20F,sin(t)*15F};
+                if(!calf&&state.grunt>0) {
+                    // Brief lift through the existing neck hinge. Leave the stamp alone.
+                    v[4]-=7F*state.grunt;
+                    earLAdd=.18F*state.grunt;
+                    earRAdd=-.18F*state.grunt;
+                }
                 rigYaw=sin(t)*.14F;
                 tailZAdd=sin(t*2F)*.18F;
             }

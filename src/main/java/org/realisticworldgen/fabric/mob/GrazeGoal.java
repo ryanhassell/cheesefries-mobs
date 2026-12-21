@@ -13,6 +13,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.realisticworldgen.fabric.fauna.DesertTortoise;
+import org.realisticworldgen.fabric.fauna.SnowshoeHare;
 
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
@@ -111,18 +112,26 @@ public final class GrazeGoal extends Goal {
             busy.setDoing(grazing?MobBehaviour.Doing.GRAZE:MobBehaviour.Doing.IDLE);
             return;
         }
+        // A bush can disappear between selection and the next visible nibble.
+        if(mob instanceof SnowshoeHare&&timer%15==7
+                &&(!hungry.getAsBoolean()||worthAt(at,new BlockPos.MutableBlockPos())<=0)) {
+            stop();
+            return;
+        }
         grazing=true;
         mob.getNavigation().stop();
         busy.setDoing(MobBehaviour.Doing.GRAZE);
         busy.setDoingPhase(timer/(float)BITE_TICKS);
         var state=level.getBlockState(at);
+        boolean upright=mob instanceof SnowshoeHare hare&&hare.grazePlant(state);
         // A bite: the tear and the bits of the plant coming off it, which is all that happens to the plant.
         if(timer%15==7) {
             var hit=state.isAir()?SoundEvents.GRASS.hitSound():state.getSounds(level).hitSound();
             hit.ifPresent(sound->level.playSound(null,at,sound.value(),SoundSource.NEUTRAL,.5F,.7F+mob.getRandom().nextFloat()*.2F));
             var shown=state.isAir()?level.getBlockState(at.below()):state;
+            double biteHeight=upright?(mob.isBaby()?.25:.34):.15;
             if(!shown.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,shown),
-                    at.getX()+.5,at.getY()+.15,at.getZ()+.5,3,.2,.05,.2,.01);
+                    at.getX()+.5,at.getY()+biteHeight,at.getZ()+.5,3,.2,.05,.2,.01);
         }
         if(++timer<BITE_TICKS) return;
         // This tick can fall between selector checks. The animal or the patch may have changed.
@@ -137,11 +146,14 @@ public final class GrazeGoal extends Goal {
 
     private int worthAt(BlockPos pos,BlockPos.MutableBlockPos below) {
         var level=mob.level();
+        boolean hare=mob instanceof SnowshoeHare;
+        if(hare&&!level.hasChunkAt(pos)) return 0;
         var state=level.getBlockState(pos);
-        if(!state.isAir()&&!state.canBeReplaced()) {
-            // Tortoises nibble planted flowers without replacing them. Only count a
+        boolean standing=hare&&!state.isAir()&&SnowshoeHare.standingFood(state);
+        if(standing||!state.isAir()&&!state.canBeReplaced()) {
+            // Hares browse standing plants like tortoises nibble flowers. Only count a
             // safe plant at mouth height, never the block underneath it.
-            if(!(mob instanceof DesertTortoise)||pos.getY()!=mob.getBlockY()||state.isSolid()
+            if(!(mob instanceof DesertTortoise||standing)||pos.getY()!=mob.getBlockY()||state.isSolid()
                     ||state.is(Blocks.WITHER_ROSE)||!state.getFluidState().isEmpty()) return 0;
             int bite=worth.applyAsInt(state);
             if(bite<=0||!state.getCollisionShape(level,pos).isEmpty()) return 0;

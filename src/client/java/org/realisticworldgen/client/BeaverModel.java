@@ -22,6 +22,10 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
     public static final float STRIDE=WADDLE.stride();
     final ModelPart body,chest,head,muzzle,earR,earL,tail,paddle;
     final ModelPart[] paws;
+    // A transform on the existing jaw layer. No extra mesh or item submission.
+    private final ModelPart twig=new ModelPart(java.util.List.of(),java.util.Map.of());
+    private boolean browsing;
+    ModelPart[] woodGrip() {return browsing?new ModelPart[]{body,chest,head,muzzle,twig}:snout();}
     private final Gait.Foot step=new Gait.Foot();
 
     public BeaverModel(ModelPart root) {
@@ -63,7 +67,16 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
         super.setupAnim(s);
         float time=s.ageInTicks,own=s.individual*Mth.TWO_PI;
         float haul=s.haul,swim=s.swim,slap=s.slap;
-        float sit=s.doing==MobBehaviour.Doing.GNAW?s.work:0;
+        browsing=s.twig();
+        if(browsing) {
+            // Narrow the carried oak and shorten it toward the last bite.
+            // Compensate the log layer's mouth offset so the wood stays against the lip.
+            twig.xScale=.83F-.41F*s.phase;
+            twig.yScale=twig.zScale=.40F;
+            twig.y=1.76F-2*twig.yScale;
+            twig.z=-3.56F+3.85F*twig.zScale;
+        }
+        float sit=s.doing==MobBehaviour.Doing.GNAW||browsing?s.work:0;
         float meal=s.sharingTime(),reach=BeaverMeal.reach(meal);
         float taste=s.isBaby?BeaverMeal.sit(meal):0;
         // Bend to the kit. It stretches up, closes both paws and chews
@@ -115,7 +128,7 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
             foot.y+=(lift-body.zRot*foot.x-step.clearance*walk)*(1-swim)*(front?1-Math.max(taste,s.work):1);
             foot.zRot=-body.zRot;
             if(front) {
-                foot.xRot=-1.09F*sit-.32F*pack+.98F*swim;
+                foot.xRot=-1.09F*sit-.32F*pack+.98F*swim*(browsing?1-sit:1);
                 foot.z-=sit*1.25F+pack*.9F;
                 foot.y-=sit*.72F+build*.7F;
                 foot.x-=side*.38F*taste;

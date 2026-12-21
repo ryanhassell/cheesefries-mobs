@@ -111,6 +111,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     private WaryGoal wary;
     private BlockPos form;
     private boolean alarm;
+    private boolean browsing;
     private final HareAlarm warning=new HareAlarm();
 
     public SnowshoeHare(EntityType<? extends SnowshoeHare> type,Level level) {super(type,level);}
@@ -198,10 +199,9 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     /** What a patch is worth: grass, fern and flowers in a summer coat; saplings, sweet berry bush and dead bush in a winter one (a
      *  moulting hare takes either). Pure. */
     public static int worth(boolean winterDiet,boolean summerDiet,BlockState state) {
-        boolean twigs=state.getBlock() instanceof net.minecraft.world.level.block.SaplingBlock||state.is(Blocks.SWEET_BERRY_BUSH)||state.is(Blocks.DEAD_BUSH);
         boolean greens=state.is(Blocks.FERN)||state.is(Blocks.LARGE_FERN)||state.is(Blocks.TALL_GRASS)||state.is(Blocks.SHORT_GRASS)
                 ||state.is(BlockTags.FLOWERS);
-        if(twigs&&winterDiet) return 3;
+        if(winterDiet&&twigs(state)) return 3;
         if(greens&&summerDiet) return state.is(BlockTags.FLOWERS)||state.is(Blocks.FERN)?3:2;
         if(summerDiet&&(state.is(Blocks.GRASS_BLOCK)||state.is(Blocks.MOSS_BLOCK))) return 1;
         return 0;
@@ -211,10 +211,21 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
         return worth(coat!=SeasonCoat.Coat.SUMMER,coat!=SeasonCoat.Coat.WINTER,state);
     }
     private void grazed(int worth) {mind().ate(blockPosition(),.12F*Math.max(1,worth));}
-    /** The sapling or bush it is browsing upright (the BROWSE state), read in front of the nose. */
-    private boolean browsingNow() {
-        var ahead=blockPosition().relative(getDirection());
-        return worth(true,false,level().getBlockState(ahead))>0||worth(true,false,level().getBlockState(blockPosition()))>0;
+    private static boolean twigs(BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.level.block.SaplingBlock
+                ||state.is(Blocks.SWEET_BERRY_BUSH)||state.is(Blocks.DEAD_BUSH);
+    }
+    /** Standing plants may be nibbled in place even where a player cannot replace them. */
+    public static boolean standingFood(BlockState plant) {
+        return twigs(plant)||plant.is(BlockTags.FLOWERS)&&!plant.is(Blocks.WITHER_ROSE);
+    }
+    static boolean upright(SeasonCoat.Coat coat,BlockState plant) {
+        return coat!=SeasonCoat.Coat.SUMMER&&twigs(plant);
+    }
+    /** The actual bite determines the pose even while the hare is still turning toward the plant. */
+    public boolean grazePlant(BlockState plant) {
+        browsing=upright(coat(),plant);
+        return browsing;
     }
     @Override public BlockPos kept() {return form;}
     @Override public void keep(BlockPos pos) {form=pos;if(pos!=null) mind().shelterAt(pos);}
@@ -222,6 +233,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     // ---------------------------------------------------------------- what the goals set and the model reads
 
     @Override public void setDoing(MobBehaviour.Doing doing) {
+        browsing=false; // including the head-down drift between patches
         if(entityData.get(DOING)!=(byte)doing.ordinal()) entityData.set(DOING,(byte)doing.ordinal());
     }
     @Override public MobBehaviour.Doing doing() {
@@ -343,7 +355,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
             if(onGround()) jinkPush(side);
         } else boltTicks=0;
         if(entityData.get(JINK)!=jink) entityData.set(JINK,jink);
-        var next=stateFor(stage,thump,doing(),phase(),doing()==MobBehaviour.Doing.GRAZE&&browsingNow(),moving());
+        var next=stateFor(stage,thump,doing(),phase(),browsing,moving());
         if(entityData.get(STATE)!=(byte)next.ordinal()) entityData.set(STATE,(byte)next.ordinal());
     }
     /** A small sideways push across the line it is running on. */

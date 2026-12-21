@@ -371,7 +371,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     private Direction exitOut=Direction.NORTH;
     private BlockPos exitFrom=BlockPos.ZERO;
     /** The peek: where it is going and for how long it sits there, -1 while it is still on its way. */
-    private BlockPos peekAt;
+    private BeaverPeek peekAt;
     private int peekLeft=-1,peekWalking,peekFor=1;
     /** Ticks it sits eating a stick at the end of a peek: 200 to 400. Pure. */
     public static int peekSit(RandomSource random) {return 200+random.nextInt(201);}
@@ -395,15 +395,13 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     /** Sent out of the lodge on a peek: picks the raft beside the lodge, else the water just above the dam. Returns
      *  whether there is anywhere to go (if not it is simply out, and goes home by its own thinking). */
     public boolean peek(ServerLevel level,BlockPos vent) {
-        if(lodge==null) return false;
-        int at=vent.getY()-3;
-        BlockPos spot=BeaverWorks.raftSite(level,site,lodge,at);
-        if(spot==null&&site!=null) {
-            var dam=site.keystone().relative(site.toward()).atY(at);
-            if(level.getFluidState(dam).is(net.minecraft.tags.FluidTags.WATER)) spot=dam;
-        }
-        peekAt=spot;peekLeft=-1;peekWalking=0;peekFor=1;
-        return spot!=null;
+        if(lodge==null||!lodge.atY(vent.getY()).closerThan(vent,4))return false;
+        int y=vent.getY()-3;
+        var dam=site==null?null:site.keystone().relative(site.toward()).atY(y);
+        var upstream=BeaverWorks.inDam(site,lodge)?site.toward():null;
+        peekAt=BeaverPeek.choose(lodge.atY(y),upstream,dam,pos->BeaverPeek.probe(level,pos));
+        peekLeft=-1;peekWalking=0;peekFor=1;
+        return peeking();
     }
     public boolean peeking() {return peekAt!=null;}
 
@@ -566,31 +564,56 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         }
     }
 
-    /** The peek itself: swim to the spot, sit in the gnaw pose eating a stick, and let go (homing is then true by day). */
+    /** A resident on a short errand at the mooring. BROWSE uses the seated
+     * gnaw pose without broadcasting the tree-cutting chip effects. */
     private final class PeekGoal extends net.minecraft.world.entity.ai.goal.Goal {
         PeekGoal() {setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
-        @Override public boolean canUse() {return !level().isClientSide()&&peekAt!=null&&alarmed==0;}
-        @Override public boolean canContinueToUse() {return peekAt!=null&&alarmed==0;}
+        @Override public boolean canUse() {
+            if(peekAt==null||level().isClientSide()||exitTicks>0)return false;
+            if(!available()||!peekAt.ready(level(),blockPosition()))peekAt=null;
+            return peeking();
+        }
+        private boolean available() {
+            return peekAt!=null&&alarmed==0&&isAlive()&&!isNoAi()&&!housed&&!carrying()&&!isPassenger()&&!isVehicle()
+                    &&!isLeashed()&&!isOnFire()&&hurtTime==0&&getMainHandItem().isEmpty()&&getOffhandItem().isEmpty();
+        }
+        @Override public boolean canContinueToUse() {return available();}
         @Override public boolean requiresUpdateEveryTick() {return true;}
-        @Override public void start() {getNavigation().moveTo(peekAt.getX()+.5,peekAt.getY(),peekAt.getZ()+.5,1.0);}
+        private void swim() {
+            var at=peekAt.at();
+            getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,1.0);
+        }
+        @Override public void start() {swim();}
         @Override public void stop() {
-            if(alarmed>0||peekLeft<0) peekAt=null;
-            setDoing(MobBehaviour.Doing.IDLE);setDoingPhase(0);getNavigation().stop();
+            peekAt=null;
+            if(doing()==MobBehaviour.Doing.BROWSE) {
+                setDoing(MobBehaviour.Doing.IDLE);
+                setDoingPhase(0);
+            }
+            getNavigation().stop();
         }
         @Override public void tick() {
-            if(peekAt==null) return;
+            if(!available()) {stop();return;}
+            var at=peekAt.at();
             if(peekLeft<0) {
-                double dx=getX()-(peekAt.getX()+.5),dz=getZ()-(peekAt.getZ()+.5);
-                if(dx*dx+dz*dz<2.25&&Math.abs(getY()-peekAt.getY())<2) {
+                if(++peekWalking>600) {stop();return;}
+                if(peekAt.close(position())&&!isUnderWater()) {
+                    if(!peekAt.canNibble(level(),position(),getEyePosition(),false,0)) {stop();return;}
                     peekLeft=peekSit(getRandom());peekFor=peekLeft;getNavigation().stop();
-                } else if(++peekWalking>600) {peekAt=null;return;}
-                else if(getNavigation().isDone()) getNavigation().moveTo(peekAt.getX()+.5,peekAt.getY(),peekAt.getZ()+.5,1.0);
+                } else if(peekWalking%20==0) {
+                    if(!peekAt.ready(level(),blockPosition())) {stop();return;}
+                    if(getNavigation().isDone())swim();
+                }
                 return;
             }
+            if(!peekAt.canNibble(level(),position(),getEyePosition(),isUnderWater(),peekFor-peekLeft+1)) {
+                stop();return;
+            }
+            getLookControl().setLookAt(at.getX()+.5,at.getY()+.8,at.getZ()+.5);
             setDeltaMovement(getDeltaMovement().multiply(.2,1,.2));
-            setDoing(MobBehaviour.Doing.GNAW);
+            setDoing(MobBehaviour.Doing.BROWSE);
             setDoingPhase(1F-peekLeft/(float)peekFor);
-            if(--peekLeft<=0) peekAt=null;
+            if(--peekLeft<=0)peekAt=null;
         }
     }
 
@@ -613,6 +636,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         if(alarmed>0) alarmed--;
         if(exitTicks>0) exitStep();
         slapAt();
+        if(alarmed>0&&peeking())peekAt=null;
         if(site==null) return;
         var server=(ServerLevel)level();
         // THE POND RISES. One whole layer of water every STEP_EVERY ticks, so a player on the bank watches it come up
@@ -675,7 +699,8 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     private void ease() {
         workO=work;haulO=haul;slapO=slap;
         var doing=doing();
-        float wantWork=doing==MobBehaviour.Doing.GNAW||doing==MobBehaviour.Doing.BUILD?1:0;
+        float wantWork=doing==MobBehaviour.Doing.GNAW||doing==MobBehaviour.Doing.BUILD
+                ||doing==MobBehaviour.Doing.BROWSE?1:0;
         float wantHaul=carrying()?1:0;
         // A warning can last longer than the stroke. Always return the paddle to the surface.
         if(slaps()!=lastSlap) {

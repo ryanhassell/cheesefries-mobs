@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
@@ -229,6 +230,16 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         }
     }
 
+    /** STUNG is also the feeding stage at an empty colony. Only react to a real sting.
+     * Vanilla's damage event supplies both the damage type and the client's hurt clock. */
+    static float raidSting(BrownBear bear,MobBehaviour.Doing doing,float partialTicks) {
+        if(bear.hurtTime<=0||bear.hurtDuration<=0||(doing!=MobBehaviour.Doing.RAID&&doing!=MobBehaviour.Doing.STUNG)
+                ||!bear.isAlive()||bear.isBaby()||bear.isInSittingPose()||bear.isVehicle()||bear.isPassenger()) return 0;
+        var cause=bear.getLastDamageSource();
+        if(cause==null||!cause.is(DamageTypes.STING)) return 0;
+        return Math.clamp((bear.hurtDuration-bear.hurtTime+partialTicks)/bear.hurtDuration,0F,1F);
+    }
+
     @Override public void extractRenderState(BrownBear bear,BrownBearRenderState state,float partialTicks) {
         super.extractRenderState(bear,state,partialTicks);
         state.honeyed=bear.honeyed();
@@ -276,6 +287,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         state.swipe=doing==MobBehaviour.Doing.SWIPE?bear.phase():0;
         state.phase=bear.phase();
         state.raiding=doing==MobBehaviour.Doing.RAID;
+        state.raidSting=raidSting(bear,doing,partialTicks);
         // Every piece of work has its own number, so the model poses each one differently rather than drawing one
         // behaviour several times.
         float work=Mth.lerp(partialTicks,bear.workO,bear.work);

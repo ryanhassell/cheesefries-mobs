@@ -548,6 +548,23 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         pose.scale(size,size,size);
     }
 
+    /** Snap the nose up and shake out the ears. Against bark the head draws back
+     * between the forelegs. Keep the jaw steady during a bite. */
+    private void shrugOffSting(BrownBearRenderState s) {
+        float t=s.raidSting;
+        if(cub||t<=0||t>=1) return;
+        float weight=Mth.sin(Mth.PI*t);
+        weight*=weight;
+        float wave=Mth.PI*3*t;
+        float shake=weight*Mth.sin(wave);
+        float free=s.eatingComb?.35F*(1-bites(s.combProgress)):1;
+        head.xRot-=.16F*weight*free;
+        head.yRot+=(s.climbing?.018F:.24F)*shake*free;
+        if(!s.climbing) head.zRot+=.09F*weight*Mth.cos(wave)*free;
+        earL.zRot-=weight*(.42F+.22F*Mth.sin(wave-.8F));
+        earR.zRot+=weight*(.42F-.22F*Mth.sin(wave-1.4F));
+    }
+
     // ------------------------------------------------------------------------------------------------ the frame to the parts
     @Override public void setupAnim(BrownBearRenderState s) {
         super.setupAnim(s);
@@ -560,6 +577,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
             condition(s.fat);
             if(s.climbing) climb(s);
             else sitForComb(s.combProgress);
+            shrugOffSting(s);
             salmon.visible=false;
             return;
         }
@@ -646,6 +664,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         // The salmon is drawn only while it is a salmon being eaten.
         salmon.visible=s.salmon&&wk[K_EAT]>.3F;
         if(salmon.visible) {salmon.yRot=.7F+.15F*Mth.sin(out[HEADY]*3);salmon.zRot=.1F;}
+        else shrugOffSting(s);
     }
 
     private void condition(float fat) {

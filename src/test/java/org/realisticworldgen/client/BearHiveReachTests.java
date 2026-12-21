@@ -98,4 +98,66 @@ class BearHiveReachTests {
             assertEquals(0,start.distance(rig.wrist(1)),.001F);
         }
     }
+
+    @Test void stingDuringAReachKeepsTheHookAndPlantedPawsClear() {
+        for(boolean black:new boolean[]{false,true}) {
+            var rig=new Rig(black,false);
+            var s=rig.s;
+            var head=rig.root.getChild("body").getChild("head");
+            s.raiding=true;
+            s.phase=.58F;
+            for(float fat:new float[]{0,.35F,1})for(int step=0;step<16;step++) {
+                s.fat=fat;
+                s.individual=step/16F;
+                s.raidSting=0;
+                rig.model.setupAnim(s);
+                var left=rig.wrist(0);
+                var right=rig.wrist(1);
+                float pitch=head.xRot;
+                for(int frame=1;frame<=20;frame++) {
+                    s.raidSting=frame/20F;
+                    rig.model.setupAnim(s);
+                    rig.checkContact(step<8?1:0,true);
+                    assertEquals(0,left.distance(rig.wrist(0)),.001F);
+                    assertEquals(0,right.distance(rig.wrist(1)),.001F);
+                    if(frame==10) assertTrue(head.xRot<pitch-.12F,"nose draws back");
+                }
+                assertEquals(pitch,head.xRot,.001F,"settled back into the reach");
+            }
+        }
+    }
+
+    @Test void groundShakeSettlesAndLeavesBothBitesAndCubsAlone() {
+        for(boolean black:new boolean[]{false,true})for(boolean cub:new boolean[]{false,true}) {
+            var rig=new Rig(black,cub);
+            var s=rig.s;
+            s.climbing=false;
+            var head=rig.root.getChild("body").getChild("head");
+            var ear=head.getChild("earL");
+            for(boolean eating:new boolean[]{false,true}) {
+                s.raiding=!eating;
+                s.eatingComb=eating;
+                s.combProgress=.25F;
+                s.raidSting=0;
+                rig.model.setupAnim(s);
+                float yaw=head.yRot,pitch=head.xRot,rest=ear.zRot;
+                var grip=rig.wrist(0);
+                float low=0,high=0;
+                for(int frame=1;frame<=20;frame++) {
+                    s.raidSting=frame/20F;
+                    rig.model.setupAnim(s);
+                    low=Math.min(low,head.yRot-yaw);
+                    high=Math.max(high,head.yRot-yaw);
+                    if(cub||eating) assertEquals(pitch,head.xRot,.001F);
+                    if(cub) assertEquals(rest,ear.zRot,.001F);
+                    else if(frame==10) assertTrue(ear.zRot<rest-.2F);
+                    assertEquals(0,grip.distance(rig.wrist(0)),.001F);
+                }
+                if(cub||eating) assertEquals(0,high-low,.001F);
+                else assertTrue(low<-.18F&&high>.04F);
+                assertEquals(yaw,head.yRot,.001F);
+                assertEquals(rest,ear.zRot,.001F);
+            }
+        }
+    }
 }

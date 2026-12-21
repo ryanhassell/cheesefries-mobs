@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.RiverFlow;
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,6 +37,8 @@ import java.util.function.Predicate;
  *  <li><b>DAY.</b> It hides: it swims to the nearest soft bed (sand, gravel, mud, clay, dirt) or the nearest stone to lie under
  *      within {@link EelRules#HIDE_RADIUS} blocks (one scan every {@link EelRules#HIDE_SCAN_EVERY} ticks, {@link EelRules#findHide})
  *      and BURIES itself there: {@link #buried()} rises 0 to 1 over {@link EelRules#BURY_TICKS} ticks and only the head shows.</li>
+ *  <li><b>CURRENT.</b> On entering a soft bed it can turn upstream during the first half of burial.
+ *      One current sample, then local clearance checks every five turning ticks. No sampling while buried.</li>
  *  <li><b>NIGHT.</b> It comes up and swims a slow sine along the bed ({@link #NIGHT_SPEED}); {@link SnapPreyGoal} on crayfish,
  *      shrimp, minnow and sculpin (the food web's row for the eel, nothing else).</li>
  *  <li><b>CROSSING.</b> On a night with rain at its water, one night in three per eel ({@link EelRules#crossesTonight}), if the
@@ -104,6 +107,8 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
     private double headingX=1,headingZ,fleeX=1,fleeZ,lastGap=Double.MAX_VALUE;
     private float phase;
     private BlockPos hide;
+    private EelSettle settling;
+    private long nextTurn;
     private long nextHideScan,nextCross,nextSlither,crossedDay=Long.MIN_VALUE;
     /** The game tick it was last rained on out of the water: air is kept for {@link EelRules#AIR_GRACE} after. */
     private long lastRain=Long.MIN_VALUE/2;
@@ -256,6 +261,7 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
      *  which is no {@code ServerLevel} and so cannot run {@code Mob.serverAiStep}. */
     void serverStep() {
         long now=level().getGameTime();
+        if(settling!=null&&(path!=null||!isInWater()||lunging||now-settling.start()!=bury()))settling=null;
         if(path!=null) {crossStep(now);return;}
         if(!isInWater()) return;
         mind().tick(this);
@@ -268,8 +274,9 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
                 fleeing=FLEE_FOR;
             }
         }
-        if(fleeing>0) {fleeStep();return;}
+        if(fleeing>0) {settling=null;fleeStep();return;}
         if(EelRules.night(level().getDefaultClockTime())) {
+            settling=null;
             if(maybeCross(now)) {crossStep(now);return;}
             roam();
         } else day(now);
@@ -296,6 +303,7 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
             if(onBed||onGround()) rest(true,bedHere); else sinkDown();
             return;
         }
+        settling=null;
         if(now>=nextHideScan) {
             nextHideScan=now+EelRules.HIDE_SCAN_EVERY;
             scans++;
@@ -318,6 +326,7 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
 
     /** Down onto the bed over the hiding place. */
     private void sinkDown() {
+        settling=null;
         setMode(Mode.HIDE);
         setBury(buryStep(bury(),false));
         var v=getDeltaMovement();
@@ -329,8 +338,29 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
         setMode(Mode.REST);
         boolean down=onGround()||!Double.isNaN(bedHere)&&getY()-bedHere<=SETTLE_GAP+.1;
         setBury(buryStep(bury(),hidden&&down));
+        if(hidden&&down&&(bury()==1||settling!=null))faceCurrent();
+        else settling=null;
         var v=getDeltaMovement();
         setDeltaMovement(v.x*.5,down?Math.min(v.y,0)-.01:-SINK,v.z*.5);
+    }
+
+    /** Turn before the body disappears. Leave the night swim pointing the way
+     * the visible head was facing, without changing the animal's velocity. */
+    private void faceCurrent() {
+        if(isNoAi()||!isAlive()||isPassenger()||isVehicle()||isLeashed()||hurtTime>0||mind().fear()>=.8F
+                ||!getNavigation().isDone()||getMoveControl().hasWanted()||getDeltaMovement().horizontalDistanceSqr()>.01) {
+            settling=null;return;
+        }
+        long now=level().getGameTime();
+        if(EelSettle.due(bury(),now,nextTurn)) {
+            nextTurn=now+EelSettle.RETRY;
+            settling=EelSettle.begin(level(),position(),getYRot(),now,RiverFlow::velocity);
+        } else if(settling!=null&&!settling.valid(level(),position(),now,bury()))settling=null;
+        if(settling==null)return;
+        float yaw=settling.yaw(bury());
+        setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
+        aim(Math.toRadians(yaw+90));
+        if(bury()>=EelSettle.TURN)settling=null;
     }
 
     // ---------------------------------------------------------------- NIGHT: the slow sine swim
@@ -359,7 +389,7 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
     /** The height it wants over a bed whose top is {@code bed}; with no bed in reach it sinks. */
     private double want(double bed) {return Double.isNaN(bed)?getY()-1:bed+HOVER;}
 
-    /** Points it along {@code radians} (a test aims it; the world never does). */
+    /** Heading in radians, retained for the next night swim. */
     void aim(double radians) {headingX=Math.cos(radians);headingZ=Math.sin(radians);}
     private void turn(double radians) {
         double a=Math.atan2(headingZ,headingX)+radians;

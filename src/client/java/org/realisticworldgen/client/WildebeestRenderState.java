@@ -15,6 +15,7 @@ public final class WildebeestRenderState extends LivingEntityRenderState {
     public float individual=.37F;
     /** 0 to 1 through the plunge ({@link Wildebeest#PLUNGE_TICKS} ticks): the gallop, the leap, the front drops into the water, the swim. */
     public float plungePhase;
+    public float grunt;
 
     /** Reads the entity: the synced state, at the frame. */
     public void from(Wildebeest wildebeest,float partialTick) {
@@ -22,6 +23,7 @@ public final class WildebeestRenderState extends LivingEntityRenderState {
         var work=wildebeest.work();
         pose=Pose.valueOf((work==Wildebeest.Work.IDLE&&dip>0?wildebeest.lastDip():work).name());
         individual=wildebeest.individual();
+        grunt=pose==Pose.MILL?wildebeest.bankGrunt(partialTick):0;
         plungePhase=pose==Pose.PLUNGE?Math.min(1F,(wildebeest.plungeTicks()+partialTick)/Wildebeest.PLUNGE_TICKS):0F;
     }
 }

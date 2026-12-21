@@ -8,6 +8,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -413,6 +414,35 @@ public class FormLifecycleGameTests {
         var restored=(SugarGlider)reload(helper,pet);
         helper.assertTrue(restored.isTame()&&restored.isOwnedBy(holder)&&restored.getOwnerReference().matches(holder),
                 "the loaded glider resolves its owner and saved UUID");
+        helper.succeed();
+    }
+
+    @GameTest public void savedLeadProtectsTheLastGliderOfferingAndPreventsBoarding(GameTestHelper helper) {
+        var holder=helper.makeMockServerPlayerInLevel();
+        holder.setGameMode(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        holder.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        var wild=glider(helper);
+        var hand=InteractionHand.MAIN_HAND;
+        holder.setItemInHand(hand,new ItemStack(Items.APPLE,6));
+        for(int i=0;i<5;i++) holder.interactOn(wild,hand,Vec3.ZERO);
+        wild.setLeashedTo(holder,false);
+        var pet=(SugarGlider)reload(helper,wild);
+        var pending=pet.getLeashData();
+        helper.assertTrue(!pet.isTame()&&pet.trust()==.75F&&pending!=null&&!pet.isLeashed(),"saved before the last meal");
+        guest.setItemInHand(hand,new ItemStack(Items.APPLE));
+        guest.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(!pet.isTame()&&pet.trust()==.75F&&guest.getMainHandItem().is(Items.APPLE)
+                &&pet.getLeashData()==pending,"guest cannot finish taming while the lead is resolving");
+        holder.interactOn(pet,hand,Vec3.ZERO);
+        helper.assertTrue(pet.isOwnedBy(holder)&&holder.getMainHandItem().isEmpty(),"saved holder can finish taming");
+        var ride=pet.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(org.realisticworldgen.fabric.mob.RideShoulderGoal.class::isInstance).findFirst().orElseThrow();
+        helper.assertTrue(!ride.canUse()&&!pet.perch(holder)&&!pet.onShoulder()&&pet.getLeashData()==pending,
+                "a pending lead still prevents climbing onto the owner");
+        pet.setLeashData(null);
+        helper.assertTrue(ride.canUse(),"free to ride after release");
         helper.succeed();
     }
 
@@ -1167,6 +1197,46 @@ public class FormLifecycleGameTests {
         helper.assertTrue(yak.isTamed()&&holder.getMainHandItem().getCount()==1,"holder can tame with one successful roll");
         var restored=(Yak)reload(helper,yak);
         helper.assertTrue(restored.isTamed()&&restored.getOwnerReference().matches(holder),"holder remains owner after reload");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aSavedYakLeadProtectsTamingCourtshipAndCalfGrowth(GameTestHelper helper) {
+        var holder=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        var hand=InteractionHand.MAIN_HAND;
+        holder.snapTo(center(helper));
+        guest.snapTo(center(helper).add(1,0,0));
+        var wild=YakContent.TYPE.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        wild.snapTo(center(helper));
+        wild.setLeashedTo(holder,false);
+        var yak=(Yak)reload(helper,wild);
+        var lead=yak.getLeashData();
+        helper.assertTrue(lead!=null&&!yak.isLeashed(),"saved lead awaits the holder");
+        guest.setItemInHand(hand,new ItemStack(Items.WHEAT,2));
+        guest.setShiftKeyDown(true);
+        helper.assertTrue(WildlifeCourtship.offer(guest,hand,yak)==InteractionResult.PASS,"guest cannot start courtship");
+        guest.setShiftKeyDown(false);
+        yak.getRandom().setSeed(0);
+        guest.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(!yak.isTamed()&&guest.getMainHandItem().getCount()==2&&yak.getLeashData()==lead,
+                "guest keeps both wheat and cannot claim the yak");
+        holder.setItemInHand(hand,new ItemStack(Items.WHEAT));
+        yak.getRandom().setSeed(0);
+        holder.interactOn(yak,hand,Vec3.ZERO);
+        helper.assertTrue(yak.isTamed()&&yak.getOwnerReference().matches(holder)&&holder.getMainHandItem().isEmpty(),
+                "saved holder can tame the yak");
+
+        wild.setAge(-6000);
+        var calf=(Yak)reload(helper,wild);
+        guest.setShiftKeyDown(true);
+        helper.assertTrue(WildlifeCourtship.offer(guest,hand,calf)==InteractionResult.PASS
+                &&calf.getAge()==-6000&&guest.getMainHandItem().getCount()==2,"guest cannot grow the led calf");
+        guest.setShiftKeyDown(false);
+        guest.setItemInHand(hand,new ItemStack(Items.GOLDEN_DANDELION));
+        guest.interactOn(calf,hand,Vec3.ZERO);
+        helper.assertTrue(!calf.isAgeLocked()&&guest.getMainHandItem().is(Items.GOLDEN_DANDELION),
+                "guest cannot lock the led calf's age");
         helper.succeed();
     }
 

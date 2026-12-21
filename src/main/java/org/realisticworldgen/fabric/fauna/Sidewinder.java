@@ -3,9 +3,13 @@ package org.realisticworldgen.fabric.fauna;
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -38,7 +42,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.Spots;
@@ -59,7 +62,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *      at {@link #SPEED_WIND}. {@link #wind()} is the gait phase, advanced by the distance moved on both sides.</li>
  *  <li>BURY ({@link BuryGoal}): by day it goes to the foot of a dune flank or the side of a dead bush, a cell of its own picking, coils
  *      there and sinks to {@link #BURIED_DEPTH}. No block changes: the renderer lowers the drawing ({@link SidewinderPose}). At dusk
- *      it comes up.</li>
+ *      it comes up. Removing the last bit of cover flushes it in a small puff of sand.</li>
  *  <li>AMBUSH: {@link StrikeGoal} (the garter snake's, 2.8) on a lizard within {@link #AMBUSH_RANGE} of it, buried or not.</li>
  *  <li>RATTLE ({@link #RATTLE_TICKS} ticks): a player within {@link #RATTLE_RANGE} makes it raise the tail and rattle. Only AFTER the
  *      rattle may it strike: a player who is still within {@link #BITE_RANGE} when the rattle ends, or who hits it after it has
@@ -109,7 +112,9 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
     /** Who was last poisoned and when (game time), so a player is poisoned once per {@link #POISON_REST} whatever snake it was. */
     private static final Map<UUID,Long> POISONED=new ConcurrentHashMap<>();
 
-    private boolean stocked,burrowed;
+    private boolean stocked;
+    private BlockPos hide;
+    private int checkHide;
     private Mind mind;
     private float wind,windO;
     private int rattleLeft,biteLeft,strikes;
@@ -145,33 +150,46 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
         float step=BURIED_DEPTH/EASE_TICKS;
         return from<to?Math.min(to,from+step):Math.max(to,from-step);
     }
+    private static final Identifier GYPSUM_SAND=Identifier.fromNamespaceAndPath("realistic_worldgen","gypsum_sand");
     /** What a day snake buries in: sand, red sand or gypsum sand (the dune surfaces). */
-    public static boolean sandy(BlockState state) {return state.is(BlockTags.SAND)||state.is(WorldgenContent.GYPSUM_SAND);}
+    public static boolean sandy(BlockState state) {
+        return state.is(Blocks.SAND)||state.is(Blocks.RED_SAND)||state.is(BlockTags.SAND)
+                ||GYPSUM_SAND.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+    }
     private static boolean solidAt(LevelReader level,BlockPos at) {return !level.getBlockState(at).getCollisionShape(level,at).isEmpty();}
     /** A free cell with dune sand under it: where it may go at all. */
     public static boolean dune(LevelReader level,BlockPos cell) {
-        if(!level.getFluidState(cell).isEmpty()||solidAt(level,cell)) return false;
+        if(!level.hasChunkAt(cell)||!level.getFluidState(cell).isEmpty()||solidAt(level,cell)) return false;
         var below=cell.below();
-        return sandy(level.getBlockState(below))&&level.getBlockState(below).isFaceSturdy(level,below,Direction.UP)&&!solidAt(level,cell.above());
+        var floor=level.getBlockState(below);
+        return sandy(floor)&&floor.isFaceSturdy(level,below,Direction.UP)&&!solidAt(level,cell.above());
     }
-    /** The FOOT OF A DUNE FLANK: a free sand cell with a wall of sand rising beside it. */
-    public static boolean flank(LevelReader level,BlockPos cell) {
+    /** A missing chunk is not evidence that a player dug out the shelter. */
+    enum Cover {SHELTERED,EXPOSED,UNKNOWN}
+    static Cover cover(LevelReader level,BlockPos cell,boolean bushes,boolean slopes) {
+        if(!level.hasChunkAt(cell)) return Cover.UNKNOWN;
+        if(bushes&&level.getBlockState(cell).is(Blocks.DEAD_BUSH)) return Cover.SHELTERED;
+        var result=Cover.EXPOSED;
         for(var side:Direction.Plane.HORIZONTAL) {
             var n=cell.relative(side);
-            if(solidAt(level,n)&&sandy(level.getBlockState(n))) return true;
+            if(!level.hasChunkAt(n)) {result=Cover.UNKNOWN;continue;}
+            var state=level.getBlockState(n);
+            if(bushes&&state.is(Blocks.DEAD_BUSH)) return Cover.SHELTERED;
+            if(slopes&&sandy(state)&&!state.getCollisionShape(level,n).isEmpty()) return Cover.SHELTERED;
         }
-        return false;
+        return result;
+    }
+    /** The foot of a dune flank: a wall of sand rising beside it. */
+    public static boolean flank(LevelReader level,BlockPos cell) {
+        return cover(level,cell,false,true)==Cover.SHELTERED;
     }
     /** Beside a dead bush: the bush in the cell or in a cell next to it. */
     public static boolean besideDeadBush(LevelReader level,BlockPos cell) {
-        if(level.getBlockState(cell).is(Blocks.DEAD_BUSH)) return true;
-        for(var side:Direction.Plane.HORIZONTAL) if(level.getBlockState(cell.relative(side)).is(Blocks.DEAD_BUSH)) return true;
-        return false;
+        return cover(level,cell,true,false)==Cover.SHELTERED;
     }
     /** A cell it may bury in by day: dune sand at the foot of a flank or beside a dead bush (2.29). */
     public static boolean burySite(LevelReader level,BlockPos cell) {
-        return (dune(level,cell)||level.getBlockState(cell).is(Blocks.DEAD_BUSH)&&sandy(level.getBlockState(cell.below())))
-                &&(flank(level,cell)||besideDeadBush(level,cell));
+        return dune(level,cell)&&cover(level,cell,true,true)==Cover.SHELTERED;
     }
     /** TEST HOOK: forget who has been poisoned. */
     public static void forgetPoisoned() {POISONED.clear();}
@@ -217,7 +235,7 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
     /** 0 at rest, .5 aimed, 1 through a lunge (a lizard or a defensive strike). */
     public float strike() {return entityData.get(STRIKE)/100F;}
     @Override public void strike(float amount) {if(biteLeft<=0) sync(STRIKE,amount);}
-    public boolean burrowed() {return burrowed;}
+    public boolean burrowed() {return hide!=null;}
     public int rattleLeft() {return rattleLeft;}
     public int strikes() {return strikes;}
     public long awayUntil() {return awayUntil;}
@@ -284,23 +302,52 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
         @Override public void stop() {getNavigation().stop();approach=null;}
     }
 
+    private boolean grounded() {
+        return isAlive()&&onGround()&&!isInWater()&&!isPassenger()&&getLeashData()==null;
+    }
+    private void settle(BlockPos site) {
+        if(grounded()&&site.equals(blockPosition())&&Spots.Claims.of(level()).claim(site,CLAIM_BURY,getUUID(),1,level().getGameTime())) {
+            hide=site;
+            checkHide=tickCount+10;
+        }
+    }
+    private void surface() {
+        if(hide!=null) Spots.Claims.of(level()).release(hide,CLAIM_BURY,getUUID());
+        hide=null;
+    }
+    /** Rattling can interrupt the movement goal while the snake is still under cover. */
+    private void checkCover(long now) {
+        if(!daytime()||!grounded()||!hide.equals(blockPosition())) {surface();return;}
+        if(tickCount<checkHide) return;
+        checkHide=tickCount+10;
+        if(!Spots.Claims.of(level()).refresh(hide,CLAIM_BURY,getUUID(),now)||!dune(level(),hide)) {surface();return;}
+        var shelter=cover(level(),hide,true,true);
+        if(shelter==Cover.SHELTERED) return;
+        if(shelter==Cover.EXPOSED&&buried()>0&&level() instanceof ServerLevel server) {
+            var sand=server.getBlockState(hide.below());
+            server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,sand),getX(),getY()+.05,getZ(),5,.18,.03,.18,.025);
+        }
+        surface();
+    }
+
     /** By day: to the foot of a dune flank or the side of a dead bush, a cell of its own picking (one snake a cell), and bury there. */
     public final class BuryGoal extends Goal {
         private BlockPos cell;private Spots.Approach approach;
         public BuryGoal() {setFlags(EnumSet.of(Flag.MOVE));}
         @Override public boolean canUse() {
-            if(isPassenger()||isInWater()||rattleLeft>0||awayUntil>tickCount||!daytime()) return false;
+            if(!grounded()||rattleLeft>0||awayUntil>tickCount||!daytime()) return false;
             if(tickCount<nextBury) return false;
             nextBury=tickCount+BURY_EVERY;
             return true;
         }
         @Override public boolean canContinueToUse() {
-            return daytime()&&awayUntil<=tickCount&&rattleLeft<=0&&(burrowed||approach!=null&&approach.state()==Spots.State.MOVING);
+            return daytime()&&awayUntil<=tickCount&&rattleLeft<=0&&!isPassenger()&&getLeashData()==null
+                    &&(burrowed()||approach!=null&&approach.state()==Spots.State.MOVING);
         }
         @Override public void start() {
             approach=null;
-            if(burySite(level(),blockPosition())) {burrowed=true;return;}
-            burrowed=false;
+            if(burrowed()) return;
+            if(burySite(level(),blockPosition())) {settle(blockPosition());return;}
             cell=Spots.choose(env(),Spots.Claims.of(level()),CLAIM_BURY,1,getUUID(),blockPosition(),10,3,random,
                     c->burySite(level(),c),c->-Math.sqrt(c.distSqr(blockPosition()))*.2,1.5,level().getGameTime());
             if(cell==null) return;
@@ -309,13 +356,19 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
             approach=Spots.approach(Sidewinder.this,point,SPEED_WIND);
         }
         @Override public void tick() {
-            if(burrowed) {getNavigation().stop();return;}
-            if(approach!=null&&approach.tick()==Spots.State.ARRIVED) burrowed=true;
+            if(burrowed()) {getNavigation().stop();return;}
+            if(approach==null) return;
+            if(!level().hasChunkAt(cell)) {approach=null;return;}
+            if(approach.tick()==Spots.State.ARRIVED) {
+                approach=null;
+                if(burySite(level(),cell)) settle(cell);
+            }
         }
         @Override public void stop() {
             getNavigation().stop();approach=null;
-            if(!daytime()||awayUntil>tickCount) burrowed=false;
-            if(cell!=null) {Spots.Claims.of(level()).release(cell,CLAIM_BURY,getUUID());cell=null;}
+            if(cell!=null&&!cell.equals(hide)) Spots.Claims.of(level()).release(cell,CLAIM_BURY,getUUID());
+            cell=null;
+            if(!daytime()||awayUntil>tickCount) surface();
         }
         public BlockPos cell() {return cell;}
     }
@@ -325,7 +378,7 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
         private int next=40;private BlockPos cell;private Spots.Approach approach;
         public SidewindGoal() {setFlags(EnumSet.of(Flag.MOVE));}
         @Override public boolean canUse() {
-            if(tickCount<next||isPassenger()||burrowed||daytime()||rattleLeft>0) return false;
+            if(tickCount<next||isPassenger()||burrowed()||daytime()||rattleLeft>0) return false;
             next=tickCount+60+random.nextInt(100);
             cell=Spots.choose(env(),Spots.Claims.of(level()),CLAIM_DUNE,1,getUUID(),blockPosition(),7,2,random,
                     c->dune(level(),c),c->0.0,1.5,level().getGameTime());
@@ -380,11 +433,11 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
             sync(STRIKE,biteLeft>0?1F:0F);
         }
         // Buried by day, up at dusk: the sinking and the coil ease over twenty ticks.
-        float depth=buried(),to=burrowed&&daytime()?BURIED_DEPTH:0F;
+        if(burrowed()) checkCover(now);
+        float depth=buried(),to=burrowed()?BURIED_DEPTH:0F;
         if(depth!=to) sync(BURIED,ease(depth,to));
-        float c=coil(),coilTo=burrowed&&daytime()?1F:0F;
+        float c=coil(),coilTo=burrowed()?1F:0F;
         if(c!=coilTo) sync(COIL,c<coilTo?Math.min(coilTo,c+.1F):Math.max(coilTo,c-.1F));
-        if(!daytime()&&burrowed&&rattleLeft<=0) burrowed=false;
     }
     private Player nearestPlayer(double reach) {
         Player best=null;double bestD=reach*reach;
@@ -421,7 +474,7 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
         level().playSound(null,getX(),getY(),getZ(),hissVoice(),SoundSource.HOSTILE,.5F,.95F+random.nextFloat()*.1F);
         awayFrom=at.position();
         awayUntil=tickCount+AWAY_TICKS;
-        burrowed=false;
+        surface();
         rattleLeft=0;
         boolean hurt=false;
         if(!at.isCreative()&&!at.isSpectator()&&poisonDue(POISONED.get(at.getUUID()),now)) {

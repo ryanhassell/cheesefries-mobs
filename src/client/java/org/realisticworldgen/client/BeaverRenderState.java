@@ -26,5 +26,8 @@ public final class BeaverRenderState extends LivingEntityRenderState {
     public float sharingTime() {
         return swim==0&&haul<.1F&&slap==0&&BeaverMeal.pose(isBaby,doing)?meal:-1;
     }
+    public boolean twig() {
+        return doing==MobBehaviour.Doing.BROWSE&&haul<.1F&&slap==0;
+    }
     public boolean piebald;
 }

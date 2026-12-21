@@ -145,6 +145,13 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         var owner=getOwnerReference();
         return isTamed()&&owner!=null&&!owner.matches(player);
     }
+    /** A lead saved by UUID still protects the yak before its holder loads. A fence has no owner. */
+    boolean leadAllows(Player player) {
+        if(getLeashHolder() instanceof Player holder) return holder==player;
+        var lead=getLeashData();
+        return lead==null||lead.delayedLeashInfo==null
+                ||lead.delayedLeashInfo.map(id->id.equals(player.getUUID()),knot->true);
+    }
     private boolean canUsePack(Player player) {
         return isTamed()&&!isBaby()&&!ownedBySomeoneElse(player);
     }
@@ -217,13 +224,13 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         var held=player.getItemInHand(hand);
         // Keep vanilla's calf age lock, including its cooldown and item cost, without enabling horse mounting.
         if(isBaby()&&held.is(Items.GOLDEN_DANDELION)) {
-            if(ownedBySomeoneElse(player)||getLeashHolder() instanceof Player holder&&holder!=player)
+            if(ownedBySomeoneElse(player)||!leadAllows(player))
                 return InteractionResult.PASS;
             return super.mobInteract(player,hand);
         }
         if(isFood(held)) {
             if(!isTamed()) {
-                if(getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
+                if(!leadAllows(player)) return InteractionResult.PASS;
                 if(level() instanceof ServerLevel) {
                     held.consume(1,player);
                     boolean tame=random.nextInt(3)==0;

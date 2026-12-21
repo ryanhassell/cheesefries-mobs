@@ -92,7 +92,7 @@ public final class WildlifeCourtship {
             return InteractionResult.PASS;
         // Tamed yaks already track breeding in Animal. A second timer on sneak-feed
         // charges twice and leaves mixed pairs unable to mate. Respect the yak's lead check too.
-        if(animal instanceof Yak yak&&(yak.isTamed()||yak.getLeashHolder() instanceof Player holder&&holder!=player))
+        if(animal instanceof Yak yak&&(yak.isTamed()||!yak.leadAllows(player)))
             return InteractionResult.PASS;
         var stack=player.getItemInHand(hand);
         if(stack.isEmpty()) return InteractionResult.PASS;

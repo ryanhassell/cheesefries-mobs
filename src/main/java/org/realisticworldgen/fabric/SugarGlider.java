@@ -201,7 +201,7 @@ public final class SugarGlider extends TamableAnimal
     /** R313. It will not be in the air while an owl is up, which is the whole point of the alarm. */
     private boolean willingToGlide() {return awake()&&alarmed<=0&&freeToMove()&&!isBaby();}
     private boolean willingToRide() {
-        return isAlive()&&isTame()&&!isOrderedToSit()&&!isBaby()&&!isPassenger()&&!isVehicle()&&!isLeashed()
+        return isAlive()&&isTame()&&!isOrderedToSit()&&!isBaby()&&!isPassenger()&&!isVehicle()&&!mayBeLeashed()
                 &&!needsLanding&&!flight.gliding()&&alarmed<=0;
     }
 
@@ -550,6 +550,15 @@ public final class SugarGlider extends TamableAnimal
         return super.interact(player,hand,location);
     }
 
+    private boolean acceptsFoodFrom(Player player) {
+        if(isTame()) return isOwnedBy(player);
+        if(getLeashHolder() instanceof Player holder) return holder==player;
+        // Before the holder loads, only its saved UUID may finish taming. A fence has no owner.
+        var lead=getLeashData();
+        return lead==null||lead.delayedLeashInfo==null
+                ||lead.delayedLeashInfo.map(id->id.equals(player.getUUID()),knot->true);
+    }
+
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isRemoved()||player.isSpectator()||player.level()!=level()
                 ||onShoulder()||needsLanding) return InteractionResult.PASS;
@@ -571,8 +580,7 @@ public final class SugarGlider extends TamableAnimal
             }
             return super.mobInteract(player,hand);
         }
-        if(isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
-        if(!isTame()&&getLeashHolder() instanceof Player holder&&holder!=player) return InteractionResult.PASS;
+        if(!acceptsFoodFrom(player)) return InteractionResult.PASS;
         if(level().isClientSide()) return InteractionResult.SUCCESS;
         // IT WILL NOT TAKE FOOD FROM A BODY IT DOES NOT TRUST YET UNLESS THAT BODY IS STILL. The offering has to be
         // made; it cannot be thrown at the animal while running past, which is what makes taming it a few minutes of

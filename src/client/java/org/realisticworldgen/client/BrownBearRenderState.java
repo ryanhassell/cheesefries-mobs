@@ -47,6 +47,8 @@ public final class BrownBearRenderState extends LivingEntityRenderState {
     public boolean honeyed,berryFace,honeyPaws,berryPaws;
     public int coatVariant;
     public boolean climbing,eatingComb,raiding;
+    /** Progress through one actual sting during a raid. Zero when undisturbed. */
+    public float raidSting;
     /** Normalized server meal time, including settling back and getting up. */
     public float combProgress;
     public ItemStackRenderState comb;

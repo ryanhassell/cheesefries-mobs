@@ -26,7 +26,7 @@ public final class BeaverRenderer extends MobRenderer<Beaver,BeaverRenderState,B
     public BeaverRenderer(EntityRendererProvider.Context context) {
         super(context,new BeaverModel(context.bakeLayer(LAYER)),.45F);
         // A short length of the game's oak log. Align the grain across the jaws.
-        addLayer(new HeldMeat.Layer<>(this,BeaverModel::snout,new HeldMeat.Mouth(0,2,-3.85F,1F,pose->{
+        addLayer(new HeldMeat.Layer<>(this,BeaverModel::woodGrip,new HeldMeat.Mouth(0,2,-3.85F,1F,pose->{
             pose.rotateDegrees(Axis.ZP,90);
             pose.scale(.31F,1.55F,.31F);
         })));
@@ -53,7 +53,7 @@ public final class BeaverRenderer extends MobRenderer<Beaver,BeaverRenderState,B
         state.individual=(entity.getUUID().getMostSignificantBits()>>>40)/(float)(1<<24);
         state.piebald=RareCoat.present(entity.getUUID());
         ItemStackRenderState wood=null;
-        if(state.haul>.35F) {
+        if(state.haul>.35F||state.twig()) {
             wood=new ItemStackRenderState();
             Minecraft.getInstance().getItemModelResolver().updateForLiving(wood,Items.OAK_LOG.getDefaultInstance(),
                     ItemDisplayContext.FIXED,entity);

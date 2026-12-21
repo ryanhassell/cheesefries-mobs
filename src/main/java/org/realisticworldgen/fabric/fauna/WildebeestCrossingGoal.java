@@ -64,11 +64,43 @@ final class WildebeestCrossingGoal extends Goal {
         final Reach reach;
         final long start;
         long splash=Long.MAX_VALUE;
+        private UUID caller;
+        private Vec3 origin;
+        private long calledAt,lastPresent;
+        private boolean finished;
         Wave(Reach reach,long now,RandomSource random) {
             this.reach=reach;
             start=now+100+random.nextInt(201);
         }
         void enter(long now) {splash=Math.min(splash,now);}
+
+        // LF2-B3b. One grunt across the waiting front and at most one answer.
+        // Use the crossing's own clock and membership, never another herd scan.
+        boolean listening(long now) {
+            if(finished||splash!=Long.MAX_VALUE||now>start-14)return false;
+            return caller==null?now>=start-72&&now<=start-44:now>=calledAt+24&&now<=calledAt+30;
+        }
+        boolean grunt(long now,UUID who,Vec3 here) {
+            if(!listening(now))return false;
+            if(caller==null) {
+                caller=who;origin=here;lastPresent=calledAt=now;
+            } else {
+                double d=origin.distanceToSqr(here);
+                if(now-lastPresent>1||caller.equals(who)||d<1||d>12*12)return false;
+                finished=true;
+            }
+            return true;
+        }
+        // Either tick order is valid. An unloaded or interrupted caller
+        // cannot leave the rest of the wave answering an empty bank.
+        void present(long now,UUID who,boolean calm) {
+            if(!who.equals(caller))return;
+            if(!calm||now-lastPresent>1)finished=true;
+            lastPresent=now;
+        }
+        void leave(UUID who) {
+            if(who.equals(caller))finished=true;
+        }
         long departure(boolean first,int delay) {
             if(first) return start;
             // A lost or trapped scout must not strand the herd.
@@ -212,6 +244,10 @@ final class WildebeestCrossingGoal extends Goal {
                 Spots.Claims.of(mob.level()).claim(place,BANK,mob.getUUID(),1,now);
                 if(mob.distanceToSqr(Vec3.atCenterOf(place))>2) Spots.Mover.of(mob).pathTo(place,1.12);
             }
+            if(wave.caller!=null&&!wave.finished&&now<=wave.calledAt+30&&wave.caller.equals(mob.getUUID()))
+                wave.present(now,mob.getUUID(),mob.calmAtBank());
+            if(wave.listening(now)&&mob.readyToGrunt()&&mob.distanceToSqr(Vec3.atCenterOf(place))<=2
+                    &&wave.grunt(now,mob.getUUID(),mob.position()))mob.gruntAtBank();
             mob.getLookControl().setLookAt(exit.getX()+.5,exit.getY(),exit.getZ()+.5);
             return;
         }
@@ -255,6 +291,7 @@ final class WildebeestCrossingGoal extends Goal {
     boolean swimming() {return started&&enteredAt>=0&&landedAt<0;}
 
     @Override public void stop() {
+        if(wave!=null)wave.leave(mob.getUUID());
         if(place!=null) Spots.Claims.of(mob.level()).release(place,BANK,mob.getUUID());
         if(started) mob.getNavigation().stop();
         mob.setMilling(false);

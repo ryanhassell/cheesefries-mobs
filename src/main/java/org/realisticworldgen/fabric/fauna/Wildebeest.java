@@ -99,6 +99,8 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     private MigrateRouteGoal route;
     WildebeestCrossingGoal crossing;
     private int alarm,plungeTicks,quietTicks;
+    private static final byte BANK_GRUNT=102;
+    private int gruntAt=-1;
     private final SavannaCalls.Reply reply=new SavannaCalls.Reply();
     private boolean milling,plunging;
     private final MotherLink<Wildebeest> family=new MotherLink<>(Wildebeest.class);
@@ -177,6 +179,35 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
             case SPLASH_RUSH -> BigFaunaCall.WILDEBEEST_SPLASH_RUSH;
         };
         SavannaCalls.play(this,call,voice==Voice.SPLASH_RUSH?.74F:.5F);
+    }
+
+    /** A short exchange on the bank, separate from the roaming herd's invitation. */
+    boolean readyToGrunt() {return quietTicks==0&&!reply.pending()&&calmAtBank();}
+    boolean calmAtBank() {
+        return work()==Work.MILL&&milling&&!plunging&&!isBaby()&&!alarmed()&&hurtTime==0
+                &&!isNoAi()&&!isPassenger()&&!isVehicle()&&!isOnFire()
+                &&onGround()&&!isInWater()&&!isInLava()&&getNavigation().isDone()
+                &&getDeltaMovement().horizontalDistanceSqr()<.04*.04&&SavannaCalls.canCall(this);
+    }
+
+    void gruntAtBank() {
+        voice(Voice.GNU);
+        level().broadcastEntityEvent(this,BANK_GRUNT);
+        quietTicks=10; // eight ticks of audio, clear before the plunge and bolt
+    }
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event==BANK_GRUNT)gruntAt=tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    public float bankGrunt(float partial) {
+        return gruntAt<0?0:gruntLift(tickCount-gruntAt+partial);
+    }
+    static float gruntLift(float age) {
+        if(age<=0||age>=10)return 0;
+        float t=age<4?age/4:(10-age)/6;
+        return t*t*(3-2*t);
     }
 
     // ---------------------------------------------------------------- what a pack sees
@@ -277,7 +308,11 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
         super.aiStep();
         // the plunge's own clock runs on both sides from the synced state, so the client's model reads the same phase
         plungeTicks=work()==Work.PLUNGE?Math.min(PLUNGE_TICKS-1,plungeTicks+1):0;
-        if(level().isClientSide()) {tickDip(work());return;}
+        if(level().isClientSide()) {
+            var pose=work();
+            if(gruntAt>=0&&(pose!=Work.MILL||tickCount-gruntAt>=10))gruntAt=-1;
+            tickDip(pose);return;
+        }
         if(alarm>0) alarm--;
         double speed=getDeltaMovement().horizontalDistance();
         if(speed>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
