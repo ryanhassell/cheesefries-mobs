@@ -8,6 +8,8 @@ public final class DipperRenderState extends LivingEntityRenderState {
     public float fly;
     /** How far it is under the water walking the bed, 0 above to 1 on the bed. */
     public float under;
+    /** Bill reaching for the bed at a claimed forage spot. */
+    public float probe;
     /** Progress through a bob, 0..1, or -1 when it is not bobbing. */
     public float bob=-1;
     /** Progress through the song, 0..1, or -1 when it is not singing. */

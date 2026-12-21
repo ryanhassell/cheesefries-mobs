@@ -8,11 +8,15 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.animal.fish.Salmon;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import org.realisticworldgen.fabric.SalmonRun;
+import org.realisticworldgen.fabric.fauna.FoodWeb;
 
 import java.util.EnumSet;
 
@@ -240,7 +244,7 @@ public final class FishTheShallowsGoal extends Goal {
     private void land(ServerLevel level) {
         busy.setDoing(MobBehaviour.Doing.FISH);
         double r=currentReach();
-        if(prey==null||!prey.isAlive()||prey.distanceToSqr(mob)>r*r*1.4) {prey=null;return;}
+        if(prey==null||prey.level()!=level||!takeable(prey)||prey.distanceToSqr(mob)>r*r*1.4) {prey=null;return;}
         var caught=prey;prey=null;fed=true;
         level.playSound(null,mob.blockPosition(),SoundEvents.PLAYER_SPLASH_HIGH_SPEED,SoundSource.NEUTRAL,.9F,1.1F);
         // The fish is lifted out and eaten where the bear stands: in the jaws, chewed, then gone. A bear that is full by
@@ -291,7 +295,10 @@ public final class FishTheShallowsGoal extends Goal {
     private double currentReach() {return reach(mob.level().getFluidState(mob.blockPosition()).is(FluidTags.WATER));}
     /** A live fish the bear may take: a giant catfish is too big and lies on the bed, nothing in the mod takes it. */
     public static boolean takeable(AbstractFish fish) {
-        return fish.isAlive()&&!(fish instanceof org.realisticworldgen.fabric.fauna.Catfish c&&c.isGiant());
+        // Apply the same protections at survey, swipe and landing, including a name given mid-swipe.
+        return fish.isAlive()&&!fish.isPassenger()&&!fish.isVehicle()&&!fish.isNoAi()
+                &&!FoodWeb.kept(fish)&&WildPrey.ok(fish)
+                &&!(fish instanceof org.realisticworldgen.fabric.fauna.Catfish c&&c.isGiant());
     }
 
     private AbstractFish nearestFish() {
@@ -321,12 +328,8 @@ public final class FishTheShallowsGoal extends Goal {
         }
         return best;
     }
-    /** Where the fish are packed: the densest school of fish in the water within {@link #FISH_LOOK}, or null. A station is
-     *  looked for HERE first, because a bear fishing a pool with nothing in it, while a school stacks up at the foot of the
-     *  next fall, is a bear that has not understood the run. */
     /** The fish of the school the last anchor was chosen from: an anchored station must have one of them within a swipe. */
     private java.util.List<net.minecraft.world.phys.Vec3> school=java.util.List.of();
-    private int schoolSize;
     /** True when any point is within {@code radius} (horizontally, and two blocks vertically) of {@code at}. */
     public static boolean anyWithin(java.util.List<net.minecraft.world.phys.Vec3> points,BlockPos at,double radius) {
         for(var p:points) {
@@ -341,22 +344,33 @@ public final class FishTheShallowsGoal extends Goal {
         for(var p:points) if(p.distanceToSqr(at.getX()+.5,at.getY(),at.getZ()+.5)<r*r)return true;
         return false;
     }
-    private BlockPos fishAnchor() {
-        var points=new java.util.ArrayList<net.minecraft.world.phys.Vec3>();
-        for(var fish:mob.level().getEntitiesOfClass(AbstractFish.class,mob.getBoundingBox().inflate(FISH_LOOK)))
-            if(takeable(fish)&&fish.isInWater()) points.add(fish.position());
-        int i=densest(points,SCHOOL);
-        school=points;
-        schoolSize=densestCount(points,SCHOOL);
-        return i<0?null:BlockPos.containing(points.get(i));
-    }
     private BlockPos findStation() {
-        var anchor=fishAnchor();
-        if(anchor!=null) {
+        var level=mob.level();
+        var points=new java.util.ArrayList<net.minecraft.world.phys.Vec3>();
+        var salmon=new java.util.ArrayList<SalmonStand.Fish>();
+        for(var fish:level.getEntitiesOfClass(AbstractFish.class,mob.getBoundingBox().inflate(FISH_LOOK))) {
+            if(!takeable(fish)||!fish.isInWater()) continue;
+            points.add(fish.position());
+            if(salmon.size()<SalmonStand.LIMIT&&fish instanceof Salmon&&!fish.isInvisible()
+                    &&!fish.entityTags().contains(SalmonRun.FRY_TAG)
+                    &&fish.distanceToSqr(mob)<=STATION_RANGE*STATION_RANGE)
+                salmon.add(new SalmonStand.Fish(fish.position(),fish.getDeltaMovement().horizontalDistanceSqr()));
+        }
+        school=points;
+        // RL-33. At most one extra path test, only for an occupied run or a swimming pair near a fall.
+        if(!salmon.isEmpty()&&level.dimension()==Level.OVERWORLD&&mob.getBbWidth()<=1&&mob.getBbHeight()<=2) {
+            long now=level.getGameTime();
+            var at=SalmonStand.find(level,now,mob.position(),MobSpawns.planet(level)==null,salmon,
+                    p->badStations.blocks(p,now),this::completePath);
+            if(at!=null) return at;
+        }
+        int i=densest(points,SCHOOL);
+        if(i>=0) {
+            var anchor=BlockPos.containing(points.get(i));
             var near=search(anchor,ANCHOR_RANGE,true);
             // A school is in sight: a rapid with no fish at it is not a station (a bear fell back to one 12 blocks from the
             // falls the salmon were stacked at, waited the whole patience and chose it again). Wait for a better one.
-            if(near!=null||!fallbackAllowed(schoolSize)) return near;
+            if(near!=null||!fallbackAllowed(densestCount(points,SCHOOL))) return near;
         }
         return search(mob.blockPosition(),STATION_RANGE,false);
     }
@@ -409,6 +423,9 @@ public final class FishTheShallowsGoal extends Goal {
     private boolean reachable(BlockPos at) {
         double follow=mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
         if(mob.distanceToSqr(at.getX()+.5,at.getY(),at.getZ()+.5)>(follow-3)*(follow-3)) return true;
+        return completePath(at);
+    }
+    private boolean completePath(BlockPos at) {
         var path=mob.getNavigation().createPath(at,0);
         return path!=null&&path.canReach();
     }

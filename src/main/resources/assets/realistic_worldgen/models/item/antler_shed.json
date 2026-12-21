@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "realistic_worldgen:block/antler_shed_1"
+    "layer0": "realistic_worldgen:item/antler_shed"
   }
 }

@@ -114,7 +114,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
     private int dry,skipCool,displayCool,shyUntil,peckLeft;
     public static final int BATH_TICKS=22;
     private final MudskipperBath bath=new MudskipperBath();
-    private int bathStart=-1,bathEnd=-1;
+    private int bathStart=-1,bathEnd=-1,peckAge;
     /** Client only: the render contract, each with its previous value where the look eases it. */
     public float hop,hopO,dorsal,dorsalO,flee,fleeO,crutch,crutchO,moistClient=1F;
     /** Client only, for the model's progress values (SF-30): ticks each show has run (display, peck, in the air, the slide into the
@@ -172,6 +172,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
         var cursor=new BlockPos.MutableBlockPos();
         for(int t=0;t<PICK_TRIES;t++) {
             int x=from.getX()+random.nextInt(11)-5,z=from.getZ()+random.nextInt(11)-5;
+            if(!level.hasChunk(x>>4,z>>4))continue;
             for(int dy=2;dy>=-3;dy--) {
                 cursor.set(x,from.getY()+dy,z);
                 var here=level.getFluidState(cursor);
@@ -380,19 +381,39 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
         }
     }
 
-    /** A peck at the mud: still for 14 ticks, cosmetic. */
+    /** One dip on exposed mud, a second after a short rest at the waterline. */
     public final class PeckGoal extends Goal {
         private int next=60;
         public PeckGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
-        @Override public boolean canUse() {
-            if(isInWater()||!onGround()||work()!=Work.IDLE||tickCount<next) return false;
-            next=tickCount+100+random.nextInt(200);
-            return onMud(level().getBlockState(blockPosition().below()))&&random.nextInt(3)==0;
+        private boolean settled() {
+            return onGround()&&!isInWater()&&isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&!mayBeLeashed()
+                    &&hurtTime==0&&!isOnFire()&&!fleeing&&tickCount>=shyUntil&&getTarget()==null&&getScale()==1
+                    &&!wantsWet(moist,wetBelow,false)&&getDeltaMovement().horizontalDistanceSqr()<.04*.04;
         }
-        @Override public boolean canContinueToUse() {return peckLeft>0;}
-        @Override public void start() {peckLeft=14;getNavigation().stop();work(Work.PECK);}
-        @Override public void tick() {peckLeft--;}
+        @Override public boolean canUse() {
+            if(tickCount<next||isInWater()||!onGround()||work()!=Work.IDLE) return false;
+            next=tickCount+100+random.nextInt(200);
+            if(random.nextInt(3)!=0||!settled())return false;
+            peckLeft=MudskipperPeck.duration(level(),position(),yBodyRot);
+            return peckLeft>0;
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {return peckLeft>0&&work()==Work.PECK;}
+        @Override public void start() {getNavigation().stop();work(Work.PECK);}
+        @Override public void tick() {
+            int before=peckLeft;
+            peckLeft=MudskipperPeck.advance(level(),position(),yBodyRot,peckLeft,settled());
+            // Leave the final frame visible until the next goal tick. Cancel an interrupted dip immediately.
+            if(peckLeft==0&&before!=1&&work()==Work.PECK) work(Work.IDLE);
+        }
         @Override public void stop() {peckLeft=0;if(work()==Work.PECK) work(Work.IDLE);}
+    }
+
+    /** Hold the finished pose between dips. The server ends a single peck before it can repeat. */
+    public static int peckFrame(int age) {
+        if(age<=0||age>MudskipperPeck.PAIR)return 0;
+        int repeat=MudskipperPeck.DIP+MudskipperPeck.REST;
+        return age>repeat?age-repeat:age;
     }
 
     /** Wanders: along the mud within the leash, and in the shallows; only the shallows for a while after a fright. */
@@ -584,7 +605,8 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
         moistClient=entityData.get(MOIST)/100F;
         boolean wet=isInWater(),air=!onGround()&&!wet;
         displayT=w==Work.DISPLAY?displayT+1:0;
-        peckT=w==Work.PECK?peckT+1:0;
+        peckAge=w==Work.PECK?Math.min(peckAge+1,MudskipperPeck.PAIR+1):0;
+        peckT=peckFrame(peckAge);
         if(air) {
             if(airT==0) hopTotal=(int)Math.clamp(Math.round(getDeltaMovement().y/.04D),4L,14L);
             airT++;landLeft=0;

@@ -105,6 +105,7 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
         return LayerDefinition.create(mesh,TEX_W,TEX_H);
     }
 
+    private static final BirdAnimations.Beat SCOOP=new BirdAnimations.Beat(-.32F,0,0,1,0,0);
     private static float sq(float x) {return x*x;}
 
     @Override public void setupAnim(BurrowingOwlRenderState state) {
@@ -131,21 +132,32 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
         float crouchL=off[0]*launching,spring=off[1]*launching;
         float[] flare=BirdAnimations.flare(state.land);
         float cup=flare[0]*(state.land>0?1:0),brake=flare[1]*(state.land>0?1:0);
-        float still=ground*(1-pr)*(1-drive)*(1-peck);
+        // Sink onto the long legs, rake loose soil into each flank in turn,
+        // shake the head and stand. All movement follows the synced perch act.
+        float bath=0,rake=0,shake=0;
+        if(state.dust>0) {
+            float u=state.dust;
+            bath=sq(Mth.sin(Mth.HALF_PI*Math.min(1F,Math.min(u,1-u)*5)));
+            float strokes=Math.clamp((u-.14F)/.52F,0,1);
+            rake=bath*Mth.sin(2*Mth.TWO_PI*strokes);
+            float finish=Math.clamp((u-.66F)/.26F,0,1);
+            shake=Mth.sin(Mth.PI*finish)*Mth.sin(3*Mth.TWO_PI*finish);
+        }
+        float still=ground*(1-pr)*(1-drive)*(1-peck)*(1-bath);
 
         // ---- THE BODY: upright, laid forward to fly, steep to hover, nearly pitched over to drop ----
         float airPitch=Mth.lerp(drop,Mth.lerp(hover,FLY_PITCH,HOVER_PITCH),DROP_PITCH)-.35F*brake;
         float airY=Mth.lerp(drop,Mth.lerp(hover,FLY_Y,HOVER_Y),HOVER_Y)-1.2F*spring;
-        body.xRot=ground*(.02F*breath+.30F*dip+.55F*peck+.12F*pr*preen[0]+.04F*sq(Mth.sin(t*.043F+own))*still-.06F*pulse)+fly*airPitch;
-        body.y=ground*(STAND_Y+Gait.sink(WALK,pos,2,UPPER+LOWER)*drive+2.0F*sit+.9F*crouchL-2.2F*spring+.9F*peck)+fly*airY;
+        body.xRot=ground*(.02F*breath+.17F*bath+.30F*dip+.55F*peck+.12F*pr*preen[0]+.04F*sq(Mth.sin(t*.043F+own))*still-.06F*pulse)+fly*airPitch;
+        body.y=ground*(STAND_Y+Gait.sink(WALK,pos,2,UPPER+LOWER)*drive+1.85F*bath+2.0F*sit+.9F*crouchL-2.2F*spring+.9F*peck)+fly*airY;
         body.yRot=ground*.04F*Mth.sin(t*.021F+own)*still;
-        body.zRot=ground*(Gait.roll(WALK,pos,2)*drive*.10F+.012F*BirdAnimations.shift(t,own)*still);
+        body.zRot=ground*(.13F*rake+Gait.roll(WALK,pos,2)*drive*.10F+.012F*BirdAnimations.shift(t,own)*still);
         body.zScale=1+.10F*pulse;
         body.yScale=1+.04F*pulse;
 
         // ---- THE TAIL: hung down behind, flicked now and then, pumped with the bob, fanned to hover and to land ----
         float flick=still*Math.clamp(Mth.sin(t*.047F+own*2)*5-4,0,1);
-        float fan=Math.clamp(hover*.9F+brake*.8F+drop*.4F,0,1);
+        float fan=Math.clamp(.65F*bath+hover*.9F+brake*.8F+drop*.4F,0,1);
         for(int i=0;i<TAIL;i++) {
             float side=i==0?0:i==1?1:-1;
             tail[i].xRot=TAIL_REST+.30F*flick-.45F*dip+.04F*breath+fly*(.18F-.2F*hover)+.25F*peck+.2F*pulse;
@@ -170,6 +182,7 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
         head.yRot=ground*((.60F*jerk+pr*preen[1]*1.0F)*(1-beg)+.36F*dip)+look*.6F;
         head.zRot=ground*(.06F*jerk*jerk*Math.signum(jerk)*(1-beg)+.20F*dip+pr*preen[1]*.3F)
                 +still*.02F*ModelShapes.jitter(Mth.floor(t/11F+own*5),9)+.15F*hover*Mth.sin(t*.1F+own);
+        head.zRot+=.28F*shake-.10F*rake;
         head.y=headRestY+.7F*dip;
         float call=Math.clamp(Mth.sin(t*.07F+own*3)*4-3,0,1)*still*.5F;
         billUpper.xRot=-.06F*call-.20F*pulse-.20F*beg;
@@ -193,7 +206,8 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
         float settle=still*BirdAnimations.ruffle(t*.0061F+own*2.4F)+.3F*pr*preen[0];
         for(int s=0;s<2;s++) {
             int side=s==0?1:-1;
-            BirdAnimations.wing(wings[s],side,FOLD,open,armBeat,handBeat,cup,settle*(s==0?1F:.6F));
+            float scoop=.24F*bath+.17F*side*rake;
+            BirdAnimations.wing(wings[s],side,FOLD,open+scoop,bath>0?SCOOP:armBeat,bath>0?SCOOP:handBeat,cup,settle*(s==0?1F:.6F));
             // the wing keeps to the world's planes while the body pitches
             wings[s].root().xRot=-.8F*body.xRot*fly;
             wings[s].root().xScale=wings[s].root().yScale=wings[s].root().zScale=1-.55F*chick;

@@ -19,10 +19,15 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.fish.AbstractSchoolingFish;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.Shoal;
@@ -63,6 +68,7 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
      *  entity-data packets a tick to every watcher while it swirls). */
     private float flashValue;
     private Mind mind;
+    private int splitAfter;
 
     public Herring(EntityType<? extends Herring> type,Level level) {super(type,level);}
 
@@ -171,8 +177,54 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
         lastYaw=yaw;
         flashValue=flashOf(flashValue,turn);
         if(level().isClientSide()) return;
-        if((tickCount+getId())%LOOK_EVERY==0) setFlee(fright(shoal!=null&&shoal.state()==Shoal.State.BALL,shoal!=null,
-                shoal==null?mind().fear():0F));
+        if((tickCount+getId())%LOOK_EVERY!=0)return;
+        if(shoal!=null) {
+            setFlee(fright(shoal.state()==Shoal.State.BALL,true,0));
+            return;
+        }
+        float fear=mind().fear();
+        setFlee(fright(false,false,fear));
+        // The existing alarm supplies the swimmer. Never search for one or steer a bait ball.
+        if(fear<.45F||tickCount<splitAfter||!isAlive()||isNoAi()||!isInWater()||isPassenger()
+                ||isVehicle()||mayBeLeashed()||hurtTime>0||horizontalCollision||verticalCollision
+                ||!(mind().threat() instanceof Player p)||p.level()!=level()||!p.isAlive()||p.isSpectator()
+                ||p.isCreative()||p.isPassenger()||!p.isSwimming()||!p.isInWater()||distanceToSqr(p)>25)return;
+        splitAfter=tickCount+10; // bound even failed attempts against a bank
+        var kick=split(level(),getBoundingBox(),p.getEyePosition(),p.getKnownMovement(),getDeltaMovement(),individual());
+        if(kick==null)return;
+        splitAfter=tickCount+80;
+        setDeltaMovement(kick);
+        float heading=PelagicFish.bearing(kick);
+        setYRot(heading);
+        setYBodyRot(heading);
+        setYHeadRot(heading);
+    }
+
+    /** SF-10. Part either side of a closing swimmer with one tail kick. Normal steering
+     * takes over immediately. The turn itself drives the existing silver flank flash. */
+    static Vec3 split(LevelReader level,AABB body,Vec3 swimmer,Vec3 swim,Vec3 motion,float individual) {
+        double speed=swim.horizontalDistance();
+        if(!(speed>=.08)||Math.abs(swim.y)>speed||motion.horizontalDistanceSqr()>.18*.18
+                ||Math.abs(motion.y)>.08||body.getXsize()>.5)return null;
+        var toFish=body.getCenter().subtract(swimmer);
+        if(Math.abs(toFish.y)>1.25||toFish.lengthSqr()>16)return null;
+        double x=swim.x/speed,z=swim.z/speed;
+        double ahead=x*toFish.x+z*toFish.z,across=x*toFish.z-z*toFish.x;
+        if(!(ahead>.15&&Math.abs(across)<1.45))return null;
+        double side=across==0?(individual<.5?-1:1):Math.signum(across);
+        var kick=new Vec3(.08*x-.16*z*side,motion.y,.08*z+.16*x*side);
+
+        // Require an uninterrupted water pocket from the diver through the full
+        // glide after the kick. Bound the check before any reads, including at chunk seams.
+        var box=body.expandTowards(kick.x*10,0,kick.z*10).minmax(new AABB(swimmer,swimmer));
+        var lo=BlockPos.containing(box.minX,box.minY,box.minZ);
+        var hi=BlockPos.containing(box.maxX,box.maxY,box.maxZ);
+        if(!level.hasChunksAt(lo,hi))return null;
+        for(var pos:BlockPos.betweenClosed(lo,hi)) {
+            var state=level.getBlockState(pos);
+            if(!state.is(Blocks.WATER)||!state.getFluidState().isSource())return null;
+        }
+        return kick;
     }
 
     // ---------------------------------------------------------------- sounds (2.0.7: silent but for the vanilla flop; SF-22 hooks)

@@ -25,7 +25,7 @@ public final class KangarooRenderer extends MobRenderer<Kangaroo,KangarooRendere
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
         public float phase,graze,rest,hop,box,brace,kick,dive,thump;
-        public float bank,dip;
+        public float bank,dip,pouchNod;
         public float rise;
         public boolean grounded,blue,pouched,carry,fast,sleeping;
     }
@@ -44,6 +44,7 @@ public final class KangarooRenderer extends MobRenderer<Kangaroo,KangarooRendere
         s.graze=Mth.lerp(partial,e.grazeO,e.graze);
         s.bank=e.bank(partial);
         s.dip=e.dip(partial);
+        s.pouchNod=e.pouchNod(partial);
         s.rest=Mth.lerp(partial,e.restO,e.rest);
         s.hop=Mth.lerp(partial,e.hopO,e.hop);
         s.box=Mth.lerp(partial,e.boxO,e.box);
@@ -129,6 +130,11 @@ public final class KangarooRenderer extends MobRenderer<Kangaroo,KangarooRendere
                 body.z=0;
                 chest.y=chest.z=head.y=head.z=0;
                 angle(head,9+3*sniff,look*.48F,2*sniff);
+                if(s.isBaby&&s.pouchNod>0) {
+                    head.xRot-=.42F*s.pouchNod;
+                    ear_l.zRot+=.20F*s.pouchNod;
+                    ear_r.zRot-=.20F*s.pouchNod;
+                }
                 return;
             }
             float flight=s.hop*(1-s.rest);
@@ -143,6 +149,12 @@ public final class KangarooRenderer extends MobRenderer<Kangaroo,KangarooRendere
             angle(chest,-22-29*feed-5*reach+10*s.brace+3*beat+(s.carry?9:0),0,0);
             angle(head,17+lean*.82F*flight+9*feed-18*s.brace+2*sniff+6*s.rest-15*s.dive,
                     look*(1-s.rest),s.sleeping?12*s.rest:2*sniff);
+            if(s.pouchNod>0&&s.carry&&s.grounded&&!s.fast) {
+                head.xRot+=.82F*s.pouchNod;
+                head.yRot*=1-s.pouchNod;
+                ear_l.xRot-=.24F*s.pouchNod;
+                ear_r.xRot-=.24F*s.pouchNod;
+            }
             float hold=39+59*s.box+33*s.brace+41*feed+9*flight+7*s.rest;
             angle(arm_l,hold+18*beat+4*walk,0,-4-5*s.box);
             angle(arm_r,hold-18*beat-4*walk,0,4+5*s.box);

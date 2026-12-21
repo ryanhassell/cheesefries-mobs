@@ -58,8 +58,8 @@ import java.util.UUID;
  *  never a tool) the same way ({@link TradeRatGoal}); a sleeper by day wakes for food within {@link #WAKE_RADIUS} blocks.
  *
  *  <ul>
- *  <li>Ten goals of its own: float, wary, follow-mother (kits), {@link BankStrike}, {@link DabbleGoal}, the food pickup, rest at its
- *      den spot by day, stroll, look at a player, look around (the {@code Minds.wire} floor is not counted).</li>
+ *  <li>Float, wary, follow-mother (kits), {@link BankStrike}, {@link DabbleGoal}, food pickup, rest at the den by day,
+ *      {@link RaccoonClimb}, stroll, look at a player and look around.</li>
  *  <li>SATED: three meals (a crayfish, an earthworm, a pond snail, any dropped piece each count one) and no pickup, strike or feel for
  *      {@link DabbleGoal#SATED_TICKS} (6000) ticks.</li>
  *  <li>It NEVER attacks. Hit, it hisses (back arched, 15 ticks) and runs.</li>
@@ -75,6 +75,7 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
     private static final EntityDataAccessor<Byte> POSE=SynchedEntityData.defineId(Raccoon.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> STRIKE=SynchedEntityData.defineId(Raccoon.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> KIT=SynchedEntityData.defineId(Raccoon.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Long> TREE=SynchedEntityData.defineId(Raccoon.class,EntityDataSerializers.LONG);
 
     /** Every state the model draws; the client's {@code RaccoonRenderState.State} has the same names. */
     public enum Pose {IDLE,WALK,RUN,SWIM,SNIFF,FEEL,STRIKE,DOUSE,EAT,ALERT,HISS,SLEEP}
@@ -100,6 +101,7 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
             Items.CHICKEN,Items.RABBIT,Items.BEEF,Items.PORKCHOP,Items.MUTTON);
 
     private Mind mind;
+    private RaccoonClimb tree;
     private final DabbleGoal.Meals meals=new DabbleGoal.Meals();
     private DabbleGoal.Mode mode=DabbleGoal.Mode.NONE;
     private float strike;
@@ -162,11 +164,21 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
         data.define(POSE,(byte)Pose.IDLE.ordinal());
         data.define(STRIKE,(byte)0);
         data.define(KIT,false);
+        data.define(TREE,-1L);
     }
     public Pose pose() {return Pose.values()[Math.clamp(entityData.get(POSE),0,Pose.values().length-1)];}
     /** 0 rest, .5 the aim, 1 the grab. */
     public float strike() {return entityData.get(STRIKE)/100F;}
     public boolean isKit() {return entityData.get(KIT);}
+    /** Start tick and horizontal direction in the low two bits. The visit is transient. */
+    public long treeVisit() {return entityData.get(TREE);}
+    void treeVisit(long stamp) {entityData.set(TREE,stamp);}
+    boolean freeToClimb() {
+        return !isKit()&&isAlive()&&!isNoAi()&&!mayBeLeashed()&&!isPassenger()&&!isVehicle()&&!isInWater()
+                &&hasPose(net.minecraft.world.entity.Pose.STANDING)&&!isSleeping()
+                &&!isInLava()&&!isOnFire()&&hurtTime==0&&tickCount>=hissUntil&&getTarget()==null
+                &&held().isEmpty()&&mode==DabbleGoal.Mode.NONE&&strike==0&&mind().fear()<.2F&&nightActive();
+    }
     @Override public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     private double individualD() {return individual();}
     public DabbleGoal.Meals meals() {return meals;}
@@ -245,7 +257,7 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
     // ---------------------------------------------------------------- goals
 
     @Override protected void registerGoals() {
-        // The Mind floor (Thinking, Surface, Choke), then ten goals of its own. Priority 1 is the mind's fright: it stands up
+        // The Mind floor (Thinking, Surface, Choke), then the species goals. Priority 1 is the mind's fright: it stands up
         // (the ALERT pose) and then runs, simply away.
         Minds.wire(this,mind(),goalSelector).wary(1,1.4,null);
         goalSelector.addGoal(0,new FloatGoal(this));
@@ -254,6 +266,7 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
         goalSelector.addGoal(4,new DabbleGoal(this,this,.9));
         goalSelector.addGoal(5,new TradeRatGoal(this,this,stack->held().isEmpty()&&!sated()&&!isKit()&&wantsFood(stack),1.0));
         goalSelector.addGoal(6,new HomeRestGoal(this,this::den,()->!awake(),this::individualD,.9));
+        goalSelector.addGoal(7,tree=new RaccoonClimb(this));
         goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,.8));
         goalSelector.addGoal(8,new LookAtPlayerGoal(this,Player.class,6));
         goalSelector.addGoal(9,new RandomLookAroundGoal(this));
@@ -329,6 +342,7 @@ public final class Raccoon extends PathfinderMob implements Mind.Holder,TradeRat
     }
     /** The server half of a tick, public so the tests (which have no ServerLevel to run vanilla's {@code aiStep} in) drive it. */
     public void serverTick() {
+        if(tree!=null&&isNoAi()) tree.stop();
         if(denPos==null) denPos=blockPosition();
         wakeCheck();
         if(isKit()&&++kitAge>=KIT_TICKS) setKit(false);

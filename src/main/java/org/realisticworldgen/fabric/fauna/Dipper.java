@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -95,6 +96,9 @@ public final class Dipper extends PerchBird implements SmallFauna {
     private int songAt,restUntil,columnReads;
     private DipperForage.Columns forage;
     private boolean bedActive;
+    private static final byte BED_PROBE=102;
+    static final int PROBE_TICKS=12;
+    private int probeAt=-1;
 
     public Dipper(EntityType<? extends Dipper> type,Level level) {
         super(type,level,1.0,.12,.07);
@@ -147,6 +151,17 @@ public final class Dipper extends PerchBird implements SmallFauna {
     }
     /** 0..1: how far into the water it is (1 walking the bed). */
     public float under() {return entityData.get(UNDER)/100F;}
+    @Override public void handleEntityEvent(byte event) {
+        if(event==BED_PROBE)probeAt=tickCount;
+        else super.handleEntityEvent(event);
+    }
+    public float probe(float partial) {
+        return probeAt<0||under()<1||isBaby()||flying()?0:probeDepth(tickCount-probeAt+partial);
+    }
+    static float probeDepth(float t) {
+        float down=Math.clamp(Math.min(t/5,(PROBE_TICKS-t)/5),0,1);
+        return down*down*(3-2*down);
+    }
     /** 0..1: a bob on a perch (the perch bird's BOB act). */
     public float bob(float partial) {
         return perchAct()==Act.BOB?Math.clamp((actTicks()+partial)/Act.BOB.ticks,0F,1F):0F;
@@ -235,7 +250,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
         private enum Mode {FLY_IN,DOWN,WALK,UP}
         private Mode mode=Mode.FLY_IN;
         private BlockPos spot,home,landing;
-        private int wait,left,top;
+        private int wait,left,top,probeUntil;
         private boolean over=true;
         BedWalkGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
 
@@ -254,7 +269,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
         @Override public boolean canContinueToUse() {return !over&&ready()&&(!flying()||approaching());}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
-            over=false;mode=Mode.FLY_IN;wait=0;home=blockPosition();
+            over=false;mode=Mode.FLY_IN;wait=probeUntil=0;home=blockPosition();
             spot=DipperForage.claim(Spots.Claims.of(level()),getUUID(),forage.columns(),position0(),random,level().getGameTime());
             if(spot==null||!level().hasChunkAt(spot)) {stop();return;}
             top=waterTop(level(),spot.getX(),spot.getY(),spot.getZ());
@@ -297,7 +312,20 @@ public final class Dipper extends PerchBird implements SmallFauna {
                 case WALK->{
                     if(--left<=0) {mode=Mode.UP;return;}
                     double dx=spot.getX()+.5-getX(),dz=spot.getZ()+.5-getZ();
-                    if(dx*dx+dz*dz<.12) {nextSpot(now);return;}
+                    boolean arrived=dx*dx+dz*dz<.12;
+                    if(probeUntil>tickCount) {
+                        if(!arrived||!probeSite(now))stop();
+                        return;
+                    }
+                    if(arrived) {
+                        // Spend part of the existing walk at one claimed patch of riverbed.
+                        // Re-selecting this same spot cannot keep the bird down or repeat the probe.
+                        if(probeUntil==0&&left>=PROBE_TICKS&&probeSite(now)) {
+                            probeUntil=tickCount+PROBE_TICKS;
+                            level().broadcastEntityEvent(Dipper.this,BED_PROBE);
+                        } else nextSpot(now);
+                        return;
+                    }
                     stepTo(spot.getX()+.5,spot.getZ()+.5,WALK_SPEED,DIVE_SPEED);
                     // a cell that is no longer water here (the bank): back up
                     if(!water(blockPosition())) mode=Mode.UP;
@@ -313,6 +341,14 @@ public final class Dipper extends PerchBird implements SmallFauna {
                     }
                 }
             }
+        }
+        private boolean probeSite(long now) {
+            var feet=blockPosition();
+            var floor=feet.below();
+            return !isNoAi()&&getY()-feet.getY()<.05&&water(feet)
+                    &&level().getBlockState(feet).getCollisionShape(level(),feet).isEmpty()
+                    &&level().getBlockState(floor).isFaceSturdy(level(),floor,Direction.UP)
+                    &&Spots.Claims.of(level()).refresh(spot,DipperForage.CLAIM,getUUID(),now);
         }
         /** The next spot of the walk: another claim from the held columns; none free ends the walk. */
         private void nextSpot(long now) {
@@ -376,7 +412,10 @@ public final class Dipper extends PerchBird implements SmallFauna {
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {
+            if(probeAt>=0&&(tickCount-probeAt>=PROBE_TICKS||under()<1||flying()||isBaby()))probeAt=-1;
+            return;
+        }
         tickOwn();
     }
     /** The server half of a tick, public so the tests (which have no ServerLevel to run vanilla's {@code aiStep} in) drive it. */

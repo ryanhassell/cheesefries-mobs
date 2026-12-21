@@ -7,8 +7,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -23,6 +25,8 @@ import java.util.function.Predicate;
  *  <p><b>Where.</b> {@link #findSpot}: a bare dirt cell within {@link #REACH} first, else a flat natural grass spot; either way ONE
  *  cell, claimed with capacity 1 ({@link #CLAIM}, {@link LooseSpots#nearby}), so a herd that is due on the same morning spreads over
  *  the meadow instead of stacking on the nearest patch.
+ *  Animals that also use mud can pick a clear mud bed in the bare-ground search. They walk to its centre and
+ *  throw the wet soil a shorter distance. The mud bath never edits the bed.
  *
  *  <p><b>What changes.</b> A bare dirt spot changes nothing. On grass, the cell and its four neighbours (a 3x3 minus the corners,
  *  {@link #patch}: five blocks) of {@code grass_block} become plain {@code minecraft:dirt}, and ONLY through {@link NaturalSite}:
@@ -69,12 +73,15 @@ public final class WallowGoal extends Goal {
         boolean calm();
         /** Whether it is the kind that may wallow (an adult). */
         boolean mayWallow();
+        /** Allow a mud bath in the same daily slot as a dust roll. */
+        default boolean usesMud() {return false;}
     }
 
     private final PathfinderMob mob;
     private final Wallower who;
     private final double speed;
     private BlockPos spot;
+    private Spots.Approach mud;
     private Spots.Claims claims;
     private int look,tick,walked;
     private boolean rolling,done;
@@ -123,12 +130,28 @@ public final class WallowGoal extends Goal {
     }
 
     /** A bare spot: dirt or coarse dirt under the cell, air in it and above. {@code at} is the standing cell. */
-    public static boolean bare(net.minecraft.world.level.LevelReader level,BlockPos at) {
+    public static boolean bare(LevelReader level,BlockPos at) {
+        return bareOrMud(level,at,null);
+    }
+    /** Check the wider footprint only on actual mud. The ordinary dust search reads no extra cells. */
+    static boolean bareOrMud(LevelReader level,BlockPos at,Predicate<BlockPos> mudReady) {
         var under=level.getBlockState(at.below());
+        if(mudReady!=null&&under.is(Blocks.MUD)) return mudReady.test(at)&&mudPad(level,at);
         return (under.is(Blocks.DIRT)||under.is(Blocks.COARSE_DIRT))&&clear(level.getBlockState(at))&&clear(level.getBlockState(at.above()));
     }
+    /** Mud is lower than dirt. Require a level bed under the whole roll, with two open blocks above it. */
+    static boolean mudPad(LevelReader level,BlockPos at) {
+        var cursor=new BlockPos.MutableBlockPos();
+        for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) {
+            cursor.setWithOffset(at,dx,-1,dz);
+            if(!level.getBlockState(cursor).is(Blocks.MUD)
+                    ||!level.getBlockState(cursor.move(0,1,0)).isAir()
+                    ||!level.getBlockState(cursor.move(0,1,0)).isAir()) return false;
+        }
+        return true;
+    }
     /** A flat natural grass spot: grass under the cell and its four neighbours, all at one height, with room above each. */
-    public static boolean flatGrass(net.minecraft.world.level.LevelReader level,BlockPos at) {
+    public static boolean flatGrass(LevelReader level,BlockPos at) {
         for(var p:patch(at)) {
             if(!level.getBlockState(p.below()).is(Blocks.GRASS_BLOCK)) return false;
             if(!clear(level.getBlockState(p))||!clear(level.getBlockState(p.above()))) return false;
@@ -170,8 +193,12 @@ public final class WallowGoal extends Goal {
     }
 
     private boolean atSpot() {
+        if(mud!=null) return onMud(mob.position(),mud.target());
         double dx=spot.getX()+.5-mob.getX(),dz=spot.getZ()+.5-mob.getZ();
         return dx*dx+dz*dz<=1.8&&Math.abs(mob.getY()-spot.getY())<=.5;
+    }
+    static boolean onMud(Vec3 feet,Vec3 centre) {
+        return Spots.arrived(feet,centre,.5)&&Math.abs(feet.y-centre.y)<=.2;
     }
 
     @Override public boolean canUse() {
@@ -185,17 +212,21 @@ public final class WallowGoal extends Goal {
         if(!level.isBrightOutside()) return false;
         var local=Spots.Claims.of(level);
         var env=new Spots.LevelEnv(level);
+        Predicate<BlockPos> mudReady=who.usesMud()?c->ready(level,c,1):null;
         spot=findSpot(env,local,mob.getUUID(),mob.blockPosition(),mob.getRandom(),
-                c->ready(level,c,0)&&bare(level,c),c->ready(level,c,1)&&flatGrass(level,c),level.getGameTime());
-        if(spot!=null) claims=local;
-        return spot!=null;
+                c->ready(level,c,0)&&bareOrMud(level,c,mudReady),c->ready(level,c,1)&&flatGrass(level,c),level.getGameTime());
+        if(spot==null) return false;
+        claims=local;
+        if(mudReady!=null&&level.getBlockState(spot.below()).is(Blocks.MUD))
+            mud=Spots.approach(mob,Vec3.atBottomCenterOf(spot),speed);
+        return true;
     }
     @Override public boolean canContinueToUse() {
         if(spot==null||done||!mob.isAlive()||mob.isPassenger()||!who.mayWallow()||!who.calm()
                 ||!(mob.level() instanceof ServerLevel level)||claims!=Spots.Claims.of(level)) return false;
         // Allow detours to the corners of the search square, but never a distant walk back after teleporting.
         return (rolling?atSpot()&&mob.onGround()&&!mob.isInWater():walked<400&&spot.closerThan(mob.blockPosition(),2*REACH))
-                &&ready(level,spot,0);
+                &&(mud==null?ready(level,spot,0):!mob.isInWater()&&ready(level,spot,1)&&mudPad(level,spot));
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {tick=0;walked=0;rolling=false;done=false;}
@@ -205,7 +236,7 @@ public final class WallowGoal extends Goal {
         // A wallow that was interrupted is not made up for the next hour: due again in a quarter of a day.
         if(rolling&&!done) who.setNextWallow(mob.level().getGameTime()+DAY_TICKS/4);
         who.setWallowTick(-1);
-        spot=null;claims=null;rolling=false;done=false;tick=0;
+        spot=null;claims=null;mud=null;rolling=false;done=false;tick=0;
         mob.getNavigation().stop();
     }
 
@@ -216,6 +247,10 @@ public final class WallowGoal extends Goal {
         if(!rolling) {
             walked++;
             if(!atSpot()) {
+                if(mud!=null) {
+                    if(mud.tick()!=Spots.State.MOVING) stop();
+                    return;
+                }
                 if(mob.getNavigation().isDone()||walked%20==0)
                     Spots.Mover.of(mob).pathTo(spot,speed);
                 return;
@@ -226,10 +261,13 @@ public final class WallowGoal extends Goal {
         }
         mob.getNavigation().stop();
         who.setWallowTick(tick);
-        if(tick==PATCH_AT) makePatch(level);
+        if(tick==PATCH_AT&&mud==null) makePatch(level);
         if(tick%10==5&&stage(tick)!=Stage.LIE&&stage(tick)!=Stage.RISE&&level.hasNearbyAlivePlayer(mob.getX(),mob.getY(),mob.getZ(),DUST_NEAR)) {
-            var shown=level.getBlockState(spot.below()).isAir()?Blocks.DIRT.defaultBlockState():level.getBlockState(spot.below());
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,shown),mob.getX(),mob.getY()+.2,mob.getZ(),6,.8,.1,.8,.03);
+            var shown=level.getBlockState(spot.below());
+            if(shown.isAir()) shown=Blocks.DIRT.defaultBlockState();
+            double spread=mud==null?.8:.55;
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,shown),mob.getX(),mob.getY()+.2,mob.getZ(),
+                    6,spread,.1,spread,mud==null?.03:.015);
         }
         if(++tick>=TOTAL) {
             who.setNextWallow(next(level.getGameTime(),mob.getRandom().nextInt(2400)));

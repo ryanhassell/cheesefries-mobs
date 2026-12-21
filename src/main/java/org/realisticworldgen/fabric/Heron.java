@@ -29,6 +29,7 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -656,7 +657,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         }
         // R336: a flushed heron goes to its NEST if it has one, and to the colony tree if it has not -- which is what
         // makes disturbing a heronry send the birds up and then straight back to the same canopy.
-        var to=nestAt!=null?nestAt:findRoost();
+        var to=loadedNest(level(),nestAt)?nestAt:findRoost();
         if(to!=null) {roost=to;flyToPerch(to);}
         else {
             // Nowhere to go, so it goes UP and away, which is what a flushed bird with no plan does.
@@ -675,7 +676,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
      *  Its OWN NEST outranks all of that, because the nest tree and the roost tree are the same tree and that is what
      *  makes a heronry the place the eggs are rather than a place the birds happen to sleep. */
     private BlockPos findRoost() {
-        if(nestAt!=null&&level().getBlockState(nestAt).is(BirdContent.BIRD_NEST)) return nestAt;
+        if(loadedNest(level(),nestAt)&&level().getBlockState(nestAt).is(BirdContent.BIRD_NEST)) return nestAt;
         // A HERONRY IS BIRDS IN ONE TREE, NOT BIRDS ON ONE BRANCH. Reported from play: a dozen of them "all crowded on
         // a single block". Every bird found the first neighbour and was handed its perch VERBATIM -- one BlockPos, a
         // dozen herons, and nothing in the rule that knew the others existed. It now takes the neighbour as an ANCHOR
@@ -684,21 +685,29 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         var taken=perchesTaken();
         var anchor=colonyAnchor();
         if(anchor!=null) {
-            var perch=Nests.spread(anchor,Nests.SPREAD,Nests.APART,taken,this::canPerch,random);
+            var perch=Nests.spread(anchor,Nests.SPREAD,Nests.APART,taken,p->canPerch(level(),p),random);
             if(perch!=null) return perch;
         }
+        return canopy(level(),position(),random,taken);
+    }
+    // A remembered nest can outlive the chunk. Even landing jitter reads its block.
+    static boolean loadedNest(LevelReader level,BlockPos nest) {
+        return nest!=null&&level.hasChunkAt(nest);
+    }
+    static BlockPos canopy(LevelReader level,Vec3 feet,RandomSource random,java.util.List<BlockPos> taken) {
         var cursor=new BlockPos.MutableBlockPos();
         for(int k=0;k<12;k++) {
-            int x=Mth.floor(getX())+random.nextInt(ROOST_LOOK*2+1)-ROOST_LOOK;
-            int z=Mth.floor(getZ())+random.nextInt(ROOST_LOOK*2+1)-ROOST_LOOK;
+            int x=Mth.floor(feet.x)+random.nextInt(ROOST_LOOK*2+1)-ROOST_LOOK;
+            int z=Mth.floor(feet.z)+random.nextInt(ROOST_LOOK*2+1)-ROOST_LOOK;
+            if(!level.hasChunk(x>>4,z>>4)) continue;
             // Walk DOWN from well above: the first leaves found from the top are a canopy, and a heron roosts on top
             // of one and not inside it.
-            for(int y=Mth.floor(getY())+24;y>getY()-4;y--) {
+            for(int y=Mth.floor(feet.y)+24;y>feet.y-4;y--) {
                 cursor.set(x,y,z);
-                if(!level().getBlockState(cursor).is(BlockTags.LEAVES)) continue;
+                if(!level.getBlockState(cursor).is(BlockTags.LEAVES)) continue;
                 var over=cursor.above();
                 // And a perch of its own still has to stand clear of what the others have taken.
-                if(level().getBlockState(over).isAir()&&Nests.clear(over,Nests.APART,taken)) return over.immutable();
+                if(level.getBlockState(over).isAir()&&Nests.clear(over,Nests.APART,taken)) return over.immutable();
                 break;
             }
         }
@@ -726,11 +735,11 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         return out;
     }
     /** Whether a block is somewhere a heron can stand: air, on a canopy or on anything solid. */
-    private boolean canPerch(BlockPos at) {
-        if(!level().getBlockState(at).isAir()) return false;
-        var under=level().getBlockState(at.below());
+    static boolean canPerch(LevelReader level,BlockPos at) {
+        if(!level.hasChunkAt(at)||!level.getBlockState(at).isAir()) return false;
+        var under=level.getBlockState(at.below());
         return under.is(BlockTags.LEAVES)||under.is(BlockTags.LOGS)
-                ||under.isFaceSturdy(level(),at.below(),net.minecraft.core.Direction.UP);
+                ||under.isFaceSturdy(level,at.below(),net.minecraft.core.Direction.UP);
     }
     /** Roosting. It stands in the top of its tree on one leg until the light comes back, and now and then a feather
      *  comes down -- which is what a player who never sees the birds finds under a heronry (R302). */
@@ -836,6 +845,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         for(int k=0;k<10;k++) {
             int x=Mth.floor(getX())+random.nextInt(17)-8;
             int z=Mth.floor(getZ())+random.nextInt(17)-8;
+            if(!level().hasChunk(x>>4,z>>4)) continue;
             for(int y=Mth.floor(getY())+3;y>getY()-5;y--) {
                 cursor.set(x,y,z);
                 if(!level().getFluidState(cursor).is(FluidTags.WATER)) continue;

@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -9,6 +10,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -21,6 +23,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
@@ -31,6 +34,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -61,7 +65,7 @@ import org.realisticworldgen.planet.season.SeasonCoat;
  *      WATCH begins with one THUMP. While it bolts it JINKS: a sideways push that swaps side every 8 to 14 ticks
  *      ({@link #jinkSide}). It walks on powder snow (the vanilla {@code powder_snow_walkable_mobs} tag).</li>
  *  <li>FORM and SLEEP: by day it lies up in a form ({@link RestGoal}, claimed {@code LooseSpots.BED}); it grazes in summer and browses
- *      saplings and bushes in winter ({@link GrazeGoal}, cosmetic: the ground is left as it was).</li>
+ *      saplings and bushes in winter, or nibbles exposed birch and spruce bark. No vegetation changes.</li>
  *  <li>FOX PREY: {@link HareHuntGoal} (one line in the fox mixin) sets the vanilla fox on a hare it can pick out.</li></ul>
  *
  *  Never attacks. No breeding (no food): leverets come from spawns, in summer. Contract for the install card: {@link State},
@@ -112,6 +116,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     private BlockPos form;
     private boolean alarm;
     private boolean browsing;
+    private NibbleBark bark;
     private final HareAlarm warning=new HareAlarm();
 
     public SnowshoeHare(EntityType<? extends SnowshoeHare> type,Level level) {super(type,level);}
@@ -133,8 +138,9 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
         goalSelector.addGoal(1,wary);
         goalSelector.addGoal(3,new RestGoal(this,this,this,.9,this::formNow,this::disturbed,()->FORM_LENGTH,FORM_BETWEEN));
         goalSelector.addGoal(4,new GrazeGoal(this,this,.8,this::wantsToGraze,this::worth,this::grazed));
-        goalSelector.addGoal(5,new WaterAvoidingRandomStrollGoal(this,.8));
-        goalSelector.addGoal(6,new RandomLookAroundGoal(this));
+        goalSelector.addGoal(5,bark=new NibbleBark());
+        goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.8));
+        goalSelector.addGoal(7,new RandomLookAroundGoal(this));
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
@@ -226,6 +232,99 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     public boolean grazePlant(BlockState plant) {
         browsing=upright(coat(),plant);
         return browsing;
+    }
+
+    /** A solid trunk is never a standable graze patch. Take a small winter bite from its exposed side. */
+    static boolean barkFace(LevelReader level,BlockPos feet,Direction toward) {
+        if(!toward.getAxis().isHorizontal()) return false;
+        var log=feet.relative(toward);
+        if(!level.hasChunkAt(log)||!level.hasChunkAt(feet)) return false;
+        var bark=level.getBlockState(log);
+        if(!(bark.is(Blocks.BIRCH_LOG)||bark.is(Blocks.SPRUCE_LOG))
+                ||bark.getValue(RotatedPillarBlock.AXIS)!=Direction.Axis.Y||level.getBlockState(log.above())!=bark
+                ||!soil(level.getBlockState(log.below()))) return false;
+        var floor=level.getBlockState(feet.below());
+        var air=level.getBlockState(feet);
+        return (soil(floor)||floor.is(Blocks.SNOW_BLOCK))&&(air.isAir()||air.is(Blocks.SNOW))
+                &&level.getBlockState(feet.above()).isAir();
+    }
+    private static boolean soil(BlockState s) {
+        return s.is(Blocks.DIRT)||s.is(Blocks.GRASS_BLOCK)||s.is(Blocks.PODZOL)||s.is(Blocks.COARSE_DIRT)||s.is(Blocks.MOSS_BLOCK);
+    }
+
+    final class NibbleBark extends Goal {
+        // The upright muzzle reaches 3.5 model pixels. Leave clearance for the turn and the jaw.
+        private static final double NEAREST=.245,FARTHEST=.28;
+        private Direction toward;
+        private BlockPos feet;
+        private int next,elapsed,chewing;
+        NibbleBark() {setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean ready() {
+            return !isBaby()&&coat()==SeasonCoat.Coat.WINTER&&canStamp()&&!mayBeLeashed()&&!isOnFire()
+                    &&!isVehicle()&&hasPose(Pose.STANDING)&&!isSleeping()
+                    &&doing()!=MobBehaviour.Doing.REST&&doing()!=MobBehaviour.Doing.SLEEP
+                    &&!isInLove()&&wantsToGraze()&&mind().fear()<.2F&&(wary==null||wary.stage()==null);
+        }
+        private double barkGap() {
+            return .5+(feet.getX()+.5-getX())*toward.getStepX()+(feet.getZ()+.5-getZ())*toward.getStepZ();
+        }
+        private boolean aligned() {
+            return Math.abs((feet.getX()+.5-getX())*toward.getStepZ()+(feet.getZ()+.5-getZ())*toward.getStepX())<.28;
+        }
+        @Override public boolean canUse() {
+            if(level().isClientSide()||tickCount<next) return false;
+            next=tickCount+50;
+            if(!ready()||moving()) return false;
+            feet=blockPosition();
+            for(var dir:Direction.Plane.HORIZONTAL) {
+                toward=dir;
+                if(barkGap()>=NEAREST&&aligned()&&barkFace(level(),feet,dir)) return true;
+            }
+            toward=null;
+            return false;
+        }
+        @Override public void start() {
+            elapsed=chewing=0;
+            getNavigation().stop();
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {
+            return toward!=null&&elapsed<80&&ready()&&feet.equals(blockPosition())&&aligned()&&barkGap()>=NEAREST
+                    &&(chewing==0||barkGap()<=FARTHEST&&!moving())&&barkFace(level(),feet,toward);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            elapsed++;
+            float yaw=toward.toYRot();
+            float facing=Mth.approachDegrees(getYRot(),yaw,30);
+            setYRot(facing);setYHeadRot(facing);setYBodyRot(facing);
+            if(Math.abs(Mth.wrapDegrees(facing-yaw))>1) return;
+            // A short step within the same cell, slowing before the nose reaches the bark.
+            double gap=barkGap();
+            if(gap>FARTHEST) {
+                getMoveControl().setWantedPosition(getX()+(gap-.25)*toward.getStepX(),getY(),
+                        getZ()+(gap-.25)*toward.getStepZ(),gap>.5?.64:.315);
+                return;
+            }
+            if(getDeltaMovement().horizontalDistanceSqr()>.0001) return;
+            if(++chewing==1) {setDoing(MobBehaviour.Doing.GRAZE);browsing=true;}
+            if((chewing==12||chewing==32)&&level() instanceof ServerLevel server) {
+                var fleck=new BlockParticleOption(ParticleTypes.BLOCK,server.getBlockState(feet.relative(toward)));
+                server.sendParticles(fleck,getX()+(gap-.04)*toward.getStepX(),getY()+.21,
+                        getZ()+(gap-.04)*toward.getStepZ(),2,.015,.015,.015,.006);
+            }
+            if(chewing==40) {
+                grazed(1);
+                next=tickCount+1200;
+                stop();
+            }
+        }
+        @Override public void stop() {
+            if(toward==null) return;
+            if(browsing) setDoing(MobBehaviour.Doing.IDLE);
+            next=Math.max(next,tickCount+120);
+            toward=null;
+        }
     }
     @Override public BlockPos kept() {return form;}
     @Override public void keep(BlockPos pos) {form=pos;if(pos!=null) mind().shelterAt(pos);}
@@ -344,6 +443,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
 
     /** The server's own work for one tick: the coat, the thump, the jink and the render state. */
     void serverTick() {
+        if(bark!=null&&isNoAi()) bark.stop();
         if(coatDue(tickCount,getId())) readCoat();
         var stage=reaction();
         int thump=warningNow(stage)?1:0;

@@ -42,7 +42,7 @@ import java.util.UUID;
  *  <ul>
  *  <li><b>The blind charge</b> ({@link BlindChargeGoal}): it cannot see you, only your movement; a player who comes at it walking or sprinting, or hits it,
  *      is met by a 20-tick tell and one straight rush, hit through {@code doHurtTarget} ({@link #DAMAGE} on the installed ladder: the crocodile's rung).</li>
- *  <li><b>The wallow</b> ({@link WallowGoal}, unchanged): once a day, in dust; grass becomes dirt only through {@code NaturalSite}.</li>
+ *  <li><b>The wallow</b> ({@link WallowGoal}): once a day in dust or on open mud. Only dry rolls can leave a grass mark.</li>
  *  <li><b>Graze, drink, rest</b> from the mind ({@link Minds#WHITE_RHINOCEROS}); a calf follows its cow and keeps {@link #CALF_LEAD} blocks IN FRONT
  *      of her ({@link FollowMotherGoal}).</li>
  *  <li><b>Size.</b> 1.7 x 1.8 (page 3, BIG); a calf is {@value #CALF_SCALE} of the animal. No sex difference, no drops, no horn item, ever.</li>
@@ -77,6 +77,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     private int alarm;
     private UUID callingCalf;
     private long nextWallow,hitAt=-1;
+    private WallowGoal bath;
     private UUID hitBy;
     private final MotherLink<WhiteRhinoceros> family=new MotherLink<>(WhiteRhinoceros.class);
     private boolean charging,lost;
@@ -98,7 +99,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(2,new BlindChargeGoal(this));
-        goalSelector.addGoal(3,new WallowGoal(this,this,WALK));
+        goalSelector.addGoal(3,bath=new WallowGoal(this,this,WALK));
         goalSelector.addGoal(3,new FollowMotherGoal(this,()->isBaby()?motherOf():null,CALF_START,CALF_SETTLE,1.0,1.4,CALF_LEAD));
         var wiring=Minds.wire(this,mind(),goalSelector);
         wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).rest(6);
@@ -152,7 +153,12 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     @Override public void setNextWallow(long time) {nextWallow=time;}
     @Override public void setWallowTick(int tick) {if(entityData.get(WALLOW)!=tick) entityData.set(WALLOW,tick);}
     @Override public boolean calm() {return alarm<=0&&!charging&&mind().fear()<.3F&&getTarget()==null;}
-    @Override public boolean mayWallow() {return !isBaby();}
+    @Override public boolean mayWallow() {
+        // mayBeLeashed also covers the interval before a saved lead finds its holder.
+        return !isBaby()&&!isNoAi()&&!mayBeLeashed()&&!isPassenger()&&!isVehicle()&&!isInLove()
+                &&hasPose(Pose.STANDING)&&!isSleeping()&&doing!=MobBehaviour.Doing.SLEEP&&doing!=MobBehaviour.Doing.REST;
+    }
+    @Override public boolean usesMud() {return mayWallow();}
 
     @Override public void setAlarm(boolean alarmed) {if(alarmed) alarm=Math.max(alarm,40);}
     @Override public boolean alarmed() {return alarm>0;}
@@ -245,6 +251,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) return;
+        if(bath!=null&&isNoAi()) bath.stop(); // Paused selectors cannot release their own claim.
         if(alarm>0) alarm--;
         double speed=getDeltaMovement().horizontalDistance();
         if(Mth.abs((float)speed)>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;

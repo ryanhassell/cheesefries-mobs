@@ -24,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -110,6 +111,8 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     private BlockPos preyCell,returnCell,homeCache;
     /** The exact hole used for this stay, retained briefly for the lookout on emergence. */
     private BlockPos entrance;
+    private BlockPos dustAt;
+    private int dustAfter;
     private Vec3 holdOffset=Vec3.ZERO,landing,returnPoint,homePoint;
     private Spots.Approach homeApproach;
     private float lastWorth=.1F;
@@ -140,9 +143,45 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     @Override protected double flushDistance() {return FLUSH;}
     /** It preens, stretches, scratches the ground, dust-bathes and bobs; it never sings from a perch or drinks from one. */
     @Override protected int actWeight(Act act) {
-        return switch(act) {case PREEN->2;case STRETCH->1;case PECK->1;case DUST->1;case BOB->1;default->0;};
+        return switch(act) {
+            case PREEN->2;
+            case STRETCH,PECK,BOB->1;
+            case DUST->tickCount>=dustAfter&&canDust()&&dryPatch(blockPosition())?1:0;
+            default->0;
+        };
     }
     @Override protected int dwellTicks() {return 200+random.nextInt(400);}
+
+    /** BN-11 / SF2-18. A bird already standing on dry, loose soil can bathe there.
+     * A post, the nest block and a grassy mound are still good lookouts. */
+    private boolean dryPatch(BlockPos at) {
+        return looseSoil(level(),at)&&!level().isRainingAt(at);
+    }
+    static boolean looseSoil(LevelReader level,BlockPos at) {
+        if(!level.hasChunkAt(at)||!level.getBlockState(at).isAir()) return false;
+        var soil=level.getBlockState(at.below());
+        return soil.is(Blocks.SAND)||soil.is(Blocks.RED_SAND)||soil.is(Blocks.DIRT)||soil.is(Blocks.COARSE_DIRT);
+    }
+    private boolean canDust() {
+        return task==Task.IDLE&&outLeft==0&&!nestBusy()&&!brooding()&&!life.displaying()
+                &&freeToPose()&&onGround()&&hoverPoint()==null&&getTarget()==null&&mind().fear()<.25F
+                &&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<.0004
+                &&HoverDropRules.active(level().getDefaultClockTime());
+    }
+    @Override protected void setAct(Act act) {
+        super.setAct(act);
+        dustAt=act==Act.DUST?blockPosition():null;
+        if(dustAt!=null) dustAfter=tickCount+400;
+    }
+    /** The perch clock can pause while another goal takes over. Do not
+     * resume the old bath when the hunt, guard or alarm ends. */
+    void dustStep() {
+        if(dustAt==null) return;
+        if(perchAct()!=Act.DUST) {dustAt=null;return;}
+        int age=actTicks();
+        if(age>=Act.DUST.ticks||!dustAt.equals(blockPosition())||!canDust()
+                ||!level().hasChunkAt(dustAt)||age%8==0&&!dryPatch(dustAt)) setAct(Act.NONE);
+    }
 
     // ---------------------------------------------------------------- data and the render contract
 
@@ -188,6 +227,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
             return;
         }
         if(!isLocalInstanceAuthoritative()||!isAlive()) return;
+        if(dustAt!=null&&(isBaby()||inBurrow()||outLeft>0)) dustStep();
         if(isBaby()) {
             if(perchAct()==Act.BOB&&++babyBob>=Act.BOB.ticks) {setAct(Act.NONE);babyBob=0;}
             return;
@@ -195,6 +235,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         belly=HoverDropRules.digest(belly);
         if(inBurrow()||outLeft>0) {burrowTick();return;}
         if(level() instanceof ServerLevel server) taskTick(server);
+        dustStep();
         setDisplay(life.displaying()?1F:0F);
     }
 
@@ -560,9 +601,11 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
                 &&ownBurrow(level.getBlockState(entrance));
     }
     private boolean canLookOut() {
+        return freeToPose()&&level().getBlockState(blockPosition()).isAir();
+    }
+    private boolean freeToPose() {
         return isAlive()&&!isBaby()&&!crouching()&&!isPassenger()&&!isVehicle()&&getLeashData()==null
-                &&!isNoAi()&&!isInWater()&&!isOnFire()&&!flying()&&!carryingFood()&&hurtTime==0
-                &&level().getBlockState(blockPosition()).isAir();
+                &&!isNoAi()&&!isInWater()&&!isOnFire()&&!flying()&&!carryingFood()&&hurtTime==0;
     }
     private void burrowTick() {
         setDeltaMovement(Vec3.ZERO);

@@ -8,6 +8,8 @@ import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /** SMALL FAUNA 2.26 (SF2-32), A5 and A7. THE FLAMINGO'S RULES, pure: where it wades, when it rests, when a flock marches, how far it runs
  *  before it flies. {@link Flamingo} only applies them, so every number here is tested on a fake shore without a world.
@@ -149,6 +151,35 @@ public final class FlamingoRules {
     public static double runLength(double roll) {return RUN_LEAST+Math.max(0,Math.min(.999999,roll))*(RUN_MOST-RUN_LEAST);}
     /** How far the flight goes, 30 to 60, for a roll in [0,1). */
     public static double flightLength(double roll) {return FLY_LEAST+Math.max(0,Math.min(.999999,roll))*(FLY_MOST-FLY_LEAST);}
+
+    static boolean disturbed(double distanceSqr,boolean sneaking,double margin) {
+        double range=Flush.reach(FLUSH,sneaking)+margin;
+        return distanceSqr<=range*range;
+    }
+
+    /** Keep the usual flight when the far shore is quiet. If someone is waiting there,
+     *  try either side of the same arc before searching for shallow water just once. */
+    static BlockPos landingAim(Vec3 start,double away,double jitter,double far,
+            Function<BlockPos,BlockPos> loadedSurface,Predicate<BlockPos> quiet) {
+        double angle=away+jitter;
+        for(double d=far;d>=8;d-=8) {
+            var ahead=loadedSurface.apply(column(start,angle,d));
+            if(ahead==null)continue;
+            if(quiet.test(ahead))return ahead;
+            double turn=Math.copySign(Math.PI/4,-jitter);
+            var side=loadedSurface.apply(column(start,angle+turn,d));
+            if(side!=null&&quiet.test(side))return side;
+            var other=loadedSurface.apply(column(start,angle-turn,d));
+            if(other!=null&&quiet.test(other))return other;
+            // Only an unloaded approach warrants going below the normal flight length.
+            if(d-8<FLY_LEAST)break;
+        }
+        return null;
+    }
+
+    private static BlockPos column(Vec3 start,double angle,double distance) {
+        return BlockPos.containing(start.x+Math.cos(angle)*distance,start.y,start.z+Math.sin(angle)*distance);
+    }
     /** The point of a run-up: {@code length} blocks from {@code at} along the line away from {@code threat} (east when it is on top of it). */
     public static Vec3 runPoint(Vec3 at,Vec3 threat,double length,double jitterRadians) {
         double dx=at.x-(threat==null?at.x-1:threat.x),dz=at.z-(threat==null?at.z:threat.z);

@@ -27,6 +27,7 @@ public final class RaccoonRenderState extends LivingEntityRenderState {
     public boolean kit;
     /** 0 to 1 from the UUID: puts its ear flicks and fidgets out of step with the next raccoon. */
     public float individual=.31F;
+    public float climb=-1,barkGap;
 
     /** MF-I4. How far the pose of each {@link State} (by ordinal) is mixed in this frame, 0 to 1, summing to 1: the renderer eases
      *  them over {@code RaccoonRenderer.EASE_TICKS} so a change of state is a blend and never a snap. {@code null} means the whole

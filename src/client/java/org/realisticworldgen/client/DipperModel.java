@@ -100,7 +100,7 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
 
     /** Every number one frame sets. Angles are WORLD angles where they say world (the body's pitch is taken out). */
     static final class Pose {
-        float bodyY,bodyPitch,headWorld,headYaw,headRoll,bill,tailWorld,tailYaw,wingOpen,wingOpenL,wingBeat,wingYaw,legR,legL,legScale=1;
+        float bodyY,bodyPitch,headWorld,headYaw,headRoll,bill,tailWorld,tailYaw,wingOpen,wingOpenL,wingBeat,wingYaw,legR,legL,legScale=1,plant;
     }
     static Pose mix(Pose a,Pose b,float t) {
         var o=new Pose();
@@ -217,6 +217,18 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
         // feet stepping on a bank: the legs only, so a walking bird does not row its wings
         stand.legR+=.5F*Mth.sin(walk)*s.moving;stand.legL-=.5F*Mth.sin(walk)*s.moving;
         Pose out=s.under>0F?mix(stand,bedWalk(walk),Math.clamp(s.under,0F,1F)):stand;
+        if(s.probe>0&&s.under==1&&s.fly==0&&!s.isBaby) {
+            // Plant both feet and tip forward, keeping the wings open against the current.
+            float d=s.probe;
+            out.plant=d;
+            out.bodyY=Mth.lerp(d,out.bodyY,.18F);
+            out.bodyPitch=Mth.lerp(d,out.bodyPitch,.46F);
+            out.headWorld=Mth.lerp(d,out.headWorld,1.42F);
+            out.headYaw*=1-d;
+            out.tailWorld=Mth.lerp(d,out.tailWorld,.38F);
+            out.legL*=1-d;
+            out.legR*=1-d;
+        }
         return s.fly>0F?mix(out,fly(s.beat),Math.clamp(s.fly,0F,1F)):out;
     }
 
@@ -239,6 +251,9 @@ public final class DipperModel extends EntityModel<DipperRenderState> {
         legR.yScale=legL.yScale=p.legScale;
         if(!young) {
             // Flat feet keep their thickness through a bob and trail in flight.
+            // The left ankle starts .2 units farther back on the tilting body.
+            footL.y+=.28F*p.plant;
+            footR.y+=.19F*p.plant;
             footR.yScale=footL.yScale=1F/p.legScale;
             footR.xRot=-p.legR*(1F-flight);
             footL.xRot=-p.legL*(1F-flight);

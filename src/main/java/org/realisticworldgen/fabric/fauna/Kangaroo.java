@@ -54,6 +54,9 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
     private MobBehaviour.Doing work=MobBehaviour.Doing.IDLE;
     private static final int ALARM_TICKS=150;
     private int alertUntil,thumpUntil,answerUntil,hitUntil,hitCooldown;
+    private static final byte POUCH_NOTE=102;
+    private static final int CHECK_LEFT=34,REPLY_DELAY=9;
+    private int pouchAt=-1,replyId=-1;
     private boolean boxing,fleeing;
     private Player offender;
     public float graze,grazeO,rest,restO,hop,hopO,box,boxO,brace,braceO,kick,kickO,dive,diveO,thump,thumpO;
@@ -261,7 +264,8 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
     @Override protected float getSoundVolume() {return .16F;}
     @Override public int getAmbientSoundInterval() {return 480;}
     @Override protected SoundEvent getAmbientSound() {
-        if(work==MobBehaviour.Doing.REST)return null;
+        if(work==MobBehaviour.Doing.REST||pouchAt>=0&&tickCount-pouchAt<24
+                ||getVehicle() instanceof Kangaroo mother&&mother.replyId>=0)return null;
         return (isBaby()?BigFaunaCall.RED_KANGAROO_JOEY_SQUEAK:male()?BigFaunaCall.RED_KANGAROO_COUGH:
                 BigFaunaCall.RED_KANGAROO_CLUCK).event();
     }
@@ -319,12 +323,62 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         // If a source dries up under the muzzle the shallow stance must clear the rim again.
         dip=pose==Action.BANK?0:Mth.approach(dip,pose==Action.DRINK&&bank==1?1:0,pose==Action.DRINK?.16F:.34F);
     }
+    private boolean quietForPouch() {
+        return isAlive()&&!isNoAi()&&!isLeashed()&&!isOnFire()&&!isInWater()&&!isInLava()
+                &&hurtTime==0&&!fleeing&&getTarget()==null&&mind().threatDistance(this)>PROFILE.wary();
+    }
+    private boolean settledPair(Action pose,Kangaroo joey) {
+        return pose==Action.IDLE&&work==MobBehaviour.Doing.IDLE&&!isPassenger()&&onGround()
+                &&getDeltaMovement().horizontalDistanceSqr()<=.05*.05&&navigation.isDone()
+                &&!male()&&!isBaby()&&quietForPouch()&&joey.getVehicle()==this&&joey.level()==level()
+                &&joey.isBaby()&&getUUID().equals(joey.dam)&&distanceToSqr(joey)<1.6*1.6&&joey.quietForPouch();
+    }
+
+    static boolean sameRide(int age,int elapsed,int expectedId,int passengerId) {
+        return age>=0&&age<=REPLY_DELAY&&age==elapsed&&expectedId>=0&&passengerId==expectedId;
+    }
+
+    // One opportunity near the end of the existing alarm. A renewed alarm, a different
+    // rider or even a brief interruption between the two notes cancels the answer.
+    private void checkPouch(Action pose) {
+        int age=CHECK_LEFT-(alertUntil-tickCount);
+        boolean start=age==0&&pouchAt!=tickCount;
+        if(!start&&replyId<0)return;
+        if(!(getFirstPassenger() instanceof Kangaroo joey)||!settledPair(pose,joey)
+                ||!start&&!sameRide(age,tickCount-pouchAt,replyId,joey.getId())) {
+            replyId=-1;
+            return;
+        }
+        if(start) {
+            replyId=joey.getId();
+            pouchNote(BigFaunaCall.RED_KANGAROO_CLUCK);
+        } else if(age==REPLY_DELAY) {
+            replyId=-1;
+            joey.pouchNote(BigFaunaCall.RED_KANGAROO_JOEY_SQUEAK);
+        }
+    }
+    private void pouchNote(BigFaunaCall note) {
+        pouchAt=tickCount;
+        if(!isSilent())playSound(note.event(),.22F,1);
+        level().broadcastEntityEvent(this,POUCH_NOTE);
+    }
+    @Override public void handleEntityEvent(byte event) {
+        if(event==POUCH_NOTE)pouchAt=tickCount;
+        else super.handleEntityEvent(event);
+    }
+    public float pouchNod(float partial) {
+        return pouchAt<0?0:pouchPulse(tickCount-pouchAt+partial);
+    }
+    static float pouchPulse(float t) {
+        return Math.clamp(Math.min(t/4,(14-t)/6),0,1);
+    }
     void syncAction() {
         Action pose=offender!=null?Action.BRACE:tickCount<hitUntil?Action.KICK:
                 isBaby()&&alert()&&!isPassenger()?Action.DIVE:
                 tickCount<thumpUntil?Action.THUMP:boxing?Action.BOX:
                 work==MobBehaviour.Doing.REST?(level().isDarkOutside()?Action.SLEEP:Action.REST):
                 work==MobBehaviour.Doing.GRAZE?Action.GRAZE:fleeing?Action.BOUND:atBank();
+        if(isVehicle()||replyId>=0)checkPouch(pose);
         entityData.set(ACTION,pose.ordinal());
     }
     @Override public void aiStep() {
@@ -338,6 +392,8 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
             syncAction();
         } else {
             var a=action();
+            if(pouchAt>=0&&(tickCount-pouchAt>=14||a!=Action.IDLE
+                    ||!((isBaby()?getVehicle():getFirstPassenger()) instanceof Kangaroo)))pouchAt=-1;
             tickBank(a);
             grazeO=graze;restO=rest;hopO=hop;boxO=box;braceO=brace;kickO=kick;diveO=dive;thumpO=thump;
             graze=Mth.approach(graze,a==Action.GRAZE?1:0,.092F);
@@ -365,6 +421,7 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         try {dam=in.getString("Dam").map(UUID::fromString).orElse(null);}
         catch(IllegalArgumentException malformed) {dam=null;}
         alertUntil=tickCount+Math.clamp(in.getIntOr("PouchAlertTicks",0),0,ALARM_TICKS);
+        pouchAt=replyId=-1;
         mind().load(in);
     }
 }

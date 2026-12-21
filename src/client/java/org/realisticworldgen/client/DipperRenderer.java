@@ -42,6 +42,7 @@ public final class DipperRenderer extends AgeableMobRenderer<Dipper,DipperRender
                             boolean singing,float launch,float land,boolean baby,boolean begging,float walkSpeed,float ageInTicks,float individual) {
         s.fly=aloft&&under<=0F?KingfisherRenderer.flyBlend(aloft,launch,land):0F;
         s.under=Math.clamp(under,0F,1F);
+        s.probe=0;
         s.bob=bob>0F?Math.clamp(bob,0F,1F):-1F;
         s.sing=act==PerchBird.Act.SING?Math.clamp((actTicks+partial)/PerchBird.Act.SING.ticks,0F,1F)
                 :singing?Mth.frac(ageInTicks/PerchBird.Act.SING.ticks):-1F;
@@ -60,6 +61,7 @@ public final class DipperRenderer extends AgeableMobRenderer<Dipper,DipperRender
         fill(state,aloft,entity.under(),entity.bob(partialTicks),entity.perchAct(),entity.actTicks(),partialTicks,entity.display()>0F,
                 entity.motion.launch(partialTicks),entity.motion.land(partialTicks),entity.isBaby(),entity.beg(),state.walkAnimationSpeed,
                 state.ageInTicks,MobAnimations.individual(entity.getUUID()));
+        state.probe=entity.probe(partialTicks);
     }
 
     /** The registrations of the install: both layers and the renderer. */

@@ -222,6 +222,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
     private final Bout bout=new Bout();
     private SettGoal settGoal;
     private boolean strikeOk,digPending;
+    private long duskGroomUntil=-1;
     private Sett.Mouth digMouth;
     private float burrowPrev;
     private int biteLeft,displayTicks;
@@ -381,6 +382,13 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         return false;
     }
 
+    /** MF-B3. The night schedule opens at 12300. Allow the clock poll and rise,
+     * but not a second emergence after a fright (at least 600 ticks below). */
+    static boolean duskRise(long clock,int ticksUnder) {
+        long t=Math.floorMod(clock,24000L);
+        return t>=12300&&t<12900&&ticksUnder>=40;
+    }
+
     /** The species' hooks for {@link SettGoal}: the winter stay, the dig at the mouth when it emerges, and the join look. */
     final class SettHooks implements SettGoal.Hooks {
         @Override public boolean stay(PathfinderMob mob) {
@@ -389,6 +397,9 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         @Override public void emerged(PathfinderMob mob) {
             digMouth=settGoal.mouth();
             digPending=true;
+            // Read the completed rest before SettGoal.stop resets its clock.
+            duskGroomUntil=!isBaby()&&duskRise(level().getDefaultClockTime(),settGoal.core().underTicks())
+                    ?level().getGameTime()+10:-1;
             // MF-V1: the soft churr as it comes out of the mouth (the page's mother-to-cubs churr is the ambient timer's, approximated).
             if(!isBaby()) FaunaVoice.say(Badger.this,"badger","churr",1F);
             if(isBaby()) playUntil=level().getGameTime()+PLAY_TICKS;
@@ -496,6 +507,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         private BadgerSettVisit visit;
         private long nextLook,nextDry;
         private int trip;
+        private boolean waking;
         public SnuffleGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         public Mode mode() {return mode;}
         public Entity prey() {return prey;}
@@ -510,6 +522,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             if(digPending) {
                 digPending=false;
                 if(!BurrowSpoil.atMouth(level(),sett(),digMouth,position()))return false;
+                waking=now<=duskGroomUntil&&canWake(now);
                 startMouthDig();
                 return true;
             }
@@ -530,6 +543,10 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
                 }
             }
             return false;
+        }
+        private boolean canWake(long now) {
+            return onGround()&&getDeltaMovement().horizontalDistanceSqr()<.02*.02
+                    &&!appetite.sated(now)&&!mind().toldWithin(40)&&canRelax();
         }
         private void startMouthDig() {
             mode=Mode.MOUTH;
@@ -568,6 +585,7 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
         }
         @Override public boolean canContinueToUse() {
             return mode!=Mode.NONE&&free()&&(mode!=Mode.WORM||prey!=null)&&trip<400
+                    &&(mode!=Mode.MOUTH||!waking||canWake(level().getGameTime()))
                     &&(mode!=Mode.RETURN||canRelax()&&appetite.sated(level().getGameTime()));
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -578,6 +596,15 @@ public final class Badger extends Animal implements Mind.Holder,MobBehaviour.Bus
             switch(mode) {
                 case MOUTH -> {
                     if(!BurrowSpoil.atMouth(level(),sett(),digMouth,position())) {mode=Mode.NONE;return;}
+                    // The face-bound groom already opens with a sniff. Keep the dig clock,
+                    // its first sound and its first stroke together after the shake.
+                    if(waking&&trip<=SETT_GROOM_TICKS) {
+                        getNavigation().stop();
+                        setDoing(MobBehaviour.Doing.GROOM);
+                        setDoingPhase((trip-1)/(float)SETT_GROOM_TICKS);
+                        return;
+                    }
+                    waking=false;
                     digTick();
                 }
                 case RETURN -> visitTick(now);

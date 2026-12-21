@@ -18,6 +18,8 @@ public final class BurrowingOwlRenderState extends LivingEntityRenderState {
     public float call;
     /** A preen bout, 0..1, or -1 when it is not preening. */
     public float preen=-1;
+    /** Time through a grounded dust bath, zero outside it. */
+    public float dust;
     /** Crouching (an alarm crouch, or a chick keeping low), 0 or 1. */
     public float crouch;
     /** The take-off (BirdMotion.launch) and the landing (BirdMotion.land), 0..1. */

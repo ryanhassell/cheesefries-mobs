@@ -20,10 +20,13 @@ import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -106,6 +109,8 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
     private BlockPos nest;
     private boolean season;
     private Entity lungeTarget,chased;
+    private boolean tending;
+    private BluegillFeint feint;
     private int lunge,chaseTicks,playerCooldown;
     private Vec3 chaseVelocity=Vec3.ZERO;
     /** How many tail sweeps threw their particles (a test reads it; the world never does). */
@@ -170,15 +175,24 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
         super.registerGoals();
         // A snap at a shrimp swarm or a small minnow it passes (the food web and the goal's strict rule decide what).
         goalSelector.addGoal(1,new SnapPreyGoal(this,e->true,SNAP_REACH,SNAP_COOLDOWN_MIN,SNAP_COOLDOWN_MAX,false));
-        goalSelector.addGoal(3,new NestGoal(this));
+        // A guard must be able to stay by the nest when the player approaches within eight blocks.
+        Goal avoid=null;
+        for(var entry:goalSelector.getAvailableGoals())
+            if(entry.getGoal() instanceof AvoidEntityGoal<?> &&entry.getPriority()==2) {avoid=entry.getGoal();break;}
+        BluegillFeint.order(goalSelector,new NestGoal(this),avoid);
     }
 
     /** A male with a nest goes to it and holds station there (instead of the aimless swim). */
     static final class NestGoal extends Goal {
         private final Bluegill fish;
         NestGoal(Bluegill fish) {this.fish=fish;setFlags(EnumSet.of(Goal.Flag.MOVE));}
-        @Override public boolean canUse() {return fish.holdsNest();}
-        @Override public boolean canContinueToUse() {return fish.holdsNest();}
+        @Override public boolean canUse() {
+            return fish.holdsNest()&&fish.hurtTime==0&&!fish.isOnFire()&&!fish.isPassenger()&&!fish.isVehicle()
+                    &&!fish.mayBeLeashed()&&!fish.isNoAi();
+        }
+        @Override public boolean canContinueToUse() {return canUse();}
+        @Override public void start() {fish.tending=true;}
+        @Override public void stop() {fish.tending=false;fish.cancelFeint();}
         @Override public void tick() {
             if(fish.nest==null||fish.lunge>0) return;
             Vec3 at=centre(fish.nest);
@@ -265,7 +279,11 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
     public boolean guarding() {return lunge>0||chaseTicks>0;}
     public BlockPos nest() {return nest;}
     /** Whether a male holds a nest now (the goal's test). */
-    public boolean holdsNest() {return wantsNest(male(),season,nest!=null,isInWater());}
+    public boolean holdsNest() {return wantsNest(male(),season,nest!=null,isInWater())&&nestLoaded();}
+    private boolean nestLoaded() {
+        // The fish's chunk is already ticking. Check a remote nest before steering or fanning.
+        return ChunkPos.pack(blockPosition())==ChunkPos.pack(nest)||level().hasChunkAt(nest);
+    }
     /** Tail sweeps that threw their particles (tests). */
     public int sweeps() {return sweeps;}
     /** Darts at an intruder or a player so far (tests). */
@@ -294,16 +312,22 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
         // The chase of an intruder runs on, whatever happens to the nest.
         driveChase();
         if(!male()||!season) {
-            nest=null;lunge=0;lungeTarget=null;
+            nest=null;lunge=0;lungeTarget=null;feint=null;
             setFlags(false,false);
             return;
         }
-        if(!isInWater()) {setFlags(false,false);return;}
+        if(!isInWater()) {cancelFeint();setFlags(false,false);return;}
+        if(nest!=null&&!nestLoaded()) {
+            // Pause visits, including a pending intruder dart, without erasing the nest.
+            lunge=0;lungeTarget=null;feint=null;
+            setFlags(false,false);
+            return;
+        }
         if(phase%LOOK==0) {
             if(nest!=null&&!siteStillOk(nest)) nest=null;
             if(nest==null) nest=findNest();
         }
-        if(nest==null) {setFlags(false,false);return;}
+        if(nest==null) {cancelFeint();setFlags(false,false);return;}
         Vec3 at=centre(nest);
         if(lunge>0) driveLunge(at);
         else if(phase%LOOK==0) guardLook(at);
@@ -342,7 +366,7 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
         int steps=NEST_REACH/NEST_SPACING;
         List<BlockPos> sites=new java.util.ArrayList<>();
         for(int i=-steps;i<=steps;i++) for(int j=-steps;j<=steps;j++) {
-            BlockPos spot=bedSpot(baseX+i*NEST_SPACING,baseZ+j*NEST_SPACING);
+            BlockPos spot=bedSpot(level(),baseX+i*NEST_SPACING,blockPosition().getY(),baseZ+j*NEST_SPACING);
             if(spot!=null) sites.add(spot);
         }
         if(sites.isEmpty()) return null;
@@ -363,9 +387,9 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
     }
 
     /** The nest cell above the bed in this column near this fish's height, or null if the column is not a nest site. */
-    private BlockPos bedSpot(int x,int z) {
-        var level=level();
-        var cursor=new BlockPos.MutableBlockPos(x,blockPosition().getY()+1,z);
+    static BlockPos bedSpot(LevelReader level,int x,int y,int z) {
+        if(!level.hasChunk(x>>4,z>>4))return null;
+        var cursor=new BlockPos.MutableBlockPos(x,y+1,z);
         // Above the surface the walk starts through air (a shelf a block shallower than the fish's own water).
         for(int i=0;i<2&&level.getBlockState(cursor).isAir();i++) cursor.move(0,-1,0);
         // Walk down through water to the first non-water cell: the bed is that one, the spot the water cell above it.
@@ -402,25 +426,47 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
             startLunge(nearest);
             return;
         }
-        if(playerCooldown==0) {
+        if(playerCooldown==0&&tending&&hurtTime==0&&chaseTicks==0&&getBbWidth()<=.41F&&getBbHeight()<=.36F) {
             var player=level().getNearestPlayer(at.x,at.y,at.z,PLAYER_RANGE,EntitySelector.NO_SPECTATORS);
-            if(player!=null) {startLunge(player);playerCooldown=PLAYER_COOLDOWN;}
+            if(player==null||!player.isAlive()) return;
+            feint=BluegillFeint.plan(level(),position(),at,player.getRopeHoldPosition(1F));
+            if(feint==null||!feint.clearFor(player,position())) {feint=null;return;}
+            startLunge(player);
+            lunge=BluegillFeint.TICKS;
+            playerCooldown=PLAYER_COOLDOWN;
         }
     }
 
     private void startLunge(Entity target) {lungeTarget=target;lunge=LUNGE_TICKS;darts++;}
 
-    /** A dart at the target (a fish, a swarm or a player's hand) for {@link #LUNGE_TICKS}; at its end an intruder is chased off. */
+    private void cancelFeint() {
+        if(feint!=null) {feint=null;lungeTarget=null;lunge=0;}
+    }
+
+    /** A player is never passed to the intruder chase. Give up the MOVE slot to panic or food. */
     private void driveLunge(Vec3 at) {
         Entity target=lungeTarget;
-        if(target==null||!target.isAlive()||target.isRemoved()) {lunge=0;lungeTarget=null;return;}
-        Vec3 hand=target.position().add(0,target.getBbHeight()*.5,0);
-        setDeltaMovement(SnapPreyGoal.lungeVelocity(position(),hand,false));
-        lunge--;
-        if(lunge==0) {
-            if(!(target instanceof net.minecraft.world.entity.player.Player)) {
-                chased=target;chaseTicks=CHASE_TICKS;chaseVelocity=chaseVelocity(at,target.position());
+        if(feint!=null) {
+            if(!tending||hurtTime>0||isOnFire()||isNoAi()||isPassenger()||isVehicle()||mayBeLeashed()
+                    ||horizontalCollision||!feint.loaded(level())
+                    ||(target instanceof Player rider&&!feint.clearFor(rider,position()))
+                    ||!feint.home().equals(at)||position().distanceToSqr(at)>AT_NEST*AT_NEST) {
+                cancelFeint();
+                return;
             }
+            if(!(target instanceof Player player)||!player.isAlive()||player.isSpectator()||player.level()!=level()
+                    ||player.distanceToSqr(at)>PLAYER_RANGE*PLAYER_RANGE) lunge=Math.min(lunge,LUNGE_TICKS);
+            float yaw=feint.turn(getYRot(),position(),lunge);
+            setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
+            setDeltaMovement(feint.velocity(position(),lunge));
+            if(--lunge==0) cancelFeint();
+            return;
+        }
+        if(target==null||!target.isAlive()||target.isRemoved()||target instanceof Player) {lunge=0;lungeTarget=null;return;}
+        var middle=target.position().add(0,target.getBbHeight()*.5,0);
+        setDeltaMovement(SnapPreyGoal.lungeVelocity(position(),middle,false));
+        if(--lunge==0) {
+            chased=target;chaseTicks=CHASE_TICKS;chaseVelocity=chaseVelocity(at,target.position());
             lungeTarget=null;
         }
     }

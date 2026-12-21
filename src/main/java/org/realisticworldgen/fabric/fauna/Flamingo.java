@@ -207,7 +207,7 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         goalSelector.addGoal(3,new MarchGoal());
         goalSelector.addGoal(4,new RestGoal());
         goalSelector.addGoal(5,new FeedGoal());
-        trips=new ForageTrips.TripGoal(this,this,pos->FlamingoRules.wadeCell(shore(),pos),
+        trips=new ForageTrips.TripGoal(this,this,pos->FlamingoRules.wadeCell(shoreOf(level()),pos),
                 ()->!nestBusy()&&mind().fear()<.2F&&runFrom==null,
                 ()->feedIn<=0&&(work()==Work.STAND||work()==Work.WADE),
                 this::feeding,
@@ -232,15 +232,29 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
     void frightenForTest(Vec3 from) {runFrom=from;}
     void feedInForTest(int ticks) {feedIn=ticks;}
 
-    private FlamingoRules.Shore shore() {return shoreOf(level());}
     public static FlamingoRules.Shore shoreOf(LevelReader level) {
+        return shoreOf(level,null);
+    }
+    // The two-block shore test can cross a chunk edge even if the centre was
+    // checked by Spots.scan. Only cache answers for one synchronous search.
+    private static FlamingoRules.Shore scanShore(LevelReader level,BlockPos centre) {
+        return shoreOf(level,new Spots.LoadedColumns(level,centre.getX(),centre.getZ()));
+    }
+    private static FlamingoRules.Shore shoreOf(LevelReader level,Spots.LoadedColumns columns) {
         return new FlamingoRules.Shore() {
-            @Override public boolean water(BlockPos p) {return level.getFluidState(p).is(FluidTags.WATER);}
-            @Override public boolean solid(BlockPos p) {return level.getBlockState(p).isSolid();}
-            @Override public boolean free(BlockPos p) {return level.getBlockState(p).getCollisionShape(level,p).isEmpty();}
+            private boolean loaded(BlockPos p) {
+                return columns==null?level.hasChunkAt(p):columns.loaded(p.getX(),p.getZ());
+            }
+            @Override public boolean water(BlockPos p) {return loaded(p)&&level.getFluidState(p).is(FluidTags.WATER);}
+            @Override public boolean solid(BlockPos p) {return loaded(p)&&level.getBlockState(p).isSolid();}
+            @Override public boolean free(BlockPos p) {return loaded(p)&&level.getBlockState(p).getCollisionShape(level,p).isEmpty();}
         };
     }
-    private boolean inShallows() {return FlamingoRules.wadeCell(shore(),blockPosition())||FlamingoRules.shoreCell(shore(),blockPosition());}
+    private boolean inShallows() {
+        var feet=blockPosition();
+        var bank=scanShore(level(),feet);
+        return FlamingoRules.wadeCell(bank,feet)||FlamingoRules.shoreCell(bank,feet);
+    }
     /** It drifts with the flock while it is in or beside the shallows, a third of the time (the rest it wades and feeds about on its own). */
     private boolean flocking() {
         return !isBaby()&&!nestBusy()&&!wings.flying()&&((tickCount/400+getId())%3==0)&&inShallows();
@@ -264,7 +278,7 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
             if(isBaby()||wings.flying()||nestBusy()||--look>0) return false;
             look=20+random.nextInt(40);
             var env=new Spots.LevelEnv(level());
-            cell=FlamingoRules.chooseWade(env,shore(),Spots.Claims.of(level()),getUUID(),blockPosition(),random,level().getGameTime());
+            cell=FlamingoRules.chooseWade(env,scanShore(level(),blockPosition()),Spots.Claims.of(level()),getUUID(),blockPosition(),random,level().getGameTime());
             return cell!=null;
         }
         @Override public boolean canContinueToUse() {return !isBaby()&&!wings.flying()&&(walk!=null||dwell>0);}
@@ -312,7 +326,7 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
                     for(var s:swarms) if(s.blockPosition().equals(picked)) swarm=s;
                     if(swarm!=null) {
                         var env=new Spots.LevelEnv(level());
-                        cell=FlamingoRules.feedCell(env,shore(),swarm.blockPosition(),random);
+                        cell=FlamingoRules.feedCell(env,scanShore(level(),swarm.blockPosition()),swarm.blockPosition(),random);
                         if(cell!=null&&claims.claim(swarm.blockPosition(),org.realisticworldgen.fabric.mob.LooseSpots.PREY,getUUID(),
                                 org.realisticworldgen.fabric.mob.LooseSpots.PREY_CAPACITY,now)) {
                             claimedPrey=swarm.blockPosition();
@@ -435,7 +449,8 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
                 // The leader steps on along the heading, onto a cell the shallows allow.
                 var env=new Spots.LevelEnv(level());
                 var ahead=blockPosition().offset((int)Math.round(Math.cos(march.heading())*3),0,(int)Math.round(Math.sin(march.heading())*3));
-                var cells=Spots.scan(env,ahead,1,2,random,c->FlamingoRules.wadeCell(shore(),c),3);
+                var bank=scanShore(level(),ahead);
+                var cells=Spots.scan(env,ahead,1,2,random,c->FlamingoRules.wadeCell(bank,c),3);
                 var cell=Spots.pick(random,cells,c->0,1);
                 if(cell==null) {march=null;return;}
                 walk=Spots.approach(Flamingo.this,Spots.jitter(env,cell,random,.4),MARCH_SPEED);
@@ -452,6 +467,18 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         @Override public void stop() {walk=null;getNavigation().stop();if(work()==Work.MARCH) setWork(Work.STAND);}
     }
 
+    static Vec3 runTarget(LevelReader level,Vec3 feet,Vec3 point,RandomSource random) {
+        var env=new Spots.LevelEnv(level);
+        var aim=BlockPos.containing(point);
+        var bank=scanShore(level,aim);
+        var cell=Spots.pick(random,Spots.scan(env,aim,3,3,random,
+                c->FlamingoRules.wadeCell(bank,c)||FlamingoRules.shoreCell(bank,c),4),c->0,1);
+        // Jitter reads the surface. If even the bare flat is unloaded, arrive
+        // here and let the usual takeoff choose a loaded landing.
+        if(cell==null&&!env.loaded(aim)) return feet;
+        return Spots.jitter(env,cell!=null?cell:aim,random,.4);
+    }
+
     /** The flush: a run-up of 8 to 12 blocks across the water away from the fright, then a low flight of 30 to 60 blocks that lands back on
      *  water. */
     public final class RunUpGoal extends Goal {
@@ -466,12 +493,8 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
             from=runFrom;runFrom=null;ticks=0;
             setWork(Work.RUN);
             cry("flamingo","honk",.8F,.95F+random.nextFloat()*.1F);
-            var env=new Spots.LevelEnv(level());
             var point=FlamingoRules.runPoint(position(),from,FlamingoRules.runLength(random.nextDouble()),(random.nextDouble()-.5)*.8);
-            var cell=Spots.pick(random,Spots.scan(env,BlockPos.containing(point),3,3,random,
-                    c->level().hasChunkAt(c)&&(FlamingoRules.wadeCell(shore(),c)||FlamingoRules.shoreCell(shore(),c)),4),c->0,1);
-            // No shallows or shore at the run point (a bare flat): it runs to the point itself, a jittered one, and takes off from there.
-            var to=cell!=null?Spots.jitter(env,cell,random,.4):Spots.jitter(env,BlockPos.containing(point),random,.4);
+            var to=runTarget(level(),position(),point,random);
             walk=Spots.approach(Flamingo.this,to,RUN_SPEED);
         }
         @Override public void tick() {
@@ -484,6 +507,8 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
             walk=null;
             var landing=landing(from,FlamingoRules.flightLength(random.nextDouble()));
             if(landing!=null) {
+                // A fright during the run belongs to this takeoff. Reassess at the new shore.
+                runFrom=null;
                 wings.flyTo(landing.cell(),landing.point());
                 setWork(Work.FLY);
             }
@@ -491,21 +516,30 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         }
     }
     private record Landing(BlockPos cell,Vec3 point) {}
+    private static final double LAND_JITTER=.4;
+    private Player disturbance(Vec3 at,double margin) {
+        double reach=FlamingoRules.FLUSH+margin;
+        return level().getNearestPlayer(at.x,at.y,at.z,Math.nextUp(reach),
+                e->e instanceof Player p&&p.isAlive()&&!p.isSpectator()
+                        &&FlamingoRules.disturbed(p.distanceToSqr(at),p.isShiftKeyDown(),margin));
+    }
+    private boolean quiet(BlockPos cell) {
+        // Allow for the jittered touchdown point, including a corner of the cell.
+        return disturbance(Vec3.atBottomCenterOf(cell),LAND_JITTER*Math.sqrt(2))==null;
+    }
     /** Where a flight of about {@code far} blocks away from {@code from} lands: shallows if there are any near the aim (a loaded chunk only;
      *  the flight is shortened by 8 blocks at a time until the aim is loaded), else the aim over open ground. */
     private Landing landing(Vec3 from,double far) {
         double dx=getX()-(from==null?getX()-1:from.x),dz=getZ()-(from==null?getZ():from.z);
-        double a=Math.atan2(dz,dx)+(random.nextDouble()-.5)*1.1;
-        BlockPos aim=null;
-        for(double d=far;d>=8;d-=8) {
-            var p=BlockPos.containing(getX()+Math.cos(a)*d,getY(),getZ()+Math.sin(a)*d);
-            if(level().hasChunkAt(p)) {aim=new BlockPos(p.getX(),Heights.free(level(),Heightmap.Types.MOTION_BLOCKING,p.getX(),p.getZ()),p.getZ());break;}
-        }
+        BlockPos aim=FlamingoRules.landingAim(position(),Math.atan2(dz,dx),(random.nextDouble()-.5)*1.1,far,
+                p->level().hasChunkAt(p)?p.atY(Heights.free(level(),Heightmap.Types.MOTION_BLOCKING,p.getX(),p.getZ())):null,
+                this::quiet);
         if(aim==null) return null;
         var env=new Spots.LevelEnv(level());
-        var wet=Spots.pick(random,Spots.scan(env,aim,8,6,random,c->level().hasChunkAt(c)&&FlamingoRules.wadeCell(shore(),c),4),c->0,1);
+        var bank=scanShore(level(),aim);
+        var wet=Spots.pick(random,Spots.scan(env,aim,8,6,random,c->FlamingoRules.wadeCell(bank,c),4),c->0,1,this::quiet);
         var cell=wet!=null?wet:aim;
-        return new Landing(cell,Spots.jitter(env,cell,random,.4));
+        return new Landing(cell,Spots.jitter(env,cell,random,LAND_JITTER));
     }
     private void gabble() {cry("flamingo","gabble",.6F,.95F+random.nextFloat()*.1F);}
     /** A mod sound of this animal ({@code mob.<animal>.<part>}, SF2-41b-ii), played at the bird on the server. */
@@ -531,10 +565,10 @@ public final class Flamingo extends AgeableMob implements Mind.Holder,BirdBehavi
         if(++since>=4) {since=0;checkFlush();}
     }
     private void checkFlush() {
-        if(isBaby()||nestBusy()||runFrom!=null) return;
-        Player player=level().getNearestPlayer(this,FlamingoRules.FLUSH);
+        if(isBaby()||nestBusy()||runFrom!=null||run()||wings.flying()) return;
+        Player player=disturbance(position(),0);
         Vec3 from=null;
-        if(player!=null&&!player.isSpectator()&&Flush.should(player.distanceTo(this),player.isShiftKeyDown(),FlamingoRules.FLUSH)) from=player.position();
+        if(player!=null) from=player.position();
         else if(BirdBehaviour.startled(this,mind())) from=mind().threatAt();
         if(from!=null) runFrom=from;
     }

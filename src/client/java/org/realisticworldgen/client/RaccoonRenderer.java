@@ -2,6 +2,8 @@ package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.core.Direction;
+import org.realisticworldgen.fabric.fauna.RaccoonClimb;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -69,6 +71,7 @@ public final class RaccoonRenderer extends AgeableMobRenderer<Raccoon,RaccoonRen
         state.isBaby=state.kit;
         if(state.kit) state.scale=1F;
         state.individual=entity.individual();
+        readVisit(entity,state,partialTicks);
         HeldMeat.extract(entity,state);
         // slot n of the array is the weights, slot n+1 the tick they were last moved at
         int n=RaccoonRenderState.State.values().length;
@@ -80,6 +83,20 @@ public final class RaccoonRenderer extends AgeableMobRenderer<Raccoon,RaccoonRen
         w[n]=now;
         state.weight=Arrays.copyOf(w,n);
     }
+    static void readVisit(Raccoon entity,RaccoonRenderState state,float partialTicks) {
+        long visit=entity.treeVisit();
+        state.climb=-1;
+        // Mount, lead and equipment updates can arrive before the end of the visit.
+        if(visit<0||state.kit||!entity.held().isEmpty()||entity.isNoAi()||entity.mayBeLeashed()
+                ||entity.isPassenger()||entity.isVehicle()||!entity.hasPose(net.minecraft.world.entity.Pose.STANDING)) return;
+        float age=entity.level().getGameTime()-visit/4+partialTicks;
+        if(age<0||age>=RaccoonClimb.END) return;
+        var side=Direction.from2DDataValue((int)(visit&3));
+        state.climb=age;
+        state.barkGap=(float)RaccoonClimb.gap(state.x,state.z,side);
+        state.bodyRot=(age<RaccoonClimb.TURN?side:side.getOpposite()).toYRot();
+    }
+
     private static float[] start(int n,RaccoonRenderState.State s,float now) {
         var w=new float[n+1];w[s.ordinal()]=1F;w[n]=now;return w;
     }

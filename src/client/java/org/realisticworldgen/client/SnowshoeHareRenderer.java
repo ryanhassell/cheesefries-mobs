@@ -35,9 +35,19 @@ public final class SnowshoeHareRenderer extends AgeableMobRenderer<SnowshoeHare,
     static final float SHADOW=.2F;
 
     /** What the renderer remembers of each hare: the state it is in, the one it left and how far across it is. */
-    private static final class Ease {
+    static final class Ease {
         SnowshoeHare.State state=SnowshoeHare.State.IDLE,from=SnowshoeHare.State.IDLE;
         float mix=1F,at=Float.NaN;
+        void update(SnowshoeHare.State now,float time) {
+            if(at==time&&state==now) return;
+            // A newly tracked hare can already be halfway through its bite.
+            if(Float.isNaN(at)&&now==SnowshoeHare.State.BROWSE) state=from=now;
+            boolean changed=now!=state;
+            if(changed) from=state;
+            state=now;
+            mix=easeStep(changed,mix,Float.isNaN(at)?EASE_TICKS:Math.max(0F,time-at));
+            at=time;
+        }
     }
     private final Map<SnowshoeHare,Ease> eases=new WeakHashMap<>();
 
@@ -87,14 +97,7 @@ public final class SnowshoeHareRenderer extends AgeableMobRenderer<SnowshoeHare,
         super.extractRenderState(hare,state,partialTicks);
         var e=eases.computeIfAbsent(hare,h->new Ease());
         var now=hare.state();
-        float time=hare.tickCount+partialTicks,dt=Float.isNaN(e.at)?EASE_TICKS:Math.max(0F,time-e.at);
-        if(e.at!=time) {
-            boolean changed=now!=e.state;
-            if(changed) e.from=e.state;
-            e.state=now;
-            e.mix=easeStep(changed,e.mix,dt);
-            e.at=time;
-        }
+        e.update(now,hare.tickCount+partialTicks);
         fill(state,now,hare.coat(),hare.jink(),hare.individual(),hare.isBaby(),e.from,e.mix,hare.thumpTicks(partialTicks));
     }
 }

@@ -95,6 +95,8 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private Animal adult;
     private int adultLook;
+    static final int WATCH_DIG=8,COPY_DIG=24;
+    private int lessonStart,nextLesson,teacherId=-1;
 
     public Meerkat(EntityType<? extends Meerkat> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
@@ -358,10 +360,62 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
     @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {return FaunaVoice.of("meerkat","hurt");}
     @Override protected net.minecraft.sounds.SoundEvent getDeathSound() {return FaunaVoice.of("meerkat","hurt");}
 
+    private boolean settledForLesson() {
+        return isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&!isInWater()&&!isOnFire()
+                &&onGround()&&hurtTime==0&&!alarmed()&&sink()<.05F&&mind().fear()<.2F
+                &&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<=.04*.04;
+    }
+
+    static boolean withinLessonRange(double gapSquared,double heightDifference) {
+        return gapSquared>=1&&gapSquared<=16&&Math.abs(heightDifference)<=1;
+    }
+
+    private boolean canWatch(Meerkat teacher,int elapsed) {
+        if(teacher.level()!=level()||teacher.isBaby()||teacher.isInvisible()||teacher.forage==null
+                ||teacher.forage.digPose()<=0||teacher.entityData.get(STATE)!=State.FORAGE.ordinal()
+                ||sett==null||!sett.centre().equals(teacher.warrenCentre())
+                ||warrenOwner!=null&&teacher.warrenOwner!=null&&!warrenOwner.equals(teacher.warrenOwner)
+                ||!withinLessonRange(distanceToSqr(teacher),getY()-teacher.getY())
+                ||!settledForLesson()||!teacher.settledForLesson())return false;
+        var here=blockPosition();
+        var there=teacher.blockPosition();
+        if(!level().hasChunkAt(here)||!level().hasChunkAt(there))return false;
+        // Check footing and sight at the start, before copying, and every fourth tick.
+        // The short sight line can cross two other chunks at a corner.
+        return elapsed%4!=0||level().hasChunk(here.getX()>>4,there.getZ()>>4)
+                &&level().hasChunk(there.getX()>>4,here.getZ()>>4)&&digCell(level(),here)&&hasLineOfSight(teacher);
+    }
+
+    // MF-B8. Copy the adult already picked by FollowMotherGoal. A pup only rehearses
+    // the motion, so it takes no claim, makes no particles and earns no meal.
+    private State lesson(State normal) {
+        boolean active=teacherId>=0;
+        if(!active&&(!isBaby()||tickCount<nextLesson||tickCount%8!=0))return normal;
+        int elapsed=active?tickCount-lessonStart:0;
+        if(!isBaby()||normal!=State.IDLE||doing!=MobBehaviour.Doing.IDLE||elapsed>=WATCH_DIG+COPY_DIG
+                ||!(adult instanceof Meerkat teacher)||active&&teacherId!=teacher.getId()
+                ||!canWatch(teacher,elapsed)) {
+            teacherId=-1;
+            return normal;
+        }
+        if(!active) {
+            teacherId=teacher.getId();
+            lessonStart=tickCount;
+            nextLesson=tickCount+MeerkatForageGoal.DIG_MAX;
+        }
+        if(elapsed>=WATCH_DIG)return State.FORAGE;
+        float yaw=(float)(Mth.atan2(teacher.getZ()-getZ(),teacher.getX()-getX())*Mth.RAD_TO_DEG)-90;
+        float turn=Mth.approachDegrees(getYRot(),yaw,24);
+        setYRot(turn);
+        setYBodyRot(turn);
+        setYHeadRot(turn);
+        return normal;
+    }
+
     void syncPose() {
         byte sinkByte=(byte)Math.clamp(Math.round(sinkAmount*100F),0,100);
         if(entityData.get(SINK)!=sinkByte) entityData.set(SINK,sinkByte);
-        byte b=(byte)stateNow().ordinal();
+        byte b=(byte)lesson(stateNow()).ordinal();
         if(entityData.get(STATE)!=b) entityData.set(STATE,b);
     }
     /** The state this tick, by the priority of the render contract: the bark, a peek, the post, the sun row, a meal, a dig, then the doing. */
@@ -448,6 +502,9 @@ public final class Meerkat extends Animal implements Mind.Holder,MobBehaviour.Bu
         super.readAdditionalSaveData(input);
         mind().load(input);
         satedUntil=input.getLongOr("SatedUntil",0);
+        adult=null;
+        teacherId=-1;
+        nextLesson=0;
         setSett(null);
         input.child("Warren").ifPresent(in->{
             int n=in.getIntOr("N",0);

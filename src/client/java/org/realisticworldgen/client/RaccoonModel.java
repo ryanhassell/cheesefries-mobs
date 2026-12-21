@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
+import org.realisticworldgen.fabric.fauna.RaccoonClimb;
 
 import java.util.HashMap;
 
@@ -185,6 +186,13 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
         super.setupAnim(st);
         for(int i=0;i<all.length;i++) if(all[i]!=null) {var p=all[i];var q=rest[i];p.x=q[0];p.y=q[1];p.z=q[2];p.xRot=q[3];p.yRot=q[4];p.zRot=q[5];p.xScale=p.yScale=p.zScale=1;}
         root.resetPose(); // keep the kit on the ground at half scale
+        if(!kit&&st.climb>=0) {
+            // Ground is a full block top. Recover it from the expected height and use interpolated
+            // movement for the lean, even when position packets trail the shared turn clock.
+            double floor=Math.rint(st.y-RaccoonClimb.height(st.climb));
+            climb(st.climb,st.barkGap*16,(float)(st.y-floor));
+            return;
+        }
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
         java.util.Arrays.fill(mix,0);
         var states=RaccoonRenderState.State.values();
@@ -313,6 +321,36 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
             grip.y=(foreL.y+foreR.y)*.5F+half*(Mth.cos(foreL.xRot)+Mth.cos(foreR.xRot))-.50F*eat;
             grip.z=(foreL.z+foreR.z)*.5F+half*(Mth.sin(foreL.xRot)+Mth.sin(foreR.xRot))-(kit?.75F*eat:0);
         }
+    }
+
+    private static float ease(float t) {
+        float u=c01(t);
+        return u*u*(3-2*u);
+    }
+    private void climb(float t,float gap,float height) {
+        // Pivot around the barrel. At the end of the half-turn the facing flips, so the same
+        // head-down pose can unwind onto all four paws facing away from the tree.
+        boolean up=t<RaccoonClimb.TURN;
+        float side=up?-1:1;
+        float lean=ease(height/(float)RaccoonClimb.height(12));
+        float tilt=side*lean*Mth.HALF_PI;
+        float turn=up?Mth.PI*ease((t-18)/14):0;
+        float c=Mth.cos(tilt);
+        root.xRot=tilt;root.zRot=turn;
+        root.x=20*c*Mth.sin(turn);
+        root.y=20-20*c*Mth.cos(turn);
+        root.z=side*lean*Math.max(0,gap-4-3*c)-20*Mth.sin(tilt);
+        float step=lean*Mth.sin(t*Mth.TWO_PI/10);
+        gripBark(foreL,3,step);gripBark(hindR,4,step);
+        gripBark(foreR,3,-step);gripBark(hindL,4,-step);
+        head.xRot-=lean*.15F;
+        tail1.xRot+=lean*.85F;
+        tail2.xRot+=lean*.28F;
+    }
+    private static void gripBark(ModelPart paw,float length,float step) {
+        float reach=step*.32F;
+        paw.xRot=reach;
+        paw.y=24-length*Mth.cos(reach)-Math.abs(Mth.sin(reach))-.42F*Math.max(0,step);
     }
 
     private static float weightOf(RaccoonRenderState st,RaccoonRenderState.State s) {

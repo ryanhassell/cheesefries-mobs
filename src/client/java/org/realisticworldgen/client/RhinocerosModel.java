@@ -18,6 +18,7 @@ import static org.realisticworldgen.fabric.fauna.WhiteRhinoceros.SQUEAL_TICKS;
 public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
     public static final int ADULT_W=128,ADULT_H=128,YOUNG_W=64,YOUNG_H=64;
     static final float DEG=Mth.PI/180F;
+    private static final float HIND_FOLD=.96F;
 
     /** The rig height, the body half height and half width, the leg (length, half depth, hip height, x), how far the legs slide into the body when it lies,
      *  the neck and head pitches (degrees): rest, lying, asleep, and the size scale the bob uses. The candidate's own table. */
@@ -164,10 +165,12 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
         float fold=80*DEG*lie;
         // the low side is the RIGHT (-x, the camera side), so the back turns to the camera and the belly away from it
         rig.zRot=-roll;
-        float legLow=hip-d.tuck()*lie+d.legL()*Mth.cos(fold)+d.legHd()*Mth.sin(fold);
+        float foldedHip=hip-d.tuck()*lie;
+        float legLow=foldedHip+d.legL()*Mth.cos(fold)+d.legHd()*Mth.sin(fold);
         float sn=Mth.sin(roll),cs=Mth.cos(roll);
         float lowest=Math.max(d.halfW()*sn+d.halfH()*cs,(d.legX()+d.legHd())*sn+legLow*cs);
-        rig.y=24F-lowest-bob-.05F*breath*sc;
+        float breathLift=.05F*breath*sc;
+        rig.y=24F-lowest-bob-breathLift;
 
         float n,h,nYaw=0,hYaw=0;
         if(graze) {n=24+1.5F*Mth.sin(cyc*3);h=18+2*Mth.sin(cyc*3);nYaw=3*Mth.sin(cyc);}
@@ -222,12 +225,21 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
             if(lie>0) {
                 // folded forward along the ground under and beside the belly; the high side legs lift with the roll and unfold a little
                 float open=i%2==0?rock*(4+4*Mth.sin(cyc*4+i))*DEG:0;
-                legs[i].xRot=-(fold-open)*(i<2?1F:.96F);
-                legs[i].y=hip-d.tuck()*lie;
+                legs[i].xRot=-(fold-open)*(i<2?1F:HIND_FOLD);
+                legs[i].y=foldedHip;
             } else {
                 legs[i].xRot=th;
                 legs[i].y=hip-dip-lift+bob;
             }
+        }
+        if(wallow&&!calf) {
+            // Keep the two supporting feet planted as the torso breathes. The hind legs fold a little less,
+            // so their low corners reach farther. Use the resting folds here to keep the uphill kicks free.
+            float front=breathLift/cs;
+            float hind=fold*HIND_FOLD;
+            float rear=front+legLow-(foldedHip+d.legL()*Mth.cos(hind)+d.legHd()*Mth.sin(hind));
+            legs[0].y+=front;legs[1].y+=front;
+            legs[2].y+=rear;legs[3].y+=rear;
         }
         if(!calf) {
             var hump=rig.getChild("hump");

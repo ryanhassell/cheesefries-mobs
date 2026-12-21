@@ -247,7 +247,7 @@ public final class SnowshoeHareModel extends EntityModel<SnowshoeHareRenderState
                 set(out,BODY,-.8F*lift,-.8F,0,0);
                 set(out,HEAD,-1.4F*lift,-.55F+.05F*wave(age,10F,0F),0,0);
                 set(out,EAR_L,0,.2F,0,.2F);set(out,EAR_R,0,.15F,0,-.2F);
-                if(part[HAUNCH]!=null) set(out,HAUNCH,.1F*lift,.2F,0,0);
+                // Keep both long feet flat under the rising chest, as in WATCH.
                 set(out,FORE_L,-.7F*lift,-1.1F,0,0);set(out,FORE_R,-.7F*lift,-1.0F,0,0);
             }
             case FORM,SLEEP -> {

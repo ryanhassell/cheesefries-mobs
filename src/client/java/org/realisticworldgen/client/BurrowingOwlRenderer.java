@@ -54,6 +54,8 @@ public final class BurrowingOwlRenderer extends MobRenderer<BurrowingOwl,Burrowi
         s.peck=act==PerchBird.Act.PECK?run:0F;
         s.call=act==PerchBird.Act.SING?run:0F;
         s.preen=act==PerchBird.Act.PREEN?run:-1F;
+        s.dust=act==PerchBird.Act.DUST&&!baby&&!aloft&&!crouching&&s.fly==0&&s.bob==0
+                &&s.hover==0&&s.drop==0&&launch==0&&s.walkAnimationSpeed<.05F?run:0;
         s.crouch=crouching?1F:0F;
         s.launch=launch;
         s.land=land;

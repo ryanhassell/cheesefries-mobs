@@ -215,43 +215,69 @@ final class WildebeestCrossingGoal extends Goal {
         return new BlockPos(x,Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z),z);
     }
 
+    // Share the waiting call's arrival radius with repathing and the dry-bank jump.
+    static boolean atBank(BlockPos bank,Vec3 feet) {
+        return Vec3.atCenterOf(bank).distanceToSqr(feet)<=2;
+    }
+
+    // Allow the full probe plus the staggered lanes and run-out, but drop a relocated animal.
+    static boolean inReach(BlockPos target,BlockPos here) {
+        return target.distSqr(here)<=(MAX_SPAN+16)*(MAX_SPAN+16);
+    }
+
+    private boolean active() {
+        return mob.isAlive()&&!mob.isNoAi()&&!mob.isPassenger()
+                &&inReach(leftAt<0?place:exit,mob.blockPosition());
+    }
+
+    private boolean holdBank(long now) {
+        return mob.level().hasChunkAt(place)&&mob.level().hasChunkAt(exit)
+                &&Spots.Claims.of(mob.level()).claim(place,BANK,mob.getUUID(),1,now);
+    }
+
     @Override public boolean canUse() {
         if(wave==null) return false;
-        if(mob.level().getGameTime()>=wave.start) {stop();return false;}
+        long now=mob.level().getGameTime();
+        if(now>=wave.start||!active()||!holdBank(now)) {stop();return false;}
         return true;
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
+        if(!canUse()) return;
         started=true;
         mob.getNavigation().stop();
         mob.setMilling(true);
         Spots.Mover.of(mob).pathTo(place,1.12);
     }
     @Override public boolean canContinueToUse() {
-        if(wave==null) return false;
+        if(wave==null||!active()) return false;
         long now=mob.level().getGameTime();
-        if(landedAt>=0) return now-landedAt<64&&mob.distanceToSqr(Vec3.atCenterOf(runTo))>3;
+        if(landedAt>=0) return now-landedAt<64&&mob.level().hasChunkAt(runTo)&&mob.distanceToSqr(Vec3.atCenterOf(runTo))>3;
         return now-wave.start<Math.max(500,200+12*wave.reach.width());
     }
 
     @Override public void tick() {
-        long now=mob.level().getGameTime();
-        if(landedAt>=0) return;
         if(!started) return;
+        if(!canContinueToUse()) {stop();return;}
+        if(landedAt>=0) return;
+        long now=mob.level().getGameTime();
         var r=wave.reach;
         if(now<wave.departure(delay==0,delay)) {
             if(now%20==0) {
-                Spots.Claims.of(mob.level()).claim(place,BANK,mob.getUUID(),1,now);
-                if(mob.distanceToSqr(Vec3.atCenterOf(place))>2) Spots.Mover.of(mob).pathTo(place,1.12);
+                if(!holdBank(now)) {stop();return;}
+                if(!atBank(place,mob.position())) Spots.Mover.of(mob).pathTo(place,1.12);
             }
             if(wave.caller!=null&&!wave.finished&&now<=wave.calledAt+30&&wave.caller.equals(mob.getUUID()))
                 wave.present(now,mob.getUUID(),mob.calmAtBank());
-            if(wave.listening(now)&&mob.readyToGrunt()&&mob.distanceToSqr(Vec3.atCenterOf(place))<=2
+            if(wave.listening(now)&&mob.readyToGrunt()&&atBank(place,mob.position())
                     &&wave.grunt(now,mob.getUUID(),mob.position()))mob.gruntAtBank();
             mob.getLookControl().setLookAt(exit.getX()+.5,exit.getY(),exit.getZ()+.5);
             return;
         }
         if(leftAt<0) {
+            // The clock releases the wave, but each animal must reach its own bank.
+            // After committing, keep paddling even if the starting bank unloads.
+            if((!mob.isInWater()&&!atBank(place,mob.position()))||!holdBank(now)) {stop();return;}
             leftAt=now;
             mob.setMilling(false);
             if(mob.onGround()) mob.getJumpControl().jump();

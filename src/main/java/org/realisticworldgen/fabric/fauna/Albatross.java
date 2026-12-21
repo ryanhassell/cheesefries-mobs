@@ -22,10 +22,12 @@ import org.realisticworldgen.planet.PlanetModel;
 /** Windward climbs and low downwind glides. A passing boat becomes the centre of a wide circuit. */
 public final class Albatross extends PathfinderMob implements SmallFauna {
     private static final EntityDataAccessor<Integer> STROKE=SynchedEntityData.defineId(Albatross.class,EntityDataSerializers.INT);
-    private int flight,rest,side;
+    private int flight,rest,side,surfacing;
     private Vec3 centre,wind=Vec3.ZERO;
     private AbstractBoat boat;
+    private AlbatrossLaunch launch;
     private boolean stocked;
+    public float paddle,paddleO;
     public float spread,spreadO,flap,flapO,bank,bankO;
     public Albatross(EntityType<? extends Albatross> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return ForestBird.birdAttributes(17,.17);}
@@ -49,12 +51,33 @@ public final class Albatross extends PathfinderMob implements SmallFauna {
     @Override protected float getSoundVolume() {return .19F;}
     private void findBoat() {
         double best=32*32;
+        boolean piloted=false;
         boat=null;
         for(var b:level().getEntitiesOfClass(AbstractBoat.class,getBoundingBox().inflate(32,15,32))) {
-            if(!b.isAlive()||!b.isInWater()||distanceToSqr(b)>=best)continue;
+            if(!b.isAlive()||!b.isInWater())continue;
+            double d=distanceToSqr(b);
+            boolean pilot=crewed(b);
+            if(!preferBoat(d,pilot,best,piloted))continue;
             boat=b;
-            best=distanceToSqr(b);
+            best=d;
+            piloted=pilot;
         }
+    }
+    // A moored dinghy should not mask a passing rower. Keep the nearest hull
+    // as the ordinary circuit fallback when no live player is steering.
+    static boolean preferBoat(double d,boolean pilot,double best,boolean piloted) {
+        return d<32*32&&(pilot==piloted?d<best:pilot);
+    }
+    private static boolean crewed(AbstractBoat boat) {
+        return boat!=null&&boat.isAlive()&&boat.isInWater()&&!boat.isUnderWater()
+                &&boat.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player p
+                &&p.isAlive()&&!p.isSpectator();
+    }
+    private boolean canRun() {
+        if(boat==null)return false;
+        boolean calm=isInWater()&&isAlive()&&!isVehicle()&&!horizontalCollision&&!verticalCollision
+                &&hurtTime==0&&!isOnFire()&&getTarget()==null&&getScale()==1;
+        return AlbatrossLaunch.ready(crewed(boat),calm,position().subtract(boat.position()).horizontalDistanceSqr());
     }
     static final class Flight {
         static boolean needsStroke(double windSpeed,double height,int age) {
@@ -68,13 +91,18 @@ public final class Albatross extends PathfinderMob implements SmallFauna {
             flapO=flap;
             bankO=bank;
             spread=Mth.approach(spread,stroke()==0?0:1,.09F);
-            flap=Mth.approach(flap,Math.abs(stroke())==2?1:0,.13F);
-            bank=Mth.approach(bank,Integer.signum(stroke()),.055F);
+            boolean running=stroke()==AlbatrossLaunch.STROKE;
+            paddleO=paddle;
+            paddle=Mth.approach(paddle,running?1:0,.16F);
+            flap=Mth.approach(flap,running||Math.abs(stroke())==2?1:0,.13F);
+            bank=Mth.approach(bank,running?0:Integer.signum(stroke()),.055F);
             return;
         }
-        if(isNoAi()||isPassenger()||isLeashed()) {
+        // A restored leash can still be waiting for its holder to load.
+        if(isNoAi()||isPassenger()||mayBeLeashed()) {
             entityData.set(STROKE,0);
-            flight=0;
+            flight=surfacing=0;
+            launch=null;
             boat=null;
             return;
         }
@@ -85,6 +113,13 @@ public final class Albatross extends PathfinderMob implements SmallFauna {
             if(isInWater())setDeltaMovement(0,level().getFluidState(blockPosition().above()).is(FluidTags.WATER)?.12:.054,0);
             if(rest>0||boat==null&&tickCount%180!=0&&hurtTime==0)return;
             if(!level().noCollision(this,getBoundingBox().expandTowards(0,2,0)))return;
+            // Finish floating up before spreading the wings. Bound the wait in case
+            // the current holds the bird under. An alarm still launches immediately.
+            if(canRun()&&AlbatrossLaunch.rising(getFluidHeight(FluidTags.WATER),surfacing)) {
+                surfacing++;
+                return;
+            }
+            surfacing=0;
             side=random.nextBoolean()?1:-1;
             centre=position();
             flight=1;
@@ -98,9 +133,29 @@ public final class Albatross extends PathfinderMob implements SmallFauna {
         Vec3 radial=position().subtract(centre).multiply(1,0,1);
         double radius=radial.length();
         Vec3 outward=radius<.1?PelagicFish.forward(getYRot()):radial.normalize();
-        Vec3 along=new Vec3(-outward.z*side,0,outward.x*side);
+        if(flight==1||launch!=null) {
+            if(!canRun())launch=null;
+            else if(flight==1) {
+                launch=new AlbatrossLaunch(boat.getId(),Mth.floor(getY()+.06),server.getGameTime());
+            }
+            if(launch!=null) {
+                int turn=flight==1?AlbatrossLaunch.side(outward,wind,side):side;
+                Vec3 course=course(outward,radius,turn);
+                Vec3 stride=launch.step(server,position(),course,boat.getId(),flight,server.getGameTime());
+                if(stride!=null&&server.noCollision(this,AlbatrossLaunch.sweep(getBoundingBox(),course))) {
+                    side=turn;
+                    point(course);
+                    setDeltaMovement(stride);
+                    resetFallDistance();
+                    entityData.set(STROKE,AlbatrossLaunch.STROKE);
+                    if(++flight>AlbatrossLaunch.RUN)launch=null;
+                    return;
+                }
+                launch=null;
+            }
+        }
         double speed=wind.length();
-        Vec3 path=along.add(outward.scale(Math.clamp((13-radius)*.26,-1.9,1.9))).normalize();
+        Vec3 path=course(outward,radius,side);
         double headwind=-path.dot(wind.normalize());
         double height=getY()-centre.y;
         boolean landing=flight>445&&boat==null||flight>1250;
@@ -121,12 +176,20 @@ public final class Albatross extends PathfinderMob implements SmallFauna {
             if(horizontalCollision)side=-side;
             power=true;
         }
-        setYRot(PelagicFish.bearing(path));
-        setYBodyRot(getYRot());
-        setYHeadRot(getYRot());
+        point(path);
         setDeltaMovement(getDeltaMovement().lerp(travel,.65).add(0,.033,0));
         resetFallDistance();
         entityData.set(STROKE,side*(power?2:1));
         flight++;
+    }
+
+    static Vec3 course(Vec3 outward,double radius,int side) {
+        Vec3 along=new Vec3(-outward.z*side,0,outward.x*side);
+        return along.add(outward.scale(Math.clamp((13-radius)*.26,-1.9,1.9))).normalize();
+    }
+    private void point(Vec3 path) {
+        setYRot(PelagicFish.bearing(path));
+        setYBodyRot(getYRot());
+        setYHeadRot(getYRot());
     }
 }
