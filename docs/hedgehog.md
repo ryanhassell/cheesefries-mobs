@@ -1,5 +1,6 @@
 # Hedgehog companions
 
+- **Coax a peek.** Once danger has passed, crouch one to three blocks from your curled pet with cooked chicken or an earthworm in either hand. Keep still and in sight. After five quiet seconds it can peek out early and turn toward you. Just showing the food leaves it in your hand and keeps any stay order. Calm pets you own can share the space without frightening it.
 - **Find bait** after rain. Hold a fishing rod in either hand and stay within five blocks of your pet on the ground. It prefers a worm you can both see over a closer snail. Watch for green particles and a glance back at you. Right-click the worm to collect it. If your pet covers it, crouch and use the rod on your pet within reach of the worm. Putting the rod away ends the signal.
 - **Tame** a wild hedgehog with one earthworm or cooked chicken in either hand. You can feed it even while it is curled. Wild hedgehogs still hunt earthworms and garden snails. A snail spawn egg is not food.
 - **Heal** your hedgehog with either food to restore one heart. Only its owner can do this. A meal from your hand spares any prey it was hunting. Watch for three chewing nods and a ten-second break from hunting. A tame hedgehog follows its owner and stays out of seasonal hibernation.

@@ -30,6 +30,8 @@ public final class RobinRenderState extends LivingEntityRenderState {
     public float peck;
     /** The routine acts, each as a bout envelope 0 to 1 to 0. */
     public float preen,drink,stretch;
+    /** Time since the start of a post-rain shake, negative while dry or busy. */
+    public float shakeTicks=-1;
     /** Sitting on eggs, or a nestling's alarm crouch. */
     public float crouch;
     /** A chick, begging at the mouth of the hollow: how hard. */

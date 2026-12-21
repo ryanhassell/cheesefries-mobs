@@ -61,6 +61,7 @@ public final class RobinRenderer extends MobRenderer<Robin,RobinRenderState,Robi
         state.sing=Math.max(entity.sing(),0F);
         state.peck=entity.peck(partialTicks);
         state.berryTicks=aloft?-1:entity.berryTicks(partialTicks);
+        state.shakeTicks=aloft?-1:entity.shakeTicks(partialTicks);
         // The routine acts, each a bout: 0 to 1 to 0 over the act's own length.
         var act=entity.perchAct();
         float bout=act==PerchBird.Act.NONE?0:Mth.sin(Mth.PI*Math.clamp(entity.actTicks()/(float)Math.max(1,act.ticks),0,1));

@@ -119,10 +119,14 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
         float air=Math.max(fly,spring),cruising=fly*settled;
         float peck=state.peck*(1-air)*(1-brood)*(1-tip)*(1-swim);
         drive*=1-peck;
+        float pump=state.isBaby||air>0||launching>0||brood>0||tip>0||peck>0?0:state.pump;
+        // A pair of short, closed-bill head dips, followed by a pause for the answer.
+        float dip=pump>0&&state.pumpTime<24?Mth.sin(state.pumpTime*Mth.PI/12):0;
+        dip*=dip;
         float still=(1-drive)*(1-air)*(1-brood)*(1-tip)*(1-peck);
         float breath=MobAnimations.breathe(t,.09F,own);
         float[] preen=BirdAnimations.preen(BirdAnimations.bout(t*.0045F+own*1.3F,.25F));
-        float preening=still*(preen[0]>0?1:0);
+        float preening=still*(preen[0]>0?1:0)*(1-pump);
 
         // ---- THE HULL ----
         // Afloat it rides low; on its nest it is right down; tipped up it pivots about the waterline until the tail is
@@ -158,6 +162,7 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
             // A WADDLING DUCK'S HEAD BOBS a beat behind the foot taking the weight.
             lean+=drive*BirdAnimations.bob(gait-.2F,.06F)-preening*preen[0]*(i==0?.2F:.9F);
             lean=Mth.lerp(peck,lean,PECK[i]);
+            if(pump>0)lean=Mth.lerp(pump,lean,i==0?.06F+1.15F*dip:-.12F+.78F*dip);
             neck[i].xRot=lean-prev;
             prev=lean;column=lean;
             neck[i].yRot=look*.15F*(1-peck)+preening*preen[1]*.30F;
@@ -165,6 +170,7 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
         }
         // Neck lean already points the head forward. Keep the bill level in flight.
         float pitchWorld=Mth.lerp(air,.05F,.02F)+tip*.4F+.5F*preening*preen[0]+swim*.03F*Mth.sin(t*.21F+own);
+        pitchWorld=Mth.lerp(pump,pitchWorld,-.15F+.55F*dip);
         head.xRot=Mth.lerp(peck,pitchWorld,1.01F)-column;
         head.yRot=look*.7F+(1-air)*(1-tip)*(1-preening)*.45F*Mth.sin(t*.013F+own*2.3F)*Math.clamp(Mth.sin(t*.005F+own)*3,0,1)
                 +preening*preen[1]*1.1F;
@@ -175,6 +181,8 @@ public final class DuckModel extends EntityModel<DuckRenderState> {
         billUpper.xRot=-.03F*Math.max(0,Mth.sin(t*.9F+own))*(swim+tip);
         // Part the bill on the way down and close it at contact.
         billLower.xRot+=.32F*peck*(1-peck);
+        billLower.xRot*=1-pump;
+        billUpper.xRot*=1-pump;
         float blink=BirdAnimations.blink(t*.0091F+own*1.6F);
         lidRight.yScale=lidLeft.yScale=blink;
         lidRight.zScale=lidLeft.zScale=blink>0?1:0;

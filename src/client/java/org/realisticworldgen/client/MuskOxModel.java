@@ -61,8 +61,9 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
 
     private final Gait.Foot foot=new Gait.Foot();
     private final Dims dims;
-    private final Matrix4f grazePose=new Matrix4f();
-    private final ModelPart.Cube skullBox,lipBox;
+    private final Matrix4f contactPose=new Matrix4f();
+    private final ModelPart.Cube skullBox,lipBox,shankBox,hoofBox;
+    private final Matrix4f bodyPose=new Matrix4f(),shankPose=new Matrix4f();
 
     /** How far the head drops between standing and the ring, and how far to graze (.70 puts the nose on the ground in
      *  FRONT of the brisket). */
@@ -100,6 +101,9 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
             shanks[leg]=thighs[leg].getChild("shank");
             hooves[leg]=shanks[leg].getChild("hoof");
         }
+        // All four legs share this layer's box sizes but have different pivot rotations.
+        shankBox=contactBox(shanks[0]);
+        hoofBox=contactBox(hooves[0]);
     }
 
     /** THE ADULT: 32 parts, 34 solid boxes, 128 x 128 at one texel a unit. */
@@ -230,7 +234,7 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         return LayerDefinition.create(mesh,128,64);
     }
 
-    // Each age layer has its own head and lip dimensions. Read each box once at model bake.
+    // Each age layer has its own head, lip and leg dimensions. Read each box once at model bake.
     private static ModelPart.Cube contactBox(ModelPart part) {
         var box=new ModelPart.Cube[1];
         part.visit(new PoseStack(),(pose,path,index,cube)->{if(path.isEmpty())box[0]=cube;});
@@ -238,21 +242,19 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
     }
 
     private void appendPose(ModelPart p) {
-        grazePose.translate(p.x,p.y,p.z).rotateZYX(p.zRot,p.yRot,p.xRot);
+        contactPose.translate(p.x,p.y,p.z).rotateZYX(p.zRot,p.yRot,p.xRot);
     }
 
     // Model Y increases downwards. Project the farthest corner on that axis, including jaw roll.
     private float bottom(ModelPart.Cube box) {
-        var m=grazePose;
+        var m=contactPose;
         return m.m31()+m.m01()*(m.m01()<0?box.minX:box.maxX)
                 +m.m11()*(m.m11()<0?box.minY:box.maxY)+m.m21()*(m.m21()<0?box.minZ:box.maxZ);
     }
 
     private void grazeContact() {
-        grazePose.identity();
-        appendPose(body);
-        grazePose.scale(body.xScale,body.yScale,body.zScale);
-        float vertical=grazePose.m11();
+        contactPose.set(bodyPose);
+        float vertical=contactPose.m11();
         appendPose(neck);
         appendPose(head);
         float chin=bottom(skullBox);
@@ -260,6 +262,33 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         // Lift the whole head together only where the bite crosses the grass.
         float overlap=Math.max(chin,bottom(lipBox))-(Gait.GROUND-.02F);
         if(overlap>0)neck.y-=overlap/vertical;
+    }
+
+    // The gait targets the ankle. The rolled sole and, on the calf, the corner of
+    // the bent shank can reach below it. Move the buried hip vertically in model
+    // space, keeping the stride and the swing height selected by Gait.path.
+    private void plant(int leg) {
+        var thigh=thighs[leg];
+        var hoof=hooves[leg];
+        contactPose.set(bodyPose);
+        appendPose(thigh);
+        appendPose(shanks[leg]);
+        float cuff=bottom(shankBox);
+        shankPose.set(contactPose);
+        appendPose(hoof);
+        float sole=bottom(hoofBox);
+        float dy=Gait.GROUND-.005F-foot.clearance-Math.max(cuff,sole);
+        // The parent is rotated and stretches along Z with each breath.
+        thigh.x+=dy*bodyPose.m01();
+        thigh.y+=dy*bodyPose.m11();
+        thigh.z+=dy*bodyPose.m21()/(body.zScale*body.zScale);
+        if(cuff>sole) {
+            // Let the hoof reach the ground alongside the cuff without sliding forward.
+            shankPose.invertAffine();
+            hoof.x+=(cuff-sole)*shankPose.m10();
+            hoof.y+=(cuff-sole)*shankPose.m11();
+            hoof.z+=(cuff-sole)*shankPose.m12();
+        }
     }
 
     @Override public void setupAnim(MuskOxRenderState state) {
@@ -373,6 +402,8 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         head.zRot=.03F+still*.05F*Mth.sin(t*.0165F+own*1.9F)-ring*.04F;
         // The muzzle works while it grazes, and blows while it rings.
         muzzle.xRot=.10F+graze*.16F*Mth.sin(t*.42F)+ring*.05F*Mth.sin(t*.22F);
+        bodyPose.translation(body.x,body.y,body.z).rotateZYX(body.zRot,body.yRot,body.xRot)
+                .scale(body.xScale,body.yScale,body.zScale);
         if(graze>0)grazeContact();
         if(lick>0) {
             // The ox braces its shoulders and lifts its nose between laps. One layer raises
@@ -437,6 +468,7 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
             // does, and without it the animal is furniture.
             float shift=still*.030F*Mth.sin(t*.0125F+own*3.1F+leg*1.9F);
             thighs[leg].xRot+=shift;shanks[leg].xRot-=shift*1.3F;
+            plant(leg);
         }
     }
 }

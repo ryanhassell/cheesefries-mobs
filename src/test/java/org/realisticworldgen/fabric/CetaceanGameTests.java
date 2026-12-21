@@ -376,6 +376,35 @@ public class CetaceanGameTests {
     }
 
     @GameTest
+    public void podRefreshesWhenAPartnerLeaves(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var origin=helper.absolutePos(new BlockPos(3,3,3)).above(35);
+        var at=new BlockPos((origin.getX()&~15)+4,origin.getY(),(origin.getZ()&~15)+8);
+        var lead=GreatWhales.ORCA.create(level,EntitySpawnReason.COMMAND);
+        var partner=GreatWhales.ORCA.create(level,EntitySpawnReason.COMMAND);
+        var other=GreatWhales.ORCA.create(level,EntitySpawnReason.COMMAND);
+        try {
+            lead.snapTo(Vec3.atBottomCenterOf(at));
+            partner.snapTo(Vec3.atBottomCenterOf(at.east(6)));
+            other.snapTo(Vec3.atBottomCenterOf(at.east(5)));
+            helper.assertTrue(level.addFreshEntity(lead)&&level.addFreshEntity(partner),"pair tracked");
+            var first=lead.pod(20);
+            helper.assertTrue(first.contains(partner)&&lead.pod(20)==first,"stable pod reuses search");
+            partner.discard();
+            helper.assertTrue(level.addFreshEntity(other),"replacement tracked");
+            var next=lead.pod(20);
+            helper.assertTrue(!next.contains(partner)&&next.contains(other),"replacement joins at unchanged range");
+            other.setHealth(0);
+            helper.assertFalse(lead.pod(20).contains(other),"dying partner cannot take a turn");
+        } finally {
+            lead.discard();
+            partner.discard();
+            other.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void orcaCalfWatchesTwoPassesThenPractisesBeforeFeeding(GameTestHelper helper) {
         lesson(helper,0,false);
     }

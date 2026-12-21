@@ -8,6 +8,8 @@ public final class DuckRenderState extends LivingEntityRenderState {
     public float tip;
     /** Downstroke at a worm. Both feet stay planted on the bank. */
     public float peck;
+    /** Courtship blend and the pair's shared clock, with a short delay for the answer. */
+    public float pump,pumpTime;
     /** How far into flight it is, and the wingbeat's own phase. */
     public float fly,beat;
     /** How far down on its clutch it is sitting. */

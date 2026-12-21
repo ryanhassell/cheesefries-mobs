@@ -28,6 +28,8 @@ public final class DuckRenderer extends MobRenderer<Duck,DuckRenderState,DuckMod
         super.extractRenderState(entity,state,partialTicks);
         state.tip=Mth.lerp(partialTicks,entity.tipO,entity.tip);
         state.peck=Mth.lerp(partialTicks,entity.peckO,entity.peck);
+        state.pump=Mth.lerp(partialTicks,entity.pumpO,entity.pump);
+        state.pumpTime=state.pump>0?pumpTime(entity.level().getGameTime(),partialTicks,entity.answering):0;
         state.fly=Mth.lerp(partialTicks,entity.flightO,entity.flight);
         state.brood=Mth.lerp(partialTicks,entity.broodO,entity.brood);
         state.beat=BirdAnimations.phase(entity.beatO,entity.beat,partialTicks);
@@ -37,6 +39,10 @@ public final class DuckRenderer extends MobRenderer<Duck,DuckRenderState,DuckMod
         state.launch=entity.motion.launch(partialTicks);
         state.climb=entity.motion.climb(partialTicks);
         state.land=entity.motion.land(partialTicks);
+    }
+
+    static float pumpTime(long time,float partial,boolean answer) {
+        return Math.floorMod(time-(answer?5:0),40)+partial;
     }
 
     /** BN-12. A chick is drawn at the BABY SCALE the game gives every young mob (half): the model already draws a chick's

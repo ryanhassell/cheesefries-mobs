@@ -9,6 +9,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -27,6 +28,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -58,7 +60,13 @@ import java.util.function.Predicate;
 public final class Robin extends PerchBird implements SmallFauna {
     private static final EntityDataAccessor<Byte> COCK=SynchedEntityData.defineId(Robin.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PULL=SynchedEntityData.defineId(Robin.class,EntityDataSerializers.BYTE);
-    private static final EntityDataAccessor<Long> FRUIT=SynchedEntityData.defineId(Robin.class,EntityDataSerializers.LONG);
+    // One mutually exclusive timed pose. Keep the original fruit timestamp and idle value for older clients.
+    // A shake starting at tick t uses -2-t, which those clients already ignore.
+    private static final EntityDataAccessor<Long> BOUT=SynchedEntityData.defineId(Robin.class,EntityDataSerializers.LONG);
+    private static final int SHAKE_TICKS=BirdRoutine.Act.SHAKE.base;
+    private static final int DRY_WINDOW=1200; // A minute to find a dry perch, then at least a minute between shakes.
+    private Vec3 shakeSpot;
+    private long wetUntil,nextShake;
 
     // ---------------------------------------------------------------- the numbers of section 2.4
     public static final double MAX_HEALTH=6,MOVEMENT_SPEED=.22;
@@ -217,7 +225,7 @@ public final class Robin extends PerchBird implements SmallFauna {
         super.defineSynchedData(data);
         data.define(COCK,(byte)0);
         data.define(PULL,(byte)0);
-        data.define(FRUIT,-1L);
+        data.define(BOUT,-1L);
     }
     private static byte pct(float v) {return (byte)Math.clamp(Math.round(v*100F),0,100);}
     private void sync(EntityDataAccessor<Byte> key,float value) {
@@ -234,11 +242,19 @@ public final class Robin extends PerchBird implements SmallFauna {
     /** 0..1: the tug of war with a worm (the worm stretched in the bill). */
     public float pull() {return entityData.get(PULL)/100F;}
     public float berryTicks(float partial) {
-        long at=entityData.get(FRUIT);
+        long at=entityData.get(BOUT);
         if(at<0||isBaby()||carryingFood()||crouching()||!isAlive()||isNoAi())return -1;
         long age=level().getGameTime()-at;
         return age>=0&&age<RobinBerries.DURATION?age+partial:-1;
     }
+    /** BN-11. A wet adult can shake off the rain once it settles somewhere dry. */
+    public float shakeTicks(float partial) {
+        long stamp=entityData.get(BOUT);
+        if(stamp>=-1||isBaby()||!isAlive()||isNoAi()||crouching()||carryingFood())return -1;
+        long age=level().getGameTime()-(-2-stamp);
+        return age>=0&&age<SHAKE_TICKS?age+partial:-1;
+    }
+
     /** 0..1: singing (the beak open, the throat up): a perch song or a courtship display. */
     public float sing() {return perchAct()==Act.SING||display()>0F?1F:0F;}
 
@@ -258,6 +274,56 @@ public final class Robin extends PerchBird implements SmallFauna {
             cold=winter(FaunaClimate.at(server,blockPosition()).tWeek());
         }
         holdTheMouth();
+        dryOff();
+    }
+
+    // Sample local rain at this bird only. A dry ledge under an overhang works even during a shower.
+    private void dryOff() {
+        boolean active=shakeSpot!=null;
+        if(!active&&((tickCount+getId())%40!=0||isBaby()||isNoAi()||!isAlive()))return;
+        long now=level().getGameTime();
+        if(!active&&now<nextShake)return;
+        if(active) {
+            if(shakeTicks(0)<0||!resting()||position().distanceToSqr(shakeSpot)>.01) {endShake();return;}
+            if(tickCount%5!=0)return;
+        }
+        var feet=blockPosition();
+        if(!level().isLoaded(feet)) {
+            if(active)endShake();
+            return;
+        }
+        if(level().isRainingAt(feet)) {
+            wetUntil=now+DRY_WINDOW;
+            if(active)endShake();
+            return;
+        }
+        if(!active&&(now>=wetUntil||entityData.get(BOUT)!=-1||!resting()))return;
+        if(!dryPerch(feet)) {
+            if(active)endShake();
+            return;
+        }
+        if(!active) {
+            shakeSpot=position();
+            wetUntil=0;
+            nextShake=now+DRY_WINDOW;
+            entityData.set(BOUT,-2-now);
+        }
+    }
+    private boolean resting() {
+        return groundMode()&&isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&getLeashData()==null
+                &&!isOnFire()&&hurtTime==0&&getTarget()==null&&mind().fear()<.2F&&!crouching()&&!carryingFood()
+                &&!life.displaying()&&perchAct()==Act.NONE&&getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<.0004
+                &&(runStop==null||runStop.runsLeft()==0)&&(puller==null||puller.prey==null);
+    }
+    private boolean dryPerch(BlockPos feet) {
+        var support=level().getBlockState(feet.below());
+        return support.getFluidState().isEmpty()&&(support.is(Blocks.GRASS_BLOCK)||support.is(Blocks.MOSS_BLOCK)
+                ||support.is(BlockTags.LOGS)||support.is(BlockTags.LEAVES)
+                ||PerchFinder.LevelSite.rock(support));
+    }
+    private void endShake() {
+        shakeSpot=null;
+        if(entityData.get(BOUT)<-1)entityData.set(BOUT,-1L);
     }
     /** While it builds, lays or sits it stands in front of its hollow's mouth, held there without gravity. */
     private void holdTheMouth() {
@@ -525,7 +591,7 @@ public final class Robin extends PerchBird implements SmallFauna {
             if(approach!=null) {
                 if(Math.abs(Mth.wrapDegrees(yaw-getYRot()))>4)return;
                 approach=null;
-                entityData.set(FRUIT,level().getGameTime());
+                entityData.set(BOUT,level().getGameTime());
             }
             if(bite) {
                 crumbs=true;
@@ -539,7 +605,7 @@ public final class Robin extends PerchBird implements SmallFauna {
         @Override public void stop() {
             if(cell==null)return;
             getNavigation().stop();
-            entityData.set(FRUIT,-1L);
+            entityData.set(BOUT,-1L);
             Spots.Claims.of(level()).release(cell,CLAIM_BERRY,getUUID());
             cell=null;
             approach=null;
@@ -661,6 +727,8 @@ public final class Robin extends PerchBird implements SmallFauna {
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        endShake();
+        wetUntil=0;
         life.load(input);
     }
 

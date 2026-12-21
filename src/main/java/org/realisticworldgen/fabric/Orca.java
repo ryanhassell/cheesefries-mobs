@@ -238,14 +238,29 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     /** THE POD, in a stable order. Sorted by entity id so every animal of the pod computes the SAME list and therefore
      *  agrees on whose turn it is -- no leader, no shared object, no message. Refreshed on the shared search clock. */
     @Override public List<Orca> pod(double radius) {
-        if(--podSearch<=0||radius!=podRadius) {
+        if(--podSearch<=0||radius!=podRadius||!podStillHere(radius)) {
             podRadius=radius;
             podSearch=MobBehaviour.SEARCH_EVERY;
-            cachedPod=level().getEntitiesOfClass(Orca.class,getBoundingBox().inflate(radius)).stream()
+            cachedPod=level().getEntitiesOfClass(Orca.class,getBoundingBox().inflate(radius),Orca::isAlive).stream()
                     .sorted(Comparator.comparingInt(Orca::getId)).toList();
         }
         return cachedPod;
     }
+
+    // A saved turn cannot be taken by a dead, untracked or departing member. Refresh
+    // early only on loss so a replacement already beside us can take its own turn.
+    private boolean podStillHere(double radius) {
+        var box=getBoundingBox();
+        for(int i=0;i<cachedPod.size();i++) {
+            var member=cachedPod.get(i);
+            if(member==this)continue;
+            if(!member.isAlive()||member.level()!=level()||level().getEntity(member.getUUID())!=member
+                    ||!member.getBoundingBox().intersects(box.minX-radius,box.minY-radius,box.minZ-radius,
+                            box.maxX+radius,box.maxY+radius,box.maxZ+radius))return false;
+        }
+        return true;
+    }
+
     @Override public void passing(boolean passing) {setWork(passing?Work.PASS:Work.BALL,0);}
     @Override public boolean learner() {return isBaby();}
     @Override public LivingEntity teacher() {

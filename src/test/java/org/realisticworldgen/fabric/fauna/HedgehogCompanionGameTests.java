@@ -131,6 +131,49 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void aWaitingPetPeeksAtItsOwnerBesideAFamiliarCub(GameTestHelper helper) {
+        var at=floor(helper);
+        var level=helper.getLevel();
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(at.add(2,0,0));
+        owner.setOnGround(true);
+        owner.setShiftKeyDown(true);
+        owner.setItemInHand(OFF_HAND,new ItemStack(Items.COOKED_CHICKEN,2));
+        var hog=add(helper,at);
+        hog.tame(owner);
+        hog.setOrderedToSit(true);
+        hog.setInSittingPose(true);
+        hog.setYRot(0);
+        var cub=BrownBearContent.BLACK_BEAR.create(level,EntitySpawnReason.COMMAND);
+        cub.setBaby(true);
+        cub.snapTo(at.add(-1,0,0));
+        helper.assertTrue(Hedgehog.threat(cub,hog),"unknown bear");
+        cub.tame(owner);
+        helper.assertTrue(level.addFreshEntity(cub)&&!Hedgehog.threat(cub,hog),"calm familiar cub");
+        var roll=(Hedgehog.RollGoal)hog.goalOf(Hedgehog.RollGoal.class);
+        hog.getRandom().setSeed(28);
+        hog.struck();
+        roll.start();
+        helper.assertTrue(roll.held()>Hedgehog.HOLD_MIN+20,"long defensive hold");
+        for(int t=1;t<=Hedgehog.HOLD_MIN+14;t++) {
+            roll.tick();
+            hog.tickOwn();
+            if(t<Hedgehog.HOLD_MIN) helper.assertFalse(roll.peeking(),"wait out minimum hold");
+        }
+        helper.assertTrue(roll.peeking()&&hog.ball()==Hedgehog.PEEK&&hog.getYRot()<-60,"looks toward owner");
+        helper.assertTrue(hog.isOrderedToSit()&&hog.position().equals(at)&&owner.getOffhandItem().getCount()==2,
+                "no movement, order change or food cost");
+        cub.setAggressive(true);
+        for(int i=0;i<Hedgehog.ROLL_LOOK_EVERY;i++) roll.tick();
+        helper.assertTrue(!roll.peeking()&&hog.ballTarget()==1,"combat interrupts the greeting");
+        roll.stop();
+        cub.discard();
+        hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
     public void unresolvedSavedLeadProtectsOwnershipAndStay(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=floor(helper);

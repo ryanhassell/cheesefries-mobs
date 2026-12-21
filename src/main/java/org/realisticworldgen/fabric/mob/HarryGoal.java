@@ -117,10 +117,12 @@ public class HarryGoal extends Goal {
         // The selector can skip its continuation check between AI ticks. A beluga can reach the shelf
         // on the last tick of a pass. End the order before any steering, bite or kill credit.
         if(!continues(mob.isInWater())) {lost=true;pass=0;releaseOrder();return;}
-        ticks++;
         var others=pod.pod(LOOK);
+        // The last partner may leave between the selector check and a bite.
+        if(others.size()<2) {lost=true;pass=0;releaseOrder();return;}
+        ticks++;
         int index=Math.max(0,others.indexOf(mob));
-        boolean mine=others.isEmpty()||(ticks/PASS)%Math.max(1,others.size())==index;
+        boolean mine=(ticks/PASS)%others.size()==index;
         mob.getLookControl().setLookAt(quarry,30,30);
         if(mine&&pass<=0) pass=PASS;
         if(pass>0) {
@@ -133,7 +135,7 @@ public class HarryGoal extends Goal {
             }
             return;
         }
-        double around=index/(double)Math.max(1,others.size())*Math.PI*2+ticks*.01;
+        double around=index/(double)others.size()*Math.PI*2+ticks*.01;
         steer(
                 quarry.getX()+Math.cos(around)*STATION,quarry.getY()+Math.sin(around*1.3)*2,
                 quarry.getZ()+Math.sin(around)*STATION,speed);

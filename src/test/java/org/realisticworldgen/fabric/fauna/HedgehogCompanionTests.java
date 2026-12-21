@@ -62,7 +62,7 @@ class HedgehogCompanionTests {
                     case "getFluidState"->net.minecraft.world.level.material.Fluids.EMPTY.defaultFluidState();
                     case "getBlockState"->{
                         var pos=(net.minecraft.core.BlockPos)args[0];
-                        if(pos.equals(cell.below())) yield net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+                        if(pos.getY()==cell.getY()-1) yield net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
                         if(pos.getX()>=16) assertTrue(loaded.get(),"read an unloaded neighbour");
                         if(pos.equals(bush)&&cover.get()) yield net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH.defaultBlockState();
                         yield net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
@@ -70,11 +70,32 @@ class HedgehogCompanionTests {
                     default->throw new AssertionError(method);
                 });
         assertTrue(Hedgehog.nest(level,cell));
+        assertTrue(Hedgehog.sheltered(level,cell,cell));
+        assertTrue(Hedgehog.standable(level,cell.west(2)));
+        assertFalse(Hedgehog.sheltered(level,cell,cell.west(2)),"bare ground near an intact nest");
         loaded.set(false);
         assertFalse(Hedgehog.nest(level,cell));
+        assertFalse(Hedgehog.sheltered(level,cell,cell));
         loaded.set(true);
         cover.set(false);
         assertFalse(Hedgehog.nest(level,cell));
+        assertFalse(Hedgehog.sheltered(level,cell,cell));
+    }
+
+    @Test void aWinterTuckIsSlowerThanDefenseAndNeverFlashesTheSyncedPeek() {
+        float curl=0;
+        for(int tick=1;tick<=40;tick++) {
+            curl=Hedgehog.easeRest(curl);
+            assertNotEquals(Math.round(Hedgehog.PEEK*100),Math.round(curl*100));
+            if(tick==Hedgehog.CLOSE_TICKS) assertTrue(curl<.2F);
+            if(tick>=29) assertEquals(.87F,curl,.0001F);
+            float waking=curl;
+            for(int step=0;step<Hedgehog.OPEN_TICKS;step++) {
+                waking=Hedgehog.easeBall(waking,0);
+                assertNotEquals(Math.round(Hedgehog.PEEK*100),Math.round(waking*100));
+            }
+            assertEquals(0F,waking);
+        }
     }
 
     @Test void theSeatStaysOnThePlayersRightThroughTurnsAndScaling() {

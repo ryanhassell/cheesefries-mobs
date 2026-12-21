@@ -48,7 +48,7 @@ public final class SturgeonRunGoal extends Goal {
     private double upX,upZ,flowSpeed,cEff,lee,lastD;
     private boolean flowKnown;
     private int flowAge,stepAge,dropTicks;
-    private boolean wasRolling;
+    private boolean wasRolling,resumeHold;
     private Vec3 last;
 
     /** @param onRoll told the roll share 0..1 each tick of a roll (0 when it ends), for the pose */
@@ -72,7 +72,15 @@ public final class SturgeonRunGoal extends Goal {
     @Override public boolean canContinueToUse() {return run.stage()!=Stage.IDLE&&fish.isInWater();}
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {last=fish.position();flowAge=0;stepAge=0;dropTicks=0;lurk=null;}
+    /** Give up the old station while airborne. The run clock and annual flag stay intact. */
+    public void pauseForBreach() {
+        if(lurk!=null) lurk.release();
+        lurk=null;
+        fish.getNavigation().stop();
+        resumeHold=true;
+    }
     @Override public void stop() {
+        resumeHold=false;
         if(lurk!=null) lurk.release();
         lurk=null;
         if(run.stage()==Stage.DROP) run.dropped(); else run.abort();
@@ -84,6 +92,15 @@ public final class SturgeonRunGoal extends Goal {
 
     @Override public void tick() {
         if(!(fish.level() instanceof ServerLevel level)) return;
+        if(resumeHold) {
+            if(!fish.isInWater()||fleeing.getAsBoolean())return;
+            resumeHold=false;
+            // Reclaim a station at the landing site. Never brake against the jump displacement.
+            last=fish.position();
+            flowAge=0;
+            wasRolling=false;
+            beginHold(level);
+        }
         var now=fish.position();
         lastD=last==null?0:(now.x-last.x)*upX+(now.z-last.z)*upZ;
         last=now;
@@ -185,13 +202,13 @@ public final class SturgeonRunGoal extends Goal {
     private void beginHold(ServerLevel level) {
         var env=new Spots.LevelEnv(level);
         lurk=new LurkGoal.Lurk(SturgeonRules.stepHold(),env,Spots.Claims.of(level),fish.getUUID(),Spots.Mover.of(fish),fish.getRandom(),
-                c->fastWater(level,c),c->level.getFluidState(c).is(FluidTags.WATER));
+                c->fastWater(level,c),c->level.hasChunkAt(c)&&level.getFluidState(c).is(FluidTags.WATER));
         lurk.pick(fish.blockPosition(),level.getGameTime());
         brain.vigour(1);
     }
     /** A water cell 1 to 6 deep with a current of RUN or faster: a riffle or a rapid. */
     private static boolean fastWater(LevelReader level,BlockPos cell) {
-        return level.getFluidState(cell).is(FluidTags.WATER)&&SmallFaunaStock.Rules.depthIn(level,cell,1,6)
+        return level.hasChunkAt(cell)&&level.getFluidState(cell).is(FluidTags.WATER)&&SmallFaunaStock.Rules.depthIn(level,cell,1,6)
                 &&!SmallFaunaStock.Rules.flowBelow(level,cell,SpeedClass.RUN);
     }
 

@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -115,6 +116,12 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
     private final BirdFlight wings=new BirdFlight(this,CRUISE_HEIGHT,CRUISE_SPEED,CLIMB);
     /** Client only, eased: how far it is tipped up, how far into flight, the wingbeat, and how far down on the nest. */
     public float tip,tipO,peck,peckO,flight,flightO,beat,beatO,brood,broodO;
+    public float pump,pumpO;
+    public boolean answering;
+    private static final byte HEAD_PUMP=(byte)(BirdRoutine.Act.values().length+1+Courtship.Display.HEAD_PUMP.ordinal());
+    private static final byte LEAD=101,ANSWER=102;
+    private Duck displayingWith;
+    private long lastLook;
     /** R430. Client only: the take-off (a dabbling duck SPRINGS straight up off the water), the climb and the landing,
      *  eased from the synced flight phase. */
     public final BirdMotion motion=new BirdMotion();
@@ -132,6 +139,14 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         // R349: vanilla's walk on land and a real paddle on the water (SwimControl).
         moveControl=org.realisticworldgen.fabric.mob.SwimControl.amphibious(this,85,10,
                 org.realisticworldgen.fabric.mob.SwimControl.factor(PADDLE_TOP,.18));
+        // CourtshipGoal sets both acts and looks at its selected partner on each close tick.
+        // Use that exact bird. A hen can still have an old act after an interrupted courtship.
+        lookControl=new StandardLookControl(this) {
+            @Override public void setLookAt(Entity target,float yaw,float pitch) {
+                super.setLookAt(target,yaw,pitch);
+                if(target instanceof Duck hen&&male()&&act()==HEAD_PUMP)displayTo(hen);
+            }
+        };
     }
     /** R349. Its top speed paddling, blocks a tick at a goal's speed of one: slow, and it is sitting on the water. */
     public static final double PADDLE_TOP=.10;
@@ -176,7 +191,44 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         data.define(FLIGHT,(byte)0);
     }
     public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
-    public float phase() {return Math.clamp(Math.abs(entityData.get(PHASE))/100F,0,1);}
+    public float phase() {
+        byte code=entityData.get(PHASE);
+        return code>100?0:Math.clamp(Math.abs(code)/100F,0,1);
+    }
+    private boolean readyToDisplay() {
+        // An idle routine already running on the hen can count down only her act.
+        var work=working();
+        return act()==HEAD_PUMP&&actTicks()>0&&mate()==null&&isAlive()&&!isBaby()&&!isNoAi()&&!sitting()&&!nestBusy()
+                &&!wings.flying()&&(work==Work.PADDLE||work==Work.LOAF)&&(onGround()||isInWater())
+                &&!isPassenger()&&!isVehicle()&&getLeashData()==null&&!isOnFire()&&hurtTime==0&&getTarget()==null&&mind().fear()<.45F;
+    }
+    private void displayTo(Duck hen) {
+        if(level().isClientSide()||hen.male()||hen.level()!=level()||distanceToSqr(hen)>9
+                ||!readyToDisplay()||!hen.readyToDisplay())return;
+        if(displayingWith!=hen) {
+            endDisplay();
+            if(hen.displayingWith!=null)return;
+            displayingWith=hen;
+            hen.displayingWith=this;
+        }
+        lastLook=hen.lastLook=level().getGameTime();
+        // Feeding uses -100..100. The two display codes only apply while paddling or loafing.
+        entityData.set(PHASE,LEAD);
+        hen.entityData.set(PHASE,ANSWER);
+    }
+    private void checkDisplay() {
+        var other=displayingWith;
+        // The goal can run every other tick. Never keep a pose because only one act was cleared.
+        if(other!=null&&(other.level()!=level()||level().getGameTime()-lastLook>2||distanceToSqr(other)>9
+                ||male()==other.male()||!readyToDisplay()||!other.readyToDisplay()))endDisplay();
+    }
+    private void endDisplay() {
+        var other=displayingWith;
+        if(other==null)return;
+        displayingWith=null;
+        if(entityData.get(PHASE)>100)entityData.set(PHASE,(byte)0);
+        if(other.displayingWith==this)other.endDisplay();
+    }
     // SF-2b. Reuse PHASE. Positive is a water dip, negative a shore peck. Zero leaves the duck free to waddle.
     static byte foragePhase(float phase,boolean onGround,boolean inWater) {
         int percent=Math.clamp(Math.round(phase*100),0,100);
@@ -191,9 +243,11 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         return approach(old,dip*dip,.24F);
     }
     private void setWork(Work next) {
+        if(next!=Work.PADDLE&&next!=Work.LOAF)endDisplay();
         if(next==Work.FLY) life.stopWalk(this);
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
-        timer=0;entityData.set(PHASE,(byte)0);
+        timer=0;
+        if(displayingWith==null)entityData.set(PHASE,(byte)0);
         span=switch(next) {
             case DABBLE->DABBLE_MIN+random.nextInt(DABBLE_MAX-DABBLE_MIN);
             case LOAF->LOAF_MIN+random.nextInt(LOAF_MAX-LOAF_MIN);
@@ -212,6 +266,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
         if(!isLocalInstanceAuthoritative()) return;
+        checkDisplay();
         wings.tick();
         BirdMotion.send(this,FLIGHT,wings);
         life.tickWalk();
@@ -486,6 +541,10 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         tipO=tip;flightO=flight;beatO=beat;broodO=brood;
         Work work=working();
         byte step=entityData.get(PHASE);
+        pumpO=pump;
+        boolean display=!isBaby()&&!sitting()&&(work==Work.PADDLE||work==Work.LOAF)&&(step==LEAD||step==ANSWER);
+        if(display)answering=step==ANSWER;
+        pump=approach(pump,display?1:0,.2F);
         peckO=peck;
         peck=shorePeck(peck,work,step);
         tip=approach(tip,tips(work,step)?1:0,.12F);
@@ -505,18 +564,27 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
     @Override public BlockPos nest() {return nestAt;}
     @Override public void setNest(BlockPos pos) {nestAt=pos;}
     @Override public boolean sitting() {return entityData.get(SITTING);}
-    @Override public void setSitting(boolean down) {entityData.set(SITTING,down);}
+    @Override public void setSitting(boolean down) {
+        if(down)endDisplay();
+        entityData.set(SITTING,down);
+    }
     /** Ducklings feed themselves from the day they hatch, so a parent never carries anything to them. */
     @Override public boolean carryingFood() {return true;}
     // ---- BN-12: the pair, the act and the duckling (Brood.Chick, precocial: nothing is pinned)
     @Override public UUID mate() {return life.mate();}
-    @Override public void setMate(UUID mate) {life.setMate(mate);}
+    @Override public void setMate(UUID mate) {
+        if(mate!=null)endDisplay();
+        life.setMate(mate);
+    }
     @Override public boolean male() {return life.male();}
     @Override public void setMale(boolean male) {life.setMale(male);}
     @Override public boolean needsMate() {return true;}
     @Override public byte act() {return life.act();}
     @Override public int actTicks() {return life.actTicks();}
-    @Override public void setAct(byte act,int ticks) {life.setAct(act,ticks);}
+    @Override public void setAct(byte act,int ticks) {
+        if(act!=HEAD_PUMP)endDisplay();
+        life.setAct(act,ticks);
+    }
     @Override public net.minecraft.sounds.SoundEvent callSound() {return AtmosphereContent.voice("duck","quack");}
     @Override public Vec3 pinPoint() {return null;}
     @Override public void setPin(Brood.Pin pin) {}
@@ -571,6 +639,8 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         super.readAdditionalSaveData(input);
         nestAt=input.getIntOr("NestY",Integer.MIN_VALUE)==Integer.MIN_VALUE?null
                 :new BlockPos(input.getIntOr("NestX",0),input.getIntOr("NestY",0),input.getIntOr("NestZ",0));
+        endDisplay();
+        if(act()==HEAD_PUMP)life.setAct((byte)0,0);
         life.load(input);
         wings.stop();
         setWork(Work.PADDLE);

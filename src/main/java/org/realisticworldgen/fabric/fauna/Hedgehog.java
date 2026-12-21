@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -81,8 +82,8 @@ import java.util.UUID;
  *      if nothing is within {@link #CLEAR}. While rolled it takes {@link #SPINE_FACTOR} of the damage and a MELEE attacker takes
  *      {@link #THORNS_DAMAGE} (vanilla's {@code thorns} source). It fights nothing.</li>
  *  <li>{@link HibernateGoal}: a STOCKED hedgehog (the stock put it down; a spawn egg's or a name-tagged one never) in a cold week
- *      ({@link Dormancy#goHome} under {@link #ACTIVE_FROM}) walks to a leaf block or bush within {@link #NEST_REACH} and is discarded
- *      there, quietly, once no player is within {@link #WATCH}. The stock row does not place one under {@link #ACTIVE_FROM} C.</li>
+ *      ({@link Dormancy#goHome} under {@link #ACTIVE_FROM}) walks to a leaf block or bush within {@link #NEST_REACH}, tucks in
+ *      under cover and is discarded there quietly once no player is within {@link #WATCH}.</li>
  *  </ul>
  *  Eaten by: nothing. Drops: nothing. BN-10's {@code EggRaidGoal} (design A6) does not exist on this base: not added here.
  *
@@ -138,6 +139,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private float ballTarget,ball,snoutEased,snoutTarget;
     private int nextCold;
     private boolean cold;
+    private BlockPos curledAt;
     private long mealAt=Long.MIN_VALUE;
     private int chewLeft,handChewLeft,baitTick,litterTick;
 
@@ -233,10 +235,13 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
 
     // ---------------------------------------------------------------- what it senses
 
-    /** A player (not a spectator) or a mob that is not another hedgehog or an ambient flier. */
+    /** An owner and their calm pets can share a home. Even a familiar pet in combat is a threat. */
     public static boolean threat(Entity entity,Entity self) {
         if(entity==self||!entity.isAlive()) return false;
         if(entity instanceof Player player) return !player.isSpectator()&&!(self instanceof Hedgehog hedgehog&&hedgehog.isOwnedBy(player));
+        if(entity instanceof TamableAnimal pet&&pet.isTame()&&self instanceof Hedgehog hog&&hog.isTame()
+                &&hog.getOwnerReference()!=null&&hog.getOwnerReference().equals(pet.getOwnerReference())
+                &&!pet.isAggressive()&&pet.getTarget()==null) return false;
         return entity instanceof Mob mob&&!(mob instanceof Hedgehog)&&mob.getType().getCategory()!=MobCategory.AMBIENT;
     }
     /** The distance to the nearest threat within {@code radius}, or infinity. One small box query. */
@@ -310,8 +315,9 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
 
     /** THE BALL. A player or a mob within {@link #ROLL_AT}, or any hurt, rolls it; it holds still, peeks, unrolls. */
     public final class RollGoal extends Goal {
-        private int held,peekLeft,look;
+        private int held,peekLeft,look,quiet;
         private boolean peeking;
+        private float offerYaw=Float.NaN;
         public RollGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean canUse() {
             if(isPassenger()||onShoulder()) return false;
@@ -323,7 +329,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         @Override public boolean canContinueToUse() {return held>0||peeking;}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
-            struck=false;peeking=false;peekLeft=0;
+            struck=false;peeking=false;peekLeft=quiet=0;offerYaw=Float.NaN;
             held=rollHold(random);
             getNavigation().stop();
             boolean was=rolled();
@@ -336,22 +342,45 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             if(held<=0&&!peeking) return;
             getNavigation().stop();
             setDeltaMovement(getDeltaMovement().multiply(.2,1,.2));
-            if(struck) {struck=false;if(peeking) {peeking=false;setBallTarget(1F);}held=rollHold(random);}
+            if(struck) {struck=false;quiet=0;if(peeking) {peeking=false;setBallTarget(1F);}held=rollHold(random);}
+            quiet++;
             if(--look<=0) {
                 look=ROLL_LOOK_EVERY;
                 double near=nearestThreat(CLEAR);
+                if(!clear(near)) quiet=0;
                 if(rollsAt(near)||peeking&&!clear(near)) {   // someone close again: shut tight and hold afresh
                     if(peeking) {peeking=false;setBallTarget(1F);}
                     held=Math.max(held,rollHold(random));
+                } else if(isTame()&&quiet>=HOLD_MIN&&(!peeking||!Float.isNaN(offerYaw))) {
+                    offerYaw=ownerOffering();
+                    if(!peeking&&!Float.isNaN(offerYaw)) {peek();return;}
                 }
             }
             if(peeking) {
+                if(!Float.isNaN(offerYaw)) {
+                    float yaw=Mth.approachDegrees(getYRot(),offerYaw,12F);
+                    setYRot(yaw);
+                    yBodyRot=yHeadRot=yaw;
+                }
                 if(--peekLeft<=0) {peeking=false;held=0;setBallTarget(0F);}
                 return;
             }
             if(--held>0) return;
-            if(clear(nearestThreat(CLEAR))) {peeking=true;peekLeft=PEEK_TICKS;setBallTarget(PEEK);held=0;}
+            if(clear(nearestThreat(CLEAR))) {offerYaw=Float.NaN;peek();}
             else held=rollHold(random);
+        }
+        private void peek() {peeking=true;peekLeft=PEEK_TICKS;setBallTarget(PEEK);held=0;}
+
+        // Reuse the threat check cadence. Showing food never spends it, moves the pet or changes stay.
+        private float ownerOffering() {
+            if(!onGround()||isPassenger()||onShoulder()||isVehicle()||mayBeLeashed()
+                    ||isInWater()||isOnFire()||isInLava()||hurtTime>0||!(getOwner() instanceof Player owner)
+                    ||!owner.isAlive()||owner.isSpectator()||owner.level()!=level()||!owner.isShiftKeyDown()
+                    ||!owner.onGround()||owner.isPassenger()||owner.isSleeping()
+                    ||(!isFood(owner.getMainHandItem())&&!isFood(owner.getOffhandItem()))) return Float.NaN;
+            double d=distanceToSqr(owner);
+            if(d<1||d>9||!hasLineOfSight(owner)) return Float.NaN;
+            return (float)Math.toDegrees(Math.atan2(owner.getZ()-getZ(),owner.getX()-getX()))-90F;
         }
         @Override public void stop() {
             held=0;peeking=false;
@@ -647,23 +676,37 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         }
     }
 
-    /** A cold week: a stocked hedgehog walks to a leaf block or bush and is discarded there, quietly, with nobody watching. */
+    // The approach can give up beside a hedge, or a visitor can nudge the sleeper into the open.
+    static boolean sheltered(LevelReader level,BlockPos cell,BlockPos feet) {
+        return cell!=null&&feet.distSqr(cell)<=6&&level.hasChunkAt(cell)&&level.hasChunkAt(feet)
+                &&nest(level,cell)&&(cell.equals(feet)||nest(level,feet));
+    }
+
+    /** A slow tuck in 29 steps. Neither closing nor opening crosses the renderer's exact 70% peek. */
+    static float easeRest(float curl) {return Math.min(.87F,curl+.03F);}
+
+    /** A cold week: walk to a leaf nest and settle while watched. */
     public final class HibernateGoal extends Goal {
         private BlockPos cell;private Spots.Approach approach;private int trip,waited;
         public HibernateGoal() {setFlags(EnumSet.of(Flag.MOVE));}
+        private boolean eligible() {
+            return cold&&stocked&&!isTame()&&freeToRoam()&&!isVehicle()&&getLeashData()==null
+                    &&!struck&&hurtTime==0&&!isNoAi()&&!isOnFire()&&!isInWater()&&!isInLava()
+                    &&!SmallFaunaStock.persistent(Hedgehog.this);
+        }
         @Override public boolean canUse() {
-            if(!cold||!stocked||isTame()||isPassenger()||rolled()||SmallFaunaStock.persistent(Hedgehog.this)) return false;
+            if(ball!=0||!eligible()) return false;
             cell=Spots.choose(env(),Spots.Claims.of(level()),CLAIM_NEST,2,getUUID(),blockPosition(),NEST_REACH,3,random,
                     c->nest(level(),c),c->-Math.sqrt(c.distSqr(blockPosition()))*.2,1.5,level().getGameTime());
             if(cell==null) return false;
-            var point=Spots.jitter(env(),cell,random,.35);
+            // Leave room for the approach's quarter-block arrival tolerance inside the sheltered cell.
+            var point=Spots.jitter(env(),cell,random,.2);
             if(point==null) point=Vec3.atBottomCenterOf(cell);
             approach=Spots.approach(Hedgehog.this,point,SPEED_NEST);
             return true;
         }
         @Override public boolean canContinueToUse() {
-            return cold&&stocked&&!isTame()&&!isPassenger()&&!rolled()&&trip<600&&waited<600
-                    &&!SmallFaunaStock.persistent(Hedgehog.this);
+            return trip<600&&waited<600&&eligible();
         }
         @Override public void start() {trip=0;waited=0;}
         @Override public void tick() {
@@ -671,18 +714,25 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             trip++;
             if(approach!=null&&approach.state()==Spots.State.MOVING) {approach.tick();return;}
             getNavigation().stop();
-            if(approach!=null&&approach.state()==Spots.State.GAVE_UP&&cell!=null&&blockPosition().distSqr(cell)>6) {trip=600;return;}   // never reached it: not a nest
-            // At the nest: gone once no player is within WATCH, checked once a second.
-            if(trip%20!=0) return;
-            if(cell==null||blockPosition().distSqr(cell)>6||!level().isLoaded(cell)||!nest(level(),cell)) {
+            var feet=blockPosition();
+            if(!onGround()||curledAt!=null&&!curledAt.equals(feet)
+                    ||(curledAt==null||trip%20==0)&&!sheltered(level(),cell,feet)) {
+                curledAt=null;
                 trip=600;
                 return;
             }
+            curledAt=feet;
+            if(trip%20!=0) return;
             waited+=20;
-            var near=level().getNearestPlayer(Hedgehog.this,WATCH);
-            if(discardsAtNest(near==null?Double.POSITIVE_INFINITY:near.distanceTo(Hedgehog.this))) discard();
+            // The nearest-player query has an exclusive radius. A watcher exactly at WATCH still counts.
+            var near=level().getNearestPlayer(Hedgehog.this,Math.nextUp(WATCH));
+            if(discardsAtNest(near==null?Double.POSITIVE_INFINITY:near.distanceTo(Hedgehog.this))) {
+                stop();
+                discard();
+            }
         }
         @Override public void stop() {
+            curledAt=null;
             getNavigation().stop();approach=null;
             if(cell!=null) {Spots.Claims.of(level()).release(cell,CLAIM_NEST,getUUID());cell=null;}
         }
@@ -910,7 +960,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private boolean lookingBack() {return baitTick>12&&baitTick<=24;}
     /** The server half of a tick, public so the tests (which have no ServerLevel to run vanilla's {@code aiStep} in) drive it. */
     public void tickOwn() {
-        ball=easeBall(ball,ballTarget);
+        ball=curledAt!=null&&ballTarget==0&&!isNoAi()?easeRest(ball):easeBall(ball,ballTarget);
         sync(BALL,ball);
         if(rolled()||ball>0F) setDeltaMovement(getDeltaMovement().multiply(.3,1,.3));
         // The nose: down while it works, dipping through a chew, up in a ball.

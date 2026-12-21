@@ -126,8 +126,7 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
 
     // ---------------------------------------------------------------- goals
 
-    /** A goal that asks another to run only while {@code when} holds (so two breach goals, the quick one in the run, share the
-     *  slot without both counting down). Everything but {@code canUse} is the delegate's own. */
+    /** Only the ordinary breach counts down outside the run. */
     static final class Gated extends Goal {
         private final Goal inner;private final BooleanSupplier when;
         Gated(Goal inner,BooleanSupplier when) {
@@ -191,8 +190,11 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1,new Gated(new BreachGoal(this,SturgeonRules.breach(),this::onBreach),()->!running()));
-        goalSelector.addGoal(1,new Gated(new BreachGoal(this,SturgeonRules.breachInRun(),this::onBreach),this::running));
-        goalSelector.addGoal(2,new SturgeonRunGoal(this,run(),this::fleeing,share->{}));
+        var journey=new SturgeonRunGoal(this,run(),this::fleeing,share->{});
+        var leap=new BreachGoal(this,SturgeonRules.breachInRun(),this::onBreach);
+        // Use the same alternate-tick countdown as Mob's full selector updates.
+        goalSelector.addGoal(2,new SturgeonSpring(run(),journey,leap,
+                ()->!fleeing()&&isInWater()&&!isPassenger()&&((tickCount+getId())&1)==0,journey::pauseForBreach));
         var hunt=new SnapPreyGoal(this,e->night()&&WildPrey.ok(e),SturgeonRules.SNAP_REACH,
                 SturgeonRules.FEED_MIN,SturgeonRules.FEED_MAX,BOTTOM_ONLY);
         goalSelector.addGoal(3,hunt);
