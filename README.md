@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.37
+# Cheesefries’ Mobs 0.62.38
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -8,9 +8,9 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 ## Install
 
-Use Core 0.14.37 and World Generator 0.15.37. Biomes 0.6.37 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.38 and World Generator 0.15.38. Biomes 0.6.38 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.37.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.38.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -82,7 +82,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.37 · World Generator 0.15.37 · Biomes 0.6.37 · Mobs 0.62.37 · Weather & Effects 0.1.37
+Core 0.14.38 · World Generator 0.15.38 · Biomes 0.6.38 · Mobs 0.62.38 · Weather & Effects 0.1.38
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

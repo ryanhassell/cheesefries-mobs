@@ -86,6 +86,7 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
 
     private ScatterGoal scatter;
     private CraterSnowGoal crater;
+    private ReindeerSnowPaw snowPaw;
     private MigrateRouteGoal route;
     private FollowLeaderGoal follow;
     private int alarm;
@@ -116,6 +117,8 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,scatter);
         goalSelector.addGoal(3,crater);
+        snowPaw=new ReindeerSnowPaw(this);
+        goalSelector.addGoal(3,snowPaw);
         goalSelector.addGoal(4,new HerdRingGoal(this,1.0,HERD_LOOK,PERSONAL,4.0,FRIGHTENED,e->false));
         goalSelector.addGoal(5,follow);
         goalSelector.addGoal(6,route);
@@ -167,7 +170,7 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
     @Override public LivingEntity leader() {return follow==null?null:follow.leader();}
 
     public boolean runningNow() {return entityData.get(RUNNING)!=0;}
-    public float diggingNow() {return entityData.get(DIG)/100F;}
+    public float diggingNow() {return ReindeerSnowPaw.strength(entityData.get(DIG));}
     /** Whether this one carries a full head, which the model reads to draw the antler planes or leave them off. */
     public boolean antlered() {return entityData.get(ANTLERS)!=0;}
     /** Where this animal's route runs, for a command, a test or a report that wants to draw one. */
@@ -181,7 +184,8 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
         if(alarm>0) alarm--;
         entityData.set(ALERT,alarm>0);
         entityData.set(RUNNING,(byte)(scatter!=null&&scatter.running()?1:0));
-        entityData.set(DIG,(byte)(crater==null?0:Math.clamp((int)(crater.digging()*100),0,100)));
+        byte phase=snowPaw==null?0:snowPaw.phase();
+        entityData.set(DIG,phase<0?phase:(byte)(crater==null?0:Math.clamp((int)(crater.digging()*100),0,100)));
     }
     private void ease() {
         runO=run;digO=dig;alertO=alert;
@@ -189,6 +193,7 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
         // The dig is the server's own phase and is not eased across it: the head has to be down at the moment the
         // powder flies, not a quarter of a second after.
         dig=diggingNow();
+        ReindeerSnowPaw.powder(this,entityData.get(DIG));
         alert=Math.clamp(alert+Math.clamp((alarmed()?1:0)-alert,-.05F,.05F),0,1);
     }
 
