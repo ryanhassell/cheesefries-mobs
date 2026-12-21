@@ -35,6 +35,26 @@ public final class CaveColonyRenderer extends EntityRenderer<CaveColony,CaveColo
     private final Map<CaveColony,Perches> perches=new WeakHashMap<>();
     private record Perches(BlockPos home,int until,int count,List<Vec3> spots) {}
 
+    private static final int REST_RADIUS=18;
+    // Cache only relative coordinates, in vanilla tie order. Chunks and faces can change between retries.
+    private static final byte[] REST_OFFSETS=restOffsets();
+
+    private static byte[] restOffsets() {
+        var offsets=new java.io.ByteArrayOutputStream();
+        for(var p:BlockPos.withinManhattan(BlockPos.ZERO,REST_RADIUS)) {
+            offsets.write(p.getX());
+            offsets.write(p.getY());
+            offsets.write(p.getZ());
+        }
+        return offsets.toByteArray();
+    }
+
+    static int restCells() {return REST_OFFSETS.length/3;}
+    static void restCell(BlockPos.MutableBlockPos cell,BlockPos home,int index) {
+        int i=index*3;
+        cell.set(home.getX()+REST_OFFSETS[i],home.getY()+REST_OFFSETS[i+1],home.getZ()+REST_OFFSETS[i+2]);
+    }
+
     /** The server tracks the centre of the room. Find dry ledges and ceiling
      *  faces in the actual client terrain. Never draw a hovering row of sleepers. */
     private List<Vec3> restSites(CaveColony e) {
@@ -47,14 +67,16 @@ public final class CaveColonyRenderer extends EntityRenderer<CaveColony,CaveColo
         var face=bats?Direction.DOWN:Direction.UP;
         // Both cells share a chunk. ClientLevel.hasChunkAt also accepts missing chunks.
         // Remember hits and misses only for this search so a retry sees newly arrived terrain.
-        int radius=18;
+        int radius=REST_RADIUS;
         int x0=(home.getX()-radius)>>4,z0=(home.getZ()-radius)>>4;
         int width=((home.getX()+radius)>>4)-x0+1,depth=((home.getZ()+radius)>>4)-z0+1;
         var chunks=new LevelChunk[width*depth];
         var checked=new boolean[chunks.length];
         var support=new BlockPos.MutableBlockPos();
         var toward=face.getOpposite();
-        for(var cell:BlockPos.withinManhattan(home,radius)) {
+        var cell=new BlockPos.MutableBlockPos();
+        for(int i=0;i<restCells();i++) {
+            restCell(cell,home,i);
             int cx=cell.getX()>>4,cz=cell.getZ()>>4;
             int slot=(cz-z0)*width+(cx-x0);
             if(!checked[slot]) {

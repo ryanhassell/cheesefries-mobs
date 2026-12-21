@@ -24,6 +24,99 @@ public class OtterProvisionGameTests {
                 .filter(ChaseFishGoal.class::isInstance).map(ChaseFishGoal.class::cast).findFirst().orElseThrow();
     }
 
+    @GameTest public void beaverWarnsAtTheWaterOnlyWhenItSeesTheOtter(GameTestHelper helper) {
+        var level=helper.getLevel();
+        for(int x=1;x<=6;x++) for(int z=2;z<=4;z++) {
+            helper.setBlock(x,1,z,Blocks.STONE);
+            helper.setBlock(x,2,z,Blocks.WATER);
+            helper.setBlock(x,3,z,Blocks.WATER);
+        }
+        var place=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1,3,3))).add(0,.45,0);
+        var beaver=StreamLife.BEAVER.create(level,EntitySpawnReason.COMMAND);
+        var otter=StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.COMMAND);
+        try {
+            beaver.snapTo(place);
+            otter.snapTo(place.add(4,0,0));
+            for(var mob:new net.minecraft.world.entity.Mob[]{beaver,otter}) {
+                mob.setNoAi(true);
+                mob.tick();
+                mob.setNoAi(false);
+                mob.setDeltaMovement(Vec3.ZERO);
+                mob.getGoalSelector().removeAllGoals(g->true);
+                helper.assertTrue(level.addFreshEntity(mob),"animal entered");
+            }
+            var before=beaver.slaps();
+            helper.setBlock(3,3,3,Blocks.STONE);
+            helper.setBlock(3,4,3,Blocks.STONE);
+            beaver.tickCount=20-Math.floorMod(beaver.getId(),10);
+            beaver.aiStep();
+            helper.assertTrue(beaver.slaps()==before,"stone hides otter");
+            helper.setBlock(3,3,3,Blocks.WATER);
+            helper.setBlock(3,4,3,Blocks.AIR);
+            beaver.tickCount+=10;
+            beaver.aiStep();
+            helper.assertTrue(beaver.slaps()==before+1&&beaver.hurried()&&beaver.homing(),
+                    "visible otter raises one tail stroke and sends beaver home");
+            beaver.tickCount+=10;
+            beaver.aiStep();
+            helper.assertTrue(beaver.slaps()==before+1&&!otter.isRemoved(),"no second stroke or attack");
+        } finally {
+            beaver.discard();
+            otter.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest public void occupiedBeaverVentStopsTheLastStrokeWithoutTakingTheFish(GameTestHelper helper) {
+        var level=helper.getLevel();
+        for(int x=1;x<=6;x++) for(int z=1;z<=6;z++) {
+            helper.setBlock(x,1,z,Blocks.STONE);
+            helper.setBlock(x,2,z,Blocks.WATER);
+            helper.setBlock(x,3,z,Blocks.WATER);
+        }
+        var vent=helper.absolutePos(new BlockPos(3,4,5));
+        level.setBlockAndUpdate(vent,StreamLife.BEAVER_LODGE_VENT.defaultBlockState());
+        var lodge=(org.realisticworldgen.fabric.BeaverLodgeBlockEntity)level.getBlockEntity(vent);
+        var place=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,3,3))).add(0,.5,0);
+        var otter=StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.COMMAND);
+        var cod=EntityTypes.COD.create(level,EntitySpawnReason.NATURAL);
+        try {
+            otter.snapTo(place);
+            cod.snapTo(place.add(.7,0,0));
+            for(var mob:new net.minecraft.world.entity.Mob[]{otter,cod}) {
+                mob.setNoAi(true);
+                mob.tick();
+                mob.setNoAi(false);
+                helper.assertTrue(level.addFreshEntity(mob),"swimmer entered");
+            }
+            var hunt=fishing(otter);
+            helper.assertTrue(hunt.canUse(),"an empty vent does not hide fish");
+            hunt.start();
+            lodge.family(1,false);
+            hunt.tick();
+            helper.assertTrue(!hunt.hunting()&&otter.getMainHandItem().isEmpty()&&cod.isAlive(),
+                    "a resident arrived at contact");
+            hunt.stop();
+            for(int i=0;i<ChaseFishGoal.THINK_EVERY;i++)
+                helper.assertFalse(hunt.canUse(),"resident still protects the pool");
+            lodge.family(0,false);
+            for(int i=1;i<ChaseFishGoal.THINK_EVERY;i++) hunt.canUse();
+            helper.assertTrue(hunt.canUse(),"fishing resumes after the last resident leaves");
+            hunt.start();
+            hunt.tick();
+            helper.assertTrue(cod.isRemoved()&&otter.getMainHandItem().is(Items.COD),"normal catch");
+            lodge.family(1,false);
+            hunt.tick();
+            helper.assertTrue(otter.getMainHandItem().is(Items.COD),"existing catch stays in the jaws");
+            hunt.stop();
+        } finally {
+            lodge.family(0,false);
+            cod.discard();
+            otter.discard();
+        }
+        helper.succeed();
+    }
+
     @GameTest public void aFreshCatchChangesMouthsAndFeedsOnlyThePup(GameTestHelper helper) {
         var level=helper.getLevel();
         for(int x=1;x<=6;x++) for(int z=1;z<=6;z++) {

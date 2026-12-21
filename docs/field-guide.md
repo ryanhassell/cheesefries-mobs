@@ -81,6 +81,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |
 | On the water | Look for a sea otter grooming a pup as the pair float together. |
 | Under the ice | Listen for a nearby narwhal to turn toward a calling podmate and whistle back. |
+| In a bat roost by day | Walk quietly and keep torches at least seven blocks away. Sprint within eight blocks of the colony and the bats take flight. Step back and watch them circle for 10–20 seconds before they settle. At dusk, look for a tall spiral over the cave mouth. |
 | At a living reef | At dusk, look for midnight parrotfish settling beside the coral. At dawn they rise before feeding. |
 | In a kelp forest | Watch an orca brush a stalk with a flipper. It may roll and sweep the flipper back, even as a calf. |
 | In open ocean | An adult humpback approaching a tight school of fish can send up a curtain of bubbles before lunging. |

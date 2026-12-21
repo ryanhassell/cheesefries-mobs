@@ -100,6 +100,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     private static final EntityDataAccessor<Long> MEAL=SynchedEntityData.defineId(Beaver.class,EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Float> MEAL_YAW=SynchedEntityData.defineId(Beaver.class,EntityDataSerializers.FLOAT);
     private BrowseGoal browse;
+    private final BeaverWatch otters=new BeaverWatch();
 
     // ---------------------------------------------------------------- the numbers
 
@@ -683,14 +684,17 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
             double reach=shyRange(p.isSprinting(),p.isShiftKeyDown());
             if(distanceToSqr(p)<=reach*reach) {player=p;break;}
         }
-        if(player==null) return;
+        // RL-33. A visible river otter earns the existing tail animation only, never the player sound.
+        if(player==null&&(exitTicks>0||!otters.visitor(this))) return;
         alarmed=ALARMED_FOR;
         setDoing(MobBehaviour.Doing.THREAT);
         entityData.set(SLAPS,(byte)(entityData.get(SLAPS)+1));
-        level().playSound(null,blockPosition(),AtmosphereContent.voice("beaver","slap"),SoundSource.NEUTRAL,.65F,
+        if(player!=null) level().playSound(null,blockPosition(),AtmosphereContent.voice("beaver","slap"),SoundSource.NEUTRAL,.65F,
                 .95F+random.nextFloat()*.1F);
-        for(var other:level().getEntitiesOfClass(Beaver.class,getBoundingBox().inflate(SLAP_HEARD)))
+        for(var other:level().getEntitiesOfClass(Beaver.class,getBoundingBox().inflate(SLAP_HEARD))) {
             other.alarmed=Math.max(other.alarmed,ALARMED_FOR);
+            if(player==null) other.otters.heard();
+        }
     }
 
     /** The client's eased state: nothing in this animal switches on. */

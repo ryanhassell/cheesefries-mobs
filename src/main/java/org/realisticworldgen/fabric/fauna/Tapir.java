@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LooseSpots;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.EnumSet;
@@ -30,25 +31,30 @@ import java.util.EnumSet;
 public final class Tapir extends BankWalker {
     private static final EntityDataAccessor<Boolean> BROWSE=SynchedEntityData.defineId(Tapir.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> REST=SynchedEntityData.defineId(Tapir.class,EntityDataSerializers.BOOLEAN);
-    public float wet,wetO,ford,fordO,browse,browseO,rest,restO;
+    private static final EntityDataAccessor<Boolean> DRINK=SynchedEntityData.defineId(Tapir.class,EntityDataSerializers.BOOLEAN);
+    public float wet,wetO,ford,fordO,browse,browseO,rest,restO,drink,drinkO;
     public Tapir(EntityType<? extends Tapir> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,27).add(Attributes.MOVEMENT_SPEED,.258);
     }
     @Override protected float getSoundVolume() {return .17F;}
     @Override public int getAmbientSoundInterval() {return 512;}
-    @Override protected SoundEvent getAmbientSound() {return browsing()||resting()?null:BigFaunaCall.TAPIR_SNUFFLE.event();}
+    @Override protected SoundEvent getAmbientSound() {return browsing()||resting()||drinking()?null:BigFaunaCall.TAPIR_SNUFFLE.event();}
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(BROWSE,false);
         data.define(REST,false);
+        data.define(DRINK,false);
     }
     public boolean browsing() {return entityData.get(BROWSE);}
     public boolean resting() {return entityData.get(REST);}
+    public boolean drinking() {return entityData.get(DRINK);}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.TAPIR_SQUEAK.event();}
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
+            drinkO=drink;
+            drink=Mth.approach(drink,drinking()&&stage()==LAND&&onGround()&&!isInWater()&&!isNoAi()?1:0,.1F);
             wetO=wet;
             fordO=ford;
             browseO=browse;
@@ -62,6 +68,7 @@ public final class Tapir extends BankWalker {
     @Override protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(3,new Browse());
+        goalSelector.addGoal(3,new BankDrink());
         goalSelector.addGoal(3,new CanopyRest());
     }
 
@@ -83,9 +90,11 @@ public final class Tapir extends BankWalker {
         float start=yaw*Mth.DEG_TO_RAD;
         var before=feet.add(-Mth.sin(start)*1.66,0,Mth.cos(start)*1.66);
         var after=feet.add(delta.scale(1.66/d));
+        return clearTurn(level,feet,before,after,plant.getY());
+    }
+    private static boolean clearTurn(LevelReader level,Vec3 feet,Vec3 before,Vec3 after,int y) {
         // Allow .24 for the snout and .09 for the arc between headings up to 36 degrees apart.
         var sweep=new AABB(feet,before).minmax(new AABB(feet,after)).inflate(.33,0,.33);
-        int y=plant.getY();
         for(var p:BlockPos.betweenClosed(Mth.floor(sweep.minX),y,Mth.floor(sweep.minZ),
                 Mth.floor(sweep.maxX),y+1,Mth.floor(sweep.maxZ))) {
             if(!level.hasChunkAt(p))return false;
@@ -151,6 +160,99 @@ public final class Tapir extends BankWalker {
             plant=null;
             entityData.set(BROWSE,false);
             next=tickCount+(held==HOLD?320:100)+random.nextInt(100);
+        }
+    }
+
+    // LF2-B15. The lowered lip reaches one block out from the feet. Keep it inside
+    // the source with room for the small movement of the trunk during each sip.
+    static BlockPos drinkSite(LevelReader level,Vec3 feet,float yaw) {
+        var nose=feet.add(Vec3.directionFromRotation(0,yaw));
+        var p=BlockPos.containing(nose).below();
+        if(Math.abs(feet.y-p.getY()-1)>.04||Math.abs(nose.x-p.getX()-.5)>.33
+                ||Math.abs(nose.z-p.getZ()-.5)>.33||!openWater(level,p))return null;
+        return p;
+    }
+    private static boolean openWater(LevelReader level,BlockPos p) {
+        if(!level.hasChunkAt(p))return false;
+        var state=level.getBlockState(p);
+        return state.is(Blocks.WATER)&&state.getFluidState().isSource()&&level.getBlockState(p.above()).isAir();
+    }
+    private static final int[] TURNS={0,-16,16,-32,32};
+    final class BankDrink extends Goal {
+        private int next,ticks,turns;
+        private float aim;
+        private BlockPos water;
+        private Vec3 bank;
+        private Spots.Claims claims;
+        BankDrink() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean calm() {
+            return stage()==LAND&&isAlive()&&!isNoAi()&&onGround()&&!isInWater()&&!isInLava()&&!isInPowderSnow
+                    &&!alarmed()&&hurtTime==0&&!isOnFire()&&!browsing()&&!resting()&&!isLeashed()
+                    &&!isPassenger()&&!isVehicle()&&navigation.isDone()&&!getMoveControl().hasWanted()
+                    &&getDeltaMovement().horizontalDistanceSqr()<.025*.025;
+        }
+        private boolean room(float yaw) {
+            var feet=position();
+            var floor=blockPosition().below();
+            if(!level().hasChunkAt(floor))return false;
+            var soil=level().getBlockState(floor);
+            if(soil.is(Blocks.MAGMA_BLOCK)||!soil.isFaceSturdy(level(),floor,Direction.UP))return false;
+            return clearTurn(level(),feet,feet.add(Vec3.directionFromRotation(0,yBodyRot).scale(1.66)),
+                    feet.add(Vec3.directionFromRotation(0,yaw).scale(1.66)),getBlockY());
+        }
+        @Override public boolean canUse() {
+            if(tickCount<next||!calm())return false;
+            next=tickCount+70+random.nextInt(31);
+            for(int offset:TURNS) {
+                aim=yBodyRot+offset;
+                var p=drinkSite(level(),position(),aim);
+                if(p==null||!room(aim))continue;
+                if(Spots.Claims.of(level()).free(p,MobBehaviour.SPOT_WATER,getUUID(),1,level().getGameTime())) {
+                    water=p;
+                    return true;
+                }
+            }
+            return false;
+        }
+        @Override public void start() {
+            claims=Spots.Claims.of(level());
+            if(!calm()||water==null||!water.equals(drinkSite(level(),position(),aim))
+                    ||!claims.claim(water,MobBehaviour.SPOT_WATER,getUUID(),1,level().getGameTime())) {
+                claims=null;
+                water=null;
+                return;
+            }
+            bank=position();
+            ticks=turns=0;
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {
+            return bank!=null&&ticks<60&&turns<6&&calm()&&bank.distanceToSqr(position())<.0025
+                    &&claims==Spots.Claims.of(level())
+                    &&Math.abs(Mth.wrapDegrees(yBodyRot-aim))<=(ticks==0?33:8);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()||!openWater(level(),water)
+                    ||((ticks+turns)%10==0&&(!room(aim)||!claims.refresh(
+                            water,MobBehaviour.SPOT_WATER,getUUID(),level().getGameTime())))) {
+                stop();
+                return;
+            }
+            float yaw=Mth.approachDegrees(yBodyRot,aim,8);
+            setYRot(yaw);
+            setYHeadRot(yaw);
+            setYBodyRot(yaw);
+            if(Math.abs(Mth.wrapDegrees(yaw-aim))>.5F) {turns++;return;}
+            if(ticks++==0)entityData.set(DRINK,true);
+        }
+        @Override public void stop() {
+            if(bank==null)return;
+            claims.release(water,MobBehaviour.SPOT_WATER,getUUID());
+            claims=null;
+            entityData.set(DRINK,false);
+            bank=null;
+            water=null;
+            next=tickCount+400+random.nextInt(201);
         }
     }
 

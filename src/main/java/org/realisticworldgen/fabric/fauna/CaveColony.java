@@ -76,14 +76,32 @@ public final class CaveColony extends BirdFlock {
         return item.getItem() instanceof net.minecraft.world.item.BlockItem placed
                 &&placed.getBlock().defaultBlockState().getLightEmission()>0;
     }
-    private boolean disturbed(int reach) {
+    private static int lightReach(boolean bats) {return bats?6:8;}
+
+    static boolean startles(boolean bats,double distanceSqr,boolean sprinting,boolean light) {
+        int reach=lightReach(bats);
+        return (bats&&sprinting&&distanceSqr<=8*8)||(light&&distanceSqr<=reach*reach);
+    }
+
+    private boolean disturbed() {
+        boolean bats=bats();
         for(var player:level().players()) {
-            if(player.isSpectator()||player.distanceToSqr(this)>reach*reach)continue;
-            if(bats()&&player.isSprinting()||carried(player.getMainHandItem())||carried(player.getOffhandItem()))return true;
+            if(!player.isAlive()||player.isSpectator())continue;
+            double distanceSqr=player.distanceToSqr(this);
+            if(distanceSqr>8*8)continue;
+            boolean light=carried(player.getMainHandItem())||carried(player.getOffhandItem());
+            if(startles(bats,distanceSqr,player.isSprinting(),light))return true;
         }
         // A cave with glow berries is still a roost. Watch for nearby lamps,
         // even when vines or an overhang interrupt block light propagation.
-        return level() instanceof net.minecraft.server.level.ServerLevel server&&lampNearby(server,blockPosition(),reach);
+        return level() instanceof net.minecraft.server.level.ServerLevel server&&lampNearby(server,blockPosition(),lightReach(bats));
+    }
+
+    /** A fresh flush sends bats circling for 10–20 seconds. A lingering disturbance
+     *  keeps the flock up without rolling a new duration on each scan. */
+    static int alarmTicks(boolean bats,int remaining,net.minecraft.util.RandomSource random) {
+        if(!bats)return 80;
+        return remaining>0?Math.max(remaining,80):200+random.nextInt(201);
     }
 
     static boolean lamp(net.minecraft.world.level.block.state.BlockState state) {
@@ -153,11 +171,9 @@ public final class CaveColony extends BirdFlock {
             playSound(BigFaunaCall.OILBIRD_CLICK.event(),.24F,.95F+.1F*random.nextFloat());
         if(sample.phase()==CaveFlight.Phase.ROOST&&tickCount>=nextFlush) {
             nextFlush=tickCount+(bats()?40:5);
-            int reach=bats()?6:8;
-            boolean light=disturbed(reach);
-            if(light) {
+            if(disturbed()) {
                 if(alarm==0&&!isSilent()&&!bats())playSound(BigFaunaCall.OILBIRD_ALARM.event(),.22F,1F);
-                alarm=80;
+                alarm=alarmTicks(bats(),alarm,random);
             }
         }
         if(!bats()&&sample.phase()==CaveFlight.Phase.ROOST&&!awakeHere()&&alarm==0&&tickCount>=nextDuty

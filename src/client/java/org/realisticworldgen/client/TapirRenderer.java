@@ -24,7 +24,7 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
     private static final Identifier PIEBALD=ID.withPath("textures/entity/tapir_piebald.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,wet,ford,browse,rest;
+        public float phase,wet,ford,browse,rest,drink;
         public boolean grounded,pied;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -40,6 +40,7 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
         s.ford=Mth.lerp(partial,e.fordO,e.ford);
         s.browse=Mth.lerp(partial,e.browseO,e.browse);
         s.rest=Mth.lerp(partial,e.restO,e.rest);
+        s.drink=Mth.lerp(partial,e.drinkO,e.drink);
         s.pied=org.realisticworldgen.fabric.fauna.RareCoat.present(e.getUUID());
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
@@ -143,6 +144,18 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
             angle(hind,18*stride,0,0);
             if(s.grounded&&s.rest>0&&s.browse==0&&s.wet==0&&s.ford==0&&speed<.01F)settle(s.rest,t);
             if(s.grounded)contact.settle(body);
+            // Keep the feet planted while the end of the trunk dips below the rim.
+            if(s.grounded&&s.drink>0&&s.browse==0&&s.rest==0&&s.wet==0&&s.ford==0&&speed<.01F) {
+                float dip=s.drink;
+                float sip=Mth.sin(t*.31F);
+                neck.xRot=Mth.lerp(dip,neck.xRot,(35+1.1F*sip)*Mth.DEG_TO_RAD);
+                head.xRot=Mth.lerp(dip,head.xRot,24*Mth.DEG_TO_RAD);
+                bridge.xRot=Mth.lerp(dip,bridge.xRot,10*Mth.DEG_TO_RAD);
+                lip.xRot=Mth.lerp(dip,lip.xRot,(12-5*sip)*Mth.DEG_TO_RAD);
+                neck.yRot*=1-dip;
+                head.yRot*=1-dip;
+                lip.yRot*=1-dip;
+            }
         }
     }
 }

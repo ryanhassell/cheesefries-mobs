@@ -68,6 +68,7 @@ public final class ChaseFishGoal extends Goal {
     private final Took took;
     private LivingEntity quarry;
     private final OtterCurrent current;
+    private final BeaverRefuge refuge;
     private BlockPos perch;
     /** BIRDS-NESTS 2.7 (BN-6): the claim on the perch (or bank block) it eats at, and the walk to a jittered point over it. */
     private byte perchKind=LooseSpots.PERCH;
@@ -109,6 +110,7 @@ public final class ChaseFishGoal extends Goal {
         this.mob=mob;this.busy=busy;this.keeps=keeps;this.speed=speed;this.hungry=hungry;this.calm=calm;
         this.surface=surface;this.took=took;
         current=mob instanceof RiverOtter?new OtterCurrent(RiverFlow::velocity):null;
+        refuge=current==null?null:new BeaverRefuge(new BeaverRefuge.Loaded(mob));
         setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.LOOK));
     }
 
@@ -188,6 +190,12 @@ public final class ChaseFishGoal extends Goal {
         // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so a quarry that died or was taken by
         // another hunter since is dropped here and never taken twice.
         if(!available(quarry)||!mob.getMainHandItem().isEmpty()) {endPursuit();return;}
+        // RL-33. Either swimmer entering the refuge ends the pursuit. Meals already carried bypass this.
+        if(refuge!=null&&refuge.interrupt(level.getGameTime(),mob.position(),quarry.position(),TAKE)) {
+            mob.getNavigation().stop();
+            mob.getMoveControl().setWantedPosition(mob.getX(),mob.getY(),mob.getZ(),0);
+            endPursuit();return;
+        }
         // RL-25. A fish can leave the lee between selection and contact. Recheck even on odd AI ticks.
         boolean fishing=current!=null&&quarry instanceof AbstractFish;
         double strength=fishing?RiverFlow.strength(level):0;
@@ -368,7 +376,10 @@ public final class ChaseFishGoal extends Goal {
     /** The nearest thing it will run down: a fish in the water that {@link #QUARRY} passes, or a Prey that is
      *  takeable by it. */
     private LivingEntity nearestQuarry() {
-        Entity best=MobBehaviour.nearest(mob,RANGE,this::eligible);
+        // Survey only after the first eligible prey, never once per fish in a shoal.
+        if(refuge!=null) refuge.beginSearch();
+        Entity best=MobBehaviour.nearest(mob,RANGE,e->eligible(e)
+                &&(refuge==null||refuge.allows(mob.level().getGameTime(),mob.position(),e.position())));
         return best instanceof LivingEntity living?living:null;
     }
     // A released crayfish is Bucketable too. Recheck protection even if it changed during pursuit.
