@@ -176,16 +176,34 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
             tr1.xScale=1.06F;
             tr3.xScale=.93F; tr3.yScale=.98F; tr3.zScale=.96F;
             if(pose==ElephantRenderState.Pose.IDLE||pose==ElephantRenderState.Pose.WALK||pose==ElephantRenderState.Pose.AMBLE
-                    ||pose==ElephantRenderState.Pose.SALT||pose==ElephantRenderState.Pose.SPRAY) {
+                    ||pose==ElephantRenderState.Pose.SALT||pose==ElephantRenderState.Pose.SPRAY||pose==ElephantRenderState.Pose.DUST) {
                 tr1.xRot+=.140F; tr2.xRot+=.070F; tr3.xRot-=.593F;
             }
             if(pose==ElephantRenderState.Pose.SALT) salt(state);
+            if(pose==ElephantRenderState.Pose.DUST) dust(state.dustTime);
             var left=head.getChild("tusk_l");
             var right=head.getChild("tusk_r");
             left.xScale=right.xScale=left.yScale=right.yScale=1.08F;
             left.zScale=right.zScale=1.19F; left.xRot-=.157F; right.xRot-=.157F;
         }
         if(pose==ElephantRenderState.Pose.SPRAY) spray(state);
+    }
+
+    /** Draw a pinch of soil, then swing the trunk out to the side and flick the tip back.
+     * Blend from and back into the current idle swing, including its individual phase. */
+    private void dust(float t) {
+        float reach=smooth(t/14F)*smooth((64-t)/19F);
+        float lift=smooth((t-19)/19F),bend=smooth((t-21)/17F),flick=smooth((t-24)/14F);
+        // Clear the floor through the low phase of the individual idle swing.
+        head.y+=1.10F*reach*reach*reach*(1-lift)-2.9F*reach*(1-reach);
+        head.xRot=Mth.lerp(reach,head.xRot,Mth.lerp(lift,.27F,-.235F));
+        tr1.xRot=Mth.lerp(reach,tr1.xRot,Mth.lerp(lift,-.91F,-1.43F));
+        tr2.xRot=Mth.lerp(reach,tr2.xRot,Mth.lerp(bend,.155F,-1.25F));
+        tr3.xRot=Mth.lerp(reach,tr3.xRot,Mth.lerp(flick,.18F,-.94F));
+        tr1.yRot+=.25F*reach*lift;
+        tr1.zRot-=.31F*reach*lift;
+        earL.yRot+=.24F*reach*lift;
+        earR.yRot-=.13F*reach*lift;
     }
 
     /** The adult has just drunk. Only the calf needs to reach down for a mouthful.
@@ -317,14 +335,6 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
                 head.xRot=rx(head)+Mth.lerp(c,calf?.18F:.115F,.10F);
                 curlToLip(c);
                 earL.yRot=earY+.06F*sin(age*.1F+own);earR.yRot=-(earY+.06F*sin(age*.1F+own+1F));}
-            case DUST->{
-                // trunk to the ground (dig-like), then thrown up in front of the face, the tip curled back over the forehead, and shaken: a cycle of 64 ticks
-                float ph=((age+own*8F)%64F)/64F;
-                float up=smooth(ph<.35F?0F:ph<.55F?(ph-.35F)/.2F:ph<.85F?1F:(1F-ph)/.15F);
-                float down=1F-up;
-                head.xRot+=.2F*down-.12F*up;
-                tr1.xRot=rx(tr1)-.7F*down-1.5F*up;tr2.xRot=rx(tr2)+.05F*down+.8F*up+.08F*up*sin(age*.8F);tr3.xRot=rx(tr3)+1.0F*up;
-                earL.yRot=earY+.3F*up;earR.yRot=-(earY+.3F*up);}
             case PUSH->{
                 // head to the trunk of the tree, the trunk held out in front of the face and hooked (it was tucked back between the forelegs, which hid it: the trunk is 6 wide and the
                 // gap between the forelegs 4), the forelegs braced and the hind legs driving: progress is the server's push

@@ -271,11 +271,28 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         f[SNOUTX]=.05F*Mth.sin(6*t);f[EARL]=-.2F*flick(phase,.4F,.1F);f[TAILY]=.1F*Mth.sin(t);
         f[BACK]=-1.2F*Mth.sin(t);   // one fore foot steps up now and then
     }
-    private void browse(float[] f,float phase) {
-        float t=phase*Mth.TWO_PI;
+    /** Hook a cane, draw it in under the nose and strip a second mouthful as the paw comes down.
+     *  Follow the bear's synced 50-tick harvest. The preferred paw stays the same between bushes. */
+    private void browse(float[] f,float phase,float individual) {
         begin(f);
-        f[PITCH]=-.14F;f[DY]=hz*Mth.sin(f[PITCH])*.5F;f[HEADX]=-.42F+.07F*Mth.sin(3*t);f[HEADY]=.34F*Mth.sin(t);
-        f[SNOUTX]=.05F*Mth.sin(6*t);f[EARR]=.3F*flick(phase,.5F,.1F);f[TAILY]=.1F*Mth.sin(2*t);
+        int paw=individual<.5F?0:1;
+        float side=paw==0?1:-1;
+        float reach=ramp(phase,.08F,.40F)*(1-ramp(phase,.45F,.80F));
+        float pull=ramp(phase,.40F,.56F)*(1-ramp(phase,.56F,.70F));
+        float bite=ramp(phase,.66F,.77F)*(1-ramp(phase,.77F,.90F));
+        f[PITCH]=.04F+.035F*reach;
+        f[FW+paw]=reach;
+        f[FX+paw]=-1.08F-f[PITCH];
+        f[LX+paw]=side*1.6F*reach;
+        // Clear the toes on the way out. Carry the paw lower on the return stroke.
+        f[LY+paw]=-2.6F*ramp(phase,.06F,.22F)*(1-ramp(phase,.25F,.44F))
+                -1.9F*ramp(phase,.46F,.60F)*(1-ramp(phase,.63F,.82F));
+        f[FZR+paw]=-side*.24F;
+        f[HEADX]=.24F+.12F*pull+.16F*bite;
+        f[HEADY]=side*(.12F*reach-.16F*bite);
+        f[SNOUTX]=.09F*(pull+bite);
+        f[EARR]=.30F*flick(phase,.53F,.12F);
+        f[TAILY]=.12F*side*reach;
     }
     /** Fishing: the head down over the water and STILL (the X sheets have no pounce; the swipe is its own behaviour). */
     private void fish(float[] f,float phase) {
@@ -594,7 +611,10 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         wk[K_RUB]=cub?0:s.rub;wk[K_RAKE]=cub?0:s.mark;
         // the swipe is the server's own phase, not eased: fade it in and out at the ends of the stroke
         wk[K_SWIPE]=s.swipe>.001F?Math.min(1F,Math.min(s.swipe/.12F,(1-s.swipe)/.12F)):0F;
-        wk[K_SLEEP]=s.sleep;wk[K_REST]=s.rest;wk[K_EAT]=s.feed;wk[K_GRAZE]=s.graze;wk[K_BROWSE]=s.browse;
+        wk[K_SLEEP]=s.sleep;wk[K_REST]=s.rest;wk[K_EAT]=s.feed;wk[K_GRAZE]=s.graze;
+        // BROWSE also covers the approach. Keep the walk through the patch and release
+        // the pose on the last transmitted phase (49/50), before the next bush.
+        if(!cub&&s.browse>0) wk[K_BROWSE]=s.browse*still*ramp(s.phase,0,.18F)*(1-ramp(s.phase,.82F,.98F));
         wk[K_FISH]=s.fish;wk[K_PLAY]=s.play;
         wk[K_DEN]=s.denWalk*(1-s.sleep);
         float groggy=ramp(s.groggy,0,.08F)*(1-ramp(s.groggy,.88F,1));
@@ -632,7 +652,7 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
                     case K_REST -> rest(scratch,frac(age/100F+ind));
                     case K_EAT -> eat(scratch,frac(age/48F+ind));
                     case K_GRAZE -> graze(scratch,frac(age/64F+ind));
-                    case K_BROWSE -> browse(scratch,frac(age/64F+ind));
+                    case K_BROWSE -> browse(scratch,s.phase,ind);
                     case K_FISH -> fish(scratch,frac(age/96F+ind));
                     default -> {   // play: the run, on its own clock
                         var run=(cub?CUB_CYCLES:CYCLES)[STEPS];
@@ -648,14 +668,14 @@ public final class BrownBearModel extends EntityModel<BrownBearRenderState> {
         condition(s.fat);
         body.x=s.treeSide*(wk[K_RAKE]+wk[K_RUB]);
         boolean stepping=(drive>0&&sum<1)||wk[K_DEN]>0||wk[K_PLAY]>0;
-        float feeding=wk[K_EAT]+wk[K_GRAZE];
+        float feeding=wk[K_EAT]+wk[K_GRAZE]+wk[K_BROWSE];
         if(stepping||feeding>0||wk[K_SLEEP]>0||wk[K_REST]>0||wk[K_GROGGY]>0||wk[K_CHARGE]>0) clearFloor(feeding);
         // The head follows the eyes, except where the pose has put it (asleep, lying up, at the bark, striking).
         float freeLook=(1-wk[K_SLEEP])*(1-.7F*wk[K_REST])*(1-wk[K_RAKE])*(1-wk[K_RUB])*(1-wk[K_SWIPE]*.7F);
         freeLook*=1-Math.min(1F,wk[K_DEN]*.82F+wk[K_CHARGE]*.85F+wk[K_GROGGY]);
         // LivingEntityRenderer has already subtracted the body heading.
         float yaw=Math.clamp(s.yRot*(Mth.PI/180F),-.9F,.9F);
-        head.yRot+=yaw*.5F*freeLook;
+        head.yRot+=yaw*.5F*freeLook*(1-.75F*wk[K_BROWSE]);
         // The feeding pose already lowers the muzzle. Adding the look controller's downward
         // pitch a second time puts a cub's chin or the end of a held salmon through the soil.
         float nod=Math.clamp(s.xRot*(Mth.PI/180F),-.8F,.8F)*.5F*freeLook;

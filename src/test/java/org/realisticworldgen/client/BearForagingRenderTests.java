@@ -29,6 +29,7 @@ class BearForagingRenderTests {
         final ModelPart root,body;
         final BrownBearModel model;
         final BrownBearRenderState s=new BrownBearRenderState();
+        final float[] toes=new float[4];
 
         Rig(boolean black,boolean cub) {
             root=(cub?BrownBearModel.createCubLayer(black):BrownBearModel.createBodyLayer(black)).bakeRoot();
@@ -53,6 +54,7 @@ class BearForagingRenderTests {
         float[] limits() {
             // Greatest downward extent, then nearest point to the trunk per leg.
             float[] a={-100,100,100,100,100,100};
+            java.util.Arrays.fill(toes,-100);
             root.visit(new PoseStack(),(matrix,path,index,cube)->{
                 if(path.endsWith("/salmon")) return;
                 for(var face:cube.polygons) for(var v:face.vertices()) {
@@ -61,6 +63,7 @@ class BearForagingRenderTests {
                     a[0]=Math.max(a[0],p.y);
                     int slot=path.startsWith("/body/leg")?1+path.charAt(path.length()-1)-'0':5;
                     a[slot]=Math.min(a[slot],p.z);
+                    if(slot<=4) toes[slot-1]=Math.max(toes[slot-1],p.y);
                 }
             });
             return a;
@@ -105,6 +108,64 @@ class BearForagingRenderTests {
                     checkStride(r);
                     assertTrue(r.limits()[0]<24.01F,"toe below ground");
                 }
+            }
+        }
+    }
+
+    @Test void berryPullReachesIntoTheBushAndLeavesTheOtherFeetPlanted() {
+        for(boolean black:new boolean[]{false,true}) for(int side=0;side<2;side++) {
+            var r=new Rig(black,false);
+            var s=r.s;
+            s.browse=1;
+            s.individual=side==0?.27F:.73F;
+            for(float fat:new float[]{0,.35F,1}) for(float yaw:new float[]{-60,0,60}) {
+                s.fat=fat;s.yRot=yaw;s.xRot=28;
+                Vector3f last=null;
+                for(int tick=0;tick<50;tick++) {
+                    s.phase=(int)(tick/50F*100)/100F; // BrownBear's synced percent
+                    s.ageInTicks=tick;
+                    r.model.setupAnim(s);
+                    checkStride(r);
+                    assertTrue(r.limits()[0]<=24.05F,"below ground");
+                    var paw=r.wrist(side);
+                    if(last!=null) assertTrue(paw.distance(last)<1.8F,"paw jump at "+tick);
+                    last=paw;
+                    if(tick>=10&&tick<=39) {
+                        float height=24-r.nose().y;
+                        assertTrue(height>3&&height<12,"muzzle misses the bush");
+                        for(int i=0;i<4;i++) if(i!=side) assertEquals(24,r.toes[i],.05F);
+                    }
+                    if(tick==10) assertTrue(r.toes[side]<23,"toes slide along the ground");
+                    if(tick==20) {
+                        assertTrue(paw.z<-17&&paw.y<19,"paw must hook the stem");
+                        assertTrue(Math.abs(paw.x-r.nose().x)>6,"paw through muzzle");
+                    }
+                    if(tick==39) assertTrue(paw.z>-8&&paw.y>23,"plant before the last bite");
+                }
+            }
+        }
+    }
+
+    @Test void noBerryPullOnApproachBetweenBushesOrAfterInterruption() {
+        for(boolean cub:new boolean[]{false,true}) {
+            var r=new Rig(true,cub);
+            var s=r.s;
+            for(float phase:new float[]{0,.40F,.98F}) for(float speed:new float[]{0,.3F}) {
+                s.phase=phase;s.walkAnimationSpeed=speed;s.walkAnimationPos=3;
+                s.browse=0;
+                r.model.setupAnim(s);
+                var wrist=r.wrist(0);
+                var nose=r.nose();
+                s.browse=1;
+                r.model.setupAnim(s);
+                if(cub||speed>0||phase!=.40F) {
+                    assertEquals(0,wrist.distance(r.wrist(0)),.001F);
+                    assertEquals(0,nose.distance(r.nose()),.001F);
+                }
+                s.browse=0;
+                r.model.setupAnim(s);
+                assertEquals(0,wrist.distance(r.wrist(0)),.001F);
+                assertEquals(0,nose.distance(r.nose()),.001F);
             }
         }
     }

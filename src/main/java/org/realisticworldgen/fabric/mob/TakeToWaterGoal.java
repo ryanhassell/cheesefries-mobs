@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.LevelReader;
 
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
@@ -15,7 +16,7 @@ import java.util.function.BooleanSupplier;
  *  goes to water DEEP enough to swim in, since a haul-out's own waterline is a puddle beside a beach.
  *
  *  <h2>Cheap</h2>
- *  A look at most once every {@link #LOOK_EVERY} ticks, as expanding shells out to {@link #RANGE}, stepped by two. */
+ *  Check nearby entries on every search and rotate the more distant samples between searches. */
 public final class TakeToWaterGoal extends Goal {
     public static final int LOOK_EVERY=40,RANGE=24,FAR=56,DEEP=2,WALK_LIMIT=700;
 
@@ -23,7 +24,7 @@ public final class TakeToWaterGoal extends Goal {
     private final double speed;
     private final BooleanSupplier wants;
     private BlockPos water;
-    private int look,walking;
+    private int look,walking,phase;
 
     public TakeToWaterGoal(PathfinderMob mob,double speed,BooleanSupplier wants) {
         this.mob=mob;this.speed=speed;this.wants=wants;
@@ -34,13 +35,14 @@ public final class TakeToWaterGoal extends Goal {
         if(--look>0) return false;
         look=LOOK_EVERY;
         if(!wants.getAsBoolean()) return false;
-        water=find();
+        water=find(mob.level(),mob.blockPosition(),phase);
+        phase=(phase+1)&7;
         return water!=null;
     }
     @Override public boolean canContinueToUse() {
         return water!=null&&walking<WALK_LIMIT&&mob.isAlive()&&!mob.isPassenger()&&!mob.isInWater()
                 &&water.distChessboard(mob.blockPosition())<=FAR&&wants.getAsBoolean()
-                &&mob.level().hasChunkAt(water)&&swimmable(water);
+                &&mob.level().hasChunkAt(water)&&swimmable(mob.level(),water);
     }
     @Override public void start() {
         walking=0;
@@ -66,15 +68,7 @@ public final class TakeToWaterGoal extends Goal {
         }
     }
 
-    /** The nearest water at least {@link #DEEP} deep, its surface block: closely out to {@link #RANGE}, and then more
-     *  coarsely out to {@link #FAR} -- measured, a walrus put down a few blocks further up a beach than the close
-     *  search reached never went back to sea at all, and could not run from a bear either. */
-    private BlockPos find() {
-        var near=find(1,RANGE,2);
-        return near!=null?near:find(RANGE,FAR,4);
-    }
-    private boolean swimmable(BlockPos surface) {
-        var level=mob.level();
+    private static boolean swimmable(LevelReader level,BlockPos surface) {
         var above=surface.above();
         var head=level.getBlockState(above);
         if(!head.getFluidState().isEmpty()||!head.getCollisionShape(level,above).isEmpty()) return false;
@@ -85,18 +79,25 @@ public final class TakeToWaterGoal extends Goal {
         }
         return true;
     }
-    private BlockPos find(int from0,int to,int step) {
-        var level=mob.level();
-        var from=mob.blockPosition();
+    // Never skip a possible slide into the water. Further out, a stationary animal covers
+    // both halves of the checkerboard in two searches and all eight distant samples in eight.
+    private static boolean sample(int r,int dx,int dz,int phase) {
+        if(r<=4) return true;
+        if(r<=RANGE) return ((dx+dz)&1)==(phase&1);
+        return ((dx+dz)&3)==(phase&3)&&(dx&1)==(phase>>2);
+    }
+
+    static BlockPos find(LevelReader level,BlockPos from,int phase) {
         var cursor=new BlockPos.MutableBlockPos();
-        for(int r=from0;r<=to;r++) for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
-            if(Math.max(Math.abs(dx),Math.abs(dz))!=r||Math.floorMod(dx+dz,step)!=0||Math.floorMod(dx,step/2)!=0) continue;
+        // Traverse just the perimeter of each square, counting the RANGE boundary only once.
+        for(int r=1;r<=FAR;r++) for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz+=(Math.abs(dx)==r?1:2*r)) {
+            if(!sample(r,dx,dz,phase)) continue;
             if(!level.hasChunkAt(cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz))) continue;
             // Down as far as a bluff: a haul-out can stand five or six blocks over the sea.
             for(int dy=1;dy>=-9;dy--) {
                 cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
                 if(!level.getFluidState(cursor).is(FluidTags.WATER)) continue;
-                if(swimmable(cursor)) return cursor.immutable();
+                if(swimmable(level,cursor)) return cursor.immutable();
                 break;
             }
         }

@@ -39,7 +39,7 @@ public final class ElephantRenderState extends LivingEntityRenderState {
     public float digPhase,pushPhase;
     /** Position of the exposed salt relative to the feet, in unscaled model pixels. */
     public float saltTime,saltReach,saltHeight;
-    public float sprayTime;
+    public float sprayTime,dustTime;
     public boolean scoop;
 
     /** Reads the entity: every field of the contract. The ticks of the dig and the push step in whole ticks, so the frame's partial tick is added to them. */
@@ -49,6 +49,7 @@ public final class ElephantRenderState extends LivingEntityRenderState {
         pose=Pose.values()[elephant.work().ordinal()];
         if(pose==Pose.SALT) salt(elephant.saltTick(),partialTicks,elephant.saltOffset());
         sprayTime=pose==Pose.SPRAY?elephant.sprayTick()+Math.clamp(partialTicks,0F,1F):0;
+        dustTime=pose==Pose.DUST?elephant.dustTick()+Math.clamp(partialTicks,0F,1F):0;
         scoop=pose==Pose.SPRAY&&elephant.scooping();
         digTick=elephant.digTick();pushTick=elephant.pushTick();
         digPhase=progress(digTick,DigSeepGoal.DIG_TICKS,partialTicks);

@@ -139,7 +139,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private int nextCold;
     private boolean cold;
     private long mealAt=Long.MIN_VALUE;
-    private int chewLeft,baitTick,litterTick;
+    private int chewLeft,handChewLeft,baitTick,litterTick;
 
     public Hedgehog(EntityType<? extends Hedgehog> type,Level level) {
         super(type,level);
@@ -228,7 +228,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     /** Something hit it (or a test says so): the roll goal picks this up on its next test. */
     public void struck() {struck=true;}
     boolean takeStruck() {boolean was=struck;struck=false;return was;}
-    public boolean eating() {return chewLeft>0;}
+    public boolean eating() {return chewLeft>0||handChewLeft>0;}
     public int shellTick() {return entityData.get(SHELL_TICK);}
 
     // ---------------------------------------------------------------- what it senses
@@ -739,11 +739,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
                     level().broadcastEntityEvent(this,(byte)7);
                     player.sendOverlayMessage(net.minecraft.network.chat.Component.translatableWithFallback(
                             "message.realistic_worldgen.hedgehog.command","Crouch and use a stick to tell your hedgehog to stay or follow."));
-                } else {
-                    baitTick=0;
-                    entityData.set(SHELL_TICK,(byte)0);
-                    heal(2F);
-                }
+                } else heal(2F);
+                handMeal();
             }
             return InteractionResult.SUCCESS;
         }
@@ -768,6 +765,23 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             carryTick();
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** The food already paid for the heal or tame. Release a live meal even on the
+     *  last chew, without cancelling a defensive roll or changing the stay order. */
+    private void handMeal() {
+        boolean chewing=eating();
+        if(goalOf(SnuffleGoal.class) instanceof SnuffleGoal hunt
+                &&(hunt.reserved!=null||hunt.prey!=null||hunt.shell!=null)) hunt.stop();
+        mealAt=level().getGameTime();
+        handChewLeft=canChewByHand()?CHEW_NODS*NOD_TICKS:0;
+        if(handChewLeft>0&&!chewing) snuffle();
+    }
+
+    private boolean canChewByHand() {
+        return isTame()&&isAlive()&&onGround()&&!onShoulder()&&!isPassenger()&&!isVehicle()
+                &&!isInWater()&&!isInLava()&&!isOnFire()&&!isInPowderSnow
+                &&!struck&&hurtTime==0&&!rolled()&&ball==0;
     }
 
     private InteractionResult toggleStay(Player owner) {
@@ -817,6 +831,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         for(var goal:goalSelector.getAvailableGoals()) if(goal.isRunning()) goal.stop();
         getNavigation().stop();
         struck=false;
+        handChewLeft=0;
         ball=ballTarget=snoutEased=snoutTarget=0;
         sync(BALL,0);
         sync(SNOUT,0);
@@ -889,7 +904,9 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         sync(BALL,ball);
         if(rolled()||ball>0F) setDeltaMovement(getDeltaMovement().multiply(.3,1,.3));
         // The nose: down while it works, dipping through a chew, up in a ball.
-        if(chewLeft>0) snoutTarget=chewSnout(chewLeft);
+        if(handChewLeft>0&&!canChewByHand()) handChewLeft=0;
+        if(handChewLeft>0) snoutTarget=chewSnout(handChewLeft--);
+        else if(chewLeft>0) snoutTarget=chewSnout(chewLeft);
         else if(ball>.05F) snoutTarget=0F;
         else if(baitTick>0) snoutTarget=lookingBack()?0F:1F;
         else if(litterTick>0) snoutTarget=.35F+.65F*sweep(litterTick);

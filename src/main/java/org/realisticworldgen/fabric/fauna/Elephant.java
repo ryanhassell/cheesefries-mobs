@@ -82,6 +82,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     private static final EntityDataAccessor<Integer> SPRAY_TICK=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> SCOOP=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Byte> DUST_TICK=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.BYTE);
+
     // ---------------------------------------------------------------- the numbers
     /** A bull is this much bigger than a cow (SH 3.0 m against 2.5; 2.2 x 3.1). */
     public static final double BULL_SCALE=1.15;
@@ -106,6 +108,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     private boolean leads,charging,ringing;
     private DigSeepGoal seep;
     ElephantSprayGoal spray;
+    private ElephantDustGoal dust;
     private long nextDig,nextPush,hitAt=-1;
     private UUID hitBy;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
@@ -137,6 +140,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).rest(6);
         goalSelector.addGoal(6,new ElephantSaltGoal(this));
         goalSelector.addGoal(6,spray=new ElephantSprayGoal(this));
+        goalSelector.addGoal(6,dust=new ElephantDustGoal(this));
         // The matriarch follows no one: the herd strings out behind her.
         follow=new FollowLeaderGoal(this,1.0,FOLLOW,KEEP_BEHIND,220) {
             @Override public boolean canUse() {return !leads&&super.canUse();}
@@ -157,6 +161,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         data.define(SALT_OFFSET,new Vector3f());
         data.define(SPRAY_TICK,-1);
         data.define(SCOOP,false);
+        data.define(DUST_TICK,(byte)-1);
     }
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
@@ -173,6 +178,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         entityData.set(SALT_OFFSET,target.subtract(position()).toVector3f());
     }
     void setSaltTick(int tick) {entityData.set(SALT_TICK,tick);}
+    public int dustTick() {return entityData.get(DUST_TICK);}
+    void setDustTick(int tick) {entityData.set(DUST_TICK,(byte)tick);}
     public int sprayTick() {return entityData.get(SPRAY_TICK);}
     public boolean scooping() {return entityData.get(SCOOP);}
     void setSpray(int tick,boolean scoop) {
@@ -316,7 +323,12 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         if(speed>WALK_FROM&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
         Work work=workFor(charging||Tell.winding(entityData.get(TELL)),ringing,digTick()>=0,pushTick()>=0,doing,speed);
         work=withSalt(work,saltTick(),isBaby());
-        setWork(work==Work.IDLE&&sprayTick()>=0&&calm()?Work.SPRAY:work);
+        if(work==Work.IDLE&&sprayTick()>=0&&calm())work=Work.SPRAY;
+        if(dustTick()>=0) {
+            if(work!=Work.IDLE||isNoAi()||!calm()||hurtTime>0)dust.stop();
+            else work=Work.DUST;
+        }
+        setWork(work);
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

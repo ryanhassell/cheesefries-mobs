@@ -419,6 +419,37 @@ public class HedgehogCompanionGameTests {
     @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
     public void uninterruptedBiteFeedsThePetOnce(GameTestHelper helper) {lastBite(helper,"eat");}
 
+    @GameTest(maxTicks=Hedgehog.SCAN_EVERY+5)
+    public void anOwnersSnackSparesTheWormOnTheFinalChew(GameTestHelper helper) {lastBite(helper,"feed");}
+
+    @GameTest
+    public void handFeedingKeepsStayAndYieldsToDefense(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=player(helper,at);
+        var hog=add(helper,at.add(1,0,0));
+        hog.tame(owner);
+        hog.setOrderedToSit(true);
+        hog.setInSittingPose(true);
+        hog.setHealth(hog.getMaxHealth()-4);
+        owner.setItemInHand(MAIN_HAND,new ItemStack(SmallFaunaContent.EARTHWORM_ITEM,2));
+        helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.eating(),"waiting pet accepts a snack");
+        int nods=0;
+        boolean down=false;
+        for(int tick=0;tick<Hedgehog.CHEW_NODS*Hedgehog.NOD_TICKS+8;tick++) {
+            hog.tickOwn();
+            if(!down&&hog.snout()>.67F) nods++;
+            down=hog.snout()>.67F;
+        }
+        helper.assertTrue(nods==Hedgehog.CHEW_NODS&&!hog.eating()&&hog.snout()==.35F,"three nods then rest");
+        helper.assertTrue(use(hog,owner,MAIN_HAND)&&owner.getMainHandItem().isEmpty(),"one item per snack");
+        hog.setWithdrawn(true);
+        hog.tickOwn();
+        helper.assertTrue(hog.rolled()&&!hog.eating()&&hog.isOrderedToSit()&&hog.isInSittingPose(),
+                "defense interrupts the nods without losing stay");
+        hog.discard();
+        helper.succeed();
+    }
+
     private void lastBite(GameTestHelper helper,String event) {
         var level=helper.getLevel();
         var at=floor(helper);
@@ -426,7 +457,7 @@ public class HedgehogCompanionGameTests {
         var hog=add(helper,at);
         hog.tame(owner);
         hog.setNoAi(true);
-        hog.setHealth(hog.getMaxHealth()-2);
+        hog.setHealth(hog.getMaxHealth()-(event.equals("feed")?4:2));
         var goal=(Hedgehog.SnuffleGoal)hog.goalOf(Hedgehog.SnuffleGoal.class);
         helper.assertFalse(goal.canUse(),"staggered first search");
         helper.runAfterDelay(Hedgehog.SCAN_EVERY+1,()->{
@@ -443,7 +474,16 @@ public class HedgehogCompanionGameTests {
                 helper.assertTrue(hog.startRiding(boat),"pet boarded");
             } else if(event.equals("curl")) hog.setWithdrawn(true);
             else if(event.equals("sit")) hog.setOrderedToSit(true);
-            else if(event.equals("pickup")) {
+            else if(event.equals("feed")) {
+                var other=player(helper,at);
+                other.setItemInHand(MAIN_HAND,new ItemStack(Items.COOKED_CHICKEN));
+                helper.assertTrue(!use(hog,other,MAIN_HAND)&&goal.prey()==worm,"stranger cannot cancel hunt");
+                owner.setItemInHand(OFF_HAND,new ItemStack(Items.COOKED_CHICKEN));
+                helper.assertTrue(use(hog,owner,OFF_HAND)&&owner.getOffhandItem().isEmpty(),"one owner snack");
+                helper.assertTrue(goal.prey()==null&&!goal.canContinueToUse()
+                        &&Spots.Claims.of(level).holders(worm.blockPosition(),Hedgehog.CLAIM_PREY,null,level.getGameTime())==0,
+                        "worm available immediately");
+            } else if(event.equals("pickup")) {
                 var other=player(helper,at);
                 helper.assertTrue(worm.interact(owner,MAIN_HAND,Vec3.ZERO).consumesAction(),"player picked up worm");
                 helper.assertFalse(worm.interact(other,MAIN_HAND,Vec3.ZERO).consumesAction(),"second player too late");
@@ -453,8 +493,9 @@ public class HedgehogCompanionGameTests {
             goal.tick(); // The selector may skip canContinueToUse on this tick.
             goal.stop();
             boolean ate=event.equals("eat");
-            helper.assertTrue(worm.isAlive()==(!ate&&!event.equals("pickup"))&&hog.getHealth()==health+(ate?1:0),
-                    "exactly one meal only on completed chew, event "+event);
+            int heal=ate?1:event.equals("feed")?2:0;
+            helper.assertTrue(worm.isAlive()==(!ate&&!event.equals("pickup"))&&hog.getHealth()==health+heal,
+                    "at most one meal, event "+event);
             if(worm.isAlive()) worm.discard();
             hog.discard();
             helper.succeed();
