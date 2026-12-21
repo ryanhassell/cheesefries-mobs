@@ -184,6 +184,7 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
         lidRight.yScale=lidLeft.yScale=blink;
         lidRight.zScale=lidLeft.zScale=blink>0?1:0;
         head.xScale=head.yScale=head.zScale=1+.35F*chick;
+        if(chick>0&&hole>0)nestling(chick*hole,beg,state.retreat,t,own);
 
         // ---- THE WINGS: flat against the flank, flicked on a hitch, and in the air a BURST AND A SHUT ----
         float b=state.beat-Mth.floor(state.beat);
@@ -212,5 +213,28 @@ public final class WoodpeckerModel extends EntityModel<WoodpeckerRenderState> {
             feet[s].xRot=cling*(-1.77F+.45F*kickLate)-perch*(PERCH_PITCH*.1F+.10F)+fly*.90F;
             thighs[s].xScale=thighs[s].yScale=thighs[s].zScale=hole>.5F?0:1;
         }
+    }
+
+    // Brood pins the chick 4.8 pixels behind a six-by-eight opening. Keep the gape
+    // visible under the lintel, then tuck the bill and settle back when danger comes.
+    private void nestling(float weight,float beg,float retreat,float t,float own) {
+        float hide=MobAnimations.ease(retreat);
+        float ask=beg*(1-hide);
+        float gape=.5F+.5F*Mth.sin(t*.9F+own);
+        // Four pin offsets share the entrance. Nestlings have short tail feathers.
+        body.xScale=1-.48F*weight;
+        body.yScale=body.zScale=1-.4F*weight;
+        body.zRot*=1-weight;
+        for(var feather:tail)feather.zScale=1-.84F*weight;
+        body.y=Mth.lerp(weight,body.y,21.7F+.12F*hide-.2F*ask*gape);
+        body.z=Mth.lerp(weight,body.z,1.2F+1.6F*hide-.35F*ask);
+        float lean=1.34F-.18F*ask-.52F*hide;
+        neck[0].xRot=Mth.lerp(weight,neck[0].xRot,lean-body.xRot);
+        head.xRot=Mth.lerp(weight,head.xRot,.12F-.41F*ask+.48F*hide-lean);
+        neck[0].yRot*=1-weight;
+        head.yRot*=1-weight;
+        head.zRot*=1-weight;
+        billUpper.xRot=Mth.lerp(weight,billUpper.xRot,-.17F*ask);
+        billLower.xRot=Mth.lerp(weight,billLower.xRot,(.20F+.25F*gape)*ask);
     }
 }

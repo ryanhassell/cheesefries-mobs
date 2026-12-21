@@ -185,6 +185,12 @@ public final class ReefSharkModel extends EntityModel<ReefSharkRenderState> {
         float held=Math.max(0F,tell-weightOf(st,ReefShark.Act.TELL));
         for(int k:new int[]{JAW,DROP,HEAD_TURN}) mix[k]+=POSE[ReefShark.Act.TELL.ordinal()][k]*held;
 
+        // A glance tips the snout toward the diver and eases the fins out, with no attack gape.
+        // Let any residual tell or attack blend finish before looking.
+        float glance=!pup&&st.tell<=0&&tell<.01F&&(st.act==ReefShark.Act.CRUISE||st.act==ReefShark.Act.GLIDE||st.act==ReefShark.Act.SHALLOWS)
+                ?st.glance*(weightOf(st,ReefShark.Act.CRUISE)+weightOf(st,ReefShark.Act.GLIDE)+weightOf(st,ReefShark.Act.SHALLOWS)):0;
+        mix[DROP]-=.09F*Math.abs(glance);
+
         // ---- THE STROKE: one wave head to tail in yaw (SwimWave.lateral), the chord of the sway between each link's two stations
         float size=Math.max(0F,mix[AMP])*(1F+.10F*(st.individual-.5F));
         float phase=st.stroke+own*.5F;
@@ -213,6 +219,7 @@ public final class ReefSharkModel extends EntityModel<ReefSharkRenderState> {
         // ---- the head: the wave's own link, the look, the turn to the fish, the shake of a take
         float side=st.individual<.5F?-1F:1F;
         head.yRot=rest[1][4]+yaw[0]-yaw[1]+mix[HEAD_TURN]*side+mix[SHAKE]*Mth.sin(t*Mth.TWO_PI/5F+own)+still*.05F*look;
+        head.yRot+=.21F*glance;
         head.xRot=rest[1][3]-.5F*mix[JAW];   // a gape lifts the snout, as a shark's does: the open jaw does not sink below its box
         jaw.xRot=rest[2][3]+mix[JAW]+still*.05F*gape;
         // ---- body_back and the caudal: the wave's next links, each relative to the one it hangs from

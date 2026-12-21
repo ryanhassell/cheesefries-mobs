@@ -24,6 +24,7 @@ public final class WoodpeckerRenderState extends LivingEntityRenderState {
     public float strike;
     /** A chick, begging at the hole: how hard. */
     public float beg;
+    public float retreat;
     /** Whether this one is a chick. */
     public float chick;
     /** A number of its own, 0 to 1, so two birds on one tree never move alike. */

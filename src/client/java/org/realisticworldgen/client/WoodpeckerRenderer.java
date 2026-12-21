@@ -35,6 +35,7 @@ public final class WoodpeckerRenderer extends MobRenderer<Woodpecker,WoodpeckerR
         state.strike=strikePhase(entity.strikeO,entity.strike,partialTicks);
         state.chick=entity.isBaby()?1:0;
         state.beg=entity.isBaby()&&entity.working()==Woodpecker.Work.HOLE?entity.phase():0;
+        state.retreat=Mth.lerp(partialTicks,entity.retreatO,entity.retreat);
         state.individual=MobAnimations.individual(entity.getUUID());
         state.launch=entity.motion.launch(partialTicks);
     }

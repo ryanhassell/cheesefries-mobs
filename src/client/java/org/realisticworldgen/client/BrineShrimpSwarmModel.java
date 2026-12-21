@@ -61,7 +61,15 @@ public final class BrineShrimpSwarmModel extends EntityModel<BrineShrimpSwarmRen
         int shown=SwarmDraw.members(state.count,state.distanceToCameraSq,MEMBERS);
         for(int i=0;i<MEMBERS;i++) {
             members[i].group.visible=i<shown;
-            if(i<shown) pose(i,state.seed,state.ageInTicks,state.flee);
+            if(i>=shown) continue;
+            pose(i,state.seed,state.ageInTicks,state.flee);
+            if(state.filtering>0&&state.flee<=0) {
+                // Keep each path and heading, but gather into a thin belly-up feeding layer.
+                var m=members[i];
+                float middle=24F-PIVOT_Y-CENTRE_UP;
+                m.group.y=Mth.lerp(.72F*state.filtering,m.group.y,middle);
+                m.body.xRot=Mth.lerp(state.filtering,m.body.xRot,-.16F+.06F*Mth.sin(state.ageInTicks*FLICK+i));
+            }
         }
     }
 

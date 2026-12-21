@@ -36,6 +36,7 @@ public final class MuskOxRenderer extends AgeableMobRenderer<MuskOx,MuskOxRender
         state.ring=Mth.lerp(partialTicks,entity.ringO,entity.ring);
         state.graze=Mth.lerp(partialTicks,entity.grazeO,entity.graze);
         state.charge=entity.charging()?1:0;
+        state.browse=Mth.lerp(partialTicks,entity.browseO,entity.browse);
         state.lick=Mth.lerp(partialTicks,entity.lickO,entity.lick);
         state.saltLayers=entity.saltLayers;
         state.individual=MobAnimations.individual(entity.getUUID());

@@ -23,19 +23,24 @@ public final class BrineShrimpSwarmRenderer extends MobRenderer<BrineShrimpSwarm
 
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(BrineShrimpSwarmRenderState state,int count,int seed,float flee) {
-        state.count=count;state.seed=seed;state.flee=flee;
+        state.count=count;state.seed=seed;state.flee=flee;state.filtering=0;
     }
     /** Pure: which of the two skins is drawn at this age (the leg fringe's shimmer). */
     public static boolean beatFrame(float ageInTicks) {return ((int)Math.floor(ageInTicks/BEAT)&1)==1;}
+    static boolean beatFrame(BrineShrimpSwarmRenderState state) {
+        // Fan the same leg fringe faster while straining the water.
+        return state.filtering>.5F&&state.flee<=0?((int)Math.floor(state.ageInTicks/2)&1)==1:beatFrame(state.ageInTicks);
+    }
     // Skip only the empty model. Vanilla still handles names, leashes and shadows.
     @Override protected RenderType getRenderType(BrineShrimpSwarmRenderState state,boolean visible,boolean translucent,boolean glowing) {
         if(SwarmDraw.members(state.count,state.distanceToCameraSq,BrineShrimpSwarmModel.MEMBERS)==0) return null;
         return super.getRenderType(state,visible,translucent,glowing);
     }
-    @Override public Identifier getTextureLocation(BrineShrimpSwarmRenderState state) {return beatFrame(state.ageInTicks)?TEXTURE_BEAT:TEXTURE;}
+    @Override public Identifier getTextureLocation(BrineShrimpSwarmRenderState state) {return beatFrame(state)?TEXTURE_BEAT:TEXTURE;}
     @Override public BrineShrimpSwarmRenderState createRenderState() {return new BrineShrimpSwarmRenderState();}
     @Override public void extractRenderState(BrineShrimpSwarm entity,BrineShrimpSwarmRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         fill(state,entity.swarmCount(),entity.swarmSeed(),entity.flee());
+        state.filtering=entity.filtering(partialTicks);
     }
 }

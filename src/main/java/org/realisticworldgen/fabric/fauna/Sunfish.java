@@ -13,6 +13,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** A fin breaks the surface before the fish rolls broadside to the sun. */
@@ -81,25 +82,21 @@ public final class Sunfish extends PelagicFish {
     public float glanceRelease(float partial) {return release<0?0:tickCount-release+partial;}
 
     private int rest,still;
-    private int surface(ServerLevel level) {
-        var p=blockPosition();
-        for(int i=0;i<=48;i++) {
-            var cell=p.above(i);
-            if(open(level,cell))continue;
-            if(i==0||!level.getBlockState(cell).isAir()||!level.canSeeSky(cell))break;
-            for(var d:net.minecraft.core.Direction.Plane.HORIZONTAL) {
-                var rim=cell.relative(d);
-                if(!open(level,rim.below())||!open(level,rim.below(2))||!level.getBlockState(rim).isAir())return Integer.MIN_VALUE;
-            }
-            return cell.getY();
-        }
-        return Integer.MIN_VALUE;
+    static int surface(LevelReader level,BlockPos p,PelagicWater sea) {
+        // The first air cell can be exactly 48 blocks up. Check that last cell too.
+        int depth=sea.depth(level,p,49);
+        if(depth<=0||depth>48)return Integer.MIN_VALUE;
+        var cell=p.above(depth);
+        if(!level.getBlockState(cell).isAir()||!level.canSeeSky(cell))return Integer.MIN_VALUE;
+        for(var d:net.minecraft.core.Direction.Plane.HORIZONTAL)
+            if(!sea.surfaceEdge(level,cell.relative(d)))return Integer.MIN_VALUE;
+        return cell.getY();
     }
     @Override void swimTick(ServerLevel level) {
         long time=Math.floorMod(level.getDefaultClockTime(),24000);
         if(rest>0)rest--;
         if(disturbed(4))rest=180;
-        int top=rest==0&&time>=900&&time<=10900&&!level.isRaining()?surface(level):Integer.MIN_VALUE;
+        int top=rest==0&&time>=900&&time<=10900&&!level.isRaining()?surface(level,blockPosition(),PelagicWater.SEA):Integer.MIN_VALUE;
         if(top!=Integer.MIN_VALUE) {
             double target=top-1.06;
             if(Math.abs(target-getY())<.18) {

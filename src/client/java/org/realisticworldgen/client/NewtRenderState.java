@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 /** SMALL FAUNA 2.16 (SF-32). What one newt needs of the entity this frame; the studio sets every scalar outright, the entity
  *  would ease to them. The ADULT/EFT choice is the skin, never the geometry, so it is not here. */
 public final class NewtRenderState extends LivingEntityRenderState {
+    public float biteTicks=-1;
     /** 0..1 round ONE stride (the contract's {@code walk}); the diagonal pairs are half a cycle apart. */
     public float stride;
     /** 0..1 how much it is walking; 0 is standing or resting. */

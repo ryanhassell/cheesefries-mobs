@@ -54,6 +54,7 @@ public final class NewtRenderer extends MobRenderer<Newt,NewtRenderState,NewtMod
         float r=rise(breathe,breatheDelta,state.ageInTicks);
         state.rising=r>=0F;state.rise=Math.max(0F,r);
         state.eft=eft;state.individual=individual;
+        state.biteTicks=-1;
     }
 
     /** The skin of a stage. */
@@ -66,5 +67,6 @@ public final class NewtRenderer extends MobRenderer<Newt,NewtRenderState,NewtMod
         fill(state,lerpPhase(entity.walkO,entity.walk,partialTicks),entity.swim(),Mth.lerp(partialTicks,entity.bedO,entity.bed),
                 Mth.lerp(partialTicks,entity.breatheO,entity.breathe),entity.breathe-entity.breatheO,entity.eft(),
                 MobAnimations.individual(entity.getUUID()));
+        state.biteTicks=entity.biteTicks(partialTicks);
     }
 }

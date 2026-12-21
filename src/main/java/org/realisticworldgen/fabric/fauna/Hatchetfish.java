@@ -42,9 +42,8 @@ public final class Hatchetfish extends PelagicFish {
     private HatchetfishDepth band=HatchetfishDepth.DARK;
 
     static HatchetfishDepth overhead(LevelAccessor level,BlockPos p,long time,boolean rain) {
-        if(!level.hasChunkAt(p))return HatchetfishDepth.DARK;
-        int depth=0;
-        while(depth<48&&open(level,p.above(depth)))depth++;
+        int depth=PelagicWater.SEA.depth(level,p,48);
+        if(depth<0)return HatchetfishDepth.DARK;
         var above=p.above(depth);
         int sky=level.getBrightness(LightLayer.SKY,above);
         if(!level.canSeeSky(above))sky=0;

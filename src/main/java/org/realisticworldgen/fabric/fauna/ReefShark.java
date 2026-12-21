@@ -95,6 +95,15 @@ public final class ReefShark extends AgeableWaterCreature implements Mind.Holder
     private ReefStrikeGoal strike;
     private long satedUntil,shakeUntil;
     private boolean striking;
+    private static final EntityDataAccessor<Byte> GLANCE=SynchedEntityData.defineId(ReefShark.class,EntityDataSerializers.BYTE);
+    private float glanceO,glance;
+
+    private void glanceSide(byte side) {
+        if(entityData.get(GLANCE)!=side) entityData.set(GLANCE,side);
+    }
+    public float glance(float partial) {
+        return hurtTime>0||!isInWater()||isPassenger()||isVehicle()||isNoAi()?0:net.minecraft.util.Mth.lerp(partial,glanceO,glance);
+    }
 
     public ReefShark(EntityType<? extends ReefShark> type,Level level) {
         super(type,level);
@@ -126,7 +135,9 @@ public final class ReefShark extends AgeableWaterCreature implements Mind.Holder
      *  registered and each runs only for its age. A pup keeps to the small home it was put down at (the nursery flats). */
     public static final class GatedPatrol extends Goal {
         private final ReefShark shark;private final boolean pup;private final PatrolWaterGoal inner;
+        private final ReefSharkGlance look;
         GatedPatrol(ReefShark shark,boolean pup) {
+            look=pup?null:new ReefSharkGlance();
             this.shark=shark;this.pup=pup;
             var settings=patrol(pup);
             inner=new PatrolWaterGoal(shark,settings,null,pup?
@@ -139,8 +150,17 @@ public final class ReefShark extends AgeableWaterCreature implements Mind.Holder
         @Override public boolean canContinueToUse() {return runsFor(pup,shark.isBaby())&&inner.canContinueToUse();}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {inner.start();}
-        @Override public void stop() {inner.stop();}
-        @Override public void tick() {inner.tick();}
+        @Override public void stop() {
+            if(look!=null) {
+                look.stop();
+                shark.glanceSide((byte)0);
+            }
+            inner.stop();
+        }
+        @Override public void tick() {
+            inner.tick();
+            if(look!=null)shark.glanceSide(look.tick(shark,inner.run()));
+        }
     }
 
     /** The shark's patrol: a home area of 24 blocks, legs 6 to 20, 1 to 3 above the bed (the fin out in 3 or less), and one leg
@@ -167,6 +187,7 @@ public final class ReefShark extends AgeableWaterCreature implements Mind.Holder
         builder.define(ACT,(byte)Act.CRUISE.ordinal());
         builder.define(BEAT,(byte)50);
         builder.define(TELL,0);
+        builder.define(GLANCE,(byte)0);
     }
     /** Sated until this game tick. */
     public boolean sated() {return level().getGameTime()<satedUntil;}
@@ -228,7 +249,11 @@ public final class ReefShark extends AgeableWaterCreature implements Mind.Holder
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {
+            glanceO=glance;
+            glance=net.minecraft.util.Mth.approach(glance,entityData.get(GLANCE),.125F);
+            return;
+        }
         if(tickCount%ACT_EVERY==0) publishAct();
         if(tickCount%FRIGHT_EVERY==0&&isInWater()) {
             PreyFright.scan(this,FRIGHT_GROW,fish->FoodWeb.takesVanilla(FoodWeb.REEF_SHARK,FoodWeb.id(fish)),Shoal.FLEE);

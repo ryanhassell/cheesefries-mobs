@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -7,6 +8,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 
@@ -59,6 +61,8 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
 
     private final Gait.Foot foot=new Gait.Foot();
     private final Dims dims;
+    private final Matrix4f grazePose=new Matrix4f();
+    private final ModelPart.Cube skullBox,lipBox;
 
     /** How far the head drops between standing and the ring, and how far to graze (.70 puts the nose on the ground in
      *  FRONT of the brisket). */
@@ -82,6 +86,8 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         neck=body.getChild("neck");
         head=neck.getChild("head");
         muzzle=head.getChild("muzzle");
+        skullBox=contactBox(head);
+        lipBox=contactBox(muzzle);
         boss=head.getChild("boss");
         for(int s=0;s<2;s++) {
             var at=boss;
@@ -224,12 +230,45 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         return LayerDefinition.create(mesh,128,64);
     }
 
+    // Each age layer has its own head and lip dimensions. Read each box once at model bake.
+    private static ModelPart.Cube contactBox(ModelPart part) {
+        var box=new ModelPart.Cube[1];
+        part.visit(new PoseStack(),(pose,path,index,cube)->{if(path.isEmpty())box[0]=cube;});
+        return box[0];
+    }
+
+    private void appendPose(ModelPart p) {
+        grazePose.translate(p.x,p.y,p.z).rotateZYX(p.zRot,p.yRot,p.xRot);
+    }
+
+    // Model Y increases downwards. Project the farthest corner on that axis, including jaw roll.
+    private float bottom(ModelPart.Cube box) {
+        var m=grazePose;
+        return m.m31()+m.m01()*(m.m01()<0?box.minX:box.maxX)
+                +m.m11()*(m.m11()<0?box.minY:box.maxY)+m.m21()*(m.m21()<0?box.minZ:box.maxZ);
+    }
+
+    private void grazeContact() {
+        grazePose.identity();
+        appendPose(body);
+        grazePose.scale(body.xScale,body.yScale,body.zScale);
+        float vertical=grazePose.m11();
+        appendPose(neck);
+        appendPose(head);
+        float chin=bottom(skullBox);
+        appendPose(muzzle);
+        // Lift the whole head together only where the bite crosses the grass.
+        float overlap=Math.max(chin,bottom(lipBox))-(Gait.GROUND-.02F);
+        if(overlap>0)neck.y-=overlap/vertical;
+    }
+
     @Override public void setupAnim(MuskOxRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float ring=Math.clamp(state.ring,0,1),graze=Math.clamp(state.graze,0,1),charge=Math.clamp(state.charge,0,1);
         float lick=state.isBaby||dims.k()<1||ring>0||charge>0||graze>0?0:Math.clamp(state.lick,0,1);
         float speed=Math.min(1,state.walkAnimationSpeed);
+        float browse=ring>0||charge>0||graze>0||lick>0?0:Math.clamp(state.browse,0,1)*(1-speed);
         float still=(1-speed)*(1-charge);
         // WHICH GAIT: the plod up to half pace, the heavy trot above it, and the charge always in the trot. The blend
         // moves the pattern, the duty and the stride together, so changing up lengthens the stride rather than
@@ -257,11 +296,11 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         // The heave of a heavy animal is READ OFF the feet rather than keyed: with three of the four down at every
         // moment of a plod, the back rises and falls four times a stride by a little, and rolls from side to side by
         // rather more, which is what a ton of animal on short legs actually does.
-        body.y=dims.standY()+(.35F*breath-.10F*charge+.20F*ring)*dims.k()+sink*1.0F+young*.8F;
+        body.y=dims.standY()+(.35F*breath-.10F*charge+.20F*ring)*dims.k()+sink*1.0F+young*.30F;
         // Ringing, the whole animal squares up and drops its front; charging, it pitches forward off its hocks. The
         // charge's pitch is kept to a sixth of a radian: a body pitching about its middle carries its feet fore and
         // aft by the whole depth of the leg, and more than this asks them for reach they have not got.
-        body.xRot=.055F*breath+nose*.05F+.06F*ring+.07F*charge-.05F*graze+young*.20F;
+        body.xRot=.055F*breath+nose*.05F+.06F*ring+.07F*charge-.05F*graze+young*.13F;
         body.zRot=lean*.075F+still*.012F*Mth.sin(t*.023F+own*1.7F);
         body.yRot=still*.030F*Mth.sin(t*.019F+own*2.3F)+lean*.025F;
         // The chest swells rather than the whole animal scaling: a leaf part, so nothing cascades.
@@ -272,6 +311,13 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
             body.zRot*=1-lick;
             body.yRot*=1-lick;
             body.zScale=Mth.lerp(lick,body.zScale,1);
+        }
+        if(browse>0) {
+            body.y=Mth.lerp(browse,body.y,dims.standY());
+            body.xRot*=1-browse;
+            body.zRot*=1-browse;
+            body.yRot*=1-browse;
+            body.zScale=Mth.lerp(browse,body.zScale,1);
         }
         tail.xRot+=.10F+.12F*Mth.sin(t*.10F+own)*(1-ring*.6F)+.35F*ring;
         tail.zRot+=.16F*Mth.sin(t*.073F+own*1.4F);
@@ -327,6 +373,7 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         head.zRot=.03F+still*.05F*Mth.sin(t*.0165F+own*1.9F)-ring*.04F;
         // The muzzle works while it grazes, and blows while it rings.
         muzzle.xRot=.10F+graze*.16F*Mth.sin(t*.42F)+ring*.05F*Mth.sin(t*.22F);
+        if(graze>0)grazeContact();
         if(lick>0) {
             // The ox braces its shoulders and lifts its nose between laps. One layer raises
             // the contact surface by two model pixels. See MuskOxSaltPoseTests.
@@ -339,6 +386,19 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
             head.yRot*=1-lick;
             head.zRot*=1-lick;
             muzzle.xRot=Mth.lerp(lick,muzzle.xRot,.02F);
+        }
+        if(browse>0) {
+            // Pinch a sprig, lift it free with a sideways tug, then work the lip.
+            float bite=t*Mth.TWO_PI/30+own;
+            float tug=Math.max(0,Mth.sin(bite));
+            float chew=Mth.sin(bite*4);
+            neck.xRot=Mth.lerp(browse,neck.xRot,(dims.k()<1?.20F:.23F)-.21F*tug);
+            head.xRot=Mth.lerp(browse,head.xRot,.09F-.16F*tug);
+            neck.yRot=Mth.lerp(browse,neck.yRot,.13F*tug);
+            head.yRot=Mth.lerp(browse,head.yRot,-.22F*tug);
+            neck.zRot*=1-browse;
+            head.zRot=Mth.lerp(browse,head.zRot,.14F*tug);
+            muzzle.xRot=Mth.lerp(browse,muzzle.xRot,.06F+chew*.14F);
         }
         boss.xRot=-.12F+charge*.10F;
         boss.zRot=ring*.02F*MobAnimations.tremble(t,.7F);

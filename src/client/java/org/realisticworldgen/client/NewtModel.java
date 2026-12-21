@@ -7,6 +7,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
+import org.realisticworldgen.fabric.fauna.Newt;
 
 /** SMALL FAUNA 2.16 (SF-32). The installed newt (look B, r2): the articulated newt. NINE parts (head, jaw, body, four legs, the tail in two segments), nine units long,
  *  and it TAPERS from a 3-wide trunk both ways (the judge's fix: not a slab).
@@ -68,5 +69,20 @@ public final class NewtModel extends EntityModel<NewtRenderState> {
             leg[i].yRot=side*o.swing[i];
             leg[i].zRot=-side*o.lift[i];
         }
+        if(st.eft&&!st.rising&&st.biteTicks>=0&&st.biteTicks<Newt.BITE_TICKS) gulp(st.biteTicks);
+    }
+
+    /** Brace, open just above the soil, close on the server's bite tick, then lift and swallow. */
+    private void gulp(float t) {
+        float weight=NewtMotion.smooth(t/3)*NewtMotion.smooth((Newt.BITE_TICKS-t)/4);
+        float open=NewtMotion.bump(t,2,Newt.SNAP_TICK);
+        float swallow=NewtMotion.bump(t,Newt.SNAP_TICK,16);
+        body.y=Mth.lerp(weight,body.y,BODY_Y);
+        body.zRot*=1-weight;
+        for(var foot:leg)foot.zRot*=1-weight;
+        head.yRot*=1-weight;
+        // The lower jaw is two model units long. Lift the skull as the jaw opens.
+        head.xRot=Mth.lerp(weight,head.xRot,.25F-.46F*open-.78F*swallow);
+        jaw.xRot=Mth.lerp(weight,jaw.xRot,.45F*open+.17F*swallow);
     }
 }

@@ -3,6 +3,9 @@ package org.realisticworldgen.fabric.fauna;
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
@@ -30,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
 /** SMALL FAUNA 2.17 (SF2-23). The BRINE SHRIMP SWARM: Artemia, the "sea monkeys" of salt lakes, tiny orange-red shrimp coloured by the
  *  carotenoid-rich algae they eat (the pigment that turns flamingos pink), swimming belly up with beating legs in brine too salty for
  *  fish. ONE server entity with ONE hitbox of {@link #WIDTH} x {@link #HEIGHT} stands for {@link #COUNT_MIN} to {@link #COUNT_MAX} shrimp,
- *  all of them drawn ({@link #DRAW_CAP}; the client's {@code SwarmDraw.volume}) from the entity's seed, its age and its flee alone. A
+ *  all of them drawn ({@link #DRAW_CAP}; the client's {@code SwarmDraw.volume}) from the entity's seed, its age, flee and filtering pose. A
  *  {@link SwarmEntity} of shape {@link SwarmEntity.Shape.Volume}.
  *
  *  <ul>
@@ -39,6 +42,7 @@ import net.minecraft.world.phys.Vec3;
  *  <li><b>Slow wandering</b> within {@link #HOME_RADIUS} blocks of the place it was put: a new spot every {@link #WANDER_MIN} to
  *      {@link #WANDER_MAX} ticks, chosen at random (never the same spot twice running, so a hundred swarms spread out), reached at
  *      {@link #WANDER_SPEED} a tick. No pathfinder: one velocity a tick.</li>
+ *  <li><b>Filter.</b> In sunlit shallows the swarm pauses to fan algae from the water. No resources are consumed.</li>
  *  <li><b>Scatter</b> (the base's). A person or a flamingo within {@link #ALARM_REACH} blocks sends the cloud two to three blocks away and
  *      the drawing spreads and regathers over {@link #SCATTER_TICKS} ticks.</li>
  *  <li><b>Taken.</b> A flamingo's filter-feed takes {@link #FEED_MIN} to {@link #FEED_MAX} shrimp ({@link #feedLoss}); the swarm is gone at none.</li>
@@ -46,7 +50,7 @@ import net.minecraft.world.phys.Vec3;
  *  <li><b>Bucketable.</b> A water bucket takes the whole swarm, the count kept.</li>
  *  <li><b>Bounded.</b> Stocked, not persistent, never saved unless a bucket or a name tag asked it to stay.</li>
  *  </ul>
- *  Render contract (2.3 and 2.17): {@link #count}, {@link #flee}, {@link #swarmSeed}. The renderer flips every member belly up. */
+ *  Render contract (2.3 and 2.17): {@link #count}, {@link #flee}, {@link #swarmSeed}, {@link #filtering}. The renderer flips every member belly up. */
 public final class BrineShrimpSwarm extends SwarmEntity implements Bucketable {
     /** 2.17: six to sixteen shrimp, all drawn. */
     public static final int COUNT_MIN=6,COUNT_MAX=16,DRAW_CAP=16;
@@ -77,6 +81,24 @@ public final class BrineShrimpSwarm extends SwarmEntity implements Bucketable {
     private boolean locked;
     private Vec3 wanderTo;
     private int wanderIn;
+    private static final EntityDataAccessor<Boolean> FILTERING=
+            SynchedEntityData.defineId(BrineShrimpSwarm.class,EntityDataSerializers.BOOLEAN);
+    private final BrineShrimpFilter filter=new BrineShrimpFilter();
+    private float fanO,fan;
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(FILTERING,false);
+    }
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide()) {
+            fanO=fan;
+            fan=Mth.approach(fan,entityData.get(FILTERING)?1F:0F,.125F);
+        }
+    }
+    public float filtering(float partial) {return flee()>0?0:Mth.lerp(partial,fanO,fan);}
 
     public BrineShrimpSwarm(EntityType<? extends BrineShrimpSwarm> type,Level level) {
         super(type,level);
@@ -139,7 +161,8 @@ public final class BrineShrimpSwarm extends SwarmEntity implements Bucketable {
             double angle=random.nextDouble()*Mth.TWO_PI,radius=Math.sqrt(random.nextDouble())*WANDER_REACH;
             double x=getX()+Math.cos(angle)*radius,z=getZ()+Math.sin(angle)*radius;
             if(!withinHome(cx,cz,x,z)) continue;
-            if(!level().getFluidState(BlockPos.containing(x,centreY(),z)).is(FluidTags.WATER)) continue;
+            var cell=BlockPos.containing(x,centreY(),z);
+            if(!level().hasChunkAt(cell)||!level().getFluidState(cell).is(FluidTags.WATER)) continue;
             return new Vec3(x,centreY(),z);
         }
         return null;
@@ -162,19 +185,30 @@ public final class BrineShrimpSwarm extends SwarmEntity implements Bucketable {
      *  and the velocity for this tick. Public so a test drives it without a server. */
     @Override public void serverStep() {
         super.serverStep();
-        if(!locked&&(((tickCount+Math.floorMod(getUUID().hashCode(),THINK_EVERY))%THINK_EVERY)==0||Double.isNaN(surfaceY))) look();
+        boolean sample=!locked&&((tickCount+Math.floorMod(swarmSeed(),THINK_EVERY))%THINK_EVERY==0||Double.isNaN(surfaceY));
+        boolean wet=sample&&look();
+        boolean check=sample&&filter.needsLook();
+        boolean safe=(filter.active()||check)&&scatterLeft()==0&&run==0&&hurtTime==0&&isAlive()&&isInWater()
+                &&!isNoAi()&&!isVehicle()&&!isPassenger()&&!isLeashed()&&!horizontalCollision&&!verticalCollision
+                &&getDeltaMovement().lengthSqr()<.05*.05&&withinHome(home.getX()+.5,home.getZ()+.5,getX(),getZ());
+        double depth=surfaceY-centreY();
+        boolean pool=check&&wet&&safe&&depth>=MIN_CENTRE_DEPTH-1e-6&&depth<=MAX_CENTRE_DEPTH+1e-6
+                &&BrineShrimpFilter.pool(level(),getBoundingBox(),Mth.floor(surfaceY),surfaceY-bedY,level().isBrightOutside());
+        boolean feeding=filter.step(safe,check,pool,depth,swarmSeed());
+        if(feeding!=entityData.get(FILTERING)) entityData.set(FILTERING,feeding);
         steer();
     }
-    private void look() {
+    private boolean look() {
         var l=level();
         var cell=BlockPos.containing(getX(),centreY(),getZ());
-        if(!l.getFluidState(cell).is(FluidTags.WATER)) return;   // out of the water: keep the last column
+        if(!l.hasChunkAt(cell)||!l.getFluidState(cell).is(FluidTags.WATER)) return false;   // out of the water: keep the last column
         var top=cell;
         for(int i=0;i<PROBE_RANGE&&l.getFluidState(top.above()).is(FluidTags.WATER);i++) top=top.above();
         var bottom=cell;
         for(int i=0;i<PROBE_RANGE&&l.getFluidState(bottom.below()).is(FluidTags.WATER);i++) bottom=bottom.below();
         surfaceY=top.getY()+l.getFluidState(top).getHeight(l,top);
         bedY=bottom.getY();
+        return true;
     }
     /** Sets this tick's velocity: the scatter's bolt, else the slow wander and the rise or sink to its depth. */
     public void steer() {
@@ -186,6 +220,10 @@ public final class BrineShrimpSwarm extends SwarmEntity implements Bucketable {
             double len=Math.hypot(to.x,to.z);
             var v=velocity(getX(),centreY(),getZ(),runTo.x,runTo.z,SCATTER_SPEED,target);
             setDeltaMovement(len<.05?new Vec3(0,v.y,0):v);
+            return;
+        }
+        if(filter.active()&&scatterLeft()==0) {
+            setDeltaMovement(velocity(getX(),centreY(),getZ(),getX(),getZ(),0,surfaceY-filter.depth()));
             return;
         }
         if(horizontalCollision) wanderTo=null;

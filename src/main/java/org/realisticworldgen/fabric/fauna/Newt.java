@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -81,6 +82,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
 
     private static final EntityDataAccessor<Byte> STAGE=SynchedEntityData.defineId(Newt.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Newt.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> BITE=SynchedEntityData.defineId(Newt.class,EntityDataSerializers.LONG);
 
     // ---------------------------------------------------------------- the numbers of section 2.16
     public static final double MAX_HEALTH=4,MOVEMENT_SPEED=.14;
@@ -93,6 +95,8 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     /** The eft takes a worm within this many blocks, on average once in {@link #WORM_EVERY} ticks. */
     public static final double WORM_REACH=1.0;
     public static final int WORM_EVERY=600;
+    public static final int SNAP_TICK=7,BITE_TICKS=19;
+    private static final double SNAP_REACH=.32;
     /** Ticks between the looks the goals make, and how long the log search backs off when it found nothing. */
     public static final int SCAN_EVERY=20,HIDE_BACKOFF=200;
     /** How far the eft looks for a log, and the water an old eft walks to (blocks). */
@@ -244,9 +248,11 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
         super.defineSynchedData(data);
         data.define(STAGE,(byte)Stage.EFT.ordinal());
         data.define(WORK,(byte)Work.IDLE.ordinal());
+        data.define(BITE,-1L);
     }
     public Stage stage() {return Stage.values()[Math.clamp(entityData.get(STAGE),0,Stage.values().length-1)];}
     public void setStage(Stage stage) {
+        if(stage==Stage.ADULT&&entityData.get(BITE)>=0)entityData.set(BITE,-1L);
         if(stage!=stage()) entityData.set(STAGE,(byte)stage.ordinal());
         applyStage(stage);
         if(stage==Stage.ADULT&&grown<GROW_TICKS) grown=GROW_TICKS;
@@ -290,6 +296,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
             @Override public boolean canUse() {return adult()&&isInWater()&&super.canUse();}
         });
         goalSelector.addGoal(4,new HideGoal());
+        goalSelector.addGoal(5,new WormGoal());
         goalSelector.addGoal(5,new RestGoal());
         goalSelector.addGoal(6,new StrollGoal());
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
@@ -552,31 +559,113 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
         if(!isLocalInstanceAuthoritative()) return;
         serverStep();
     }
-    /** The server half of {@link #aiStep}: age, the change of stage, the worm. Public so a test can drive it on a plain level.
-     *  It scans no entities except, one time in {@link #WORM_EVERY}/{@link #SCAN_EVERY} per scan, one box a block out. */
+    /** Age and stage change. The worm search runs only while its goal can take the next step. */
     public void serverStep() {
         if(stage()==Stage.EFT&&grown<Integer.MAX_VALUE) grown++;
         if(tickCount%SCAN_EVERY!=0) return;
-        if(matures(stage(),grown,isInWater())) {setStage(Stage.ADULT);return;}
-        if(stage()==Stage.EFT&&!isInWater()&&onGround()) eatWorm();
+        if(matures(stage(),grown,isInWater())) setStage(Stage.ADULT);
     }
-    /** The eft's meal: one worm within {@link #WORM_REACH}, the roll first so the box is almost never read. */
-    private void eatWorm() {eatWorm(e->FoodWeb.EARTHWORM.equals(FoodWeb.id(e)),random.nextFloat());}
-    /** The meal itself, with the worm test and the roll passed in (a test passes a stub). True when one was taken. The prey
-     *  decides ({@link MobBehaviour.Prey#takeableBy}); an adult takes none. */
-    public boolean eatWorm(Predicate<Entity> isWorm,float roll) {
-        if(!isAlive()||isPassenger()||!mayEatWorm(stage(),!isInWater(),0,roll)) return false;
+
+    private boolean freeToFeed() {
+        return !level().isClientSide()&&eft()&&isAlive()&&!isNoAi()&&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()
+                &&!isInPowderSnow&&getTarget()==null
+                &&hurtTime==0&&!isPassenger()&&!isVehicle()&&!mayBeLeashed()&&work()==Work.IDLE;
+    }
+    /** One rare, bounded scan. Keep the selected worm pickable until the jaws actually close. */
+    private Entity findWorm(Predicate<Entity> isWorm,float roll) {
+        if(!mayEatWorm(stage(),!isInWater(),0,roll)||!freeToFeed())return null;
         Entity best=null;double closest=Double.MAX_VALUE;
         for(var e:level().getEntities(this,getBoundingBox().inflate(WORM_REACH),
                 e->e.isAlive()&&!e.isPassenger()&&e instanceof MobBehaviour.Prey&&isWorm.test(e))) {
             double d=e.distanceToSqr(this);
-            if(d>WORM_REACH*WORM_REACH||d>=closest||!level().hasChunkAt(e.blockPosition())) continue;
-            if(((MobBehaviour.Prey)e).takeableBy(this)&&hasLineOfSight(e)) {closest=d;best=e;}
+            if(d<closest&&reachable(e)) {closest=d;best=e;}
         }
-        if(best==null) return false;
-        FoodWeb.ate(this,best);
-        ((MobBehaviour.Prey)best).taken(this);
+        return best;
+    }
+    private boolean reachable(Entity worm) {
+        if(!worm.isAlive()||worm.level()!=level()||worm.isPassenger()||worm.isInWater()
+                ||distanceToSqr(worm)>WORM_REACH*WORM_REACH||Math.abs(getY()-worm.getY())>.15)return false;
+        var at=worm.blockPosition();
+        // A diagonal across a chunk corner can touch two more columns before the worm.
+        var here=blockPosition();
+        if(at.getX()!=here.getX()&&at.getZ()!=here.getZ()) {
+            var x=new BlockPos(at.getX(),here.getY(),here.getZ());
+            var z=new BlockPos(here.getX(),here.getY(),at.getZ());
+            if(!level().hasChunkAt(x)||!level().hasChunkAt(z)||!standable(level(),x)||!standable(level(),z))return false;
+        }
+        return level().hasChunkAt(at)&&level().getWorldBorder().isWithinBounds(at)&&standable(level(),at)
+                &&((MobBehaviour.Prey)worm).takeableBy(this)&&hasLineOfSight(worm);
+    }
+    /** Immediate feeding for callers that supply their own prey predicate and roll. */
+    public boolean eatWorm(Predicate<Entity> isWorm,float roll) {
+        var best=findWorm(isWorm,roll);
+        if(best==null||entityData.get(BITE)>=0||distanceToSqr(best)>SNAP_REACH*SNAP_REACH) return false;
+        swallow(best);
         return true;
+    }
+    private void swallow(Entity worm) {
+        FoodWeb.ate(this,worm);
+        ((MobBehaviour.Prey)worm).taken(this);
+    }
+    /** Shared game time lets a new observer join during the swallow. */
+    public float biteTicks(float partial) {
+        long start=entityData.get(BITE);
+        if(start<0||!eft()||!isAlive()||isNoAi()||isPassenger()||isVehicle()||mayBeLeashed()
+                ||isInWater()||hurtTime>0||work()!=Work.IDLE)return -1;
+        float elapsed=level().getGameTime()-start+partial;
+        return elapsed>=0&&elapsed<BITE_TICKS?elapsed:-1;
+    }
+    final class WormGoal extends Goal {
+        private Entity worm;
+        private int steps;
+        WormGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick(){return true;}
+        @Override public boolean canUse(){
+            if(tickCount<nextWorm||!eft())return false;
+            nextWorm=tickCount+SCAN_EVERY;
+            worm=findWorm(Earthworm.class::isInstance,random.nextFloat());
+            return worm!=null;
+        }
+        @Override public void start(){
+            steps=0;
+            getNavigation().stop();
+        }
+        @Override public boolean canContinueToUse(){
+            if(!freeToFeed())return false;
+            long start=entityData.get(BITE);
+            if(start<0)return steps<24&&worm!=null&&reachable(worm);
+            long age=level().getGameTime()-start;
+            return age>=0&&age<BITE_TICKS&&(worm==null||age<=SNAP_TICK
+                    &&distanceToSqr(worm)<=SNAP_REACH*SNAP_REACH&&reachable(worm));
+        }
+        @Override public void tick(){
+            if(!canContinueToUse()){stop();return;}
+            if(worm==null)return;
+            long start=entityData.get(BITE);
+            if(start>=0){
+                if(level().getGameTime()-start==SNAP_TICK){swallow(worm);worm=null;}
+                return;
+            }
+            steps++;
+            double dx=worm.getX()-getX(),dz=worm.getZ()-getZ();
+            float aim=(float)Math.toDegrees(Math.atan2(dz,dx))-90;
+            float yaw=Mth.approachDegrees(getYRot(),aim,25);
+            setYRot(yaw);
+            yBodyRot=yHeadRot=yaw;
+            if(dx*dx+dz*dz>.001&&Math.abs(Mth.wrapDegrees(aim-yaw))>10)return;
+            if(distanceToSqr(worm)>SNAP_REACH*SNAP_REACH){
+                getMoveControl().setWantedPosition(worm.getX(),getY(),worm.getZ(),SPEED_EFT);
+                return;
+            }
+            entityData.set(BITE,level().getGameTime());
+        }
+        @Override public void stop(){
+            var move=getMoveControl();
+            if(worm!=null&&move.hasWanted()&&move.getWantedX()==worm.getX()&&move.getWantedZ()==worm.getZ())
+                move.strafe(0,0);
+            worm=null;
+            entityData.set(BITE,-1L);
+        }
     }
     /** The client eases the shows so the rise and the gait do not snap. */
     private void ease() {

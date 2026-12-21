@@ -1,12 +1,14 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
@@ -29,8 +31,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.MuskOxSalt;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Herd;
@@ -96,6 +101,9 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
 
     private int charging,grazing,grazeIn,alarm,powder;
     private MuskOxSalt salt;
+    private static final byte BROWSE=-1;
+    private BlockPos shrub;
+    public float browse,browseO;
     public float lick,lickO;
     public int saltLayers;
     /** Client only, eased: how far the ring is closed and how far the head is down in the grass. */
@@ -159,7 +167,7 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     }
 
     @Override public void setDisplaying(boolean displaying) {
-        if(displaying)endSalt();
+        if(displaying){endSalt();endBrowse();}
         boolean was=entityData.get(RING)!=0;
         entityData.set(RING,(byte)(displaying?1:0));
         // R378. THE POWDER. A musk ox dropping its horns into the snow throws it, and that is how a player on the far
@@ -173,6 +181,7 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     @Override public void setAlarm(boolean alarmed) {
         if(!alarmed) return;
         endSalt();
+        endBrowse();
         if(alarm<=0&&!level().isClientSide()) playSound(AtmosphereContent.voice("muskox","snort"),.9F,.92F+random.nextFloat()*.16F);
         alarm=Math.max(alarm,40);
     }
@@ -216,15 +225,18 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
         }
     }
     // MB-80. A calm adult can spend a graze at salt. The herd keeps control of movement.
-    // GRAZE codes are 0 idle or approaching, 1 forage, 2 rock salt, 3 one dry layer.
+    // Keep the existing byte. Older clients treat -1 as idle, 2 and 3 are reserved for salt.
     private void grazeStep() {
         if(displaying()||getTarget()!=null) {
             endSalt();
+            shrub=null;
             grazing=0;
             entityData.set(GRAZE,(byte)0);
         } else if(salt!=null) {
             if(!salt.tick(this))endSalt();
             else if(salt.licking())entityData.set(GRAZE,(byte)(2+salt.layers()));
+        } else if(shrub!=null) {
+            if(--grazing==0||!shrub.equals(browseAtMuzzle()))endBrowse();
         } else if(grazing>0) {
             if(--grazing==0)entityData.set(GRAZE,(byte)0);
         } else if(--grazeIn<=0) {
@@ -232,9 +244,42 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
             salt=MuskOxSalt.find(this);
             if(salt==null) {
                 grazing=GRAZE_TICKS;
-                entityData.set(GRAZE,(byte)1);
+                shrub=browseAtMuzzle();
+                entityData.set(GRAZE,shrub==null?(byte)1:BROWSE);
             }
         }
+    }
+
+    // Tundra dwarf shrubs grow in the fine centres of patterned ground. Sample just the
+    // bite in front of the animal. The herd keeps its course and the plant stays intact.
+    private BlockPos browseAtMuzzle() {
+        if(!isAlive()||!onGround()||isNoAi()||isInWater()||isInLava()||isOnFire()||isInPowderSnow
+                ||isPassenger()||isVehicle()||isLeashed()||isInLove()||hurtTime>0||alarmed()||charging>0
+                ||!getNavigation().isDone()||getMoveControl().hasWanted()||getDeltaMovement().horizontalDistanceSqr()>.0004)return null;
+        return shrubAt(level(),position(),yBodyRot,getScale(),isBaby());
+    }
+    static BlockPos shrubAt(LevelReader level,Vec3 feet,float yaw,float scale,boolean calf) {
+        if(Math.abs(feet.y-Math.rint(feet.y))>.05||scale!=1)return null;
+        // A side-to-side pull stays over the plant if the lip starts in its central ten pixels.
+        double reach=(calf?14:25)/16.0;
+        double dx=-Mth.sin(yaw*Mth.DEG_TO_RAD)*reach,dz=Mth.cos(yaw*Mth.DEG_TO_RAD)*reach;
+        var plant=BlockPos.containing(feet.x+dx,feet.y+.1,feet.z+dz);
+        if(Math.abs(feet.x+dx-plant.getX()-.5)>5/16.0||Math.abs(feet.z+dz-plant.getZ()-.5)>5/16.0)return null;
+        if(!level.hasChunkAt(plant)||!level.getBlockState(plant).is(Blocks.BUSH)
+                ||!level.getBlockState(plant.above()).isAir())return null;
+        var floor=plant.below();
+        var ground=level.getBlockState(floor);
+        if(!ground.getFluidState().isEmpty()||!ground.isFaceSturdy(level,floor,Direction.UP))return null;
+        var mid=BlockPos.containing(feet.x+dx*.5,feet.y+.1,feet.z+dz*.5);
+        if(!mid.equals(plant)&&(!level.hasChunkAt(mid)||!level.getBlockState(mid).isAir()
+                ||!level.getBlockState(mid.above()).isAir()))return null;
+        return plant;
+    }
+    private void endBrowse() {
+        if(shrub==null)return;
+        shrub=null;
+        grazing=0;
+        entityData.set(GRAZE,(byte)0);
     }
 
     private void endSalt() {
@@ -248,6 +293,8 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     private void ease() {
         ringO=ring;grazeO=graze;
         int code=entityData.get(GRAZE);
+        browseO=browse;
+        browse=Mth.approach(browse,code==BROWSE&&!displaying()&&!charging()?1:0,.10F);
         boolean dip=code>=2&&!isBaby()&&!displaying()&&!charging();
         if(dip)saltLayers=code-2;
         lickO=lick;
@@ -295,6 +342,7 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         endSalt();
+        endBrowse();
         super.readAdditionalSaveData(input);
         grazeIn=input.getIntOr("GrazeIn",GRAZE_EVERY);
         charging=0;alarm=0;

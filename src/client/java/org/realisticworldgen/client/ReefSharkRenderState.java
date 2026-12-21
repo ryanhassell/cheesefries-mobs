@@ -37,6 +37,8 @@ public class ReefSharkRenderState extends LivingEntityRenderState {
     public float stroke;
     /** How hard it is turning, -1 to 1, positive to its right ({@code SwimMotion.turn}), and its own pitch in radians, nose down positive. */
     public float turn,pitch;
+    /** A brief broadside look during an adult's curious pass, positive to its right. */
+    public float glance;
     /** Progress of the tell, 0 to 1 ({@code Tell.progress} of the synced counter against the 10 ticks): it holds its pose while it runs. */
     public float tell;
     /** The idle life's share, 0 to 1 (1 in the game). The studio's rest pose sets 0 so it is the picked look's straight pose to the texel. */

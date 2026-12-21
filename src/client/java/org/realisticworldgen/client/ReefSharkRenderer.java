@@ -79,5 +79,6 @@ public final class ReefSharkRenderer extends AgeableMobRenderer<ReefShark,ReefSh
         state.stroke=k.motion.stroke(partialTicks);
         state.turn=k.swim.turn(partialTicks);
         state.pitch=k.swim.pitch(partialTicks);
+        state.glance=entity.glance(partialTicks);
     }
 }

@@ -125,6 +125,10 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
     private final BirdLife life=new BirdLife(getUUID());
     private Brood.Pin pin;
     private int crouchTicks;
+    // In HOLE only, a negative phase means stay quiet behind the lip. phase() already
+    // clamps this to zero for old renderers and for the ambient begging call.
+    private static final byte HIDE=-1;
+    public float retreatO,retreat;
     /** Whether the chisel under way is a sap well being drilled rather than bark being stripped for grubs. */
     private boolean drill;
     private double hopFrom;
@@ -486,13 +490,23 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
      *  nestling code) and the begging phase is what the model reads. */
     @Override public Vec3 pinPoint() {return pin==null?null:pin.point();}
     @Override public void setPin(Brood.Pin next) {
+        if(pin!=null||next!=null)setPhase(0,1);
         pin=next;
-        if(next!=null) setWork(Work.HOLE);
-        else if(isBaby()&&holeAt==null) setWork(Work.PERCH);
+        crouchTicks=0;
+        if(next!=null)setWork(Work.HOLE);
+        else if(work==Work.HOLE&&holeAt==null)setWork(Work.PERCH);
     }
-    @Override public void beg(boolean begging) {if(isBaby()&&pin!=null) setPhase(begging?100:0,100);}
+    @Override public void beg(boolean begging) {
+        if(isBaby()&&pin!=null&&crouchTicks==0)setPhase(begging?100:0,100);
+    }
     @Override public int crouch() {return crouchTicks;}
-    @Override public void setCrouch(int ticks) {crouchTicks=ticks;}
+    @Override public void setCrouch(int ticks) {
+        if(pin==null||!isBaby())return;
+        // The existing nestling goal refreshes the alarm and decrements it every step.
+        // Only sync the edges. Wait for a fresh parent check before reopening the bill.
+        if((ticks>0)!=(crouchTicks>0))entityData.set(PHASE,ticks>0?HIDE:(byte)0);
+        crouchTicks=ticks;
+    }
 
     // ---------------------------------------------------------------- defending
 
@@ -590,6 +604,9 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         clung=approach(clung,onBark?1:0,.18F);
         fly=approach(fly,state==Work.FLY?1:0,.16F);
         hole=approach(hole,state==Work.HOLE?1:0,.2F);
+        retreatO=retreat;
+        boolean hide=state==Work.HOLE&&isBaby()&&entityData.get(PHASE)==HIDE;
+        retreat=approach(retreat,hide?1:0,hide?.34F:.10F);
         drum=approach(drum,state==Work.DRUM&&phase()>0?1:0,.5F);
         peck=approach(peck,state==Work.CHISEL||state==Work.BORE?1:0,.25F);
         hop=state==Work.HITCH?phase():approach(hop,0,.3F);
@@ -654,8 +671,12 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         nestAt=get(input,"Nest");
         holeAt=get(input,"Hole");
         life.load(input);
+        // A live goal still owns its pin on an in-place reload. Freshly loaded birds
+        // acquire one through NestlingGoal as usual. Neither inherits the alarm.
+        crouchTicks=0;
+        if(pin!=null)setPhase(0,1);
         cling.release();
-        setWork(holeAt!=null?Work.HOLE:Work.PERCH);
+        setWork(holeAt!=null||pin!=null?Work.HOLE:Work.PERCH);
     }
     static void put(ValueOutput output,String key,BlockPos pos) {
         if(pos==null) return;
