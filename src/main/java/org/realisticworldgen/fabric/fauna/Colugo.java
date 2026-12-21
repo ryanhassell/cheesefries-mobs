@@ -84,10 +84,7 @@ public final class Colugo extends CanopyMob {
         } else {
             hold=null;
             pose(FREE,Vec3.ZERO);
-            if(onGround()&&tickCount%45==1) {
-                for(var p:BlockPos.withinManhattan(cell,7))
-                    if(p.getY()==cell.getY()&&room(p)&&trunk(p)!=null&&navigation.moveTo(p.getX()+.5,p.getY(),p.getZ()+.5,1))break;
-            }
+            if(onGround()&&tickCount%45==1)walkToTrunk(cell,7,1);
             return;
         }
         if(--delay<=0)search();

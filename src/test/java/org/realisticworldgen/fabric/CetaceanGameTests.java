@@ -359,9 +359,12 @@ public class CetaceanGameTests {
         try {
             calf.setBaby(true);
             cow.snapTo(Vec3.atBottomCenterOf(at));
-            calf.snapTo(Vec3.atBottomCenterOf(at.east(6)));
-            level.addFreshEntity(cow);
-            level.addFreshEntity(calf);
+            // The test arena can end on a chunk boundary. Keep both animals in its
+            // active chunk so the six-block test measures pod range on the first tick.
+            var beside=(at.getX() & 15)<8?at.east(6):at.west(6);
+            calf.snapTo(Vec3.atBottomCenterOf(beside));
+            helper.assertTrue(level.addFreshEntity(cow)&&level.addFreshEntity(calf),"both orcas spawned");
+            helper.assertTrue(level.getEntity(calf.getUUID())==calf,"calf visible to entity queries");
             helper.assertFalse(cow.pod(2).contains(calf),"small search excludes calf");
             helper.assertTrue(cow.pod(24).contains(calf),"larger search includes calf immediately");
             helper.assertFalse(cow.pod(2).contains(calf),"search can also shrink");

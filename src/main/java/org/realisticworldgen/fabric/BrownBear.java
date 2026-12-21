@@ -342,6 +342,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         goalSelector.addGoal(4,new org.realisticworldgen.fabric.mob.ScavengeGoal(this,1.0,32,true,
                 ()->grown()&&hungry(),()->ate(BELLY_CARRION)));
         goalSelector.addGoal(4,new StripBerriesGoal(this,this,1.0,()->grown()&&hungry()&&berrySeason(),this::ateBerries));
+        goalSelector.addGoal(5,new CubHoneyGoal());
         goalSelector.addGoal(6,new GrazeGoal(this,this,.7,()->grown()?hungry():motherFeeding(),GrazeGoal::forage,this::grazed));
         // "Otherwise wants nothing to do with a player": it walks away, and only while it has no reason to stand.
         goalSelector.addGoal(7,new AvoidEntityGoal<>(this,Player.class,(float)AVOID,1.0,1.3,
@@ -406,6 +407,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     /** How fat it is, 0 to 1: the client narrows the animal with it. */
     public float condition() {return Math.clamp(entityData.get(CONDITION)/100F,0,1);}
     public boolean reared() {
+        // A cub's sniff ends with a short settling phase in the same pose.
+        if(isBaby()&&doing()==MobBehaviour.Doing.SNIFF)return !isTame()&&!isNoAi()&&phase()<1;
         // Companions skip the wild threat/scent update. Their hive reach uses
         // the same synced pass clock, with no extra flag or second AI pass.
         if(!isTame())return entityData.get(REARED);
@@ -866,6 +869,71 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return doing==MobBehaviour.Doing.REST||doing==MobBehaviour.Doing.GRAZE||doing==MobBehaviour.Doing.BROWSE
                 ||doing==MobBehaviour.Doing.FISH||doing==MobBehaviour.Doing.IDLE&&random.nextInt(4)==0;
     }
+    /** Watch from the ground once the sow has brought the comb down. No approach or second harvest. */
+    final class CubHoneyGoal extends Goal {
+        // The client lowers the forepaws by .09 each tick, needing twelve ticks after the sniff.
+        private static final int SNIFF_TICKS=26,SETTLE_TICKS=12;
+        private BrownBear sow;
+        private int time,next;
+
+        CubHoneyGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        private static boolean calm(BrownBear b) {
+            return b.isAlive()&&!b.isTame()&&!b.isNoAi()&&b.onGround()&&!b.isTreeClimbing()
+                    &&b.hasPose(Pose.STANDING)&&!b.isSleeping()
+                    &&!b.isOrderedToSit()&&!b.isInSittingPose()&&!b.isPassenger()&&!b.isVehicle()&&!b.mayBeLeashed()
+                    &&!b.isInWater()&&!b.isInLava()&&!b.isInPowderSnow&&!b.isOnFire()&&!b.asleep()
+                    &&b.hurtTime==0&&!b.angry()&&!b.retreating()&&b.getTarget()==null;
+        }
+        private boolean watching(BrownBear mum) {
+            if(mum==null||!mum.isEatingComb()||mum.doing()!=MobBehaviour.Doing.STUNG||!mum.hasHoneyPaws()
+                    ||!mum.grown()||mum.level()!=level()||mum.getType()!=getType()||!mum.getUUID().equals(mother)
+                    ||!wildCub()||hasCombMeal()||needsLanding||onShoulder()||!calm(mum)||!calm(BrownBear.this))return false;
+            double distance=distanceToSqr(mum);
+            if(distance<4||distance>36||Math.abs(getY()-mum.getY())>1)return false;
+            // Check the short sight line and the extra headroom before rising beneath a branch.
+            for(int x=Math.min(getBlockX()-2,mum.getBlockX())>>4;x<=Math.max(getBlockX()+2,mum.getBlockX())>>4;x++)
+                for(int z=Math.min(getBlockZ()-2,mum.getBlockZ())>>4;z<=Math.max(getBlockZ()+2,mum.getBlockZ())>>4;z++)
+                    if(level().getChunkSource().getChunkNow(x,z)==null)return false;
+            return hasLineOfSight(mum)&&level().noBlockCollision(BrownBear.this,
+                    getBoundingBox().inflate(.48,0,.48).expandTowards(0,.72,0));
+        }
+        @Override public boolean canUse() {
+            if(!isBaby()||tickCount<next||motherSeen==null||doing()!=MobBehaviour.Doing.IDLE)return false;
+            var mum=motherSeen; // FollowMotherGoal already resolves this link.
+            if(!watching(mum)||mum.combProgress(0)>.5F)return false;
+            sow=mum;
+            return true;
+        }
+        @Override public void start() {
+            time=0;
+            next=tickCount+RaidNestGoal.FEED_TICKS;
+            getNavigation().stop();
+            setDoingPhase(0);
+            setDoing(MobBehaviour.Doing.SNIFF);
+        }
+        @Override public boolean canContinueToUse() {
+            return time<SNIFF_TICKS+SETTLE_TICKS&&doing()==MobBehaviour.Doing.SNIFF&&watching(sow);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            float aim=(float)Math.toDegrees(Math.atan2(sow.getZ()-getZ(),sow.getX()-getX()))-90;
+            float yaw=Mth.approachDegrees(getYRot(),aim,18);
+            setYRot(yaw);
+            yBodyRot=yHeadRot=yaw;
+            getLookControl().setLookAt(sow,18,16);
+            if(++time==SNIFF_TICKS)setDoingPhase(1);
+        }
+        @Override public void stop() {
+            if(sow==null)return;
+            sow=null;
+            if(doing()==MobBehaviour.Doing.SNIFF) {
+                setDoing(MobBehaviour.Doing.IDLE);
+                setDoingPhase(0);
+            }
+        }
+    }
     /** A cub crops the ground while its mother feeds, which is how a cub learns what to eat. */
     private boolean motherFeeding() {
         var mum=motherOf();
@@ -942,7 +1010,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         boolean threat=angry>0&&getTarget()!=null&&distanceToSqr(getTarget())<SURPRISE*SURPRISE;
         // R399. Rearing to threaten is the one time an adult growls unprovoked by a blow; short and low, once per rise.
         if(threat&&!reared()&&grown()) playSound(AtmosphereContent.voice("bear","roar"),.7F,.9F+random.nextFloat()*.12F);
-        entityData.set(REARED,threat||doing==MobBehaviour.Doing.RAID&&phase()>.5F||doing==MobBehaviour.Doing.SNIFF);
+        entityData.set(REARED,threat||doing==MobBehaviour.Doing.RAID&&phase()>.5F||grown()&&doing==MobBehaviour.Doing.SNIFF);
         // R398. THE SWIPE, on the tick the paw goes through the water.
         boolean swiping=doing==MobBehaviour.Doing.SWIPE;
         if(swiping&&!swiped) playSound(AtmosphereContent.voice("bear","swipe"),.6F,.92F+random.nextFloat()*.16F);

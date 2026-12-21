@@ -177,7 +177,15 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         float down=Math.clamp(state.lick,0,1),up=Math.clamp(state.rear,0,1),hit=Math.clamp(state.struck,0,1);
         boolean climb=state.work==Ibex.Work.CLIMB;
         boolean charge=state.work==Ibex.Work.CHARGE;
-        float still=(1-speed)*(1-down)*(1-up);
+        // Two long draws with a short lift to swallow. The salt tongue and the rut keep their own poses.
+        float sip=0,swallow=0;
+        if(state.work==Ibex.Work.STAND&&state.sipTicks>=0&&state.sipTicks<Ibex.SIP_TICKS
+                &&down==0&&up==0&&hit==0) {
+            float tick=state.sipTicks;
+            sip=MobAnimations.ease(tick/12)*(1-MobAnimations.ease((tick-47)/13));
+            swallow=MobAnimations.ease((tick-22)/6)*(1-MobAnimations.ease((tick-29)/7));
+        }
+        float still=(1-speed)*(1-down)*(1-up)*(1-sip);
         float breath=MobAnimations.breathe(t,.075F,own);
         float lagged=MobAnimations.lag(t,3.5F);
 
@@ -192,17 +200,19 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         float size=state.kid?KID_SIZE:1F,drop=state.kid?16.34F:24F-BODY_Y;
         // AT THE SALT the forequarters go down a little and the hind hooves STAY PLANTED: the body pitches about the hind
         // pivots (z 8, so it sinks by 8 sin) instead of being lifted, which is what left the hind hooves a unit in the air.
-        float bow=down*.05F;
+        float bow=down*.05F+sip*(state.kid?.39F:.19F);
+        // Keep the forefeet planted as the shoulders drop. The kid has stretched upper legs.
+        float bend=sip>0?(float)Math.acos(1-14*Mth.sin(bow)/(state.kid?12.9F:9F)):.40F*down;
         body.y=24F-size*(drop+up*5.4F+(charge?1.2F:0)+hit*1.4F+(climb?1.4F:0)-8F*Mth.sin(bow));
         body.xScale=body.zScale=size;
         body.xRot=-up*REAR+(charge?PITCH:0)+hit*-.20F+bow+(climb?-.18F:0)
-                +.02F*breath+still*.02F*Mth.sin(t*.05F+own);
+                +.02F*breath*(1-sip)+still*.02F*Mth.sin(t*.05F+own);
         body.zRot=still*.02F*Mth.sin(t*.031F+own*1.7F)+hit*.09F*Mth.sin(t*1.9F)
                 // A walking quadruped rolls a little over the planted diagonal, which is what keeps a walk from
                 // reading as a toy on wheels.
                 +speed*.05F*Mth.sin(gait*Mth.TWO_PI);
         body.yRot=still*.03F*Mth.sin(t*.024F+own*2.3F);
-        body.yScale=size*(1+.018F*breath);
+        body.yScale=size*(1+.018F*breath*(1-sip));
         // The rump follows the body a beat late, which is the whole difference between a spine and a plank.
         rump.xRot=.06F-up*.30F+speed*.07F*Mth.sin(MobAnimations.lag(t,2)*.2F+gait*Mth.TWO_PI)
                 +hit*-.14F;
@@ -221,9 +231,16 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
                 +still*.06F*Mth.sin(lagged*.04F+own)+speed*.06F*Mth.sin(gait*Mth.TWO_PI+.4F);
         head.yRot=still*.18F*Mth.sin(lagged*.021F+own*2.1F);
         head.zRot=still*.05F*Mth.sin(lagged*.017F+own*3.1F)+hit*.16F*Mth.sin(t*2.3F);
+        if(sip>0) {
+            // Gently flex at the poll as the muzzle lifts from the water.
+            float dip=(state.kid?1.20F:1.08F)-.56F*swallow;
+            neck.xRot=Mth.lerp(sip,neck.xRot,dip-bow);
+            head.xRot=Mth.lerp(sip,head.xRot,1.48F-dip-.73F*swallow);
+        }
         // The muzzle works at the salt: a scrape, side to side, not a nod.
         muzzle.yRot=down*.26F*Mth.sin(t*.42F+own);
         muzzle.xRot=.04F*breath+down*.14F*Mth.sin(t*.30F+own);
+        if(sip>0)muzzle.xRot+=sip*.06F*Mth.sin(state.sipTicks*.9F);
         tongue.visible=down>.25F;
         tongue.xRot=.30F+down*.42F*Math.max(0,Mth.sin(t*.42F+own));
         tongue.zScale=1+down*.5F*Math.max(0,Mth.sin(t*.42F+own+.6F));
@@ -275,7 +292,7 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
             float tuck=front?up*1.45F:up*.10F;
             // At the salt the fore knees give (knee forward, cannon back) by exactly what the bow lowers the shoulder:
             // 9 cos a + 2 = 11 - 14 sin(bow), so the fore hooves stay on the ground too.
-            float kneel=front?.40F*down:0F;
+            float kneel=front?bend:0F;
             upper[i].yScale=state.kid?(front?1.2127F:1.18F):1F;
             upper[i].xRot=drive*step*reach+tuck-kneel+(charge?(front?-.22F:.14F):0)+hit*(front?-.12F:.08F)
                     +(1-drive)*.02F*Mth.sin(t*.05F+own+i)

@@ -1,11 +1,20 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 
 /** R331. The ibex of the crags above the treeline.
@@ -49,8 +58,81 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
  *  <h2>What a player gets</h2>
  *  The horn (R302), which is the requirement's last line, and which is a tool rather than a trophy: an ibex horn
  *  works salt off rock the way the animal's own tongue does ({@link IbexHornItem}). */
-public final class Ibex extends CliffGrazer {
+public final class Ibex extends CliffGrazer implements MobBehaviour.Busy {
+    private static final EntityDataAccessor<Long> SIP_START=SynchedEntityData.defineId(Ibex.class,EntityDataSerializers.LONG);
+    public static final int SIP_TICKS=60;
+    private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
+    private Vec3 arrival;
+    private boolean tried;
+
     public Ibex(EntityType<? extends Ibex> type,Level level) {super(type,level);}
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(SIP_START,-1L);
+    }
+    @Override public MobBehaviour.Doing doing() {return doing;}
+    @Override public void setDoingPhase(float phase) {}
+    @Override public void setDoing(MobBehaviour.Doing activity) {
+        doing=activity;
+        // Drink and Forage both report BROWSE on arrival, after looking at their chosen block.
+        if(activity==MobBehaviour.Doing.BROWSE)arrival=getLookControl().getWantedPosition();
+        else {
+            arrival=null;
+            tried=false;
+            endSip();
+        }
+    }
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        setDoing(MobBehaviour.Doing.IDLE);
+    }
+    public float sipTicks(float partial) {
+        long start=entityData.get(SIP_START);
+        if(start<0)return -1;
+        float elapsed=level().getGameTime()-start+partial;
+        return elapsed>=SIP_TICKS?-1:Math.max(0,elapsed);
+    }
+    private void endSip() {
+        if(entityData.get(SIP_START)>=0)entityData.set(SIP_START,-1L);
+    }
+    @Override public void aiStep() {
+        super.aiStep();
+        if(!level().isClientSide())checkSip();
+    }
+    void checkSip() {
+        var target=arrival;
+        arrival=null;
+        if(target==null) {
+            if(tried)endSip();
+            return;
+        }
+        if(tried&&entityData.get(SIP_START)<0)return;
+        if(Math.abs(target.y+.5-getY())>.05||working()!=Work.STAND||alarmed()||clashing()||licking()
+                ||!isAlive()||isNoAi()||!onGround()||isInWater()||isOnFire()||hurtTime>0||isInLove()
+                ||isPassenger()||isVehicle()||mind().fear()>=.3F||!getNavigation().isDone()
+                ||!atPool(level(),BlockPos.containing(target),position(),yBodyRot,getScale(),isBaby())) {
+            endSip();
+        } else if(!tried) {
+            tried=true;
+            entityData.set(SIP_START,level().getGameTime());
+        }
+    }
+
+    // Test the near edge of the dipped muzzle. A high bank or a waterlogged block can satisfy
+    // the shared thirst goal, but neither lets this animal put its mouth on the surface.
+    static boolean atPool(LevelReader level,BlockPos water,Vec3 feet,float yaw,float scale,boolean kid) {
+        if(Math.abs(feet.y-water.getY()-1)>.05)return false;
+        double reach=(kid?4:8.4)*scale/16;
+        double dx=-Mth.sin(yaw*Mth.DEG_TO_RAD)*reach,dz=Mth.cos(yaw*Mth.DEG_TO_RAD)*reach;
+        if(!water.equals(BlockPos.containing(feet.x+dx,feet.y-.5,feet.z+dz))||!level.hasChunkAt(water))return false;
+        var state=level.getBlockState(water);
+        if(!state.is(Blocks.WATER)||!state.getFluidState().isSource())return false;
+        var air=water.above();
+        if(!level.getBlockState(air).isAir()||!level.getBlockState(air.above()).isAir())return false;
+        var mid=BlockPos.containing(feet.x+dx*.5,feet.y+.1,feet.z+dz*.5);
+        return mid.equals(air)||(level.hasChunkAt(mid)&&level.getBlockState(mid).isAir()&&level.getBlockState(mid.above()).isAir());
+    }
 
     /** R202, R331. The crag above the treeline ({@link MobSpawns#onCrag}), asked of the planet model rather than of
      *  a biome: vanilla has no "above the treeline" and this planet computes a real one. */

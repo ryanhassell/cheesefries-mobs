@@ -40,6 +40,34 @@ class BearGroundTests {
     @Test void lookingAtForageDoesNotBuryTheCubsMuzzle() {feed(true);}
     @Test void aLookTargetCannotPullTheHeldSalmonThroughTheGround() {feed(false);}
 
+    @Test void cubPlantsBothHindFeetWhileScentingTheComb() {
+        for(boolean black:new boolean[]{false,true}) {
+            var rig=new Rig(black,true);
+            var s=rig.state;
+            var point=new Vector3f();
+            for(int tick=0;tick<56;tick++) for(float fat:new float[]{0,.35F,1}) {
+                s.ageInTicks=tick;
+                s.fat=fat;
+                s.sniff=Math.min(1F,Math.min(tick+1,56-tick)*.09F);
+                s.yRot=50F*(float)Math.sin(.14F*tick);
+                s.xRot=-20;
+                assertEquals(24F,rig.bottom(),.02F);
+                float[] paw={0,0,0,0};
+                rig.root.visit(new PoseStack(),(pose,path,index,cube)->{
+                    if(!path.startsWith("/body/leg"))return;
+                    int leg=path.charAt("/body/leg".length())-'0';
+                    for(var face:cube.polygons) for(var v:face.vertices()) {
+                        pose.pose().transformPosition(v.worldX(),v.worldY(),v.worldZ(),point);
+                        paw[leg]=Math.max(paw[leg],point.y*16);
+                    }
+                });
+                assertEquals(24F,paw[2],.02F);
+                assertEquals(24F,paw[3],.02F);
+                if(s.sniff==1)assertTrue(paw[0]<18&&paw[1]<18,"both forepaws raised");
+            }
+        }
+    }
+
     private static void feed(boolean grazing) {
         for(boolean black:new boolean[]{true,false}) for(boolean cub:new boolean[]{true,false}) {
             var rig=new Rig(black,cub);

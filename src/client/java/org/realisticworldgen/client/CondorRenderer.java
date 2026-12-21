@@ -69,6 +69,9 @@ public final class CondorRenderer extends MobRenderer<Condor,CondorRenderState,C
         s.aloft=phase!=BirdFlight.Phase.GROUNDED||work.ordinal()>=Condor.Work.TAKE_OFF.ordinal();
         s.preen=act==PerchBird.Act.PREEN?Math.clamp((actTicks+partial)/PerchBird.Act.PREEN.ticks,0F,1F):-1F;
         s.pose=pose(work,phase,launch,land,perched,act,s.walkAnimationSpeed,feed);
+        s.sun=act==PerchBird.Act.STRETCH&&doing==MobBehaviour.Doing.IDLE&&!s.isBaby&&land==0&&launch==0
+                &&(s.pose==CondorRenderState.Pose.IDLE||s.pose==CondorRenderState.Pose.PERCH)
+                ?Math.clamp((actTicks+partial)/PerchBird.Act.STRETCH.ticks,0F,1F):0;
     }
 
     private static float smooth(float x,float a,float b) {

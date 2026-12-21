@@ -27,6 +27,7 @@ public final class IbexRenderer extends MobRenderer<Ibex,IbexRenderState,IbexMod
     @Override public void extractRenderState(Ibex entity,IbexRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         state.work=entity.working();
+        state.sipTicks=entity.sipTicks(partialTicks);
         state.lick=Mth.lerp(partialTicks,entity.lickO,entity.lick);
         state.rear=Mth.lerp(partialTicks,entity.rearO,entity.rear);
         // The strike must NOT be interpolated up from zero: it lands on the tick the crack plays and a lerped

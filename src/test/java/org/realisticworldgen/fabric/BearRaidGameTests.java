@@ -35,6 +35,74 @@ public class BearRaidGameTests {
     }
 
     @GameTest
+    public void cubScentsTheSowsCombFromItsOwnSpot(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var feet=helper.absolutePos(new BlockPos(2,2,2));
+        var watch=feet.south(3);
+        var site=feet.above(2);
+        var keeper=helper.makeMockPlayer(GameType.SURVIVAL);
+        keeper.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(watch.east()));
+        level.setBlockAndUpdate(feet.below(),Blocks.GRASS_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(watch.below(),Blocks.GRASS_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(watch.west().below(),Blocks.GRASS_BLOCK.defaultBlockState());
+        var ripe=Blocks.BEE_NEST.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+        for(var type:List.of(BrownBearContent.BROWN_BEAR,BrownBearContent.BLACK_BEAR)) {
+            level.setBlockAndUpdate(site,ripe);
+            var sow=type.create(level,EntitySpawnReason.COMMAND);
+            var cub=type.create(level,EntitySpawnReason.COMMAND);
+            sow.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(feet));
+            sow.setOnGround(true);
+            cub.setAge(-1200);
+            cub.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(watch));
+            cub.setOnGround(true);
+            var start=cub.position();
+            var goal=raid(sow);
+            var scent=cub.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(BrownBear.CubHoneyGoal.class::isInstance).findFirst().orElseThrow();
+            helper.assertTrue(goal.canUse(),"full colony");
+            goal.start();
+            try {
+                advance(goal,OPEN+1);
+                helper.assertTrue(sow.isEatingComb()&&!scent.canUse(),"not a stranger's meal");
+                sow.adopt(cub);
+                level.setBlockAndUpdate(watch.above(),Blocks.OAK_LOG.defaultBlockState());
+                helper.assertFalse(scent.canUse(),"low branch");
+                level.setBlockAndUpdate(watch.above(),Blocks.AIR.defaultBlockState());
+                helper.assertTrue(scent.canUse(),"nearby mother eating comb");
+                scent.start();
+                for(int i=0;i<38;i++) {
+                    helper.assertTrue(scent.canContinueToUse(),"watching "+i);
+                    scent.tick();
+                    helper.assertTrue(cub.reared()==(i<25)&&cub.doing()==MobBehaviour.Doing.SNIFF,"lift and settle");
+                }
+                scent.stop();
+                helper.assertFalse(scent.canUse()||cub.honeyed()||cub.hasHoneyPaws(),"one sniff and no extra harvest");
+                helper.assertTrue(start.equals(cub.position())&&level.getBlockState(site)==ripe.setValue(BeehiveBlock.HONEY_LEVEL,0),
+                        "neither approached nor struck the colony");
+                var sibling=type.create(level,EntitySpawnReason.COMMAND);
+                sibling.setAge(-1200);
+                sibling.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(watch.west()));
+                sibling.setOnGround(true);
+                sow.adopt(sibling);
+                var other=sibling.new CubHoneyGoal();
+                helper.assertTrue(other.canUse(),"sibling can watch independently");
+                other.start();
+                other.tick();
+                sibling.tame(keeper);
+                sibling.setOrderedToSit(true);
+                other.tick();
+                helper.assertTrue(!other.canContinueToUse()&&!sibling.reared()&&sibling.asleep()
+                        &&sibling.isOrderedToSit(),"stay interrupts without waking the new companion");
+            } finally {
+                goal.stop();
+                level.setBlockAndUpdate(watch.above(),Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(site,Blocks.AIR.defaultBlockState());
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void groundedBearsUseTheReachableFaceBeforeWalkingDownToClimb(GameTestHelper helper) {
         var level=helper.getLevel();
         var base=helper.absolutePos(new BlockPos(3,2,3));

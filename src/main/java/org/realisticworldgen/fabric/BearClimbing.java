@@ -27,7 +27,8 @@ public final class BearClimbing extends Goal {
     }
 
     private boolean free() {
-        if(bear.isPassenger()||bear.isVehicle()||bear.onShoulder()||bear.isOrderedToSit()||bear.isLeashed()
+        // A saved lead still restrains the bear while its holder is loading.
+        if(bear.isPassenger()||bear.isVehicle()||bear.onShoulder()||bear.isOrderedToSit()||bear.mayBeLeashed()
                 ||bear.isInWater()||bear.isOnFire()||bear.asleep()||bear.resting()||bear.isEatingComb()||bear.isInLove())
             return false;
         return !bear.isTame()||bear.getOwner() instanceof Player owner&&owner.isAlive()&&!owner.isSpectator()
@@ -215,7 +216,9 @@ public final class BearClimbing extends Goal {
     public boolean descend() {
         if(route==null||!bear.isTreeClimbing()) return false;
         double dx=route.feet.getX()+.5-bear.getX(),dz=route.feet.getZ()+.5-bear.getZ();
-        if(bear.onGround()||bear.getY()<=route.feet.getY()||bear.getY()>route.feet.getY()+route.rise+.5
+        // After harvest the raid no longer checks willingness. Yield motion to a new lead.
+        if(bear.mayBeLeashed()||bear.onGround()||bear.getY()<=route.feet.getY()
+                ||bear.getY()>route.feet.getY()+route.rise+.5
                 ||dx*dx+dz*dz>.09||lowering++>=40||!clear(route)) {
             stop();
             return false;

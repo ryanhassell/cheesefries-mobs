@@ -92,6 +92,9 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
         return LayerDefinition.create(mesh,TEX_W,TEX_H);
     }
 
+    private static final BirdAnimations.Beat SUN_ARM=new BirdAnimations.Beat(-.36F,.03F,.05F,1,0,0);
+    private static final BirdAnimations.Beat SUN_HAND=new BirdAnimations.Beat(-.21F,.09F,.16F,1,0,0);
+
     private static float rad(float deg) {return deg*Mth.DEG_TO_RAD;}
 
     /** Where the sole of a foot (the middle of its box's floor) is along the body's length, in the entity's frame, for the body's pitch and the thigh's angle in the body's frame.
@@ -278,6 +281,16 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
                     mantle=.7F*shrug;
                     blink=BirdAnimations.blink(age*.011F+own*.3F);
                     sway=.03F*Mth.sin(age*.031F+own)+.012F*BirdAnimations.shift(age,own);
+                }
+                if(state.sun>0&&state.ground>=1F) {
+                    // Raise both shoulders, hold the fingertips open, fold the wrists first.
+                    // Keep the leg geometry and body pitch of the standing bird.
+                    open=smooth(state.sun,0,.32F)*(1-smooth(state.sun,.64F,1));
+                    arm=SUN_ARM;hand=SUN_HAND;
+                    headWorld-=.19F*open;
+                    neckYaw*=1-open;headYaw*=1-open;
+                    tailFan=.37F*open;
+                    shrug=Mth.lerp(open,shrug,.48F);
                 }
             }
         }

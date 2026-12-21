@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.RaidNestGoal;
@@ -51,6 +52,73 @@ public class BearClimbingGameTests {
         tag.putBoolean("Foraging",true);
         bear.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,helper.getLevel().registryAccess(),tag));
         return bear;
+    }
+
+    @GameTest
+    public void savedLeadProtectsTheColonyBeforeAndDuringAClimb(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=tree(helper);
+        var pos=at.above(5);
+        var keeper=helper.makeMockPlayer(GameType.SURVIVAL);
+        keeper.snapTo(Vec3.atBottomCenterOf(at.east()));
+        var saved=TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        saved.child("leash").store("UUID",net.minecraft.core.UUIDUtil.CODEC,keeper.getUUID());
+        var tag=saved.buildResult();
+        var full=Blocks.BEE_NEST.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+        level.setBlockAndUpdate(pos,full);
+        for(var type:SPECIES) for(boolean pet:new boolean[]{false,true}) {
+            var animal=bear(helper,at,type);
+            if(pet) animal.tame(keeper);
+            var raid=animal.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(RaidNestGoal.class::isInstance).findFirst().orElseThrow();
+            animal.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+            helper.assertTrue(animal.mayBeLeashed()&&!animal.isLeashed(),"waiting for holder");
+            helper.assertFalse(raid.canUse(),"a saved lead prevents searching");
+            animal.setLeashData(null);
+            animal.tickCount+=RaidNestGoal.LOOK_EVERY;
+            helper.assertTrue(raid.canUse(),"unrestrained bear can find the same colony");
+            raid.start();
+            raid.tick();
+            helper.assertTrue(animal.isTreeClimbing(),"climb started");
+            animal.setDeltaMovement(Vec3.ZERO);
+            animal.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+            var pending=animal.getLeashData();
+            raid.tick();
+            helper.assertFalse(raid.canContinueToUse()||animal.isTreeClimbing()||animal.honeyed(),"released trunk");
+            helper.assertTrue(pending!=null&&animal.getLeashData()==pending&&animal.getDeltaMovement().equals(Vec3.ZERO)
+                    &&level.getBlockState(pos)==full,"lead preserved and hive left alone");
+            raid.stop();
+        }
+        level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
+    @GameTest
+    public void leadAfterHarvestReleasesTheTrunkAndKeepsTheHoney(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=tree(helper);
+        var pos=at.above(5);
+        var keeper=helper.makeMockPlayer(GameType.SURVIVAL);
+        keeper.snapTo(Vec3.atBottomCenterOf(at.east()));
+        var full=Blocks.BEEHIVE.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+        for(var type:SPECIES) {
+            level.setBlockAndUpdate(pos,full);
+            var animal=hungry(helper,at,type);
+            for(int tick=1;tick<=320&&!animal.honeyed();tick++) {
+                animal.tickCount=tick;
+                animal.aiStep();
+            }
+            helper.assertTrue(animal.honeyed()&&animal.isTreeClimbing(),"harvested above ground");
+            animal.setLeashedTo(keeper,false);
+            animal.setDeltaMovement(Vec3.ZERO);
+            animal.getGoalSelector().tickRunningGoals(false);
+            helper.assertTrue(animal.getLeashHolder()==keeper&&!animal.isTreeClimbing()
+                    &&animal.getDeltaMovement().equals(Vec3.ZERO),"lead now controls movement");
+            helper.assertTrue(animal.honeyed()&&animal.hasHoneyPaws()
+                    &&level.getBlockState(pos)==full.setValue(BeehiveBlock.HONEY_LEVEL,0),"one harvest");
+            level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
     }
 
     @GameTest

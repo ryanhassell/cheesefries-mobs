@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -16,8 +17,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.Spots;
 
 /** All anchors are checked against blocks in loaded chunks. Losing the tree releases the animal. */
 public abstract class CanopyMob extends PathfinderMob {
@@ -69,6 +73,51 @@ public abstract class CanopyMob extends PathfinderMob {
         for(var d:Direction.Plane.HORIZONTAL)if(wood(level(),air.relative(d)))return d;
         return null;
     }
+    final void walkToTrunk(BlockPos feet,int radius,double speed) {
+        seekTrunk(level(),feet,radius,state->state.is(BlockTags.LOGS),
+                p->navigation.moveTo(p.getX()+.5,p.getY(),p.getZ()+.5,speed));
+    }
+
+    // Keep the original Manhattan tie order and try another foothold if navigation rejects one.
+    static void seekTrunk(LevelReader level,BlockPos feet,int radius,Predicate<BlockState> log,Predicate<BlockPos> move) {
+        var ground=new Ground(level,feet,radius);
+        var side=new BlockPos.MutableBlockPos();
+        for(var p:BlockPos.withinClippedManhattan(feet,radius,0,radius)) {
+            var here=ground.at(p);
+            if(here==null||!here.isAir())continue;
+            for(var d:Direction.Plane.HORIZONTAL) {
+                var neighbor=ground.at(side.setWithOffset(p,d));
+                if(neighbor==null||!log.test(neighbor))continue;
+                if(move.test(p))return;
+                break;
+            }
+        }
+    }
+
+    // One horizontal search only. Include the ring one block beyond the possible footholds.
+    private static final class Ground {
+        private final LevelReader level;
+        private final Spots.LoadedColumns chunks;
+        private final int x0,z0,width;
+        private final BlockState[] cells;
+
+        Ground(LevelReader level,BlockPos feet,int radius) {
+            this.level=level;
+            chunks=new Spots.LoadedColumns(level,feet.getX(),feet.getZ());
+            x0=feet.getX()-radius-1;
+            z0=feet.getZ()-radius-1;
+            width=2*radius+3;
+            cells=new BlockState[width*width];
+        }
+        BlockState at(BlockPos p) {
+            int x=p.getX(),z=p.getZ();
+            if(!chunks.loaded(x,z))return null;
+            int i=(z-z0)*width+x-x0;
+            if(cells[i]==null)cells[i]=level.getBlockState(p);
+            return cells[i];
+        }
+    }
+
     final void face(Vec3 delta) {
         if(delta.horizontalDistanceSqr()<.00001)return;
         float yaw=(float)(Mth.atan2(delta.z,delta.x)*Mth.RAD_TO_DEG)-90;

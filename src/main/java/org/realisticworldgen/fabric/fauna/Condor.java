@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdEggs;
@@ -69,7 +70,8 @@ public final class Condor extends PerchBird implements MobBehaviour.Busy {
 
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private long lastMeal=-1;
-    private BlockPos roost;
+    private BlockPos roost,sunningAt;
+    private int nextSun;
 
     public Condor(EntityType<? extends Condor> type,Level level) {super(type,level,3,.05,.05);}
 
@@ -81,9 +83,50 @@ public final class Condor extends PerchBird implements MobBehaviour.Busy {
     @Override public BirdBehaviour.Kind kind() {return NESTING;}
     @Override protected EnumSet<PerchFinder.Kind> perchKinds() {return EnumSet.of(PerchFinder.Kind.ROCK_TOP,PerchFinder.Kind.POST,PerchFinder.Kind.LOG_TOP);}
     @Override protected double flushDistance() {return FLUSH;}
-    /** It preens and stretches its wings; it does not peck, sing or dust. */
+    /** BN-11. Open the white wing panels to the morning sun before taking off. */
+    static boolean morning(long clock) {
+        long time=Math.floorMod(clock,24000L);
+        return time>=1000&&time<5000;
+    }
     @Override protected int actWeight(Act act) {
-        return switch(act) {case PREEN->4;case STRETCH->3;case BOB->1;default->0;};
+        return switch(act) {
+            case PREEN->4;
+            case STRETCH->tickCount>=nextSun&&morning(level().getDefaultClockTime())?3:0;
+            case BOB->1;
+            default->0;
+        };
+    }
+    private boolean still() {
+        return isAlive()&&!isBaby()&&onGround()&&!isInWater()&&!isOnFire()&&!isPassenger()&&!isVehicle()
+                &&getLeashData()==null&&hurtTime==0&&!isNoAi()&&getTarget()==null&&mind().fear()<.25F
+                &&!flying()&&work()==Work.IDLE&&doing==MobBehaviour.Doing.IDLE&&getNavigation().isDone()
+                &&getDeltaMovement().horizontalDistanceSqr()<.0004;
+    }
+    /** Only for a selected stretch. Include the one-block border used by block collision queries. */
+    private boolean sunny(BlockPos at) {
+        if(!level().hasChunksAt(at.getX()-3,at.getZ()-3,at.getX()+3,at.getZ()+3)
+                ||!level().canSeeSky(at)||level().isRaining()||level().isRainingAt(at)||level().isThundering()) return false;
+        double x=getX(),y=getY(),z=getZ();
+        return level().noBlockCollision(this,new AABB(x-1.75,y+.04,z-1.75,x+1.75,y+1.6,z+1.75));
+    }
+    @Override protected void setAct(Act act) {
+        if(act==Act.STRETCH) {
+            if(tickCount<nextSun||!morning(level().getDefaultClockTime())||!still()||!sunny(blockPosition()))return;
+            nextSun=tickCount+600;
+            sunningAt=blockPosition();
+        } else sunningAt=null;
+        super.setAct(act);
+    }
+    @Override public void aiStep() {
+        super.aiStep();
+        if(sunningAt!=null) sunStep();
+    }
+    void sunStep() {
+        if(sunningAt==null) return;
+        if(perchAct()!=Act.STRETCH) {sunningAt=null;return;}
+        int age=actTicks();
+        if(age>=Act.STRETCH.ticks||!sunningAt.equals(blockPosition())||!still()
+                ||!morning(level().getDefaultClockTime())||age%5==0&&!sunny(sunningAt)) setAct(Act.NONE);
     }
     /** The higher the perch the better. */
     @Override protected double perchWeight(PerchFinder.Perch perch) {return Math.clamp((perch.point().y-getY())*.2,-1,2);}

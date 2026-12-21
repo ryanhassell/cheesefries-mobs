@@ -82,12 +82,7 @@ public final class Sloth extends CanopyMob {
                     pose(CLING,new Vec3(0,.046,0));
                 } else {
                     pose(FREE,Vec3.ZERO);
-                    if(onGround()&&tickCount%60==1) {
-                        for(var p:BlockPos.withinManhattan(air,6)) {
-                            if(p.getY()!=air.getY()||!room(p)||trunk(p)==null)continue;
-                            if(navigation.moveTo(p.getX()+.5,p.getY(),p.getZ()+.5,.92))break;
-                        }
-                    }
+                    if(onGround()&&tickCount%60==1)walkToTrunk(air,6,.92);
                 }
                 return;
             }

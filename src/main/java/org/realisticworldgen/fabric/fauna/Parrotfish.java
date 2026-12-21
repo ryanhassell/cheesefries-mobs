@@ -29,6 +29,8 @@ public final class Parrotfish extends PelagicFish {
     private int rest,search,alert;
     private int untilSand;
     public float tilt,tiltO,glide,glideO;
+    private float press,pressO;
+    public float scrape(float partial) {return Mth.lerp(partial,pressO,press);}
 
     public Parrotfish(EntityType<? extends Parrotfish> type,Level level) {
         super(type,level);
@@ -44,6 +46,8 @@ public final class Parrotfish extends PelagicFish {
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
+            pressO=press;
+            press=Mth.approach(press,ParrotfishScrape.press(grazing()),1F/3);
             tiltO=tilt;
             tilt=Mth.approach(tilt,grazing()>0?1:0,.12F);
             glideO=glide;
@@ -140,7 +144,7 @@ public final class Parrotfish extends PelagicFish {
         boolean night=SmallFaunaStock.Rules.night(level);
         if(rest>0)rest--;
         if(night&&rest>0) {rest=0;search=0;}
-        boolean committed=shelter!=null||asleep();
+        boolean committed=shelter!=null||asleep()||grazing()>0;
         boolean alarm=disturbed(2);
         alert=ParrotfishShelter.alert(alert,alarm,committed,getDeltaMovement());
         if(dodge!=null) {
@@ -199,8 +203,8 @@ public final class Parrotfish extends PelagicFish {
         if(station!=null) {
             Vec3 to=Vec3.atBottomCenterOf(station.above()).add(0,.13,0).subtract(position());
             if(to.lengthSqr()<.15) {
-                setDeltaMovement(to.scale(.08));
                 if(night) {
+                    setDeltaMovement(to.scale(.08));
                     if(asleep())return;
                     entityData.set(ACTION,0);
                     if(to.lengthSqr()>.005) {
@@ -209,9 +213,16 @@ public final class Parrotfish extends PelagicFish {
                     }
                     findShelter(level);
                     if(shelter==null)entityData.set(ACTION,ParrotfishShelter.REST);
-                }
-                else if(grazing()<GRAZE)entityData.set(ACTION,grazing()+1);
-                else {
+                } else if(!committed&&(busy(level)||ParrotfishShelter.shoved(getDeltaMovement()))) {
+                    release();
+                    search=tickCount+35;
+                } else if(grazing()<GRAZE) {
+                    int age=grazing()+1;
+                    setDeltaMovement(getBbWidth()<=.81&&getBbHeight()<=.51
+                            ?ParrotfishScrape.stroke(to,getYRot(),age):to.scale(.08));
+                    entityData.set(ACTION,age);
+                } else {
+                    setDeltaMovement(to.scale(.08));
                     finish(level);
                     station=null;
                     entityData.set(ACTION,0);

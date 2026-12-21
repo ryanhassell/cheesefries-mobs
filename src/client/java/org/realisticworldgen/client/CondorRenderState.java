@@ -36,6 +36,8 @@ public final class CondorRenderState extends LivingEntityRenderState {
     public float touchdown=1F;
     /** 0 to 1 through a preen bout, -1 when it is not preening. */
     public float preen=-1F;
+    /** Time through a grounded morning wing stretch, zero outside it. */
+    public float sun;
 
     public void voice(Voice voice) {
         BigFaunaCall call=switch(voice) {
