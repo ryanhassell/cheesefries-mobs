@@ -100,9 +100,13 @@ public final class HedgehogShoulder {
     }
 
     public static Vec3 landing(Hedgehog pet) {return landing((TamableAnimal)pet);}
+    static Vec3 landing(TamableAnimal pet) {return landingSite(pet).feet();}
+
+    /** Only an unshared, dry dismount beside the owner can accept a new stay order. */
+    public record Landing(Vec3 feet,boolean separateFloor) {}
 
     /** Search only loaded, nearby terrain. Never follow an owner across a portal or a long teleport. */
-    static Vec3 landing(TamableAnimal pet) {
+    public static Landing landingSite(TamableAnimal pet) {
         var owner=pet.getOwner();
         var anchor=owner!=null&&owner.level()==pet.level()&&pet.distanceToSqr(owner)<16?owner:pet;
         var level=pet.level();
@@ -127,11 +131,17 @@ public final class HedgehogShoulder {
                     if(underOwner==null) underOwner=feet;
                     continue;
                 }
-                return feet;
+                return new Landing(feet,anchor!=pet);
             }
         }
-        if(underOwner!=null) return underOwner;
-        if(shared!=null) return shared;
+        if(underOwner!=null) return new Landing(underOwner,false);
+        if(shared!=null) return new Landing(shared,false);
+        return new Landing(fallback(pet,origin),false);
+    }
+
+    private static Vec3 fallback(TamableAnimal pet,BlockPos origin) {
+        var level=pet.level();
+        var size=pet.getDimensions(pet.getPose());
         // Collision alone also accepts lava. Prefer the surface of nearby water to unsupported air.
         Vec3 open=null,submerged=null,lower=null,sharedSurface=null;
         for(var cell:BlockPos.spiralAround(origin,2,Direction.EAST,Direction.SOUTH)) {

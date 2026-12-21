@@ -74,7 +74,7 @@ import java.util.function.Predicate;
  *  Bounded like every stocked small animal: stocked, not persistent, never saved unless a name tag asked it to stay
  *  ({@link SmallFauna}). Costs: one box scan per {@link #WATCH_EVERY} ticks while ashore and none in the water; the cascade's
  *  own scan once per alarm. The duckweed look samples {@link #NIBBLE_SAMPLES} blocks once per {@link #NIBBLE_EVERY} ticks.
- *  On a miss, a turtle near the surface may sample the rim of a lily pad directly in front of it.
+ *  On a miss it may reach for a lily pad at the surface or tug seagrass at its beak on the bed.
  *
  *  Render contract (2.3 and 2.19): {@link #individual}, {@link #inWater}, {@link #swim}, {@link #flee}, {@link #variant}, and
  *  the public eased floats {@link #bask} (0..1 legs out), {@link #neck} (0..1 neck stretched), {@link #slide} (0..1 through the
@@ -117,7 +117,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
     private int resurfaced;
     private Mind mind;
     /** Client only, the render contract, eased, with the previous value. */
-    public float bask,baskO,neck,neckO,slide,slideO,swimE,swimEO;
+    public float bask,baskO,neck,neckO,slide,slideO,swimE,swimEO,tug,tugO;
 
     @Override public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
         return org.realisticworldgen.fabric.mob.WaterSpawn.fits(this,level);
@@ -185,7 +185,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
     // ---------------------------------------------------------------- what the goals set and the model reads
 
     public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),0,Work.values().length-1)];}
-    /** 0 to 100 through the slide. */
+    /** 0 to 100 through the slide. During FORAGE, 1 and 2 mark the two seagrass tugs. */
     public int phase() {return entityData.get(PHASE);}
     private void work(Work w) {if(w!=working()) entityData.set(WORK,(byte)w.ordinal());}
     private void setPhase(int p) {if(p!=phase()) entityData.set(PHASE,(byte)Math.clamp(p,0,100));}
@@ -356,6 +356,8 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         swimE=approach(swimE,isInWater()?1:0,.1F);   // SF-28: the swim pose eases in and out of the water
         var w=working();
         bask=approach(bask,w==Work.BASK?1:0,.06F);
+        tugO=tug;
+        tug=TurtleMeadow.ease(tug,w,phase());
         neck=approach(neck,w==Work.BASK?1:w==Work.FORAGE?.5F:0,.08F);
         slide=w==Work.SLIDE?phase()/100F:approach(slide,0,.2F);
     }
@@ -471,9 +473,9 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         @Override public boolean requiresUpdateEveryTick() {return true;}
     }
 
-    /** Duckweed first, then a lily pad within neck reach. Both plants stay intact. */
+    /** Try duckweed, then a lily pad, then seagrass at the beak. Leave all three intact. */
     private final class NibbleGoal extends Goal {
-        private BlockPos weed;
+        private BlockPos weed,tuft;
         private TurtleLilyPad pad;
         private int nibbling;
         private int left;
@@ -486,7 +488,12 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
             next=now+NIBBLE_EVERY+random.nextInt(NIBBLE_EVERY);
             weed=look();
             pad=weed==null&&calmAtPad()?TurtleLilyPad.ahead(level(),position(),getYRot(),getDeltaMovement()):null;
-            return weed!=null||pad!=null;
+            tuft=weed==null&&pad==null&&calmOnBed()?TurtleMeadow.contact(level(),position(),yBodyRot,getDeltaMovement()):null;
+            return weed!=null||pad!=null||tuft!=null;
+        }
+        private boolean calmOnBed() {
+            return calmAtPad()&&isUnderWater()&&!isLeashed()&&!isNoAi()&&getScale()==1
+                    &&getLastHurtByMob()==null&&mind().threat()==null;
         }
         private boolean calmAtPad() {
             return TurtleLilyPad.calm(working(),hurtTime,mind().fear(),slideAt,submergeUntil)&&!isVehicle();
@@ -502,6 +509,7 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
             return null;
         }
         @Override public boolean canContinueToUse() {
+            if(tuft!=null)return left>0&&isAlive()&&!isPassenger()&&isInWater()&&calmOnBed();
             if(pad!=null) return left>0&&isAlive()&&!isPassenger()&&isInWater()&&calmAtPad()
                     &&pad.inReach(position(),getDeltaMovement())&&(nibbling<0||pad.atRim(position()));
             return weed!=null&&isAlive()&&!isPassenger()&&isInWater()&&left>0&&working()!=Work.SLIDE
@@ -509,6 +517,11 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
                     &&level().hasChunkAt(weed)&&level().getBlockState(weed).getBlock() instanceof DuckweedBlock;
         }
         @Override public void start() {
+            if(tuft!=null) {
+                getNavigation().stop();
+                left=TurtleMeadow.DURATION;
+                return;
+            }
             if(pad!=null) {
                 getNavigation().stop();
                 left=NIBBLE_TICKS;
@@ -520,6 +533,13 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
         }
         @Override public void tick() {
             if(!canContinueToUse()||(pad!=null&&!pad.intact(level()))) {stop();return;}
+            if(tuft!=null) {
+                if(!tuft.equals(TurtleMeadow.contact(level(),position(),yBodyRot,getDeltaMovement()))) {stop();return;}
+                work(Work.FORAGE);
+                setPhase(TurtleMeadow.phase(TurtleMeadow.DURATION-left));
+                left--;
+                return;
+            }
             left--;
             if(pad!=null) {
                 float yaw=pad.turn(getYRot());
@@ -541,7 +561,8 @@ public final class PaintedTurtle extends PathfinderMob implements Mind.Holder,Sm
                 server.sendParticles(ParticleTypes.BUBBLE,weed.getX()+.5,weed.getY()-.1,weed.getZ()+.5,2,.1,.05,.1,.01);
         }
         @Override public void stop() {
-            weed=null;pad=null;left=0;
+            if(tuft!=null&&working()==Work.FORAGE)setPhase(0);
+            weed=null;pad=null;tuft=null;left=0;
             getNavigation().stop();
             if(working()==Work.FORAGE) work(Work.IDLE);
         }

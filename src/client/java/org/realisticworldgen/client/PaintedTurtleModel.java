@@ -121,6 +121,16 @@ public final class PaintedTurtleModel extends EntityModel<PaintedTurtleRenderSta
         head.xRot=.20F*wb+.06F*ws+.05F*Mth.sin(t*BREATH+own)*wd;
         head.yRot=.30F*Mth.sin(t*LOOK*2+own*2)*wd*(1-drive)+.35F*Mth.sin(t*LOOK*2+own+1)*wb;
 
+        // Lift the beak in two alternating pulls. Keep the shell and the
+        // paddle stroke free, including when a dive interrupts a bite.
+        if(s.tug!=0&&sl==0&&wb==0) {
+            float pull=s.tug*ws;
+            neck.xRot-=.29F*Math.abs(pull);
+            neck.yRot+=.20F*pull;
+            head.xRot+=.11F*Math.abs(pull);
+            head.yRot+=.12F*pull;
+        }
+
         // ---- THE TAIL (look B) ----
         if(tail!=null) {
             tail.yRot=.30F*Mth.sin(t*LOOK*2+own)*(wd*(1-drive)+wb)+.35F*drive*Mth.sin(gait*Mth.TWO_PI+Mth.PI)*wd

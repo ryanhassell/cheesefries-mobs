@@ -24,6 +24,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.*;
 
 import java.util.List;
+import java.util.UUID;
 
 public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,MobBehaviour.Keeps {
     public enum Work {IDLE,WALK,TROT,RUN,CROUCH,STALK,POUNCE,FEED,REST,ROAR,GROWL_TELL,CUB_PLAY,SLEEP,SWIPE,LOOK_LEFT,DRINK}
@@ -36,6 +37,7 @@ public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarm
     private Mind mind;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private long lastMeal=-1,lastRoar=-1;
+    private long lastPurr=-1;
     private int alarm,roaring,warn,poseTicks;
     private int sipTick=-1;
     private float resting;
@@ -143,13 +145,31 @@ public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarm
                 if(next==Work.CUB_PLAY&&random.nextInt(3)==0)playSound(LionContent.MEW,.4F,1.25F);
                 if(next==Work.POUNCE)playSound(LionContent.HUFF,.45F,.85F);
             }
-            if(next==Work.SLEEP&&tickCount%180==0)playSound(LionContent.PURR,.15F,.7F);
+            if(next==Work.SLEEP)purr(level().getGameTime());
             entityData.set(WORK,(byte)next.ordinal());
         }
         Work current=work();
         poseTicks=previous==current?poseTicks+1:0;
         previous=current;
     }
+
+    // A pride can load on the same tick. Keep each lion on its own nine-second
+    // phase across reloads, independent of the daylight clock and entity age.
+    static boolean purrDue(long now,UUID id) {
+        return Math.floorMod(now,180)==Math.floorMod(id.hashCode(),180);
+    }
+    static boolean purrPlaying(long now,long last) {
+        // Longest take is 22404 samples at 32 kHz. At pitch .7 it ends just after tick 20.
+        return last>=0&&now>=last&&now-last<21;
+    }
+    private void purr(long now) {
+        if(!purrDue(now,getUUID())||!SavannaCalls.canCall(this))return;
+        // Check the same radius as restTogether only when due. Skip a clash without queuing a retry.
+        for(var mate:others(12))if(purrPlaying(now,mate.lastPurr))return;
+        lastPurr=now;
+        playSound(LionContent.PURR,.15F,.7F);
+    }
+
     private boolean drinking() {
         if(doing!=MobBehaviour.Doing.BROWSE||sipTick!=tickCount||!onGround()||isInWater()||isInLava()
                 ||isPassenger()||!isAlive()||isOnFire()||alarmed()||hurtTime>0)return false;

@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -854,6 +855,11 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
                     "message.realistic_worldgen.hedgehog.ground","Move your hedgehog to dry ground first."));
             return InteractionResult.SUCCESS;
         }
+        groundOrder(owner,stay);
+        return InteractionResult.SUCCESS;
+    }
+
+    private void groundOrder(Player owner,boolean stay) {
         setOrderedToSit(stay);
         setInSittingPose(stay);
         // Release claims before the next bite or step, without interrupting a defensive curl or escape.
@@ -866,7 +872,6 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         owner.sendOverlayMessage(net.minecraft.network.chat.Component.translatableWithFallback(
                 "message.realistic_worldgen.hedgehog."+(stay?"stay":"follow"),
                 stay?"Your hedgehog will wait here.":"Your hedgehog will follow you."));
-        return InteractionResult.SUCCESS;
     }
 
     private Pickup lastHint;
@@ -918,8 +923,20 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     }
     private void carryTick() {
         if(!(getOwner() instanceof Player player)||shoulderCarrier==null||!shoulderCarrier.refersTo(player)
-                ||!HedgehogShoulder.canCarry(this,player)||!HedgehogShoulder.inRange(distanceToSqr(player))) {
+                ||!HedgehogShoulder.inRange(distanceToSqr(player))) {
             leaveShoulder();
+            return;
+        }
+        var status=HedgehogShoulder.carryStatus(this,player);
+        if(status!=Pickup.READY) {
+            // Match a cub on the other shoulder. A forced exit or emergency landing never orders a stay.
+            boolean settle=status==Pickup.CROUCHING&&player.onGround()&&!player.isOnFire()
+                    &&!player.isFallFlying()&&!player.getAbilities().flying
+                    &&!player.isInWater()&&!player.isInLava()&&!player.isInPowderSnow
+                    &&!struck&&hurtTime==0&&!isOnFire()&&!isInWater()&&!isInLava()&&!isInPowderSnow
+                    &&player.isHolding(stack->stack.is(ItemTags.BEDS)||stack.is(Items.STRAW_BED));
+            if(leaveShoulder()&&settle&&level().getEntitiesOfClass(Player.class,getBoundingBox(),
+                    other->other.isAlive()&&!other.isSpectator()).isEmpty()) groundOrder(player,true);
             return;
         }
         setPos(shoulderOf(player,1));
@@ -928,13 +945,15 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
     }
-    private void leaveShoulder() {
+    private boolean leaveShoulder() {
         entityData.set(SHOULDER,false);
         shoulderCarrier=null;
-        if(isPassenger()) return;
-        setPos(HedgehogShoulder.landing(this));
+        if(isPassenger()) return false;
+        var site=HedgehogShoulder.landingSite(this);
+        setPos(site.feet());
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
+        return site.separateFloor();
     }
 
     // ---------------------------------------------------------------- one tick of its own

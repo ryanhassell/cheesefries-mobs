@@ -252,7 +252,10 @@ public final class ReindeerModel extends EntityModel<ReindeerRenderState> {
         // different gaits, not the same cycle played faster".
         float up=Math.clamp((speed-.34F)/.34F,0,1);
         var cycle=Gait.Cycle.between(run,Gait.Cycle.between(up,WALK,TROT),GALLOP);
-        float pos=BabyWalk.pos(state.walkAnimationPos,state.isBaby);   // gold standard pass, 2026-11-10: vanilla runs a baby's walk position at BabyWalk.SCALE; the calf cycles in the adult's ticks
+        // Undo vanilla's baby counter, then measure travel in this rig's own units.
+        // The renderer scales a calf's hoof reach as well as its body.
+        float pos=BabyWalk.pos(state.walkAnimationPos,state.isBaby);
+        if(state.isBaby)pos/=ReindeerRenderer.CALF;
         // How much of the gait is SHOWN, which is not how fast it is going: see Gait.SETTLE. The stride is full length
         // at every speed above a crawl, because the game's own walk position already carries the speed.
         float drive=Math.max(Gait.settle(speed),run);

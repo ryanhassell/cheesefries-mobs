@@ -361,6 +361,60 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void bedSettlesBothShouldersInEitherReleaseOrder(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(at,0,0);
+        owner.setOnGround(true);
+        for(var hand:InteractionHand.values()) for(boolean first:new boolean[]{true,false}) {
+            owner.setShiftKeyDown(false);
+            owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+            owner.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+            var hog=add(helper,at.add(1,0,0));
+            hog.setBaby(first);
+            hog.tame(owner);
+            helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.onShoulder(),"hedgehog rides on the right");
+            var type=first?BrownBearContent.BROWN_BEAR:BrownBearContent.BLACK_BEAR;
+            var cub=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            cub.snapTo(at.add(-1,0,0));
+            cub.setBaby(true);
+            cub.tame(owner);
+            helper.assertTrue(helper.getLevel().addFreshEntity(cub)&&cub.interact(owner,MAIN_HAND,Vec3.ZERO).consumesAction()
+                    &&cub.onShoulder()&&hog.onShoulder(),"cub joins on the left");
+            var bed=hand==MAIN_HAND?Items.BED.blue():Items.STRAW_BED;
+            owner.setItemInHand(hand,new ItemStack(bed));
+            owner.setShiftKeyDown(true);
+            if(first) hog.aiStep();
+            cub.aiStep();
+            if(!first) hog.aiStep();
+            helper.assertTrue(!hog.onShoulder()&&hog.isOrderedToSit()&&hog.isInSittingPose()
+                    &&!cub.onShoulder()&&cub.isOrderedToSit()&&cub.asleep(),"both pets stay");
+            helper.assertTrue(!hog.getBoundingBox().intersects(cub.getBoundingBox())
+                    &&!hog.getBoundingBox().intersects(owner.getBoundingBox()),"each has room to rest");
+            helper.assertTrue(owner.getItemInHand(hand).is(bed)&&owner.getItemInHand(hand).getCount()==1,"bed kept");
+            owner.setItemInHand(hand,new ItemStack(Items.STICK));
+            helper.assertTrue(use(hog,owner,hand)&&!hog.isOrderedToSit()&&cub.isOrderedToSit(),"recall only the hedgehog");
+            hog.discard();
+            cub.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void crouchingInMidairWithABedDoesNotOrderStay(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=player(helper,at);
+        var hog=carry(helper,owner);
+        owner.setItemInHand(OFF_HAND,new ItemStack(Items.STRAW_BED));
+        owner.setShiftKeyDown(true);
+        owner.setOnGround(false);
+        hog.aiStep();
+        checkLanding(helper,hog,at.y);
+        helper.succeed();
+    }
+
+    @GameTest
     public void rightShoulderFollowsTurnsAndCrouchReleases(GameTestHelper helper) {
         var at=floor(helper);
         var owner=player(helper,at);

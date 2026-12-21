@@ -31,6 +31,7 @@ public final class PaintedTurtleRenderer extends MobRenderer<PaintedTurtle,Paint
         state.bask=Math.clamp(bask,0F,1F);state.slide=Math.clamp(slide,0F,1F);
         state.swim=Math.clamp(swim,0F,1F);state.neck=Math.clamp(neck,0F,1F);
         state.individual=individual;
+        state.tug=0;
     }
 
     @Override public Identifier getTextureLocation(PaintedTurtleRenderState state) {return TEXTURE;}
@@ -40,5 +41,6 @@ public final class PaintedTurtleRenderer extends MobRenderer<PaintedTurtle,Paint
         fill(state,Mth.lerp(partialTicks,entity.baskO,entity.bask),Mth.lerp(partialTicks,entity.slideO,entity.slide),
                 Mth.lerp(partialTicks,entity.swimEO,entity.swimE),Mth.lerp(partialTicks,entity.neckO,entity.neck),
                 MobAnimations.individual(entity.getUUID()));
+        state.tug=Mth.lerp(partialTicks,entity.tugO,entity.tug);
     }
 }

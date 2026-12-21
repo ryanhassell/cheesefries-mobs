@@ -13,6 +13,8 @@ public final class PaintedTurtleRenderState extends LivingEntityRenderState {
     public float swim;
     /** 0..1 the neck stretched (1 basking, .5 foraging); a little more neck on top of whatever the pose gives. */
     public float neck;
+    /** Signed pull at a submerged tuft. Zero for all surface feeding. */
+    public float tug;
     /** A number of its own, 0 to 1 (from the UUID). */
     public float individual;
 }

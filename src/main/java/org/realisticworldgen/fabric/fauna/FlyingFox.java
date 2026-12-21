@@ -7,14 +7,17 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Roosts empty in a wave. A departing bat shares a tree, never its precise landing spot. */
 public final class FlyingFox extends CanopyMob {
+    private static final double GRIP_SPEED=.04;
+    private static final int MEAL_TICKS=90;
     private BlockPos destination,tip,roost;
     private int delay,index,travel,feeding,lead;
-    private boolean awake;
+    private boolean awake,homeMealDue;
     public FlyingFox(EntityType<? extends FlyingFox> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return canopyAttributes(8,.23);}
     @Override protected SoundEvent getAmbientSound() {return posture()==HANG?null:BigFaunaCall.SPECTACLED_FLYING_FOX_CHATTER.event();}
@@ -22,20 +25,24 @@ public final class FlyingFox extends CanopyMob {
     @Override void releaseTree() {
         roost=destination=tip=null;
         travel=index=delay=feeding=lead=0;
-        awake=false;
+        awake=homeMealDue=false;
     }
-    private boolean fruit(BlockPos air) {
-        var leaf=level().getBlockState(air.above());
+    private static boolean fruit(LevelReader level,BlockPos air) {
+        var leaf=level.getBlockState(air.above());
         return leaf.is(Blocks.CHERRY_LEAVES)||leaf.is(Blocks.OAK_LEAVES)||leaf.is(Blocks.DARK_OAK_LEAVES);
     }
-    private Vec3 grip(BlockPos air) {return Vec3.atBottomCenterOf(air).add(0,.12,0);}
+    private static Vec3 grip(BlockPos air) {return Vec3.atBottomCenterOf(air).add(0,.12,0);}
+    static boolean feedingGrip(LevelReader level,BlockPos air,Vec3 feet) {
+        return feet.distanceToSqr(grip(air))<=GRIP_SPEED*GRIP_SPEED&&level.hasChunkAt(air)&&fruit(level,air);
+    }
     private boolean open(ServerLevel level,BlockPos air,boolean food) {
-        if(!ceiling(level,air)||!room(air.below())||food&&!fruit(air))return false;
+        if(!ceiling(level,air)||!room(air.below())||food&&!fruit(level,air))return false;
         return level.getEntitiesOfClass(FlyingFox.class,new net.minecraft.world.phys.AABB(air).inflate(23,11,23),
                 b->b!=this&&(air.equals(b.roost)||air.equals(b.destination))).isEmpty()&&corridor(position(),grip(air));
     }
     private void launch(ServerLevel level,BlockPos target,boolean share) {
         destination=target;
+        homeMealDue=false;
         travel=0;
         index=0;
         tip=null;
@@ -73,7 +80,16 @@ public final class FlyingFox extends CanopyMob {
                 return;
             }
         }
-        if(index>=1089) {index=0;delay=170+random.nextInt(80);}
+        if(index>=1089) {
+            index=0;
+            delay=170+random.nextInt(80);
+            // Give the colony and distant crowns the first chance. Only a bat that
+            // spent the day here may eat at home, once after the first failed pass.
+            if(food&&homeMealDue) {
+                homeMealDue=false;
+                if(feedingGrip(level,roost,position()))feeding=MEAL_TICKS;
+            }
+        }
     }
     @Override void moveThroughTrees(ServerLevel level) {
         if(destination!=null) {
@@ -86,8 +102,8 @@ public final class FlyingFox extends CanopyMob {
             if(approach(goal,.285,distanceToSqr(goal)<1.25?LAND:FLY)) {
                 roost=destination;
                 destination=null;
-                if(fruit(roost)&&!Lion.daylight(level.getDefaultClockTime())) {
-                    feeding=90;
+                if(fruit(level,roost)&&!Lion.daylight(level.getDefaultClockTime())) {
+                    feeding=MEAL_TICKS;
                     playSound(BigFaunaCall.SPECTACLED_FLYING_FOX_CHATTER.event(),.19F,1.12F);
                 }
                 delay=520+random.nextInt(420);
@@ -95,6 +111,8 @@ public final class FlyingFox extends CanopyMob {
             return;
         }
         if(roost==null||distanceToSqr(grip(roost))>1||!ceiling(level,roost)) {
+            feeding=0;
+            homeMealDue=false;
             var here=blockPosition();
             if(!ceiling(level,here)) {
                 roost=null;
@@ -104,10 +122,12 @@ public final class FlyingFox extends CanopyMob {
             }
             roost=here;
         }
-        approach(grip(roost),.04,feeding>0?FEED:HANG);
-        if(Lion.daylight(level.getDefaultClockTime())) {
+        boolean day=Lion.daylight(level.getDefaultClockTime());
+        if(feeding>0&&(day||!feedingGrip(level,roost,position())))feeding=0;
+        boolean settled=approach(grip(roost),GRIP_SPEED,feeding>0?FEED:HANG);
+        if(day) {
             awake=false;
-            feeding=0;
+            homeMealDue=settled;
             tip=null;
             return;
         }
