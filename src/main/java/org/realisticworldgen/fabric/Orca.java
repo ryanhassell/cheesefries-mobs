@@ -103,6 +103,28 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     public final org.realisticworldgen.fabric.mob.SwimMotion motion=Swim.motion();
     /** Its swim's numbers on their own, so the studio can pose the stroke without loading the entity class. */
     public static final class Swim {
+        // About .19 rad/tick, with an exact period even on long-running worlds.
+        private static final float BEAT=Mth.TWO_PI/33;
+
+        /** Match the visible stroke, including the UUID offset used by the renderer.
+         * Correct the rate first: at rest .07 + the old .05 pull never caught .19.
+         * Even opposite strokes meet during the shortest 36-tick line-up. */
+        public static float lineStroke(org.realisticworldgen.fabric.mob.SwimMotion swim,UUID id,
+                                       long tick,float formation,boolean line) {
+            if(!line&&formation==0)return 0;
+            float blend=Mth.approach(formation,line?1:0,.125F);
+            float pace=BEAT;
+            if(line) {
+                float own=(id.getMostSignificantBits()>>>40)/(float)(1<<24)*Mth.TWO_PI;
+                float target=Math.floorMod(tick,33)*BEAT;
+                float gap=Mth.wrapDegrees((target-own-swim.strokeO-BEAT)*Mth.RAD_TO_DEG)*Mth.DEG_TO_RAD;
+                pace+=Math.clamp(gap,-.11F,.11F);
+            }
+            // Preserve the previous endpoint and the ordinary stroke on release.
+            swim.stroke+=blend*(pace-swim.rate(swim.effort));
+            return blend;
+        }
+
         private Swim() {}
         public static org.realisticworldgen.fabric.mob.SwimMotion motion() {
             return new org.realisticworldgen.fabric.mob.SwimMotion(6F,.2F,.07F,.21F);
@@ -137,6 +159,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     private final OrcaFamilyRoll family=new OrcaFamilyRoll();
     private float rollO,roll;
     private float watchO,watch;
+    private float formationO,formation;
     private final OrcaGravelRub gravel=new OrcaGravelRub();
     private float rubO,rub;
 
@@ -318,6 +341,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     float raised() {
         return working()==Work.BLOW?OrcaSpyhop.lift(Math.round(phase()*UP),entityData.get(LOOKOUT),isBaby()):0;
     }
+    public float formation(float partial) {return Mth.lerp(partial,formationO,formation);}
     public float watching(float partial) {return Mth.lerp(partial,watchO,watch);}
     public float familyRoll(float partial) {return Mth.lerp(partial,rollO,roll);}
     public float gravelRub(float partial) {return Mth.lerp(partial,rubO,rub);}
@@ -418,10 +442,8 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
             plunge+=Math.clamp((line&&p>.7F&&p<.95F?1:0)-plunge,-.04F,.08F);
             press+=Math.clamp((work==Work.HARRY?p:0)-press,-.04F,.06F);
             ball+=Math.clamp((work==Work.BALL||work==Work.PASS?1:0)-ball,-.03F,.05F);
-            // A POD IN LINE BEATS AS ONE: every animal coming in abreast is drawn into the same stroke, off the
-            // world's own clock, over a few seconds. (3307 ticks of .19 is a hundred whole strokes, so the clock is
-            // kept small without a jump where it wraps.)
-            if(line) motion.pull((level().getGameTime()%3307)*.19F,.05F);
+            formationO=formation;
+            if(line||formation>0) formation=Swim.lineStroke(motion,getUUID(),level().getGameTime(),formation,line);
             return;
         }
         var previousMother=mother;

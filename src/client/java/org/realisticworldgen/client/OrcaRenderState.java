@@ -32,4 +32,14 @@ public final class OrcaRenderState extends LivingEntityRenderState {
     public float stroke,effort,turn,pitch;
     /** A number of its own, 0 to 1, so a pod does not beat as one body. */
     public float individual;
+    /** Hand-posed frames have no transition history and use their work's endpoint. */
+    public float formation=-1;
+
+    void swim(float stroke,float individual,float formation) {
+        this.individual=individual;
+        this.formation=formation;
+        // The model expects LINE strokes in pod space. Keep the visible phase
+        // continuous even if a work update arrives between animation ticks.
+        this.stroke=work==Orca.Work.LINE?stroke+individual*net.minecraft.util.Mth.TWO_PI:stroke;
+    }
 }

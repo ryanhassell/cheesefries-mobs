@@ -98,7 +98,8 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         float press=Math.clamp(s.press,0,1),ball=Math.clamp(s.ball,0,1)*(1-dash);
         boolean line=s.work==Orca.Work.LINE,blowing=s.work==Orca.Work.BLOW;
         float arch=s.work==Orca.Work.DIVE?pulse(p,0,.47F,1):0;
-        float turn=line?0:Math.clamp(s.turn,-1,1)*(1-up);
+        float formation=s.formation<0?(line?1:0):s.formation;
+        float turn=Math.clamp(s.turn,-1,1)*(1-up)*(1-formation);
         float steering=Math.clamp(s.pitch,-PITCH,PITCH)*(1-Math.max(up,arch));
         float phase=s.stroke/Mth.TWO_PI+(line?0:s.individual);
         float cycle=phase-Mth.floor(phase);
@@ -120,7 +121,7 @@ public final class OrcaModel extends EntityModel<OrcaRenderState> {
         body.y=SWIM_Y-lift-SCALE*power*sample(HEAVE,cycle);
         body.xRot=steering+.36F*arch+.42F*plunge-.10F*exhale-DEG*power*sample(CHEST,cycle);
         body.yRot=12*DEG*turn;
-        body.zRot=bank+DEG*((line?0:power*sample(ROLL,cycle))+11*pass+9*press);
+        body.zRot=bank+DEG*((1-formation)*power*sample(ROLL,cycle)+11*pass+9*press);
         head.xRot=.1F*arch-.05F*dash-DEG*power*sample(HEAD,cycle);
         head.yRot=DEG*(20*turn+press*Math.clamp(s.yRot,-16,16));
         jaw.xRot=DEG*(22*bite+14*press*pulse(cycle,0,.30F,.58F));

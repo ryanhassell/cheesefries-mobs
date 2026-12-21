@@ -50,11 +50,10 @@ public final class OrcaRenderer extends MobRenderer<Orca,OrcaRenderState,OrcaMod
         state.dash=net.minecraft.util.Mth.lerp(partialTicks,entity.dashO,entity.dash);
         state.plunge=net.minecraft.util.Mth.lerp(partialTicks,entity.plungeO,entity.plunge);
         state.ball=net.minecraft.util.Mth.lerp(partialTicks,entity.ballO,entity.ball);
-        state.stroke=entity.motion.stroke(partialTicks);
+        state.swim(entity.motion.stroke(partialTicks),MobAnimations.individual(entity.getUUID()),entity.formation(partialTicks));
         state.effort=entity.motion.effort(partialTicks);
         state.turn=entity.motion.turn(partialTicks);
         state.pitch=entity.motion.pitch(partialTicks);
-        state.individual=MobAnimations.individual(entity.getUUID());
         state.floorDistance=seabed.distance(entity.level(),state);
     }
 }

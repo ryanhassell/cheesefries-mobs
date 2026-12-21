@@ -62,6 +62,7 @@ public final class SpringbokClientTest implements FabricClientGameTest {
             context.waitTicks(4);
             server.runCommand("gamemode survival @a");
             int[] start={-1,-1,-1,-1};
+            boolean[] watched=new boolean[2];
             double[] height=new double[4];
             boolean raised=false;
             for(int i=0;i<52;i++) {
@@ -69,6 +70,13 @@ public final class SpringbokClientTest implements FabricClientGameTest {
                 server.runOnServer(s->{
                     for(int j=0;j<4;j++) {
                         var animal=herd[j];
+                        if((j==1||j==2)&&start[j]<0&&animal.onGround()&&!animal.pronking()) {
+                            var gaze=animal.getLookControl().getWantedPosition();
+                            var leader=herd[j-1];
+                            if(leader.pronking()&&gaze.y()>animal.getEyeY()+.2
+                                    &&Math.abs(gaze.x()-leader.getX())<.25&&Math.abs(gaze.z()-leader.getZ())<.25)
+                                watched[j-1]=true;
+                        }
                         height[j]=Math.max(height[j],animal.getY()-y);
                         if(animal.pronking()&&start[j]<0)start[j]=s.getTickCount();
                     }
@@ -87,6 +95,8 @@ public final class SpringbokClientTest implements FabricClientGameTest {
                 }
             }
             String result=" starts="+java.util.Arrays.toString(start)+" heights="+java.util.Arrays.toString(height);
+            if(!watched[0]||!watched[1])
+                throw new AssertionError("Grounded followers missed the signal "+java.util.Arrays.toString(watched)+result);
             if(!raised||start[0]<0||start[1]<=start[0]||start[2]<=start[1]||start[3]>=0||height[3]>.05)
                 throw new AssertionError("Wave "+raised+result);
             for(int i=0;i<3;i++)if(height[i]<1.45||height[i]>2.55)throw new AssertionError("Height "+result);

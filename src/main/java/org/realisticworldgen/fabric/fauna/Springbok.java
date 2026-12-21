@@ -16,7 +16,8 @@ import net.minecraft.world.level.Level;
 /** A startled springbok pronks. Neighbours see it leave the ground before they follow. */
 public final class Springbok extends SavannaGrazer {
     private static final EntityDataAccessor<Boolean> LEAP=SynchedEntityData.defineId(Springbok.class,EntityDataSerializers.BOOLEAN);
-    private int answerAt=-1,quietUntil;
+    private int signalId,quietUntil;
+    private long answerAt=-1;
     private boolean alert;
     public float flare,flareO;
 
@@ -43,22 +44,33 @@ public final class Springbok extends SavannaGrazer {
             flare=Mth.approach(flare,pronking()?1:0,pronking()?.25F:.18F);
         }
     }
+    private boolean ready() {
+        return isAlive()&&onGround()&&!isInWater()&&!isPassenger()&&!isVehicle()&&!mayBeLeashed();
+    }
     private boolean room() {
-        return onGround()&&!isInWater()&&!isPassenger()&&!isLeashed()
-                &&level().noCollision(this,getBoundingBox().expandTowards(0,2.25,0));
+        return level().noCollision(this,getBoundingBox().expandTowards(0,2.25,0));
     }
     private void respond(Springbok leader) {
-        if(answerAt<0&&!pronking()&&tickCount>=quietUntil&&distanceToSqr(leader)<=81&&hasLineOfSight(leader))
-            answerAt=tickCount+3+(int)(distanceTo(leader)*.8);
+        if(answerAt<0&&!pronking()&&tickCount>=quietUntil&&ready()&&!isInLove()
+                &&distanceToSqr(leader)<=81&&hasLineOfSight(leader)) {
+            signalId=leader.getId();
+            answerAt=level().getGameTime()+3+(int)(distanceTo(leader)*.8);
+        }
+    }
+    // Allow one goal poll of slack, but never replay an alarm after panic or an unloaded chunk.
+    private Springbok signal() {
+        if(level().getGameTime()>answerAt+3||!ready()||isInLove())return null;
+        return level().getEntity(signalId) instanceof Springbok leader&&leader.isAlive()&&leader.pronking()
+                &&distanceToSqr(leader)<=100&&hasLineOfSight(leader)?leader:null;
     }
     private final class Pronk extends Goal {
         int lastCheck=-10,until;
         Pronk() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean canUse() {
             if(answerAt>=0) {
-                if(tickCount<answerAt)return false;
+                if(signal()!=null)return true;
                 answerAt=-1;
-                return room()&&tickCount>=quietUntil;
+                return false;
             }
             if(tickCount<quietUntil||tickCount-lastCheck<7)return false;
             lastCheck=tickCount;
@@ -66,12 +78,30 @@ public final class Springbok extends SavannaGrazer {
                 alert=false;
                 return false;
             }
-            if(alert||!room())return false;
+            if(alert||!ready()||!room())return false;
             alert=true;
             return true;
         }
         @Override public void start() {
             getNavigation().stop();
+            if(answerAt<0)leap();
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void tick() {
+            if(answerAt<0)return;
+            Springbok leader=signal();
+            if(leader==null) {
+                answerAt=-1;
+                return;
+            }
+            // Even under low branches a follower can look up. Only a real jump relays the wave.
+            getLookControl().setLookAt(leader,32,22);
+            if(level().getGameTime()>=answerAt) {
+                answerAt=-1;
+                if(room())leap();
+            }
+        }
+        private void leap() {
             quietUntil=tickCount+136;
             until=tickCount+24;
             entityData.set(LEAP,true);
@@ -81,7 +111,12 @@ public final class Springbok extends SavannaGrazer {
             for(var neighbour:level().getEntitiesOfClass(Springbok.class,getBoundingBox().inflate(9,4,9)))
                 if(neighbour!=Springbok.this&&neighbour.isAlive())neighbour.respond(Springbok.this);
         }
-        @Override public boolean canContinueToUse() {return tickCount<until&&!onGround()&&!isInWater();}
-        @Override public void stop() {entityData.set(LEAP,false);}
+        @Override public boolean canContinueToUse() {
+            return answerAt>=0||pronking()&&tickCount<until&&!onGround()&&!isInWater();
+        }
+        @Override public void stop() {
+            answerAt=-1;
+            entityData.set(LEAP,false);
+        }
     }
 }
