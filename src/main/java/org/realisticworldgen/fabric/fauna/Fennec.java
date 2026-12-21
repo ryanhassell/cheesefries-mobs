@@ -22,11 +22,13 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.fox.Fox;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SandBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
@@ -58,7 +60,8 @@ import java.util.function.Predicate;
  *  <li>DIG ({@link DigGoal}): at night every {@value #DIG_MIN} to {@value #DIG_MAX} ticks it walks to a loose sand spot, puts its head
  *      down ({@link #dig()}) and throws sand (vanilla block-break particles). Cosmetic: no block is changed, nothing is found. (The
  *      shared {@code DigForageGoal} turns DIRT into churned earth and takes a {@code Busy}, so it cannot be the sand dig.)</li>
- *  <li>EARS: {@link #ears()} swivels toward the nearest player within {@value #EARS_RANGE} (the sound source), -1 left to 1 right.</li>
+ *  <li>EARS: {@link #ears()} follows a nearby player. At a dune den the sleeper lifts an ear toward the loudest approach
+ *      before waking. Crouching quietens the approach, including when there is more than one visitor.</li>
  *  <li>FOOD: a lizard is an extra target of the vanilla target goals ({@link LizardTargetGoal}, the food web's row), then it is sated
  *      for {@value #SATED_MIN} to {@value #SATED_MAX} ticks. Vanilla's rabbit and chicken hunting is unchanged. A kept lizard (name
  *      tag, persistence) is never a target ({@code FoodWeb.allowsFor}).</li>
@@ -70,6 +73,7 @@ public final class Fennec extends Fox implements SmallFauna {
     private static final EntityDataAccessor<Boolean> AT_DEN=SynchedEntityData.defineId(Fennec.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> DIG=SynchedEntityData.defineId(Fennec.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> EARS=SynchedEntityData.defineId(Fennec.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> DEN_ALERT=SynchedEntityData.defineId(Fennec.class,EntityDataSerializers.BOOLEAN);
 
     // ---------------------------------------------------------------- the numbers of section 2.28
     public static final double MAX_HEALTH=8,MOVEMENT_SPEED=.32;
@@ -91,6 +95,8 @@ public final class Fennec extends Fox implements SmallFauna {
     public static final double EARS_RANGE=12;
     /** A player this near wakes a sleeper at the den (sneaking: nearer). */
     public static final double WAKE=5,WAKE_SNEAK=2.5;
+    /** A sleeper starts listening at nine blocks, or half that for a crouching visitor. */
+    static final double NOTICE=9;
     /** After a lizard it is not hungry for this many ticks. */
     public static final int SATED_MIN=2400,SATED_MAX=4800;
     /** Claim kinds on {@link Spots.Claims}: a den cell holds one fennec; a dig spot holds one. */
@@ -105,6 +111,7 @@ public final class Fennec extends Fox implements SmallFauna {
     private BurrowMouth mouth;
     private int nextDenTry,nextDig,digLeft,nextDenSearch;
     private long fedUntil=Long.MIN_VALUE,denWakeUntil=Long.MIN_VALUE;
+    private float leftO,left,rightO,right;
 
     public Fennec(EntityType<? extends Fennec> type,Level level) {
         super(type,level);
@@ -186,6 +193,7 @@ public final class Fennec extends Fox implements SmallFauna {
         data.define(AT_DEN,false);
         data.define(DIG,(byte)0);
         data.define(EARS,(byte)0);
+        data.define(DEN_ALERT,false);
     }
     private void sync(EntityDataAccessor<Byte> key,float value,float scale,int low) {
         byte b=(byte)Math.clamp(Math.round(value*scale),low,100);
@@ -197,8 +205,19 @@ public final class Fennec extends Fox implements SmallFauna {
     /** 0..1 from the UUID, for asymmetry. */
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
     public int variant() {return 0;}
-    /** -1..1: where the ears point (left to right of the body), toward the nearest player within {@value #EARS_RANGE}. */
+    /** -1..1 from left to right. A den sleeper weights the distance by how quietly the player approaches. */
     public float ears() {return entityData.get(EARS)/100F;}
+    public boolean listeningAtDen() {return atDen()&&entityData.get(DEN_ALERT);}
+    public float denLeft(float partial) {return Mth.lerp(partial,leftO,left);}
+    public float denRight(float partial) {return Mth.lerp(partial,rightO,right);}
+    void easeDenEars() {
+        leftO=left;
+        rightO=right;
+        boolean alert=listeningAtDen();
+        float side=alert?ears():0;
+        left=Mth.approach(left,alert?.66F-.34F*side:0F,.12F-.05F*side);
+        right=Mth.approach(right,alert?.66F+.34F*side:0F,.12F+.05F*side);
+    }
     /** 0..1: the head down in the sand through a dig. */
     public float dig() {return entityData.get(DIG)/100F;}
     /** Asleep at its den mouth, half sunk. */
@@ -253,13 +272,30 @@ public final class Fennec extends Fox implements SmallFauna {
     /** TEST SEAM: the world as the spot finder sees it (a shell level has no chunk source to ask {@code hasChunkAt}); null reads the level. */
     Spots.Env envOverride;
     private Spots.Env env() {return envOverride!=null?envOverride:new Spots.LevelEnv(level());}
-    private double playerDistance(Level level) {
-        var player=level.getNearestPlayer(this,WAKE+1);
-        return player==null?Double.MAX_VALUE:Math.sqrt(distanceToSqr(player));
+    /** One pass in place of separate nearest-player queries. A quiet visitor cannot mask a louder one. */
+    private Player denVisitor(Iterable<? extends Player> visitors) {
+        Player heard=null;
+        double best=NOTICE*NOTICE;
+        for(var visitor:visitors) {
+            if(!visitor.isAlive()||visitor.isSpectator()) continue;
+            double scale=visitor.isShiftKeyDown()?WAKE/WAKE_SNEAK:1;
+            double score=distanceToSqr(visitor)*scale*scale;
+            if(score<best) {best=score;heard=visitor;}
+        }
+        return heard;
     }
-    private boolean playerSneaking(Level level) {
-        var player=level.getNearestPlayer(this,WAKE+1);
-        return player!=null&&player.isShiftKeyDown();
+    private double distance(Player visitor) {
+        return visitor==null?Double.MAX_VALUE:Math.sqrt(distanceToSqr(visitor));
+    }
+    private boolean canSettle() {
+        var visitor=denVisitor(level().players());
+        return goesToDen(!night(),getTarget()!=null,isBaby(),distance(visitor),visitor!=null&&visitor.isShiftKeyDown());
+    }
+    private boolean restingOnSand() {
+        return den!=null&&denDistance()<=ARRIVE&&Math.abs(getY()-den.getY())<1
+                &&isAlive()&&!isBaby()&&!isNoAi()&&onGround()&&!isOnFire()&&!isPassenger()&&!isVehicle()
+                &&level().hasChunkAt(den)&&level().getBlockState(den.below()).getBlock() instanceof SandBlock
+                &&level().getFluidState(den).isEmpty()&&level().getBlockState(den).getCollisionShape(level(),den).isEmpty();
     }
 
     // ---------------------------------------------------------------- the den
@@ -323,6 +359,7 @@ public final class Fennec extends Fox implements SmallFauna {
     /** Gets up from the den. */
     public void wakeFromDen() {
         if(!entityData.get(AT_DEN)) return;
+        entityData.set(DEN_ALERT,false);
         entityData.set(AT_DEN,false);
         denWakeUntil=level().getGameTime()+200;
     }
@@ -342,8 +379,7 @@ public final class Fennec extends Fox implements SmallFauna {
             if(level().isClientSide()||isSleeping()||isPassenger()) return false;
             if(tickCount<nextDenTry||level().getGameTime()<denWakeUntil) return false;
             nextDenTry=tickCount+20+random.nextInt(20);
-            double near=playerDistance(level());
-            if(!goesToDen(!night(),getTarget()!=null,isBaby(),near,playerSneaking(level()))) return false;
+            if(!canSettle()) return false;
             if(den==null) {
                 if(tickCount<nextDenSearch) return false;
                 den=findDen();
@@ -359,7 +395,7 @@ public final class Fennec extends Fox implements SmallFauna {
             return approach!=null&&approach.state()==Spots.State.MOVING&&!night()&&getTarget()==null;
         }
         @Override public void tick() {
-            if(approach!=null&&approach.tick()==Spots.State.ARRIVED) sleepAtDen();
+            if(approach!=null&&approach.tick()==Spots.State.ARRIVED&&canSettle()) sleepAtDen();
         }
         @Override public void stop() {getNavigation().stop();approach=null;}
         public Spots.Approach approach() {return approach;}
@@ -434,18 +470,25 @@ public final class Fennec extends Fox implements SmallFauna {
 
     @Override public void aiStep() {
         super.aiStep();
-        if(!level().isClientSide()) tickOwn();
+        if(level().isClientSide()) easeDenEars();
+        else tickOwn();
+    }
+    private void pointEars(Player visitor) {
+        sync(EARS,visitor==null?0F:earsFor(yBodyRot,visitor.getX()-getX(),visitor.getZ()-getZ()),100F,-100);
+    }
+    void listenAtDen(Iterable<? extends Player> visitors) {
+        var visitor=denVisitor(visitors);
+        pointEars(visitor);
+        if(wakesAtDen(!night(),getTarget()!=null,isInWater(),hurtTime>0,distance(visitor),visitor!=null&&visitor.isShiftKeyDown()))
+            wakeFromDen();
+        else entityData.set(DEN_ALERT,visitor!=null&&restingOnSand());
     }
     /** The server half of a tick, public so the tests (which have no ServerLevel to run vanilla's {@code aiStep} in) drive it. */
     public void tickOwn() {
         int phase=tickCount+getId();
         if(phase%EARS_EVERY==0) {
-            var listen=level().getNearestPlayer(this,EARS_RANGE);
-            sync(EARS,listen==null?0F:earsFor(yBodyRot,listen.getX()-getX(),listen.getZ()-getZ()),100F,-100);
-            if(atDen()) {
-                double near=playerDistance(level());
-                if(wakesAtDen(!night(),getTarget()!=null,isInWater(),false,near,playerSneaking(level()))) wakeFromDen();
-            }
+            if(atDen()) listenAtDen(level().players());
+            else pointEars(level().getNearestPlayer(this,EARS_RANGE));
         }
         if(phase%MOUTH_EVERY==0) ensureMouth();
     }

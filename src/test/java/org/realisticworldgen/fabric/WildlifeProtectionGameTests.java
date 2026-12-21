@@ -6,6 +6,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.ProblemReporter;
+import org.realisticworldgen.fabric.fauna.CanaryContent;
+import org.realisticworldgen.fabric.fauna.DesertTortoiseContent;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -26,6 +35,47 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class WildlifeProtectionGameTests {
+    @GameTest
+    public void savedLeadsSurviveGuestReplacementAndCaging(GameTestHelper h) {
+        var level=h.getLevel();
+        var holder=h.makeMockServerPlayerInLevel();
+        holder.setGameMode(GameType.SURVIVAL);
+        var guest=h.makeMockPlayer(GameType.SURVIVAL);
+        var at=Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,2,2)));
+        holder.snapTo(at);
+        guest.snapTo(at);
+        var saved=TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        saved.child("leash").store("UUID",net.minecraft.core.UUIDUtil.CODEC,holder.getUUID());
+        var tag=saved.buildResult();
+        for(var type:java.util.List.of(CanaryContent.CANARY,DesertTortoiseContent.DESERT_TORTOISE,HerdContent.REINDEER)) {
+            var animal=type.create(level,EntitySpawnReason.COMMAND);
+            animal.snapTo(at.add(1,0,0));
+            h.assertTrue(level.addFreshEntity(animal),"animal present");
+            animal.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+            var pending=animal.getLeashData();
+            h.assertTrue(pending!=null&&!animal.isLeashed(),"waiting for holder");
+            for(var hand:InteractionHand.values()) {
+                guest.setItemInHand(hand,new ItemStack(Items.LEAD,2));
+                guest.interactOn(animal,hand,Vec3.ZERO);
+                h.assertTrue(animal.getLeashData()==pending&&!animal.isLeashed()&&guest.getItemInHand(hand).getCount()==2,
+                        "saved lead replaced or guest charged for "+type+" "+hand);
+            }
+            if(type==CanaryContent.CANARY) {
+                guest.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(CanaryContent.CANARY_CAGE));
+                for(int i=0;i<2;i++) guest.interactOn(animal,InteractionHand.MAIN_HAND,Vec3.ZERO);
+                h.assertTrue(animal.isAlive()&&guest.getMainHandItem().is(CanaryContent.CANARY_CAGE),"bird still free");
+            }
+            Leashable.tickLeash(level,animal);
+            h.assertTrue(animal.getLeashHolder()==holder,"saved holder restored");
+            holder.interactOn(animal,InteractionHand.MAIN_HAND,Vec3.ZERO);
+            h.assertFalse(animal.mayBeLeashed(),"normal release");
+            guest.interactOn(animal,InteractionHand.OFF_HAND,Vec3.ZERO);
+            h.assertTrue(animal.getLeashHolder()==guest&&guest.getOffhandItem().getCount()==1,"normal lead costs one");
+            animal.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void macawBanksUseOnlyRegisteredMinerals(GameTestHelper h) {
         var level=h.getLevel();

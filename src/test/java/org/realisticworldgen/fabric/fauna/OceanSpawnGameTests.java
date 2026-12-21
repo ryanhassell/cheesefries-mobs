@@ -14,6 +14,7 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.realisticworldgen.fabric.GreatWhales;
+import org.realisticworldgen.fabric.PackIceLife;
 
 import java.lang.reflect.Proxy;
 
@@ -49,12 +50,8 @@ public class OceanSpawnGameTests {
     @GameTest
     public void largeCetaceansNeedRoomInVanillaOceans(GameTestHelper helper) {
         var level=helper.getLevel();
-        var ocean=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.DEEP_OCEAN);
-        var view=(ServerLevelAccessor) Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
-                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->{
-                    if(method.getName().equals("getBiome")) return ocean;
-                    return method.invoke(level,args);
-                });
+        var view=oceanView(level,Biomes.DEEP_OCEAN);
+        var cold=oceanView(level,Biomes.DEEP_COLD_OCEAN);
         var bottom=helper.absolutePos(new BlockPos(2,15,2));
         var saved=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
         try {
@@ -69,6 +66,8 @@ public class OceanSpawnGameTests {
                     var site=bottom.above(y);
                     helper.assertTrue(allowed(view,GreatWhales.WHALE,site)==(depth>=22),
                             "whale at depth "+depth+" offset "+y);
+                    helper.assertTrue(allowed(cold,PackIceLife.NARWHAL,site)==(depth>=16),
+                            "narwhal at depth "+depth+" offset "+y);
                     helper.assertTrue(allowed(view,GreatWhales.ORCA,site)==(depth>=12),
                             "orca at depth "+depth+" offset "+y);
                 }
@@ -76,11 +75,22 @@ public class OceanSpawnGameTests {
             level.setBlock(bottom.above(11),Blocks.OAK_SLAB.defaultBlockState()
                     .setValue(BlockStateProperties.WATERLOGGED,true),2);
             helper.assertFalse(allowed(view,GreatWhales.WHALE,bottom.above(14)),"a waterlogged slab splits the column");
+            helper.assertFalse(allowed(cold,PackIceLife.NARWHAL,bottom.above(14)),"shallow water over a slab");
             helper.assertFalse(allowed(view,GreatWhales.ORCA,bottom.above(6)),"shallow water under a slab");
         } finally {
             saved.forEach((site,state)->level.setBlock(site,state,2));
         }
         helper.succeed();
+    }
+
+    private static ServerLevelAccessor oceanView(ServerLevelAccessor level,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
+        var ocean=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome);
+        return (ServerLevelAccessor) Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->{
+                    if(method.getName().equals("getBiome")) return ocean;
+                    return method.invoke(level,args);
+                });
     }
 
     private static boolean allowed(ServerLevelAccessor view,EntityType<?> type,BlockPos pos) {

@@ -152,6 +152,17 @@ final class VanillaWaterChecks implements AutoCloseable {
             c.put(0,Blocks.SEAGRASS.defaultBlockState());
             c.check(Biomes.RIVER,0,false,"pond_snail");
             c.check(Biomes.WARM_OCEAN,0,true,"sea_slug");
+            c.check(Biomes.RIVER,0,false,"manatee");
+            c.water(2);
+            c.check(Biomes.RIVER,1,false,"manatee");
+            c.put(0,Blocks.SEAGRASS.defaultBlockState());
+            c.check(Biomes.RIVER,1,true,"manatee");
+            c.water(8);
+            c.put(0,Blocks.SEAGRASS.defaultBlockState());
+            c.check(Biomes.MANGROVE_SWAMP,3,true,"manatee");
+            c.check(Biomes.MANGROVE_SWAMP,4,false,"manatee");
+            c.put(8,Blocks.WATER.defaultBlockState());
+            c.check(Biomes.WARM_OCEAN,1,false,"manatee");
             c.verify();
         }
         helper.succeed();

@@ -37,6 +37,8 @@ public final class Lyrebird extends ForestBird {
     private SoundEvent lastEcho;
     private long answerAt,expires,quietUntil;
     public float fan,fanO;
+    public static final int FORAGE_TICKS=32;
+    private int forageTicks;
     public Lyrebird(EntityType<? extends Lyrebird> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return birdAttributes(10,.24);}
     static void listenForAxes() {
@@ -105,8 +107,36 @@ public final class Lyrebird extends ForestBird {
         if(level().isClientSide()) {
             fanO=fan;
             fan=Mth.approach(fan,showing()?1:0,showing()?.049F:.058F);
+            tickForage();
         }
     }
+
+    /** Local idle gesture only. A display, alarm or step always wins. */
+    public float forageAge(float partial) {return forageTicks==0?0:forageTicks-1+partial;}
+
+    private void tickForage() {
+        // Stagger opportunities across birds. Recheck the patch every four ticks during the gesture.
+        if(forageTicks==0&&((tickCount+47*getId())&127)!=0)return;
+        if(forageTicks>=FORAGE_TICKS||fan>0||spread>0||!onGround()||walkAnimation.speed()>.01F
+                ||hurtTime>0||!isAlive()||isNoAi()||isPassenger()||isVehicle()||isInWater()||isOnFire()
+                ||((forageTicks%4==0||forageTicks==22)&&!feedingGround()))forageTicks=0;
+        else forageTicks++;
+    }
+
+    private boolean feedingGround() {
+        if(!FaunaTwoRows.Gate.dayOrDusk(level().getDefaultClockTime())||Math.abs(getY()-getBlockY())>.02)return false;
+        // The lowest corner of the bill reaches 4.64 model pixels forward.
+        float yaw=yBodyRot*Mth.DEG_TO_RAD;
+        double reach=.29*getScale();
+        BlockPos tip=BlockPos.containing(getX()-Mth.sin(yaw)*reach,getY(),getZ()+Mth.cos(yaw)*reach);
+        if(!level().hasChunkAt(tip))return false;
+        var cover=level().getBlockState(tip);
+        if(!cover.isAir()&&!cover.is(Blocks.LEAF_LITTER))return false;
+        var soil=level().getBlockState(tip.below());
+        return cover.is(Blocks.LEAF_LITTER)?soil.is(SmallFaunaContent.WORM_SOIL)
+                :soil.is(Blocks.PODZOL)||soil.is(Blocks.ROOTED_DIRT)||soil.is(Blocks.MOSS_BLOCK);
+    }
+
     private final class Concert extends Goal {
         int beat;
         Concert() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}

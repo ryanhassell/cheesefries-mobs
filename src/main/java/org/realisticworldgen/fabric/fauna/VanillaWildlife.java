@@ -313,6 +313,7 @@ public final class VanillaWildlife {
         switch(a.id) {
             case "whale": return deepWater(level,pos,WhaleRoads.ROAD_DEEP);
             case "orca": return deepWater(level,pos,WhaleRoads.ORCA_DEEP);
+            case "narwhal": return deepWater(level,pos,MobSpawns.NARWHAL_DEEP);
             case "whale_shark": return WhaleSharkContent.clearWater(level,pos);
             case "wandering_albatross": return Albatross.water(level,pos);
             case "marine_hatchetfish": return Hatchetfish.water(level,pos);
@@ -330,6 +331,9 @@ public final class VanillaWildlife {
                         &&!(a.id.equals("sea_slug")?SeaSlug.climbablePlant(cell):PondSnail.climbablePlant(cell))
                         &&bedBelow(level,pos);
             }
+            case "manatee": return level.getFluidState(pos).is(FluidTags.WATER)
+                    &&SmallFaunaStock.Rules.depthIn(level,pos,ManateeContent.LEAST,ManateeContent.MOST)
+                    &&ManateeContent.seagrassNear(level,pos);
             case "freshwater_mussel": return level.getFluidState(pos).is(FluidTags.WATER)
                     &&FreshwaterMusselContent.bedBlock(level.getBlockState(pos.below()))
                     &&SmallFaunaStock.Rules.depthIn(level,pos,FreshwaterMusselContent.DEPTH_LEAST,FreshwaterMusselContent.DEPTH_MOST);

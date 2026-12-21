@@ -13,6 +13,7 @@
     "LightSpawnDataMixin",
     "LightSpawnStateMixin",
     "LightSpawnMixin",
+    "WildlifeLeadMixin",
     "WildlifeChoicesMixin",
     "WildlifeCountMixin",
     "WildlifeSpawnerMixin",

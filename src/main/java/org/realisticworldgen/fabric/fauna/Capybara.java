@@ -63,6 +63,11 @@ public final class Capybara extends BankWalker {
         }
         return false;
     }
+    @Override protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(0,new CapybaraRefuge(this));
+    }
+
     @Override Trip journey() {return new Bath();}
 
     static boolean settled(int rested,int duration) {return rested>=10&&duration-rested>=GREET_TICKS;}

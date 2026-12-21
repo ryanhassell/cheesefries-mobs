@@ -82,7 +82,8 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
         state.dig=Math.clamp(Math.max(dig,faceplanted?.6F:0F),0F,1F);
         state.pounce=pounceAmount(crouching,crouchAmount,pouncing);
         state.phase=pouncePhase(crouching,crouchAmount,pouncing,onGround,verticalSpeed);
-        state.listen=Math.clamp(ears,0F,1F);
+        state.listen=atDen?0F:Math.clamp(ears,0F,1F);
+        state.denLeft=state.denRight=0;
         state.fast=state.walkAnimationSpeed>TROT_SPEED?1F:0F;
         state.atDen=atDen;
         state.individual=individual;
@@ -103,6 +104,10 @@ public final class FennecRenderer extends MobRenderer<Fennec,FennecRenderState,F
         fill(state,fennec.isSitting(),fennec.isSleeping(),fennec.isCrouching(),fennec.getCrouchAmount(partialTicks),fennec.isPouncing(),
                 fennec.isFaceplanted(),fennec.onGround(),fennec.getDeltaMovement().y,fennec.dig(),fennec.ears(),fennec.atDen(),
                 fennec.individual());
+        if(state.atDen) {
+            state.denLeft=fennec.denLeft(partialTicks);
+            state.denRight=fennec.denRight(partialTicks);
+        }
     }
     /** Lowered into the sand at the den, in world axes (before the model's flip). */
     @Override protected void setupRotations(FennecRenderState state,PoseStack poseStack,float bodyRot,float scale) {

@@ -24,7 +24,7 @@ public final class LyrebirdRenderer extends MobRenderer<Lyrebird,LyrebirdRendere
     private static final Identifier STANDARD=ID.withPath("textures/entity/superb_lyrebird.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,fly,show,place;
+        public float phase,fly,show,forage;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public LyrebirdRenderer(EntityRendererProvider.Context context) {
@@ -36,6 +36,7 @@ public final class LyrebirdRenderer extends MobRenderer<Lyrebird,LyrebirdRendere
         super.extractRenderState(e,s,partial);
         s.fly=Mth.lerp(partial,e.spreadO,e.spread);
         s.show=Mth.lerp(partial,e.fanO,e.fan);
+        s.forage=e.forageAge(partial);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -97,7 +98,7 @@ public final class LyrebirdRenderer extends MobRenderer<Lyrebird,LyrebirdRendere
             body.y+=Mth.lerp(fly,bob+.27F*nod,.29F*Mth.sin(flap-.6F));
             head.yRot=look+.11F*Mth.cos(.36F*t+p)*show;
             head.xRot=.157F+.12F*walk*Mth.sin(step)+Math.clamp(s.xRot,-18,18)*Mth.DEG_TO_RAD*(1-show)
-                    +.55F*nod+.81F*s.place;
+                    +.55F*nod;
             bill.xRot=.157F+.085F*quiver;
             tail.xRot=Mth.lerp(show,-.01745F,2.014F)+.051F*quiver;
             tail.yRot=.08F*walk*Mth.sin(step)+.07F*quiver;
@@ -129,6 +130,31 @@ public final class LyrebirdRenderer extends MobRenderer<Lyrebird,LyrebirdRendere
                 feet[i].xRot=-legs[i].xRot+.17F*fly;
                 legs[i].y+=(1-fly)*(17.5F-body.y+4.37F*(1-Mth.cos(.37F*wave))-.66F*lift);
             }
+            if(s.forage>0&&s.fly==0&&s.show==0&&s.walkAnimationSpeed<=.01F)forage(s.forage);
+        }
+
+        private static float ease(float t) {
+            t=Math.clamp(t,0,1);
+            return t*t*(3-2*t);
+        }
+
+        private void forage(float age) {
+            // Lift and reach, rake back with the foot planted, then inspect the exposed spot.
+            float reach=ease(age/6),pull=ease((age-7)/5),settle=ease((age-12)/5);
+            float rake=-.46F*reach+.98F*pull-.52F*settle;
+            float lift=ease(age/3)-ease((age-4)/3)+ease((age-12)/2)-ease((age-14)/3);
+            float inspect=reach-ease((age-23)/(Lyrebird.FORAGE_TICKS-23));
+            float peck=ease((age-17)/5)-ease((age-23)/7);
+            head.yRot*=1-inspect;
+            head.zRot=.24F*(reach-ease((age-12)/5));
+            head.xRot=Mth.lerp(peck,Mth.lerp(inspect,head.xRot,.53F),1.31F);
+            head.y+=.94F*peck;
+            float drop=(18.3F-body.y)*peck;
+            body.y+=drop;
+            legs[0].xRot=rake;
+            feet[0].xRot=-rake;
+            legs[0].y=19-body.y+4.37F*(1-Mth.cos(rake))-.92F*lift;
+            legs[1].y-=drop;
         }
     }
 }

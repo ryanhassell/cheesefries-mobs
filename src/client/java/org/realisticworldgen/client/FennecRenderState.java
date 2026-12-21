@@ -18,4 +18,6 @@ public final class FennecRenderState extends HoldingEntityRenderState {
     public float phase;
     /** True while it is asleep sunk into the sand at its den (the renderer lowers the drawing). */
     public boolean atDen;
+    /** Eased lift of each folded ear when a visitor is close to waking a den sleeper. */
+    public float denLeft,denRight;
 }

@@ -286,6 +286,12 @@ public final class FennecModel extends EntityModel<FennecRenderState> {
             er.yRot=-sgn*EAR_SPLAY*(1-sleep)+sgn*(sw+.35F*fl)+listen*.7F*Mth.sin(turns-lag)+sleep*Mth.PI;
             float root=-.40F*fl-listen*.25F+sleep*1.2F+.09F*Mth.sin(wp+e)*drive+pounce*.25F*(1-air);
             er.xRot=EAR_PITCH*(1-dig)*(1-sleep)+root-dig*.80F;
+            if(s.atDen&&!s.isBaby) {
+                // Unfold the near ear first. Keep the chin tucked and the paws planted.
+                float lift=sleep*(1-pounce)*(1-dig)*c(e==0?s.denLeft:s.denRight);
+                er.xRot-=.88F*lift;
+                er.zRot-=sgn*.13F*lift;
+            }
         }
 
         // ---- the tail and its brush: the end follows, half as far and a quarter cycle late ----

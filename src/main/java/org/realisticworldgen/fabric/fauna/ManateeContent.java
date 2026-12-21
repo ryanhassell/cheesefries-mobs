@@ -132,11 +132,14 @@ public final class ManateeContent {
     /** Seagrass or tall seagrass in the small box the seahorse's meadow uses (reach 2), taken down to the bed under a swimmer. */
     public static boolean seagrassNear(LevelAccessor level,BlockPos pos) {
         var m=new BlockPos.MutableBlockPos();
-        for(int dx=-SEAGRASS_REACH;dx<=SEAGRASS_REACH;dx++) for(int dz=-SEAGRASS_REACH;dz<=SEAGRASS_REACH;dz++)
+        for(int dx=-SEAGRASS_REACH;dx<=SEAGRASS_REACH;dx++) for(int dz=-SEAGRASS_REACH;dz<=SEAGRASS_REACH;dz++) {
+            // The meadow can cross a chunk edge. Only count forage in loaded columns.
+            if(!level.hasChunkAt(m.setWithOffset(pos,dx,0,dz))) continue;
             for(int dy=-SEAGRASS_BELOW;dy<=SEAGRASS_ABOVE;dy++) {
-                var s=level.getBlockState(m.set(pos.getX()+dx,pos.getY()+dy,pos.getZ()+dz));
+                var s=level.getBlockState(m.setY(pos.getY()+dy));
                 if(s.is(Blocks.SEAGRASS)||s.is(Blocks.TALL_SEAGRASS)) return true;
             }
+        }
         return false;
     }
 

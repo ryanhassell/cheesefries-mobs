@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import org.realisticworldgen.fabric.WhaleFallBlocks;
 
 import java.util.EnumSet;
@@ -68,15 +69,15 @@ public class GatherGoal extends Goal {
         var at=mob.blockPosition();
         body=WhaleFallBlocks.nearestFall(MobBehaviour.serverLevel(mob),at,reach);
         if(body!=null) {bait=null;return true;}
-        bait=nearestBait();
+        bait=nearestBait(reach);
         if(bait==null) return false;
         body=bait.blockPosition();
         return true;
     }
     /** The nearest dropped stack of something the animal {@link #wants}. Food by default, not any item: a scavenger walks to a
      *  dead thing and not to a player's spilled cobblestone. */
-    private ItemEntity nearestBait() {
-        return nearest(mob.level().getEntitiesOfClass(ItemEntity.class,mob.getBoundingBox().inflate(reach),this::wants),
+    protected final ItemEntity nearestBait(double vertical) {
+        return nearest(mob.level().getEntitiesOfClass(ItemEntity.class,mob.getBoundingBox().inflate(reach,vertical,reach),this::wants),
                 entity->entity.distanceToSqr(mob),reach*reach,this::wants);
     }
     /** Pure: the nearest of {@code found} that {@code wants} accepts and that is closer than the square root of
@@ -164,13 +165,17 @@ public class GatherGoal extends Goal {
             else stay=0;
             return;
         }
-        if(mouthful==Mouthful.FED) {
-            // Mutating the tracked stack in place leaves clients with the old count.
-            var stack=bait.getItem();
-            if(stack.getCount()==1) bait.discard();
-            else bait.setItem(stack.copyWithCount(stack.getCount()-1));
-            fed();
-        }
+        if(mouthful==Mouthful.FED) consumeBait(bait);
+    }
+    /** Call only after the final validation. Publish a copy so clients see the reduced count. */
+    protected final void consumeBait(ItemEntity item) {
+        var stack=remainder(item.getItem());
+        if(stack.isEmpty()) item.discard();
+        else item.setItem(stack);
+        fed();
+    }
+    static ItemStack remainder(ItemStack stack) {
+        return stack.getCount()<=1?ItemStack.EMPTY:stack.copyWithCount(stack.getCount()-1);
     }
     /** What one mouthful does. Empty here; an animal that heals, grows or drops something says so by overriding it. */
     protected void fed() {}
