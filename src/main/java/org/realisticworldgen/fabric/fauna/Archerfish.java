@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.SnapPreyGoal;
+import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.EnumSet;
 
@@ -254,10 +255,15 @@ public final class Archerfish extends AbstractFish implements Mind.Holder,SmallF
             next=now+LOOK;
             double surface=surfaceAbove(level,fish.blockPosition());
             if(Double.isNaN(surface)||leavesAbove(level,fish.getBlockX(),fish.getBlockZ(),surface)) return false;
+            return select(level,fish.blockPosition(),surface);
+        }
+        boolean select(LevelReader level,BlockPos from,double surface) {
+            var chunks=new Spots.LoadedColumns(level,from.getX(),from.getZ());
             for(int reach=2;reach<=4;reach+=2) for(int[] d:RING) {
-                int x=fish.getBlockX()+d[0]*reach,z=fish.getBlockZ()+d[1]*reach;
+                int x=from.getX()+d[0]*reach,z=from.getZ()+d[1]*reach;
+                if(!chunks.loaded(x,z)) continue;
                 var pos=new BlockPos(x,(int)Math.floor(surface-.05D),z);
-                if(!level.getFluidState(pos).is(FluidTags.WATER)) continue;
+                // surfaceAbove already tests the first fluid cell.
                 double s=surfaceAbove(level,pos);
                 if(Double.isNaN(s)||!leavesAbove(level,x,z,s)) continue;
                 tx=x+.5D;tz=z+.5D;ty=s-HANG_DEPTH;

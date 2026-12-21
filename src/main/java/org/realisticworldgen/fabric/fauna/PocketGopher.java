@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.WildPrey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,7 +29,7 @@ import net.minecraft.world.level.block.Blocks;
  *
  *  THE RENDER CONTRACT: {@link #surface()} 0..1 (rising out of the plug and sinking back), {@link #push()} 0..1 (the phase of pushing spoil, round once
  *  per {@link #PUSH_TICKS}), {@link #plug()} (the closing stroke), {@link #retreat()} 0..1 (the scoot back), {@link #individual()}. */
-public final class PocketGopher extends PathfinderMob implements SmallFauna {
+public final class PocketGopher extends PathfinderMob implements SmallFauna,MobBehaviour.Prey {
     private static final EntityDataAccessor<Byte> SURFACE=SynchedEntityData.defineId(PocketGopher.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PUSH=SynchedEntityData.defineId(PocketGopher.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> RETREAT=SynchedEntityData.defineId(PocketGopher.class,EntityDataSerializers.BYTE);
@@ -112,6 +114,16 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna {
                 &&soilAt(opening)==soil;
     }
 
+    /** The hunter asks again at the strike. A startled gopher is already escaping even
+     *  on the first retreat tick, when its last synced pose can still be fully raised. */
+    @Override public boolean takeableBy(PathfinderMob hunter) {
+        return age>=RISE_TICKS&&age<retreatAt&&isAlive()&&!isPassenger()&&!isVehicle()&&!isInWater()
+                &&hunter!=null&&hunter.level()==level()&&hunter.isAlive()
+                &&FaunaTags.eats(FoodWeb.POCKET_GOPHER,hunter)&&FoodWeb.allows(hunter,this)
+                &&WildPrey.ok(this)&&stillAtOpening()&&hunter.hasLineOfSight(this)&&!playerNear();
+    }
+    @Override public float worth() {return FoodWeb.preyWorth(FoodWeb.POCKET_GOPHER);}
+
     /** One tick of the visit, server side; a test drives it by hand. Returns false once it is over. */
     boolean visitTick(boolean playerNear) {
         if(playerNear) frighten();
@@ -155,11 +167,16 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna {
                     getX()-forward*Mth.sin(yaw),getY()+.04,getZ()+forward*Mth.cos(yaw),6,.08,.03,.08,.025);
     }
 
+    // A dive can finish before our next AI tick. Recheck the same radius at contact,
+    // leaving the retreat animation and its timing to the visit.
+    private boolean playerNear() {
+        return level().getNearestPlayer(getX(),getY(),getZ(),FRIGHT,EntitySelector.NO_SPECTATORS)!=null;
+    }
+
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) return;
-        boolean near=level().getNearestPlayer(getX(),getY(),getZ(),FRIGHT,EntitySelector.NO_SPECTATORS)!=null;
-        if(!visitTick(near)) discard();
+        if(!visitTick(playerNear())) discard();
     }
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         frighten();

@@ -15,11 +15,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MangrovePropaguleBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,7 +71,10 @@ public final class ArcherfishTargets {
     public static final int LEAF_CRUMBS=4;
 
     /** What a search found. {@code at} is the point the jet goes to. */
-    public record Choice(Kind kind,BlockPos block,Player player,Vec3 at) {}
+    public record Choice(Kind kind,BlockPos block,Player player,Vec3 at) {
+        // The chunk can leave during the 20 to 40 ticks of aim.
+        boolean available(LevelReader level) {return kind==Kind.PLAYER||level.hasChunkAt(block);}
+    }
 
     // ---------------------------------------------------------------- pure rules
 
@@ -135,6 +140,10 @@ public final class ArcherfishTargets {
     /** One search from a fish at {@code (x, z)} whose water ends at {@code surfaceY}. Tries a hanging propagule, then a face, then
      *  a leaf, and returns the first it finds; null when there is nothing. {@code propaguleReady} is the fish's own rest. */
     public static Choice search(Level level,double x,double z,double surfaceY,boolean propaguleReady,Players players,Ledger faces,long now) {
+        return searchLoaded(level,x,z,surfaceY,propaguleReady,players,faces,now);
+    }
+    static Choice searchLoaded(LevelReader level,double x,double z,double surfaceY,boolean propaguleReady,Players players,Ledger faces,long now) {
+        var chunks=new Spots.LoadedColumns(level,Mth.floor(x),Mth.floor(z));
         AABB box=box(x,z,surfaceY);
         BlockPos nearestPropagule=null,nearestLeaf=null;
         double propaguleD=Double.MAX_VALUE,leafD=Double.MAX_VALUE;
@@ -144,15 +153,17 @@ public final class ArcherfishTargets {
         int x0=Mth.floor(x-OUT),x1=Mth.floor(x+OUT),z0=Mth.floor(z-OUT),z1=Mth.floor(z+OUT);
         for(int bx=x0;bx<=x1;bx++) for(int bz=z0;bz<=z1;bz++) {
             double dx=bx+.5D-x,dz=bz+.5D-z;
-            if(!withinOut(dx,dz)) continue;
+            if(!withinOut(dx,dz)||!chunks.loaded(bx,bz)) continue;
+            BlockState state=null;
             for(int by=y0;by<=y1;by++) {
                 cursor.set(bx,by,bz);
-                BlockState state=level.getBlockState(cursor);
+                BlockState below=state;
+                state=level.getBlockState(cursor);
                 if(state.isAir()) continue;
                 double d=dx*dx+dz*dz+Math.pow(by+.5D-surfaceY,2);
                 if(propaguleReady&&isHangingPropagule(state)) {
                     if(d<propaguleD) {propaguleD=d;nearestPropagule=cursor.immutable();}
-                } else if(isLeaf(state)&&level.getBlockState(cursor.below()).isAir()) {
+                } else if(isLeaf(state)&&(below!=null?below:level.getBlockState(cursor.below())).isAir()) {
                     // the UNDERSIDE of a leaf: open air below it.
                     if(d<leafD) {leafD=d;nearestLeaf=cursor.immutable();}
                 }
@@ -218,6 +229,8 @@ public final class ArcherfishTargets {
             }
             case LEAF->{
                 BlockState leaf=level.getBlockState(choice.block());
+                // Aiming takes 20–40 ticks. Only an exposed leaf still gets a practice hit.
+                if(!isLeaf(leaf)||!level.getBlockState(choice.block().below()).isAir()) return false;
                 fx.particles(new BlockParticleOption(ParticleTypes.BLOCK,leaf),choice.block().getX()+.5D,choice.block().getY(),
                         choice.block().getZ()+.5D,LEAF_CRUMBS,.2,.0,.2,.02);
                 fx.sound(hitSound(),choice.block().getX()+.5D,choice.block().getY(),choice.block().getZ()+.5D,.3F,1.6F);

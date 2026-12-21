@@ -286,7 +286,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
 
     /** Whether a thing is prey it may take now: listed for it, fits the mouth, edible, not a kept animal, and it agrees. A lizard is
      *  prey with its tail whole (the strike sheds it); the tag decides who may hunt it. */
-    private boolean preyOk(Entity e) {
+    boolean preyOk(Entity e) {
         if(e==this||e instanceof Player||!e.isAlive()||e.level()!=level()||e.isPassenger()||e.isInWater()) return false;
         String h=FoodWeb.id(this),p=FoodWeb.id(e);
         if(!FoodWeb.allowsFor(h,e)) return false;
@@ -358,8 +358,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         faceTo(landing);
         setDropSynced(Math.max(1,Math.round(HoverDropRules.dropAt(taskTicks,dropFor)*100)));
         if(taskTicks<dropFor) return;
-        boolean reach=!preyGone()&&HoverDropRules.inReach(prey.position(),landing);
-        if(reach) take(server,prey);
+        strikeAtLanding(server,prey,landing);
         releasePrey(server);
         setDropSynced(0);
         setDeltaMovement(Vec3.ZERO);
@@ -368,7 +367,8 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
     }
 
     /** The take: reported to the food web, then the prey takes itself (it decides) or is gone. A lizard sheds its tail first. */
-    private void take(ServerLevel server,Entity victim) {
+    void strikeAtLanding(ServerLevel server,Entity victim,Vec3 at) {
+        if(victim==null||!preyOk(victim)||!HoverDropRules.inReach(victim.position(),at)) return;
         if(victim instanceof Lizard lizard) {
             var tail=new LizardTail[1];
             var how=HoverDropRules.strike(lizard,server.damageSources().mobAttack(this),(x,y,z)->{

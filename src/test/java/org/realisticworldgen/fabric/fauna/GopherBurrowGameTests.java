@@ -4,12 +4,119 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
+import org.realisticworldgen.fabric.DuckContent;
+import org.realisticworldgen.fabric.mob.GroundForage;
+import org.realisticworldgen.fabric.mob.StrikeGoal;
 
 public class GopherBurrowGameTests {
+    @GameTest
+    public void onlyExposedGophersCanBeTaken(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var cell=helper.absolutePos(new BlockPos(1,2,1));
+        var floor=cell.below();
+        level.setBlockAndUpdate(floor,Blocks.DIRT.defaultBlockState());
+        for(int x=-1;x<=2;x++) level.setBlockAndUpdate(cell.offset(x,0,0),Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(cell.above(),Blocks.AIR.defaultBlockState());
+        var badger=BadgerContent.BADGER.create(level,EntitySpawnReason.NATURAL);
+        var owl=FaunaTwoContent.BURROWING_OWL.create(level,EntitySpawnReason.NATURAL);
+        var duck=DuckContent.DUCK.create(level,EntitySpawnReason.NATURAL);
+        badger.snapTo(cell.getX()-.5,cell.getY(),cell.getZ()+.5,0,0);
+        owl.snapTo(cell.getX()+2.5,cell.getY(),cell.getZ()+.5,0,0);
+        duck.snapTo(badger.getX(),badger.getY(),badger.getZ(),0,0);
+        for(boolean interrupt:new boolean[]{true,false}) {
+            var gopher=GopherContent.POCKET_GOPHER.create(level,EntitySpawnReason.EVENT);
+            gopher.snapTo(cell.getX()+.5,cell.getY(),cell.getZ()+.5,0,0);
+            helper.assertTrue(level.addFreshEntity(gopher),"live visit");
+            while(gopher.age()<PocketGopher.RISE_TICKS-1) gopher.visitTick(false);
+            helper.assertTrue(!StrikeGoal.accepts(badger,gopher)&&!owl.preyOk(gopher),"still emerging");
+            gopher.visitTick(false);
+            helper.assertTrue(GroundForage.onLand(level,badger).contains(gopher)
+                    &&StrikeGoal.accepts(badger,gopher)&&owl.preyOk(gopher),"both hunters see the raised head");
+            helper.assertTrue(!gopher.takeableBy(duck)&&gopher.worth()==.20F,"diet and meal value");
+            gopher.setCustomName(Component.literal("Pip"));
+            helper.assertTrue(!StrikeGoal.accepts(badger,gopher)&&!owl.preyOk(gopher),"kept animal");
+            gopher.setCustomName(null);
+            level.setBlockAndUpdate(cell.east(),Blocks.STONE.defaultBlockState());
+            helper.assertTrue(!owl.preyOk(gopher)&&StrikeGoal.accepts(badger,gopher),"blocked side");
+            level.setBlockAndUpdate(cell.east(),Blocks.AIR.defaultBlockState());
+
+            var forage=new GroundForage<PocketGopher>(Badger.SNUFFLES);
+            forage.begin(gopher);
+            int last=Badger.SNUFFLES*GroundForage.PECK_TICKS;
+            for(int tick=1;tick<=last;tick++) {
+                if(interrupt&&tick==last) gopher.frighten();
+                var act=forage.tick(tick,badger.distanceToSqr(gopher),false,()->StrikeGoal.accepts(badger,gopher));
+                var expected=tick<last?GroundForage.Act.PECK:interrupt?GroundForage.Act.ABORT:GroundForage.Act.TAKE;
+                helper.assertTrue(act==expected,"last snuffle must still check the visit");
+                if(tick<last) gopher.visitTick(false);
+            }
+            if(interrupt) {
+                helper.assertTrue(gopher.surface()==1&&!owl.preyOk(gopher)&&forage.taken()==0,"escape before pose changes");
+                gopher.discard();
+            } else {
+                gopher.taken(badger);
+                helper.assertTrue(gopher.isRemoved()&&!owl.preyOk(gopher)&&forage.taken()==1,"one meal only");
+            }
+            helper.assertTrue(level.getBlockState(floor).is(Blocks.DIRT)&&level.isEmptyBlock(cell),"opening intact");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void playerStepsInBeforeTheGophersNextTick(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var cell=helper.absolutePos(new BlockPos(2,2,1));
+        level.setBlockAndUpdate(cell.below(),Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(cell,Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(cell.above(),Blocks.AIR.defaultBlockState());
+        var gopher=GopherContent.POCKET_GOPHER.create(level,EntitySpawnReason.EVENT);
+        gopher.snapTo(cell.getX()+.5,cell.getY(),cell.getZ()+.5,0,0);
+        helper.assertTrue(level.addFreshEntity(gopher),"live visit");
+        while(gopher.age()<65) gopher.visitTick(false);
+        var landing=gopher.position();
+        var owl=FaunaTwoContent.BURROWING_OWL.create(level,EntitySpawnReason.NATURAL);
+        owl.snapTo(landing.add(0,.5,0));
+        // The GameTest helper's in-level player always reports Creative, even after a mode change.
+        var server=level.getServer();
+        var profile=new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"GopherVisitor");
+        var login=net.minecraft.server.network.CommonListenerCookie.createInitial(profile,false);
+        var player=new net.minecraft.server.level.ServerPlayer(server,level,profile,login.clientInformation());
+        var connection=new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var channel=new io.netty.channel.embedded.EmbeddedChannel(connection);
+        try {
+            server.getPlayerList().placeNewPlayer(connection,player,login);
+            try {
+                player.setGameMode(GameType.SURVIVAL);
+                helper.assertTrue(player.gameMode()==GameType.SURVIVAL,"player starts in survival");
+                player.snapTo(landing.add(0,0,PocketGopher.FRIGHT+.1));
+                helper.assertTrue(owl.preyOk(gopher),"just outside fright range");
+
+                // The owl lands first. No gopher tick or manual frighten between these checks.
+                player.snapTo(landing.add(0,0,PocketGopher.FRIGHT-.1));
+                helper.assertTrue(level.getNearestPlayer(landing.x,landing.y,landing.z,PocketGopher.FRIGHT,
+                        EntitySelector.NO_SPECTATORS)==player,"survival player visible to the level");
+                owl.strikeAtLanding(level,gopher,landing);
+                helper.assertTrue(gopher.isAlive()&&!owl.preyOk(gopher)&&gopher.age()==65&&gopher.surface()==1,
+                        "arrival cancels the take before the retreat animates");
+
+                player.setGameMode(GameType.SPECTATOR);
+                helper.assertTrue(player.isSpectator()&&level.getNearestPlayer(landing.x,landing.y,landing.z,
+                        PocketGopher.FRIGHT,EntitySelector.NO_SPECTATORS)==null,"spectators do not cause retreat");
+                helper.assertTrue(owl.preyOk(gopher),"spectator alone leaves the shot open");
+                owl.strikeAtLanding(level,gopher,landing);
+                helper.assertTrue(gopher.isRemoved(),"same landing catches the exposed gopher");
+            } finally {server.getPlayerList().remove(player);}
+        } finally {channel.finishAndReleaseAll();}
+        helper.succeed();
+    }
+
     @GameTest
     public void onlyTheVisitingGopherMovesSoil(GameTestHelper helper) {
         var level=helper.getLevel();

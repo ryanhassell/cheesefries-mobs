@@ -64,15 +64,16 @@ public class SpitGoal extends Goal {
         fish.getNavigation().stop();
         fish.getLookControl().setLookAt(at.x,at.y,at.z,40F,40F);
     }
+    protected ArcherfishTargets.Fx effects() {return ArcherfishTargets.Fx.of(fish.level());}
     /** The shot. Returns whether a propagule came down. */
     protected boolean fire(ArcherfishTargets.Choice c) {
         var level=fish.level();
         boolean plant=c.kind()==ArcherfishTargets.Kind.PROPAGULE;
-        if(plant&&(stocked()||!level.hasChunkAt(c.block())))return false;
+        if((plant&&stocked())||!c.available(level))return false;
         boolean allowed=griefing();
         boolean empty=plant&&allowed&&nudge.drops(c.block()).isEmpty();
         boolean broke=ArcherfishTargets.spit(level,fish,fish.getEyePosition(),c,allowed,
-                ArcherfishTargets.Fx.of(level),ArcherfishTargets.FACES,now());
+                effects(),ArcherfishTargets.FACES,now());
         if(empty&&broke)nudge.remember(c.block(),now());
         return broke;
     }

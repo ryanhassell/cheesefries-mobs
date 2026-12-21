@@ -3,7 +3,11 @@ package org.realisticworldgen.fabric.fauna;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Bucketable;
@@ -29,6 +33,47 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 public class AquaticBoundaryGameTests {
+    @GameTest
+    public void archerfishPracticeChecksTheLeafAgainAtImpact(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var local=new BlockPos(3,3,3);
+        var leaf=helper.absolutePos(local);
+        var fish=SmallFaunaContent.ARCHERFISH.create(level,EntitySpawnReason.COMMAND);
+        fish.snapTo(Vec3.atCenterOf(leaf.below(2)));
+        class Hits implements ArcherfishTargets.Fx {
+            int splashes,crumbs,shots,hits;
+            @Override public void particles(ParticleOptions p,double x,double y,double z,int n,double dx,double dy,double dz,double speed) {
+                if(p==ParticleTypes.SPLASH)splashes+=n;
+                if(p instanceof BlockParticleOption block) {
+                    helper.assertTrue(block.getState().is(Blocks.OAK_LEAVES),"replacement block emitted crumbs");
+                    crumbs+=n;
+                }
+            }
+            @Override public void sound(SoundEvent sound,double x,double y,double z,float volume,float pitch) {
+                if(sound==ArcherfishTargets.spitSound())shots++;
+                if(sound==ArcherfishTargets.hitSound())hits++;
+            }
+        }
+        for(int pass=0;pass<3;pass++) {
+            helper.setBlock(local.below(),Blocks.AIR);
+            helper.setBlock(local,Blocks.OAK_LEAVES);
+            var aim=ArcherfishTargets.search(level,fish.getX(),fish.getZ(),leaf.getY()-1.1,false,
+                    box->java.util.List.of(),new ArcherfishTargets.Ledger(),level.getGameTime());
+            helper.assertTrue(aim!=null&&leaf.equals(aim.block()),"exposed leaf acquired");
+            if(pass==1)helper.setBlock(local,Blocks.STONE);
+            if(pass==2)helper.setBlock(local.below(),Blocks.STONE);
+            var fx=new Hits();
+            var goal=new SpitGoal(fish) {
+                @Override protected ArcherfishTargets.Fx effects() {return fx;}
+            };
+            helper.assertTrue(!goal.fire(aim),"practice never breaks blocks");
+            helper.assertTrue(fx.shots==1&&fx.splashes==ArcherfishTargets.ARC_POINTS,"loaded shot keeps its jet");
+            helper.assertTrue(fx.hits==(pass==0?1:0)&&fx.crumbs==(pass==0?4:0),"only the exposed leaf takes a hit");
+            helper.assertTrue(level.getBlockState(leaf).is(pass==1?Blocks.STONE:Blocks.OAK_LEAVES),"target preserved");
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void bucketedFishKeepNestingAndDisplaySex(GameTestHelper helper) {
         checkBucketSex(helper,SmallFaunaContent.BLUEGILL,Bluegill::male);

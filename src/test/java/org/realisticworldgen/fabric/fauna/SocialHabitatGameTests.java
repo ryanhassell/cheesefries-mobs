@@ -16,6 +16,112 @@ import net.minecraft.world.phys.Vec3;
 /** Run the social and habitat scenarios in the full Fabric suite as well as isolated probes. */
 public class SocialHabitatGameTests {
     @GameTest
+    public void switchedLampIsReadFromTheCurrentRoostSection(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var roost=helper.absolutePos(new BlockPos(3,3,3));
+        var pos=roost.above(2);
+        var saved=level.getBlockState(pos);
+        var off=Blocks.REDSTONE_LAMP.defaultBlockState();
+        var on=off.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT,true);
+        try {
+            // A small radius keeps the scan local to this fixture. Drive the lamp states directly.
+            level.setBlock(pos,off,18);
+            helper.assertFalse(CaveColony.lampNearby(level,roost,2),"an unpowered lamp is dark");
+            level.setBlock(pos,on,18);
+            helper.assertFalse(CaveColony.lampNearby(level,roost,1),"light beyond the alarm radius");
+            helper.assertTrue(CaveColony.lampNearby(level,roost,2),"powered lamp on the boundary");
+            level.setBlock(pos,off,18);
+            helper.assertFalse(CaveColony.lampNearby(level,roost,2),"old lit palette entry cannot hold alarm");
+        } finally {
+            level.setBlock(pos,saved,18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks=40)
+    public void oilbirdsSettleAfterTheLampActuallySwitchesOff(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var lamp=helper.absolutePos(new BlockPos(3,3,3));
+        var power=lamp.below();
+        var roost=lamp.above(2);
+        var lit=net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+        // Only the probes leave the template. Always cross a chunk and a section, even at negative origins.
+        int dx=(lamp.getX()&15)<8?-1:1,dy=(lamp.getY()&15)<8?-1:1;
+        var across=lamp.offset(8*dx,0,0);
+        var vertical=lamp.offset(0,8*dy,0);
+        var control=lamp.offset(0,0,(lamp.getZ()&15)<8?2:-2);
+        var cells=java.util.List.of(lamp.above(),lamp,power,control,control.below());
+        var saved=cells.stream().map(level::getBlockState).toList();
+        var watcher=helper.makeMockServerPlayerInLevel();
+        watcher.snapTo(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1,2,1))));
+        var flock=CaveColonyContent.OILBIRDS.create(level,EntitySpawnReason.COMMAND);
+        flock.snapTo(Vec3.atCenterOf(roost));
+        flock.setSilent(true);
+        flock.roostHere(); // A display-only summon never scans for lamps.
+        // Drive the unregistered flock ourselves. Vanilla schedules the real lamp tick.
+        Runnable clean=()->{
+            flock.discard();
+            level.getServer().getPlayerList().remove(watcher);
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),saved.get(i),18);
+        };
+        long start=level.getDefaultClockTime();
+        try {
+            helper.setTime(6000);
+            level.setBlockAndUpdate(lamp,Blocks.REDSTONE_LAMP.defaultBlockState());
+            // Give the flock an existing nest so settling cannot claim a new ledge.
+            level.setBlock(lamp.above(),CaveColonyContent.NEST.defaultBlockState(),18);
+            helper.assertFalse(CaveColony.lampNearby(level,roost,8),"dark chamber");
+            level.setBlockAndUpdate(power,Blocks.REDSTONE_BLOCK.defaultBlockState());
+            helper.assertTrue(level.getBlockState(lamp).getValue(lit),"real redstone lights the lamp");
+            helper.assertTrue(CaveColony.lampNearby(level,across,8),"oilbird boundary across chunk");
+            helper.assertFalse(CaveColony.lampNearby(level,across,6),"outside bat reach");
+            helper.assertTrue(CaveColony.lampNearby(level,vertical,8),"inclusive section boundary");
+            helper.assertFalse(CaveColony.lampNearby(level,vertical.east(),8),"squared distance 65");
+            helper.assertTrue(CaveColony.lampNearby(level,lamp.offset(1,7*dy,0),8),"squared distance 50");
+            flock.serverStep();
+            helper.assertTrue(!flock.isRemoved()&&flock.mode()==BirdFlock.Mode.WHEEL,"daytime flush");
+            level.setBlockAndUpdate(power,Blocks.AIR.defaultBlockState());
+            helper.assertTrue(level.getBlockState(lamp).getValue(lit),"lamp stays lit during the shutoff delay");
+            helper.assertTrue(CaveColony.lampNearby(level,roost,8),"still shining while unpowered");
+        } catch(RuntimeException|Error failure) {
+            clean.run();
+            throw failure;
+        } finally {
+            helper.setTime(start);
+        }
+        // On timeout, advance to the final assertion for a useful failure and cleanup.
+        helper.startSequence().thenWaitUntil(()->{
+            var state=level.getBlockState(lamp);
+            helper.assertTrue(helper.getTick()>=20||!state.is(Blocks.REDSTONE_LAMP)||!state.getValue(lit),
+                    "waiting for scheduled lamp tick");
+        }).thenExecute(()->{
+            long clock=level.getDefaultClockTime();
+            try {
+                helper.setTime(6000);
+                var state=level.getBlockState(lamp);
+                helper.assertTrue(state.is(Blocks.REDSTONE_LAMP)&&!state.getValue(lit),"lamp still installed and dark");
+                // Check on the first dark sample. Never retry a stale positive.
+                helper.assertFalse(CaveColony.lampNearby(level,roost,8),"no stale light");
+                for(int tick=1;tick<=80;tick++) {
+                    flock.tickCount++;
+                    flock.serverStep();
+                    var expected=tick<80?BirdFlock.Mode.WHEEL:BirdFlock.Mode.ROOST;
+                    helper.assertTrue(!flock.isRemoved()&&flock.mode()==expected,"oilbird recovery step "+tick);
+                }
+                // Keep the palette positive with a second real lamp in the same section, squared distance 68.
+                level.setBlockAndUpdate(control,Blocks.REDSTONE_LAMP.defaultBlockState());
+                level.setBlockAndUpdate(control.below(),Blocks.REDSTONE_BLOCK.defaultBlockState());
+                helper.assertTrue(level.getBlockState(control).getValue(lit),"live palette control");
+                helper.assertFalse(CaveColony.lampNearby(level,across,8),"no old light across chunk");
+                helper.assertFalse(CaveColony.lampNearby(level,vertical,8),"no old light across section");
+            } finally {
+                helper.setTime(clock);
+                clean.run();
+            }
+        }).thenSucceed();
+    }
+
+    @GameTest
     public void jacanasBalanceOnPlainAndFloweringPads(GameTestHelper helper) {
         var pads=new java.util.ArrayList<BlockState>();
         pads.add(Blocks.LILY_PAD.defaultBlockState());

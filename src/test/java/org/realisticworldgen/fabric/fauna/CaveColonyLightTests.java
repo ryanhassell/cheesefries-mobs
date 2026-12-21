@@ -41,6 +41,19 @@ final class CaveColonyLightTests {
         assertTrue(CaveColony.lamp(cake.setValue(BlockStateProperties.LIT,true)));
     }
 
+    @Test void redstoneLampOnlyDisturbsARoostWhileItShines() {
+        var off=Blocks.REDSTONE_LAMP.defaultBlockState();
+        var on=off.setValue(BlockStateProperties.LIT,true);
+        assertFalse(CaveColony.lamp(off));
+        assertTrue(on.getLightEmission()>0);
+        assertTrue(CaveColony.lamp(on));
+        assertFalse(CaveColony.lamp(on.setValue(BlockStateProperties.LIT,false)));
+        // Other glowing blocks with a lit property are not lamps.
+        var furnace=Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.LIT,true);
+        assertTrue(furnace.getLightEmission()>0);
+        assertFalse(CaveColony.lamp(furnace));
+    }
+
     @Test void naturalCaveLightStillAllowsRest() {
         var berries=Blocks.CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.BERRIES,true);
         assertTrue(berries.getLightEmission()>0);
