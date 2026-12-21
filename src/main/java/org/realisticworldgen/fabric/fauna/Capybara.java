@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -7,23 +8,31 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.GrazeGoal;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.Spots;
 
 public final class Capybara extends BankWalker {
     /** Positive for the arriving bather, negative for the one answering. */
     private static final EntityDataAccessor<Byte> GREETING=SynchedEntityData.defineId(Capybara.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> GRAZING=SynchedEntityData.defineId(Capybara.class,EntityDataSerializers.BOOLEAN);
     public static final int GREET_TICKS=36,CALL=7,ANSWER=22;
     private Bath active;
     private Capybara partner;
     private long began;
-    public float wet,wetO,soak,soakO;
+    public float wet,wetO,soak,soakO,graze,grazeO;
     public Capybara(EntityType<? extends Capybara> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,18).add(Attributes.MOVEMENT_SPEED,.235);
@@ -34,12 +43,15 @@ public final class Capybara extends BankWalker {
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(GREETING,(byte)0);
+        data.define(GRAZING,false);
     }
     public int greeting() {return entityData.get(GREETING);}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.CAPYBARA_WHISTLE.event();}
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
+            grazeO=graze;
+            graze=Mth.approach(graze,entityData.get(GRAZING)&&stage()==LAND&&onGround()&&!isInWater()&&!isNoAi()?1:0,.10F);
             wetO=wet;
             soakO=soak;
             wet=Mth.approach(wet,isInWater()?1:0,.14F);
@@ -66,9 +78,70 @@ public final class Capybara extends BankWalker {
     @Override protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(0,new CapybaraRefuge(this));
+        goalSelector.addGoal(3,new BankGraze());
     }
 
     @Override Trip journey() {return new Bath();}
+
+    // LF2-B6. Crop one mouthful where the animal has stopped. A bank can be
+    // only one block wide, so never path to another tuft or out into the river.
+    static BlockPos mouth(Vec3 feet,float yaw) {
+        float turn=yaw*Mth.DEG_TO_RAD;
+        return BlockPos.containing(feet.x-.78*Mth.sin(turn),Math.rint(feet.y),feet.z+.78*Mth.cos(turn));
+    }
+    static BlockPos grass(LevelReader level,BlockPos mouth) {
+        if(!level.hasChunkAt(mouth))return null;
+        var plant=level.getBlockState(mouth);
+        if(!plant.isAir()&&!plant.is(Blocks.SHORT_GRASS)&&!plant.is(Blocks.TALL_GRASS))return null;
+        var below=mouth.below();
+        var soil=level.getBlockState(below);
+        if(plant.isAir())return soil.is(Blocks.GRASS_BLOCK)?below:null;
+        return soil.is(Blocks.GRASS_BLOCK)||soil.is(Blocks.DIRT)||soil.is(BlockTags.DIRT)?mouth:null;
+    }
+    private final class BankGraze extends Goal {
+        private int next,left;
+        private BlockPos patch;
+        BankGraze() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean quiet() {
+            return stage()==LAND&&!alarmed()&&hurtTime==0&&isAlive()&&!isNoAi()&&getTarget()==null
+                    &&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isInPowderSnow
+                    &&!isPassenger()&&!isVehicle()&&!isLeashed()&&navigation.isDone()&&!getMoveControl().hasWanted()
+                    &&getDeltaMovement().horizontalDistanceSqr()<.02*.02&&Math.abs(getY()-Math.rint(getY()))<.1;
+        }
+        @Override public boolean canUse() {
+            if(tickCount<next||!quiet())return false;
+            next=tickCount+40+random.nextInt(21);
+            patch=grass(level(),mouth(position(),yBodyRot));
+            return patch!=null&&Spots.Claims.of(level()).free(patch,MobBehaviour.SPOT_FORAGE,getUUID(),1,level().getGameTime());
+        }
+        @Override public void start() {
+            if(!quiet()||patch==null||!patch.equals(grass(level(),mouth(position(),yBodyRot)))
+                    ||!Spots.Claims.of(level()).claim(patch,MobBehaviour.SPOT_FORAGE,getUUID(),1,level().getGameTime())) {
+                patch=null;
+                return;
+            }
+            left=GrazeGoal.BITE_TICKS;
+            entityData.set(GRAZING,true);
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {return patch!=null&&left>0&&quiet();}
+        @Override public void tick() {
+            if(!canContinueToUse()||!patch.equals(grass(level(),mouth(position(),yBodyRot)))
+                    ||(left%20==0&&!Spots.Claims.of(level()).refresh(patch,MobBehaviour.SPOT_FORAGE,getUUID(),level().getGameTime()))) {
+                stop();
+                return;
+            }
+            left--;
+        }
+        @Override public void stop() {
+            if(patch==null)return;
+            Spots.Claims.of(level()).release(patch,MobBehaviour.SPOT_FORAGE,getUUID());
+            patch=null;
+            left=0;
+            entityData.set(GRAZING,false);
+            next=tickCount+160+random.nextInt(121);
+        }
+    }
 
     static boolean settled(int rested,int duration) {return rested>=10&&duration-rested>=GREET_TICKS;}
     static boolean inReach(double distanceSqr,double height) {

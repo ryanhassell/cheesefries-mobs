@@ -38,6 +38,9 @@ public final class NeedGoals {
         boolean ready() {if(cool>0) {cool--;return false;}return true;}
         void rest(int ticks) {cool=ticks;}
         void busy(MobBehaviour.Doing doing) {if(mob instanceof MobBehaviour.Busy b) b.setDoing(doing);}
+        boolean renew(BlockPos pos,byte kind) {
+            return Spots.Claims.of(mob.level()).refresh(pos,kind,mob.getUUID(),mob.level().getGameTime());
+        }
     }
 
     // ---------------------------------------------------------------- drink
@@ -62,29 +65,45 @@ public final class NeedGoals {
             var level=mob.level();
             if(area==null||area.centre().distanceToSqr(mob.position())>48*48) return null;
             return area.choose(Spots.Claims.of(level),MobBehaviour.SPOT_WATER,MobBehaviour.WATER_CAPACITY,mob.getUUID(),mob.getRandom(),2,
-                    c->MobBehaviour.waterTop(level,c),level.getGameTime());
+                    c->level.hasChunkAt(c)&&MobBehaviour.waterTop(level,c),level.getGameTime());
         }
         @Override public boolean canContinueToUse() {
             return water!=null&&!gaveUp&&ran<400&&mind.fear()<.5F&&drinking<DRINK&&mind.thirst()>.02F;
         }
         @Override public void start() {
             ran=0;drinking=0;gaveUp=false;
+            if(water==null||!mob.level().hasChunkAt(water)) {stop();return;}
             reach=REACH+mob.getRandom().nextDouble()*REACH_SPAN;
             // A point just over the water cell, not its centre: where it will stand to drink is its own.
             at=Spots.jitter(new Spots.LevelEnv(mob.level()),water.above(),mob.getRandom(),.4);
             approach=Spots.approach(mob,at,speed);
         }
+        private boolean source() {
+            return mob.isAlive()&&mob.level().hasChunkAt(water)&&MobBehaviour.waterTop(mob.level(),water);
+        }
+        // The bank can be one block above the surface. Being in some other water is not arrival.
+        static boolean inReach(Vec3 feet,BlockPos water,Vec3 point,double reach) {
+            return Math.abs(feet.y-(water.getY()+1))<=1&&Spots.arrived(feet,point,reach);
+        }
         @Override public void stop() {
-            if(drinking>=DRINK) mind.drank(water);
-            if(water!=null) Spots.Claims.of(mob.level()).release(water,MobBehaviour.SPOT_WATER,mob.getUUID());
+            if(water==null)return;
+            // The selector can stop us a tick after the final sip.
+            if(drinking>=DRINK&&inReach(mob.position(),water,at,reach)&&source()
+                    &&renew(water,MobBehaviour.SPOT_WATER))mind.drank(water);
+            Spots.Claims.of(mob.level()).release(water,MobBehaviour.SPOT_WATER,mob.getUUID());
+            drinking=0;
             water=null;approach=null;busy(MobBehaviour.Doing.IDLE);mob.getNavigation().stop();rest(200);
         }
         @Override public void tick() {
+            if(approach==null||drinking>=DRINK)return;
             ran++;
+            boolean here=inReach(mob.position(),water,at,reach);
+            if((drinking>0&&!here)||!source()||(ran%20==0&&!renew(water,MobBehaviour.SPOT_WATER))) {
+                stop();
+                return;
+            }
             mob.getLookControl().setLookAt(water.getX()+.5,water.getY()+.5,water.getZ()+.5);
-            if(ran%20==0) Spots.Claims.of(mob.level()).refresh(water,MobBehaviour.SPOT_WATER,mob.getUUID(),mob.level().getGameTime());
-            // Arrival is by the point, not the block, and by distance on the ground (the bank may be a block above the water).
-            if(Spots.arrived(mob.position(),new Vec3(at.x,mob.getY(),at.z),reach)||mob.isInWater()) {
+            if(here) {
                 mob.getNavigation().stop();
                 drinking++;
                 busy(MobBehaviour.Doing.BROWSE);
@@ -145,8 +164,8 @@ public final class NeedGoals {
             var area=mind.foodArea();
             if(area==null||area.centre().distanceToSqr(mob.position())>32*32) return null;
             var level=mob.level();
-            var got=area.choose(Spots.Claims.of(level),MobBehaviour.SPOT_FORAGE,1,mob.getUUID(),mob.getRandom(),2,this::edible,level.getGameTime());
-            return got!=null&&!got.closerThan(mob.blockPosition(),2)?got:null;
+            return area.choose(Spots.Claims.of(level),MobBehaviour.SPOT_FORAGE,1,mob.getUUID(),mob.getRandom(),2,
+                    c->!c.closerThan(mob.blockPosition(),2)&&level.hasChunkAt(c)&&edible(c),level.getGameTime());
         }
         /** Up to eight food cells found by rings from a random start, one picked by softmax over the distance and claimed
          *  (one animal to a tuft), so two grazers side by side do not walk to the same one. */
@@ -162,24 +181,40 @@ public final class NeedGoals {
         @Override public void start() {
             ran=0;eating=0;gaveUp=false;
             if(roam!=null) {approach=Spots.approach(mob,roam,speed);return;}
+            if(at==null||!mob.level().hasChunkAt(at)) {stop();return;}
             reach=1.2+mob.getRandom().nextDouble()*.4;
             eatAt=Spots.jitter(new Spots.LevelEnv(mob.level()),at,mob.getRandom(),.4);
             approach=Spots.approach(mob,eatAt,speed);
         }
+        private boolean available() {
+            return mob.isAlive()&&mob.level().hasChunkAt(at)&&edible(at);
+        }
+        static boolean inReach(Vec3 feet,BlockPos food,Vec3 point,double reach) {
+            // Keep the vertical allowance for turf and high browsing.
+            double x=feet.x-point.x,z=feet.z-point.z;
+            return Math.abs(food.getY()-feet.y)<2.5&&x*x+z*z<=reach*reach;
+        }
         @Override public void stop() {
-            if(eating>=eat) {mind.ate(at);roamed=0;}
+            if(at==null&&roam==null)return;
+            if(at!=null&&eating>=eat&&inReach(mob.position(),at,eatAt,reach)&&available()
+                    &&renew(at,MobBehaviour.SPOT_FORAGE)) {mind.ate(at);roamed=0;}
+            eating=0;
             // A roam ends in a look round, straight away: that is what it walked there for.
             rest(roam!=null?10:160);
             if(at!=null) Spots.Claims.of(mob.level()).release(at,MobBehaviour.SPOT_FORAGE,mob.getUUID());
             at=null;roam=null;approach=null;busy(MobBehaviour.Doing.IDLE);mob.getNavigation().stop();
         }
         @Override public void tick() {
+            if(approach==null||eating>=eat)return;
             ran++;
             if(roam!=null) {if(approach.tick()==Spots.State.GAVE_UP) gaveUp=true;return;}
+            boolean here=inReach(mob.position(),at,eatAt,reach);
+            if((eating>0&&!here)||!available()||(ran%20==0&&!renew(at,MobBehaviour.SPOT_FORAGE))) {
+                stop();
+                return;
+            }
             mob.getLookControl().setLookAt(at.getX()+.5,at.getY()+.2,at.getZ()+.5);
-            if(ran%20==0) Spots.Claims.of(mob.level()).refresh(at,MobBehaviour.SPOT_FORAGE,mob.getUUID(),mob.level().getGameTime());
-            // Arrival is by the point (on the ground, as it always was), not by the block.
-            if(Math.abs(at.getY()-mob.getY())<2.5&&Spots.arrived(mob.position(),new Vec3(eatAt.x,mob.getY(),eatAt.z),reach)) {
+            if(here) {
                 mob.getNavigation().stop();
                 eating++;
                 busy(MobBehaviour.Doing.BROWSE);

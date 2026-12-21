@@ -45,6 +45,7 @@ public final class WildlifeJournal {
                 e->observable(e)&&!e.isInvisibleTo(player),ray.lengthSqr());
         if(hit==null||!VanillaWildlife.managed(hit.getEntity().getType())) return;
         var mob=hit.getEntity();
+        if(mob instanceof org.realisticworldgen.fabric.RiverOtter otter) OtterObservation.watch(level,player,otter);
         var path=BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
         String form=form(path,mob);
         if(form.equals("shiny")) {

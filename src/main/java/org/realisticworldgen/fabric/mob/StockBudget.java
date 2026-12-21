@@ -164,11 +164,12 @@ public final class StockBudget {
 
         /** For isolated profiling. Core's counters include all users of this planet, including generation threads. */
         public static CountingLook onPlanet(PlanetModel planet) {
-            if(!Boolean.getBoolean(ColumnCache.STATS_PROPERTY))
+            if(!ColumnCache.statsEnabled())
                 throw new IllegalStateException("Start with -D"+ColumnCache.STATS_PROPERTY+"=true");
             var columns=planet.columnCache();
             var look=new CountingLook(()->columns.hits()+columns.misses());
             look.habitat=(row,pos)->row.domain().at(planet,pos.getX(),pos.getZ());
+            look.column=pos->MobSpawns.crayfishWaterColumn(planet,pos.getX(),pos.getZ());
             return look;
         }
         /** Where the player is (the {@link LandStock#KEEP_OFF} rule reads it). */
@@ -214,8 +215,10 @@ public final class StockBudget {
         // crayfish
         @Override public boolean domain(int x,int z) {
             candidateCalls++;
-            candidateReads++;
-            return column.test(new BlockPos(x,64,z));
+            long before=accesses==null?0:accesses.getAsLong();
+            boolean result=column.test(new BlockPos(x,64,z));
+            candidateReads+=accesses==null?1:Math.toIntExact(accesses.getAsLong()-before);
+            return result;
         }
         @Override public BlockPos bed(int x,int z) {surfaceReads++;return new BlockPos(x,64,z);}
         @Override public boolean water(BlockPos pos) {blockReads++;return water.test(pos);}

@@ -42,6 +42,22 @@ class LandStockBudgetTests {
         probe.reset();
         assertEquals(0,probe.cacheCalls+probe.candidateCalls+probe.cacheReads+probe.candidateReads);
     }
+    @Test void crayfishMeasuresActualReadsAndKeepsSyntheticProbeCosts() {
+        long[] reads={0};
+        var measured=new StockBudget.CountingLook(()->reads[0]);
+        measured.column=p->{reads[0]+=17;return false;};
+        assertFalse(measured.domain(4,7));
+        assertEquals(17,measured.candidateReads);
+        measured.column=p->true;
+        assertTrue(measured.domain(4,7));
+        assertEquals(2,measured.candidateCalls);
+        assertEquals(17,measured.candidateReads);
+        assertEquals(0,measured.cacheReads);
+        var synthetic=new StockBudget.CountingLook();
+        assertTrue(synthetic.domain(4,7));
+        assertEquals(1,synthetic.candidateReads);
+    }
+
     @Test void localMatchesShortCircuitAndMovingResets() {
         var cache=new LandStock.DomainCache();
         var rows=LandStock.rows();

@@ -63,6 +63,40 @@ public class SharedStockGameTests {
     }
 
     @GameTest
+    public void tundraBirdsUseThinSnowAtFootLevel(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=new BlockPos(7,75,7);
+        var biome=net.minecraft.core.Holder.Reference.createStandAlone(
+                new net.minecraft.core.HolderOwner<net.minecraft.world.level.biome.Biome>(){},Biomes.SNOWY_PLAINS);
+        var cell=new net.minecraft.world.level.block.state.BlockState[]{Blocks.SNOW.defaultBlockState()};
+        var sky=new boolean[]{true};
+        var view=(ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
+                    case "getBiome" -> biome;
+                    case "canSeeSky" -> sky[0];
+                    case "getBlockState" -> at.equals(args[0])?cell[0]:at.below().equals(args[0])
+                            ?Blocks.GRASS_BLOCK.defaultBlockState():Blocks.AIR.defaultBlockState();
+                    default -> method.invoke(level,args);
+                });
+        for(var type:List.of(PerchersContent.PTARMIGAN,BuntingContent.SNOW_BUNTING)) {
+            java.util.function.Predicate<BlockPos> allowed=p->VanillaWildlife.rules(type,view,
+                    EntitySpawnReason.NATURAL,p,level.getRandom(),()->false);
+            boolean awake=type==PerchersContent.PTARMIGAN||SmallFaunaStock.Rules.day(level);
+            sky[0]=true;
+            cell[0]=Blocks.SNOW.defaultBlockState();
+            check(allowed.test(at)==awake,"thin snow and activity hours");
+            check(!allowed.test(at.above()),"thin snow is not a floor");
+            cell[0]=cell[0].setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS,2);
+            check(!allowed.test(at),"collision at foot level");
+            cell[0]=Blocks.AIR.defaultBlockState();
+            check(allowed.test(at)==awake,"bare ground and activity hours");
+            sky[0]=false;
+            check(!allowed.test(at),"covered spot");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void vanillaCaveWoodratsRespectTheHallLimit(GameTestHelper helper) {
         var level=helper.getLevel();
         var type=CaveWoodratContent.CAVE_WOODRAT;

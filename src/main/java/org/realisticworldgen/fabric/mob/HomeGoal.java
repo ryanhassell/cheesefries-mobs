@@ -11,6 +11,11 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 
 import java.util.EnumSet;
+import java.util.List;
+import java.util.UUID;
+import org.realisticworldgen.fabric.Beaver;
+import org.realisticworldgen.fabric.BeaverLodgeBlockEntity;
+import org.realisticworldgen.fabric.RiverObservation;
 
 /** GOING HOME, AND GOING IN: what a bee does at its hive, for any animal that lives in a block that keeps it.
  *
@@ -65,6 +70,10 @@ public final class HomeGoal extends Goal {
     private final double speed,hurry;
     private BlockPos door,house;
     private int think,walking,repath,cooldown,diveFor=-1,sunk;
+    private static final net.minecraft.resources.Identifier DIVE=RiverObservation.id("beaver_dive");
+    private List<UUID> watchers=List.of();
+    private int splashTick;
+    private double splashY;
 
     public HomeGoal(PathfinderMob mob,MobBehaviour.Busy busy,Housed housed,double speed,double hurry) {
         this.mob=mob;this.busy=busy;this.housed=housed;this.speed=speed;this.hurry=hurry;
@@ -91,12 +100,14 @@ public final class HomeGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
         walking=0;repath=0;diveFor=-1;sunk=0;
+        watchers=List.of();
         busy.setDoing(MobBehaviour.Doing.IDLE);
         go();
     }
     @Override public void stop() {
         if(walking>=GIVE_UP) cooldown=REST_AFTER;
         door=null;house=null;
+        watchers=List.of();
         mob.getNavigation().stop();
     }
     @Override public void tick() {
@@ -112,7 +123,17 @@ public final class HomeGoal extends Goal {
                 dive(house);
                 return;
             }
-            if(home.take(mob)) {door=null;return;}
+            // A blocked door or an interrupted dive never earns credit. take removes the
+            // animal, so keep the witnesses of the splash rather than looking for it later.
+            var viewers=watchers;
+            boolean dipped=!viewers.isEmpty()&&home instanceof BeaverLodgeBlockEntity&&mob.isInWater()
+                    &&completedDive(sunk,mob.tickCount-splashTick,splashY-mob.getY());
+            if(home.take(mob)) {
+                door=null;
+                watchers=List.of();
+                if(dipped&&mob.level() instanceof ServerLevel level) RiverObservation.finish(level,mob,DIVE,viewers);
+                return;
+            }
         }
         if(--repath<=0&&mob.getNavigation().isDone()) go();
     }
@@ -120,9 +141,17 @@ public final class HomeGoal extends Goal {
     public static boolean diveDone(int sunk,double y,int doorY,int most) {
         return sunk>=Math.min(most,DIVE_MOST)||y<=doorY+.3;
     }
+    static boolean completedDive(int sunk,int elapsed,double descent) {
+        return sunk>0&&elapsed>0&&elapsed<=DIVE_MOST+1&&descent>.03;
+    }
     /** One tick of the dive: sink toward the mouth, and on the first tick the bubbles, the splash and its sound. */
     private void dive(BlockPos house) {
         if(sunk==0&&mob.level() instanceof ServerLevel level) {
+            if(mob instanceof Beaver) {
+                splashTick=mob.tickCount;
+                splashY=mob.getY();
+                watchers=RiverObservation.witnesses(level,mob);
+            }
             level.sendParticles(ParticleTypes.BUBBLE,mob.getX(),mob.getY()+.4,mob.getZ(),BUBBLES,.2,.2,.2,.02);
             level.sendParticles(ParticleTypes.SPLASH,mob.getX(),mob.getY()+.5,mob.getZ(),SPLASHES,.25,.1,.25,.1);
             level.playSound(null,mob.blockPosition(),SoundEvents.PLAYER_SPLASH,SoundSource.NEUTRAL,.35F,1.3F);

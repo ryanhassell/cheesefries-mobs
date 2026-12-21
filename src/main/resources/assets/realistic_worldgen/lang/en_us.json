@@ -1,4 +1,8 @@
 {
+  "advancements.realistic_worldgen.river_life.beaver_dive.title": "The Underwater Door",
+  "advancements.realistic_worldgen.river_life.beaver_dive.description": "Watch a beaver dive into its lodge.",
+  "advancements.realistic_worldgen.river_life.otter_current.title": "With the Current",
+  "advancements.realistic_worldgen.river_life.otter_current.description": "Keep a river otter in sight as it swims downstream with the current.",
   "block.realistic_worldgen.antler_shed": "Antler Shed",
   "item.realistic_worldgen.bear_fat": "Bear Fat",
   "item.realistic_worldgen.bear_hide": "Bear Hide",

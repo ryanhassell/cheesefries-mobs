@@ -25,7 +25,7 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
         String coat="base";
-        public float phase,wet,soak,greeting;
+        public float phase,wet,soak,greeting,graze;
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -38,6 +38,7 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
         super.extractRenderState(e,s,partial);
         s.coat=ExtraCoats.variant(ID.getPath(),e.getUUID());
         s.grounded=e.onGround();
+        s.graze=Mth.lerp(partial,e.grazeO,e.graze);
         s.wet=Mth.lerp(partial,e.wetO,e.wet);
         s.soak=Mth.lerp(partial,e.soakO,e.soak);
         int tick=e.greeting();
@@ -91,7 +92,7 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
             float t=s.ageInTicks+s.phase*9;
             float speed=Math.min(1,s.walkAnimationSpeed*1.7F);
             float swim=s.wet;
-            float feed=(1-swim)*(1-speed)*Math.clamp(3*Mth.sin(.051F*t)-1.82F,0,1);
+            float feed=s.grounded?(1-swim)*(1-speed)*s.graze:0;
             float stride=Mth.sin(.79F*s.walkAnimationPos)*speed*(1-swim);
             float paddle=swim*Mth.sin(.36F*t)*(1-.75F*s.soak);
             float flick=13*Math.max(0,8*Mth.sin(.16F*t)-7);
@@ -110,7 +111,7 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
             angle(rump,-2,-2*stride,0);
             angle(chest,1-37*feed-10*swim+6*voice,look*.36F,0);
             angle(head,-2-6*feed+22*swim-8*s.soak-4*feed*Mth.sin(.7F*t)
-                    -Math.clamp(s.xRot,-12,12)*.5F+9*voice,look*.64F,3*feed+(s.greeting<0?-6:6)*attend);
+                    -Math.clamp(s.xRot,-12,12)*.5F*(1-feed)+9*voice,look*.64F,3*feed+(s.greeting<0?-6:6)*attend);
             angle(muzzle,-7+2*Mth.sin(.23F*t)+3*voice*Mth.sin(elapsed*1.7F),0,0);
             angle(ear_r,13+flick-13*attend,0,-22+13*voice);
             angle(ear_l,15+flick*.4F+14*s.soak-19*attend,0,22+9*s.soak-15*attend);

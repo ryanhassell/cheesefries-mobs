@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:stick"
+    },
+    "frame": "task",
+    "title": {
+      "translate": "advancements.realistic_worldgen.river_life.beaver_dive.title"
+    },
+    "description": {
+      "translate": "advancements.realistic_worldgen.river_life.beaver_dive.description"
+    },
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "witnessed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -309,11 +309,12 @@ public final class VanillaWildlife {
         if(CAVE.contains(a.id)&&level.canSeeSky(pos))return false;
         if(reason==EntitySpawnReason.NATURAL&&a.water())return vanillaWater(a,level,pos);
         if(!a.small.isEmpty()) {
-            // Open-country owls share the same clock and sky requirements on vanilla terrain.
-            if(reason==EntitySpawnReason.NATURAL&&(a.id.equals("barn_owl")||a.id.equals("burrowing_owl")||a.id.equals("snowy_owl"))) {
+            // Open-country birds keep their own hours and need sky on vanilla terrain.
+            boolean tundra=a.id.equals("snowy_owl")||a.id.equals("ptarmigan")||a.id.equals("snow_bunting");
+            if(reason==EntitySpawnReason.NATURAL&&(tundra||a.id.equals("barn_owl")||a.id.equals("burrowing_owl"))) {
                 if(!a.small.getFirst().when.accepts(level.getLevel(),pos)||!level.canSeeSky(pos))return false;
                 // A single snow layer leaves room at foot level but cannot support a bird above it.
-                if(a.id.equals("snowy_owl")&&level.getBlockState(pos).is(Blocks.SNOW))
+                if(tundra&&level.getBlockState(pos).is(Blocks.SNOW))
                     return MobSpawns.freeCell(level,pos)&&level.getBlockState(pos.below()).isSolid();
             }
             for(var row:a.small)if(location(row,level,pos))return true;

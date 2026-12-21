@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
+import org.realisticworldgen.fabric.RiverObservation;
 
 public class WildlifeJournalGameTests {
     private static Identifier id(String key) {return Identifier.fromNamespaceAndPath("realistic_worldgen",key);}
@@ -218,9 +219,15 @@ public class WildlifeJournalGameTests {
         try {
             WildlifeJournal.observe(level,player);
             helper.assertFalse(data.getOrStartProgress(first).isDone(),"solid wall blocks sightings");
+            helper.assertFalse(RiverObservation.sees(player,mob),"stone blocks river observations");
             level.setBlockAndUpdate(wall,Blocks.AIR.defaultBlockState());
             WildlifeJournal.observe(level,player);
             WildlifeJournal.observe(level,player);
+            helper.assertTrue(RiverObservation.sees(player,mob),"visible dive can have a witness");
+            var dive=RiverObservation.id("beaver_dive");
+            helper.assertFalse(data.getOrStartProgress(registry.get(dive)).isDone(),"sighting alone is not a dive");
+            helper.assertTrue(RiverObservation.award(player,dive),"credit a witnessed action");
+            helper.assertFalse(RiverObservation.award(player,dive),"ignore a duplicate event");
             helper.assertTrue(data.getOrStartProgress(first).isDone(),"first rare");
             helper.assertTrue(data.getOrStartProgress(rare).getCriterion("beaver").isDone(),"species credit");
             helper.assertFalse(data.getOrStartProgress(rare).isDone()||data.getOrStartProgress(common).hasProgress(),

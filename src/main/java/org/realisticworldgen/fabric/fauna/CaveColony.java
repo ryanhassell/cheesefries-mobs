@@ -89,6 +89,7 @@ public final class CaveColony extends BirdFlock {
     static boolean lamp(net.minecraft.world.level.block.state.BlockState state) {
         return state.getLightEmission()>0&&(state.getBlock() instanceof net.minecraft.world.level.block.TorchBlock
                 ||state.getBlock() instanceof net.minecraft.world.level.block.LanternBlock
+                ||state.getBlock() instanceof net.minecraft.world.level.block.AbstractCandleBlock
                 ||state.getBlock() instanceof net.minecraft.world.level.block.CampfireBlock);
     }
 

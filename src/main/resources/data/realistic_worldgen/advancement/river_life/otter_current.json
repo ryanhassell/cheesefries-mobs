@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:cod"
+    },
+    "frame": "task",
+    "title": {
+      "translate": "advancements.realistic_worldgen.river_life.otter_current.title"
+    },
+    "description": {
+      "translate": "advancements.realistic_worldgen.river_life.otter_current.description"
+    },
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "witnessed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
