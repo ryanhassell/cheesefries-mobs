@@ -42,6 +42,14 @@ public final class BuntingFlockModel extends EntityModel<FlockRenderState> {
         return LayerDefinition.create(mesh,BuntingMember.TEX_W,BuntingMember.TEX_H);
     }
 
+    static float memberTurn(FlockRenderState state,int i,float[] out,float[] ahead) {
+        // Only the full flight branch of BuntingMember.memberPose uses bank, never a hop or twitch.
+        if(out[FlockDraw.FLY]<=.99F)return 0F;
+        FlockDraw.place(state.mode,state.seed,i,state.ageInTicks+LOOK_AHEAD,state.fx,state.fz,state.speed,state.turn,state.patchSide,state.face,ahead);
+        FlockDraw.toModel(ahead);
+        return SwiftletFlockModel.turn(ahead[FlockDraw.YAW]-out[FlockDraw.YAW])*BANK_SIGN;
+    }
+
     @Override public void setupAnim(FlockRenderState state) {
         super.setupAnim(state);
         int shown=FlockDraw.members(state.count,state.distanceToCameraSq);
@@ -50,9 +58,7 @@ public final class BuntingFlockModel extends EntityModel<FlockRenderState> {
             if(i>=shown) continue;
             FlockDraw.place(state.mode,state.seed,i,state.ageInTicks,state.fx,state.fz,state.speed,state.turn,state.patchSide,state.face,out);
             FlockDraw.toModel(out);
-            FlockDraw.place(state.mode,state.seed,i,state.ageInTicks+LOOK_AHEAD,state.fx,state.fz,state.speed,state.turn,state.patchSide,state.face,ahead);
-            FlockDraw.toModel(ahead);
-            float dyaw=SwiftletFlockModel.turn(ahead[FlockDraw.YAW]-out[FlockDraw.YAW])*BANK_SIGN;
+            float dyaw=memberTurn(state,i,out,ahead);
             float offset=FlockDraw.flapPhase(state.seed,i)/Mth.TWO_PI;
             rigs[i].apply(BuntingMember.memberPose(state.mode,out,dyaw,state.ageInTicks,offset,offset));
             // a bunting stands with its feet on the ground: the group is its feet, the chest rides 2.5 units above them

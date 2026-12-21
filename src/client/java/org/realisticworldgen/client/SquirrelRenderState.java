@@ -30,7 +30,11 @@ public final class SquirrelRenderState extends LivingEntityRenderState {
     public float climb;
     /** What it carries: 0 nothing, 1 an acorn, 2 a cone. */
     public int carry;
-    final ItemStackRenderState seed=new ItemStackRenderState();
+    ItemStackRenderState seed;
+    void prepareCarry(int carry) {
+        this.carry=carry;
+        seed=carry!=0?new ItemStackRenderState():null;
+    }
     /** A number of its own, 0 to 1, so two squirrels on one tree never move alike. */
     public float individual;
 }

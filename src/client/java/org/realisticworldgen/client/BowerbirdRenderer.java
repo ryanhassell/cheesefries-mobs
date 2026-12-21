@@ -37,11 +37,19 @@ public final class BowerbirdRenderer extends MobRenderer<Bowerbird,BowerbirdRend
     private static final Identifier OLIVE=ID.withPath("textures/entity/satin_bowerbird_female.png");
     private final ItemModelResolver items;
     public static final class State extends LivingEntityRenderState {
-        final ItemStackRenderState twig=new ItemStackRenderState(),hint=new ItemStackRenderState();
+        ItemStackRenderState twig,hint;
         public BlockPos base;
         public boolean male;
         public int twigs,stone;
         public float phase,fly,show,place;
+
+        void prepareSite(BlockPos base,int twigs,int stone) {
+            this.base=base;
+            this.twigs=twigs;
+            this.stone=stone;
+            twig=base!=null&&twigs>0?new ItemStackRenderState():null;
+            hint=twig!=null&&stone!=0&&twigs>=8?new ItemStackRenderState():null;
+        }
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public BowerbirdRenderer(EntityRendererProvider.Context context) {
@@ -60,12 +68,10 @@ public final class BowerbirdRenderer extends MobRenderer<Bowerbird,BowerbirdRend
     }
     private void extractSite(Bowerbird e,State s) {
         s.male=e.male();
-        s.base=e.site();
-        s.twigs=e.twigs();
-        s.stone=e.stone();
-        if(s.base==null||s.twigs==0)return;
+        s.prepareSite(e.site(),e.twigs(),e.stone());
+        if(s.twig==null)return;
         items.updateForLiving(s.twig,new ItemStack(Items.STICK),ItemDisplayContext.NONE,e);
-        if(s.stone!=0) {
+        if(s.hint!=null) {
             var chip=switch(s.stone) {
                 case 1 -> Items.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.RED);
                 case 2 -> Items.DYED_TERRACOTTA.pick(net.minecraft.world.item.DyeColor.GREEN);
@@ -78,7 +84,7 @@ public final class BowerbirdRenderer extends MobRenderer<Bowerbird,BowerbirdRend
     }
     @Override public void submit(State s,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera) {
         super.submit(s,pose,collector,camera);
-        if(s.isInvisible||s.base==null||s.twigs==0)return;
+        if(s.isInvisible||s.twig==null)return;
         pose.pushPose();
         pose.translate(s.base.getX()+.5-s.x,s.base.getY()-s.y,s.base.getZ()+.5-s.z);
         for(int i=0;i<s.twigs;i++) {
@@ -93,7 +99,7 @@ public final class BowerbirdRenderer extends MobRenderer<Bowerbird,BowerbirdRend
             s.twig.submit(pose,collector,s.lightCoords,OverlayTexture.NO_OVERLAY,0);
             pose.popPose();
         }
-        if(s.stone!=0&&s.twigs>=8) {
+        if(s.hint!=null) {
             pose.pushPose();
             pose.translate(.18,.047,-.68);
             pose.rotate(Axis.YP.rotationDegrees(23));

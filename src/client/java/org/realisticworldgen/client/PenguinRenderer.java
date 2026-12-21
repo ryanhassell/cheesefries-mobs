@@ -72,6 +72,8 @@ public final class PenguinRenderer extends AgeableMobRenderer<Penguin,PenguinRen
         if(state.isBaby) {float s=chickScale(state.growth);poseStack.scale(s,s,s);}
     }
     @Override protected float getShadowRadius(PenguinRenderState state) {
-        return super.getShadowRadius(state)*(state.isBaby?chickScale(state.growth):1);
+        // MobRenderer already applies vanilla ageScale. Chicks use their own growth curve instead.
+        if(state.isBaby)return shadowRadius*state.scale*chickScale(state.growth);
+        return super.getShadowRadius(state);
     }
 }

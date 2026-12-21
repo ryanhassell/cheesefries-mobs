@@ -24,7 +24,7 @@ public final class VultureRenderer extends MobRenderer<Vulture,VultureRenderer.S
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     private static final Identifier SPECIAL=ID.withPath("textures/entity/bearded_vulture_ochre.png");
     public static final class State extends LivingEntityRenderState {
-        public float phase,spread,lift,release,bath;
+        public float phase,spread,lift,release,bath,peck;
         public boolean grounded,special;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -42,6 +42,7 @@ public final class VultureRenderer extends MobRenderer<Vulture,VultureRenderer.S
         s.lift=Mth.lerp(partial,e.liftO,e.lift);
         s.release=Mth.lerp(partial,e.releaseO,e.release);
         s.bath=Mth.lerp(partial,e.bathO,e.bath);
+        s.peck=Mth.lerp(partial,e.peckO,e.peck);
         s.special=e.stained();
         HeldMeat.extract(e,s);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
@@ -130,7 +131,24 @@ public final class VultureRenderer extends MobRenderer<Vulture,VultureRenderer.S
             angle(foot_r,-21*stride-94*fly+41*open,-11+4*fly-6*open,0);
             angle(foot_l,21*stride-94*fly+41*open,11-4*fly+6*open,0);
             if(bath>0)scrub(bath,t);
+            else if(s.grounded&&s.peck>0&&fly==0&&open==0&&speed<.05F)peck(s.peck,t);
             if(s.grounded&&fly<.12F)contact.settle(body);
+        }
+
+        private void peck(float amount,float t) {
+            float b=amount*amount*(3-2*amount);
+            float bob=Mth.sin(.43F*t);
+            // Lean from the hips, counter-rotating both legs so the claws stay planted.
+            float standing=body.xRot;
+            float lean=(16+4*bob)*Mth.DEG_TO_RAD*b;
+            body.xRot+=lean;
+            leg_r.xRot-=lean;
+            leg_l.xRot-=lean;
+            body.z+=leg_r.y*(Mth.sin(standing)-Mth.sin(body.xRot))+leg_r.z*(Mth.cos(standing)-Mth.cos(body.xRot));
+            neck.xRot=Mth.lerp(b,neck.xRot,(102+15*bob)*Mth.DEG_TO_RAD-body.xRot);
+            head.xRot=Mth.lerp(b,head.xRot,(51-19*bob)*Mth.DEG_TO_RAD);
+            neck.yRot*=1-b;
+            head.yRot*=1-b;
         }
 
         private void scrub(float amount,float t) {

@@ -35,7 +35,7 @@ import org.realisticworldgen.planet.PlanetModel;
 
 /** A close warning, one bite, then a slower scent trail. */
 public final class Komodo extends PathfinderMob {
-    public static final int WALK=0,GAPE=1,BITE=2,TRACK=3,BASK=4;
+    public static final int WALK=0,GAPE=1,BITE=2,TRACK=3,BASK=4,SNIFF=5;
     private static final EntityDataAccessor<Integer> ACT=SynchedEntityData.defineId(Komodo.class,EntityDataSerializers.INT);
     private int next;
     private Player attacker;
@@ -52,7 +52,7 @@ public final class Komodo extends PathfinderMob {
     private LivingEntity bitten;
     private MobEffectInstance venom;
     private long expires;
-    public float gape,gapeO,snap,snapO,trail,trailO,bask,baskO;
+    public float gape,gapeO,snap,snapO,trail,trailO,bask,baskO,sniff,sniffO;
     public Komodo(EntityType<? extends Komodo> type,Level level) {super(type,level);}
     public static boolean habitat(PlanetModel p,int x,int z) {
         return MobSpawns.onBareShore(p,x,z)&&CrocodileContent.warmBand(MobSpawns.thermal(p,x,z))
@@ -83,6 +83,7 @@ public final class Komodo extends PathfinderMob {
                 ()->fullUntil=level().getGameTime()+48000);
         goalSelector.addGoal(2,carrion);
         goalSelector.addGoal(3,new MorningBask());
+        goalSelector.addGoal(4,new Sniff());
         goalSelector.addGoal(4,new WaterAvoidingRandomStrollGoal(this,.79));
         goalSelector.addGoal(5,new RandomLookAroundGoal(this));
     }
@@ -93,10 +94,12 @@ public final class Komodo extends PathfinderMob {
             snapO=snap;
             trailO=trail;
             baskO=bask;
+            sniffO=sniff;
             gape=Mth.approach(gape,act()==GAPE?1:0,.16F);
             snap=Mth.approach(snap,act()==BITE?1:0,.38F);
             trail=Mth.approach(trail,act()==TRACK?1:0,.11F);
             bask=Mth.approach(bask,act()==BASK&&onGround()&&!isInWater()?1:0,act()==BASK?.045F:.1F);
+            sniff=Mth.approach(sniff,act()==SNIFF&&onGround()&&!isInWater()&&!isNoAi()?1:0,.14F);
         } else if(bitten!=null) {
             if(level().getDifficulty()==Difficulty.PEACEFUL)breakOff();
             else if(!ours())forget();
@@ -136,7 +139,7 @@ public final class Komodo extends PathfinderMob {
         return WildPrey.ok(e)&&!(e instanceof Mob a&&a.isPersistenceRequired())
                 &&(id.equals(FoodWeb.RABBIT)||id.equals(FoodWeb.MEERKAT)||id.equals(FoodWeb.WILDEBEEST)&&e.isBaby());
     }
-    private boolean idle() {return act()==WALK||act()==BASK;}
+    private boolean idle() {return act()==WALK||act()==BASK||act()==SNIFF;}
 
     static final BaskGoal.Rules MORNING=new BaskGoal.Rules(s->s.is(Blocks.SAND)||s.is(Blocks.RED_SAND)
             ||s.is(Blocks.GRAVEL)||s.is(Blocks.STONE)||s.is(Blocks.ANDESITE)||s.is(Blocks.GRANITE)
@@ -163,16 +166,74 @@ public final class Komodo extends PathfinderMob {
         return true;
     }
 
+    private boolean calm() {
+        return isAlive()&&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isLeashed()
+                &&!isPassenger()&&!isVehicle()&&hurtTime==0&&getTarget()==null&&bitten==null&&attacker==null
+                &&tickCount>=next&&getDeltaMovement().horizontalDistanceSqr()<.025*.025
+                &&(carrion==null||!carrion.carrying())&&getMainHandItem().isEmpty();
+    }
+
+    // Only sample food in front of us, clear of the close defensive encounter.
+    static boolean scentRange(double dx,double dy,double dz,float yaw) {
+        double horizontal=dx*dx+dz*dz;
+        if(!(horizontal>=16&&horizontal+dy*dy<=144&&Math.abs(dy)<=2.5))return false;
+        float angle=yaw*Mth.DEG_TO_RAD;
+        double forward=dz*Mth.cos(angle)-dx*Mth.sin(angle);
+        return forward>0&&forward*forward>=.5*horizontal;
+    }
+
+    /** Sample the air from where we stand. An offered meal never makes a player prey. */
+    final class Sniff extends Goal {
+        private int retry,left;
+        private Player holder;
+        Sniff() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean ready() {
+            return !isNoAi()&&level().getGameTime()>=fullUntil&&calm()&&navigation.isDone()&&!getMoveControl().hasWanted();
+        }
+        private boolean offered(Player p) {
+            return p.isAlive()&&p.level()==level()&&!p.isSpectator()&&!p.isCreative()
+                    &&scentRange(p.getX()-getX(),p.getY()-getY(),p.getZ()-getZ(),yBodyRot)
+                    &&(WildlifeDiet.accepts("komodo_dragon",p.getMainHandItem())
+                    ||WildlifeDiet.accepts("komodo_dragon",p.getOffhandItem()));
+        }
+        private boolean visible(Player p) {
+            int x=getBlockX(),z=getBlockZ(),px=p.getBlockX(),pz=p.getBlockZ();
+            return level().hasChunksAt(Math.min(x,px),Math.min(z,pz),Math.max(x,px),Math.max(z,pz))&&hasLineOfSight(p);
+        }
+        @Override public boolean canUse() {
+            if(tickCount<retry||act()!=WALK||!ready())return false;
+            retry=tickCount+30+random.nextInt(11);
+            holder=null;
+            for(var p:level().players()) {
+                if((holder==null||distanceToSqr(p)<distanceToSqr(holder))&&offered(p)&&visible(p))holder=p;
+            }
+            return holder!=null;
+        }
+        @Override public void start() {
+            left=40;
+            entityData.set(ACT,SNIFF);
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {
+            return left>0&&holder!=null&&act()==SNIFF&&ready()&&offered(holder);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()||left%5==0&&!visible(holder)) {stop();return;}
+            getLookControl().setLookAt(holder,18,12);
+            left--;
+        }
+        @Override public void stop() {
+            if(holder==null)return;
+            holder=null;
+            if(act()==SNIFF)entityData.set(ACT,WALK);
+            retry=tickCount+200+random.nextInt(121);
+        }
+    }
+
     final class MorningBask extends Goal {
         private int retry,remaining,turns;
         private Vec3 start;
         MorningBask() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
-        private boolean calm() {
-            return isAlive()&&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&!isLeashed()
-                    &&!isPassenger()&&!isVehicle()&&hurtTime==0&&getTarget()==null&&bitten==null&&attacker==null
-                    &&tickCount>=next&&getDeltaMovement().horizontalDistanceSqr()<.025*.025
-                    &&(carrion==null||!carrion.carrying())&&getMainHandItem().isEmpty();
-        }
         private boolean sunny() {
             var level=level();
             return level.isBrightOutside()&&BaskGoal.sunUp(level.getDefaultClockTime(),level.isRaining(),
@@ -183,7 +244,7 @@ public final class Komodo extends PathfinderMob {
                     other->other!=Komodo.this&&other.isAlive()&&other.act()==BASK).isEmpty();
         }
         @Override public boolean canUse() {
-            if(tickCount<retry||act()!=WALK||!calm()||!navigation.isDone())return false;
+            if(tickCount<retry||(act()!=WALK&&act()!=SNIFF)||!calm()||!navigation.isDone())return false;
             retry=tickCount+60+random.nextInt(41);
             return sunny()&&baskRoom(new BaskGoal.LiveEnv(level()),position(),true)&&!occupied();
         }

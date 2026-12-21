@@ -61,6 +61,14 @@ public final class SwiftletFlockModel extends EntityModel<FlockRenderState> {
         phaseOut[0]=BuntingMotion.frac(age/60F+offset);return "glide";
     }
 
+    static float memberTurn(FlockRenderState state,int i,float[] out,float[] ahead) {
+        // Fold and stream select their own poses before stateOf reads the turn.
+        if(out[FlockDraw.CLING]>.5F||state.mode==BirdFlock.Mode.STREAM)return 0F;
+        FlockDraw.place(state.mode,state.seed,i,state.ageInTicks+LOOK_AHEAD,state.fx,state.fz,state.speed,state.turn,state.patchSide,state.face,ahead);
+        FlockDraw.toModel(ahead);
+        return SwiftletFlockModel.turn(ahead[FlockDraw.YAW]-out[FlockDraw.YAW]);
+    }
+
     @Override public void setupAnim(FlockRenderState state) {
         super.setupAnim(state);
         int shown=FlockDraw.members(state.count,state.distanceToCameraSq);
@@ -70,9 +78,7 @@ public final class SwiftletFlockModel extends EntityModel<FlockRenderState> {
             if(i>=shown) continue;
             FlockDraw.place(state.mode,state.seed,i,state.ageInTicks,state.fx,state.fz,state.speed,state.turn,state.patchSide,state.face,out);
             FlockDraw.toModel(out);
-            FlockDraw.place(state.mode,state.seed,i,state.ageInTicks+LOOK_AHEAD,state.fx,state.fz,state.speed,state.turn,state.patchSide,state.face,ahead);
-            FlockDraw.toModel(ahead);
-            float dyaw=SwiftletFlockModel.turn(ahead[FlockDraw.YAW]-out[FlockDraw.YAW]);
+            float dyaw=memberTurn(state,i,out,ahead);
             float offset=FlockDraw.flapPhase(state.seed,i)/Mth.TWO_PI;
             String pose=stateOf(state.mode,out,dyaw,state.ageInTicks,offset,phase);
             rigs[i].apply(SwiftletMember.pose(pose,phase[0],offset),0F);

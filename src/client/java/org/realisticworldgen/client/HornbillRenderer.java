@@ -36,12 +36,20 @@ public final class HornbillRenderer extends MobRenderer<Hornbill,HornbillRendere
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     private final ItemModelResolver items;
     public static final class State extends LivingEntityRenderState {
-        final ItemStackRenderState fruit=new ItemStackRenderState(),mud=new ItemStackRenderState(),shade=new ItemStackRenderState();
+        ItemStackRenderState fruit,mud,shade;
         public float phase,fly,offer;
         public boolean landed,carrying;
         public BlockPos tree;
         public net.minecraft.core.Direction opening;
         public int action;
+
+        void prepareNest(BlockPos nest,boolean carrying) {
+            tree=nest;
+            this.carrying=carrying;
+            mud=tree!=null?new ItemStackRenderState():null;
+            shade=tree!=null?new ItemStackRenderState():null;
+            fruit=tree!=null&&carrying?new ItemStackRenderState():null;
+        }
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public HornbillRenderer(EntityRendererProvider.Context context) {
@@ -55,20 +63,19 @@ public final class HornbillRenderer extends MobRenderer<Hornbill,HornbillRendere
         s.offer=Mth.lerp(partial,e.offerO,e.offer);
         s.fly=Mth.lerp(partial,e.spreadO,e.spread);
         s.landed=e.onGround();
-        s.tree=e.nest();
         s.opening=e.opening();
         s.action=e.stage();
-        s.carrying=e.carrying();
+        s.prepareNest(e.nest(),e.carrying());
         if(s.tree!=null) {
             items.updateForLiving(s.mud,new ItemStack(Items.PACKED_MUD),ItemDisplayContext.NONE,e);
             items.updateForLiving(s.shade,new ItemStack(Items.COAL_BLOCK),ItemDisplayContext.NONE,e);
-            if(s.carrying)items.updateForLiving(s.fruit,new ItemStack(Items.SWEET_BERRIES),ItemDisplayContext.NONE,e);
+            if(s.fruit!=null)items.updateForLiving(s.fruit,new ItemStack(Items.SWEET_BERRIES),ItemDisplayContext.NONE,e);
         }
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     @Override public void submit(State s,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera) {
         super.submit(s,pose,collector,camera);
-        if(s.isInvisible||s.tree==null)return;
+        if(s.isInvisible||s.tree==null||s.mud==null)return;
         int dx=s.opening.getStepX(),dz=s.opening.getStepZ();
         double x=s.tree.getX()+.5-s.x,z=s.tree.getZ()+.5-s.z,y=s.tree.getY()+.5-s.y;
         pose.pushPose();
@@ -80,7 +87,7 @@ public final class HornbillRenderer extends MobRenderer<Hornbill,HornbillRendere
             prop(s.mud,pose,collector,s,0,sign*.24,.61F,.205F,.156F);
         }
         pose.popPose();
-        if(s.carrying) {
+        if(s.fruit!=null) {
             float yaw=s.bodyRot*Mth.DEG_TO_RAD;
             float through=s.action==Hornbill.PASS?s.offer:0;
             pose.pushPose();

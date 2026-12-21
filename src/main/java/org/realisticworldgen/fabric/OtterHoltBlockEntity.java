@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -10,7 +11,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.Lodging;
 import org.realisticworldgen.planet.Year;
 
@@ -40,7 +44,7 @@ public final class OtterHoltBlockEntity extends Lodging {
     /** Ticks an otter lies up at least once it is in. Short enough that a player who waits sees one come out. */
     public static final int LIE=600;
     /** How near a player keeps the family in: an otter is warier than a beaver and the bank is open ground. */
-    public static final double WARY=10;
+    public static final double WARY=4,SNEAK_WARY=2;
     /** The hours it will come out in are the hours an otter is NOT lying up, read from the otter's own window
      *  ({@link RiverOtter#REST_FROM}) rather than written again here: a holt that opened at a different hour from the
      *  one its otters wanted to be in would let them out and take them straight back. */
@@ -58,17 +62,60 @@ public final class OtterHoltBlockEntity extends Lodging {
         return new Stay(save(otter,RealisticWorldgen.LOGGER),0,LIE,false);
     }
 
-    /** Out at dawn and dusk and through the night; asleep through the middle of the day. And nobody comes out onto an
-     *  open bank with a player standing on it. */
+    /** RL-25. A quiet observer can wait closer. Test each player before picking the nearest so a
+     *  crouched observer cannot mask someone walking up behind them. */
+    static boolean disturbs(double distanceSqr,boolean sneaking) {
+        double range=sneaking?SNEAK_WARY:WARY;
+        return distanceSqr<range*range;
+    }
+
+    static boolean outHours(float at) {return at<RiverOtter.REST_FROM||at>RiverOtter.REST_TO;}
+
     @Override protected boolean open(ServerLevel level,BlockPos pos) {
-        float at=Year.withinDay(level.getDefaultClockTime());
-        if(at>=RiverOtter.REST_FROM&&at<=RiverOtter.REST_TO) return false;
-        return level.getNearestPlayer(pos.getX()+.5,pos.getY(),pos.getZ()+.5,WARY,EntitySelector.NO_SPECTATORS)==null;
+        if(!outHours(Year.withinDay(level.getDefaultClockTime()))) return false;
+        double x=pos.getX()+.5,y=pos.getY(),z=pos.getZ()+.5;
+        return level.getNearestPlayer(x,y,z,WARY,p->p.isAlive()&&!p.isSpectator()
+                &&disturbs(p.distanceToSqr(x,y,z),p.isShiftKeyDown()))==null;
     }
 
     @Override protected void cameOut(ServerLevel level,BlockPos pos,Entity entity,Stay stay,boolean emergency) {
         if(entity instanceof RiverOtter otter) otter.cameOut(pos);
         level.playSound(null,entity.blockPosition(),SoundEvents.PLAYER_SPLASH,SoundSource.NEUTRAL,.3F,1.5F);
+    }
+
+    /** One stroke on a normal departure. Leave dry exits, emergencies and crowded mouths to normal AI. */
+    @Override protected void exited(ServerLevel level,BlockPos door,Entity entity,Stay stay,boolean emergency) {
+        if(emergency||!(entity instanceof RiverOtter otter)||otter.isNoAi()||!otter.isAlive()) return;
+        var state=getBlockState();
+        if(!(state.getBlock() instanceof OtterHoltBlock)) return;
+        var facing=state.getValue(OtterHoltBlock.FACING);
+        var body=otter.getBoundingBox();
+        var push=stroke(level,getBlockPos(),door,facing,body);
+        if(push==null) return;
+        var lane=body.expandTowards(facing.getStepX(),.35,facing.getStepZ());
+        if(!level.getEntities(otter,lane,EntitySelector.NO_SPECTATORS).isEmpty()) return;
+        otter.setYRot(facing.toYRot());
+        otter.setYBodyRot(otter.getYRot());
+        otter.setYHeadRot(otter.getYRot());
+        otter.setDeltaMovement(push);
+        level.sendParticles(ParticleTypes.BUBBLE,otter.getX(),otter.getY()+.22,otter.getZ(),6,.12,.08,.12,.015);
+    }
+
+    /** At .9 swim drag this impulse coasts at most one block horizontally. Check both ends of
+     *  that lane and the air above before adding any motion. A high bank may have a lower door. */
+    static Vec3 stroke(LevelReader level,BlockPos home,BlockPos door,Direction facing,AABB body) {
+        int dx=door.getX()-home.getX(),dz=door.getZ()-home.getZ();
+        int out=dx*facing.getStepX()+dz*facing.getStepZ();
+        if(out<1||out>3||dx!=out*facing.getStepX()||dz!=out*facing.getStepZ()
+                ||door.getY()>home.getY()||door.getY()<home.getY()-4
+                ||body.getXsize()>=1||body.getZsize()>=1) return null;
+        double radius=Math.max(body.getXsize(),body.getZsize())*.5;
+        for(int step=0;step<=1;step++) {
+            var at=door.relative(facing,step);
+            if(!OtterReach.clear(level,Vec3.atCenterOf(at),radius)
+                    ||level.getFluidState(at).getOwnHeight()<body.maxY-at.getY()) return null;
+        }
+        return new Vec3(.10*facing.getStepX(),.035,.10*facing.getStepZ());
     }
 
     /** A holt with cubs in it is heard before it is seen: the thin whistle through the bank. */
@@ -86,11 +133,23 @@ public final class OtterHoltBlockEntity extends Lodging {
         if(state.getValue(OtterHoltBlock.HOME)!=in) level.setBlock(pos,state.setValue(OtterHoltBlock.HOME,in),3);
     }
 
+    /** A returning resident can still find the entrance during the daytime closure. */
+    @Override public BlockPos door(Level level) {return findDoor(level,getBlockPos(),false);}
+
+    @Override public BlockPos door(Level level,BlockPos at,boolean emergency) {
+        // Lodging caches a look for 20 ticks. Somebody may have stood up since the last one.
+        if(!emergency&&level instanceof ServerLevel server&&!open(server,at)) return null;
+        var door=findDoor(level,at,emergency);
+        if(door!=null&&!emergency&&!level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
+                new AABB(door),EntitySelector.NO_SPECTATORS).isEmpty()) return null;
+        return door;
+    }
+
     /** WHERE AN OTTER COMES OUT: out of the mouth, which is the one face of a holt that is not bank. The water in
      *  front of it first -- an otter leaves a holt by slipping into the river -- then the bank beside it, a block up or
      *  down, for a holt whose river has dropped; and in an emergency the block over the mouth, because the alternative
      *  is an otter left inside a bank that is being taken apart. */
-    @Override public BlockPos door(Level level,BlockPos at,boolean emergency) {
+    private static BlockPos findDoor(Level level,BlockPos at,boolean emergency) {
         var state=level.getBlockState(at);
         var mouth=state.getBlock() instanceof OtterHoltBlock?state.getValue(OtterHoltBlock.FACING):Direction.NORTH;
         var cursor=new BlockPos.MutableBlockPos();
@@ -98,6 +157,7 @@ public final class OtterHoltBlockEntity extends Lodging {
         // the water is looked for DOWN as well as out -- the generated holts stand up to four blocks over their river.
         for(int out=1;out<=3;out++) for(int dy=0;dy>=-4;dy--) {
             cursor.set(at.getX()+mouth.getStepX()*out,at.getY()+dy,at.getZ()+mouth.getStepZ()*out);
+            if(!emergency&&!level.hasChunkAt(cursor)) continue;
             if(level.getFluidState(cursor).is(FluidTags.WATER)&&level.getBlockState(cursor).getCollisionShape(level,cursor).isEmpty())
                 return cursor.immutable();
         }
@@ -106,13 +166,13 @@ public final class OtterHoltBlockEntity extends Lodging {
         // so the family could not come out at all.
         for(int out=1;out<=2;out++) for(int dy:new int[]{0,-1,1,-2}) {
             cursor.set(at.getX()+mouth.getStepX()*out,at.getY()+dy,at.getZ()+mouth.getStepZ()*out);
-            if(standable(level,cursor)) return cursor.immutable();
+            if((emergency||level.hasChunkAt(cursor))&&standable(level,cursor)) return cursor.immutable();
         }
         int start=level.getRandom().nextInt(RING.length);
         for(int dy=1;dy>=-2;dy--) for(int k=0;k<RING.length;k++) {
             int[] d=RING[(start+k)%RING.length];
             cursor.set(at.getX()+d[0],at.getY()+dy,at.getZ()+d[1]);
-            if(standable(level,cursor)) return cursor.immutable();
+            if((emergency||level.hasChunkAt(cursor))&&standable(level,cursor)) return cursor.immutable();
         }
         if(emergency) {
             var above=at.above();

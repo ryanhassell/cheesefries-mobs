@@ -38,7 +38,11 @@ public final class PuffinRenderer extends MobRenderer<Puffin,PuffinRenderer.Stat
         public float phase,fly,spread,plunge,bow;
         public boolean grounded,brown;
         public int count;
-        final ItemStackRenderState meal=new ItemStackRenderState();
+        ItemStackRenderState meal;
+        void prepareMeal(int count) {
+            this.count=count;
+            meal=count>0?new ItemStackRenderState():null;
+        }
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public PuffinRenderer(EntityRendererProvider.Context context) {
@@ -46,7 +50,7 @@ public final class PuffinRenderer extends MobRenderer<Puffin,PuffinRenderer.Stat
         items=context.getItemModelResolver();
         addLayer(new RenderLayer<State,Model>(this) {
             @Override public void submit(PoseStack pose,SubmitNodeCollector collector,int light,State s,float yaw,float pitch) {
-                if(s.isInvisible||s.count==0||s.meal.isEmpty())return;
+                if(s.isInvisible||s.meal==null||s.meal.isEmpty())return;
                 Model m=getParentModel();
                 pose.pushPose();
                 m.body.translateAndRotate(pose);
@@ -75,8 +79,8 @@ public final class PuffinRenderer extends MobRenderer<Puffin,PuffinRenderer.Stat
         s.plunge=Mth.lerp(partial,e.plungeO,e.plunge);
         s.bow=Mth.lerp(partial,e.bowO,e.bow);
         s.brown=org.realisticworldgen.fabric.fauna.RareCoat.present(e.getUUID());
-        s.count=e.fish();
-        if(s.count>0)items.updateForLiving(s.meal,new ItemStack(Items.COD),ItemDisplayContext.NONE,e);
+        s.prepareMeal(e.fish());
+        if(s.meal!=null)items.updateForLiving(s.meal,new ItemStack(Items.COD),ItemDisplayContext.NONE,e);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {

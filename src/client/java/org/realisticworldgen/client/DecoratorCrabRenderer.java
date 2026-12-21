@@ -35,7 +35,11 @@ public final class DecoratorCrabRenderer extends MobRenderer<DecoratorCrab,Decor
         public float phase,step,lean;
         public boolean grounded;
         public int cover;
-        final ItemStackRenderState sprig=new ItemStackRenderState();
+        ItemStackRenderState sprig;
+        void prepareCover(int cover) {
+            this.cover=cover;
+            sprig=cover!=DecoratorCrab.BARE?new ItemStackRenderState():null;
+        }
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public DecoratorCrabRenderer(EntityRendererProvider.Context context) {
@@ -43,7 +47,7 @@ public final class DecoratorCrabRenderer extends MobRenderer<DecoratorCrab,Decor
         items=context.getItemModelResolver();
         addLayer(new RenderLayer<State,Model>(this) {
             @Override public void submit(PoseStack pose,SubmitNodeCollector collector,int light,State s,float yaw,float pitch) {
-                if(s.isInvisible||s.cover==DecoratorCrab.BARE||s.sprig.isEmpty())return;
+                if(s.isInvisible||s.sprig==null||s.sprig.isEmpty())return;
                 var m=getParentModel();
                 pose.pushPose();
                 m.shell.translateAndRotate(pose);
@@ -69,9 +73,9 @@ public final class DecoratorCrabRenderer extends MobRenderer<DecoratorCrab,Decor
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
         s.step=e.step==0?0:Mth.lerp(partial,e.stepO,e.step);
-        s.cover=e.cover();
+        s.prepareCover(e.cover());
         s.lean=e.lean(partial);
-        if(s.cover!=DecoratorCrab.BARE)items.updateForLiving(s.sprig,new ItemStack(
+        if(s.sprig!=null)items.updateForLiving(s.sprig,new ItemStack(
                 s.cover==DecoratorCrab.KELP?net.minecraft.world.item.Items.KELP:net.minecraft.world.item.Items.SEAGRASS),
                 ItemDisplayContext.NONE,e);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);

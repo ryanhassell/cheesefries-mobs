@@ -33,7 +33,11 @@ public final class ThornyDevilRenderer extends MobRenderer<ThornyDevil,ThornyDev
     private final ItemModelResolver items;
     public static final class State extends LivingEntityRenderState {
         public float phase,flow;
-        final ItemStackRenderState drop=new ItemStackRenderState();
+        ItemStackRenderState drop;
+        void prepareFlow(float flow) {
+            this.flow=flow;
+            drop=flow>0&&flow<1?new ItemStackRenderState():null;
+        }
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -42,7 +46,7 @@ public final class ThornyDevilRenderer extends MobRenderer<ThornyDevil,ThornyDev
         items=context.getItemModelResolver();
         addLayer(new RenderLayer<State,Model>(this) {
             @Override public void submit(PoseStack pose,SubmitNodeCollector collector,int light,State s,float yaw,float pitch) {
-                if(s.isInvisible||s.flow<=0||s.flow>=1||s.drop.isEmpty())return;
+                if(s.isInvisible||s.drop==null||s.drop.isEmpty())return;
                 var m=getParentModel();
                 pose.pushPose();
                 m.body.translateAndRotate(pose);
@@ -77,8 +81,8 @@ public final class ThornyDevilRenderer extends MobRenderer<ThornyDevil,ThornyDev
     @Override public void extractRenderState(ThornyDevil e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
-        s.flow=Mth.lerp(partial,e.flowO,e.flow);
-        if(s.flow>0&&s.flow<1)items.updateForLiving(s.drop,new ItemStack(net.minecraft.world.level.block.Blocks.STAINED_GLASS.lightBlue()),ItemDisplayContext.NONE,e);
+        s.prepareFlow(Mth.lerp(partial,e.flowO,e.flow));
+        if(s.drop!=null)items.updateForLiving(s.drop,new ItemStack(net.minecraft.world.level.block.Blocks.STAINED_GLASS.lightBlue()),ItemDisplayContext.NONE,e);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {

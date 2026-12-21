@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -118,6 +119,26 @@ public final class MacawFlock extends BirdFlock {
     void checkCanopy() {
         if(mode()==Mode.ROOST&&!onBank()&&!MacawCanopy.holds(level(),blockPosition()))startWheel(getX()+1,getZ());
     }
+    private static final double ALARM_SQR=49;
+    static boolean startles(double distanceSqr,boolean sneaking) {
+        return distanceSqr<(sneaking?6:ALARM_SQR);
+    }
+    void checkRoost() {
+        if(tickCount%5!=0)return;
+        checkCanopy();
+        if(mode()!=Mode.ROOST)return;
+        // A quiet observer must not hide someone else approaching the same bank or canopy.
+        Player nearest=null;
+        double best=ALARM_SQR;
+        for(var player:level().players()) {
+            double d=distanceToSqr(player);
+            if(d<best&&player.isAlive()&&!player.isSpectator()&&player.level()==level()&&startles(d,player.isShiftKeyDown())) {
+                nearest=player;
+                best=d;
+            }
+        }
+        if(nearest!=null)startWheel(nearest.getX(),nearest.getZ());
+    }
     @Override public void serverStep() {
         if(!(level() instanceof ServerLevel server))return;
         resetFallDistance();
@@ -129,16 +150,9 @@ public final class MacawFlock extends BirdFlock {
                     &&!MacawSites.holds(server,bank))returnHome();
         }
         super.serverStep();
-        if(tickCount%5==0)checkCanopy();
+        checkRoost();
         if(mode()!=Mode.ROOST)return;
         long clock=server.getDefaultClockTime();
-        if(tickCount%5==0) {
-            var player=server.getNearestPlayer(this,8);
-            if(player!=null&&!player.isSpectator()&&distanceToSqr(player)<(player.isShiftKeyDown()?6:49)) {
-                startWheel(player.getX(),player.getZ());
-                return;
-            }
-        }
         if(!isSilent()&&Math.floorMod(clock,24000)<12500&&((tickCount+seed())&511)==0)
             playSound(BigFaunaCall.MACAW_RASP.event(),.117F,.95F+random.nextFloat()*.1F);
         if(tickCount%20!=0)return;

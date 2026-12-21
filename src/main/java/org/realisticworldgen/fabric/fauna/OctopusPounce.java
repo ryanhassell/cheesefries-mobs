@@ -77,7 +77,7 @@ final class OctopusPounce {
         return new Step(motion,close);
     }
 
-    private static boolean wet(LevelReader sea,AABB sweep) {
+    static boolean wet(LevelReader sea,AABB sweep) {
         var low=BlockPos.containing(sweep.minX,sweep.minY,sweep.minZ);
         var high=BlockPos.containing(sweep.maxX,sweep.maxY,sweep.maxZ);
         if(!sea.hasChunksAt(low,high))return false;

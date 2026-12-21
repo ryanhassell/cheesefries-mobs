@@ -115,6 +115,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     public static final int GROOM_MIN=200,GROOM_MAX=600,BALL_TICKS=100;
     /** Alarm: a sprinting player this near; the troop moves off between these distances; it lasts this long and rests this long. */
     public static final double ALARM_AT=6,MOVE_OFF_MIN=8,MOVE_OFF_MAX=12,ALARM_HEARD=12;
+    private static final double WALK_JITTER=.3,STEP_MARGIN=WALK_JITTER*Math.sqrt(2);
     public static final int ALARM_TICKS=80,ALARM_COOL=300;
     /** A follower keeps within this many blocks of its leader (it moves when it is farther); the troop is read this far round. */
     public static final double FOLLOW_FAR=7,TROOP_READ=24;
@@ -131,7 +132,8 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     private long born;
     private float air=Float.NaN;
     private boolean bathing,snowingHere,ballRolling;
-    private int bathLeft,nextBath,alarmLeft,alarmCool,nextCoo,nextTrip=120,shakeLeft,nextBall,nextForage;
+    private int bathLeft,nextBath,alarmLeft,nextCoo,nextTrip=120,shakeLeft,nextBall,nextForage;
+    private long nextAlarm=Long.MIN_VALUE;
     private float snowCap;
     private Vec3 alarmFrom;
     private List<SnowMonkey> troop=List.of();
@@ -420,7 +422,7 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         public Spots.Approach approach() {return approach;}
         void aim(BlockPos target,double speed) {
             cell=target;
-            var point=Spots.jitter(env(),target,random,.3,p->true);
+            var point=Spots.jitter(env(),target,random,WALK_JITTER,p->true);
             approach=Spots.approach(SnowMonkey.this,point,speed);
         }
         boolean walking() {return approach!=null&&approach.state()==Spots.State.MOVING;}
@@ -431,18 +433,36 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         byte claimKind() {return CLAIM_SPOT;}
     }
 
-    /** The sprinting player within {@link #ALARM_AT}: bark, then the whole troop moves off to a spot 8 to 12 from where it came. */
+    /** Each listener retreats from its own position. Search outwards on the far side first,
+     *  leaving the flanks open when the bank directly behind it is water or unsafe ground. */
+    static BlockPos retreat(LevelReader level,Spots.Claims claims,UUID who,Vec3 feet,Vec3 threat,RandomSource random,long now) {
+        Vec3 away=new Vec3(feet.x-threat.x,0,feet.z-threat.z).normalize();
+        var centre=BlockPos.containing(feet.add(away.scale(MOVE_OFF_MIN*.75)));
+        var terrain=new Spots.LevelEnv(level);
+        var spot=Spots.choose(terrain,claims,CLAIM_SPOT,1,who,centre,10,2,random,c->{
+            double x=c.getX()+.5-feet.x,z=c.getZ()+.5-feet.z;
+            double distance=Math.sqrt(x*x+z*z);
+            // Keep even the jittered point inside the escape distance band.
+            return distance>=MOVE_OFF_MIN+STEP_MARGIN&&distance<=MOVE_OFF_MAX-STEP_MARGIN
+                    &&x*away.x+z*away.z>=0&&SnowMonkeyWarmthGoal.safe(level,Vec3.atBottomCenterOf(c));
+        },c->-c.distSqr(centre)*.04,1.5,now);
+        if(spot!=null)return spot;
+        // A short retreat on a cramped shelf is still better than running back towards the sprinter.
+        return Spots.choose(terrain,claims,CLAIM_SPOT,1,who,BlockPos.containing(feet),5,2,random,c->{
+            double x=c.getX()+.5-feet.x,z=c.getZ()+.5-feet.z;
+            return x*x+z*z>=9&&(away.lengthSqr()==0||x*away.x+z*away.z>=STEP_MARGIN)
+                    &&SnowMonkeyWarmthGoal.safe(level,Vec3.atBottomCenterOf(c));
+        },c->-c.distSqr(centre)*.1,1.5,now);
+    }
+
+    /** A sprinting player within {@link #ALARM_AT}: bark, then the whole troop moves off. */
     public final class AlarmGoal extends Walk {
         public AlarmGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean canUse() {return alarmLeft>0&&alarmFrom!=null;}
         @Override public boolean canContinueToUse() {return alarmLeft>0;}
         @Override public void start() {
             if(bathing) endBath();
-            var from=blockPosition();
-            var away=alarmFrom;
-            var target=Spots.choose(env(),Spots.Claims.of(level()),CLAIM_SPOT,1,getUUID(),from,(int)MOVE_OFF_MAX,2,random,
-                    c->groundCell(level(),c)&&c.distToCenterSqr(away.x,c.getY()+.5,away.z)>=MOVE_OFF_MIN*MOVE_OFF_MIN,
-                    c->-Math.abs(Math.sqrt(c.distToCenterSqr(away.x,c.getY()+.5,away.z))-(MOVE_OFF_MIN+MOVE_OFF_MAX)/2),1.5,level().getGameTime());
+            var target=retreat(level(),Spots.Claims.of(level()),getUUID(),position(),alarmFrom,random,level().getGameTime());
             if(target!=null) aim(target,1.5);
         }
         @Override public void tick() {
@@ -661,8 +681,10 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
 
     /** A sprinting player within {@link #ALARM_AT} (or a mate's cry): bark, and the troop moves off. */
     public void raiseAlarm(Vec3 from,boolean bark) {
-        if(alarmCool>0||alarmLeft>0) return;
-        alarmLeft=ALARM_TICKS;alarmFrom=from;alarmCool=ALARM_COOL;
+        long now=level().getGameTime();
+        if(now<nextAlarm||alarmLeft>0) return;
+        // A listener that ticks after the caller in this same tick must not rearm a tick earlier.
+        alarmLeft=ALARM_TICKS;alarmFrom=from;nextAlarm=now+ALARM_COOL;
         if(warmth!=null) warmth.interrupt();
         if(bark) {
             level().playSound(null,getX(),getY(),getZ(),barkVoice(),net.minecraft.sounds.SoundSource.NEUTRAL,.6F,.95F+random.nextFloat()*.1F);
@@ -694,10 +716,11 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
     /** The server half of a tick, public so the tests (which have no ServerLevel to run vanilla's {@code aiStep} in) drive it. */
     public void tickOwn() {
         if((tickCount+getId())%TROOP_EVERY==0) readTroop();
-        if(alarmCool>0) alarmCool--;
-        if((tickCount+getId())%10==0&&alarmLeft<=0) {
-            var near=MobBehaviour.nearest(this,ALARM_AT,e->e instanceof Player p&&!p.isSpectator());
-            if(near instanceof Player player&&alarmedBy(player.isSprinting(),Math.sqrt(distanceToSqr(player)))) raiseAlarm(player.position(),true);
+        if((tickCount+getId())%10==0&&alarmLeft<=0&&level().getGameTime()>=nextAlarm) {
+            // Filter before ranking so a quiet observer cannot mask a runner. nearest uses a strict radius.
+            var runner=MobBehaviour.nearest(this,Math.nextUp(ALARM_AT),
+                    e->e instanceof Player p&&p.isAlive()&&!p.isSpectator()&&alarmedBy(p.isSprinting(),distanceTo(p)));
+            if(runner!=null)raiseAlarm(runner.position(),true);
         }
         if(alarmLeft>0) {
             alarmLeft--;

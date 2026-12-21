@@ -68,13 +68,17 @@ public final class RockDoveFlock extends BirdFlock {
     }
 
     @Override protected boolean landable(BlockPos at) {
-        return level().hasChunkAt(at)&&super.landable(at);
+        return supported(level(),at,false);
     }
 
     static boolean daytime(long ticks) {return Math.floorMod(ticks,24000)<11600;}
 
     // A fledgling flock starts above its nest. Ordinary roosts need a dry, intact floor.
     private static boolean supported(LevelReader level,BlockPos at) {
+        return supported(level,at,true);
+    }
+
+    static boolean supported(LevelReader level,BlockPos at,boolean allowNest) {
         if(!level.hasChunkAt(at)) return false;
         var cell=level.getBlockState(at);
         if(!cell.getFluidState().isEmpty()||!cell.getCollisionShape(level,at).isEmpty()
@@ -83,6 +87,7 @@ public final class RockDoveFlock extends BirdFlock {
         var floor=level.getBlockState(below);
         if(floor.getBlock() instanceof BirdNestBlock&&floor.getValue(BirdNestBlock.KIND)==BirdNestBlock.Kind.LEDGE
                 &&floor.getValue(BirdNestBlock.SPECIES)==DOVE) {
+            if(!allowNest)return false;
             below=below.below();
             floor=level.getBlockState(below);
         }
@@ -124,6 +129,18 @@ public final class RockDoveFlock extends BirdFlock {
         }
     }
 
+    // A feeding flock can stay grounded after its floor is dug out or flooded.
+    // Check just its actual footing, which may differ from the morning destination after a flush.
+    boolean checkField() {
+        if(((tickCount+seed())&7)!=0||mode()!=Mode.FEED)return false;
+        var at=blockPosition();
+        if(landable(at))return false;
+        if(at.equals(field))field=null;
+        resetFallDistance();
+        startWheel(getX()+1,getZ());
+        return true;
+    }
+
     @Override public void serverStep() {
         if(!(level() instanceof ServerLevel server)) return;
         if(ledge==null) ledge=blockPosition().immutable();
@@ -133,7 +150,7 @@ public final class RockDoveFlock extends BirdFlock {
         if(mode()!=Mode.FEED) resetFallDistance();
         super.serverStep();
         updateDiversion();
-        if(mode()==Mode.STREAM||mode()==Mode.WHEEL) return;
+        if(mode()==Mode.STREAM||mode()==Mode.WHEEL||checkField()) return;
         if(mode()==Mode.ROOST&&((tickCount+seed())&31)==0&&server.hasChunkAt(ledge)&&!supported(server,ledge)) {
             startWheel(getX()+1,getZ());
             nextTrip=tickCount+180;

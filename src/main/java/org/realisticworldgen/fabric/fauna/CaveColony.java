@@ -9,6 +9,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CaveColony extends BirdFlock {
     private CaveFlight.Path path;
     private CaveFlight.Sample localRoost;
+    private BatRefuge refuge;
     private int alarm;
     private int nextFlush;
     private int nextDuty;
@@ -52,7 +53,9 @@ public final class CaveColony extends BirdFlock {
     }
 
     private void follow(CaveFlight.Sample sample) {
-        Vec3 at=CaveFlight.clear(level(),sample.at());
+        if(sample.phase()!=CaveFlight.Phase.ROOST)refuge=null;
+        Vec3 centre=refuge==null?sample.at():refuge.position(level(),sample.at());
+        Vec3 at=CaveFlight.clear(level(),centre);
         if(at==null) {discard();return;}
         setPos(at);
         var direction=sample.forward();
@@ -63,7 +66,7 @@ public final class CaveColony extends BirdFlock {
         }
         setDeltaMovement(Vec3.ZERO);
         setMode(switch(sample.phase()) {
-            case ROOST -> alarm>0||awakeHere()?Mode.WHEEL:Mode.ROOST;
+            case ROOST -> alarm>0||awakeHere()||refuge!=null&&refuge.moving()?Mode.WHEEL:Mode.ROOST;
             case SPIRAL -> Mode.FEED;
             case OUT,RETURN -> Mode.STREAM;
             case AWAY -> Mode.WHEEL;
@@ -152,7 +155,8 @@ public final class CaveColony extends BirdFlock {
         var sample=visibleSample();
         if(sample==null)return;
         alarm=0;
-        if(sample.phase()==CaveFlight.Phase.ROOST&&mode()==Mode.ROOST)return;
+        if(sample.phase()==CaveFlight.Phase.ROOST&&mode()==Mode.ROOST
+                &&(refuge==null||!refuge.returnDue(level().getDefaultClockTime())))return;
         if(sample.phase()==CaveFlight.Phase.SPIRAL&&mode()==Mode.FEED)return;
         follow(sample);
     }
@@ -172,6 +176,10 @@ public final class CaveColony extends BirdFlock {
         if(sample.phase()==CaveFlight.Phase.ROOST&&tickCount>=nextFlush) {
             nextFlush=tickCount+(bats()?40:5);
             if(disturbed()) {
+                if(alarm==0&&bats()&&mode()==Mode.ROOST&&!awakeHere()) {
+                    if(refuge==null)refuge=new BatRefuge();
+                    refuge.flush(level(),BlockPos.containing(sample.at()),count(),seed);
+                }
                 if(alarm==0&&!isSilent()&&!bats())playSound(BigFaunaCall.OILBIRD_ALARM.event(),.22F,1F);
                 alarm=alarmTicks(bats(),alarm,random);
             }

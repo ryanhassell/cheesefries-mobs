@@ -23,7 +23,7 @@ public final class KomodoRenderer extends MobRenderer<Komodo,KomodoRenderer.Stat
     private static final Identifier STANDARD=ID.withPath("textures/entity/komodo_dragon.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,gape,snap,trail,bask;
+        public float phase,gape,snap,trail,bask,sniff;
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -39,6 +39,7 @@ public final class KomodoRenderer extends MobRenderer<Komodo,KomodoRenderer.Stat
         s.snap=Mth.lerp(partial,e.snapO,e.snap);
         s.trail=Mth.lerp(partial,e.trailO,e.trail);
         s.bask=Mth.lerp(partial,e.baskO,e.bask);
+        s.sniff=Mth.lerp(partial,e.sniffO,e.sniff);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -109,13 +110,16 @@ public final class KomodoRenderer extends MobRenderer<Komodo,KomodoRenderer.Stat
             float bask=s.grounded?s.bask*(1-speed)*(1-threat)*(1-bite)*(1-s.trail):0;
             float breath=Mth.sin(t*.095F)*bask;
             float look=Math.clamp(s.yRot,-32,32)*(1-bask);
-            float tongueBeat=Math.max(0,Mth.sin(t*(.15F+.12F*s.trail)));
+            float sniff=s.grounded&&speed<.01F&&threat==0&&bite==0&&s.trail==0&&s.bask==0?s.sniff:0;
+            float beat=Mth.sin(t*(.15F+.12F*s.trail));
+            if(sniff>0)beat=Mth.lerp(sniff,beat,Mth.sin(t*.47F));
+            float tongueBeat=Math.max(0,beat);
             float sample=Math.clamp(3*tongueBeat-1.9F,0,1)*(1-threat)*(1-bite);
             float tracking=s.trail*(1-threat);
             body.z-=1.3F*bite;
             angle(body,0,4*stride,1.7F*sway);
-            angle(neck,5+16*threat-7*bite-12*tracking+14*bask+1.8F*breath,look*.51F-5*stride,0);
-            angle(head,-14-7*threat+10*bite+8*tracking+1.6F*Mth.sin(.14F*t)-6*bask,look*.49F+4*breath,0);
+            angle(neck,5+16*threat-7*bite-12*tracking+14*bask+1.8F*breath+11*sniff,look*.51F-5*stride,0);
+            angle(head,-14-7*threat+10*bite+8*tracking+1.6F*Mth.sin(.14F*t)-6*bask+9*sniff,look*.49F+4*breath,0);
             angle(jaw,-28*threat*(1-bite)-2*sample,0,0);
             tongue.visible=sample>.025F;
             tongue.zScale=Math.max(.025F,sample);

@@ -32,6 +32,8 @@ import org.realisticworldgen.fabric.HermitCrab;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /** SMALL FAUNA 2.23 (SF2-29). The octopus: a rock-den animal that sits in its hole by day with only its eyes and arm tips out,
@@ -97,15 +99,16 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     int modeAge;
     private boolean sitting;
     private int nextScan;
-    private int satiated,cooldown,curiousCooldown,calm,awake,wakeDelay,wanderLeft,watchedTick;
+    private int satiated,cooldown,curiousCooldown,awake,wakeDelay,wanderLeft;
     private OctopusDens.Site den;
     private final OctopusMidden midden=new OctopusMidden();
     private int brushStart=-1,brushStop=-1,brushSide;
     private BlockPos spot;
     private double headingX=1,headingZ;
     private Vec3 fearAt;
-    private UUID watched;
-    private Vec3 watchedAt=Vec3.ZERO;
+    private Map<UUID,OctopusVisitor> visitors;
+    private UUID guest;
+    private Vec3 guestAt;
     private Mode backTo=Mode.REST;
     /** Whether the hunt goal is driving it (nothing else moves it then). */
     boolean hunting;
@@ -273,6 +276,10 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     /** What an octopus does each server tick after vanilla's own step. Package-private so a test drives it on the plain test level,
      *  which cannot run {@code Mob.serverAiStep}. The hunt goal is driven separately (by the goal selector in the world). */
     void serverStep() {
+        if(!isInWater()||isNoAi()||isPassenger()||isVehicle()||!isAlive()) {
+            visitors=null;
+            if(mode()==Mode.REACH)foldArm();
+        }
         if(hunting&&(!isInWater()||isNoAi()||isPassenger()||!isAlive()))endHunt();
         if(!isInWater()) return;
         mind().tick(this);
@@ -293,7 +300,7 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
         switch(mode()) {
             case FRIGHT->{stand();if(modeAge>=FRIGHT_TICKS) startJet();}
             case JET->jet();
-            case REACH->{stand();if(modeAge>=REACH_TICKS) {curiousCooldown=CURIOUS_COOLDOWN;setMode(backTo);}}
+            case REACH->reachOut();
             case HUNT,POUNCE->{if(!hunting) {setMode(den!=null?Mode.HOME:Mode.REST);}}
             case HOME->home();
             case DEN->inDen();
@@ -307,34 +314,79 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
     private void look() {
         if(lastLook==tickCount)return;
         lastLook=tickCount;
-        Player p=level().getNearestPlayer(getX(),getY(),getZ(),Math.max(OTTER_RADIUS,CURIOUS_RADIUS),EntitySelector.NO_CREATIVE_OR_SPECTATOR);
-        double distance=Double.MAX_VALUE,speed=0;boolean sprint=false;
-        if(p!=null) {
-            distance=Math.sqrt(distanceToSqr(p));sprint=p.isSprinting();
-            if(p.getUUID().equals(watched)) speed=p.position().distanceTo(watchedAt)/Math.max(1,tickCount-watchedTick);
-            watched=p.getUUID();watchedAt=p.position();watchedTick=tickCount;
-        } else watched=null;
         var threat=mind().threat();
         boolean otter=threat!=null&&"realistic_worldgen:sea_otter".equals(FoodWeb.id(threat))&&distanceTo(threat)<=OTTER_RADIUS;
         boolean hurt=hurtTime>0;
         Mode mode=mode();
         boolean busy=mode==Mode.FRIGHT||mode==Mode.JET;
-        if(!busy&&cooldown==0&&frightens(distance,speed,sprint,otter,hurt)) {
-            fearAt=otter?threat.position():hurt&&getLastHurtByMob()!=null?getLastHurtByMob().position():p!=null&&distance<=FRIGHT_RADIUS?p.position():null;
+        boolean reaching=mode==Mode.REACH;
+        boolean curious=curiousCooldown==0&&cooldown==0&&(mode==Mode.REST||mode==Mode.DEN||reaching)
+                &&isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&!hunting&&getTarget()==null;
+        Player danger=null,visitor=null;
+        double closest=Double.MAX_VALUE,nearest=Double.MAX_VALUE;
+        for(var p:level().players()) {
+            if(!p.isAlive()||!EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(p))continue;
+            double d2=distanceToSqr(p);
+            if(d2>OTTER_RADIUS*OTTER_RADIUS)continue;
+            // Allow for the octopus's own backward step when checking the original visitor.
+            boolean same=reaching&&p.getUUID().equals(guest);
+            double radius=same&&modeAge>REACH_TICKS/2?CURIOUS_RADIUS+.8:CURIOUS_RADIUS;
+            if(visitors==null)visitors=new HashMap<>();
+            var observation=visitors.computeIfAbsent(p.getUUID(),id->new OctopusVisitor());
+            boolean waiting=curious&&(same||!reaching)&&d2<=radius*radius&&!p.isSprinting()
+                    &&!p.isInvisible()&&canSeeVisitor(p);
+            double speed=observation.observe(tickCount,p.position(),p.getKnownMovement().length(),waiting);
+            double distance=Math.sqrt(d2);
+            if(d2<closest&&frightens(distance,speed,p.isSprinting(),false,false)) {
+                closest=d2;danger=p;
+            }
+            if(d2<nearest&&(same?observation.quiet():observation.ready(distance))) {
+                nearest=d2;visitor=p;
+            }
+        }
+        if(visitors!=null) {
+            visitors.values().removeIf(v->!v.seen(tickCount));
+            if(visitors.isEmpty())visitors=null;
+        }
+        if(!busy&&cooldown==0&&(otter||hurt||danger!=null)) {
+            fearAt=otter?threat.position():hurt&&getLastHurtByMob()!=null?getLastHurtByMob().position():danger!=null?danger.position():null;
             beginFright();
             return;
         }
-        // A last-frame danger check does not advance the curiosity clock.
-        if((tickCount+getId())%LOOK_EVERY!=0)return;
-        calm=p!=null&&distance<=CURIOUS_RADIUS&&speed<.05&&!sprint?calm+LOOK_EVERY:0;
-        if(curiousCooldown==0&&(mode==Mode.REST||mode==Mode.DEN)&&curious(distance,calm)) {
-            backTo=mode;
-            faceToward(p.getX()-getX(),p.getZ()-getZ());
-            setMode(Mode.REACH);
+        if(reaching&&visitor==null)foldArm();
+        else if(visitor!=null) {
+            if(!reaching) {
+                backTo=mode;
+                guest=visitor.getUUID();
+                setMode(Mode.REACH);
+            }
+            guestAt=visitor.position();
+            faceToward(guestAt.x-getX(),guestAt.z-getZ());
         }
     }
 
+    private boolean canSeeVisitor(Player visitor) {
+        var a=blockPosition();
+        var b=visitor.blockPosition();
+        return level().hasChunksAt(BlockPos.min(a,b),BlockPos.max(a,b))&&hasLineOfSight(visitor);
+    }
+
+    private void reachOut() {
+        stand();
+        if(modeAge>=REACH_TICKS||guestAt==null) {foldArm();return;}
+        if(backTo==Mode.DEN||modeAge<=REACH_TICKS/2)return;
+        var step=OctopusVisitor.retreat(level(),position(),getBoundingBox(),guestAt,modeAge);
+        setDeltaMovement(step.x,getDeltaMovement().y,step.z);
+    }
+
+    private void foldArm() {
+        curiousCooldown=CURIOUS_COOLDOWN;
+        guest=null;guestAt=null;
+        setMode(backTo);
+    }
+
     void beginFright() {
+        guest=null;guestAt=null;
         if(hunting) hunting=false;
         releasePrey();
         setMode(Mode.FRIGHT);
@@ -570,6 +622,6 @@ public final class Octopus extends WaterAnimal implements Mind.Holder, SmallFaun
         crawl+=(float)Math.hypot(getX()-xo,getZ()-zo)*CRAWL_PER_BLOCK;
         pounceV=mode==Mode.POUNCE?Math.min(1F,modeAge/(float)POUNCE_TICKS):0F;
         jetV=mode==Mode.JET?Math.min(1F,modeAge/(float)JET_TICKS):0F;
-        reachV=mode==Mode.REACH?reachAt(modeAge):0F;
+        reachV=mode==Mode.REACH?reachAt(modeAge):mode==Mode.DEN||mode==Mode.REST?Math.max(0,reachV-.2F):0F;
     }
 }

@@ -29,7 +29,7 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
         addLayer(new RenderLayer<SquirrelRenderState,SquirrelModel>(this) {
             @Override public void submit(com.mojang.blaze3d.vertex.PoseStack pose,SubmitNodeCollector collector,
                     int light,SquirrelRenderState state,float yaw,float pitch) {
-                if(state.carry==0||state.seed.isEmpty()) return;
+                if(state.seed==null||state.seed.isEmpty()) return;
                 pose.pushPose();
                 for(var part:getParentModel().mouth()) part.translateAndRotate(pose);
                 pose.translate(0,2.15F/16F,-2.28F/16F);
@@ -60,8 +60,8 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
         state.scold=Mth.lerp(partialTicks,entity.scoldO,entity.scold);
         state.climb=work==Squirrel.Work.CLIMB?1:0;
         var carried=entity.carrying();
-        state.carry=carried==null?0:carried==org.realisticworldgen.fabric.wood.Wood.Nut.ACORN?1:2;
-        if(carried!=null) {
+        state.prepareCarry(carried==null?0:carried==org.realisticworldgen.fabric.wood.Wood.Nut.ACORN?1:2);
+        if(state.seed!=null) {
             var item=state.carry==1?WoodlandContent.ACORN:WoodlandContent.SPRUCE_CONE;
             Minecraft.getInstance().getItemModelResolver().updateForLiving(state.seed,item.getDefaultInstance(),
                     ItemDisplayContext.FIXED,entity);
