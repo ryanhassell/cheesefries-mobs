@@ -1,11 +1,20 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
+import net.minecraft.world.level.block.FlowerBedBlock;
+import net.minecraft.world.level.block.TallFlowerBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
@@ -28,8 +37,7 @@ import java.util.function.BooleanSupplier;
  *      thing that is said, and it is what a player gets for keeping a colony in a blossoming wood.</li>
  *  </ul>
  *
- *  The search is a bounded ring on a cooldown, as everything in this package is, and the pollination is one block
- *  lookup on the tick the animal delivers -- never per tick, never per blossom. */
+ *  The search runs on a cooldown. One delivery can grow at most one nearby plant. */
 public final class NectarGoal extends Goal {
     /** How far it looks for blossom or a well, how often, and how close it has to be to feed. */
     public static final int RANGE=14,THINK_EVERY=60,AT=2;
@@ -100,6 +108,7 @@ public final class NectarGoal extends Goal {
             if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(at.getX()+.5,at.getY(),at.getZ()+.5,speed);
             return;
         }
+        if(!well&&!canSip(at)) {stop();return;}
         mob.getNavigation().stop();
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY()+.5,at.getZ()+.5);
         busy.setDoing(MobBehaviour.Doing.BROWSE);
@@ -114,13 +123,17 @@ public final class NectarGoal extends Goal {
         }
         nectars.fed(WORTH_BLOSSOM);
         var carried=nectars.pollenFrom();
-        if(carried!=null&&!carried.equals(at)&&mob.level() instanceof ServerLevel server) deliver(server,at);
+        if(carried!=null&&!samePlant(carried,at,mob.level().getBlockState(at))) {
+            nectars.pollinated();
+            if(mob.level() instanceof ServerLevel server) deliver(server,at);
+        }
         nectars.carryPollen(at);
     }
 
     /** R369. The pollen goes onto this blossom, and whatever is growing within reach of it takes a step. */
     private void deliver(ServerLevel level,BlockPos blossom) {
-        nectars.pollinated();
+        level.sendParticles(ParticleTypes.FALLING_NECTAR,blossom.getX()+.5,blossom.getY()+.85,blossom.getZ()+.5,
+                3,.10,.04,.10,0);
         if(!NaturalSite.griefing(level)) return;
         var cursor=new BlockPos.MutableBlockPos();
         for(int dx=-POLLINATES;dx<=POLLINATES;dx++) for(int dy=-POLLINATES;dy<=POLLINATES;dy++)
@@ -128,7 +141,7 @@ public final class NectarGoal extends Goal {
                 cursor.set(blossom.getX()+dx,blossom.getY()+dy,blossom.getZ()+dz);
                 if(!level.isLoaded(cursor)) continue;
                 var state=level.getBlockState(cursor);
-                if(!(state.getBlock() instanceof BonemealableBlock growable)) continue;
+                if(!(state.getBlock() instanceof BonemealableBlock growable)||dropsFlower(state)) continue;
                 if(!growable.isValidBonemealTarget(level,cursor,state,BonemealSource.MOB)) continue;
                 if(!growable.isBonemealSuccess(level,level.getRandom(),cursor,state,BonemealSource.MOB)) continue;
                 growable.performBonemeal(level,level.getRandom(),cursor.immutable(),state,BonemealSource.MOB);
@@ -136,20 +149,58 @@ public final class NectarGoal extends Goal {
             }
     }
 
-    /** The nearest blossom, as a bounded ring of columns over the height band an animal in a crown can reach. */
+    // These vanilla bonemeal targets would pop an item instead of growing.
+    static boolean dropsFlower(BlockState state) {
+        return state.getBlock() instanceof TallFlowerBlock
+                ||state.getBlock() instanceof FlowerBedBlock&&state.getValue(FlowerBedBlock.AMOUNT)>=4;
+    }
+
+    // A rose bush is one plant even when the glider reaches its other half on the return visit.
+    static boolean samePlant(BlockPos source,BlockPos at,BlockState state) {
+        if(source.equals(at)) return true;
+        if(!state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) return false;
+        return source.equals(state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF)==DoubleBlockHalf.UPPER
+                ?at.below():at.above());
+    }
+
+    private boolean canSip(BlockPos flower) {
+        var level=mob.level();
+        var from=mob.blockPosition();
+        if(from.equals(flower)) return true;
+        if(!level.hasChunksAt(BlockPos.min(from,flower),BlockPos.max(from,flower))) return false;
+        var hit=level.clip(new ClipContext(mob.getEyePosition(),Vec3.atCenterOf(flower),
+                ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mob));
+        return hit.getType()==HitResult.Type.MISS||flower.equals(hit.getBlockPos());
+    }
+
+    /** A glider can feed in a flower at its feet. With pollen, turn to a different blossom in reach
+     *  before revisiting the source. Keep a lone flower as food without extending the search. */
     private @Nullable BlockPos blossomNear() {
         var level=mob.level();
         var from=mob.blockPosition();
+        var source=nectars.pollenFrom();
+        BlockPos repeat=null,distant=null;
         var cursor=new BlockPos.MutableBlockPos();
-        for(int r=1;r<=RANGE;r++) {
+        for(int r=0;r<=RANGE;r++) {
+            int band=r==0?0:3;
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
                 if(!level.isLoaded(cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz))) continue;
-                for(int dy=3;dy>=-3;dy--) {
+                for(int dy=band;dy>=-band;dy--) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                    if(Trees.blossom(level.getBlockState(cursor))) return cursor.immutable();
+                    var state=level.getBlockState(cursor);
+                    if(!Trees.blossom(state)) continue;
+                    if(r>=AT) return cursor.immutable();
+                    if(!from.closerThan(cursor,AT)) {
+                        if(distant==null) distant=cursor.immutable();
+                        continue;
+                    }
+                    if(!canSip(cursor)) continue;
+                    if(source==null||!samePlant(source,cursor,state)) return cursor.immutable();
+                    repeat=cursor.immutable();
                 }
             }
+            if(r==AT-1&&(repeat!=null||distant!=null)) return repeat!=null?repeat:distant;
         }
         return null;
     }

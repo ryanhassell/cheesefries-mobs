@@ -613,6 +613,35 @@ public class BearCompanionGameTests {
         helper.succeed();
     }
 
+    @GameTest
+    public void salmonFromEitherHandNeverBecomesBearEquipment(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(at.add(2,0,0));
+        for(var type:SPECIES) for(boolean cub:new boolean[]{true,false}) for(var hand:InteractionHand.values()) {
+            var bear=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            bear.snapTo(at);
+            bear.setOnGround(true);
+            bear.setBaby(cub);
+            bear.tame(owner);
+            var food=hand==MAIN_HAND?Items.SALMON:Items.COOKED_SALMON;
+            owner.setShiftKeyDown(false);
+            owner.setItemInHand(hand,new ItemStack(food,2));
+            helper.assertTrue(use(bear,owner,hand)&&bear.isEatingSalmon(),"accept a salmon");
+            helper.assertTrue(owner.getItemInHand(hand).getCount()==1&&bear.getMainHandItem().isEmpty()
+                    &&bear.getOffhandItem().isEmpty(),"one paid meal without a second fish");
+            var copy=load(helper,type,save(bear));
+            helper.assertTrue(copy.isOwnedBy(owner)&&!copy.isEatingSalmon()&&copy.getMainHandItem().isEmpty(),
+                    "reload cannot replay or drop the meal");
+            owner.setItemInHand(hand,ItemStack.EMPTY);
+            owner.setShiftKeyDown(true);
+            helper.assertTrue(use(bear,owner,MAIN_HAND)&&bear.isOrderedToSit()&&!bear.isEatingSalmon()
+                    &&bear.asleep(),"stay interrupts without waiting for the last bite");
+        }
+        helper.succeed();
+    }
+
     @GameTest(maxTicks=BrownBear.COMB_TICKS+10)
     public void handFedCombEndsWithoutChangingStay(GameTestHelper helper) {
         var at=floor(helper);

@@ -53,7 +53,7 @@ import java.util.function.Predicate;
  *  <ul>
  *  <li><b>EFT</b> (the juvenile "red eft", bright orange): lives on the damp forest floor, walks slowly and OPENLY because it is
  *      toxic (it does not flee a bird, and nothing eats it: {@link #edible} and {@link #takeableBy} say no), is active at night
- *      or in rain ({@link #eftActive}), hides beside a log by day ({@link HideGoal}), eats the odd earthworm it stands beside
+ *      or in rain ({@link #eftActive}), hides under or beside a log by day ({@link HideGoal}), eats the odd earthworm it stands beside
  *      ({@link #mayEatWorm}). After {@link #GROW_TICKS} of age an eft that reaches a pond becomes an ADULT ({@link #matures});
  *      one that is old enough but dry walks to the nearest water ({@link MatureGoal}).</li>
  *  <li><b>ADULT</b> (olive green, a row of red spots, a yellow belly): lives in the pond, walks the bed
@@ -100,7 +100,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     /** Ticks between the looks the goals make, and how long the log search backs off when it found nothing. */
     public static final int SCAN_EVERY=20,HIDE_BACKOFF=200;
     /** How far the eft looks for a log, and the water an old eft walks to (blocks). */
-    public static final int HIDE_REACH=8,HIDE_BAND=6,POND_REACH=24,RETURN_REACH=12;
+    public static final int HIDE_REACH=8,HIDE_BAND=1,POND_REACH=24,RETURN_REACH=12;
     /** Walking pace (a speed modifier): the eft's slow open walk, the adult on the bed. */
     public static final double SPEED_EFT=.7,SPEED_ADULT=1.0;
     /** Its swim, blocks a tick at a speed modifier of one. */
@@ -112,7 +112,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     private boolean stocked,fromBucket;
     private int grown,nextBreath,nextWorm,restLeft;
     /** Client only: the render contract, eased. */
-    public float breathe,breatheO,walk,walkO,bed,bedO;
+    public float breathe,breatheO,walk,walkO,bed,bedO,tuck,tuckO;
 
     public Newt(EntityType<? extends Newt> type,Level level) {
         super(type,level);
@@ -155,15 +155,44 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
         return stage==Stage.ADULT&&inWater&&tickCount>=nextBreath;
     }
 
-    /** A cell beside {@code trunk} to stand in: the first of its four sides with room to stand and ground under it; or null. */
-    public static BlockPos besideTrunk(LevelReader level,BlockPos trunk) {
-        for(var side:Direction.Plane.HORIZONTAL) {
-            for(int dy=1;dy>=-1;dy--) {
-                var cell=trunk.relative(side).above(dy);
-                if(standable(level,cell)) return cell;
+    /** Keep the actual supporting log, not just a navigation destination. */
+    record Shelter(BlockPos log,BlockPos spot) {
+        boolean intact(LevelReader level) {
+            return level.hasChunkAt(log)&&Trees.barkAt(level,log)&&dryFloor(level,spot);
+        }
+    }
+    private static boolean dryFloor(LevelReader level,BlockPos feet) {
+        if(!level.hasChunkAt(feet))return false;
+        var state=level.getBlockState(feet);
+        if(!state.isAir()&&!state.is(Blocks.LEAF_LITTER)&&!state.is(Blocks.FERN)&&!state.is(Blocks.SHORT_GRASS))return false;
+        var below=feet.below();
+        var floor=level.getBlockState(below);
+        return !floor.is(Blocks.MAGMA_BLOCK)&&!floor.is(BlockTags.CAMPFIRES)&&floor.getFluidState().isEmpty()
+                &&floor.isFaceSturdy(level,below,Direction.UP);
+    }
+    /** Trees returns the highest bark in its band. Try a dry gap beneath it, then
+     *  the closest grounded side of that same column, starting at foot height. */
+    static Shelter shelter(LevelReader level,BlockPos from,BlockPos trunk) {
+        if(!level.hasChunkAt(trunk))return null;
+        var foot=new BlockPos(trunk.getX(),from.getY(),trunk.getZ());
+        if(Trees.barkAt(level,foot.above())&&dryFloor(level,foot))return new Shelter(foot.above(),foot);
+        Shelter best=null;
+        for(int i=0;i<3;i++) {
+            var log=i==0?foot:i==1?foot.below():foot.above();
+            if(!Trees.barkAt(level,log))continue;
+            for(var side:Direction.Plane.HORIZONTAL) {
+                var spot=log.relative(side);
+                if(best!=null&&spot.distSqr(from)>=best.spot.distSqr(from))continue;
+                if(!dryFloor(level,spot))continue;
+                best=new Shelter(log,spot);
+                if(spot.equals(from))return best;
             }
         }
-        return null;
+        return best;
+    }
+    public static BlockPos besideTrunk(LevelReader level,BlockPos trunk) {
+        var cover=shelter(level,trunk,trunk);
+        return cover==null?null:cover.spot;
     }
     /** Room to stand and dry ground under it. */
     public static boolean standable(LevelReader level,BlockPos cell) {
@@ -176,6 +205,7 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     public static BlockPos pickLand(LevelReader level,BlockPos from,RandomSource random) {
         for(int t=0;t<PICK_TRIES;t++) {
             int x=from.getX()+random.nextInt(11)-5,z=from.getZ()+random.nextInt(11)-5;
+            if(!level.hasChunkAt(new BlockPos(x,from.getY(),z)))continue;
             for(int dy=2;dy>=-3;dy--) {
                 var cell=new BlockPos(x,from.getY()+dy,z);
                 if(standable(level,cell)) return cell;
@@ -304,7 +334,20 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
 
     /** Night by the same clock and split the minds use. */
     private boolean night() {return SmallFaunaStock.Rules.night(level().getDefaultClockTime());}
-    private boolean rainingHere() {return level().isRaining()&&level().canSeeSky(blockPosition());}
+    private boolean rainingHere() {
+        var level=level();
+        if(!level.isRaining())return false;
+        var here=blockPosition();
+        if(!level.hasChunkAt(here))return false;
+        if(level.canSeeSky(here))return true;
+        // The eft under a fallen log can feel rain at its open edge.
+        if(!Trees.barkAt(level,here.above()))return false;
+        for(var dir:Direction.Plane.HORIZONTAL) {
+            var edge=here.relative(dir);
+            if(dryFloor(level,edge)&&level.canSeeSky(edge))return true;
+        }
+        return false;
+    }
 
     /** An eft in the water that is not ready for it leaves for the land. */
     public final class LeaveWaterGoal extends Goal {
@@ -385,32 +428,52 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
         }
     }
 
-    /** By day, dry, an eft goes to the side of a log and keeps still there until night or rain (or something hurts it). */
+    /** An eft settles only on reaching real cover. A failed path is not a hiding place. */
     public final class HideGoal extends Goal {
-        private int next;private BlockPos spot;private int give;
+        private int next,give;
+        private Shelter cover;
+        private Level home;
         public HideGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean quiet() {
+            return eft()&&isAlive()&&!isNoAi()&&hurtTime==0&&!isInWater()&&!isInLava()&&!isOnFire()
+                    &&!isPassenger()&&!isVehicle()&&!mayBeLeashed()&&!eftActive(night(),rainingHere());
+        }
         @Override public boolean canUse() {
-            if(!eft()||isInWater()||eftActive(night(),rainingHere())||tickCount<next||work()==Work.HIDE) return false;
+            if(tickCount<next||work()!=Work.IDLE||!onGround()||!quiet())return false;
             var trunk=Trees.trunkSpot(Newt.this,HIDE_REACH,HIDE_BAND);
-            if(trunk==null) {next=tickCount+HIDE_BACKOFF;return false;}
-            spot=besideTrunk(level(),trunk);
-            if(spot==null) {next=tickCount+HIDE_BACKOFF;return false;}
+            cover=trunk==null?null:shelter(level(),blockPosition(),trunk);
+            if(cover==null) {next=tickCount+HIDE_BACKOFF;return false;}
+            home=level();
             return true;
         }
+        private boolean arrived() {return onGround()&&blockPosition().equals(cover.spot);}
+        private boolean available() {
+            return cover!=null&&home==level()&&blockPosition().distSqr(cover.spot)<=4*HIDE_REACH*HIDE_REACH
+                    &&quiet()&&cover.intact(home);
+        }
         @Override public boolean canContinueToUse() {
-            return eft()&&!isInWater()&&!eftActive(night(),rainingHere())&&hurtTime==0&&give<RISE_GIVE_UP*3;
+            return give<RISE_GIVE_UP*3&&available()&&(arrived()||work()==Work.IDLE&&!getNavigation().isDone());
         }
         @Override public void start() {
             give=0;
-            if(blockPosition().distSqr(spot)>2.25) getNavigation().moveTo(spot.getX()+.5,spot.getY(),spot.getZ()+.5,SPEED_EFT);
+            if(!available()) {stop();return;}
+            if(!arrived()) {
+                var spot=cover.spot;
+                if(!getNavigation().moveTo(spot.getX()+.5,spot.getY(),spot.getZ()+.5,SPEED_EFT))stop();
+            }
         }
         @Override public void tick() {
-            if(getNavigation().isDone()) work(Work.HIDE);
-            else give++;
+            if(cover==null||work()==Work.HIDE)return;
+            if(!canContinueToUse()) {stop();return;}
+            if(!arrived()) {give++;return;}
+            getNavigation().stop();
+            work(Work.HIDE);
         }
         @Override public void stop() {
-            getNavigation().stop();spot=null;give=0;
-            if(work()==Work.HIDE) work(Work.IDLE);
+            if(cover==null)return;
+            getNavigation().stop();
+            cover=null;home=null;give=0;
+            if(work()==Work.HIDE)work(Work.IDLE);
             next=tickCount+SCAN_EVERY*2;
         }
     }
@@ -669,7 +732,8 @@ public final class Newt extends PathfinderMob implements Mind.Holder,MobBehaviou
     }
     /** The client eases the shows so the rise and the gait do not snap. */
     private void ease() {
-        breatheO=breathe;walkO=walk;bedO=bed;
+        breatheO=breathe;walkO=walk;bedO=bed;tuckO=tuck;
+        tuck+=Math.clamp((work()==Work.HIDE?1F:0F)-tuck,-.20F,.10F);
         bed+=Math.clamp((isInWater()?1F:0F)-bed,-.1F,.1F);   // SF-32: the pond-bed gait eases in and out of the water
         breathe+=Math.clamp((work()==Work.BREATHE?1F:0F)-breathe,-.05F,.1F);
         double dx=getX()-xo,dz=getZ()-zo;

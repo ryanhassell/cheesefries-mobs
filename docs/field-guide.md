@@ -40,6 +40,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 **Sugar gliders.** When your tamed glider settles on your shoulder, stand still with a brush in either hand. After half a second it chirps and washes its face with its paws. Just hold the brush. It keeps its durability. Moving or putting it away ends the wash. To cue another wash, put the brush away and show it again after five seconds.
 
+**A night garden.** Plant two flowers next to each other. After dusk, let a hungry sugar glider forage off your shoulder with its stay order off. Crouch nearby so it won't climb back on. A glider carrying pollen turns to a different blossom within reach. Look for three drops of nectar over the receiving flower. Both halves of a rose bush count as one plant.
+
 **Breeding pets.** Bring two adult hedgehogs you own together on the ground. Sneak and feed each one cooked chicken or an earthworm. Their young will recognize you as their owner. Sugar gliders also need to be off your shoulder. Try glow berries or an apple.
 
 ## Behaviors to watch for

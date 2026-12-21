@@ -272,6 +272,9 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     // positive ticks the warning from a mother. Normal threats never set it.
     public static final int GROGGY_TICKS=100, DEN_CHARGE_TICKS=32;
     private static final EntityDataAccessor<Byte> WAKE=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
+    // Only a clock travels to observers. The fish was consumed by the hand interaction.
+    private static final EntityDataAccessor<Long> SALMON_START=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.LONG);
+    static final int SALMON_TICKS=32;
     public int wakeTicks() {return entityData.get(WAKE);}
     public float denStep,denStepO;
     /** Client only: the eased pieces of every state, so nothing switches on. */
@@ -394,6 +397,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         data.define(COAT,(byte)0);
         data.define(CLIMBING,false);
         data.define(COMB_START,-1L);
+        data.define(SALMON_START,-1L);
     }
     @Override public MobBehaviour.Doing doing() {
         return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
@@ -1188,6 +1192,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 syncResidue();
             }
             if(waitingForGround>0||hasCombMeal()) updateComb();
+            if(entityData.get(SALMON_START)>=0) updateSalmon();
             if(onShoulder()) carryTick();
             return;
         }
@@ -1387,6 +1392,29 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return source.is(DamageTypes.SWEET_BERRY_BUSH)||super.isInvulnerableTo(level,source);
     }
 
+    // Do not equip or save a second fish. Keep the short pause interruptible by the same
+    // commands as the comb, and leave any real prey held by a newly tamed bear alone.
+    private boolean canChewSalmon() {
+        return isTame()&&isAlive()&&!isInWater()&&!isInLava()&&!isInPowderSnow&&!isOnFire()
+                &&hurtTime==0&&getTarget()==null&&!isTreeClimbing()&&!hasCombMeal()&&waitingForGround==0
+                &&!needsLanding&&!mayBeLeashed()&&getMainHandItem().isEmpty()&&doing()==MobBehaviour.Doing.IDLE
+                &&!isInSittingPose()&&freeToFollow()&&distanceToSqr(getOwner())<36
+                &&(onGround()||getAvailableSpaceBelow(.05)<.01);
+    }
+    public boolean isEatingSalmon() {
+        long start=entityData.get(SALMON_START);
+        return start>=0&&level().getGameTime()-start<SALMON_TICKS;
+    }
+    public float salmonBite(float partialTick) {
+        long start=entityData.get(SALMON_START);
+        if(start<0) return 0;
+        float age=level().getGameTime()-start+partialTick;
+        return Math.clamp(Math.min(age,SALMON_TICKS-age)/6F,0,1);
+    }
+    private void updateSalmon() {
+        if(!isEatingSalmon()||!canChewSalmon()) entityData.set(SALMON_START,-1L);
+    }
+
     /** A future start lets a sleeping companion uncurl without spending any of its four bites.
      * Keep the stay order throughout, including when a client starts watching halfway through. */
     private boolean hasCombMeal() {return entityData.get(COMB_START)>=0;}
@@ -1497,6 +1525,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                     ||getLeashHolder() instanceof Player holder&&holder!=player)) return InteractionResult.PASS;
             if(!level().isClientSide()) {
                 boolean comb=held.is(Items.HONEYCOMB);
+                boolean salmon=held.is(Items.SALMON)||held.is(Items.COOKED_SALMON);
                 boolean berries=held.is(Items.SWEET_BERRIES)||held.is(Items.GLOW_BERRIES);
                 boolean court=isOwnedBy(player)&&availableToBreed()&&canFallInLove();
                 // Vanilla use remainders cover both hands, stacks, creative and a full inventory.
@@ -1510,6 +1539,12 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                     level().broadcastEntityEvent(this,(byte)7);
                 } else heal(3);
                 if(comb) takeComb();
+                if(!salmon) entityData.set(SALMON_START,-1L);
+                else if(!isEatingSalmon()&&canChewSalmon()) {
+                    entityData.set(SALMON_START,level().getGameTime());
+                    getNavigation().stop();
+                    getLookControl().setLookAt(player,30,25);
+                }
                 if(berries) {
                     berryFaceTicks=HONEY_TICKS;
                     syncResidue();
@@ -1581,10 +1616,10 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 super.tick();
             }
         });
-        // A wild raid already holds MOVE during feeding. Hand-fed companions sit until finished or called to fight.
+        // A wild raid already holds MOVE. A companion pauses for a hand-fed meal until called to fight.
         goalSelector.addGoal(2,new Goal() {
             {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
-            @Override public boolean canUse() {return hasCombMeal()&&getTarget()==null;}
+            @Override public boolean canUse() {return getTarget()==null&&(hasCombMeal()||isEatingSalmon());}
             @Override public void start() {getNavigation().stop();}
         });
         goalSelector.addGoal(3,new BreedGoal(this,1) {
@@ -1669,6 +1704,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
 
     private void stopCompanionGoals() {
         putDownComb();
+        entityData.set(SALMON_START,-1L);
         for(var goal:targetSelector.getAvailableGoals()) if(goal.isRunning()) goal.stop();
         for(var goal:goalSelector.getAvailableGoals()) if(goal.isRunning()) goal.stop();
         setTarget(null);
@@ -1897,6 +1933,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
         entityData.set(SHOULDER,false);
+        entityData.set(SALMON_START,-1L);
         shoulderCarrier=null;
         super.readAdditionalSaveData(in);
         condition=Math.clamp(in.getFloatOr("Condition",.55F),0,1);

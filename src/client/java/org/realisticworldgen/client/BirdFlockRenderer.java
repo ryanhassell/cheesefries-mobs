@@ -69,7 +69,12 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
             state.perches=parrots.perches();
             state.origin=parrots.blockPosition();
         }
-        state.plumage=entity instanceof BuntingFlock b?b.plumage().ordinal():0;
+        state.plumage=0;
+        state.rollAge=0;
+        if(entity instanceof BuntingFlock flock) {
+            state.plumage=flock.plumage().ordinal();
+            BuntingFlockModel.roll(state,flock.clientRoll());
+        }
         state.doveSpread=state.doveChange=state.doveOrbit=0;
         if(entity instanceof org.realisticworldgen.fabric.fauna.RockDoveFlock flock) {
             state.doveSpread=flock.spread(partialTicks);

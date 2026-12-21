@@ -118,6 +118,27 @@ public final class SeaSlugModel extends EntityModel<SeaSlugRenderState> {
         gill.yScale=GILL_Y*(1-.88F*w);
         gill.xScale=gill.zScale=1-.4F*w;
         if(st.graze>0&&st.graze<SeaSlug.GRAZE_TICKS&&w==0) graze(st.graze);
+        else if(st.holdfast!=0&&w==0) investigate(st.holdfast);
+    }
+
+    private void investigate(float turn) {
+        float f=Math.abs(turn);
+        // Keep the sole planted. The head lifts and turns while both rhinophores fan forward.
+        body.y=Mth.lerp(f,body.y,BODY_Y);
+        body.xRot*=1-f;
+        body.zRot*=1-f;
+        body.zScale=Mth.lerp(f,body.zScale,1F);
+        tail.xRot*=1-f;
+        head.z+=.35F*f;
+        head.xRot=Mth.lerp(f,head.xRot,-.54F);
+        head.yRot=head.yRot*(1-f)-.72F*turn;
+        head.zRot*=1-f;
+        hornL.xRot=Mth.lerp(f,hornL.xRot,1.06F);
+        hornR.xRot=Mth.lerp(f,hornR.xRot,1.06F);
+        hornL.yRot*=1-f;
+        hornR.yRot*=1-f;
+        hornL.zRot-=.08F*f;
+        hornR.zRot+=.08F*f;
     }
 
     private void graze(float tick) {

@@ -254,6 +254,13 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         state.browse=browsing&&!state.isBaby?work:0;
     }
 
+    static void meal(BrownBearRenderState state,MobBehaviour.Doing doing,float work,float bite,boolean heldSalmon) {
+        boolean handFed=doing==MobBehaviour.Doing.IDLE&&!state.onShoulder&&!state.climbing&&!state.eatingComb;
+        state.feed=doing==MobBehaviour.Doing.SCAVENGE||doing==MobBehaviour.Doing.STUNG?work:handFed?bite:0;
+        state.salmon=!state.eatingComb&&!state.climbing&&!state.onShoulder&&state.feed>.3F
+                &&(handFed||heldSalmon);
+    }
+
     @Override public void extractRenderState(BrownBear bear,BrownBearRenderState state,float partialTicks) {
         super.extractRenderState(bear,state,partialTicks);
         state.honeyed=bear.honeyed();
@@ -307,7 +314,6 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         float work=Mth.lerp(partialTicks,bear.workO,bear.work);
         state.fish=doing==MobBehaviour.Doing.FISH?work:0;
         forage(state,doing,work);
-        state.feed=doing==MobBehaviour.Doing.SCAVENGE||doing==MobBehaviour.Doing.STUNG?work:0;
         state.mark=doing==MobBehaviour.Doing.MARK?work:0;
         state.rub=doing==MobBehaviour.Doing.RUB?work:0;
         state.black=black;
@@ -324,7 +330,9 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         // The salmon prop is drawn only while it is a salmon being eaten: then the model holds it, and the meat layer
         // (which would draw the same stack in the jaws) is cleared.
         var held=bear.getMainHandItem();
-        state.salmon=!state.eatingComb&&!state.climbing&&state.feed>.3F&&(held.is(Items.SALMON)||held.is(Items.COOKED_SALMON));
+        float bite=held.isEmpty()&&!bear.isInSittingPose()&&!bear.isVehicle()&&!bear.isPassenger()
+                ?bear.salmonBite(partialTicks):0;
+        meal(state,doing,work,bite,held.is(Items.SALMON)||held.is(Items.COOKED_SALMON));
         if(state.salmon||state.eatingComb) ((FabricRenderState)state).setData(HeldMeat.KEY,null);
         else HeldMeat.extract(bear,state);
     }

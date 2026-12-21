@@ -369,6 +369,10 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
 
     /** The ten ticks of the way out through a mouth: set by the lodge, spent in {@link #aiStep}. */
     private int exitTicks;
+    private BeaverLodgeBlockEntity.ExitSounds surfacing;
+    void shareSplash(BeaverLodgeBlockEntity.ExitSounds batch) {
+        if(exitTicks>0)surfacing=batch;
+    }
     private Direction exitOut=Direction.NORTH;
     private BlockPos exitFrom=BlockPos.ZERO;
     /** The peek: where it is going and for how long it sits there, -1 while it is still on its way. */
@@ -379,6 +383,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
 
     /** The lodge has put this beaver in a mouth: it pushes out for {@link BeaverLodgeBlockEntity#EXIT_TICKS} ticks. */
     public void leaving(Direction out) {
+        surfacing=null;
         exitOut=out;exitTicks=BeaverLodgeBlockEntity.EXIT_TICKS;exitFrom=blockPosition();
     }
     /** One tick of the push: out at .15 and up at .06, bubbles on the way, and a splash where it surfaces two blocks out. */
@@ -390,7 +395,10 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         if(exitTicks==0) {
             var at=BeaverLodgeBlockEntity.splashAt(exitFrom,exitOut);
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.SPLASH,at.getX()+.5,getY()+.5,at.getZ()+.5,8,.3,.1,.3,.1);
-            server.playSound(null,at,net.minecraft.sounds.SoundEvents.PLAYER_SPLASH,SoundSource.NEUTRAL,.3F,1.4F);
+            // Claim the sound at the surface, in case the first animal out never reaches it.
+            if(surfacing==null||surfacing.first(at))
+                server.playSound(null,at,net.minecraft.sounds.SoundEvents.PLAYER_SPLASH,SoundSource.NEUTRAL,.3F,1.4F);
+            surfacing=null;
         }
     }
     /** Sent out of the lodge on a peek: picks the raft beside the lodge, else the water just above the dam. Returns
@@ -619,11 +627,13 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     }
 
     /** Frightened: a lodge flushed or broken over its head. It slaps as it goes, and heads for home. */
-    public void alarm() {
+    public void alarm() {alarm(true);}
+    void alarm(boolean audible) {
         alarmed=ALARMED_FOR;
         setDoing(MobBehaviour.Doing.THREAT);
         entityData.set(SLAPS,(byte)(entityData.get(SLAPS)+1));
-        level().playSound(null,blockPosition(),AtmosphereContent.voice("beaver","slap"),SoundSource.NEUTRAL,.65F,.95F+random.nextFloat()*.1F);
+        float pitch=.95F+random.nextFloat()*.1F; // Keep each resident's random sequence.
+        if(audible)level().playSound(null,blockPosition(),AtmosphereContent.voice("beaver","slap"),SoundSource.NEUTRAL,.65F,pitch);
     }
     /** WorksGoal: one more log into the works. */
     @Override public void delivered() {hauled++;}

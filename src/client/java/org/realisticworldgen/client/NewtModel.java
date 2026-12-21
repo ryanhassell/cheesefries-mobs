@@ -70,6 +70,22 @@ public final class NewtModel extends EntityModel<NewtRenderState> {
             leg[i].zRot=-side*o.lift[i];
         }
         if(st.eft&&!st.rising&&st.biteTicks>=0&&st.biteTicks<Newt.BITE_TICKS) gulp(st.biteTicks);
+        else if(st.eft&&!st.rising&&st.tuck>0&&st.moving==0) tuck(st.tuck,st.individual<.5F?1:-1);
+    }
+
+    /** Gather the feet under the flanks, lower the snout and curl the tail beside the hips. */
+    private void tuck(float weight,int side) {
+        body.y=BODY_Y;
+        body.zRot=0;
+        head.xRot=Mth.lerp(weight,head.xRot,.245F);
+        head.yRot*=1-.85F*weight;
+        jaw.xRot*=1-weight;
+        tail1.yRot=Mth.lerp(weight,tail1.yRot,side*.72F);
+        tail2.yRot=Mth.lerp(weight,tail2.yRot,side*1.08F);
+        for(int i=0;i<4;i++) {
+            leg[i].zRot=0;
+            leg[i].yRot=Mth.lerp(weight,leg[i].yRot,(i%2==0?-1:1)*(i<2?.82F:-.82F));
+        }
     }
 
     /** Brace, open just above the soil, close on the server's bite tick, then lift and swallow. */

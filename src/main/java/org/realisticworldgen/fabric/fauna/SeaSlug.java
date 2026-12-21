@@ -34,7 +34,8 @@ import net.minecraft.world.level.block.state.BlockState;
  *
  *  <p>BUDGET: the crawler's one vector addition a tick and one support read every 40 ticks; the watch is one comparison every 40
  *  ticks and one nearest-player read; the one coral scan (343 block reads) happens once, when it is first ticked.
- *  A grazing pause checks only the footprint (one to four columns) at a look and during the two rasps. */
+ *  A grazing pause checks only the footprint (one to four columns) at a look and during the two rasps.
+ *  Kelp sensing tries one adjacent column at a look and rechecks only the same pair during the pause. */
 public class SeaSlug extends Crawler {
     /** The four kinds, by the number synced for the renderer. */
     public static final byte SPANISH_SHAWL=0,LEMON=1,OPALESCENT=2,ROSE=3;
@@ -54,6 +55,8 @@ public class SeaSlug extends Crawler {
     public static final int GRAZE_TICKS=36;
     private static final EntityDataAccessor<Long> GRAZE_START=SynchedEntityData.defineId(SeaSlug.class,EntityDataSerializers.LONG);
     private final SeaSlugGraze graze=new SeaSlugGraze();
+    private static final EntityDataAccessor<Long> HOLDFAST=SynchedEntityData.defineId(SeaSlug.class,EntityDataSerializers.LONG);
+    private final SeaSlugHoldfast holdfast=new SeaSlugHoldfast();
     private boolean decided;
 
     public SeaSlug(EntityType<? extends SeaSlug> type,Level level) {
@@ -102,7 +105,7 @@ public class SeaSlug extends Crawler {
         return level().getNearestPlayer(this,SmallFaunaStock.FAR_GONE)!=null;
     }
 
-    @Override protected double crawlSpeed() {return graze.active()?0:Crawler.SEA_SLUG;}
+    @Override protected double crawlSpeed() {return graze.active()||holdfast.active()?0:Crawler.SEA_SLUG;}
 
     /** It climbs a coral plant or fan and the kelp one block (a holdfast, a stem); the coral blocks are solid already. */
     @Override protected boolean climbable(BlockState state) {return climbablePlant(state);}
@@ -116,6 +119,11 @@ public class SeaSlug extends Crawler {
         super.defineSynchedData(data);
         data.define(VARIANT,SPANISH_SHAWL);
         data.define(GRAZE_START,-1L);
+        data.define(HOLDFAST,0L);
+    }
+    public float holdfastTurn(float partialTicks) {
+        long stamp=entityData.get(HOLDFAST);
+        return stamp==0||withdrawn()?0:SeaSlugHoldfast.turn(stamp,level().getGameTime(),partialTicks);
     }
     /** A late observer sees the current stroke, without replaying the first one. */
     public float grazeTime(float partialTicks) {
@@ -151,6 +159,11 @@ public class SeaSlug extends Crawler {
             graze.update(level(),age(),look,!withdrawn()&&!stuck(),position());
             if(was!=graze.active()) entityData.set(GRAZE_START,graze.active()?level().getGameTime():-1L);
         }
+        boolean sensing=holdfast.active();
+        if((look||sensing)&&level()!=null) {
+            holdfast.update(level(),age(),look,!graze.active()&&!withdrawn()&&!stuck(),position(),getYRot());
+            if(sensing!=holdfast.active()) entityData.set(HOLDFAST,holdfast.stamp(level().getGameTime()));
+        }
     }
 
     // ---------------------------------------------------------------- food: toxic, nothing takes it
@@ -168,6 +181,10 @@ public class SeaSlug extends Crawler {
         if(graze.active()) {
             graze.cancel();
             entityData.set(GRAZE_START,-1L);
+        }
+        if(holdfast.active()) {
+            holdfast.cancel();
+            entityData.set(HOLDFAST,0L);
         }
         if(!was&&level()!=null&&!level().isClientSide()) {
             var sound=withdrawSound();

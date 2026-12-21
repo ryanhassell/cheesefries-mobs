@@ -11,7 +11,9 @@ public final class HerringRenderState extends LivingEntityRenderState {
     public float flee;
     /** 0..1 the body-roll flash of a turn; above .5 the renderer draws the flash skin. */
     public float flash;
-    /** A number of its own, 0 to 1 (from the UUID): one fish's phase, amplitude and side, so no two of a shoal beat together. */
+    /** Sign of the actual change of heading. The flash supplies its magnitude. */
+    public float turnSide=1F;
+    /** A number of its own, 0 to 1 (from the UUID): individual beat and amplitude. */
     public float individual;
     public boolean inWater;
 }

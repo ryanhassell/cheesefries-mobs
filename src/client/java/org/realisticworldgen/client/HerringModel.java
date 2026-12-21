@@ -65,16 +65,18 @@ public final class HerringModel extends EntityModel<HerringRenderState> {
         float tau=Mth.TWO_PI,t=st.ageInTicks;
         float ind=Math.clamp(st.individual,0,1);
         float swim=Math.clamp(st.swim,0,1),fold=Math.clamp(st.flee,0,1),flash=Math.clamp(st.flash,0,1);
-        float side=ind<.5F?1F:-1F;
+        float bank=flash*st.turnSide;
         float beat=BEAT*t+ind*tau;
         // A fish out of water thrashes harder, as vanilla's do.
         float amp=(.55F+.45F*swim)*(.9F+.2F*ind)*(1F+.25F*flash)*(st.inWater?1F:1.5F);
-        // The banked turn: a slow S in the spine, and the roll onto the flank that the flash skin shows.
-        float yaw=.25F*flash*side*Mth.sin(beat*.5F);
+        // Positive yaw brings the snout toward local -X. Roll the dorsal that way too,
+        // with the existing rear and fork hinges trailing the turn.
+        float yaw=.16F*bank;
         // A rolled fish beats its tail up and down, and the tail is the lever: the body rises a little as it rolls, so the
         // swinging fork never dips under the floor of the fish's own box (the studio's check).
-        float roll=side*.8F*flash+.10F*fold*Mth.sin(beat*6F+ind*tau);
-        float lift=.6F*flash;
+        float roll=-.8F*bank+.10F*fold*Mth.sin(beat*6F+ind*tau);
+        // At level roll the alarm pitch puts the fork lowest. Trade that small lift for the bank lift.
+        float lift=.6F*flash+(st.inWater?.47F*fold*(1F-flash):0F);
         float pitch=-.10F*fold+.025F*Mth.sin(beat+.6F);
 
         float bodyYaw=.07F*amp*wave(beat,fold,0F)+yaw;

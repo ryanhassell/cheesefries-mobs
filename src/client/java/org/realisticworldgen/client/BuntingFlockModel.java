@@ -11,6 +11,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.BirdFlock;
+import org.realisticworldgen.fabric.fauna.BuntingFlock;
+import org.realisticworldgen.fabric.fauna.BuntingPlan;
+
+import static org.realisticworldgen.client.FlockDraw.*;
 
 /** SMALL FAUNA 2 (SF2-54). THE SNOW BUNTING FLOCK: {@link BirdFlock#COUNT_MAX} members, each the picked look A ({@link BuntingMember}, four parts),
  *  replacing the temporary cube-and-quads {@link FlockModel} for this species. Where every member sits is still {@link FlockDraw}; the plumage
@@ -50,13 +54,59 @@ public final class BuntingFlockModel extends EntityModel<FlockRenderState> {
         return SwiftletFlockModel.turn(ahead[FlockDraw.YAW]-out[FlockDraw.YAW])*BANK_SIGN;
     }
 
+    static final int ROLL_TICKS=32;
+
+    /** A glide doesn't turn the server body. Follow actual interpolated travel, never its yaw. */
+    static void roll(FlockRenderState s,BuntingFlock.Roll start) {
+        s.rollAge=0;
+        if(start==null||s.mode!=BirdFlock.Mode.FEED)return;
+        float age=s.ageInTicks-start.tick();
+        if(age<=0||age>=ROLL_TICKS)return;
+        double dx=s.x-start.from().x,dz=s.z-start.from().z;
+        double d=Math.hypot(dx,dz);
+        if(!(d>.001&&d<=BuntingPlan.ROLL_BY_MAX+.1&&d<=age*BuntingPlan.ROLL_SPEED+.35))return;
+        s.rollAge=age;
+        s.rollDistance=(float)d;
+        s.rollX=(float)(dx/d);
+        s.rollZ=(float)(dz/d);
+        // This rig's bill extends down local -Z. FlockDraw.toModel faces local +Z.
+        s.rollFacing=(float)Math.atan2(-dx,-dz);
+    }
+
+    /** Hold the old spots in world space. The back row bounds past the waiting
+     *  front row, then both hop onto their ordinary feeding spots at the end.
+     *  Reuse the flight prediction buffer, which is idle during a ground hop. */
+    static void leapfrog(FlockRenderState s,int i,float[] out,float[] end) {
+        float t=s.rollAge,when=s.ageInTicks-t;
+        place(s.mode,s.seed,i,when,s.fx,s.fz,s.speed,s.turn,s.patchSide,s.face,out);
+        place(s.mode,s.seed,i,when+ROLL_TICKS,s.fx,s.fz,s.speed,s.turn,s.patchSide,s.face,end);
+        float along=out[X]*s.rollX+out[Z]*s.rollZ;
+        float phase=flapPhase(s.seed,i)/Mth.TWO_PI;
+        boolean rear=along<0;
+        float first=rear?Math.clamp((t-4*phase)/11,0F,1F):0;
+        float last=Math.clamp((t-(rear?18:12)-3*phase)/(rear?11:15),0F,1F);
+        float bound=4*first*(1-first),hop=4*last*(1-last);
+        float advance=first*(1.1F+.23F*s.patchSide+.3F*phase-along)-s.rollDistance;
+        out[X]=Mth.lerp(last,out[X]+advance*s.rollX,end[X]);
+        out[Z]=Mth.lerp(last,out[Z]+advance*s.rollZ,end[Z]);
+        float up=1-Math.clamp(t/4,0F,1F),down=Math.clamp((t-29)/3,0F,1F);
+        out[Y]=out[Y]*up+end[Y]*down+.84F*bound+.45F*hop;
+        out[PECK]=out[PECK]*up+end[PECK]*down;
+        out[FLY]=Math.max(Math.max(out[FLY]*up,end[FLY]*down),.64F*(bound+hop));
+        float face=s.rollFacing;
+        if(up>0)face+=up*SwiftletFlockModel.turn(out[YAW]-face);
+        else if(down>0)face+=down*SwiftletFlockModel.turn(end[YAW]-face);
+        out[YAW]=face;
+    }
+
     @Override public void setupAnim(FlockRenderState state) {
         super.setupAnim(state);
         int shown=FlockDraw.members(state.count,state.distanceToCameraSq);
         for(int i=0;i<MEMBERS;i++) {
             groups[i].visible=i<shown;
             if(i>=shown) continue;
-            FlockDraw.place(state.mode,state.seed,i,state.ageInTicks,state.fx,state.fz,state.speed,state.turn,state.patchSide,state.face,out);
+            if(state.rollAge>0&&state.mode==BirdFlock.Mode.FEED)leapfrog(state,i,out,ahead);
+            else FlockDraw.place(state.mode,state.seed,i,state.ageInTicks,state.fx,state.fz,state.speed,state.turn,state.patchSide,state.face,out);
             FlockDraw.toModel(out);
             float dyaw=memberTurn(state,i,out,ahead);
             float offset=FlockDraw.flapPhase(state.seed,i)/Mth.TWO_PI;

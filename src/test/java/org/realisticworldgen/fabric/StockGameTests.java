@@ -29,6 +29,8 @@ import org.realisticworldgen.fabric.fauna.SmallFaunaStock;
 import org.realisticworldgen.fabric.fauna.VanillaHabitats;
 import org.realisticworldgen.fabric.fauna.VanillaWildlife;
 import org.realisticworldgen.fabric.mob.LandStock;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.NectarGoal;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -364,6 +366,35 @@ public class StockGameTests {
         check(!cray.shouldBeSaved(),"stocked crayfish");
         cray.setFromBucket(true);
         check(cray.shouldBeSaved(),"bucketed crayfish");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void gliderTurnsToTheSecondBlossomAndMustFinishItsVisit(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var first=new BlockPos(3,2,3);
+        var next=first.east();
+        for(var flower:List.of(first,next)) helper.setBlock(flower.below(),Blocks.DIRT);
+        helper.setBlock(first,Blocks.POPPY);
+        helper.setBlock(next,Blocks.DANDELION);
+        for(boolean interrupted:List.of(false,true)) {
+            var glider=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+            glider.tame(helper.makeMockPlayer(GameType.SURVIVAL));
+            glider.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(next)));
+            glider.carryPollen(helper.absolutePos(first));
+            // Drive the actual feeding goal without advancing the world's clock to night.
+            var visit=new NectarGoal(glider,glider,glider,1.1,()->true);
+            check(visit.canUse(),"two flowers in reach");
+            visit.start();
+            for(int i=1;i<NectarGoal.FEED_FOR;i++) visit.tick();
+            check(glider.doing()==MobBehaviour.Doing.BROWSE&&glider.pollinations()==0,"no early transfer");
+            if(interrupted) helper.setBlock(next,Blocks.AIR);
+            visit.tick();
+            visit.tick();
+            check(glider.pollinations()==(interrupted?0:1),"one transfer on completion only");
+            check(helper.absolutePos(interrupted?first:next).equals(glider.pollenFrom()),"pollen source matches visit");
+            check(glider.doing()==MobBehaviour.Doing.IDLE,"visit released the pose");
+        }
         helper.succeed();
     }
 

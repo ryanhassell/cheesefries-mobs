@@ -510,7 +510,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
     /** Up and off, all at once, to another pothole with water in it today; else away. */
     private void flush() {
         forage.abandon(level().getGameTime(),false);
-        playSound(AtmosphereContent.voice("duck","flush"),1F,.92F+random.nextFloat()*.16F);
+        float pitch=.92F+random.nextFloat()*.16F; // Every duck still draws its pitch before choosing a pond.
         life.stopWalk(this);
         getNavigation().stop();
         BlockPos to=null;
@@ -526,17 +526,31 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         }
         if(to==null) to=BirdBehaviour.away(this,mind().threatAt(),24,6);
         // THE RAFT GOES TOGETHER: a duck flushed with its flock makes for the pond the first of them made for.
-        for(var other:level().getEntitiesOfClass(Duck.class,getBoundingBox().inflate(14),d->d!=this&&d.flushedTo!=null
-                &&level().getGameTime()-d.flushedAt<60)) {
-            to=other.flushedTo.offset(random.nextInt(5)-2,0,random.nextInt(5)-2);
-            break;
+        long now=level().getGameTime();
+        var raft=level().getEntitiesOfClass(Duck.class,getBoundingBox().inflate(14),d->d!=this&&d.flushedTo!=null
+                &&now-d.flushedAt<60);
+        if(!raft.isEmpty())to=raft.getFirst().flushedTo.offset(random.nextInt(5)-2,0,random.nextInt(5)-2);
+        soundedFlush=!isSilent();
+        for(var other:raft) {
+            if(sharesFlush(other.soundedFlush,now-other.flushedAt,distanceToSqr(other))) {
+                soundedFlush=false;
+                break;
+            }
         }
-        flushedTo=to;flushedAt=level().getGameTime();
+        if(soundedFlush)playSound(AtmosphereContent.voice("duck","flush"),1F,pitch);
+        flushedTo=to;flushedAt=now;
         wings.flyTo(to);
         setWork(Work.FLY);
     }
     /** Where and when it last flushed to, for the rest of its flock to follow. */
     private BlockPos flushedTo;private long flushedAt;
+    private boolean soundedFlush;
+    // A flock alarm reaches birds that have already ticked on the next tick.
+    // Share only this takeoff, and only within the duck's close company radius.
+    static boolean sharesFlush(boolean sounded,long elapsed,double distanceSqr) {
+        double radius=Minds.DUCK.company();
+        return sounded&&elapsed>=0&&elapsed<=1&&distanceSqr<=radius*radius;
+    }
     private void ease() {
         tipO=tip;flightO=flight;beatO=beat;broodO=brood;
         Work work=working();

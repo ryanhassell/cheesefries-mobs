@@ -8,7 +8,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -63,10 +62,9 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
 
     private Shoal shoal;
     private boolean stocked;
-    private float lastYaw=Float.NaN;
     /** The flash, worked out on each side from the entity's own turn (NOT synced: a ball of seventy-two would send seventy-two
      *  entity-data packets a tick to every watcher while it swirls). */
-    private float flashValue;
+    private final HerringBank bank=new HerringBank();
     private Mind mind;
     private int splitAfter;
 
@@ -172,10 +170,7 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
      *  the entity's own yaw, which the client interpolates; nothing is synced for it). On the server only, every
      *  {@link #LOOK_EVERY} ticks the fright. No entity query here. Public so a test with no ServerLevel can drive it. */
     public void flashTick() {
-        float yaw=getYRot();
-        float turn=Float.isNaN(lastYaw)?0F:Math.abs(Mth.wrapDegrees(yaw-lastYaw));
-        lastYaw=yaw;
-        flashValue=flashOf(flashValue,turn);
+        bank.tick(getYRot(),isInWater()&&isAlive()&&!isPassenger()&&!isVehicle());
         if(level().isClientSide()) return;
         if((tickCount+getId())%LOOK_EVERY!=0)return;
         if(shoal!=null) {
@@ -248,7 +243,9 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
     public float flee() {return entityData.get(FLEE)/100F;}
     public int variant() {return 0;}
     /** 0..1: the body-roll flash of a turn. */
-    public float flash() {return flashValue;}
+    public float flash() {return bank.strength();}
+    /** Signed, eased flank exposure for this frame. Positive yaw banks right. */
+    public float bank(float partialTicks) {return bank.at(partialTicks);}
     /** Whether it is in a bait ball or any shoal at all (the client does not see the field, so this reads the server only). */
     public boolean inShoal() {return shoal!=null;}
     private void setFlee(float value) {

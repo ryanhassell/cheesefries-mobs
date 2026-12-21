@@ -18,6 +18,7 @@ import org.realisticworldgen.fabric.fauna.RareCoat;
 import org.realisticworldgen.fabric.mob.HomeGoal;
 import org.realisticworldgen.fabric.mob.Lodging;
 
+import java.util.HashSet;
 import java.util.List;
 
 /** R301, from play: "beaver dams should behave like beehives". THE LODGE KEEPS ITS BEAVERS, as a hive keeps its bees.
@@ -120,7 +121,7 @@ public final class BeaverLodgeBlockEntity extends Lodging {
             if(state.getBlock() instanceof BeaverLodgeVentBlock&&state.getValue(BeaverLodgeVentBlock.STORE)<BeaverLodgeVentBlock.FULL)
                 level.setBlock(pos,state.setValue(BeaverLodgeVentBlock.STORE,state.getValue(BeaverLodgeVentBlock.STORE)+1),3);
         }
-        level.playSound(null,entity.blockPosition(),SoundEvents.PLAYER_SPLASH,SoundSource.NEUTRAL,.3F,1.4F);
+        if(!emergency)splash(level,entity);
     }
 
     // ---------------------------------------------------------------- the traffic: mouths and peeks
@@ -221,8 +222,31 @@ public final class BeaverLodgeBlockEntity extends Lodging {
                 1.35F+level.getRandom().nextFloat()*.2F);
     }
 
+    @Override public List<Entity> flush(ServerLevel level) {
+        var out=super.flush(level);
+        var doors=new ExitSounds();
+        var surfaces=out.size()>1?new ExitSounds():null;
+        for(var entity:out) {
+            if(doors.first(entity.blockPosition()))splash(level,entity);
+            if(entity instanceof Beaver beaver)beaver.shareSplash(surfaces);
+        }
+        return out;
+    }
+
+    private static void splash(ServerLevel level,Entity entity) {
+        level.playSound(null,entity.blockPosition(),SoundEvents.PLAYER_SPLASH,SoundSource.NEUTRAL,.3F,1.4F);
+    }
+
+    // Only successful releases participate. One shared sound per mouth in this
+    // batch, with movement, alarm counters and particles still per resident.
+    static final class ExitSounds {
+        private final HashSet<BlockPos> heard=new HashSet<>();
+        boolean first(BlockPos at) {return heard.add(at.immutable());}
+    }
+
     @Override protected void turnedOut(List<Entity> out) {
-        for(var entity:out) if(entity instanceof Beaver beaver) beaver.alarm();
+        var slaps=new ExitSounds();
+        for(var entity:out)if(entity instanceof Beaver beaver)beaver.alarm(slaps.first(beaver.blockPosition()));
     }
 
     /** The vent says whether anybody is home, so a player can tell and the client can show it. */

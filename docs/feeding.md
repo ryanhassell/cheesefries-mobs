@@ -4,6 +4,8 @@
 
 Tame both hedgehogs or sugar gliders first and put them down before feeding. A bear owner can feed two healthy, standing adult companions of the same species without crouching. A wild bear accepts salmon, honeycomb or berries to tame it. A honey bottle alone just coats its muzzle.
 
+Hand a calm, standing bear or cub a raw or cooked salmon on dry ground. It pauses to chew the fish. You can still give a stay order, ride the adult or pick up the cub during the bite. A resting bear keeps its stay order.
+
 Feed a flock or swarm once to add one member if there is room. For harvester ants, crouch and use wheat seeds on bare sand, red sand or coarse dirt near an existing trail with space for another trail.
 
 For bait, wait for rain to clear and look around nearby open grass, dirt, moss, podzol and mud. Right-click a worm with an empty hand to collect it. You can tame a hedgehog with a worm or cooked chicken.

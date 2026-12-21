@@ -22,4 +22,6 @@ public final class SeaSlugRenderState extends EntityRenderState {
     public float withdraw;
     /** Elapsed ticks of the two grazing strokes, zero when crawling. */
     public float graze;
+    /** Signed head turn toward a nearby kelp holdfast, eased from zero and back. */
+    public float holdfast;
 }

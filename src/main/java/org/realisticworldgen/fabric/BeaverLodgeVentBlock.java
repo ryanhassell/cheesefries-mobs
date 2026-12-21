@@ -108,7 +108,7 @@ public final class BeaverLodgeVentBlock extends BaseEntityBlock {
         level.gameEvent(player,GameEvent.SHEAR,pos);
         if(!(entity instanceof BeaverLodgeBlockEntity lodge)||lodge.count()==0||Beaver.outHours(level)) return 0;
         var out=lodge.flush(level);
-        for(var e:out) if(e instanceof Beaver beaver) beaver.alarm();
+        lodge.turnedOut(out);
         return out.size();
     }
 

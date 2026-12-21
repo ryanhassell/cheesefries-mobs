@@ -63,6 +63,19 @@ public class BuntingFlock extends BirdFlock {
     private double rollHeading;
     private Vec3 rollTo;
     private boolean started;
+    private Roll clientRoll;
+
+    /** Origin of an observed feeding shuffle. A joining client gets the counter, not a replay. */
+    public record Roll(int tick,Vec3 from) {}
+    public Roll clientRoll() {return clientRoll;}
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if(!level().isClientSide()||tickCount==0)return;
+        if(key==ROLL||clientRoll!=null) {
+            if(mode()!=Mode.FEED)clientRoll=null;
+            else if(key==ROLL)clientRoll=new Roll(tickCount,position());
+        }
+    }
 
     public BuntingFlock(EntityType<? extends BirdFlock> type,Level level) {
         super(type,level);
@@ -85,7 +98,7 @@ public class BuntingFlock extends BirdFlock {
     /** Whether a worm lies in the patch round a spot (the patch scores higher for it). */
     protected boolean wormsAt(Vec3 spot) {
         double half=PATCH_MAX/2.0;
-        return !level().getEntitiesOfClass(IceWorm.class,new AABB(spot.x-half,spot.y-.5,spot.z-half,spot.x+half,spot.y+1.5,spot.z+half),w->true).isEmpty();
+        return !level().getEntitiesOfClass(IceWorm.class,new AABB(spot.x-half,spot.y-.5,spot.z-half,spot.x+half,spot.y+1.5,spot.z+half),w->w.takeableBy(this)).isEmpty();
     }
     /** Whether a feeding flock rises of its own accord this tick (one in {@link BuntingPlan#WHEEL_ODDS}). A test sets it. */
     protected boolean wheelsAtRandom() {return BuntingPlan.wheelsNow(random);}

@@ -6,6 +6,8 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
  *  would ease to them. The ADULT/EFT choice is the skin, never the geometry, so it is not here. */
 public final class NewtRenderState extends LivingEntityRenderState {
     public float biteTicks=-1;
+    /** Eft tucked against a log, 0..1. */
+    public float tuck;
     /** 0..1 round ONE stride (the contract's {@code walk}); the diagonal pairs are half a cycle apart. */
     public float stride;
     /** 0..1 how much it is walking; 0 is standing or resting. */

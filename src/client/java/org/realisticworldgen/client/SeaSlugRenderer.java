@@ -62,6 +62,7 @@ public final class SeaSlugRenderer extends EntityRenderer<SeaSlug,SeaSlugRenderS
         state.wave=glidePhase*Mth.TWO_PI;
         state.withdraw=withdraw;
         state.graze=0;
+        state.holdfast=0;
         // the cerata always sway a little, and harder while it creeps
         state.sway=.5F+.5F*state.glide;
     }
@@ -73,6 +74,7 @@ public final class SeaSlugRenderer extends EntityRenderer<SeaSlug,SeaSlugRenderS
         fill(state,slug.variant(),Mth.rotLerp(partialTicks,slug.yRotO,slug.getYRot()),MobAnimations.individual(slug.getUUID()),slug.glide(),
                 (float)Math.hypot(slug.getX()-slug.xo,slug.getZ()-slug.zo),Mth.lerp(partialTicks,slug.withdrawAmtO,slug.withdrawAmt));
         state.graze=slug.grazeTime(partialTicks);
+        state.holdfast=slug.holdfastTurn(partialTicks);
     }
 
     @Override public void submit(SeaSlugRenderState state,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera) {
