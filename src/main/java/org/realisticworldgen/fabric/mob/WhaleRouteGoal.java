@@ -10,6 +10,7 @@ import org.realisticworldgen.planet.PlanetModel;
 import org.realisticworldgen.planet.WhaleRoads;
 
 import java.util.EnumSet;
+import java.util.function.DoubleSupplier;
 
 /** R319, R202, R366. THE MIGRATION: cold feeding water in the summer, warm calving water in the winter, along the same
  *  road every year.
@@ -65,7 +66,7 @@ public class WhaleRouteGoal extends Goal {
     public static final double FLAT=.004;
 
     private final PathfinderMob mob;
-    private final double speed;
+    private final DoubleSupplier speed;
     private int think;
     /** Which way it last decided to go, kept so the animal holds a course between decisions rather than drifting. */
     private double courseX,courseZ;
@@ -74,6 +75,11 @@ public class WhaleRouteGoal extends Goal {
     private boolean travelling;
 
     public WhaleRouteGoal(PathfinderMob mob,double speed) {
+        this(mob,()->speed);
+    }
+
+    /** Only a route order samples this pace. Breath, feeding and escape retain their own speeds. */
+    public WhaleRouteGoal(PathfinderMob mob,DoubleSupplier speed) {
         this.mob=mob;this.speed=speed;
         this.think=mob.getRandom().nextInt(THINK);
         setFlags(EnumSet.of(Flag.MOVE));
@@ -116,7 +122,7 @@ public class WhaleRouteGoal extends Goal {
         if(mob.horizontalCollision&&travelling&&think>10&&--pressed<=0) {think=1;blocked=true;pressed=10;}
         if(--think>0) {
             if(travelling&&(courseX!=0||courseZ!=0))
-                mob.getMoveControl().setWantedPosition(mob.getX()+courseX*HOP,mob.getY(),mob.getZ()+courseZ*HOP,speed);
+                steer(courseX,courseZ);
             return;
         }
         decide();
@@ -179,7 +185,10 @@ public class WhaleRouteGoal extends Goal {
             if(!WhaleRoads.road(planet,(int)(at.getX()+turnX*HOP*2),(int)(at.getZ()+turnZ*HOP*2))) {turnX=-turnX;turnZ=-turnZ;}
             courseX=turnX;courseZ=turnZ;
         }
-        mob.getMoveControl().setWantedPosition(mob.getX()+courseX*HOP,mob.getY(),mob.getZ()+courseZ*HOP,speed);
+        steer(courseX,courseZ);
+    }
+    private void steer(double x,double z) {
+        mob.getMoveControl().setWantedPosition(mob.getX()+x*HOP,mob.getY(),mob.getZ()+z*HOP,speed.getAsDouble());
     }
     // No global temperature field on vanilla terrain. Hold a bearing across open
     // ocean, then follow the first clear tangent when the bottom shelves up.
@@ -194,7 +203,7 @@ public class WhaleRouteGoal extends Goal {
             if(!deepAhead(dx,dz)) continue;
             courseX=dx;courseZ=dz;
             travelling=true;
-            mob.getMoveControl().setWantedPosition(mob.getX()+dx*HOP,mob.getY(),mob.getZ()+dz*HOP,speed);
+            steer(dx,dz);
             break;
         }
         blocked=false;

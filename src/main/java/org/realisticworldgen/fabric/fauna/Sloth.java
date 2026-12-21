@@ -2,6 +2,8 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -11,13 +13,19 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Transfer the weight only after the long arm has found another handhold. */
 public final class Sloth extends CanopyMob {
     private static final EntityDataAccessor<Boolean> LEAD=SynchedEntityData.defineId(Sloth.class,EntityDataSerializers.BOOLEAN);
+    private static final double SETTLE_SPEED=.035;
+    private static final int BROWSE_START=26,BROWSE_END=10,BROWSE_COOLDOWN=320;
     private BlockPos anchor,goal,last;
     private int wait,step;
+    private BlockState browse;
+    private int nextBrowse;
     public Sloth(EntityType<? extends Sloth> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return canopyAttributes(11,.11);}
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
@@ -27,8 +35,31 @@ public final class Sloth extends CanopyMob {
     public boolean rightHand() {return entityData.get(LEAD);}
     @Override protected SoundEvent getAmbientSound() {return BigFaunaCall.THREE_TOED_SLOTH_WHISTLE.event();}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.THREE_TOED_SLOTH_SQUEAK.event();}
-    @Override void releaseTree() {anchor=goal=last=null;step=wait=0;}
+    @Override void releaseTree() {anchor=goal=last=null;browse=null;step=wait=0;}
     private Vec3 under(BlockPos air) {return Vec3.atBottomCenterOf(air).add(0,.09,0);}
+    // Use the existing pause under a handhold. Leave a beat to settle before the next crossing.
+    private int hangPose(ServerLevel level,Vec3 rest) {
+        if(browse==null&&(wait!=BROWSE_START||tickCount<nextBrowse))return HANG;
+        if(hurtTime>0||distanceToSqr(rest)>SETTLE_SPEED*SETTLE_SPEED) {
+            browse=null;
+            return HANG;
+        }
+        var leaf=level.getBlockState(anchor.above());
+        if(browse==null) {
+            if(!(leaf.is(Blocks.OAK_LEAVES)||leaf.is(Blocks.JUNGLE_LEAVES))||!leaf.getFluidState().isEmpty())return HANG;
+            browse=leaf;
+            nextBrowse=tickCount+BROWSE_COOLDOWN;
+        } else if(leaf!=browse) {
+            browse=null;
+            return HANG;
+        }
+        if(wait==BROWSE_END) {
+            browse=null;
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,leaf),
+                    getX(),getY()+.78,getZ(),3,.09,.03,.09,.01);
+        }
+        return REACH;
+    }
     private BlockPos next(BlockPos here) {
         BlockPos first=null,back=null;
         int seen=0;
@@ -64,7 +95,8 @@ public final class Sloth extends CanopyMob {
             wait=22+random.nextInt(26);
         }
         if(goal==null) {
-            if(!approach(under(anchor),.035,HANG)||--wait>0)return;
+            var rest=under(anchor);
+            if(!approach(rest,SETTLE_SPEED,hangPose(level,rest))||--wait>0)return;
             goal=next(anchor);
             if(goal==null) {wait=80;return;}
             entityData.set(LEAD,!rightHand());

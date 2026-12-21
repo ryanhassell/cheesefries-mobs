@@ -25,6 +25,7 @@ public final class KangarooRenderer extends MobRenderer<Kangaroo,KangarooRendere
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
         public float phase,graze,rest,hop,box,brace,kick,dive,thump;
+        public float bank,dip;
         public float rise;
         public boolean grounded,blue,pouched,carry,fast,sleeping;
     }
@@ -41,6 +42,8 @@ public final class KangarooRenderer extends MobRenderer<Kangaroo,KangarooRendere
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
         s.graze=Mth.lerp(partial,e.grazeO,e.graze);
+        s.bank=e.bank(partial);
+        s.dip=e.dip(partial);
         s.rest=Mth.lerp(partial,e.restO,e.rest);
         s.hop=Mth.lerp(partial,e.hopO,e.hop);
         s.box=Mth.lerp(partial,e.boxO,e.box);
@@ -156,7 +159,46 @@ public final class KangarooRenderer extends MobRenderer<Kangaroo,KangarooRendere
             angle(tail,drive,0,0);
             angle(tip,-41.18F*(1-flight)+19*feed+32*s.rest,-11*s.rest,0);
             body.y-=1.4F*(1-Math.abs(s.rise))*flight;
+            float bank=s.grounded&&!s.isBaby&&!s.carry&&!s.fast?s.bank:0;
+            if(bank>0) {
+                // Fold the shins under the hips, counterbalance with the tail, then brace on both wrists.
+                body.z-=3.8F*bank;
+                bend(body,-70,bank);
+                bend(thigh_l,92,bank);
+                bend(thigh_r,92,bank);
+                bend(shin_l,-93,bank);
+                bend(shin_r,-93,bank);
+                bend(foot_l,71,bank);
+                bend(foot_r,71,bank);
+                // Roll the feet around the folded ankle so the soles stay below the shins.
+                foot_l.z-=.49F*bank;
+                foot_r.z-=.49F*bank;
+                bend(tail,110.89F,bank);
+                bend(tip,-24,bank);
+                bend(chest,-29+3*sniff,bank);
+                bend(arm_l,73.5F,bank);
+                bend(arm_r,73.5F,bank);
+                bend(head,46,bank);
+                head.yRot*=1-bank;
+                head.zRot*=1-bank;
+                bend(muzzle,-4,bank);
+            }
             if(s.grounded)contact.settle(body);
+            // Settle the feet first. Only the face crosses the rim, with a brief lift between sips.
+            if(bank>0&&s.dip>0) {
+                float lift=Math.max(0,Mth.sin(t*.34F));
+                float depth=bank*s.dip;
+                float bow=depth*((s.blue?31:22)+3*sniff-15*lift*lift);
+                chest.xRot+=bow*Mth.DEG_TO_RAD;
+                float brace=bow*bow*.010F*Mth.DEG_TO_RAD;
+                arm_l.xRot-=brace;
+                arm_r.xRot-=brace;
+                ear_l.zRot-=.12F*depth*lift;
+                ear_r.zRot+=.12F*depth*lift;
+            }
+        }
+        private static void bend(ModelPart part,float pitch,float weight) {
+            part.xRot=Mth.lerp(weight,part.xRot,-pitch*Mth.DEG_TO_RAD);
         }
     }
 }

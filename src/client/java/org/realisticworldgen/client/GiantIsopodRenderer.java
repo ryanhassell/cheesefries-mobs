@@ -26,5 +26,7 @@ public final class GiantIsopodRenderer extends MobRenderer<GiantIsopod,GiantIsop
         state.individual=MobAnimations.individual(entity.getUUID());
         state.curled=Mth.lerp(partialTicks,entity.curledO,entity.curled);
         state.gather=entity.gathering()?entity.phase():0;
+        state.probeRight=entity.probing(true,partialTicks);
+        state.probeLeft=entity.probing(false,partialTicks);
     }
 }

@@ -43,7 +43,7 @@ import java.util.UUID;
  *  into bad air ({@link org.realisticworldgen.fabric.CanaryAir}); this wild bird itself reads nothing and sings in every air (the page's
  *  false cues: it always sings in clean air, no reaction to ore or heat).
  *
- *  It does not nest yet (see {@link #NESTING}). Drops nothing. Eats: nothing in the mod.
+ *  It does not nest yet (see {@link #NESTING}). A free chick can copy a nearby adult's seed peck.
  *
  *  THE RENDER CONTRACT: the inherited {@code flight}, {@code perched}, {@code peck}, {@code perchAct}, {@code beg}, {@code crouch}, {@code baby},
  *  plus {@link #sing()} and {@link #individual()}. */
@@ -67,6 +67,7 @@ public final class Canary extends PerchBird implements SmallFauna {
 
     private boolean stocked;
     private final BirdLife life=new BirdLife(getUUID());
+    private final SeedLesson lesson=new SeedLesson();
     private Brood.Pin pin;
     private int crouchTicks,freeUntil;
     private Vec3 held;
@@ -134,6 +135,7 @@ public final class Canary extends PerchBird implements SmallFauna {
         if(crouchTicks>0&&pin==null) {crouchTicks--;if(crouchTicks==0) setCrouch(false);}
         setDisplay(life.displaying()?1F:0F);
         if(perchAct()==Act.SING&&actTicks()==2) song();
+        if(level() instanceof ServerLevel level) seedPeck(level);
         var nest=nest();
         Vec3 at=nest!=null&&nestBusy()&&!flight().flying()?mouthPoint(nest):null;
         if(at!=null&&position().distanceTo(at)<=MOUTH_REACH) {
@@ -141,6 +143,61 @@ public final class Canary extends PerchBird implements SmallFauna {
             setDeltaMovement(Vec3.ZERO);
             if(position().distanceTo(at)>.05) setPos(at.x,at.y,at.z);
         } else held=null;
+    }
+
+    /** The first adult to demonstrate holds the chick's attention for one head dip. */
+    static final class SeedLesson {
+        private static final int WATCH=8,REST=160;
+        private UUID teacher;
+        private long start,next;
+        boolean ready(long now) {return teacher==null&&now>=next;}
+        void watch(UUID adult,long now) {
+            if(!ready(now)) return;
+            teacher=adult;
+            start=now;
+            next=now+REST;
+        }
+        UUID teacher() {return teacher;}
+        boolean watching(long now) {return teacher!=null&&now-start<WATCH;}
+        static float dip(long tick) {
+            int half=Act.PECK.ticks/2;
+            return Math.max(0,1-Math.abs(tick-half)/(float)half);
+        }
+        float advance(long now,boolean together) {
+            long elapsed=now-start;
+            if(!together||elapsed<0||elapsed>=WATCH+Act.PECK.ticks) teacher=null;
+            return teacher==null?0:dip(elapsed-WATCH);
+        }
+    }
+
+    private boolean settled() {
+        return isAlive()&&!isNoAi()&&hurtTime==0&&onGround()&&!isInWater()&&!isPassenger()&&!isLeashed()
+                &&!flying()&&!perched()&&!nestBusy()&&!life.displaying()&&!crouching()&&pin==null&&pinPoint()==null;
+    }
+    private boolean canWatch(Canary adult) {
+        return isBaby()&&settled()&&!adult.isBaby()&&adult.level()==level()&&adult.settled()
+                &&distanceToSqr(adult)<=9&&Math.abs(getY()-adult.getY())<=1&&hasLineOfSight(adult);
+    }
+    private void seedPeck(ServerLevel level) {
+        long now=level.getGameTime();
+        if(lesson.teacher()!=null) {
+            Canary adult=level.getEntity(lesson.teacher()) instanceof Canary bird?bird:null;
+            boolean together=adult!=null&&canWatch(adult);
+            setPeck(lesson.advance(now,together));
+            if(pin==null&&pinPoint()==null) setBeg(lesson.watching(now));
+            if(lesson.teacher()!=null) getLookControl().setLookAt(adult,30,20);
+            return;
+        }
+        if(isBaby()) return;
+        boolean peck=perchAct()==Act.PECK&&settled();
+        setPeck(peck?SeedLesson.dip(actTicks()):0);
+        if(!peck||actTicks()!=2) return;
+        Canary pupil=null;
+        for(var chick:level.getEntitiesOfClass(Canary.class,getBoundingBox().inflate(3,1,3),
+                c->c.isBaby()&&c.lesson.ready(now)&&c.canWatch(this))) {
+            if(pupil==null||distanceToSqr(chick)<distanceToSqr(pupil)) pupil=chick;
+        }
+        if(pupil!=null) pupil.lesson.watch(getUUID(),now);
     }
     /** Where it stands for a hollow at {@code pos}: just in front of the mouth, on the cavity's floor; null when it is no hollow. */
     Vec3 mouthPoint(BlockPos pos) {

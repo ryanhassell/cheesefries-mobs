@@ -188,12 +188,12 @@ public final class GiantIsopodModel extends EntityModel<GiantIsopodRenderState> 
         float rise=ModelShapes.vary(.02F,2.5F,side>0?0:1,side>0?7:11);
         var one=head.addOrReplaceChild(name+"0",CubeListBuilder.create().texOffs(u,v)
                         .addBox(-.5F,-.5F,-2.5F,1,1,3),
-                PartPose.offsetAndRotation(side*2.1F,-.4F,-2.3F,rise,side*lean,0));
+                PartPose.offsetAndRotation(side*2.1F,-.4F,-2.3F,rise,-side*lean,0));
         var two=one.addOrReplaceChild(name+"1",CubeListBuilder.create().texOffs(u,v+5)
                         .addBox(-.5F,-.5F,-2.5F,1,1,3),
-                PartPose.offsetAndRotation(0,0,-2.5F,rise*.4F,side*lean*.35F,0));
+                PartPose.offsetAndRotation(0,0,-2.5F,rise*.4F,-side*lean*.35F,0));
         two.addOrReplaceChild(name+"2",ModelShapes.plane(tipU,tipV,ModelShapes.Axis.X,0,-.5F,-2.5F,1,3),
-                PartPose.offsetAndRotation(0,0,-2.5F,rise*.3F,side*lean*.25F,0));
+                PartPose.offsetAndRotation(0,0,-2.5F,rise*.3F,-side*lean*.25F,0));
     }
 
     @Override public void setupAnim(GiantIsopodRenderState state) {
@@ -256,18 +256,31 @@ public final class GiantIsopodModel extends EntityModel<GiantIsopodRenderState> 
         // first a beat late, which is the whole reason a feeler reads as a feeler.
         for(int a=0;a<2;a++) {
             float side=a==0?1:-1;
-            float rate=.085F+.030F*a+.075F*work;
-            float beat=t*rate+own+a*2.1F;
+            // One local phase shift per bite keeps the sweep continuous at any age.
+            float rate=.085F+.030F*a;
+            float beat=t*rate+own+a*2.1F+.7F*Mth.sin(Mth.TWO_PI*work);
             float sweep=flat*(.34F+.12F*a)*Mth.sin(beat);
-            antennae[a].yRot+=side*(sweep+1.05F*curl);
+            antennae[a].yRot-=side*(sweep+1.05F*curl);
             // A NINE-UNIT FEELER OFF A HEAD TWO UNITS ABOVE THE FLOOR CANNOT PITCH DOWN BY MUCH. A fifth of a
             // radian here plus the head's own dip put the tip a unit and two thirds under the box; the sweep is
             // sideways, which is what a feeler reading the ground actually does.
-            antennae[a].xRot+=flat*(.11F*Mth.cos(beat*.73F)+.06F*work)+.55F*curl;
-            antennaeMid[a].yRot+=side*(flat*.42F*Mth.sin(MobAnimations.lag(beat,2.2F)*1F)+.75F*curl);
+            antennae[a].xRot+=flat*(.11F*Mth.cos(beat*.73F)-.15F-.23F*work)+.55F*curl-.92F*curl*flat;
+            antennaeMid[a].yRot-=side*(flat*.42F*Mth.sin(MobAnimations.lag(beat,2.2F)*1F)+.75F*curl);
             antennaeMid[a].xRot+=flat*.13F*Mth.sin(beat*.61F+1.3F)+.30F*curl;
-            antennaeTip[a].yRot+=side*(flat*.50F*Mth.sin(MobAnimations.lag(beat,4.4F)*1F)+.55F*curl);
+            antennaeTip[a].yRot-=side*(flat*.50F*Mth.sin(MobAnimations.lag(beat,4.4F)*1F)+.55F*curl);
             antennaeTip[a].xRot+=flat*.16F*Mth.cos(beat*.55F+2.4F);
+            // Each link points down local -Z, so negative yaw opens the
+            // +X feeler. Extend it first, then dip the tip over the lip.
+            float probe=a==0?state.probeRight:state.probeLeft;
+            if(probe>0&&curl==0&&work==0) {
+                float dip=probe*probe*(.7F+.3F*Mth.sin(t*.33F+own+a*2.1F));
+                antennae[a].yRot=Mth.lerp(probe,antennae[a].yRot,-side*.39F-head.yRot-body.yRot);
+                antennaeMid[a].yRot=Mth.lerp(probe,antennaeMid[a].yRot,-side*.09F);
+                antennaeTip[a].yRot=Mth.lerp(probe,antennaeTip[a].yRot,side*.12F);
+                antennae[a].xRot=Mth.lerp(probe,antennae[a].xRot,-.115F);
+                antennaeMid[a].xRot=Mth.lerp(probe,antennaeMid[a].xRot,.10F+.14F*dip);
+                antennaeTip[a].xRot=Mth.lerp(probe,antennaeTip[a].xRot,.08F+.27F*dip);
+            }
         }
 
         // THE LEGS. Fourteen, solved, in a metachronal wave.

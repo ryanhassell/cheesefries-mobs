@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import org.realisticworldgen.fabric.WorldgenContent;
@@ -19,6 +20,13 @@ import org.realisticworldgen.fabric.Heights;
 public final class MineralLicks {
     private MineralLicks() {}
 
+    // A ticketed chunk can still be generating. A visit only uses terrain available on this tick.
+    static boolean ready(LevelReader level,BlockPos at) {
+        return level instanceof ServerLevel server
+                ?server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4)!=null
+                :level.hasChunkAt(at);
+    }
+
     public static boolean salty(BlockState state) {
         return state.is(WorldgenContent.HALITE)
                 ||state.is(WorldgenContent.POINTED_HALITE)
@@ -35,7 +43,7 @@ public final class MineralLicks {
             return false;
         }
         boolean exposed(LevelReader level,BlockPos p) {
-            return level.hasChunkAt(p)&&level.getBlockState(p).is(pile?WorldgenContent.SALT_PILE:WorldgenContent.HALITE)
+            return ready(level,p)&&level.getBlockState(p).is(pile?WorldgenContent.SALT_PILE:WorldgenContent.HALITE)
                     &&level.getBlockState(p.above()).isAir();
         }
         BlockPos reserve(Spots.Claims claims,UUID who,RandomSource random,BlockPos from,long now,Predicate<BlockPos> exposed) {
@@ -80,7 +88,8 @@ public final class MineralLicks {
         int x0=from.getX()-reach,z0=from.getZ()-reach,x1=from.getX()+reach,z1=from.getZ()+reach;
         for(int cx=x0>>4;cx<=x1>>4;cx++) for(int cz=z0>>4;cz<=z1>>4;cz++) {
             if(!level.hasChunk(cx,cz)) continue;
-            var chunk=level.getChunk(cx,cz,ChunkStatus.FULL,false);
+            var chunk=level instanceof ServerLevel server?server.getChunkSource().getChunkNow(cx,cz)
+                    :level.getChunk(cx,cz,ChunkStatus.FULL,false);
             if(chunk==null) continue;
             for(int x=Math.max(cx*16,x0);x<=Math.min(cx*16+15,x1);x++)
                 for(int z=Math.max(cz*16,z0);z<=Math.min(cz*16+15,z1);z++) {
@@ -103,9 +112,11 @@ public final class MineralLicks {
             BlockPos best=null;double closest=Double.MAX_VALUE;
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(r>0&&Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                cursor.set(from.getX()+dx,from.getY(),from.getZ()+dz);
+                if(!ready(level,cursor)) continue;
                 for(int dy=-down;dy<=up;dy++) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                    if(!level.hasChunkAt(cursor)||!salty(level.getBlockState(cursor))) continue;
+                    if(!salty(level.getBlockState(cursor))) continue;
                     // A face has to be reachable to be licked: something with air over it, not a vein sealed in rock.
                     if(!level.getBlockState(cursor.above()).isAir()) continue;
                     double d=cursor.distSqr(from);
@@ -133,6 +144,6 @@ public final class MineralLicks {
     }
     /** A salty face with air over it (reachable: not a vein sealed in rock). */
     public static boolean isFace(LevelReader level,BlockPos at) {
-        return level.hasChunkAt(at)&&salty(level.getBlockState(at))&&level.getBlockState(at.above()).isAir();
+        return ready(level,at)&&salty(level.getBlockState(at))&&level.getBlockState(at.above()).isAir();
     }
 }

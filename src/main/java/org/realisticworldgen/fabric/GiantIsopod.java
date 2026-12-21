@@ -78,6 +78,11 @@ public final class GiantIsopod extends PathfinderMob implements Mind.Holder,MobB
     private WithdrawGoal curl;
     /** Client only: how far into the curl it is, 0 flat to 1 a closed ball, now and last tick. */
     public float curled,curledO;
+    private final IsopodEdge edge;
+
+    public float probing(boolean positiveX,float partialTicks) {
+        return edge==null?0:edge.pose(positiveX,partialTicks);
+    }
 
     /** R433. What it knows, wants and fears ({@link Mind}): made on first asking, because the goals that read it are
      *  built inside the Mob constructor, before this class's own fields are. Server-side only in use. */
@@ -89,6 +94,7 @@ public final class GiantIsopod extends PathfinderMob implements Mind.Holder,MobB
 
     public GiantIsopod(EntityType<? extends GiantIsopod> type,Level level) {
         super(type,level);
+        edge=level.isClientSide()?new IsopodEdge():null;
         // It WALKS the sea floor. Water costs it nothing to path through and it never floats: an isopod that bobbed up
         // off the bottom would be an isopod that had stopped being one.
         setPathfindingMalus(PathType.WATER,0);
@@ -170,7 +176,13 @@ public final class GiantIsopod extends PathfinderMob implements Mind.Holder,MobB
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) {ease();return;}
+        if(level().isClientSide()) {
+            ease();
+            edge.tick(level(),position(),yBodyRot,tickCount+getId(),
+                    curled==0&&!withdrawn()&&!alarmed()&&hurtTime==0&&isAlive()&&isInWater()
+                    &&!isNoAi()&&!isPassenger()&&!isVehicle()&&getScale()==1&&entityData.get(DOING)==MobBehaviour.Doing.IDLE.ordinal());
+            return;
+        }
         if(!isLocalInstanceAuthoritative()||!withdrawn()) return;
         // Shut: nothing at all. No path, no facing, no drift. It is a stone on the floor until the goal lets it out.
         setDeltaMovement(getDeltaMovement().multiply(.1,1,.1));

@@ -573,18 +573,7 @@ public final class BeaverWorks {
     /** The nearest lying log of the listed fellings within reach of {@code near}, or null. Pure: the caller says what
      *  the colony felled. A player's logs are not in the list, so they are never taken. */
     public static BlockPos findLog(LevelReader level,java.util.Collection<BeaverForestryLedger.Felling> fellings,BlockPos near,int range) {
-        if(fellings.isEmpty()) return null;
-        var cursor=new BlockPos.MutableBlockPos();
-        for(int r=0;r<=range;r++) {
-            for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
-                if(r>0&&Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
-                for(int dy=-3;dy<=3;dy++) {
-                    cursor.set(near.getX()+dx,near.getY()+dy,near.getZ()+dz);
-                    if(lyingLog(level,cursor)&&listed(fellings,cursor)) return cursor.immutable();
-                }
-            }
-        }
-        return null;
+        return find(level,fellings,near,range,at->lyingLog(level,at));
     }
     /** The felling a position lies on, or null: {@link #listed} for one tree, with the tree returned. */
     public static BeaverForestryLedger.Felling fellingAt(java.util.Collection<BeaverForestryLedger.Felling> fellings,BlockPos at) {
@@ -607,13 +596,28 @@ public final class BeaverWorks {
     }
     private static BlockPos find(LevelReader level,java.util.Collection<BeaverForestryLedger.Felling> fellings,BlockPos near,int range,
                                  java.util.function.Predicate<BlockPos> wanted) {
-        if(fellings.isEmpty()) return null;
+        if(fellings.isEmpty()||range<0) return null;
+        // The last felling is saved and can be many chunks away. Check each chunk once, without waiting for it.
+        int x0=(near.getX()-range)>>4,z0=(near.getZ()-range)>>4;
+        boolean[][] ready=null;
+        if(level instanceof ServerLevel server) {
+            int x1=(near.getX()+range)>>4,z1=(near.getZ()+range)>>4;
+            ready=new boolean[x1-x0+1][z1-z0+1];
+            boolean any=false;
+            for(int cx=x0;cx<=x1;cx++) for(int cz=z0;cz<=z1;cz++) {
+                ready[cx-x0][cz-z0]=server.getChunkSource().getChunkNow(cx,cz)!=null;
+                any|=ready[cx-x0][cz-z0];
+            }
+            if(!any) return null;
+        }
         var cursor=new BlockPos.MutableBlockPos();
         for(int r=0;r<=range;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(r>0&&Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                int x=near.getX()+dx,z=near.getZ()+dz;
+                if(ready!=null&&!ready[(x>>4)-x0][(z>>4)-z0]) continue;
                 for(int dy=-3;dy<=3;dy++) {
-                    cursor.set(near.getX()+dx,near.getY()+dy,near.getZ()+dz);
+                    cursor.set(x,near.getY()+dy,z);
                     if(wanted.test(cursor)&&listed(fellings,cursor)) return cursor.immutable();
                 }
             }

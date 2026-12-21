@@ -107,6 +107,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
 
     private BlowGoal breath;
     private WhaleRouteGoal route;
+    final WhaleCalfPace rejoin=new WhaleCalfPace();
     // WildlifeCourtship supplies the actual parent's UUID on birth. The calf
     // swims under its own power and never mounts or steers the adult.
     private UUID escort;
@@ -183,7 +184,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         goalSelector.addGoal(1,lunge);
         // R433: a mind, and the one thing it moves off from: orcas it hears coming.
         Minds.wire(this,mind(),goalSelector).wary(1,1.2,Minds.AWAY_IN_WATER);
-        route=new WhaleRouteGoal(this,1.0);
+        route=new WhaleRouteGoal(this,()->rejoin.speed(this));
         goalSelector.addGoal(2,new WhaleCalfGoal(this));
         goalSelector.addGoal(3,route);
         goalSelector.addGoal(6,new RandomSwimmingGoal(this,1.0,40));

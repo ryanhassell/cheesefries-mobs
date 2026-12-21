@@ -111,11 +111,13 @@ public final class HagfishModel extends EntityModel<HagfishRenderState> {
     public static final class Frame {
         public final float[] yaw=new float[6],lift=new float[6];
         public float headYaw,headPitch,headY,plate,barbel;
+        float feeding,pull;
         static Frame mix(Frame a,Frame b,float k) {
             var f=new Frame();
             for(int i=0;i<6;i++) {f.yaw[i]=Mth.lerp(k,a.yaw[i],b.yaw[i]);f.lift[i]=Mth.lerp(k,a.lift[i],b.lift[i]);}
             f.headYaw=Mth.lerp(k,a.headYaw,b.headYaw);f.headPitch=Mth.lerp(k,a.headPitch,b.headPitch);f.headY=Mth.lerp(k,a.headY,b.headY);
             f.plate=Mth.lerp(k,a.plate,b.plate);f.barbel=Mth.lerp(k,a.barbel,b.barbel);
+            f.feeding=Mth.lerp(k,a.feeding,b.feeding);f.pull=Mth.lerp(k,a.pull,b.pull);
             return f;
         }
     }
@@ -191,15 +193,20 @@ public final class HagfishModel extends EntityModel<HagfishRenderState> {
             }
             case FEED -> {
                 // snout to the food, the tooth plate out and back on each bite, a crossing braced behind the head
-                float bite=Mth.sin(Mth.PI*Math.clamp(st.bite,0F,1F));
+                // A previous FEED frame can still be blended during a strike. Release the grip immediately.
+                float bitePhase=st.pose==Pose.FEED?Math.clamp(st.bite,0F,1F):0F;
+                float bite=Mth.sin(Mth.PI*bitePhase);
                 float k=Math.clamp(st.knot,0F,1F);
                 loop(FEED_LOOP,smooth(k*4F),f.yaw,f.lift);
                 for(int i=0;i<6;i++) f.lift[i]+=.5F;
                 f.yaw[0]+=.15F*Mth.sin(w);
                 f.headYaw=-.5F*f.yaw[0];
-                f.headPitch=.27F+.05F*bite;
+                // Grip at half a bite, draw back against the formed knot, then release before the phase resets.
+                f.feeding=1F;
+                f.pull=smooth((k-.25F)/.35F)*smooth((bitePhase-.5F)/.2F)*smooth((.94F-bitePhase)/.24F);
+                f.headPitch=.17F+.03F*bite-.025F*f.pull;
                 f.plate=bite;
-                f.barbel=-.1F*bite;
+                f.barbel=-.335F-.08F*bite+.05F*f.pull;
             }
             case SLIME -> {
                 // the shudder of a burst: a standing zigzag down the whole body, sharp
@@ -259,12 +266,28 @@ public final class HagfishModel extends EntityModel<HagfishRenderState> {
             link[i].y=y0[i]+f.lift[i]-(i==0?0F:f.lift[i-1]);
         }
         head.yRot=f.headYaw;
+        if(f.pull>0) {
+            // Flex the two links in front of seg2. Subtract their change in reach at the root so the
+            // crossing stays planted. Counter-turn the head to keep its grip facing the food.
+            float a=f.yaw[0],b=a+f.yaw[1],da=.28F*f.pull,db=.49F*f.pull;
+            link[0].x+=Mth.sin(a)-Mth.sin(a+da)+Mth.sin(b)-Mth.sin(b+db);
+            link[0].z+=Mth.cos(a)-Mth.cos(a+da)+Mth.cos(b)-Mth.cos(b+db);
+            link[0].yRot+=da;
+            link[1].yRot+=db-da;
+            link[2].yRot-=db;
+            head.yRot-=da;
+        }
         head.xRot=f.headPitch;
         // the head is the child of seg0; buried, it stays level on the bed line while seg0 sinks
         head.y=f.headY;
         barbelsL.zRot=(float)Math.toRadians(35)+f.barbel;
         barbelsR.zRot=-(float)Math.toRadians(35)-f.barbel;
+        // Roll the paddle clear of the front link as the knot tightens.
+        link[5].zRot=.44F*f.feeding;
+        // Spread the barbels just above the bed and rake the plate nearly parallel to it.
+        barbelsL.xRot=barbelsR.xRot=-.22F*f.feeding;
         tooth.z=toothZ-1.4F*f.plate;
-        tooth.y=toothY+.3F*f.plate;
+        tooth.y=toothY+.08F*f.plate;
+        tooth.xRot=-.75F*f.headPitch*f.plate;
     }
 }

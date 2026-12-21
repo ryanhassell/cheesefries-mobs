@@ -139,6 +139,16 @@ public final class DenGoal extends Goal {
     public boolean asleep() {return asleep;}
     public BlockPos den() {return den;}
 
+    /** Terrain needed by the next read, including any part across a chunk edge. A ticket may still be loading. */
+    private static boolean ready(ServerLevel level,BlockPos at,int margin) {
+        var chunks=level.getChunkSource();
+        int lastX=(at.getX()+margin)>>4,lastZ=(at.getZ()+margin)>>4;
+        for(int x=(at.getX()-margin)>>4;x<=lastX;x++)
+            for(int z=(at.getZ()-margin)>>4;z<=lastZ;z++)
+                if(chunks.getChunkNow(x,z)==null) return false;
+        return true;
+    }
+
     @Override public boolean canUse() {
         if(mob.level().isClientSide()) return false;
         if(startDenned) {
@@ -156,6 +166,8 @@ public final class DenGoal extends Goal {
             return den!=null;
         }
         den=keeps.kept();
+        // Don't invalidate a saved den or start a jittered approach while its surroundings are unavailable.
+        if(den!=null&&!ready(level,den,backoff.wantsBed()?BED_TRUNK:1)) {den=null;return false;}
         boolean valid;
         if(den!=null&&owned.getAsBoolean()) {
             boolean at=mob.blockPosition().closerThan(den,IN);
@@ -176,7 +188,14 @@ public final class DenGoal extends Goal {
         }
         return true;
     }
-    @Override public boolean canContinueToUse() {return den!=null&&!rousing.getAsBoolean()&&(asleep||walking<WALK_LIMIT);}
+    @Override public boolean canContinueToUse() {
+        return den!=null&&!rousing.getAsBoolean()
+                &&(asleep||walking<WALK_LIMIT&&approachReady());
+    }
+    private boolean approachReady() {
+        var level=(ServerLevel)mob.level();
+        return ready(level,den,1)||companion!=null&&companion.follows()&&ready(level,den,0);
+    }
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
     @Override public void start() {
@@ -210,6 +229,12 @@ public final class DenGoal extends Goal {
         if(den==null) return;
         if(!asleep) {
             boolean cub=companion!=null&&companion.follows();
+            // Jitter can sample up to one column past the bed. Cubs walk to the exact centre instead.
+            if(!ready((ServerLevel)mob.level(),den,cub?0:1)) {
+                mob.getNavigation().stop();
+                approach=null;
+                return;
+            }
             if(approach==null) approach=Spots.approach(mob,cub?Vec3.atBottomCenterOf(den)
                     :Spots.jitter(new Spots.LevelEnv(mob.level()),den,mob.getRandom(),.8),speed);
             if(!mob.blockPosition().closerThan(den,IN)||approach.state()==Spots.State.MOVING&&!Spots.arrived(mob,approach.target(),.9)) {
@@ -239,6 +264,7 @@ public final class DenGoal extends Goal {
      *  a mangrove root or a leaf block within {@link #BED_COVER} blocks above or beside it, or a log within {@link #BED_TRUNK}
      *  blocks (a tree trunk). Nothing is placed. */
     public static boolean isBedSpot(ServerLevel level,BlockPos pos) {
+        if(!ready(level,pos,BED_TRUNK)) return false;
         if(!level.getBlockState(pos).isAir()||!level.getBlockState(pos.above()).isAir()) return false;
         if(!level.getBlockState(pos.below()).isSolid()) return false;
         var c=new BlockPos.MutableBlockPos();
@@ -262,11 +288,12 @@ public final class DenGoal extends Goal {
         if(isBedSpot(level,from)) return from;
         // Loose (BN-6): up to eight bed spots by a ring scan from a random start, one by softmax over the distance.
         return LooseSpots.nearby(new Spots.LevelEnv(level),Spots.Claims.of(level),LooseSpots.BED,LooseSpots.BED_CAPACITY,mob.getUUID(),from,
-                BED_RANGE,3,mob.getRandom(),c->level.hasChunkAt(c.getX(),c.getZ())&&isBedSpot(level,c),level.getGameTime());
+                BED_RANGE,3,mob.getRandom(),c->isBedSpot(level,c),level.getGameTime());
     }
 
     /** A cave or a windthrow hollow: air to lie in, a roof over it, dark, and either rock or fallen wood round it. */
     public boolean isDen(ServerLevel level,BlockPos pos) {
+        if(!ready(level,pos,1)) return false;
         if(!level.getBlockState(pos).isAir()||!level.getBlockState(pos.above()).isAir()) return false;
         if(!level.getBlockState(pos.below()).isSolid()) return false;
         // A roof: something solid within three blocks over it, or it is open sky and not a den at all.
@@ -321,7 +348,7 @@ public final class DenGoal extends Goal {
     /** The spot in a loaded level: air to lie in, over a solid floor or a {@code den_floor} block. */
     public static BlockPos cubSpot(ServerLevel level,BlockPos sow,int slot) {
         return chooseSpot(sow,slot,at->{
-            if(!level.hasChunkAt(at)) return false;
+            if(!ready(level,at,0)) return false;
             if(!level.getBlockState(at).isAir()) return false;
             var floor=level.getBlockState(at.below());
             return floor.isSolid()||floor.is(DEN_FLOOR);
@@ -338,7 +365,7 @@ public final class DenGoal extends Goal {
         // The vertical window is -12..+4 of the animal; the scan is centred 4 below it with a reach of 8.
         var centre=from.below(4);
         return LooseSpots.nearby(new Spots.LevelEnv(level),Spots.Claims.of(level),LooseSpots.CAVE,LooseSpots.CAVE_CAPACITY,mob.getUUID(),centre,range,8,
-                mob.getRandom(),c->c.getY()>=from.getY()-12&&c.getY()<=from.getY()+4&&level.hasChunkAt(c.getX(),c.getZ())&&isDen(level,c),
+                mob.getRandom(),c->c.getY()>=from.getY()-12&&c.getY()<=from.getY()+4&&isDen(level,c),
                 level.getGameTime());
     }
 }

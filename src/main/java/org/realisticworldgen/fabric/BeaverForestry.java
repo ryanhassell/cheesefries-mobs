@@ -313,6 +313,9 @@ public final class BeaverForestry {
         for(var felling:ledger.fellings(colony)) {
             if(gameTime-felling.felledAt()<REGROW_AFTER) continue;
             var at=BlockPos.of(felling.stump());
+            // A felling can lie outside the dam's survey. Keep its entry until the stump can be checked.
+            if(level instanceof ServerLevel server&&server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4)==null)
+                continue;
             var state=level.getBlockState(at);
             if(!(state.getBlock() instanceof GnawedStumpBlock)) {ledger.forget(colony,felling.stump());continue;}
             if(!level.getBlockState(at.above()).isAir()) {

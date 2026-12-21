@@ -7,6 +7,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 import java.util.EnumSet;
 import java.util.function.BiFunction;
@@ -64,13 +65,15 @@ public final class MarkTreeGoal extends Goal {
 
     @Override public boolean canUse() {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
-        if(mob.level().isClientSide()) return false;
+        if(!(mob.level() instanceof ServerLevel)) return false;
         since++;
         if(--think>0) return false;
         think=THINK_EVERY;
         if(!wants.getAsBoolean()) return false;
         if(since<RETURN_EVERY) return false;
         var tree=keeps.kept();
+        // A saved tree can be far behind the animal. Don't load it to check the trunk or forget it on unload.
+        if(tree!=null&&!ready(tree)) return false;
         if(tree==null||!trunk(mob.level().getBlockState(tree))) {
             tree=find();
             if(tree==null) return false;
@@ -78,7 +81,13 @@ public final class MarkTreeGoal extends Goal {
         }
         return tree.closerThan(mob.blockPosition(),RANGE);
     }
-    @Override public boolean canContinueToUse() {return keeps.kept()!=null&&timer<MARK_TICKS&&walking<WALK_LIMIT;}
+    private boolean ready(BlockPos pos) {
+        return mob.level().getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null;
+    }
+    private boolean visitable(BlockPos tree) {
+        return tree!=null&&tree.closerThan(mob.blockPosition(),RANGE)&&ready(tree);
+    }
+    @Override public boolean canContinueToUse() {return timer<MARK_TICKS&&walking<WALK_LIMIT&&visitable(keeps.kept());}
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {timer=0;walking=0;busy.setDoing(MobBehaviour.Doing.MARK);}
     @Override public void stop() {
@@ -87,7 +96,8 @@ public final class MarkTreeGoal extends Goal {
 
     @Override public void tick() {
         var tree=keeps.kept();
-        if(tree==null) return;
+        // A reduced selector tick may run after a teleport or unload without another continuation check.
+        if(!visitable(tree)) {mob.getNavigation().stop();return;}
         var level=(ServerLevel)mob.level();
         mob.getLookControl().setLookAt(tree.getX()+.5,tree.getY()+1.5,tree.getZ()+.5);
         if(!mob.blockPosition().closerThan(tree,REACH)) {
@@ -114,6 +124,7 @@ public final class MarkTreeGoal extends Goal {
         // Marked a metre or two up the trunk: a bear rears to do it, so the marks are above head height on the ground.
         for(int up=1;up<=2;up++) {
             var face=tree.above(up).relative(side);
+            if(!ready(face)) continue;
             if(!level.getBlockState(face).isAir()&&!level.getBlockState(face).canBeReplaced()) continue;
             if(!trunk(level.getBlockState(tree.above(up)))) continue;
             var state=mark.apply(tree.above(up),side);
@@ -130,16 +141,25 @@ public final class MarkTreeGoal extends Goal {
     private BlockPos find() {
         var level=mob.level();
         var from=mob.blockPosition();
+        // Keep the ring order, but query each chunk just once. A ticket alone doesn't mean terrain is ready.
+        int x0=(from.getX()-RANGE)>>4,z0=(from.getZ()-RANGE)>>4;
+        int x1=(from.getX()+RANGE)>>4,z1=(from.getZ()+RANGE)>>4;
+        var chunks=new LevelChunk[x1-x0+1][z1-z0+1];
+        for(int cx=x0;cx<=x1;cx++) for(int cz=z0;cz<=z1;cz++)
+            chunks[cx-x0][cz-z0]=level.getChunkSource().getChunkNow(cx,cz);
         var cursor=new BlockPos.MutableBlockPos();
         for(int r=3;r<=RANGE;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                int x=from.getX()+dx,z=from.getZ()+dz;
+                var chunk=chunks[(x>>4)-x0][(z>>4)-z0];
+                if(chunk==null) continue;
                 for(int dy=-3;dy<=2;dy++) {
-                    cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                    if(!trunk(level.getBlockState(cursor))) continue;
-                    if(!level.getBlockState(cursor.below()).isSolid()) continue;
+                    cursor.set(x,from.getY()+dy,z);
+                    if(!trunk(chunk.getBlockState(cursor))) continue;
+                    if(!chunk.getBlockState(cursor.below()).isSolid()) continue;
                     int tall=0;
-                    for(int up=0;up<TRUNK;up++) if(trunk(level.getBlockState(cursor.above(up)))) tall++; else break;
+                    for(int up=0;up<TRUNK;up++) if(trunk(chunk.getBlockState(cursor.above(up)))) tall++; else break;
                     if(tall<TRUNK) continue;
                     return cursor.immutable();
                 }

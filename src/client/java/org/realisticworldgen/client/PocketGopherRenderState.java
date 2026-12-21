@@ -8,6 +8,8 @@ public final class PocketGopherRenderState extends LivingEntityRenderState {
     public float surface=1F;
     /** 0..1: round once per push of spoil. */
     public float push;
+    /** Progress of the two-paw closing stroke, zero during ordinary pushes or a startled retreat. */
+    public float plug;
     /** 0..1: the scoot back. */
     public float retreat;
     /** 0..1, its own number from the UUID. */

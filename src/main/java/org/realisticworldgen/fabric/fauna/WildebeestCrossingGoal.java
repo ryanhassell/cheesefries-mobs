@@ -13,6 +13,8 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.EnumSet;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** LF2-B3b. The next migration hop can invite a herd to a crossing. Only the
@@ -74,7 +76,7 @@ final class WildebeestCrossingGoal extends Goal {
         }
     }
 
-    static BlockPos bankCell(Spots.Env env,Spots.Claims claims,java.util.UUID id,BlockPos aim,
+    static BlockPos bankCell(Spots.Env env,Spots.Claims claims,UUID id,BlockPos aim,
                              RandomSource random,Predicate<BlockPos> valid,long now) {
         return LooseSpots.nearby(env,claims,BANK,1,id,aim,4,3,random,
                 p->claims.free(p,BANK,id,1,now)&&valid.test(p),now);
@@ -103,25 +105,58 @@ final class WildebeestCrossingGoal extends Goal {
         long now=level.getGameTime();
         var next=new Wave(reach,now,mob.getRandom());
         if(!join(level,next,true,now)) return false;
-        for(var other:level.getEntitiesOfClass(Wildebeest.class,mob.getBoundingBox().inflate(18,6,18),
-                w->w!=mob&&w.isAlive()&&!w.isNoAi()&&!w.isInWater()&&reach.along(w.getX(),w.getZ())<1)) {
-            other.crossing.join(level,next,false,now);
-        }
+        var herd=level.getEntitiesOfClass(Wildebeest.class,mob.getBoundingBox().inflate(18,6,18),
+                w->w!=mob&&w.isAlive()&&!w.isNoAi()&&!w.isInWater()&&reach.along(w.getX(),w.getZ())<1);
+        // A calf may be encountered before its caregiver in the entity list.
+        for(var other:herd) if(!other.isBaby()) other.crossing.join(level,next,false,now);
+        for(var other:herd) if(other.isBaby()) other.crossing.join(level,next,false,now);
         return true;
+    }
+
+    // Copy the crossing plan once. Never wait for a missing adult or turn back in the water.
+    record Lane(BlockPos bank,BlockPos exit,int delay) {}
+    static Lane beside(Lane adult,Reach reach,Spots.Env env,Spots.Claims claims,UUID id,RandomSource random,
+                       Predicate<BlockPos> valid,Function<BlockPos,BlockPos> landing,long now) {
+        var bank=LooseSpots.nearby(env,claims,BANK,1,id,adult.bank,2,1,random,
+                p->(p.getX()!=adult.bank.getX()||p.getZ()!=adult.bank.getZ())
+                        &&claims.free(p,BANK,id,1,now)&&valid.test(p),now);
+        if(bank==null) return null;
+        double across=(bank.getZ()-adult.bank.getZ())*reach.dx-(bank.getX()-adult.bank.getX())*reach.dz;
+        int sign=across<0?-1:1;
+        var aim=adult.exit.offset((int)Math.round(-reach.dz*sign),0,(int)Math.round(reach.dx*sign));
+        var exit=env.loaded(aim)?landing.apply(aim):null;
+        if(exit==null||Math.abs(exit.getY()-adult.exit.getY())>1) {
+            claims.release(bank,BANK,id);
+            return null;
+        }
+        return new Lane(bank,exit,adult.delay+2+random.nextInt(5));
     }
 
     private boolean join(ServerLevel level,Wave next,boolean first,long now) {
         if(wave!=null||mob.alarmed()) return false;
         var reach=next.reach;
+        var env=new Spots.LevelEnv(level);
+        var claims=Spots.Claims.of(level);
+        Predicate<BlockPos> valid=p->{
+            double along=reach.along(p.getX()+.5,p.getZ()+.5);
+            return along>=-3&&along<=0&&MigrateRouteGoal.standable(level,p);
+        };
+        if(!first&&mob.isBaby()) {
+            var mother=mob.motherOf();
+            if(mother!=null&&mother.crossing.wave==next) {
+                var adult=mother.crossing;
+                var lane=beside(new Lane(adult.place,adult.exit,adult.delay),reach,env,claims,mob.getUUID(),
+                        mob.getRandom(),valid,p->{
+                            var dry=surface(level,p.getX(),p.getZ());
+                            return MigrateRouteGoal.standable(level,dry)?dry:null;
+                        },now);
+                if(lane!=null) return assign(next,lane);
+            }
+        }
         int offset=first?0:mob.getRandom().nextInt(15)-7;
         int x=reach.bankX-(int)Math.round(reach.dz*offset),z=reach.bankZ+(int)Math.round(reach.dx*offset);
-        var env=new Spots.LevelEnv(level);
         if(!env.loaded(new BlockPos(x,0,z))) return false;
-        var site=bankCell(env,Spots.Claims.of(level),mob.getUUID(),surface(level,x,z),mob.getRandom(),
-                p->{
-                    double along=reach.along(p.getX()+.5,p.getZ()+.5);
-                    return along>=-3&&along<=0&&MigrateRouteGoal.standable(level,p);
-                },now);
+        var site=bankCell(env,claims,mob.getUUID(),surface(level,x,z),mob.getRandom(),valid,now);
         if(site==null) return false;
         int jitter=MigrateRouteGoal.SPREAD_JITTER;
         double side=-(site.getX()-reach.bankX)*reach.dz+(site.getZ()-reach.bankZ)*reach.dx
@@ -129,13 +164,17 @@ final class WildebeestCrossingGoal extends Goal {
         int fx=reach.farX+(int)Math.round(reach.dx*2-reach.dz*side);
         int fz=reach.farZ+(int)Math.round(reach.dz*2+reach.dx*side);
         if(!env.loaded(new BlockPos(fx,0,fz))) {
-            Spots.Claims.of(level).release(site,BANK,mob.getUUID());
+            claims.release(site,BANK,mob.getUUID());
             return false;
         }
-        place=site;
-        exit=surface(level,fx,fz);
+        return assign(next,new Lane(site,surface(level,fx,fz),first?0:1+mob.getRandom().nextInt(28)));
+    }
+
+    private boolean assign(Wave next,Lane lane) {
+        place=lane.bank;
+        exit=lane.exit;
         wave=next;
-        delay=first?0:1+mob.getRandom().nextInt(28);
+        delay=lane.delay;
         leftAt=enteredAt=landedAt=-1;
         return true;
     }

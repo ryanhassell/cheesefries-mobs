@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
  *  each frame. */
 public final class RockHyraxRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
-    public enum Pose {IDLE,WALK,SCURRY,HOP,FEED,BASK,SENTRY,ALARM,SHELTER,SLEEP,SING}
+    public enum Pose {IDLE,WALK,SCURRY,HOP,FEED,BASK,SENTRY,ALARM,SHELTER,SLEEP,SING,SHADE}
     /** Every sound the hyrax makes (MF-V2 gives each an event). */
     public enum Voice {ALARM("alarm"),TWITTER("twitter"),SONG("song"),YOUNG_SQUEAK("young.squeak"),HURT("hurt");
         /** The part of the event name: {@code mob.rock_hyrax.<part>}. */

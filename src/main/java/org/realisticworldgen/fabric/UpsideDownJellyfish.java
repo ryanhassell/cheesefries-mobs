@@ -50,10 +50,14 @@ public final class UpsideDownJellyfish extends WaterAnimal {
     /** Client only: how far it is into drifting, 0 lying to 1 in flight, now and last tick. The model reads this rather than
      *  the flag itself so that lifting off swells the pulse and the arms' wave over about a second instead of switching them. */
     public float flight,flightO;
+    private final JellyfishRest rest;
+
+    public float rest(float partialTicks) {return rest==null?0:rest.pose(partialTicks);}
 
     public UpsideDownJellyfish(EntityType<? extends UpsideDownJellyfish> type,Level level) {
         super(type,level);
         pulse=pulseO=random.nextFloat();
+        rest=level.isClientSide()?new JellyfishRest():null;
     }
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,4.0);
@@ -80,11 +84,13 @@ public final class UpsideDownJellyfish extends WaterAnimal {
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
+            boolean moving=drifting();
+            rest.tick(level(),position(),tickCount+getId(),!moving&&flight==0&&isInWater()&&canSettle());
             pulseO=pulse;
-            pulse+=1F/period(drifting());
+            pulse+=rest.rate(moving)/period(moving);
             if(pulse>=1) {pulse-=1;pulseO-=1;}
             flightO=flight;
-            flight=Math.clamp(flight+Math.clamp((drifting()?1:0)-flight,-.06F,.06F),0,1);
+            flight=Math.clamp(flight+Math.clamp((moving?1:0)-flight,-.06F,.06F),0,1);
             return;
         }
         if(!isLocalInstanceAuthoritative()) return;

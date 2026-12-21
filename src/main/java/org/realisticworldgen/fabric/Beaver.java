@@ -290,7 +290,8 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
      *  not carrying logs about. */
     @Override public boolean working() {
         if(alarmed>0) return false;
-        return outHours(level());
+        return outHours(level())&&(site==null||areaReady(site.keystone(),BeaverPond.DAM_WIDE)
+                &&(lodge==null||homeReady(lodge)));
     }
     /** A beaver's hours, dusk to dawn, whatever it is doing: the lodge lets its colony out in them and keeps it in outside
      *  them. */
@@ -301,12 +302,26 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
 
     // ---------------------------------------------------------------- the lodge, as a hive
 
+    /** A saved colony may be far from its beaver. Don't request terrain to check it. */
+    private boolean areaReady(BlockPos at,int margin) {
+        var chunks=level().getChunkSource();
+        int x1=(at.getX()+margin)>>4,z1=(at.getZ()+margin)>>4;
+        for(int x=(at.getX()-margin)>>4;x<=x1;x++)
+            for(int z=(at.getZ()-margin)>>4;z<=z1;z++)
+                if(chunks.getChunkNow(x,z)==null) return false;
+        return true;
+    }
+
+    /** The mouth is up to three columns out and its water is one more beyond it. */
+    @Override public boolean homeReady(BlockPos vent) {return areaReady(vent,4);}
+
     /** The lodge's vent, where the colony lives; found from the lodge's floor when it is not known, the vent being the
      *  top of the lodge's middle column. */
     @Override public BlockPos home() {
+        if(home!=null&&!areaReady(home,0)) return null;
         if(home!=null&&level().getBlockState(home).getBlock() instanceof BeaverLodgeVentBlock) return home;
         home=null;
-        if(lodge==null) return null;
+        if(lodge==null||!areaReady(lodge,0)) return null;
         for(int up=1;up<=BeaverPond.RAISE_MOST+BeaverPond.DAM_DEEP+6;up++) {
             var at=lodge.above(up);
             if(level().getBlockState(at).getBlock() instanceof BeaverLodgeVentBlock) return home=at;
@@ -326,7 +341,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     @Override public boolean housed() {return housed;}
     private boolean roomAtHome() {
         var at=home();
-        return at!=null&&level().getBlockEntity(at) instanceof BeaverLodgeBlockEntity lodge&&lodge.room();
+        return at!=null&&homeReady(at)&&level().getBlockEntity(at) instanceof BeaverLodgeBlockEntity lodge&&lodge.room();
     }
     /** Whether it brings wood in with it: it has hauled, or been out long enough to have fed and carried branches. */
     public boolean bringsHome() {return hauled>0||carrying()||tickCount-outSince>=OUTING;}
@@ -608,7 +623,7 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         // it, so a pond fills at the rate the census reports whether a pair or a family of five is living on it.
         if(tickCount-pondAt>=BeaverPond.STEP_EVERY) {
             pondAt=tickCount;
-            int to=crest();
+            int to=areaReady(site.keystone(),BeaverPond.DAM_WIDE)?crest():Integer.MIN_VALUE;
             if(to>Integer.MIN_VALUE&&to>=site.keystone().getY()&&BeaverPond.due(site.keystone(),server.getGameTime())) {
                 var plan=BeaverPond.plan(server,site.keystone(),site.toward(),site.shape(),to);
                 // A pond that has stopped rising is full: the one moment its film of duckweed is seeded (RL-11).
@@ -619,6 +634,8 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
         // down to a handful of standing trees the dam is marked failing and the colony's work is over.
         if(tickCount-woodAt>=BeaverWorks.COUNT_EVERY) {
             woodAt=tickCount;
+            // The count can condemn the dam. Wait for the whole survey before making that decision.
+            if(!areaReady(site.keystone(),BeaverWorks.WOOD_RANGE)) return;
             wood=BeaverWorks.woodLeft(server,site.keystone());
             // A stump older than 72,000 ticks grows its sapling back, on this same count (RIVER-LIFE 3.11).
             BeaverForestry.regrow(server,site.keystone().asLong());

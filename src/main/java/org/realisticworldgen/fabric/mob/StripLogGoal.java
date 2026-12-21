@@ -69,7 +69,7 @@ public final class StripLogGoal extends Goal {
         return true;
     }
     @Override public boolean canContinueToUse() {
-        return target!=null&&wanted.getAsBoolean()&&BeaverForestry.mayStrip((ServerLevel)mob.level())&&unstripped(target);
+        return targetReady()&&wanted.getAsBoolean()&&BeaverForestry.mayStrip((ServerLevel)mob.level())&&unstripped(target);
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {timer=0;walked=0;busy.setDoing(MobBehaviour.Doing.IDLE);}
@@ -78,6 +78,9 @@ public final class StripLogGoal extends Goal {
         busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);mob.getNavigation().stop();
     }
 
+    private boolean targetReady() {
+        return target!=null&&mob.level().getChunkSource().getChunkNow(target.getX()>>4,target.getZ()>>4)!=null;
+    }
     private boolean unstripped(BlockPos at) {
         var state=mob.level().getBlockState(at);
         return BeaverWorks.lyingLog(mob.level(),at)&&StripMap.strippable(state);
@@ -85,6 +88,8 @@ public final class StripLogGoal extends Goal {
 
     @Override public void tick() {
         if(target==null) return;
+        // An unload can precede a reduced selector tick that skips the usual continuation check.
+        if(!targetReady()) {mob.getNavigation().stop();target=null;return;}
         var level=(ServerLevel)mob.level();
         mob.getLookControl().setLookAt(target.getX()+.5,target.getY()+.5,target.getZ()+.5);
         if(!mob.blockPosition().closerThan(target,WorksGoal.REACH)) {

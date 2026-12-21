@@ -342,7 +342,7 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
         LandStock.inherit(this,other,child);
         return child;
     }
-    private Wildebeest motherOf() {return family.resolve(this);}
+    Wildebeest motherOf() {return family.resolve(this);}
     @Override protected void ageBoundaryReached() {
         super.ageBoundaryReached();
         if(!isBaby()) family.clear();

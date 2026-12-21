@@ -25,6 +25,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -40,10 +41,13 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
             .hours(Mind.Hours.ANY).herd(8).alarms(true).senseEvery(20);
     private static final EntityDataAccessor<Boolean> MALE=SynchedEntityData.defineId(Kangaroo.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> ACTION=SynchedEntityData.defineId(Kangaroo.class,EntityDataSerializers.INT);
-    public enum Action { IDLE,GRAZE,REST,SLEEP,THUMP,BOX,BRACE,KICK,DIVE,BOUND }
+    public enum Action { IDLE,GRAZE,REST,SLEEP,THUMP,BOX,BRACE,KICK,DIVE,BOUND,BANK,DRINK }
     private static final Action[] ACTIONS=Action.values();
     private Mind mind;
     private WaryGoal wary;
+    private WrappedGoal drinkGoal;
+    private int lastSip=-1;
+    private float bank,bankO,dip,dipO;
     private UUID dam;
     private BlockPos bed;
     private PathfinderMob opponent;
@@ -114,6 +118,8 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
     }
     @Override protected void registerGoals() {
         Minds.wire(this,mind(),goalSelector).drink(7,.82);
+        for(var entry:goalSelector.getAvailableGoals())
+            if(entry.getGoal() instanceof NeedGoals.Drink)drinkGoal=entry;
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new Defence());
         goalSelector.addGoal(2,new RideParentGoal(this,1.35,14));
@@ -138,7 +144,10 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         return (time>=4900&&time<=8300||level().isDarkOutside())&&!alert()&&!isVehicle()&&!isPassenger()
                 &&random.nextInt(30)==0;
     }
-    @Override public void setDoing(MobBehaviour.Doing doing) {work=doing;}
+    @Override public void setDoing(MobBehaviour.Doing doing) {
+        work=doing;
+        if(doing==MobBehaviour.Doing.BROWSE)lastSip=tickCount;
+    }
     @Override public MobBehaviour.Doing doing() {return work;}
     @Override public void setDoingPhase(float phase) {}
     @Override public BlockPos kept() {return bed;}
@@ -256,22 +265,80 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         return (isBaby()?BigFaunaCall.RED_KANGAROO_JOEY_SQUEAK:male()?BigFaunaCall.RED_KANGAROO_COUGH:
                 BigFaunaCall.RED_KANGAROO_CLUCK).event();
     }
+    /** Drink reports BROWSE on each sip. It can retain that work while resuming its approach. */
+    private Action atBank() {
+        if(work!=MobBehaviour.Doing.BROWSE||lastSip!=tickCount||drinkGoal==null||!drinkGoal.isRunning()
+                ||!isAlive()||isNoAi()||isBaby()||isPassenger()||isVehicle()||isLeashed()||isInLove()
+                ||alert()||hurtTime>0||mind().fear()>.27F||!onGround()||isInWater()||isInLava()||isOnFire()
+                ||!navigation.isDone()||getDeltaMovement().horizontalDistanceSqr()>.05*.05
+                ||!getLookControl().isLookingAtTarget())return Action.IDLE;
+        var aim=getLookControl().getWantedPosition();
+        var target=BlockPos.containing(aim);
+        var offset=aim.subtract(position());
+        if(Math.abs(getY()-target.getY()-1)>.01||offset.horizontalDistanceSqr()>2.7*2.7
+                ||offset.horizontalDistanceSqr()<.04||!level().isLoaded(target)
+                ||!level().getBlockState(target).is(Blocks.WATER))return Action.IDLE;
+        for(var p:BlockPos.betweenClosed(blockPosition(),target.above())) {
+            if(!level().isLoaded(p)||!level().getFluidState(p).isEmpty()
+                    ||!level().getBlockState(p).getCollisionShape(level(),p).isEmpty())return Action.IDLE;
+        }
+        float yaw=(float)(Mth.atan2(-offset.x,offset.z)*Mth.RAD_TO_DEG);
+        float turn=Mth.approachDegrees(getYRot(),yaw,10);
+        setYRot(turn);
+        setYBodyRot(turn);
+        if(Math.abs(Mth.wrapDegrees(yaw-turn))>1)return Action.IDLE;
+
+        // A stop can be two blocks back. Only reach below the bank over a clear patch of source water.
+        double scale=getScale();
+        if(Math.abs(scale-(male()?1:.7))>.01)return Action.BANK;
+        double dx=-Mth.sin(turn*Mth.DEG_TO_RAD),dz=Mth.cos(turn*Mth.DEG_TO_RAD);
+        double x=getX()+dx*scale,z=getZ()+dz*scale;
+        // Project the widest submerged corners of the baked rig, including the cheeks on smaller adults.
+        double rx=(Math.abs(dx)*.25+Math.abs(dz)*.21)*scale;
+        double rz=(Math.abs(dz)*.25+Math.abs(dx)*.21)*scale;
+        boolean wet=true;
+        for(var p:BlockPos.betweenClosed(BlockPos.containing(x-rx,target.getY(),z-rz),
+                BlockPos.containing(x+rx,target.getY(),z+rz))) {
+            if(!level().isLoaded(p))return Action.IDLE;
+            var above=p.above();
+            if(!level().getBlockState(above).getCollisionShape(level(),above).isEmpty()
+                    ||!level().getFluidState(above).isEmpty())return Action.IDLE;
+            var water=level().getBlockState(p);
+            if(!water.getFluidState().isEmpty()&&!water.is(Blocks.WATER))return Action.IDLE;
+            if(!water.is(Blocks.WATER)||!water.getFluidState().isSource())wet=false;
+        }
+        return wet?Action.DRINK:Action.BANK;
+    }
+    public float bank(float partial) {return Mth.lerp(partial,bankO,bank);}
+    public float dip(float partial) {return Mth.lerp(partial,dipO,dip);}
+    void tickBank(Action pose) {
+        bankO=bank;
+        dipO=dip;
+        boolean lower=pose==Action.BANK||pose==Action.DRINK;
+        bank=Mth.approach(bank,lower?1:0,lower?.09F:.16F);
+        // If a source dries up under the muzzle the shallow stance must clear the rim again.
+        dip=pose==Action.BANK?0:Mth.approach(dip,pose==Action.DRINK&&bank==1?1:0,pose==Action.DRINK?.16F:.34F);
+    }
+    void syncAction() {
+        Action pose=offender!=null?Action.BRACE:tickCount<hitUntil?Action.KICK:
+                isBaby()&&alert()&&!isPassenger()?Action.DIVE:
+                tickCount<thumpUntil?Action.THUMP:boxing?Action.BOX:
+                work==MobBehaviour.Doing.REST?(level().isDarkOutside()?Action.SLEEP:Action.REST):
+                work==MobBehaviour.Doing.GRAZE?Action.GRAZE:fleeing?Action.BOUND:atBank();
+        entityData.set(ACTION,pose.ordinal());
+    }
     @Override public void aiStep() {
         super.aiStep();
-        if(level() instanceof ServerLevel level) {
+        if(level() instanceof ServerLevel) {
             if(offender!=null&&!canKick(offender))offender=null;
             boolean run=wary.stage()==WaryGoal.Stage.FLEE;
             if(run&&!fleeing&&mind().threat()!=null)alarm(mind().threat());
             fleeing=run;
             if(isPassenger()&&getVehicle() instanceof Kangaroo mother&&!mother.willCarry(this))stopRiding();
-            Action pose=offender!=null?Action.BRACE:tickCount<hitUntil?Action.KICK:
-                    isBaby()&&alert()&&!isPassenger()?Action.DIVE:
-                    tickCount<thumpUntil?Action.THUMP:boxing?Action.BOX:
-                    work==MobBehaviour.Doing.REST?(level.isDarkOutside()?Action.SLEEP:Action.REST):
-                    work==MobBehaviour.Doing.GRAZE?Action.GRAZE:run?Action.BOUND:Action.IDLE;
-            entityData.set(ACTION,pose.ordinal());
+            syncAction();
         } else {
             var a=action();
+            tickBank(a);
             grazeO=graze;restO=rest;hopO=hop;boxO=box;braceO=brace;kickO=kick;diveO=dive;thumpO=thump;
             graze=Mth.approach(graze,a==Action.GRAZE?1:0,.092F);
             rest=Mth.approach(rest,a==Action.REST||a==Action.SLEEP?1:0,.058F);

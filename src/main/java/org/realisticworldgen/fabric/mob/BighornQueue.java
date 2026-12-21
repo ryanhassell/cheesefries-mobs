@@ -34,7 +34,7 @@ record BighornQueue(BlockPos feet,BlockPos face) {
     }
 
     private static boolean firm(LevelReader level,BlockPos p) {
-        if(!level.hasChunkAt(p)||!level.getBlockState(p).isAir()||!level.getBlockState(p.above()).isAir())return false;
+        if(!MineralLicks.ready(level,p)||!level.getBlockState(p).isAir()||!level.getBlockState(p.above()).isAir())return false;
         var floor=level.getBlockState(p.below());
         return floor.getFluidState().isEmpty()&&floor.isFaceSturdy(level,p.below(),Direction.UP)
                 &&!floor.is(Blocks.MAGMA_BLOCK)&&!floor.is(Blocks.CACTUS)

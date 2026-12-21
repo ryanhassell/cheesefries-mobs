@@ -117,7 +117,8 @@ public class LickGoal extends Goal {
         var claims=Spots.Claims.of(level);
         long now=level.getGameTime();
         if(mob instanceof MobBehaviour.Keeps keeps&&keeps.kept()!=null
-                &&keeps.kept().closerThan(mob.blockPosition(),reach*2)&&MineralLicks.salty(level.getBlockState(keeps.kept()))) {
+                &&keeps.kept().closerThan(mob.blockPosition(),reach*2)&&MineralLicks.ready(level,keeps.kept())
+                &&MineralLicks.salty(level.getBlockState(keeps.kept()))) {
             lick=LooseSpots.inArea(claims,LooseSpots.LICK,LooseSpots.LICK_CAPACITY,mob.getUUID(),keeps.kept(),4,mob.getRandom(),
                     c->MineralLicks.isFace(level,c),now);
             if(lick!=null) return true;
@@ -149,11 +150,16 @@ public class LickGoal extends Goal {
             if(queue!=null)approach=Spots.approach(mob,queue.target(),speed);
             return;
         }
-        var env=new Spots.LevelEnv(mob.level());
         // The shelf's edge can drop several blocks. Approach the reserved top itself.
         var stand=band?Vec3.atBottomCenterOf(shelf.pile()?lick:lick.above())
-                :LooseSpots.standAt(env,lick,mob.getRandom());
+                :standAtFace();
         approach=Spots.approach(mob,stand,speed);
+    }
+    private Vec3 standAtFace() {
+        // standAt probes all four neighbours. The open cell over the lick is always its first option.
+        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL)
+            if(!MineralLicks.ready(mob.level(),lick.relative(side))) return Vec3.atBottomCenterOf(lick.above());
+        return LooseSpots.standAt(new Spots.LevelEnv(mob.level()),lick,mob.getRandom());
     }
     @Override public void stop() {
         releaseQueue();

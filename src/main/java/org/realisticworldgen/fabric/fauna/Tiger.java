@@ -5,9 +5,12 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -19,6 +22,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.ClawMarksBlock;
@@ -140,23 +144,87 @@ public final class Tiger extends Animal implements MobBehaviour.Busy,MobBehaviou
         return huntingTime()&&random.nextInt(4)==0?BigFaunaCall.TIGER_ROAR.event():null;
     }
     private boolean huntingTime() {
-        if(!(level() instanceof ServerLevel world))return false;
-        long t=Math.floorMod(world.getDefaultClockTime(),24000);
+        if(level().isClientSide())return false;
+        long t=Math.floorMod(level().getDefaultClockTime(),24000);
         return t>=11500&&t<23000;
     }
     private final class DayBed extends Goal {
-        int start;
+        private TigerDayBed bed;
+        private int retry,verify;
         DayBed() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
-        @Override public boolean canUse() {
-            return !huntingTime()&&onGround()&&!isInWater()&&random.nextInt(160)==0;
-        }
-        @Override public void start() {start=tickCount;navigation.stop();show(Motion.REST);}
-        @Override public boolean canContinueToUse() {
-            return tickCount-start<1300&&hurtTime==0&&!huntingTime()&&!isInWater()
+        private boolean calm() {
+            return isAlive()&&!isNoAi()&&onGround()&&!isInWater()&&!isInLava()&&!isOnFire()&&hurtTime==0
+                    &&!isLeashed()&&!isPassenger()&&!isVehicle()&&!huntingTime()
                     &&level().getNearestPlayer(Tiger.this,5)==null;
         }
-        @Override public void tick() {if(tickCount-start>100)show(Motion.SLEEP);}
-        @Override public void stop() {show(Motion.IDLE);}
+        private boolean clear(BlockPos p) {
+            if(!level().isLoaded(p))return false;
+            var below=p.below();
+            var floor=level().getBlockState(below);
+            var feet=level().getBlockState(p);
+            // Grass blocks are separate from the dirt tag on 26.4.1.
+            return (floor.is(BlockTags.DIRT)||floor.is(Blocks.GRASS_BLOCK)||floor.is(Blocks.SNOW_BLOCK)||floor.is(Blocks.STONE)
+                    ||floor.is(Blocks.SAND)||floor.is(Blocks.GRAVEL))
+                    &&floor.isFaceSturdy(level(),below,Direction.UP)&&floor.getFluidState().isEmpty()
+                    &&(feet.isAir()||feet.is(Blocks.SHORT_GRASS)||feet.is(Blocks.FERN))
+                    &&level().isEmptyBlock(p.above());
+        }
+        private boolean shade(BlockPos p) {
+            for(int y=2;y<=7;y++) {
+                var roof=level().getBlockState(p.above(y));
+                if(roof.isAir())continue;
+                if(!roof.is(BlockTags.LEAVES)||!roof.getFluidState().isEmpty())return false;
+                // The folded body and tail extend beyond the tiger's single standing cell.
+                for(var near:BlockPos.betweenClosed(p.offset(-1,0,-1),p.offset(1,0,1)))
+                    if(!clear(near))return false;
+                return true;
+            }
+            return false;
+        }
+        @Override public boolean canUse() {
+            if(tickCount<retry||random.nextInt(160)!=0||!calm())return false;
+            retry=tickCount+80;
+            bed=TigerDayBed.choose(blockPosition(),isBaby(),this::clear,this::shade,
+                    Spots.Claims.of(level()),getUUID(),random,level().getGameTime(),tickCount);
+            return bed!=null;
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void start() {
+            navigation.stop();
+            verify=tickCount;
+        }
+        @Override public boolean canContinueToUse() {return bed!=null&&calm();}
+        @Override public void tick() {
+            if(bed==null)return;
+            boolean here=blockPosition().equals(bed.cell);
+            boolean safe=calm();
+            if(safe&&(!here||tickCount>=verify)) {
+                safe=bed.clearFrom(blockPosition(),this::clear,this::shade)
+                        &&Spots.Claims.of(level()).refresh(bed.cell,LooseSpots.BED,getUUID(),level().getGameTime());
+                verify=tickCount+(here?10:1);
+            }
+            switch(bed.advance(tickCount,safe,here)) {
+                case APPROACH -> {
+                    // A straight, rechecked strip only. Never path around an obstruction or over a drop.
+                    double x=bed.cell.getX()+.5,z=bed.cell.getZ()+.5;
+                    float yaw=(float)(Mth.atan2(getX()-x,z-getZ())*Mth.RAD_TO_DEG);
+                    setYRot(Mth.approachDegrees(getYRot(),yaw,25));
+                    if(Math.abs(Mth.wrapDegrees(yaw-getYRot()))<10)
+                        getMoveControl().setWantedPosition(x,bed.cell.getY(),z,.63);
+                }
+                case REST -> show(Motion.REST);
+                case SLEEP -> show(Motion.SLEEP);
+                case END -> stop();
+            }
+        }
+        @Override public void stop() {
+            if(bed==null)return;
+            Spots.Claims.of(level()).release(bed.cell,LooseSpots.BED,getUUID());
+            bed=null;
+            retry=tickCount+100;
+            navigation.stop();
+            show(Motion.IDLE);
+        }
     }
 
     static boolean watched(double dot,double lengthSquared) {

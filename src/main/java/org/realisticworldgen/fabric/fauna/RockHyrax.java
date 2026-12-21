@@ -32,7 +32,6 @@ import org.realisticworldgen.fabric.mob.CallGoal;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.GrazeGoal;
 import org.realisticworldgen.fabric.mob.Herd;
-import org.realisticworldgen.fabric.mob.HomeRestGoal;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.LooseSpots;
 import org.realisticworldgen.fabric.mob.Mind;
@@ -51,6 +50,7 @@ import java.util.List;
  *  <h2>What it does</h2>
  *  <ul>
  *  <li>BASKS in a loose row on the sunny rock top in the morning ({@link BaskGoal}, {@link RockHyraxContent#BASK}).</li>
+ *  <li>At midday it can tuck under a stone lip and watch the sunny edge from the shade.</li>
  *  <li>ONE KEEPS WATCH ({@link SentinelGoal}, {@link RockHyraxContent#SENTINEL}): one hyrax of the colony sits up on the highest rock
  *      for a shift of 600 to 1200 ticks, calls when its fear reaches .8 (the Mind's alarm tells the colony), and rests 2400 ticks
  *      before it may stand again.</li>
@@ -67,9 +67,8 @@ import java.util.List;
  *  {@link #individual()}; the walk, the scurry and the hop are read from the speed on the client ({@code RockHyraxRenderState}). */
 public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehaviour.Alarmable,MobBehaviour.Busy,BaskGoal.Basker,
         SentinelGoal.Sentry {
-    /** Every state the model draws that the server decides (IDLE, FEED, BASK, SENTRY, ALARM, SHELTER, SLEEP and SING; the walk, the
-     *  scurry and the hop come from the speed). */
-    public enum Work {IDLE,FEED,BASK,SENTRY,ALARM,SHELTER,SLEEP,SING}
+    /** The walk, scurry and hop come from the speed on the client. */
+    public enum Work {IDLE,FEED,BASK,SENTRY,ALARM,SHELTER,SLEEP,SING,SHADE}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(RockHyrax.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> FLARE=SynchedEntityData.defineId(RockHyrax.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> MALE=SynchedEntityData.defineId(RockHyrax.class,EntityDataSerializers.BOOLEAN);
@@ -90,6 +89,7 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
     private Mind mind;
     private BlockPos home;
     private SentinelGoal sentinel;
+    private RockHyraxRest rest;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
     private boolean basking,sentryAlarm,singing,sheltered,resting;
@@ -123,7 +123,7 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
         goalSelector.addGoal(4,new BaskGoal(this,this,RockHyraxContent.BASK));
         goalSelector.addGoal(5,new GrazeGoal(this,this,.8,this::hungryAtHome,GrazeGoal::forage,worth->mind().ate(null,Math.min(.4F,worth*.1F))));
         goalSelector.addGoal(5,new FollowMotherGoal(this,this::mother,5,2.5,1.0,1.4));
-        goalSelector.addGoal(6,new HomeRestGoal(this,this::home,this::resting,this::individualD,.9));
+        goalSelector.addGoal(6,rest=new RockHyraxRest(this,RockHyraxContent.ROCK));
         goalSelector.addGoal(7,new RoamGoal(this,.8,3,8,LEASH,this::home,160,this::awake));
         goalSelector.addGoal(8,new RandomLookAroundGoal(this));
     }
@@ -146,7 +146,6 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
     public boolean male() {return entityData.get(MALE);}
     /** 0 to 1 from the UUID: puts its breath, ear flicks and glances out of step with the next hyrax. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
-    private double individualD() {return individual();}
 
     // ---------------------------------------------------------------- what the goals ask
 
@@ -261,6 +260,9 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
             var at=blockPosition();
             sheltered=RockHyraxContent.crevice(new RockHyraxContent.LevelGround(level()),at.getX(),at.getY(),at.getZ())!=LooseSpots.NO;
         }
+        updateWork();
+    }
+    void updateWork() {
         boolean still=getDeltaMovement().horizontalDistanceSqr()<4e-4;
         resting=!dayOut()&&still;
         Work work=Work.IDLE;
@@ -271,6 +273,7 @@ public final class RockHyrax extends Animal implements Mind.Holder,Herd,MobBehav
         else if(basking) work=Work.BASK;
         else if(resting) work=Work.SLEEP;
         else if(doing==MobBehaviour.Doing.GRAZE) work=Work.FEED;
+        else if(still&&rest!=null&&rest.cooling()) work=Work.SHADE;
         entityData.set(WORK,(byte)work.ordinal());
         float target=work==Work.ALARM||work==Work.SING?1F:work==Work.SENTRY?.4F:0F;
         int next=Math.clamp(Math.round((flare()+Math.clamp(target-flare(),-.1F,.1F))*100),0,100);

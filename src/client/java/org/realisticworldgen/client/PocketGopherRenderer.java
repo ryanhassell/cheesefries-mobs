@@ -21,6 +21,7 @@ public final class PocketGopherRenderer extends MobRenderer<PocketGopher,PocketG
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(PocketGopherRenderState state,float surface,float push,float retreat,float individual) {
         state.surface=surface;state.push=push;state.retreat=retreat;state.individual=individual;
+        state.plug=0;
     }
 
     @Override public Identifier getTextureLocation(PocketGopherRenderState state) {return TEXTURE;}
@@ -28,5 +29,6 @@ public final class PocketGopherRenderer extends MobRenderer<PocketGopher,PocketG
     @Override public void extractRenderState(PocketGopher entity,PocketGopherRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         fill(state,entity.surface(),entity.push(),entity.retreat(),MobAnimations.individual(entity.getUUID()));
+        state.plug=entity.plug();
     }
 }

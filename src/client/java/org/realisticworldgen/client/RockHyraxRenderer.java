@@ -58,6 +58,7 @@ public final class RockHyraxRenderer extends AgeableMobRenderer<RockHyrax,RockHy
             case SHELTER -> Pose.SHELTER;
             case SLEEP -> Pose.SLEEP;
             case SING -> Pose.SING;
+            case SHADE -> Pose.SHADE;
         };
     }
 

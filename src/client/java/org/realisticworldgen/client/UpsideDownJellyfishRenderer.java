@@ -23,6 +23,7 @@ public final class UpsideDownJellyfishRenderer extends MobRenderer<UpsideDownJel
         super.extractRenderState(entity,state,partialTicks);
         state.pulse=Mth.lerp(partialTicks,entity.pulseO,entity.pulse);
         state.flight=Mth.lerp(partialTicks,entity.flightO,entity.flight);
+        state.rest=entity.rest(partialTicks);
         state.individual=(entity.getUUID().getMostSignificantBits()>>>40)/(float)(1<<24);
     }
 }

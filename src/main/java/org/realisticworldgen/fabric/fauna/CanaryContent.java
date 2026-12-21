@@ -28,6 +28,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.CanaryAir;
@@ -92,11 +93,21 @@ public final class CanaryContent {
     /** Lets the bird go when used on a block: it flies out at the clicked face and the empty cage comes back. */
     public static final class CagedItem extends Item {
         public CagedItem(Properties properties) {super(properties);}
+        // Crouch and hold use for the next scheduled air check, even when aiming at a block.
+        @Override public int getUseDuration(ItemStack stack,LivingEntity user) {return 72000;}
+        @Override public InteractionResult use(Level level,Player player,InteractionHand hand) {
+            if(!player.isSecondaryUseActive()||player.isSpectator()||!player.isAlive()
+                    ||player.level()!=level||!player.getItemInHand(hand).is(this))return InteractionResult.PASS;
+            player.startUsingItem(hand);
+            return InteractionResult.CONSUME;
+        }
         @Override public InteractionResult useOn(UseOnContext context) {
-            if(!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
             var player=context.getPlayer();
+            if(!(context.getLevel() instanceof ServerLevel level))
+                return player!=null&&player.isSecondaryUseActive()?use(context.getLevel(),player,context.getHand()):InteractionResult.SUCCESS;
             var stack=context.getItemInHand();
             if(!stack.is(this)||player!=null&&player.getItemInHand(context.getHand())!=stack) return InteractionResult.FAIL;
+            if(player!=null&&player.isSecondaryUseActive())return use(level,player,context.getHand());
             var at=context.getClickedPos().relative(context.getClickedFace());
             if(!level.isInWorldBounds(at)||!level.getWorldBorder().isWithinBounds(at)||!level.hasChunkAt(at)
                     ||!level.getFluidState(at).isEmpty()||!level.noCollision(CANARY.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(at))))

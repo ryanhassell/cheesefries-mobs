@@ -41,6 +41,8 @@ public final class HomeGoal extends Goal {
     public interface Housed {
         /** The house's block, or null for an animal with none. */
         BlockPos home();
+        /** Whether the door search can run without waiting for terrain beyond the house. */
+        default boolean homeReady(BlockPos house) {return true;}
         /** Whether it wants to be home now. */
         boolean homing();
         /** Whether it is going home at a run. */
@@ -76,13 +78,15 @@ public final class HomeGoal extends Goal {
         think=THINK_EVERY;
         if(!housed.homing()) return false;
         var at=housed.home();
-        if(at==null||!(mob.level().getBlockEntity(at) instanceof Housing home)||!home.room()||!home.admits(mob)) return false;
+        if(at==null||!housed.homeReady(at)||!(mob.level().getBlockEntity(at) instanceof Housing home)
+                ||!home.room()||!home.admits(mob)) return false;
         door=home.door(mob.level());
         house=at;
         return door!=null;
     }
     @Override public boolean canContinueToUse() {
-        return door!=null&&walking<GIVE_UP&&housed.homing()&&mob.level().getBlockEntity(house) instanceof Housing home&&home.room()&&home.admits(mob);
+        return door!=null&&walking<GIVE_UP&&housed.homing()&&housed.homeReady(house)
+                &&mob.level().getBlockEntity(house) instanceof Housing home&&home.room()&&home.admits(mob);
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
@@ -97,6 +101,7 @@ public final class HomeGoal extends Goal {
     }
     @Override public void tick() {
         if(door==null) return;
+        if(!housed.homeReady(house)) {stop();return;}
         walking++;
         mob.getLookControl().setLookAt(door.getX()+.5,door.getY()+.5,door.getZ()+.5);
         double dx=mob.getX()-(door.getX()+.5),dz=mob.getZ()-(door.getZ()+.5),dy=mob.getY()-door.getY();

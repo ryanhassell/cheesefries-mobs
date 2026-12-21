@@ -29,7 +29,7 @@ import java.util.Arrays;
  *  the dorsal spot is painted on the body top.
  *
  *  <h2>How it is posed</h2>
- *  Every one of the eleven {@link Pose}s is a vector of offsets from the rest pose (a body height, pitch, roll and yaw, a head height,
+ *  Every {@link Pose} is a vector of offsets from the rest pose (a body height, pitch, roll and yaw, a head height,
  *  pitch, yaw and roll, the four ear angles, and per leg a swing, a hip slide and a splay). {@link RockHyraxRenderState#weight} says how
  *  much of each pose is shown (the renderer eases it over a few ticks, since one model draws every hyrax), and the model adds the poses
  *  up by those weights, so a change of state is a blend and never a snap. The walk and the scurry solve every leg with
@@ -179,6 +179,14 @@ public final class RockHyraxModel extends EntityModel<RockHyraxRenderState> {
             legs[i].zRot=sum[leg(i,3)];
             // Never a mirrored pair: a hair of toe-out that differs leg to leg.
             legs[i].yRot=(i%2==0?1:-1)*.03F+(i==1?.02F:i==2?-.015F:0F);
+            // Interpolating a folded leg's angle and hip height separately drives a toe through the rock.
+            float shade=st.weight[Pose.SHADE.ordinal()];
+            if(shade>0) {
+                var foot=legs[i];
+                float length=i<2?lenFore:lenHind,radius=i<2?.5F:1;
+                float contact=legY[i]+length*(1-Mth.cos(foot.xRot))-radius*Math.abs(Mth.sin(foot.xRot));
+                if(foot.y>contact)foot.y=Mth.lerp(Math.min(1,6*shade),foot.y,contact);
+            }
         }
     }
 
@@ -306,6 +314,20 @@ public final class RockHyraxModel extends EntityModel<RockHyraxRenderState> {
                 p[HEAD_YAW]+=.4F*Mth.sin(t*Mth.TWO_PI/120F+own);
                 legs(p,-.6F,.5F*k,.7F,.8F*k,0F);
                 life(p,t,own,.8F,.8F,0F);
+            }
+            case SHADE -> {
+                // Tuck the feet on the cooler rock, keeping the head up to watch the opening.
+                float glance=Mth.sin(t*Mth.TWO_PI/103+own);
+                float flick=Math.max(0,Mth.sin(t*Mth.TWO_PI/47+own));
+                p[BODY_Y]+=young?.48F:.7F;
+                p[BODY_X]+=-bodyX*.65F;
+                p[HEAD_Y]-=.12F+.16F*glance*glance;
+                p[HEAD_X]-=.12F+.07F*glance;
+                p[HEAD_YAW]+=.51F*glance;
+                p[EAR_LZ]+=.15F+.36F*flick*flick;
+                p[EAR_RX]-=.12F+.2F*(1-flick);
+                legs(p,-.76F,.21F,.99F,young?.06F:.53F,0);
+                life(p,t,own,.75F,.45F,0);
             }
             case SLEEP -> {
                 float b=Mth.sin(t*Mth.TWO_PI/SLEEP_BREATH+own);

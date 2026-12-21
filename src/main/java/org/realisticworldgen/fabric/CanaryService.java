@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -70,6 +72,27 @@ public final class CanaryService {
 
     private static final Map<UUID,CanaryAir.Tracker> TRACKERS=new HashMap<>();
 
+    /** Read the completed sample only. DOWN persists while the bird recovers in clean air. */
+    static Component report(CanaryAir.Tracker tracker) {
+        String key="item.realistic_worldgen.caged_canary.";
+        return switch(tracker.shown()) {
+            case SINGING -> Component.translatableWithFallback(key+"singing","The canary is singing.").withStyle(ChatFormatting.GREEN);
+            case SILENT -> Component.translatableWithFallback(key+"silent","The canary has gone quiet. Watch for gas.").withStyle(ChatFormatting.YELLOW);
+            case DROOPED -> Component.translatableWithFallback(key+"drooped","The canary is drooping. Move to clean air.").withStyle(ChatFormatting.GOLD);
+            case DOWN -> tracker.clean()==0
+                    ?Component.translatableWithFallback(key+"down","The canary is down. Move to clean air.").withStyle(ChatFormatting.RED)
+                    :Component.translatableWithFallback(key+"recovering","The canary is recovering. Stay in clean air for %s s.",
+                            Math.ceilDiv(CanaryAir.RECOVER-tracker.clean(),20)).withStyle(ChatFormatting.AQUA);
+        };
+    }
+
+    static void inspect(Player player,CanaryAir.Tracker tracker) {
+        if(!player.isUsingItem()||!player.isSecondaryUseActive()||!player.isAlive()||player.isSpectator())return;
+        var cage=player.getUseItem();
+        if(!cage.isEmpty()&&cage.getItem() instanceof CanaryContent.CagedItem&&player.getItemInHand(player.getUsedItemHand())==cage)
+            player.sendOverlayMessage(report(tracker));
+    }
+
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(server->{
             long tick=server.getTickCount();
@@ -81,6 +104,7 @@ public final class CanaryService {
                 var state=pass(cages.size(),()->readOf(player),tracker);
                 boolean changed=false;
                 for(var cage:cages) changed|=setState(cage,state);
+                inspect(player,tracker);
                 if(state==CanaryAir.State.SINGING&&player.getRandom().nextInt(4)==0) {
                     player.level().playSound(null,player.getX(),player.getEyeY(),player.getZ(),WildlifeSounds.CANARY_SONG,
                             SoundSource.NEUTRAL,.4F,1F+player.getRandom().nextFloat()*.065F);

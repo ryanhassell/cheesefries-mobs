@@ -54,13 +54,18 @@ final class WhaleCalfGoal extends Goal {
         // Running goals can tick between selector passes. Never keep the
         // old order when a breath starts or the next column disappears.
         if(!canContinueToUse()) {stop();return;}
-        var order=course(calf.level(),read(calf),read(adult),side);
+        var young=read(calf);
+        var guide=read(adult);
+        var order=course(calf.level(),young,guide,side);
         if(order==null) {stop();return;}
+        // Only an actual, clear swim order can ask the parent to ease its own crossing.
+        adult.rejoin.observe(calf.level().getGameTime(),calf.getUUID(),young,guide);
         wanted=order.point;
         calf.getMoveControl().setWantedPosition(wanted.x,wanted.y,wanted.z,order.speed);
     }
     @Override public void stop() {
         if(adult==null)return;
+        adult.rejoin.release(calf.level().getGameTime(),calf.getUUID());
         adult=null;
         nextTry=calf.tickCount+RETRY;
         var control=calf.getMoveControl();
@@ -76,7 +81,7 @@ final class WhaleCalfGoal extends Goal {
             return calm&&!due&&breath==BlowGoal.Breath.DOWN&&hunt==LungeGoal.Phase.NONE&&work==Whale.Work.CRUISE;
         }
     }
-    private static Swimmer read(Whale w) {
+    static Swimmer read(Whale w) {
         boolean calm=w.isAlive()&&!w.isNoAi()&&w.isInWater()&&w.isUnderWater()&&w.getScale()==1
                 &&!w.isPassenger()&&!w.isVehicle()&&!w.horizontalCollision&&!w.verticalCollision
                 &&!w.displaying()&&w.hurtTime==0&&w.getLastHurtByMob()==null&&w.getTarget()==null

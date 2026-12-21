@@ -5,6 +5,8 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import org.realisticworldgen.fabric.mob.GatherGoal;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Hagfish;
 
@@ -31,8 +33,28 @@ public final class HagfishRenderer extends MobRenderer<Hagfish,HagfishRenderStat
     @Override public Identifier getTextureLocation(HagfishRenderState state) {return TEXTURE;}
     @Override public HagfishRenderState createRenderState() {return new HagfishRenderState();}
 
-    /** Per hagfish: the pose it is in, the one before it, and the tick the change began. */
-    private record Seen(Hagfish.Pose pose,Hagfish.Pose prior,float since) {}
+    /** Smooth the two-tick gather updates without playing a missed bite backwards on reset. */
+    record Seen(Hagfish.Pose pose,Hagfish.Pose prior,float since,float from,float bite,float received) {
+        float sample(float now) {
+            return Mth.lerp(Math.clamp((now-received)*.5F,0F,1F),from,bite);
+        }
+        static Seen update(Seen old,Hagfish.Pose pose,float now,float phase) {
+            float bite=pose==Hagfish.Pose.FEED?phase:0F;
+            if(old==null||now<old.received) return new Seen(pose,pose,now-HagfishModel.EASE_TICKS,bite,bite,now);
+            if(old.pose!=pose) {
+                // Between consecutive mouthfuls the gather phase briefly goes to zero. Reverse the
+                // unfinished blend instead of snapping all the way to the resting or swimming curve.
+                float since=now;
+                if(pose==Hagfish.Pose.FEED&&old.prior==pose&&(old.pose==Hagfish.Pose.LIE||old.pose==Hagfish.Pose.SWIM))
+                    since-=(1-blendOf(now-old.since))*HagfishModel.EASE_TICKS;
+                return new Seen(pose,old.pose,since,bite,bite,now);
+            }
+            if(bite==old.bite) return old;
+            float from=bite>old.bite&&bite-old.bite<=2.01F/GatherGoal.BITE
+                    ?old.sample(now):bite;
+            return new Seen(pose,old.prior,old.since,from,bite,now);
+        }
+    }
     private final WeakHashMap<Hagfish,Seen> seen=new WeakHashMap<>();
 
     @Override public void extractRenderState(Hagfish entity,HagfishRenderState state,float partialTicks) {
@@ -40,14 +62,11 @@ public final class HagfishRenderer extends MobRenderer<Hagfish,HagfishRenderStat
         state.pose=entity.pose();
         state.buried=entity.buried(partialTicks);
         state.knot=entity.knot(partialTicks);
-        state.bite=entity.bite();
         state.wave=entity.wave(partialTicks);
         state.individual=entity.individual();
         float now=entity.tickCount+partialTicks;
-        var was=seen.get(entity);
-        if(was==null) was=new Seen(state.pose,state.pose,now-HagfishModel.EASE_TICKS);
-        else if(was.pose!=state.pose) was=new Seen(state.pose,was.pose,now);
-        else if(now<was.since) was=new Seen(state.pose,state.pose,now-HagfishModel.EASE_TICKS);
+        var was=Seen.update(seen.get(entity),state.pose,now,entity.bite());
+        state.bite=was.sample(now);
         seen.put(entity,was);
         state.prior=was.prior;
         state.blend=blendOf(now-was.since);

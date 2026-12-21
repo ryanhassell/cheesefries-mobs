@@ -23,7 +23,7 @@ public final class UpsideDownJellyfishModel extends EntityModel<UpsideDownJellyf
     static final int FLAPS=4,CORNERS=4,ARMS=3;
     /** A fixed irregular sequence, -1 to 1, that puts every margin piece and arm on its own beat. */
     static final float[] VARY={.7F,-.45F,.95F,-.85F,.2F,-.1F,-.65F,.5F};
-    private final ModelPart bell;
+    private final ModelPart bell,mound;
     private final ModelPart[] flaps=new ModelPart[FLAPS],corners=new ModelPart[CORNERS];
     private final ModelPart[] arms=new ModelPart[ARMS],tips=new ModelPart[ARMS];
 
@@ -32,7 +32,7 @@ public final class UpsideDownJellyfishModel extends EntityModel<UpsideDownJellyf
         bell=root.getChild("bell");
         for(int i=0;i<FLAPS;i++) flaps[i]=bell.getChild("flap"+i);
         for(int i=0;i<CORNERS;i++) corners[i]=bell.getChild("corner"+i);
-        var mound=bell.getChild("mound");
+        mound=bell.getChild("mound");
         for(int i=0;i<ARMS;i++) {arms[i]=mound.getChild("arm"+i);tips[i]=arms[i].getChild("tip");}
     }
 
@@ -73,32 +73,38 @@ public final class UpsideDownJellyfishModel extends EntityModel<UpsideDownJellyf
     @Override public void setupAnim(UpsideDownJellyfishRenderState state) {
         super.setupAnim(state);
         float flight=state.flight;
-        float c=closing(state.pulse),lag=closing(state.pulse-.06F);
+        float rest=state.rest*(1-flight);
+        // In darkness the bell spreads over the bed and the rim stays slightly cupped.
+        float stroke=1-.38F*rest,breadth=1+.16F*rest,rim=.23F*rest;
+        float c=closing(state.pulse)*stroke,lag=closing(state.pulse-.06F)*stroke;
         // The bell: margin up, core squat and wide, the animal riding up on the stroke and rocking when it is off the bed.
-        float sweep=(.7F+.5F*flight)*c;
+        float sweep=rim+(.7F+.5F*flight)*c;
         for(int i=0;i<FLAPS;i++) flaps[i].xRot+=sweep*(1+.12F*VARY[i]);
-        for(int i=0;i<CORNERS;i++) corners[i].xRot+=lag*(.78F+.5F*flight)*(1+.12F*VARY[i+4]);
-        bell.xScale=bell.zScale=1-(.1F+.05F*flight)*c;
-        bell.yScale=1+(.2F+.12F*flight)*c;
-        bell.y-=(.55F+1.7F*flight)*c;
+        for(int i=0;i<CORNERS;i++) corners[i].xRot+=(rim+lag*(.78F+.5F*flight))*(1+.12F*VARY[i+4]);
+        bell.xScale=bell.zScale=(1-(.1F+.05F*flight)*c)*breadth;
+        bell.yScale=(1+(.2F+.12F*flight)*c)*(1-.34F*rest);
+        bell.y-=(.55F+1.7F*flight)*c*(1-.65F*rest);
         float drift=state.ageInTicks*.05F+state.individual*Mth.TWO_PI;
-        bell.zRot+=(.03F+.09F*flight)*Mth.sin(drift);
-        bell.xRot+=(.02F+.07F*flight)*Mth.cos(drift*.77F);
+        bell.zRot+=(.03F+.09F*flight)*stroke*Mth.sin(drift);
+        bell.xRot+=(.02F+.07F*flight)*stroke*Mth.cos(drift*.77F);
         // A corner hangs .1 units below the core. Account for the
         // low edge of the rocking margin as the bell opens on the bed.
         float tilt=(float)Math.hypot(Mth.sin(bell.xRot),Mth.sin(bell.zRot));
-        bell.y=Math.min(bell.y,24F-.1F*bell.yScale-4.72F*tilt);
+        bell.y=Math.min(bell.y,24F-.1F*bell.yScale-4.72F*tilt*breadth);
         // The arms: the pulse reaches them a beat late, and under it each waves at its own pace, its upper length trailing.
         float flex=closing(state.pulse-.16F),draw=closing(state.pulse-.26F);
+        // Let the rosette settle towards the mound. Keep each tip on
+        // its own hinge so its curl follows the lower arm through the beat.
+        mound.yScale=1-.54F*rest;
         for(int i=0;i<ARMS;i++) {
             float wave=state.ageInTicks*(.06F+.05F*flight)+i*2.1F+state.individual*Mth.TWO_PI;
-            float amount=1+.45F*flight;
+            float amount=1+.45F*flight-.52F*rest;
             arms[i].zRot+=amount*(.17F*Mth.sin(wave)+.06F*Mth.sin(wave*1.7F+VARY[i]));
             arms[i].xRot+=amount*(.11F*Mth.sin(wave*.8F+1.1F))+.24F*flex;
             arms[i].yRot+=amount*.13F*Mth.sin(wave*.6F+VARY[(i+2)%VARY.length]);
-            arms[i].yScale=1+.12F*flex;
+            arms[i].yScale=(1+.12F*flex)*(1-.24F*rest);
             tips[i].zRot+=amount*(.23F*Mth.sin(wave-.9F)+.08F*Mth.sin(wave*1.9F));
-            tips[i].xRot+=amount*(.14F*Mth.sin(wave*.8F+.2F))+.34F*draw;
+            tips[i].xRot+=amount*(.14F*Mth.sin(wave*.8F+.2F))+.34F*draw+rest*(.62F+.10F*draw);
             tips[i].yRot+=amount*.16F*Mth.sin(wave*.6F-.7F);
             tips[i].yScale=1+.16F*draw;
         }

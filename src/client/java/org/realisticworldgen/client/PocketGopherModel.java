@@ -65,7 +65,11 @@ public final class PocketGopherModel extends EntityModel<PocketGopherRenderState
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float s=Math.clamp(state.surface,0F,1F),back=Math.clamp(state.retreat,0F,1F);
-        float phase=state.push*Mth.TWO_PI,beat=Mth.sin(phase);
+        float close=Math.clamp(state.plug,0F,1F);
+        float gather=smooth(4*close);
+        float reach=gather*(1-smooth(4*close-1));
+        float press=smooth(4*close-1)*(1-smooth((close-.5F)*2));
+        float phase=state.push*(1-gather)*Mth.TWO_PI,beat=Mth.sin(phase);
         float f=Math.clamp((s-.75F)*4F,0F,1F);
         float out=f*f*(3F-2F*f)*(1F-back);
         float slide=Mth.sin(back*Mth.PI);
@@ -84,7 +88,24 @@ public final class PocketGopherModel extends EntityModel<PocketGopherRenderState
         float feel=.04F*Mth.sin(t*.3F+own)*s*(1F-out);
         paw(left,s,feel,.5F+.5F*beat,out,slide);
         paw(right,s,-feel,.5F-.5F*beat,out,slide);
+        if(close>0) {
+            // Reach wide, draw the soil inward with both toes, then lift clear on the way down.
+            body.z+=1.35F*press-.75F*reach;
+            head.xRot-=.14F*press;
+            head.z+=.65F*press;
+            float curl=.38F*press-.07F*reach;
+            float rake=.25F*press-.21F*reach;
+            left.xRot+=curl;
+            right.xRot+=curl;
+            left.yRot+=rake;
+            right.yRot-=rake;
+        }
         pouch.xScale=pouch.yScale=1F+.015F*(1F+Mth.sin(t*.2F+own))*s;
+    }
+
+    private static float smooth(float t) {
+        t=Math.clamp(t,0F,1F);
+        return t*t*(3-2*t);
     }
 
     private static void paw(ModelPart part,float surface,float feel,float beat,float out,float slide) {

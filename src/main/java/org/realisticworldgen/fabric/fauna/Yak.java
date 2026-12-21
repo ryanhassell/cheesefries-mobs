@@ -40,6 +40,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.*;
 import org.realisticworldgen.fabric.season.FaunaClimate;
@@ -256,6 +257,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         goalSelector.addGoal(3,new Shelter());
         goalSelector.addGoal(4,new HuddleGoal(this,.86,15,1.7));
         goalSelector.addGoal(5,new FollowMotherGoal(this,this::motherNow,5,2.4,.95,1.27));
+        goalSelector.addGoal(5,new ComeToLead());
         goalSelector.addGoal(6,new GrazeGoal(this,this,.6,()->!isLeashed()&&!level().isDarkOutside()
                 &&random.nextInt(shorn()?6:24)==0,GrazeGoal::forage,this::bite));
         goalSelector.addGoal(7,new Nap());
@@ -263,6 +265,67 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         goalSelector.addGoal(8,follow);
         goalSelector.addGoal(9,new WaterAvoidingRandomStrollGoal(this,.65,160));
         goalSelector.addGoal(10,new RandomLookAroundGoal(this));
+    }
+
+    /** Crouch and show a lead to one pack yak. Let it look back before it starts walking. */
+    enum PackCall {
+        STOP,LOOK,PATH,WALK;
+        static final int RANGE=16,NOTICE=8;
+        static boolean aimed(Vec3 eye,Vec3 view,AABB body) {
+            return body.inflate(.1).clip(eye,eye.add(view.scale(RANGE))).isPresent();
+        }
+        static PackCall step(int elapsed,double distanceSqr,boolean signal,boolean aimed) {
+            if(!signal||elapsed<0||elapsed>=128||distanceSqr>RANGE*RANGE||distanceSqr<=2.5*2.5)return STOP;
+            if(elapsed<NOTICE)return aimed&&distanceSqr>=16?LOOK:STOP;
+            return (elapsed-NOTICE)%20==0?PATH:WALK;
+        }
+    }
+    private final class ComeToLead extends Goal {
+        private Player caller;
+        private int next,began;
+        ComeToLead() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        private Player signal() {
+            if(!isTamed()||!hasChest()||isBaby()||!isAlive()||isNoAi()||isLeashed()||isPassenger()||isVehicle()
+                    ||isInLove()||isInWater()||isInLava()||isOnFire()||hurtTime>0||tickCount<alarmUntil
+                    ||getTarget()!=null||!(level() instanceof ServerLevel server))return null;
+            var owner=getOwnerReference();
+            if(owner==null||!(server.getEntity(owner.getUUID()) instanceof Player p)||p.level()!=server
+                    ||!p.isAlive()||p.isSpectator()||p.isPassenger()||!p.onGround()||!p.isShiftKeyDown()
+                    ||p.isUsingItem()||!p.isHolding(Items.LEAD)||distanceToSqr(p)>PackCall.RANGE*PackCall.RANGE
+                    ||!hasLineOfSight(p))return null;
+            return p;
+        }
+        private PackCall instruction(Player player,int elapsed) {
+            if(player==null)return PackCall.STOP;
+            return PackCall.step(elapsed,distanceToSqr(player),caller==null||player==caller,
+                    elapsed<PackCall.NOTICE&&PackCall.aimed(player.getEyePosition(),player.getViewVector(1),getBoundingBox()));
+        }
+        @Override public boolean canUse() {
+            if(tickCount<next||!onGround())return false;
+            next=tickCount+8;
+            var player=signal();
+            if(instruction(player,0)!=PackCall.LOOK)return false;
+            caller=player;
+            return true;
+        }
+        @Override public void start() {began=tickCount;navigation.stop();}
+        @Override public boolean canContinueToUse() {return caller!=null;}
+        @Override public void tick() {
+            if(caller==null)return;
+            var step=instruction(signal(),tickCount-began);
+            if(step==PackCall.STOP) {stop();return;}
+            getLookControl().setLookAt(caller,25,20);
+            if(step==PackCall.PATH) {
+                var path=navigation.createPath(caller,1);
+                if(path==null||!path.canReach()||!navigation.moveTo(path,1.05))stop();
+            }
+        }
+        @Override public void stop() {
+            caller=null;
+            next=tickCount+30;
+            navigation.stop();
+        }
     }
     private LivingEntity motherNow() {
         if(!isBaby()||!(level() instanceof ServerLevel level))return null;
