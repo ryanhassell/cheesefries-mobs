@@ -237,6 +237,39 @@ public class AquaticBoundaryGameTests {
     }
 
     @GameTest
+    public void minnowAlarmOverridesFormationOnTheSameTick(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,65,3));
+        var prior=level.getBlockState(at);
+        var fish=SmallFaunaContent.MINNOW.create(level,EntitySpawnReason.COMMAND);
+        try {
+            level.setBlock(at,Blocks.WATER.defaultBlockState(),18);
+            fish.snapTo(Vec3.atBottomCenterOf(at).add(0,.3,0));
+            fish.setNoAi(true);
+            helper.assertTrue(level.addFreshEntity(fish),"minnow present");
+            fish.tick();
+            helper.assertTrue(fish.isInWater(),"minnow submerged");
+            fish.tickCount=100+Math.floorMod(-fish.getId(),10);
+            fish.behave();
+            helper.assertTrue(fish.school()==.25F&&!fish.scattering(),"calm fish keeps its normal formation");
+            fish.mind().told(null,fish.position().add(1,0,0));
+            fish.tickCount+=10;
+            fish.behave();
+            helper.assertTrue(fish.scatterTicks()==0&&fish.flee()==1,"alarm starts the burst");
+            for(int i=0;i<Minnow.SCATTER;i++) {
+                helper.assertTrue(fish.school()==0,"no school turn during escape at "+i);
+                fish.tickCount++;
+                fish.behave();
+            }
+            helper.assertFalse(fish.scattering(),"escape finishes on time");
+        } finally {
+            fish.discard();
+            level.setBlock(at,prior,18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void startledMinnowCanSwimFromRest(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(3,65,3));

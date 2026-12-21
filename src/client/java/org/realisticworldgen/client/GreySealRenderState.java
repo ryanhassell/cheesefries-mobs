@@ -17,6 +17,7 @@ public final class GreySealRenderState extends LivingEntityRenderState {
     public enum Voice {MOAN,PUP_WAIL,SNORT}
 
     public Pose pose=Pose.IDLE;
+    public float bottle;
     /** True for a bull (the long Roman nose, darker, blotched; the bull is the same type at scale 1.1, the cow at .9). */
     public boolean male;
     /** 0 to 1 from the UUID: puts the bottle bob, the blink and the flipper scratch out of step with the next seal. */
@@ -32,7 +33,9 @@ public final class GreySealRenderState extends LivingEntityRenderState {
 
     static Pose poseOf(GreySeal.Work work,boolean moving,boolean wet) {
         return switch(work) {
-            case HAUL->Pose.HAUL;case SWIM->Pose.SWIM;case DIVE->Pose.DIVE;case BOTTLE->Pose.BOTTLE;case CATCH->Pose.CATCH;
+            case HAUL->Pose.HAUL;case SWIM->Pose.SWIM;case DIVE->Pose.DIVE;
+            case BOTTLE->wet?Pose.BOTTLE:moving?Pose.GALUMPH:Pose.IDLE;
+            case CATCH->Pose.CATCH;
             case FLEE->moving&&!wet?Pose.GALUMPH:Pose.FLEE;case SLEEP->Pose.SLEEP;case NURSE->Pose.NURSE;
             default->moving&&!wet?Pose.GALUMPH:Pose.IDLE;
         };

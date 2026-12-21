@@ -279,8 +279,21 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         float breath=MobAnimations.breathe(t,young?.09F:.062F,own);
         float down=Math.max(flat,wet);
         float beat=state.beat-Mth.floor(state.beat);
+        // A brief shake once the feet are planted. Each joint follows the one above
+        // it a little later. Keep the bill clear of the idle preening pose.
+        float shake=0,twist=0,neck=0,tip=0;
+        if(!young&&state.drying>0&&state.drying<1&&wet==0&&hop==0&&flat==0&&arc==0&&stone==0
+                &&pouch==0&&state.egg==0&&huddle==0&&call==0&&brood==0) {
+            float p=state.drying;
+            float k=Mth.sin(p*Mth.PI);
+            shake=still*k*k;
+            float angle=p*Mth.TWO_PI*(adelie?4:3);
+            neck=shake*Mth.sin(angle);
+            twist=shake*Mth.sin(angle-.95F);
+            tip=shake*Mth.sin(angle-1.85F);
+        }
         float[] preen=BirdAnimations.preen(BirdAnimations.bout(t*.0034F+own*.8F,.28F));
-        float preening=still*(young?0:1)*(1-stone)*(1-huddle)*(1-call)*(1-pouch)*(preen[0]>0?1:0);
+        float preening=still*(1-shake)*(young?0:1)*(1-stone)*(1-huddle)*(1-call)*(1-pouch)*(preen[0]>0?1:0);
         // BEGGING is quick and never still: the head bobbing up at the parent's bill, the stubs of flippers fluttering.
         float plead=beg*(.5F+.5F*Mth.sin(t*.55F+own));
 
@@ -318,11 +331,13 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
                 +down*wet*.10F*Mth.sin(t*.10F+own)+huddle*.04F*Mth.sin(t*.021F+own*2.1F)
                 +beg*.05F*Mth.sin(t*.31F+own);
         body.yRot=still*.05F*Mth.sin(t*.024F+own*1.8F)*(1-huddle);
+        float hipTurn=.035F*twist;
+        body.yRot+=hipTurn;
         body.zScale=1+(young?.035F:.02F)*breath*(1-drive);
 
         // ---- THE TAIL: propping it upright, lying flat when it slides or swims, flicking in the display ----
         tail.xRot=TAIL+.70F*down*(1-rise)+1.20F*brood+.10F*sky+.06F*Mth.sin(t*.05F+own)*still+.30F*pouch;
-        tail.yRot=.08F*roll+.05F*wave;
+        tail.yRot=.08F*roll+.05F*wave+.15F*tip;
 
         // ---- THE HEAD: held LEVEL over the waddle, looking about, drawn down in a huddle, thrown up in the display ----
         float look=BirdAnimations.look(state.yRot,80)*up*(1-brood)*(1-sky)*(1-shelter);
@@ -341,6 +356,8 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
                 +preening*preen[1]*1.2F+.12F*wave;
         head.zRot=still*.06F*Mth.sin(t*.017F+own*3.1F)*(1-call)+Gait.levelRoll(body.zRot,.85F)*up
                 +preening*preen[1]*.35F+beg*.10F*Mth.sin(t*.23F+own);
+        if(shake>0) head.yRot+=Math.clamp(1.4F-Math.abs(head.yRot),0,.30F)*neck;
+        head.zRot+=.09F*twist;
         head.x=Gait.heldOver(rig.headUp(),body.zRot,.60F)*up;
         head.y=rig.neckY()+1.0F*huddle-.5F*sky+.5F*shelter-.4F*beg;
         head.z=rig.neckZ();
@@ -366,7 +383,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         // and rowing on a toboggan, beating in the water, flung out in the leap, waving slowly in the display, and
         // fluttering in a chick that begs.
         float open=Math.clamp(.04F*BirdAnimations.ruffle(t*.0045F+own)*still
-                +drive*(.10F+.12F*hurry)+flat*.55F+wet*.95F+arc*.3F+rise*.45F+land*.20F+call*.40F+beg*.30F,0,1);
+                +shake*.25F+drive*(.10F+.12F*hurry)+flat*.55F+wet*.95F+arc*.3F+rise*.45F+land*.20F+call*.40F+beg*.30F,0,1);
         float lying=1-Math.clamp(open*1.6F,0,1);
         for(int s=0;s<2;s++) {
             int side=s==0?1:-1;
@@ -384,6 +401,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
             f.root().xRot=.10F*lying*up;
             if(adelie) f.root().xRot+=side*roll*.15F*(1-stone)*(1-brood);
             f.root().yRot+=side*(.30F*hurry*drive+.40F*rise*(1-land));
+            f.root().xRot+=side*.16F*tip;
             // IN THE WATER THEY BEAT: a wingbeat, not a paddle. Laid flat, the column's long axis is y, so the stroke is
             // a turn about y -- and the blade feathers through it.
             var b=BirdAnimations.beat(beat+s*.04F,STROKE,.20F);
@@ -417,7 +435,8 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
             // On its heels the toes lift, which is where an emperor's egg rides.
             feet[s].xRot=(foot.ankle-body.xRot-foot.clearance*.10F)*standing+down*(1-rise)*(wet*.1F-(1-wet)*.5F)
                     -.35F*pouch;
-            feet[s].yRot=side*.16F;
+            // Counter the small hip twist at the ankles, keeping the toes planted.
+            feet[s].yRot=side*.16F-hipTurn*.45F;
             thighs[s].yScale=1-.8F*brood;
         }
     }

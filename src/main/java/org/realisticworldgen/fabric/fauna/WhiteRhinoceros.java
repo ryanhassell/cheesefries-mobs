@@ -58,6 +58,9 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(WhiteRhinoceros.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> WALLOW=SynchedEntityData.defineId(WhiteRhinoceros.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> TELL=SynchedEntityData.defineId(WhiteRhinoceros.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> CALL_START=SynchedEntityData.defineId(WhiteRhinoceros.class,EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Byte> CALL_TURN=SynchedEntityData.defineId(WhiteRhinoceros.class,EntityDataSerializers.BYTE);
+    public static final int SQUEAL_TICKS=16,ANSWER_AT=20,ANSWER_END=40;
 
     // ---------------------------------------------------------------- the numbers
     public static final float WIDE=1.7F,TALL=1.8F,EYES=1.5F;
@@ -72,7 +75,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
 
     private Mind mind;
     private int alarm;
-    private final SavannaCalls.Reply reply=new SavannaCalls.Reply();
+    private UUID callingCalf;
     private long nextWallow,hitAt=-1;
     private UUID hitBy;
     private final MotherLink<WhiteRhinoceros> family=new MotherLink<>(WhiteRhinoceros.class);
@@ -107,6 +110,8 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
         data.define(WORK,(byte)Work.IDLE.ordinal());
         data.define(WALLOW,-1);
         data.define(TELL,0);
+        data.define(CALL_START,-1L);
+        data.define(CALL_TURN,(byte)0);
     }
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
@@ -161,6 +166,65 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     @Override protected void ageBoundaryReached() {
         super.ageBoundaryReached();
         if(!isBaby()) family.clear();
+        if(!level().isClientSide()) endCall();
+    }
+
+    // A calf lifts its chin. Its cow pricks her ears towards that particular squeal before panting back.
+    public float callTicks(float partial) {
+        long start=entityData.get(CALL_START);
+        return start<0?-1:level().getGameTime()-start+partial;
+    }
+    public int callTurn() {return entityData.get(CALL_TURN);}
+
+    private boolean readyToCall() {
+        Work current=work();
+        return (current==Work.IDLE||current==Work.WALK||current==Work.GRAZE)
+                &&(doing==MobBehaviour.Doing.IDLE||doing==MobBehaviour.Doing.GRAZE)
+                &&onGround()&&!isPassenger()&&!isNoAi()&&!isOnFire()&&hurtTime==0
+                &&!lost&&wallowTick()<0&&!Tell.winding(tellSync())&&calm()&&SavannaCalls.canCall(this);
+    }
+
+    private void beginCall(WhiteRhinoceros partner) {
+        // Turn towards the source of the sound without steering either animal's path.
+        float yaw=partner==null?0:Mth.wrapDegrees((float)Math.toDegrees(
+                Math.atan2(getX()-partner.getX(),partner.getZ()-getZ()))-yBodyRot);
+        entityData.set(CALL_TURN,(byte)Math.round(Math.clamp(yaw,-25F,25F)));
+        entityData.set(CALL_START,level().getGameTime());
+    }
+
+    private void endCall() {
+        callingCalf=null;
+        entityData.set(CALL_START,-1L);
+        entityData.set(CALL_TURN,(byte)0);
+    }
+
+    void squeal(WhiteRhinoceros cow) {
+        if(!isBaby()||entityData.get(CALL_START)>=0||!readyToCall()) return;
+        boolean near=cow!=null&&cow.level()==level()&&!cow.isBaby()&&cow.isAlive()&&distanceToSqr(cow)<144;
+        beginCall(near?cow:null);
+        voice(Voice.CALF_SQUEAL);
+        if(near&&cow.entityData.get(CALL_START)<0&&cow.readyToCall()) {
+            cow.callingCalf=getUUID();
+            cow.beginCall(this);
+        }
+    }
+
+    void tickCall() {
+        long start=entityData.get(CALL_START);
+        if(start<0) return;
+        long elapsed=level().getGameTime()-start;
+        if(elapsed<0||elapsed>=(isBaby()?SQUEAL_TICKS:ANSWER_END)||!readyToCall()) {
+            endCall();
+            return;
+        }
+        if(callingCalf==null) return;
+        if(elapsed>ANSWER_AT||!(level().getEntity(callingCalf) instanceof WhiteRhinoceros calf)
+                ||calf.level()!=level()||!calf.isBaby()||!calf.readyToCall()||distanceToSqr(calf)>=144) {
+            endCall();
+        } else if(elapsed==ANSWER_AT) {
+            callingCalf=null;
+            voice(Voice.PANT);
+        }
     }
 
     // ---------------------------------------------------------------- the state shown and the tick
@@ -191,14 +255,8 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
             if(current==Work.TELL) voice(Voice.SNORT);
             if(current==Work.WALLOW) voice(Voice.WALLOW);
         }
-        boolean resting=current==Work.IDLE||current==Work.WALK||current==Work.GRAZE;
-        if(isBaby()) {
-            if(resting&&SavannaCalls.due(this,820)&&calm()&&SavannaCalls.canCall(this)) {
-                voice(Voice.CALF_SQUEAL);
-                var cow=motherOf();
-                if(cow!=null&&distanceToSqr(cow)<144) cow.reply.invite(20);
-            }
-        } else if(reply.pending()&&reply.tick(resting&&calm()&&SavannaCalls.canCall(this))) voice(Voice.PANT);
+        tickCall();
+        if(isBaby()&&SavannaCalls.due(this,820)&&readyToCall()) squeal(motherOf());
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying
@@ -249,6 +307,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
         family.load(input);
         mind().load(input);
         alarm=0;charging=false;lost=false;
+        endCall();
     }
 
     @Override protected float getSoundVolume() {return .7F;}

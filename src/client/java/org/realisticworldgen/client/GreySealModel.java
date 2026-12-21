@@ -129,6 +129,11 @@ public final class GreySealModel extends EntityModel<GreySealRenderState> {
         J(ModelPart m) {this.m=m;x0=m.xRot;y0=m.yRot;z0=m.zRot;py=m.y;pz=m.z;}
         void set(float rx,float ry,float rz) {m.xRot=x0+rx;m.yRot=y0+ry;m.zRot=z0+rz;}
         void move(float dy,float dz) {m.y=py+dy;m.z=pz+dz;}
+        void blend(float weight,float rx,float ry,float rz) {
+            m.xRot=Mth.lerp(weight,m.xRot,x0+rx);
+            m.yRot=Mth.lerp(weight,m.yRot,y0+ry);
+            m.zRot=Mth.lerp(weight,m.zRot,z0+rz);
+        }
     }
     private final J torso,hind,head,ffl,ffr,hfl,hfr;
 
@@ -161,12 +166,18 @@ public final class GreySealModel extends EntityModel<GreySealRenderState> {
 
     @Override public void setupAnim(GreySealRenderState st) {
         super.setupAnim(st);
-        pose(st.pose,phaseFor(st.pose,st.ageInTicks,st.individual,BabyWalk.pos(st.walkAnimationPos,st.isBaby)),st.ageInTicks,st.individual,st.isBaby);
+        var base=st.pose==GreySealRenderState.Pose.BOTTLE?GreySealRenderState.Pose.SWIM:st.pose;
+        float phase=phaseFor(base,st.ageInTicks,st.individual,BabyWalk.pos(st.walkAnimationPos,st.isBaby));
+        pose(base,phase,st.ageInTicks,st.individual,st.isBaby,smooth(st.bottle));
     }
 
     /** Sets every joint for a state. {@code t} is the loop's phase 0..1, {@code age} the entity's ticks (for the slow idle channels),
      *  {@code own} the 0..1 individual. Public so the install tests and the studio drive it directly. */
     public void pose(GreySealRenderState.Pose pose,float t,float age,float own,boolean pup) {
+        pose(pose,t,age,own,pup,pose==GreySealRenderState.Pose.BOTTLE?1:0);
+    }
+
+    private void pose(GreySealRenderState.Pose pose,float t,float age,float own,boolean pup,float lift) {
         float tau=Mth.TWO_PI;
         torso.set(0,0,0);torso.move(0,0);hind.set(0,0,0);hind.move(0,0);head.set(0,0,0);
         ffl.set(0,0,0);ffr.set(0,0,0);hfl.set(0,0,0);hfr.set(0,0,0);
@@ -205,14 +216,7 @@ public final class GreySealModel extends EntityModel<GreySealRenderState> {
                 hind.set(.15F,0,0);
                 hfl.set(.25F,0,0);hfr.set(.25F,0,0);
             }
-            case BOTTLE -> { // upright at the surface, the head level, a slow bob
-                torso.set(-.40F+.02F*s,0,0);
-                torso.move(.4F*s-2.4F,0);
-                head.set(.22F+.03F*s,.06F*(float)Math.sin(tau*(t+own)),0);
-                hind.set(.25F,0,0);
-                ffl.set(.5F,0,0);ffr.set(.5F,0,0);
-                hfl.set(.35F,0,0);hfr.set(.35F,0,0);
-            }
+            case BOTTLE -> {} // The studio uses the same pivot as the live transition below.
             case CATCH -> { // the head dips and snaps up, the fore flippers sweep in
                 float dip=pulse(t,0,.25F,.45F,.7F),snap=pulse(t,.4F,.5F,.55F,.8F);
                 torso.set(.06F*dip,0,0);
@@ -243,6 +247,23 @@ public final class GreySealModel extends EntityModel<GreySealRenderState> {
                 float scratch=Math.max(0F,c[3]*c[1]);
                 ffl.set(-.5F*scratch,0,.2F*scratch);
             }
+        }
+        if(lift>0) {
+            // Hang from the waterline. The neck counter-rotates so the nose stays
+            // up as the hindquarters swing below the body. The pup has its own rig.
+            float phase=tau*(pose==GreySealRenderState.Pose.BOTTLE?t:age/HAUL_TICKS+own);
+            float bob=Mth.sin(phase),scull=Mth.cos(phase*2);
+            float pitch=-1.39F+.035F*bob;
+            torso.blend(lift,pitch,0,.025F*scull);
+            float size=pup?.5F:1;
+            torso.m.y=Mth.lerp(lift,torso.m.y,torso.py+(pup?2.5F:3.65F)+size*.33F*bob);
+            torso.m.z=Mth.lerp(lift,torso.m.z,torso.pz+size*3.2F);
+            head.blend(lift,-pitch-.28F,.07F*Mth.sin(phase+own),0);
+            hind.blend(lift,.045F,.05F*scull,0);
+            ffl.blend(lift,.68F+.14F*scull,.06F*bob,-.17F);
+            ffr.blend(lift,.68F-.14F*scull,.06F*bob,.17F);
+            hfl.blend(lift,-.04F,.09F*bob,0);
+            hfr.blend(lift,-.04F,.09F*bob,0);
         }
         // Never mirror-symmetric (H7): the right fore flipper and hind flipper sit a touch off their left twins, a little more or less per individual.
         ffr.m.xRot+=.03F+.04F*own;

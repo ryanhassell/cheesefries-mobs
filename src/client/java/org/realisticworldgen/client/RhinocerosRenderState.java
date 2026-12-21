@@ -16,6 +16,8 @@ public final class RhinocerosRenderState extends LivingEntityRenderState {
     public float wallow=-1;
     /** Ticks the tell has shown, with the partial tick (0 to {@link Tell#STANDARD}); 0 when none. */
     public float tell;
+    /** Time since the calf called and the signed turn towards the other animal, in degrees. */
+    public float call=-1,callTurn;
 
     /** Reads the entity: the synced state, at {@code partialTick}. */
     public void from(WhiteRhinoceros rhino,float partialTick) {
@@ -25,5 +27,7 @@ public final class RhinocerosRenderState extends LivingEntityRenderState {
         wallow=tick<0?-1:Math.min(1F,(tick+partialTick)/(float)WallowGoal.TOTAL);
         int sync=rhino.tellSync();
         tell=Tell.winding(sync)?Tell.ticks(sync)+partialTick:0F;
+        call=rhino.callTicks(partialTick);
+        callTurn=rhino.callTurn();
     }
 }

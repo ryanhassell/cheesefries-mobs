@@ -43,6 +43,7 @@ public final class PenguinRenderer extends AgeableMobRenderer<Penguin,PenguinRen
     @Override public PenguinRenderState createRenderState() {return new PenguinRenderState();}
     @Override public void extractRenderState(Penguin entity,PenguinRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.drying=entity.dryingPhase(partialTicks);
         state.upright=Mth.lerp(partialTicks,entity.uprightO,entity.upright);
         state.belly=Mth.lerp(partialTicks,entity.bellyO,entity.belly);
         state.wet=Mth.lerp(partialTicks,entity.wetO,entity.wet);

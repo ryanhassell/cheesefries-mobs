@@ -278,10 +278,15 @@ public final class Minnow extends AbstractSchoolingFish implements Mind.Holder,S
      *  tightness (every tenth). Public so the tests, which have no ServerLevel to run vanilla's {@code aiStep} in, can drive it. */
     public void behave() {
         if(scatter>=0) {scatterTick();return;}
-        if(isInWater()&&(tickCount+getId())%5==0&&startles(mind().fear(),mind().threatDistance(this))&&mind().threatAt() instanceof Vec3 at) {
-            if(startle(at.x,at.z)) alertSchool(at.x,at.z);
+        int phase=tickCount+getId();
+        if(phase%5!=0) return;
+        if(isInWater()&&startles(mind().fear(),mind().threatDistance(this))&&mind().threatAt() instanceof Vec3 at
+                &&startle(at.x,at.z)) {
+            alertSchool(at.x,at.z);
+            // The alarm can coincide with a formation update. Stay loose like the fish we alerted.
+            return;
         }
-        if((tickCount+getId())%10==0) {
+        if(phase%10==0) {
             float want=tightness(hasFollowers(),isFollower(),isFollower()&&inRangeOfLeader());
             float now=school();
             setSchool(now+Math.clamp(want-now,-.2F,.2F));

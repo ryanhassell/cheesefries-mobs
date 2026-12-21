@@ -5,6 +5,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -89,6 +90,8 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
     private boolean diving,breathing;
+    private float bottle,bottleO;
+
     private int underSince,diveBudget,catchLeft,alarmLeft,lying;
     private Entity warnedOf;
     private final MotherLink<GreySeal> family=new MotherLink<>(GreySeal.class);
@@ -145,6 +148,11 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
     }
 
     // ---------------------------------------------------------------- the render contract
+
+    /** The existing work byte drives a client-only pivot, independent of frame rate. */
+    public float bottle(float partial) {
+        return Mth.lerp(partial,bottleO,bottle);
+    }
 
     public Work work() {
         int i=entityData.get(WORK);
@@ -240,7 +248,11 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {
+            bottleO=bottle;
+            bottle=bottleStep(bottle,work(),isInWater());
+            return;
+        }
         if(alarmLeft>0&&--alarmLeft==0) warnedOf=null;
         if(catchLeft>0) catchLeft--;
         // A dive starts the tick the eyes go under; it rolls its budget then (the otter's rhythm).
@@ -248,9 +260,17 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
             if(!diving) {diving=true;underSince=tickCount;diveBudget=DiveRhythm.budget(random);}
         } else diving=false;
         Work next=decide();
+        if(next==Work.BOTTLE) setDeltaMovement(SealBottle.settle(getDeltaMovement()));
         if(next==Work.FLEE&&work()!=next&&!isBaby()&&!isUnderWater())BigFaunaCall.GREY_SEAL_SNORT.say(this);
         entityData.set(WORK,(byte)next.ordinal());
     }
+
+    public static float bottleStep(float lift,Work work,boolean wet) {
+        if(!wet) return 0;
+        return Mth.approach(lift,work==Work.BOTTLE?1:0,
+                work==Work.BOTTLE?1/16F:work==Work.SWIM?1/12F:1/5F);
+    }
+
     /** The state the model draws, decided in one place so two can never both be true. */
     private Work decide() {
         if(doing==MobBehaviour.Doing.ALARM) return Work.FLEE;
@@ -263,7 +283,9 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
         if(isInWater()) {
             if(catchLeft>0) return Work.CATCH;
             if(isUnderWater()) return Work.DIVE;
-            if(breathing&&!hungry()) return Work.BOTTLE;
+            if(breathing&&!hungry()&&SealBottle.ready(level(),position(),getDeltaMovement(),isBaby(),getScale(),getEyeHeight(),
+                    alarmLeft==0&&hurtTime==0&&getTarget()==null&&!horizontalCollision&&!verticalCollision
+                    &&isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle())) return Work.BOTTLE;
             return Work.SWIM;
         }
         return Work.IDLE;

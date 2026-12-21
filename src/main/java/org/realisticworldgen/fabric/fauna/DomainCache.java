@@ -13,7 +13,13 @@ import java.util.function.BooleanSupplier;
 public final class DomainCache {
     /** The most columns kept. */
     public static final int MAX=4096;
-    private record Key(Object planet,long column) {}
+    private record Key(Object planet,long column) {
+        // Long.hashCode on the packed position gives x ^ z. Mix first so nearby
+        // chunks don't all compete for a handful of buckets during spawn checks.
+        @Override public int hashCode() {
+            return 31*java.util.Objects.hashCode(planet)+Long.hashCode(column*0x9e3779b97f4a7c15L);
+        }
+    }
     private static final class Entry {
         private final BitSet known=new BitSet(),value=new BitSet();
         boolean holds(int slot,BooleanSupplier compute) {
@@ -29,15 +35,24 @@ public final class DomainCache {
     private final Map<Key,Entry> entries=new LinkedHashMap<>(256,.75F,true) {
         @Override protected boolean removeEldestEntry(Map.Entry<Key,DomainCache.Entry> eldest) {return size()>MAX;}
     };
+    // Vanilla tests many species at one position. Until the next column access
+    // this is already the most recently used entry in the access-ordered map.
+    private Key last;
+    private Entry recent;
 
     /** Whether species {@code slot} holds at the column: remembered, else {@code compute}d once and remembered. */
     public synchronized boolean holds(Object planet,int x,int z,int slot,BooleanSupplier compute) {
         if(slot<0) throw new IllegalArgumentException("slot "+slot);
-        var entry=entries.computeIfAbsent(new Key(planet,((long)x<<32)^(z&0xffffffffL)),k->new Entry());
-        return entry.holds(slot,compute);
+        long column=((long)x<<32)^(z&0xffffffffL);
+        if(last==null||last.planet!=planet||last.column!=column) {
+            var key=new Key(planet,column);
+            recent=entries.computeIfAbsent(key,k->new Entry());
+            last=key;
+        }
+        return recent.holds(slot,compute);
     }
     public synchronized int size() {return entries.size();}
-    public synchronized void clear() {entries.clear();}
+    public synchronized void clear() {entries.clear();last=null;recent=null;}
 
     /** SMALL FAUNA 2.0.1. One player's memo of WHICH species' column rules hold round them, so 47 domain rules cost one set read a
      *  look and not a rule evaluation a look. The answer for a species is computed the first time a look asks it (from the five sample

@@ -11,6 +11,10 @@ import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.UvPack;
 import org.realisticworldgen.fabric.fauna.WhiteRhinoceros.Work;
 
+import static org.realisticworldgen.fabric.fauna.WhiteRhinoceros.ANSWER_AT;
+import static org.realisticworldgen.fabric.fauna.WhiteRhinoceros.ANSWER_END;
+import static org.realisticworldgen.fabric.fauna.WhiteRhinoceros.SQUEAL_TICKS;
+
 public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
     public static final int ADULT_W=128,ADULT_H=128,YOUNG_W=64,YOUNG_H=64;
     static final float DEG=Mth.PI/180F;
@@ -174,6 +178,19 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
         else if(sleep) {n=d.sleepNeck();h=d.sleepHead()+.6F*breath;}
         else if(gait) {n=d.neck()+3*Mth.sin(cyc*2);h=d.head();}
         else {n=d.neck()+3*Mth.sin(cyc);h=d.head();float look=12*Mth.sin(cyc*2);nYaw=Math.clamp(look,-20,20);hYaw=Math.clamp(look-nYaw,-25,25);}
+        float listen=0,pant=0;
+        int end=calf?SQUEAL_TICKS:ANSWER_END;
+        if(s.call>=0&&s.call<end&&(w==Work.IDLE||walk||graze)) {
+            // A short chin lift on the squeal. The cow listens, then breathes out twice.
+            float u=Math.min(1,Math.min(s.call/(calf?5:8),(end-s.call)/7));
+            listen=u*u*(3-2*u);
+            if(!calf&&s.call>=ANSWER_AT&&s.call<ANSWER_AT+14)
+                pant=.5F-.5F*Mth.cos((s.call-ANSWER_AT)*Mth.TWO_PI/7);
+            n=Mth.lerp(listen,n,calf?0:8);
+            h=Mth.lerp(listen,h,calf?-6:3+6*pant);
+            nYaw=Mth.lerp(listen,nYaw,.55F*s.callTurn);
+            hYaw=Mth.lerp(listen,hYaw,.45F*s.callTurn);
+        }
         neck.xRot=n*DEG;neck.yRot=nYaw*DEG;head.xRot=h*DEG;head.yRot=hYaw*DEG;
 
         float flickL=Math.max(0,Mth.sin(t*.113F+own))*Math.max(0,Mth.sin(t*.031F+own*1.3F-1));
@@ -185,6 +202,14 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
         earR.yRot=still?0:-swivR;
         earL.xRot=eLx+back;earR.xRot=eRx+back;
         earL.zRot=eLz+.30F*flickL-(charge?.25F:0);earR.zRot=eRz-.30F*flickR+(charge?.25F:0);
+        if(listen>0) {
+            float swivel=s.callTurn*DEG;
+            earL.yRot=Mth.lerp(listen,earL.yRot,.26F+swivel);
+            earR.yRot=Mth.lerp(listen,earR.yRot,swivel);
+            float perk=listen*(.28F-.1F*pant);
+            earL.zRot-=perk;
+            earR.zRot+=perk;
+        }
         tail.xRot=tail0+(charge?.6F:0)+.10F*Mth.sin(cyc+own)+(walk?.12F*Mth.sin(cyc):0)+(wallow?.5F*rock*Mth.sin(cyc*5):0);
         tail.zRot=.12F+.15F*Mth.sin(cyc*2+own)+(wallow?.6F*rock*Mth.sin(cyc*5+1):0);
 

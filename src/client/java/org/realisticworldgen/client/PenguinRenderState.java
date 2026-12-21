@@ -14,6 +14,8 @@ public final class PenguinRenderState extends LivingEntityRenderState {
     public float beat;
     /** How wet it is: 0 on the ice, 1 in the water. */
     public float wet;
+    /** A brief shake after coming ashore, zero outside the bout. */
+    public float drying;
     /** HOW FAR OUT OF THE WATER IT IS ON A PORPOISE, 0 swimming to 1 clear of the surface. */
     public float arc;
     /** How far it is settled onto its clutch, down on a scrape of pebbles (the Adelie). */

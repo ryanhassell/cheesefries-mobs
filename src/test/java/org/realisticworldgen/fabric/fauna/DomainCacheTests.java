@@ -5,6 +5,34 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DomainCacheTests {
+    @Test void successiveSpeciesShareOnlyTheCurrentColumnAndPlanet() {
+        var cache=new DomainCache();
+        Object a=new Object(),b=new Object();
+        assertTrue(cache.holds(a,-1,-1,0,()->true));
+        assertFalse(cache.holds(a,-1,-1,130,()->false));
+        assertTrue(cache.holds(a,-1,-1,0,()->false));
+        assertFalse(cache.holds(b,-1,-1,0,()->false));
+        assertFalse(cache.holds(a,0,0,0,()->false));
+        assertTrue(cache.holds(a,-1,-1,0,()->false));
+        assertFalse(cache.holds(a,-1,-1,130,()->true));
+        assertEquals(3,cache.size());
+        cache.clear();
+        assertFalse(cache.holds(a,-1,-1,0,()->false));
+    }
+
+    @Test void aRepeatedProbeRefreshesRecencyWithoutPinningAnEvictedColumn() {
+        var cache=new DomainCache();
+        Object planet=new Object();
+        for(int i=0;i<DomainCache.MAX;i++)
+            assertTrue(cache.holds(planet,i,i,0,()->true));
+        assertTrue(cache.holds(planet,0,0,0,()->false));
+        assertTrue(cache.holds(planet,0,0,1,()->true));
+        assertTrue(cache.holds(planet,-1,-1,0,()->true));
+        assertTrue(cache.holds(planet,0,0,1,()->false));
+        assertFalse(cache.holds(planet,1,1,0,()->false));
+        assertEquals(DomainCache.MAX,cache.size());
+    }
+
     @Test void columnAndPlayerRememberBothOutcomesBeyondTheFirstWord() {
         var columns=new DomainCache();
         var near=new DomainCache.Near();

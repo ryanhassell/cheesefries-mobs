@@ -40,5 +40,6 @@ public final class GreySealRenderer extends AgeableMobRenderer<GreySeal,GreySeal
     @Override public void extractRenderState(GreySeal seal,GreySealRenderState state,float partialTicks) {
         super.extractRenderState(seal,state,partialTicks);
         state.from(seal,state.walkAnimationSpeed>MOVING_AT);
+        state.bottle=seal.isInWater()?seal.bottle(partialTicks):0;
     }
 }

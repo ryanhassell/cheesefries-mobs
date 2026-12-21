@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -159,6 +160,8 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
 
     private Work work=Work.STAND;
     private int timer,fed,slide,stroke,wear,swum,afraid,hop,tired;
+    private final PenguinDrying drying=new PenguinDrying();
+    private int shookAt=-PenguinDrying.LENGTH;
     private BlockPos nestAt,errand,shore;
     private LivingEntity prey;
     private double errandBest;private int errandSince;
@@ -363,6 +366,15 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
             getNavigation().stop();
             getLookControl().setLookAt(beggar,30,40);
         }
+        if(drying.pending()) {
+            byte event=drying.tick(tickCount,work,onGround(),!isInWater(),
+                    getNavigation().isDone()&&getDeltaMovement().horizontalDistanceSqr()<.03*.03,
+                    isAlive()&&!isNoAi()&&!isBaby()&&afraid==0&&hurtTime==0&&!isPassenger()
+                            &&!isVehicle()&&getTarget()==null,
+                    carrying||sitting()||tethered()||tickCount-beggedAt<10||tickCount-shelteredAt<20
+                            ||nestBusy()||seaBound);
+            if(event!=0) level().broadcastEntityEvent(this,event);
+        }
         if(work==Work.HOP) {hopping();return;}
         // IN THE WATER IT IS A DIFFERENT ANIMAL, and that outranks everything but the nest.
         if(swimming()&&!sitting()) {
@@ -374,6 +386,7 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         // IN THE AIR ON A PORPOISE the arc carries it and it is still swimming: it is not out until it stands.
         if(work==Work.PORPOISE&&!onGround()) return;
         if(swum>0&&onGround()) {
+            drying.ashore(tickCount,swum,isBaby());
             if(swum>400) tired=Math.min(1200,swum/2);
             swum=0;swimTo=null;swimFrom=null;prey=null;fledAt=0;
         }
@@ -1050,6 +1063,19 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
 
     // ---------------------------------------------------------------- the client's easing
 
+    @Override public void handleEntityEvent(byte event) {
+        if(event==EntityEvent.SHAKE_WETNESS) shookAt=tickCount;
+        else if(event==EntityEvent.CANCEL_SHAKE_WETNESS) shookAt=-PenguinDrying.LENGTH;
+        else super.handleEntityEvent(event);
+    }
+
+    public float dryingPhase(float partial) {
+        int age=tickCount-shookAt;
+        if(age<0||age>=PenguinDrying.LENGTH||working()!=Work.STAND||isBaby()||isInWater()
+                ||hurtTime>0||pebble()||sitting()||egg()||pouching()) return 0;
+        return (age+partial)/PenguinDrying.LENGTH;
+    }
+
     private void ease() {
         uprightO=upright;bellyO=belly;beatO=beat;broodO=brood;wetO=wet;billO=bill;arcO=arc;diveO=dive;
         huddleO=huddle;callO=call;hoppingO=hopping;pouchO=pouched;eggO=egged;begO=begging;shelterO=sheltering;
@@ -1183,6 +1209,8 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         parent=input.read("Parent",UUIDUtil.CODEC).orElse(null);
         parent2=input.read("Parent2",UUIDUtil.CODEC).orElse(null);
         errand=null;
+        drying.cancel();
+        shookAt=-PenguinDrying.LENGTH;
         setWork(Work.STAND);
     }
     /** An emperor is a bigger bird with a deeper voice, and a chick is a thin piping version of its parent. */
