@@ -1,7 +1,5 @@
 package org.realisticworldgen.fabric.mob;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -40,8 +38,8 @@ import java.util.function.DoubleSupplier;
  *  player who learns one has learned a place where whales pass. Nothing is stored and nothing is remembered.
  *
  *  <h2>Cheap</h2>
- *  Four model reads in a planet world. In vanilla water, sample a short stretch of the current
- *  heading every {@link #THINK} ticks, looking to the sides only if that heading runs aground. */
+ *  The planet supplies the long bearing. Both kinds of ocean check local clearance
+ *  once per decision, looking to the sides only when the bearing runs aground. */
 public class WhaleRouteGoal extends Goal {
     /** Ticks between one decision and the next. A whale's course changes on the scale of minutes; asking more often
      *  would cost more and show less. */
@@ -70,6 +68,10 @@ public class WhaleRouteGoal extends Goal {
     private int think;
     /** Which way it last decided to go, kept so the animal holds a course between decisions rather than drifting. */
     private double courseX,courseZ;
+    private double orderX,orderY,orderZ,orderSpeed;
+    private boolean ordered;
+    private int detours;
+    private double bearingX,bearingZ;
     /** Whether it is on its way to the feeding ground. Sent to the animal so it can say so to the model. */
     private boolean feeding;
     private boolean travelling;
@@ -111,6 +113,8 @@ public class WhaleRouteGoal extends Goal {
     @Override public void stop() {
         // A lunge or a breath can carry the animal to a different part of the bay.
         if(travelling) idle=0;
+        releaseOrder();
+        detours=0;
         travelling=false;
         blocked=false;
         pressed=10;
@@ -118,10 +122,12 @@ public class WhaleRouteGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
     @Override public void tick() {
+        // A running-only selector pass may skip the continuation check.
+        if(!canContinueToUse()){stop();return;}
         // Pressing into the bottom or a shore: turn now, not at the next decision.
         if(mob.horizontalCollision&&travelling&&think>10&&--pressed<=0) {think=1;blocked=true;pressed=10;}
         if(--think>0) {
-            if(travelling&&(courseX!=0||courseZ!=0))
+            if(courseX!=0||courseZ!=0)
                 steer(courseX,courseZ);
             return;
         }
@@ -130,7 +136,18 @@ public class WhaleRouteGoal extends Goal {
     private void decide() {
         think=THINK;
         var planet=MobSpawns.planet(mob.level());
-        if(planet==null) {coast();return;}
+        if(planet==null) {
+            // Keep the original crossing for a few hops around a reef.
+            // An extended coastline eventually becomes the new bearing.
+            if(detours==0||detours>=3) {
+                double yaw=Math.toRadians(mob.getYRot());
+                bearingX=-Math.sin(yaw);
+                bearingZ=Math.cos(yaw);
+                detours=0;
+            }
+            localCourse(bearingX,bearingZ);
+            return;
+        }
         var at=mob.blockPosition();
         // WHICH WAY, from the year and the hemisphere. BirdSeason has already turned the world clock and the latitude
         // into one number; the warm half of a place's own year is when the animal wants the cold end of its road.
@@ -148,10 +165,9 @@ public class WhaleRouteGoal extends Goal {
         if(slope<FLAT) {
             // ARRIVED. There is nowhere warmer or colder worth swimming to, which at this end of a road is what being
             // on a ground means. The animal stops pushing and the wandering goal below takes it.
-            travelling=false;courseX=0;courseZ=0;
+            releaseOrder();travelling=false;courseX=0;courseZ=0;
             return;
         }
-        travelling=true;
         double dirX=(feeding?-gx:gx)/slope,dirZ=(feeding?-gz:gz)/slope;
 
         // THE LANE. Across the gradient is across the road; where the animal stands along that line decides which lane
@@ -166,66 +182,52 @@ public class WhaleRouteGoal extends Goal {
         if(length<1e-6) {courseX=dirX;courseZ=dirZ;} else {courseX=wantX/length;courseZ=wantZ/length;}
 
         // AND IT STAYS ON THE ROAD. A course that would run the animal onto a shelf or into a sound is turned along
-        // the coast instead: one model read at the far end of the hop, which is the only ground check in the goal.
+        // the coast instead. Check this long bearing against the actual shelf below.
         int aheadX=(int)(at.getX()+courseX*HOP*2),aheadZ=(int)(at.getZ()+courseZ*HOP*2);
-        if(blocked) {
-            // PRESSED INTO THE BOTTOM OR A SHORE: the first way out its body actually has room to go -- along the
-            // coast either way, then back the way it came, then the diagonals -- by the room a block ahead of its box,
-            // not by the road, because the road is what put it there. The harness traced a whale pressing the same
-            // bank for most of a minute while this turned it along the coast into the same bank.
-            blocked=false;
-            double[][] ways={{acrossX,acrossZ},{-acrossX,-acrossZ},{-courseX,-courseZ},
-                    {(acrossX-courseX)*.7071,(acrossZ-courseZ)*.7071},{(-acrossX-courseX)*.7071,(-acrossZ-courseZ)*.7071}};
-            var box=mob.getBoundingBox().deflate(.05);
-            for(var way:ways) {
-                if(mob.level().noCollision(mob,box.move(way[0]*1.2,0,way[1]*1.2))) {courseX=way[0];courseZ=way[1];break;}
-            }
-        } else if(!WhaleRoads.road(planet,aheadX,aheadZ)) {
+        if(!blocked&&!WhaleRoads.road(planet,aheadX,aheadZ)) {
             double turnX=acrossX,turnZ=acrossZ;
             if(!WhaleRoads.road(planet,(int)(at.getX()+turnX*HOP*2),(int)(at.getZ()+turnZ*HOP*2))) {turnX=-turnX;turnZ=-turnZ;}
             courseX=turnX;courseZ=turnZ;
         }
-        steer(courseX,courseZ);
-    }
-    private void steer(double x,double z) {
-        mob.getMoveControl().setWantedPosition(mob.getX()+x*HOP,mob.getY(),mob.getZ()+z*HOP,speed.getAsDouble());
-    }
-    // No global temperature field on vanilla terrain. Hold a bearing across open
-    // ocean, then follow the first clear tangent when the bottom shelves up.
-    private void coast() {
-        double heading=Math.toRadians(mob.getYRot());
-        int side=(mob.getUUID().getLeastSignificantBits()&1)==0?1:-1;
-        travelling=false;
-        for(int i=blocked?1:0;i<=7;i++) {
-            int step=(i+1)/2;
-            double angle=heading+step*(i%2==1?side:-side)*Math.PI/4;
-            double dx=-Math.sin(angle),dz=Math.cos(angle);
-            if(!deepAhead(dx,dz)) continue;
-            courseX=dx;courseZ=dz;
-            travelling=true;
-            steer(dx,dz);
-            break;
-        }
-        blocked=false;
+        localCourse(courseX,courseZ);
     }
 
-    /** The whale cruises about twelve blocks between headings. Check both
-     * shoulders and the keel, without asking the server for another chunk. */
-    private boolean deepAhead(double dx,double dz) {
-        var level=mob.level();
-        var probe=new BlockPos.MutableBlockPos();
-        double shoulder=mob.getBbWidth()*.5;
-        for(int ahead=4;ahead<=16;ahead+=4) for(int lane=-1;lane<=1;lane++) {
-            int x=Mth.floor(mob.getX()+dx*ahead-dz*lane*shoulder);
-            int z=Mth.floor(mob.getZ()+dz*ahead+dx*lane*shoulder);
-            if(!level.hasChunk(x>>4,z>>4)) return false;
-            int y=mob.getBlockY();
-            if(!level.getFluidState(probe.set(x,y,z)).is(FluidTags.WATER)
-                    ||!level.getFluidState(probe.set(x,y-2,z)).is(FluidTags.WATER)
-                    ||!level.getFluidState(probe.set(x,Mth.floor(mob.getBoundingBox().maxY-.1),z)).is(FluidTags.WATER))
-                return false;
+    private void localCourse(double x,double z) {
+        int side=(mob.getUUID().getLeastSignificantBits()&1)==0?1:-1;
+        var direction=WhaleShelf.choose(mob.level().getChunkSource()::getChunkNow,
+                mob.getBoundingBox(),x,z,side,blocked);
+        blocked=false;
+        travelling=direction!=null;
+        if(!travelling) {
+            releaseOrder();
+            courseX=courseZ=0;
+            detours=0;
+            return;
         }
-        return true;
+        detours=direction.x*x+direction.z*z>.999?0:detours+1;
+        courseX=direction.x;
+        courseZ=direction.z;
+        steer(courseX,courseZ);
+    }
+
+    private void steer(double x,double z) {
+        orderX=mob.getX()+x*HOP;
+        orderY=mob.getY();
+        orderZ=mob.getZ()+z*HOP;
+        orderSpeed=speed.getAsDouble();
+        mob.getMoveControl().setWantedPosition(orderX,orderY,orderZ,orderSpeed);
+        ordered=true;
+    }
+
+    // A swim order otherwise persists after a newly blocked passage.
+    // Never cancel a newer order from a breath, lunge or calf reunion.
+    private void releaseOrder() {
+        if(!ordered)return;
+        ordered=false;
+        var move=mob.getMoveControl();
+        if(move.hasWanted()&&move.getWantedX()==orderX&&move.getWantedY()==orderY
+                &&move.getWantedZ()==orderZ&&move.getSpeedModifier()==orderSpeed)
+            move.setWantedPosition(mob.getX(),mob.getY(),mob.getZ(),0);
     }
 
     private static double temperature(PlanetModel planet,int x,int z) {return planet.column(x,z).temperature();}

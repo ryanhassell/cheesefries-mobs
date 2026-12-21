@@ -39,6 +39,7 @@ import org.realisticworldgen.fabric.bird.BirdSeason;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Bursts;
 import org.realisticworldgen.fabric.mob.Cling;
+import org.realisticworldgen.fabric.mob.FaceMemory;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
@@ -51,6 +52,7 @@ import org.realisticworldgen.fabric.wood.Wood;
 import org.realisticworldgen.fabric.wood.WoodlandContent;
 
 import java.util.ArrayDeque;
+import java.util.UUID;
 import java.util.function.Function;
 
 /** R306. The squirrel of the nut woods: a small quick body, a tail as big as the rest of it, and a year spent planting.
@@ -80,7 +82,7 @@ import java.util.function.Function;
  *  in it through the night and through the rain with its face in the opening, and it stores nuts in it. */
 public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.Keeps {
     /** What it is doing, which is what the model draws. */
-    public enum Work {SIT,RUN,FREEZE,CLIMB,CLING,LEAP,DIG,EAT,STRIP,SCOLD,DEN}
+    public enum Work {SIT,RUN,FREEZE,CLIMB,CLING,LEAP,DIG,EAT,STRIP,SCOLD,DEN,SNIFF}
     /** R433. What it knows, wants and fears ({@link Mind}), ticked from its own AI on the server. */
     private Mind mind;
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.SQUIRREL,random);return mind;}
@@ -131,6 +133,8 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     private Direction leapFace;
     private BlockPos leapTrunk;
     private Entity threat;
+    private NutOfferGoal offer;
+    private int nextSniff;
     private final ArrayDeque<BlockPos> caches=new ArrayDeque<>();
     // Let a hungry squirrel try another food source when a path ends short.
     static final class MissedFood {
@@ -166,7 +170,8 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(2,new BreedGoal(this,1.0));
-        goalSelector.addGoal(3,new TemptGoal(this,1.1,this::isFood,true));
+        offer=new NutOfferGoal();
+        goalSelector.addGoal(3,offer);
         goalSelector.addGoal(4,new FollowParentGoal(this,1.1));
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
@@ -272,7 +277,63 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
 
     // ---------------------------------------------------------------- on the ground
 
+    static boolean recognizesOffer(FaceMemory faces,UUID visitor,long now,double distanceSqr) {
+        // Mind.noticed scales NOTICE to a quarter of its usual reach for a friend.
+        double flee=NOTICE*.25;
+        return distanceSqr>flee*flee&&distanceSqr<=36
+                &&faces.friendOf(visitor,now)&&!faces.grudgeAgainst(visitor,now);
+    }
+
+    /** A familiar hand with a nut. Pause once during vanilla temptation, outside
+     *  the friend's flight distance. Only a real feeding click transfers food. */
+    final class NutOfferGoal extends TemptGoal {
+        private static final int SNIFF_TICKS=26;
+        private Player visitor;
+        private boolean shown;
+
+        NutOfferGoal() {super(Squirrel.this,1.1,Squirrel.this::isFood,true);}
+
+        @Override protected void navigateTowards(Player target) {
+            if(work!=Work.SNIFF) super.navigateTowards(target);
+        }
+        @Override public void stop() {
+            super.stop();
+            shown=false;
+            finish();
+        }
+        private void finish() {
+            visitor=null;
+            if(work==Work.SNIFF) setWork(Work.SIT);
+        }
+        private boolean offered() {
+            if(!isRunning()||player==null||!player.isAlive()||player.isRemoved()||player.level()!=level()
+                    ||!player.isShiftKeyDown()||player.isSpectator()||player.isPassenger()
+                    ||!isFood(player.getMainHandItem())&&!isFood(player.getOffhandItem())) return false;
+            if(!isAlive()||isNoAi()||bursts.going()||!onGround()||isPassenger()||isVehicle()||isInWater()||isInLava()
+                    ||isOnFire()||isInPowderSnow||hurtTime>0||isInLove()||carrying()!=null||threat!=null
+                    ||mind().threat()!=null&&mind().threat()!=player||mind().fear()>=.8F) return false;
+            return recognizesOffer(mind().faces,player.getUUID(),level().getGameTime(),distanceToSqr(player))
+                    &&getSensing().hasLineOfSight(player);
+        }
+        boolean sniff() {
+            if(visitor==null) {
+                if(work!=Work.SIT||errand!=Errand.NONE||shown||tickCount<nextSniff||!offered()) return false;
+                visitor=player;
+                shown=true;
+                nextSniff=tickCount+120;
+                getNavigation().stop();
+                setWork(Work.SNIFF);
+            } else if(work!=Work.SNIFF||player!=visitor||timer>=SNIFF_TICKS||!offered()) {
+                finish();
+                return false;
+            }
+            setPhase(++timer,SNIFF_TICKS);
+            return true;
+        }
+    }
+
     private void groundWork() {
+        if(offer!=null&&offer.sniff()) return;
         // Something coming, and close: for the nearest tree, in hard bursts. A tree is the only safety a squirrel has.
         if(threat!=null&&threatDistance()<BOLT&&errand!=Errand.FLEE) {
             var trunk=nearestTrunk(TREE_RUN);
@@ -995,7 +1056,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         boolean onBark=state==Work.CLIMB||state==Work.CLING||state==Work.SCOLD;
         bark=approach(bark,onBark?1:0,.25F);
         headDown=approach(headDown,onBark&&headDown()?1:0,.2F);
-        sit=approach(sit,state==Work.FREEZE||state==Work.EAT||state==Work.STRIP||state==Work.SIT?1:0,.22F);
+        sit=approach(sit,state==Work.FREEZE||state==Work.EAT||state==Work.STRIP||state==Work.SIT||state==Work.SNIFF?1:0,.22F);
         leap=state==Work.LEAP?phase():approach(leap,0,.3F);
         dig=approach(dig,state==Work.DIG?1:0,.25F);
         chew=approach(chew,state==Work.EAT||state==Work.STRIP?1:0,.2F);

@@ -92,9 +92,8 @@ public final class BrineShrimpSwarmModel extends EntityModel<BrineShrimpSwarmRen
     /** Puts member {@code i} where {@link SwarmDraw#volume} says and poses it (look B's swim, tail beat and scatter flick). */
     void pose(int i,int seed,float t,float flee) {
         var m=members[i];
-        SwarmDraw.volume(BrineShrimpShape.VOLUME,seed,i,t,flee,at);
+        m.group.yRot=SwarmDraw.volumeAndHeading(BrineShrimpShape.VOLUME,seed,i,t,flee,at);
         m.group.x=at[0]*16F;m.group.z=at[2]*16F;m.group.y=-(CENTRE_UP-(24F-PIVOT_Y))-at[1]*16F;
-        m.group.yRot=SwarmDraw.heading(seed,i,t);
         float individual=((seed*31+i*17)&0xFFFF)/65535F,ind=individual*Mth.TWO_PI;
         float flick=scatterOf(flee),swim=1-flick;
         var body=m.body;

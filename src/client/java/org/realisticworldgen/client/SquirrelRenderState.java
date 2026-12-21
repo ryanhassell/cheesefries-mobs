@@ -10,8 +10,10 @@ public final class SquirrelRenderState extends LivingEntityRenderState {
     public float bark;
     /** How far it is head DOWN on the trunk, which it is whenever it comes down one. */
     public float headDown;
-    /** A pause to look around, eat or strip a cone. Only chewing lifts the forepaws. */
+    /** A pause to look around, check an offering, eat or strip a cone. */
     public float sit;
+    /** Progress through a double sniff at a familiar player's hand. */
+    public float offer;
     /** The TAIL FLICK: a jerk up and a slow settle. */
     public float flick;
     /** Where it is in a LEAP, 0 to 1, and whether it is leaping at all. */

@@ -74,10 +74,9 @@ public final class KrillSwarmModel extends EntityModel<KrillSwarmRenderState> {
      *  a quick beat while it regathers (the studio's three states for look B). */
     void pose(int i,int seed,float time,float flee) {
         var m=members[i];
-        SwarmDraw.volume(KrillShape.VOLUME,seed,i,time,flee,at);
+        m.group.yRot=SwarmDraw.volumeAndHeading(KrillShape.VOLUME,seed,i,time,flee,at);
         m.group.x=at[0]*16F;m.group.z=at[2]*16F;m.group.y=-(CENTRE_UP-(24F-PIVOT_Y))-at[1]*16F;
         float own=((seed*31+i*17)&0xFFFF)/65535F,phase=time/60F;
-        m.group.yRot=SwarmDraw.heading(seed,i,time);
         float rx,ry=0,rz=0,y=0,z=0,abd,tl,fan,fanY=0;
         float t=1F-flee,span=SwarmDraw.FLICK_SPAN*2F;
         if(flee>0F&&t<span) {

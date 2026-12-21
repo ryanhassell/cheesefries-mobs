@@ -62,6 +62,12 @@ public final class SwarmDraw {
      *  when {@code flee} rises (the same {@link #spread}), a slow drift of {@link #VOLUME_DRIFT} of the size on each axis (periods 60 and
      *  97 ticks) and the flick back along its heading at the start of a scatter. */
     public static void volume(SwarmEntity.Shape.Volume shape,int seed,int i,float time,float flee,float[] out) {
+        volumeAndHeading(shape,seed,i,time,flee,out);
+    }
+
+    /** Position and facing use the same drift. Return the heading used for the flick
+     *  so the model can rotate this member without evaluating the drift twice. */
+    static float volumeAndHeading(SwarmEntity.Shape.Volume shape,int seed,int i,float time,float flee,float[] out) {
         sphere(seed,i,out);
         float reach=VOLUME_INNER+(1-VOLUME_INNER)*(float)Math.cbrt(unit(seed,i,23));
         float stretch=1+spread(flee);
@@ -69,10 +75,19 @@ public final class SwarmDraw {
         double dx=Math.sin(time*(Math.PI*2/60)+unit(seed,i,3)*6.28)*VOLUME_DRIFT*w;
         double dy=Math.sin(time*(Math.PI*2/97)+unit(seed,i,4)*6.28)*VOLUME_DRIFT*h;
         double dz=Math.sin(time*(Math.PI*2/97)+unit(seed,i,24)*6.28)*VOLUME_DRIFT*w;
-        double flick=flick(seed,i,flee),hd=heading(seed,i,time);
-        out[0]=(float)(out[0]*reach*stretch*w+dx-Math.sin(hd)*flick);
+        double flick=flick(seed,i,flee);
+        float hd=heading(seed,i,time);
+        double x=out[0]*reach*stretch*w+dx,z=out[2]*reach*stretch*w+dz;
+        // Outside the flick interval the displacement is zero. Keep the original
+        // subtraction on an axis so even the sign of an exact zero is preserved.
+        if(flick!=0||x==0||z==0) {
+            x-=Math.sin(hd)*flick;
+            z-=Math.cos(hd)*flick;
+        }
+        out[0]=(float)x;
         out[1]=(float)(out[1]*reach*stretch*h+dy);
-        out[2]=(float)(out[2]*reach*stretch*w+dz-Math.cos(hd)*flick);
+        out[2]=(float)z;
+        return hd;
     }
 
     /** The disc spot of member {@code i} on the unit disc (x, z in out[0], out[2]; out[1] is left alone), before spread and drift. */

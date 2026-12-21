@@ -5,6 +5,7 @@
   "environment": "server",
   "entrypoints": {"fabric-gametest": [
     "org.realisticworldgen.fabric.BearCompanionGameTests",
+    "org.realisticworldgen.fabric.fauna.CanaryAlarmGameTests",
     "org.realisticworldgen.fabric.BearBerryGameTests",
     "org.realisticworldgen.fabric.BearBreedingGameTests",
     "org.realisticworldgen.fabric.BearClimbingGameTests",

@@ -13,6 +13,8 @@ public final class CanaryRenderState extends LivingEntityRenderState {
     public float peck;
     /** A chick's begging: the head thrown up. */
     public float beg;
+    /** How low a startled chick is tucked against the ground. */
+    public float duck;
     /** A number of its own, 0 to 1, so two birds never move alike. */
     public float individual;
 }

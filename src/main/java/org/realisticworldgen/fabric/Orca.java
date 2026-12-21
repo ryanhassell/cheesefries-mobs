@@ -152,6 +152,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     private Orca mother;
     private int motherSearch,cowUntil;
     private Vec3 flankTarget;
+    private final OrcaWake wake=new OrcaWake();
     private final OrcaSpyhop lookout=new OrcaSpyhop(this);
     private float spyhopO,spyhop;
     private final OrcaKelpBrush fronds=new OrcaKelpBrush();
@@ -270,6 +271,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     }
 
     private void releaseFlank() {
+        wake.finish();
         if(flankTarget==null) return;
         // SwimControl keeps a destination until arrival. Do not cancel a newer order to breathe or hunt.
         var move=getMoveControl();
@@ -349,6 +351,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     public float spyhop(float partial) {return Mth.lerp(partial,spyhopO,spyhop);}
 
     @Override public void onRemoval(RemovalReason reason) {
+        releaseFlank();
         family.finish();
         lookout.finish();
         if(breakoff!=null) breakoff.stop();
@@ -363,6 +366,11 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
                 &&(floe==null||floe.phase()==WashFloeGoal.Phase.NONE)
                 &&(harry==null||harry.quarry()==null)&&(baitball==null||baitball.ball()==null)
                 &&(sealChase==null||!sealChase.pursuing());
+    }
+
+    private boolean wakeReady() {
+        return OrcaWake.available(working(),calm(wake.active()?12F:.9F),family.active(),
+                baitball!=null&&baitball.shoal()!=null,breakoff!=null&&breakoff.active());
     }
 
     private int flankSide() {return (getUUID().getLeastSignificantBits()&1)==0?-1:1;}
@@ -382,7 +390,13 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         @Override public void tick() {
             if(!canUse()) {stop();return;}
             var target=OrcaFamilyRoll.flank(mother.position(),mother.yBodyRot,flankSide());
-            if(!OrcaFamilyRoll.openFlank(level(),position(),target,getBbWidth(),getBbHeight())) {
+            boolean open=OrcaFamilyRoll.openFlank(level(),position(),target,getBbWidth(),getBbHeight());
+            if(!open||wake.active()) {
+                boolean ready=mother.getUUID().equals(motherId)&&wakeReady()&&mother.wakeReady();
+                target=wake.step(level(),level().getGameTime(),getId(),mother.wake,ready,flankSide(),
+                        OrcaFamilyRoll.Swim.of(mother),OrcaFamilyRoll.Swim.of(Orca.this),target,open);
+            }
+            if(target==null) {
                 retry=tickCount+OrcaFamilyRoll.CHECK;
                 stop();
                 return;
@@ -392,10 +406,12 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         }
     }
 
-    private boolean calm() {
+    private boolean calm() {return calm(.9F);}
+
+    private boolean calm(float limit) {
         return freeSwim()&&!lookout.active()&&hurtTime==0&&getLastHurtByMob()==null
                 &&!horizontalCollision&&!verticalCollision&&isUnderWater()&&getScale()==1
-                &&Math.abs(getXRot())<=5&&Math.abs(Mth.wrapDegrees(yBodyRot-yBodyRotO))<=.9F
+                &&Math.abs(getXRot())<=5&&Math.abs(Mth.wrapDegrees(yBodyRot-yBodyRotO))<=limit
                 &&OrcaFamilyRoll.cruising(working(),getAirSupply(),getMaxAirSupply());
     }
 
@@ -474,7 +490,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
         // A CALF HOLDS ITS MOTHER'S FLANK. This is the formation R333 names, and it is worth being a special case:
         // a calf in the pod's ordinary line would be somewhere behind an aunt, which is not what a player sees.
         if(isBaby()&&family.due(now)) {
-            if(mother==null||flankTarget==null) family.finish();
+            if(mother==null||flankTarget==null||wake.active()) family.finish();
             else {
                 boolean linked=mother.getUUID().equals(motherId)&&teacher()==mother;
                 family.meet(level(),now,mother.family,flankSide(),linked&&calm()&&mother.calm(),
@@ -501,7 +517,7 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
                 ||getAirSupply()<getMaxAirSupply()||Math.abs(getXRot())>5
                 ||Math.abs(Mth.wrapDegrees(yBodyRot-yBodyRotO))>1.2F)return false;
         if(!isBaby())return !cow();
-        return mother!=null&&flankTarget!=null&&teacher()==mother&&mother.getUUID().equals(motherId)
+        return !wake.active()&&mother!=null&&flankTarget!=null&&teacher()==mother&&mother.getUUID().equals(motherId)
                 &&mother.working()==Work.CRUISE&&mother.calm()
                 &&OrcaGravelRub.beside(position(),mother.position(),mother.yBodyRot,yBodyRot,flankSide());
     }

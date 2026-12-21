@@ -49,14 +49,16 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
         state.bark=Mth.lerp(partialTicks,entity.barkO,entity.bark);
         state.headDown=Mth.lerp(partialTicks,entity.headDownO,entity.headDown);
         state.sit=Mth.lerp(partialTicks,entity.sitO,entity.sit);
+        var work=entity.working();
+        state.offer=work==Squirrel.Work.SNIFF?entity.phase():0;
         state.flick=Mth.lerp(partialTicks,entity.flickO,entity.flick);
         state.leap=Mth.lerp(partialTicks,entity.leapO,entity.leap);
-        state.leaping=entity.working()==Squirrel.Work.LEAP?1:0;
+        state.leaping=work==Squirrel.Work.LEAP?1:0;
         state.dig=Mth.lerp(partialTicks,entity.digO,entity.dig);
         state.chew=Mth.lerp(partialTicks,entity.chewO,entity.chew);
         state.den=Mth.lerp(partialTicks,entity.denO,entity.denning);
         state.scold=Mth.lerp(partialTicks,entity.scoldO,entity.scold);
-        state.climb=entity.working()==Squirrel.Work.CLIMB?1:0;
+        state.climb=work==Squirrel.Work.CLIMB?1:0;
         var carried=entity.carrying();
         state.carry=carried==null?0:carried==org.realisticworldgen.fabric.wood.Wood.Nut.ACORN?1:2;
         if(carried!=null) {

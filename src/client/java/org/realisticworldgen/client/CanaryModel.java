@@ -103,13 +103,14 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float fly=Math.clamp(state.fly,0,1),perch=1-fly;
-        float sing=Math.clamp(state.sing,0,1)*perch,peck=Math.clamp(state.peck,0,1)*perch;
-        float beg=Math.clamp(state.beg,0,1)*(young?1:0)*perch;
+        float duck=young?Math.clamp(state.duck,0,1)*perch:0;
+        float sing=Math.clamp(state.sing,0,1)*perch,peck=Math.clamp(state.peck,0,1)*perch*(1-duck);
+        float beg=Math.clamp(state.beg,0,1)*(young?1:0)*perch*(1-duck);
         float standPitch=standPitch(young),standY=standY(young);
         float breath=MobAnimations.breathe(t,.11F,own);
         // The hop: a young bird's walk position has vanilla's baby scale taken out first.
         float walk=BabyWalk.pos(state.walkAnimationPos,state.isBaby)/WALK_RATE;
-        float moving=perch*Math.clamp(state.walkAnimationSpeed/.35F,0,1);
+        float moving=perch*Math.clamp(state.walkAnimationSpeed/.35F,0,1)*(1-duck);
         float hop=moving*Math.abs(Mth.sin(walk*Mth.PI));
         float cyc=(t/15F)%1F;
         // ---- body
@@ -120,16 +121,20 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
         pitch=Mth.lerp(fly,pitch+.02F*breath,.04F);
         body.xRot=pitch;
         body.y=Mth.lerp(fly,standY+.9F*peck-1.8F*hop,-14F+2.4F*Mth.sin(cyc*Mth.TWO_PI));
-        body.zRot=perch*.03F*Mth.sin(t*.031F+own);
+        float fold=1.1F*duck;
+        body.y+=fold;
+        body.zRot=perch*.03F*Mth.sin(t*.031F+own)*(1-duck);
         // ---- tail: a little under the body's line on a perch with a flick now and then; level in the air
         float flick=Math.max(0,Mth.sin(t*.083F+own*3F)-.88F)*5F*perch;
-        float tailWorld=Mth.lerp(fly,.30F*flick+.10F*sing-.10F*peck,.04F);
+        float tailWorld=Mth.lerp(fly,.30F*flick*(1-duck)+.10F*sing-.10F*peck,.04F);
         tail.xRot=tailWorld-body.xRot;
         float bob=Mth.sin(cyc*Mth.TWO_PI*3F);
-        float rel=-body.xRot*(1-sing)*(1-beg)+sing*(.12F-.04F*bob)+.75F*peck+beg*(.08F-.10F*bob);
+        neck.y+=.45F*duck;
+        neck.z+=.65F*duck;
+        float rel=-body.xRot*(1-sing)*(1-beg)+sing*(.12F-.04F*bob)+.75F*peck+beg*(.08F-.10F*bob)+.21F*duck;
         neck.xRot=Math.clamp(.4F*rel,-.26F,.35F);
         head.xRot=Math.clamp(rel-neck.xRot,-.38F,.52F);
-        float yaw=-.35F*perch*BirdAnimations.headTurn(t*.013F+own,1)*(1-sing)*(1-beg)*(1-peck);
+        float yaw=-.35F*perch*BirdAnimations.headTurn(t*.013F+own,1)*(1-sing)*(1-beg)*(1-peck)*(1-duck);
         neck.yRot=Math.clamp(.4F*yaw,-.21F,.21F);
         head.yRot=Math.clamp(yaw-neck.yRot,-.31F,.31F);
         head.zRot=0;
@@ -146,11 +151,12 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
 
         for(int s=0;s<2;s++) {
             int sd=s==0?1:-1;
-            BirdAnimations.wing(wings[s],sd,FOLD,fly,beat,hand,0,shrug);
+            BirdAnimations.wing(wings[s],sd,FOLD,fly,beat,hand,0,shrug*(1-duck));
         }
         // ---- legs: pegs counter-rotated to stand straight (a hop swings them a little); tucked back in flight
         for(int s=0;s<2;s++) {
             float swing=moving*.5F*Mth.sin(walk*Mth.TWO_PI+s*Mth.PI);
+            thighs[s].y-=fold;
             thighs[s].xRot=Mth.lerp(fly,-body.xRot+swing,1.45F);
         }
     }

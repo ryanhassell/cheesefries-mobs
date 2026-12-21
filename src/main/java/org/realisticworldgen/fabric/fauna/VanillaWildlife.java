@@ -17,6 +17,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
@@ -31,6 +32,7 @@ import org.realisticworldgen.planet.WhaleRoads;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,10 +59,16 @@ public final class VanillaWildlife {
         boolean stockOnly(){
             return land!=null&&VanillaLandSpawns.isStockOnly(land)||!small.isEmpty()||site()||id.equals("crayfish");
         }
+        boolean needsWater(){
+            if(land!=null||site())return false;
+            if(id.equals("crayfish"))return true;
+            return !small.isEmpty()&&small.stream().allMatch(row->!row.landSide()&&!row.id.equals("dipper"));
+        }
     }
     private record Choice(Animal animal,SpawnerData data) {}
     private static final Map<EntityType<?>,Animal> TYPES=new IdentityHashMap<>();
     private static final Map<MobCategory,List<Choice>> CHOICES=new EnumMap<>(MobCategory.class);
+    private static final Set<MobCategory> WATER_ONLY=EnumSet.noneOf(MobCategory.class);
 
     // Selection and pack rechecks usually read the same immutable biome table. Keep one entry
     // per category and worker. A new base list (including a data reload) always misses.
@@ -102,6 +110,34 @@ public final class VanillaWildlife {
             if(data.type()!=a.type)throw new IllegalStateException("Invalid natural spawn type "+a.id);
             CHOICES.computeIfAbsent(a.category,c->new ArrayList<>()).add(new Choice(a,data));
         }
+        indexWaterChoices();
+    }
+
+    // Classify the installed rows, not a hardcoded category. Mixed lists must keep
+    // testing individual locations (including dippers in the air above a stream).
+    private static void indexWaterChoices() {
+        WATER_ONLY.clear();
+        CHOICES.forEach((category,rows)->{
+            var stock=rows.stream().map(Choice::animal).filter(Animal::stockOnly).toList();
+            if(!stock.isEmpty()&&stock.stream().allMatch(Animal::needsWater))WATER_ONLY.add(category);
+        });
+    }
+
+    enum WaterSite {
+        DRY,OPEN,BED;
+
+        static WaterSite at(BlockGetter level,BlockPos pos) {
+            if(!level.getFluidState(pos).is(FluidTags.WATER))return DRY;
+            return level.getFluidState(pos.below()).isEmpty()?BED:OPEN;
+        }
+
+        boolean allows(SmallFaunaStock.Spot spot) {
+            return switch(spot) {
+                case LAND -> false;
+                case WATER -> this!=DRY;
+                case BED,BURROW -> this==BED;
+            };
+        }
     }
 
     public static MobCategory category(EntityType<?> type) {
@@ -132,10 +168,20 @@ public final class VanillaWildlife {
         var planet=MobSpawns.planet(level);
         if(planet!=null&&(generation||SpawnRates.custom()))return existing;
         if(planet==null)return biomeChoices(biome(level,pos),category,existing,generation);
+        // Share the two fluid checks within this call only. The next roll, even
+        // a pack recheck at the same coordinates, observes the current blocks.
+        var server=level.getLevel();
+        boolean waterOnly=WATER_ONLY.contains(category);
+        WaterSite water=null;
         WeightedList.Builder<SpawnerData> builder=null;
         for(var choice:rows) {
             var a=choice.animal;
-            if(!a.stockOnly()||contains(existing,a.type)||!planetSite(a,level.getLevel(),planet,pos))continue;
+            if(!a.stockOnly()||contains(existing,a.type))continue;
+            if(waterOnly&&water==null) {
+                water=WaterSite.at(server,pos);
+                if(water==WaterSite.DRY)return existing;
+            }
+            if(!planetSite(a,server,planet,pos,water))continue;
             if(builder==null)builder=WeightedList.<SpawnerData>builder().addAll(existing);
             builder.add(choice.data,1);
         }
@@ -186,12 +232,13 @@ public final class VanillaWildlife {
         return false;
     }
 
-    private static boolean planetSite(Animal a,ServerLevel level,PlanetModel planet,BlockPos pos) {
+    private static boolean planetSite(Animal a,ServerLevel level,PlanetModel planet,BlockPos pos,WaterSite water) {
         if(a.land!=null)return VanillaLandSpawns.accepts(a.land,level,planet,pos);
         if(a.site())return VanillaSiteSpawns.accepts(a.id,level,pos,true);
-        if(a.id.equals("crayfish"))return level.getFluidState(pos).is(FluidTags.WATER)&&level.getFluidState(pos.below()).isEmpty();
+        if(a.id.equals("crayfish"))return (water==null?WaterSite.at(level,pos):water)==WaterSite.BED;
         for(var row:a.small) {
-            if(!planetLocation(row,level,pos))continue;
+            boolean suitable=water==null?planetLocation(row,level,pos):water.allows(row.spot);
+            if(!suitable)continue;
             if(SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ()))return true;
         }
         return false;

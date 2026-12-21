@@ -43,7 +43,7 @@ import java.util.UUID;
  *  into bad air ({@link org.realisticworldgen.fabric.CanaryAir}); this wild bird itself reads nothing and sings in every air (the page's
  *  false cues: it always sings in clean air, no reaction to ore or heat).
  *
- *  It does not nest yet (see {@link #NESTING}). A free chick can copy a nearby adult's seed peck.
+ *  It does not nest yet (see {@link #NESTING}). A free chick copies a nearby adult's seed peck and ducks when it flushes.
  *
  *  THE RENDER CONTRACT: the inherited {@code flight}, {@code perched}, {@code peck}, {@code perchAct}, {@code beg}, {@code crouch}, {@code baby},
  *  plus {@link #sing()} and {@link #individual()}. */
@@ -69,7 +69,8 @@ public final class Canary extends PerchBird implements SmallFauna {
     private final BirdLife life=new BirdLife(getUUID());
     private final SeedLesson lesson=new SeedLesson();
     private Brood.Pin pin;
-    private int crouchTicks,freeUntil;
+    private int freeUntil;
+    private long nextAlarm;
     private Vec3 held;
     // Mob calls registerGoals during super construction, before this class's field initializers.
     // Build the adapter with its goal. All chick state lives on the bird.
@@ -77,8 +78,8 @@ public final class Canary extends PerchBird implements SmallFauna {
         @Override public Vec3 pinPoint() {return pin==null?null:pin.point();}
         @Override public void setPin(Brood.Pin next) {pin=next;}
         @Override public void beg(boolean begging) {Canary.this.setBeg(begging);}
-        @Override public int crouch() {return crouchTicks;}
-        @Override public void setCrouch(int ticks) {crouchTicks=ticks;Canary.this.setCrouch(ticks>0);}
+        @Override public int crouch() {return Canary.this.crouch();}
+        @Override public void setCrouch(int ticks) {Canary.this.setCrouch(ticks);}
     }
 
     public Canary(EntityType<? extends Canary> type,Level level) {
@@ -113,8 +114,31 @@ public final class Canary extends PerchBird implements SmallFauna {
     /** A chick free of its hollow but not yet grown walks about, close to the ground. */
     private final class FledglingGoal extends WaterAvoidingRandomStrollGoal {
         FledglingGoal() {super(Canary.this,.7);}
-        @Override public boolean canUse() {return isBaby()&&pin==null&&super.canUse();}
-        @Override public boolean canContinueToUse() {return isBaby()&&pin==null&&super.canContinueToUse();}
+        @Override public boolean canUse() {return isBaby()&&pin==null&&!crouching()&&super.canUse();}
+        @Override public boolean canContinueToUse() {return isBaby()&&pin==null&&!crouching()&&super.canContinueToUse();}
+    }
+
+    /** A sudden takeoff is a visual alarm. Normal perch changes never call this hook. */
+    @Override protected void flushed() {
+        if(level().isClientSide()||isBaby()||!isAlive()||isNoAi()||isPassenger()) return;
+        long now=level().getGameTime();
+        if(now<nextAlarm) return;
+        nextAlarm=now+Brood.CROUCH_TICKS;
+        double range=Brood.ALARM_RADIUS;
+        for(var chick:level().getEntitiesOfClass(Canary.class,getBoundingBox().inflate(range),
+                c->now>=c.nextAlarm&&!c.crouching()&&c.canDuck()&&c.distanceToSqr(this)<=range*range&&c.hasLineOfSight(this))) {
+            // Several adults can scatter together. Let the chick get up before another alarm.
+            chick.nextAlarm=now+2*Brood.CROUCH_TICKS;
+            chick.getNavigation().stop();
+            chick.lesson.advance(now,false);
+            chick.setPeck(0);
+            chick.setBeg(false);
+            chick.setCrouch(Brood.CROUCH_TICKS);
+        }
+    }
+
+    private boolean canDuck() {
+        return isBaby()&&freeOnGround()&&!isVehicle()&&!isOnFire()&&!isInLava()&&!isInPowderSnow&&getTarget()==null;
     }
 
     // ---------------------------------------------------------------- the render contract
@@ -132,7 +156,7 @@ public final class Canary extends PerchBird implements SmallFauna {
     }
     /** The server half of a tick, public so tests drive it. */
     public void tickOwn() {
-        if(crouchTicks>0&&pin==null) {crouchTicks--;if(crouchTicks==0) setCrouch(false);}
+        if(crouch()>0&&pin==null&&pinPoint()==null) setCrouch(canDuck()?crouch()-1:0);
         setDisplay(life.displaying()?1F:0F);
         if(perchAct()==Act.SING&&actTicks()==2) song();
         if(level() instanceof ServerLevel level) seedPeck(level);
@@ -170,10 +194,11 @@ public final class Canary extends PerchBird implements SmallFauna {
         }
     }
 
-    private boolean settled() {
+    private boolean freeOnGround() {
         return isAlive()&&!isNoAi()&&hurtTime==0&&onGround()&&!isInWater()&&!isPassenger()&&!isLeashed()
-                &&!flying()&&!perched()&&!nestBusy()&&!life.displaying()&&!crouching()&&pin==null&&pinPoint()==null;
+                &&!flying()&&!perched()&&!nestBusy()&&!life.displaying()&&pin==null&&pinPoint()==null;
     }
+    private boolean settled() {return !crouching()&&freeOnGround();}
     private boolean canWatch(Canary adult) {
         return isBaby()&&settled()&&!adult.isBaby()&&adult.level()==level()&&adult.settled()
                 &&distanceToSqr(adult)<=9&&Math.abs(getY()-adult.getY())<=1&&hasLineOfSight(adult);

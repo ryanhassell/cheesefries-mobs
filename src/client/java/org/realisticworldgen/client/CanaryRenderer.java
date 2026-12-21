@@ -23,7 +23,7 @@ public final class CanaryRenderer extends AgeableMobRenderer<Canary,CanaryRender
     public static final Identifier TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/canary/canary.png"),
             CHICK_TEXTURE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/canary/canary_young.png");
 
-    private static final class Eased {float time=-1,fly;}
+    private static final class Eased {float time=-1,fly,duck;}
     // Weak identity keys keep poses with live birds without sweeping the flock on every draw.
     private final Map<Canary,Eased> eased=new MapMaker().weakKeys().makeMap();
 
@@ -49,6 +49,9 @@ public final class CanaryRenderer extends AgeableMobRenderer<Canary,CanaryRender
         state.sing=entity.sing();
         state.peck=entity.peck(partialTicks);
         state.beg=entity.isBaby()&&entity.beg()?1:0;
+        // Drop in four ticks, then unfold more cautiously.
+        e.duck=approach(e.duck,entity.isBaby()&&entity.crouching()&&!aloft?1:0,.25F*dt,.1F*dt);
+        state.duck=e.duck;
         state.individual=MobAnimations.individual(entity.getUUID());
     }
 }

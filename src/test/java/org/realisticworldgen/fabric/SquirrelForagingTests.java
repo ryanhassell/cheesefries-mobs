@@ -4,14 +4,32 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.realisticworldgen.fabric.mob.FaceMemory;
 import org.realisticworldgen.fabric.wood.Wood;
 
 import java.util.HashSet;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.realisticworldgen.fabric.Squirrel.Errand.*;
 
 class SquirrelForagingTests {
+    @Test void aFamiliarHandOnlyGetsTheGreetingOutsideFlightRange() {
+        var faces=new FaceMemory();
+        var visitor=new UUID(0,1);
+        var stranger=new UUID(0,2);
+        faces.befriend(visitor,100,200);
+        assertFalse(Squirrel.recognizesOffer(faces,stranger,101,16));
+        assertFalse(Squirrel.recognizesOffer(faces,visitor,101,3.5*3.5));
+        assertTrue(Squirrel.recognizesOffer(faces,visitor,101,16));
+        assertTrue(Squirrel.recognizesOffer(faces,visitor,199,36));
+        assertFalse(Squirrel.recognizesOffer(faces,visitor,199,36.1));
+        assertFalse(Squirrel.recognizesOffer(faces,visitor,200,16));
+        faces.befriend(visitor,201,300);
+        faces.grudge(visitor,400);
+        assertFalse(Squirrel.recognizesOffer(faces,visitor,202,16));
+    }
+
     @Test void cacheTripsRequireTheExactCellIncludingAfterDisplacement() {
         var spot=new BlockPos(24,72,-16);
         for(var job:new Squirrel.Errand[]{CACHE,RECOVER,PILFER}) {
