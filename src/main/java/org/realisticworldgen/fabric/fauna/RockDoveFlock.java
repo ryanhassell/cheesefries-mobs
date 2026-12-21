@@ -36,7 +36,8 @@ public final class RockDoveFlock extends BirdFlock {
     private int nextTrip,tripTicks,arcEnd;
     private boolean returning;
     public static final int COMMUTE_RANGE=96;
-    private static final int OPEN_TICKS=40;
+    static final int OPEN_TICKS=40;
+    private DoveWatch watch;
     private int spread,previousSpread;
 
     public RockDoveFlock(EntityType<? extends BirdFlock> type,Level level) {super(type,level);}
@@ -188,13 +189,20 @@ public final class RockDoveFlock extends BirdFlock {
         tripTicks=0;
         arcEnd=flight.confused()?DoveRoute.ARC+1:0;
         returning=home;
+        watch=null;
         entityData.set(LOOSE,false);
         beginStream(new Stream(route,home?End.ROOST:End.FEED,to,home?wall(to):Direction.UP));
     }
 
     void updateDiversion() {
         if(mode()!=Mode.STREAM)arcEnd=0;
-        entityData.set(LOOSE,mode()==Mode.STREAM&&waypoint()>1&&waypoint()<=arcEnd);
+        boolean loose=mode()==Mode.STREAM&&waypoint()>1&&waypoint()<=arcEnd;
+        entityData.set(LOOSE,loose);
+        if(!loose) watch=null;
+        else if(!level().isClientSide()) {
+            if(watch==null) watch=new DoveWatch();
+            watch.tick(this);
+        }
     }
 
     public boolean confused() {return mode()==Mode.STREAM&&entityData.get(LOOSE);}

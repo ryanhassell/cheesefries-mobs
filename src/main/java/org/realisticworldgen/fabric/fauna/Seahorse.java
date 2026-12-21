@@ -278,18 +278,12 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
 
     // ---------------------------------------------------------------- the goals
 
-    /** Whether another seahorse already holds or seeks a blade that would crowd {@code cell}. */
-    boolean spokenFor(BlockPos cell) {
-        // The one that seeks a blade may be up to the reach away from it, so the box is the reach and a margin, not the blade's own block.
-        for(var s:level().getEntitiesOfClass(Seahorse.class,new net.minecraft.world.phys.AABB(cell).inflate(SeahorseRules.HOLD_RANGE+2),s->s!=this&&s.isAlive()))
-            if(SeahorseRules.crowds(cell,s.plant)) return true;
-        return false;
-    }
     /** The scan: free plants in reach, one pick. */
     BlockPos scanForPlant() {
-        var plants=SeahorseRules.plantsAround(blockPosition(),p->SeahorseRules.holdable(level().getBlockState(p))
-                &&level().getFluidState(p).is(FluidTags.WATER));
-        return SeahorseRules.pickPlant(plants,this::spokenFor,getX(),getY(),getZ(),random);
+        return SeahorseRules.pickFreePlant(position(),
+                p->SeahorseRules.holdable(level().getBlockState(p))&&level().getFluidState(p).is(FluidTags.WATER),
+                box->level().getEntitiesOfClass(Seahorse.class,box,s->s!=this&&s.isAlive()&&s.plant!=null),
+                s->s.plant,Seahorse::getBoundingBox,random);
     }
 
     private final class HoldGoal extends Goal {

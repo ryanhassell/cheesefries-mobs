@@ -104,7 +104,7 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float fly=Math.clamp(state.fly,0,1),perch=1-fly;
         float duck=young?Math.clamp(state.duck,0,1)*perch:0;
-        float sing=Math.clamp(state.sing,0,1)*perch,peck=Math.clamp(state.peck,0,1)*perch*(1-duck);
+        float sing=Math.clamp(state.sing,0,1)*perch*(1-duck),peck=Math.clamp(state.peck,0,1)*perch*(1-duck);
         float beg=Math.clamp(state.beg,0,1)*(young?1:0)*perch*(1-duck);
         float standPitch=standPitch(young),standY=standY(young);
         float breath=MobAnimations.breathe(t,.11F,own);
@@ -121,6 +121,8 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
         pitch=Mth.lerp(fly,pitch+.02F*breath,.04F);
         body.xRot=pitch;
         body.y=Mth.lerp(fly,standY+.9F*peck-1.8F*hop,-14F+2.4F*Mth.sin(cyc*Mth.TWO_PI));
+        // Keep the chick's feet planted as its 1.6-unit hip offset rotates up for the reply.
+        if(young&&sing>0) body.y+=1.6F*(1-Mth.cos(pitch))*sing;
         float fold=1.1F*duck;
         body.y+=fold;
         body.zRot=perch*.03F*Mth.sin(t*.031F+own)*(1-duck);

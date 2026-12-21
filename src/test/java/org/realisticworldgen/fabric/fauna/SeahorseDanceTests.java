@@ -1,6 +1,10 @@
 package org.realisticworldgen.fabric.fauna;
 
 import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
@@ -18,6 +22,39 @@ class SeahorseDanceTests {
     @BeforeAll static void bootstrap() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    @Test void meadowQueriesOncePerPickAndKeepsBladeBoundaries() {
+        record Claim(BlockPos plant,AABB body) {}
+        var centre=new BlockPos(-16,48,15);
+        var left=centre.offset(-4,0,0);
+        var right=centre.offset(4,0,0);
+        var calls=new int[1];
+        var owners=new java.util.ArrayList<Claim>();
+        owners.add(new Claim(left.above(),new AABB(left.offset(-6,0,0))));
+        // On the right the body touches the old search box but does not intersect it.
+        owners.add(new Claim(right,new AABB(right.offset(-7,0,0))));
+        Function<AABB,List<Claim>> find=box->{
+            calls[0]++;
+            return owners.stream().filter(c->box.intersects(c.body())).toList();
+        };
+        var from=Vec3.atCenterOf(centre);
+        var far=centre.offset(4,4,4);
+        var random=RandomSource.create(847);
+        int[] reads={0};
+        assertNull(pickFreePlant(from,p->{reads[0]++;return p.equals(far);},
+                find,Claim::plant,Claim::body,random));
+        assertEquals(257,reads[0]);
+        assertEquals(0,calls[0]);
+        var blades=List.of(far,left,right);
+        assertEquals(right,pickFreePlant(from,blades::contains,find,Claim::plant,Claim::body,random));
+        assertEquals(1,calls[0]);
+        var control=RandomSource.create(847);
+        control.nextDouble();
+        assertEquals(control.nextLong(),random.nextLong());
+        owners.add(new Claim(right,new AABB(right)));
+        assertNull(pickFreePlant(from,blades::contains,find,Claim::plant,Claim::body,random));
+        assertEquals(2,calls[0]);
     }
 
     private static final class Fish extends SeahorseDance.Dancer {

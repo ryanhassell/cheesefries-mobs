@@ -41,7 +41,7 @@ import java.util.UUID;
  *  into bad air ({@link org.realisticworldgen.fabric.CanaryAir}); this wild bird itself reads nothing and sings in every air (the page's
  *  false cues: it always sings in clean air, no reaction to ore or heat).
  *
- *  A clutch in a generated shrub scrape hatches on the nest clock. Free chicks copy seed pecks and duck when an adult flushes.
+ *  A clutch in a generated shrub scrape hatches on the nest clock. Free chicks answer songs, copy seed pecks and duck when an adult flushes.
  *
  *  THE RENDER CONTRACT: the inherited {@code flight}, {@code perched}, {@code peck}, {@code perchAct}, {@code beg}, {@code crouch}, {@code baby},
  *  plus {@link #sing()} and {@link #individual()}. */
@@ -66,6 +66,7 @@ public final class Canary extends PerchBird implements SmallFauna {
     private final BirdLife life=new BirdLife(getUUID());
     private final SeedLesson lesson=new SeedLesson();
     private long nextAlarm;
+    private long nextReply,replyUntil;
 
     static boolean ownScrape(BlockState state) {
         return state.getBlock() instanceof BirdNestBlock&&state.getValue(BirdNestBlock.KIND)==BirdNestBlock.Kind.SCRAPE
@@ -126,8 +127,9 @@ public final class Canary extends PerchBird implements SmallFauna {
     /** A chick free of its scrape but not yet grown walks about, close to the ground. */
     private final class FledglingGoal extends WaterAvoidingRandomStrollGoal {
         FledglingGoal() {super(Canary.this,.7);}
-        @Override public boolean canUse() {return isBaby()&&pinPoint()==null&&!crouching()&&super.canUse();}
-        @Override public boolean canContinueToUse() {return isBaby()&&pinPoint()==null&&!crouching()&&super.canContinueToUse();}
+        private boolean free() {return isBaby()&&pinPoint()==null&&!crouching()&&replyUntil==0;}
+        @Override public boolean canUse() {return free()&&super.canUse();}
+        @Override public boolean canContinueToUse() {return free()&&super.canContinueToUse();}
     }
 
     /** A sudden takeoff is a visual alarm. Normal perch changes never call this hook. */
@@ -143,6 +145,8 @@ public final class Canary extends PerchBird implements SmallFauna {
             chick.nextAlarm=now+2*Brood.CROUCH_TICKS;
             chick.getNavigation().stop();
             chick.lesson.advance(now,false);
+            chick.replyUntil=0;
+            chick.setDisplay(0);
             chick.setPeck(0);
             chick.setBeg(false);
             chick.setCrouch(Brood.CROUCH_TICKS);
@@ -156,8 +160,8 @@ public final class Canary extends PerchBird implements SmallFauna {
     // ---------------------------------------------------------------- the render contract
 
     public float individual() {return (getUUID().hashCode()&0xFFFF)/65535F;}
-    /** 0 or 1: singing (the bill open, the head up): a perch song or a courtship display. */
-    public float sing() {return perchAct()==Act.SING||display()>0F?1F:0F;}
+    /** A full perch song or display, or a fledgling lifting its head for a brief reply. */
+    public float sing() {return perchAct()==Act.SING?1F:display();}
 
     // ---------------------------------------------------------------- one tick of its own
 
@@ -169,9 +173,50 @@ public final class Canary extends PerchBird implements SmallFauna {
     /** The server half of a tick, public so tests drive it. */
     public void tickOwn() {
         if(crouch()>0&&pinPoint()==null) setCrouch(canDuck()?crouch()-1:0);
-        setDisplay(life.displaying()?1F:0F);
-        if(perchAct()==Act.SING&&actTicks()==2) song();
+        float reply=0;
+        if(replyUntil!=0) {
+            if(canAnswer()) reply=replyPose(replyUntil-level().getGameTime());
+            if(reply==0) replyUntil=0;
+        }
+        setDisplay(life.displaying()?1F:reply);
+        if(perchAct()==Act.SING) {
+            if(actTicks()==2) song();
+            if(perched()&&actTicks()==Act.SING.ticks-1) finishSong();
+        }
         if(level() instanceof ServerLevel level) seedPeck(level);
+    }
+
+    private static final int REPLY_TICKS=14,REPLY_REST=200;
+
+    static float replyPose(long left) {
+        if(left<=0||left>REPLY_TICKS) return 0;
+        return Math.min(1,Math.min((REPLY_TICKS+1-left)/4F,left/5F));
+    }
+
+    private boolean canAnswer() {
+        return canDuck()&&!crouching()&&!beg()&&lesson.teacher()==null&&!isSilent()&&!mayBeLeashed();
+    }
+
+    /** Like the seed lesson, any visible adult can teach. Only a completed perch song prompts a call. */
+    void finishSong() {
+        if(level().isClientSide()||isBaby()||!isAlive()||isNoAi()||isSilent()||hurtTime>0||flying()
+                ||isPassenger()||isInWater()||isOnFire()||getTarget()!=null||life.displaying()) return;
+        long now=level().getGameTime();
+        if(now<nextReply) return;
+        nextReply=now+REPLY_REST;
+        double range=Brood.ALARM_RADIUS;
+        Canary child=null;
+        for(var chick:level().getEntitiesOfClass(Canary.class,getBoundingBox().inflate(range),
+                c->now>=c.nextReply&&c.canAnswer()&&c.distanceToSqr(this)<=range*range&&c.hasLineOfSight(this))) {
+            if(child==null||distanceToSqr(chick)<distanceToSqr(child)) child=chick;
+        }
+        if(child==null) return;
+        child.nextReply=now+REPLY_REST;
+        child.replyUntil=now+REPLY_TICKS;
+        child.getNavigation().stop();
+        child.getLookControl().setLookAt(this,40,30);
+        child.setDisplay(replyPose(REPLY_TICKS));
+        child.playSound(WildlifeSounds.CANARY_CALL,.36F,1.18F);
     }
 
     /** The first adult to demonstrate holds the chick's attention for one head dip. */

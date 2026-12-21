@@ -23,7 +23,7 @@ public final class AnacondaRenderer extends MobRenderer<Anaconda,AnacondaRendere
     private static final Identifier STANDARD=ID.withPath("textures/entity/anaconda.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,lift,ring,meal,reach;
+        public float phase,lift,ring,meal,reach,bask;
         public boolean grounded;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -38,6 +38,7 @@ public final class AnacondaRenderer extends MobRenderer<Anaconda,AnacondaRendere
         s.lift=Mth.lerp(partial,e.liftO,e.lift);
         s.ring=Mth.lerp(partial,e.ringO,e.ring);
         s.meal=Mth.lerp(partial,e.mealO,e.meal);
+        s.bask=Mth.lerp(partial,e.baskO,e.bask);
         s.reach=Mth.lerp(partial,e.reachO,e.reach);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
@@ -92,8 +93,9 @@ public final class AnacondaRenderer extends MobRenderer<Anaconda,AnacondaRendere
             float coil=s.ring;
             float warn=s.lift*(1-coil);
             float rest=(1-coil)*(1-s.lift);
+            float bask=s.grounded?s.bask*s.meal*rest*(1-speed):0;
             float time=t*.074F+s.walkAnimationPos*.27F;
-            float wave=rest*(.65F+speed*.35F)*(1-.33F*s.meal);
+            float wave=rest*(.65F+speed*.35F)*(1-.33F*s.meal)*(1-bask);
             float curl=31*coil;
             // A segment spans seven pixels between hinges. Offset by the apothem of that loop.
             body.x+=12.62F*coil;
@@ -112,6 +114,19 @@ public final class AnacondaRenderer extends MobRenderer<Anaconda,AnacondaRendere
             angle(tail,0,-curl+29*warn-26*wave*Mth.sin(time-3.36F),0);
             angle(end,0,-curl+21*warn-27*wave*Mth.sin(time-4.20F),0);
             angle(tip,0,-26*coil+8*warn-26*wave*Mth.sin(time-5.04F),0);
+            // Rest in a loose S. Keep the head moving gently and the strike silhouette distinct.
+            if(bask>0) {
+                float curve=bask*Mth.DEG_TO_RAD;
+                breast.yRot+=24*curve;
+                rise.yRot+=19*curve;
+                neck.yRot-=28*curve;
+                throat.yRot-=24*curve;
+                waist.yRot-=26*curve;
+                flank.yRot-=20*curve;
+                rear.yRot+=28*curve;
+                tail.yRot+=32*curve;
+                end.yRot+=23*curve;
+            }
             // Keep the root and spine lengths fixed when the stomach is full.
             waist.xScale=waist.yScale=1+.32F*s.meal;
             flank.xScale=flank.yScale=1/waist.xScale;

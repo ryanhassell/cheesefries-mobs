@@ -35,8 +35,8 @@ import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.season.FaunaClimate;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 
 /** SMALL FAUNA 2.27 (SF2-33). THE DESERT PUPFISH: a two-inch fish of oasis pools and hot spring outflows that lives in small loose groups
  *  over the bed of shallow water. In the warm season half of them (the males) each take a small spot over the bed and turn bright blue
@@ -58,7 +58,8 @@ import java.util.EnumSet;
  *  </ul>
  *
  *  <h2>Bounded</h2>
- *  The spot look is {@link PupfishRules#SPOT_TRIES} column reads and one box query every {@link PupfishRules#SCAN_EVERY} ticks, only by a
+ *  The spot look is {@link PupfishRules#SPOT_TRIES} centre attempts with up to four rim checks each,
+ *  and at most one box query every {@link PupfishRules#SCAN_EVERY} ticks, only by a
  *  breeding male without a spot; the dart look is one box query every 10 ticks, only by a holder; the season is read every 200 ticks.
  *
  *  <h2>Render contract (2.27, 2.3)</h2>
@@ -243,31 +244,19 @@ public final class Pupfish extends AbstractFish implements Mind.Holder,SmallFaun
 
     // ---------------------------------------------------------------- the goals
 
+    private List<PupfishRules.Spot> nearbySpots() {
+        return level().getEntitiesOfClass(Pupfish.class,getBoundingBox().inflate(PupfishRules.SPOT_REACH+PupfishRules.SPOT_SPACING+1),
+                p->p!=this&&p.isAlive()&&p.spot!=null).stream().map(Pupfish::spot).toList();
+    }
     /** Whether another male holds a spot that would crowd {@code candidate}. */
     public boolean spokenFor(PupfishRules.Spot candidate) {
-        for(var other:level().getEntitiesOfClass(Pupfish.class,getBoundingBox().inflate(PupfishRules.SPOT_REACH+PupfishRules.SPOT_SPACING+1),
-                p->p!=this&&p.isAlive()&&p.spot!=null))
-            if(PupfishRules.crowds(candidate.x(),candidate.z(),other.spot.x(),other.spot.z())) return true;
-        return false;
+        return PupfishRules.spokenFor(candidate,nearbySpots());
     }
-    /** The look for a spot: {@link PupfishRules#SPOT_TRIES} random columns within reach, each a bed in water of its depth with the whole patch over such water, one pick. */
     public PupfishRules.Spot scanForSpot() {
-        var list=new ArrayList<PupfishRules.Spot>();
-        for(int i=0;i<PupfishRules.SPOT_TRIES;i++) {
-            double a=random.nextDouble()*Math.PI*2,r=Math.sqrt(random.nextDouble())*PupfishRules.SPOT_REACH;
-            double x=getX()+Math.cos(a)*r,z=getZ()+Math.sin(a)*r;
+        return PupfishRules.findSpot(getX(),getZ(),random,(x,z)->{
             double bed=PupfishRules.bed(level(),x,getY(),z);
-            if(Double.isNaN(bed)||!PupfishRules.depthOk(PupfishRules.waterDepth(level(),x,bed,z))) continue;
-            // the whole 1.5-block patch is over water of its depth: the four points of its rim as well
-            boolean patch=true;
-            for(int k=0;k<4&&patch;k++) {
-                double rx=x+(k<2?(k==0?1:-1):0)*PupfishRules.SPOT_RADIUS,rz=z+(k>=2?(k==2?1:-1):0)*PupfishRules.SPOT_RADIUS;
-                double rb=PupfishRules.bed(level(),rx,getY(),rz);
-                patch=!Double.isNaN(rb)&&PupfishRules.depthOk(PupfishRules.waterDepth(level(),rx,rb,rz));
-            }
-            if(patch) list.add(new PupfishRules.Spot(x,z,bed));
-        }
-        return PupfishRules.pickSpot(list,this::spokenFor,getX(),getZ(),random);
+            return !Double.isNaN(bed)&&PupfishRules.depthOk(PupfishRules.waterDepth(level(),x,bed,z))?bed:Double.NaN;
+        },this::nearbySpots);
     }
 
     private boolean calm() {return fleeing==0&&isInWater();}

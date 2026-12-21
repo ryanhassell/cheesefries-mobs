@@ -5,8 +5,10 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** SMALL FAUNA 2.27 (SF2-33). The desert pupfish's rules, pure: when the breeding dress shows, what water it lives in, where a male
  *  holds his spot (and why two males never hold the same one), when a hold turns into a dart, when it picks at the bed, how it
@@ -41,16 +43,15 @@ public final class PupfishRules {
      *  last cell by its own fluid height. 0 with no water on it. */
     public static double waterDepth(BlockGetter level,double x,double bedTop,double z) {
         var cell=BlockPos.containing(x,bedTop+.05,z).mutable();
-        double depth=0;
+        var fluid=level.getFluidState(cell);
+        if(!fluid.is(FluidTags.WATER)) return 0;
         for(int i=0;i<8;i++) {
-            var fluid=level.getFluidState(cell);
-            if(!fluid.is(FluidTags.WATER)) break;
-            boolean more=level.getFluidState(cell.above()).is(FluidTags.WATER);
-            depth+=more?1:fluid.getHeight(level,cell);
-            if(!more) break;
+            var above=level.getFluidState(cell.above());
+            if(!above.is(FluidTags.WATER)) return (double)i+fluid.getHeight(level,cell);
             cell.move(0,1,0);
+            fluid=above;
         }
-        return depth;
+        return 8;
     }
 
     /** The top of the bed under (x, z) as the fish reads it, or NaN (the sculpin's own bed read, one rule for every bed animal). */
@@ -96,6 +97,38 @@ public final class PupfishRules {
 
     /** One candidate spot: its column and the bed's top there. */
     public record Spot(double x,double z,double bed) {}
+
+    static boolean spokenFor(Spot candidate,List<Spot> occupied) {
+        for(var other:occupied) if(crowds(candidate.x,candidate.z,other.x,other.z)) return true;
+        return false;
+    }
+
+    /** Bed height in a suitable column, or NaN. Only block coordinates
+     *  affect the bed and depth checks at a fixed swim height. */
+    @FunctionalInterface interface Bed {double at(int x,int z);}
+
+    static Spot findSpot(double cx,double cz,RandomSource random,Bed suitable,Supplier<List<Spot>> nearby) {
+        var list=new ArrayList<Spot>();
+        for(int i=0;i<SPOT_TRIES;i++) {
+            double a=random.nextDouble()*Math.PI*2,r=Math.sqrt(random.nextDouble())*SPOT_REACH;
+            double x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+            int bx=(int)Math.floor(x),bz=(int)Math.floor(z);
+            double bed=suitable.at(bx,bz);
+            if(Double.isNaN(bed)) continue;
+            // Keep the fractional centre for the rim, three-block spacing and random tie-breaks.
+            boolean patch=true;
+            for(int k=0;k<4&&patch;k++) {
+                double rx=x+(k<2?(k==0?1:-1):0)*SPOT_RADIUS,rz=z+(k>=2?(k==2?1:-1):0)*SPOT_RADIUS;
+                int px=(int)Math.floor(rx),pz=(int)Math.floor(rz);
+                if(px!=bx||pz!=bz) patch=!Double.isNaN(suitable.at(px,pz));
+            }
+            if(patch) list.add(new Spot(x,z,bed));
+        }
+        if(list.isEmpty()) return null;
+        // Every candidate shares the same fish-centred search box. Discard this list after the pick.
+        var occupied=nearby.get();
+        return pickSpot(list,s->spokenFor(s,occupied),cx,cz,random);
+    }
 
     /** Where a male takes his spot: of the free candidates (water that is {@link #depthOk}, within {@link #SPOT_REACH}), the one with
      *  the lowest distance plus a jitter of up to two blocks, so the males of one pool spread over it and are never all sent to the

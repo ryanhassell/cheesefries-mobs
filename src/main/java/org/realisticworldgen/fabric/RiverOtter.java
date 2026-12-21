@@ -135,6 +135,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     /** The fishing goal (set in registerGoals, which runs inside the Mob constructor: no initialiser here). */
     private ChaseFishGoal chasing;
     RiverOtterPlayGoal play;
+    RideCurrentGoal ride;
     /** R365, from play: "the river otters should do the same beehive like behavior". Whether it has gone INTO
      *  its holt: out of the world and not dead, which is the difference a smoke that watches animals has to be
      *  able to tell ({@link MobSmoke}). It is never saved, because an otter that is in is a tag in the holt and
@@ -220,6 +221,9 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         // Breath, flight, breeding, the chute, fishing and family travel all come first.
         play=new RiverOtterPlayGoal(this);
         goalSelector.addGoal(6,play);
+        // Take a free swimming turn only after the family, air, escape and hunting goals have passed.
+        ride=new RideCurrentGoal(this);
+        goalSelector.addGoal(6,ride);
         // Swimming about is what it does (the walrus's pattern: a swimming goal that runs only in the water).
         goalSelector.addGoal(7,new RandomSwimmingGoal(this,SPEED_CRUISE,40) {
             @Override public boolean canUse() {return isInWater()&&super.canUse();}
@@ -378,7 +382,13 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     @Override public boolean hunting() {return chasing!=null&&chasing.hunting();}
     @Override public void holdSurface(boolean hold) {breathing=hold;}
     private boolean breathing;
-    boolean freeToPlay() {
+    boolean freeToPlay() {return (ride==null||!ride.busy())&&freeForLeisure();}
+    boolean readyToRide(float time) {
+        boolean young=pupId!=null&&level() instanceof ServerLevel level
+                &&level.getEntity(pupId) instanceof RiverOtter pup&&dependent(pup.getAge());
+        return RideCurrentGoal.willing(fed,time,isBaby(),young,freeForLeisure(),getAirSupply());
+    }
+    private boolean freeForLeisure() {
         return !housed&&!resting()&&!surfaceWanted&&!breathing&&!hunting()
                 &&getMainHandItem().isEmpty()&&!isInLove()&&getTarget()==null
                 &&mind().fear()<.3F&&mind().need()!=Mind.Need.SAFETY&&mind().need()!=Mind.Need.THIRST;
@@ -463,7 +473,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     public void setSurfaceWanted(boolean wanted) {surfaceWanted=wanted;}
     /** Whether it holds itself at the top of the water: a goal wants it there, or it is idle with its eyes already out. */
     public boolean holdsSurface() {
-        return surfaceWanted||breathing||holdsWhenIdle(isInWater(),isUnderWater(),getNavigation().isDone(),getMoveControl().hasWanted());
+        return surfaceWanted||breathing||(ride!=null&&ride.drifting())||holdsWhenIdle(isInWater(),isUnderWater(),getNavigation().isDone(),getMoveControl().hasWanted());
     }
     /** Pure: in the water, eyes already out of it, and going nowhere -- no path AND no goal steering through the move
      *  control. The chase steers through the move control only (it stops the navigation every tick in water), so a chase

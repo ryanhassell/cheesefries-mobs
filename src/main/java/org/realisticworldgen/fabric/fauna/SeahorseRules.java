@@ -4,9 +4,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** SMALL FAUNA 2.21 (SF2-27). The seahorse's rules, pure: what it holds, when it holds it, when the pair greets, which place a
@@ -55,13 +58,35 @@ public final class SeahorseRules {
     public static BlockPos pickPlant(List<BlockPos> plants,Predicate<BlockPos> taken,double x,double y,double z,RandomSource random) {
         BlockPos best=null;double bestScore=Double.MAX_VALUE;
         for(var plant:plants) {
-            double dx=plant.getX()+.5-x,dy=plant.getY()+.5-y,dz=plant.getZ()+.5-z;
-            double d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+            double d=distance(plant.getX(),plant.getY(),plant.getZ(),x,y,z);
             if(d>HOLD_RANGE||taken.test(plant)) continue;
             double score=d+random.nextDouble()*2;
             if(score<bestScore) {bestScore=score;best=plant;}
         }
         return best;
+    }
+
+    private static double distance(int bx,int by,int bz,double x,double y,double z) {
+        double dx=bx+.5-x,dy=by+.5-y,dz=bz+.5-z;
+        return Math.sqrt(dx*dx+dy*dy+dz*dz);
+    }
+
+    /** Discard unreachable corners before reading blocks. Fetch seekers once for this pick,
+     *  then keep the original per-blade box test in case a current swept a seeker away. */
+    static <T> BlockPos pickFreePlant(Vec3 from,Predicate<BlockPos> waterPlant,Function<AABB,List<T>> nearby,
+                                      Function<T,BlockPos> plant,Function<T,AABB> body,RandomSource random) {
+        var centre=BlockPos.containing(from);
+        var plants=plantsAround(centre,from,waterPlant);
+        if(plants.isEmpty()) return null;
+        double margin=HOLD_RANGE+2;
+        var area=plants.size()==1?new AABB(plants.getFirst()).inflate(margin)
+                :new AABB(centre).inflate(Math.ceil(HOLD_RANGE)+margin);
+        var others=nearby.apply(area);
+        return pickPlant(plants,cell->{
+            for(var other:others)
+                if(crowds(cell,plant.apply(other))&&new AABB(cell).inflate(margin).intersects(body.apply(other))) return true;
+            return false;
+        },from.x,from.y,from.z,random);
     }
 
     /** Whether the blade at {@code plant} is spoken for by an animal holding or seeking {@code other}: the same blade, or one so near
@@ -73,9 +98,14 @@ public final class SeahorseRules {
 
     /** The plants of a box, filtered by a block test, nearest-first not required: the scan hands them to {@link #pickPlant}. */
     public static List<BlockPos> plantsAround(BlockPos centre,Predicate<BlockPos> isPlant) {
+        return plantsAround(centre,null,isPlant);
+    }
+
+    private static List<BlockPos> plantsAround(BlockPos centre,Vec3 from,Predicate<BlockPos> isPlant) {
         var out=new ArrayList<BlockPos>();
         int r=(int)Math.ceil(HOLD_RANGE);
         for(int dx=-r;dx<=r;dx++) for(int dy=-r;dy<=r;dy++) for(int dz=-r;dz<=r;dz++) {
+            if(from!=null&&distance(centre.getX()+dx,centre.getY()+dy,centre.getZ()+dz,from.x,from.y,from.z)>HOLD_RANGE) continue;
             var p=centre.offset(dx,dy,dz);
             if(isPlant.test(p)) out.add(p);
         }

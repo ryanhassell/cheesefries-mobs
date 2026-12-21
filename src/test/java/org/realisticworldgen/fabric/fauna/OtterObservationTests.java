@@ -36,6 +36,19 @@ class OtterObservationTests {
             assertFalse(OtterObservation.withCurrent(START,new OtterObservation.Sample(ID,20,50,travel,EAST)));
     }
 
+    @Test void everyJournalOffsetCanSeeARideInEitherWaterModel() {
+        for(double speed:new double[]{0,.0301,.06,.0849}) {
+            var track=org.realisticworldgen.fabric.OtterReachTests.track(speed==0,speed);
+            for(int i=0;i<10;i++) {
+                var a=new OtterObservation.Sample(ID,i,i+100,track.get(i),EAST);
+                var b=new OtterObservation.Sample(ID,i+10,i+110,track.get(i+10),EAST);
+                assertTrue(OtterObservation.withCurrent(a,b));
+                assertFalse(OtterObservation.withCurrent(a,
+                        new OtterObservation.Sample(ID,i+10,i+110,track.get(i+10),EAST.scale(-1))));
+            }
+        }
+    }
+
     @Test void bothMammalAwardsDecodeWithVanillaRegistries() throws IOException {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();

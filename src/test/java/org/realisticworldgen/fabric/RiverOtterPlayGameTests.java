@@ -25,6 +25,59 @@ import org.realisticworldgen.fabric.mob.WaryGoal;
 
 /** Real swim controls and goal selectors in a small, still pool. */
 public class RiverOtterPlayGameTests {
+    /** Synchronous, including real water travel. Restore time before any other test can tick. */
+    @GameTest public void riverOtterGlidesWithFlowUntilBreathOrFoodInterrupts(GameTestHelper helper) {
+        var level=helper.getLevel();
+        long time=level.getDefaultClockTime();
+        var o=StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.COMMAND);
+        try {
+            helper.setTime(12000);
+            for(int x=0;x<8;x++) {
+                helper.setBlock(x,1,3,Blocks.STONE);
+                helper.setBlock(x,2,2,Blocks.STONE);
+                helper.setBlock(x,2,4,Blocks.STONE);
+                helper.setBlock(x,2,3,Blocks.WATER.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL,x));
+            }
+            var start=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1,2,3))).add(0,.45,0);
+            o.setNoAi(true);
+            o.snapTo(start);
+            o.tick();
+            o.setNoAi(false);
+            o.setDeltaMovement(Vec3.ZERO);
+            o.setAirSupply(o.getMaxAirSupply());
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            o.addAdditionalSaveData(out);
+            var tag=out.buildResult();
+            tag.putFloat("Fed",.92F);
+            o.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+            var ride=o.ride;
+            helper.assertTrue(ride.canUse(),"calm adult finds surface stream beside stone bank");
+            ride.start();
+            for(int t=0;t<22;t++) {
+                ride.tick();
+                o.getMoveControl().tick();
+                o.travelInWater(Vec3.ZERO,0,false,o.getY());
+            }
+            var delta=o.position().subtract(start);
+            helper.assertTrue(ride.drifting()&&delta.x>1.0&&delta.x<1.4&&Math.abs(delta.z)<.05,
+                    "moves with the water without swimming thrust");
+            o.setItemSlot(EquipmentSlot.MAINHAND,Items.COD.getDefaultInstance());
+            helper.assertFalse(ride.canContinueToUse(),"catch takes priority");
+            o.setItemSlot(EquipmentSlot.MAINHAND,ItemStack.EMPTY);
+            helper.assertTrue(ride.canContinueToUse(),"still safe before the breath");
+            o.setAirSupply(RiverOtter.MAX_AIR/2);
+            helper.assertFalse(ride.canContinueToUse(),"low air immediately releases play");
+            ride.stop();
+            o.setAirSupply(o.getMaxAirSupply());
+            helper.assertFalse(ride.canUse()||ride.drifting(),"no immediate restart");
+        } finally {
+            o.discard();
+            helper.setTime(time);
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void riverOtterLeavesReleasedAndNewlyProtectedCrayfishAlone(GameTestHelper helper) {
         var level=helper.getLevel();

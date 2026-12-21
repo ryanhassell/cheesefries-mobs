@@ -35,12 +35,12 @@ import org.realisticworldgen.planet.PlanetModel;
 
 /** The warning is a chance to back away. A squeeze never mounts, teleports or locks its target. */
 public final class Anaconda extends PathfinderMob {
-    public static final int REST=0,WARN=1,COIL=2,FED=3;
+    public static final int REST=0,WARN=1,COIL=2,FED=3,BASK=4;
     private static final EntityDataAccessor<Integer> MODE=SynchedEntityData.defineId(Anaconda.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> GAP=SynchedEntityData.defineId(Anaconda.class,EntityDataSerializers.FLOAT);
     private long next,fullUntil,playerRest;
     private int dive;
-    public float lift,liftO,ring,ringO,meal,mealO,reach,reachO;
+    public float lift,liftO,ring,ringO,meal,mealO,reach,reachO,bask,baskO;
     public Anaconda(EntityType<? extends Anaconda> type,Level level) {
         super(type,level);
         setPathfindingMalus(PathType.WATER,0);
@@ -76,6 +76,7 @@ public final class Anaconda extends PathfinderMob {
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.ANACONDA_HISS.event();}
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new Wrap());
+        goalSelector.addGoal(2,new AnacondaBank(this));
         goalSelector.addGoal(3,new TakeToWaterGoal(this,1.12,()->!isInWater()));
         goalSelector.addGoal(5,new RandomStrollGoal(this,.74,135));
     }
@@ -100,9 +101,20 @@ public final class Anaconda extends PathfinderMob {
             reachO=reach;
             lift=Mth.approach(lift,mode()==WARN?1:0,.11F);
             ring=Mth.approach(ring,mode()==COIL?1:0,.108F);
-            meal=Mth.approach(meal,mode()==FED?1:0,.044F);
+            baskO=bask;
+            bask=Mth.approach(bask,mode()==BASK&&onGround()&&!isInWater()?1:0,.06F);
+            meal=Mth.approach(meal,mode()==FED||mode()==BASK?1:0,.044F);
             reach=Mth.approach(reach,entityData.get(GAP),.135F);
-        } else if(mode()==FED&&level().getGameTime()>=fullUntil)entityData.set(MODE,REST);
+        } else if((mode()==FED||mode()==BASK)&&level().getGameTime()>=fullUntil)entityData.set(MODE,REST);
+        else if(mode()==BASK&&isNoAi())bask(false);
+    }
+    boolean canBask() {
+        long now=level().getGameTime();
+        return (mode()==FED||mode()==BASK)&&dive==0&&now>=next&&now<fullUntil;
+    }
+    void bask(boolean on) {
+        if(on&&mode()==FED)entityData.set(MODE,BASK);
+        if(!on&&mode()==BASK)entityData.set(MODE,level().getGameTime()<fullUntil?FED:REST);
     }
     private void release() {
         if(mode()==COIL) {

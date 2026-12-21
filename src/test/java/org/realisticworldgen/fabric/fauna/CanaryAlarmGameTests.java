@@ -41,6 +41,23 @@ public class CanaryAlarmGameTests {
     }
 
     @GameTest
+    public void oneVisibleFledglingAnswersThenTakesCover(GameTestHelper helper) {
+        var adult=bird(helper,1,1,false);
+        var other=bird(helper,1,2,false);
+        var chick=bird(helper,1,4,true);
+        var farther=bird(helper,1,5,true);
+        var hidden=bird(helper,3,1,true);
+        helper.setBlock(new BlockPos(2,2,1),Blocks.STONE);
+        adult.finishSong();
+        helper.assertTrue(chick.sing()>0&&farther.sing()==0&&hidden.sing()==0,"nearest visible chick answers");
+        adult.finishSong();
+        helper.assertTrue(farther.sing()==0,"one answer per adult");
+        other.flushed();
+        helper.assertTrue(chick.crouching()&&chick.sing()==0,"takeoff interrupts reply");
+        helper.succeed();
+    }
+
+    @GameTest
     public void hurtOrAirborneChickImmediatelyGetsUp(GameTestHelper helper) {
         var adult=bird(helper,1,1,false);
         var hurt=bird(helper,2,1,true);
