@@ -14,7 +14,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BeehiveBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -259,6 +261,42 @@ public class BearClimbingGameTests {
             goal.tick();
             helper.assertFalse(goal.canContinueToUse()||goal.atTheTree(),"airborne bear released the trunk");
             goal.stop();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void aBearCanReachHoneyThroughUndergrowthWithoutClearingIt(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=tree(helper);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at.east()));
+        for(int x=-1;x<=1;x++) for(int z=2;z<=4;z++)
+            level.setBlockAndUpdate(at.offset(x,-1,z),Blocks.GRASS_BLOCK.defaultBlockState());
+        for(var type:SPECIES) for(boolean pet:new boolean[]{false,true}) for(int height:new int[]{3,5}) {
+            var animal=bear(helper,at.south(4),type);
+            if(pet) animal.tame(owner);
+            var plant=animal.blackBear()?(pet?Blocks.LARGE_FERN:Blocks.FERN):(pet?Blocks.TALL_GRASS:Blocks.SHORT_GRASS);
+            if(plant instanceof DoublePlantBlock) DoublePlantBlock.placeAt(level,plant.defaultBlockState(),at,Block.UPDATE_ALL);
+            else level.setBlockAndUpdate(at,plant.defaultBlockState());
+            var hive=at.above(height);
+            var full=(pet?Blocks.BEEHIVE:Blocks.BEE_NEST).defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5);
+            level.setBlockAndUpdate(hive,full);
+            int climbs=0;
+            for(int tick=1;tick<=360&&!animal.isEatingComb();tick++) {
+                boolean before=animal.isTreeClimbing();
+                animal.tickCount=tick;
+                animal.aiStep();
+                if(!before&&animal.isTreeClimbing()) climbs++;
+            }
+            helper.assertTrue(climbs==(height==5?1:0)&&animal.isEatingComb()&&animal.onGround()
+                    &&animal.honeyed()&&animal.hasHoneyPaws()&&animal.getHealth()==animal.getMaxHealth(),
+                    "climb only for high honey and land to eat "+plant+" "+height);
+            helper.assertTrue(level.getBlockState(hive)==full.setValue(BeehiveBlock.HONEY_LEVEL,0)
+                    &&level.getBlockState(at).is(plant)&&(!(plant instanceof DoublePlantBlock)||level.getBlockState(at.above()).is(plant))
+                    &&level.getBlockState(at.north()).is(Blocks.OAK_LOG),"one harvest leaves the tree and plants intact");
+            level.setBlockAndUpdate(hive,Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(at,Blocks.AIR.defaultBlockState());
         }
         helper.succeed();
     }

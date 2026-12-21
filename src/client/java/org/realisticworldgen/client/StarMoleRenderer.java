@@ -23,7 +23,7 @@ public final class StarMoleRenderer extends MobRenderer<StarMole,StarMoleRendere
     private static final Identifier STANDARD=ID.withPath("textures/entity/star_nosed_mole.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,feel,dig;
+        public float phase,feel,dig,pull;
         public boolean grounded,chew;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -43,6 +43,7 @@ public final class StarMoleRenderer extends MobRenderer<StarMole,StarMoleRendere
         s.grounded=e.onGround();
         s.feel=Mth.lerp(partial,e.feelO,e.feel);
         s.dig=Mth.lerp(partial,e.digO,e.dig);
+        s.pull=Mth.lerp(partial,e.pullO,e.pull);
         s.chew=e.action()==StarMole.FEED;
         net.minecraft.client.renderer.item.ItemStackRenderState worm=null;
         if(s.chew) {
@@ -111,6 +112,19 @@ public final class StarMoleRenderer extends MobRenderer<StarMole,StarMoleRendere
             angle(star,12*feel,4*twitch,4+(3+13*feel)*twitch);
             angle(scoop_r,-18+19*walk+37*stroke,-17+22*stroke-23*dig,-21+4*stroke);
             angle(scoop_l,-18-19*walk-37*stroke,17+22*stroke+23*dig,21-4*stroke);
+            if(s.grounded&&s.pull>0&&!s.chew) {
+                // Close both palms around a surfaced worm while the star feels the ground.
+                float close=s.pull*Mth.DEG_TO_RAD;
+                head.xRot+=.5F*close;
+                muzzle.xRot+=1.1F*close;
+                star.zRot+=6*close*twitch;
+                scoop_r.xRot+=5*close;
+                scoop_l.xRot+=5*close;
+                scoop_r.yRot+=40*close;
+                scoop_l.yRot-=40*close;
+                scoop_r.z-=.8F*s.pull;
+                scoop_l.z-=.8F*s.pull;
+            }
             angle(hind_r,10-21*walk,-18-7*dig,-16);
             angle(hind_l,10+21*walk,18+7*dig,16);
             angle(tail,11-4*dig,-9+17*walk+12*Mth.sin(.13F*t),0);

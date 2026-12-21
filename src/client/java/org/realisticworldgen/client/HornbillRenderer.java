@@ -3,7 +3,9 @@ package org.realisticworldgen.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -35,21 +37,23 @@ public final class HornbillRenderer extends MobRenderer<Hornbill,HornbillRendere
     private static final Identifier STANDARD=ID.withPath("textures/entity/rhinoceros_hornbill.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     private final ItemModelResolver items;
+    private final ModelPart chick=receiver();
     public static final class State extends LivingEntityRenderState {
         ItemStackRenderState fruit,mud,shade;
-        public float phase,fly,offer;
-        public boolean landed,carrying;
+        public float phase,fly,offer,receive;
+        public boolean landed,carrying,hollow;
         public BlockPos tree;
-        public net.minecraft.core.Direction opening;
+        public Direction opening;
         public int action;
 
         void prepareNest(BlockPos nest,boolean carrying) {
             tree=nest;
             this.carrying=carrying;
             mud=tree!=null?new ItemStackRenderState():null;
-            shade=tree!=null?new ItemStackRenderState():null;
-            fruit=tree!=null&&carrying?new ItemStackRenderState():null;
+            shade=tree!=null&&!hollow?new ItemStackRenderState():null;
+            fruit=tree!=null&&(carrying||taking())?new ItemStackRenderState():null;
         }
+        boolean taking() {return hollow&&receive>0&&action==Hornbill.EMPTY;}
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public HornbillRenderer(EntityRendererProvider.Context context) {
@@ -65,10 +69,12 @@ public final class HornbillRenderer extends MobRenderer<Hornbill,HornbillRendere
         s.landed=e.onGround();
         s.opening=e.opening();
         s.action=e.stage();
+        s.hollow=e.atHollow();
+        s.receive=s.hollow?Mth.lerp(partial,e.receiveO,e.receive):0;
         s.prepareNest(e.nest(),e.carrying());
         if(s.tree!=null) {
             items.updateForLiving(s.mud,new ItemStack(Items.PACKED_MUD),ItemDisplayContext.NONE,e);
-            items.updateForLiving(s.shade,new ItemStack(Items.COAL_BLOCK),ItemDisplayContext.NONE,e);
+            if(s.shade!=null)items.updateForLiving(s.shade,new ItemStack(Items.COAL_BLOCK),ItemDisplayContext.NONE,e);
             if(s.fruit!=null)items.updateForLiving(s.fruit,new ItemStack(Items.SWEET_BERRIES),ItemDisplayContext.NONE,e);
         }
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
@@ -81,23 +87,53 @@ public final class HornbillRenderer extends MobRenderer<Hornbill,HornbillRendere
         pose.pushPose();
         pose.translate(x+dx*.53,y,z+dz*.53);
         if(dx!=0)pose.rotate(Axis.YP.rotationDegrees(90));
-        prop(s.shade,pose,collector,s,0,0,.49F,.39F,.09F);
+        if(s.shade!=null)prop(s.shade,pose,collector,s,0,0,.49F,.39F,.09F);
         for(int sign:new int[]{-1,1}) {
             prop(s.mud,pose,collector,s,sign*.266,0,.192F,.46F,.14F);
             prop(s.mud,pose,collector,s,0,sign*.24,.61F,.205F,.156F);
         }
         pose.popPose();
+        if(s.hollow&&s.receive>0) {
+            for(int i=0;i<2;i++) {
+                pose.pushPose();
+                pose.translate(x,y,z);
+                reach(pose,s.opening,s.receive,s.taking(),i==1);
+                collector.order(1).submitModelPart(chick.getChild(i==0?"upper":"lower"),pose,
+                        RenderTypes.entityCutout(STANDARD),s.lightCoords,OverlayTexture.NO_OVERLAY,null);
+                pose.popPose();
+            }
+        }
         if(s.fruit!=null) {
             float yaw=s.bodyRot*Mth.DEG_TO_RAD;
-            float through=s.action==Hornbill.PASS?s.offer:0;
+            float through=s.taking()?1:s.action==Hornbill.PASS?s.offer:0;
+            double depth=s.taking()?fruitDepth(s.receive):.58;
+            float size=.239F*(s.taking()?s.receive:1);
             pose.pushPose();
-            pose.translate(Mth.lerp(through,-Mth.sin(yaw)*1.08,x+dx*.58),Mth.lerp(through,.682,y),
-                    Mth.lerp(through,Mth.cos(yaw)*1.08,z+dz*.58));
+            pose.translate(Mth.lerp(through,-Mth.sin(yaw)*1.08,x+dx*depth),Mth.lerp(through,.682,y),
+                    Mth.lerp(through,Mth.cos(yaw)*1.08,z+dz*depth));
             pose.rotate(Axis.YP.rotationDegrees(90-s.bodyRot));
-            pose.scale(.239F,.239F,.239F);
+            pose.scale(size,size,size);
             s.fruit.submit(pose,collector,s.lightCoords,OverlayTexture.NO_OVERLAY,0);
             pose.popPose();
         }
+    }
+    // A small bill uses the adult texture, independently posed at the actual hollow mouth.
+    static ModelPart receiver() {
+        var mesh=new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("upper",CubeListBuilder.create().texOffs(34,18)
+                .addBox(-1.5F,-1.5F,-8.1F,3,2,9),PartPose.ZERO);
+        mesh.getRoot().addOrReplaceChild("lower",CubeListBuilder.create().texOffs(98,18)
+                .addBox(-1,.46F,-7.74F,2,1,8,new CubeDeformation(.083F)),PartPose.ZERO);
+        return LayerDefinition.create(mesh,128,64).bakeRoot();
+    }
+    static double fruitDepth(float reach) {return .39+.19*reach;}
+    static void reach(PoseStack pose,Direction face,float reach,boolean taking,boolean lower) {
+        double distance=.17+.16*reach;
+        pose.translate(face.getStepX()*distance,0,face.getStepZ()*distance);
+        pose.rotate(Axis.YP.rotationDegrees(180-face.toYRot()));
+        pose.scale(-.64F,-.64F,.64F);
+        float gape=taking?3:11;
+        pose.rotate(Axis.XP.rotationDegrees((lower?gape:-gape)*reach));
     }
     private static void prop(ItemStackRenderState item,PoseStack pose,SubmitNodeCollector collector,State s,
             double x,double y,float width,float height,float depth) {

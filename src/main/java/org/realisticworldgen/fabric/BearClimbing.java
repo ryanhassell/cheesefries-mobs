@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
@@ -167,8 +168,13 @@ public final class BearClimbing extends Goal {
         if(!ground.isFaceSturdy(level,at.below(),Direction.UP)||bear.getType().isBlockDangerous(ground)
                 ||!ground.getFluidState().isEmpty()) return false;
         for(int i=0;i<=Math.ceil(path.rise);i++) if(!upright(level.getBlockState(tree.above(i)))) return false;
-        for(int i=0;i<path.rise+bear.getBbHeight();i++)
-            if(!level.getBlockState(at.above(i)).isAir()) return false;
+        for(int i=0;i<path.rise+bear.getBbHeight();i++) {
+            var state=level.getBlockState(at.above(i));
+            // A hive route can start in dry grass or ferns. Other passable blocks can snag or hurt the bear.
+            if(state.isAir()||honey&&i<2&&(state.is(Blocks.SHORT_GRASS)||state.is(Blocks.TALL_GRASS)
+                    ||state.is(Blocks.FERN)||state.is(Blocks.LARGE_FERN))) continue;
+            return false;
+        }
         return true;
     }
 

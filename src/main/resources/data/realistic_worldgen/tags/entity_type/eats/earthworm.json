@@ -9,6 +9,7 @@
     "realistic_worldgen:newt",
     "realistic_worldgen:robin",
     "realistic_worldgen:raccoon",
+    "realistic_worldgen:star_nosed_mole",
     {"id": "realistic_worldgen:meerkat", "required": false}
   ]
 }
