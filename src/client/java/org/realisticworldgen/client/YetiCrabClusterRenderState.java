@@ -13,4 +13,12 @@ public final class YetiCrabClusterRenderState extends LivingEntityRenderState {
     /** The index of the crab that has just dropped off (-1: none) and how far through its drop it is, 0 to 1. */
     public int dropIndex=-1;
     public float drop=-1F;
+    /** Signed vertical flow in the three columns across the wall. */
+    float negativeX,middle,positiveX;
+
+    float flow(float across) {
+        // A member shuffling across a block edge changes posture gradually.
+        float mix=Math.clamp((Math.abs(across)-.35F)/.30F,0,1);
+        return middle+mix*((across<0?negativeX:positiveX)-middle);
+    }
 }

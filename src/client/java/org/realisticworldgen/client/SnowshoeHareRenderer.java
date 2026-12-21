@@ -65,11 +65,15 @@ public final class SnowshoeHareRenderer extends AgeableMobRenderer<SnowshoeHare,
 
     /** The whole mapping from the animal's contract to the model's state, pure. */
     public static void fill(SnowshoeHareRenderState s,SnowshoeHare.State state,SeasonCoat.Coat coat,int jink,float individual,boolean leveret,
-                            SnowshoeHare.State from,float mix,float ageInTicks) {
+                            SnowshoeHare.State from,float mix,float thumpTicks) {
         s.state=state;s.coat=coat;s.jink=Math.clamp(jink,-1,1);s.individual=individual;s.leveret=leveret;
         s.from=from;s.mix=mix;
-        float beat=ageInTicks/THUMP_TICKS;
-        s.phase=beat-(float)Math.floor(beat);
+        s.phase=0F;
+        if(state==SnowshoeHare.State.THUMP) {
+            s.phase=Math.clamp(thumpTicks/THUMP_TICKS,0F,1F);
+            // Be upright for the first strike. Leaving the alarm blends out of a planted WATCH.
+            s.mix=Math.max(mix,Math.clamp(thumpTicks*.5F,0F,1F));
+        }
     }
 
     /** One step of the easing: the new (state, from, mix) after {@code dt} ticks with the animal now in {@code target}. Pure. */
@@ -91,6 +95,6 @@ public final class SnowshoeHareRenderer extends AgeableMobRenderer<SnowshoeHare,
             e.mix=easeStep(changed,e.mix,dt);
             e.at=time;
         }
-        fill(state,now,hare.coat(),hare.jink(),hare.individual(),hare.isBaby(),e.from,e.mix,state.ageInTicks);
+        fill(state,now,hare.coat(),hare.jink(),hare.individual(),hare.isBaby(),e.from,e.mix,hare.thumpTicks(partialTicks));
     }
 }

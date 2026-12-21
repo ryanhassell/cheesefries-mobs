@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,6 +24,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -38,6 +41,7 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.RestGoal;
+import org.realisticworldgen.fabric.mob.Senses;
 import org.realisticworldgen.fabric.mob.Trees;
 import org.realisticworldgen.fabric.mob.WaryGoal;
 import org.realisticworldgen.fabric.season.FaunaClimate;
@@ -73,6 +77,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     private static final EntityDataAccessor<Byte> JINK=SynchedEntityData.defineId(SnowshoeHare.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DOING=SynchedEntityData.defineId(SnowshoeHare.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(SnowshoeHare.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> THUMP_START=SynchedEntityData.defineId(SnowshoeHare.class,EntityDataSerializers.LONG);
 
     // ---------------------------------------------------------------- the numbers
 
@@ -106,8 +111,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     private WaryGoal wary;
     private BlockPos form;
     private boolean alarm;
-    private WaryGoal.Stage lastStage;
-    private int thump,thumpCool;
+    private final HareAlarm warning=new HareAlarm();
 
     public SnowshoeHare(EntityType<? extends SnowshoeHare> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
@@ -138,6 +142,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
         data.define(JINK,(byte)0);
         data.define(DOING,(byte)MobBehaviour.Doing.IDLE.ordinal());
         data.define(PHASE,(byte)0);
+        data.define(THUMP_START,-1L);
     }
     /** A wild hare: no food, no breeding. */
     @Override public boolean isFood(ItemStack stack) {return false;}
@@ -263,20 +268,73 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
-        serverTick();
+        if(level().isClientSide()) snowKick();
+        else serverTick();
     }
+
+    /** Start time travels with the state, so a tracker joining on the second beat sees just that beat. */
+    public float thumpTicks(float partial) {
+        long start=entityData.get(THUMP_START);
+        return start<0?THUMP_TICKS:Math.clamp(level().getGameTime()-start+partial,0F,(float)THUMP_TICKS);
+    }
+
+    private boolean canStamp() {
+        return isAlive()&&!isNoAi()&&onGround()&&!isPassenger()&&!isInWater()&&!isInLava()&&hurtTime==0;
+    }
+
+    /** A pair of loose snow crumbs at the striking foot. Only watching clients create them. */
+    void snowKick() {
+        if(state()!=State.THUMP||!canStamp()) return;
+        long start=entityData.get(THUMP_START);
+        if(start<0||!HareAlarm.impact(level().getGameTime()-start)) return;
+        var foot=HareAlarm.foot(position(),yBodyRot);
+        var at=BlockPos.containing(foot);
+        if(!level().isLoaded(at)||!onSnow(level(),at)) return;
+        var snow=new BlockParticleOption(ParticleTypes.BLOCK,Blocks.SNOW_BLOCK.defaultBlockState());
+        for(int side=-1;side<=1;side+=2)
+            level().addParticle(snow,foot.x,foot.y,foot.z,side*.035,.07,-side*.025);
+    }
+
+    private WaryGoal.Stage reaction() {
+        var stage=wary==null?null:wary.stage();
+        if(stage!=WaryGoal.Stage.FREEZE) return stage;
+        var m=mind();
+        return HareAlarm.reaction(stage,m.threatDistance(this),m.flightFrom(this,m.threat()),m.profile.wary(),m.fear(),m.how());
+    }
+
+    private boolean warningNow(WaryGoal.Stage stage) {
+        long now=level().getGameTime();
+        var m=mind();
+        var threat=m.threat();
+        boolean ready=stage==WaryGoal.Stage.WATCH&&canStamp()&&threat!=null&&threat.level()==level()
+                &&!threat.isSpectator()&&!(threat instanceof Player player&&player.isCreative())
+                &&m.threatAt()!=null&&m.how()!=Senses.Sense.TOLD&&m.how()!=Senses.Sense.NONE;
+        if(warning.begin(now,stage,m.how(),ready)) {
+            entityData.set(THUMP_START,now);
+            FaunaVoice.say(this,"snowshoe_hare","thump",1F);
+        }
+        long start=entityData.get(THUMP_START);
+        if(start<0) return false;
+        if(!ready||now<start||now-start>=THUMP_TICKS) {
+            entityData.set(THUMP_START,-1L);
+            return false;
+        }
+        // The shared alarm normally starts only at high fear. The first tap warns kin earlier, once.
+        if(now-start==HareAlarm.FIRST) {
+            double reach=m.profile.wary();
+            for(var e:level().getEntities(this,getBoundingBox().inflate(reach),e->e instanceof SnowshoeHare))
+                if(e instanceof SnowshoeHare other&&other!=this&&other.isAlive()&&!other.isNoAi()
+                        &&distanceToSqr(other)<=reach*reach&&other.mind().fear()<.7F&&other.mind().threat()==null)
+                    other.mind().told(threat,m.threatAt());
+        }
+        return true;
+    }
+
     /** The server's own work for one tick: the coat, the thump, the jink and the render state. */
     void serverTick() {
         if(coatDue(tickCount,getId())) readCoat();
-        if(thumpCool>0) thumpCool--;
-        if(thump>0) thump--;
-        var stage=wary==null?null:wary.stage();
-        if(stage==WaryGoal.Stage.WATCH&&lastStage!=WaryGoal.Stage.WATCH&&thumpCool<=0) {
-            thump=THUMP_TICKS;thumpCool=THUMP_GAP;
-            FaunaVoice.say(this,"snowshoe_hare","thump",1F);
-        }
-        lastStage=stage;
+        var stage=reaction();
+        int thump=warningNow(stage)?1:0;
         boolean bolting=stage==WaryGoal.Stage.FLEE;
         byte jink=0;
         if(bolting) {

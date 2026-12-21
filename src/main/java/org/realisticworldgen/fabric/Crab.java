@@ -72,9 +72,13 @@ public final class Crab extends PathfinderMob implements Mind.Holder,MobBehaviou
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.CRAB,random);return mind;}
     /** Client only: the three moods, eased, so nothing the model draws ever snaps on. */
     public float alarm,alarmO,display,displayO,burrow,burrowO;
+    private final CrabSift sift;
+
+    public float siftTime(float partialTicks) {return sift==null?0:sift.time(partialTicks);}
 
     public Crab(EntityType<? extends Crab> type,Level level) {
         super(type,level);
+        sift=level.isClientSide()?new CrabSift():null;
         setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER,0);
         leading=random.nextBoolean()?1:-1;
     }
@@ -151,6 +155,9 @@ public final class Crab extends PathfinderMob implements Mind.Holder,MobBehaviou
             alarm=approach(alarm,mood(ALARMED)?1:0,.1F);
             display=approach(display,mood(DISPLAYING)?1:0,.14F);
             burrow=approach(burrow,burrowed(),.06F);
+            sift.tick(level(),position(),yBodyRot,tickCount+getId(),
+                    isAlive()&&!isNoAi()&&!isInWater()&&!isPassenger()&&!isVehicle()&&hurtTime==0
+                    &&getScale()==1&&walkAnimation.speed()<.015F&&alarm==0&&display==0&&burrow==0);
             return;
         }
         // Leading side swapped now and then, and always after it has been standing still, so a crab that sets off again

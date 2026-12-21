@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,12 +40,41 @@ public final class HedgehogShoulder {
         return new Vec3(-.40,crouching?1.06:1.36,0).scale(scale).yRot(-yaw*Mth.DEG_TO_RAD);
     }
 
+    public enum Pickup {
+        READY(null), UNAVAILABLE(null),
+        LEASHED("Remove the lead before picking up your hedgehog."),
+        RIDING("Dismount before picking up your hedgehog."),
+        PASSENGER("Set down your passenger before picking up your hedgehog."),
+        OCCUPIED("Free your right shoulder for your hedgehog."),
+        CROUCHING("Stand up to pick up your hedgehog. Crouch to put it down."),
+        FLYING("Land before picking up your hedgehog."),
+        WET("Move to dry ground before picking up your hedgehog."),
+        FOOD("Your hedgehog is healthy. Put away the offhand food to pick it up.");
+
+        private final String fallback;
+        Pickup(String fallback) {this.fallback=fallback;}
+        public Component hint() {
+            return fallback==null?null:Component.translatableWithFallback(
+                    "message.realistic_worldgen.hedgehog.pickup."+name().toLowerCase(java.util.Locale.ROOT),fallback);
+        }
+    }
+
     public static boolean canCarry(Hedgehog pet,Player player) {
-        return pet.isTame()&&pet.isOwnedBy(player)&&pet.isAlive()&&!pet.isLeashed()&&!pet.isPassenger()&&!pet.isVehicle()
-                &&player.level()==pet.level()&&player.isAlive()&&!player.isRemoved()&&!player.isSpectator()
-                &&!player.isPassenger()&&!player.isVehicle()&&player.getShoulderParrotRight().isEmpty()
-                &&!player.isShiftKeyDown()&&!player.isSleeping()&&!player.isFallFlying()&&!player.getAbilities().flying
-                &&!player.isInWater()&&!player.isInLava()&&!player.isInPowderSnow;
+        return carryStatus(pet,player)==Pickup.READY;
+    }
+
+    public static Pickup carryStatus(Hedgehog pet,Player player) {
+        if(!pet.isTame()||!pet.isOwnedBy(player)||!pet.isAlive()||player.level()!=pet.level()
+                ||!player.isAlive()||player.isRemoved()||player.isSpectator()||player.isSleeping()
+                ||pet.isPassenger()||pet.isVehicle()) return Pickup.UNAVAILABLE;
+        if(pet.isLeashed()) return Pickup.LEASHED;
+        if(player.isPassenger()) return Pickup.RIDING;
+        if(player.isVehicle()) return Pickup.PASSENGER;
+        if(player.getShoulderParrotRight().isPresent()) return Pickup.OCCUPIED;
+        if(player.isShiftKeyDown()) return Pickup.CROUCHING;
+        if(player.isFallFlying()||player.getAbilities().flying) return Pickup.FLYING;
+        if(player.isInWater()||player.isInLava()||player.isInPowderSnow) return Pickup.WET;
+        return Pickup.READY;
     }
 
     public static Vec3 landing(Hedgehog pet) {return landing((TamableAnimal)pet);}

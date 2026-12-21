@@ -126,7 +126,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     private long nextRaid;
     private int timer,fed,think,leapTicks,leapT,hops,chatter;
     private double climbTo;
-    private Vec3 leapFrom,leapTo;
+    private Vec3 leapFrom,leapTo,leapLast;
     private boolean inDen,leapToBark;
     private Direction leapFace;
     private BlockPos leapTrunk;
@@ -220,6 +220,15 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
         if(!isLocalInstanceAuthoritative()) return;
+        if(!stillAtTree()) {
+            if(inDen&&den!=null) org.realisticworldgen.fabric.wood.WoodIndex.tenants(level(),den,0);
+            if(errand==Errand.RAID&&raid!=null&&level() instanceof ServerLevel server) {
+                org.realisticworldgen.fabric.mob.Spots.Claims.of(server).release(raid,org.realisticworldgen.fabric.mob.EggRaidGoal.CLAIM,getUUID());
+                raid=null;
+            }
+            inDen=false;leapTicks=0;errandAt=null;
+            toGround();
+        }
         byte held=(byte)((cling.on()?1:0)|(inDen?2:0)|(leapTicks>0?4:0));
         if(entityData.get(HELD)!=held) entityData.set(HELD,held);
         if(fed>0) fed--;
@@ -236,6 +245,21 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         }
         entityData.set(DOWN,false);
         groundWork();
+    }
+    private boolean ready(BlockPos pos) {
+        return level().getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null;
+    }
+    /** A teleport can leave a sleep, climb or leap pointing back at the old tree.
+     *  Drop the hold before setPos or a collision sweep all the way back there. */
+    private boolean stillAtTree() {
+        if(leapTicks>0) {
+            // Compare with where the last step ended, including any collision along the arc.
+            return position().distanceToSqr(leapLast)<=2.5*2.5&&ready(BlockPos.containing(leapTo))
+                    &&(!leapToBark||leapTrunk!=null&&ready(leapTrunk));
+        }
+        if(!inDen&&!cling.on()) return true;
+        var anchor=inDen?den:cling.trunk();
+        return anchor!=null&&blockPosition().closerThan(anchor,3)&&ready(anchor);
     }
     /** What it runs from: a player who is not a spectator, and anything that hunts small animals in a wood. */
     private boolean fears(Entity entity) {
@@ -371,13 +395,14 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         if(at==null) return;
         switch(was) {
             case FLEE,GATHER,HOARD,DEN,CANOPY,RAID->{
+                if(!blockPosition().closerThan(at,2.5)||!ready(at)) {miss(was,at);return;}
                 var face=trunkFace(was,at);
                 // To a den, up the side the hole is on, so it arrives at the opening rather than round the back of it.
-                if((was==Errand.DEN||was==Errand.HOARD)&&den!=null&&level().getBlockState(den).getBlock() instanceof TreeHollowBlock) {
+                if((was==Errand.DEN||was==Errand.HOARD)&&den!=null&&ready(den)&&level().getBlockState(den).getBlock() instanceof TreeHollowBlock) {
                     var opening=level().getBlockState(den).getValue(TreeHollowBlock.FACING);
                     if(Hollows.room(level(),at.relative(opening))) face=opening;
                 }
-                if(face==null||!blockPosition().closerThan(at,2.5)) {miss(was,at);return;}
+                if(face==null) {miss(was,at);return;}
                 cling.attach(at,face,Math.max(getY(),at.getY()));
                 if(!cling.holds(level(),cling.y())) {cling.release();miss(was,at);return;}
                 errand=was;errandAt=at;
@@ -693,10 +718,10 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     }
     /** A leaf top it can land on: air over leaves, with room above. */
     private boolean perch(BlockPos at) {
-        return level().getBlockState(at.below()).is(BlockTags.LEAVES)&&level().getBlockState(at).isAir()&&level().getBlockState(at.above()).isAir();
+        return ready(at)&&level().getBlockState(at.below()).is(BlockTags.LEAVES)&&level().getBlockState(at).isAir()&&level().getBlockState(at.above()).isAir();
     }
     private void leapTo(Vec3 to,boolean toBark,BlockPos trunk,Direction face) {
-        leapFrom=position();leapTo=to;leapToBark=toBark;leapTrunk=trunk;leapFace=face;
+        leapFrom=position();leapLast=leapFrom;leapTo=to;leapToBark=toBark;leapTrunk=trunk;leapFace=face;
         double span=leapFrom.distanceTo(to);
         leapTicks=Math.clamp((int)Math.round(span*3.2),5,14);leapT=0;
         setWork(Work.LEAP);
@@ -709,6 +734,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         double arc=Math.max(.6,Math.abs(leapTo.y-leapFrom.y)*.5+.5);
         var want=leapFrom.lerp(leapTo,t).add(0,Math.sin(t*Math.PI)*arc,0);
         move(MoverType.SELF,want.subtract(position()));
+        leapLast=position();
         setPhase(leapT,leapTicks);
         var travel=leapTo.subtract(leapFrom);
         if(travel.horizontalDistanceSqr()>1e-4) {
@@ -738,6 +764,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         var cursor=new BlockPos.MutableBlockPos();
         for(int dx=-3;dx<=3;dx++) for(int dz=-3;dz<=3;dz++) for(int dy=-1;dy>=-5;dy--) {
             cursor.set(here.getX()+dx,here.getY()+dy,here.getZ()+dz);
+            if(dy==-1&&!ready(cursor)) break; // All five heights share this column.
             if(!Hollows.trunk(level().getBlockState(cursor))) continue;
             var face=Hollows.awayFrom(level(),cursor,position().add(dx*-4,0,dz*-4));
             if(face==null) continue;
@@ -796,6 +823,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     /** Its den: the one it has, if it still stands and is still free, or the nearest free hollow it can find. */
     private BlockPos den() {
         if(den!=null) {
+            if(!ready(den)) return null; // Keep the remembered hollow until we can check it.
             var state=level().getBlockState(den);
             if(state.getBlock() instanceof TreeHollowBlock&&state.getValue(TreeHollowBlock.HELD).eggs()==0) return den;
             den=null;
@@ -850,9 +878,11 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         var cursor=new BlockPos.MutableBlockPos();
         for(int r=1;r<=reach;r++) for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
             if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+            var chunk=level().getChunkSource().getChunkNow((from.getX()+dx)>>4,(from.getZ()+dz)>>4);
+            if(chunk==null) continue;
             for(int dy=-1;dy<=2;dy++) {
                 cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                if(!Hollows.trunk(level().getBlockState(cursor))) continue;
+                if(!Hollows.trunk(chunk.getBlockState(cursor))) continue;
                 var base=Hollows.base(level(),cursor);
                 if(base!=null&&Hollows.height(level(),base)>=Hollows.TRUNK_LEAST&&Hollows.openFace(level(),base)!=null) return base;
             }

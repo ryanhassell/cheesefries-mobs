@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import org.realisticworldgen.fabric.HedgehogShoulder;
+import org.realisticworldgen.fabric.HedgehogShoulder.Pickup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -645,18 +646,37 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             return InteractionResult.SUCCESS;
         }
         if(!held.isEmpty()||hand!=InteractionHand.MAIN_HAND) return super.mobInteract(player,hand);
-        // Let the owner's offhand interact before an empty-hand pickup.
-        var off=player.getOffhandItem();
-        if(isFood(off)||isBaby()&&off.is(Items.GOLDEN_DANDELION)
-                ||off.is(Items.LEAD)&&canBeLeashed()||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME)
-                ||!HedgehogShoulder.canCarry(this,player)) return InteractionResult.PASS;
+        var status=pickupStatus(player);
+        if(status!=Pickup.READY) {
+            if(!level().isClientSide()&&status!=Pickup.UNAVAILABLE&&(status!=lastHint||tickCount-hintTick>=40)) {
+                player.sendOverlayMessage(status.hint());
+                lastHint=status;
+                hintTick=tickCount;
+            }
+            return InteractionResult.PASS;
+        }
         if(!level().isClientSide()) {
-            if(HedgehogShoulder.occupied(player,false)) return InteractionResult.PASS;
+            lastHint=null;
             stopGroundActivity();
             entityData.set(SHOULDER,true);
             carryTick();
         }
         return InteractionResult.SUCCESS;
+    }
+
+    private Pickup lastHint;
+    private int hintTick;
+
+    // Only an empty main-hand request can give hints. Never scan for other pets during carry ticks.
+    Pickup pickupStatus(Player player) {
+        var status=HedgehogShoulder.carryStatus(this,player);
+        if(status==Pickup.UNAVAILABLE) return status;
+        var off=player.getOffhandItem();
+        if(isFood(off)) return getHealth()>=getMaxHealth()?Pickup.FOOD:Pickup.UNAVAILABLE;
+        if(isBaby()&&off.is(Items.GOLDEN_DANDELION)||off.is(Items.LEAD)&&canBeLeashed()
+                ||off.is(Items.NAME_TAG)&&off.has(DataComponents.CUSTOM_NAME)) return Pickup.UNAVAILABLE;
+        if(status==Pickup.READY&&!level().isClientSide()&&HedgehogShoulder.occupied(player,false)) return Pickup.OCCUPIED;
+        return status;
     }
 
     private void stopGroundActivity() {

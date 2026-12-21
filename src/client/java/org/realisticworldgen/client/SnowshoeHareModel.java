@@ -9,6 +9,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
+import org.realisticworldgen.fabric.fauna.SnowshoeHare;
 import org.realisticworldgen.fabric.fauna.SnowshoeHare.State;
 
 import java.util.HashMap;
@@ -225,11 +226,13 @@ public final class SnowshoeHareModel extends EntityModel<SnowshoeHareRenderState
                 set(out,BODY,-.3F*lift,-.55F+.015F*ia*wave(age,40F,ind),0,0);
                 set(out,HEAD,-.8F*lift,-.35F+.03F*ia*wave(age,80F,ind),.12F*ia*wave(age,80F,ind+.25F),0);
                 set(out,EAR_L,0,.35F,0,.30F);set(out,EAR_R,0,.30F,0,-.32F);
-                if(part[HAUNCH]!=null) set(out,HAUNCH,.25F*lift,.12F,0,0);
+                // Keep the haunch level. Pitching this parent would push both long toes through the snow.
                 set(out,FORE_L,-.3F*lift,-.35F,0,0);set(out,FORE_R,-.3F*lift,-.30F,0,0);
                 if(st==State.THUMP) {
-                    // one hind foot beats twice over the thump (8 ticks): up, down, up, down
-                    float beat=Math.max(0F,Mth.sin(s.phase*Mth.PI*4F));
+                    // Lift twice, touching down on ticks 3 and 7 with a tick of planted rest after each.
+                    float t=s.phase*SnowshoeHare.THUMP_TICKS;
+                    float beat=Mth.sin(Mth.PI*Math.min(t%4F/3F,1F));
+                    beat*=beat;
                     set(out,FOOT_L,-.35F*lift*beat,-.9F*beat,0,0);
                 }
             }

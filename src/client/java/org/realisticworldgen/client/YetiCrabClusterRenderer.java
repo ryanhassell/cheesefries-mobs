@@ -16,7 +16,7 @@ public final class YetiCrabClusterRenderer extends MobRenderer<YetiCrabCluster,Y
     /** The drawn cluster (the ring of crabs, their arms and fringes) is about {@link #DRAWN_WIDTH} blocks across the wall and
      *  {@link #DRAWN_HEIGHT} up it, centred on the middle of the hitbox, while the hitbox is only {@link YetiCrabCluster#WIDTH} square:
      *  culling by the hitbox dropped crabs at the screen's edges. */
-    static final double DRAWN_WIDTH=4.2,DRAWN_HEIGHT=3.8,MARGIN=.25;
+    static final double DRAWN_WIDTH=4.2,DRAWN_HEIGHT=5.2,MARGIN=.25;
     /** How far the model stands off the entity's centre toward its wall, in blocks (the crab groups' z offset). */
     static final double WALL_REACH=(YetiCrabClusterModel.WALL_Z+24F+YetiCrabClusterModel.OFF_WALL)/16D;
     /** How far a crab that lets go falls below the cluster while it is still drawn, in blocks. */
@@ -48,5 +48,8 @@ public final class YetiCrabClusterRenderer extends MobRenderer<YetiCrabCluster,Y
     @Override public void extractRenderState(YetiCrabCluster entity,YetiCrabClusterRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         fill(state,entity.swarmCount(),entity.swarmSeed(),entity.face().toYRot(),entity.dropIndex(),entity.dropAge(partialTicks));
+        state.negativeX=entity.current(0,partialTicks);
+        state.middle=entity.current(1,partialTicks);
+        state.positiveX=entity.current(2,partialTicks);
     }
 }

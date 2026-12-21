@@ -48,6 +48,7 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.RestGoal;
 import org.realisticworldgen.fabric.mob.SentinelGoal;
+import org.realisticworldgen.fabric.mob.WaryGoal;
 
 import java.util.List;
 import java.util.UUID;
@@ -119,12 +120,13 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
 
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.VICUNA,random);return mind;}
 
-    /** Ten goals of the page (float, wary, sentinel, breed, follow mother, drink, graze, dust roll, rest, follow leader) and the two
-     *  vanilla fillers every grazer here has (a stroll and a look round), so a fed animal still moves. */
+    /** The fleece cue follows the watch without taking movement away from the herd. */
     @Override protected void registerGoals() {
         var wiring=Minds.wire(this,mind(),goalSelector);
         goalSelector.addGoal(0,new FloatGoal(this));
-        wiring.wary(1,RUN,Minds.UPHILL);
+        var watch=new WaryGoal(this,mind(),RUN,Minds.UPHILL);
+        goalSelector.addGoal(1,watch);
+        goalSelector.addGoal(1,new VicunaFleeceGoal(this,watch));
         sentinel=new SentinelGoal(this,VicunaContent.SENTINEL,.8,new SentinelGoal.Sentry() {
             @Override public void alarm(boolean on) {calling=on;}
             /** MF-V2: the sentinel's shrill trilling whistle (the goal's settle gate spaces the calls). */

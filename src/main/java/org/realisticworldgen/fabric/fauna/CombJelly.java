@@ -36,7 +36,7 @@ import java.util.EnumSet;
  *  <li><b>Drift.</b> Slow wandering at {@link CombJellyRules#DRIFT}, pulsing with the comb beat ({@link CombJellyRules#thrust}),
  *      to a spot of its own a few blocks off.</li>
  *  <li><b>Group.</b> Groups of 2-4 within four: a straggler drifts to a point on a ring round its neighbour, its own point, so the
- *      group spreads and never stacks on one block.</li>
+ *      group spreads. Near neighbours turn apart when both lobes have room.</li>
  *  <li><b>Night glow.</b> Client: the eight comb rows light in a six-step rainbow, only when the night is dark enough
  *      ({@link #night}); nothing glows by day.</li>
  *  <li><b>Disturb.</b> A player or a fish within two blocks: a blue-green flash of the body for {@link CombJellyRules#FLASH_TICKS}
@@ -54,8 +54,7 @@ public final class CombJelly extends WaterAnimal implements SmallFauna {
     private boolean stocked;
     /** The water column's top and the bed's top (world y) from the last read, and ticks until the next. NaN before the first read. */
     private double surfaceTop=Double.NaN,bedTop=Double.NaN;
-    private int bandIn,cohesionIn,flashLeft,restLeft,wanderFor;
-    private Vec3 target;
+    private int bandIn,cohesionIn,flashLeft,restLeft;
     /** Client only: ticks into the flash (-1 when none). */
     private int flashAge=-1;
 
@@ -178,49 +177,69 @@ public final class CombJelly extends WaterAnimal implements SmallFauna {
         }
     }
 
-    /** A straggler beyond four blocks of its nearest neighbour drifts to a point of its own on a ring round it. */
-    private final class CohesionGoal extends Goal {
-        CohesionGoal() {setFlags(EnumSet.of(Flag.MOVE));}
-        @Override public boolean canUse() {
-            if(!isInWater()||--cohesionIn>0) return false;
+    /** The same scan brings a straggler back or gives a close neighbour space. */
+    private final class CohesionGoal extends CombJellyRoute {
+        private CombJelly close;
+
+        CohesionGoal() {super(CombJelly.this::position,CombJelly.this::getMoveControl,200);}
+
+        private boolean calm() {
+            return isAlive()&&isInWater()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&getScale()==1
+                    &&hurtTime==0&&!horizontalCollision&&!verticalCollision
+                    &&CombJellySpacing.ready(getY(),surfaceTop,bedTop,flashLeft,restLeft);
+        }
+
+        @Override Vec3 choose() {
+            if(!isInWater()||--cohesionIn>0)return null;
             cohesionIn=CombJellyRules.COHESION_EVERY;
-            CombJelly neighbour=null;double best=Double.MAX_VALUE;
-            for(var j:level().getEntitiesOfClass(CombJelly.class,getBoundingBox().inflate(CombJellyRules.NEIGHBOUR_SCAN),j->j!=CombJelly.this&&j.isAlive())) {
+            var group=level().getEntitiesOfClass(CombJelly.class,getBoundingBox().inflate(CombJellyRules.NEIGHBOUR_SCAN),
+                    j->j!=CombJelly.this&&j.isAlive()&&j.isInWater());
+            CombJelly neighbour=null;
+            double best=Double.MAX_VALUE;
+            for(var j:group) {
                 double d=distanceToSqr(j);
                 if(d<best) {best=d;neighbour=j;}
             }
-            if(neighbour==null) return false;
+            if(neighbour==null)return null;
+            var away=CombJellySpacing.apart(position(),neighbour.position(),getId(),neighbour.getId());
+            if(away!=null) {
+                if(!calm())return null;
+                for(var j:group)if(j!=neighbour&&CombJellySpacing.crowded(position(),away,j.position()))return null;
+                if(!CombJellySpacing.clear(level(),position(),away))return null;
+                close=neighbour;
+                return away;
+            }
             var at=CombJellyRules.cohesionTarget(getX(),getZ(),neighbour.getX(),neighbour.getZ(),random);
-            if(at==null) return false;
+            if(at==null)return null;
             double y=haveColumn()?CombJellyRules.pickHeight(neighbour.getY(),surfaceTop,bedTop,random):neighbour.getY();
             var cell=BlockPos.containing(at[0],y,at[1]);
-            if(!level().getFluidState(cell).is(FluidTags.WATER)||!level().getFluidState(cell.above()).is(FluidTags.WATER)) return false;
-            target=new Vec3(at[0],y,at[1]);wanderFor=0;
-            return true;
+            if(!level().hasChunkAt(cell)||!level().getFluidState(cell).is(FluidTags.WATER)
+                    ||!level().getFluidState(cell.above()).is(FluidTags.WATER))return null;
+            return new Vec3(at[0],y,at[1]);
         }
-        @Override public boolean canContinueToUse() {return target!=null&&wanderFor<200&&distanceToSqr(target)>.25;}
-        @Override public void tick() {
-            wanderFor++;
-            getMoveControl().setWantedPosition(target.x,target.y,target.z,1.0);
+
+        @Override boolean keep(Vec3 to,int age) {
+            if(close==null)return true;
+            return calm()&&close.isAlive()&&close.level()==level()&&close.isInWater()
+                    &&CombJellySpacing.keep(level(),position(),close.position(),to,age);
         }
-        @Override public void stop() {target=null;}
+
+        @Override double speed(Vec3 to) {
+            return close==null?1:CombJellySpacing.speed(position(),to,getYRot());
+        }
+
+        @Override public void stop() {
+            close=null;
+            super.stop();
+        }
     }
 
     /** The slow wander: a spot of its own a few blocks off, inside the band. */
-    private final class DriftGoal extends Goal {
-        DriftGoal() {setFlags(EnumSet.of(Flag.MOVE));}
-        @Override public boolean canUse() {
-            if(!isInWater()||random.nextInt(40)!=0) return false;
-            target=pickDrift(random);
-            wanderFor=0;
-            return target!=null;
+    private final class DriftGoal extends CombJellyRoute {
+        DriftGoal() {super(CombJelly.this::position,CombJelly.this::getMoveControl,300);}
+        @Override Vec3 choose() {
+            return isInWater()&&random.nextInt(40)==0?pickDrift(random):null;
         }
-        @Override public boolean canContinueToUse() {return target!=null&&wanderFor<300&&distanceToSqr(target)>.25;}
-        @Override public void tick() {
-            wanderFor++;
-            getMoveControl().setWantedPosition(target.x,target.y,target.z,1.0);
-        }
-        @Override public void stop() {target=null;}
     }
     /** A spot of open water within {@link CombJellyRules#WANDER} blocks, inside the band; each jelly picks its own bearing. */
     public Vec3 pickDrift(RandomSource random) {
@@ -228,7 +247,7 @@ public final class CombJelly extends WaterAnimal implements SmallFauna {
             double x=getX()+(random.nextDouble()*2-1)*CombJellyRules.WANDER,z=getZ()+(random.nextDouble()*2-1)*CombJellyRules.WANDER;
             double y=haveColumn()?CombJellyRules.pickHeight(getY(),surfaceTop,bedTop,random):getY();
             var cell=BlockPos.containing(x,y,z);
-            if(level().getFluidState(cell).is(FluidTags.WATER)&&level().getFluidState(cell.above()).is(FluidTags.WATER))
+            if(level().hasChunkAt(cell)&&level().getFluidState(cell).is(FluidTags.WATER)&&level().getFluidState(cell.above()).is(FluidTags.WATER))
                 return new Vec3(x,y,z);
         }
         return null;

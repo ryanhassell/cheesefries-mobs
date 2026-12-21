@@ -28,5 +28,6 @@ public final class CrabRenderer extends MobRenderer<Crab,CrabRenderState,CrabMod
         state.alarm=Mth.lerp(partialTicks,entity.alarmO,entity.alarm);
         state.threat=Mth.lerp(partialTicks,entity.displayO,entity.display);
         state.buried=Mth.lerp(partialTicks,entity.burrowO,entity.burrow);
+        state.siftTime=entity.siftTime(partialTicks);
     }
 }

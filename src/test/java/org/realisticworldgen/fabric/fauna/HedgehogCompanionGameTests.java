@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.HedgehogShoulder.Pickup;
 import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.List;
@@ -128,6 +129,33 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void pickupHintsRespectOwnershipAndOffhandCare(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=player(helper,at);
+        var guest=player(helper,at);
+        var hog=add(helper,at.add(1,0,0));
+        hog.tame(owner);
+        hog.setHealth(hog.getMaxHealth());
+        owner.setShiftKeyDown(true);
+        guest.setShiftKeyDown(true);
+        helper.assertTrue(hog.pickupStatus(guest).hint()==null,"no instructions for a stranger");
+        helper.assertTrue(hog.pickupStatus(owner)==Pickup.CROUCHING&&Pickup.CROUCHING.hint()!=null
+                &&!use(hog,owner,MAIN_HAND)&&!hog.onShoulder(),"crouching owner needs to stand up");
+        owner.setShiftKeyDown(false);
+        owner.setItemInHand(OFF_HAND,new ItemStack(Items.COOKED_CHICKEN,2));
+        helper.assertTrue(hog.pickupStatus(owner)==Pickup.FOOD&&!use(hog,owner,MAIN_HAND)
+                &&owner.getOffhandItem().getCount()==2,"full health explains the blocked hand without spending food");
+        hog.setHealth(hog.getMaxHealth()-2);
+        helper.assertTrue(hog.pickupStatus(owner).hint()==null&&!use(hog,owner,MAIN_HAND)
+                &&use(hog,owner,OFF_HAND)&&owner.getOffhandItem().getCount()==1,"offhand healing takes priority");
+        owner.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+        helper.assertTrue(hog.pickupStatus(owner)==Pickup.READY&&use(hog,owner,MAIN_HAND)&&hog.onShoulder(),
+                "owner can immediately follow the hint");
+        hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
     public void rightShoulderFollowsTurnsAndCrouchReleases(GameTestHelper helper) {
         var at=floor(helper);
         var owner=player(helper,at);
@@ -141,6 +169,7 @@ public class HedgehogCompanionGameTests {
         second.tame(owner);
         owner.snapTo(at.add(0,0,-4)); // The first pet has not ticked since the wearer moved five blocks.
         second.snapTo(owner.position().add(1,0,0));
+        helper.assertTrue(second.pickupStatus(owner)==Pickup.OCCUPIED,"owner is told to free the right shoulder");
         helper.assertFalse(use(second,owner,MAIN_HAND)||second.onShoulder(),"only one pet on the right shoulder");
         owner.snapTo(at);
         helper.assertTrue(hog.onShoulder(),"original pet stays in place");

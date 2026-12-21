@@ -327,6 +327,21 @@ public final class SocialHabitatChecks {
             goal.tick();
             boolean following=change.equals("stay")||change.equals("reload");
             helper.assertTrue(goal.canContinueToUse()==following,"only follow the current friend in this level");
+            if(following) {
+                long until=sable.followUntil;
+                player.setShiftKeyDown(true);
+                player.setDeltaMovement(Vec3.ZERO);
+                player.setOnGround(true);
+                sable.snapTo(player.position().add(2,0,0));
+                sable.setOnGround(true);
+                goal.tick();
+                helper.assertTrue(sable.standingNow()&&sable.getNavigation().isDone(),"greet the crouching friend on arrival");
+                var berries=new ItemStack(Items.SWEET_BERRIES,2);
+                player.setItemInHand(InteractionHand.OFF_HAND,berries);
+                goal.tick();
+                helper.assertTrue(!sable.standingNow()&&!goal.canContinueToUse(),"putting out food ends the greeting");
+                helper.assertTrue(berries.getCount()==2&&sable.followUntil==until,"no automatic feed or follow extension");
+            }
             if(!following) {
                 helper.assertTrue(sable.getNavigation().isDone(),"obsolete path stopped");
                 helper.assertFalse(sable.getLookControl().isLookingAtTarget(),"no new look at the former visitor");

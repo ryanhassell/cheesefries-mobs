@@ -128,6 +128,12 @@ public final class YetiCrabClusterModel extends EntityModel<YetiCrabClusterRende
         m.yaw.yRot=at[2];
         float own=SwarmDraw.wavePhase(s.seed,i);
         m.rig.animate(s.ageInTicks,period,own,1F,at[3],at[4],drop,(i&1)==0?1F:-1F);
+        // Ease out over the existing drop crouch. The tumble takes over at 15 percent.
+        float grip=drop<0?1F:1F-MobAnimations.ease(drop/.15F);
+        if(grip>0) {
+            m.rig.inCurrent(grip*s.flow(at[0]),s.ageInTicks,period,own);
+            m.rig.separateClaws(grip);
+        }
     }
 
     /** The animation of one crab, applied on top of the pose the layer gave it (look C's rig). */
@@ -140,6 +146,39 @@ public final class YetiCrabClusterModel extends EntityModel<YetiCrabClusterRende
             fores[0]=arms[0].getChild("fore_right");fores[1]=arms[1].getChild("fore_left");
             fingers[0]=fores[0].getChild("finger_right");fingers[1]=fores[1].getChild("finger_left");
             legs[0]=body.getChild("legs_right");legs[1]=body.getChild("legs_left");
+        }
+
+        /** At the inward end of the wave, the wide fringes can sweep
+         * through the opposite claw. Limit the bend relative to its arm. */
+        private void separateClaws(float grip) {
+            for(int i=0;i<2;i++) {
+                float side=i==0?1:-1;
+                float spread=Math.max(.56F,-side*arms[i].yRot);
+                arms[i].yRot=Mth.lerp(grip,arms[i].yRot,-side*spread);
+                fores[i].yRot=Mth.lerp(grip,fores[i].yRot,side*Math.min(side*fores[i].yRot,spread-.12F));
+            }
+        }
+
+        /** Keep the feet and the original wave clock. Raise the feathery
+         * forearms into an upwelling or fold them in under downward drag. */
+        void inCurrent(float flow,float time,float period,float own) {
+            if(flow==0)return;
+            float phase=time*(Mth.TWO_PI/period)+own*.35F;
+            float weight=Math.abs(flow);
+            for(int i=0;i<2;i++) {
+                float side=i==0?1:-1;
+                float beat=phase-i*.55F;
+                float reach=.5F+.5F*Mth.sin(beat);
+                float follow=.5F+.5F*Mth.sin(beat-.8F);
+                boolean rising=flow>0;
+                float shoulder=rising?-.44F-.30F*reach:-.32F-.10F*reach;
+                float elbow=rising?-.30F-.28F*follow:-.85F-.14F*follow;
+                arms[i].xRot=Mth.lerp(weight,arms[i].xRot,shoulder);
+                fores[i].xRot=Mth.lerp(weight,fores[i].xRot,elbow);
+                arms[i].yRot=Mth.lerp(weight,arms[i].yRot,-side*(rising?.68F+.24F*reach:.86F));
+                fores[i].yRot=Mth.lerp(weight,fores[i].yRot,side*(rising?.50F+.12F*follow:.51F));
+                fingers[i].yRot=Mth.lerp(weight,fingers[i].yRot,side*(rising?.12F+.33F*follow:.06F));
+            }
         }
 
         /** t ticks, period of the arm wave, own phase (radians), wave and shuffle strength, the shuffle clock, the drop

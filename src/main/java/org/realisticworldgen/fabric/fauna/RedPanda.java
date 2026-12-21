@@ -116,10 +116,29 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
         private boolean finished,returning;
         Climb() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
+        private boolean ready(BlockPos pos) {
+            return level().getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null;
+        }
+        /** Same ring and height order as Trees.trunkNear, skipping columns that would wait for terrain. */
+        private BlockPos nearbyTree() {
+            var from=blockPosition();
+            var cursor=new BlockPos.MutableBlockPos();
+            for(int r=1;r<=6;r++) for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
+                if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                int x=from.getX()+dx,z=from.getZ()+dz;
+                var chunk=level().getChunkSource().getChunkNow(x>>4,z>>4);
+                if(chunk==null) continue;
+                for(int dy=1;dy>=-1;dy--) {
+                    cursor.set(x,from.getY()+dy,z);
+                    if(Trees.bark(chunk.getBlockState(cursor))) return cursor.immutable();
+                }
+            }
+            return null;
+        }
         @Override public boolean canUse() {
             if(tickCount<nextTree||!onGround()||bites>0||isLeashed()||isPassenger())return false;
             nextTree=tickCount+80+random.nextInt(80);
-            tree=Trees.trunkNear(level(),blockPosition(),6,1);
+            tree=nearbyTree();
             if(tree==null)return false;
             approach=null;
             double distance=Double.MAX_VALUE;
@@ -128,7 +147,7 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
                 if(!Hollows.trunk(level().getBlockState(trunk))||!Hollows.trunk(level().getBlockState(trunk.above())))continue;
                 for(var face:Direction.Plane.HORIZONTAL) {
                     BlockPos p=trunk.relative(face);
-                    if(!level().hasChunkAt(p)||!Hollows.room(level(),p)||!Hollows.room(level(),p.above())
+                    if(!ready(p)||!Hollows.room(level(),p)||!Hollows.room(level(),p.above())
                             ||!level().getBlockState(p.below()).isFaceSturdy(level(),p.below(),Direction.UP))continue;
                     double d=p.distToCenterSqr(position());
                     if(d<distance) {distance=d;approach=p;side=face;}
@@ -137,8 +156,9 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
             return approach!=null;
         }
         @Override public boolean canContinueToUse() {
-            return !finished&&timeout>0&&bites==0&&!isLeashed()&&!isPassenger()&&level().hasChunkAt(tree)
-                    &&tree.distToCenterSqr(position())<100;
+            return !finished&&timeout>0&&bites==0&&!isLeashed()&&!isPassenger()
+                    &&tree.distToCenterSqr(position())<100&&(!cling.on()||blockPosition().closerThan(cling.trunk(),3))
+                    &&ready(tree)&&ready(approach);
         }
         @Override public void start() {
             timeout=420;finished=returning=false;pause=0;
@@ -146,21 +166,27 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
             getNavigation().moveTo(approach.getX()+.5,base,approach.getZ()+.5,1.1);
         }
         @Override public void stop() {
+            releaseTree();
+            nextTree=tickCount+200+random.nextInt(220);
+        }
+        private void releaseTree() {
+            finished=true;
             getNavigation().stop();
             cling.release();
             if(bites==0)act(Activity.WALK);
-            nextTree=tickCount+200+random.nextInt(220);
         }
         private boolean branch(Direction face) {
             BlockPos top=cling.trunk().relative(face);
             BlockPos corner=top.relative(side);
-            return level().hasChunkAt(top)&&level().hasChunkAt(corner)&&Trees.barkAt(level(),top.below())
+            return ready(top)&&ready(corner)&&Trees.barkAt(level(),top.below())
                     &&Hollows.room(level(),corner)&&Hollows.room(level(),top);
         }
         private boolean exposed(Direction face) {
             return level().isRainingAt(cling.trunk().relative(face));
         }
         @Override public void tick() {
+            // Running-only goal ticks skip the selector's continuation check. Release before aiStep holds the old tree.
+            if(!canContinueToUse()) {releaseTree();return;}
             timeout--;
             if(!cling.on()) {
                 if(approach.distToCenterSqr(position())>1.02||!onGround()||Math.abs(getY()-base)>.4) {
@@ -173,8 +199,9 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
                 cling.attach(tree,side,base);
                 act(Activity.CLIMB);
             }
-            if(!cling.holds(level(),cling.y())) {finished=true;return;}
-            if(cling.face()!=side&&!branch(cling.face())) {finished=true;return;}
+            // Check the branch column before holds asks whether the space above it is clear.
+            if(cling.face()!=side&&!branch(cling.face())) {releaseTree();return;}
+            if(!cling.holds(level(),cling.y())) {releaseTree();return;}
             if(cling.turning())return;
             if(cling.face()!=side) {
                 // Check on arrival and twice a second in case the canopy opens or a shower starts.

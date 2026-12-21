@@ -469,12 +469,14 @@ public final class SableGoals {
 
     // ---------------------------------------------------------------- following a player it trusts
 
-    /** A player at {@link Sable#TRUST_FULL} who has fed it lately is followed, at 3 to 16 blocks, until the spell ends. */
+    /** Follow a recent friend. On arrival, briefly stand to meet a crouching, empty-handed friend. */
     public static final class FollowTrusted extends Goal {
         public static final int NEAR=3,FAR=16;
+        private static final int GREET_TICKS=30,GREET_GAP=100;
         private final Sable sable;
         private Player player;
         private int look,repath;
+        private long greetingUntil,nextGreeting;
 
         public FollowTrusted(Sable sable) {this.sable=sable;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         private boolean current(Player p) {
@@ -495,14 +497,38 @@ public final class SableGoals {
             return player!=null;
         }
         @Override public boolean canContinueToUse() {
-            return current(player)&&sable.isAlive()&&!sable.isBaby()&&!sable.alarmed()&&sable.level().getGameTime()<sable.followUntil
-                    &&sable.distanceToSqr(player)>NEAR*(double)NEAR&&sable.distanceToSqr(player)<(FAR+8)*(double)(FAR+8);
+            long now=sable.level().getGameTime();
+            if(!current(player)||!sable.isAlive()||sable.isBaby()||sable.alarmed()||now>=sable.followUntil) return false;
+            double distance=sable.distanceToSqr(player);
+            if(distance>NEAR*NEAR) return distance<(FAR+8)*(FAR+8);
+            return (greetingUntil==0?now>=nextGreeting:now<greetingUntil)
+                    &&sable.onGround()&&!sable.isInWater()&&!sable.climbingNow()&&!sable.curledNow()
+                    &&!sable.isPassenger()&&!sable.isInLove()&&sable.hurtTime==0
+                    &&player.isShiftKeyDown()&&player.onGround()&&!player.isPassenger()
+                    &&player.getMainHandItem().isEmpty()&&player.getOffhandItem().isEmpty()
+                    &&player.getDeltaMovement().horizontalDistanceSqr()<=.0004&&sable.hasLineOfSight(player);
         }
         @Override public void start() {repath=0;}
-        @Override public void stop() {player=null;sable.getNavigation().stop();}
+        private void finishGreeting() {
+            if(greetingUntil==0) return;
+            greetingUntil=0;
+            sable.standing(false);
+            repath=0;
+        }
+        @Override public void stop() {finishGreeting();player=null;sable.getNavigation().stop();}
         @Override public void tick() {
             if(!canContinueToUse()) {stop();return;}
             sable.getLookControl().setLookAt(player,30,30);
+            if(sable.distanceToSqr(player)<=NEAR*NEAR) {
+                if(greetingUntil==0) {
+                    greetingUntil=sable.level().getGameTime()+GREET_TICKS;
+                    nextGreeting=greetingUntil+GREET_GAP;
+                    sable.getNavigation().stop();
+                    sable.standing(true);
+                }
+                return;
+            }
+            finishGreeting();
             if(--repath>0) return;
             repath=10;
             sable.getNavigation().moveTo(player,sable.distanceToSqr(player)>8*8?1.4:1.0);

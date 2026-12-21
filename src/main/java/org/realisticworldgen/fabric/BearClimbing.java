@@ -46,7 +46,7 @@ public final class BearClimbing extends Goal {
     // Only climb toward an opponent high beside this trunk. Never acquire a target here.
     private boolean above(Route path) {
         var target=bear.getTarget();
-        if(target==null||!target.isAlive()) return false;
+        if(target==null||!target.isAlive()||target.level()!=bear.level()) return false;
         double dy=target.getY()-path.feet.getY();
         double dx=target.getX()-path.feet.getX()-.5,dz=target.getZ()-path.feet.getZ()-.5;
         return dy>=2&&dy<=4&&dx*dx+dz*dz<=2.25;
@@ -63,7 +63,7 @@ public final class BearClimbing extends Goal {
         route=null;
         for(int x=-5;x<=5;x++) for(int z=-5;z<=5;z++) {
             var trunk=from.offset(x,0,z);
-            if(!level.hasChunk(trunk.getX()>>4,trunk.getZ()>>4)||!level.getBlockState(trunk).is(BlockTags.LOGS)) continue;
+            if(!ready(trunk)||!level.getBlockState(trunk).is(BlockTags.LOGS)) continue;
             for(var facing:Direction.Plane.HORIZONTAL) {
                 var feet=trunk.relative(facing.getOpposite());
                 double distance=feet.distToCenterSqr(bear.position());
@@ -76,11 +76,16 @@ public final class BearClimbing extends Goal {
     }
 
     @Override public boolean canContinueToUse() {
-        return route!=null&&elapsed<160&&free()&&(paused>=30||(escape?fleeing():bear.pursuing()&&above(route)));
+        // Escape and combat start within five blocks. Allow a step of drift on the approach.
+        // Hive raids have their own longer approach and call ascend and descend directly.
+        return route!=null&&elapsed<160&&route.feet.distToCenterSqr(bear.position())<=36&&free()
+                &&(paused>=30||(escape?fleeing():bear.pursuing()&&above(route)));
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {elapsed=paused=lowering=0;}
     @Override public void tick() {
+        // Running goals also tick between the selector's continuation checks.
+        if(!canContinueToUse()) {stop();return;}
         if(paused>=30) descend();
         else if(!ascend()&&route!=null) {
             paused++;
@@ -136,13 +141,16 @@ public final class BearClimbing extends Goal {
         return centre.relative(route.facing.getOpposite(),.499);
     }
 
+    private boolean ready(BlockPos pos) {
+        return bear.level().getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null;
+    }
+
     /** Check again as the bear moves. Neither a missing log nor a new obstacle becomes a ladder. */
     private boolean clear(Route path) {
         var level=bear.level();
         var at=path.feet;
         var tree=at.relative(path.facing);
-        if(!level.hasChunk(at.getX()>>4,at.getZ()>>4)||!level.hasChunk(tree.getX()>>4,tree.getZ()>>4)
-                ||!level.getWorldBorder().isWithinBounds(at)) return false;
+        if(!ready(at)||!ready(tree)||!level.getWorldBorder().isWithinBounds(at)) return false;
         var ground=level.getBlockState(at.below());
         if(!ground.isFaceSturdy(level,at.below(),Direction.UP)||bear.getType().isBlockDangerous(ground)
                 ||!ground.getFluidState().isEmpty()) return false;
@@ -194,7 +202,8 @@ public final class BearClimbing extends Goal {
     public boolean descend() {
         if(route==null||!bear.isTreeClimbing()) return false;
         double dx=route.feet.getX()+.5-bear.getX(),dz=route.feet.getZ()+.5-bear.getZ();
-        if(bear.onGround()||bear.getY()<=route.feet.getY()||dx*dx+dz*dz>.09||lowering++>=40||!clear(route)) {
+        if(bear.onGround()||bear.getY()<=route.feet.getY()||bear.getY()>route.feet.getY()+route.rise+.5
+                ||dx*dx+dz*dz>.09||lowering++>=40||!clear(route)) {
             stop();
             return false;
         }

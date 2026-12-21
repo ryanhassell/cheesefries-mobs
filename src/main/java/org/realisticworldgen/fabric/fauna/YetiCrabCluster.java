@@ -174,6 +174,7 @@ public final class YetiCrabCluster extends SwarmEntity {
     private static final EntityDataAccessor<Byte> FACE=SynchedEntityData.defineId(YetiCrabCluster.class,EntityDataSerializers.BYTE);
     /** No site was found when it was put down: it is gone on its first tick. */
     private boolean orphan;
+    private final YetiCrabCurrent current;
     /** The tick of the last crab to drop (so a swing that lands twice drops one). */
     private int lastDrop=-HIT_GAP;
     /** Client only: the count last seen, the crab that has just dropped off (its index) and its age in ticks (-1: none). */
@@ -181,6 +182,7 @@ public final class YetiCrabCluster extends SwarmEntity {
 
     public YetiCrabCluster(EntityType<? extends YetiCrabCluster> type,Level level) {
         super(type,level);
+        current=level.isClientSide()?new YetiCrabCurrent():null;
         setNoGravity(true);
     }
     public static AttributeSupplier.Builder createAttributes() {
@@ -213,6 +215,8 @@ public final class YetiCrabCluster extends SwarmEntity {
      *  {@link #DROP_TICKS}; the crab that goes is the one with the highest index, and the layout of a member is a function of its index. */
     public int dropIndex() {return dropAge<0?-1:dropIndex;}
     public float dropAge(float partial) {return dropAge<0?-1F:dropAgeO<0?dropAge:Mth.lerp(partial,dropAgeO,dropAge);}
+    /** Water flow at local X offsets -1, 0 and +1, in that order. */
+    public float current(int strip,float partial) {return current==null?0:current.sample(strip,partial);}
     /** The cell of the cluster's middle (the water cell it is in front of the wall from). */
     public BlockPos cell() {return BlockPos.containing(getX(),getY()+HEIGHT/2.0,getZ());}
     /** The block it clings to. */
@@ -222,7 +226,11 @@ public final class YetiCrabCluster extends SwarmEntity {
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) trackDrops();
+        if(level().isClientSide()) {
+            trackDrops();
+            current.tick(level(),position(),face(),tickCount+getId(),
+                    isAlive()&&count()>0&&isInWater()&&!isNoAi()&&!isPassenger()&&getScale()==1);
+        }
     }
     private void trackDrops() {
         int count=count();

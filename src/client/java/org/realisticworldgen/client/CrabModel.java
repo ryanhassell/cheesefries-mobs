@@ -162,6 +162,38 @@ public final class CrabModel extends EntityModel<CrabRenderState> {
         return LayerDefinition.create(mesh,64,32);
     }
 
+    private static float ramp(float age,float start,float end) {
+        float f=Math.clamp((age-start)/(end-start),0,1);
+        return f*f*(3-2*f);
+    }
+
+    /** Lower the cutter, close the finger on the sand, then lift the
+     * whole articulated claw to the mouth before resuming the idle sweep. */
+    private void sift(float age) {
+        float reach=ramp(age,0,9)*(1-ramp(age,27,36));
+        float lift=ramp(age,13,23);
+        float pinch=ramp(age,9,13)*(1-ramp(age,23,27));
+        float down=reach*(1-lift);
+        // Steady the shell during contact, before solving the feet.
+        body.y=Mth.lerp(down,body.y,STAND_Y);
+        body.zRot*=1-down;
+        body.xRot*=1-down;
+        body.yRot*=1-reach;
+        var arm=arms[1];
+        var hand=hands[1];
+        arm.y+=.55F*down;
+        arm.xRot=Mth.lerp(reach,arm.xRot,Mth.lerp(lift,.60F,.41F));
+        arm.yRot=Mth.lerp(reach,arm.yRot,Mth.lerp(lift,-1.63F,-1.43F));
+        arm.zRot=Mth.lerp(reach,arm.zRot,Mth.lerp(lift,.44F,.09F));
+        hand.xRot=Mth.lerp(reach,hand.xRot,Mth.lerp(lift,.52F,.29F));
+        hand.yRot=Mth.lerp(reach,hand.yRot,Mth.lerp(lift,-1.10F,-1.36F));
+        hand.zRot=Mth.lerp(reach,hand.zRot,Mth.lerp(lift,-.52F,-.36F));
+        fingers[1].zRot=Mth.lerp(reach,fingers[1].zRot,.22F-.56F*pinch);
+        // The mouthparts reach out to meet the closed tips.
+        mouth.z-=.22F*reach*lift;
+        mouth.xRot=Mth.lerp(reach*lift,mouth.xRot,-.18F+.10F*Mth.sin(age*1.7F));
+    }
+
     @Override public void setupAnim(CrabRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
@@ -214,6 +246,8 @@ public final class CrabModel extends EntityModel<CrabRenderState> {
             // The finger opens for the display and snips slowly at rest, the two claws never together.
             fingers[s].zRot+=side*(.66F*threat+(s==0?.18F:.24F)*(.5F+.5F*Mth.sin(t*(.21F+.09F*s)+s*2.7F))*(1-threat));
         }
+
+        if(state.siftTime>0&&speed<.015F&&threat==0&&alarm==0&&buried==0)sift(state.siftTime);
 
         // THE LEGS. The gait, as the class comment sets it out: the right legs shorten their reach through the stance
         // while the left legs lengthen theirs, both at the rate the body travels, and each foot turns back by exactly

@@ -13,4 +13,6 @@ public final class CrabRenderState extends LivingEntityRenderState {
     public float threat;
     /** How far into the wet sand, 0 standing on it to 1 buried with only the eyestalks showing. */
     public float buried;
+    /** Ticks through a single pick at the wet strand, zero otherwise. */
+    public float siftTime;
 }
