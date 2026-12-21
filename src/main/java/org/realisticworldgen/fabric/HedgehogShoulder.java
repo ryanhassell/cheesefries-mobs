@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric;
 
+import com.google.common.collect.MapMaker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -15,12 +16,28 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.Hedgehog;
 
+import java.lang.ref.WeakReference;
+import java.util.Map;
+
 /** A hedgehog rides on the right, a cub on the left, and a glider has one preferred side. */
 public final class HedgehogShoulder {
     private HedgehogShoulder() {}
     public static final int RANGE=8;
 
     public static boolean inRange(double squaredDistance) {return squaredDistance<=RANGE*RANGE;}
+
+    // A player can leave an old rider's range, board another pet and return before the old rider ticks.
+    // Weak keys compare player objects by identity. Neither side retains the player or any pet.
+    private static final Map<Player,WeakReference<Player>> LEFT=new MapMaker().weakKeys().makeMap();
+    private static final Map<Player,WeakReference<Player>> RIGHT=new MapMaker().weakKeys().makeMap();
+
+    /** Only successful boarding replaces the previous rider's permission to follow on this side. */
+    public static WeakReference<Player> claim(Player player,boolean left) {
+        var carrier=new WeakReference<>(player);
+        var previous=(left?LEFT:RIGHT).put(player,carrier);
+        if(previous!=null) previous.clear();
+        return carrier;
+    }
 
     /** Check once on boarding. A previous pet may still be at the wearer's last position. */
     public static boolean occupied(Player player,boolean left) {

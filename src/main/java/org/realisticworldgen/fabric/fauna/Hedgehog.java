@@ -693,7 +693,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
             // A successful pickup supersedes the saved ground order. A blocked pickup keeps it.
             setOrderedToSit(false);
             setInSittingPose(false);
-            shoulderCarrier=new WeakReference<>(player);
+            shoulderCarrier=HedgehogShoulder.claim(player,false);
             entityData.set(SHOULDER,true);
             carryTick();
         }

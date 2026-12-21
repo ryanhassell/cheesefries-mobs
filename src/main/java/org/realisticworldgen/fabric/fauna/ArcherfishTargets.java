@@ -206,8 +206,7 @@ public final class ArcherfishTargets {
             case PROPAGULE->{
                 BlockState state=level.getBlockState(choice.block());
                 if(propaguleBreaks(griefing,isHangingPropagule(state),now,Long.MIN_VALUE)) {
-                    level.destroyBlock(choice.block(),true,fish);
-                    return true;
+                    return level.destroyBlock(choice.block(),true,fish);
                 }
             }
             case PLAYER->{

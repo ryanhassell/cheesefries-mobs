@@ -416,6 +416,37 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void injuredGliderAcceptsCareFromItsOwnerWhileWaiting(GameTestHelper helper) {
+        var pet=glider(helper);
+        var owner=helper.makeMockServerPlayerInLevel();
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.snapTo(center(helper));
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        guest.snapTo(owner.position());
+        pet.tame(owner);
+        pet.setHealth(pet.getMaxHealth()-3);
+        pet.setOrderedToSit(true);
+        pet.setInSittingPose(true);
+        var hand=InteractionHand.OFF_HAND;
+        guest.setItemInHand(hand,new ItemStack(Items.APPLE,2));
+        helper.assertFalse(guest.interactOn(pet,hand,Vec3.ZERO).consumesAction(),"guest cannot feed the pet");
+        helper.assertTrue(guest.getOffhandItem().getCount()==2&&pet.getHealth()==pet.getMaxHealth()-3,"guest keeps fruit");
+        owner.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        owner.setItemInHand(hand,new ItemStack(Items.APPLE,2));
+        helper.assertFalse(owner.interactOn(pet,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction(),"yield to food");
+        helper.assertTrue(owner.interactOn(pet,hand,Vec3.ZERO).consumesAction()&&owner.getOffhandItem().getCount()==1
+                &&pet.getHealth()==pet.getMaxHealth()-1&&pet.isOrderedToSit()&&!pet.isInLove(),"one apple restores one heart");
+        var copy=(SugarGlider)reload(helper,pet);
+        pet.discard();
+        helper.assertTrue(helper.getLevel().addFreshEntity(copy)&&copy.isOwnedBy(owner)&&copy.isOrderedToSit()
+                &&copy.getHealth()==copy.getMaxHealth()-1,"health and order survive reload");
+        owner.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(owner.interactOn(copy,hand,Vec3.ZERO).consumesAction()&&copy.getHealth()==copy.getMaxHealth()
+                &&owner.getOffhandItem().getCount()==1&&copy.isOrderedToSit(),"creative keeps fruit and health caps");
+        copy.discard();
+        helper.succeed();
+    }
+
     @GameTest public void gliderEatsOffhandFruitBeforeStay(GameTestHelper helper) {
         var pet=glider(helper);
         var owner=helper.makeMockPlayer(GameType.SURVIVAL);

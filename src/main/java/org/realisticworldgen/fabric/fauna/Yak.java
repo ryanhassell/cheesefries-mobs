@@ -164,6 +164,14 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         }
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand,Vec3 location) {
+        // Vanilla unties a led yak before mobInteract. Keep the rope through a hay offer and repeat clicks.
+        if(!player.isSecondaryUseActive()&&canUsePack(player)&&(level().isClientSide()||getOwnerReference()!=null)
+                &&(shorn()||getLeashHolder()==player)) {
+            var held=player.getItemInHand(hand);
+            if(held.is(Items.HAY_BLOCK))return offerHay(player,held);
+            if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&player.getOffhandItem().is(Items.HAY_BLOCK))
+                return InteractionResult.PASS;
+        }
         // Protect the carrier before vanilla can attach, transfer or cut its lead.
         if(ownedBySomeoneElse(player)) {
             var held=player.getItemInHand(hand);
@@ -171,6 +179,28 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
                 return InteractionResult.PASS;
         }
         return super.interact(player,hand,location);
+    }
+    private InteractionResult offerHay(Player player,ItemStack hay) {
+        if(!isAlive()||!player.isAlive()||player.isRemoved()||player.isSpectator()||player.level()!=level()
+                ||hay.getCount()>hay.getMaxStackSize())return InteractionResult.PASS;
+        if(level().isClientSide()||!shorn())return InteractionResult.SUCCESS;
+        if(!(level() instanceof ServerLevel server)||server.getEntity(player.getUUID())!=player
+                ||!player.isWithinEntityInteractionRange(this,0)||!player.hasLineOfSight(this))return InteractionResult.PASS;
+        var stage=Fleece.stage(shornAt,server.getGameTime(),bites);
+        if(stage==Fleece.GROWING) {
+            player.sendOverlayMessage(Component.translatableWithFallback("message.realistic_worldgen.yak.growing",
+                    "Keep the hay. Fleece needs a full day after shearing."));
+            return InteractionResult.SUCCESS;
+        }
+        // A bale replaces missing pasture on a long trip. Never charge for a coat already due naturally.
+        if(stage==Fleece.NEEDS_HAY) {
+            hay.consume(1,player);
+            bites=Fleece.BITES;
+        }
+        entityData.set(SHORN,false);
+        player.sendOverlayMessage(Component.translatableWithFallback("message.realistic_worldgen.yak.regrown",
+                "Your yak’s fleece has grown back."));
+        return InteractionResult.SUCCESS;
     }
     @Override public void openCustomInventoryScreen(Player player) {
         if(hasChest()&&canUsePack(player)) super.openCustomInventoryScreen(player);
@@ -496,7 +526,15 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
             current=null;
         }
     }
-    private void bite(int worth) {if(shorn())bites=Math.min(6,bites+1);}
+    enum Fleece {
+        GROWING,NEEDS_HAY,READY;
+        static final int BITES=6;
+        static Fleece stage(long shornAt,long now,int bites) {
+            if(now-shornAt<24000L)return GROWING;
+            return bites<BITES?NEEDS_HAY:READY;
+        }
+    }
+    private void bite(int worth) {if(shorn())bites=Math.min(Fleece.BITES,bites+1);}
     @Override public float chill() {return snow?1:0;}
     @Override public boolean canHuddle() {return !isLeashed()&&!isInWater()&&alarmUntil<=tickCount;}
     @Override public void huddling(boolean on) {
@@ -546,7 +584,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
             if((tickCount+getId())%40==0) {
                 snow=server.isRaining()&&server.canSeeSky(blockPosition())&&MobSpawns.planet(server)!=null
                         &&FaunaClimate.at(server,blockPosition()).surfaceAirC()<=.5;
-                if(shorn()&&bites>=6&&server.getGameTime()-shornAt>=24000)entityData.set(SHORN,false);
+                if(shorn()&&Fleece.stage(shornAt,server.getGameTime(),bites)==Fleece.READY)entityData.set(SHORN,false);
             }
             entityData.set(ACTION,currentAction().ordinal());
         } else {

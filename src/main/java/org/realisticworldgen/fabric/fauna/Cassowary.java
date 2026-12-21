@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import java.util.Comparator;
 import java.util.EnumSet;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,12 +24,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LandStock;
 
 /** The adult leading a brood shields it. The warning never targets or damages a visitor. */
 public final class Cassowary extends Animal {
     private static final EntityDataAccessor<Boolean> GUARD=SynchedEntityData.defineId(Cassowary.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Long> SHAKE_START=SynchedEntityData.defineId(Cassowary.class,EntityDataSerializers.LONG);
+    public static final int SHAKE_TICKS=CassowaryDrying.DURATION;
+    private final CassowaryDrying drying=new CassowaryDrying();
     public float shield,shieldO;
     public int callTicks;
     private int quietUntil;
@@ -53,6 +58,7 @@ public final class Cassowary extends Animal {
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(GUARD,false);
+        data.define(SHAKE_START,-1L);
     }
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
@@ -61,10 +67,13 @@ public final class Cassowary extends Animal {
         goalSelector.addGoal(3,new BreedGoal(this,1));
         goalSelector.addGoal(4,new TemptGoal(this,1.13,this::isFood,false));
         goalSelector.addGoal(5,new FollowParentGoal(this,1.14));
+        goalSelector.addGoal(6,new ShakeOff());
         goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,.87,110));
         goalSelector.addGoal(8,new RandomLookAroundGoal(this));
     }
     @Override public void aiStep() {
+        // Float and escape can own MOVE for the entire swim.
+        if(!level().isClientSide())observeWade();
         super.aiStep();
         if(level().isClientSide()) {
             shieldO=shield;
@@ -86,6 +95,58 @@ public final class Cassowary extends Animal {
     }
     public boolean guarding() {return entityData.get(GUARD);}
     public boolean justBoomed() {return quietUntil-tickCount>130;}
+    void observeWade() {
+        var feet=blockPosition();
+        boolean wet=isInWater()&&!isPassenger()&&!isLeashed()&&!isNoAi()
+                &&level().isLoaded(feet)&&level().getBlockState(feet).is(Blocks.WATER);
+        drying.observe(level().getGameTime(),wet?feet:null);
+    }
+    public float shakeTicks(float partial) {
+        long start=entityData.get(SHAKE_START);
+        if(start<0)return -1;
+        long elapsed=level().getGameTime()-start;
+        return elapsed>=SHAKE_TICKS?-1:Math.max(0,elapsed+partial);
+    }
+    final class ShakeOff extends Goal {
+        private Vec3 start;
+        private int lastBurst;
+        ShakeOff() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean settled() {
+            return isAlive()&&!isNoAi()&&hurtTime==0&&!isOnFire()&&!isLeashed()&&!isPassenger()
+                    &&!isVehicle()&&!isInLove()&&!guarding()&&!justBoomed()&&getTarget()==null
+                    &&onGround()&&!isInWater()&&navigation.isDone()&&getDeltaMovement().horizontalDistanceSqr()<.0036
+                    &&getY()-blockPosition().getY()<.001
+                    &&CassowaryDrying.clearBank(level(),blockPosition(),getX(),getZ(),isBaby());
+        }
+        @Override public boolean canUse() {
+            return drying.nearBank(level().getGameTime(),blockPosition())&&settled();
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void start() {
+            start=position();
+            lastBurst=0;
+            long now=level().getGameTime();
+            drying.begin(now);
+            entityData.set(SHAKE_START,now);
+        }
+        @Override public boolean canContinueToUse() {
+            return start!=null&&shakeTicks(0)>=0&&position().distanceToSqr(start)<.04&&settled();
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            int age=(int)shakeTicks(0);
+            if((age==5||age==12)&&lastBurst!=age&&level() instanceof ServerLevel server) {
+                lastBurst=age;
+                double scale=getAgeScale();
+                server.sendParticles(ParticleTypes.FALLING_WATER,getX(),getY()+scale,getZ(),
+                        isBaby()?2:4,.24*scale,.12*scale,.24*scale,.02);
+            }
+        }
+        @Override public void stop() {
+            start=null;
+            entityData.set(SHAKE_START,-1L);
+        }
+    }
     private final class Shield extends Goal {
         private Cassowary chick;
         private Player visitor;

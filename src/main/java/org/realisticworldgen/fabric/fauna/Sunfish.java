@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import org.realisticworldgen.planet.PlanetModel;
@@ -18,6 +19,9 @@ import org.realisticworldgen.planet.PlanetModel;
 public final class Sunfish extends PelagicFish {
     private static final EntityDataAccessor<Integer> DISPLAY=SynchedEntityData.defineId(Sunfish.class,EntityDataSerializers.INT);
     public float roll,rollO;
+    public static final int SCULL_TICKS=26;
+    private final SunfishScull scull=new SunfishScull();
+    private int glance=-1,release=-1,side;
     public Sunfish(EntityType<? extends Sunfish> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return fishAttributes(28);}
     static boolean range(PlanetModel planet,int x,int z) {return offshore(planet,x,z,20);}
@@ -34,8 +38,48 @@ public final class Sunfish extends PelagicFish {
         if(level().isClientSide()) {
             rollO=roll;
             roll=Mth.approach(roll,isInWater()?display()*.01F:0,.04F);
-        }
+        } else if(level() instanceof ServerLevel server)observe(server);
     }
+    private boolean watching(Player p) {
+        return p!=null&&p.isAlive()&&p.isInWater()&&!p.isSpectator()&&!p.isInvisible()
+                &&!p.isSwinging()&&(!p.isUsingItem()||p.isScoping())&&!p.isSprinting()
+                &&SunfishScull.watching(position(),yBodyRot,p.getEyePosition(),p.getLookAngle());
+    }
+
+    private void observe(ServerLevel server) {
+        long now=server.getGameTime();
+        if(!scull.due(now,getId(),still))return;
+        Player watcher=null;
+        if(isAlive()&&isInWater()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&hurtTime==0&&getScale()==1
+                &&!horizontalCollision&&!verticalCollision&&SunfishScull.basking(display(),still,rest,getDeltaMovement())) {
+            if(scull.viewer()==null)
+                watcher=server.getNearestPlayer(getX(),getY(),getZ(),8,e->e instanceof Player p&&watching(p));
+            else {
+                var current=server.getPlayerByUUID(scull.viewer());
+                if(watching(current))watcher=current;
+            }
+        }
+        byte event=scull.step(server,now,position(),yBodyRot,watcher==null?null:watcher.getUUID(),
+                watcher==null?null:watcher.getEyePosition());
+        if(event!=0)server.broadcastEntityEvent(this,event);
+    }
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event==SunfishScull.RIGHT||event==SunfishScull.LEFT) {
+            side=event==SunfishScull.RIGHT?1:-1;
+            glance=tickCount;
+            release=-1;
+        } else if(event==SunfishScull.STOP)release=tickCount;
+        else super.handleEntityEvent(event);
+    }
+
+    public int glanceSide() {return side;}
+    public float glanceAge(float partial) {
+        if(glance<0||tickCount-glance>=SCULL_TICKS||!isInWater()||hurtTime>0)return -1;
+        return tickCount-glance+partial;
+    }
+    public float glanceRelease(float partial) {return release<0?0:tickCount-release+partial;}
+
     private int rest,still;
     private int surface(ServerLevel level) {
         var p=blockPosition();

@@ -26,6 +26,7 @@ public final class CassowaryRenderer extends AgeableMobRenderer<Cassowary,Cassow
     private static final ModelLayerLocation YOUNG=new ModelLayerLocation(ID,"chick");
     public static final class State extends LivingEntityRenderState {
         public float phase,guard,boom;
+        public float shake=-1;
     }
     static void registerLayers() {
         ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);
@@ -40,6 +41,7 @@ public final class CassowaryRenderer extends AgeableMobRenderer<Cassowary,Cassow
         super.extractRenderState(e,s,partial);
         s.guard=Mth.lerp(partial,e.shieldO,e.shield);
         s.boom=Mth.sin(Math.max(0,e.callTicks-partial)*Mth.PI/25);
+        s.shake=e.shakeTicks(partial);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -133,9 +135,29 @@ public final class CassowaryRenderer extends AgeableMobRenderer<Cassowary,Cassow
                 angle(wattle_r,wobble,0,-4);
                 angle(wattle_l,wobble+3,0,6);
             }
+            if(s.shake>0&&s.shake<Cassowary.SHAKE_TICKS&&s.guard==0&&s.boom==0)
+                shakeOff(s.shake,1-pace);
             stride(hip_r,leg_r,toes_r,1,pitch,swing,lift);
             stride(hip_l,leg_l,toes_l,-1,pitch,-swing,-lift);
             contact.settle(body);
+        }
+        private void shakeOff(float age,float still) {
+            float fade=Math.min(1,Math.min(age/4,(Cassowary.SHAKE_TICKS-age)/7));
+            float weight=still*fade*fade*(3-2*fade);
+            float phase=age*(young?1.08F:.91F);
+            float toss=weight*Mth.sin(phase);
+            float trail=weight*Mth.sin(phase-1.25F);
+            // Fold the neck a little, then let the loose feathers catch up to the head.
+            neck.xRot+=.12F*weight;
+            neck.zRot+=.17F*toss;
+            head.zRot+=.24F*toss;
+            head.yRot+=.19F*weight*Mth.sin(phase+.67F);
+            if(!young) {
+                rump.zRot-=.16F*trail;
+                rump.xRot+=.09F*weight*Mth.cos(phase*2);
+                wattle_r.zRot+=.24F*trail;
+                wattle_l.zRot+=.24F*trail;
+            }
         }
         private void stride(ModelPart hip,ModelPart shin,ModelPart toes,int side,float pitch,float swing,float lift) {
             float bend=Math.max(0,lift);

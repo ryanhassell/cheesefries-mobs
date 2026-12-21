@@ -73,7 +73,9 @@ public final class Archerfish extends AbstractFish implements Mind.Holder,SmallF
         // It does not run from a player: it spits at one. (Vanilla's fish avoid a player within 8 blocks.)
         goalSelector.removeAllGoals(g->g instanceof AvoidEntityGoal);
         goalSelector.addGoal(1,new SnapPreyGoal(this,e->true,SNAP_REACH,SNAP_MIN,SNAP_MAX,false));
-        goalSelector.addGoal(2,new SpitGoal(this));
+        var shot=new SpitGoal(this);
+        goalSelector.addGoal(2,shot);
+        goalSelector.addGoal(3,shot.nudge);
         goalSelector.addGoal(5,new Shade(this));
     }
 

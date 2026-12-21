@@ -86,9 +86,18 @@ final class PetTransportChecks {
                 &&!glider.isPassenger()&&glider.shouldBeSaved(),"independent perch allowed="+allowed);
         return glider;
     }
+    private static void lateClicks(GameTestHelper helper,ServerPlayer player,SugarGlider glider) {
+        player.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.APPLE,2));
+        helper.assertTrue(!player.interactOn(glider,InteractionHand.OFF_HAND,Vec3.ZERO).consumesAction()
+                &&player.getOffhandItem().getCount()==2,"late click keeps both apples");
+        player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+        helper.assertTrue(!player.interactOn(glider,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction()
+                &&!glider.isOrderedToSit(),"late click cannot order stay");
+    }
     static void ride(GameTestHelper helper) {
         var player=owner(helper);
         var glider=board(helper,player,true);
+        lateClicks(helper,player,glider);
         var brush=new ItemStack(Items.BRUSH);
         var pollen=player.blockPosition();
         glider.carryPollen(pollen);
@@ -173,10 +182,13 @@ final class PetTransportChecks {
         glider.discard();
         helper.assertTrue(!fresh.onShoulder()&&!fresh.noPhysics&&fresh.isOwnedBy(player)
                 &&pollen.equals(fresh.pollenFrom())&&level.addFreshEntity(fresh),"only the pet and its cargo persist");
+        lateClicks(helper,player,fresh);
         fresh.tick();
         helper.assertTrue(!fresh.onShoulder()&&Math.abs(fresh.getY()-player.getY())<.01
                 &&level.getEntity(glider.getUUID())==fresh,"reload lands once at ground level, carried="+fresh.onShoulder()
                 +" height="+(fresh.getY()-player.getY())+" indexed="+(level.getEntity(glider.getUUID())==fresh));
+        helper.assertTrue(player.interactOn(fresh,InteractionHand.MAIN_HAND,Vec3.ZERO).consumesAction()
+                &&fresh.isOrderedToSit(),"ordinary stay works immediately after landing");
         helper.succeed();
     }
     static void boat(GameTestHelper helper) {
@@ -196,6 +208,18 @@ final class PetTransportChecks {
         var pets=passengers(helper,player,false);
         board(helper,player,false);
         helper.assertTrue(pets.stream().allMatch(p->p.noPhysics),"both original pets remain carried");
+        // Move vertically within the same chunk. Both pairs are in range again before the first pair ticks.
+        var start=player.position();
+        player.snapTo(start.add(0,10,0),0,0);
+        var newer=passengers(helper,player,false);
+        player.snapTo(start.add(0,6,0),0,0);
+        for(var pet:pets) landed(helper,pet);
+        for(var pet:newer) {
+            pet.aiStep();
+            helper.assertTrue(pet.noPhysics&&pet.isOwnedBy(player),"new rider keeps its shoulder "+pet.getType());
+            pet.discard();
+        }
+        player.snapTo(start,0,0);
         helper.succeed();
     }
     static void shared(GameTestHelper helper) {

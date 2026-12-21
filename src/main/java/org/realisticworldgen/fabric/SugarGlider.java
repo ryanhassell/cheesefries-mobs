@@ -59,6 +59,8 @@ import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 import org.realisticworldgen.fabric.mob.Trees;
 import org.realisticworldgen.planet.Year;
 
+import java.lang.ref.WeakReference;
+
 /** R401, R302, R334, R400. THE SUGAR GLIDER: a fist of animal with an enormous eye, a membrane, and somewhere to be.
  *
  *  <h2>A day and a night of it</h2>
@@ -95,6 +97,7 @@ public final class SugarGlider extends TamableAnimal
     private static final int CLIMBING=1,HEAD_DOWN=2,GLIDING=4,ASLEEP=8,POLLEN=16,SHOULDER=32;
     private RideShoulderGoal ride;
     private boolean needsLanding;
+    private WeakReference<Player> shoulderCarrier;
     private static final int BRUSH_PAUSE=10,GROOM_TICKS=36;
     private @Nullable Vec3 brushStart;
     private int brushTicks,brushReady;
@@ -263,6 +266,7 @@ public final class SugarGlider extends TamableAnimal
         getNavigation().stop();
         setDoing(MobBehaviour.Doing.IDLE);
         clearTreePose();
+        shoulderCarrier=HedgehogShoulder.claim(owner,leftShoulder());
         setFlag(SHOULDER,true);
         followShoulder(owner);
         return true;
@@ -377,6 +381,7 @@ public final class SugarGlider extends TamableAnimal
         brushTicks=0;
     }
     @Override public void leaveShoulder(boolean launch) {
+        shoulderCarrier=null;
         endBerries();
         endNap();
         endGroom();
@@ -449,6 +454,7 @@ public final class SugarGlider extends TamableAnimal
         if(onShoulder()) {
             if(level().isClientSide()) {ease();return;}
             if(!ride.canContinueToUse()||!(getOwner() instanceof Player player)
+                    ||shoulderCarrier==null||!shoulderCarrier.refersTo(player)
                     ||!HedgehogShoulder.inRange(distanceToSqr(player))||parrotOnSide(player)) {
                 ride.stop();
                 return;
@@ -545,6 +551,8 @@ public final class SugarGlider extends TamableAnimal
     }
 
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
+        if(!isAlive()||!player.isAlive()||player.isRemoved()||player.isSpectator()||player.level()!=level()
+                ||onShoulder()||needsLanding) return InteractionResult.PASS;
         var held=player.getItemInHand(hand);
         if(held.is(Items.GOLDEN_DANDELION)&&isTame()&&!isOwnedBy(player)) return InteractionResult.PASS;
         if(!isFood(held)) {
@@ -575,7 +583,14 @@ public final class SugarGlider extends TamableAnimal
         boolean wasTame=isTame();
         trustScore=Math.min(100,trustScore+TRUST_PER_FEED);
         entityData.set(TRUST,(byte)trustScore);
-        if(!wasTame&&trustScore>=TRUST_TAME) {
+        // The final taming offering still builds trust. Subsequent meals also tend injuries.
+        if(wasTame) {
+            if(getHealth()<getMaxHealth()) {
+                heal(2F);
+                if(level() instanceof ServerLevel server)
+                    server.sendParticles(ParticleTypes.HAPPY_VILLAGER,getX(),getEyeY(),getZ(),3,.12,.08,.12,0);
+            }
+        } else if(trustScore>=TRUST_TAME) {
             tame(player);
             setOrderedToSit(false);
             level().broadcastEntityEvent(this,(byte)7);
@@ -647,6 +662,7 @@ public final class SugarGlider extends TamableAnimal
         brushShown=false;
         if(doing()==MobBehaviour.Doing.CLIMB||doing()==MobBehaviour.Doing.SLEEP) setDoing(MobBehaviour.Doing.IDLE);
         clearTreePose();
+        shoulderCarrier=null;
         setFlag(SHOULDER,false);
         needsLanding=isTame()&&input.getBooleanOr("WasCarried",false);
         fed=input.getFloatOr("Fed",.6F);

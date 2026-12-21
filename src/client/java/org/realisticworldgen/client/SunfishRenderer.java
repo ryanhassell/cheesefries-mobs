@@ -24,6 +24,8 @@ public final class SunfishRenderer extends MobRenderer<Sunfish,SunfishRenderer.S
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
         public float phase,roll;
+        public float scullAge=-1,release;
+        public int side;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public SunfishRenderer(EntityRendererProvider.Context context) {
@@ -34,6 +36,9 @@ public final class SunfishRenderer extends MobRenderer<Sunfish,SunfishRenderer.S
     @Override public void extractRenderState(Sunfish e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.roll=Mth.lerp(partial,e.rollO,e.roll);
+        s.scullAge=e.glanceAge(partial);
+        s.release=e.glanceRelease(partial);
+        s.side=e.glanceSide();
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {
@@ -97,6 +102,23 @@ public final class SunfishRenderer extends MobRenderer<Sunfish,SunfishRenderer.S
             angle(rim,0,8*Mth.sin(beat-1.3F)*force,0);
             angle(fin_r,8,25-16*r+7*tip,8);
             angle(fin_l,8,-25-7*r-7*power,-8);
+            if(s.scullAge>0&&s.scullAge<Sunfish.SCULL_TICKS&&s.release<5&&r>.85F) {
+                float age=s.scullAge-s.release;
+                float edge=Math.clamp(Math.min(age/7,(Sunfish.SCULL_TICKS-s.scullAge)/8),0,1);
+                float weight=edge*edge*(3-2*edge)*(1-s.release/5)*Math.clamp((r-.85F)/.15F,0,1);
+                // At full roll the model's yaw dips the nose and pitch
+                // turns it toward the watcher. Keep the upper fin folded.
+                body.yRot+=.16F*weight;
+                body.xRot+=.12F*s.side*weight;
+                fin_l.yRot-=.4F*weight;
+                float sweep=.16F*weight*Mth.sin(age*Mth.TWO_PI/23);
+                float lag=.12F*weight*Mth.sin((age-3)*Mth.TWO_PI/23);
+                dorsal.zRot-=sweep;
+                anal.zRot+=sweep;
+                sail.zRot-=lag;
+                point.zRot+=lag;
+                clavus.yRot+=lag*.6F;
+            }
         }
     }
 }

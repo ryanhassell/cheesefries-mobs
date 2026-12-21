@@ -13,7 +13,8 @@ import java.util.EnumSet;
  *  <h2>Cost</h2>
  *  Pacing is the level clock, so it holds however seldom the selector asks. A look is ONE pass over a 7 x 3.5 x 7 box of blocks
  *  and one player query in that same box ({@link ArcherfishTargets#search}); between looks, and for the whole rest after a shot,
- *  the goal only counts. The first look is staggered once from the fish's own random, so a pond of them does not all look on one
+ *  the goal only counts. Only a propagule shot checks its drop cell before and after the break for the separate nudge.
+ *  The first look is staggered once from the fish's own random, so a pond of them does not all look on one
  *  tick. */
 public class SpitGoal extends Goal {
     /** The farthest under the surface (blocks) the fish may hang and still take a shot. */
@@ -24,6 +25,7 @@ public class SpitGoal extends Goal {
     public static final int SPIT_SHOW=6;
 
     protected final Archerfish fish;
+    final ArcherfishNudge nudge;
     private long cooldownUntil,nextLook,nextPropagule=Long.MIN_VALUE;
     private boolean staggered;
     private ArcherfishTargets.Choice choice;
@@ -33,6 +35,7 @@ public class SpitGoal extends Goal {
 
     public SpitGoal(Archerfish fish) {
         this.fish=fish;
+        nudge=new ArcherfishNudge(fish);
         setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.LOOK));
     }
 
@@ -44,6 +47,7 @@ public class SpitGoal extends Goal {
     /** Y of the water's top surface over the fish, or NaN. */
     protected double surfaceY() {return fish.surfaceY();}
     protected double fishY() {return fish.getY();}
+    protected boolean stocked() {return fish.stocked();}
     protected boolean griefing() {return ArcherfishTargets.griefing(fish.level());}
     /** The ONE look: the targets round the fish. */
     protected ArcherfishTargets.Choice look(double surfaceY,boolean propaguleReady) {
@@ -63,7 +67,14 @@ public class SpitGoal extends Goal {
     /** The shot. Returns whether a propagule came down. */
     protected boolean fire(ArcherfishTargets.Choice c) {
         var level=fish.level();
-        return ArcherfishTargets.spit(level,fish,fish.getEyePosition(),c,griefing(),ArcherfishTargets.Fx.of(level),ArcherfishTargets.FACES,now());
+        boolean plant=c.kind()==ArcherfishTargets.Kind.PROPAGULE;
+        if(plant&&(stocked()||!level.hasChunkAt(c.block())))return false;
+        boolean allowed=griefing();
+        boolean empty=plant&&allowed&&nudge.drops(c.block()).isEmpty();
+        boolean broke=ArcherfishTargets.spit(level,fish,fish.getEyePosition(),c,allowed,
+                ArcherfishTargets.Fx.of(level),ArcherfishTargets.FACES,now());
+        if(empty&&broke)nudge.remember(c.block(),now());
+        return broke;
     }
 
     // ---------------------------------------------------------------- pacing
@@ -93,7 +104,7 @@ public class SpitGoal extends Goal {
         looks++;
         // A propagule is a target only while the world allows it AND the fish's own rest from the last one is over.
         // A stocked fish is replaced without end and a propagule does not regrow, so it never takes one: it practises on leaves.
-        boolean propaguleReady=now()>=nextPropagule&&griefing()&&!fish.stocked();
+        boolean propaguleReady=now()>=nextPropagule&&griefing()&&!stocked();
         choice=look(surface,propaguleReady);
         return choice!=null;
     }

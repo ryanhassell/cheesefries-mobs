@@ -1235,7 +1235,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             if(!canCarry(player)||isLeashed()||HedgehogShoulder.occupied(player,true))
                 return InteractionResult.PASS;
             stopCompanionGoals();
-            shoulderCarrier=new WeakReference<>(player);
+            shoulderCarrier=HedgehogShoulder.claim(player,true);
             entityData.set(SHOULDER,true);
             carryTick();
         } else {
