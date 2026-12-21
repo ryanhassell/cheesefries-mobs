@@ -10,8 +10,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
@@ -116,9 +117,16 @@ public final class RubTreeGoal extends Goal {
         if(!level.isLoaded(feet)) return false;
         var floor=level.getBlockState(feet.below());
         return floor.isFaceSturdy(level,feet.below(),Direction.UP)&&!floor.is(BlockTags.LOGS)
-                &&!mob.getType().isBlockDangerous(floor)&&level.getFluidState(feet).isEmpty()
-                &&level.getBlockState(feet).getCollisionShape(level,feet).isEmpty()
-                &&level.getBlockState(feet.above()).getCollisionShape(level,feet.above()).isEmpty();
+                &&!mob.getType().isBlockDangerous(floor)&&roomToRear(level,feet);
+    }
+    /** The standing rig reaches about 38 model pixels, well above the walking hitbox. */
+    static boolean roomToRear(BlockGetter level,BlockPos feet) {
+        for(int h=0;h<3;h++) {
+            var pos=feet.above(h);
+            var state=level.getBlockState(pos);
+            if(!state.getFluidState().isEmpty()||!state.getCollisionShape(level,pos).isEmpty())return false;
+        }
+        return true;
     }
     private boolean atStand(BlockPos feet) {
         return mob.onGround()&&mob.blockPosition().equals(feet)&&!mob.isInWater()&&!mob.isPassenger()&&!mob.isVehicle();
@@ -164,26 +172,47 @@ public final class RubTreeGoal extends Goal {
         busy.setDoing(rake?MobBehaviour.Doing.MARK:MobBehaviour.Doing.RUB);
         busy.setDoingPhase(timer/(float)length);
         timer++;
-        var level=(ServerLevel)mob.level();
-        double hx=cx+dx*.45,hz=cz+dz*.45;
         if(rake) {
             int strike=BarkStrip.rakeBetween(timer-1,timer);
             if(strike>=0) {
-                var bark=level.getBlockState(tree.above());
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,bark),hx,tree.getY()+1.6,hz,
-                        4,.12,.25,.12,.02);
+                chips(strike);
                 onRake.accept(strike);
             }
             return;
         }
-        // A back rub: the knock on the beat the animation works the bark at, and a few flakes of the bark's own texture
-        // where the animal is against it. The tree is not changed.
-        var bark=level.getBlockState(tree.above());
-        if(timer%16==0) {
-            level.playSound(null,tree,SoundEvents.WOOD.stepSound().orElseThrow().value(),SoundSource.NEUTRAL,.45F,.6F+mob.getRandom().nextFloat()*.1F);
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,bark),hx,tree.getY()+1.2,hz,
-                    3,.15,.35,.15,.02);
-        }
+        if(shoulderBeat(timer,length))chips(-1);
+    }
+
+    static boolean shoulderBeat(int tick,int length) {
+        // Match BrownBearModel.rub's planted interval and the phase sent before timer++.
+        if(tick%16!=0)return false;
+        int phase=(int)((tick-1F)/length*100);
+        return phase>=17&&phase<=80;
+    }
+
+    /** The renderer centres the shoulders on the chosen face. The legs are five pixels
+     * either side of centre. Strike heights use the same whole-percent phases as the rig. */
+    static Vec3 contact(BlockPos trunk,BlockPos feet,int strike,float scale) {
+        int dx=feet.getX()-trunk.getX(),dz=feet.getZ()-trunk.getZ();
+        double across=strike<0?0:(strike%2==0?5:-5)*scale/16;
+        double height=strike<0?30.5:strike==4?26:24.625;
+        return new Vec3(trunk.getX()+.5+dx*.54-dz*across,feet.getY()+height*scale/16,
+                trunk.getZ()+.5+dz*.54+dx*across);
+    }
+
+    private void chips(int strike) {
+        var level=(ServerLevel)mob.level();
+        var point=contact(tree,stand,strike,mob.getScale());
+        var log=tree.atY(net.minecraft.util.Mth.floor(point.y));
+        var bark=level.getBlockState(log);
+        if(!bark.is(BlockTags.LOGS))return;
+        boolean rub=strike<0;
+        if(rub)level.playSound(null,log,SoundEvents.WOOD.stepSound().orElseThrow().value(),SoundSource.NEUTRAL,
+                .45F,.6F+mob.getRandom().nextFloat()*.1F);
+        double spread=rub?.13:.06;
+        boolean alongX=stand.getX()==tree.getX();
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,bark),point.x,point.y,point.z,
+                rub?3:4,alongX?spread:.012,rub?.05:.08,alongX?.012:spread,.02);
     }
 
     /** Called with the strike number (0-4) on every strike of a claw sharpening: the animal supplies its scratch sound. */

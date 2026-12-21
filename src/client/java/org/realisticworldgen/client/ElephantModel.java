@@ -283,6 +283,10 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
     // ---------------------------------------------------------------------------------------------------- the poses the pick never drew
     /** Touch twice, lift a taste to the lip, then relax back into the current idle swing. */
     private void salt(ElephantRenderState s) {
+        if(s.scale>=1&&Math.abs(s.saltHeight-ElephantSaltGoal.TUSK_HEIGHT)<1F) {
+            scrape(s);
+            return;
+        }
         float t=s.saltTime;
         float active=smooth(t/ElephantSaltGoal.FIRST)*smooth((ElephantSaltGoal.DURATION-t)/11F);
         float curl=smooth((t-ElephantSaltGoal.SECOND-2F)/16F);
@@ -310,6 +314,24 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         tr1.xRot=Mth.lerp(active,tr1.xRot,Mth.lerp(curl,reach,-.55F));
         tr2.xRot=Mth.lerp(active,tr2.xRot,Mth.lerp(curl,bend,1.24F));
         tr3.xRot=Mth.lerp(active,tr3.xRot,curl*2.06F);
+    }
+
+    /** Fold the trunk clear, rake twice with the tusks, then bring the tip to the lip. */
+    private void scrape(ElephantRenderState s) {
+        float t=s.saltTime,first=ElephantSaltGoal.FIRST,second=ElephantSaltGoal.SECOND;
+        float work=smooth(t/(first-4))*smooth((ElephantSaltGoal.DURATION-t)/11F);
+        float taste=smooth((t-second-3)/13F);
+        float stroke=smooth((t-first+3)/6F)-smooth((t-first-3)/6F)+smooth((t-second+3)/6F);
+        float recoil=smooth((t-first-2)/4F)*smooth((second-2-t)/4F);
+        head.xRot=Mth.lerp(work,head.xRot,Mth.lerp(taste,-.57F+.29F*stroke,.15F));
+        // The leading corner of the pitched tusk reaches 50.9 px. Take up only the
+        // last fraction of a step at the shoulders, easing back between scrapes.
+        float brace=smooth(t/5F)*smooth((second+12-t)/6F);
+        head.z+=brace*(51F-s.saltReach+1.65F*recoil);
+        head.y-=.8F*recoil;
+        tr1.xRot=Mth.lerp(work,tr1.xRot,Mth.lerp(taste,.40F,-.55F));
+        tr2.xRot=Mth.lerp(work,tr2.xRot,Mth.lerp(taste,.44F,1.24F));
+        tr3.xRot=Mth.lerp(work,tr3.xRot,Mth.lerp(taste,1.55F,2.06F));
     }
 
     /** Curl from ground to the lower lip. The calf's 3/2/3 links need a shallower hook than the adult's 11/9/9. */

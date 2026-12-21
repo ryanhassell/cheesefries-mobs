@@ -105,11 +105,13 @@ public final class VicunaContent {
     /** The level-side form: open sky, room to stand, one of the floors, and the column rule. */
     public static boolean onPunaGround(LevelAccessor level,BlockPos pos) {
         var planet=MobSpawns.planet(level);
-        if(planet==null) return false;
+        return planet!=null&&openGround(level,pos)&&punaColumn(planet,pos.getX(),pos.getZ());
+    }
+    /** Vanilla mountain biomes replace the puna column, but require the same open ground. */
+    static boolean openGround(LevelAccessor level,BlockPos pos) {
         if(!level.getBlockState(pos).isAir()||!level.getBlockState(pos.above()).isAir()||!level.canSeeSky(pos)) return false;
         var under=level.getBlockState(pos.below());
-        if(!floor(under)||!under.getFluidState().isEmpty()) return false;
-        return punaColumn(planet,pos.getX(),pos.getZ());
+        return floor(under)&&under.getFluidState().isEmpty();
     }
 
     // ---------------------------------------------------------------- the family's lookout

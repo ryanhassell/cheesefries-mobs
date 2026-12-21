@@ -7,6 +7,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -27,19 +29,22 @@ import java.util.EnumSet;
 
 public final class Tapir extends BankWalker {
     private static final EntityDataAccessor<Boolean> BROWSE=SynchedEntityData.defineId(Tapir.class,EntityDataSerializers.BOOLEAN);
-    public float wet,wetO,ford,fordO,browse,browseO;
+    private static final EntityDataAccessor<Boolean> REST=SynchedEntityData.defineId(Tapir.class,EntityDataSerializers.BOOLEAN);
+    public float wet,wetO,ford,fordO,browse,browseO,rest,restO;
     public Tapir(EntityType<? extends Tapir> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,27).add(Attributes.MOVEMENT_SPEED,.258);
     }
     @Override protected float getSoundVolume() {return .17F;}
     @Override public int getAmbientSoundInterval() {return 512;}
-    @Override protected SoundEvent getAmbientSound() {return browsing()?null:BigFaunaCall.TAPIR_SNUFFLE.event();}
+    @Override protected SoundEvent getAmbientSound() {return browsing()||resting()?null:BigFaunaCall.TAPIR_SNUFFLE.event();}
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(BROWSE,false);
+        data.define(REST,false);
     }
     public boolean browsing() {return entityData.get(BROWSE);}
+    public boolean resting() {return entityData.get(REST);}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.TAPIR_SQUEAK.event();}
     @Override public void aiStep() {
         super.aiStep();
@@ -47,14 +52,17 @@ public final class Tapir extends BankWalker {
             wetO=wet;
             fordO=ford;
             browseO=browse;
+            restO=rest;
             wet=Mth.approach(wet,isInWater()?1:0,.14F);
             ford=Mth.approach(ford,stage()==WATER?1:0,.13F);
             browse=Mth.approach(browse,browsing()&&stage()==LAND&&onGround()&&!isInWater()?1:0,.09F);
+            rest=Mth.approach(rest,resting()&&stage()==LAND&&onGround()&&!isInWater()?1:0,.06F);
         }
     }
     @Override protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(3,new Browse());
+        goalSelector.addGoal(3,new CanopyRest());
     }
 
     static boolean browsePlant(BlockState state) {
@@ -143,6 +151,78 @@ public final class Tapir extends BankWalker {
             plant=null;
             entityData.set(BROWSE,false);
             next=tickCount+(held==HOLD?320:100)+random.nextInt(100);
+        }
+    }
+
+    /** Check the first overhead cover and the space from rump to snout, in place on a dry bank. */
+    static boolean restSpot(LevelReader level,Vec3 feet,float yaw) {
+        var here=BlockPos.containing(feet);
+        if(Math.abs(feet.y-here.getY())>.04||!level.hasChunkAt(here))return false;
+        boolean shade=false;
+        for(int height=2;height<=10;height++) {
+            var roof=level.getBlockState(here.above(height));
+            if(roof.isAir())continue;
+            shade=roof.getBlock() instanceof LeavesBlock||roof.is(BlockTags.LEAVES);
+            break;
+        }
+        if(!shade)return false;
+        var facing=Vec3.directionFromRotation(0,yaw);
+        var area=new AABB(feet.subtract(facing.scale(.80)),feet.add(facing.scale(1.65))).inflate(.36,0,.36);
+        int y=here.getY();
+        for(var p:BlockPos.betweenClosed(Mth.floor(area.minX),y,Mth.floor(area.minZ),
+                Mth.floor(area.maxX),y,Mth.floor(area.maxZ))) {
+            if(!level.hasChunkAt(p))return false;
+            var floor=p.below();
+            var soil=level.getBlockState(floor);
+            if(!soil.isFaceSturdy(level,floor,Direction.UP)||!soil.getFluidState().isEmpty()
+                    ||soil.is(Blocks.MAGMA_BLOCK))return false;
+            var at=level.getBlockState(p);
+            if(!at.isAir()&&!browsePlant(at)&&!at.is(Blocks.LEAF_LITTER))return false;
+            var above=level.getBlockState(p.above());
+            if(!above.isAir()&&!browsePlant(above))return false;
+        }
+        return true;
+    }
+
+    /** A short daytime pause, below escape and swimming. No trip to a distant bed. */
+    final class CanopyRest extends Goal {
+        private Vec3 bed;
+        private int next,until,recheck;
+        CanopyRest() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
+        private boolean calm() {
+            return stage()==LAND&&isAlive()&&onGround()&&!isInWater()&&!isInLava()&&!isInPowderSnow
+                    &&!alarmed()&&hurtTime==0&&!isOnFire()&&!browsing()&&!isLeashed()&&!isPassenger()
+                    &&!isVehicle()&&navigation.isDone()&&!getMoveControl().hasWanted()
+                    &&getDeltaMovement().horizontalDistanceSqr()<.025*.025
+                    &&!SmallFaunaStock.Rules.night(level().getDefaultClockTime());
+        }
+        @Override public boolean canUse() {
+            if(tickCount<next||!calm())return false;
+            next=tickCount+100+random.nextInt(60);
+            return restSpot(level(),position(),yBodyRot);
+        }
+        @Override public void start() {
+            bed=position();
+            until=tickCount+160+random.nextInt(81);
+            recheck=tickCount+10;
+            entityData.set(REST,true);
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {
+            return bed!=null&&tickCount<until&&position().distanceToSqr(bed)<.01&&calm();
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            if(tickCount>=recheck) {
+                recheck=tickCount+10;
+                if(!restSpot(level(),position(),yBodyRot))stop();
+            }
+        }
+        @Override public void stop() {
+            if(bed==null)return;
+            bed=null;
+            entityData.set(REST,false);
+            next=tickCount+600+random.nextInt(301);
         }
     }
 

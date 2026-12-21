@@ -113,6 +113,52 @@ public class AquaticBoundaryGameTests {
         helper.succeed();
     }
 
+    @GameTest
+    public void hagfishMustKeepTheFoodAtItsMouth(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var p=helper.absolutePos(new BlockPos(3,3,3));
+        var before=level.getBlockState(p);
+        var bed=level.getBlockState(p.below());
+        var fish=HagfishContent.HAGFISH.create(level,EntitySpawnReason.COMMAND);
+        var bait=new ItemEntity(level,p.getX()+.55,p.getY()+.1,p.getZ()+.5,new ItemStack(Items.COD,2));
+        var goal=goal(fish,"CarcassGoal");
+        try {
+            level.setBlock(p.below(),Blocks.MUD.defaultBlockState(),18);
+            level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            fish.snapTo(Vec3.atBottomCenterOf(p).add(-.2,.1,0));
+            fish.setNoAi(true);
+            fish.tick();
+            fish.setNoAi(false);
+            fish.setYRot(-90);
+            helper.assertTrue(level.addFreshEntity(bait),"two cod");
+            bait.setDeltaMovement(Vec3.ZERO);
+            bait.tick();
+            bait.setPos(p.getX()+.55,p.getY()+.1,p.getZ()+.5);
+            bait.setNoPickUpDelay();
+            bait.setDeltaMovement(Vec3.ZERO);
+            helper.assertTrue(bait.isInWater()&&fish.isInWater()&&goal.canUse(),"wet bait selected");
+            goal.start();
+            for(int i=1;i<GatherGoal.BITE;i++)goal.tick();
+            helper.assertTrue(fish.bite()>.9F,"working the first bite");
+            var held=bait.position();
+            bait.setPos(p.getX()+.85,held.y,held.z);
+            goal.tick();
+            helper.assertTrue(fish.bite()==0&&fish.meals().count()==0&&bait.getItem().getCount()==2,"grip slipped");
+            bait.setPos(held);
+            for(int i=1;i<GatherGoal.BITE;i++)goal.tick();
+            helper.assertTrue(bait.getItem().getCount()==2,"new grip needs its own full bite");
+            goal.tick();
+            helper.assertTrue(bait.getItem().getCount()==1&&fish.meals().count()==1,"one mouthful");
+        } finally {
+            goal.stop();
+            bait.discard();
+            fish.discard();
+            level.setBlock(p,before,18);
+            level.setBlock(p.below(),bed,18);
+        }
+        helper.succeed();
+    }
+
     private static Goal goal(Mob mob,String name) {
         return mob.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
                 .filter(g->g.getClass().getSimpleName().equals(name)).findFirst().orElseThrow();

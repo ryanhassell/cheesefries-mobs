@@ -88,6 +88,44 @@ public class SharedStockGameTests {
     }
 
     @GameTest
+    public void vanillaVicunaFamiliesNeedOpenGround(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var site=helper.absolutePos(new BlockPos(2,64,2));
+        var meadow=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.MEADOW);
+        var sky=new boolean[]{true};
+        var view=(ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
+                    case "getBiome" -> meadow;
+                    case "canSeeSky" -> sky[0];
+                    case "getRawBrightness" -> 15;
+                    default -> method.invoke(level,args);
+                });
+        var floor=level.getBlockState(site.below());
+        var head=level.getBlockState(site.above());
+        try {
+            for(var reason:List.of(EntitySpawnReason.CHUNK_GENERATION,EntitySpawnReason.NATURAL)) {
+                java.util.function.BooleanSupplier allowed=()->VanillaWildlife.rules(VicunaContent.VICUNA,view,reason,
+                        site,level.getRandom(),()->false);
+                level.setBlock(site.below(),Blocks.GRASS_BLOCK.defaultBlockState(),2);
+                check(allowed.getAsBoolean()==(reason==EntitySpawnReason.CHUNK_GENERATION||!level.isDarkOutside()),
+                        "open meadow "+reason);
+                sky[0]=false;
+                check(!allowed.getAsBoolean(),"sheltered meadow "+reason);
+                sky[0]=true;
+                level.setBlock(site.above(),Blocks.STONE.defaultBlockState(),2);
+                check(!allowed.getAsBoolean(),"occupied upper cell "+reason);
+                level.setBlock(site.above(),head,2);
+                level.setBlock(site.below(),Blocks.OAK_PLANKS.defaultBlockState(),2);
+                check(!allowed.getAsBoolean(),"wooden platform "+reason);
+            }
+        } finally {
+            level.setBlock(site.above(),head,2);
+            level.setBlock(site.below(),floor,2);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void dipperCandidateNeedsAirOverWaterBeforeFlowAndClimateChecks(GameTestHelper helper) {
         var level=helper.getLevel();
         var pos=helper.absolutePos(new BlockPos(1,2,1));
@@ -173,6 +211,36 @@ public class SharedStockGameTests {
             check(stock.live(level,owner).size()==1,id+" returned");
             body.discard();
             check(stock.live(level,owner).size()==0,id+" removed");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void vanillaMarineIguanasNeedClearShoreGround(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var site=helper.absolutePos(new BlockPos(2,2,2));
+        var beach=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.BEACH);
+        var cells=new net.minecraft.world.level.block.state.BlockState[]{Blocks.SAND.defaultBlockState(),Blocks.AIR.defaultBlockState()};
+        var view=(ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
+                    case "getBiome" -> beach;
+                    case "getRawBrightness" -> 15;
+                    case "getBlockState" -> cells[site.equals(args[0])?1:0];
+                    case "getFluidState" -> cells[site.equals(args[0])?1:0].getFluidState();
+                    default -> method.invoke(level,args);
+                });
+        for(var reason:List.of(EntitySpawnReason.CHUNK_GENERATION,EntitySpawnReason.NATURAL)) {
+            java.util.function.BooleanSupplier allowed=()->VanillaWildlife.rules(MarineIguanaContent.MARINE_IGUANA,
+                    view,reason,site,level.getRandom(),()->false);
+            cells[0]=Blocks.SAND.defaultBlockState();
+            cells[1]=Blocks.AIR.defaultBlockState();
+            check(allowed.getAsBoolean()==(reason==EntitySpawnReason.CHUNK_GENERATION||!level.isDarkOutside()),
+                    "open sand "+reason);
+            cells[1]=Blocks.DEAD_BUSH.defaultBlockState();
+            check(!allowed.getAsBoolean(),"occupied sand "+reason);
+            cells[1]=Blocks.AIR.defaultBlockState();
+            cells[0]=Blocks.OAK_PLANKS.defaultBlockState();
+            check(!allowed.getAsBoolean(),"wooden platform "+reason);
         }
         helper.succeed();
     }

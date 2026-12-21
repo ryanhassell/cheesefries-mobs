@@ -138,16 +138,10 @@ public class GatherGoal extends Goal {
     @Override public void tick() {
         stay--;
         if(bait!=null&&!bait.blockPosition().equals(body)) {body=bait.blockPosition();target=aim(body);}
-        double d=mob.distanceToSqr(target.getX()+.5,target.getY(),target.getZ()+.5);
-        if(d>AT*AT) {
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(target.getX()+.5,target.getY(),target.getZ()+.5,speed);
+        if(!positioned(bait)) {
             if(mob instanceof MobBehaviour.Busy busy) busy.setDoingPhase(0);
             return;
         }
-        // At it. The navigation stops, the animal faces the body, and it works: a bite every BITE ticks, and while it is
-        // there the stay is refilled, so a crowd at a whale fall stays until there is nothing left on it.
-        mob.getNavigation().stop();
-        mob.getLookControl().setLookAt(body.getX()+.5,body.getY(),body.getZ()+.5);
         stay=STAY;
         if(mob instanceof MobBehaviour.Busy busy) busy.setDoingPhase(1-bite/(float)BITE);
         if(--bite>0) return;
@@ -167,6 +161,20 @@ public class GatherGoal extends Goal {
         }
         if(mouthful==Mouthful.FED) consumeBait(bait);
     }
+    /** True once the animal is in position for its next bite. A feeding cell
+     * alone suffices for a large body. Small scavengers can close on a drop. */
+    protected boolean positioned(ItemEntity food) {
+        if(mob.distanceToSqr(target.getX()+.5,target.getY(),target.getZ()+.5)>AT*AT) {
+            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(target.getX()+.5,target.getY(),target.getZ()+.5,speed);
+            return false;
+        }
+        mob.getNavigation().stop();
+        mob.getLookControl().setLookAt(body.getX()+.5,body.getY(),body.getZ()+.5);
+        return true;
+    }
+    protected final boolean followingDrop() {return bait!=null;}
+    protected final void resetBite() {bite=BITE;}
+
     /** Call only after the final validation. Publish a copy so clients see the reduced count. */
     protected final void consumeBait(ItemEntity item) {
         var stack=remainder(item.getItem());

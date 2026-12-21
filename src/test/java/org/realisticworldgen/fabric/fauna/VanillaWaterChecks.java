@@ -244,6 +244,13 @@ final class VanillaWaterChecks implements AutoCloseable {
             c.check(Biomes.DEEP_OCEAN,5,true,"ocean_sunfish");
             c.check(Biomes.DEEP_OCEAN,15,false,"marine_hatchetfish","oarfish","sailfish","ocean_sunfish");
             c.check(Biomes.DEEP_OCEAN,0,false,"marine_hatchetfish","oarfish","sailfish","ocean_sunfish");
+            c.check(Biomes.DEEP_OCEAN,0,true,"giant_isopod");
+            c.check(Biomes.DEEP_OCEAN,1,false,"giant_isopod");
+            c.check(Biomes.DEEP_OCEAN,15,false,"giant_isopod");
+            c.put(0,Blocks.SEAGRASS.defaultBlockState());
+            c.check(Biomes.DEEP_OCEAN,1,false,"giant_isopod");
+            c.put(0,Blocks.GRAVEL.defaultBlockState());
+            c.check(Biomes.DEEP_OCEAN,1,true,"giant_isopod");
             c.verify();
         }
         helper.succeed();

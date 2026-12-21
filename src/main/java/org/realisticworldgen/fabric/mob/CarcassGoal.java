@@ -39,6 +39,7 @@ public final class CarcassGoal extends GatherGoal {
     private final PathfinderMob mob;
     private final Feeder feeder;
     private BlockPos claimed,fallBody;
+    private boolean closing,missed;
 
     public CarcassGoal(PathfinderMob mob,Feeder feeder,double speed) {
         super(mob,speed,REACH);
@@ -46,7 +47,7 @@ public final class CarcassGoal extends GatherGoal {
     }
 
     @Override public boolean canUse() {return feeder.hungry()&&super.canUse();}
-    @Override public boolean canContinueToUse() {return feeder.hungry()&&super.canContinueToUse();}
+    @Override public boolean canContinueToUse() {return !missed&&feeder.hungry()&&super.canContinueToUse();}
 
     // ---------------------------------------------------------------- the hooks
 
@@ -80,7 +81,7 @@ public final class CarcassGoal extends GatherGoal {
     @Override protected BlockPos aim(BlockPos body) {
         release();
         if(mob==null||!(mob.level() instanceof ServerLevel level)) return body;
-        boolean fall=WhaleFallBlocks.isFall(level,body);
+        boolean fall=!followingDrop()&&WhaleFallBlocks.isFall(level,body);
         var centre=body;
         if(fall) {
             var cursor=new BlockPos.MutableBlockPos();
@@ -89,7 +90,7 @@ public final class CarcassGoal extends GatherGoal {
                 if(fallBlock(level,cursor.set(body.getX()+dx,body.getY()+dy,body.getZ()+dz))) {centre=cursor.immutable().above();break find;}
         }
         final boolean atFall=fall;
-        Predicate<BlockPos> valid=cell->level.getFluidState(cell).is(FluidTags.WATER)
+        Predicate<BlockPos> valid=cell->level.hasChunkAt(cell)&&level.getFluidState(cell).is(FluidTags.WATER)
                 &&(!atFall||fallBlock(level,cell.below())||fallBlock(level,cell.below(2)));
         var claims=Spots.Claims.of(level);
         var cell=LooseSpots.inArea(claims,LooseSpots.CARCASS,LooseSpots.CARCASS_CAPACITY,mob.getUUID(),centre,
@@ -99,12 +100,40 @@ public final class CarcassGoal extends GatherGoal {
         return cell;
     }
 
+    @Override protected boolean positioned(ItemEntity food) {
+        if(food==null)return super.positioned(null);
+        if(!wants(food)||food.getItem().isEmpty()||!mob.isInWater()||mob.isNoAi()
+                ||mob.isPassenger()||mob.isVehicle()||mob.getTarget()!=null) {
+            missed=true;
+            return false;
+        }
+        // Keep the crowd's different approaches, then follow the actual food,
+        // including drift within one block. A fish already beside it can turn now.
+        if(!closing&&mob.distanceToSqr(food)>AT*AT&&!super.positioned(food))return false;
+        closing=true;
+        mob.getNavigation().stop();
+        var grip=HagfishGrip.step(mob.level(),mob.getBoundingBox(),mob.getYRot(),food.position());
+        if(grip==null) {
+            mob.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            missed=true;
+            return false;
+        }
+        mob.setYRot(grip.yaw());
+        mob.setYBodyRot(grip.yaw());
+        mob.setYHeadRot(grip.yaw());
+        mob.setDeltaMovement(grip.motion());
+        if(grip.touching()&&!food.hasPickUpDelay())return true;
+        resetBite();
+        return false;
+    }
+
     private void release() {
         if(claimed!=null&&mob!=null) Spots.Claims.of(mob.level()).release(claimed,LooseSpots.CARCASS,mob.getUUID());
         claimed=null;
     }
 
     @Override public void tick() {
+        if(!canContinueToUse()) {stop();return;}
         super.tick();
         if(claimed!=null&&mob.tickCount%20==0) Spots.Claims.of(mob.level()).refresh(claimed,LooseSpots.CARCASS,mob.getUUID(),mob.level().getGameTime());
     }
@@ -116,6 +145,7 @@ public final class CarcassGoal extends GatherGoal {
     }
     @Override public void stop() {
         release();
+        closing=missed=false;
         fallBody=null;
         super.stop();
     }

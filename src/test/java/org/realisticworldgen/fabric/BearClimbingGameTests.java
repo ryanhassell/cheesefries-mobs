@@ -114,6 +114,28 @@ public class BearClimbingGameTests {
     }
 
     @GameTest
+    public void lowBranchInterruptsAStandingBearBeforeTheNextStrike(GameTestHelper helper) {
+        var at=tree(helper);
+        var level=helper.getLevel();
+        for(var type:SPECIES) {
+            var animal=bear(helper,at,type);
+            animal.keep(at.north());
+            var goal=new RubTreeGoal(animal,animal,animal,.85,()->true,0);
+            helper.assertTrue(goal.canUse(),"three blocks of headroom");
+            goal.start();
+            goal.tick();
+            helper.assertTrue(goal.atTheTree(),"settled against the trunk");
+            level.setBlockAndUpdate(at.above(2),Blocks.OAK_LOG.defaultBlockState());
+            goal.tick();
+            helper.assertFalse(goal.atTheTree(),"third cell occupied");
+            helper.assertTrue(animal.doing()==MobBehaviour.Doing.IDLE,"working pose released");
+            helper.assertTrue(level.getBlockState(at.above(2)).is(Blocks.OAK_LOG),"branch untouched");
+            level.setBlockAndUpdate(at.above(2),Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void displacedBearStopsScratching(GameTestHelper helper) {
         var at=tree(helper);
         for(var type:SPECIES) {

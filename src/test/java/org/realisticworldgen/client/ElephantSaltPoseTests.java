@@ -11,6 +11,49 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.realisticworldgen.client.ElephantRenderState.Pose.*;
 
 class ElephantSaltPoseTests {
+    @Test void bothTusksRakeTogetherWhileTheTrunkClearsTheWallAndFloor() {
+        var root=ElephantModel.createBodyLayer().bakeRoot();
+        var model=new ElephantModel(root);
+        var s=new ElephantRenderState();
+        s.pose=SALT;
+        var stack=new PoseStack();
+        var point=new Vector3f();
+        for(float scale:new float[]{1,1.15F})for(float error:new float[]{-.06F,0,.06F}) {
+            s.scale=scale;
+            var contact=new Vector3f(-3.2F*scale-error,ElephantSaltGoal.TUSK_HEIGHT*scale/16F,0);
+            float top=0;
+            for(int step=0;step<=4*ElephantSaltGoal.DURATION;step++) {
+                s.ageInTicks=step*.25F;
+                s.salt(step/4,(step%4)*.25F,contact);
+                model.setupAnim(s);
+                float[] reach={0,0,0,0,0};
+                root.visit(stack,(pose,path,index,cube)->{
+                    boolean trunk=path.contains("/tr");
+                    if(!trunk&&!path.contains("/tusk"))return;
+                    for(var face:cube.polygons)for(var v:face.vertices()) {
+                        pose.pose().transformPosition(v.worldX(),v.worldY(),v.worldZ(),point).mul(16);
+                        int part=trunk?2:path.endsWith("tusk_l")?0:1;
+                        reach[part]=Math.max(reach[part],-point.z);
+                        reach[3]=Math.max(reach[3],point.y);
+                        if(!trunk)reach[4]=Math.max(reach[4],24-point.y);
+                    }
+                });
+                assertTrue(reach[3]<=24.01F,"trunk crossed floor");
+                assertTrue(reach[2]<s.saltReach-1,"trunk touched wall");
+                for(int tusk=0;tusk<2;tusk++) {
+                    float gap=s.saltReach-reach[tusk];
+                    assertTrue(gap>=-.01F,"wall penetration "+gap+" at "+s.saltTime);
+                    if(s.saltTime==ElephantSaltGoal.FIRST||s.saltTime==ElephantSaltGoal.SECOND)
+                        assertEquals(0,gap,.25F,"tip missed pulse");
+                    if(s.saltTime==22)assertTrue(gap>1.5F,"tusks never pulled away");
+                }
+                if(s.saltTime==13||s.saltTime==25)top=reach[4];
+                if(s.saltTime==19||s.saltTime==31)assertTrue(top-reach[4]>6,"short downstroke");
+                if(s.saltTime==49)assertEquals(root.getChild("head").getChild("lip").y+1.5F,tip(root).y,.4F);
+            }
+        }
+    }
+
     @Test void bothSizesTouchTheExposedSurfaceAtTheTwoParticleBeats() {
         var root=ElephantModel.createBodyLayer().bakeRoot();
         var model=new ElephantModel(root);

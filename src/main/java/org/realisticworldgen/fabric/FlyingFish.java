@@ -39,8 +39,9 @@ import org.realisticworldgen.planet.FlyingFishWater;
  *
  *  It has no goals. It is in one of three states (in the water, in the air, flopping where it came down) and each is a few
  *  lines of arithmetic on its own velocity. The two searches it makes are small and periodic and neither runs while it is
- *  flying: a boat within {@link #SEE} blocks every {@link #LOOK} ticks, and, at night, the block light at its own head with
- *  four samples round it. The school is woken once, at the moment of a launch, by a single query of its own kind within
+ *  flying: a boat within {@link #SEE} blocks every {@link #LOOK} ticks, with a rider's lantern checked at night
+ *  in that same query, and four light samples around its head. A lantern draws a single fish. A bow wave wakes
+ *  the school once, on breaking the surface, by a single query of its own kind within
  *  {@link #SCHOOL} blocks. A tail about to touch the water checks only its own contact for a boat. */
 public final class FlyingFish extends WaterAnimal implements Mind.Holder {
     /** In the water, in the air, or flopping on whatever it came down on. */
@@ -85,7 +86,7 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
     private FlyingFishFlight flight;
     private int scullShow,launchIn,rest,wander,depthFor;
     private double headingX=1,headingZ,wantDepth;
-    private AbstractBoat carried;
+    private AbstractBoat carried,lantern;
     private double carryX,carryZ;
     /** Client only: how far it is into the glide, the scull and the flop, 0 to 1, now and last tick. */
     public float glide,glideO,scull,scullO,flop,flopO;
@@ -206,29 +207,60 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         }
         if(rest>0) return;
         if((tickCount+getId())%LOOK!=0) return;
-        var boat=bowWave();
-        if(boat!=null) {
+        boolean nightLook=(tickCount+getId())%(LOOK*2)==0&&!level().isBrightOutside();
+        checkBoats(nightLook);
+        if(nightLook&&flight==null) toTheLight();
+    }
+
+    private boolean canFollowLight() {
+        return !isNoAi()&&!isPassenger()&&!isVehicle()&&getScale()==1&&launchIn==0
+                &&FlyingFishLantern.calm(level().isBrightOutside(),hurtTime>0,
+                        hasCustomName()||isPersistenceRequired(),mind().fear());
+    }
+
+    /** One boat query. A bow wave always wins, even over a nearer lantern. */
+    private void checkBoats(boolean nightLook) {
+        AbstractBoat best=null,lamp=null;
+        double near=Double.MAX_VALUE,lightDistance=Double.MAX_VALUE;
+        for(var e:level().getEntities(this,getBoundingBox().inflate(SEE),e->e instanceof AbstractBoat)) {
+            var boat=(AbstractBoat)e;
+            double d=boat.distanceToSqr(this);
+            if(boat.getKnownMovement().horizontalDistanceSqr()>BOAT_WAY) {
+                if(d<near) {near=d;best=boat;}
+            } else if(nightLook&&best==null&&d<lightDistance&&canFollowLight()
+                    &&FlyingFishLantern.inRange(position(),deck(boat))
+                    &&FlyingFishLantern.lit(boat)) {
+                lamp=boat;
+                lightDistance=d;
+            }
+        }
+        if(best!=null) {
             // Away from the boat and forward along its own course, so a school fans out ahead of it rather than scattering back.
-            var way=boat.getKnownMovement();
-            double dx=getX()-boat.getX(),dz=getZ()-boat.getZ();
+            var way=best.getKnownMovement();
+            double dx=getX()-best.getX(),dz=getZ()-best.getZ();
             double angle=Mth.atan2(way.z+dz*.6,way.x+dx*.6)+(random.nextDouble()-.5)*1.1;
             headingX=Math.cos(angle);headingZ=Math.sin(angle);
             launch(true);
             return;
         }
-        if(!level().isBrightOutside()&&(tickCount+getId())%(LOOK*2)==0) toTheLight();
-    }
-    /** A boat close by and under way: one query of a small box, every {@link #LOOK} ticks, never while flying. */
-    private AbstractBoat bowWave() {
-        AbstractBoat best=null;double near=Double.MAX_VALUE;
-        for(var e:level().getEntities(this,getBoundingBox().inflate(SEE),e->e instanceof AbstractBoat b&&b.getKnownMovement().horizontalDistanceSqr()>BOAT_WAY)) {
-            double d=e.distanceToSqr(this);
-            if(d<near) {near=d;best=(AbstractBoat)e;}
+        if(lamp!=null&&FlyingFishLantern.clear(level(),position(),deck(lamp))) {
+            var way=lamp.position().subtract(position()).multiply(1,0,1).normalize();
+            headingX=way.x;headingZ=way.z;
+            launch(false); // A single curious fish, no school alarm.
+            if(flight!=null)lantern=lamp;
         }
-        return best;
+    }
+
+    static boolean onDeck(AABB fish,AABB hull) {
+        return Math.abs(fish.minY-hull.maxY)<1e-5&&fish.maxX>hull.minX&&fish.minX<hull.maxX
+                &&fish.maxZ>hull.minZ&&fish.minZ<hull.maxZ;
+    }
+
+    private static Vec3 deck(AbstractBoat boat) {
+        return new Vec3(boat.getX(),boat.getBoundingBox().maxY,boat.getZ());
     }
     /** At night, a lantern or a torch out on the water. The fish reads the block light at its own head, and only if there is
-     *  any to speak of does it read four samples round it and go up towards the brightest: five lookups, twice a second at
+     *  any to speak of does it read four samples round it and go up towards the brightest: five lookups, once a second at
      *  most, and none at all by day. */
     private void toTheLight() {
         int lit=level().getBrightness(LightLayer.BLOCK,blockPosition());
@@ -236,7 +268,9 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         double bestX=0,bestZ=0;int best=lit;
         for(int k=0;k<4;k++) {
             double dx=k==0?LIGHT_STEP:k==1?-LIGHT_STEP:0,dz=k==2?LIGHT_STEP:k==3?-LIGHT_STEP:0;
-            int light=level().getBrightness(LightLayer.BLOCK,BlockPos.containing(getX()+dx,getY(),getZ()+dz));
+            var sample=BlockPos.containing(getX()+dx,getY(),getZ()+dz);
+            if(!level().hasChunk(sample.getX()>>4,sample.getZ()>>4))continue;
+            int light=level().getBrightness(LightLayer.BLOCK,sample);
             if(light>best) {best=light;bestX=dx;bestZ=dz;}
         }
         if(best<=lit) return;
@@ -276,8 +310,25 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
 
     private void advanceFlight() {
         boolean aloft=flight.airborne(),wet=isInWater();
+        Vec3 aim=null;
+        if(lantern!=null) {
+            // Once clear of the water the trajectory is ballistic, even if the rider leaves.
+            if(lantern.level()!=level()||!canFollowLight()||!FlyingFishLantern.lit(lantern)
+                    ||(!wet&&!FlyingFishLantern.clear(level(),position(),deck(lantern)))) {
+                // If the last push just cleared the water, drop the few
+                // centimetres back under it without showing a deck flop.
+                flight=null;
+                lantern=null;
+                setXRot(0);
+                if(!isPassenger()&&!isVehicle())setDeltaMovement(0,wet?0:-.08,0);
+                rest=REST;
+                goDeep();
+                return;
+            }
+            if(!wet)aim=deck(lantern);
+        }
         var step=isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&!isRemoved()
-                ?flight.next(level(),position(),getDeltaMovement(),wet,getScale()):null;
+                ?flight.next(level(),position(),getDeltaMovement(),wet,getScale(),aim):null;
         if(step==null) {
             // Preserve normal water re-entry. A blocked run or unloaded edge
             // must not carry the previous push into the next travel tick.
@@ -285,7 +336,10 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
             land();
             return;
         }
-        if(!aloft&&flight.airborne()) breakSurface(flight.leadsSchool());
+        if(!aloft&&flight.airborne()) {
+            lantern=null;
+            breakSurface(flight.leadsSchool());
+        }
         var v=step.velocity();
         if(v.lengthSqr()==0) {setDeltaMovement(Vec3.ZERO);return;}
         float yaw=(float)(Mth.atan2(v.z,v.x)*Mth.RAD_TO_DEG)-90;
@@ -295,8 +349,15 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
         move(MoverType.SELF,step.motion());
         // It came down on something that is not water: a deck, a shore, a block. Looked at only on a collision.
         if(verticalCollision||horizontalCollision) {
-            for(var e:level().getEntities(this,getBoundingBox().inflate(.4),e->e instanceof AbstractBoat)) {
-                carried=(AbstractBoat)e;carryX=getX()-carried.getX();carryZ=getZ()-carried.getZ();break;
+            // A bump against the side or adjacent pier is not a landing.
+            if(verticalCollision&&step.motion().y<0) {
+                for(var e:level().getEntities(this,getBoundingBox().inflate(.01),
+                        e->e instanceof AbstractBoat&&onDeck(getBoundingBox(),e.getBoundingBox()))) {
+                    carried=(AbstractBoat)e;
+                    carryX=getX()-carried.getX();
+                    carryZ=getZ()-carried.getZ();
+                    break;
+                }
             }
             land();
             return;
@@ -311,6 +372,7 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
     /** Back in the water, or down on whatever it hit. */
     private void land() {
         flight=null;
+        lantern=null;
         setXRot(0);
         if(isInWater()) {
             setAction(Action.WATER);rest=REST+random.nextInt(60);
@@ -325,8 +387,9 @@ public final class FlyingFish extends WaterAnimal implements Mind.Holder {
      *  out and dies as every fish of this game does, so what is left in the bilge is the catch. */
     private void flopping() {
         if(isInWater()) {land();return;}
-        if(carried!=null&&!carried.isRemoved()) {
-            setPos(carried.getX()+carryX,carried.getY()+.15,carried.getZ()+carryZ);
+        if(carried!=null&&!carried.isRemoved()&&carried.level()==level()&&distanceToSqr(carried)<4) {
+            // The hull bottom plus .15 lies below the waterline of a floating boat.
+            setPos(carried.getX()+carryX,carried.getBoundingBox().maxY,carried.getZ()+carryZ);
             setDeltaMovement(Vec3.ZERO);
         } else {
             // Nothing is moved here: travel() does the moving for every state but the flight, so a second move would give a

@@ -43,6 +43,10 @@ final class FlyingFishFlight {
     }
 
     Step next(LevelReader sea,Vec3 at,Vec3 velocity,boolean wet,float scale) {
+        return next(sea,at,velocity,wet,scale,null);
+    }
+
+    Step next(LevelReader sea,Vec3 at,Vec3 velocity,boolean wet,float scale,Vec3 deck) {
         if(!flying) {
             if(++rising>Math.ceil(DEPTH/UP)+4||heading.lengthSqr()<.99) return null;
             var ahead=at.add(heading.scale(wet?SPEED*.5:0));
@@ -58,7 +62,7 @@ final class FlyingFishFlight {
             // The fluid check uses a slightly contracted entity box.
             if(at.y<top-.002) return null;
             flying=true;
-            velocity=heading.scale(SPEED).add(0,GLIDE_UP,0);
+            velocity=heading.scale(SPEED).add(0,deck==null?GLIDE_UP:FlyingFishLantern.lift(at,deck),0);
         } else if(wet) return null;
 
         var flat=velocity.multiply(KEEP,0,KEEP);

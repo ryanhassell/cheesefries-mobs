@@ -36,6 +36,8 @@ public final class MuskOxRenderer extends AgeableMobRenderer<MuskOx,MuskOxRender
         state.ring=Mth.lerp(partialTicks,entity.ringO,entity.ring);
         state.graze=Mth.lerp(partialTicks,entity.grazeO,entity.graze);
         state.charge=entity.charging()?1:0;
+        state.lick=Mth.lerp(partialTicks,entity.lickO,entity.lick);
+        state.saltLayers=entity.saltLayers;
         state.individual=MobAnimations.individual(entity.getUUID());
     }
     @Override protected float getShadowRadius(MuskOxRenderState state) {

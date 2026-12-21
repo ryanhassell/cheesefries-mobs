@@ -159,7 +159,13 @@ public final class Hagfish extends AbstractFish implements Mind.Holder,SmallFaun
 
     // ---------------------------------------------------------------- CarcassGoal.Feeder
 
-    @Override public boolean hungry() {return !meals.sated(level().getGameTime());}
+    @Override public boolean hungry() {
+        long now=level().getGameTime();
+        return hurtTime==0&&!tying()&&!fleeing(now)&&!meals.sated(now);
+    }
+    private boolean fleeing(long now) {
+        return getLastHurtByMob()!=null&&HagfishRules.since(slimedAt,now)<HagfishRules.BURST_TICKS+HagfishRules.KNOT_TICKS+160;
+    }
     /** One mouthful: heal 1, count the meal, and at a fall maybe step a flesh block on. */
     @Override public void ate(ServerLevel level,BlockPos fall) {
         heal(1F);
@@ -287,7 +293,7 @@ public final class Hagfish extends AbstractFish implements Mind.Holder,SmallFaun
         }
         boolean feeding=doing()==MobBehaviour.Doing.SCAVENGE&&entityData.get(PHASE)>0;
         boolean hidden=hiding==BedRefugeGoal.Hiding.HIDE||burrowed()>=BedRefugeGoal.DIG_DEPTH*.5F;
-        boolean fleeing=getLastHurtByMob()!=null&&now-slimedAt<HagfishRules.BURST_TICKS+HagfishRules.KNOT_TICKS+160;
+        boolean fleeing=fleeing(now);
         boolean moving=getDeltaMovement().horizontalDistanceSqr()>2.5e-5;
         setPose(poseOf(isInWater(),HagfishRules.since(slimedAt,now),fleeing,hidden,feeding,moving));
     }

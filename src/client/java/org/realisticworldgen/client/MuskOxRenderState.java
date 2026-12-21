@@ -10,6 +10,9 @@ public final class MuskOxRenderState extends LivingEntityRenderState {
     public float ring;
     /** How far the head is down in the forage, 0 to 1. Deeper than the ring, and never at the same time as it. */
     public float graze;
+    /** Dip toward exposed halite (0) or a thin dry pile (1). */
+    public float lick;
+    public int saltLayers;
     /** How far it is into a charge: the one thing a musk ox does fast. */
     public float charge;
     /** A number of its own, 0 to 1, so a herd of them never breathes as one body. */

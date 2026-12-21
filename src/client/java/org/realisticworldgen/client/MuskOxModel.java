@@ -228,6 +228,7 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float ring=Math.clamp(state.ring,0,1),graze=Math.clamp(state.graze,0,1),charge=Math.clamp(state.charge,0,1);
+        float lick=state.isBaby||dims.k()<1||ring>0||charge>0||graze>0?0:Math.clamp(state.lick,0,1);
         float speed=Math.min(1,state.walkAnimationSpeed);
         float still=(1-speed)*(1-charge);
         // WHICH GAIT: the plod up to half pace, the heavy trot above it, and the charge always in the trot. The blend
@@ -265,6 +266,13 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         body.yRot=still*.030F*Mth.sin(t*.019F+own*2.3F)+lean*.025F;
         // The chest swells rather than the whole animal scaling: a leaf part, so nothing cascades.
         body.zScale=1+.012F*breath;
+        if(lick>0) {
+            body.y=Mth.lerp(lick,body.y,dims.standY()+.30F);
+            body.xRot=Mth.lerp(lick,body.xRot,.04F);
+            body.zRot*=1-lick;
+            body.yRot*=1-lick;
+            body.zScale=Mth.lerp(lick,body.zScale,1);
+        }
         tail.xRot+=.10F+.12F*Mth.sin(t*.10F+own)*(1-ring*.6F)+.35F*ring;
         tail.zRot+=.16F*Mth.sin(t*.073F+own*1.4F);
 
@@ -319,6 +327,19 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         head.zRot=.03F+still*.05F*Mth.sin(t*.0165F+own*1.9F)-ring*.04F;
         // The muzzle works while it grazes, and blows while it rings.
         muzzle.xRot=.10F+graze*.16F*Mth.sin(t*.42F)+ring*.05F*Mth.sin(t*.22F);
+        if(lick>0) {
+            // The ox braces its shoulders and lifts its nose between laps. One layer raises
+            // the contact surface by two model pixels. See MuskOxSaltPoseTests.
+            boolean raised=state.saltLayers==1;
+            float lap=.5F+.5F*Mth.cos(t*Mth.TWO_PI/18F+own);
+            neck.xRot=Mth.lerp(lick,neck.xRot,raised?.63F:.77F);
+            head.xRot=Mth.lerp(lick,head.xRot,raised?-.0735F-.065F*lap:.1818F-.14F*lap);
+            neck.yRot*=1-lick;
+            neck.zRot*=1-lick;
+            head.yRot*=1-lick;
+            head.zRot*=1-lick;
+            muzzle.xRot=Mth.lerp(lick,muzzle.xRot,.02F);
+        }
         boss.xRot=-.12F+charge*.10F;
         boss.zRot=ring*.02F*MobAnimations.tremble(t,.7F);
         for(int s=0;s<2;s++) for(int i=0;i<HORN;i++) {

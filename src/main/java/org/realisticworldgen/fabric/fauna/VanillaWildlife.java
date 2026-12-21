@@ -287,6 +287,8 @@ public final class VanillaWildlife {
         if(a.id.equals("ice_worm"))return level.getBlockState(pos).isAir()&&MobSpawns.iceTop(level.getBlockState(pos.below()))
                 &&IceWorm.dim(level.getLevel().getDefaultClockTime(),level.getLevel().isRaining());
         if(reason==EntitySpawnReason.NATURAL&&a.land!=null&&!a.land.when().allows(level.getLevel().isDarkOutside()))return false;
+        if(a.id.equals("vicuna")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION))
+            return VicunaContent.openGround(level,pos)&&level.getRawBrightness(pos,0)>8;
         if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL&&YetiCrabCluster.hasVanillaSite(level.getLevel(),pos);
         if(a.site())return reason==EntitySpawnReason.NATURAL&&VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,false);
         if(a.category==MobCategory.MONSTER)return monster(type,level,reason,pos,random);
@@ -308,6 +310,12 @@ public final class VanillaWildlife {
             return false;
         }
         if(a.water())return level.getFluidState(pos).is(FluidTags.WATER);
+        // The vanilla coast replaces the lava-shore climate check. Keep the iguana's footing and free air.
+        if(a.id.equals("marine_iguana")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION)) {
+            var floor=level.getBlockState(pos.below());
+            return level.getBlockState(pos).isAir()&&floor.isSolid()&&MarineIguanaContent.spawnFloor(floor)
+                    &&level.getRawBrightness(pos,0)>8;
+        }
         return level.getFluidState(pos).isEmpty()&&level.getBlockState(pos.below()).isSolid()
                 &&(CAVE.contains(a.id)||level.getRawBrightness(pos,0)>8);
     }
@@ -334,6 +342,7 @@ public final class VanillaWildlife {
             case "ocean_sunfish": return Sunfish.water(level,pos);
             case "spotted_garden_eel": return GardenEelContent.onSand(level,pos);
             case "bobbit_worm": return BobbitWorm.water(level,pos);
+            case "giant_isopod": return level.getFluidState(pos).is(FluidTags.WATER)&&level.getBlockState(pos.below()).isSolid();
             case "starfish": return level.getFluidState(pos).is(FluidTags.WATER)&&Starfish.bedHolds(level,pos);
             case "decorator_crab","peacock_mantis_shrimp": return ReefAnimal.water(level,pos);
             case "pond_snail","sea_slug": {

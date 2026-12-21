@@ -24,7 +24,7 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
     private static final Identifier PIEBALD=ID.withPath("textures/entity/tapir_piebald.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,wet,ford,browse;
+        public float phase,wet,ford,browse,rest;
         public boolean grounded,pied;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -39,6 +39,7 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
         s.wet=Mth.lerp(partial,e.wetO,e.wet);
         s.ford=Mth.lerp(partial,e.fordO,e.ford);
         s.browse=Mth.lerp(partial,e.browseO,e.browse);
+        s.rest=Mth.lerp(partial,e.restO,e.rest);
         s.pied=org.realisticworldgen.fabric.fauna.RareCoat.present(e.getUUID());
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
@@ -90,6 +91,30 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
             part.yRot=yaw*Mth.DEG_TO_RAD;
             part.zRot=roll*Mth.DEG_TO_RAD;
         }
+        // The rig has a single box per leg. Tuck the exposed length inward and keep each
+        // lowest corner on the same plane as the belly comes down.
+        private void settle(float rest,float t) {
+            float pitch=78*Mth.DEG_TO_RAD*rest;
+            float length=1-.30F*rest;
+            float bottom=10.4F-4.5F*rest;
+            float c=length*Mth.cos(pitch),s=Mth.sin(pitch);
+            near.xRot=far.xRot=pitch;
+            haunch.xRot=hind.xRot=-pitch;
+            near.yScale=far.yScale=haunch.yScale=hind.yScale=length;
+            near.z=far.z=-6.2F-rest;
+            haunch.z=hind.z=7.8F+rest;
+            near.y=far.y=bottom-8.95F*c-2.51F*s;
+            haunch.y=hind.y=bottom-9.55F*c-2.45F*s;
+            neck.xRot=Mth.lerp(rest,neck.xRot,(2+Mth.sin(.08F*t))*Mth.DEG_TO_RAD);
+            head.xRot=Mth.lerp(rest,head.xRot,18*Mth.DEG_TO_RAD);
+            neck.yRot*=1-rest;
+            head.yRot*=1-rest;
+            bridge.xRot=Mth.lerp(rest,bridge.xRot,4*Mth.DEG_TO_RAD);
+            lip.xRot*=1-rest;
+            lip.yRot*=1-rest;
+            ear_r.zRot-=rest*.31F;
+            ear_l.zRot+=rest*.31F;
+        }
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float t=s.ageInTicks+s.phase*9;
@@ -116,6 +141,7 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
             angle(far,-21*stride,0,0);
             angle(haunch,-18*stride,0,0);
             angle(hind,18*stride,0,0);
+            if(s.grounded&&s.rest>0&&s.browse==0&&s.wet==0&&s.ford==0&&speed<.01F)settle(s.rest,t);
             if(s.grounded)contact.settle(body);
         }
     }

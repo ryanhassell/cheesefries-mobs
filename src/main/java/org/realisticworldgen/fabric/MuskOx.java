@@ -31,6 +31,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.realisticworldgen.fabric.fauna.MuskOxSalt;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Herd;
 import org.realisticworldgen.fabric.mob.HerdRingGoal;
@@ -94,6 +95,9 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     public static final int GRAZE_TICKS=90,GRAZE_EVERY=340;
 
     private int charging,grazing,grazeIn,alarm,powder;
+    private MuskOxSalt salt;
+    public float lick,lickO;
+    public int saltLayers;
     /** Client only, eased: how far the ring is closed and how far the head is down in the grass. */
     public float ring,ringO,graze,grazeO;
 
@@ -155,6 +159,7 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     }
 
     @Override public void setDisplaying(boolean displaying) {
+        if(displaying)endSalt();
         boolean was=entityData.get(RING)!=0;
         entityData.set(RING,(byte)(displaying?1:0));
         // R378. THE POWDER. A musk ox dropping its horns into the snow throws it, and that is how a player on the far
@@ -167,12 +172,13 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
      *  arrives and never while it is being held, which is what {@code alarm<=0} tests. */
     @Override public void setAlarm(boolean alarmed) {
         if(!alarmed) return;
+        endSalt();
         if(alarm<=0&&!level().isClientSide()) playSound(AtmosphereContent.voice("muskox","snort"),.9F,.92F+random.nextFloat()*.16F);
         alarm=Math.max(alarm,40);
     }
     @Override public boolean alarmed() {return alarm>0;}
     /** How far the head is down in the forage, for the model. */
-    public boolean grazingNow() {return entityData.get(GRAZE)!=0;}
+    public boolean grazingNow() {return entityData.get(GRAZE)==1;}
 
     // ---------------------------------------------------------------- the tick
 
@@ -199,13 +205,7 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
                 playSound(AtmosphereContent.voice("muskox","snort"),1F,.82F+random.nextFloat()*.12F);
             }
         }
-        // The graze: head down for a while, at rest, and never while the ring is closed.
-        if(displaying()||getTarget()!=null) {grazing=0;entityData.set(GRAZE,(byte)0);}
-        else if(grazing>0) {if(--grazing==0) entityData.set(GRAZE,(byte)0);}
-        else if(--grazeIn<=0) {
-            grazing=GRAZE_TICKS;grazeIn=GRAZE_EVERY+random.nextInt(GRAZE_EVERY);
-            entityData.set(GRAZE,(byte)1);
-        }
+        grazeStep();
         entityData.set(CHARGE,charging>0);
         if(powder>0&&level() instanceof ServerLevel server) {
             powder=0;
@@ -215,9 +215,43 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
                 server.sendParticles(ParticleTypes.SNOWFLAKE,getX(),getY()+.15,getZ(),14,.5,.1,.5,.04);
         }
     }
+    // MB-80. A calm adult can spend a graze at salt. The herd keeps control of movement.
+    // GRAZE codes are 0 idle or approaching, 1 forage, 2 rock salt, 3 one dry layer.
+    private void grazeStep() {
+        if(displaying()||getTarget()!=null) {
+            endSalt();
+            grazing=0;
+            entityData.set(GRAZE,(byte)0);
+        } else if(salt!=null) {
+            if(!salt.tick(this))endSalt();
+            else if(salt.licking())entityData.set(GRAZE,(byte)(2+salt.layers()));
+        } else if(grazing>0) {
+            if(--grazing==0)entityData.set(GRAZE,(byte)0);
+        } else if(--grazeIn<=0) {
+            grazeIn=GRAZE_EVERY+random.nextInt(GRAZE_EVERY);
+            salt=MuskOxSalt.find(this);
+            if(salt==null) {
+                grazing=GRAZE_TICKS;
+                entityData.set(GRAZE,(byte)1);
+            }
+        }
+    }
+
+    private void endSalt() {
+        if(salt==null)return;
+        salt.release(this);
+        salt=null;
+        entityData.set(GRAZE,(byte)0);
+    }
+
     /** The client eases the ring and the graze, so the head comes down rather than snapping down. */
     private void ease() {
         ringO=ring;grazeO=graze;
+        int code=entityData.get(GRAZE);
+        boolean dip=code>=2&&!isBaby()&&!displaying()&&!charging();
+        if(dip)saltLayers=code-2;
+        lickO=lick;
+        lick=Math.clamp(lick+(dip?.06F:-.10F),0,1);
         ring=Math.clamp(ring+Math.clamp((displaying()?1:0)-ring,-.045F,.045F),0,1);
         graze=Math.clamp(graze+Math.clamp((grazingNow()?1:0)-graze,-.035F,.035F),0,1);
     }
@@ -260,6 +294,7 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
         output.putInt("GrazeIn",grazeIn);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        endSalt();
         super.readAdditionalSaveData(input);
         grazeIn=input.getIntOr("GrazeIn",GRAZE_EVERY);
         charging=0;alarm=0;
