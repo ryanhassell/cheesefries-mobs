@@ -25,7 +25,7 @@ public final class ManedWolfRenderer extends MobRenderer<ManedWolf,ManedWolfRend
     private static final Identifier BLACK=ID.withPath("textures/entity/maned_wolf_black.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,crouch,tap,air,land;
+        public float phase,crouch,tap,air,land,rise;
         public boolean black;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
@@ -38,6 +38,7 @@ public final class ManedWolfRenderer extends MobRenderer<ManedWolf,ManedWolfRend
         super.extractRenderState(e,s,partial);
         s.black=org.realisticworldgen.fabric.fauna.RareCoat.present(e.getUUID());
         s.air=Mth.lerp(partial,e.airO,e.air);
+        s.rise=Mth.lerp(partial,e.riseO,e.rise);
         s.land=Mth.lerp(partial,e.landO,e.land);
         s.crouch=Mth.lerp(partial,e.crouchO,e.crouch);
         s.tap=Mth.lerp(partial,e.tapO,e.tap);
@@ -90,11 +91,12 @@ public final class ManedWolfRenderer extends MobRenderer<ManedWolf,ManedWolfRend
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float t=s.ageInTicks,p=s.phase,air=s.air;
-            float bend=Math.max(s.crouch,.74F*s.land)*(1-air);
-            float move=Gait.settle(s.walkAnimationSpeed)*(1-Math.max(air,bend)),stride=s.walkAnimationPos;
+            float lift=s.rise*s.rise*(3-2*s.rise)*(1-air)*(1-s.land);
+            float bend=Math.max(s.crouch,.74F*s.land)*(1-air)*(1-lift);
+            float move=Gait.settle(s.walkAnimationSpeed)*(1-Math.max(air,Math.max(bend,lift))),stride=s.walkAnimationPos;
             float trot=Math.clamp((s.walkAnimationSpeed-.45F)*4,0,1);
             float tap=s.tap*(1-air);
-            float scan=Mth.sin(.31F*t+p)*s.crouch;
+            float scan=Mth.sin(.31F*t+p)*Math.max(s.crouch,lift);
             body.y+=.13F*move*Mth.cos(3.35F*stride)+.07F*Mth.sin(.14F*t+p)+2.04F*bend;
             float look=Math.clamp(s.yRot,-52,52)*Mth.DEG_TO_RAD;
             neck.yRot=.4F*look;
@@ -115,10 +117,10 @@ public final class ManedWolfRenderer extends MobRenderer<ManedWolf,ManedWolfRend
             for(int i=0;i<4;i++) {
                 boolean front=i<2;
                 Gait.path(step,WALK.phase(stride,i,4),WALK.duty(),WALK.reach(),0,1.2F);
-                float back=step.back,lift=step.clearance;
+                float back=step.back,clearance=step.clearance;
                 Gait.path(step,TROT.phase(stride,i,4),TROT.duty(),TROT.reach(),0,1.82F);
                 float sweep=move*Mth.lerp(trot,back,step.back);
-                float rise=move*Mth.lerp(trot,lift,step.clearance);
+                float rise=move*Mth.lerp(trot,clearance,step.clearance);
                 float upper=front?6:6.8F,lower=front?8:7.63F;
                 float rest=front?0:.22689F;
                 float fold=Mth.sqrt(bend);
@@ -136,6 +138,33 @@ public final class ManedWolfRenderer extends MobRenderer<ManedWolf,ManedWolfRend
                 legs[i].y+=(1-air)*(24-hip-len-rise-1.53F*paw);
                 legs[i].z+=(1-air)*slide;
             }
+            if(lift>0)listenOverGrass(lift,scan);
+        }
+
+        private void listenOverGrass(float lift,float scan) {
+            // Pivot about the rear hips. Keep both hocks planted as the forepaws curl.
+            body.xRot=-.68F*lift;
+            float sin=Mth.sin(body.xRot),cos=Mth.cos(body.xRot);
+            body.y+=5.7F*sin-.3F*(1-cos);
+            body.z+=5.7F*(1-cos)+.3F*sin;
+            for(int i=2;i<4;i++) {
+                var leg=legs[i];
+                float dy=leg.y+.3F,dz=leg.z-5.7F;
+                leg.y=-.3F+dy*cos+dz*sin;
+                leg.z=5.7F+dz*cos-dy*sin;
+                leg.xRot-=body.xRot;
+            }
+            for(int i=0;i<2;i++) {
+                legs[i].xRot+=lift*(.42F+.07F*i);
+                shins[i].xRot-=lift*(.68F-.09F*i);
+            }
+            tail.xRot+=.6F*lift;
+            neck.xRot=Mth.lerp(lift,neck.xRot,-.51F);
+            neck.yRot*=1-.75F*lift;
+            head.xRot=Mth.lerp(lift,head.xRot,1.24F);
+            head.yRot*=1-.8F*lift;
+            earR.yRot+=.25F*scan*lift;
+            earL.yRot-=.24F*scan*lift;
         }
     }
 }

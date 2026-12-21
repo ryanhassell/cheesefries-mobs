@@ -44,12 +44,15 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 **A night garden.** Plant two flowers next to each other. After dusk, let a hungry sugar glider forage off your shoulder with its stay order off. Crouch nearby so it won't climb back on. A glider carrying pollen turns to a different blossom within reach. Look for three drops of nectar over the receiving flower. Both halves of a rose bush count as one plant.
 
+**A sable’s nose.** Feed an adult sable four times, at least two seconds apart, to win its trust. While it follows you, crouch still within three blocks and hold sweet berries in either hand. If the sable can see a ripe bush close by, it rises on its hind legs, turns toward the fruit and sniffs twice. You keep the sample and can pick the berries yourself.
+
 **Breeding pets.** Bring two adult hedgehogs you own together on the ground. Sneak and feed each one cooked chicken or an earthworm. Their young will recognize you as their owner. Sugar gliders also need to be off your shoulder. Try glow berries or an apple.
 
 ## Behaviors to watch for
 
 | Where to look | What to watch for |
 | --- | --- |
+| Near a crested porcupine | When its quills rise and rattle, back away at least one full block and leave a clear path in front of it. It lowers its quills and runs away. Staying close can provoke a backward charge. |
 | Deep in a rainforest cave by day | Follow the clicking to an oilbird roost. Put away torches and light a candle within eight blocks of the flock. The birds cry out and circle. Snuff the candle and give them about four seconds to settle. Any candle works, including one crafted from oilbird fat and string. |
 | Above cliffs and feeding grounds | Look for rock doves leaving a ledge by day or returning at dusk. If their line opens into a broad, drifting circle mid-flight, follow the center with a spyglass for half a second. This rare pattern suggests nearby magnetite. A tight turn after a scare gives no clue. |
 | In a berry patch | Crouch with an empty bowl in either hand near your standing bear or cub while its paws or muzzle have berry stains. It sniffs twice and faces the nearest fully ripe sweet berry bush it can see within four blocks on the same level. You keep the bowl and pick the fruit. Stand up between requests and allow five seconds before trying again. |

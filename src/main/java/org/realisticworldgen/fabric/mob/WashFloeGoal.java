@@ -5,7 +5,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
@@ -23,7 +23,7 @@ import java.util.List;
  *  <li>{@link Phase#RUN} -- they come in together, fast, side by side;</li>
  *  <li>{@link Phase#DIVE} -- at the floe's edge they turn DOWN and under it. That is the part that makes the wave:
  *      the water they were pushing keeps going and the animals do not surface on top of the ice;</li>
- *  <li>{@link Phase#WASH} -- the wave. Everything standing on that floe is thrown off it, into the water, away from the
+ *  <li>{@link Phase#WASH} -- the wave. Exposed wild quarry standing on that floe is thrown off it, into the water, away from the
  *      ice, and the pod is on the other side of it.</li>
  *  </ol>
  *
@@ -35,7 +35,7 @@ import java.util.List;
  *
  *  <h2>Cheap</h2>
  *  One block search, at most once every {@link MobBehaviour#SEARCH_EVERY} ticks and only while there is no run on, in a
- *  box {@link #LOOK} across; after that the run is arithmetic. A pod in open water with no ice near it never searches
+ *  box {@link #LOOK} across; only occupied ice gets a lane check. A pod in open water with no ice near it never searches
  *  twice in the same second and finds nothing in a single pass. */
 public class WashFloeGoal extends Goal {
     /** How far the pod looks for a floe with something on it, how far off it forms up, and how wide the line is. */
@@ -54,11 +54,11 @@ public class WashFloeGoal extends Goal {
     private final double speed;
     private final BaitBallGoal.Pod pod;
     private final java.util.function.Predicate<LivingEntity> provokedBy;
-    private BlockPos floe;
+    private OrcaFloeRun lane;
     private LivingEntity quarry;
     private Phase phase=Phase.NONE;
     private int timer,search,cool;
-    private Vec3 line;
+    private Vec3 order;
 
     public WashFloeGoal(PathfinderMob mob,double speed,BaitBallGoal.Pod pod,
                         java.util.function.Predicate<LivingEntity> provokedBy) {
@@ -68,98 +68,92 @@ public class WashFloeGoal extends Goal {
     /** Where the pod is in the run, for the model. */
     public Phase phase() {return phase;}
 
+    private boolean ready() {
+        return !pod.learner()&&mob.isAlive()&&mob.isInWater()&&!mob.isNoAi()&&!mob.isPassenger()
+                &&!mob.isVehicle()&&!mob.mayBeLeashed()&&mob.hurtTime==0&&mob.getScale()==1
+                &&!mob.horizontalCollision&&!mob.verticalCollision
+                &&(!(mob instanceof BlowGoal.Rises r)||!r.blowGoal().canUse());
+    }
     @Override public boolean canUse() {
-        if(!mob.isInWater()) return false;
         if(cool>0) {cool--;return false;}
         if(--search>0) return false;
         search=MobBehaviour.SEARCH_EVERY;
-        return find();
+        return ready()&&find();
+    }
+    private boolean exposed(LivingEntity e) {
+        if(!e.isAlive()||e.level()!=mob.level()||e.isInWater()||!e.onGround()||e.isPassenger()||e.isVehicle()
+                ||e.getDeltaMovement().y>.05||MobBehaviour.sameKind(e,mob)) return false;
+        if(e instanceof Player p) return !p.isCreative()&&!p.isSpectator()&&provokedBy.test(p);
+        return e instanceof Mob&&WildPrey.ok(e);
     }
     @Override public boolean canContinueToUse() {
-        return floe!=null&&quarry!=null&&quarry.isAlive()&&mob.isInWater();
+        return lane!=null&&ready()&&(phase==Phase.WASH||
+                (exposed(quarry)&&lane.ice().equals(quarry.blockPosition().below())
+                        &&OrcaFloeRun.floating(mob.level(),lane.ice())));
     }
     @Override public void start() {
+        mob.getNavigation().stop();
         phase=Phase.LINE;timer=0;
-        // The line is across the run: the pod comes in abreast, so each animal needs its own station on that line and
-        // the stations have to be the same line for all of them. It is taken from the floe and the pod's own middle.
-        var toward=Vec3.atCenterOf(floe).subtract(mob.position());
-        line=new Vec3(-toward.z,0,toward.x).normalize();
     }
     @Override public void stop() {
-        phase=Phase.NONE;floe=null;quarry=null;cool=COOLDOWN;
-        mob.getNavigation().stop();
+        phase=Phase.NONE;lane=null;quarry=null;cool=COOLDOWN;
+        // A direct SwimControl order survives navigation.stop(). Leave a replacement breath order alone.
+        var move=mob.getMoveControl();
+        if(order!=null&&move.hasWanted()&&move.getWantedX()==order.x&&move.getWantedY()==order.y
+                &&move.getWantedZ()==order.z) move.setWantedPosition(mob.getX(),mob.getY(),mob.getZ(),0);
+        order=null;
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
 
-    /** A floe within reach with something living standing on it. Ice at or just over the waterline, which is what a
-     *  floe is: {@link org.realisticworldgen.fabric.PackIceLife}'s sea is full of it and vanilla's frozen ocean has
-     *  its own. The quarry is found first, because that is the cheap half -- an entity query rather than a block walk. */
     private boolean find() {
         List<LivingEntity> candidates=mob.level().getEntitiesOfClass(LivingEntity.class,
-                mob.getBoundingBox().inflate(LOOK,ICE_UP+2,LOOK),
-                e->e.isAlive()&&!e.isInWater()&&e.onGround()&&e.getBbWidth()>.4F&&!MobBehaviour.sameKind(e,mob));
+                mob.getBoundingBox().inflate(LOOK,ICE_UP+2,LOOK),e->e.getBbWidth()>.4F&&exposed(e));
         for(var candidate:candidates) {
-            // R333: never a player unprovoked. A player on a floe is simply not seen as quarry.
-            if(candidate instanceof Player&&!provokedBy.test(candidate)) continue;
             var under=candidate.blockPosition().below();
-            var state=mob.level().getBlockState(under);
-            if(!state.is(Blocks.ICE)&&!state.is(Blocks.PACKED_ICE)&&!state.is(Blocks.BLUE_ICE)
-                    &&!state.is(Blocks.FROSTED_ICE)&&!state.is(Blocks.SNOW_BLOCK)) continue;
-            floe=under;quarry=candidate;
+            if(!OrcaFloeRun.floating(mob.level(),under)) continue;
+            // One stable station per adult. Recomputing it during the run turned the pod back at the lip.
+            double x=0,z=0;
+            int count=0,index=-1;
+            for(var member:pod.pod(LOOK)) {
+                if(member.isBaby()) continue;
+                if(member==mob) index=count;
+                x+=member.getX();z+=member.getZ();count++;
+            }
+            if(index<0) return false;
+            var run=OrcaFloeRun.lane(under,x/count,z/count,(index-(count-1)*.5)*ABREAST);
+            if(!run.open(mob.level())) continue;
+            lane=run;quarry=candidate;
             return true;
         }
         return false;
     }
 
     @Override public void tick() {
-        // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so a wash that ended on the tick before
-        // (floe cleared) must not run once more and dereference the null floe.
-        if(floe==null||phase==Phase.NONE) return;
-        timer++;
-        var at=Vec3.atCenterOf(floe);
-        var toward=at.subtract(mob.position());
-        double away=toward.horizontalDistance();
-        // WHERE THIS ANIMAL STANDS IN THE LINE. Its own place in the pod's order, spread either side of the middle,
-        // so four animals come in abreast rather than nose to tail.
-        var others=pod.pod(LOOK);
-        int index=Math.max(0,others.indexOf(mob));
-        double station=(index-(others.size()-1)/2.0)*ABREAST;
-        var offset=line.scale(station);
-
-        switch(phase) {
-            case LINE -> {
-                var form=at.subtract(toward.normalize().scale(RUN_UP)).add(offset);
-                mob.getMoveControl().setWantedPosition(form.x,at.y-1.2,form.z,speed*.8);
-                mob.getLookControl().setLookAt(at.x,at.y,at.z);
-                if(timer>LINE_TICKS||(away<RUN_UP+1.5&&timer>LINE_TICKS/2)) {phase=Phase.RUN;timer=0;}
-            }
-            case RUN -> {
-                var aim=at.add(offset);
-                mob.getMoveControl().setWantedPosition(aim.x,at.y-.6,aim.z,speed*1.9);
-                mob.getLookControl().setLookAt(at.x,at.y,at.z);
-                if(away<2.4||timer>RUN_TICKS) {phase=Phase.DIVE;timer=0;}
-            }
-            case DIVE -> {
-                // DOWN AND UNDER, which is the part that actually makes the wave and is also the part that keeps a
-                // six-metre animal from beaching itself on the ice it is attacking.
-                var past=at.add(toward.normalize().scale(3)).add(offset);
-                mob.getMoveControl().setWantedPosition(past.x,at.y-4,past.z,speed*1.7);
-                if(timer>DIVE_TICKS) {phase=Phase.WASH;timer=0;wash(at);}
-            }
-            case WASH -> {
-                if(timer>WASH_TICKS) {phase=Phase.NONE;floe=null;quarry=null;cool=COOLDOWN;}
-            }
-            default -> {}
+        // GoalSelector can skip the continuation check on alternate ticks.
+        if(phase==Phase.NONE) return;
+        if(!canContinueToUse()) {stop();return;}
+        Vec3 feet=mob.position();
+        var heading=Vec3.directionFromRotation(mob.getXRot(),mob.getYRot());
+        var next=lane.advance(mob.level(),phase,++timer,feet,mob.getBoundingBox(),mob.getDeltaMovement(),heading);
+        if(next==Phase.NONE) {stop();return;}
+        if(next!=phase) {
+            if(next==Phase.WASH) wash();
+            phase=next;timer=0;
         }
+        order=lane.aim(phase,feet);
+        // Face the ice together instead of circling the assembly point.
+        double pace=lane.pace(phase,feet);
+        if(pace==0) mob.setDeltaMovement(mob.getDeltaMovement().scale(.65));
+        mob.getMoveControl().setWantedPosition(order.x,order.y,order.z,speed*pace);
     }
-    /** The wave. Everything standing on the floe goes into the water, away from the ice -- including anything the pod
-     *  was not aiming at, because a wave does not choose. A player is exempt (see the class note). */
-    private void wash(Vec3 at) {
+
+    private void wash() {
+        var at=Vec3.atCenterOf(lane.ice());
         for(var entity:mob.level().getEntitiesOfClass(LivingEntity.class,
-                net.minecraft.world.phys.AABB.ofSize(at,7,4,7),e->e.isAlive()&&!e.isInWater())) {
-            if(entity instanceof Player&&!provokedBy.test(entity)) continue;
-            var off=entity.position().subtract(mob.position()).normalize();
-            entity.setDeltaMovement(off.x*WASH,.35,off.z*WASH);
+                net.minecraft.world.phys.AABB.ofSize(at,7,4,7),this::exposed)) {
+            if(!lane.inWave(entity.position(),entity.getBbWidth())
+                    ||!lane.onRim(mob.level(),entity.blockPosition().below())) continue;
+            entity.setDeltaMovement(lane.forward().x*WASH,.35,lane.forward().z*WASH);
         }
         mob.playSound(org.realisticworldgen.fabric.AtmosphereContent.voice("orca","blow"),2.2F,.9F);
     }

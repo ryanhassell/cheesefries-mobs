@@ -30,6 +30,7 @@ public final class RedPandaRenderer extends MobRenderer<RedPanda,RedPandaRendere
 
     public static final class State extends LivingEntityRenderState {
         public float climb,down,meal,rest,phase;
+        boolean groundedMeal;
     }
     static void registerLayers() {ModelLayerRegistry.registerModelLayer(MAIN,Model::layer);}
     public RedPandaRenderer(EntityRendererProvider.Context context) {
@@ -44,6 +45,7 @@ public final class RedPandaRenderer extends MobRenderer<RedPanda,RedPandaRendere
         s.down=Mth.lerp(partial,e.downO,e.down);
         s.rest=Mth.lerp(partial,e.restO,e.rest);
         s.meal=Mth.lerp(partial,e.mealO,e.meal);
+        s.groundedMeal=s.meal>0&&e.onGround()&&!e.isInWater();
         s.phase=(e.getUUID().getLeastSignificantBits()&255)*Mth.TWO_PI/256;
         ItemStackRenderState item=null;
         if(s.meal>.52F) {
@@ -54,6 +56,7 @@ public final class RedPandaRenderer extends MobRenderer<RedPanda,RedPandaRendere
     }
 
     static final class Model extends EntityModel<State> {
+        private final CanopyRenderer contact=new CanopyRenderer();
         final ModelPart body,head,muzzle,right,left,frontR,frontL,rearR,rearL,tail,tip;
         Model(ModelPart root) {
             super(root);
@@ -110,6 +113,13 @@ public final class RedPandaRenderer extends MobRenderer<RedPanda,RedPandaRendere
             tail.yRot=.17F*breath+.19F*walk*Mth.sin(gait*.5F)+.46F*r;
             tip.xRot=.2793F-.15F*r+.08F*Mth.sin(.095F*t+s.phase-.8F);
             tip.yRot=.19F*Mth.sin(.095F*t+s.phase-.65F)+.31F*r;
+            if(s.groundedMeal&&m>0&&r==0&&c==0&&d==0) {
+                // Lift the tail clear of the ground. Flex the hips so the chest can still rise and fall.
+                tail.xRot+=.12F*m;
+                rearR.y-=.1F*breath*m;
+                rearL.y=rearR.y;
+                contact.settle(body);
+            }
         }
     }
 }

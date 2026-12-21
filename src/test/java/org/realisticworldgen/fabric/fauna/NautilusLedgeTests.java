@@ -25,10 +25,20 @@ class NautilusLedgeTests {
     private final BlockPos foot=new BlockPos(8,10,8);
     private final Vec3 crest=Vec3.atBottomCenterOf(foot.above());
     private final Map<BlockPos,Block> blocks=new HashMap<>();
+    private int lights;
+    private final Map<BlockPos,Integer> brightness=new HashMap<>();
     private int missing=Integer.MAX_VALUE;
     private final LevelReader sea=(LevelReader)Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
             new Class<?>[]{LevelReader.class},(proxy,m,args)->switch(m.getName()) {
                 case "hasChunk"->(int)args[0]!=missing;
+                case "getSkyDarken"->10;
+                case "getRawBrightness"->{
+                    var p=(BlockPos)args[0];
+                    assertNotEquals(missing,p.getX()>>4,"lit an unloaded chunk");
+                    assertEquals(10,args[1],"respect the night's sky darkening");
+                    lights++;
+                    yield brightness.getOrDefault(p,0);
+                }
                 case "getBlockState"->{
                     var p=(BlockPos)args[0];
                     assertNotEquals(missing,p.getX()>>4,"read unloaded chunk");
@@ -233,5 +243,109 @@ class NautilusLedgeTests {
         assertFalse(d.active());
         assertFalse(d.due(91));
         assertTrue(d.due(92));
+    }
+
+    private Vec3 launch(NautilusReef.Drift d,Vec3 diver) {
+        return d.move(sea,crest,shell(crest),Vec3.ZERO,2,90F,diver);
+    }
+
+    @Test void aLitRouteTurnsTheWholeRetreatIntoTheDarkerOfTwoSafeLanes() {
+        for(int side:new int[]{-1,1}) {
+            var d=turning();
+            brightness.clear();
+            lights=0;
+            brightness.put(foot.south(5),12);
+            brightness.put(foot.offset(-3*side,0,3),9);
+            var diver=crest.add(0,0,-3);
+            var p=crest;
+            Vec3 first=null;
+            for(int tick=2;tick<=12;tick++) {
+                var step=d.move(sea,p,shell(p),Vec3.ZERO,tick,90F,tick==2?diver:null);
+                assertNotNull(step);
+                assertTrue(step.x*side>.29&&step.z>.29);
+                assertEquals(.43,step.horizontalDistance(),1e-6);
+                assertEquals(-.105,step.y,1e-6);
+                assertTrue(NautilusLedge.clear(sea,shell(p),step));
+                assertTrue(p.add(step).distanceToSqr(diver)>p.distanceToSqr(diver));
+                if(tick==2)first=step;
+                else assertEquals(first,step);
+                p=p.add(step);
+            }
+            assertTrue(lights>0&&lights<=6);
+            assertEquals(3.34,Math.abs(p.x-crest.x),.02);
+            assertEquals(1.155,crest.y-p.y,.001);
+            assertFalse(d.active());
+            assertTrue(d.due(192));
+        }
+    }
+
+    @Test void aWallFartherThanOneStrokeStillRedirectsTheFirstStroke() {
+        var d=turning();
+        blocks.put(foot.south(4),Blocks.BRAIN_CORAL_BLOCK);
+        blocks.put(foot.offset(3,0,3),Blocks.BUBBLE_COLUMN);
+        var step=launch(d,crest.add(0,0,-2));
+        assertNotNull(step);
+        assertTrue(step.x<-.29&&step.z>.29);
+        blocks.put(foot.above().south(),Blocks.STONE);
+        var p=crest.add(step);
+        assertNull(d.move(sea,p,shell(p),step,3,90F,null));
+        assertFalse(d.active());
+        assertFalse(d.due(182));
+        assertTrue(d.due(183));
+    }
+
+    @Test void aDiverDirectlyOverheadCausesAShellFirstRetreatButNeverDiveOntoOneBelow() {
+        var d=turning();
+        var step=launch(d,crest.add(0,2,0));
+        assertNotNull(step);
+        assertEquals(.43,step.x,1e-5);
+        assertEquals(0,step.z,1e-5);
+        assertTrue(step.y<0);
+        assertNull(launch(turning(),crest.add(0,-2,0)));
+    }
+
+    @Test void aStrongPushOrDaylightInterruptsAnActiveJet() {
+        var d=turning();
+        var step=launch(d,crest.add(0,0,-2));
+        var p=crest.add(step);
+        assertNull(d.move(sea,p,shell(p),new Vec3(.6,0,0),3,90F,null));
+        assertFalse(d.active());
+        d=turning();
+        assertNotNull(launch(d,crest.add(0,0,-2)));
+        assertFalse(d.available(3,23001,true));
+        assertFalse(d.active());
+        assertEquals(4,lights,"two dark direct paths need no fan search");
+    }
+
+    @Test void noSamplingBeyondTheLoadedEdgeEvenWhenOnlyTheEndOfTheJetCrosses() {
+        for(int sign:new int[]{1,-1}) {
+            missing=sign==1?1:-2;
+            var p=new Vec3(13.5*sign,11,.5);
+            var step=NautilusJet.choose(sea,shell(p),new Vec3(sign,0,0),0);
+            assertNull(step);
+            assertEquals(0,lights);
+        }
+        // Only the east-hand route crosses into chunk 1. The western one remains available.
+        missing=1;
+        var p=new Vec3(13.5,11,.5);
+        brightness.put(new BlockPos(13,10,5),10);
+        var step=NautilusJet.choose(sea,shell(p),new Vec3(0,0,1),0);
+        assertNotNull(step);
+        assertTrue(step.x<0);
+    }
+
+    @Test void equalLightKeepsTheDirectCourseAndANewAirPocketStopsIt() {
+        var d=turning();
+        brightness.put(foot.south(5),5);
+        for(int side:new int[]{1,-1})brightness.put(foot.offset(3*side,0,3),5);
+        var step=launch(d,crest.add(0,0,-3));
+        assertEquals(0,step.x,.001);
+        assertEquals(.43,step.z,.001);
+        assertEquals(6,lights);
+        var p=crest.add(step);
+        blocks.put(foot.south(),Blocks.AIR);
+        assertNull(d.move(sea,p,shell(p),step,3,90F,null));
+        assertFalse(d.active());
+        assertEquals(6,lights);
     }
 }

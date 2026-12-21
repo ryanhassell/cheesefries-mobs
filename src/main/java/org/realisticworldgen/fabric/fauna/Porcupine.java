@@ -69,7 +69,7 @@ public final class Porcupine extends PathfinderMob {
     private final class Warn extends Goal {
         private LivingEntity threat;
         private int started,cooldown;
-        private Vec3 rear;
+        private Vec3 rear,closest;
         Warn() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         private boolean dangerous(LivingEntity e) {
             if(!e.isAlive()||e.level()!=level()||e.isSpectator()||!hasLineOfSight(e))return false;
@@ -92,6 +92,7 @@ public final class Porcupine extends PathfinderMob {
             navigation.stop();
             started=tickCount;
             show(Work.RATTLE);
+            closest=threat.position();
             rear=threat.position().subtract(position()).multiply(1,0,1).normalize();
             if(rear.lengthSqr()<.01)rear=new Vec3(0,0,1);
             playSound(BigFaunaCall.CRESTED_PORCUPINE_RATTLE.event(),.44F,1);
@@ -105,6 +106,7 @@ public final class Porcupine extends PathfinderMob {
             cooldown=tickCount+85;
             navigation.stop();
             threat=null;
+            closest=null;
             show(Work.CALM);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
@@ -113,11 +115,25 @@ public final class Porcupine extends PathfinderMob {
             var dest=position().subtract(rear.scale(5));
             navigation.moveTo(dest.x,dest.y,dest.z,1.36);
         }
+        // Compare both positions to the same origin. Pushing the porcupine or jumping in place
+        // must not count as the player backing off during the warning.
+        private boolean gaveRoom(Vec3 delta) {
+            double x=closest.x-getX(),z=closest.z-getZ();
+            double gapSqr=delta.horizontalDistanceSqr(),nearSqr=x*x+z*z;
+            if(gapSqr<=nearSqr) {closest=threat.position();return false;}
+            // Project the step onto the outward direction so a sideways pass is not a retreat.
+            return gapSqr>=2.25&&(nearSqr==0||x*(delta.x-x)+z*(delta.z-z)>=Math.sqrt(nearSqr));
+        }
         @Override public void tick() {
             if(!canContinueToUse()) {stop();return;}
             if(work()==Work.ESCAPE)return;
             int age=tickCount-started;
             var delta=threat.position().subtract(position());
+            if(work()==Work.RATTLE&&threat instanceof Player&&gaveRoom(delta)) {
+                rear=delta.multiply(1,0,1).normalize();
+                leave();
+                return;
+            }
             if(age<24&&delta.horizontalDistance()>.1)rear=delta.multiply(1,0,1).normalize();
             float yaw=(float)(Mth.atan2(-rear.z,-rear.x)*Mth.RAD_TO_DEG)-90;
             setYRot(yaw);

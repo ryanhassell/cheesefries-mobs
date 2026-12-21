@@ -60,12 +60,12 @@ public final class NautilusReef {
         /** A visible diver cancels the climb even if the shell cannot jet away safely. */
         Vec3 move(LevelReader sea,Vec3 feet,AABB box,Vec3 velocity,int tick,float yaw,Vec3 diver) {
             if(!due(tick)||!active()) return null;
+            if(velocity.lengthSqr()>.25) {release(tick+(jet>0?180:65));return null;}
             if(diver!=null&&jet==0) {
-                Vec3 delta=feet.subtract(diver);
-                away=new Vec3(delta.x,0,delta.z).normalize().scale(.43).add(0,-.105,0);
+                away=NautilusJet.choose(sea,box,feet.subtract(diver),yaw);
                 climb=null;
-                if(away.horizontalDistance()<=.3) {release(tick+16);return null;}
-                jet=11;
+                if(away==null) {release(tick+180);return null;}
+                jet=NautilusJet.TICKS;
             }
             if(jet>0) {
                 if(!NautilusLedge.clear(sea,box,away)) {release(tick+180);return null;}

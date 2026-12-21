@@ -21,6 +21,8 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.realisticworldgen.fabric.fauna.CaveColonyContent;
 import org.realisticworldgen.fabric.fauna.OilbirdNest;
+import org.realisticworldgen.fabric.fauna.Porcupine;
+import org.realisticworldgen.fabric.fauna.PorcupineContent;
 import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.BirdEggs;
@@ -35,6 +37,41 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class WildlifeProtectionGameTests {
+    @GameTest
+    public void porcupineAcceptsRoomDuringTheRattle(GameTestHelper h) {
+        var center=new BlockPos(5,2,3);
+        for(int x=-5;x<=2;x++) for(int z=-1;z<=2;z++) h.setBlock(center.offset(x,-1,z),Blocks.STONE);
+        var at=Vec3.atBottomCenterOf(h.absolutePos(center));
+        var animal=PorcupineContent.TYPE.create(h.getLevel(),EntitySpawnReason.COMMAND);
+        animal.snapTo(at);
+        for(int i=0;i<2;i++) {animal.tickCount++;animal.aiStep();}
+        h.assertTrue(animal.onGround(),"porcupine settled before the warning");
+        var walker=h.makeMockPlayer(GameType.SURVIVAL);
+        walker.snapTo(at.add(1,0,0));
+        h.assertTrue(h.getLevel().addFreshEntity(walker),"survival walker added");
+        for(int i=0;i<10&&animal.work()!=Porcupine.Work.RATTLE;i++) {
+            animal.tickCount++;
+            animal.getGoalSelector().tick();
+        }
+        h.assertTrue(animal.work()==Porcupine.Work.RATTLE,"the warning comes first");
+        var health=walker.getHealth();
+        walker.snapTo(at.add(1,0,2));
+        for(int i=0;i<6;i++) {
+            animal.tickCount++;
+            animal.getGoalSelector().tick();
+        }
+        h.assertTrue(animal.work()==Porcupine.Work.RATTLE,"stepping across the warning is not backing away");
+        walker.snapTo(at.add(2.125,0,0));
+        for(int i=0;i<29;i++) {
+            animal.tickCount++;
+            animal.getGoalSelector().tick();
+            h.assertFalse(animal.work()==Porcupine.Work.BACK,"no charge after a clear retreat");
+        }
+        h.assertTrue(animal.work()==Porcupine.Work.ESCAPE&&walker.getHealth()==health,"uses the opening to flee");
+        animal.discard();
+        h.succeed();
+    }
+
     @GameTest
     public void savedLeadsSurviveGuestReplacementAndCaging(GameTestHelper h) {
         var level=h.getLevel();

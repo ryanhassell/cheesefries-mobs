@@ -12,7 +12,7 @@ import org.realisticworldgen.fabric.mob.Tell;
  *
  *  <p>{@link Pose} is every state of the design (1.4): the server decides the ones it can
  *  ({@link org.realisticworldgen.fabric.fauna.SnowLeopard.Work}) and the client adds the gaits from the speed ({@link #gait}). The synced
- *  hiss number is turned into the 0 to 1 {@link #hiss} by {@code Tell.progress}. Nothing here is eased: the renderer fills it each frame. */
+ *  hiss number is turned into the 0 to 1 {@link #hiss} by {@code Tell.progress}. The client eases only the two ledge poses. */
 public final class SnowLeopardRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
     public enum Pose {IDLE,WALK,STALK,GALLOP,CROUCH,POUNCE,LEAP,EAT,REST,SLEEP,HISS,SWIPE}
@@ -22,6 +22,15 @@ public final class SnowLeopardRenderState extends LivingEntityRenderState {
     public static final float MOVING_AT=.02F,GALLOP_AT=.75F;
 
     public Pose pose=Pose.IDLE;
+    float recline=1,doze=1;
+    void ledge(int lyingTicks,int sleepingTicks,float partial) {
+        recline=ease((lyingTicks-1+partial)/SnowLeopard.LIE_TICKS);
+        doze=ease((sleepingTicks-1+partial)/SnowLeopard.DOZE_TICKS);
+    }
+    private static float ease(float t) {
+        t=Math.clamp(t,0,1);
+        return t*t*(3-2*t);
+    }
     /** 0 to 1 from the UUID: puts its ear flicks and tail twitches out of step with the next cat. */
     public float individual=.31F;
     /** 0 to 1 through the 12-tick hiss that comes before a swipe. */

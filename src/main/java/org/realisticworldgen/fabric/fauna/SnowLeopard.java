@@ -117,6 +117,12 @@ public final class SnowLeopard extends Animal implements Mind.Holder,MobBehaviou
 
     // ---------------------------------------------------------------- the render contract
 
+    // Client pose clocks. A cat first tracked asleep is already settled.
+    public static final int LIE_TICKS=20,DOZE_TICKS=12;
+    private int lyingTicks=LIE_TICKS+1,sleepingTicks=DOZE_TICKS+1;
+    public int lyingTicks() {return lyingTicks;}
+    public int sleepingTicks() {return sleepingTicks;}
+
     public Work work() {
         int i=entityData.get(WORK);
         return Work.values()[Math.clamp(i,0,Work.values().length-1)];
@@ -153,7 +159,13 @@ public final class SnowLeopard extends Animal implements Mind.Holder,MobBehaviou
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {
+            int pose=entityData.get(WORK);
+            boolean asleep=pose==Work.SLEEP.ordinal();
+            lyingTicks=asleep||pose==Work.REST.ordinal()?Math.min(lyingTicks+1,LIE_TICKS+1):0;
+            sleepingTicks=asleep?Math.min(sleepingTicks+1,DOZE_TICKS+1):0;
+            return;
+        }
         if(alarm>0) alarm--;
         if(swipe>0) swipe--;
         Work work=Work.IDLE;

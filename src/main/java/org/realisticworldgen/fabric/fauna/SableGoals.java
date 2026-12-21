@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,15 +36,40 @@ public final class SableGoals {
 
     // ---------------------------------------------------------------- trunks and dens (read-only block tests)
 
+    private static BlockGetter chunk(BlockGetter level,int x,int z) {
+        if(level instanceof ServerLevel server)return server.getChunkSource().getChunkNow(x,z);
+        return level instanceof LevelReader reader&&!reader.hasChunk(x,z)?null:level;
+    }
+    private static boolean ready(BlockGetter level,BlockPos p) {
+        return chunk(level,p.getX()>>4,p.getZ()>>4)!=null;
+    }
+
+    /** Snapshot only the ready chunks for this search. Keep the original column order and ties. */
+    private interface Columns {BlockGetter at(int x,int z);}
+    private static Columns columns(BlockGetter level,BlockPos from,int radius) {
+        if(!(level instanceof LevelReader))return (x,z)->level;
+        // The two goals need at most 3 x 3 chunks. Keep larger external queries bounded.
+        if(radius<0||radius>16)return (x,z)->chunk(level,x>>4,z>>4);
+        int x0=(from.getX()-radius)>>4,z0=(from.getZ()-radius)>>4;
+        int width=((from.getX()+radius)>>4)-x0+1,depth=((from.getZ()+radius)>>4)-z0+1;
+        var chunks=new BlockGetter[width*depth];
+        for(int x=0;x<width;x++)for(int z=0;z<depth;z++)
+            chunks[x*depth+z]=chunk(level,x0+x,z0+z);
+        return (x,z)->chunks[((x>>4)-x0)*depth+((z>>4)-z0)];
+    }
+
     /** The nearest STANDING trunk (a log not lying on its side) within {@code radius} columns and {@code band} blocks of height,
      *  as the nearest ring of columns outward finds it; null in a meadow. */
     public static BlockPos trunkNear(BlockGetter level,BlockPos from,int radius,int band) {
         var cursor=new BlockPos.MutableBlockPos();
+        var area=columns(level,from,radius);
         for(int r=0;r<=radius;r++) for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
             if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+            var blocks=area.at(from.getX()+dx,from.getZ()+dz);
+            if(blocks==null)continue;
             for(int dy=band;dy>=-band;dy--) {
                 cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                if(Hollows.trunk(level.getBlockState(cursor))) return cursor.immutable();
+                if(Hollows.trunk(blocks.getBlockState(cursor))) return cursor.immutable();
             }
         }
         return null;
@@ -69,6 +95,7 @@ public final class SableGoals {
         for(var dir:Direction.Plane.HORIZONTAL) {
             if(dir.getAxis()!=axis) continue;
             var front=pos.relative(dir);
+            if(!ready(level,front))continue;
             var space=level.getBlockState(front);
             if(!space.getFluidState().isEmpty()) continue;
             // Seasonal snow can build up while a sable sleeps. Allow a shallow drift under its paws.
@@ -91,19 +118,24 @@ public final class SableGoals {
         var cursor=new BlockPos.MutableBlockPos();
         BlockPos hollow=null,best=null;
         double nearest=Double.MAX_VALUE,bestScore=Double.MAX_VALUE;
-        for(int dx=-radius;dx<=radius;dx++) for(int dz=-radius;dz<=radius;dz++) for(int dy=-band;dy<=band;dy++) {
-            cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-            var state=level.getBlockState(cursor);
-            if(state.getBlock() instanceof HollowLogBlock) {
-                double d=cursor.distSqr(from);
-                if(d<nearest&&mouth(level,cursor,state)!=null) {hollow=cursor.immutable();nearest=d;}
-                continue;
+        var area=columns(level,from,radius);
+        for(int dx=-radius;dx<=radius;dx++) for(int dz=-radius;dz<=radius;dz++) {
+            var blocks=area.at(from.getX()+dx,from.getZ()+dz);
+            if(blocks==null)continue;
+            for(int dy=-band;dy<=band;dy++) {
+                cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
+                var state=blocks.getBlockState(cursor);
+                if(state.getBlock() instanceof HollowLogBlock) {
+                    double d=cursor.distSqr(from);
+                    if(d<nearest&&mouth(level,cursor,state)!=null) {hollow=cursor.immutable();nearest=d;}
+                    continue;
+                }
+                if(hollow!=null||!state.is(BlockTags.LOGS)) continue;
+                boolean fallen=fallenLog(blocks,cursor);
+                if(!fallen&&!rootBase(blocks,cursor)) continue;
+                double score=Math.sqrt(cursor.distSqr(from))-(fallen?3:0);
+                if(score<bestScore) {bestScore=score;best=cursor.immutable();}
             }
-            if(hollow!=null||!state.is(BlockTags.LOGS)) continue;
-            boolean fallen=fallenLog(level,cursor);
-            if(!fallen&&!rootBase(level,cursor)) continue;
-            double score=Math.sqrt(cursor.distSqr(from))-(fallen?3:0);
-            if(score<bestScore) {bestScore=score;best=cursor.immutable();}
         }
         return hollow==null?best:hollow;
     }
@@ -180,8 +212,10 @@ public final class SableGoals {
 
         private boolean againstBark() {
             var at=sable.blockPosition();
-            for(var way:Direction.Plane.HORIZONTAL)
-                if(Trees.barkAt(sable.level(),at.relative(way))||Trees.barkAt(sable.level(),at.above().relative(way))) return true;
+            for(var way:Direction.Plane.HORIZONTAL) {
+                var side=at.relative(way);
+                if(ready(sable.level(),side)&&(Trees.barkAt(sable.level(),side)||Trees.barkAt(sable.level(),side.above())))return true;
+            }
             return false;
         }
         private void holdOn(double vertical) {
@@ -192,6 +226,7 @@ public final class SableGoals {
         }
         @Override public void tick() {
             if(foot==null) return;
+            if(!ready(sable.level(),foot)) {done=true;return;}
             spent++;
             switch(stage) {
                 case RUN->{
@@ -252,7 +287,19 @@ public final class SableGoals {
             if(sable.level().isClientSide()||sable.active()||sable.denCool>0||sable.alarmed()||sable.isBaby()) return false;
             var level=sable.level();
             den=sable.kept();
-            if(den!=null&&!denAt(level,den)) den=null;
+            if(den!=null) {
+                if(!ready(level,den))return false;
+                if(!denAt(level,den)) {
+                    // An unloaded entrance is not evidence that a remembered home was blocked.
+                    var state=level.getBlockState(den);
+                    if(state.getBlock() instanceof HollowLogBlock) {
+                        var axis=state.getValue(RotatedPillarBlock.AXIS);
+                        for(var dir:Direction.Plane.HORIZONTAL)
+                            if(dir.getAxis()==axis&&!ready(level,den.relative(dir)))return false;
+                    }
+                    den=null;
+                }
+            }
             // Keep a valid home. Check for a better hollow when returning to an ordinary den.
             if((den==null||!(level.getBlockState(den).getBlock() instanceof HollowLogBlock))&&--search<=0) {
                 search=SEARCH_EVERY;
@@ -287,6 +334,10 @@ public final class SableGoals {
         }
         @Override public void tick() {
             if(den==null) return;
+            if(!ready(sable.level(),den)||entrance!=null&&!ready(sable.level(),entrance)) {
+                woke=true;
+                return;
+            }
             if(entrance!=null&&sable.tickCount%MobBehaviour.SEARCH_EVERY==0) {
                 var state=sable.level().getBlockState(den);
                 if(!(state.getBlock() instanceof HollowLogBlock)||!entrance.equals(mouth(sable.level(),den,state))) {
@@ -482,37 +533,54 @@ public final class SableGoals {
 
     // ---------------------------------------------------------------- following a player it trusts
 
-    /** Follow a recent friend. On arrival, briefly stand to meet a crouching, empty-handed friend. */
+    /** Follow a recent friend. Greet empty hands on arrival or take a scent from offered berries. */
     public static final class FollowTrusted extends Goal {
         public static final int NEAR=3,FAR=16;
-        private static final int GREET_TICKS=30,GREET_GAP=100;
+        private static final int GREET_TICKS=30,GREET_GAP=100,POINT_TICKS=50;
         private final Sable sable;
         private Player player;
         private int look,repath;
-        private long greetingUntil,nextGreeting;
+        private long greetingUntil,nextGreeting,nextSearch;
+        private SableLarder berries;
 
         public FollowTrusted(Sable sable) {this.sable=sable;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         private boolean current(Player p) {
             return p!=null&&p.isAlive()&&p.level()==sable.level()&&!p.isSpectator()
                     &&p.getUUID().equals(sable.followed)&&sable.trustOf(p)>=Sable.TRUST_FULL;
         }
+        private boolean offersBerries(Player p) {
+            return p.isShiftKeyDown()&&p.onGround()&&!p.isPassenger()&&!p.isUsingItem()
+                    &&p.getDeltaMovement().horizontalDistanceSqr()<=.0004
+                    &&(p.getMainHandItem().is(Items.SWEET_BERRIES)||p.getOffhandItem().is(Items.SWEET_BERRIES))
+                    &&SableLarder.ready(sable)&&sable.hasLineOfSight(p);
+        }
         @Override public boolean canUse() {
             if(sable.level().isClientSide()||sable.isBaby()||sable.alarmed()||sable.followed==null) return false;
-            if(sable.level().getGameTime()>=sable.followUntil) return false;
+            long now=sable.level().getGameTime();
+            if(now>=sable.followUntil) return false;
             if(--look>0) return false;
             look=MobBehaviour.SEARCH_EVERY;
             player=null;
             for(var p:sable.level().players()) {
                 if(!current(p))continue;
-                if(sable.distanceToSqr(p)>FAR*(double)FAR||sable.distanceToSqr(p)<=NEAR*(double)NEAR) continue;
+                double distance=sable.distanceToSqr(p);
+                if(distance>FAR*FAR) continue;
+                if(distance<=NEAR*NEAR) {
+                    if(now<nextGreeting||now<nextSearch||!offersBerries(p)) return false;
+                    nextSearch=now+GREET_GAP;
+                    berries=SableLarder.findBerries(sable);
+                    if(berries==null) return false;
+                }
                 player=p;
+                return true;
             }
-            return player!=null;
+            return false;
         }
         @Override public boolean canContinueToUse() {
             long now=sable.level().getGameTime();
             if(!current(player)||!sable.isAlive()||sable.isBaby()||sable.alarmed()||now>=sable.followUntil) return false;
             double distance=sable.distanceToSqr(player);
+            if(berries!=null) return distance<=NEAR*NEAR&&now<greetingUntil&&offersBerries(player);
             if(distance>NEAR*NEAR) return distance<(FAR+8)*(FAR+8);
             return (greetingUntil==0?now>=nextGreeting:now<greetingUntil)
                     &&sable.onGround()&&!sable.isInWater()&&!sable.climbingNow()&&!sable.curledNow()
@@ -521,9 +589,25 @@ public final class SableGoals {
                     &&player.getMainHandItem().isEmpty()&&player.getOffhandItem().isEmpty()
                     &&player.getDeltaMovement().horizontalDistanceSqr()<=.0004&&sable.hasLineOfSight(player);
         }
-        @Override public void start() {repath=0;}
+        @Override public void start() {
+            repath=0;
+            if(berries!=null) {
+                greetingUntil=sable.level().getGameTime()+POINT_TICKS;
+                nextGreeting=greetingUntil+GREET_GAP;
+                sable.getNavigation().stop();
+                sable.standing(true);
+                sable.scenting(true);
+                sable.setDoing(MobBehaviour.Doing.SNIFF);
+            }
+        }
         private void finishGreeting() {
             if(greetingUntil==0) return;
+            if(berries!=null) {
+                berries=null;
+                sable.scenting(false);
+                sable.setDoing(MobBehaviour.Doing.IDLE);
+                sable.setDoingPhase(0);
+            }
             greetingUntil=0;
             sable.standing(false);
             repath=0;
@@ -531,6 +615,12 @@ public final class SableGoals {
         @Override public void stop() {finishGreeting();player=null;sable.getNavigation().stop();}
         @Override public void tick() {
             if(!canContinueToUse()) {stop();return;}
+            if(berries!=null) {
+                int age=POINT_TICKS-(int)(greetingUntil-sable.level().getGameTime());
+                if(!berries.point(sable,age)) {stop();return;}
+                sable.setDoingPhase(age/(float)POINT_TICKS);
+                return;
+            }
             sable.getLookControl().setLookAt(player,30,30);
             if(sable.distanceToSqr(player)<=NEAR*NEAR) {
                 if(greetingUntil==0) {

@@ -178,7 +178,11 @@ public final class SnowLeopardModel extends EntityModel<SnowLeopardRenderState> 
                 head.xRot+=.95F+(float)Math.sin(t*.8F)*.06F;
                 t0.xRot+=.5F;tail(twitch*.08F,twitch*.1F,twitch*.12F);
             }
-            case REST,SLEEP -> {lie(s.pose==SnowLeopardRenderState.Pose.SLEEP,breath,flick);flat=true;}
+            case REST,SLEEP -> {
+                lie(s.pose==SnowLeopardRenderState.Pose.SLEEP?s.doze:0,breath,flick);
+                if(s.recline<1)settle(s.recline,breath,look,twitch);
+                flat=true;
+            }
             case HISS -> {
                 float h=s.hiss*s.hiss*(3F-2F*s.hiss);
                 sinkBody((cub?.5F:1.4F)*h);
@@ -196,7 +200,7 @@ public final class SnowLeopardModel extends EntityModel<SnowLeopardRenderState> 
             }
         }
         if(!flat) {earL.zRot+=flick;earR.zRot-=flick*.6F;}
-        if(s.pose==SnowLeopardRenderState.Pose.SLEEP) {earL.zRot+=.18F;earR.zRot-=.18F;}
+        if(s.pose==SnowLeopardRenderState.Pose.SLEEP) {earL.zRot+=.18F*s.doze;earR.zRot-=.18F*s.doze;}
         if(!cub) {
             head.xScale=1.08F; head.yScale=1.01F; head.zScale=1.26F;
             earL.yScale=earR.yScale=.96F; earL.x+=.31F; earR.x-=.31F;
@@ -242,7 +246,7 @@ public final class SnowLeopardModel extends EntityModel<SnowLeopardRenderState> 
      *  lowered until its lowest corner sits on the paws, the nose a little down, turned a little toward the tail's side, the ears lowered. The tail
      *  lies flat on the floor from the haunch's rear corner round the camera-side flank ({@link #TAIL_SIDE}); its tip ends beside the forepaw, behind
      *  the muzzle's front and outside the paw, and the sleeper curls the tip one notch further in. Nothing is scaled; every part is on the floor or above it. */
-    private void lie(boolean sleep,float breath,float flick) {
+    private void lie(float sleep,float breath,float flick) {
         float up=-(breath*.5F+.5F)*.1F;
         torso.y+=bottom(cub?"body":"chest")+up;
         if(haunch!=null) haunch.y+=bottom("haunch")+up;
@@ -253,10 +257,10 @@ public final class SnowLeopardModel extends EntityModel<SnowLeopardRenderState> 
         float out=cub?CUB_HIND_OUT:HIND_OUT;hl.x+=out;hr.x-=out;
         // the top of the planted forepaw: the leg lies along the floor, its upper face half its depth above its axis
         float pawTop=24F-row("fore_l").d();
-        if(sleep) {
-            float pitch=SLEEP_PITCH,yaw=-TAIL_SIDE*(cub?CUB_SLEEP_YAW:SLEEP_YAW);
+        if(sleep>0) {
+            float pitch=SLEEP_PITCH*sleep,yaw=-TAIL_SIDE*(cub?CUB_SLEEP_YAW:SLEEP_YAW)*sleep;
             head.xRot+=pitch;head.yRot+=yaw;
-            head.y=pawTop-headDepth(pitch,yaw,0F)+(cub?CUB_CHIN_IN:.2F);
+            head.y=pawTop-headDepth(pitch,yaw,0F)+(cub?CUB_CHIN_IN:.2F)*sleep-(cub?.25F:.9F)*(1-sleep);
         } else {
             head.y=pawTop-headDepth(0F,0F,0F)-(cub?.25F:.9F);
         }
@@ -264,9 +268,37 @@ public final class SnowLeopardModel extends EntityModel<SnowLeopardRenderState> 
         float half=(cub?row("body").w():row("haunch").w())/2F;
         t0.y=24F-tail.h()/2F;t0.x=TAIL_SIDE*half;if(!cub) t0.z+=.5F;
         t0.xRot=0F;t1.xRot=0F;t2.xRot=0F;
-        float[] curl=cub?(sleep?CUB_TAIL_SLEEP:CUB_TAIL_REST):(sleep?TAIL_SLEEP:TAIL_REST);
-        t0.yRot=TAIL_SIDE*curl[0];t1.yRot=TAIL_SIDE*curl[1];t2.yRot=TAIL_SIDE*curl[2];
-        if(!sleep) {earL.zRot+=flick;earR.zRot-=flick*.6F;}
+        float[] rest=cub?CUB_TAIL_REST:TAIL_REST,deep=cub?CUB_TAIL_SLEEP:TAIL_SLEEP;
+        t0.yRot=TAIL_SIDE*rest[0];
+        t1.yRot=TAIL_SIDE*mix(rest[1],deep[1],sleep);
+        t2.yRot=TAIL_SIDE*mix(rest[2],deep[2],sleep);
+        earL.zRot+=flick*(1-sleep);earR.zRot-=flick*.6F*(1-sleep);
+    }
+
+    private static float mix(float a,float b,float t) {return a*(1-t)+b*t;}
+
+    /** Lower from the breathing idle. Replant each rotating paw instead of interpolating its height. */
+    private void settle(float t,float breath,float look,float twitch) {
+        float up=-(breath*.5F+.5F)*.12F;
+        torso.y=mix(torso.getInitialPose().y()+up,torso.y,t);
+        if(haunch!=null)haunch.y=mix(haunch.getInitialPose().y()+up,haunch.y,t);
+        head.y=mix(head.getInitialPose().y(),head.y,t);
+        head.xRot=mix(look*.03F,head.xRot,t);
+        head.yRot=mix(look*.3F,head.yRot,t);
+        fold(fl,"fore_l",t);fold(fr,"fore_r",t);fold(hl,"hind_l",t);fold(hr,"hind_r",t);
+        t0.x*=t;
+        t0.y=mix(t0.getInitialPose().y(),t0.y,t);
+        t0.z=mix(t0.getInitialPose().z(),t0.z,t);
+        swing(t0,twitch*.06F,t);swing(t1,twitch*.08F,t);swing(t2,twitch*.1F,t);
+    }
+    private void fold(ModelPart paw,String name,float t) {
+        paw.x=mix(paw.getInitialPose().x(),paw.x,t);
+        paw.z=mix(paw.getInitialPose().z(),paw.z,t);
+        plant(paw,name,paw.xRot*t);
+    }
+    private static void swing(ModelPart link,float yaw,float t) {
+        link.xRot=link.getInitialPose().xRot()*(1-t);
+        link.yRot=mix(yaw,link.yRot,t);
     }
     /** The lie's hinges. The forelegs forward (the right a little more upright), the hind legs folded forward flat. */
     public static final float FORE_L=-1.5F,FORE_R=-1.4F,HIND_L=-1.55F,HIND_R=-1.46F;

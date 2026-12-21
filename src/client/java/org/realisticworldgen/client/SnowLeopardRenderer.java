@@ -36,6 +36,7 @@ public final class SnowLeopardRenderer extends AgeableMobRenderer<SnowLeopard,Sn
     @Override public void extractRenderState(SnowLeopard cat,SnowLeopardRenderState state,float partialTicks) {
         super.extractRenderState(cat,state,partialTicks);
         state.from(cat,state.walkAnimationSpeed);
+        state.ledge(cat.lyingTicks(),cat.sleepingTicks(),partialTicks);
     }
 
     /** The one call the {@code // SLOT BF-I3} block of {@link BigFaunaClient} makes: both layers and the renderer. */

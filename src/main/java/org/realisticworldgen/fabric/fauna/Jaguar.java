@@ -1,7 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
-import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -65,13 +65,15 @@ public final class Jaguar extends PathfinderMob {
         setYBodyRot(getYRot());
     }
     private boolean wild(AbstractFish fish) {
-        return fish.isAlive()&&fish.level()==level()&&!fish.fromBucket()&&!fish.hasCustomName()
-                &&!fish.isPersistenceRequired()&&!fish.isLeashed()&&!fish.isPassenger()&&fish.isInWater();
+        return fish!=null&&fish.isAlive()&&fish.level()==level()&&!fish.fromBucket()&&!fish.hasCustomName()
+                &&!fish.isPersistenceRequired()&&!fish.mayBeLeashed()&&!fish.isPassenger()&&fish.isInWater();
     }
     private boolean shallows(AbstractFish fish) {
         if(!wild(fish))return false;
         var p=fish.blockPosition();
-        return !level().getFluidState(p.above()).is(FluidTags.WATER)
+        return level().isLoaded(p)&&level().isInWorldBounds(p.below(2))&&level().isInWorldBounds(p.above())
+                &&level().getWorldBorder().isWithinBounds(p)&&level().getFluidState(p).is(FluidTags.WATER)
+                &&!level().getFluidState(p.above()).is(FluidTags.WATER)
                 &&(level().getBlockState(p.below()).isSolid()||level().getBlockState(p.below(2)).isSolid());
     }
     private boolean branch(BlockPos log) {
@@ -82,21 +84,24 @@ public final class Jaguar extends PathfinderMob {
     private final class Fish extends Goal {
         private AbstractFish quarry;
         private BlockPos log;
-        private int ready,ticks;
+        private JaguarLookout lookout;
+        private int ready,ticks,restUntil;
         Fish() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         private boolean lane(Vec3 start,Vec3 delta) {
+            var swept=getBoundingBox().move(start.subtract(position())).expandTowards(delta);
+            if(!level().hasChunksAt(Mth.floor(swept.minX),Mth.floor(swept.minZ),
+                    Mth.floor(swept.maxX),Mth.floor(swept.maxZ)))return false;
             for(int i=1;i<=12;i++) {
                 double t=i/12.0;
                 var p=start.add(delta.x*t,delta.y*t*t+1.6*t*(1-t),delta.z*t);
-                if(!level().hasChunkAt(BlockPos.containing(p))
+                if(!level().getWorldBorder().isWithinBounds(BlockPos.containing(p))
                         ||!level().noCollision(Jaguar.this,getBoundingBox().move(p.subtract(position()))))return false;
             }
             return true;
         }
         private boolean inRange(Vec3 perch,AbstractFish fish) {
             var delta=fish.position().subtract(perch);
-            return delta.y<-.92&&delta.y>=-4.9&&delta.horizontalDistanceSqr()>=2.25
-                    &&delta.horizontalDistanceSqr()<24&&lane(perch,delta.add(0,.12,0));
+            return JaguarLookout.inReach(delta)&&lane(perch,delta.add(0,.12,0));
         }
         private boolean ambush(BlockPos trunk) {
             Vec3 perch=Vec3.atBottomCenterOf(trunk.above());
@@ -104,13 +109,53 @@ public final class Jaguar extends PathfinderMob {
             log=trunk.immutable();
             return true;
         }
+        private boolean free() {
+            return isAlive()&&!isNoAi()&&!mayBeLeashed()&&!isPassenger()&&!isVehicle()
+                    &&hurtTime==0&&!isOnFire()&&!isInLava();
+        }
+        // Keep the closest fish as a possible target from a different branch. From the current one,
+        // try at most two reachable candidates, even in a large school.
+        private boolean choose(List<AbstractFish> fish,boolean perched) {
+            AbstractFish first=null,second=null;
+            double nearest=Double.MAX_VALUE,best=nearest,next=nearest;
+            quarry=null;
+            for(var f:fish) {
+                double d=distanceToSqr(f);
+                if((d>=nearest&&(!perched||d>=next))||!shallows(f))continue;
+                if(d<nearest) {nearest=d;quarry=f;}
+                if(!perched||!JaguarLookout.inReach(f.position().subtract(position())))continue;
+                if(d<best) {second=first;next=best;first=f;best=d;}
+                else if(d<next) {second=f;next=d;}
+            }
+            if(first!=null&&inRange(position(),first))quarry=first;
+            else if(second!=null&&inRange(position(),second))quarry=second;
+            else return false;
+            return true;
+        }
+        private boolean watchWater(BlockPos perch) {
+            if(tickCount<restUntil||getDeltaMovement().horizontalDistanceSqr()>.0025)return false;
+            for(var side:Direction.Plane.HORIZONTAL) {
+                var column=perch.relative(side,3);
+                for(int drop=1;drop<=3;drop++) {
+                    var spot=new JaguarLookout(column.below(drop),side);
+                    if(!spot.open(level()))continue;
+                    var delta=Vec3.atCenterOf(spot.water()).subtract(position());
+                    if(!JaguarLookout.inReach(delta)||!lane(position(),delta))continue;
+                    lookout=spot;
+                    log=perch;
+                    return true;
+                }
+            }
+            return false;
+        }
         @Override public boolean canUse() {
-            if(!onGround()||isInWater()||isLeashed()||isPassenger()||tickCount<ready)return false;
-            ready=tickCount+36;
-            quarry=level().getEntitiesOfClass(AbstractFish.class,getBoundingBox().inflate(10,5,10),Jaguar.this::shallows)
-                    .stream().min(Comparator.comparingDouble(p->distanceToSqr(p))).orElse(null);
-            if(quarry==null)return false;
-            if(ambush(blockPosition().below()))return true;
+            if(tickCount<ready||!onGround()||isInWater()||!free())return false;
+            ready=tickCount+JaguarLookout.CHECK;
+            var fish=level().getEntitiesOfClass(AbstractFish.class,getBoundingBox().inflate(10,5,10));
+            var trunk=blockPosition().below();
+            boolean perched=branch(trunk);
+            if(choose(fish,perched)) {log=trunk;return true;}
+            if(quarry==null)return fish.isEmpty()&&perched&&watchWater(trunk);
             // Rise beside an overhanging limb, then pull onto its lip.
             for(var trial:BlockPos.withinManhattan(blockPosition().above(),5)) {
                 int high=trial.getY()+1-getBlockY();
@@ -126,23 +171,50 @@ public final class Jaguar extends PathfinderMob {
         }
         private void act(int next) {ticks=0;entityData.set(WORK,next);}
         @Override public void start() {
+            if(log==null||!free()||lookout!=null&&!blockPosition().below().equals(log)) {stop();return;}
             navigation.stop();
             act(blockPosition().below().equals(log)?WATCH:SPRING);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canContinueToUse() {
-            if(isPassenger()||isLeashed())return false;
+            if(log==null||!free())return false;
             return switch(work()) {
-                case SPRING -> ticks<29&&branch(log)&&wild(quarry);
-                case WATCH -> ticks<60&&branch(log)&&shallows(quarry)&&blockPosition().below().equals(log);
+                case SPRING -> ticks<29&&log.closerThan(blockPosition(),6)&&branch(log)&&wild(quarry)
+                        &&level().isLoaded(quarry.blockPosition())&&distanceToSqr(quarry)<256;
+                case WATCH -> onGround()&&!isInWater()&&blockPosition().below().equals(log)&&branch(log)
+                        &&(lookout==null?ticks<60&&distanceToSqr(quarry)<256&&shallows(quarry)
+                                :ticks<JaguarLookout.WAIT&&lookout.open(level()));
                 case DIVE -> ticks<27;
                 case SWIM -> ticks<17&&isInWater();
                 default -> false;
             };
         }
-        @Override public void stop() {act(WALK);quarry=null;ready=tickCount+165;}
+        @Override public void stop() {
+            if(log==null)return;
+            if(lookout!=null)restUntil=tickCount+165;
+            else ready=tickCount+165;
+            act(WALK);
+            log=null;
+            quarry=null;
+            lookout=null;
+        }
+        private void waitForFish() {
+            if(ticks>=JaguarLookout.WAIT) {stop();return;}
+            var point=lookout.focus(ticks);
+            if(ticks==1)face(point.subtract(position()));
+            getLookControl().setLookAt(point.x,point.y,point.z,8,8);
+            if(ticks%JaguarLookout.CHECK!=0)return;
+            ready=tickCount+JaguarLookout.CHECK;
+            var fish=level().getEntitiesOfClass(AbstractFish.class,getBoundingBox().inflate(5));
+            if(choose(fish,true)) {
+                lookout=null;
+                ticks=0; // A passing fish earns the full observation period before launch.
+            } else if(!fish.isEmpty()||!lane(position(),Vec3.atCenterOf(lookout.water()).subtract(position())))stop();
+        }
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             ticks++;
+            if(lookout!=null) {waitForFish();return;}
             if(work()==SPRING) {
                 var delta=Vec3.atBottomCenterOf(log.above()).subtract(position());
                 face(delta);
@@ -156,7 +228,7 @@ public final class Jaguar extends PathfinderMob {
                 Vec3 delta=quarry.position().subtract(position());
                 face(delta);
                 getLookControl().setLookAt(quarry,35,35);
-                if(ticks<35||!hasLineOfSight(quarry)||!inRange(position(),quarry))return;
+                if(ticks<35||!inRange(position(),quarry)||!hasLineOfSight(quarry))return;
                 double flight=Math.sqrt(-delta.y/.04)+1;
                 double reach=1+.546*(1-Math.pow(.91,flight-1))/.09;
                 act(DIVE);
@@ -166,7 +238,7 @@ public final class Jaguar extends PathfinderMob {
                 if(isInWater()) {
                     act(SWIM);
                     playSound(BigFaunaCall.JAGUAR_SPLASH.event(),.28F,1);
-                    if(shallows(quarry)&&distanceToSqr(quarry)<2.25&&hasLineOfSight(quarry)
+                    if(distanceToSqr(quarry)<2.25&&shallows(quarry)&&hasLineOfSight(quarry)
                             &&level() instanceof ServerLevel server
                             &&quarry.hurtServer(server,damageSources().mobAttack(Jaguar.this),7)&&!quarry.isAlive())heal(3);
                 } else if(onGround()&&ticks>2)act(WALK);
