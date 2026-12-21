@@ -247,6 +247,13 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         return Math.clamp((bear.hurtDuration-bear.hurtTime+partialTicks)/bear.hurtDuration,0F,1F);
     }
 
+    /** A cub noses the low berries on all fours. Only an adult pulls a cane with its paw. */
+    static void forage(BrownBearRenderState state,MobBehaviour.Doing doing,float work) {
+        boolean browsing=doing==MobBehaviour.Doing.BROWSE;
+        state.graze=doing==MobBehaviour.Doing.GRAZE?work:browsing&&state.isBaby?work*state.phase:0;
+        state.browse=browsing&&!state.isBaby?work:0;
+    }
+
     @Override public void extractRenderState(BrownBear bear,BrownBearRenderState state,float partialTicks) {
         super.extractRenderState(bear,state,partialTicks);
         state.honeyed=bear.honeyed();
@@ -299,8 +306,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         // behaviour several times.
         float work=Mth.lerp(partialTicks,bear.workO,bear.work);
         state.fish=doing==MobBehaviour.Doing.FISH?work:0;
-        state.graze=doing==MobBehaviour.Doing.GRAZE?work:0;
-        state.browse=doing==MobBehaviour.Doing.BROWSE?work:0;
+        forage(state,doing,work);
         state.feed=doing==MobBehaviour.Doing.SCAVENGE||doing==MobBehaviour.Doing.STUNG?work:0;
         state.mark=doing==MobBehaviour.Doing.MARK?work:0;
         state.rub=doing==MobBehaviour.Doing.RUB?work:0;

@@ -343,6 +343,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 ()->grown()&&hungry(),()->ate(BELLY_CARRION)));
         goalSelector.addGoal(4,new StripBerriesGoal(this,this,1.0,()->grown()&&hungry()&&berrySeason(),this::ateBerries));
         goalSelector.addGoal(5,new CubHoneyGoal());
+        goalSelector.addGoal(5,new CubBerryGoal());
         goalSelector.addGoal(6,new GrazeGoal(this,this,.7,()->grown()?hungry():motherFeeding(),GrazeGoal::forage,this::grazed));
         // "Otherwise wants nothing to do with a player": it walks away, and only while it has no reason to stand.
         goalSelector.addGoal(7,new AvoidEntityGoal<>(this,Player.class,(float)AVOID,1.0,1.3,
@@ -869,6 +870,98 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         return doing==MobBehaviour.Doing.REST||doing==MobBehaviour.Doing.GRAZE||doing==MobBehaviour.Doing.BROWSE
                 ||doing==MobBehaviour.Doing.FISH||doing==MobBehaviour.Doing.IDLE&&random.nextInt(4)==0;
     }
+    private static boolean calmForLesson(BrownBear b) {
+        return b.isAlive()&&!b.isTame()&&!b.isNoAi()&&b.onGround()&&!b.isTreeClimbing()
+                &&b.hasPose(Pose.STANDING)&&!b.isSleeping()
+                &&!b.isOrderedToSit()&&!b.isInSittingPose()&&!b.isPassenger()&&!b.isVehicle()&&!b.mayBeLeashed()
+                &&!b.isInWater()&&!b.isInLava()&&!b.isInPowderSnow&&!b.isOnFire()&&!b.asleep()
+                &&b.hurtTime==0&&!b.angry()&&!b.retreating()&&b.getTarget()==null;
+    }
+    private boolean canWatchMother(BrownBear mum) {
+        if(!mum.grown()||mum.level()!=level()||mum.getType()!=getType()||!mum.getUUID().equals(mother)
+                ||!wildCub()||hasCombMeal()||needsLanding||onShoulder()||!calmForLesson(mum)||!calmForLesson(this))return false;
+        double distance=distanceToSqr(mum);
+        if(distance<4||distance>36||Math.abs(getY()-mum.getY())>1)return false;
+        // Both the short sight line and the cub's reach must stay in loaded chunks.
+        for(int x=Math.min(getBlockX()-2,mum.getBlockX())>>4;x<=Math.max(getBlockX()+2,mum.getBlockX())>>4;x++)
+            for(int z=Math.min(getBlockZ()-2,mum.getBlockZ())>>4;z<=Math.max(getBlockZ()+2,mum.getBlockZ())>>4;z++)
+                if(level().getChunkSource().getChunkNow(x,z)==null)return false;
+        return hasLineOfSight(mum);
+    }
+
+    /** Copy a feeding sow at a low spray of berries. Only the muzzle touches the fruit. */
+    final class CubBerryGoal extends Goal {
+        static final int TURN=10,CONTACT=20,DURATION=30;
+        private BlockPos bush;
+        private BrownBear sow;
+        private int time,next;
+        CubBerryGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        private boolean learning() {
+            var mum=motherSeen;
+            return mum!=null&&mum.doing()==MobBehaviour.Doing.BROWSE&&mum.phase()>0&&!mum.hasCombMeal()
+                    &&mum.getNavigation().isDone()&&mum.getDeltaMovement().horizontalDistanceSqr()<.0025
+                    &&getDeltaMovement().horizontalDistanceSqr()<.0025
+                    &&canWatchMother(mum);
+        }
+        private boolean reachable(BlockPos at) {
+            double dx=at.getX()+.5-getX(),dz=at.getZ()+.5-getZ(),d=dx*dx+dz*dz;
+            var floor=blockPosition().below();
+            // The lowered cub muzzle projects about .83 blocks. Keep the four feet planted.
+            return d>=.36&&d<=1.21&&Math.abs(getY()-at.getY())<.05&&level().hasChunkAt(at)
+                    &&StripBerriesGoal.ripe(level().getBlockState(at))
+                    &&level().getBlockState(floor).isFaceSturdy(level(),floor,Direction.UP)
+                    &&level().noBlockCollision(BrownBear.this,getBoundingBox().inflate(.55,0,.55));
+        }
+        @Override public boolean canUse() {
+            if(!isBaby()||tickCount<next||motherSeen==null||doing()!=MobBehaviour.Doing.IDLE
+                    ||hasBerryFace()||motherSeen.phase()>.4F||!learning())return false;
+            next=tickCount+10;
+            for(var side:Direction.Plane.HORIZONTAL) {
+                var at=blockPosition().relative(side);
+                if(reachable(at)) {bush=at;sow=motherSeen;return true;}
+            }
+            return false;
+        }
+        @Override public void start() {
+            time=0;
+            next=tickCount+StripBerriesGoal.LOOK_EVERY;
+            getNavigation().stop();
+            setDoingPhase(0);
+            setDoing(MobBehaviour.Doing.BROWSE);
+        }
+        @Override public boolean canContinueToUse() {
+            return bush!=null&&time<DURATION&&doing()==MobBehaviour.Doing.BROWSE
+                    &&motherSeen==sow&&learning()&&reachable(bush);
+        }
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            double x=bush.getX()+.5,z=bush.getZ()+.5;
+            float aim=(float)Math.toDegrees(Math.atan2(z-getZ(),x-getX()))-90;
+            float yaw=Mth.approachDegrees(getYRot(),aim,18);
+            setYRot(yaw);
+            yBodyRot=yHeadRot=yaw;
+            getLookControl().setLookAt(x,getEyeY(),z,18,15);
+            // For the cub, phase tracks the dip of the nose, including the return to idle.
+            time++;
+            setDoingPhase(Math.max(0,Math.min(time-TURN,DURATION-time))/(float)(CONTACT-TURN));
+            if(time==CONTACT) {
+                if(Math.abs(Mth.wrapDegrees(aim-yaw))>8) {stop();return;}
+                berryFaceTicks=HONEY_TICKS;
+                syncResidue();
+            }
+        }
+        @Override public void stop() {
+            if(bush==null)return;
+            bush=null;sow=null;
+            if(doing()==MobBehaviour.Doing.BROWSE) {
+                setDoing(MobBehaviour.Doing.IDLE);
+                setDoingPhase(0);
+            }
+        }
+    }
+
     /** Watch from the ground once the sow has brought the comb down. No approach or second harvest. */
     final class CubHoneyGoal extends Goal {
         // The client lowers the forepaws by .09 each tick, needing twelve ticks after the sniff.
@@ -879,24 +972,9 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         CubHoneyGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
 
-        private static boolean calm(BrownBear b) {
-            return b.isAlive()&&!b.isTame()&&!b.isNoAi()&&b.onGround()&&!b.isTreeClimbing()
-                    &&b.hasPose(Pose.STANDING)&&!b.isSleeping()
-                    &&!b.isOrderedToSit()&&!b.isInSittingPose()&&!b.isPassenger()&&!b.isVehicle()&&!b.mayBeLeashed()
-                    &&!b.isInWater()&&!b.isInLava()&&!b.isInPowderSnow&&!b.isOnFire()&&!b.asleep()
-                    &&b.hurtTime==0&&!b.angry()&&!b.retreating()&&b.getTarget()==null;
-        }
         private boolean watching(BrownBear mum) {
-            if(mum==null||!mum.isEatingComb()||mum.doing()!=MobBehaviour.Doing.STUNG||!mum.hasHoneyPaws()
-                    ||!mum.grown()||mum.level()!=level()||mum.getType()!=getType()||!mum.getUUID().equals(mother)
-                    ||!wildCub()||hasCombMeal()||needsLanding||onShoulder()||!calm(mum)||!calm(BrownBear.this))return false;
-            double distance=distanceToSqr(mum);
-            if(distance<4||distance>36||Math.abs(getY()-mum.getY())>1)return false;
-            // Check the short sight line and the extra headroom before rising beneath a branch.
-            for(int x=Math.min(getBlockX()-2,mum.getBlockX())>>4;x<=Math.max(getBlockX()+2,mum.getBlockX())>>4;x++)
-                for(int z=Math.min(getBlockZ()-2,mum.getBlockZ())>>4;z<=Math.max(getBlockZ()+2,mum.getBlockZ())>>4;z++)
-                    if(level().getChunkSource().getChunkNow(x,z)==null)return false;
-            return hasLineOfSight(mum)&&level().noBlockCollision(BrownBear.this,
+            return mum!=null&&mum.isEatingComb()&&mum.doing()==MobBehaviour.Doing.STUNG&&mum.hasHoneyPaws()
+                    &&canWatchMother(mum)&&level().noBlockCollision(BrownBear.this,
                     getBoundingBox().inflate(.48,0,.48).expandTowards(0,.72,0));
         }
         @Override public boolean canUse() {

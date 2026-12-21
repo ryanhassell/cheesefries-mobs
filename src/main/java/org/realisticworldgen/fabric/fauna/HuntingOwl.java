@@ -4,21 +4,27 @@ import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
+import org.realisticworldgen.fabric.mob.Senses;
 
 /** Open-country owls. Between visits to perches, cross a stretch of open ground. */
 public final class HuntingOwl extends PerchBird implements SmallFauna {
     private final boolean snowy;
     private boolean stocked;
     private int patrol;
+    private long lastListen=Long.MIN_VALUE/2;
+    private int heardPlayer;
+    private float listenO,listen,heardYaw;
 
     public HuntingOwl(EntityType<? extends HuntingOwl> type,Level level,boolean snowy) {
         // BirdFlight multiplies these speed and lift coefficients by 11.5 and 9 respectively.
@@ -47,6 +53,55 @@ public final class HuntingOwl extends PerchBird implements SmallFauna {
             default -> 0;
         };
     }
+
+    @Override public void aiStep() {
+        super.aiStep();
+        listenStep();
+    }
+
+    /** BN-11 LOOK. A barn owl fixes on a footstep it heard but couldn't see.
+     *  Use the existing perception sample and hold its direction, without tracking the player through cover. */
+    void listenStep() {
+        if(snowy)return;
+        float code=display();
+        if(level().isClientSide()) {
+            listenO=listen;
+            if(code>0)heardYaw=(Math.round(code*100)-50)*2;
+            listen=code>0?Math.min(1,listen+.25F):Math.max(0,listen-.2F);
+            return;
+        }
+        long now=level().getGameTime(),age=now-lastListen;
+        if(code==0&&(age<100||!Mind.senseDue(getId(),now,profile().senseEvery())))return;
+        var mind=mind();
+        if(!isAlive()||isBaby()||isNoAi()||!onGround()||isInWater()||isPassenger()||isVehicle()
+                ||flying()||hoverPoint()!=null||!getNavigation().isDone()||getDeltaMovement().horizontalDistanceSqr()>.0004
+                ||hurtTime>0||isOnFire()||crouching()||perchAct()!=Act.NONE||mind.fear()>=.7F
+                ||mind.how()!=Senses.Sense.SOUND||!(mind.threat() instanceof Player player)
+                ||player.level()!=level()||player.isSpectator()||player.isCreative()
+                ||code>0&&(age>=20||player.getId()!=heardPlayer)) {
+            if(code>0)setDisplay(0);
+            return;
+        }
+        double distance=distanceToSqr(player),range=profile().senses().hearing()*1.6;
+        if(distance<=FLUSH_DEFAULT*FLUSH_DEFAULT||distance>range*range) {
+            if(code>0)setDisplay(0);
+            return;
+        }
+        if(code>0)return;
+        // Mind can remember a sound for several samples after it goes quiet.
+        var heard=mind.threatAt();
+        double audible=profile().senses().hearing()*Senses.loudness(player);
+        if(heard==null||!heard.equals(player.position())||distance>audible*audible)return;
+        double dx=heard.x-getX(),dz=heard.z-getZ();
+        if(dx*dx+dz*dz<1)return;
+        float yaw=Mth.wrapDegrees((float)(Mth.atan2(-dx,dz)*Mth.RAD_TO_DEG)-yBodyRot);
+        // Owls have no breeding display. Reserve 0 for idle and use 1..99 for two-degree steps.
+        setDisplay((50+Math.clamp(Math.round(yaw*.5F),-49,49))*.01F);
+        lastListen=now;
+        heardPlayer=player.getId();
+    }
+    public float listening(float partial) {return Mth.lerp(partial,listenO,listen);}
+    public float heardYaw() {return heardYaw;}
 
     @Override protected void routineTick() {
         if(isBaby()||!onGround()||--patrol>0||!(level() instanceof ServerLevel world))return;

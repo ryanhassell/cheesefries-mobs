@@ -45,10 +45,15 @@ class WhaleFinWakeTests {
             });
 
     private int roll(float age,float scale,int yaw,double depth,int stop) {
+        return roll(age,scale,yaw,depth,stop,false);
+    }
+
+    private int roll(float age,float scale,int yaw,double depth,int stop,boolean left) {
         var model=new WhaleModel(WhaleModel.createBodyLayer().bakeRoot());
         var s=new WhaleRenderState();
         var stack=new PoseStack();
         var tip=new Vector3f();
+        s.leftRoll=left;
         s.ageScale=age;
         s.scale=scale;
         s.boundingBoxHeight=(age<1?1.8F:3.4F)*scale;
@@ -67,6 +72,10 @@ class WhaleFinWakeTests {
             model.rollingTip(stack,tip);
             assertTrue(stack.isEmpty());
             var point=WhaleThrows.ventPosition(feet,f.x,f.z,scale,tip);
+            if(t==50) {
+                var offset=point.subtract(feet);
+                assertTrue((left?1:-1)*(offset.x*f.z-offset.z*f.x)>1*age*scale);
+            }
             if(t==stop)s.work=Whale.Work.RISE;
             if(!WhaleFinWake.tracking(s.work,true,0,36))break;
             var hit=wake.step(sea,surface,point,age*scale,t,s.phase);
@@ -86,6 +95,38 @@ class WhaleFinWakeTests {
     @Test void oneMovingWristContactAtDifferentScalesAndBearings() {
         for(int yaw=0;yaw<360;yaw+=45)for(float age:new float[]{1,.5F})for(float scale:new float[]{.8F,1,1.2F})
             assertEquals(1,roll(age,scale,yaw,(age<1?2.4:4)*scale,-1));
+    }
+
+    @Test void interruptedLeftRollKeepsTheSameWristUntilRelease() {
+        var model=new WhaleModel(WhaleModel.createBodyLayer().bakeRoot());
+        var s=new WhaleRenderState();
+        s.leftRoll=true;
+        s.ageScale=s.scale=s.roll=1;
+        s.boundingBoxHeight=3.4F;
+        s.work=Whale.Work.ROLL;
+        s.phase=WhaleModel.PEAK_BANK;
+        var clock=new org.realisticworldgen.fabric.WhaleDisplay();
+        var stack=new PoseStack();
+        var peak=new Vector3f();
+        var held=new Vector3f();
+        clock.tick(s.work,s.phase,s.roll);
+        model.setupAnim(s);
+        model.rollingTip(stack,peak);
+        s.work=Whale.Work.RISE;
+        clock.tick(s.work,0,0);
+        s.release=clock.release(s.work,0);
+        model.setupAnim(s);
+        model.rollingTip(stack,held);
+        assertEquals(0,peak.distance(held),.0001);
+        assertTrue(held.x>1);
+        assertFalse(WhaleFinWake.tracking(s.work,true,0,36));
+    }
+
+    @Test void nearPaddleCrossesOnceOrLosesContactOnInterruption() {
+        for(int yaw=0;yaw<360;yaw+=45) {
+            assertEquals(1,roll(1,1,yaw,4,-1,true));
+            assertEquals(0,roll(1,1,yaw,4,61,true));
+        }
     }
 
     @Test void deepOrInterruptedRollLeavesNoRing() {

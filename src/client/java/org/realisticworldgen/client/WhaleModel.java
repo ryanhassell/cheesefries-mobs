@@ -115,13 +115,15 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         stack.popPose();
     }
 
+    private boolean leftRoll;
+
     /** Last painted unit of the long paddle that lifts during the roll. */
     void rollingTip(PoseStack stack,Vector3f out) {
         stack.pushPose();
         body.translateAndRotate(stack);
-        pecRight.translateAndRotate(stack);
-        wristRight.translateAndRotate(stack);
-        stack.last().pose().transformPosition(-10/16F,0,0,out);
+        (leftRoll?pecLeft:pecRight).translateAndRotate(stack);
+        (leftRoll?wristLeft:wristRight).translateAndRotate(stack);
+        stack.last().pose().transformPosition((leftRoll?10:-10)/16F,0,0,out);
         stack.popPose();
     }
 
@@ -157,6 +159,7 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         float twist=weight>0?weight*pulse(arc,.10F,.44F,.95F):0;
         float bankPhase=s.work==Whale.Work.ROLL?p:s.release.phase();
         float bank=s.work==Whale.Work.ROLL?roll:s.release.amount(Whale.Work.ROLL);
+        leftRoll=s.leftRoll;
         float side=bank>0?bank*MobAnimations.stroke(bankPhase,PEAK_BANK):0;
         float steer=Math.clamp(s.pitch,-PITCH,PITCH)*(1-Math.max(Math.max(up,lunge),Math.max(dive,bow)));
 
@@ -187,10 +190,11 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         float climb=lunge*(1-bow);
         body.xRot=steer+.35F*dive-1.02F*bow-.57F*climb-.07F*exhale-DEG*power*sample(CHEST,cycle);
         body.yRot=10*DEG*turn;
-        body.zRot=-BANK*turn+ROLL*side+twist+.18F*lunge;
+        float lean=leftRoll?-side:side;
+        body.zRot=-BANK*turn+ROLL*lean+twist+.18F*lunge;
         head.xRot=.11F*dive-.13F*bow-.10F*climb*(1-gulp)-DEG*power*sample(HEAD,cycle);
         head.yRot=11*DEG*turn;
-        head.zRot=.04F*side;
+        head.zRot=.04F*lean;
 
         // Stack local angles down the back. Each hinge transmits the bend
         // to its child before the two blades feather about the common fan.
@@ -230,12 +234,25 @@ public final class WhaleModel extends EntityModel<WhaleRenderState> {
         float flare=.30F*up+.54F*spread;
         pecRight.xRot=-DEG*sample(PITCH_R,cycle)+.5F*steer+.23F*lunge+.16F*Math.max(0,turn);
         pecLeft.xRot=-DEG*sample(PITCH_L,cycle)+.5F*steer+.21F*lunge+.16F*Math.max(0,-turn);
-        pecRight.yRot=-DEG*sample(SWEEP_R,cycle)-.31F*turn-.32F*spread+.45F*side;
+        pecRight.yRot=-DEG*sample(SWEEP_R,cycle)-.31F*turn-.32F*spread;
         pecLeft.yRot=-DEG*sample(SWEEP_L,cycle)-.31F*turn+.32F*spread;
-        pecRight.zRot=DEG*sample(DROP_R,cycle)+trim+flare+.45F*side;
-        pecLeft.zRot=DEG*sample(DROP_L,cycle)+trim-flare+.62F*slap;
+        pecRight.zRot=DEG*sample(DROP_R,cycle)+trim+flare;
+        pecLeft.zRot=DEG*sample(DROP_L,cycle)+trim-flare;
         wristRight.zRot=DEG*sample(TIP_R,cycle)+.15F*turn+.21F*spread;
-        wristLeft.zRot=DEG*sample(TIP_L,cycle)+.15F*turn-.21F*spread-.26F*slap;
+        wristLeft.zRot=DEG*sample(TIP_L,cycle)+.15F*turn-.21F*spread;
+        // Mirror only the display. The asymmetric cruise and steering
+        // transforms stay on their own shoulders throughout the bank.
+        if(leftRoll) {
+            pecLeft.yRot-=.45F*side;
+            pecLeft.zRot-=.45F*side;
+            pecRight.zRot-=.62F*slap;
+            wristRight.zRot+=.26F*slap;
+        } else {
+            pecRight.yRot+=.45F*side;
+            pecRight.zRot+=.45F*side;
+            pecLeft.zRot+=.62F*slap;
+            wristLeft.zRot-=.26F*slap;
+        }
         // Brace the long flippers as the head dips and the bubbles escape.
         // Leave both wrists and the swimming stroke in their original cycles.
         if(s.work==Whale.Work.BUBBLES) {

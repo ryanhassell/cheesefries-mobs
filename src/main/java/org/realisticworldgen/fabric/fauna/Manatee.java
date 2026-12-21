@@ -126,7 +126,7 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
     private int underSince,diveBudget,restFor,restThink;
     /** The duck: ticks left, and the point it rolls away from. */
     private int duckFor,duckSince;
-    private Vec3 duckFrom;
+    private Vec3 duckFrom,boatMotion;
     /** The nurse: ticks left (a calf), when the next may begin, and where in it. */
     private int nurseFor,nurseLen,nurseIn;
     private UUID motherId;
@@ -399,16 +399,64 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
             duckFor=DUCK_TICKS;duckSince=tickCount;
             var by=source.getEntity();
             duckFrom=by!=null?by.position():position();
+            boatMotion=null;
         }
         return hurt;
     }
     /** Rolls and sinks to the bed, away from what ducked it, for {@link #DUCK_TICKS}. */
     private final class DuckGoal extends Goal {
         DuckGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
-        @Override public boolean canUse() {return duckFor>0&&isInWater()&&!isPassenger();}
-        @Override public boolean canContinueToUse() {return duckFor>0&&isInWater();}
+        private ManateeSlip slip;
+        private Vec3 order;
+        private double speed;
+        private int recheck;
+
+        @Override public boolean canUse() {
+            return duckFor>0&&isAlive()&&isInWater()&&!isPassenger()
+                    &&(boatMotion==null||boatReady());
+        }
+        @Override public boolean canContinueToUse() {return canUse();}
         @Override public boolean requiresUpdateEveryTick() {return true;}
+
+        @Override public void start() {
+            if(boatMotion==null)return;
+            getNavigation().stop();
+            getMoveControl().setWait();
+            slip=ManateeSlip.choose(level(),getBoundingBox(),position(),duckFrom,boatMotion,getLookAngle());
+            recheck=tickCount+5;
+        }
+
+        private void coast() {
+            var move=getMoveControl();
+            if(order!=null&&move.hasWanted()&&move.getSpeedModifier()==speed
+                    &&move.getWantedX()==order.x&&move.getWantedY()==order.y&&move.getWantedZ()==order.z)
+                move.setWait();
+            order=null;
+            slip=null;
+        }
+
+        @Override public void stop() {
+            coast();
+            if(boatMotion!=null) {boatMotion=null;duckFor=0;}
+        }
+
         @Override public void tick() {
+            if(!canUse()) {stop();return;}
+            if(boatMotion!=null) {
+                if(slip==null)return;
+                double pace=slip.speed(position(),getDeltaMovement(),getLookAngle());
+                if(pace==0||tickCount>=recheck&&!slip.clear(level(),getBoundingBox(),position())) {
+                    coast();
+                    return;
+                }
+                if(tickCount>=recheck)recheck=tickCount+5;
+                order=slip.aim();
+                speed=pace;
+                getMoveControl().setWantedPosition(order.x,order.y,order.z,speed);
+                return;
+            }
+            // Damage can replace a boat startle before the selector runs again.
+            if(slip!=null)coast();
             var away=position().subtract(duckFrom==null?position():duckFrom);
             away=new Vec3(away.x,0,away.z);
             away=away.lengthSqr()<1e-4?new Vec3(getLookAngle().x,0,getLookAngle().z):away.normalize();
@@ -483,7 +531,8 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
             if(!isBaby()&&random.nextInt(6)==0) restFor=REST_BOUT_MIN+random.nextInt(REST_BOUT_MAX-REST_BOUT_MIN+1);
         }
         if(nurseIn>0) nurseIn--;
-        if(duckFor>0) duckFor--;
+        boolean ducking=duckFor>0;
+        if(ducking&&--duckFor==0)boatMotion=null;
         // the dive clock: a dive starts the tick the eyes go under, with the budget its rest decides
         if(isUnderWater()) {
             if(!diving) {diving=true;underSince=tickCount;diveBudget=budget(random,restFor>0);}
@@ -493,19 +542,24 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
             if(claimed!=null&&stage!=DiveForageGoal.Stage.NONE&&tickCount%40==0)
                 ManateeGrazing.hold(Spots.Claims.of(server),claimed,getUUID(),server.getGameTime());
             // the boat: one box, once in twenty ticks
-            if(duckFor<=0&&(tickCount+getId())%BOAT_EVERY==0) boatScan();
+            if(!ducking&&(tickCount+getId())%BOAT_EVERY==0) boatScan();
             if(stage==DiveForageGoal.Stage.WORK&&claimed!=null) grazeWisps(server);
         }
         decidePose();
     }
+    private boolean boatReady() {
+        return !isNoAi()&&!isPassenger()&&!isVehicle()&&!isLeashed()&&isInWater()&&!breathing
+                &&hasReserve()&&!emergency.active()&&!emergency.canUse();
+    }
     /** The scan: a ridden boat moving over {@link #BOAT_FAST} in the box ducks it. */
     private void boatScan() {
+        if(!boatReady())return;
         var box=AABB.ofSize(position().add(0,TALL/2,0),BOX_X,BOX_Y,BOX_Z);
         for(var boat:level().getEntitiesOfClass(AbstractBoat.class,box)) {
-            double speed=Math.max(boat.getKnownMovement().horizontalDistance(),
-                    Math.hypot(boat.getX()-boat.xo,boat.getZ()-boat.zo));
-            if(boatDucks(!boat.getPassengers().isEmpty(),speed)) {
+            var travel=ManateeSlip.motion(boat.getKnownMovement(),boat.getX()-boat.xo,boat.getZ()-boat.zo);
+            if(boatDucks(!boat.getPassengers().isEmpty(),travel.horizontalDistance())) {
                 duckFor=DUCK_TICKS;duckSince=tickCount;duckFrom=boat.position();
+                boatMotion=travel;
                 return;
             }
         }

@@ -53,7 +53,7 @@ import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
  *      slow on purpose: {@link #DOWN} ticks under and about {@link #UP} up, so a player who sees one spout has time to
  *      turn the boat before the next.</li>
  *  <li>It ROLLS -- a slow turn onto one side with a flipper out of the water -- and it BREACHES, which is the whole
- *      animal leaving the sea. Both are rare and neither is a reaction to anything: R319 asks for "rolling, breaching
+ *      animal leaving the sea. Both happen independently of players: R319 asks for "rolling, breaching
  *      now and then", and a breach that only ever happened when a player was near would read as a trick.</li>
  *  </ul>
  *
@@ -78,6 +78,9 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
 
     // Transient tracked entity ID. Never write family animation to the save.
     private static final EntityDataAccessor<Integer> STROKE_GUIDE=SynchedEntityData.defineId(Whale.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> LEFT_ROLL=SynchedEntityData.defineId(Whale.class,EntityDataSerializers.BOOLEAN);
+    private WhaleReply reply;
+    public boolean leftRoll() {return entityData.get(LEFT_ROLL);}
     final WhaleCalfStroke strokes=new WhaleCalfStroke();
     private long motionTick=Long.MIN_VALUE;
 
@@ -204,6 +207,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         data.define(PHASE,(byte)0);
         data.define(BREATHS,(byte)0);
         data.define(STROKE_GUIDE,-1);
+        data.define(LEFT_ROLL,false);
     }
     public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public float phase() {return entityData.get(PHASE)/100F;}
@@ -230,6 +234,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         // world that is being played in keeps making them. One decrement a tick and one comparison.
         if(++livedTicks>lifespan) {hurt(damageSources().starve(),getMaxHealth()*2);return;}
         float bubbles=curtain.tick(this,breachFor>0||rollFor>0);
+        if(reply!=null&&!reply.waiting(level().getGameTime(),bubbles<0&&canReply()))reply=null;
         // R349. The lunge: the phase is the model's, and the jaw closes on the tick it swallowed.
         if(lunge!=null&&(lunge.phase()==org.realisticworldgen.fabric.mob.LungeGoal.Phase.LUNGE
                 ||lunge.phase()==org.realisticworldgen.fabric.mob.LungeGoal.Phase.SETTLE)) {
@@ -271,15 +276,26 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
             breachIn=BREACH_EVERY+random.nextInt(BREACH_EVERY);
             if(readyToDisplay()&&canBreach()) {
                 breachFor=BREACH_TICKS;
+                reply=null;
                 inviteRoll();
                 setDeltaMovement(getDeltaMovement().add(getLookAngle().x*.35,BREACH_LIFT,getLookAngle().z*.35));
                 playSound(AtmosphereContent.voice("whale","breach"),3F,.9F+random.nextFloat()*.2F);
                 return;
             }
         }
-        if(--rollIn<=0||earlySurfaceRoll()) {
+        // Recheck after the delay. A turn may have put the splash on the
+        // other side. An obstructed reply leaves the ordinary timer intact.
+        boolean invited=reply!=null,answer=false,left=false;
+        if(invited&&level().getGameTime()==reply.due()) {
+            answer=WhaleReply.open(level(),reply.splash(),position(),getDeltaMovement(),yBodyRot);
+            left=answer&&WhaleReply.left(reply.splash().subtract(position()),yBodyRot);
+            reply=null;
+        }
+        if(--rollIn<=0||answer||(!invited&&earlySurfaceRoll())) {
             rollIn=ROLL_EVERY+random.nextInt(ROLL_EVERY);
             if(readyToDisplay()) {
+                // Keep the side through the client's interrupted-pose release.
+                entityData.set(LEFT_ROLL,left);
                 rollFor=ROLL_TICKS;
                 return;
             }
@@ -300,13 +316,17 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
     }
 
     static boolean surfaceLane(LevelReader sea,Vec3 feet,Vec3 drift,float yaw) {
+        return surfaceLane(sea,feet,drift,yaw,false);
+    }
+
+    static boolean surfaceLane(LevelReader sea,Vec3 feet,Vec3 drift,float yaw,boolean left) {
         var forward=Vec3.directionFromRotation(0,yaw);
         double speed=drift.dot(forward);
         if(speed<.035||speed>.16||Math.abs(drift.y)>.012
                 ||Math.abs(drift.x*forward.z-drift.z*forward.x)>.035)return false;
         // The raised paddle trails a little behind the shoulder and reaches
         // three to four blocks out. Sample its path without directing the swim.
-        var side=new Vec3(-forward.z,0,forward.x);
+        var side=new Vec3(-forward.z,0,forward.x).scale(left?-1:1);
         var here=BlockPos.containing(feet.add(0,3.6,0));
         var peak=BlockPos.containing(feet.add(drift.scale(50)).add(side.scale(3.2)).subtract(forward)).atY(here.getY());
         var end=BlockPos.containing(feet.add(drift.scale(80)).add(side.scale(3.8)).subtract(forward)).atY(here.getY());
@@ -350,20 +370,26 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         return true;
     }
 
+    private boolean canReply() {
+        return WhaleReply.candidate(isBaby(),getScale(),displaying()||working()!=Work.CRUISE)&&readyToDisplay();
+    }
+
     /** One cruising neighbour can answer a breach with a delayed pectoral display.
      * This advances the existing roll timer. Feeding, breathing and escape take priority.
      * A roll never calls back, even in a tightly packed pod. */
     private void inviteRoll() {
         Whale nearest=null;
-        double range=48*48;
-        for(var other:level().getEntitiesOfClass(Whale.class,getBoundingBox().inflate(48))) {
-            if(other==this||!other.isAlive()||!other.isInWater()||other.isNoAi()
-                    ||other.working()!=Work.CRUISE||other.getTarget()!=null
-                    ||other.rollFor>0||other.breachFor>0||other.rollIn<=BREACH_TICKS) continue;
+        double range=WhaleReply.RANGE*WhaleReply.RANGE;
+        for(var other:level().getEntitiesOfClass(Whale.class,getBoundingBox().inflate(WhaleReply.RANGE))) {
+            if(other==this||other.reply!=null||other.rollIn<=BREACH_TICKS)continue;
             double d=distanceToSqr(other);
-            if(d<range) {nearest=other;range=d;}
+            if(d<range&&other.canReply()&&WhaleReply.open(level(),position(),other.position(),
+                    other.getDeltaMovement(),other.yBodyRot)) {
+                nearest=other;
+                range=d;
+            }
         }
-        if(nearest!=null) nearest.rollIn=32+random.nextInt(24);
+        if(nearest!=null)nearest.reply=new WhaleReply(position(),level().getGameTime()+32+random.nextInt(24));
     }
 
     /** THE SPOUT, on the tick a breath is taken. R319: "a visible spout that can be seen from far off."
@@ -494,6 +520,7 @@ public final class Whale extends Cetacean implements Mind.Holder,BlowGoal.Rises,
         lifespan=input.getLongOr("Lifespan",OLD_AGE+OLD_AGE_SPREAD/2);
         escort=isBaby()?input.read("WhaleParent",UUIDUtil.CODEC).orElse(null):null;
         mind().load(input);
+        reply=null;
         rollFor=0;breachFor=0;
     }
 }

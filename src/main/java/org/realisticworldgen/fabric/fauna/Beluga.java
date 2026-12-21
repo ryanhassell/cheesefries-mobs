@@ -114,6 +114,7 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
     private RefugeGoal refuge;
     private static final int FEED_TICKS=12;
     private int ateAt=-FEED_TICKS;
+    private boolean snapping;
     private FollowLeaderGoal follow;
     private BlockPos hole;
     private BlockPos home;
@@ -162,9 +163,12 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
                 e->Minds.ORCAS.test(e)||e==getLastHurtByMob()).every(REFUGE_LOOK);
         goalSelector.addGoal(1,refuge);
         // 2. The calf keeps her flank.
-        goalSelector.addGoal(2,new FollowMotherGoal(this,()->isBaby()?motherOf():null,6,2,1.0,1.3));
+        goalSelector.addGoal(2,new FollowMotherGoal(this,this::motherOf,6,2,1.0,1.3)
+                .recheckMother(adult->adult==motherOf()));
         // 3. Herring and krill; wild ones only.
         goalSelector.addGoal(3,new SnapPreyGoal(this,WildPrey::ok,SNAP_REACH,SNAP_MIN,SNAP_MAX,false) {
+            @Override public void start() {super.start();snapping=true;}
+            @Override public void stop() {snapping=false;super.stop();}
             @Override protected void eat(LivingEntity prey) {
                 if(!accepts(prey)) return;
                 super.eat(prey);
@@ -180,10 +184,13 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
             singProgress=p;
         }));
         // 6. The pod as a loose line.
-        follow=new FollowLeaderGoal(this,1.0,POD,BEHIND,LOYALTY).steady();
+        // A calf cannot guide the same adult whose shoulder it is trying to keep.
+        follow=new FollowLeaderGoal(this,1.0,POD,BEHIND,LOYALTY).steady().adultLeaders();
         goalSelector.addGoal(6,follow);
         // 7. Play gives way to the entire pod routine. Only aimless wandering ranks below it.
         goalSelector.addGoal(7,new BelugaBubbleRingGoal(this));
+        // Once the long follow settles, a calf can swim abreast instead of wandering off.
+        goalSelector.addGoal(7,new BelugaFlankGoal(this));
         // 8. The wander, inside HOME_RANGE of the summer mouth while it has one.
         goalSelector.addGoal(8,new RandomSwimmingGoal(this,1.0,40) {
             @Override protected Vec3 getPosition() {
@@ -224,11 +231,27 @@ public final class Beluga extends WaterAnimal implements Mind.Holder,BlowGoal.Ri
         return ice;
     }
     /** The adult it follows (a calf): the nearest adult mate, found on the pod's clock. */
-    private LivingEntity motherOf() {
-        if(mother!=null&&mother.isAlive()&&!mother.isBaby()) return mother;
+    Beluga motherOf() {
+        if(!isBaby()||isPassenger()||isLeashed())return null;
+        if(mother!=null&&adultMate(mother)&&distanceToSqr(mother)<48*48)return mother;
         mother=null;
-        for(var mate:mates) if(!mate.isBaby()&&mate.isAlive()) {mother=mate;break;}
+        double best=POD*POD;
+        for(var mate:mates)if(adultMate(mate)) {
+            double d=distanceToSqr(mate);
+            if(d<best) {mother=mate;best=d;}
+        }
         return mother;
+    }
+
+    private boolean adultMate(Beluga mate) {
+        return mate.level()==level()&&mate.isAlive()&&!mate.isBaby()&&!mate.isPassenger()&&mate.leader()!=this;
+    }
+
+    boolean calmForFlank() {
+        return isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&!isLeashed()&&isInWater()&&isUnderWater()
+                &&getScale()>=.99F&&getScale()<=1.13F&&hurtTime==0&&getLastHurtByMob()==null&&getTarget()==null
+                &&!snapping&&!alarmed()&&mind().threat()==null&&mind().fear()<.3F&&singProgress<0&&rubProgress<0&&freeToRub()
+                &&(home==null||position().distanceToSqr(Vec3.atCenterOf(home))<=HOME_RANGE*HOME_RANGE);
     }
 
     // ---------------------------------------------------------------- the song

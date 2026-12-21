@@ -10,14 +10,22 @@ import java.util.List;
 final class CanopyRenderer {
     // ModelPart.visit builds a path string for each child. The baked hierarchy belongs
     // to this model, but every joint still needs its live transform for every animal.
-    private static final class Branch {
+    static final class Branch {
         final ModelPart part;
         final List<ModelPart.Cube> cubes=new ArrayList<>(1);
         final List<Branch> children=new ArrayList<>();
 
         Branch(ModelPart part) {this.part=part;}
 
-        Branch at(String path,int start) {
+        boolean capture(String path,int i,ModelPart.Cube cube) {
+            var branch=at(path,0);
+            // Unknown or ambiguous paths (e.g. a slash in a part name) stay on the visitor.
+            if(branch==null||branch.part.isEmpty()||branch.cubes.size()!=i)return false;
+            branch.cubes.add(cube);
+            return true;
+        }
+
+        private Branch at(String path,int start) {
             if(start==path.length())return this;
             if(path.charAt(start)!='/')return null;
             int end=path.indexOf('/',start+1);
@@ -49,12 +57,7 @@ final class CanopyRenderer {
                 root=new Branch(body);
             }
             body.visit(transforms,(pose,path,i,cube)->{
-                if(root!=null) {
-                    var branch=root.at(path,0);
-                    // Unknown or ambiguous paths (e.g. a slash in a part name) stay on the visitor.
-                    if(branch==null||branch.part.isEmpty()||branch.cubes.size()!=i)root=null;
-                    else branch.cubes.add(cube);
-                }
+                if(root!=null&&!root.capture(path,i,cube))root=null;
                 measure(pose,cube);
             });
         }

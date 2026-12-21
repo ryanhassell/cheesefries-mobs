@@ -42,6 +42,8 @@ public final class HuntingOwlRenderer extends MobRenderer<HuntingOwl,HuntingOwlM
         s.land=owl.motion.land(partial);
         s.fly=BurrowingOwlRenderer.flyBlend(owl.flightPhase()!=BirdFlight.Phase.GROUNDED,s.launch,s.land);
         s.individual=MobAnimations.individual(owl.getUUID());
+        s.listening=owl.listening(partial);
+        s.heardYaw=owl.heardYaw();
         s.act=owl.perchAct();
         s.progress=s.act.ticks==0?0:Math.clamp((owl.actTicks()+partial)/s.act.ticks,0,1);
     }

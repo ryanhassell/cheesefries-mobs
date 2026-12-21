@@ -15,9 +15,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.RaidNestGoal;
@@ -32,6 +34,43 @@ public class BearRaidGameTests {
     @GameTest
     public void interruptedCatchKeepsOtherFish(GameTestHelper helper) {
         ShallowsCatchChecks.interrupted(helper);
+    }
+
+    @GameTest
+    public void cubCopiesTheSowWithoutHarvestingHerBush(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var feet=helper.absolutePos(new BlockPos(3,3,3));
+        var bush=feet.north();
+        for(var p:List.of(feet,bush,feet.south(2))) level.setBlockAndUpdate(p.below(),Blocks.DIRT.defaultBlockState());
+        var ripe=Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE,3);
+        for(var type:List.of(BrownBearContent.BROWN_BEAR,BrownBearContent.BLACK_BEAR)) for(boolean picked:new boolean[]{false,true}) {
+            level.setBlockAndUpdate(bush,ripe);
+            var sow=type.create(level,EntitySpawnReason.COMMAND);
+            sow.snapTo(Vec3.atBottomCenterOf(feet.south(2)));
+            sow.setOnGround(true);
+            var cub=type.create(level,EntitySpawnReason.COMMAND);
+            cub.setBaby(true);
+            cub.snapTo(Vec3.atBottomCenterOf(feet));
+            cub.setOnGround(true);
+            sow.adopt(cub);
+            var lesson=cub.getGoalSelector().getAvailableGoals().stream()
+                    .filter(w->w.getGoal() instanceof BrownBear.CubBerryGoal).findFirst().orElseThrow();
+            sow.setDoing(MobBehaviour.Doing.BROWSE);
+            helper.assertFalse(lesson.canUse(),"approach alone does not teach");
+            sow.setDoingPhase(.1F);
+            helper.assertTrue(lesson.canUse(),"mother feeding beside ripe fruit");
+            lesson.start();
+            for(int t=1;t<BrownBear.CubBerryGoal.CONTACT;t++) lesson.tick();
+            helper.assertTrue(cub.phase()>0&&!cub.hasBerryFace(),"wait for contact");
+            var finalBush=picked?ripe.setValue(SweetBerryBushBlock.AGE,1):ripe;
+            if(picked) level.setBlockAndUpdate(bush,finalBush);
+            lesson.tick();
+            helper.assertTrue(cub.hasBerryFace()!=picked&&!cub.hasBerryPaws(),"only a ripe nose touch stains");
+            helper.assertTrue(level.getBlockState(bush)==finalBush&&cub.blockPosition().equals(feet),"no second harvest or travel");
+            lesson.stop();
+            helper.assertFalse(lesson.canUse(),"rest between attempts");
+        }
+        helper.succeed();
     }
 
     @GameTest

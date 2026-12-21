@@ -17,6 +17,7 @@ import org.realisticworldgen.fabric.fauna.PerchBird;
 public final class HuntingOwlModel extends EntityModel<HuntingOwlModel.State> {
     public static final class State extends LivingEntityRenderState {
         public float fly,launch,land,individual,progress;
+        public float listening,heardYaw;
         public PerchBird.Act act=PerchBird.Act.NONE;
     }
 
@@ -149,6 +150,15 @@ public final class HuntingOwlModel extends EntityModel<HuntingOwlModel.State> {
         head.xRot=-body.xRot+.12F*fly+.14F*bob+preen*(.51F+.15F*Mth.sin(t*.85F));
         head.yRot=Mth.lerp(preen,BirdAnimations.look(s.yRot,75)*.65F+turn*perch,1.63F);
         head.zRot=perch*turn*(snowy?.08F:.22F)+bob*(snowy?-.18F:.33F);
+        if(!snowy&&s.listening>0&&!s.isBaby&&fly==0&&s.launch==0&&s.land==0
+                &&s.act==PerchBird.Act.NONE&&s.walkAnimationSpeed<.02F) {
+            // Raise the facial disc clear of the shoulder and cant it toward the last sound.
+            float focus=MobAnimations.ease(s.listening);
+            head.y-=.35F*focus;
+            head.yRot=Mth.lerp(focus,head.yRot,BirdAnimations.look(s.heardYaw,98));
+            head.xRot+=.13F*focus;
+            head.zRot=Mth.lerp(focus,head.zRot,Math.copySign(.4F,s.heardYaw));
+        }
         tail.xRot=-.175F*perch-.48F*cup+.08F*lift;
         tail.xScale=1+.25F*fly+.31F*cup;
         float walk=Math.clamp(s.walkAnimationSpeed*2,0,1)*perch;

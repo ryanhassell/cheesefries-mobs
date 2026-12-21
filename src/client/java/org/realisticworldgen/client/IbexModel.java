@@ -8,6 +8,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.ModelShapes;
 import org.realisticworldgen.fabric.Ibex;
@@ -60,6 +61,7 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
     /** The brisket's fixed lean. */
     static final float COLLAR=.30F;
 
+    private final Matrix3f torso=new Matrix3f(),limb=new Matrix3f();
     private final ModelPart body,rump,neck,head,muzzle,beard,earLeft,earRight,tail,tongue;
     private final ModelPart[] hornLeft,hornRight;
     private final ModelPart[] upper=new ModelPart[4],lower=new ModelPart[4],hoof=new ModelPart[4];
@@ -317,5 +319,31 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
             hoof[i].xRot-=(body.xRot+upper[i].xRot+lower[i].xRot)*(1-Math.min(1,drive*lift))*(front?1-up:1);
             hoof[i].yRot=ModelShapes.jitter(i,5)*.08F;
         }
+        if(charge||climb||state.work==Ibex.Work.WALK||state.work==Ibex.Work.BACK||state.work==Ibex.Work.REAR)
+            groundHooves(charge);
+    }
+
+    // A level ankle still leaves a corner of the wide hoof under the rock as the barrel rolls.
+    // In the charge the forward pitch lifts BOTH hind feet before the forelegs finish unfolding.
+    private void groundHooves(boolean charge) {
+        torso.rotationZYX(body.zRot,body.yRot,body.xRot).scale(body.xScale,body.yScale,body.zScale);
+        float deepest=Float.NEGATIVE_INFINITY;
+        for(int i=0;i<4;i++) {
+            var thigh=upper[i];
+            var shin=lower[i];
+            var foot=hoof[i];
+            float y=body.y+torso.m01()*thigh.x+torso.m11()*thigh.y+torso.m21()*thigh.z;
+            limb.set(torso).rotateZYX(thigh.zRot,thigh.yRot,thigh.xRot).scale(1,thigh.yScale,1);
+            y+=limb.m11()*shin.y+limb.m21()*shin.z;
+            limb.rotateX(shin.xRot);
+            y+=limb.m11()*foot.y;
+            limb.rotateY(foot.yRot).rotateX(foot.xRot);
+            // Project just the lowest corner of the hoof box, including its longer toe.
+            y+=2*Math.abs(limb.m01())+2*Math.max(0,limb.m11())+Math.max(-2.4F*limb.m21(),1.6F*limb.m21());
+            if(charge)deepest=Math.max(deepest,y);
+            else if(y>24)thigh.y-=(y-24)/torso.m11();
+        }
+        // Settle the charge as a whole. A climbing or swinging foot must never be pulled down.
+        if(charge)body.y+=24-deepest;
     }
 }

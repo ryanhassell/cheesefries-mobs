@@ -100,6 +100,9 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
     private static final int NECK=0,SKULL=1,CHEST=2,ABD=3,ST0=4,ST1=5,FLUKE=6,
             CHEST_Y=7,CHEST_Z=8,MELON_Z=9,MELON_X=10,JAW=11,FL_Z=12,FR_Z=13,FL_Y=14,FR_Y=15,ROLL=16,NECK_YAW=17,SKULL_YAW=18,N=19;
 
+    private static final int[] WAVE={NECK,SKULL,CHEST,ABD,ST0,ST1,FLUKE},CALF_WAVE={SKULL,CHEST,ABD,ST1,FLUKE};
+    private static final BelugaRenderState.Pose[] POSES=BelugaRenderState.Pose.values();
+
     static float c01(float v) {return Math.clamp(v,0,1);}
     /** A 0..1 envelope over a state's progress: it rises over the first {@code edge} of it, holds, and falls over the last {@code edge}. */
     static float hold(float p,float edge) {
@@ -111,7 +114,7 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
     /** The wave: every link's pitch is its table amplitude at the phase {@code ph} (radians) less its lag, times {@code gain}. */
     private static void wave(float[] o,float ph,float gain,boolean calf) {
         var links=calf?CALF_LINKS:LINKS;
-        int[] at=calf?new int[]{SKULL,CHEST,ABD,ST1,FLUKE}:new int[]{NECK,SKULL,CHEST,ABD,ST0,ST1,FLUKE};
+        int[] at=calf?CALF_WAVE:WAVE;
         for(int i=0;i<links.length;i++) o[at[i]]+=rad(links[i][0])*STROKE*gain*Mth.sin(ph-links[i][1]*Mth.TWO_PI);
     }
 
@@ -215,6 +218,11 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
         fluke=(calf?stock0:stock1).getChild("fluke");
         flipperL=chest.getChild("flipper_l");
         flipperR=chest.getChild("flipper_r");
+        // Build the box paths once when baking this layer, before the first pod arrives.
+        bounds=new CanopyRenderer.Branch(root);
+        root.visit(transforms,(pose,path,i,cube)->{
+            if(bounds!=null&&!bounds.capture(path,i,cube))bounds=null;
+        });
     }
 
     public boolean isCalf() {return calf;}
@@ -223,7 +231,7 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
 
     @Override public void setupAnim(BelugaRenderState st) {
         super.setupAnim(st);
-        var poses=BelugaRenderState.Pose.values();
+        var poses=POSES;
         Arrays.fill(mix,0F);
         float t=st.ageInTicks;
         if(st.weight==null||st.weight.length!=poses.length) {
@@ -255,16 +263,33 @@ public final class BelugaModel extends EntityModel<BelugaRenderState> {
      *  exactly that much, as a body that turns in water does, so the lowest point of any state stays on the bottom of its own box. */
     public static final float FLOOR=24F,SINK_OK=.5F;
 
+    private CanopyRenderer.Branch bounds;
+    private final PoseStack transforms=new PoseStack();
+    private final Vector3f corner=new Vector3f();
+    private float low;
+    private void measure(CanopyRenderer.Branch branch) {
+        transforms.pushPose();
+        branch.part.translateAndRotate(transforms);
+        for(int i=0;i<branch.cubes.size();i++)measure(transforms.last(),branch.cubes.get(i));
+        for(int i=0;i<branch.children.size();i++)measure(branch.children.get(i));
+        transforms.popPose();
+    }
+
+    private void measure(PoseStack.Pose pose,ModelPart.Cube cube) {
+        // Each axis contributes independently to model Y. Project the deepest
+        // corner with the same JOML operation used by the eight-corner check.
+        var m=pose.pose();
+        float x=m.m01()<0?cube.minX:cube.maxX;
+        float y=m.m11()<0?cube.minY:cube.maxY;
+        float z=m.m21()<0?cube.minZ:cube.maxZ;
+        low=Math.max(low,m.transformPosition(x/16F,y/16F,z/16F,corner).y*16F);
+    }
+
     private void keepOffTheBed() {
-        float[] low={-1e9F};
-        var corner=new Vector3f();
-        root.visit(new PoseStack(),(pose,path,index,cube)->{
-            for(int i=0;i<8;i++) {
-                float x=(i&1)==0?cube.minX:cube.maxX,y=(i&2)==0?cube.minY:cube.maxY,z=(i&4)==0?cube.minZ:cube.maxZ;
-                low[0]=Math.max(low[0],pose.pose().transformPosition(x/16F,y/16F,z/16F,corner).y*16F);
-            }
-        });
-        if(low[0]>FLOOR+SINK_OK) chest.y-=low[0]-FLOOR-SINK_OK;
+        low=-1e9F;
+        if(bounds!=null)measure(bounds);
+        else root.visit(transforms,(pose,path,i,cube)->measure(pose,cube));
+        if(low>FLOOR+SINK_OK) chest.y-=low-FLOOR-SINK_OK;
     }
 
     private void apply(float[] c) {

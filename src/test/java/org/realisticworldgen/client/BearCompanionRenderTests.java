@@ -5,6 +5,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
 
 import javax.imageio.ImageIO;
 import java.io.IOException;
@@ -15,6 +16,25 @@ class BearCompanionRenderTests {
     @BeforeAll static void bootstrap() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    @Test void onlyCubsDipTheNoseInsteadOfPullingTheCane() {
+        var state=new BrownBearRenderState();
+        for(boolean cub:new boolean[]{false,true}) {
+            state.isBaby=cub;
+            for(float depth:new float[]{0,.5F,1,.5F,0}) {
+                state.phase=depth;
+                BrownBearRenderer.forage(state,MobBehaviour.Doing.BROWSE,.8F);
+                assertEquals(cub?.8F*depth:0,state.graze);
+                assertEquals(cub?0:.8F,state.browse);
+            }
+            BrownBearRenderer.forage(state,MobBehaviour.Doing.GRAZE,.6F);
+            assertEquals(.6F,state.graze);
+            assertEquals(0,state.browse);
+            BrownBearRenderer.forage(state,MobBehaviour.Doing.IDLE,1);
+            assertEquals(0,state.graze);
+            assertEquals(0,state.browse);
+        }
     }
 
     @Test void decalCoversBothNosesWithGapsForTheOriginalCoat() throws IOException {

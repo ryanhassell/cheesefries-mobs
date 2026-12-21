@@ -13,6 +13,7 @@ public final class WhaleRenderState extends LivingEntityRenderState {
     public float up;
     /** How far through a roll, and how far through a breach. */
     public float roll,leap;
+    public boolean leftRoll;
     public WhaleDisplay.Release release=WhaleDisplay.Release.NONE;
     /** R349. How far into a lunge through a baitball -- nose up, jaws wide -- and how full the throat is after it. */
     public float lunging,gulp;
