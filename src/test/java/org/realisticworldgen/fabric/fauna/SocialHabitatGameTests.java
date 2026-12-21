@@ -3,13 +3,94 @@ package org.realisticworldgen.fabric.fauna;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Run the social and habitat scenarios in the full Fabric suite as well as isolated probes. */
 public class SocialHabitatGameTests {
+    @GameTest
+    public void jacanasBalanceOnPlainAndFloweringPads(GameTestHelper helper) {
+        var pads=new java.util.ArrayList<BlockState>();
+        pads.add(Blocks.LILY_PAD.defaultBlockState());
+        var flower=BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen","flowering_lily_pad"));
+        if(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("cheesefries_worldgen"))
+            helper.assertTrue(flower.isPresent(),"paired water lilies registered");
+        flower.ifPresent(block->pads.addAll(block.getStateDefinition().getPossibleStates()));
+        var level=helper.getLevel();
+        var bank=helper.absolutePos(new BlockPos(1,3,3));
+        var cells=new java.util.ArrayList<BlockPos>();
+        for(var pos:BlockPos.betweenClosed(bank.below(),bank.east(5).above()))cells.add(pos.immutable());
+        var saved=cells.stream().map(level::getBlockState).toList();
+        try {
+            for(var state:pads)for(int trial=0;trial<4;trial++) {
+                boolean chick=trial%2==1;
+                int gap=trial<2?5:trial==2?3:2;
+                var pad=bank.east(gap);
+                for(var cell:cells) {
+                    var block=cell.getY()==bank.getY()-1?(cell.equals(bank.below())?Blocks.CLAY:Blocks.WATER):Blocks.AIR;
+                    level.setBlock(cell,block.defaultBlockState(),18);
+                }
+                level.setBlock(pad,state,18);
+                var bird=JacanaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+                try {
+                    bird.setBaby(chick);
+                    bird.snapTo(Vec3.atBottomCenterOf(bank));
+                    bird.move(MoverType.SELF,new Vec3(0,-.08,0));
+                    helper.assertTrue(bird.onGround(),"grounded on bank");
+                    var hop=bird.getGoalSelector().getAvailableGoals().stream().filter(g->g.getPriority()==5)
+                            .findFirst().orElseThrow().getGoal();
+                    helper.assertFalse(bird.spreadingToes(),"ordinary bank");
+                    helper.assertTrue(hop.canUse(),"hop to "+state);
+                    hop.start();
+                    // Drive the actual goal and vanilla travel, including the raised lip and gravity.
+                    int steps=0;
+                    while(!bird.onGround()||!bird.blockPosition().equals(pad)) {
+                        helper.assertTrue(++steps<=44&&hop.canContinueToUse(),"crossing cut short "+gap+" chick="+chick+" at "+bird.position());
+                        hop.tick();
+                        if(steps==1)helper.assertTrue(bird.flying()!=chick&&bird.getDeltaMovement().x>0,"adult flutters, chick steps");
+                        helper.assertTrue(bird.getDeltaMovement().horizontalDistance()<=(chick?.16:.25)+1e-6,"speed cap");
+                        bird.travel(Vec3.ZERO);
+                        helper.assertFalse(bird.horizontalCollision,"hit the pad rim on step "+steps);
+                    }
+                    helper.assertTrue(Math.abs(bird.getY()-pad.getY()-1.5/16)<1e-6,"feet on pad surface");
+                    helper.assertTrue(bird.getDeltaMovement().horizontalDistance()<1e-6,"brake on the leaf");
+                    if(chick&&gap==5)helper.assertTrue(steps>23,"exercise full chick transit");
+                    hop.tick();
+                    helper.assertTrue(hop.canContinueToUse()&&!bird.flying()&&bird.spreadingToes(),"balance on "+state);
+                    helper.assertTrue(level.getBlockState(pad)==state,"intact pad and flower");
+                    if(trial<2) {
+                        for(int i=1;i<16;i++) {
+                            helper.assertTrue(hop.canContinueToUse(),"short landing pause "+i);
+                            hop.tick();
+                            bird.travel(Vec3.ZERO);
+                        }
+                    } else if(chick)level.setBlock(pad.above(),Blocks.STONE.defaultBlockState(),18);
+                    else level.setBlock(pad.below(),Blocks.AIR.defaultBlockState(),18);
+                    helper.assertFalse(hop.canContinueToUse(),"timeout, lost support or blocked headroom "+trial);
+                    var shove=new Vec3(.17,.1,0);
+                    bird.setDeltaMovement(shove);
+                    hop.stop();
+                    helper.assertTrue(bird.getDeltaMovement().equals(shove),"leave external movement intact");
+                    if(trial<2) {
+                        bird.snapTo(Vec3.atBottomCenterOf(bank));
+                        bird.setOnGround(true);
+                        helper.assertFalse(hop.canUse(),"no immediate repeat on intact pad");
+                    }
+                } finally {bird.discard();}
+            }
+        } finally {
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),saved.get(i),18);
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void bucketedSeahorseCanRejoinItsMate(GameTestHelper helper) {
         var level=helper.getLevel();

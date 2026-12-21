@@ -117,6 +117,141 @@ public class OtterProvisionGameTests {
         helper.succeed();
     }
 
+    @GameTest public void reachingThePerchRadiusIsNotStandingOnTheBank(GameTestHelper helper) {
+        var level=helper.getLevel();
+        for(int x=1;x<=6;x++) for(int z=2;z<=4;z++) {
+            helper.setBlock(x,1,z,x==5&&z==3?Blocks.WATER:Blocks.STONE);
+            helper.setBlock(x,2,z,Blocks.AIR);
+        }
+        var parent=StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.COMMAND);
+        var mate=StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.COMMAND);
+        var pup=(RiverOtter)parent.getBreedOffspring(level,mate);
+        try {
+            var perch=helper.absolutePos(new BlockPos(4,1,3));
+            var seat=Vec3.atBottomCenterOf(perch.above());
+            pup.setBaby(true);
+            pup.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,2,3))));
+            parent.snapTo(seat);
+            for(var animal:new RiverOtter[]{parent,pup}) {
+                animal.setAirSupply(animal.getMaxAirSupply());
+                helper.assertTrue(level.addFreshEntity(animal),"family joined");
+            }
+            pup.setOnGround(true);
+            var fish=Items.SALMON.getDefaultInstance();
+            var meal=fish.copy();
+            parent.setItemSlot(EquipmentSlot.MAINHAND,fish);
+            parent.setDoing(Doing.HAUL);
+            var offer=new OtterProvision(fish,pup.getUUID(),pup.blockPosition());
+            parent.setOnGround(false);
+            helper.assertTrue(offer.offer(parent,meal,false)==OtterProvision.Result.KEEP,"no invitation in midair");
+            parent.setOnGround(true);
+            helper.assertTrue(offer.offer(parent,meal,false)==OtterProvision.Result.APPROACH,"dry adult can invite");
+            var goal=pup.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(OtterPerchGoal.class::isInstance).findFirst().orElseThrow();
+            helper.assertTrue(goal.canUse(),"pup accepts the dry invitation");
+            goal.start();
+
+            // Distance to perch.above() is sqrt(2) in block coordinates, inside meal()'s arrival radius.
+            parent.setNoAi(true);
+            parent.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(5,1,3))).add(0,.7,0));
+            parent.tick();
+            parent.setNoAi(false);
+            parent.setDoing(Doing.HAUL);
+            parent.setOnGround(true); // Even a reported floor contact cannot override wet feet.
+            helper.assertTrue(parent.blockPosition().closerThan(perch.above(),2)&&parent.isInWater()
+                    &&!parent.isUnderWater()&&parent.pupForMeal()==pup&&parent.hasLineOfSight(pup)
+                    &&OtterPerchGoal.clear(level,pup.getBoundingBox(),parent.position()),"surface arrival with a clear bank");
+            helper.assertTrue(offer.offer(parent,meal,false)==OtterProvision.Result.KEEP,"wet adult cannot renew");
+            helper.assertFalse(goal.canContinueToUse(),"pup stops before the next parent update");
+            goal.stop();
+            offer.cancel(parent.getMoveControl(),parent.position());
+            var wet=new OtterProvision(fish,pup.getUUID(),pup.blockPosition());
+            helper.assertTrue(wet.offer(parent,meal,false)==OtterProvision.Result.KEEP,"wet adult cannot invite");
+            parent.setOnGround(false);
+            pup.snapTo(seat);
+            helper.assertTrue(wet.offer(parent,meal,false)==OtterProvision.Result.GIVEN
+                    &&pup.getMainHandItem()==fish&&parent.getMainHandItem().isEmpty(),"close transfer still works");
+        } finally {
+            parent.discard();mate.discard();pup.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest public void aPupWalksTheLastTwoBlocksToAPerchedParent(GameTestHelper helper) {
+        var level=helper.getLevel();
+        for(int x=1;x<=6;x++) for(int z=2;z<=4;z++) {
+            helper.setBlock(x,1,z,z==2?Blocks.WATER:Blocks.STONE);
+            helper.setBlock(x,2,z,Blocks.AIR);
+        }
+        var parent=StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.COMMAND);
+        var mate=StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.COMMAND);
+        var pup=(RiverOtter)parent.getBreedOffspring(level,mate);
+        try {
+            pup.setBaby(true);
+            var seat=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4,2,3)));
+            parent.snapTo(seat);
+            pup.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,2,3))));
+            // The test drives the adult's offer directly. Leave only the pup's response
+            // goal, but give both animals normal movement, gravity and collision ticks.
+            parent.getGoalSelector().removeAllGoals(g->true);
+            pup.getGoalSelector().removeAllGoals(g->!(g instanceof OtterPerchGoal));
+            for(var animal:new RiverOtter[]{parent,pup}) {
+                animal.setAirSupply(animal.getMaxAirSupply());
+                helper.assertTrue(level.addFreshEntity(animal),"family joined");
+                // A fresh spawn has no downward motion. Gravity acts after its first
+                // move, and only the following collision establishes ground contact.
+                level.tickNonPassenger(animal);
+                level.tickNonPassenger(animal);
+                helper.assertTrue(OtterPerchGoal.perched(animal),"family settled on dry stone");
+            }
+            var start=pup.position();
+            helper.assertTrue(parent.position().equals(seat)&&start.distanceTo(seat)==2,
+                    "the pup starts two blocks from the perched adult");
+            var fish=Items.SALMON.getDefaultInstance();
+            parent.setItemSlot(EquipmentSlot.MAINHAND,fish);
+            parent.setDoing(Doing.HAUL);
+            var meal=fish.copy();
+            var blocked=new OtterProvision(fish,pup.getUUID(),pup.blockPosition());
+            helper.setBlock(3,2,3,Blocks.STONE);
+            helper.assertTrue(blocked.offer(parent,meal,false)==OtterProvision.Result.KEEP,"wall closes the offer");
+            helper.setBlock(3,2,3,Blocks.AIR);
+            var interrupted=new OtterProvision(fish,pup.getUUID(),pup.blockPosition());
+            var approach=pup.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(OtterPerchGoal.class::isInstance).findFirst().orElseThrow();
+            helper.assertTrue(interrupted.offer(parent,meal,false)==OtterProvision.Result.APPROACH
+                    &&approach.canUse(),"clear approach");
+            approach.start();
+            approach.tick();
+            helper.setBlock(3,2,3,Blocks.STONE);
+            helper.assertFalse(approach.canContinueToUse(),"stop when the route closes");
+            approach.stop();
+            helper.assertTrue(interrupted.offer(parent,meal,false)==OtterProvision.Result.KEEP
+                    &&parent.getMainHandItem()==fish&&pup.getMainHandItem().isEmpty(),"interrupted catch stays put");
+            interrupted.cancel(parent.getMoveControl(),parent.position());
+            helper.setBlock(3,2,3,Blocks.AIR);
+            var offer=new OtterProvision(fish,pup.getUUID(),pup.blockPosition());
+            var result=offer.offer(parent,meal,false);
+            helper.assertTrue(result==OtterProvision.Result.APPROACH,"parent waits beyond jaw reach");
+            for(int i=0;i<OtterProvision.WAIT&&result==OtterProvision.Result.APPROACH;i++) {
+                level.tickNonPassenger(parent);
+                level.tickNonPassenger(pup);
+                helper.assertTrue(parent.position().equals(seat)&&OtterPerchGoal.perched(parent)
+                        &&OtterPerchGoal.perched(pup),"dry approach with the adult still at its perch, step "+i);
+                helper.assertTrue(parent.getMainHandItem()==fish&&pup.getMainHandItem().isEmpty(),
+                        "the parent keeps the only salmon until handoff");
+                result=offer.offer(parent,meal,false);
+            }
+            helper.assertTrue(result==OtterProvision.Result.GIVEN&&parent.position().equals(seat)
+                    &&pup.position().distanceTo(seat)<=OtterProvision.REACH&&pup.position().distanceTo(start)>0,
+                    "pup closes the gap without the adult leaving its perch, result="+result+" pup="+pup.position());
+            helper.assertTrue(pup.getMainHandItem()==fish&&parent.getMainHandItem().isEmpty(),"one salmon changed mouths");
+            offer.cancel(parent.getMoveControl(),parent.position());
+        } finally {
+            parent.discard();mate.discard();pup.discard();
+        }
+        helper.succeed();
+    }
+
     @GameTest public void aFreshCatchChangesMouthsAndFeedsOnlyThePup(GameTestHelper helper) {
         var level=helper.getLevel();
         for(int x=1;x<=6;x++) for(int z=1;z<=6;z++) {

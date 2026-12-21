@@ -195,6 +195,8 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         goalSelector.addGoal(0,new org.realisticworldgen.fabric.mob.BreathGoal(this,this,SPEED_FOLLOW));
         // Courtship can interrupt play, but breath and escape always come first.
         goalSelector.addGoal(2,new net.minecraft.world.entity.ai.goal.BreedGoal(this,SPEED_FOLLOW));
+        // A pup can take the last few steps to a fresh catch even inside normal following distance.
+        goalSelector.addGoal(2,new org.realisticworldgen.fabric.mob.OtterPerchGoal(this));
         goalSelector.addGoal(2,new net.minecraft.world.entity.ai.goal.FollowParentGoal(this,SPEED_CHASE));
         // The slide comes before the fishing on purpose. R365: "for no reason but that it wants to" -- an otter that
         // only played when it had nothing better to do would never be seen playing.

@@ -48,6 +48,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 **Shoulder rides.** Stand on dry ground, stop sneaking and empty both hands. Remove the lead, then right-click your tamed cub or hedgehog. The cub uses your left shoulder and the hedgehog uses your right. A parrot on that side needs to hop off first. Sneak near a clear patch of ground to let your companion down.
 
+**A leaf nest for your hedgehog.** Place three or four pieces of leaf litter on one block under leaves. With your hedgehog on your shoulder, stand one or two blocks away on level ground. Hold a bed or straw bed in either hand, look down at the litter and crouch. You keep the bed. If the nest is blocked, your pet looks for another landing spot. In daylight, step at least four blocks away to let it nap. Crouch and use a stick on your hedgehog to have it follow you again.
+
 **Robins.** After rain, watch an adult robin stop on damp soil. It can lower its beak for a quick probe and follow with a deeper peck in the same spot.
 
 **Sugar gliders.** When your tamed glider settles on your shoulder, stand still with a brush in either hand. After half a second it chirps and washes its face with its paws. Just hold the brush. It keeps its durability. Moving or putting it away ends the wash. To cue another wash, put the brush away and show it again after five seconds.
@@ -107,6 +109,10 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Near a marmot colony on a Cheesefries planet | A calm adult may pause to sniff and shake beside Gold Float or exposed Native Gold. Look for three golden flecks at its feet. It only reacts to gold on the surface. |
 | On a low riverbank | Watch from across the river at dawn or dusk. A well-fed river otter can belly-slide down a grassy or sandy terrace into deep water, then climb back for up to two more runs. The bank stays intact. |
 | On the water | Look for a sea otter grooming a pup as the pair float together. |
+| On a flat riverbank | Watch a river otter carry a salmon onto a dry perch near its hungry pup. The parent waits with the fish while the pup walks over. Keep back and leave a clear, dry path between them. |
+| At a lily pond | Jacanas and chicks spread their toes as they land on a lily pad. Adults lift their wings for balance. With World Generator installed, watch for the same hop onto white and pink flowering pads. |
+| By a beaver lodge | A beaver that just hauled wood or fled danger rests inside. A rested lodge mate can take the next daytime outing. |
+| On exposed snow or ice | Look for ice worms at dusk. On a Cheesefries planet they can also surface by day during local rain or snowfall, even if you’re standing on a dry bank. |
 | Under the ice | Listen for a nearby narwhal to turn toward a calling podmate and whistle back. |
 | In a bat roost by day | Walk quietly and keep torches at least seven blocks away. A sprint within eight blocks sends the bats circling for 10–20 seconds. Let them settle between scares. On the third scare that day, watch them cross the chamber if another dark ceiling is within reach. At dusk, look for a tall spiral over the cave mouth. |
 | At a living reef | At dusk, look for midnight parrotfish settling beside the coral. At dawn they rise before feeding. |

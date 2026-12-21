@@ -200,15 +200,28 @@ public final class BeaverLodgeBlockEntity extends Lodging {
         } finally {peeking=false;}
     }
 
+    /** Daytime errands respect the same minimum stay as ordinary exits. Keep the original slot for letOut. */
+    static int peekIndex(List<Stay> stays,net.minecraft.util.RandomSource random) {
+        int[] rested=new int[stays.size()];
+        int count=0;
+        for(int i=0;i<stays.size();i++) {
+            var stay=stays.get(i);
+            if(stay.ticks()>=stay.least()) rested[count++]=i;
+        }
+        return count==0?-1:rested[random.nextInt(count)];
+    }
+
     @Override protected void looked(ServerLevel level,BlockPos pos) {
         if(greet(level,pos)) return;
         if(Beaver.outHours(level)||level.getRandom().nextInt(PEEK_ODDS)!=0) return;
         long day=Math.floorDiv(level.getDefaultClockTime(),(long)DAY_TICKS);
         if(!peekAllowed(day,peekDay,peeks,count())) return;
         if(level.getNearestPlayer(pos.getX()+.5,pos.getY(),pos.getZ()+.5,wary(),EntitySelector.NO_SPECTATORS)!=null) return;
+        int index=peekIndex(stays,level.getRandom());
+        if(index<0) return;
         peeking=true;
         try {
-            if(letOut(level,pos,level.getRandom().nextInt(count()))!=null) {
+            if(letOut(level,pos,index)!=null) {
                 if(peekDay!=day) {peekDay=day;peeks=0;}
                 peeks++;
             }

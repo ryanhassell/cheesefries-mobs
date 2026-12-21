@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric.fauna;
 
+import org.realisticworldgen.fabric.PlanetGlobalWeather;
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.season.FaunaClimate;
 
@@ -59,8 +61,15 @@ public class IceWorm extends FlatSprite {
 
     /** The day clock the rule reads. A seam: a test sets it. (The checks run on the server only, where the level is a {@code ServerLevel}.) */
     protected long clockTime() {return ((ServerLevel)level()).getDefaultClockTime();}
-    /** Whether it is raining or snowing anywhere in the level (the weather flag, which a cold biome shows as snow). A seam. */
-    protected boolean precipitating() {return level().isRaining();}
+    /** Planet levels hold the global rain flag clear. Sample the exposed patch for both emergence and retreat. */
+    static boolean wetAt(ServerLevel level,BlockPos at) {
+        return PlanetGlobalWeather.isPlanet(level)
+                ?wetPhase(PlanetGlobalWeather.precipitationAt(level,at)):level.isRaining();
+    }
+    static boolean wetPhase(Biome.Precipitation phase) {
+        return phase==Biome.Precipitation.RAIN||phase==Biome.Precipitation.SNOW;
+    }
+    protected boolean precipitating() {return wetAt((ServerLevel)level(),blockPosition());}
     /** The surface air at {@code at}, degrees C (the cached per-cell climate read). A seam: a test sets it. */
     protected double surfaceAirC(BlockPos at) {return FaunaClimate.at((ServerLevel)level(),at).surfaceAirC();}
     /** Whether the block under {@code at} is still a top of ice or snow (the same blocks the stock's block rule accepts). A seam. */
@@ -72,7 +81,7 @@ public class IceWorm extends FlatSprite {
         boolean vanillaFrozen=server.dimension()==Level.OVERWORLD&&MobSpawns.planet(server)==null
                 &&VanillaHabitats.accepts("ice_worm",VanillaWildlife.biome(server,at));
         long clock=clockTime();
-        boolean wet=precipitating();
+        boolean wet=!dimClock(clock)&&precipitating();
         double air=vanillaFrozen?Double.NaN:surfaceAirC(at);
         boolean ice=iceUnder(at);
         if(stays(openOnIce(vanillaFrozen,clock,wet,air),ice)) return;

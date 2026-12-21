@@ -137,6 +137,14 @@ public final class SmallFaunaStock {
         /** The radius the species' own count is taken in: its {@link #reach}, else its pool's. */
         public int countRadius() {return reach>0?reach:pool.radius;}
 
+        // A shower can end between the player and the ice. Defer this gate to each viable group cell.
+        boolean readyNear(ServerLevel level,BlockPos player) {
+            return pool==Pool.ICE_WORMS||when.accepts(level,player);
+        }
+        boolean acceptsAt(ServerLevel level,BlockPos cell,boolean forced) {
+            return accepts.accepts(level,cell)&&(forced||pool!=Pool.ICE_WORMS||when.accepts(level,cell));
+        }
+
         /** Land groups and burrows need distinct sites. Leave a cramped site for another
          *  attempt if the available cells cannot hold the minimum group within budget. */
         List<BlockPos> cells(List<BlockPos> placed,int toPut) {
@@ -692,7 +700,7 @@ public final class SmallFaunaStock {
             // a new player starts at a row of their own, so two players on one spot do not rotate in step
             int cursor=CURSORS.computeIfAbsent(player.getUUID(),id->Math.floorMod(id.hashCode(),TABLE.size()));
             CURSORS.put(player.getUUID(),cursor+1);
-            order=byShortfall(TABLE,cursor,s->counts.room(s,false)>0&&s.when.accepts(level,at),s->shortfall(s,counts.ofType(s)));
+            order=byShortfall(TABLE,cursor,s->counts.room(s,false)>0&&s.readyNear(level,at),s->shortfall(s,counts.ofType(s)));
         } else if(forced.filled()) order=List.of(forced);
         else return 0;
         var random=level.getRandom();
@@ -725,7 +733,7 @@ public final class SmallFaunaStock {
                 return spot(level,chosen.spot,c.getX(),c.getZ(),random);
             },pos->level.hasChunkAt(pos)
                     &&(forced!=null||chosen.spot!=Spot.WATER||waterInReach(pos,player.position(),level.players()))
-                    &&chosen.accepts.accepts(level,pos));
+                    &&chosen.acceptsAt(level,pos,forced!=null));
             tries-=Math.max(1,used[0]);
             if(places.isEmpty())continue;
             if(forced==null)for(var peer:level.players()) {

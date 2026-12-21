@@ -23,6 +23,7 @@ final class OtterProvision {
     private Vec3 order;
     private double speed;
     private int ticks;
+    private OtterPerchGoal guest;
 
     OtterProvision(ItemStack fish,UUID child,BlockPos pool) {
         catchItem=fish;
@@ -58,9 +59,22 @@ final class OtterProvision {
             pup.setGuaranteedDrop(EquipmentSlot.MAINHAND);
             return Result.GIVEN;
         }
+        // On a dry approach the pup comes to the perch. Leave ownership with the
+        // parent until the same close-range, visible handoff above succeeds.
+        if(!surface) {
+            // Near the perch is not necessarily ashore. Recheck before every invitation and renewal.
+            if(!OtterPerchGoal.perched(parent)||ticks>=WAIT||!pup.onGround()||pup.isInWater()||pup.horizontalCollision
+                    ||catchItem.getCount()!=1||!catchItem.is(Items.SALMON)
+                    ||!ChaseFishGoal.sameMeal(catchItem,meal)) return Result.KEEP;
+            if(guest==null) guest=OtterPerchGoal.invite(parent,pup,catchItem);
+            if(guest==null||!guest.renew(catchItem,parent.level().getGameTime())) return Result.KEEP;
+            parent.getLookControl().setLookAt(pup);
+            ticks++;
+            return Result.APPROACH;
+        }
         // Never leave a bank perch to chase a pup. At the surface allow a short,
         // level swim. The pup can move freely and a wall or a dive ends the offer.
-        if(!surface||!parent.isInWater()||!pup.isInWater()||Math.abs(parent.getY()-pup.getY())>.45
+        if(!parent.isInWater()||!pup.isInWater()||Math.abs(parent.getY()-pup.getY())>.45
                 ||parent.horizontalCollision||ticks>=WAIT) return Result.KEEP;
         if(order==null&&parent.getDeltaMovement().horizontalDistanceSqr()>.07*.07) {
             ticks++;
@@ -82,6 +96,7 @@ final class OtterProvision {
     }
 
     void cancel(MoveControl<?> control,Vec3 here) {
+        if(guest!=null) {guest.withdraw(catchItem);guest=null;}
         if(order!=null&&control.hasWanted()&&control.getSpeedModifier()==speed&&control.getWantedX()==order.x
                 &&control.getWantedY()==order.y&&control.getWantedZ()==order.z)
             control.setWantedPosition(here.x,here.y,here.z,0);

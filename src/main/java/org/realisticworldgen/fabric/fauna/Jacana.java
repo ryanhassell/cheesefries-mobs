@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LilyPadBlock;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +30,7 @@ import org.realisticworldgen.fabric.mob.LandStock;
 /** Two real passengers, one under each wing. A carrying father walks away rather than taking flight. */
 public final class Jacana extends Animal {
     private static final EntityDataAccessor<Boolean> FLIGHT=SynchedEntityData.defineId(Jacana.class,EntityDataSerializers.BOOLEAN);
-    public float shelter,shelterO,spread,spreadO;
+    public float shelter,shelterO,spread,spreadO,splay,splayO;
     private static final int SHELTER_TICKS=104;
     private int releaseAt;
     public Jacana(EntityType<? extends Jacana> type,Level level) {super(type,level);}
@@ -88,11 +88,18 @@ public final class Jacana extends Animal {
         return isBaby()?BigFaunaCall.AFRICAN_JACANA_PIPING.event():BigFaunaCall.AFRICAN_JACANA_CHIRRUP.event();
     }
     @Override protected SoundEvent getHurtSound(DamageSource source) {return getAmbientSound();}
+    // A pad is less than one block tall. The feet occupy its cell, not the water underneath.
+    boolean spreadingToes() {
+        return onGround()&&!isPassenger()&&!isVehicle()&&!flying()&&hurtTime==0
+                &&getInBlockState().getBlock() instanceof LilyPadBlock;
+    }
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
             shelterO=shelter;
             spreadO=spread;
+            splayO=splay;
+            splay=Mth.approach(splay,spreadingToes()?1:0,.16F);
             shelter=Mth.approach(shelter,isVehicle()?1:0,.14F);
             spread=Mth.approach(spread,flying()||!isBaby()&&!isVehicle()&&!onGround()
                     &&!isInWater()&&getDeltaMovement().y<-.27?1:0,.19F);
@@ -182,44 +189,70 @@ public final class Jacana extends Animal {
     private final class Pad extends Goal {
         private static final int RANGE=5;
         private BlockPos pad;
-        private int next,age;
+        private Vec3 top;
+        private int next,age,settled,deadline;
         Pad() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
+        private boolean free() {
+            return isAlive()&&!isNoAi()&&hurtTime==0&&!isOnFire()&&!isPassenger()&&!isVehicle()&&!mayBeLeashed();
+        }
+        // Worldgen's white and pink water lilies share the vanilla pad shape and support rule.
+        private boolean landing(BlockPos p) {
+            var world=level();
+            if(!world.isLoaded(p))return false;
+            var state=world.getBlockState(p);
+            return state.getBlock() instanceof LilyPadBlock&&world.getWorldBorder().isWithinBounds(p)
+                    &&world.getBlockState(p.above()).isAir()&&state.canSurvive(world,p);
+        }
         @Override public boolean canUse() {
-            if(tickCount<next||!onGround()||!isAlive()||isPassenger()||isVehicle()||isLeashed())return false;
+            if(tickCount<next||!onGround()||!free())return false;
             next=tickCount+112;
             for(var p:BlockPos.withinManhattan(blockPosition(),RANGE))
-                if(level().isLoaded(p)&&level().getBlockState(p).is(Blocks.LILY_PAD)
-                        &&level().getBlockState(p.above()).isAir()&&Math.abs(p.getY()-getY())<.85
+                if(Math.abs(p.getY()-getY())<.85&&landing(p)
                         &&distanceToSqr(Vec3.atBottomCenterOf(p))>1.12) {
                     pad=p.immutable();
                     return true;
                 }
             return false;
         }
-        @Override public void start() {age=0;navigation.stop();}
+        private double speed() {return isBaby()?.16:.25;}
+        @Override public void start() {
+            age=settled=0;
+            navigation.stop();
+            // Aim above the 1.5-pixel rim until the feet are over the leaf.
+            top=Vec3.atBottomCenterOf(pad).add(0,1.5/16,0);
+            // Keep the short-hop budget. A chick takes 32 steps to cross five blocks.
+            deadline=Math.max(23,(int)Math.ceil(top.subtract(position()).horizontalDistance()/speed())+6);
+        }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         private boolean nearPad() {
-            return pad!=null&&Math.abs(pad.getY()-getY())<=2&&distanceToSqr(Vec3.atBottomCenterOf(pad))<=(RANGE+1)*(RANGE+1);
+            return top!=null&&Math.abs(top.y-getY())<=2&&distanceToSqr(top)<=(RANGE+1)*(RANGE+1);
         }
         @Override public boolean canContinueToUse() {
-            return isAlive()&&!isPassenger()&&!isVehicle()&&!isLeashed()&&age<23&&nearPad()
-                    &&level().isLoaded(pad)&&level().getBlockState(pad).is(Blocks.LILY_PAD)&&level().getBlockState(pad.above()).isAir()
-                    &&distanceToSqr(Vec3.atBottomCenterOf(pad))>.042;
+            if(!free()||!nearPad()||!landing(pad))return false;
+            return settled==0?age<deadline:settled<16&&onGround()&&distanceToSqr(top)<=.042;
         }
         @Override public void tick() {
             if(!canContinueToUse()) {stop();return;}
             age++;
-            Vec3 d=Vec3.atBottomCenterOf(pad).subtract(position());
+            Vec3 d=top.subtract(position());
+            if(d.lengthSqr()<=.042) {
+                // Brake on arrival, then balance briefly without fighting a shove or overriding a higher goal.
+                entityData.set(FLIGHT,false);
+                if(!onGround())setDeltaMovement(0,-.08,0);
+                else if(settled++==0)setDeltaMovement(0,Math.min(0,getDeltaMovement().y),0);
+                return;
+            }
             face(d);
             entityData.set(FLIGHT,!isBaby()&&d.lengthSqr()>1);
             double up=age<4?.19:Math.clamp(d.y*.52+.028,-.22,.28);
-            setDeltaMovement(PoolLife.cap(d.multiply(1,0,1),isBaby()?.16:.25).add(0,up,0));
+            setDeltaMovement(PoolLife.cap(d.multiply(1,0,1),speed()).add(0,up,0));
         }
         @Override public void stop() {
             if(pad==null)return;
             entityData.set(FLIGHT,false);
-            if(nearPad()&&!isPassenger()&&!isVehicle())setDeltaMovement(0,Math.min(0,getDeltaMovement().y),0);
+            if(settled==0&&nearPad()&&free())setDeltaMovement(0,Math.min(0,getDeltaMovement().y),0);
             pad=null;
+            top=null;
         }
     }
 }

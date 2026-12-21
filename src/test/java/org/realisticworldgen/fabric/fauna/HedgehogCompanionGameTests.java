@@ -403,6 +403,53 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void keeperCanAimABedReleaseAtShelteredLitter(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=floor(helper);
+        var spot=BlockPos.containing(at).south(2);
+        var target=Vec3.atBottomCenterOf(spot);
+        var owner=player(helper,at);
+        for(var mode:List.of("adult","young","empty","thin","exposed","occupied","wall","magma","away")) {
+            var hand=mode.equals("young")?OFF_HAND:MAIN_HAND;
+            var bed=new ItemStack(hand==OFF_HAND?Items.STRAW_BED:Items.BED.blue());
+            owner.setShiftKeyDown(false);
+            owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+            owner.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+            owner.snapTo(at,0,0);
+            owner.setOnGround(true);
+            var hog=add(helper,at.add(1,0,0));
+            hog.setBaby(mode.equals("young"));
+            hog.tame(owner);
+            helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.onShoulder(),"pickup "+mode);
+            var litter=Blocks.LEAF_LITTER.defaultBlockState().setValue(BlockStateProperties.SEGMENT_AMOUNT,
+                    mode.equals("thin")?2:3);
+            level.setBlockAndUpdate(spot.below(),(mode.equals("magma")?Blocks.MAGMA_BLOCK:Blocks.STONE).defaultBlockState());
+            level.setBlockAndUpdate(spot.above(2),(mode.equals("exposed")?Blocks.AIR:Blocks.OAK_LEAVES).defaultBlockState());
+            level.setBlockAndUpdate(spot.north(),(mode.equals("wall")?Blocks.GLASS:Blocks.AIR).defaultBlockState());
+            level.setBlockAndUpdate(spot,litter);
+            var other=mode.equals("occupied")?add(helper,target):null;
+            boolean settle=!mode.equals("empty");
+            if(settle) owner.setItemInHand(hand,bed);
+            owner.setShiftKeyDown(true);
+            owner.setYHeadRot(0);
+            owner.setXRot(mode.equals("away")?0:(float)Math.toDegrees(Math.atan2(owner.getEyeY()-at.y-.04,2)));
+            boolean selected=mode.equals("adult")||mode.equals("young");
+            if(selected) helper.assertTrue(owner.pick(3,1,false) instanceof net.minecraft.world.phys.BlockHitResult hit
+                    &&(hit.getBlockPos().equals(spot)||hit.getBlockPos().equals(spot.below())),"look at the nest");
+            hog.aiStep();
+            helper.assertTrue(!hog.onShoulder()&&hog.isOwnedBy(owner)&&hog.isAlive()
+                    &&(hog.position().equals(target)==selected),"only the aimed safe nest "+mode);
+            helper.assertTrue(hog.isInSittingPose()==settle&&hog.isOrderedToSit()==settle,
+                    "usual bed and empty hand orders "+mode);
+            helper.assertTrue(level.getBlockState(spot)==litter&&(!settle||owner.getItemInHand(hand)==bed)
+                    &&bed.getCount()==1,"keep bed and litter "+mode);
+            if(other!=null) other.discard();
+            hog.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void crouchingInMidairWithABedDoesNotOrderStay(GameTestHelper helper) {
         var at=floor(helper);
         var owner=player(helper,at);

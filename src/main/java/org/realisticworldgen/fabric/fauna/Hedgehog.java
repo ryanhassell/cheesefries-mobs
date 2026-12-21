@@ -4,6 +4,7 @@ import org.realisticworldgen.fabric.WildlifeSounds;
 import org.realisticworldgen.fabric.HedgehogShoulder;
 import org.realisticworldgen.fabric.HedgehogShoulder.Pickup;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -39,8 +40,10 @@ import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -51,7 +54,10 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import org.realisticworldgen.fabric.AtmosphereContent;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
@@ -1079,7 +1085,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
     private void carryTick() {
         if(!(getOwner() instanceof Player player)||shoulderCarrier==null||!shoulderCarrier.refersTo(player)
                 ||!HedgehogShoulder.inRange(distanceToSqr(player))) {
-            leaveShoulder();
+            leaveShoulder(null);
             return;
         }
         var status=HedgehogShoulder.carryStatus(this,player);
@@ -1090,7 +1096,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
                     &&!player.isInWater()&&!player.isInLava()&&!player.isInPowderSnow
                     &&!struck&&hurtTime==0&&!isOnFire()&&!isInWater()&&!isInLava()&&!isInPowderSnow
                     &&player.isHolding(stack->stack.is(ItemTags.BEDS)||stack.is(Items.STRAW_BED));
-            if(leaveShoulder()&&settle&&level().getEntitiesOfClass(Player.class,getBoundingBox(),
+            if(leaveShoulder(settle?player:null)&&settle&&level().getEntitiesOfClass(Player.class,getBoundingBox(),
                     other->other.isAlive()&&!other.isSpectator()).isEmpty()) groundOrder(player,true);
             return;
         }
@@ -1100,11 +1106,37 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
     }
-    private boolean leaveShoulder() {
+    // A deliberate bed release can put the pet in the very spot that NestNapGoal recognizes.
+    // Check one sight line from the keeper and one from the offset shoulder, only on release.
+    private @Nullable Vec3 pointedNest(Player owner) {
+        var origin=owner.blockPosition();
+        if(distanceToSqr(owner)>4||!level().hasChunksAt(origin.offset(-3,0,-3),origin.offset(3,0,3))
+                ||!(owner.pick(Math.min(3,owner.blockInteractionRange()),1,false) instanceof BlockHitResult hit)
+                ||hit.getType()!=HitResult.Type.BLOCK) return null;
+        var at=hit.getBlockPos();
+        // The ray can pass between leaves and hit the top of the supporting block.
+        if(hit.getDirection()==Direction.UP&&at.getY()==origin.getY()-1) at=at.above();
+        if(at.getY()!=origin.getY()||!at.closerThan(origin,2.5)
+                ||!bedding(level().getBlockState(at))||!nest(level(),at)) return null;
+        var floor=level().getBlockState(at.below());
+        if(floor.is(Blocks.MAGMA_BLOCK)||getType().isBlockDangerous(floor)) return null;
+        var feet=DismountHelper.findSafeDismountLocation(getType(),level(),at,true);
+        if(feet==null||!feet.equals(Vec3.atBottomCenterOf(at))) return null;
+        var box=getDimensions(getPose()).makeBoundingBox(feet);
+        if(box.intersects(owner.getBoundingBox())||!DismountHelper.canDismountTo(level(),this,box)
+                ||level().clip(new ClipContext(getEyePosition(),feet.add(0,.15,0),
+                        ClipContext.Block.COLLIDER,ClipContext.Fluid.ANY,this)).getType()!=HitResult.Type.MISS
+                ||!level().getEntitiesOfClass(LivingEntity.class,box,
+                        other->other!=this&&other.isAlive()&&!other.isSpectator()).isEmpty()) return null;
+        return feet;
+    }
+
+    private boolean leaveShoulder(@Nullable Player settling) {
         entityData.set(SHOULDER,false);
         shoulderCarrier=null;
         if(isPassenger()) return false;
-        var site=HedgehogShoulder.landingSite(this);
+        var nest=settling==null?null:pointedNest(settling);
+        var site=nest==null?HedgehogShoulder.landingSite(this):new HedgehogShoulder.Landing(nest,true);
         setPos(site.feet());
         setDeltaMovement(Vec3.ZERO);
         resetFallDistance();
@@ -1117,7 +1149,7 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         // A saved shoulder position can be next to a wall. Wait until the chunk ticks to check nearby floors.
         if(needsLanding) {
             needsLanding=false;
-            leaveShoulder();
+            leaveShoulder(null);
         }
         super.tick();
     }

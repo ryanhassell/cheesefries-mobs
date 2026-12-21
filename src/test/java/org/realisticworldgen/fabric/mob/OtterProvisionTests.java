@@ -12,6 +12,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -91,6 +95,43 @@ class OtterProvisionTests {
         assertFalse(OtterProvision.inReach(level,here.add(6,0,0),here));
         assertTrue(OtterProvision.inReach(level,here,here.add(0,0,5)));
         assertEquals(2,checks[0]);
+    }
+
+    @Test void pupStopsShortOfAnAdultOnAContinuousLoadedBank() {
+        var from=Vec3.atBottomCenterOf(seat);
+        var body=AABB.ofSize(from.add(0,.15,0),.4,.3,.4);
+        var parent=from.add(3,0,0);
+        var obstacle=seat.east();
+        var blocks=new java.util.HashMap<BlockPos,BlockState>();
+        var loaded=new java.util.concurrent.atomic.AtomicBoolean(true);
+        var level=(LevelReader)Proxy.newProxyInstance(LevelReader.class.getClassLoader(),new Class<?>[]{LevelReader.class},
+                (proxy,m,args)->switch(m.getName()) {
+                    case "hasChunksAt" -> loaded.get();
+                    case "getBlockState" -> {
+                        assertTrue(loaded.get(),"unloaded approach read");
+                        var p=(BlockPos)args[0];
+                        yield blocks.getOrDefault(p,(p.getY()<seat.getY()?Blocks.STONE:Blocks.AIR).defaultBlockState());
+                    }
+                    default -> throw new AssertionError(m);
+                });
+        assertTrue(OtterPerchGoal.clear(level,body,parent));
+        assertEquals(1,OtterPerchGoal.aim(from,parent).distanceTo(parent),1e-6);
+        assertTrue(OtterPerchGoal.clear(level,body,from.add(-6,0,0)));
+        assertFalse(OtterPerchGoal.clear(level,body,from.add(6.01,0,0)));
+        assertFalse(OtterPerchGoal.clear(level,body,from.add(1.5,0,0)));
+        assertFalse(OtterPerchGoal.clear(level,body,parent.add(0,1,0)));
+        for(var block:new Block[]{Blocks.WATER,Blocks.OAK_FENCE,Blocks.STONE}) {
+            blocks.put(obstacle,block.defaultBlockState());
+            assertFalse(OtterPerchGoal.clear(level,body,parent));
+        }
+        blocks.clear();
+        for(var block:new Block[]{Blocks.AIR,Blocks.WATER,Blocks.MAGMA_BLOCK}) {
+            blocks.put(obstacle.below(),block.defaultBlockState());
+            assertFalse(OtterPerchGoal.clear(level,body,parent));
+        }
+        blocks.clear();
+        loaded.set(false);
+        assertFalse(OtterPerchGoal.clear(level,body,parent));
     }
 
     @Test void surfaceApproachReachesAStationaryPupThenCoastsClear() {

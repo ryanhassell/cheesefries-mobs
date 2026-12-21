@@ -19,6 +19,39 @@ class JacanaRigTests {
         });
         return max[0];
     }
+    @Test void lilyLandingWidensBothFeetWithoutChangingFlightOrShelter() {
+        for(boolean chick:new boolean[]{false,true}) {
+            var layer=chick?JacanaRenderer.Model.chick():JacanaRenderer.Model.layer();
+            var m=new JacanaRenderer.Model(layer.bakeRoot());
+            var s=new JacanaRenderer.State();
+            s.grounded=true;
+            m.setupAnim(s);
+            float foot=m.foot_r.yRot,toe=m.outer_r.yRot,wing=chick?0:m.wing_l.zRot;
+            s.splay=1;
+            m.setupAnim(s);
+            assertTrue(m.foot_r.yRot<foot-.2F&&m.outer_r.yRot<toe-.09F);
+            assertEquals(-m.foot_r.yRot,m.foot_l.yRot,.001);
+            assertEquals(-m.outer_r.yRot,m.outer_l.yRot,.001);
+            assertEquals(24,edge(1,1,m.body),.25);
+            if(!chick)assertTrue(m.wing_l.zRot>wing+.19F);
+            s.carried=chick;
+            s.shelter=chick?0:1;
+            m.setupAnim(s);
+            float tucked=m.foot_l.yRot;
+            s.splay=0;
+            m.setupAnim(s);
+            assertEquals(tucked,m.foot_l.yRot,.0001);
+            s.carried=false;
+            s.shelter=0;
+            s.grounded=false;
+            s.spread=1;
+            m.setupAnim(s);
+            float airborne=m.foot_r.yRot;
+            s.splay=1;
+            m.setupAnim(s);
+            assertEquals(airborne,m.foot_r.yRot,.0001);
+        }
+    }
     @Test void flightBeatsAndTrailsFeet() {
         var m=new JacanaRenderer.Model(JacanaRenderer.Model.layer().bakeRoot());
         var s=new JacanaRenderer.State();

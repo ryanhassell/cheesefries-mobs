@@ -25,7 +25,7 @@ public final class JacanaRenderer extends AgeableMobRenderer<Jacana,JacanaRender
     private static final Identifier STRIPES=ID.withPath("textures/entity/african_jacana_chick.png");
     private static final ModelLayerLocation YOUNG=new ModelLayerLocation(ID,"chick");
     public static final class State extends LivingEntityRenderState {
-        public float phase,shelter,spread;
+        public float phase,shelter,spread,splay;
         public boolean grounded,carried;
     }
     static void registerLayers() {
@@ -42,6 +42,7 @@ public final class JacanaRenderer extends AgeableMobRenderer<Jacana,JacanaRender
         s.grounded=e.onGround();
         s.shelter=Mth.lerp(partial,e.shelterO,e.shelter);
         s.spread=Mth.lerp(partial,e.spreadO,e.spread);
+        s.splay=Mth.lerp(partial,e.splayO,e.splay);
         s.carried=e.getVehicle() instanceof Jacana;
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
@@ -117,6 +118,7 @@ public final class JacanaRenderer extends AgeableMobRenderer<Jacana,JacanaRender
             float stride=Mth.sin(s.walkAnimationPos*.91F)*speed;
             float look=Math.clamp(s.yRot,-32,32);
             float breath=Mth.sin(t*.15F);
+            float pad=s.grounded&&!s.carried?s.splay*(1-s.spread)*(1-s.shelter):0;
             body.skipDraw=false;
             head.visible=true;
             if(young) {
@@ -127,10 +129,10 @@ public final class JacanaRenderer extends AgeableMobRenderer<Jacana,JacanaRender
                 angle(bill,-9,0,0);
                 angle(leg_r,4+kick-23*fold,0,8);
                 angle(leg_l,4-kick+13*fold,0,-8);
-                angle(foot_r,-kick*.82F-27*fold,-13-4*fold,-8);
-                angle(foot_l,kick*.82F-51*fold,13+6*fold,8);
-                angle(outer_r,0,-53,0);
-                angle(outer_l,0,53,0);
+                angle(foot_r,-kick*.82F-27*fold,-13-4*fold-13*pad,-8);
+                angle(foot_l,kick*.82F-51*fold,13+6*fold+13*pad,8);
+                angle(outer_r,0,-53-6*pad,0);
+                angle(outer_l,0,53+6*pad,0);
                 if(s.carried) {
                     body.skipDraw=true;
                     head.visible=false;
@@ -145,7 +147,7 @@ public final class JacanaRenderer extends AgeableMobRenderer<Jacana,JacanaRender
             angle(head,13+55*fly-17*hold-s.xRot*.39F,look*.66F,0);
             angle(bill,-8,0,0);
             angle(tail,-22+3*breath,0,0);
-            float open=6+fly*(94+55*beat)+hold*(29+2*breath);
+            float open=6+fly*(94+55*beat)+hold*(29+2*breath)+12*pad;
             float hinge=-93+93*fly+14*hold;
             float lag=4+fly*(-10+31*Mth.sin(.62F*t-.84F))-26*hold;
             angle(wing_r,-5-7*fly-3*hold,0,open);
@@ -154,10 +156,10 @@ public final class JacanaRenderer extends AgeableMobRenderer<Jacana,JacanaRender
             angle(tip_l,hinge,0,-lag);
             angle(leg_r,-16-65*fly+step,0,8-3*fly);
             angle(leg_l,-16-65*fly-step,0,-8+3*fly);
-            angle(foot_r,-101*fly-step*.89F,-14+10*fly,-8+8*fly);
-            angle(foot_l,-101*fly+step*.89F,14-10*fly,8-8*fly);
-            angle(outer_r,0,-49+32*fly,0);
-            angle(outer_l,0,49-32*fly,0);
+            angle(foot_r,-101*fly-step*.89F,-14+10*fly-13*pad,-8+8*fly);
+            angle(foot_l,-101*fly+step*.89F,14-10*fly+13*pad,8-8*fly);
+            angle(outer_r,0,-49+32*fly-8*pad,0);
+            angle(outer_l,0,49-32*fly+8*pad,0);
             if(s.grounded&&fly<.1F)contact.settle(body);
         }
     }

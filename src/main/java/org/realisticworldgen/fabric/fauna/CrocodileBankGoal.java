@@ -2,9 +2,11 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -92,13 +94,22 @@ public final class CrocodileBankGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE,Flag.JUMP));
     }
 
-    private boolean bankCell(BlockPos pos) {
-        var level=mob.level();
+    static BlockPos findBank(LevelReader level,Predicate<BlockPos> water,Spots.Claims claims,UUID who,BlockPos from,
+                             RandomSource random,long now) {
+        var columns=new Spots.LoadedColumns(level,from.getX(),from.getZ());
+        return find(new Spots.LevelEnv(level),pos->bankCell(level,columns,water,pos),claims,who,from,REACH,random,now);
+    }
+
+    private static boolean bankCell(LevelReader level,Spots.LoadedColumns columns,Predicate<BlockPos> water,BlockPos pos) {
         if(!level.getBlockState(pos).isAir()||!level.getFluidState(pos).isEmpty()) return false;
         if(!bankBlock(level.getBlockState(pos.below()))) return false;
         // Water within two cells of it, at the bank's own level or one under: a bank, not a dune.
-        for(int dx=-2;dx<=2;dx++) for(int dz=-2;dz<=2;dz++) for(int dy=-1;dy<=0;dy++)
-            if(level.getFluidState(pos.offset(dx,dy,dz)).is(net.minecraft.tags.FluidTags.WATER)) return true;
+        // Spots.scan checks only the bank itself. The water can be across a chunk boundary.
+        for(int dx=-2;dx<=2;dx++) for(int dz=-2;dz<=2;dz++) {
+            if(!columns.loaded(pos.getX()+dx,pos.getZ()+dz)) continue;
+            for(int dy=-1;dy<=0;dy++)
+                if(water.test(pos.offset(dx,dy,dz))) return true;
+        }
         return false;
     }
     private boolean sun() {
@@ -117,7 +128,8 @@ public final class CrocodileBankGoal extends Goal {
         search=MobBehaviour.SEARCH_EVERY*2;
         if(mob.getRandom().nextInt(3)!=0) return false;
         var level=mob.level();
-        spot=find(new Spots.LevelEnv(level),this::bankCell,Spots.Claims.of(level),mob.getUUID(),mob.blockPosition(),REACH,mob.getRandom(),now);
+        spot=findBank(level,p->level.getFluidState(p).is(FluidTags.WATER),Spots.Claims.of(level),mob.getUUID(),
+                mob.blockPosition(),mob.getRandom(),now);
         return spot!=null;
     }
     @Override public boolean canContinueToUse() {

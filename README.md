@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.70
+# Cheesefries’ Mobs 0.62.71
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,13 +6,15 @@ Craft **Fauna Minecraftia** with a book and a feather to browse the 202 species 
 
 Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters forage along the coast and herds move through open country. The mod adds animal behaviors, food webs, habitat rules, spawn eggs, drops and volcanic creatures.
 
+Try settling a shoulder hedgehog in a sheltered patch of leaf litter. On a flat riverbank, watch for a hungry otter pup walking over to a parent holding a salmon. The [field guide](docs/field-guide.md) explains how to choose a nest and where to watch the handoff.
+
 Mobs works with the base pair's vanilla biome palette. Install Biomes as well for species that depend on custom habitats. A species can only spawn where its habitat exists.
 
 ## Install
 
-Use Core 0.14.70 and World Generator 0.15.70. Biomes 0.6.70 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.71 and World Generator 0.15.71. Biomes 0.6.71 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.70.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.71.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -84,7 +86,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.70 · World Generator 0.15.70 · Biomes 0.6.70 · Mobs 0.62.70 · Weather & Effects 0.1.70
+Core 0.14.71 · World Generator 0.15.71 · Biomes 0.6.71 · Mobs 0.62.71 · Weather & Effects 0.1.71
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

@@ -1,13 +1,17 @@
 package org.realisticworldgen.fabric;
 
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.realisticworldgen.fabric.mob.Lodging.Stay;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.realisticworldgen.fabric.BeaverPeek.Spot.*;
 
@@ -17,6 +21,37 @@ class BeaverPeekTests {
         net.minecraft.server.Bootstrap.bootStrap();
     }
     private static final BlockPos LODGE=new BlockPos(14,64,-1);
+
+    @Test void aDaytimeTripWaitsForTheFullDiveOrHaulRest() {
+        var random=RandomSource.create(88L);
+        // The selector reads the clocks only. It need not unpack the resident's entity data.
+        var dive=new Stay(null,399,400,false);
+        var haul=new Stay(null,299,300,true);
+        assertEquals(-1,BeaverLodgeBlockEntity.peekIndex(List.of(dive,haul),random));
+        assertEquals(1,BeaverLodgeBlockEntity.peekIndex(List.of(dive,new Stay(null,300,300,true)),random));
+        assertEquals(0,BeaverLodgeBlockEntity.peekIndex(List.of(new Stay(null,400,400,false),haul),random));
+    }
+
+    @Test void oneUniformDrawSelectsAnOriginalSlotOnlyWhenSomeoneIsReady() {
+        var random=RandomSource.create(8701L);
+        var control=RandomSource.create(8701L);
+        for(int size=0;size<=BeaverLodgeBlockEntity.CAPACITY;size++) for(int mask=0;mask<(1<<size);mask++) {
+            var stays=new ArrayList<Stay>();
+            var ready=new ArrayList<Integer>();
+            for(int i=0;i<size;i++) {
+                boolean rested=(mask&(1<<i))!=0;
+                stays.add(new Stay(null,rested?801:20,800,false));
+                if(rested) ready.add(i);
+            }
+            var original=List.copyOf(stays);
+            for(int draw=0;draw<16;draw++) {
+                int expected=ready.isEmpty()?-1:ready.get(control.nextInt(ready.size()));
+                assertEquals(expected,BeaverLodgeBlockEntity.peekIndex(stays,random));
+            }
+            assertEquals(original,stays);
+            assertEquals(control.nextInt(),random.nextInt(),"skip the draw if nobody can leave");
+        }
+    }
 
     @Test void everyStockedSideWinsOverTheFirstOpenWater() {
         for(var way:Direction.Plane.HORIZONTAL) {

@@ -60,14 +60,14 @@ public final class FaunaTwoRows {
         /** Day and the dusk that follows it (the burrowing owl): clock 0 to 13000. */
         public static boolean dayOrDusk(long clock) {return Math.floorMod(clock,24000L)<13000;}
         /** Ice worms (2.0.1, 2.18): the sun low or down (day clock 11000 to 23500, {@link IceWorm#dimClock}) or rain or snow, and a surface air of -7 to +5 C. */
-        public static boolean iceWormOpen(boolean dim,double surfaceAirC) {return dim&&surfaceAirC>=-7&&surfaceAirC<=5;}
+        public static boolean iceWormOpen(boolean dim,double surfaceAirC) {return dim&&IceWorm.airOpen(surfaceAirC);}
 
         public static final BlockRule DUSK_OR_NIGHT=(l,p)->twilightOrNight(l.getDefaultClockTime());
         public static final BlockRule DAY_OR_DUSK=(l,p)->dayOrDusk(l.getDefaultClockTime());
         public static final BlockRule RAINING=(l,p)->l.isRainingAt(p);
         /** Rain now or in the last 1200 ticks (the earthworm's wet-ground rule), or the dark hours. */
         public static final BlockRule WET_OR_NIGHT=(l,p)->WormRain.wet(l,p)||Rules.night(l);
-        public static final BlockRule ICE_WORM=(l,p)->iceWormOpen(IceWorm.dim(l.getDefaultClockTime(),l.isRaining()),
+        public static final BlockRule ICE_WORM=(l,p)->iceWormOpen(IceWorm.dimClock(l.getDefaultClockTime())||IceWorm.wetAt(l,p),
                 FaunaClimate.at(l,p).surfaceAirC());
         /** One look in {@code oneIn}: the mole's "1 look in 30". */
         public static BlockRule oneIn(int oneIn) {return (l,p)->l.getRandom().nextInt(oneIn)==0;}
