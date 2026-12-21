@@ -77,7 +77,10 @@ public final class InterruptedWildlifeChecks {
                 default->adult.getUUID();
             });
             if(change.equals("distant")) {
-                adult.snapTo(at.add(14,0,0));
+                // Stay in the loaded test chunk so the goal sees a distant parent, not a missing one.
+                adult.snapTo(at.add(0,14,0));
+                helper.assertTrue(level.getEntity(adult.getUUID())==adult&&pup.distanceToSqr(adult)==196,
+                        "parent is tracked and fourteen blocks away");
                 helper.assertTrue(!goal.canUse()&&adult.getUUID().equals(pup.parent()),"wait for parent outside boarding range");
             } else if(change.equals("tethered")) {
                 pup.setLeashedTo(helper.makeMockPlayer(GameType.SURVIVAL),false);

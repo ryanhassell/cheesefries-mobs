@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.bird.*;
@@ -23,6 +24,10 @@ public final class Maleo extends PerchBird implements SmallFauna {
             BirdBehaviour.ALONE,1,1,180,4400,6600,4,6,BirdEggs.Species.MALEO,false)
             .lived(BirdRoutine.Routine.GENERIC,Courtship.Display.NONE,0,BirdBehaviour.Young.PRECOCIAL);
     private static final EntityDataAccessor<Byte> TASK=SynchedEntityData.defineId(Maleo.class,EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> EMERGED_AT=SynchedEntityData.defineId(Maleo.class,EntityDataSerializers.LONG);
+    public static final int EMERGE_TICKS=32;
+    private BlockPos scrape;
+    private BlockState spent;
     public enum Task {FORAGE,APPROACH,WATCH,DIG,COVER}
     private boolean cock,stocked;
     @Override public boolean stocked() {return stocked;}
@@ -56,6 +61,7 @@ public final class Maleo extends PerchBird implements SmallFauna {
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(TASK,(byte)0);
+        data.define(EMERGED_AT,-1L);
     }
     public Task task() {return Task.values()[entityData.get(TASK)];}
     private void task(Task task) {entityData.set(TASK,(byte)task.ordinal());}
@@ -66,14 +72,44 @@ public final class Maleo extends PerchBird implements SmallFauna {
         cock=random.nextBoolean();
         return born;
     }
+    // Ephemeral. Neither an egg item, a nearby baby nor a reloaded chick should replay the hatch.
+    void digOut(BlockPos pit,BlockState empty) {
+        scrape=pit.immutable();
+        spent=empty;
+        entityData.set(EMERGED_AT,level().getGameTime());
+        checkEmergence();
+    }
+    public float emergence(float partial) {
+        long start=entityData.get(EMERGED_AT);
+        if(start<0)return -1;
+        float elapsed=level().getGameTime()-start+partial;
+        return elapsed>=EMERGE_TICKS?-1:Math.max(0,elapsed);
+    }
+    void checkEmergence() {
+        if(scrape==null)return;
+        if(emergence(0)<0||!isAlive()||!isBaby()||isNoAi()||hurtTime>0||flight().flying()||isInWater()
+                ||isPassenger()||isVehicle()||isLeashed()||tickCount>2&&!onGround()
+                ||distanceToSqr(scrape.getX()+.5,scrape.getY()+1,scrape.getZ()+.5)>.09
+                ||!level().hasChunkAt(scrape)||level().getBlockState(scrape)!=spent
+                ||!level().getBlockState(scrape.above()).isAir())finishEmergence();
+    }
+    private void finishEmergence() {
+        scrape=null;
+        spent=null;
+        entityData.set(EMERGED_AT,-1L);
+    }
+    @Override protected void flushed() {finishEmergence();}
     @Override protected void registerBirdGoals() {
         goalSelector.addGoal(1,new Visit());
         goalSelector.addGoal(1,new Watch());
-        goalSelector.addGoal(2,new WaterAvoidingRandomStrollGoal(this,.9,55));
+        goalSelector.addGoal(2,new WaterAvoidingRandomStrollGoal(this,.9,55) {
+            @Override public boolean canUse() {return scrape==null&&super.canUse();}
+        });
     }
     @Override public void aiStep() {
         if(!level().isClientSide()&&rest>0)rest--;
         super.aiStep();
+        if(!level().isClientSide())checkEmergence();
         // A megapode chick leaves the scrape fully feathered and can escape on its own.
         if(level() instanceof ServerLevel server&&isBaby()&&tickCount%8==0&&onGround()&&!flight().flying()) {
             var player=server.getNearestPlayer(this,3);
@@ -189,5 +225,6 @@ public final class Maleo extends PerchBird implements SmallFauna {
         super.readAdditionalSaveData(input);
         cock=input.getBooleanOr("MaleoCock",false);
         rest=Math.clamp(input.getIntOr("MaleoRest",0),0,12000);
+        finishEmergence();
     }
 }

@@ -130,7 +130,6 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
     /** The nurse: ticks left (a calf), when the next may begin, and where in it. */
     private int nurseFor,nurseLen,nurseIn;
     private UUID motherId;
-    private Manatee mother;
 
     public Manatee(EntityType<? extends Manatee> type,Level level) {
         super(type,level);
@@ -158,7 +157,8 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         // R433: a mind. It shies from a swimmer who comes too close, away through the water.
         Minds.wire(this,mind(),goalSelector).wary(2,1.3,Minds.AWAY_IN_WATER);
         goalSelector.addGoal(3,new NurseGoal());
-        goalSelector.addGoal(3,new FollowMotherGoal(this,()->isBaby()?mother():null,CALF_START,CALF_SETTLE,1.0,1.5));
+        goalSelector.addGoal(3,new FollowMotherGoal(this,this::mother,CALF_START,CALF_SETTLE,1.0,1.5)
+                .recheckMother(adult->adult==mother()));
         goalSelector.addGoal(3,returnForAir);
         goalSelector.addGoal(4,new Graze());
         goalSelector.addGoal(5,new RandomSwimmingGoal(this,.6,120) {
@@ -192,14 +192,13 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
 
     // ---------------------------------------------------------------- the mother and the calf
 
-    public void setMother(UUID id) {motherId=id;mother=null;}
+    public void setMother(UUID id) {motherId=id;}
     public UUID motherId() {return motherId;}
     private Manatee mother() {
-        if(motherId==null) return null;
-        if(mother!=null&&mother.isAlive()&&!mother.isRemoved()) return mother;
-        if(level() instanceof ServerLevel server&&(tickCount+getId())%20==0)
-            mother=server.getEntity(motherId) instanceof Manatee m?m:null;
-        return mother;
+        if(motherId==null||!isBaby()||!isAlive()||isPassenger()||!(level() instanceof ServerLevel server)) return null;
+        // A UUID lookup also detects a hidden body or its replacement on the same tick.
+        return server.getEntity(motherId) instanceof Manatee m&&m.level()==server&&m.isAlive()&&!m.isBaby()
+                &&!m.isPassenger()&&distanceToSqr(m)<48*48?m:null;
     }
     @Override protected int getBabyStartAge() {return CALF_AGE;}
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {return null;}
@@ -424,27 +423,46 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
     /** The calf under its mother's flipper: when it has settled at her flank and she is idle or resting, it moves in and nurses for
      *  80 to 160 ticks, at most once a minute. */
     private final class NurseGoal extends Goal {
+        private static final double SPEED=.6;
+        private Manatee nursing;
+        private Vec3 destination;
         NurseGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean canUse() {
-            if(!isBaby()||level().isClientSide()||nurseIn>0||!isInWater()) return false;
-            var m=mother();
-            return m!=null&&distanceToSqr(m)<=(CALF_SETTLE+1)*(CALF_SETTLE+1)&&(m.pose()==Pose.IDLE||m.pose()==Pose.REST);
+            if(nurseIn>0||!isInWater()) return false;
+            return inReach(mother());
+        }
+        private boolean inReach(Manatee m) {
+            return m!=null&&m.isInWater()&&distanceToSqr(m)<=(CALF_SETTLE+1)*(CALF_SETTLE+1)
+                    &&(m.pose()==Pose.IDLE||m.pose()==Pose.REST);
         }
         @Override public boolean canContinueToUse() {
-            var m=mother();
-            return nurseFor>0&&m!=null&&m.isAlive()&&(m.pose()==Pose.IDLE||m.pose()==Pose.REST||m.pose()==Pose.NURSE);
+            return nurseFor>0&&isInWater()&&nursing==mother()&&inReach(nursing);
         }
-        @Override public void start() {nurseLen=NURSE_MIN+random.nextInt(NURSE_MAX-NURSE_MIN+1);nurseFor=nurseLen;}
-        @Override public void stop() {nurseFor=0;nurseIn=NURSE_GAP;}
+        @Override public void start() {
+            nursing=mother();
+            nurseLen=NURSE_MIN+random.nextInt(NURSE_MAX-NURSE_MIN+1);
+            nurseFor=nurseLen;
+        }
+        @Override public void stop() {
+            if(nursing==null&&nurseFor==0) return;
+            if(destination!=null&&moveControl.hasWanted()&&moveControl.getSpeedModifier()==SPEED
+                    &&moveControl.getWantedX()==destination.x&&moveControl.getWantedY()==destination.y
+                    &&moveControl.getWantedZ()==destination.z) moveControl.setWait();
+            destination=null;
+            nursing=null;
+            nurseIn=NURSE_GAP;
+            nurseFor=0;
+        }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void tick() {
-            var m=mother();
-            if(m==null) return;
+            if(!canContinueToUse()) {stop();return;}
+            var m=nursing;
             nurseFor--;
             // under her flipper: an offset from her side, not a block
             double yaw=Math.toRadians(m.getYRot());
             double side=Math.cos(yaw)*.55,fore=Math.sin(yaw)*-.55;
-            getMoveControl().setWantedPosition(m.getX()+side,m.getY()-.15,m.getZ()-fore,.6);
+            destination=new Vec3(m.getX()+side,m.getY()-.15,m.getZ()-fore);
+            moveControl.setWantedPosition(destination.x,destination.y,destination.z,SPEED);
             getLookControl().setLookAt(m,30,30);
         }
     }
@@ -563,6 +581,5 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
         fed=input.getIntOr("Fed",0);
         var id=input.getStringOr("Mother","");
         try {motherId=id.isEmpty()?null:UUID.fromString(id);} catch(IllegalArgumentException bad) {motherId=null;}
-        mother=null;
     }
 }

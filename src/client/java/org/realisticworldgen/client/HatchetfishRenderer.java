@@ -31,7 +31,7 @@ public final class HatchetfishRenderer extends MobRenderer<Hatchetfish,Hatchetfi
     private static final Identifier STANDARD=ID.withPath("textures/entity/marine_hatchetfish.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
-        public float phase,glow;
+        public float phase,glow,pitch;
     }
     private static final ModelLayerLocation LIGHTS=new ModelLayerLocation(ID,"lights");
     static void registerLayers() {
@@ -47,10 +47,15 @@ public final class HatchetfishRenderer extends MobRenderer<Hatchetfish,Hatchetfi
     @Override public void extractRenderState(Hatchetfish e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.glow=Mth.lerp(partial,e.glowO,e.glow);
+        s.pitch=e.isInWater()?pitch(e.getY()-e.yo):0;
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
-    private static void drift(ModelPart body,float t) {
-        Model.angle(body,4*Mth.sin(t*.12F),4*Mth.sin(t*.47F),3*Mth.sin(t*.16F));
+    static float pitch(double lift) {
+        return (float)Math.clamp(lift*500,-16,16);
+    }
+    private static void drift(ModelPart body,State s) {
+        float t=s.ageInTicks+s.phase*9;
+        Model.angle(body,s.pitch+4*Mth.sin(t*.12F),4*Mth.sin(t*.47F),3*Mth.sin(t*.16F));
     }
 
     // Reuse just the underside and last row of each flank from the original skin.
@@ -71,7 +76,7 @@ public final class HatchetfishRenderer extends MobRenderer<Hatchetfish,Hatchetfi
         }
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
-            drift(body,s.ageInTicks+s.phase*9);
+            drift(body,s);
         }
     }
     private static final class Counterlight extends RenderLayer<State,Model> {
@@ -120,7 +125,7 @@ public final class HatchetfishRenderer extends MobRenderer<Hatchetfish,Hatchetfi
             super.setupAnim(s);
             float t=s.ageInTicks+s.phase*9;
             float beat=t*.47F;
-            drift(body,t);
+            drift(body,s);
             angle(face,-6,0,0);
             angle(jaw,20+3*Mth.sin(t*.19F),0,0);
             angle(wrist,-7,18*Mth.sin(beat),0);

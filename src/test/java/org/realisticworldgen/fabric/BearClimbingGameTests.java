@@ -54,6 +54,42 @@ public class BearClimbingGameTests {
     }
 
     @GameTest
+    public void replacingAColonyStopsTheNextClimbTick(GameTestHelper helper) {
+        var at=tree(helper);
+        var level=helper.getLevel();
+        var pos=at.above(4);
+        var ripe=Blocks.BEE_NEST.defaultBlockState().setValue(BeehiveBlock.HONEY_LEVEL,5)
+                .setValue(BeehiveBlock.FACING,Direction.SOUTH);
+        var owner=helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(at.east()));
+        for(var type:SPECIES) for(boolean pet:new boolean[]{false,true}) {
+            level.setBlockAndUpdate(pos,ripe);
+            var animal=bear(helper,at,type);
+            if(pet) animal.tame(owner);
+            var selector=animal.getGoalSelector();
+            var raid=selector.getAvailableGoals().stream().filter(g->g.getGoal() instanceof RaidNestGoal)
+                    .findFirst().orElseThrow();
+            helper.assertTrue(raid.canUse(),"selected full nest");
+            raid.start();
+            try {
+                selector.tickRunningGoals(false);
+                helper.assertTrue(animal.isTreeClimbing()&&animal.getDeltaMovement().y>0,"started climbing");
+                animal.setDeltaMovement(Vec3.ZERO);
+                level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(pos,ripe);
+                selector.tickRunningGoals(false);
+                helper.assertFalse(animal.isTreeClimbing()||animal.getDeltaMovement().y>0||animal.honeyed(),
+                        "stopped before climbing toward the replacement colony");
+                helper.assertTrue(level.getBlockState(pos)==ripe,"replacement nest untouched");
+            } finally {
+                raid.stop();
+                level.setBlockAndUpdate(pos,Blocks.AIR.defaultBlockState());
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void climbBesideNestOnTopOfUprightLogs(GameTestHelper helper) {
         var at=tree(helper);
         var level=helper.getLevel();

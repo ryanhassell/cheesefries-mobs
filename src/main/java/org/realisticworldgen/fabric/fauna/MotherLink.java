@@ -9,31 +9,31 @@ import net.minecraft.world.level.storage.ValueOutput;
 import java.util.UUID;
 
 /** A calf or pup can follow a local adult without forgetting a temporarily untracked parent. */
-final class MotherLink<T extends Animal> {
+public final class MotherLink<T extends Animal> {
     private final Class<T> species;
     private UUID mother;
     private T caregiver;
     private int nextSearch;
 
-    MotherLink(Class<T> species) {this.species=species;}
+    public MotherLink(Class<T> species) {this.species=species;}
 
-    void remember(T parent) {
+    public void remember(T parent) {
         mother=parent.getUUID();
         caregiver=null;
         nextSearch=0;
     }
 
-    void clear() {
+    public void clear() {
         mother=null;
         caregiver=null;
         nextSearch=0;
     }
 
-    void save(ValueOutput output) {
+    public void save(ValueOutput output) {
         if(mother!=null) output.putString("Mother",mother.toString());
     }
 
-    void load(ValueInput input) {
+    public void load(ValueInput input) {
         clear();
         try {mother=input.getString("Mother").map(UUID::fromString).orElse(null);}
         catch(IllegalArgumentException malformed) {mother=null;}
@@ -46,7 +46,7 @@ final class MotherLink<T extends Animal> {
         return adult.level()==level&&(!species.isInstance(adult)||!adult.isAlive()||species.cast(adult).isBaby());
     }
 
-    T resolve(T young) {
+    public T resolve(T young) {
         if(!young.isBaby()||!(young.level() instanceof ServerLevel level)) return null;
         if(mother!=null) {
             var known=level.getEntity(mother);

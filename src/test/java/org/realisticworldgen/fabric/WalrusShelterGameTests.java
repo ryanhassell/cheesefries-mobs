@@ -4,10 +4,15 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntityProcessor;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
@@ -205,6 +210,43 @@ public class WalrusShelterGameTests {
             b.released();
             helper.assertTrue(b.cow.startled()==bear,"held threat");
             bear.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void calfRemembersAbsentMotherThroughSaveAndFosterCare(GameTestHelper helper) {
+        try(var b=new Beach(helper,30,Blocks.PACKED_ICE,1)) {
+            var registries=b.level.registryAccess();
+            var mother=PackIceLife.WALRUS.create(b.level,EntitySpawnReason.LOAD);
+            var id=mother.getUUID();
+            mother.setUUID(new UUID(id.getMostSignificantBits(),id.getLeastSignificantBits()|1L));
+            mother.snapTo(b.spot.add(-3,0,-2));
+            // The mother is still untracked when the calf loads beside another adult.
+            var initial=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,registries);
+            b.calf.addAdditionalSaveData(initial);
+            initial.putString("Mother",mother.getUUID().toString());
+            b.calf.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,registries,initial.buildResult()));
+            helper.assertTrue(b.calf.motherOf()==null,"wait for the missing parent before seeking care");
+            b.calf.tickCount+=21;
+            helper.assertTrue(b.calf.motherOf()==b.cow,"accept a nearby caregiver");
+            var saved=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,registries);
+            helper.assertTrue(b.calf.save(saved),"save during foster care");
+            b.calf.discard();
+            var input=TagValueInput.create(ProblemReporter.DISCARDING,registries,saved.buildResult());
+            var child=(Walrus)EntityType.loadEntityRecursive(input,b.level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
+            try {
+                helper.assertTrue(child.isBaby()&&child.motherOf()==null,"wait again after reload");
+                child.tickCount+=21;
+                helper.assertTrue(child.motherOf()==b.cow,"nearby adult can help after reload");
+                helper.assertTrue(b.level.addFreshEntity(mother),"track returning mother");
+                helper.assertTrue(child.motherOf()==mother,"rejoin the saved mother even when the caregiver is closer");
+                mother.discard();
+                helper.assertTrue(child.motherOf()==b.cow,"adoption still works after permanent loss");
+            } finally {
+                child.discard();
+                mother.discard();
+            }
         }
         helper.succeed();
     }

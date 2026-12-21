@@ -115,6 +115,9 @@ public final class RaidNestGoal extends Goal {
     @Override public void tick() {
         if(nest==null) return;
         var level=(ServerLevel)mob.level();
+        // Running goals can tick without a continuation check. Recheck before a bear walks or
+        // climbs toward the colony, but let it descend after a successful raid empties the hive.
+        if(climbing!=null&&pass<PASSES&&!mayRaid(level)) {stop();return;}
         mob.getLookControl().setLookAt(nest.getX()+.5,nest.getY()+.5,nest.getZ()+.5);
         if(climbing!=null) {
             if(pass<PASSES&&climbing.ascend()) {walking++;return;}

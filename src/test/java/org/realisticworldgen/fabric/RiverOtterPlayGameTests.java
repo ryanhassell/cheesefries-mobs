@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -21,6 +22,43 @@ import org.realisticworldgen.fabric.mob.WaryGoal;
 
 /** Real swim controls and goal selectors in a small, still pool. */
 public class RiverOtterPlayGameTests {
+    @GameTest
+    public void riverOtterLeavesReleasedAndNewlyProtectedCrayfishAlone(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var otter=StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.COMMAND);
+        var original=CrayfishContent.CRAYFISH.create(level,EntitySpawnReason.COMMAND);
+        original.setVariant(CrayfishVariant.GHOST);
+        var bucket=original.getBucketItemStack();
+        original.saveToBucketTag(bucket);
+        var pet=CrayfishContent.CRAYFISH.create(level,EntitySpawnReason.BUCKET);
+        pet.loadFromBucketTag(bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+        pet.setFromBucket(true);
+        var wild=CrayfishContent.CRAYFISH.create(level,EntitySpawnReason.COMMAND);
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,96,2)));
+        otter.snapTo(at);
+        pet.snapTo(at.add(.4,0,0));
+        wild.snapTo(at.add(.8,0,0));
+        try {
+            helper.assertTrue(level.addFreshEntity(pet)&&pet.variant()==CrayfishVariant.GHOST,"released ghost crayfish");
+            var scan=new ChaseFishGoal(otter,otter,otter,1,()->true,(meal,worth)->{});
+            helper.assertFalse(scan.canUse(),"a released crayfish is not quarry");
+            helper.assertTrue(level.addFreshEntity(wild),"wild crayfish present");
+            var chase=new ChaseFishGoal(otter,otter,otter,1,()->true,(meal,worth)->{});
+            helper.assertTrue(chase.canUse(),"wild crayfish remains eligible");
+            chase.start();
+            helper.assertTrue(chase.canContinueToUse(),"chasing the wild crayfish");
+            wild.setPersistenceRequired();
+            helper.assertFalse(chase.canContinueToUse(),"protection interrupts the chase");
+            chase.tick();
+            helper.assertTrue(!chase.hunting()&&pet.isAlive()&&wild.isAlive()&&otter.getMainHandItem().isEmpty(),
+                    "no catch on a skipped continuation check");
+        } finally {
+            wild.discard();
+            pet.discard();
+        }
+        helper.succeed();
+    }
+
     private static final class Pool implements AutoCloseable {
         final GameTestHelper helper;
         final RiverOtter adult,pup;

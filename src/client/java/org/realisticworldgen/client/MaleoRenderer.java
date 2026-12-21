@@ -26,6 +26,7 @@ public final class MaleoRenderer extends MobRenderer<Maleo,MaleoRenderer.State,M
         public Maleo.Task activity;
         public boolean flight;
         public float peck,phase;
+        public float emergence=-1;
     }
     static void register() {
         ModelLayerRegistry.registerModelLayer(LAYER,Model::layer);
@@ -40,6 +41,7 @@ public final class MaleoRenderer extends MobRenderer<Maleo,MaleoRenderer.State,M
         s.flight=bird.flightPhase()!=BirdFlight.Phase.GROUNDED;
         s.peck=bird.peck(partial);
         s.phase=(bird.getId()&63)*.73F;
+        s.emergence=bird.emergence(partial);
     }
 
     static final class Model extends EntityModel<State> {
@@ -104,6 +106,43 @@ public final class MaleoRenderer extends MobRenderer<Maleo,MaleoRenderer.State,M
             legR.xRot=s.flight?67*unit:-body.xRot+(scrape?unit*(10-42*liftR):-stride);
             legL.getChild("toes_l").xRot=s.flight?63*unit:-(legL.xRot+body.xRot)*.85F;
             legR.getChild("toes_r").xRot=s.flight?63*unit:-(legR.xRot+body.xRot)*.85F;
+            if(s.isBaby&&!s.flight&&s.activity==Maleo.Task.FORAGE&&s.emergence>=0&&s.emergence<Maleo.EMERGE_TICKS)
+                digOut(s.emergence);
+        }
+
+        private void digOut(float t) {
+            // Four alternating scrapes. The head comes up before the legs extend, then a wing shake.
+            float kick=t<20?(float)Math.sin(t*Mth.PI/5):0;
+            float push=kick*kick;
+            float crouch=1-ease((t-12)/13);
+            float brace=1-ease((t-8)/11);
+            float shake=t<17||t>29?0:(float)Math.sin((t-17)*Mth.PI/4);
+            float blend=1-ease((t-25)/(Maleo.EMERGE_TICKS-25));
+            float dip=1.8F*crouch-.32F*push;
+            float unit=Mth.DEG_TO_RAD;
+            body.y=Mth.lerp(blend,body.y,-6.4F+dip);
+            body.xRot=Mth.lerp(blend,body.xRot,(17*crouch+5*push)*unit);
+            neck.xRot=Mth.lerp(blend,neck.xRot,(16+30*brace-7*push)*unit);
+            head.xRot=Mth.lerp(blend,head.xRot,(-20-14*brace)*unit);
+            head.yRot=Mth.lerp(blend,head.yRot,7*kick*unit);
+            tail.xRot=Mth.lerp(blend,tail.xRot,(43+17*crouch+8*push)*unit);
+            left.zRot=(7*crouch+6*push+32*shake*shake)*unit;
+            right.zRot=-left.zRot;
+            // Lower the hips inside the crouch. The supporting foot stays flat at ground height.
+            float hip=(2.11F-dip)/(float)Math.cos(body.xRot);
+            legL.y=legR.y=Mth.lerp(blend,legL.y,hip);
+            scratch(legL,"toes_l",kick>0?push:0,blend);
+            scratch(legR,"toes_r",kick<0?push:0,blend);
+        }
+        private void scratch(ModelPart leg,String name,float push,float blend) {
+            float sweep=push*46*Mth.DEG_TO_RAD;
+            leg.xRot=Mth.lerp(blend,leg.xRot,sweep-body.xRot);
+            var toes=leg.getChild(name);
+            toes.xRot=Mth.lerp(blend,toes.xRot,-sweep);
+        }
+        private static float ease(float t) {
+            t=Math.clamp(t,0,1);
+            return t*t*(3-2*t);
         }
     }
 }

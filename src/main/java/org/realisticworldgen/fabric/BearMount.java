@@ -120,18 +120,23 @@ public abstract class BearMount extends TamableAnimal implements PlayerRideable 
         boolean cub=passenger instanceof BearMount&&passenger.isBaby();
         var size=cub?BrownBearContent.CUB_SIZE.scale(passenger.getScale()):passenger.getDimensions(Pose.STANDING);
         var near=safeLanding(passenger,mount,size);
-        if(near!=null||!cub) return near;
+        if(!cub||near!=null&&!HedgehogShoulder.otherPetAt(passenger,size.makeBoundingBox(near))) return near;
         // Vanilla's type-based dismount check uses the adult's height. Try the outer ring
         // with the cub's ground dimensions before falling back to water or open space.
         var origin=mount.blockPosition();
-        for(int dy:new int[]{0,-1,1,-2}) {
+        boolean retryInner=near!=null;
+        for(int dy:HedgehogShoulder.landingHeights(mount==passenger)) {
             for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) {
-                if(dy!=-2&&Math.max(Math.abs(x),Math.abs(z))<2) continue;
-                var feet=landingAt(passenger,mount,size,origin.offset(x,dy,z),x==0&&z==0);
-                if(feet!=null) return feet;
+                if(!retryInner&&dy>=-1&&Math.max(Math.abs(x),Math.abs(z))<2) continue;
+                var cell=origin.offset(x,dy,z);
+                var feet=landingAt(passenger,mount,size,cell,x==0&&z==0);
+                if(feet==null||!HedgehogShoulder.openDescent(passenger,cell,dy)) continue;
+                if(!HedgehogShoulder.otherPetAt(passenger,size.makeBoundingBox(feet))) return feet;
+                if(near==null) near=feet;
             }
         }
-        return null;
+        // Sharing the only safe cell is preferable to an unsupported drop.
+        return near;
     }
 
     private static @Nullable Vec3 safeLanding(LivingEntity passenger,Entity mount,EntityDimensions size) {

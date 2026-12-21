@@ -39,21 +39,26 @@ public final class Hatchetfish extends PelagicFish {
     }
     private Hatchetfish leader;
     private int alarm;
-    private int overhead(ServerLevel level) {
-        var p=blockPosition();
+    private HatchetfishDepth band=HatchetfishDepth.DARK;
+
+    static HatchetfishDepth overhead(LevelAccessor level,BlockPos p,long time,boolean rain) {
+        if(!level.hasChunkAt(p))return HatchetfishDepth.DARK;
         int depth=0;
         while(depth<48&&open(level,p.above(depth)))depth++;
         var above=p.above(depth);
         int sky=level.getBrightness(LightLayer.SKY,above);
         if(!level.canSeeSky(above))sky=0;
-        long t=Math.floorMod(level.getDefaultClockTime(),24000);
+        long t=Math.floorMod(time,24000);
         float sun=Math.clamp(.5F+.5F*(float)Math.cos((t-6000)*Math.PI/12000),0,1);
-        int natural=Math.round((8+sun*(level.isRaining()?53:92))*sky/15F*(1-depth/63F));
-        return Math.max(natural,level.getBrightness(LightLayer.BLOCK,p.above())*6);
+        int natural=Math.round((8+sun*(rain?53:92))*sky/15F*(1-depth/63F));
+        int light=Math.max(natural,level.getBrightness(LightLayer.BLOCK,p.above())*6);
+        double target=sky>0&&depth>0&&depth<48?HatchetfishDepth.target(level,p,above,t):Double.NaN;
+        return new HatchetfishDepth(light,target);
     }
     @Override void swimTick(ServerLevel level) {
         if(tickCount%10==0||tickCount<2) {
-            entityData.set(DISPLAY,overhead(level));
+            band=overhead(level,blockPosition(),level.getDefaultClockTime(),level.isRaining());
+            entityData.set(DISPLAY,band.light());
             leader=this;
             for(var fish:level.getEntitiesOfClass(Hatchetfish.class,getBoundingBox().inflate(9)))
                 if(fish.isAlive()&&fish.getId()<leader.getId())leader=fish;
@@ -79,7 +84,11 @@ public final class Hatchetfish extends PelagicFish {
             rise=Math.clamp(to.y*.11,-.068,.068);
         }
         if(!open(level,p.below(3)))rise=.05;
-        else if(!open(level,p.above(8)))rise=-.056;
+        else {
+            double lift=band.steer(level,getBoundingBox(),getDeltaMovement(),rise,alarm,hurtTime);
+            if(Double.isFinite(lift))rise=lift;
+            else if(!open(level,p.above(8)))rise=-.056;
+        }
         swim(yaw,speed,rise,.78);
     }
 }

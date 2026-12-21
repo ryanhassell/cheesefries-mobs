@@ -42,6 +42,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.MotherLink;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.CallGoal;
 import org.realisticworldgen.fabric.mob.FleeToRefugeGoal;
@@ -54,8 +55,6 @@ import org.realisticworldgen.fabric.mob.RootSeabedGoal;
 import org.realisticworldgen.fabric.mob.SparGoal;
 import org.realisticworldgen.fabric.mob.TakeToWaterGoal;
 import org.realisticworldgen.fabric.season.Seasons;
-
-import java.util.UUID;
 
 /** R363. The walrus of the arctic coasts and the pack ice.
  *
@@ -127,9 +126,8 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     private boolean foraging;
     private int grumbleIn;
     private BlockPos kept;
-    private UUID mother;
-    private Walrus motherSeen;
-    private int motherLook,ashoreTicks;
+    private final MotherLink<Walrus> family=new MotherLink<>(Walrus.class);
+    private int ashoreTicks;
     private Entity startledBy;
     private PathfinderMob challenger;
     private float sparPhase=-1,bellowPhase=-1;
@@ -167,7 +165,8 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         goalSelector.addGoal(0,new FleeToRefugeGoal(this,Walrus::landHunter,BEAR_SEEN,Walrus::seaHunter,ORCA_SEEN,1.5,
                 on->fleeing=on));
         goalSelector.addGoal(1,new MeleeAttackGoal(this,1.4,true));
-        goalSelector.addGoal(2,new FollowMotherGoal(this,this::motherOf,6,2.5,1.0,1.3));
+        goalSelector.addGoal(2,new FollowMotherGoal(this,this::motherOf,6,2.5,1.0,1.3)
+                .recheckMother(adult->adult==motherOf()));
         // HUNGRY: to sea, and down to the bed. A calf goes where its mother goes.
         goalSelector.addGoal(3,new TakeToWaterGoal(this,1.0,this::wantsTheSea));
         rooting=new RootSeabedGoal(this,1.0,()->foraging&&!isBaby(),Walrus::softFloor,
@@ -465,24 +464,13 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
 
     /** A calf's mother, if it has one alive and near, else the nearest grown walrus: a calf is never alone. */
     Walrus motherOf() {
-        if(!isBaby()) return null;
-        if(motherSeen!=null&&motherSeen.isAlive()&&!motherSeen.isRemoved()) return motherSeen;
-        if(--motherLook>0||!(level() instanceof ServerLevel server)) return null;
-        motherLook=20;
-        if(mother!=null&&server.getEntity(mother) instanceof Walrus cow) return motherSeen=cow;
-        Walrus near=null;double best=24*24;
-        for(var other:level().getEntitiesOfClass(Walrus.class,getBoundingBox().inflate(24),w->!w.isBaby())) {
-            double d=other.distanceToSqr(this);
-            if(d<best) {best=d;near=other;}
-        }
-        if(near!=null) mother=near.getUUID();
-        return motherSeen=near;
+        return isAlive()&&!isPassenger()?family.resolve(this):null;
     }
     @Override protected void ageBoundaryReached() {
         super.ageBoundaryReached();
         if(!isBaby()) {
             if(shelter!=null) shelter.release();
-            mother=null;motherSeen=null;
+            family.clear();
         }
     }
 
@@ -514,7 +502,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
                 herd.cow=null;
                 if(cow!=null&&cow!=this&&cow.isAlive()&&cow.level()==level()) {
                     setBaby(true);
-                    mother=cow.getUUID();motherSeen=cow;
+                    family.remember(cow);
                 } else if(!bull()&&random.nextInt(4)==0) herd.cow=this;
             }
             return result;
@@ -525,7 +513,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
             if(calf!=null) {
                 calf.setBaby(true);
                 calf.snapTo(getX()+.8,getY(),getZ()+.4,getYRot(),0);
-                calf.mother=getUUID();calf.motherSeen=this;
+                calf.family.remember(this);
                 LandStock.inherit(this,null,calf);
                 LandStock.deferYoung(this,calf);
             }
@@ -535,6 +523,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     @Override public boolean isFood(ItemStack stack) {return stack.is(net.minecraft.world.item.Items.COD);}
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob other) {
         var child=PackIceLife.WALRUS.create(level,EntitySpawnReason.BREEDING);
+        if(child!=null) child.family.remember(bull()&&other instanceof Walrus cow&&!cow.bull()?cow:this);
         LandStock.inherit(this,other,child);
         return child;
     }
@@ -562,7 +551,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         if(kept!=null) {
             output.putInt("HaulX",kept.getX());output.putInt("HaulY",kept.getY());output.putInt("HaulZ",kept.getZ());
         }
-        if(mother!=null) output.putString("Mother",mother.toString());
+        family.save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
@@ -571,8 +560,8 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         charging=0;levering=0;grumbleIn=random.nextInt(GRUMBLE_EVERY);
         int x=input.getIntOr("HaulX",Integer.MIN_VALUE);
         kept=x==Integer.MIN_VALUE?null:new BlockPos(x,input.getIntOr("HaulY",0),input.getIntOr("HaulZ",0));
-        String mum=input.getStringOr("Mother","");
-        try {mother=mum.isEmpty()?null:UUID.fromString(mum);} catch(IllegalArgumentException bad) {mother=null;}
+        if(shelter!=null) shelter.release();
+        family.load(input);
     }
 
     @Override protected SoundEvent getAmbientSound() {return AtmosphereContent.voice("walrus","grumble");}

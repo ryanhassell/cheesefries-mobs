@@ -21,7 +21,7 @@ public final class MaleoContent {
     private MaleoContent() {}
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,path);}
 
-    public static final EntityType<Maleo> MALEO=EntityType.Builder.<Maleo>of(Maleo::new,MobCategory.MISC)
+    public static final EntityType<Maleo> MALEO=EntityType.Builder.<Maleo>of(MaleoHatch::create,MobCategory.MISC)
             .sized(.4F,.6F).eyeHeight(.51F).clientTrackingRange(8)
             .build(ResourceKey.create(Registries.ENTITY_TYPE,id("maleo")));
     public static final Item MALEO_SPAWN_EGG=new SpawnEggItem(new Item.Properties()

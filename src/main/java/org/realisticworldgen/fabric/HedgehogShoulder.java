@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
@@ -55,17 +56,21 @@ public final class HedgehogShoulder {
         var level=pet.level();
         var origin=anchor.blockPosition();
         var size=pet.getDimensions(pet.getPose());
-        Vec3 underOwner=null;
-        for(int dy:new int[]{0,-1,1,-2}) {
+        Vec3 underOwner=null,shared=null;
+        for(int dy:landingHeights(anchor==pet)) {
             for(var cell:BlockPos.spiralAround(origin.above(dy),2,Direction.EAST,Direction.SOUTH)) {
                 if(!level.isInWorldBounds(cell)||!level.isLoaded(cell)||!level.getFluidState(cell).isEmpty()) continue;
                 var feet=DismountHelper.findSafeDismountLocation(pet.getType(),level,cell,true);
-                if(feet==null) continue;
+                if(feet==null||!openDescent(pet,cell,dy)) continue;
                 var box=size.makeBoundingBox(feet);
                 // A released pet can use a Nether portal immediately. Its empty collision shape passes vanilla dismount checks.
                 if(!DismountHelper.canDismountTo(level,pet,box)||level.getBlockStates(box.deflate(1.0E-6)).anyMatch(state->
                         !state.getFluidState().isEmpty()||state.is(BlockTags.INVALID_SPAWN_INSIDE)||state.is(BlockTags.PORTALS)
                                 ||pet.getType().isBlockDangerous(state))) continue;
+                if(otherPetAt(pet,box)) {
+                    if(shared==null) shared=feet;
+                    continue;
+                }
                 if(anchor!=pet&&box.intersects(anchor.getBoundingBox())) {
                     if(underOwner==null) underOwner=feet;
                     continue;
@@ -74,6 +79,7 @@ public final class HedgehogShoulder {
             }
         }
         if(underOwner!=null) return underOwner;
+        if(shared!=null) return shared;
         // Collision alone also accepts lava. Prefer the surface of nearby water to unsupported air.
         Vec3 open=null,submerged=null;
         for(var cell:BlockPos.spiralAround(origin,2,Direction.EAST,Direction.SOUTH)) {
@@ -107,6 +113,29 @@ public final class HedgehogShoulder {
         // In a fully enclosed hazard stay where the pet was, never snap it into the owner's lava cell.
         if(submerged!=null) return submerged;
         return open!=null?open:pet.position();
+    }
+
+    // After logout or a level change the origin is the shoulder, one block above the wearer's feet.
+    static int[] landingHeights(boolean fromShoulder) {
+        return fromShoulder?new int[]{0,-1,1,-2,-3}:new int[]{0,-1,1,-2};
+    }
+
+    // A low pocket beneath the portal frame can have a safe floor but no way down to it.
+    static boolean openDescent(LivingEntity pet,BlockPos cell,int dy) {
+        var level=pet.level();
+        for(int i=1;i< -dy;i++) {
+            var at=cell.above(i);
+            var state=level.getBlockState(at);
+            if(!state.getCollisionShape(level,at).isEmpty()||!state.getFluidState().isEmpty()
+                    ||state.is(BlockTags.PORTALS)||pet.getType().isBlockDangerous(state)) return false;
+        }
+        return true;
+    }
+
+    // Vanilla dismount checks cover blocks and the border. Prefer a free spot for the second pet.
+    static boolean otherPetAt(LivingEntity pet,AABB box) {
+        return !pet.level().getEntitiesOfClass(TamableAnimal.class,box,
+                other->other!=pet&&other.isAlive()&&other.isTame()&&!other.noPhysics).isEmpty();
     }
 
     private static boolean fallbackClear(TamableAnimal pet,AABB box) {

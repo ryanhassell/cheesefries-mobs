@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelReader;
 import org.realisticworldgen.fabric.RiverFlow;
 import org.realisticworldgen.fabric.RiverOtter;
+import org.realisticworldgen.fabric.fauna.FoodWeb;
 
 import java.util.EnumSet;
 import java.util.function.BiConsumer;
@@ -136,7 +137,7 @@ public final class ChaseFishGoal extends Goal {
     }
     @Override public boolean canContinueToUse() {
         if(carrying) return calm.getAsBoolean()&&sameMeal(mob.getMainHandItem(),meal);
-        return quarry!=null&&keepChasing(quarry.isAlive(),chase,quarry instanceof MobBehaviour.Prey prey?prey:null,mob,refused(quarry));
+        return quarry!=null&&keepChasing(available(quarry),chase,quarry instanceof MobBehaviour.Prey prey?prey:null,mob,refused(quarry));
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {
@@ -176,7 +177,7 @@ public final class ChaseFishGoal extends Goal {
         if(quarry==null) return;
         // requiresUpdateEveryTick: on an odd tick the continue check is skipped, so a quarry that died or was taken by
         // another hunter since is dropped here and never taken twice.
-        if(!quarry.isAlive()||!mob.getMainHandItem().isEmpty()) {endPursuit();return;}
+        if(!available(quarry)||!mob.getMainHandItem().isEmpty()) {endPursuit();return;}
         // RL-25. A fish can leave the lee between selection and contact. Recheck even on odd AI ticks.
         boolean fishing=current!=null&&quarry instanceof AbstractFish;
         double strength=fishing?RiverFlow.strength(level):0;
@@ -334,12 +335,15 @@ public final class ChaseFishGoal extends Goal {
         Entity best=MobBehaviour.nearest(mob,RANGE,this::eligible);
         return best instanceof LivingEntity living?living:null;
     }
+    // A released crayfish is Bucketable too. Recheck protection even if it changed during pursuit.
+    private boolean available(LivingEntity target) {
+        return target.isAlive()&&target.level()==mob.level()&&!target.isPassenger()&&!FoodWeb.kept(target);
+    }
     private boolean eligible(Entity entity) {
-        return entity instanceof LivingEntity living&&living.isAlive()&&!living.isPassenger()&&!living.hasCustomName()
-                &&(!(living instanceof AbstractFish kept)||!kept.fromBucket())
+        return entity instanceof LivingEntity living&&available(living)
                 // SMALL FAUNA 2.0.3: the food web decides for the new small animals (listed, fits the mouth, edible);
                 // anything it does not know is as it always was.
-                &&org.realisticworldgen.fabric.fauna.FoodWeb.allows(mob,living)
+                &&FoodWeb.allows(mob,living)
                 &&isQuarry(entity instanceof AbstractFish,entity instanceof AbstractFish fish&&fish.isInWater()&&QUARRY.test(mob,fish)
                                 &&(current==null||current.allows(mob.level(),fish.position(),RiverFlow.strength(mob.level()))),
                         entity instanceof MobBehaviour.Prey prey?prey:null,mob,refused(entity),pinchedRecently(entity));

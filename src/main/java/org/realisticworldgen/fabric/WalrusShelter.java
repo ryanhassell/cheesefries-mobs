@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -22,6 +23,9 @@ final class WalrusShelter extends Goal {
     private int side,retry,again,started,rest;
     private float yaw;
     private Vec3 anchor,origin,behind;
+    private MoveControl<?> steering;
+    private Vec3 destination;
+    private double approachSpeed;
 
     WalrusShelter(Walrus self) {
         this.self=self;
@@ -109,6 +113,8 @@ final class WalrusShelter extends Goal {
     void release() {
         if(!paired()) return;
         var other=partner;
+        stopApproach();
+        other.stopApproach();
         partner=null;
         other.partner=null;
         rest=other.rest=0;
@@ -118,6 +124,15 @@ final class WalrusShelter extends Goal {
         other.again=other.self.tickCount+COOLDOWN;
     }
 
+    // Either animal may release the pair. Only retire the calf's own last approach order.
+    private void stopApproach() {
+        if(steering==null) return;
+        if(steering.hasWanted()&&steering.getSpeedModifier()==approachSpeed&&steering.getWantedX()==destination.x
+                &&steering.getWantedY()==destination.y&&steering.getWantedZ()==destination.z) steering.setWait();
+        steering=null;
+        destination=null;
+    }
+
     private void turn(float yaw) {
         self.setYRot(Mth.approachDegrees(self.getYRot(),yaw,12));
         self.setYHeadRot(Mth.approachDegrees(self.getYHeadRot(),yaw,12));
@@ -125,6 +140,9 @@ final class WalrusShelter extends Goal {
     }
 
     @Override public void tick() {
+        if(!paired()) return;
+        // The selector can tick us before either animal's post-AI check. Bound the lane before scanning.
+        checkPair();
         if(!paired()) return;
         var cow=partner.self;
         double gap=self.position().distanceTo(anchor);
@@ -146,9 +164,15 @@ final class WalrusShelter extends Goal {
                 var delta=to.subtract(self.position());
                 float heading=(float)(Mth.atan2(delta.z,delta.x)*Mth.RAD_TO_DEG)-90;
                 if(Mth.degreesDifferenceAbs(self.getYRot(),heading)>14) turn(heading);
-                else self.getMoveControl().setWantedPosition(to.x,to.y,to.z,Math.clamp(.55+.8*delta.length(),.9,1.20));
+                else {
+                    steering=self.getMoveControl();
+                    destination=to;
+                    approachSpeed=Math.clamp(.55+.8*delta.length(),.9,1.20);
+                    steering.setWantedPosition(to.x,to.y,to.z,approachSpeed);
+                }
                 return;
             }
+            stopApproach();
         }
         turn(yaw);
         if(rest==0&&Mth.degreesDifferenceAbs(self.yBodyRot,yaw)<5&&self.getDeltaMovement().horizontalDistanceSqr()<.0004) {

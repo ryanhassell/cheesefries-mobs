@@ -35,6 +35,32 @@ class HatchetfishRigTests {
             assertEquals(edge(1,1,m.body),edge(1,1,light.body),.06);
         }
     }
+    @Test void counterlightStaysOnTheBellyThroughBothTwilightTurns() {
+        var fish=new HatchetfishRenderer.Model(HatchetfishRenderer.Model.layer().bakeRoot());
+        var lamps=new HatchetfishRenderer.Lamps(HatchetfishRenderer.Lamps.layer().bakeRoot());
+        var s=new HatchetfishRenderer.State();
+        for(double lift:new double[]{.028,0,-.028,.5,-.5}) {
+            s.pitch=HatchetfishRenderer.pitch(lift);
+            assertEquals(Math.signum(lift),Math.signum(s.pitch),0);
+            assertTrue(Math.abs(s.pitch)<=16);
+            for(int tick=0;tick<60;tick++) {
+                s.ageInTicks=tick;
+                fish.setupAnim(s);
+                lamps.setupAnim(s);
+                assertEquals(fish.body.xRot,lamps.body.xRot,.0001);
+                if(lift!=0)assertTrue(lift*fish.body.xRot<0,"snout must lead the turn");
+                assertEquals(edge(1,1,fish.body),edge(1,1,lamps.body),.06);
+                fish.body.visit(new PoseStack(),(pose,path,i,cube)->{
+                    for(var face:cube.polygons)for(var v:face.vertices()) {
+                        var point=pose.pose().transformPosition(new Vector3f(v.worldX(),v.worldY(),v.worldZ()));
+                        assertTrue(Math.hypot(point.x,point.z)<.54);
+                        double height=1.5-point.y;
+                        assertTrue(height>-.13&&height<.60,"fin outside the water clearance");
+                    }
+                });
+            }
+        }
+    }
     @Test void forkedTail() {
         var m=new HatchetfishRenderer.Model(HatchetfishRenderer.Model.layer().bakeRoot());
         var s=new HatchetfishRenderer.State();

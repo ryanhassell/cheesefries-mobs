@@ -52,8 +52,9 @@ public final class MaleoNestBlock extends Block {
     }
 
     @Override protected void randomTick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random) {
-        if(state.getValue(STAGE)==0||!level.isEmptyBlock(pos.above()))return;
-        LevelClock.tickBuried(level,pos,random,new EggClock.Site() {
+        if(state.getValue(STAGE)==0||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state
+                ||!level.isEmptyBlock(pos.above()))return;
+        var site=new EggClock.Site() {
             @Override public BirdEggs.Species species() {return BirdEggs.Species.MALEO;}
             @Override public BirdNestBlock.Kind kind() {return BirdNestBlock.Kind.SCRAPE;}
             @Override public int eggs() {return 1;}
@@ -61,6 +62,9 @@ public final class MaleoNestBlock extends Block {
             @Override public void setHatch(int hatch) {level.setBlock(pos,state.setValue(STAGE,hatch+1),3);}
             @Override public void empty() {level.setBlock(pos,state.setValue(STAGE,0),3);}
             @Override public Vec3 chickSpot(int index,RandomSource random) {return Vec3.atBottomCenterOf(pos.above());}
-        });
+        };
+        if(site.hatch()==EggClock.VERY_CRACKED)
+            MaleoHatch.tick(level,pos,state.setValue(STAGE,0),()->LevelClock.tickBuried(level,pos,random,site));
+        else LevelClock.tickBuried(level,pos,random,site);
     }
 }
