@@ -6,7 +6,9 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -40,7 +42,7 @@ public final class DustRollGoal extends Goal {
     private long next=-1;
     private int look,roll,rollFor,walked;
     private BlockPos cell;
-    private BlockState floor=Blocks.AIR.defaultBlockState();
+    private Spots.Claims claims;
     private Spots.Approach approach;
     private boolean rolling,finished;
 
@@ -64,9 +66,26 @@ public final class DustRollGoal extends Goal {
     /** Whether the day's roll is due: the clock has reached the time set after the last one. */
     public static boolean due(long now,long next) {return next>=0&&now>=next;}
 
-    private static boolean rollable(Level level,BlockPos cell) {
-        return rollable(level.getBlockState(cell.below()),level.getBlockState(cell).isAir(),level.getBlockState(cell.above()).isAir(),
-                level.getFluidState(cell).isEmpty());
+    // A ticket can exist before the surface is ready. All three reads share one column.
+    private static BlockGetter ready(Level level,BlockPos pos) {
+        if(level instanceof ServerLevel server)
+            return server.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
+        return level.hasChunkAt(pos)?level:null;
+    }
+
+    static BlockState dustFloor(BlockGetter blocks,BlockPos cell) {
+        if(blocks==null)return null;
+        var floor=blocks.getBlockState(cell.below());
+        if(!bare(floor))return null;
+        var feet=blocks.getBlockState(cell);
+        return rollable(floor,feet.isAir(),blocks.getBlockState(cell.above()).isAir(),feet.getFluidState().isEmpty())?floor:null;
+    }
+
+    static boolean atPatch(Vec3 feet,BlockPos cell) {
+        // Allow the jittered point and the approach's arrival tolerance.
+        double limit=LooseSpots.POINT_R+Spots.ARRIVED+.01;
+        return Math.abs(feet.x-cell.getX()-.5)<=limit&&Math.abs(feet.z-cell.getZ()-.5)<=limit
+                &&Math.abs(feet.y-cell.getY())<.5;
     }
 
     // ---------------------------------------------------------------- the goal
@@ -83,41 +102,59 @@ public final class DustRollGoal extends Goal {
         long now=level.getGameTime();
         // The first roll of an animal that has never rolled falls somewhere in the first half-day, so a herd does not roll together.
         if(next<0) next=now+mob.getRandom().nextInt(PERIOD/2);
-        if(!due(now,next)||!wants.getAsBoolean()) return false;
-        cell=LooseSpots.nearby(new Spots.LevelEnv(level),Spots.Claims.of(level),LooseSpots.BED,LooseSpots.BED_CAPACITY,mob.getUUID(),
-                mob.blockPosition(),SEARCH,DY,mob.getRandom(),c->rollable(level,c),now);
+        if(!due(now,next)||!mob.isAlive()||mob.isPassenger()||!wants.getAsBoolean()||disturbed.getAsBoolean())return false;
+        var local=Spots.Claims.of(level);
+        cell=LooseSpots.nearby(new Spots.LevelEnv(level),local,LooseSpots.BED,LooseSpots.BED_CAPACITY,mob.getUUID(),
+                mob.blockPosition(),SEARCH,DY,mob.getRandom(),c->dustFloor(ready(level,c),c)!=null,now);
+        if(cell!=null)claims=local;
         return cell!=null;
     }
-    @Override public boolean canContinueToUse() {return !finished&&cell!=null&&!disturbed.getAsBoolean();}
+    @Override public boolean canContinueToUse() {return !finished&&cell!=null&&mob.isAlive()&&!mob.isPassenger()&&!disturbed.getAsBoolean();}
 
     @Override public void start() {
         finished=false;rolling=false;roll=0;walked=0;
         rollFor=ROLL_MIN+mob.getRandom().nextInt(ROLL_MAX-ROLL_MIN+1);
-        floor=mob.level().getBlockState(cell.below());
+        if(!canContinueToUse()||claims!=Spots.Claims.of(mob.level())||dustFloor(ready(mob.level(),cell),cell)==null) {
+            cancel(mob.level().getGameTime());
+            return;
+        }
         var env=new Spots.LevelEnv(mob.level());
         approach=Spots.approach(mob,Spots.jitter(env,cell,mob.getRandom(),LooseSpots.POINT_R),speed);
     }
     @Override public void stop() {
-        if(cell!=null) Spots.Claims.of(mob.level()).release(cell,LooseSpots.BED,mob.getUUID());
+        if(cell==null)return;
+        claims.release(cell,LooseSpots.BED,mob.getUUID());
+        claims=null;
         if(rolling) roller.rolling(false);
         rolling=false;cell=null;approach=null;
         mob.getNavigation().stop();
     }
 
+    private void cancel(long now) {
+        finished=true;
+        next=now+RETRY;
+        stop();
+    }
+
     @Override public void tick() {
+        // A running-only selector tick can follow completion or skip a continuation check.
+        if(cell==null||finished)return;
         var level=mob.level();
         long now=level.getGameTime();
+        if(!canContinueToUse()||claims!=Spots.Claims.of(level)
+                ||!claims.refresh(cell,LooseSpots.BED,mob.getUUID(),now)) {cancel(now);return;}
+        var floor=dustFloor(ready(level,cell),cell);
+        if(floor==null) {cancel(now);return;}
         if(!rolling) {
             walked++;
             var state=approach==null?Spots.State.ARRIVED:approach.tick();
-            if(state==Spots.State.GAVE_UP||walked>WALK_LIMIT) {finished=true;next=now+RETRY;return;}
+            if(state==Spots.State.GAVE_UP||walked>WALK_LIMIT) {cancel(now);return;}
             if(state==Spots.State.MOVING) return;
-            rolling=true;
-            roller.rolling(true);
         }
+        if(!atPatch(mob.position(),cell)) {cancel(now);return;}
+        if(!rolling) {rolling=true;roller.rolling(true);}
         mob.getNavigation().stop();
         mob.setDeltaMovement(0,mob.getDeltaMovement().y,0);
-        if(roll%20==0) Spots.Claims.of(level).refresh(cell,LooseSpots.BED,mob.getUUID(),now);
         if(roll%10==0&&level instanceof ServerLevel server&&server.getNearestPlayer(mob,48)!=null)
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,floor),mob.getX(),mob.getY()+.1,mob.getZ(),6,.3,.05,.3,.02);
         if(++roll>=rollFor) {

@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -95,6 +97,53 @@ public final class HuntInterruptionChecks {
             boat.discard();
             level.setBlock(flower,original,18);
             level.setBlock(flower.below(),soil,18);
+        }
+        helper.succeed();
+    }
+
+    public static void pikaInspectsHeldFlower(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var bed=new BlockPos(2,2,2);
+        var hand=InteractionHand.OFF_HAND;
+        helper.setBlock(bed.below(),Blocks.STONE);
+        helper.setBlock(bed.east(2).below(),Blocks.STONE);
+        helper.setBlock(bed.south().below(),Blocks.STONE);
+        helper.setBlock(bed.south(),Blocks.LEAF_LITTER);
+        var pile=helper.absolutePos(bed.south());
+        var before=level.getBlockState(pile);
+        var pika=PikaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        pika.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(bed)));
+        var visitor=helper.makeMockPlayer(GameType.SURVIVAL);
+        visitor.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(bed.east(2))));
+        visitor.setShiftKeyDown(true);
+        visitor.setItemInHand(hand,new ItemStack(Items.POPPY,3));
+        var sniff=pika.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(Pika.FlowerOffer.class::isInstance).findFirst().orElseThrow();
+        try {
+            helper.assertTrue(level.addFreshEntity(visitor),"survival visitor in level");
+            visitor.setOnGround(true);
+            visitor.setDeltaMovement(Vec3.ZERO);
+            for(int i=0;i<2;i++) {pika.tickCount++;pika.aiStep();}
+            helper.assertTrue(pika.onGround()&&!visitor.isCreative(),"grounded pika and survival walker");
+            helper.assertFalse(sniff.canUse(),"holding alone is quiet");
+            helper.assertTrue(pika.interact(visitor,hand,Vec3.ZERO).consumesAction(),"flower shown");
+            helper.assertTrue(sniff.canUse(),"pika recognizes the visitor");
+            sniff.start();
+            double high=0;
+            for(int i=1;i<=13;i++) {
+                pika.tickCount++;
+                sniff.tick();
+                if(i==12)high=pika.getLookControl().getWantedPosition().y;
+            }
+            helper.assertTrue(pika.getLookControl().getWantedPosition().y<high-.3,"nose dips toward the flower");
+            visitor.setShiftKeyDown(false);
+            helper.assertFalse(sniff.canContinueToUse(),"standing ends the visit");
+            helper.assertTrue(visitor.getItemInHand(hand).getCount()==3&&pika.sprig().isAir()
+                    &&level.getBlockState(pile)==before,"flower and pile undisturbed");
+        } finally {
+            sniff.stop();
+            visitor.discard();
+            pika.discard();
         }
         helper.succeed();
     }

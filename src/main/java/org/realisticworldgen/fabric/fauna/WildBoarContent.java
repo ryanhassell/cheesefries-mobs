@@ -136,8 +136,8 @@ public final class WildBoarContent {
         Registry.register(BuiltInRegistries.ITEM,id("wild_boar_spawn_egg"),WILD_BOAR_SPAWN_EGG);
         Registry.register(BuiltInRegistries.ITEM,id("truffle"),TRUFFLE);
         SpawnPlacements.register(WILD_BOAR,SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,WildBoar::checkSpawnRules);
-        // Its own churned and rich earth are natural ground for NaturalSite, or the trail would refuse to continue itself.
-        NaturalSite.allow(state->state.is(WorldgenContent.CHURNED_EARTH)||state.is(WorldgenContent.RICH_EARTH));
+        // Its own churned earth is natural ground for NaturalSite, or the trail would refuse to continue itself.
+        NaturalSite.allow(state->state.is(WorldgenContent.CHURNED_EARTH));
         // The egg is a creative-tab entry once the animal is on (the install card lists it live).
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries->{
             if(MoreFaunaContent.live(ID)) entries.accept(WILD_BOAR_SPAWN_EGG);

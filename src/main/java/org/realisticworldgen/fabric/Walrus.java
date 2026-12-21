@@ -70,9 +70,8 @@ import org.realisticworldgen.fabric.season.Seasons;
  *  nothing ever sent a walrus back to sea and the rooting waited for a belly that took minutes to empty. A calf lay in
  *  the heap SHOVING for 98% of a watch. Now it has a cycle, driven by its belly ({@link #fed}):
  *  <ul>
- *  <li>HUNGRY, it TAKES TO THE WATER ({@link TakeToWaterGoal}), dives and ROOTS the bottom for clams, working its own
- *      herd's furrows first -- the ones the world starts with ({@code /planet locate walrus_furrows}) and the ones it
- *      ploughs itself, which deepen where they are worked again ({@link RootSeabedGoal}).</li>
+ *  <li>HUNGRY, it TAKES TO THE WATER ({@link TakeToWaterGoal}), dives and ROOTS the bottom for clams, stirring silt
+ *      as it feeds on patches of soft sediment ({@link RootSeabedGoal}).</li>
  *  <li>FULL, it HAULS OUT -- beside the herd if a herd is ashore, so a beach fills up as a heap rather than a
  *      scatter ({@link HaulOutGoal}) -- levering itself over the lip on its tusks, and lies in the HEAP
  *      ({@link HeapGoal}), which argues now and then rather than always.</li>
@@ -83,8 +82,8 @@ import org.realisticworldgen.fabric.season.Seasons;
  *  <li>A CALF keeps to its mother ({@link FollowMotherGoal}).</li>
  *  </ul>
  *
- *  <h2>The furrows and the tusks</h2>
- *  {@link RootSeabedGoal} ploughs a real {@link SeabedFurrowsBlock} and one furrow in {@link #SHELLS_EVERY} leaves
+ *  <h2>Feeding and tusks</h2>
+ *  One dig in {@link #SHELLS_EVERY} leaves
  *  the shells of what was eaten (the sea otter's own {@link SeaShellsBlock}). The tusks lever it out of the water and
  *  argue; they are not a drop. */
 public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehaviour.Activity,FleeToRefugeGoal.Herd,
@@ -107,10 +106,10 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     public static final int CHARGE_FOR=80;
     public static final double CHASE_REACH=9;
     /** THE BELLY, in ticks of food: full at {@link #FED}, hungry under {@link #HUNGRY_AT}, and it forages until it is
-     *  over {@link #FULL_AT}. A furrow's clams are worth {@link #CLAMS}. Emptying at a tick a tick ashore, a full walrus
+     *  over {@link #FULL_AT}. A dig's clams are worth {@link #CLAMS}. Emptying at a tick a tick ashore, a full walrus
      *  lies up for about three minutes before it goes back to sea. */
     public static final int FED=6000,HUNGRY_AT=1400,FULL_AT=5000,CLAMS=700;
-    /** One furrow in this many leaves the shells of what came out of it. */
+    /** One dig in this many leaves the shells of what came out of it. */
     public static final int SHELLS_EVERY=3;
     /** How close a heap lies -- LESS than the animal is wide -- and how far one will walk to join one. */
     public static final double PACK=1.15,HEAP_LOOK=14;
@@ -170,11 +169,8 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         // HUNGRY: to sea, and down to the bed. A calf goes where its mother goes.
         goalSelector.addGoal(3,new TakeToWaterGoal(this,1.0,this::wantsTheSea));
         rooting=new RootSeabedGoal(this,1.0,()->foraging&&!isBaby(),Walrus::softFloor,
-                ()->WorldgenContent.SEABED_FURROWS.defaultBlockState()
-                        .setValue(SeabedFurrowsBlock.FURROWS,1)
-                        .setValue(SeabedFurrowsBlock.WATERLOGGED,true),
                 this::plough,phase->setWork(phase>0?Work.ROOT:Work.DIVE,phase),
-                AtmosphereContent.voice("walrus","root")).preferring(state->state.is(WorldgenContent.SEABED_FURROWS))
+                AtmosphereContent.voice("walrus","root"))
                 .avoiding(state->state.is(Blocks.MAGMA_BLOCK)||state.is(net.minecraft.tags.BlockTags.FIRE)
                         ||state.is(Blocks.LAVA));
         goalSelector.addGoal(4,rooting);
@@ -240,22 +236,16 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     }
     private boolean settled() {return !isInWater()&&onGround();}
 
-    /** One finished furrow: fed from it, the furrow deepened where the herd has worked it before, and one in three
-     *  leaves the empty shells lying in the trench. */
+    /** Eat without replacing sediment. Shells may only settle in unobstructed still water. */
     private void plough(BlockPos at,int made) {
         fed=Math.min(FED,fed+CLAMS);
         if(fed>=FULL_AT) foraging=false;
-        if(LandStock.stocked(this)) return; // AB-2b: a stocked walrus leaves no furrow or shells
-        if(!(level() instanceof ServerLevel server)) return;
+        if(LandStock.stocked(this)||!(level() instanceof ServerLevel server)
+                ||!org.realisticworldgen.fabric.mob.NaturalSite.griefing(server)||random.nextInt(SHELLS_EVERY)!=0) return;
         var over=at.above();
-        var furrow=server.getBlockState(over);
-        if(!furrow.is(WorldgenContent.SEABED_FURROWS)) return;
-        int deep=furrow.getValue(SeabedFurrowsBlock.FURROWS);
-        if(random.nextInt(SHELLS_EVERY)!=0) {
-            if(deep<SeabedFurrowsBlock.MAX) server.setBlock(over,furrow.setValue(SeabedFurrowsBlock.FURROWS,deep+1),3);
-            return;
-        }
-        server.setBlock(over,SeaShellsBlock.laid(1+random.nextInt(2),furrow.getValue(SeabedFurrowsBlock.WATERLOGGED),random),3);
+        var water=server.getBlockState(over);
+        if(water.is(Blocks.WATER)&&water.getFluidState().isSource())
+            server.setBlock(over,SeaShellsBlock.laid(1+random.nextInt(2),true,random),3);
     }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {

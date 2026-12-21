@@ -2,9 +2,11 @@ package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -258,18 +260,30 @@ public class BaskGoal extends Goal {
 
     /** The live level read through {@link Env}. */
     public record LiveEnv(Level level) implements Env {
-        @Override public BlockState state(BlockPos pos) {
-            return level.hasChunkAt(pos)?level.getBlockState(pos):net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        private BlockGetter ready(BlockPos pos) {
+            if(level instanceof ServerLevel server)
+                return server.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
+            return level.hasChunkAt(pos)?level:null;
         }
-        @Override public boolean sky(BlockPos pos) {return level.hasChunkAt(pos)&&level.canSeeSky(pos);}
-        @Override public boolean water(BlockPos pos) {return level.hasChunkAt(pos)&&level.getFluidState(pos).is(FluidTags.WATER);}
+        @Override public BlockState state(BlockPos pos) {
+            var blocks=ready(pos);
+            return blocks!=null?blocks.getBlockState(pos):net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        }
+        @Override public boolean sky(BlockPos pos) {return ready(pos)!=null&&level.canSeeSky(pos);}
+        @Override public boolean water(BlockPos pos) {
+            var blocks=ready(pos);
+            return blocks!=null&&blocks.getFluidState(pos).is(FluidTags.WATER);
+        }
         @Override public boolean passable(BlockPos pos) {
-            if(!level.hasChunkAt(pos)) return false;
-            var state=level.getBlockState(pos);
-            return state.getCollisionShape(level,pos).isEmpty()&&level.getFluidState(pos).isEmpty();
+            var blocks=ready(pos);
+            if(blocks==null)return false;
+            var state=blocks.getBlockState(pos);
+            return state.getCollisionShape(level,pos).isEmpty()&&state.getFluidState().isEmpty();
         }
         @Override public double topY(BlockPos pos) {
-            var shape=level.getBlockState(pos).getCollisionShape(level,pos);
+            var blocks=ready(pos);
+            if(blocks==null)return Double.NaN;
+            var shape=blocks.getBlockState(pos).getCollisionShape(level,pos);
             return pos.getY()+(shape.isEmpty()?1.0:shape.max(Direction.Axis.Y));
         }
     }
@@ -296,7 +310,7 @@ public class BaskGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if(!mob.isAlive()||mob.getTarget()!=null) return false;
+        if(!mob.isAlive()||mob.isPassenger()||mob.getTarget()!=null) return false;
         var level=mob.level();
         long now=level.getGameTime();
         if(now<cooldownUntil||!sun()) return false;
@@ -309,7 +323,7 @@ public class BaskGoal extends Goal {
     }
 
     @Override public boolean canContinueToUse() {
-        if(spot==null||!mob.isAlive()||mob.getTarget()!=null||mob.hurtTime>0||basker.disturbed()||!sun()) return false;
+        if(spot==null||!mob.isAlive()||mob.isPassenger()||mob.getTarget()!=null||mob.hurtTime>0||basker.disturbed()||!sun()) return false;
         if(lying) return remaining>0;
         return travel<400;
     }
@@ -320,16 +334,42 @@ public class BaskGoal extends Goal {
         mob.getNavigation().moveTo(spot.x(),spot.y(),spot.z(),rules.speed());
     }
 
+    // A row can span several blocks. Check the animal's support, not just the first block of the row.
+    static boolean stillFits(Env env,Rules rules,Spot spot) {
+        var base=BlockPos.containing(spot.x(),BlockPos.getY(spot.key().runStart()),spot.z());
+        return site(env,rules,base)&&Math.abs(env.topY(base)-spot.y())<.01;
+    }
+
+    private void abandon() {
+        Claims.of(mob.level()).release(spot.key(),mob.getUUID());
+        spot=null;
+        lying=false;
+        mob.getNavigation().stop();
+        basker.bask(false);
+    }
+
     @Override public void tick() {
         if(spot==null) return;
         var level=mob.level();
         long now=level.getGameTime();
-        if(now%20==0&&!Claims.of(level).refresh(spot.key(),mob.getUUID(),now)) {spot=null;return;}
         double dx=spot.x()-mob.getX(),dz=spot.z()-mob.getZ();
         double flat=Math.sqrt(dx*dx+dz*dz);
+        double vertical=Math.abs(spot.y()-mob.getY());
+        boolean correct=flat>.01||vertical>.01;
+        boolean arrived=flat<=.35&&vertical<=1.2;
+        // Never pull a displaced animal back. Recheck on arrival, before any snap and on claim renewal.
+        boolean renew=now%20==0;
+        boolean displaced=lying&&(flat>.35||vertical>.35);
+        boolean checkSite=renew||(arrived&&(!lying||correct));
+        if(mob.isPassenger()||displaced
+                ||(checkSite&&!stillFits(new LiveEnv(level),rules,spot))
+                ||(renew&&!Claims.of(level).refresh(spot.key(),mob.getUUID(),now))) {
+            abandon();
+            return;
+        }
         if(!lying) {
             travel++;
-            if(flat<=.35&&Math.abs(spot.y()-mob.getY())<=1.2) lying=true;
+            if(arrived) lying=true;
             else {
                 if(travel%20==1||mob.getNavigation().isDone()) mob.getNavigation().moveTo(spot.x(),spot.y(),spot.z(),rules.speed());
                 return;
@@ -337,7 +377,7 @@ public class BaskGoal extends Goal {
         }
         mob.getNavigation().stop();
         mob.setDeltaMovement(Vec3.ZERO);
-        if(flat>.01||Math.abs(spot.y()-mob.getY())>.01) mob.setPos(spot.x(),spot.y(),spot.z());
+        if(correct) mob.setPos(spot.x(),spot.y(),spot.z());
         float yaw=sunYaw(level.getDefaultClockTime());
         mob.setYRot(yaw);mob.setYBodyRot(yaw);mob.setYHeadRot(yaw);
         basker.bask(true);

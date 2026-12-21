@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.realisticworldgen.fabric.fauna.DesertTortoise;
@@ -17,6 +18,7 @@ import org.realisticworldgen.fabric.fauna.SnowshoeHare;
 
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
+import java.util.function.ToIntBiFunction;
 import java.util.function.ToIntFunction;
 
 public final class GrazeGoal extends Goal {
@@ -96,6 +98,8 @@ public final class GrazeGoal extends Goal {
         if(!(mob.level() instanceof ServerLevel level)||!mob.isAlive()||mob.isPassenger()||!level.hasChunkAt(at)) {
             at=null;drop();return;
         }
+        var blocks=level.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
+        if(blocks==null) {at=null;drop();return;}
         if(held!=null&&(mob.tickCount%20==0||timer==BITE_TICKS-1)
                 &&!Spots.Claims.of(level).refresh(held,claimKind,mob.getUUID(),level.getGameTime())) {
             at=null;drop();return;
@@ -114,7 +118,7 @@ public final class GrazeGoal extends Goal {
         }
         // A bush can disappear between selection and the next visible nibble.
         if(mob instanceof SnowshoeHare&&timer%15==7
-                &&(!hungry.getAsBoolean()||worthAt(at,new BlockPos.MutableBlockPos())<=0)) {
+                &&(!hungry.getAsBoolean()||worthAt(blocks,at,new BlockPos.MutableBlockPos())<=0)) {
             stop();
             return;
         }
@@ -122,20 +126,20 @@ public final class GrazeGoal extends Goal {
         mob.getNavigation().stop();
         busy.setDoing(MobBehaviour.Doing.GRAZE);
         busy.setDoingPhase(timer/(float)BITE_TICKS);
-        var state=level.getBlockState(at);
+        var state=blocks.getBlockState(at);
         boolean upright=mob instanceof SnowshoeHare hare&&hare.grazePlant(state);
         // A bite: the tear and the bits of the plant coming off it, which is all that happens to the plant.
         if(timer%15==7) {
             var hit=state.isAir()?SoundEvents.GRASS.hitSound():state.getSounds(level).hitSound();
             hit.ifPresent(sound->level.playSound(null,at,sound.value(),SoundSource.NEUTRAL,.5F,.7F+mob.getRandom().nextFloat()*.2F));
-            var shown=state.isAir()?level.getBlockState(at.below()):state;
+            var shown=state.isAir()?blocks.getBlockState(at.below()):state;
             double biteHeight=upright?(mob.isBaby()?.25:.34):.15;
             if(!shown.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,shown),
                     at.getX()+.5,at.getY()+biteHeight,at.getZ()+.5,3,.2,.05,.2,.01);
         }
         if(++timer<BITE_TICKS) return;
         // This tick can fall between selector checks. The animal or the patch may have changed.
-        int value=worthAt(at,new BlockPos.MutableBlockPos());
+        int value=worthAt(blocks,at,new BlockPos.MutableBlockPos());
         if(value<=0||!hungry.getAsBoolean()) {at=null;drop();return;}
         timer=0;made++;
         ate.accept(value);
@@ -144,11 +148,10 @@ public final class GrazeGoal extends Goal {
         at=next;
     }
 
-    private int worthAt(BlockPos pos,BlockPos.MutableBlockPos below) {
+    private int worthAt(BlockGetter blocks,BlockPos pos,BlockPos.MutableBlockPos below) {
         var level=mob.level();
         boolean hare=mob instanceof SnowshoeHare;
-        if(hare&&!level.hasChunkAt(pos)) return 0;
-        var state=level.getBlockState(pos);
+        var state=blocks.getBlockState(pos);
         boolean standing=hare&&!state.isAir()&&SnowshoeHare.standingFood(state);
         if(standing||!state.isAir()&&!state.canBeReplaced()) {
             // Hares browse standing plants like tortoises nibble flowers. Only count a
@@ -157,12 +160,12 @@ public final class GrazeGoal extends Goal {
                     ||state.is(Blocks.WITHER_ROSE)||!state.getFluidState().isEmpty()) return 0;
             int bite=worth.applyAsInt(state);
             if(bite<=0||!state.getCollisionShape(level,pos).isEmpty()) return 0;
-            var support=level.getBlockState(below.set(pos).move(0,-1,0));
+            var support=blocks.getBlockState(below.set(pos).move(0,-1,0));
             return support.getFluidState().isEmpty()&&!support.is(Blocks.MAGMA_BLOCK)
                     &&support.isFaceSturdy(level,below,Direction.UP)?bite:0;
         }
         if(!state.getFluidState().isEmpty())return 0;
-        var ground=level.getBlockState(below.set(pos).move(0,-1,0));
+        var ground=blocks.getBlockState(below.set(pos).move(0,-1,0));
         if(!ground.isSolid())return 0;
         return Math.max(worth.applyAsInt(state),worth.applyAsInt(ground));
     }
@@ -184,7 +187,8 @@ public final class GrazeGoal extends Goal {
         var level=mob.level();
         var from=after!=null?after:mob.blockPosition();
         var cursor=new BlockPos.MutableBlockPos();
-        ToIntFunction<BlockPos> patch=c->worthAt(c,cursor);
+        var patch=loadedPatches(from,after!=null,level.getChunkSource()::getChunkNow,
+                (blocks,c)->worthAt(blocks,c,cursor));
         var claims=claimKind!=0?Spots.Claims.of(level):null;
         var best=choose(from,after!=null,mob.getRandom(),patch,claims,claimKind,claimCapacity,mob.getUUID(),level.getGameTime());
         if(claims!=null) {
@@ -197,6 +201,25 @@ public final class GrazeGoal extends Goal {
         return best;
     }
 
+    private static int range(boolean drifting) {return drifting?3:RANGE;}
+
+    @FunctionalInterface interface ChunkLookup {BlockGetter ready(int x,int z);}
+
+    /** One nonblocking lookup per intersecting chunk (at most four). Never retain a miss past this search. */
+    static ToIntFunction<BlockPos> loadedPatches(BlockPos from,boolean drifting,ChunkLookup lookup,
+                                                 ToIntBiFunction<BlockGetter,BlockPos> worth) {
+        int r=range(drifting);
+        int x0=(from.getX()-r)>>4,z0=(from.getZ()-r)>>4;
+        int width=((from.getX()+r)>>4)-x0+1,depth=((from.getZ()+r)>>4)-z0+1;
+        var chunks=new BlockGetter[width*depth];
+        for(int x=0;x<width;x++)for(int z=0;z<depth;z++)
+            chunks[x*depth+z]=lookup.ready(x0+x,z0+z);
+        return pos->{
+            var blocks=chunks[((pos.getX()>>4)-x0)*depth+((pos.getZ()>>4)-z0)];
+            return blocks==null?0:worth.applyAsInt(blocks,pos);
+        };
+    }
+
     /** The choice, pure over a patch-worth function ({@code patchWorth} gives 0 for a cell that is not a reachable patch)
      *  so {@code GrazeClaimTests} runs it on a fake meadow beside a copy of what it replaced. {@code claims} null is the
      *  unclaimed choice, identical to the old one draw for draw; with claims, a patch that {@code capacity} others hold is
@@ -205,7 +228,7 @@ public final class GrazeGoal extends Goal {
                            Spots.Claims claims,byte kind,int capacity,java.util.UUID who,long now) {
         var cursor=new BlockPos.MutableBlockPos();
         BlockPos best=null;float bestScore=0;
-        int range=drifting?3:RANGE;
+        int range=range(drifting);
         for(int dx=-range;dx<=range;dx++) for(int dz=-range;dz<=range;dz++) {
             if(drifting&&Math.abs(dx)+Math.abs(dz)<1) continue;
             for(int dy=-2;dy<=2;dy++) {

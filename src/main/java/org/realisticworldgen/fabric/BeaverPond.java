@@ -85,7 +85,7 @@ import java.util.List;
  *  <h2>The drowned timber is the mark that outlasts the pond</h2>
  *  A tree in a flooded column is not floor -- {@link #floorOf} walks down THROUGH logs and leaves to the ground under
  *  them -- so the pond closes over its roots, and {@link #drown} then walks that one trunk to its top, turns every log
- *  of it to {@link StreamLife#DROWNED_WOOD} and strips the leaves off it. What is left is a stand of grey dead timber
+ *  of it to {@link Blocks#STRIPPED_OAK_LOG} and strips the leaves off it. What is left is a stand of bare timber
  *  standing in water, which is what a beaver pond looks like from a distance and is the single thing that tells a
  *  player what happened here years after the beavers have gone. */
 public final class BeaverPond {
@@ -452,11 +452,11 @@ public final class BeaverPond {
     public static boolean drownable(BlockState state) {
         if(open(state)) return true;
         // A tree the pond is standing in is IN the pond, not under it -- and so is one it has already killed, or the
-        // next plan would find the grey trunk as a floor and cut the drowned stand out of its own pond. And the raft
+        // next plan would find the bare trunk as a floor and cut the drowned stand out of its own pond. And the raft
         // floating on it and the chips in its shallows are the pond's too: read as a floor, a raft cut its own column out
         // of the pond, and when the dam was breached the drain passed it by and left it standing wet over drained ground.
         var block=state.getBlock();
-        return state.is(BlockTags.LOGS)||state.is(BlockTags.LEAVES)||block instanceof DrownedWoodBlock
+        return state.is(BlockTags.LOGS)||state.is(BlockTags.LEAVES)
                 ||block instanceof BranchRaftBlock||block instanceof WoodChipsBlock;
     }
 
@@ -512,11 +512,11 @@ public final class BeaverPond {
         if(state.is(Blocks.GRAVEL)||state.is(Blocks.CLAY)||state.is(Blocks.MUD)||state.is(Blocks.MOSS_BLOCK)) return true;
         if(state.is(Blocks.MUDDY_MANGROVE_ROOTS)||state.is(Blocks.PODZOL)||state.is(Blocks.MYCELIUM)) return true;
         // This mod's own ground, which is as natural as vanilla's and a great deal more common in the places a beaver
-        // actually lives: the churned earth a bear leaves, the rich earth a beaver meadow becomes, grey river mud -- and
+        // actually lives: the churned earth a bear leaves, grey river mud -- and
         // every other solid block of the mod's, which is rock, sediment and soil the generator laid (a limestone gravel
         // stream bed refused as "somebody's floor" walled a generated colony off from its own pond), except the works
         // the animals build, which are somebody's.
-        if(state.is(WorldgenContent.CHURNED_EARTH)||state.is(WorldgenContent.RICH_EARTH)||state.getBlock() instanceof GreyMudBlock) return true;
+        if(state.is(WorldgenContent.CHURNED_EARTH)||state.getBlock() instanceof GreyMudBlock) return true;
         var block=state.getBlock();
         if(block instanceof BeaverDamBlock||block instanceof BeaverDamCapBlock||block instanceof BeaverLodgeBlock||block instanceof BranchRaftBlock) return false;
         return state.isSolid()&&net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(RealisticWorldgen.ID);
@@ -543,8 +543,10 @@ public final class BeaverPond {
                 if(y<=floor) continue;
                 var at=new BlockPos(x,y,z);
                 var state=level.getBlockState(at);
+                // Vanilla trunks stay solid. A finished trunk must not keep this layer pending forever.
+                if(state.is(Blocks.STRIPPED_OAK_LOG)) continue;
                 // Standing water is left alone -- and so is whatever already stands in it, seagrass, kelp, a waterlogged
-                // trunk, which is water at this height already and a pond's own life; FLOWING water is not, because a
+                // raft, which is water at this height already and a pond's own life; FLOWING water is not, because a
                 // pond is a level surface and a stream running down through it would read as a hole in it.
                 if(state.getFluidState().isSourceOfType(net.minecraft.world.level.material.Fluids.WATER)
                         ||state.hasProperty(BlockStateProperties.WATERLOGGED)&&state.getValue(BlockStateProperties.WATERLOGGED)) continue;
@@ -555,8 +557,8 @@ public final class BeaverPond {
             if(todo.isEmpty()) continue;
             for(var at:todo) {
                 var state=level.getBlockState(at);
-                if(state.is(BlockTags.LOGS)) drown(level,at,y);
-                // A drowned trunk, a raft, a litter of chips: the water comes up round it, and it keeps standing in it.
+                if(state.is(BlockTags.LOGS)) drown(level,at);
+                // A raft, a litter of chips: the water comes up round it, and it keeps standing in it.
                 else if(state.hasProperty(BlockStateProperties.WATERLOGGED))
                     level.setBlock(at,state.setValue(BlockStateProperties.WATERLOGGED,true),Block.UPDATE_ALL);
                 else level.setBlock(at,water,Block.UPDATE_ALL);
@@ -597,7 +599,7 @@ public final class BeaverPond {
 
     /** Takes the pond off, everything above {@code downTo}, all at once and highest first: what a broken dam does and
      *  what an abandoned one does; the only difference is what drives it. A waterlogged block above the gap -- the
-     *  drowned timber, a raft, a litter of chips -- is left standing dry. Then {@link #settle}. Returns how many blocks
+     *  raft, a litter of chips -- is left standing dry. Then {@link #settle}. Returns how many blocks
      *  it changed. */
     public static int drain(LevelAccessor level,Plan plan,int downTo) {
         int taken=0;
@@ -686,7 +688,7 @@ public final class BeaverPond {
 
     /** THE BEAVER MEADOW (R301's last clause). Once the water is off it, the bed of a beaver pond is years of silt and
      *  leaf litter, and it is the richest ground in the valley -- so the floor of every column the pond covered
-     *  becomes {@link WorldgenContent#RICH_EARTH}, with the wettest of it left as grey river mud.
+     *  becomes {@link Blocks#DIRT}, with the wettest of it left as mud.
      *
      *  This is the mark R301 says a colony leaves behind, and it is worth having for its own sake (R302): a flat,
      *  open, rich-soiled clearing in a wood, made by an animal, that a player can farm. Returns how many blocks it
@@ -695,12 +697,12 @@ public final class BeaverPond {
         if(!mayBuild(level)) return 0;
         int laid=0;
         var cursor=new BlockPos.MutableBlockPos();
-        var rich=WorldgenContent.RICH_EARTH.defaultBlockState();
+        var rich=Blocks.DIRT.defaultBlockState();
         for(long packed:plan.columns()) {
             int x=BlockPos.getX(packed),z=BlockPos.getZ(packed),floor=BlockPos.getY(packed);
             var pos=cursor.set(x,floor,z).immutable();
             var state=level.getBlockState(pos);
-            if(state.is(WorldgenContent.RICH_EARTH)) continue;
+            if(state.is(Blocks.DIRT)) continue;
             if(!naturalFloor(state)) continue;
             // The deepest part of the pond stays wet: the meadow is a WET meadow and its middle is mud.
             boolean deep=plan.crest()-floor>=RAISE_MOST&&random.nextInt(3)==0;
@@ -710,15 +712,8 @@ public final class BeaverPond {
         return laid;
     }
 
-    /** ONE TREE, DROWNED. Called the moment the water closes over a trunk: the log itself and every log above it, to
-     *  the top of the tree, become {@link StreamLife#DROWNED_WOOD}, and the leaves that hung on them are stripped. It
-     *  is wet to {@code wetTo} -- the layer the pond has reached -- and dry over it; {@link #fill} wets the rest of it
-     *  as the layers come up.
-     *
-     *  The whole trunk goes, not just the drowned part, because that is what drowning a tree does -- the roots are
-     *  under water and the crown dies -- and because the standing grey timber ABOVE the waterline is the half a
-     *  player sees from across the valley. */
-    public static void drown(LevelAccessor level,BlockPos log,int wetTo) {
+    /** Leave a bare trunk in the pond and strip the leaves around it. */
+    public static void drown(LevelAccessor level,BlockPos log) {
         if(!mayBuild(level)) return;
         var cursor=new BlockPos.MutableBlockPos();
         for(int up=0;up<TRUNK_UP;up++) {
@@ -727,11 +722,8 @@ public final class BeaverPond {
             if(!state.is(BlockTags.LOGS)) break;
             var axis=state.hasProperty(BlockStateProperties.AXIS)?state.getValue(BlockStateProperties.AXIS)
                     :Direction.Axis.Y;
-            // Wet to the water and dry over it: the part of the trunk standing in the pond is IN the pond.
-            boolean wet=at.getY()<=wetTo;
-            level.setBlock(at,StreamLife.DROWNED_WOOD.defaultBlockState()
-                    .setValue(RotatedPillarBlock.AXIS,axis)
-                    .setValue(BlockStateProperties.WATERLOGGED,wet),Block.UPDATE_ALL);
+            level.setBlock(at,Blocks.STRIPPED_OAK_LOG.defaultBlockState()
+                    .setValue(RotatedPillarBlock.AXIS,axis),Block.UPDATE_ALL);
             for(int dx=-STRIP;dx<=STRIP;dx++) for(int dz=-STRIP;dz<=STRIP;dz++) for(int dy=-1;dy<=STRIP;dy++) {
                 var leaf=cursor.set(at.getX()+dx,at.getY()+dy,at.getZ()+dz);
                 if(!level.getBlockState(leaf).is(BlockTags.LEAVES)) continue;

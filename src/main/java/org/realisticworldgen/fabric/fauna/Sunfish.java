@@ -81,6 +81,7 @@ public final class Sunfish extends PelagicFish {
     }
     public float glanceRelease(float partial) {return release<0?0:tickCount-release+partial;}
 
+    private final SunfishBask bask=new SunfishBask();
     private int rest,still;
     static int surface(LevelReader level,BlockPos p,PelagicWater sea) {
         // The first air cell can be exactly 48 blocks up. Check that last cell too.
@@ -96,7 +97,18 @@ public final class Sunfish extends PelagicFish {
         long time=Math.floorMod(level.getDefaultClockTime(),24000);
         if(rest>0)rest--;
         if(disturbed(4))rest=180;
-        int top=rest==0&&time>=900&&time<=10900&&!level.isRaining()?surface(level,blockPosition(),PelagicWater.SEA):Integer.MIN_VALUE;
+        boolean calm=SunfishBask.daylight(time,rest,level.isRaining())&&getTarget()==null
+                &&!horizontalCollision&&!verticalCollision&&!isVehicle()&&getScale()==1;
+        boolean approaching=bask.active();
+        int top=calm&&!approaching?SunfishBask.surface(level,position(),PelagicWater.SEA):Integer.MIN_VALUE;
+        var course=bask.step(level,PelagicWater.SEA,level.getGameTime(),calm&&display()==0,top,
+                position(),getDeltaMovement(),getYRot());
+        if(course!=null) {
+            still=0;
+            swim(course.bearing(),course.speed(),0,1.4);
+            return;
+        }
+        if(calm&&approaching)top=SunfishBask.surface(level,position(),PelagicWater.SEA);
         if(top!=Integer.MIN_VALUE) {
             double target=top-1.06;
             if(Math.abs(target-getY())<.18) {

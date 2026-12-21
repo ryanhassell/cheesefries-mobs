@@ -39,7 +39,7 @@ import java.util.function.Supplier;
  *  <ol>
  *  <li>WHAT A DIG TURNS UP is a {@code Function<BlockPos,ItemStack>} ({@code null} or empty = nothing); the old constructor keeps the
  *      hanging roots, one dig in {@link #FIND_ODDS}.</li>
- *  <li>{@link #diggable} REFUSES the animal's own churned earth and rich earth, so the trail does not dig itself again.</li>
+ *  <li>{@link #diggable} REFUSES the animal's own churned earth, so the trail does not dig itself again.</li>
  *  <li>{@link #pickCell}: up to {@link #CANDIDATES} cells per scan, one picked by softmax and CLAIMED under {@link LooseSpots#ROOT}
  *      (capacity 1), so twelve boars never go to one block.</li>
  *  <li>EVERY WRITE passes {@link NaturalSite} ({@code mobGriefing}, the natural whitelist, the per-chunk and per-day caps).</li>
@@ -226,8 +226,8 @@ public final class DigForageGoal extends Goal {
         return (state.is(BlockTags.DIRT)||state.is(Blocks.GRASS_BLOCK)||state.is(Blocks.PODZOL)
                 ||state.is(Blocks.ROOTED_DIRT)||state.is(Blocks.MOSS_BLOCK))
                 &&!state.is(Blocks.FARMLAND)&&!state.is(Blocks.DIRT_PATH)
-                // MF-B2: churned earth and rich earth are in #dirt, and a trail that digs its own patches never leaves its spot.
-                &&!state.is(WorldgenContent.CHURNED_EARTH)&&!state.is(WorldgenContent.RICH_EARTH);
+                // MF-B2: churned earth is in #dirt, and a trail that digs its own patches never leaves its spot.
+                &&!state.is(WorldgenContent.CHURNED_EARTH);
     }
 
     /** Whether a cell is ground to root: diggable, with open air or a replaceable plant over it. */

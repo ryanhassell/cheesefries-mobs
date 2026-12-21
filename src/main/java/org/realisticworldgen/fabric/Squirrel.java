@@ -28,6 +28,7 @@ import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -96,7 +97,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Squirrel.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Squirrel.class,EntityDataSerializers.BYTE);
-    /** What is in its mouth: nothing, an acorn or a cone. Drawn, because the caching is the whole animal. */
+    /** What is in its mouth: nothing, an oak sapling or a spruce cone. Drawn, because the caching is the whole animal. */
     private static final EntityDataAccessor<Byte> CARRY=SynchedEntityData.defineId(Squirrel.class,EntityDataSerializers.BYTE);
     /** Whether it is on a trunk head DOWN, which it is whenever it is coming down one. */
     private static final EntityDataAccessor<Boolean> DOWN=SynchedEntityData.defineId(Squirrel.class,EntityDataSerializers.BOOLEAN);
@@ -196,7 +197,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     }
     private void setPhase(int now,int of) {entityData.set(PHASE,(byte)Math.clamp(now*100/Math.max(1,of),0,100));}
 
-    @Override public boolean isFood(ItemStack stack) {return stack.is(WoodlandContent.ACORN)||stack.is(WoodlandContent.SPRUCE_CONE);}
+    @Override public boolean isFood(ItemStack stack) {return stack.is(Items.OAK_SAPLING)||stack.is(WoodlandContent.SPRUCE_CONE);}
     /** R433. FED BY A PLAYER'S HAND: remembered, as a friend it lets come much nearer than a stranger (Mind#fedBy). */
     @Override public net.minecraft.world.InteractionResult mobInteract(net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand) {
         boolean food=isFood(player.getItemInHand(hand));
@@ -603,7 +604,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     private void crumbs() {
         var held=carrying();
         if(!biteAt(work,held,timer)||!(level() instanceof ServerLevel server)) return;
-        var food=held==Wood.Nut.ACORN?WoodlandContent.ACORN:WoodlandContent.SPRUCE_CONE;
+        var food=held==Wood.Nut.ACORN?Items.OAK_SAPLING:WoodlandContent.SPRUCE_CONE;
         var paws=getEyePosition().add(getLookAngle().scale(.16));
         server.sendParticles(new ItemParticleOption(ParticleTypes.ITEM,food),
                 paws.x,paws.y-.08,paws.z,2,.03,.02,.03,.01);

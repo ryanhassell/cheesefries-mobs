@@ -2,11 +2,13 @@ package org.realisticworldgen.fabric.fauna;
 
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -14,14 +16,17 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.server.level.ServerLevel;
 import org.realisticworldgen.fabric.season.FaunaClimate;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
 
-/** A cool dawn on open sand starts a slow capillary drink. */
+/** Morning dew or damp sand at the water's edge starts a slow capillary drink. */
 public final class ThornyDevil extends PathfinderMob {
     private static final EntityDataAccessor<Integer> FLOW=SynchedEntityData.defineId(ThornyDevil.class,EntityDataSerializers.INT);
     private static final int SIP=66;
@@ -74,7 +79,7 @@ public final class ThornyDevil extends PathfinderMob {
     }
     private final class Drink extends Goal {
         private int ready,age;
-        private BlockPos patch;
+        private BlockPos patch,water;
         Drink() {setFlags(EnumSet.of(Flag.MOVE,Flag.JUMP,Flag.LOOK));}
         private boolean dew() {
             if(!(level() instanceof ServerLevel server))return false;
@@ -85,25 +90,55 @@ public final class ThornyDevil extends PathfinderMob {
             return vanillaDew(clock,server.dimension(),VanillaWildlife.biome(server,blockPosition()));
         }
         private boolean still() {
-            return patch!=null&&isAlive()&&hurtTime==0&&onGround()&&!isInWater()&&!isPassenger()&&!isLeashed()
+            return patch!=null&&isAlive()&&!isNoAi()&&hurtTime==0&&onGround()&&!isInWater()&&!isOnFire()
+                    &&!isPassenger()&&!isVehicle()&&!mayBeLeashed()
                     &&getOnPos().equals(patch)&&level().hasChunkAt(blockPosition())
                     &&HornedLizard.loose(level(),patch)&&level().canSeeSky(blockPosition());
         }
+        // The source must touch the sand under the lizard. Never take water or walk into it.
+        private boolean quietSource(BlockPos pos) {
+            if(!level().hasChunkAt(pos))return false;
+            var state=level().getBlockState(pos);
+            return state.is(Blocks.WATER)&&state.getFluidState().isSource()
+                    &&level().getBlockState(pos.above()).isAir()
+                    &&level().getEntitiesOfClass(Player.class,new AABB(pos),
+                            p->p.isAlive()&&!p.isSpectator()&&!p.isPassenger()).isEmpty();
+        }
+        private boolean available() {
+            return water==null?dew():quietSource(water);
+        }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canUse() {
-            if(tickCount<ready)return false;
+            if(tickCount<ready||level().isClientSide())return false;
             ready=tickCount+28;
             patch=getOnPos().immutable();
-            return still()&&dew();
+            water=null;
+            if(!still())return false;
+            if(level().dimension()==Level.OVERWORLD) {
+                for(var dir:Direction.Plane.HORIZONTAL) {
+                    var side=patch.relative(dir);
+                    if(quietSource(side)) {
+                        water=side;
+                        return true;
+                    }
+                }
+            }
+            return dew();
         }
         @Override public void start() {navigation.stop();age=0;}
         @Override public boolean canContinueToUse() {
-            return age<SIP+12&&still()&&(age%5!=0||dew());
+            return age<SIP+12&&still()&&(age%5!=0||available());
         }
         @Override public void tick() {
             // The selector can tick a running goal between continuation checks.
             if(patch==null)return;
-            if(age==SIP-1&&(!still()||!dew())) {stop();return;}
+            if(age==SIP-1&&(!still()||!available())) {stop();return;}
+            if(water!=null) {
+                double x=water.getX()+.5,z=water.getZ()+.5;
+                float yaw=(float)Math.toDegrees(Math.atan2(getX()-x,z-getZ()));
+                setYRot(Mth.approachDegrees(getYRot(),yaw,12));
+                yBodyRot=yHeadRot=getYRot();
+            }
             age++;
             entityData.set(FLOW,age);
             if(age==SIP) {
@@ -112,7 +147,7 @@ public final class ThornyDevil extends PathfinderMob {
             }
         }
         @Override public void stop() {
-            patch=null;
+            patch=water=null;
             entityData.set(FLOW,0);
             ready=tickCount+(age>=SIP?3100:50);
         }

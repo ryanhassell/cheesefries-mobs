@@ -76,13 +76,23 @@ final class SunfishScull {
     private static boolean room(LevelReader sea,Vec3 feet,Vec3 eye) {
         int surface=(int)Math.floor(feet.y+1.5);
         if(Math.abs(surface-1.06-feet.y)>.18)return false;
-        // The ordinary bask checks a cross. The tilted disc also needs
-        // its corners clear, including the paired fin tips at any yaw.
-        var low=BlockPos.containing(feet.x-1.6,surface,feet.z-1.6);
-        var high=BlockPos.containing(feet.x+1.6,surface,feet.z+1.6);
-        for(var p:BlockPos.betweenClosed(low,high))
-            if(!water(sea,p.below())||!water(sea,p.below(2))||!sea.getBlockState(p).isAir())return false;
+        if(!roomToRoll(sea,feet,surface))return false;
         return BlockGetter.traverseBlocks(feet.add(0,.68,0),eye,sea,(level,p)->
                 water(level,p)?null:Boolean.FALSE,level->true);
+    }
+
+    // The ordinary roll and the scull both need the corners clear at any yaw.
+    static boolean roomToRoll(LevelReader sea,Vec3 feet,int surface) {
+        var low=BlockPos.containing(feet.x-1.6,surface,feet.z-1.6);
+        var high=BlockPos.containing(feet.x+1.6,surface,feet.z+1.6);
+        if(!sea.hasChunksAt(low,high))return false;
+        for(var p:BlockPos.betweenClosed(low,high)) {
+            if(!sea.getBlockState(p).isAir()||!sea.getBlockState(p.above()).isAir())return false;
+            for(int dy=1;dy<=2;dy++) {
+                var state=sea.getBlockState(p.below(dy));
+                if(!state.is(Blocks.WATER)||!state.getFluidState().isSource())return false;
+            }
+        }
+        return true;
     }
 }

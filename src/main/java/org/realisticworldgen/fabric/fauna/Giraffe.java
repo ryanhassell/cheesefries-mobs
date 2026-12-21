@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -57,7 +58,7 @@ import org.realisticworldgen.fabric.mob.Tell;
  *  THE RENDER CONTRACT: {@link Work}, {@link #male()}, {@link #stooping()}, {@link #kickValue()}, {@link #individual()}; the client half is
  *  {@code GiraffeRenderState}. */
 public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,SentinelGoal.Sentry,SparGoal.Sparrer,
-        BrowseHighGoal.Browser {
+        BrowseHighGoal.Browser,FollowLeaderGoal.Follower {
     /** The states of giraffe.md 9. New values go on the END (the value is synced as an ordinal). */
     public enum Work {IDLE,WALK,GALLOP,BROWSE_HIGH,DRINK_SPLAY,LOOKOUT,STOOP,NECK,KICK,SLEEP}
     public enum Voice {SNORT,HUM,CALF_BLEAT,NECK_THUD}
@@ -95,6 +96,8 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
     private PathfinderMob challenger;
     private Player provoker;
     private SentinelGoal sentinel;
+    private FollowLeaderGoal follow;
+    @Override public LivingEntity leader() {return follow==null?null:follow.leader();}
     private Giraffe adult;
     private int adultLook;
     private long browseStart=-1;
@@ -126,7 +129,8 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
         goalSelector.addGoal(6,sentinel);
         goalSelector.addGoal(7,new SparGoal(this,16,WALK,1200,()->true,phase->necking=phase>=0F,BigFaunaCall.GIRAFFE_NECK_THUD.event()));
         goalSelector.addGoal(8,new FollowMotherGoal(this,this::nearestAdult,6,2.5,1.1,1.5));
-        goalSelector.addGoal(9,new FollowLeaderGoal(this,1.0,KIN,6,600).steady());
+        follow=new FollowLeaderGoal(this,1.0,KIN,6,600).steady();
+        goalSelector.addGoal(9,follow);
         wiring.rest(10);
         lesson=new GiraffeBrowseLessonGoal(this);
         goalSelector.addGoal(11,lesson);

@@ -1,10 +1,64 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
 
 /** Exercise interruptions in the full suite as well as in the focused scenario runner. */
 public class HuntInterruptionGameTests {
+    @GameTest public void manedWolfListensToGrassWithoutChasingTheWalker(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var bed=new BlockPos(1,2,2);
+        var patch=bed.east(4);
+        helper.setBlock(bed.below(),Blocks.GRASS_BLOCK);
+        helper.setBlock(patch.below(),Blocks.GRASS_BLOCK);
+        var wolf=ManedWolfContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        wolf.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(bed)));
+        wolf.setNoAi(true);
+        helper.assertTrue(level.addFreshEntity(wolf),"wolf added");
+        for(int i=0;i<2;i++) {wolf.tickCount++;wolf.aiStep();}
+        wolf.setNoAi(false);
+        wolf.setOnGround(true);
+        var goal=wolf.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(ManedWolfRustle.class::isInstance).findFirst().orElseThrow();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(patch)));
+        player.setOnGround(true);
+        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.CHICKEN,2));
+        var step=GameEvent.Context.of(player,Blocks.GRASS_BLOCK.defaultBlockState());
+        level.gameEvent(GameEvent.STEP,player.position(),step);
+        helper.assertFalse(goal.canUse(),"bare grass block");
+        helper.setBlock(patch,Blocks.SHORT_GRASS);
+        player.setShiftKeyDown(true);
+        level.gameEvent(GameEvent.STEP,player.position(),step);
+        helper.assertFalse(goal.canUse(),"sneaking");
+        player.setShiftKeyDown(false);
+        wolf.show(ManedWolf.Work.PEEK);
+        level.gameEvent(GameEvent.STEP,player.position(),step);
+        wolf.show(ManedWolf.Work.ROAM);
+        helper.assertFalse(goal.canUse(),"a rustle during a hunt must not queue a second pose");
+        level.gameEvent(GameEvent.STEP,player.position(),step);
+        helper.assertTrue(goal.canUse(),"walk through grass");
+        goal.start();
+        goal.tick();
+        helper.assertTrue(wolf.work()==ManedWolf.Work.LISTEN&&wolf.getNavigation().isDone(),"listen in place");
+        helper.assertTrue(level.getBlockState(helper.absolutePos(patch)).is(Blocks.SHORT_GRASS)
+                &&player.getMainHandItem().getCount()==2&&wolf.getTarget()==null,"grass, player and food left alone");
+        wolf.setLeashedTo(player,false);
+        helper.assertFalse(goal.canContinueToUse(),"new lead takes priority");
+        goal.stop();
+        helper.assertTrue(wolf.work()==ManedWolf.Work.ROAM,"pose released");
+        helper.succeed();
+    }
+
     @GameTest public void crayfishLeavesReplacedBait(GameTestHelper helper) {
         HuntInterruptionChecks.crayfishBait(helper,"swap");
     }
@@ -139,6 +193,9 @@ public class HuntInterruptionGameTests {
     }
     @GameTest public void hummingbirdFinishesRealVisit(GameTestHelper helper) {
         HuntInterruptionChecks.hummingbirdFinishesRealVisit(helper);
+    }
+    @GameTest public void pikaInspectsHeldFlower(GameTestHelper helper) {
+        HuntInterruptionChecks.pikaInspectsHeldFlower(helper);
     }
     @GameTest public void pikaRefusesReplacedFlower(GameTestHelper helper) {
         HuntInterruptionChecks.pikaRefusesReplacedFlower(helper);

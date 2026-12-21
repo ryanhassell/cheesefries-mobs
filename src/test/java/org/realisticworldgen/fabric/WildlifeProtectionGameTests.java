@@ -244,7 +244,7 @@ public class WildlifeProtectionGameTests {
             h.assertFalse(NutCacheBlock.bury(level,pos,Wood.Nut.ACORN),"disabled digging");
             h.assertTrue(level.getBlockState(pos)==initial,"protected site unchanged");
             rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
-            h.assertTrue(NutCacheBlock.bury(level,pos,Wood.Nut.ACORN),"buried acorn");
+            h.assertTrue(NutCacheBlock.bury(level,pos,Wood.Nut.ACORN),"buried oak cache");
             var cache=level.getBlockState(pos);
             h.assertFalse(NutCacheBlock.bury(level,pos,Wood.Nut.CONE),"occupied site");
             cache.useWithoutItem(level,player,hit);
@@ -253,8 +253,8 @@ public class WildlifeProtectionGameTests {
             cache.useWithoutItem(level,player,hit);
             h.assertTrue(level.getBlockState(pos).is(Blocks.STONE),"stale click kept replacement");
             var drops=level.getEntitiesOfClass(ItemEntity.class,area,e->!items.contains(e));
-            h.assertTrue(drops.size()==1&&drops.getFirst().getItem().is(NutCacheBlock.item(Wood.Nut.ACORN))
-                    &&drops.getFirst().getItem().getCount()==1,"exactly one acorn");
+            h.assertTrue(drops.size()==1&&drops.getFirst().getItem().is(Items.OAK_SAPLING)
+                    &&drops.getFirst().getItem().getCount()==1,"exactly one oak sapling");
         } finally {
             rules.set(GameRules.MOB_GRIEFING,before,level.getServer());
             level.setBlockAndUpdate(pos,initial);

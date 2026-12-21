@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import java.util.EnumSet;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -10,13 +11,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,6 +42,7 @@ public final class Pika extends PathfinderMob {
     private static final EntityDataAccessor<BlockState> SPRIG=SynchedEntityData.defineId(Pika.class,EntityDataSerializers.BLOCK_STATE);
     private static final EntityDataAccessor<Boolean> SORTING=SynchedEntityData.defineId(Pika.class,EntityDataSerializers.BOOLEAN);
     public float nibble,nibbleO,sort,sortO;
+    private FlowerOffer offer;
     public Pika(EntityType<? extends Pika> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,5).add(Attributes.MOVEMENT_SPEED,.264)
@@ -55,6 +63,8 @@ public final class Pika extends PathfinderMob {
         goalSelector.addGoal(1,new PanicGoal(this,1.42));
         goalSelector.addGoal(2,new Harvest());
         goalSelector.addGoal(3,new PikaHayGoal(this,()->level() instanceof ServerLevel server?SiteLedger.of(server):null));
+        offer=new FlowerOffer();
+        goalSelector.addGoal(4,offer);
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.85,75));
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
     }
@@ -74,6 +84,77 @@ public final class Pika extends PathfinderMob {
                 &&onGround()&&!isInWater()&&!isPassenger()&&!clipping()&&sprig().isAir();
         sort=Mth.approach(sort,checking?1:0,checking?.125F:.2F);
     }
+    private static boolean sample(Player player,InteractionHand hand) {
+        var held=player.getItemInHand(hand);
+        return held.is(Items.POPPY)||held.is(Items.CORNFLOWER);
+    }
+    @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
+        if(!player.isShiftKeyDown()||!sample(player,hand))return super.mobInteract(player,hand);
+        if(!level().isClientSide()&&offer!=null)offer.invite(player,hand);
+        // The gesture never places the flower, even if the pika is busy.
+        return InteractionResult.SUCCESS;
+    }
+
+    /** A quiet visitor holds out a flower. The pika checks that hand without leaving its footing. */
+    final class FlowerOffer extends Goal {
+        private UUID visitor;
+        private InteractionHand hand;
+        private Item flower;
+        private Vec3 offeredAt;
+        private int expires,next,age;
+
+        FlowerOffer() {setFlags(EnumSet.of(Flag.LOOK,Flag.MOVE));}
+        private boolean calm() {
+            return isAlive()&&!isNoAi()&&hurtTime==0&&onGround()&&!isOnFire()&&!isInWater()&&!isInLava()
+                    &&!isInPowderSnow&&!mayBeLeashed()&&!isPassenger()&&!isVehicle()&&getTarget()==null
+                    &&!clipping()&&sprig().isAir()&&!entityData.get(SORTING)
+                    &&!WildlifeCourtship.seeking(Pika.this,level().getGameTime());
+        }
+        private boolean showing(Player p,InteractionHand which) {
+            return p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isInvisible()
+                    &&p.onGround()&&p.isShiftKeyDown()&&!p.isPassenger()&&!p.isUsingItem()
+                    &&p.getDeltaMovement().horizontalDistanceSqr()<=.0004&&distanceToSqr(p)<=9
+                    &&Math.abs(p.getY()-getY())<.6&&sample(p,which)&&hasLineOfSight(p);
+        }
+        void invite(Player p,InteractionHand which) {
+            if(tickCount<next||tickCount<expires||!calm()||!showing(p,which))return;
+            visitor=p.getUUID();
+            hand=which;
+            flower=p.getItemInHand(hand).getItem();
+            offeredAt=p.position();
+            expires=tickCount+6;
+        }
+        private Player viewer() {
+            if(visitor==null||tickCount>=expires||!calm())return null;
+            if(!(level().getEntity(visitor) instanceof Player p)||!showing(p,hand))return null;
+            return p.getItemInHand(hand).is(flower)&&p.distanceToSqr(offeredAt)<.04?p:null;
+        }
+        @Override public boolean canUse() {return viewer()!=null;}
+        @Override public void start() {
+            navigation.stop();
+            age=0;
+            expires=tickCount+36;
+            next=expires+120;
+        }
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {return viewer()!=null;}
+        @Override public void stop() {visitor=null;expires=0;}
+        @Override public void tick() {
+            var player=viewer();
+            if(player==null) {stop();return;}
+            // Mirror the offered hand for left-handed visitors. Two short nose dips use ordinary head tracking.
+            double side=(player.getMainArm()==HumanoidArm.RIGHT)==(hand==InteractionHand.MAIN_HAND)?-.26:.26;
+            double yaw=Math.toRadians(player.getYRot());
+            double x=player.getX()+side*Math.cos(yaw),z=player.getZ()+side*Math.sin(yaw);
+            float turn=(float)Math.toDegrees(Math.atan2(getX()-x,z-getZ()));
+            setYRot(Mth.approachDegrees(getYRot(),turn,18));
+            yBodyRot=getYRot();
+            age++;
+            boolean dip=age>=13&&age<=16||age>=23&&age<=26;
+            getLookControl().setLookAt(x,player.getY()+(dip?.36:.92),z,30,12);
+        }
+    }
+
     private boolean flowers(BlockPos p) {
         var plant=level().getBlockState(p);
         return plant.is(BlockTags.SMALL_FLOWERS)||plant.is(Blocks.WILDFLOWERS)||plant.is(Blocks.SHORT_GRASS);

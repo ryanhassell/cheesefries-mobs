@@ -60,14 +60,17 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Near a kangaroo family | When startled, a mother can carry her joey in her pouch while she flees. |
 | In shallow water at dawn | Bonded seahorses approach each other, brighten and circle for ten seconds. Frightening either partner ends the dance. |
 | Near ferns and grass | Watch a tapir turn toward a plant and curl its upper lip as it browses. |
+| In open grassland | Walk through short or tall grass near an idle maned wolf. It dips low and turns its ears toward the rustle. Sneak through the grass to pass quietly. |
 | Over a reef | Watch an octopus spread its arms and pounce at a crab. A fast crab can escape the strike. |
 | On exposed morning rocks | Komodo dragons bask on warm sand or rock with their legs spread out. Watch for one to lift its belly when it spots prey. |
 | In falling snow | A yak calf can fold its legs beside its mother while she lowers her head toward it. Danger interrupts the pair. |
 | At a waterhole | Wildebeest lean into a drink on the bank. Watch how the calf places its front feet to reach the water. |
 | In open ocean | A great whale calf can swim beside its parent and match its pace through a turn. It breaks away for air or food, or when a reef separates them. |
+| On a sandy bank | A thorny devil standing on open sand beside a still water source turns toward the water. Watch beads travel along its back to its mouth. Wade into that source and it stops drinking. |
 | By shallow sand, clay or mud | A disturbed upside-down jellyfish steers its last few pulses toward a soft landing. |
 | Near coral | A cuttlefish aims ahead of a swimming fish and snaps its tentacles forward. A fish can escape around the reef. |
 | At a burrow during the day | A pangolin turns around at the entrance and backs inside to sleep facing out. |
+| On rocky slopes | Crouch within three blocks of an idle pika and right-click it with a poppy or cornflower. Stay still while the pika turns and dips its nose twice. You keep the flower. |
 | Near an orca family | A mother rolls gently underwater. Her calf mirrors the roll a moment later. Both can break away to breathe. |
 | On an exposed riverbank | Macaws seek out clay. Where laterite is available, they can scrape it if they find no suitable clay. |
 | During a salmon run with World Generator | A hungry adult heron can wade toward repeated leaps and face the fish from a shallow spot. |

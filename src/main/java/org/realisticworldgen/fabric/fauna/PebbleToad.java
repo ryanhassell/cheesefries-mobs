@@ -33,7 +33,6 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.PebbleToadMist;
-import org.realisticworldgen.fabric.TepuiRosetteBlock;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.Minds;
@@ -44,7 +43,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /** SMALL FAUNA 2.32 (SF2-37). The PEBBLE TOAD of a tepui summit: a black, warty, thumbnail toad that cannot hop and walks, slowly,
- *  over the bare rock and the rosettes. Threatened it tucks its limbs, stiffens into a ball and, where a drop is near, tumbles down
+ *  over the bare rock. Threatened it tucks its limbs, stiffens into a ball and, where a drop is near, tumbles down
  *  the rock like a pebble, bouncing unhurt. It eats nothing in the mod and nothing eats it (the food web lists it for no hunter).
  *
  *  <ul>
@@ -162,11 +161,11 @@ public final class PebbleToad extends PathfinderMob implements Mind.Holder,Small
     /** A stocked toad that nobody is near goes at once, beyond 64 blocks. */
     public static boolean goesWhenFar(boolean stocked,boolean persistent,boolean playerWithin64) {return stocked&&!persistent&&!playerWithin64;}
 
-    /** Whether the cell is one a toad sits in: free to be in (no collision, no fluid; a rosette is) over a firm floor. */
+    /** Whether the cell is one a toad sits in: free to be in (no collision, no fluid) over a firm floor. */
     public static boolean standable(LevelReader level,BlockPos cell) {
         var state=level.getBlockState(cell);
         if(!level.getFluidState(cell).isEmpty()) return false;
-        if(!(state.getBlock() instanceof TepuiRosetteBlock)&&!state.getCollisionShape(level,cell).isEmpty()) return false;
+        if(!state.getCollisionShape(level,cell).isEmpty()) return false;
         var below=cell.below();
         if(!level.getFluidState(below).isEmpty()) return false;
         return level.getBlockState(below).isFaceSturdy(level,below,Direction.UP);

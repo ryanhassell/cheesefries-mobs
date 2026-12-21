@@ -13,6 +13,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -52,11 +53,8 @@ import org.realisticworldgen.planet.Year;
  *  goals, different water.
  *
  *  <h2>The slide is the animal (R302)</h2>
- *  {@link SlideGoal} is the requirement's centre and the reason this animal exists: an otter wears a real
- *  {@link MudChuteBlock} chute into a real bank, going down it again and again, and the chute STAYS. A player who
- *  finds one has found a family's stretch of river, can tell how long they have been there from how worn it is, and
- *  can use the chute themselves -- it is ice-slick and it runs into the water. That is a use a player gets from an
- *  animal by watching it rather than by killing it, which is the kind this mod prefers.
+ *  {@link SlideGoal} brings the otter back to the same bank to slide into the water. Repeated
+ *  runs leave a strip of mud when the otter is allowed to alter terrain.
  *
  *  <h2>The rest of the animal</h2>
  *  {@link ChaseFishGoal} runs fish down and eats them on a kept perch, which drives shoals into the shallows where a
@@ -65,7 +63,7 @@ import org.realisticworldgen.planet.Year;
  *  {@link FollowLeaderGoal} keeps the family together, because R365 says they fish in family groups and an otter on
  *  its own is a different and much duller animal. */
 public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour.Busy,MobBehaviour.Keeps,
-        org.realisticworldgen.fabric.mob.HomeGoal.Housed,org.realisticworldgen.fabric.mob.BreathGoal.Diver,MobBehaviour.Picky {
+        org.realisticworldgen.fabric.mob.HomeGoal.Housed,org.realisticworldgen.fabric.mob.BreathGoal.Diver,MobBehaviour.Picky,FollowLeaderGoal.Follower {
     private static final EntityDataAccessor<Byte> DOING=SynchedEntityData.defineId(RiverOtter.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(RiverOtter.class,EntityDataSerializers.BYTE);
 
@@ -134,6 +132,8 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     private BlockPos chute,holt,perch;
     /** The fishing goal (set in registerGoals, which runs inside the Mob constructor: no initialiser here). */
     private ChaseFishGoal chasing;
+    private FollowLeaderGoal follow;
+    @Override public LivingEntity leader() {return follow==null?null:follow.leader();}
     RiverOtterPlayGoal play;
     RideCurrentGoal ride;
     /** R365, from play: "the river otters should do the same beehive like behavior". Whether it has gone INTO
@@ -214,7 +214,8 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         goalSelector.addGoal(3,chasing);
         goalSelector.addGoal(4,new HoltGoal(this,this,kept(()->holt,p->{holt=p;if(p!=null) mind().shelterAt(p);}),1.0,this::resting));
         // R433: steady -- follows a leader that has gone on, rather than holding the otter still beside one that has not.
-        goalSelector.addGoal(5,new FollowLeaderGoal(this,SPEED_FOLLOW,12,2.5,240).adultLeaders().steady());
+        follow=new FollowLeaderGoal(this,SPEED_FOLLOW,12,2.5,240).adultLeaders().steady();
+        goalSelector.addGoal(5,follow);
         // OTTER-SWIM 2.3. Water first. A timed haul-out to rest and groom (the holt and the slide stay as they were).
         goalSelector.addGoal(6,new OtterHaulOut());
         goalSelector.addGoal(6,new OtterNightRest(this));

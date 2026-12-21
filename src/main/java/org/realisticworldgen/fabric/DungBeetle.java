@@ -31,8 +31,7 @@ import org.realisticworldgen.fabric.mob.RollBallGoal;
  *  "Get rid of the poop block, just have it always roll." There is no dung block any more and no pat to cut a ball from,
  *  so the beetle ALWAYS has its ball. It rolls it a few blocks along a straight bearing (walking backward, the hind
  *  pair on the ball), rests beside it, and takes a new bearing: that is {@link RollBallGoal}, and it writes no block.
- *  The ground it works is no longer changed; {@link RichEarthBlock} is made by beavers, spent salmon and
- *  termite mounds.
+ *  The beetle leaves the ground unchanged.
  *
  *  <h2>Its size (FR-B1, user: "make it smaller too")</h2>
  *  The body is about {@link #BODY_BLOCKS} blocks long, the ball {@link #BALL_BLOCKS} across (still bigger than the

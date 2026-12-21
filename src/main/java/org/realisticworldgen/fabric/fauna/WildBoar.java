@@ -39,7 +39,6 @@ import org.realisticworldgen.fabric.mob.RestGoal;
 import org.realisticworldgen.fabric.mob.RoamGoal;
 import org.realisticworldgen.fabric.mob.SiteLedger;
 import org.realisticworldgen.fabric.mob.Tell;
-import org.realisticworldgen.fabric.wood.WoodlandContent;
 
 import java.util.List;
 import java.util.UUID;
@@ -278,7 +277,7 @@ public final class WildBoar extends Animal implements Mind.Holder,Herd,MobBehavi
     @Override public float getAgeScale() {return isBaby()?PIGLET_SCALE:1F;}
 
     @Override public boolean isFood(ItemStack stack) {
-        return stack.is(WoodlandContent.ACORN)||stack.is(Items.CARROT)||stack.is(Items.POTATO)||stack.is(Items.BEETROOT)
+        return stack.is(Items.OAK_SAPLING)||stack.is(Items.CARROT)||stack.is(Items.POTATO)||stack.is(Items.BEETROOT)
                 ||stack.is(WildBoarContent.TRUFFLE);
     }
     /** FED BY A PLAYER'S HAND: remembered, a friend the sounder never charges ({@code Mind#fedBy}). */

@@ -38,8 +38,15 @@ public final class Hatchetfish extends PelagicFish {
         }
     }
     private Hatchetfish leader;
-    private int alarm;
+    private HatchetfishSchool trail;
+    private int alarm,rank;
+    private boolean company;
     private HatchetfishDepth band=HatchetfishDepth.DARK;
+
+    private boolean schooling() {
+        return isAlive()&&isInWater()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&getScale()==1
+                &&!horizontalCollision&&!verticalCollision&&alarm==0&&hurtTime==0&&getTarget()==null;
+    }
 
     static HatchetfishDepth overhead(LevelAccessor level,BlockPos p,long time,boolean rain) {
         int depth=PelagicWater.SEA.depth(level,p,48);
@@ -59,11 +66,20 @@ public final class Hatchetfish extends PelagicFish {
             band=overhead(level,blockPosition(),level.getDefaultClockTime(),level.isRaining());
             entityData.set(DISPLAY,band.light());
             leader=this;
-            for(var fish:level.getEntitiesOfClass(Hatchetfish.class,getBoundingBox().inflate(9)))
-                if(fish.isAlive()&&fish.getId()<leader.getId())leader=fish;
+            boolean eldest=true;
+            company=false;
+            rank=0;
+            for(var fish:level.getEntitiesOfClass(Hatchetfish.class,getBoundingBox().inflate(9))) {
+                if(fish.isAlive()&&fish.getId()<getId())eldest=false;
+                if(fish==this||!fish.schooling())continue;
+                company=true;
+                if(fish.getId()>=getId()||!HatchetfishSchool.connected(level,position(),fish.position()))continue;
+                rank++;
+                if(fish.getId()<leader.getId())leader=fish;
+            }
             if(disturbed(2)&&alarm==0) {
                 alarm=50;
-                if(leader==this)playSound(BigFaunaCall.MARINE_HATCHETFISH_SCATTER.event(),.13F,1.1F);
+                if(eldest)playSound(BigFaunaCall.MARINE_HATCHETFISH_SCATTER.event(),.13F,1.1F);
             }
         }
         if(alarm>0)alarm--;
@@ -73,14 +89,22 @@ public final class Hatchetfish extends PelagicFish {
         if(alarm>25) {
             speed=.14;
             rise=-.035;
-        } else if(leader!=null&&leader!=this&&leader.isAlive()&&distanceToSqr(leader)<121) {
-            int lane=Math.floorMod(getId(),5)-2;
-            var target=leader.position().add(forward(leader.getYRot()+90).scale(lane*.53))
-                    .subtract(forward(leader.getYRot()).scale(1.18+.42*(getId()%3)));
-            var to=target.subtract(position());
-            yaw=to.horizontalDistanceSqr()>.36?bearing(to):leader.getYRot();
-            speed=Math.clamp(.043+.039*to.horizontalDistance(),.045,.134);
-            rise=Math.clamp(to.y*.11,-.068,.068);
+        }
+        boolean calm=company&&schooling();
+        if(calm&&leader==this) {
+            if(trail==null)trail=new HatchetfishSchool();
+            trail.record(level.getGameTime(),position());
+        } else {
+            if(trail!=null)trail.reset();
+            if(calm&&leader!=null&&leader.level()==level&&leader.leader==leader&&leader.trail!=null
+                    &&leader.schooling()&&distanceToSqr(leader)<121) {
+                var course=leader.trail.follow(level,level.getGameTime(),rank,getBoundingBox(),getDeltaMovement(),getYRot());
+                if(course!=null) {
+                    yaw=course.yaw();
+                    speed=course.speed();
+                    rise=course.rise();
+                }
+            }
         }
         if(!open(level,p.below(3)))rise=.05;
         else {

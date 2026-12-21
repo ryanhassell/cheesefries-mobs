@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import java.util.Comparator;
 import java.util.EnumSet;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Nearby hunters share a short-lived chase. Either outcome ends with a reunion. */
@@ -28,13 +30,13 @@ public final class WildDog extends PathfinderMob {
     private static final EntityDataAccessor<Integer> WORK=SynchedEntityData.defineId(WildDog.class,EntityDataSerializers.INT);
     private static final Work[] ACTIONS=Work.values();
     private static final class Hunt {
-        final Springbok quarry;
+        Springbok quarry;
         final Vec3 centre,side;
         final long start;
-        Vec3 meeting;
-        long end;
-        boolean called;
-        Hunt(Springbok animal,Vec3 from,long now) {
+        final int[] pack;
+        WildDogRally rally;
+        Hunt(Springbok animal,Vec3 from,long now,int size) {
+            pack=new int[size];
             quarry=animal;
             centre=animal.position();
             Vec3 aim=centre.subtract(from).multiply(1,0,1).normalize();
@@ -42,9 +44,9 @@ public final class WildDog extends PathfinderMob {
             start=now;
         }
         void finish(Vec3 spot,long now) {
-            if(meeting==null) {
-                meeting=spot;
-                end=now+135;
+            if(rally==null) {
+                rally=new WildDogRally(spot,now);
+                quarry=null;
             }
         }
     }
@@ -89,6 +91,9 @@ public final class WildDog extends PathfinderMob {
     private boolean ready() {
         return isAlive()&&!isLeashed()&&!isPassenger()&&!isInWater()&&!isNoAi();
     }
+    private boolean canRally() {
+        return ready()&&!mayBeLeashed()&&!isVehicle()&&!isOnFire()&&hurtTime==0;
+    }
     private void recruit(long now) {
         nextScan=now+40+random.nextInt(31);
         var target=level().getEntitiesOfClass(Springbok.class,getBoundingBox().inflate(19,4,19),
@@ -98,11 +103,12 @@ public final class WildDog extends PathfinderMob {
         var dogs=level().getEntitiesOfClass(WildDog.class,getBoundingBox().inflate(12,4,12),
                 d->d.ready()&&d.hunt==null&&d.nextHunt<=now&&d.hasLineOfSight(target));
         if(dogs.size()<2)return;
-        var group=new Hunt(target,position(),now);
-        dogs.sort(Comparator.comparingDouble(d->d.position().dot(group.side)));
         int n=Math.min(6,dogs.size());
+        var group=new Hunt(target,position(),now,n);
+        dogs.sort(Comparator.comparingDouble(d->d.position().dot(group.side)));
         for(int i=0;i<n;i++) {
             WildDog dog=dogs.get(i);
+            group.pack[i]=dog.getId();
             dog.hunt=group;
             dog.flank=i<n/2?-3.6-i:3.6+i-n/2;
             dog.nextHunt=now+6000;
@@ -119,7 +125,7 @@ public final class WildDog extends PathfinderMob {
             return hunt!=null;
         }
         @Override public boolean canContinueToUse() {
-            return ready()&&hunt!=null&&(hunt.meeting==null||level().getGameTime()<hunt.end);
+            return ready()&&hunt!=null&&(hunt.rally==null||level().getGameTime()<hunt.rally.end);
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {moveAt=biteAt=0;navigation.stop();}
@@ -129,26 +135,62 @@ public final class WildDog extends PathfinderMob {
             navigation.moveTo(spot.x,spot.y,spot.z,speed);
             moveAt=tickCount+7;
         }
+        private boolean loadedTo(Vec3 point) {
+            var line=new AABB(position(),point).inflate(1e-6);
+            return level().hasChunksAt(BlockPos.containing(line.getMinPosition()),BlockPos.containing(line.getMaxPosition()));
+        }
+        // Resolve at most five other recruits. An ID reused after unloading cannot inherit the hunt.
+        private WildDog partner(WildDogRally rally) {
+            WildDog best=null;
+            double score=Double.POSITIVE_INFINITY;
+            for(int id:hunt.pack) {
+                if(id==getId()||!(level().getEntity(id) instanceof WildDog d)||d.hunt!=hunt||d.level()!=level()
+                        ||!d.canRally()||d.work()==Work.ROAM||!d.onGround()||d.isInvisible())continue;
+                double rank=rally.rank(position(),d.position());
+                if(rank>=score)continue;
+                if(!loadedTo(d.position())||!hasLineOfSight(d))continue;
+                score=rank;
+                best=d;
+            }
+            return best;
+        }
+        private void regroup(WildDogRally rally,long now) {
+            var here=rally.spot;
+            if(!canRally()||now>=rally.end
+                    ||distanceToSqr(here)>32*32||!loadedTo(here)) {
+                stop();
+                return;
+            }
+            // Drop the last chase path immediately, even inside its seven-tick repath interval.
+            if(work()!=Work.RALLY&&work()!=Work.GREET) {
+                navigation.stop();
+                moveAt=0;
+            }
+            if(!rally.arrived(position())) {
+                show(Work.RALLY);
+                getLookControl().setLookAt(here.x,here.y+.75,here.z);
+                run(here,1.3);
+                return;
+            }
+            navigation.stop();
+            WildDog mate=onGround()&&!isInvisible()?partner(rally):null;
+            if(mate!=null)getLookControl().setLookAt(mate,35,22);
+            if(mate==null||!rally.arrived(mate.position())) {
+                show(Work.RALLY);
+                return;
+            }
+            show(Work.GREET);
+            if(rally.call(now))playSound(BigFaunaCall.AFRICAN_WILD_DOG_TWITTER.event(),.31F,1);
+        }
         @Override public void tick() {
+            if(hunt==null)return;
             long now=level().getGameTime();
             Springbok animal=hunt.quarry;
             long age=now-hunt.start;
-            if(age>=160||!wild(animal)||animal.level()!=level()||distanceToSqr(animal)>32*32)
+            if(hunt.rally==null&&(age>=160||animal.level()!=level()||!wild(animal)||distanceToSqr(animal)>32*32))
                 hunt.finish(position(),now);
-            if(hunt.meeting!=null) {
-                var here=hunt.meeting;
-                getLookControl().setLookAt(here.x,here.y+.75,here.z);
-                if(distanceToSqr(here)>4) {
-                    show(Work.RALLY);
-                    run(here,1.3);
-                } else {
-                    navigation.stop();
-                    show(Work.GREET);
-                    if(!hunt.called) {
-                        hunt.called=true;
-                        playSound(BigFaunaCall.AFRICAN_WILD_DOG_TWITTER.event(),.31F,1);
-                    }
-                }
+            if(hunt.rally!=null) {
+                regroup(hunt.rally,now);
                 return;
             }
             getLookControl().setLookAt(animal,35,25);

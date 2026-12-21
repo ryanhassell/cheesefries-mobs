@@ -57,7 +57,7 @@ public final class WildlifeDiet {
         add(diets, List.of(Items.APPLE, Items.CARROT), "crested_porcupine", "tapir");
         add(diets, List.of(Items.CARROT, Items.DANDELION), "garden_snail", "snowshoe_hare");
         add(diets, List.of(Items.CARROT, Items.BEETROOT), "pocket_gopher");
-        add(diets, List.of(Items.CARROT, Items.POTATO, Items.BEETROOT, WoodlandContent.ACORN, WildBoarContent.TRUFFLE),
+        add(diets, List.of(Items.CARROT, Items.POTATO, Items.BEETROOT, Items.OAK_SAPLING, WildBoarContent.TRUFFLE),
                 "wild_boar");
         add(diets, List.of(Items.CACTUS_FLOWER), "desert_tortoise");
 
@@ -72,7 +72,7 @@ public final class WildlifeDiet {
                 "chimpanzee", "rhinoceros_hornbill", "ring_tailed_lemur", "satin_bowerbird", "southern_cassowary",
                 "spectacled_flying_fox", "spider_monkey");
         add(diets, List.of(Items.APPLE, Items.PUMPKIN_SEEDS), "kakapo", "macaw");
-        add(diets, List.of(Items.PUMPKIN_SEEDS, Items.APPLE, WoodlandContent.ACORN, WoodlandContent.SPRUCE_CONE),
+        add(diets, List.of(Items.PUMPKIN_SEEDS, Items.APPLE, Items.OAK_SAPLING, WoodlandContent.SPRUCE_CONE),
                 "squirrel");
         add(diets, List.of(Items.HONEY_BOTTLE, Items.HONEYCOMB, Items.SWEET_BERRIES,
                 Items.GLOW_BERRIES, Items.APPLE, Items.MELON_SLICE),

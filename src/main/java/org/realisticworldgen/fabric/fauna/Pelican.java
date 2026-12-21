@@ -1,6 +1,5 @@
 package org.realisticworldgen.fabric.fauna;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -50,7 +49,7 @@ public final class Pelican extends PathfinderMob {
         setYHeadRot(getYRot());
     }
     private boolean available() {
-        return isAlive()&&isInWater()&&!isLeashed()&&!isPassenger()&&!isNoAi()&&flight==0;
+        return isAlive()&&isInWater()&&!isLeashed()&&!isPassenger()&&!isVehicle()&&!isNoAi()&&flight==0&&hurtTime==0&&getTarget()==null;
     }
     private void depart() {
         if(hunt!=null)hunt.end();
@@ -104,18 +103,18 @@ public final class Pelican extends PathfinderMob {
         }
         if(!isInWater())return;
         setDeltaMovement(0,buoyancy(),0);
-        if(tickCount<ready)return;
+        if(tickCount<ready||!available())return;
         ready=tickCount+30;
         var fish=RiverHunt.nearest(this,6.5);
-        if(fish==null||!PoolLife.water(level(),fish.blockPosition()))return;
+        if(fish==null||fish.isVehicle()||fish.getBbHeight()>.65||!PoolLife.water(level(),fish.blockPosition()))return;
         if(!level().getEntitiesOfClass(Pelican.class,fish.getBoundingBox().inflate(15,3,15),
                 p->p.hunt!=null&&p.hunt.prey==fish).isEmpty())return;
         var others=level().getEntitiesOfClass(Pelican.class,getBoundingBox().inflate(9,2,9),
                 p->p!=this&&p.hunt==null&&p.available()&&p.cooldownDone()&&hasLineOfSight(p));
         if(others.size()<2)return;
         others.sort(Comparator.comparingDouble(p->p.distanceToSqr(fish)));
-        Vec3 toward=bay(fish.blockPosition());
-        if(toward!=null)new Hunt(fish,toward,others.get(0),others.get(1));
+        var bay=PelicanBay.find(level(),fish.position());
+        if(bay!=null)new Hunt(fish,bay,others.get(0),others.get(1));
     }
     private int restUntil;
     private boolean cooldownDone() {return tickCount>=restUntil;}
@@ -124,34 +123,17 @@ public final class Pelican extends PathfinderMob {
         if(PoolLife.water(level(),p.above()))return .11;
         return Math.clamp((p.getY()+.59-getY())*.29+.005,-.08,.08);
     }
-    private Vec3 bay(BlockPos prey) {
-        int best=5;
-        Vec3 way=null;
-        for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL) {
-            int depth=0;
-            for(int i=1;i<=3;i++) {
-                var p=prey.relative(dir,i);
-                if(!PoolLife.water(level(),p)||!level().getBlockState(p.above()).isAir()) {depth=6;break;}
-                if(i==3)while(depth<5&&PoolLife.water(level(),p.below(depth)))depth++;
-            }
-            if(depth<best&&depth<=2) {
-                best=depth;
-                way=new Vec3(dir.getStepX(),0,dir.getStepZ());
-            }
-        }
-        return way;
-    }
     private final class Hunt {
         private final AbstractFish prey;
-        private final Vec3 origin,way,across;
+        private final PelicanBay bay;
         private final Pelican[] birds;
         private long last=-1;
         private int elapsed,drive,scoop;
-        Hunt(AbstractFish fish,Vec3 direction,Pelican left,Pelican right) {
+        Hunt(AbstractFish fish,PelicanBay bay,Pelican left,Pelican right) {
             prey=fish;
-            origin=fish.position();
-            way=direction;
-            across=new Vec3(-way.z,0,way.x);
+            this.bay=bay;
+            var way=bay.way();
+            var across=new Vec3(-way.z,0,way.x);
             if(left.position().subtract(right.position()).dot(across)>0)birds=new Pelican[]{right,Pelican.this,left};
             else birds=new Pelican[]{left,Pelican.this,right};
             for(var bird:birds) {
@@ -169,36 +151,43 @@ public final class Pelican extends PathfinderMob {
         void tick() {
             long now=level().getGameTime();
             if(last==now)return;
+            if(last!=-1&&now!=last+1) {end();return;}
             last=now;
             for(var bird:birds)if(!bird.available()||bird.level()!=level()||bird.hunt!=this) {end();return;}
+            if(scoop<7&&(!RiverHunt.wild(Pelican.this,prey)||prey.isVehicle()
+                    ||prey.distanceToSqr(bay.origin())>21||!bay.open(level())||!hasLineOfSight(prey))) {end();return;}
             if(scoop>0) {
+                if(scoop<7)for(int i=-1;i<=1;i++) {
+                    var delta=bay.station(bay.centre(43),i,1).subtract(birds[i+1].position());
+                    if(!PelicanBay.inPlace(delta)) {end();return;}
+                }
                 for(var bird:birds)bird.setDeltaMovement(0,bird.buoyancy(),0);
                 if(++scoop==7) {
                     playSound(BigFaunaCall.AMERICAN_WHITE_PELICAN_SPLASH.event(),.27F,1);
-                    if(distanceToSqr(prey)<3.28)RiverHunt.bite(Pelican.this,prey);
+                    if(bay.lifted(prey.position())&&distanceToSqr(prey)<3.28)RiverHunt.bite(Pelican.this,prey);
                 }
                 if(scoop>16)end();
                 return;
             }
-            if(++elapsed>196||!RiverHunt.wild(Pelican.this,prey)||prey.distanceToSqr(origin)>21
-                    ||!hasLineOfSight(prey)) {end();return;}
+            if(++elapsed>196) {end();return;}
             boolean formed=true;
             double close=Math.min(1,drive/43.);
-            var centre=origin.add(way.scale(close*2.35));
+            var centre=bay.centre(drive);
             for(int i=-1;i<=1;i++) {
                 var bird=birds[i+1];
-                var offset=across.scale(i*(1.86-.72*close)).subtract(way.scale(i==0?2.38-1.3*close:.68-.32*close));
-                var delta=centre.add(offset).subtract(bird.position()).multiply(1,0,1);
-                if(delta.lengthSqr()>.39)formed=false;
+                var delta=bay.station(centre,i,close).subtract(bird.position());
+                if(!PelicanBay.inPlace(delta))formed=false;
                 bird.face(prey.position().subtract(bird.position()));
-                bird.setDeltaMovement(PoolLife.cap(delta.scale(.26),.145).add(0,bird.buoyancy(),0));
+                bird.setDeltaMovement(PoolLife.cap(delta.multiply(.26,0,.26),.145).add(0,bird.buoyancy(),0));
             }
-            if(drive>0||formed) {
-                drive++;
-                if(drive==1)for(var bird:birds)bird.entityData.set(TASK,DRIVE);
-                var steer=centre.add(way.scale(.34)).subtract(prey.position()).multiply(1,0,1);
-                prey.setDeltaMovement(PoolLife.cap(steer.scale(.39),.096).add(0,prey.getDeltaMovement().y,0));
-                if(drive>=44&&formed&&prey.distanceToSqr(centre)<.83) {
+            if(!formed&&task()==DRIVE) {end();return;}
+            if(formed) {
+                var steer=bay.guide(level(),prey.getBoundingBox(),prey.getDeltaMovement(),drive);
+                if(steer==null) {end();return;}
+                if(task()!=DRIVE)for(var bird:birds)bird.entityData.set(TASK,DRIVE);
+                prey.setDeltaMovement(steer);
+                if(!bay.lifted(prey.position()))return;
+                if(++drive>=44&&prey.distanceToSqr(centre)<.83) {
                     scoop=1;
                     for(var bird:birds)bird.entityData.set(TASK,SCOOP);
                 }

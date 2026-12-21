@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.event.registry.FabricRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -51,8 +52,6 @@ import net.minecraft.world.level.material.PushReaction;
  *  <li>{@link #BEAVER_LODGE} -- the mound with the doorway under water, and {@link #BEAVER_LODGE_VENT} its crown, where
  *      the colony lives as bees live in a hive;</li>
  *  <li>{@link #BRANCH_RAFT} -- the winter store moored beside it;</li>
- *  <li>{@link #DROWNED_WOOD} -- the grey dead timber standing in the pond, which outlasts the colony;</li>
- *  <li>{@link #MUD_CHUTE} -- the otter's worn slide, which a player can use;</li>
  *  <li>{@link #OTTER_HOLT} -- the hole under the bank they live in.</li>
  *  </ul> */
 public final class StreamLife {
@@ -111,15 +110,6 @@ public final class StreamLife {
     public static final BranchRaftBlock BRANCH_RAFT=new BranchRaftBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("branch_raft")))
             .mapColor(MapColor.WOOD).strength(.6F).sound(BlockSoundSets.WOOD).noOcclusion());
-    /** R301. The grey dead timber. Brittle: it has been standing in water for years. */
-    public static final DrownedWoodBlock DROWNED_WOOD=new DrownedWoodBlock(BlockBehaviour.Properties.of()
-            .setId(ResourceKey.create(Registries.BLOCK,id("drowned_wood")))
-            .mapColor(MapColor.STONE).strength(1.4F).sound(BlockSoundSets.WOOD));
-    /** R365. The otter's slide. Ice's own friction, mud's own sound. */
-    public static final MudChuteBlock MUD_CHUTE=new MudChuteBlock(BlockBehaviour.Properties.of()
-            .setId(ResourceKey.create(Registries.BLOCK,id("mud_chute")))
-            .mapColor(MapColor.TERRACOTTA_BROWN).strength(.6F).sound(BlockSoundSets.MUD)
-            .friction(MudChuteBlock.SLIP));
     /** R365. The hole in the bank. */
     public static final OtterHoltBlock OTTER_HOLT=new OtterHoltBlock(BlockBehaviour.Properties.of()
             .setId(ResourceKey.create(Registries.BLOCK,id("otter_holt")))
@@ -156,6 +146,12 @@ public final class StreamLife {
 
     // ---------------------------------------------------------------- registration
 
+    private static void alias(String legacy,String vanilla) {
+        var target=Identifier.withDefaultNamespace(vanilla);
+        ((FabricRegistry)BuiltInRegistries.BLOCK).addAlias(id(legacy),target);
+        ((FabricRegistry)BuiltInRegistries.ITEM).addAlias(id(legacy),target);
+    }
+
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("beaver"),BEAVER);
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("river_otter"),RIVER_OTTER);
@@ -174,8 +170,9 @@ public final class StreamLife {
         var entrance=block("beaver_lodge_entrance",BEAVER_LODGE_ENTRANCE);
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,id("beaver_lodge"),LODGE_ENTITY);
         var raft=block("branch_raft",BRANCH_RAFT);
-        var drowned=block("drowned_wood",DROWNED_WOOD);
-        var chute=block("mud_chute",MUD_CHUTE);
+        // Former save IDs only. Preserve the trunk axis and convert inventories as well as palettes.
+        alias("drowned_wood","stripped_oak_log");
+        alias("mud_chute","mud");
         var holt=block("otter_holt",OTTER_HOLT);
         Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,id("otter_holt"),HOLT_ENTITY);
         org.realisticworldgen.fabric.mob.Lodging.register();
@@ -183,8 +180,7 @@ public final class StreamLife {
             entries.accept(BEAVER_SPAWN_EGG);entries.accept(RIVER_OTTER_SPAWN_EGG);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries->{
-            entries.accept(stump);entries.accept(drowned);
-            entries.accept(chute);entries.accept(holt);
+            entries.accept(stump);entries.accept(holt);
         });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(entries->{
             entries.accept(dam);entries.accept(cap);entries.accept(lodge);entries.accept(vent);entries.accept(raft);entries.accept(entrance);

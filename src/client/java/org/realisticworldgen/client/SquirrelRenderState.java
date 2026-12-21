@@ -28,7 +28,7 @@ public final class SquirrelRenderState extends LivingEntityRenderState {
     public float scold;
     /** How hard it is CLIMBING, which is the bark's own gait. */
     public float climb;
-    /** What it carries: 0 nothing, 1 an acorn, 2 a cone. */
+    /** What it carries: 0 nothing, 1 an oak sapling, 2 a spruce cone. */
     public int carry;
     ItemStackRenderState seed;
     void prepareCarry(int carry) {

@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -75,7 +76,7 @@ public final class DigBurrowGoal extends Goal {
     private BlockPos mouth,chamber;
     private Direction into;
     private List<BlockPos> cells;
-    private int look,timer,cut;
+    private int look,timer,cut,walked;
     private boolean begun;
 
     /** The pangolin's burrow: four cells, no gate. Unchanged by MF-B7. */
@@ -161,22 +162,34 @@ public final class DigBurrowGoal extends Goal {
     /** A place to dig: the mouth, the way in and the cells cut. */
     public record Plan(BlockPos mouth,Direction into,BlockPos chamber,List<BlockPos> cells) {}
 
+    // Check the complete footprint before asking fits() for blocks beyond the mouth.
+    private static boolean footprintReady(BiPredicate<Integer,Integer> ready,BlockPos mouth,Direction into,Shape shape) {
+        int x=mouth.getX(),z=mouth.getZ(),dx=into.getStepX(),dz=into.getStepZ();
+        if(!ready.test(x+dx,z+dz)||!ready.test(x+2*dx,z+2*dz))return false;
+        if(shape!=Shape.AARDVARK)return true;
+        for(int i=0;i<=2;i++,x+=dx,z+=dz)
+            if(!ready.test(x+dz,z+dx)||!ready.test(x-dz,z-dx))return false;
+        return ready.test(x,z); // far wall
+    }
+
     /** Somewhere to dig, PURE over a block reader: a face of {@code diggable} earth within {@code range} of {@code from} (a cell
      *  up or down) with standing room in front of it and the shape's rules satisfied. Expanding shells, so the near answer is
      *  found first. {@code loaded} says whether a column may be read. Null when there is none. */
-    public static Plan plan(Function<BlockPos,BlockState> at,java.util.function.BiPredicate<Integer,Integer> loaded,BlockPos from,
+    public static Plan plan(Function<BlockPos,BlockState> at,BiPredicate<Integer,Integer> loaded,BlockPos from,
                             Shape shape,Predicate<BlockState> diggable,int range) {
         var cursor=new BlockPos.MutableBlockPos();
         for(int r=1;r<=range;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                if(!loaded.test(from.getX()+dx,from.getZ()+dz))continue;
                 for(int dy=-1;dy<=1;dy++) {
                     cursor.set(from.getX()+dx,from.getY()+dy,from.getZ()+dz);
-                    if(!loaded.test(cursor.getX(),cursor.getZ())) continue;
                     if(!diggable.test(at.apply(cursor))) continue;
                     for(var side:Direction.Plane.HORIZONTAL) {
                         // Standing room in front of the mouth, so the animal can reach it.
-                        if(!at.apply(cursor.relative(side.getOpposite())).isAir()) continue;
+                        var front=cursor.relative(side.getOpposite());
+                        if(!loaded.test(front.getX(),front.getZ())||!at.apply(front).isAir())continue;
+                        if(!footprintReady(loaded,cursor,side,shape))continue;
                         var mouth=cursor.immutable();
                         if(!shape.fits(at,diggable,mouth,side)) continue;
                         return new Plan(mouth,side,mouth.relative(side,2),shape.cells(mouth,side));
@@ -197,24 +210,37 @@ public final class DigBurrowGoal extends Goal {
         // it should do it once in its life, not once a night.
         var held=keeps.kept();
         if(held!=null&&held.closerThan(mob.blockPosition(),KEEP_RANGE)
-                &&shape.open(((ServerLevel)mob.level())::getBlockState,held)) return false;
+                &&(!ready((ServerLevel)mob.level(),held,0)||shape.open(mob.level()::getBlockState,held))) return false;
         return find();
     }
     @Override public boolean canContinueToUse() {return chamber!=null&&cut<=shape.count;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
-    @Override public void start() {timer=0;cut=0;begun=false;busy.setDoing(MobBehaviour.Doing.DIG);}
+    @Override public void start() {timer=0;cut=0;walked=0;begun=false;busy.setDoing(MobBehaviour.Doing.DIG);}
     @Override public void stop() {
         mouth=null;chamber=null;into=null;cells=null;
         busy.setDoing(MobBehaviour.Doing.IDLE);busy.setDoingPhase(0);
         mob.getNavigation().stop();
     }
 
+    // The site gate checks a cube about the tunnel. During cutting, the three cells and
+    // their water neighbours fit within two blocks of that same centre.
+    private static boolean ready(ServerLevel level,BlockPos at,int radius) {
+        for(int x=(at.getX()-radius)>>4;x<=((at.getX()+radius)>>4);x++)
+            for(int z=(at.getZ()-radius)>>4;z<=((at.getZ()+radius)>>4);z++)
+                if(level.getChunkSource().getChunkNow(x,z)==null)return false;
+        return true;
+    }
+
     @Override public void tick() {
         if(chamber==null) return;
         var level=(ServerLevel)mob.level();
+        if(!ready(level,cells.get(1),site!=null&&!begun?NaturalSite.RADIUS:2)) {chamber=null;return;}
         mob.getLookControl().setLookAt(mouth.getX()+.5,mouth.getY()+.5,mouth.getZ()+.5);
         if(!mob.blockPosition().closerThan(mouth,REACH)) {
-            if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(mouth.getX()+.5,mouth.getY(),mouth.getZ()+.5,speed);
+            // A bank can look diggable across a ravine. Don't keep MOVE forever or repath every tick.
+            if(++walked>UseBurrowGoal.GIVE_UP) {chamber=null;return;}
+            if((walked-1)%MobBehaviour.SEARCH_EVERY==0&&mob.getNavigation().isDone())
+                mob.getNavigation().moveTo(mouth.getX()+.5,mouth.getY(),mouth.getZ()+.5,speed);
             return;
         }
         mob.getNavigation().stop();
@@ -254,7 +280,15 @@ public final class DigBurrowGoal extends Goal {
     /** Somewhere to dig, found with {@link #plan} on this animal's level. */
     private boolean find() {
         var level=(ServerLevel)mob.level();
-        var found=plan(level::getBlockState,(x,z)->level.hasChunkAt(x,z),mob.blockPosition(),shape,diggable,RANGE);
+        var from=mob.blockPosition();
+        // The aardvark's far wall is the outermost read, three beyond the mouth.
+        int r=RANGE+3,x0=(from.getX()-r)>>4,z0=(from.getZ()-r)>>4;
+        int width=((from.getX()+r)>>4)-x0+1,depth=((from.getZ()+r)>>4)-z0+1;
+        var chunks=new net.minecraft.world.level.chunk.LevelChunk[width*depth];
+        for(int x=0;x<width;x++)for(int z=0;z<depth;z++)
+            chunks[x*depth+z]=level.getChunkSource().getChunkNow(x0+x,z0+z);
+        var found=plan(p->chunks[((p.getX()>>4)-x0)*depth+((p.getZ()>>4)-z0)].getBlockState(p),
+                (x,z)->chunks[((x>>4)-x0)*depth+((z>>4)-z0)]!=null,from,shape,diggable,RANGE);
         if(found==null) return false;
         mouth=found.mouth();into=found.into();chamber=found.chamber();cells=found.cells();
         return true;

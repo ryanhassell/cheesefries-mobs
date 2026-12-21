@@ -23,9 +23,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  *
  *  They belong together and are registered together because the ground does. R274 builds the mounds; R318's
  *  mound-breaker opens them and its old burrows become shelter; R321's beetle rolls its ball across whatever ground it finds
- *  between them. A player who finds one of the three finds all three, and the rich earth of a mound's apron is
- *  deliberately ONE block shared with the beaver and the salmon (R302: where two animals of this mod meet, the meeting
- *  is written once). The beetle writes no block (FR-B1).
+ *  between them. The beetle leaves the soil intact (FR-B1).
  *
  *  SPAWNING IS CAUSAL (R202) IN TWO LAYERS, as the shore's is. The biome list below is the coarse filter the engine
  *  needs to know which biomes to roll one in at all -- vanilla's savanna keys, which is where the R274 country is

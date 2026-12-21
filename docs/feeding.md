@@ -39,7 +39,7 @@ When an **okapi** freezes, crouch 3–12 blocks away with oak or jungle leaves i
 | Apple, carrot | Crested Porcupine, Lowland Tapir |
 | Carrot, dandelion | Garden Snail, Snowshoe Hare |
 | Carrot, beetroot | Pocket Gopher |
-| Carrot, potato, beetroot, acorn, truffle | Wild Boar |
+| Carrot, potato, beetroot, oak sapling, truffle | Wild Boar |
 | Cactus flower | Desert Tortoise |
 
 ## Fruit, flowers and seeds
@@ -55,7 +55,7 @@ When an **okapi** freezes, crouch 3–12 blocks away with oak or jungle leaves i
 | Sweet berries, wheat seeds | Ptarmigan |
 | Apple, melon slice | Black-handed Spider Monkey, Chimpanzee, Rhinoceros Hornbill, Ring-tailed Lemur, Satin Bowerbird, Southern Cassowary, Spectacled Flying Fox |
 | Apple, pumpkin seeds | Kākāpō, Macaw |
-| Pumpkin seeds, apple, acorn, spruce cone | Squirrel |
+| Pumpkin seeds, apple, oak sapling, spruce cone | Squirrel |
 | Honey bottle, honeycomb, sweet berries, glow berries, apple, melon slice | Sugar Glider |
 | Dandelion, poppy | Hummingbird, Puddling Butterflies |
 | Wheat seeds | African Jacana, Canary, Harvester Ant Trail, Lesser Egyptian Jerboa, Rock Dove, Snow Bunting Flock |

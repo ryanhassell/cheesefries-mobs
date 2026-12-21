@@ -52,7 +52,7 @@ import org.realisticworldgen.planet.Year;
  *  <li>HAULING those logs to the works and building with them ({@link WorksGoal});</li>
  *  <li>DAMMING a channel narrow and shallow enough to hold ({@link BeaverWorks}, {@link BeaverDamBlock});</li>
  *  <li>THE POND, which is REAL TERRAIN: water laid block by block over the flat ground behind the dam, drowning the
- *      trees standing in it and leaving them grey ({@link BeaverPond});</li>
+ *      trees standing in it and leaving them bare ({@link BeaverPond});</li>
  *  <li>THE LODGE, with its doorway under the water, and the BRANCH RAFT beside it for the winter;</li>
  *  <li>REPAIRING the dam when it is broken, including by a player -- which is the same question as building it;</li>
  *  <li>and ABANDONING it when the wood round it runs out, after which the dam fails, the pond drains, and a flat wet
@@ -68,8 +68,8 @@ import org.realisticworldgen.planet.Year;
  *  <h2>What it is worth (R302), and it is not its pelt</h2>
  *  The USE a beaver carries is the thing it makes. A pond is fresh water, deep water and a fish-holding pool put
  *  wherever the colony decided, high in a dry valley if that is where the stream is; and a beaver meadow, once the
- *  pond has drained, is the richest flat ground in a wood -- {@link WorldgenContent#RICH_EARTH} across the whole
- *  basin, cleared of trees, level, with the grey timber still standing in it. A player who finds a colony has found a
+ *  pond has drained, is the richest flat ground in a wood -- {@link net.minecraft.world.level.block.Blocks#DIRT} across the whole
+ *  basin, cleared of trees, level, with the bare timber still standing in it. A player who finds a colony has found a
  *  water source and a farm that an animal is in the middle of building for them.
  *
  *  And they can AIM IT. {@link StreamLife#CASTOREUM} is the scent a beaver marks its own territory with, and a player

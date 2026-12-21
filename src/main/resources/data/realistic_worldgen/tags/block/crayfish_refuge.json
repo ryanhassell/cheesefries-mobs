@@ -7,7 +7,6 @@
     "minecraft:cobblestone",
     "minecraft:mossy_cobblestone",
     "minecraft:mangrove_roots",
-    "minecraft:muddy_mangrove_roots",
-    "realistic_worldgen:drowned_wood"
+    "minecraft:muddy_mangrove_roots"
   ]
 }

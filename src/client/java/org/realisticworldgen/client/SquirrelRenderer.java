@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.Items;
 import org.realisticworldgen.fabric.wood.WoodlandContent;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
@@ -62,7 +63,7 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
         var carried=entity.carrying();
         state.prepareCarry(carried==null?0:carried==org.realisticworldgen.fabric.wood.Wood.Nut.ACORN?1:2);
         if(state.seed!=null) {
-            var item=state.carry==1?WoodlandContent.ACORN:WoodlandContent.SPRUCE_CONE;
+            var item=state.carry==1?Items.OAK_SAPLING:WoodlandContent.SPRUCE_CONE;
             Minecraft.getInstance().getItemModelResolver().updateForLiving(state.seed,item.getDefaultInstance(),
                     ItemDisplayContext.FIXED,entity);
         }

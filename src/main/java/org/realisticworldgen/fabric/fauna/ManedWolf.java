@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.gameevent.DynamicGameEventListener;
 import net.minecraft.world.phys.Vec3;
 
 /** A solitary hunter listens, taps a forepaw and springs toward the movement in the grass. */
@@ -32,6 +34,7 @@ public final class ManedWolf extends PathfinderMob {
     public enum Work { ROAM, STALK, LISTEN, TAP, LEAP, LAND, PEEK }
     private static final EntityDataAccessor<Integer> WORK=SynchedEntityData.defineId(ManedWolf.class,EntityDataSerializers.INT);
     private static final Work[] ACTIONS=Work.values();
+    private DynamicGameEventListener<ManedWolfRustle> rustles;
     public float crouch,crouchO,tap,tapO,air,airO,land,landO,rise,riseO;
     public ManedWolf(EntityType<? extends ManedWolf> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
@@ -42,7 +45,7 @@ public final class ManedWolf extends PathfinderMob {
         data.define(WORK,0);
     }
     public Work work() {return ACTIONS[entityData.get(WORK)];}
-    private void show(Work work) {if(work()!=work)entityData.set(WORK,work.ordinal());}
+    void show(Work work) {if(work()!=work)entityData.set(WORK,work.ordinal());}
     @Override protected float getSoundVolume() {return .33F;}
     @Override protected SoundEvent getAmbientSound() {return work()==Work.ROAM?BigFaunaCall.MANED_WOLF_BARK.event():null;}
     @Override public int getAmbientSoundInterval() {return 410;}
@@ -51,8 +54,14 @@ public final class ManedWolf extends PathfinderMob {
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new PanicGoal(this,1.41));
         goalSelector.addGoal(2,new Pounce());
+        var rustle=new ManedWolfRustle(this);
+        rustles=new DynamicGameEventListener<>(rustle);
+        goalSelector.addGoal(3,rustle);
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.91,112));
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
+    }
+    @Override public void updateDynamicGameEventListener(BiConsumer<DynamicGameEventListener<?>,ServerLevel> update) {
+        if(rustles!=null&&level() instanceof ServerLevel server) update.accept(rustles,server);
     }
     @Override public void aiStep() {
         super.aiStep();

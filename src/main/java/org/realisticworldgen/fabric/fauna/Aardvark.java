@@ -60,9 +60,14 @@ public final class Aardvark extends PathfinderMob implements MobBehaviour.Busy,M
     }
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.AARDVARK_GRUNT.event();}
     private boolean day() {return Lion.daylight(level().getDefaultClockTime());}
-    private boolean ready() {
+    boolean ready() {
         return !day()&&level() instanceof ServerLevel server&&level().getGameTime()>=nextHunt
                 &&NaturalSite.griefing(server);
+    }
+    void eatWorker(Termite worker) {
+        worker.eatenBy(new Termite.LevelHome((ServerLevel)level()));
+        heal(1);
+        nextHunt=level().getGameTime()+TermiteWalk.NEST_REST;
     }
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
@@ -79,6 +84,7 @@ public final class Aardvark extends PathfinderMob implements MobBehaviour.Busy,M
                 DesertTortoiseContent::diggable,DigBurrowGoal.Shape.AARDVARK,site()));
         goalSelector.addGoal(4,new UseBurrowGoal(this,this,this,.96,
                 (mob,inside)->day()?TortoiseBurrow.Reason.HEAT:null));
+        goalSelector.addGoal(5,new AardvarkForage(this));
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.78,68));
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
     }

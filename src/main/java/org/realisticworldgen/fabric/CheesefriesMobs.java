@@ -36,7 +36,7 @@ public final class CheesefriesMobs implements ModInitializer {
         PlatypusContent.register();
         org.realisticworldgen.fabric.mercury.MercuryContent.register();
         // R301, R365. The beaver and the river otter of a wooded stream, and everything a colony and a family leave in
-        // it: the gnawed stump, the chips, the dam, the lodge, the raft, the drowned wood, the slide and the holt.
+        // it: the gnawed stump, the chips, the dam, the lodge, the raft and the holt.
         StreamLife.register();
         // CRAYFISH. The freshwater crayfish of the stream bed, and the stream's current's opinion of it.
         CrayfishContent.register();

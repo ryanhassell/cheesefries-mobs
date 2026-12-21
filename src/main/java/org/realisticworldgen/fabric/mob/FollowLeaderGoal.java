@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /** R366. Follows one of its own kind rather than the herd's average: a duckling behind its mother, a train of ducklings
  *  behind each other, a young otter behind an adult, a calf behind a cow.
@@ -49,21 +50,40 @@ public class FollowLeaderGoal extends Goal {
         double far=keepBehind*1.8;
         return !steady||leader.distanceToSqr(mob)>far*far;
     }
+    // Only a new link can close a loop. Follow the published references at selection time,
+    // with a slow and fast cursor so an already cyclic candidate also terminates.
+    static <T> boolean circular(T self,T candidate,UnaryOperator<T> next) {
+        T slow=candidate,fast=candidate;
+        while(fast!=null) {
+            if(fast==self)return true;
+            fast=next.apply(fast);
+            if(fast==null)return false;
+            if(fast==self)return true;
+            fast=next.apply(fast);
+            slow=next.apply(slow);
+            if(fast==slow)return true;
+        }
+        return false;
+    }
+    private static LivingEntity nextLeader(LivingEntity animal) {
+        return animal instanceof Follower follower?follower.leader():null;
+    }
+
     @Override public boolean canUse() {
         if(leader!=null&&leader.isAlive()&&kept>0&&leader.distanceToSqr(mob)<look*look*4) {kept--;return gone(leader);}
+        leader=null;
         if(search>0) {search--;return false;}
         search=MobBehaviour.SEARCH_EVERY/2;
         LivingEntity best=null;double closest=look*look;
         for(var entity:mob.level().getEntities(mob,mob.getBoundingBox().inflate(look),
                 e->e instanceof LivingEntity other&&MobBehaviour.sameKind(mob,other))) {
             var other=(LivingEntity)entity;
-            // Never follow something that is already following you, or the pair walks in a circle for ever. The
-            // follower publishes its own leader rather than the goal reading another mob's goal list, which is
-            // protected and would be a mixin's work for a question one field answers.
-            if(other instanceof Follower follower&&follower.leader()==mob) continue;
             if((adultLeaders||mob.isBaby())&&other.isBaby()) continue;
             double distance=other.distanceToSqr(mob)*(other.isBaby()?4:1);
-            if(distance<closest) {closest=distance;best=other;}
+            if(distance<closest&&other.isAlive()&&!circular(mob,other,FollowLeaderGoal::nextLeader)) {
+                closest=distance;
+                best=other;
+            }
         }
         if(best==null) return false;
         leader=best;kept=loyalty;

@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import org.realisticworldgen.fabric.mob.SlideGoal;
 import org.realisticworldgen.planet.OtterHolts;
 
 /** R365. The blocks of a holt and slide the world starts with ({@link OtterHolts}), laid after the surface pass and
@@ -33,8 +34,8 @@ final class OtterHoltBlocks {
             var ground=store.get(x,y,z);
             // Worn into soil as the animals wear it, and laid as mud over a rocky bank: years of wet otters on a limestone
             // bank leave a mud slide on it all the same.
-            if(!MudChuteBlock.wearable(ground)&&!BeaverPond.naturalFloor(ground)) continue;
-            store.set(x,y,z,MudChuteBlock.worn(ground,down));
+            if(!SlideGoal.wearable(ground)&&!BeaverPond.naturalFloor(ground)) continue;
+            store.set(x,y,z,Blocks.MUD.defaultBlockState());
             // The turf over a chute goes: that is what worn means.
             var over=store.get(x,y+1,z);
             if(!over.isAir()&&over.canBeReplaced()&&over.getFluidState().isEmpty()) store.set(x,y+1,z,Blocks.AIR.defaultBlockState());

@@ -37,7 +37,7 @@ public final class CrayfishContent {
     private CrayfishContent() {}
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,path);}
 
-    /** What makes a refuge: stone, cobble, logs, mangrove roots, drowned wood and the mod's rocks. */
+    /** What makes a refuge: stone, cobble, logs, mangrove roots and the mod's rocks. */
     public static final TagKey<Block> REFUGE=TagKey.create(Registries.BLOCK,id("crayfish_refuge"));
     /** The beds a crayfish lives over (CF-3's water rule reads it). */
     public static final TagKey<Block> BEDS=org.realisticworldgen.fabric.mob.MobSpawns.CRAYFISH_BEDS;

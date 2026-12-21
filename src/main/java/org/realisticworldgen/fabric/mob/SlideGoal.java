@@ -9,34 +9,15 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import org.realisticworldgen.fabric.MudChuteBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import org.realisticworldgen.fabric.GreyMudBlock;
+import org.realisticworldgen.fabric.WorldgenContent;
 
 import java.util.EnumSet;
 
-/** R365, R302. THE SLIDE, AND THE CHUTE IT WEARS.
- *
- *  R365's central clause, and the reason this animal is in the mod at all: it "slides -- again and again, on its
- *  belly, down the same muddy bank into the water, FOR NO REASON BUT THAT IT WANTS TO. The slide is real: a worn chute
- *  in the bank that stays there, WHICH A PLAYER FINDS AND CAN USE THEMSELVES."
- *
- *  Three things in that sentence are requirements and all three are here:
- *  <ul>
- *  <li><b>Again and again, down the SAME bank.</b> The chute is the animal's kept place ({@link MobBehaviour.Keeps}):
- *      found once, remembered, and gone back to. An otter that slid down a different bank each time would leave
- *      scuffs; one that keeps a chute leaves a landmark, which is the same argument {@link MarkTreeGoal} makes for a
- *      bear's tree and is why both animals remember one place rather than a kind of place.</li>
- *  <li><b>For no reason but that it wants to.</b> There is NO hunger gate, no season gate and no threat gate on this
- *      goal. It is the one behaviour in this mod that is not in service of anything, which is the whole of its
- *      character, and a gate would have quietly turned it into foraging.</li>
- *  <li><b>A player can use it.</b> The chute is {@link MudChuteBlock}, laid down the bank into the water, with ice's
- *      own friction and a push along its own line. Anything that steps on the top of one goes down it.</li>
- *  </ul>
- *
- *  <h2>Wearing it in</h2>
- *  Each run down converts one more of the blocks along the line to chute and deepens the ones already there. A bank a
- *  family has used all summer is bare mud from the top to the water; one they found last week is a scuff. So the
- *  chute's own {@link MudChuteBlock#WEAR} is a record of how long otters have lived on this stretch of river, which a
- *  player can read off it without being told anything. */
+/** R365, R302. An otter remembers a bank and slides down it repeatedly for play.
+ *  When terrain changes are allowed the trail remains as vanilla mud. */
 public final class SlideGoal extends Goal {
     /** How far it will look for a bank worth sliding down, and how often it thinks about it. */
     public static final int RANGE=14,THINK_EVERY=140;
@@ -125,8 +106,7 @@ public final class SlideGoal extends Goal {
                     SoundSource.NEUTRAL,.9F,.95F+mob.getRandom().nextFloat()*.1F);
             if(OtterBank.mayAlter(LandStock.stocked(mob),NaturalSite.griefing(level))) wear(level,top);
         }
-        // On its belly, going down: the shove is along the chute and the animal is not allowed to stop until it is in
-        // the water, which is what the chute's own friction does for anything else that steps on one.
+        // The otter propels itself, even when the bank cannot be altered.
         mob.setDeltaMovement(mob.getDeltaMovement().add(downhill.getStepX()*SHOVE,-.03,downhill.getStepZ()*SHOVE));
         if(++timer<RUN_TICKS&&!mob.isInWater()) return;
         timer=0;
@@ -134,14 +114,21 @@ public final class SlideGoal extends Goal {
         walk.begin(mob.tickCount);
     }
 
-    /** Lays and deepens the chute: from the top of the bank, down the line, following the ground until the water. */
+    public static boolean wearable(BlockState state) {
+        // #substrate_overworld and not #dirt: on 26.3 a grass bank is not dirt, and a grass bank is where an otter slides.
+        return state.is(net.minecraft.tags.BlockTags.SUBSTRATE_OVERWORLD)||state.is(Blocks.MUD)
+                ||state.is(Blocks.CLAY)||state.is(net.minecraft.tags.BlockTags.SAND)
+                ||state.is(WorldgenContent.CHURNED_EARTH)||state.getBlock() instanceof GreyMudBlock;
+    }
+
+    /** Follow the bank down to the water, leaving mud on suitable ground. */
     private void wear(ServerLevel level,BlockPos top) {
         var at=top;
         for(int step=0;step<=RUN_MOST+DROP_MOST;step++) {
             var state=level.getBlockState(at);
             if(level.getFluidState(at).is(FluidTags.WATER)) break;
-            if(MudChuteBlock.wearable(state)||state.getBlock() instanceof MudChuteBlock) {
-                var worn=MudChuteBlock.worn(state,downhill);
+            if(wearable(state)) {
+                var worn=Blocks.MUD.defaultBlockState();
                 if(worn!=state&&!level.setBlock(at,worn,Block.UPDATE_ALL)) break;
                 if(level.getBlockState(at)!=worn) break;
                 // The turf over a chute goes: that is what worn means.
@@ -165,8 +152,7 @@ public final class SlideGoal extends Goal {
     /** Which way the bank falls away from this block, or null if it does not fall far enough or does not end in water.
      *  This is the whole test for "a muddy bank into the water" and it is asked of the four ways off the block. */
     private static Direction wayDown(LevelReader level,BlockPos top) {
-        if(!MudChuteBlock.wearable(level.getBlockState(top))
-                &&!(level.getBlockState(top).getBlock() instanceof MudChuteBlock)) return null;
+        if(!wearable(level.getBlockState(top))) return null;
         for(var way:Direction.Plane.HORIZONTAL) {
             int y=top.getY();
             boolean water=false;
