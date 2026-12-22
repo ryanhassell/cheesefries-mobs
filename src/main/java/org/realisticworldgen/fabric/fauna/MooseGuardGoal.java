@@ -126,7 +126,7 @@ public final class MooseGuardGoal extends Goal {
         moose.setCharging(false);
         round=null;target=null;
         cooldown=COOLDOWN;
-        moose.getNavigation().stop();
+        GuardTarget.stop(moose);
     }
     @Override public void tick() {
         if(!canContinueToUse()) {stop();return;}
@@ -137,12 +137,17 @@ public final class MooseGuardGoal extends Goal {
         var step=round.tick(moose.guards()&&calf!=null,still,peaceful(),fromStart,moose.distanceTo(target),reach);
         moose.getLookControl().setLookAt(target,30,30);
         switch(step) {
-            case TELL->{moose.getNavigation().stop();moose.setCharging(false);}
-            case RUSH->{moose.setCharging(true);moose.getNavigation().moveTo(target,1.7);}
+            case TELL->{GuardTarget.stop(moose);moose.setCharging(false);}
+            case RUSH->{
+                if(!GuardTarget.rush(moose,target)) {stop();return;}
+                moose.setCharging(true);
+            }
             case STRIKE->{
                 moose.setCharging(false);
-                moose.doHurtTarget((ServerLevel)moose.level(),(LivingEntity)target);
+                GuardTarget.stop(moose);
+                if(GuardTarget.exposed(moose,target)) moose.doHurtTarget((ServerLevel)moose.level(),(LivingEntity)target);
             }
+            case STOP->{stop();return;}
             default->{}
         }
         moose.setTell(round.tell());

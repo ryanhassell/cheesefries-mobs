@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -89,6 +90,9 @@ public final class WildBoar extends Animal implements Mind.Holder,Herd,MobBehavi
 
     public WildBoar(EntityType<? extends WildBoar> type,Level level) {
         super(type,level);
+    }
+    @Override protected PathNavigation createNavigation(Level level) {
+        return new GuardTarget.Navigation(this,level);
     }
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createAnimalAttributes()

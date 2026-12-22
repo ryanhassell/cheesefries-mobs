@@ -65,6 +65,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Where to look | What to watch for |
 | --- | --- |
 | Near adult moose and bison | Offer salt before you approach, then walk slowly. Large animals need extra room and seek separate places on dry ground. Mothers guarding calves and bison defending the herd can ignore the salt. Leave space and back away if they threaten you. |
+| When an animal charges | Put a solid wall between yourself and a protective moose, wild boar or snow leopard before it strikes. The wall blocks the blow even if the warning has already started. |
 | By a quiet herd of red deer, reindeer or vicuñas | Hold salt in either hand within 12 blocks and walk slowly. Calm adults follow you and look for separate places to stand. Sprinting or putting the salt away ends the invitation. The salt stays in your hand. This requires a world with salt. |
 | Where shoebills wade | Watch a bird strike at a fish. If the fish dives too deep or slips behind the bank before the bill closes, it can get away. A bank that cuts off the bird’s view also ends its lure. |
 | Near a crested porcupine | When its quills rise and rattle, back away at least one full block and leave a clear path in front of it. It lowers its quills and runs away. Staying close can provoke a backward charge. |
@@ -114,7 +115,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Near a marmot colony on a Cheesefries planet | A calm adult may pause to sniff and shake beside Gold Float or exposed Native Gold. Look for three golden flecks at its feet. It only reacts to gold on the surface. |
 | On a low riverbank | Watch from across the river at dawn or dusk. A well-fed river otter can belly-slide down a grassy or sandy terrace into deep water, then climb back for up to two more runs. The bank stays intact. |
 | On the water | Look for a sea otter grooming a pup as the pair float together. |
-| On a flat riverbank | Watch a river otter carry a salmon onto a dry perch near its hungry pup. The parent waits with the fish while the pup walks over. Keep back and leave a clear, dry path between them. |
+| On a flat riverbank | A river otter may carry a fish or a freshly caught crayfish onto a dry perch and wait for a hungry pup to take it. After a pinch, otters leave crayfish alone for a while. Keep back and leave a clear, dry path between them. |
 | At a lily pond | Jacanas and chicks spread their toes as they land on a lily pad. Adults lift their wings for balance. With World Generator installed, watch for the same hop onto white and pink flowering pads. |
 | By a beaver lodge | A beaver that just hauled wood or fled danger rests inside. A rested lodge mate can take the next daytime outing. |
 | On exposed snow or ice | Look for ice worms at dusk. On a Cheesefries planet they can also surface by day during local rain or snowfall, even if you’re standing on a dry bank. |

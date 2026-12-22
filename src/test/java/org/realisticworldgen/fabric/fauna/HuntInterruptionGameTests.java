@@ -497,4 +497,60 @@ public class HuntInterruptionGameTests {
     @GameTest public void lynxKeepsIntactCover(GameTestHelper helper) {
         HuntInterruptionChecks.lynxKeepsIntactCover(helper);
     }
+
+    @GameTest public void snowLeopardCannotSwipeThroughNewStone(GameTestHelper h) {
+        leopardSwipe(h,true);
+    }
+    @GameTest public void snowLeopardStillSwipesAfterItsHiss(GameTestHelper h) {
+        leopardSwipe(h,false);
+    }
+
+    private static void leopardSwipe(GameTestHelper h,boolean blocked) {
+        var level=h.getLevel();
+        var wall=h.absolutePos(new BlockPos(3,2,3));
+        var lower=level.getBlockState(wall);
+        var upper=level.getBlockState(wall.above());
+        var cat=SnowLeopardContent.SNOW_LEOPARD.create(level,EntitySpawnReason.NATURAL);
+        var player=h.makeMockPlayer(GameType.SURVIVAL);
+        try {
+            var centre=Vec3.atBottomCenterOf(wall);
+            cat.snapTo(centre.add(-.95,0,0));
+            player.snapTo(centre.add(.95,0,0));
+            cat.setNoAi(true);
+            cat.setNoGravity(true);
+            h.assertTrue(cat.getBoundingBox().maxX<wall.getX()&&player.getBoundingBox().minX>wall.getX()+1,
+                    "both bodies clear of the future wall");
+            h.assertTrue(cat.hurtServer(level,level.damageSources().playerAttack(player),1),"real provocation");
+            cat.setDeltaMovement(Vec3.ZERO);
+            var goal=new SnowLeopardDefendGoal(cat);
+            h.assertTrue(goal.canUse(),"nearby attacker");
+            goal.start();
+            float health=player.getHealth();
+            for(int i=1;i<=SnowLeopardDefendGoal.HISS_TICKS;i++) {
+                goal.tick();
+                h.assertTrue(cat.hissSync()==i+1&&player.getHealth()==health,"full harmless hiss");
+            }
+            h.assertTrue(cat.getSensing().hasLineOfSight(player),"visible before cover");
+            if(blocked) {
+                level.setBlock(wall,Blocks.STONE.defaultBlockState(),18);
+                level.setBlock(wall.above(),Blocks.STONE.defaultBlockState(),18);
+            }
+            h.assertTrue(cat.hasLineOfSight(player)!=blocked,"actual impact sight");
+            goal.tick();
+            h.assertTrue(blocked?player.getHealth()==health:player.getHealth()<health,"damage only in the open");
+            h.assertTrue(!goal.canContinueToUse()&&cat.hissSync()==0,"round ended");
+            cat.aiStep();
+            h.assertTrue((cat.work()==SnowLeopard.Work.SWIPE)!=blocked,"swipe pose only in the open");
+            goal.stop();
+            h.assertTrue(!goal.canUse(),"cooldown after either outcome");
+        } finally {
+            if(blocked) {
+                level.setBlock(wall,lower,18);
+                level.setBlock(wall.above(),upper,18);
+            }
+            cat.discard();
+            player.discard();
+        }
+        h.succeed();
+    }
 }

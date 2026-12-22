@@ -25,8 +25,8 @@ final class OtterProvision {
     private int ticks;
     private OtterPerchGoal guest;
 
-    OtterProvision(ItemStack fish,UUID child,BlockPos pool) {
-        catchItem=fish;
+    OtterProvision(ItemStack meal,UUID child,BlockPos pool) {
+        catchItem=meal;
         this.child=child;
         this.pool=pool;
     }
@@ -47,16 +47,28 @@ final class OtterProvision {
         return level.hasChunksAt(BlockPos.min(a,b),BlockPos.max(a,b));
     }
 
+    boolean approachingCrayfish() {
+        return ticks>0&&OtterPrey.crunchesLikeCrayfish(catchItem);
+    }
+
+    private static boolean readyForCrayfish(RiverOtter otter) {
+        return !otter.restingFromCrayfish()&&!otter.isInLava()&&!otter.isInPowderSnow
+                &&(otter.isInWater()||otter.onGround());
+    }
+
     Result offer(RiverOtter parent,ItemStack meal,boolean surface) {
         var pup=parent.pupForMeal();
         if(pup==null||!child.equals(pup.getUUID())||parent.getMainHandItem()!=catchItem
                 ||!inReach(parent.level(),parent.position(),pup.position())) return Result.KEEP;
         if(parent.isUnderWater()||pup.isUnderWater()) return Result.KEEP;
+        boolean shell=OtterPrey.crunchesLikeCrayfish(catchItem);
+        if(shell&&(!readyForCrayfish(parent)||!readyForCrayfish(pup))) return Result.KEEP;
         if(parent.distanceToSqr(pup)<=REACH*REACH) {
             if(!parent.hasLineOfSight(pup)||!give(parent.getMainHandItem(),meal,pup.getMainHandItem(),
                     stack->parent.setItemSlot(EquipmentSlot.MAINHAND,stack),
                     stack->pup.setItemSlot(EquipmentSlot.MAINHAND,stack))) return Result.KEEP;
             pup.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+            if(shell) parent.provisionedCrayfish();
             return Result.GIVEN;
         }
         // On a dry approach the pup comes to the perch. Leave ownership with the
@@ -104,8 +116,8 @@ final class OtterProvision {
     }
 
     boolean give(ItemStack hand,ItemStack meal,ItemStack mouth,Consumer<ItemStack> parent,Consumer<ItemStack> pup) {
-        if(hand!=catchItem||hand.getCount()!=1||!fish(hand)||!mouth.isEmpty()
-                ||!ChaseFishGoal.sameMeal(hand,meal)) return false;
+        if(hand!=catchItem||hand.getCount()!=1||!mouth.isEmpty()
+                ||(!fish(hand)&&!OtterPrey.crunchesLikeCrayfish(hand))||!ChaseFishGoal.sameMeal(hand,meal)) return false;
         parent.accept(ItemStack.EMPTY);
         pup.accept(hand);
         return true;

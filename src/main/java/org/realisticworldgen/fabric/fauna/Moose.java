@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -104,6 +105,9 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
         // Water is where it works: it wades and swims, so water does not cost it a step.
         setPathfindingMalus(PathType.WATER,0F);
         setPathfindingMalus(PathType.WATER_BORDER,0F);
+    }
+    @Override protected PathNavigation createNavigation(Level level) {
+        return new GuardTarget.Navigation(this,level);
     }
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createAnimalAttributes()

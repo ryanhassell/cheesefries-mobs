@@ -166,11 +166,10 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
     private FeedGoal feed;
     private PatrolWaterGoal patrol;
     final MantaCleaningStation cleaning=new MantaCleaningStation();
-    /** Ticks left of the 10-tick slap after a landing, ticks in the current state (client and server), the next spook look, the next
-     *  look for the water when stranded. */
-    private int splashLeft,stateTicks,nextSpook,nextWater;
+    /** Ticks left of the 10-tick slap after a landing, ticks in the current state (client and server), the next spook look. */
+    private int splashLeft,stateTicks,nextSpook;
     private State lastState=State.CRUISE;
-    private BlockPos waterAt;
+    private Shore shore;
     private long spookedAt=Long.MIN_VALUE;
 
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.MANTA_RAY,random);return mind;}
@@ -342,12 +341,10 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
     /** Out of the water on a bar: flop toward the nearest water, a hop every 8 ticks. The look for water is a bounded box read once in 20
      *  ticks, and only while stranded. */
     private void flop() {
-        long now=level().getGameTime();
-        if(now>=nextWater||waterAt==null) {
-            nextWater=(int)now+20;
-            waterAt=nearestWater();
-        }
-        if(tickCount%8!=0) return;
+        if(shore==null) shore=new Shore(this::waterIn);
+        boolean hop=tickCount%8==0;
+        var waterAt=shore.target(blockPosition(),level().getGameTime(),hop);
+        if(!hop) return;
         double dx=0,dz=0;
         if(waterAt!=null) {
             dx=waterAt.getX()+.5-getX();dz=waterAt.getZ()+.5-getZ();
@@ -358,17 +355,55 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
         setYRot((float)(Math.toDegrees(Math.atan2(dz,dx))-90));
         playSound(WildlifeSounds.MANTA_RAY_SWIM,.4F,.7F);
     }
-    private BlockPos nearestWater() {
-        var here=blockPosition();
-        BlockPos best=null;double bestD=Double.MAX_VALUE;
-        var m=new BlockPos.MutableBlockPos();
-        for(int dx=-8;dx<=8;dx++) for(int dz=-8;dz<=8;dz++) for(int dy=-2;dy<=1;dy++) {
-            m.set(here.getX()+dx,here.getY()+dy,here.getZ()+dz);
-            if(!level().getFluidState(m).is(FluidTags.WATER)) continue;
-            double d=dx*dx+dz*dz+dy*dy;
-            if(d<bestD) {bestD=d;best=m.immutable();}
+    private Shore.Water waterIn(int x,int z) {
+        var chunk=level().getChunkSource().getChunkNow(x,z);
+        return chunk==null?null:p->chunk.getFluidState(p).is(FluidTags.WATER);
+    }
+
+    /** Keep only the destination between hops. A failed search has the same cooldown as a successful one. */
+    static final class Shore {
+        interface Water {boolean at(BlockPos pos);}
+        interface Chunks {Water loaded(int x,int z);}
+        private final Chunks sea;
+        private long next=Long.MIN_VALUE;
+        private BlockPos water;
+
+        Shore(Chunks sea) {this.sea=sea;}
+
+        BlockPos target(BlockPos here,long now,boolean hop) {
+            if(now>=next) {
+                next=now+20;
+                water=nearest(here);
+            } else if(hop&&water!=null&&!valid(here)) water=null;
+            return hop?water:null;
         }
-        return best;
+
+        private boolean valid(BlockPos here) {
+            int dy=water.getY()-here.getY();
+            if(Math.abs(water.getX()-here.getX())>8||Math.abs(water.getZ()-here.getZ())>8||dy< -2||dy>1) return false;
+            var chunk=sea.loaded(water.getX()>>4,water.getZ()>>4);
+            return chunk!=null&&chunk.at(water);
+        }
+
+        private BlockPos nearest(BlockPos here) {
+            // Seventeen columns always span exactly two chunks per axis. Retain the original tie order.
+            int west=(here.getX()-8)>>4,north=(here.getZ()-8)>>4;
+            Water[] area={sea.loaded(west,north),sea.loaded(west,north+1),
+                    sea.loaded(west+1,north),sea.loaded(west+1,north+1)};
+            BlockPos best=null;
+            int bestD=Integer.MAX_VALUE;
+            var m=new BlockPos.MutableBlockPos();
+            for(int dx=-8;dx<=8;dx++) for(int dz=-8;dz<=8;dz++) {
+                int x=here.getX()+dx,z=here.getZ()+dz;
+                var chunk=area[2*((x>>4)-west)+(z>>4)-north];
+                if(chunk==null) continue;
+                for(int dy=-2;dy<=1;dy++) {
+                    int d=dx*dx+dz*dz+dy*dy;
+                    if(d<bestD&&chunk.at(m.set(x,here.getY()+dy,z))) {bestD=d;best=m.immutable();}
+                }
+            }
+            return best;
+        }
     }
 
     /** A pup shies from a reef shark within 12, looked for in one box at most every 40 ticks: treated as a hit, so its mind and its patrol
@@ -393,6 +428,7 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        shore=null;
         setPup(input.getBooleanOr("Pup",false));
         long sated=input.getLongOr("SatedUntil",0L);
         if(sated>0) meal.sate(sated-SATED_TICKS);

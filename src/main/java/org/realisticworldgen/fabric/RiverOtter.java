@@ -123,7 +123,14 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     private long crayfishFreeAt;
     /** ABUNDANCE 2.1 D. Picky: it refuses a crayfish while it is resting from the last meal or from a pinch. Fish never. */
     @Override public boolean refuses(net.minecraft.world.entity.Entity prey) {
-        return prey instanceof Crayfish&&refusesCrayfish(level().getGameTime(),crayfishFreeAt);
+        return prey instanceof Crayfish&&restingFromCrayfish();
+    }
+    public boolean restingFromCrayfish() {
+        return refusesCrayfish(level().getGameTime(),crayfishFreeAt);
+    }
+    /** A donated catch counts against the hunter's quota without feeding it. */
+    public void provisionedCrayfish() {
+        crayfishFreeAt=shyUntil(level().getGameTime(),crayfishFreeAt,CRAYFISH_REST);
     }
     @Override public void shy(net.minecraft.world.entity.Entity prey,int ticks) {
         if(prey instanceof Crayfish) crayfishFreeAt=shyUntil(level().getGameTime(),crayfishFreeAt,ticks);

@@ -166,7 +166,7 @@ public final class WildBoarGuardGoal extends Goal {
         boar.setCharging(false);
         round=null;target=null;piglet=null;
         cooldown=COOLDOWN;
-        boar.getNavigation().stop();
+        GuardTarget.stop(boar);
     }
     @Override public void tick() {
         if(!canContinueToUse()) {stop();return;}
@@ -185,12 +185,17 @@ public final class WildBoarGuardGoal extends Goal {
         var step=round.tick(may,still,peaceful(),fromStart,boar.distanceTo(target),reach);
         boar.getLookControl().setLookAt(target,30,30);
         switch(step) {
-            case TELL->{boar.getNavigation().stop();boar.setCharging(false);}
-            case RUSH->{boar.setCharging(true);boar.getNavigation().moveTo(target,1.7);}
+            case TELL->{GuardTarget.stop(boar);boar.setCharging(false);}
+            case RUSH->{
+                if(!GuardTarget.rush(boar,target)) {stop();return;}
+                boar.setCharging(true);
+            }
             case STRIKE->{
                 boar.setCharging(false);
-                boar.doHurtTarget((ServerLevel)boar.level(),target);
+                GuardTarget.stop(boar);
+                if(GuardTarget.exposed(boar,target)) boar.doHurtTarget((ServerLevel)boar.level(),target);
             }
+            case STOP->{stop();return;}
             default->{}
         }
         boar.setTell(round.tell());

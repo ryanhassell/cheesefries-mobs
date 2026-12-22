@@ -12,11 +12,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.HerdContent;
 import org.realisticworldgen.fabric.fauna.Bison;
 import org.realisticworldgen.fabric.fauna.BisonContent;
 import org.realisticworldgen.fabric.fauna.MooseContent;
+import org.realisticworldgen.fabric.fauna.MooseGuardGoal;
+import org.realisticworldgen.fabric.fauna.WildBoarContent;
+import org.realisticworldgen.fabric.fauna.WildBoarGuardGoal;
 import org.realisticworldgen.fabric.fauna.RedDeerContent;
 import org.realisticworldgen.fabric.fauna.VicunaContent;
 
@@ -335,6 +340,91 @@ public class HeldSaltGameTests {
             young.setBaby(true);
             h.assertFalse(goal(young).canUse(),"bison calf stays out");
             h.assertTrue(stack.getCount()==2,"neither animal consumed salt");
+        }
+        h.succeed();
+    }
+
+    private enum Cover {OPEN,STONE,WALL,WATER,GRASS,LOW_SLAB,HIGH_SLAB}
+
+    @GameTest public void cowCannotHitThroughNewStone(GameTestHelper h) {guardStrike(h,true,Cover.STONE);}
+    @GameTest public void sowCannotHitThroughNewWall(GameTestHelper h) {guardStrike(h,false,Cover.WALL);}
+    @GameTest public void cowStrikesAfterAnOpenWarning(GameTestHelper h) {guardStrike(h,true,Cover.OPEN);}
+    @GameTest public void sowStrikesAfterAnOpenWarning(GameTestHelper h) {guardStrike(h,false,Cover.OPEN);}
+    @GameTest public void sowStrikesAcrossWater(GameTestHelper h) {guardStrike(h,false,Cover.WATER);}
+    @GameTest public void sowStrikesThroughGrass(GameTestHelper h) {guardStrike(h,false,Cover.GRASS);}
+    @GameTest public void cowSeesOverLowerSlab(GameTestHelper h) {guardStrike(h,true,Cover.LOW_SLAB);}
+    @GameTest public void cowCannotHitThroughUpperSlab(GameTestHelper h) {guardStrike(h,true,Cover.HIGH_SLAB);}
+
+    // Use a real Survival connection. GameTestHelper's in-level mock reports Creative.
+    private static void guardStrike(GameTestHelper h,boolean moose,Cover cover) {
+        boolean blocked=cover==Cover.STONE||cover==Cover.WALL||cover==Cover.HIGH_SLAB;
+        var level=h.getLevel();
+        var wall=new BlockPos(3,3,3);
+        var at=h.absolutePos(wall);
+        var cow=MooseContent.MOOSE.create(level,EntitySpawnReason.COMMAND);
+        var sow=WildBoarContent.WILD_BOAR.create(level,EntitySpawnReason.COMMAND);
+        Animal adult=moose?cow:sow;
+        Animal young=moose?MooseContent.MOOSE.create(level,EntitySpawnReason.COMMAND)
+                :WildBoarContent.WILD_BOAR.create(level,EntitySpawnReason.COMMAND);
+        var guard=adult.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(g->g instanceof MooseGuardGoal||g instanceof WildBoarGuardGoal).findFirst().orElseThrow();
+        for(int x=-2;x<=2;x++)for(int z=-1;z<=2;z++) h.setBlock(wall.offset(x,-1,z),Blocks.STONE);
+        try(var visitor=new Visitor(h,(moose?"Cow":"Sow")+cover.name())) {
+            var player=visitor.player;
+            player.connection.handleAcceptPlayerLoad(new net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket());
+            // A full cube fits the cow's reach. Use a masonry wall for the sow's shorter reach.
+            var middle=Vec3.atBottomCenterOf(at);
+            adult.snapTo(middle.add(moose?-1.25:-.75,0,0));
+            player.snapTo(middle.add(moose?.85:.75,0,0));
+            adult.setOnGround(true);
+            young.setBaby(true);
+            young.snapTo(player.position().add(0,0,1));
+            h.assertTrue(level.addFreshEntity(young),"tracked young");
+            try {
+                h.assertTrue(!player.isCreative()&&!player.isSpectator()&&adult.hasLineOfSight(player),"open Survival approach");
+                boolean found=false;
+                for(int i=0;i<10&&!found;i++)found=guard.canUse();
+                h.assertTrue(found,"guard notices the player beside the young");
+                float before=player.getHealth();
+                guard.start();
+                for(int i=0;i<Tell.STANDARD;i++) {
+                    h.assertTrue((moose?cow.tellSync():sow.tellSync())==i+1,"warning tick "+i);
+                    guard.tick();
+                    h.assertTrue(player.getHealth()==before,"no early strike");
+                }
+                switch(cover) {
+                    case STONE,WALL -> {
+                        var block=moose?Blocks.STONE:Blocks.COBBLESTONE_WALL;
+                        h.setBlock(wall,block);
+                        h.setBlock(wall.above(),block);
+                    }
+                    case LOW_SLAB,HIGH_SLAB -> {
+                        // Both eyes are above y+1.5. Only the top half crosses the ray.
+                        var half=cover==Cover.HIGH_SLAB?SlabType.TOP:SlabType.BOTTOM;
+                        h.setBlock(wall,Blocks.STONE);
+                        h.setBlock(wall.above(),Blocks.STONE_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE,half));
+                    }
+                    case WATER -> {
+                        h.setBlock(wall,Blocks.WATER);
+                        h.assertTrue(level.getBlockState(at).is(Blocks.WATER),"water in the strike line");
+                    }
+                    case GRASS -> {
+                        h.setBlock(wall.below(),Blocks.DIRT);
+                        h.setBlock(wall,Blocks.SHORT_GRASS);
+                        h.assertTrue(level.getBlockState(at).is(Blocks.SHORT_GRASS),"passable vegetation present");
+                    }
+                    case OPEN -> {}
+                }
+                h.assertTrue(adult.hasLineOfSight(player)!=blocked,"cover changed only after the tell");
+                h.assertTrue(level.noCollision(adult,adult.getBoundingBox())&&level.noCollision(player,player.getBoundingBox()),
+                        "neither actor intersects the barrier");
+                guard.tick();
+                h.assertTrue(blocked?player.getHealth()==before:player.getHealth()<before,"damage requires clear sight at impact");
+                h.assertTrue(!guard.canContinueToUse()&&adult.getNavigation().isDone(),"one rush, no pursuit");
+                h.assertTrue((moose?cow.tellSync():sow.tellSync())==0,"tell cleared");
+                guard.stop();
+                h.assertFalse(guard.canUse(),"cooldown also applies after a blocked hit");
+            } finally {young.discard();}
         }
         h.succeed();
     }

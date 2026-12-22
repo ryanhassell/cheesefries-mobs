@@ -105,7 +105,7 @@ public final class SnowLeopardDefendGoal extends Goal {
         var step=round.tick(wasHit,peaceful(),cat.distanceTo(target),reach);
         cat.getLookControl().setLookAt(target,40,40);
         cat.getNavigation().stop();
-        if(step==Step.SWIPE&&cat.level() instanceof ServerLevel level) {
+        if(step==Step.SWIPE&&cat.level() instanceof ServerLevel level&&GuardTarget.exposed(cat,target)) {
             cat.swiped();
             cat.doHurtTarget(level,target);
         }

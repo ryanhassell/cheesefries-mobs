@@ -15,6 +15,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelReader;
+import org.realisticworldgen.fabric.Crayfish;
 import org.realisticworldgen.fabric.RiverFlow;
 import org.realisticworldgen.fabric.RiverOtter;
 import org.realisticworldgen.fabric.fauna.FoodWeb;
@@ -234,7 +235,8 @@ public final class ChaseFishGoal extends Goal {
         if(catches.isEmpty()) {endPursuit();return;}
         mob.setItemSlot(EquipmentSlot.MAINHAND,catches);
         mob.setGuaranteedDrop(EquipmentSlot.MAINHAND);
-        if(mob instanceof RiverOtter parent&&quarry instanceof AbstractFish&&OtterProvision.fish(catches)) {
+        if(mob instanceof RiverOtter parent&&(quarry instanceof AbstractFish&&OtterProvision.fish(catches)
+                ||quarry instanceof Crayfish&&OtterPrey.crunchesLikeCrayfish(catches))) {
             var pup=parent.pupForMeal();
             if(pup!=null&&parent.distanceToSqr(pup)<=PERCH_RANGE*PERCH_RANGE)
                 offer=new OtterProvision(catches,pup.getUUID(),pup.blockPosition());
@@ -294,6 +296,8 @@ public final class ChaseFishGoal extends Goal {
         // At the top of the water to eat: the eyes out first.
         wantSurface(atSurface&&mob.isInWater());
         if(atSurface&&mob.isInWater()&&mob.isUnderWater()&&rise<RISE_MOST) {
+            // First ascent with a bottom catch is normal. Diving again ends a surface delivery.
+            if(offer!=null&&offer.approachingCrayfish()) endOffer();
             rise++;
             busy.setDoing(MobBehaviour.Doing.HAUL);
             mob.getMoveControl().setWantedPosition(mob.getX(),mob.getY()+1.5,mob.getZ(),speed);
@@ -395,7 +399,8 @@ public final class ChaseFishGoal extends Goal {
     }
     // A released crayfish is Bucketable too. Recheck protection even if it changed during pursuit.
     private boolean available(LivingEntity target) {
-        return target.isAlive()&&target.level()==mob.level()&&!target.isPassenger()&&!FoodWeb.kept(target);
+        return target.isAlive()&&target.level()==mob.level()&&!target.isPassenger()&&!FoodWeb.kept(target)
+                &&(!(target instanceof Crayfish shell)||!shell.mayBeLeashed()&&!shell.isVehicle());
     }
     private boolean eligible(Entity entity) {
         return entity instanceof LivingEntity living&&available(living)
