@@ -8,6 +8,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LooseSpots;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
@@ -97,6 +98,38 @@ public final class LynxGoals {
         return level.getBlockState(feet.below()).isSolid()&&level.getFluidState(feet).isEmpty()
                 &&level.getBlockState(feet).getCollisionShape(level,feet).isEmpty()
                 &&level.getBlockState(feet.above()).getCollisionShape(level,feet.above()).isEmpty();
+    }
+
+    /** MF-B5: a nearby kitten clears the ambush lane on its own side before falling back.
+     *  Yaw zero faces +Z. Use the mother's body, not the direction of a passing glance. */
+    static Vec3 kittenStep(Vec3 from,Vec3 adult,float yaw) {
+        if(from.distanceToSqr(adult)>64||Math.abs(from.y-adult.y)>1) return null;
+        double angle=Math.toRadians(yaw),sin=Math.sin(angle),cos=Math.cos(angle);
+        double dx=from.x-adult.x,dz=from.z-adult.z;
+        double behind=dx*sin-dz*cos,side=dx*cos+dz*sin;
+        if(behind>=3) return null;
+        if(behind<1&&Math.abs(side)<1.25) {
+            double across=Math.copySign(.65,side);
+            return from.add(across*cos,0,across*sin);
+        }
+        return from.add(.65*sin,0,-.65*cos);
+    }
+
+    /** Only the swept footprint of this short step. Leave a margin for turning and coasting. */
+    static boolean clearStep(LevelReader level,Vec3 from,Vec3 to,float width) {
+        double pad=width*.5+.25;
+        var low=BlockPos.containing(Math.min(from.x,to.x)-pad,from.y,Math.min(from.z,to.z)-pad);
+        var high=BlockPos.containing(Math.max(from.x,to.x)+pad,from.y,Math.max(from.z,to.z)+pad);
+        if(!level.hasChunksAt(low,high)) return false;
+        for(var p:BlockPos.betweenClosed(low,high)) {
+            var feet=level.getBlockState(p);
+            if(!feet.isAir()&&!feet.is(Blocks.FERN)&&!feet.is(Blocks.SHORT_GRASS)) return false;
+            var ground=level.getBlockState(p.below());
+            if(!ground.is(Blocks.GRASS_BLOCK)&&!ground.is(Blocks.PODZOL)&&!ground.is(Blocks.DIRT)
+                    &&!ground.is(Blocks.COARSE_DIRT)&&!ground.is(Blocks.ROOTED_DIRT)&&!ground.is(Blocks.MOSS_BLOCK)
+                    &&!ground.is(Blocks.STONE)&&!ground.is(Blocks.SNOW_BLOCK)) return false;
+        }
+        return true;
     }
 
     /** Whether the entity is, right now, wild prey this lynx may take (the card's one filter): a rabbit, a squirrel on the ground or

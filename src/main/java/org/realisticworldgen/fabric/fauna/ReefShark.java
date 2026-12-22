@@ -27,9 +27,11 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.animal.AgeableWaterCreature;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -259,17 +261,31 @@ public final class ReefShark extends AgeableWaterCreature implements Mind.Holder
             PreyFright.scan(this,FRIGHT_GROW,fish->FoodWeb.takesVanilla(FoodWeb.REEF_SHARK,FoodWeb.id(fish)),Shoal.FLEE);
         }
         if(tickCount%20==0) mind().tick(this);
-        if(!isInWater()&&onGround()&&tickCount%10==0) flopHome();
+        if(!isInWater()&&onGround()&&!isPassenger()&&tickCount%10==0) flopHome();
     }
-    /** Stranded: a flop, towards the nearest water within 6 blocks when there is any (a bounded look, only while stranded). */
+    /** Search only the loaded part of the 13 by 13 bank, in the original tie order. */
     private void flopHome() {
+        var here=blockPosition();
+        int west=(here.getX()-6)>>4,north=(here.getZ()-6)>>4;
+        int east=(here.getX()+6)>>4,south=(here.getZ()+6)>>4;
+        var chunks=new LevelChunk[4];
+        for(int x=west;x<=east;x++) for(int z=north;z<=south;z++)
+            chunks[2*(x-west)+z-north]=level().getChunkSource().getChunkNow(x,z);
         Vec3 way=null;
-        double best=Double.MAX_VALUE;
+        int best=Integer.MAX_VALUE;
+        var at=new BlockPos.MutableBlockPos();
         for(int dx=-6;dx<=6;dx++) for(int dz=-6;dz<=6;dz++) {
-            var at=blockPosition().offset(dx,-1,dz);
-            if(!level().getFluidState(at).is(FluidTags.WATER)) continue;
-            double d=dx*dx+dz*dz;
-            if(d<best) {best=d;way=new Vec3(dx,0,dz);}
+            int d=dx*dx+dz*dz;
+            if(d==0||d>=best) continue; // The support under the shark gives no horizontal escape.
+            at.set(here.getX()+dx,here.getY()-1,here.getZ()+dz);
+            var chunk=chunks[2*((at.getX()>>4)-west)+(at.getZ()>>4)-north];
+            if(chunk==null||!level().isInValidBounds(at)) continue;
+            var state=chunk.getBlockState(at);
+            if(!state.getFluidState().is(FluidTags.WATER)||!state.getCollisionShape(EmptyBlockGetter.INSTANCE,at).isEmpty()) continue;
+            var above=at.above();
+            if(!chunk.getBlockState(above).getCollisionShape(EmptyBlockGetter.INSTANCE,above).isEmpty()) continue;
+            best=d;
+            way=new Vec3(dx,0,dz);
         }
         Vec3 v=way==null?new Vec3((random.nextFloat()-.5F)*.3,0,(random.nextFloat()-.5F)*.3):way.normalize().scale(.18);
         setDeltaMovement(v.x,.3,v.z);

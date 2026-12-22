@@ -571,7 +571,18 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
     private boolean atStrikeSurface(LivingEntity target) {
         if(inHuntingGround(target)) return true;
         return target instanceof Salmon fish&&!fish.onGround()&&!fish.isNoAi()&&!fish.isVehicle()&&!fish.isInvisible()
-                &&isInWater()&&HeronRun.breach(level(),blockPosition(),fish.blockPosition(),level().getGameTime());
+                &&isInWater()&&HeronRun.breach(level(),blockPosition(),fish.blockPosition(),level().getGameTime(),fish.getUUID())
+                &&clearBreach(fish);
+    }
+
+    /** A salmon with a visible head can still overlap the side of a bank. */
+    private boolean clearBreach(Salmon fish) {
+        var box=fish.getBoundingBox();
+        // Match BlockCollisions' search halo. Only the original fish box decides shape overlap.
+        var bounds=box.inflate(1.0e-7);
+        return level().hasChunksAt(BlockPos.containing(bounds.minX,bounds.minY,bounds.minZ).offset(-1,-1,-1),
+                BlockPos.containing(bounds.maxX,bounds.maxY,bounds.maxZ).offset(1,1,1))
+                &&!level().getBlockCollisions(fish,box).iterator().hasNext();
     }
     /** A flat sprite cannot ride the beak. Recheck its exposed position at the bottom of the strike. */
     private void pecking() {

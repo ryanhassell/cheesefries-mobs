@@ -15,6 +15,7 @@ import org.realisticworldgen.client.mob.ModelShapes;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /** Eurasian lynx with a split ruff, a black bobtail and distinct summer and winter coats.
  *  The head and legs stay on separate pivots so breathing leaves planted paws in place. */
@@ -150,12 +151,12 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
         return kitten?c.scaled(k*POS_SCALE):c;
     }
 
-    // ---------------------------------------------------------------- the easing between poses (per entity id)
+    // ---------------------------------------------------------------- the easing between poses (per lynx UUID)
     private static final class Ease {
         LynxRenderState.Pose cur,prev;float since,last;
     }
-    private final Map<Integer,Ease> eases=new LinkedHashMap<>(16,.75F,true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<Integer,Ease> eldest) {return size()>48;}
+    private final Map<UUID,Ease> eases=new LinkedHashMap<>(16,.75F,true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<UUID,Ease> eldest) {return size()>48;}
     };
     /** Ticks a change of pose is eased over (a strike or a hiss is nearly instant). */
     static float easeTicks(LynxRenderState.Pose to) {
@@ -163,7 +164,9 @@ public final class LynxModel extends EntityModel<LynxRenderState> {
     }
 
     @Override public void setupAnim(LynxRenderState st) {
-        var e=eases.computeIfAbsent(Float.floatToIntBits(st.individual),id->new Ease());
+        // Untracked previews have no shared pose history.
+        if(st.animationId==null) {pose(st,st.pose,1F,100F);return;}
+        var e=eases.computeIfAbsent(st.animationId,id->new Ease());
         if(e.cur==null||st.ageInTicks<e.last-2F) {e.cur=e.prev=st.pose;e.since=st.ageInTicks-100F;}
         else if(st.pose!=e.cur) {e.prev=e.cur;e.cur=st.pose;e.since=st.ageInTicks;}
         e.last=st.ageInTicks;

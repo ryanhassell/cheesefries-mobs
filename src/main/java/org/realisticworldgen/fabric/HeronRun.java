@@ -116,10 +116,11 @@ final class HeronRun {
         watching=false;
     }
 
-    /** A fresh local leap, not just a station's old splash. Only called at contact with an airborne salmon. */
-    static boolean breach(LevelReader river,BlockPos bird,BlockPos fish,long now) {
+    /** Only the targeted salmon can confirm its own breach. Station cues remain anonymous. */
+    static boolean breach(LevelReader river,BlockPos bird,BlockPos fish,long now,UUID salmon) {
+        if(salmon==null) return false;
         if(!river.hasChunksAt(BlockPos.min(bird,fish),BlockPos.max(bird,fish))) return false;
-        for(var leap:SalmonRunHotspots.recent(river,now)) {
+        for(var leap:SalmonRunHotspots.recent(river,now,salmon)) {
             if(now-leap.time()>Heron.STRIKE_TICKS) continue;
             var launch=BlockPos.of(leap.pos());
             if(Math.abs(launch.getY()-fish.getY())>2||launch.atY(fish.getY()).distSqr(fish)>4) continue;

@@ -48,6 +48,12 @@ public final class LynxRenderer extends AgeableMobRenderer<Lynx,LynxRenderState,
 
     /** The whole mapping from the animal's contract to the render state, pure. */
     public static void fill(LynxRenderState state,Lynx.Work work,boolean winter,boolean baby,float individual,float walkSpeed) {
+        fill(state,work,winter,baby,individual,walkSpeed,null);
+    }
+
+    static void fill(LynxRenderState state,Lynx.Work work,boolean winter,boolean baby,float individual,float walkSpeed,
+                     java.util.UUID animationId) {
+        state.animationId=animationId;
         state.pose=poseFor(work,walkSpeed);
         state.winter=winter;
         state.baby=baby;
@@ -62,6 +68,6 @@ public final class LynxRenderer extends AgeableMobRenderer<Lynx,LynxRenderState,
     @Override public LynxRenderState createRenderState() {return new LynxRenderState();}
     @Override public void extractRenderState(Lynx lynx,LynxRenderState state,float partialTicks) {
         super.extractRenderState(lynx,state,partialTicks);
-        fill(state,lynx.work(),lynx.winter(),lynx.isBaby(),lynx.individual(),state.walkAnimationSpeed);
+        fill(state,lynx.work(),lynx.winter(),lynx.isBaby(),lynx.individual(),state.walkAnimationSpeed,lynx.getUUID());
     }
 }

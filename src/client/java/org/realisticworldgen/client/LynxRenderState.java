@@ -19,6 +19,8 @@ public final class LynxRenderState extends LivingEntityRenderState {
     /** The animal's name in its events. */
     public static final String ANIMAL="lynx";
 
+    /** Full identity for pose easing. The ear and glance phase repeats every 65,536 values. */
+    java.util.UUID animationId;
     public Pose pose=Pose.IDLE;
     /** The winter coat (grey-buff, paler, fainter spots) or the summer one (rufous-buff); the kitten has its own skin. */
     public boolean winter;

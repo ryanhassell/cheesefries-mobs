@@ -44,6 +44,19 @@ public class InterruptedWildlifeGameTests {
     @GameTest public void gorillaTransferReloads(GameTestHelper helper) {
         InterruptedWildlifeChecks.gorillaTransferReloads(helper);
     }
+    @GameTest public void kittenClearsAmbushAsPlayerPasses(GameTestHelper helper) {
+        InterruptedWildlifeChecks.kittenAmbush(helper,"pass");
+    }
+    @GameTest public void kittenStopsAtBlockedAmbushStep(GameTestHelper helper) {
+        InterruptedWildlifeChecks.kittenAmbush(helper,"wall");
+    }
+    @GameTest public void kittenStopsWhenMotherUnloads(GameTestHelper helper) {
+        InterruptedWildlifeChecks.kittenAmbush(helper,"unload");
+    }
+    @GameTest public void kittenReleasesWhenMotherSprings(GameTestHelper helper) {
+        InterruptedWildlifeChecks.kittenAmbush(helper,"spring");
+    }
+
     @GameTest public void kittenWaitsForUnloadedMother(GameTestHelper helper) {
         InterruptedWildlifeChecks.kittenWaitsForUnloadedMother(helper);
     }

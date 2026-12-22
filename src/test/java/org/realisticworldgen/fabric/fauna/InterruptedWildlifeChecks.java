@@ -164,6 +164,124 @@ public final class InterruptedWildlifeChecks {
                 .filter(FollowMotherGoal.class::isInstance).map(FollowMotherGoal.class::cast).findFirst().orElseThrow();
     }
 
+    // Keep both cats in one tracked chunk regardless of the GameTest origin. Hold just the mother's wait
+    // constant. Tick the kitten itself so the selector, movement, collision and synced pose run together.
+    static void kittenAmbush(GameTestHelper h,String change) {
+        var level=h.getLevel();
+        var base=h.absolutePos(new BlockPos(3,96,3));
+        var centre=new BlockPos((base.getX()&~15)+7,base.getY(),(base.getZ()&~15)+8);
+        var origin=Vec3.atBottomCenterOf(centre);
+        boolean pass=change.equals("pass");
+        var saved=new java.util.LinkedHashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        var mother=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        var kitten=LynxContent.LYNX.create(level,EntitySpawnReason.COMMAND);
+        var players=level.getServer().getPlayerList();
+        var walker=pass?(net.minecraft.server.level.ServerPlayer)h.makeMockServerPlayer(GameType.SURVIVAL):null;
+        io.netty.channel.embedded.EmbeddedChannel channel=null;
+        try {
+            for(int x:pass?new int[]{-16,-1,0,1,2,3}:new int[]{-1,0,1,2,3}) {
+                var low=centre.offset(x,-1,-5);
+                var high=centre.offset(x,1,5);
+                h.assertTrue(level.hasChunksAt(low,high),"loaded forest floor and passing lane");
+                for(var p:BlockPos.betweenClosed(low,high)) {
+                    h.assertTrue(level.getBlockState(p).isAir(),"isolated space above test");
+                    if(p.getY()<centre.getY()) {
+                        saved.put(p.immutable(),level.getBlockState(p));
+                        level.setBlock(p,Blocks.PODZOL.defaultBlockState(),18);
+                    }
+                }
+            }
+            if(pass) {
+                // makeMockServerPlayerInLevel always reports Creative, so register a Survival mock explicitly.
+                var login=net.minecraft.server.network.CommonListenerCookie.createInitial(walker.getGameProfile(),false);
+                var connection=new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+                channel=new io.netty.channel.embedded.EmbeddedChannel(connection);
+                players.placeNewPlayer(connection,walker,login);
+                walker.setGameMode(GameType.SURVIVAL);
+                walker.snapTo(origin.add(-16,0,-4),0,0);
+                h.assertTrue(level.players().contains(walker)&&!walker.isCreative()&&!walker.isSpectator(),"survival observer");
+            }
+            mother.snapTo(origin,0,0);
+            mother.crouch(true);
+            kitten.setAge(-500);
+            // Leave room for the first step before inserting a wall in the next block.
+            kitten.snapTo(origin.add(change.equals("wall")?.05:.35,0,1),-90,0);
+            var data=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            h.assertTrue(kitten.save(data),"kitten saved");
+            var tag=data.buildResult();
+            tag.putString("Mother",mother.getUUID().toString());
+            kitten.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+            kitten.setOnGround(true);
+            kitten.setDeltaMovement(0,-.08,0);
+            h.assertTrue(level.addFreshEntity(mother)&&level.addFreshEntity(kitten)
+                    &&level.getEntity(mother.getUUID())==mother,"tracked family");
+            var follow=followGoal(kitten);
+            var selector=kitten.getGoalSelector();
+            var step=selector.getAvailableGoals().stream().filter(g->g.getPriority()==6&&g.getGoal()!=follow)
+                    .findFirst().orElseThrow();
+            // Keep senses and threat reactions, but exclude wandering after an unload and unrelated needs.
+            selector.removeAllGoals(g->g!=follow&&g!=step.getGoal()&&!(g instanceof org.realisticworldgen.fabric.mob.Mind.Thinking)
+                    &&!(g instanceof org.realisticworldgen.fabric.mob.WaryGoal));
+            h.assertFalse(follow.canUse(),"no approach to a crouching mother");
+            var start=kitten.position();
+            for(int n=0;n<4&&!step.isRunning();n++) kitten.tick();
+            h.assertTrue(step.isRunning()&&kitten.getX()>start.x&&kitten.distanceToSqr(mother)>1
+                    &&kitten.position().distanceTo(start)<.2&&kitten.work()==Lynx.Work.IDLE,"first small step to the side");
+            if(pass) {
+                // A lateral crossing, outside the 14-block wary radius. Never reposition the kitten.
+                for(int n=0;n<96;n++) {
+                    walker.setOldPosAndRot();
+                    walker.move(net.minecraft.world.entity.MoverType.SELF,new Vec3(0,0,1.0/12));
+                    var before=kitten.position();
+                    kitten.tick();
+                    h.assertTrue(kitten.position().distanceTo(before)<.25&&kitten.distanceToSqr(mother)>.81,
+                            "walks around mother without jumping or teleporting");
+                    if(Math.abs(kitten.getZ()-origin.z)<.65)
+                        h.assertTrue(kitten.getX()-origin.x>1.1,"outside strike lane before passing shoulder");
+                    h.assertTrue(kitten.getTarget()==null&&mother.getTarget()==null,"no target on passerby");
+                }
+                h.assertTrue(walker.getZ()>origin.z+3.5,"player passed the family");
+                h.assertTrue(kitten.getZ()<=origin.z-3&&kitten.work()==Lynx.Work.CROUCH&&!step.isRunning(),
+                        "settled behind mother on the actual floor");
+                mother.crouch(false);
+                kitten.tick();
+                h.assertFalse(kitten.work()==Lynx.Work.CROUCH,"stood up when mother did");
+            } else {
+                var before=kitten.position();
+                if(change.equals("wall")) {
+                    var wall=kitten.blockPosition().east();
+                    h.assertTrue(kitten.getBoundingBox().maxX<wall.getX(),"obstacle ahead, clear of kitten");
+                    saved.put(wall,level.getBlockState(wall));
+                    level.setBlock(wall,Blocks.STONE.defaultBlockState(),18);
+                } else if(change.equals("unload")) {
+                    mother.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+                    h.assertTrue(level.getEntity(mother.getUUID())==null,"parent untracked");
+                } else mother.crouch(false);
+                for(int i=0;i<8;i++) {
+                    kitten.tick();
+                    h.assertTrue(kitten.position().distanceTo(before)<.2,"only residual motion on "+change);
+                }
+                h.assertTrue(!step.isRunning()&&!kitten.getMoveControl().hasWanted()
+                        &&kitten.getNavigation().isDone(),"no stale move on "+change);
+                h.assertTrue((kitten.work()==Lynx.Work.CROUCH)==change.equals("wall"),"wait only for a present crouching mother");
+                if(change.equals("unload")) {
+                    var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                    h.assertTrue(kitten.save(out)&&out.buildResult().getStringOr("Mother","").equals(mother.getUUID().toString()),
+                            "temporary loss preserves the family link");
+                }
+            }
+        } finally {
+            kitten.discard();
+            if(!mother.isRemoved()) mother.discard();
+            saved.forEach((pos,state)->level.setBlock(pos,state,18));
+            if(channel!=null) {
+                try {if(players.getPlayer(walker.getUUID())==walker) players.remove(walker);}
+                finally {channel.finishAndReleaseAll();}
+            }
+        }
+        h.succeed();
+    }
+
     public static void kittenWaitsForUnloadedMother(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3,96,3)));

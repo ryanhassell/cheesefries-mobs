@@ -21,6 +21,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -117,8 +118,8 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
                 .add(Attributes.SAFE_FALL_DISTANCE,6.0);
     }
 
-    /** Nine goals of its own (the 10 is a ceiling) beside the floor {@code Minds.wire} adds: the float, the wary flight, the hunt, the
-     *  scavenge, the drink, the day bed, the kitten's follow, a roam and a look round. */
+    /** Ten goals of its own beside the floor {@code Minds.wire} adds: the float, the wary flight, the hunt, the
+     *  scavenge, the drink, the day bed, the kitten's follow and sidestep, a roam and a look round. */
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,1.4,null);
@@ -129,6 +130,7 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
         goalSelector.addGoal(5,new RestGoal(this,this,this,.8,this::drowsy,this::disturbed,()->600+random.nextInt(1200),1200));
         goalSelector.addGoal(6,new FollowMotherGoal(this,this::motherNow,6,2.5,1.1,1.5)
                 .recheckMother(adult->currentMother(adult)&&!mother.crouched));
+        goalSelector.addGoal(6,new KittenStep());
         goalSelector.addGoal(7,new RoamGoal(this,.7,10,24,24.0,()->null,400,()->nearbyMother()==null));
         goalSelector.addGoal(8,new RandomLookAroundGoal(this));
     }
@@ -206,6 +208,42 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
     @Override public boolean alarmed() {return alarm>0;}
     @Override public BlockPos kept() {return bed;}
     @Override public void keep(BlockPos pos) {bed=pos;}
+
+    // Use the family link already resolved by follow. No fresh search or path to keep after she springs.
+    private boolean steppingBack;
+    private final class KittenStep extends Goal {
+        private Lynx adult;
+        private int retryAt,left;
+        KittenStep() {setFlags(java.util.EnumSet.of(Flag.MOVE,Flag.LOOK));}
+
+        private boolean ready(Lynx cat) {
+            return cat!=null&&cat.crouched&&currentMother(cat)&&!cat.disturbed()
+                    &&isAlive()&&!disturbed()&&!isNoAi()&&onGround()&&!isInWater()&&!isOnFire()
+                    &&getLeashData()==null&&!isPassenger()&&!isVehicle()&&getNavigation().isDone();
+        }
+        @Override public boolean canUse() {
+            if(tickCount<retryAt||!ready(mother)) return false;
+            retryAt=tickCount+40;
+            return LynxGoals.kittenStep(position(),mother.position(),mother.getYRot())!=null;
+        }
+        @Override public void start() {adult=mother;left=80;}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canContinueToUse() {return left>0&&ready(adult);}
+        @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
+            var next=LynxGoals.kittenStep(position(),adult.position(),adult.getYRot());
+            if(next==null||!LynxGoals.clearStep(level(),position(),next,getBbWidth())) {stop();return;}
+            left--;
+            steppingBack=true;
+            getMoveControl().setWantedPosition(next.x,next.y,next.z,.6);
+        }
+        @Override public void stop() {
+            steppingBack=false;
+            adult=null;
+            left=0;
+            retryAt=tickCount+80;
+        }
+    }
 
     /** A crouching mother keeps her kitten nearby but stops it walking up to her hiding place. */
     private Lynx motherNow() {
@@ -301,7 +339,8 @@ public final class Lynx extends Animal implements Mind.Holder,MobBehaviour.Busy,
 
     private Work workNow() {
         if(hissLeft>0) return Work.HISS;
-        if(mother!=null&&mother.crouched&&currentMother(mother)&&mother.distanceToSqr(this)<14*14) return Work.CROUCH;
+        if(mother!=null&&mother.crouched&&currentMother(mother)&&mother.distanceToSqr(this)<14*14&&!disturbed())
+            return steppingBack?Work.IDLE:Work.CROUCH;
         if(crouched) return Work.CROUCH;
         if(hunt!=null&&hunt.running()&&hunt.phase()==LynxGoals.Hunt.Phase.CHASE) {
             var stage=hunt.stalk().stage();

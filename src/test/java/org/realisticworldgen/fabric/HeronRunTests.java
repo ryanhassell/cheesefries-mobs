@@ -26,6 +26,7 @@ class HeronRunTests {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    private static final UUID FISH=new UUID(2,1),SCHOOLMATE=new UUID(2,2);
     private static final UUID BIRD=new UUID(1,1),OTHER=new UUID(1,2);
     private static final BlockPos HOME=new BlockPos(3,10,5),LEAP=HOME.east(8),SHELF=LEAP.west();
     private static final Vec3 FROM=Vec3.atBottomCenterOf(HOME),TO=Vec3.atBottomCenterOf(SHELF);
@@ -86,26 +87,42 @@ class HeronRunTests {
         } finally {SalmonRunHotspots.clear(cells);}
     }
 
-    @Test void aLeapDuringTheStrikeCanBeCaughtButAnOldStationCannot() {
+    @Test void aSchoolmateAndAnonymousCuesCanDrawTheBirdButCannotConfirmContact() {
+        var fish=LEAP.above();
         leaps(LEAP,3);
+        assertNotNull(find(12));
+        assertFalse(breach(river,SHELF,fish,12,FISH));
+        assertFalse(breach(river,SHELF,fish,12,null));
+        SalmonRunHotspots.record(river,12,LEAP,SalmonRunHotspots.Kind.STEP,SCHOOLMATE);
+        assertFalse(breach(river,SHELF,fish,12,FISH));
+        assertTrue(breach(river,SHELF,fish,12,SCHOOLMATE));
+        SalmonRunHotspots.record(river,12,LEAP,SalmonRunHotspots.Kind.STEP,FISH);
+        assertTrue(breach(river,SHELF,fish,12,FISH));
+        assertTrue(breach(river,SHELF,fish,12,SCHOOLMATE));
+        SalmonRunHotspots.record(river,23,LEAP,SalmonRunHotspots.Kind.STEP,SCHOOLMATE);
+        assertFalse(breach(river,SHELF,fish,23,FISH));
+    }
+
+    @Test void aLeapDuringTheStrikeCanBeCaughtButAnOldStationCannot() {
+        SalmonRunHotspots.record(river,12,LEAP,SalmonRunHotspots.Kind.STEP,FISH);
         var fish=LEAP.east().above();
-        assertFalse(breach(river,SHELF,fish,9));
-        assertTrue(breach(river,SHELF,fish,12+Heron.STRIKE_TICKS));
-        assertFalse(breach(river,SHELF,fish,13+Heron.STRIKE_TICKS));
-        assertFalse(breach(river,LEAP.east(2),LEAP.east(3).above(),12));
-        assertTrue(breach(river,SHELF,LEAP.above(2),12));
+        assertFalse(breach(river,SHELF,fish,9,FISH));
+        assertTrue(breach(river,SHELF,fish,12+Heron.STRIKE_TICKS,FISH));
+        assertFalse(breach(river,SHELF,fish,13+Heron.STRIKE_TICKS,FISH));
+        assertFalse(breach(river,LEAP.east(2),LEAP.east(3).above(),12,FISH));
+        assertTrue(breach(river,SHELF,LEAP.above(2),12,FISH));
         changes.put(LEAP.above(),Blocks.ICE);
-        assertFalse(breach(river,SHELF,LEAP.above(2),12));
+        assertFalse(breach(river,SHELF,LEAP.above(2),12,FISH));
         changes.put(LEAP,Blocks.STONE);
         changes.remove(LEAP.above());
-        assertFalse(breach(river,SHELF,LEAP.above(),12));
+        assertFalse(breach(river,SHELF,LEAP.above(),12,FISH));
     }
 
     @Test void noBreachThroughAnUnloadedBank() {
         var edge=new BlockPos(15,10,5);
-        leaps(edge,3);
+        SalmonRunHotspots.record(river,12,edge,SalmonRunHotspots.Kind.STEP,FISH);
         missing=1;
-        assertFalse(breach(river,edge,edge.east().above(),12));
+        assertFalse(breach(river,edge,edge.east().above(),12,FISH));
         assertEquals(0,reads);
     }
 

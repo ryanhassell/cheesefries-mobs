@@ -582,4 +582,80 @@ public class AquaticBoundaryGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest
+    public void reefSharkCanLeaveWaterloggedRoots(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,257,3));
+        var foot=new BlockPos((at.getX()&~15)+8,at.getY(),(at.getZ()&~15)+8);
+        var cells=java.util.List.of(foot,foot.west(),foot.west().above(),foot.east(2));
+        var original=cells.stream().map(level::getBlockState).toList();
+        var roots=Blocks.MANGROVE_ROOTS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true);
+        var shark=ReefSharkContent.type().create(level,EntitySpawnReason.COMMAND);
+        try {
+            level.setBlock(foot,roots,18);
+            level.setBlock(foot.east(2),Blocks.WATER.defaultBlockState(),18);
+            shark.setNoAi(true);
+            shark.setSilent(true);
+            shark.snapTo(Vec3.atBottomCenterOf(foot.above()));
+            for(int test=0;test<4;test++) {
+                if(test==1)level.setBlock(foot.west(),roots,18);
+                if(test==2) {
+                    level.setBlock(foot.west(),Blocks.WATER.defaultBlockState(),18);
+                    level.setBlock(foot.west().above(),Blocks.STONE.defaultBlockState(),18);
+                }
+                if(test==3)level.setBlock(foot.west().above(),Blocks.AIR.defaultBlockState(),18);
+                shark.setOnGround(true);
+                shark.setDeltaMovement(Vec3.ZERO);
+                shark.tickCount=10+test*20;
+                shark.aiStep();
+                var hop=shark.getDeltaMovement();
+                helper.assertTrue(!shark.isInWater()&&shark.act()==ReefShark.Act.STRANDED,"dry on roots");
+                helper.assertTrue(hop.x==(test==3?-.18:.18)&&hop.z==0&&hop.y==.3,"open bank "+test+" "+hop);
+            }
+        } finally {
+            shark.discard();
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),original.get(i),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void reefPupOnlyHopsAfterDismount(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,264,3));
+        var foot=new BlockPos((at.getX()&~15)+8,at.getY(),(at.getZ()&~15)+8);
+        var cells=java.util.List.of(foot,foot.south(),foot.south().east(2));
+        var original=cells.stream().map(level::getBlockState).toList();
+        var shark=ReefSharkContent.type().create(level,EntitySpawnReason.COMMAND);
+        var boat=net.minecraft.world.entity.EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        try {
+            level.setBlock(foot,Blocks.STONE.defaultBlockState(),18);
+            level.setBlock(foot.south(),Blocks.STONE.defaultBlockState(),18);
+            level.setBlock(foot.south().east(2),Blocks.WATER.defaultBlockState(),18);
+            shark.setAge(-24000);
+            shark.setNoAi(true);
+            shark.setSilent(true);
+            boat.snapTo(Vec3.atBottomCenterOf(foot.above()),0,0);
+            shark.snapTo(boat.position());
+            shark.setOnGround(true);
+            helper.assertTrue(shark.startRiding(boat),"pup boards");
+            shark.tickCount=10;
+            shark.rideTick();
+            helper.assertTrue(shark.getVehicle()==boat&&shark.onGround()&&!shark.isInWater(),"dry paused passenger");
+            helper.assertTrue(shark.getDeltaMovement().lengthSqr()==0,"no hop in seat");
+            shark.setYRot(0);
+            shark.stopRiding();
+            shark.move(net.minecraft.world.entity.MoverType.SELF,new Vec3(0,-.08,0));
+            helper.assertTrue(shark.onGround()&&shark.blockPosition().equals(foot.south().above()),"landed on bar");
+            shark.tickCount=30;
+            shark.aiStep();
+            helper.assertTrue(shark.getDeltaMovement().equals(new Vec3(.18,.3,0)),"hop resumes east");
+        } finally {
+            shark.discard();
+            boat.discard();
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),original.get(i),18);
+        }
+        helper.succeed();
+    }
 }
