@@ -55,6 +55,12 @@ public class HerdRingGoal extends Goal {
     }
 
     @Override public boolean canUse() {
+        // An interruption empties the cached herd. Let a newly noticed threat break the idle delay,
+        // but never trigger an entity search just to find out whether there is a threat.
+        if(look>0&&herd.isEmpty()&&threat==null) {
+            var mind=Mind.of(mob);
+            if(mind!=null&&mind.noticed(mob,frightened,feared)!=null) look=0;
+        }
         if(look>0) look--;
         else {look=MobBehaviour.SEARCH_EVERY;read();}
         return !herd.isEmpty()&&(!defenseOnly||threat!=null&&threat.isAlive()

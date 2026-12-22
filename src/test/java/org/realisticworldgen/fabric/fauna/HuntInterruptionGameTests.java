@@ -14,6 +14,145 @@ import net.minecraft.world.phys.Vec3;
 
 /** Exercise interruptions in the full suite as well as in the focused scenario runner. */
 public class HuntInterruptionGameTests {
+    @GameTest public void shoebillCannotLureThroughANewWall(GameTestHelper helper) {
+        lure(helper,false,false);
+    }
+    @GameTest public void shoebillReleasesItsRouteWhenSightIsLost(GameTestHelper helper) {
+        lure(helper,true,false);
+    }
+    @GameTest public void shoebillKeepsIndependentFishRoute(GameTestHelper helper) {
+        lure(helper,true,true);
+    }
+
+    private static void lure(GameTestHelper helper,boolean started,boolean replaced) {
+        var level=helper.getLevel();
+        var bank=helper.absolutePos(new BlockPos(1,3,3));
+        var wall=bank.east(2);
+        var pool=bank.east(4).below();
+        var cells=java.util.List.of(bank.below(),wall,pool,pool.west(),pool.west(2),pool.west(3),
+                pool.north(),pool.north(2));
+        var saved=cells.stream().map(level::getBlockState).toList();
+        var bird=ShoebillContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        var cod=net.minecraft.world.entity.EntityTypes.COD.create(level,EntitySpawnReason.NATURAL);
+        try {
+            level.setBlock(bank.below(),Blocks.CLAY.defaultBlockState(),18);
+            level.setBlock(wall,Blocks.AIR.defaultBlockState(),18);
+            for(int i=2;i<cells.size();i++)level.setBlock(cells.get(i),Blocks.WATER.defaultBlockState(),18);
+            bird.snapTo(Vec3.atBottomCenterOf(bank));
+            bird.setOnGround(true);
+            cod.snapTo(Vec3.atBottomCenterOf(pool).add(0,.35,0));
+            cod.setNoAi(true);
+            cod.setNoGravity(true);
+            helper.assertTrue(level.addFreshEntity(cod),"live cod");
+            cod.tick();
+            var nav=cod.getNavigation();
+            var goal=bird.displayGoal();
+            helper.assertTrue(goal.canUse()&&nav.isDone(),"visible fish waiting in the pool");
+            goal.start();
+            for(int i=1;i<36;i++)goal.tick();
+            helper.assertTrue(nav.isDone(),"no premature lure");
+            if(started) {
+                goal.tick();
+                helper.assertTrue(!nav.isDone()&&nav.getPath().getTarget().equals(bank.east().below()),"real swim route");
+                // Replan using the existing target (as vanilla does), or issue a different order.
+                var first=nav.getPath();
+                var destination=replaced?pool.north(2):first.getTarget();
+                nav.stop();
+                var route=nav.createPath(destination,replaced?0:1);
+                helper.assertTrue(route!=null&&route!=first&&route.canReach()&&nav.moveTo(route,1),"fresh swim route");
+                for(int i=37;i<42;i++)goal.tick();
+            }
+            // The stone hides the fish without obstructing the swim path below the surface.
+            level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+            var prior=nav.getPath();
+            helper.assertTrue(!bird.hasLineOfSight(cod)&&level.getBlockState(wall.below()).is(Blocks.WATER),
+                    "sight blocked over a continuous pool");
+            goal.tick(); // tick 36 or 42, without selector cleanup
+            helper.assertTrue(bird.fishing()==Shoebill.FREE&&!goal.canContinueToUse(),"bird lost sight");
+            goal.stop();
+            if(replaced)helper.assertTrue(nav.getPath()==prior&&!nav.isDone(),"independent route preserved");
+            else helper.assertTrue(nav.isDone(),"no hidden fish lure");
+        } finally {
+            bird.discard();
+            cod.discard();
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),saved.get(i),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks=100) public void shoebillCancelsPendingLure(GameTestHelper helper) {
+        delayedLure(helper,false,false);
+    }
+    @GameTest(maxTicks=100) public void shoebillCancelsPendingLureAfterFishStopped(GameTestHelper helper) {
+        delayedLure(helper,true,false);
+    }
+    @GameTest(maxTicks=100) public void shoebillPreservesPendingSameCellOrder(GameTestHelper helper) {
+        delayedLure(helper,false,true);
+    }
+
+    private static void delayedLure(GameTestHelper h,boolean stopped,boolean replaced) {
+        // Allow an immediate replan even on a level whose clock began at zero.
+        h.runAfterDelay(25,()->{
+            var level=h.getLevel();
+            var bank=h.absolutePos(new BlockPos(1,3,3));
+            var pool=bank.east(4).below();
+            var wall=bank.east(2);
+            for(int x=0;x<=5;x++) for(int z=-1;z<=1;z++) {
+                level.setBlock(bank.offset(x,-2,z),Blocks.CLAY.defaultBlockState(),18);
+                level.setBlock(bank.offset(x,-1,z),(z==0&&x>0&&x<5?Blocks.WATER:Blocks.CLAY).defaultBlockState(),18);
+            }
+            var bird=ShoebillContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+            var cod=net.minecraft.world.entity.EntityTypes.COD.create(level,EntitySpawnReason.NATURAL);
+            bird.snapTo(Vec3.atBottomCenterOf(bank));
+            bird.setOnGround(true);
+            cod.snapTo(Vec3.atBottomCenterOf(pool).add(0,.35,0));
+            cod.setNoAi(true);
+            cod.setNoGravity(true);
+            h.assertTrue(level.addFreshEntity(cod),"live cod");
+            cod.tick();
+            var nav=cod.getNavigation();
+            var goal=bird.displayGoal();
+            h.assertTrue(goal.canUse()&&nav.isDone(),"visible fish");
+            goal.start();
+            for(int i=1;i<=36;i++) goal.tick();
+            h.assertTrue(!nav.isDone(),"lure at 36");
+            var original=nav.getPath().getTarget();
+            if(replaced) {
+                nav.stop();
+                var copy=new BlockPos(original.getX(),original.getY(),original.getZ());
+                var order=nav.createPath(copy,1);
+                h.assertTrue(order!=null&&order.getTarget()!=original&&order.getTarget().equals(original)
+                        &&nav.moveTo(order,1.15),"independent order to the same cell");
+            }
+            var target=nav.getPath().getTarget();
+            nav.recomputePath();
+            var prior=nav.getPath();
+            h.assertTrue(prior!=null&&prior.getTarget()==target&&nav.shouldRecomputePath(wall),"immediate replan");
+            level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+            if(nav.shouldRecomputePath(wall))nav.recomputePath();
+            h.assertTrue(!nav.isDone()&&!nav.shouldRecomputePath(wall)&&!bird.hasLineOfSight(cod),"queued retry");
+            if(stopped)nav.stop();
+            for(int i=37;i<=42;i++) goal.tick();
+            h.assertTrue(bird.fishing()==Shoebill.FREE&&!goal.canContinueToUse(),"lost sight at 42");
+            goal.stop();
+            h.assertTrue(replaced?nav.getPath()==prior:nav.isDone(),"release only the owned path");
+            // Other tests bring visitors to this level. Keep the cod during the cooldown
+            // only after the wild encounter and its ownership checks have finished.
+            cod.setPersistenceRequired();
+            h.runAfterDelay(23,()->{
+                h.assertTrue(cod.isAlive()&&cod.isInWater()&&cod.blockPosition().equals(pool),"cod stayed in lane, alive="+cod.isAlive()
+                        +" wet="+cod.isInWater()+" removal="+cod.getRemovalReason()
+                        +" actual="+cod.position()+" expected="+pool+" water="+level.getFluidState(pool));
+                nav.tick(); // Frozen fish. Only a delayed replan can build a fresh route here.
+                if(replaced)h.assertTrue(!nav.isDone()&&nav.getPath()!=prior&&nav.getPath().getTarget()==target,
+                        "the replacement still replans");
+                else h.assertTrue(nav.isDone(),"the abandoned lure must not restart");
+                cod.discard();
+                h.succeed();
+            });
+        });
+    }
+
     @GameTest public void shoebillCannotBiteFromTheOppositeBank(GameTestHelper helper) {
         snap(helper,"moved");
     }

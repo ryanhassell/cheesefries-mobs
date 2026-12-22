@@ -31,6 +31,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.GrazeGoal;
+import org.realisticworldgen.fabric.mob.HeldSaltGoal;
 import org.realisticworldgen.fabric.mob.Herd;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
@@ -124,6 +125,8 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,1.4,null);
         goalSelector.addGoal(3,new WadeFeedGoal(this,mind(),this,.8,m->!guarding()));
         wiring.drink(4,.9);
+        HeldSaltGoal.install(goalSelector,4,this,()->freeForSalt()&&!isInPowderSnow
+                &&mind().fear()<.2F&&!mind().wants(Mind.Need.SAFETY));
         goalSelector.addGoal(5,new GrazeGoal(this,this,.7,()->mind().hunger()>.35F&&!baby(),GrazeGoal::forage,
                 worth->mind().ate(null,Math.min(.4F,worth*.1F))));
         wiring.forage(5,.8,Minds.BROWSE).rest(6);

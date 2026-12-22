@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import java.util.EnumSet;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -11,7 +12,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.mixin.ShoebillNavigationAccess;
 
 /** The bird holds its ground and waits for the fish to close the distance. */
 public final class Shoebill extends ForestBird {
@@ -37,9 +41,22 @@ public final class Shoebill extends ForestBird {
             gape=Mth.approach(gape,fishing()==FALL?1:0,.4F);
         }
     }
+    // moveTo trims the entire path against the live level, including previously visited nodes.
+    static boolean loadedRoute(LevelReader river,Path path) {
+        int lastX=Integer.MIN_VALUE,lastZ=Integer.MIN_VALUE;
+        for(int i=0;i<path.getNodeCount();i++) {
+            var node=path.getNode(i);
+            int x=node.x>>4,z=node.z>>4;
+            if(x==lastX&&z==lastZ)continue;
+            if(!river.hasChunk(x,z))return false;
+            lastX=x;lastZ=z;
+        }
+        return true;
+    }
     private final class Stand extends Goal {
         private int next,age,fall;
         private AbstractFish fish;
+        private BlockPos lure;
         private Vec3 mark,feet;
         Stand() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         private boolean standing() {
@@ -75,8 +92,32 @@ public final class Shoebill extends ForestBird {
             return fish!=null&&standing()&&distanceToSqr(feet)<.36&&age<190&&fall<16
                     &&(fall>0||RiverHunt.wild(Shoebill.this,fish)&&distanceToSqr(fish)<36);
         }
+        // Vanilla can rebuild a path when a wall appears. Its target is the very same BlockPos
+        // passed to createPath. A different order to the same coordinates must not be stopped.
+        private void releaseLure() {
+            if(lure!=null&&!fish.isRemoved()&&fish.level()==level()) {
+                var nav=fish.getNavigation();
+                // stop() forgets the path but a queued block update can rebuild it from targetPos.
+                // Check the retry separately: the fish may have already stopped or ordered a new path.
+                if(nav.getTargetPos()==lure)
+                    ((ShoebillNavigationAccess)nav).cheesefries$setLureRetry(false);
+                if(nav.getPath()!=null&&nav.getPath().getTarget()==lure)nav.stop();
+            }
+            lure=null;
+        }
+        private void guide(BlockPos target) {
+            if(!PoolLife.water(level(),target)) {releaseLure();return;}
+            var nav=fish.getNavigation();
+            var prior=nav.getPath();
+            if(lure!=null&&!nav.isDone()&&prior.getTarget()!=lure) {stop();return;}
+            var route=nav.createPath(target,1);
+            if(route==null||!loadedRoute(level(),route)) {releaseLure();return;}
+            // An unchanged route is already running. Don't re-trim it or take ownership.
+            if(route!=prior&&nav.moveTo(route,.9)&&nav.getPath()==route)lure=route.getTarget();
+        }
         @Override public void stop() {
             if(fish==null)return;
+            releaseLure();
             entityData.set(POSE,FREE);
             next=tickCount+(fall>0?420:45);
             fish=null;
@@ -98,17 +139,17 @@ public final class Shoebill extends ForestBird {
             var delta=fish.position().subtract(position());
             boolean close=inReach(delta);
             if(!close&&age%6!=0)return;
-            if(!livePool(fish)) {stop();return;}
-            if(close&&hasLineOfSight(fish)) {
+            if(!livePool(fish)||!hasLineOfSight(fish)) {stop();return;}
+            if(close) {
+                releaseLure();
                 mark=fish.position();
                 face(delta);
                 fall=1;
                 entityData.set(POSE,FALL);
-            } else if(age%6==0) {
+            } else {
                 var to=delta.multiply(1,0,1).normalize();
                 var target=position().add(to.scale(1.06));
-                if(PoolLife.water(level(),net.minecraft.core.BlockPos.containing(target.x,fish.getY(),target.z)))
-                    fish.getNavigation().moveTo(target.x,fish.getY(),target.z,.9);
+                guide(BlockPos.containing(target.x,fish.getY(),target.z));
             }
         }
     }

@@ -14,6 +14,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.HerdContent;
+import org.realisticworldgen.fabric.fauna.Bison;
+import org.realisticworldgen.fabric.fauna.BisonContent;
+import org.realisticworldgen.fabric.fauna.MooseContent;
 import org.realisticworldgen.fabric.fauna.RedDeerContent;
 import org.realisticworldgen.fabric.fauna.VicunaContent;
 
@@ -139,6 +142,199 @@ public class HeldSaltGameTests {
             alarmed.snapTo(deer.position());
             alarmed.setAlarm(true);
             h.assertFalse(goal(alarmed).canUse(),"alarm takes priority");
+        }
+        h.succeed();
+    }
+
+    @GameTest public void neighboringSaltHandlersCannotShareHoofSpace(GameTestHelper h) {
+        // Two handlers walking abreast. Each animal approaches its own handler from the west.
+        var a=new BlockPos(22,64,15);
+        var b=a.south();
+        var west=a.west(7);
+        var next=b.west(7);
+        var cow=MooseContent.MOOSE.create(h.getLevel(),EntitySpawnReason.COMMAND);
+        var bull=BisonContent.BISON.create(h.getLevel(),EntitySpawnReason.COMMAND);
+        bull.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(Bison.BULL_SCALE);
+        var left=cow.getBoundingBox().move(Vec3.atBottomCenterOf(west).add(.5,0,.5).subtract(cow.position()));
+        var right=bull.getBoundingBox().move(Vec3.atBottomCenterOf(next).add(.5,0,.5).subtract(bull.position()));
+        h.assertTrue(left.intersects(right),"adjacent anchors overlap at adult size");
+
+        var claims=new Spots.Claims();
+        var first=cow.getUUID();
+        var second=bull.getUUID();
+        var inner=new UUID(9,3);
+        Function<Set<BlockPos>,BlockPos> pick=sites->sites.iterator().next();
+        h.assertTrue(west.equals(HeldSaltGoal.reserve(claims,first,a,10,west::equals,pick,true)),"first stand");
+        h.assertTrue(HeldSaltGoal.reserve(claims,second,b,10,next::equals,pick,true)==null,
+                "adjacent handlers share two hoof cells while both animals are en route");
+        var edge=west.east().south();
+        h.assertTrue(HeldSaltGoal.reserve(claims,inner,edge.east(3),10,edge::equals,pick)==null,
+                "a small grazer cannot reserve the far hoof");
+        var apart=b.offset(-5,0,4);
+        h.assertTrue(apart.equals(HeldSaltGoal.reserve(claims,second,b,11,
+                p->p.equals(next)||p.equals(apart),pick,true)),"offer an unoccupied alternative");
+        h.assertTrue(next.equals(HeldSaltGoal.reserve(claims,first,b,12,next::equals,pick,true)),
+                "the original owner may shift its own stand");
+        claims.releaseAll(first);
+        h.assertTrue(edge.equals(HeldSaltGoal.reserve(claims,inner,edge.east(3),13,edge::equals,pick)),
+                "released ground is reusable");
+        h.assertTrue(HeldSaltGoal.reserve(claims,first,a,13,west::equals,pick,true)==null,
+                "check occupied small stands in the opposite order too");
+        h.assertTrue(west.equals(HeldSaltGoal.reserve(claims,first,a,14+Spots.CLAIM_TTL,west::equals,pick,true)),
+                "expiry restores the whole footprint");
+        h.succeed();
+    }
+
+    @GameTest public void interruptedGroupingRespondsToAKnownWolfAfterAlarm(GameTestHelper h) {
+        var level=h.getLevel();
+        var adult=BisonContent.BISON.create(level,EntitySpawnReason.COMMAND);
+        var calf=BisonContent.BISON.create(level,EntitySpawnReason.COMMAND);
+        var wolf=net.minecraft.world.entity.EntityTypes.WOLF.create(level,EntitySpawnReason.COMMAND);
+        adult.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,3,2))));
+        calf.setBaby(true);
+        calf.snapTo(adult.position().add(3,0,0));
+        wolf.snapTo(adult.position().add(13,0,0));
+        var goals=adult.getGoalSelector().getAvailableGoals();
+        var ring=goals.stream().map(g->g.getGoal()).filter(HerdRingGoal.class::isInstance)
+                .map(HerdRingGoal.class::cast).findFirst().orElseThrow();
+        var wary=goals.stream().map(g->g.getGoal()).filter(WaryGoal.class::isInstance)
+                .map(WaryGoal.class::cast).findFirst().orElseThrow();
+        h.assertTrue(level.addFreshEntity(calf),"tracked calf");
+        try {
+            h.assertTrue(ring.canUse(),"grouping before interruption");
+            ring.start();
+            h.assertFalse(adult.displaying(),"no defense without a wolf");
+            ring.stop();
+            h.assertFalse(ring.canUse(),"ordinary interruption keeps the search delay");
+            var mind=adult.mind();
+            mind.told(wolf,wolf.position());
+            h.assertTrue(wary.canUse(),"alarm has priority");
+            // State after 12 quiet sense pulses with no fresh sighting. The warning lasts four more.
+            mind.fear=.28F;
+            h.assertFalse(wary.canUse(),"alarm subsided");
+            h.assertTrue(adult.calm()&&mind.noticed(adult,Bison.FRIGHTENED,Bison::wolfAfraid)==wolf,
+                    "the bison remembers a wolf despite the low fear");
+            h.assertTrue(ring.canUse(),"do not spend the whole warning waiting for the old grouping timer");
+            ring.start();
+            h.assertTrue(adult.displaying(),"hold the defensive ring");
+        } finally {
+            ring.stop();
+            adult.getNavigation().stop();
+            calf.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest public void largeGrazersKeepClearOfBothRings(GameTestHelper h) {
+        var claims=new Spots.Claims();
+        var centre=new BlockPos(15,64,15);
+        var from=centre.west(11);
+        Function<Set<BlockPos>,BlockPos> nearest=sites->sites.stream()
+                .min(Comparator.comparingDouble(from::distSqr)).orElseThrow();
+        var points=new HashSet<Vec3>();
+        for(boolean wide:new boolean[]{false,true}) {
+            for(int i=0;i<8;i++) {
+                var id=new UUID(wide?2:1,i);
+                var at=HeldSaltGoal.reserve(claims,id,centre,10,p->true,nearest,wide);
+                h.assertTrue(at!=null,"each animal has a place");
+                var point=Vec3.atBottomCenterOf(at);
+                if(wide) {
+                    point=point.add(.5,0,.5);
+                    for(var other:points) h.assertTrue(point.distanceToSqr(other)>=Bison.PERSONAL*Bison.PERSONAL,
+                            "large bodies clear the inner herd and each other");
+                    h.assertTrue(point.distanceToSqr(Vec3.atBottomCenterOf(centre))>=36,"wide standoff");
+                }
+                h.assertTrue(points.add(point),"separate centres");
+            }
+        }
+        h.assertTrue(HeldSaltGoal.reserve(claims,new UUID(3,0),centre,20,p->true,nearest,true)==null,"no crowding");
+        for(int dy:new int[]{-1,1}) {
+            var ledge=centre.offset(-5,dy,-5);
+            h.assertTrue(ledge.equals(HeldSaltGoal.reserve(new Spots.Claims(),new UUID(4,0),centre,10,
+                    ledge::equals,nearest,true)),"wide positions still follow the slope");
+        }
+        h.succeed();
+    }
+
+    @GameTest public void saltCannotBreakAMooseGuardOrBisonRing(GameTestHelper h) {
+        var level=h.getLevel();
+        var cow=MooseContent.MOOSE.create(level,EntitySpawnReason.COMMAND);
+        var bison=BisonContent.BISON.create(level,EntitySpawnReason.COMMAND);
+        var salt=BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("realistic_worldgen","salt"));
+        boolean present=salt!=null&&salt!=Items.AIR;
+        var handler=new BlockPos(6,3,6);
+        var corner=handler.offset(-5,0,-5);
+        var anchor=h.absolutePos(corner);
+        for(int x=0;x<2;x++) for(int z=0;z<2;z++) h.setBlock(corner.offset(x,-1,z),Blocks.GRASS_BLOCK);
+        h.setBlock(handler.below(),Blocks.GRASS_BLOCK);
+        bison.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(Bison.BULL_SCALE);
+        try(var visitor=new Visitor(h,"SaltRange")) {
+            var player=visitor.player;
+            player.snapTo(Vec3.atBottomCenterOf(h.absolutePos(handler)));
+            for(Animal animal:List.of(cow,bison)) {
+                animal.snapTo(Vec3.atBottomCenterOf(anchor).add(.5,0,.5));
+                animal.setOnGround(true);
+                h.assertTrue((goal(animal)!=null)==present,"optional registry lookup");
+                h.assertTrue(Mind.of(animal).threatening(animal,player),"ordinary visitor stays a threat");
+            }
+            if(!present) {
+                h.assertFalse(HeldSaltGoal.offered(cow,player)||HeldSaltGoal.offered(bison,player),"no Wildlife substitute");
+                h.succeed();
+                return;
+            }
+            var stack=new ItemStack(salt,2);
+            player.setItemInHand(InteractionHand.MAIN_HAND,stack);
+            for(Animal animal:List.of(cow,bison)) {
+                var lead=goal(animal);
+                h.assertFalse(Mind.of(animal).threatening(animal,player),"calm handler");
+                h.assertTrue(lead.safe(anchor),"flat two by two");
+                var edge=corner.offset(1,-1,1);
+                try {
+                    h.setBlock(edge,Blocks.LAVA);
+                    h.assertFalse(lead.safe(anchor),"lava below the far hoof");
+                    h.setBlock(edge,Blocks.AIR);
+                    h.assertFalse(lead.safe(anchor),"missing corner support");
+                } finally {h.setBlock(edge,Blocks.GRASS_BLOCK);}
+                h.assertTrue(lead.canUse(),"calm adult accepts salt");
+                lead.start();
+                lead.tick();
+                h.assertTrue(lead.canContinueToUse()&&animal.getNavigation().isDone(),"already at the wide diagonal");
+                if(animal==cow) {
+                    var tell=new Tell(Tell.STANDARD);
+                    tell.begin();
+                    cow.setTell(tell);
+                    h.assertFalse(lead.canContinueToUse(),"warning interrupts");
+                    cow.setTell(null);
+                    cow.setCharging(true);
+                    h.assertFalse(lead.canContinueToUse(),"charge interrupts");
+                    cow.setCharging(false);
+                } else {
+                    bison.setDisplaying(true);
+                    h.assertFalse(lead.canContinueToUse(),"defensive ring interrupts");
+                    bison.setDisplaying(false);
+                    h.assertTrue(lead.canContinueToUse(),"calm between checks");
+                    var wolf=net.minecraft.world.entity.EntityTypes.WOLF.create(level,EntitySpawnReason.COMMAND);
+                    wolf.snapTo(bison.position().add(4,0,0));
+                    bison.mind().told(wolf,wolf.position());
+                    h.assertTrue(MobBehaviour.feared(bison,Bison.FRIGHTENED,Bison::wolfAfraid)==wolf
+                            &&!lead.canContinueToUse(),"yield to a known wolf before the ring is visible");
+                }
+                lead.stop();
+                h.assertFalse(animal.isFood(stack)||animal.isInLove(),"salt does not breed either species");
+            }
+            var calf=MooseContent.MOOSE.create(level,EntitySpawnReason.COMMAND);
+            calf.setBaby(true);
+            calf.snapTo(player.position().add(-1,0,0));
+            h.assertTrue(level.addFreshEntity(calf),"calf beside the handler");
+            try {
+                h.assertTrue(cow.guards()&&cow.mind().threatening(cow,player),"salt cannot lure a guarding cow");
+                h.assertFalse(goal(calf).canUse(),"moose calf stays out");
+            } finally {calf.discard();}
+            var young=BisonContent.BISON.create(level,EntitySpawnReason.COMMAND);
+            young.snapTo(bison.position());
+            young.setBaby(true);
+            h.assertFalse(goal(young).canUse(),"bison calf stays out");
+            h.assertTrue(stack.getCount()==2,"neither animal consumed salt");
         }
         h.succeed();
     }

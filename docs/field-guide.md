@@ -64,8 +64,9 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 | Where to look | What to watch for |
 | --- | --- |
+| Near adult moose and bison | Offer salt before you approach, then walk slowly. Large animals need extra room and seek separate places on dry ground. Mothers guarding calves and bison defending the herd can ignore the salt. Leave space and back away if they threaten you. |
 | By a quiet herd of red deer, reindeer or vicuñas | Hold salt in either hand within 12 blocks and walk slowly. Calm adults follow you and look for separate places to stand. Sprinting or putting the salt away ends the invitation. The salt stays in your hand. This requires a world with salt. |
-| Where shoebills wade | Watch a bird strike at a fish. If the fish dives too deep or slips behind the bank before the bill closes, it can get away. |
+| Where shoebills wade | Watch a bird strike at a fish. If the fish dives too deep or slips behind the bank before the bill closes, it can get away. A bank that cuts off the bird’s view also ends its lure. |
 | Near a crested porcupine | When its quills rise and rattle, back away at least one full block and leave a clear path in front of it. It lowers its quills and runs away. Staying close can provoke a backward charge. |
 | By a pocket gopher opening | Watch a burrowing owl from a distance. A gopher can slip back underground if you come within three blocks before the owl lands. Spectators can watch without startling it. |
 | Under an archerfish’s practice perch | Look for leaf fragments above the splash. Replacing the leaf or blocking its underside while the fish aims spoils the shot. |

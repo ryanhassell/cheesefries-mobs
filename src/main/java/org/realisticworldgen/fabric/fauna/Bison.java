@@ -34,6 +34,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdSeason;
+import org.realisticworldgen.fabric.mob.HeldSaltGoal;
 import org.realisticworldgen.fabric.mob.Herd;
 import org.realisticworldgen.fabric.mob.HerdRingGoal;
 import org.realisticworldgen.fabric.mob.LandStock;
@@ -127,6 +128,10 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,RUN,null);
+        // The ring goal also owns ordinary herd movement. Yield to its wolf before the display even starts.
+        HeldSaltGoal.install(goalSelector,1,this,()->calm()&&doing==MobBehaviour.Doing.IDLE
+                &&bellowing==0&&wallowTick()<0&&!isInPowderSnow&&!mind().wants(Mind.Need.SAFETY)
+                &&mind().noticed(this,FRIGHTENED,Bison::wolfAfraid)==null);
         goalSelector.addGoal(2,new HerdRingGoal(this,1.0,HERD_LOOK,PERSONAL,RING_RADIUS,FRIGHTENED,Bison::wolfAfraid));
         goalSelector.addGoal(3,new WallowGoal(this,this,WALK));
         wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).cohesion(5,1.0).rest(6);

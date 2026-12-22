@@ -8,6 +8,7 @@
     "PlanetFoxMixin",
     "RabbitPredatorsMixin",
     "ShoalCodMixin",
+    "ShoebillNavigationAccess",
     "StockedDespawnMixin",
     "StockedNotSavedMixin",
     "LightSpawnDataMixin",
