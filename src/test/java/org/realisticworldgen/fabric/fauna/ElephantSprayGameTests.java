@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
@@ -10,13 +11,124 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.HerdRingGoal;
 import org.realisticworldgen.fabric.mob.NeedGoals;
+import org.realisticworldgen.fabric.mob.NaturalSite;
+import org.realisticworldgen.fabric.mob.PushTreeGoal;
+import org.realisticworldgen.fabric.mob.SiteLedger;
+import org.realisticworldgen.fabric.mob.Spots;
+import org.realisticworldgen.fabric.mob.TreePushes;
 import org.realisticworldgen.fabric.mob.WaryGoal;
 
 public class ElephantSprayGameTests {
+    /** BF-B6. Exercise the installed push, its actual claims and the herd notification in one server turn. */
+    @GameTest public void fallenAcaciaFeedsOnlyNearbyCalmAdults(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(3,96,3));
+        var base=new BlockPos((at.getX()&~15)+8,at.getY(),(at.getZ()&~15)+8);
+        var stand=base.west();
+        var oldLog=base.offset(1,0,-5);
+        var horizontal=Blocks.ACACIA_LOG.defaultBlockState().setValue(BlockStateProperties.AXIS,Direction.Axis.X);
+        var now=level.getGameTime();
+        var claims=Spots.Claims.of(level);
+        var chunk=NaturalSite.chunk(base);
+        var priorSites=SiteLedger.of(level);
+        var priorPushes=TreePushes.of(level);
+        var rules=level.getGameRules();
+        var griefing=rules.get(GameRules.MOB_GRIEFING);
+        var cow=ElephantContent.ELEPHANT.create(level,EntitySpawnReason.COMMAND);
+        var near=ElephantContent.ELEPHANT.create(level,EntitySpawnReason.COMMAND);
+        var far=ElephantContent.ELEPHANT.create(level,EntitySpawnReason.COMMAND);
+        var push=cow.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                .filter(PushTreeGoal.class::isInstance).map(PushTreeGoal.class::cast).findFirst().orElseThrow();
+        var herd=java.util.List.of(cow,near,far);
+        var reserved=java.util.List.of(base.north(),base.south(),base.east());
+        var floor=base.offset(-3,-1,-6);
+        var top=base.offset(4,3,4);
+        h.assertTrue(level.hasChunksAt(base.offset(-17,-3,-17),base.offset(17,5,17)),"loaded push search");
+        h.assertTrue(level.getEntitiesOfClass(Elephant.class,new net.minecraft.world.phys.AABB(base)
+                .inflate(PushTreeGoal.HERD+4)).isEmpty(),"isolated herd cooldown");
+        for(var p:BlockPos.betweenClosed(floor,top)) h.assertTrue(level.getBlockState(p).isAir(),"empty test volume");
+        try {
+            // No world tick can observe the temporary quota counters. Re-running the test cannot spend the day cap.
+            level.getDataStorage().set(SiteLedger.TYPE,new SiteLedger());
+            level.getDataStorage().set(TreePushes.TYPE,new TreePushes());
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            for(var p:BlockPos.betweenClosed(floor,base.offset(4,-1,4))) level.setBlock(p,Blocks.DIRT.defaultBlockState(),18);
+            for(var p:java.util.List.of(base,base.above())) level.setBlock(p,Blocks.ACACIA_LOG.defaultBlockState(),18);
+            var centre=Vec3.atBottomCenterOf(base);
+            cow.snapTo(centre.add(-1.5,0,0));
+            near.snapTo(centre.add(2,0,2.5));
+            far.snapTo(centre.add(-1.5,0,-5));
+            for(var e:herd) {
+                e.setSilent(true);
+                e.getGoalSelector().removeAllGoals(g->true);
+                e.move(net.minecraft.world.entity.MoverType.SELF,new Vec3(0,-.08,0));
+                e.setDeltaMovement(0,-.08,0);
+                h.assertTrue(e.onGround()&&level.addFreshEntity(e)&&level.getEntity(e.getUUID())==e,"tracked adult");
+            }
+            // Only the western stand remains available. Seed 1 passes the first one-in-four roll.
+            for(var p:reserved) h.assertTrue(claims.claim(p,PushTreeGoal.CLAIM,far.getUUID(),1,now),"reserved side");
+            cow.getRandom().setSeed(1);
+            boolean found=false;
+            for(int i=0;i<PushTreeGoal.LOOK_EVERY&&!found;i++) found=push.canUse();
+            h.assertTrue(found&&claims.holders(stand,PushTreeGoal.CLAIM,null,now)==1
+                    &&!claims.free(stand,PushTreeGoal.CLAIM,near.getUUID(),1,now),"exclusive west stand");
+            // Same species and axis, within reach of the third adult but never part of the falling tree.
+            level.setBlock(oldLog,horizontal,18);
+            push.start();
+            for(int i=0;i<PushTreeGoal.FALL_AT;i++) push.tick();
+            h.assertTrue(level.getBlockState(base).is(Blocks.ACACIA_LOG)&&TreePushes.of(level).pushed(chunk)==0,
+                    "no premature push");
+            push.tick();
+            h.assertTrue(level.getBlockState(base).isAir()&&level.getBlockState(base.above()).isAir()
+                    &&level.getBlockState(base.east())==horizontal&&level.getBlockState(base.east(2))==horizontal,
+                    "two standing logs laid east");
+            h.assertTrue(TreePushes.of(level).pushed(chunk)==1
+                    &&NaturalSite.check(level,base,PushTreeGoal.QUOTA)==NaturalSite.Verdict.CHUNK_CAP,
+                    "one successful push, both quotas charged");
+            for(var e:herd) {
+                h.assertTrue(e.nextPush()>=now+PushTreeGoal.DAY_TICKS,"daily limit reaches this adult");
+                e.tick();
+            }
+            h.assertTrue(cow.work()==Elephant.Work.PUSH&&near.work()==Elephant.Work.BROWSE
+                    &&far.work()==Elephant.Work.IDLE,"neighbour browses, pusher still leaning, old log ignored");
+            var hunger=near.mind().hunger();
+            near.setAlarm(true);
+            near.tick();
+            h.assertTrue(near.work()==Elephant.Work.IDLE&&near.mind().hunger()==hunger,"next tick cancels before eating");
+            for(int i=PushTreeGoal.FALL_AT+1;i<PushTreeGoal.PUSH_TICKS;i++) push.tick();
+            h.assertFalse(push.canContinueToUse(),"lean completed");
+            push.stop();
+            h.assertTrue(claims.free(stand,PushTreeGoal.CLAIM,near.getUUID(),1,now),"stand released");
+            cow.tick();
+            h.assertTrue(cow.work()==Elephant.Work.BROWSE,"pusher browses after the lean");
+            for(int i=0;i<42;i++) near.tick();
+            far.tick();
+            h.assertTrue(near.calm()&&near.work()==Elephant.Work.IDLE&&near.mind().hunger()==hunger,
+                    "clearing the alarm does not resume the cancelled bite");
+            h.assertTrue(far.work()==Elephant.Work.IDLE&&TreePushes.of(level).pushed(chunk)==1,"one push only");
+            for(var p:BlockPos.betweenClosed(floor,top)) {
+                boolean trunk=p.equals(base.east())||p.equals(base.east(2))||p.equals(oldLog);
+                var expected=p.getY()==floor.getY()?Blocks.DIRT.defaultBlockState():trunk?horizontal:Blocks.AIR.defaultBlockState();
+                h.assertTrue(level.getBlockState(p)==expected,"no block lost or added by browsing at "+p);
+            }
+        } finally {
+            push.stop();
+            for(var p:reserved) claims.release(p,PushTreeGoal.CLAIM,far.getUUID());
+            for(var e:herd) e.discard();
+            for(var p:BlockPos.betweenClosed(floor,top)) if(!level.getBlockState(p).isAir()) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+            rules.set(GameRules.MOB_GRIEFING,griefing,level.getServer());
+            level.getDataStorage().set(TreePushes.TYPE,priorPushes);
+            level.getDataStorage().set(SiteLedger.TYPE,priorSites);
+        }
+        h.succeed();
+    }
+
     private static final class Bank implements AutoCloseable {
         final GameTestHelper helper;
         final Elephant cow,calf;

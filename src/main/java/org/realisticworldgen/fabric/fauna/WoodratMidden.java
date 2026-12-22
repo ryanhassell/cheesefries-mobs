@@ -3,10 +3,12 @@ package org.realisticworldgen.fabric.fauna;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -98,10 +100,26 @@ public final class WoodratMidden {
     }
     static Item oreFind(String key) {
         var ore=HostOres.oreOf(key);
+        if(ore==Deposits.Ore.COPPER)return Items.COPPER_NUGGET;
         if(ore==Deposits.Ore.IRON)return Items.IRON_NUGGET;
         return ore==Deposits.Ore.GOLD?Items.GOLD_NUGGET:null;
     }
+    // Only a delivered mineral gets a clue. Even the far corner of the search is under five blocks away.
+    static Component hint(Item item) {
+        String fallback;
+        if(item==Items.COPPER_NUGGET) fallback="Copper Nugget";
+        else if(item==Items.IRON_NUGGET) fallback="Iron Nugget";
+        else if(item==Items.GOLD_NUGGET) fallback="Gold Nugget";
+        else if(item==Items.AMETHYST_SHARD) fallback="Amethyst Shard";
+        else return null;
+        return Component.translatableWithFallback("message.realistic_worldgen.cave_woodrat.find",
+                "Woodrat pile · %s · Check the rock within 5 blocks",
+                Component.translatableWithFallback(item.getDescriptionId(),fallback));
+    }
     static List<Item> finds(Level level,BlockPos floor,long seed) {
+        return finds(floor,seed,p->level.isLoaded(p)?level.getBlockState(p):null);
+    }
+    static List<Item> finds(BlockPos floor,long seed,Function<BlockPos,BlockState> loaded) {
         var random=RandomSource.create(seed^floor.asLong());
         int count=random.nextInt(4);
         if(count==0)return List.of();
@@ -110,8 +128,10 @@ public final class WoodratMidden {
         double best=26;
         for(var p:BlockPos.betweenClosed(floor.offset(-3,-2,-3),floor.offset(3,2,3))) {
             double d=p.distSqr(floor);
-            if(d>=best||!level.isLoaded(p))continue;
-            Item item=trace(level.getBlockState(p));
+            if(d>=best)continue;
+            var state=loaded.apply(p);
+            if(state==null)continue;
+            Item item=trace(state);
             if(item!=null) {best=d;closest=item;}
         }
         if(closest!=null&&random.nextDouble()<.65-.1*Math.sqrt(best))result.add(closest);
@@ -140,7 +160,11 @@ public final class WoodratMidden {
         if(!at.equals(floor)||!available(book,at,time))return false;
         var inventory=player.getInventory();
         int free=(int)inventory.getNonEquipmentItems().stream().filter(ItemStack::isEmpty).count();
-        return claim(at,book,time,finds(player.level(),at,seed),free,item->inventory.add(new ItemStack(item)));
+        return claim(at,book,time,finds(player.level(),at,seed),free,item->{
+            if(!inventory.add(new ItemStack(item)))return;
+            var line=hint(item);
+            if(line!=null)player.sendOverlayMessage(line);
+        });
     }
     static InteractionResult use(Player player,Level level,InteractionHand hand,BlockHitResult hit) {
         if(hand!=InteractionHand.MAIN_HAND||!player.isShiftKeyDown()||!player.getMainHandItem().isEmpty()

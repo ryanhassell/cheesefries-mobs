@@ -10,6 +10,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,29 @@ class EelSettleTests {
 
     private void water(BlockPos pos,int n) {
         blocks.put(pos.immutable(),Blocks.WATER.defaultBlockState().setValue(BlockStateProperties.LEVEL,n));
+    }
+
+    @Test void rainIsSampledAboveTheWaterAndBelowAnyRoof() {
+        water(at,0);
+        blocks.put(at.above(),Blocks.AIR.defaultBlockState());
+        var blocking=Heightmap.Types.MOTION_BLOCKING.isOpaque();
+        assertTrue(blocking.test(blocks.get(at)));
+        assertFalse(blocking.test(blocks.get(at.above())));
+        assertEquals(at,EelRules.rainySurface(channel,at,at.above()::equals));
+        assertNull(EelRules.rainySurface(channel,at,pos->false));
+        blocks.put(at.above(),Blocks.GLASS.defaultBlockState());
+        assertTrue(blocks.get(at.above()).isCollisionShapeFullBlock(channel,at.above()));
+        assertNull(EelRules.rainySurface(channel,at,pos->pos.getY()>=at.getY()+2));
+    }
+
+    @Test void sealedSwimmingStartCannotUseDefaultHeightAsAShortcut() {
+        var surface=new EelRules.Surface() {
+            public EelRules.Kind kind(int x,int z) {
+                return x==1&&z==0?EelRules.Kind.WATER:EelRules.Kind.BLOCKED;
+            }
+            public int level(int x,int z) {return 0;}
+        };
+        assertNull(EelRules.plan(surface,0,0,false));
     }
 
     private void channel(Direction flow) {

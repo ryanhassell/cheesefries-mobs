@@ -66,6 +66,8 @@ public final class PushTreeGoal extends Goal {
         boolean calm();
         /** Whether it is the kind that pushes (an adult). */
         boolean mayPush();
+        /** Only cells actually laid by this push. No search of nearby builds. */
+        default void treeDown(List<BlockPos> laid,BlockState trunk,long now) {}
     }
 
     // ---------------------------------------------------------------- the pure rules (a test calls these)
@@ -237,11 +239,13 @@ public final class PushTreeGoal extends Goal {
         var log=level.getBlockState(tree.base());
         var away=Direction.getApproximateNearest(tree.base().getX()-mob.getX(),0,tree.base().getZ()-mob.getZ());
         for(var p:tree.logs()) level.removeBlock(p,false);
+        var trunk=log.hasProperty(BlockStateProperties.AXIS)?log.setValue(BlockStateProperties.AXIS,away.getAxis()):log;
+        var fresh=new ArrayList<BlockPos>();
         int laid=0;
         for(var cell:layout(tree.base(),away,tree.logs().size())) {
             var here=level.getBlockState(cell);
             if(!(here.isAir()||here.canBeReplaced()&&here.getFluidState().isEmpty())||!level.getBlockState(cell.below()).isSolid()) break;
-            level.setBlock(cell,log.hasProperty(BlockStateProperties.AXIS)?log.setValue(BlockStateProperties.AXIS,away.getAxis()):log,3);
+            if(level.setBlock(cell,trunk,3)) fresh.add(cell);
             laid++;
         }
         // A log with no room to lie is dropped where the tree stood.
@@ -249,7 +253,9 @@ public final class PushTreeGoal extends Goal {
         for(var leaf:tree.leaves()) level.destroyBlock(leaf,true);
         long now=level.getGameTime();
         for(var other:level.getEntitiesOfClass(PathfinderMob.class,mob.getBoundingBox().inflate(HERD),e->e instanceof Pusher)) {
-            ((Pusher)other).setNextPush(next(now,0));
+            var member=(Pusher)other;
+            member.setNextPush(next(now,0));
+            if(!fresh.isEmpty()) member.treeDown(fresh,trunk,now);
         }
     }
 }

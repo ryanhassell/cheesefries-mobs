@@ -18,7 +18,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -345,6 +347,89 @@ public class AquaticBoundaryGameTests {
             bait.discard();
             animal.discard();
         }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void eelCrossingNeedsReachableWaterBeyondTheBank(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var start=new BlockPos(2,3,4);
+        var bank=start.east(2);
+        var pool=start.north(3);
+        helper.setBlock(start,Blocks.WATER);
+        helper.setBlock(start.east(),Blocks.DIRT);
+        helper.setBlock(bank.below(),Blocks.DIRT);
+        helper.setBlock(bank,Blocks.MANGROVE_ROOTS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true));
+        var from=helper.absolutePos(start);
+        var roots=helper.absolutePos(bank);
+        var view=new EelRules.LevelSurface(level,from.getY());
+        helper.assertTrue(EelRules.plan(view,from.getX(),from.getZ(),false)==null,"no crossing to solid wet roots");
+        helper.assertFalse(EelRules.hideAt(level,roots),"roots seal the soft bed");
+
+        helper.setBlock(start.north(),Blocks.DIRT);
+        helper.setBlock(start.north(2),Blocks.DIRT);
+        helper.setBlock(pool.below(),Blocks.DIRT);
+        helper.setBlock(pool,Blocks.SEAGRASS);
+        view=new EelRules.LevelSurface(level,from.getY());
+        var path=EelRules.plan(view,from.getX(),from.getZ(),false);
+        helper.assertTrue(path!=null&&path.size()==3&&path.getLast().pos().equals(helper.absolutePos(pool).above()),
+                "take the longer crossing to passable seagrass");
+        helper.assertTrue(EelRules.hideAt(level,helper.absolutePos(pool)),"seagrass leaves the bed accessible");
+
+        helper.setBlock(bank,Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true));
+        view=new EelRules.LevelSurface(level,from.getY());
+        path=EelRules.plan(view,from.getX(),from.getZ(),false);
+        helper.assertTrue(path!=null&&path.size()==2&&path.getLast().pos().equals(roots.above()),
+                "a bottom slab leaves enough water over it to swim");
+        helper.assertFalse(EelRules.hideAt(level,roots),"the bed below the slab remains sealed");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void eelCrossingRechecksAChunkEdgeAndTheBank(GameTestHelper helper) {
+        // A one-cell bank at x=-1. Keep the far pond in the fixture even when its chunk is absent.
+        var start=new BlockPos(-2,63,4);
+        var bank=start.east();
+        var pond=bank.east();
+        var blocks=new java.util.HashMap<BlockPos,BlockState>();
+        blocks.put(start,Blocks.WATER.defaultBlockState());
+        blocks.put(bank,Blocks.DIRT.defaultBlockState());
+        blocks.put(pond,Blocks.WATER.defaultBlockState());
+        class Edge {
+            boolean loaded;
+            int denied;
+        }
+        var edge=new Edge();
+        var level=(LevelReader)java.lang.reflect.Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
+                new Class<?>[]{LevelReader.class},(proxy,method,args)->switch(method.getName()) {
+                    case "hasChunkAt" -> java.lang.reflect.InvocationHandler.invokeDefault(proxy,method,args);
+                    case "hasChunk" -> {
+                        if(!edge.loaded&&(int)args[0]==0) {edge.denied++;yield false;}
+                        yield true;
+                    }
+                    case "getBlockState","getFluidState" -> {
+                        var pos=(BlockPos)args[0];
+                        if(!edge.loaded&&(pos.getX()>>4)==0) throw new AssertionError("unloaded read at "+pos);
+                        var state=blocks.getOrDefault(pos,Blocks.AIR.defaultBlockState());
+                        yield method.getName().equals("getBlockState")?state:state.getFluidState();
+                    }
+                    default -> throw new AssertionError("unexpected level access "+method);
+                });
+        java.util.function.Supplier<java.util.List<EelRules.Step>> route=()->EelRules.plan(
+                new EelRules.LevelSurface(level,start.getY()),start.getX(),start.getZ(),false);
+        helper.assertTrue(route.get()==null&&edge.denied>0,"stay put while the pond is unloaded");
+        edge.loaded=true;
+        var path=route.get();
+        helper.assertTrue(path!=null&&path.size()==2&&path.getLast().pos().equals(pond.above()),"recheck the loaded pond");
+        blocks.put(pond.below(),Blocks.WATER.defaultBlockState());
+        blocks.put(pond,Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED,true)
+                .setValue(BlockStateProperties.SLAB_TYPE,net.minecraft.world.level.block.state.properties.SlabType.TOP));
+        helper.assertTrue(route.get()==null,"do not look through a sealed surface to water below");
+        blocks.put(pond,Blocks.WATER.defaultBlockState());
+        blocks.put(bank,Blocks.STONE.defaultBlockState());
+        helper.assertTrue(route.get()==null,"no path over a blocked bank");
+        blocks.put(bank,Blocks.WATER.defaultBlockState());
+        helper.assertTrue(route.get()==null,"a flooded bank joins the original pond");
         helper.succeed();
     }
 

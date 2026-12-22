@@ -423,13 +423,6 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
 
     // ---------------------------------------------------------------- CROSSING
 
-    /** The top water cell of its column (the surface the rain falls on), at most 24 cells up. */
-    private BlockPos waterTop() {
-        var m=blockPosition().mutable();
-        for(int i=0;i<24&&level().getFluidState(m.above()).is(FluidTags.WATER);i++) m.move(Direction.UP);
-        return m.immutable();
-    }
-
     /** Starts a crossing when every rule holds: night, the roll of this night, rain at its water, a path. Checks at most once in
      *  {@link EelRules#CROSS_CHECK_EVERY} ticks; a search that finds no path rests {@link EelRules#CROSS_RETRY} ticks. */
     private boolean maybeCross(long now) {
@@ -437,8 +430,8 @@ public final class Eel extends AbstractFish implements Mind.Holder,SmallFauna {
         nextCross=now+EelRules.CROSS_CHECK_EVERY;
         long day=EelRules.dayIndex(level().getDefaultClockTime());
         if(crossedDay==day||!EelRules.crossesTonight(getUUID().getLeastSignificantBits(),day)) return false;
-        var top=waterTop();
-        if(!rain.test(top)) return false;
+        var top=EelRules.rainySurface(level(),blockPosition(),rain);
+        if(top==null) return false;
         plans++;
         var plan=EelRules.plan(new EelRules.LevelSurface(level(),top.getY()),Mth.floor(getX()),Mth.floor(getZ()),false);
         if(plan==null) {nextCross=now+EelRules.CROSS_RETRY;return false;}

@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric.fauna;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,6 +14,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /** SMALL FAUNA 2.12 (SF-12). The eel's rules as plain functions of numbers and a block reader, so a test reads each one
  *  without an entity: the hours it keeps, where it buries itself by day, which nights it crosses land, and the one search
@@ -75,7 +77,9 @@ public final class EelRules {
     }
     /** Whether the water cell {@code cell} is a place to hide: water, over a soft bed or under a roof. */
     public static boolean hideAt(LevelReader level,BlockPos cell) {
-        if(!water(level,cell)) return false;
+        // A buried eel needs access to the bed, even in a waterlogged cell.
+        var state=level.getBlockState(cell);
+        if(!state.getFluidState().is(FluidTags.WATER)||!state.getCollisionShape(EmptyBlockGetter.INSTANCE,cell).isEmpty()) return false;
         return softBed(level.getBlockState(cell.below()))||roofed(level,cell);
     }
     /** A place to hide: the water cell and whether it is a roof (a refuge) rather than a bed to bury in. */
@@ -116,6 +120,14 @@ public final class EelRules {
     public static final int SLITHER_EVERY=30,TRAIL_DROPS=2;
     /** The air it keeps after the rain: it only drowns once the rain has stopped this long (ticks). */
     public static final int AIR_GRACE=1200;
+
+    /** Return the top water cell for a crossing, or null if dry or sheltered. The motion-blocking heightmap
+     *  includes fluids, so both vanilla and planet weather see rain only above the water. */
+    static BlockPos rainySurface(LevelReader level,BlockPos at,Predicate<BlockPos> rain) {
+        var top=at.mutable();
+        for(int i=0;i<24&&water(level,top.above());i++) top.move(Direction.UP);
+        return rain.test(top.above())?top.immutable():null;
+    }
 
     /** Whether this eel crosses on this night: one in three, from a fixed hash of the eel and the day (a rainy night is
      *  still needed; this is only the roll). */
@@ -165,8 +177,16 @@ public final class EelRules {
             if(level.hasChunkAt(m)) {
                 for(int y=top;y>=top-ABOVE-BELOW;y--) {
                     m.set(x,y,z);
-                    if(water(level,m)) {out[0]=Kind.WATER.ordinal();out[1]=y+1;break;}
                     var state=level.getBlockState(m);
+                    var fluid=state.getFluidState();
+                    if(fluid.is(FluidTags.WATER)) {
+                        // Wet roots can seal a pond. A bottom slab can still leave room to swim above it.
+                        var shape=state.getCollisionShape(EmptyBlockGetter.INSTANCE,m);
+                        if(shape.isEmpty()||shape.max(Direction.Axis.Y)+HEIGHT<=fluid.getOwnHeight()) {
+                            out[0]=Kind.WATER.ordinal();out[1]=y+1;
+                        }
+                        break;
+                    }
                     if(!state.getCollisionShape(level,m).isEmpty()) {
                         var over=m.above();
                         boolean room=level.getBlockState(over).getCollisionShape(level,over).isEmpty()&&!water(level,over);
@@ -191,6 +211,8 @@ public final class EelRules {
      *  is never the goal and the walk always has land in it. Breadth first, so the path found is the shortest; returns the steps
      *  after the start, or null. */
     public static List<Step> plan(Surface surface,int sx,int sz,boolean fromLand) {
+        // A wet root above the swimmer can seal the start. Never use a blocked column's default height.
+        if(!fromLand&&surface.kind(sx,sz)!=Kind.WATER) return null;
         int r=CROSS_STEPS,side=2*r+1;
         boolean[] own=new boolean[side*side];
         int start=at(0,0,r,side);

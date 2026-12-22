@@ -109,6 +109,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     private DigSeepGoal seep;
     ElephantSprayGoal spray;
     private ElephantDustGoal dust;
+    private ElephantBark bark;
     private long nextDig,nextPush,hitAt=-1;
     private UUID hitBy;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
@@ -285,6 +286,31 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     @Override public boolean calm() {return alarm<=0&&!ringing&&!charging&&mind().fear()<.3F&&getTarget()==null&&entityData.get(TELL)==0;}
     @Override public boolean mayPush() {return !isBaby();}
 
+    @Override public void treeDown(List<BlockPos> laid,net.minecraft.world.level.block.state.BlockState trunk,long now) {
+        if(bark==null&&!isBaby()&&isAlive()&&!isNoAi()&&calm())
+            bark=ElephantBark.offer(laid,trunk,position(),now);
+    }
+
+    private Work browseTree(Work work) {
+        boolean free=isAlive()&&!isBaby()&&!isNoAi()&&calm()&&hurtTime==0&&onGround()
+                &&!isInWater()&&!isInLava()&&!isOnFire()&&!isInLove()&&!isPassenger()&&!isVehicle()
+                &&getLeashData()==null&&getNavigation().isDone()&&doing==MobBehaviour.Doing.IDLE
+                &&org.realisticworldgen.fabric.mob.NaturalSite.griefing((ServerLevel)level());
+        var stage=bark.step(level(),position(),level().getGameTime(),work,free,mind().need());
+        if(stage==ElephantBark.Stage.WAIT) return work;
+        if(stage==ElephantBark.Stage.STOP) {bark=null;return work;}
+        var bite=Vec3.atCenterOf(bark.log);
+        float yaw=(float)Math.toDegrees(Math.atan2(getX()-bite.x,bite.z-getZ()));
+        setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(),yaw,16));
+        setYBodyRot(getYRot());
+        getLookControl().setLookAt(bite.x,bite.y,bite.z);
+        if(stage==ElephantBark.Stage.FINISH) {
+            bark=null;
+            mind().ate(null,.2F); // A single mouthful. Do not remember logs as grazing patches.
+        }
+        return Work.BROWSE;
+    }
+
     // ---------------------------------------------------------------- the tick
 
     // At the adult's 34-tick stride about .019 blocks/tick remain after ground friction.
@@ -328,7 +354,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
             if(work!=Work.IDLE||isNoAi()||!calm()||hurtTime>0)dust.stop();
             else work=Work.DUST;
         }
-        setWork(work);
+        setWork(bark==null?work:browseTree(work));
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying
@@ -404,7 +430,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         nextDig=input.getLongOr("NextDig",0L);
         nextPush=input.getLongOr("NextPush",0L);
         mind().load(input);
-        alarm=0;ringing=false;charging=false;
+        alarm=0;ringing=false;charging=false;bark=null;
     }
 
     @Override protected float getSoundVolume() {return .7F;}
