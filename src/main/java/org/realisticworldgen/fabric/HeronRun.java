@@ -116,6 +116,20 @@ final class HeronRun {
         watching=false;
     }
 
+    /** A fresh local leap, not just a station's old splash. Only called at contact with an airborne salmon. */
+    static boolean breach(LevelReader river,BlockPos bird,BlockPos fish,long now) {
+        if(!river.hasChunksAt(BlockPos.min(bird,fish),BlockPos.max(bird,fish))) return false;
+        for(var leap:SalmonRunHotspots.recent(river,now)) {
+            if(now-leap.time()>Heron.STRIKE_TICKS) continue;
+            var launch=BlockPos.of(leap.pos());
+            if(Math.abs(launch.getY()-fish.getY())>2||launch.atY(fish.getY()).distSqr(fish)>4) continue;
+            if(!river.getBlockState(fish).isAir()) return false;
+            var below=river.getBlockState(fish.below());
+            return below.is(Blocks.WATER)||below.isAir()&&river.getBlockState(fish.below(2)).is(Blocks.WATER);
+        }
+        return false;
+    }
+
     /** Match the shallow-water pace of ForageTrips. Keep vertical physics and ease the last step. */
     static Vec3 wade(Vec3 from,Vec3 to,Vec3 motion) {
         Vec3 flat=to.subtract(from).multiply(1,0,1);

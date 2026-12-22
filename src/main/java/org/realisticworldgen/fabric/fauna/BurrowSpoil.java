@@ -18,7 +18,7 @@ import org.realisticworldgen.fabric.mob.Sett;
 /** PT-6. A few chips from the first shallow bed under a working burrow.
  * Read the actual column so the clue also works on old, edited and vanilla terrain. */
 record BurrowSpoil(BlockParticleOption chips,Vec3 point) {
-    private static boolean host(BlockState state) {
+    static boolean host(BlockState state) {
         // Worldgen includes its rock families in the vanilla base stone tag.
         return state.is(BlockTags.BASE_STONE_OVERWORLD)||state.is(Blocks.CALCITE)
                 ||state.is(Blocks.SANDSTONE)||state.is(Blocks.RED_SANDSTONE)||state.is(Blocks.TERRACOTTA);

@@ -70,6 +70,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Where shoebills wade | Watch a bird strike at a fish. If the fish dives too deep or slips behind the bank before the bill closes, it can get away. A bank that cuts off the bird’s view also ends its lure. |
 | Near a crested porcupine | When its quills rise and rattle, back away at least one full block and leave a clear path in front of it. It lowers its quills and runs away. Staying close can provoke a backward charge. |
 | By a pocket gopher opening | Watch a burrowing owl from a distance. A gopher can slip back underground if you come within three blocks before the owl lands. Spectators can watch without startling it. |
+| As a pocket gopher plugs its hole | Aim a spyglass at the gopher to read the chips it kicks up. Rusty chips suggest iron or redstone, green suggests copper or emerald, black suggests coal and bright chips suggest gold, diamond or lapis. |
 | Under an archerfish’s practice perch | Look for leaf fragments above the splash. Replacing the leaf or blocking its underside while the fish aims spoils the shot. |
 | Deep in a rainforest cave by day | Follow the clicking to an oilbird roost. Put away torches and light a candle within eight blocks of the flock. The birds cry out and circle. Snuff the candle and give them about four seconds to settle. Any candle works, including one crafted from oilbird fat and string. A powered redstone lamp also alerts the roost. Switch it off and let the light go out to give the birds a chance to settle. |
 | Above cliffs and feeding grounds | Look for rock doves leaving a ledge by day or returning at dusk. If their line opens into a broad, drifting circle mid-flight, follow the center with a spyglass for half a second. This rare pattern suggests nearby magnetite. A tight turn after a scare gives no clue. |
@@ -93,7 +94,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | On an exposed riverbank | Macaws seek out clay. Where laterite is available, they can scrape it if they find no suitable clay. |
 | In vanilla rivers and swamps | Look for ducks on open water and on banks up to one block above it. Try ponds in plains and meadows too. |
 | In vanilla badlands | On a dry day, look for lizards basking on exposed terracotta or red sandstone. |
-| During a salmon run with World Generator | A hungry adult heron can wade toward repeated leaps and face the fish from a shallow spot. |
+| During a salmon run with World Generator | A hungry adult heron can wade toward repeated leaps and face the fish from a shallow spot. It can catch a salmon that jumps as the bird strikes. |
 | At a fresh salmon nest with World Generator | Watch for a brook trout two or three blocks downstream of the gravel mound. It may dart upstream, pause short of the nest and slip back, leaving the eggs intact. |
 | At an iron-rich pool | A rust-stained bearded vulture can crouch for a three-second mineral bath on a clear bank. Try watching quietly from a distance. |
 | Over sand or gravel at night | A sturgeon sweeps its whiskers over the bottom twice. Look for small puffs of sediment. |
@@ -118,6 +119,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | On a flat riverbank | A river otter may carry a fish or a freshly caught crayfish onto a dry perch and wait for a hungry pup to take it. After a pinch, otters leave crayfish alone for a while. Keep back and leave a clear, dry path between them. |
 | At a lily pond | Jacanas and chicks spread their toes as they land on a lily pad. Adults lift their wings for balance. With World Generator installed, watch for the same hop onto white and pink flowering pads. |
 | By a beaver lodge | A beaver that just hauled wood or fled danger rests inside. A rested lodge mate can take the next daytime outing. |
+| After a beaver fells a mangrove | Leave the stump intact and keep the space above it clear. After three days, a propagule can take root on suitable ground. |
 | On exposed snow or ice | Look for ice worms at dusk. On a Cheesefries planet they can also surface by day during local rain or snowfall, even if you’re standing on a dry bank. |
 | Under the ice | Listen for a nearby narwhal to turn toward a calling podmate and whistle back. |
 | In a bat roost by day | Walk quietly and keep torches at least seven blocks away. A sprint within eight blocks sends the bats circling for 10–20 seconds. Let them settle between scares. On the third scare that day, watch them cross the chamber if another dark ceiling is within reach. At dusk, look for a tall spiral over the cave mouth. |

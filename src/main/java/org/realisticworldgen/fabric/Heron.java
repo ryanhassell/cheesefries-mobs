@@ -26,6 +26,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
+import net.minecraft.world.entity.animal.fish.Salmon;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -557,7 +558,7 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         }
         getLookControl().setLookAt(prey,60,30);
         if(++timer<STRIKE_TICKS) return;
-        if(prey.distanceToSqr(this)>STRIKE_REACH*STRIKE_REACH||!inHuntingGround(prey)
+        if(prey.distanceToSqr(this)>STRIKE_REACH*STRIKE_REACH||!atStrikeSurface(prey)
                 ||!isPrey(this,prey)||!hasLineOfSight(prey)||!prey.startRiding(this,true,false)) {
             setWork(Work.STAND);look=LOOK_EVERY;
             return;
@@ -565,6 +566,12 @@ public final class Heron extends AgeableMob implements Mind.Holder,BirdBehaviour
         prey.setDeltaMovement(Vec3.ZERO);
         setWork(Work.HOLD);
         playSound(AtmosphereContent.voice("heron","step"),.7F,.85F);
+    }
+    /** RL-33. A salmon targeted in water can breach during the ten-tick strike. Never acquire a fish on land. */
+    private boolean atStrikeSurface(LivingEntity target) {
+        if(inHuntingGround(target)) return true;
+        return target instanceof Salmon fish&&!fish.onGround()&&!fish.isNoAi()&&!fish.isVehicle()&&!fish.isInvisible()
+                &&isInWater()&&HeronRun.breach(level(),blockPosition(),fish.blockPosition(),level().getGameTime());
     }
     /** A flat sprite cannot ride the beak. Recheck its exposed position at the bottom of the strike. */
     private void pecking() {

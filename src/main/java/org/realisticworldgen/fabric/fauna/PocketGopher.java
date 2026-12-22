@@ -22,6 +22,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 
 /** The pocket gopher surfaces directly through grass or dirt.
  *  It does not walk. It rises out of the plug ({@link #RISE_TICKS}), pushes spoil and looks about ({@link #LIFE_TICKS} in all), then scoots back
@@ -162,9 +163,18 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna,MobB
 
     private void puff(double forward) {
         float yaw=yBodyRot*Mth.DEG_TO_RAD;
-        if(level() instanceof ServerLevel server)
+        if(level() instanceof ServerLevel server) {
+            // Only the uninterrupted closing stroke can carry chips. A startled retreat stays plain.
+            var chips=pressed?GopherChips.read(server,opening,server.getGameRules().get(GameRules.MOB_GRIEFING)):null;
+            double x=getX()-forward*Mth.sin(yaw),z=getZ()+forward*Mth.cos(yaw);
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,Blocks.DIRT.defaultBlockState()),
-                    getX()-forward*Mth.sin(yaw),getY()+.04,getZ()+forward*Mth.cos(yaw),6,.08,.03,.08,.025);
+                    x,getY()+.04,z,chips==null?6:2,.08,.03,.08,.025);
+            if(chips!=null) {
+                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,chips.texture.defaultBlockState()),
+                        x,getY()+.1,z,4,.08,.05,.08,.045);
+                chips.show(server,this);
+            }
+        }
     }
 
     // A dive can finish before our next AI tick. Recheck the same radius at contact,

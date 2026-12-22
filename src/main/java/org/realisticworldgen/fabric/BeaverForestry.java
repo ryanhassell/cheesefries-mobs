@@ -15,6 +15,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.MangrovePropaguleBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.realisticworldgen.fabric.mob.GnawTreeGoal;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.ToLongFunction;
 
@@ -297,39 +299,51 @@ public final class BeaverForestry {
     // ---------------------------------------------------------------- regrowth
 
     /** The sapling of a log species by name ({@code x_log} or {@code x_wood} to {@code x_sapling}, same namespace), or
-     *  null where the game has none (mangrove, stems). */
+     *  null where the game has none. Vanilla mangroves regrow from propagules. */
     public static Block sapling(Identifier species) {
         String path=species.getPath(),stem;
         if(path.endsWith("_log")) stem=path.substring(0,path.length()-4);
         else if(path.endsWith("_wood")) stem=path.substring(0,path.length()-5);
         else return null;
+        if(stem.equals("mangrove")&&species.getNamespace().equals("minecraft")) return Blocks.MANGROVE_PROPAGULE;
         return BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath(species.getNamespace(),stem+"_sapling")).orElse(null);
     }
+
+    /** Use the planted form, with the same age as a propagule placed by hand. */
+    static BlockState regrowth(Identifier species) {
+        var plant=sapling(species);
+        if(plant==null) return null;
+        var young=plant.defaultBlockState();
+        return plant==Blocks.MANGROVE_PROPAGULE?young.setValue(MangrovePropaguleBlock.AGE,4):young;
+    }
+
     /** Regrows every ledger stump of this colony that is old enough: only if the block is still the gnawed stump and the
      *  cell above is air, then it becomes the species' sapling. A stump a player has taken or changed is simply
      *  forgotten; a stump with something above it waits for the next count. Returns how many saplings were planted. */
     public static int regrow(LevelAccessor level,BeaverForestryLedger ledger,long colony,long gameTime) {
         int planted=0;
-        for(var felling:ledger.fellings(colony)) {
-            if(gameTime-felling.felledAt()<REGROW_AFTER) continue;
+        // A second tree can fall at the same spot before the first entry expires.
+        // Only the newest felling at each position owns the stump, including in older saves.
+        var seen=new HashSet<Long>();
+        for(var felling:ledger.fellings(colony).reversed()) {
+            if(!seen.add(felling.stump())||gameTime-felling.felledAt()<REGROW_AFTER) continue;
             var at=BlockPos.of(felling.stump());
             // A felling can lie outside the dam's survey. Keep its entry until the stump can be checked.
             if(level instanceof ServerLevel server&&server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4)==null)
                 continue;
             var state=level.getBlockState(at);
-            if(!(state.getBlock() instanceof GnawedStumpBlock)) {ledger.forget(colony,felling.stump());continue;}
+            if(!GnawedStumpBlock.felled(state)) {ledger.forget(colony,felling.stump());continue;}
             if(!level.getBlockState(at.above()).isAir()) {
                 // Waits, but never for ever: a stump with something standing on it for two regrow ages is let go.
                 if(gameTime-felling.felledAt()>2*REGROW_AFTER) ledger.forget(colony,felling.stump());
                 continue;
             }
-            var sapling=sapling(felling.species());
+            var young=regrowth(felling.species());
+            if(young!=null&&young.canSurvive(level,at)) {
+                if(level.setBlock(at,young,Block.UPDATE_ALL)) planted++;
+                else if(gameTime-felling.felledAt()<=2*REGROW_AFTER) continue;
+            }
             ledger.forget(colony,felling.stump());
-            if(sapling==null) continue;
-            var young=sapling.defaultBlockState();
-            if(!young.canSurvive(level,at)) continue;
-            level.setBlock(at,young,Block.UPDATE_ALL);
-            planted++;
         }
         return planted;
     }

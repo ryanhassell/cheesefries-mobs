@@ -264,4 +264,50 @@ public class MantaCleaningGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest
+    public void aBoatTripEndsTheOldShoreSearch(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var start=helper.absolutePos(new BlockPos(3,209,3)).west(3);
+        var end=start.east(5);
+        var oldPool=start.east(2);
+        var nearPool=end.east(2);
+        var oldState=level.getBlockState(oldPool);
+        var nearState=level.getBlockState(nearPool);
+        var ray=MantaRayContent.MANTA_RAY.create(level,EntitySpawnReason.COMMAND);
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        try {
+            level.setBlock(oldPool,Blocks.WATER.defaultBlockState(),18);
+            level.setBlock(nearPool,Blocks.WATER.defaultBlockState(),18);
+            ray.setNoAi(true);
+            ray.setSilent(true);
+            ray.snapTo(Vec3.atBottomCenterOf(start));
+            ray.setOnGround(true);
+            ray.tickCount=8;
+            ray.serverStep();
+            helper.assertTrue(ray.getDeltaMovement().x>0&&ray.state()==MantaRay.State.STRANDED,"first shore");
+            boat.snapTo(ray.position());
+            helper.assertTrue(ray.startRiding(boat),"ray boarded");
+            ray.setDeltaMovement(Vec3.ZERO);
+            ray.setOnGround(true); // retained by a paused rider
+            ray.tickCount=16;
+            ray.serverStep();
+            helper.assertTrue(ray.state()!=MantaRay.State.STRANDED&&ray.getDeltaMovement().lengthSqr()==0,
+                    "no hop while seated");
+            boat.snapTo(Vec3.atBottomCenterOf(end));
+            ray.stopRiding();
+            ray.snapTo(Vec3.atBottomCenterOf(end));
+            ray.setOnGround(true);
+            ray.tickCount=24;
+            ray.serverStep();
+            helper.assertTrue(ray.getDeltaMovement().x>0&&ray.state()==MantaRay.State.STRANDED,
+                    "first hop toward water two east, not the still-wet old site three west");
+        } finally {
+            ray.discard();
+            boat.discard();
+            level.setBlock(oldPool,oldState,18);
+            level.setBlock(nearPool,nearState,18);
+        }
+        helper.succeed();
+    }
 }

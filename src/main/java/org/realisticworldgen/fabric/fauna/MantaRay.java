@@ -294,7 +294,10 @@ public final class MantaRay extends WaterAnimal implements Mind.Holder, SmallFau
     /** One server tick of what is its own: the stranded flop, the pup's spook, the state byte. Package-private so a test drives it. */
     void serverStep() {
         if(splashLeft>0) splashLeft--;
-        boolean stranded=!isInWater()&&onGround()&&!breaching();
+        // The boat can cross a bar before the cached search expires.
+        boolean riding=isPassenger();
+        if(riding) shore=null;
+        boolean stranded=!riding&&!isInWater()&&onGround()&&!breaching();
         if(stranded) flop();
         if(pup()&&!stranded) spook();
         setState(deriveState(stranded));

@@ -18,7 +18,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import org.realisticworldgen.fabric.BeaverForestry;
+import org.realisticworldgen.fabric.BeaverForestryLedger;
 import org.realisticworldgen.fabric.BeaverLodgeVentBlock;
+import org.realisticworldgen.fabric.GnawedStumpBlock;
 import org.realisticworldgen.fabric.CaveWaterLife;
 import org.realisticworldgen.fabric.Crayfish;
 import org.realisticworldgen.fabric.CrayfishContent;
@@ -962,6 +965,30 @@ public class FormLifecycleGameTests {
         for(int i=0;i<6;i++) WildlifeJournal.observe(level,player);
         helper.assertTrue(date.equals(criterion.getObtained())&&WildlifeChecklist.missing(player,entry.id()).size()==before.size()-1
                 &&level.getEntities(player,area,e->e.getType()==type&&e.isAlive()).size()==1,"one form, one living animal");
+        helper.succeed();
+    }
+
+    @GameTest public void onlyTheLastFelledMangroveCanRegrow(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=BlockPos.containing(center(helper));
+        var ledger=new BeaverForestryLedger();
+        long age=BeaverForestry.REGROW_AFTER;
+        var species=BeaverForestry.species(Blocks.MANGROVE_LOG.defaultBlockState());
+        var old=new BeaverForestryLedger.Felling(at.asLong(),Direction.EAST,3,species,0,0);
+        var stump=StreamLife.GNAWED_STUMP.defaultBlockState();
+        level.setBlockAndUpdate(at.below(),Blocks.CLAY.defaultBlockState());
+        level.setBlockAndUpdate(at,stump);
+        ledger.record(1,0,old);
+        helper.assertTrue(BeaverForestry.regrow(level,ledger,1,age)==0&&level.getBlockState(at)==stump
+                &&ledger.fellings(1).isEmpty(),"default player placement survives the old claim");
+        level.setBlockAndUpdate(at,stump.setValue(GnawedStumpBlock.GNAW,GnawedStumpBlock.FELLED));
+        ledger.record(1,0,old);
+        ledger.record(1,100,new BeaverForestryLedger.Felling(at.asLong(),Direction.WEST,2,species,100,0));
+        helper.assertTrue(BeaverForestry.regrow(level,ledger,1,age)==0&&GnawedStumpBlock.felled(level.getBlockState(at)),
+                "a second felling must have its own full wait");
+        helper.assertTrue(BeaverForestry.regrow(level,ledger,1,age+100)==1
+                &&level.getBlockState(at).is(Blocks.MANGROVE_PROPAGULE)&&ledger.fellings(1).isEmpty(),
+                "one mature stump becomes one propagule");
         helper.succeed();
     }
 

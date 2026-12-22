@@ -86,6 +86,29 @@ class HeronRunTests {
         } finally {SalmonRunHotspots.clear(cells);}
     }
 
+    @Test void aLeapDuringTheStrikeCanBeCaughtButAnOldStationCannot() {
+        leaps(LEAP,3);
+        var fish=LEAP.east().above();
+        assertFalse(breach(river,SHELF,fish,9));
+        assertTrue(breach(river,SHELF,fish,12+Heron.STRIKE_TICKS));
+        assertFalse(breach(river,SHELF,fish,13+Heron.STRIKE_TICKS));
+        assertFalse(breach(river,LEAP.east(2),LEAP.east(3).above(),12));
+        assertTrue(breach(river,SHELF,LEAP.above(2),12));
+        changes.put(LEAP.above(),Blocks.ICE);
+        assertFalse(breach(river,SHELF,LEAP.above(2),12));
+        changes.put(LEAP,Blocks.STONE);
+        changes.remove(LEAP.above());
+        assertFalse(breach(river,SHELF,LEAP.above(),12));
+    }
+
+    @Test void noBreachThroughAnUnloadedBank() {
+        var edge=new BlockPos(15,10,5);
+        leaps(edge,3);
+        missing=1;
+        assertFalse(breach(river,edge,edge.east().above(),12));
+        assertEquals(0,reads);
+    }
+
     @Test void rangeIncludesTwentyBlocksButNoMore() {
         leaps(HOME.east(21),3);
         assertNull(find(20));
