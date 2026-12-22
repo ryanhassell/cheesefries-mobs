@@ -94,7 +94,9 @@ public final class Brood {
 
     /** The pin of a chick at the nest block {@code nest} in the live level, or null when there is no nest block there. */
     public static Pin pinAt(LevelReader level,BlockPos nest,int rank) {
-        BlockState state=level.getBlockState(nest);
+        return pinFor(level.getBlockState(nest),nest,rank);
+    }
+    private static Pin pinFor(BlockState state,BlockPos nest,int rank) {
         if(state.getBlock() instanceof TreeHollowBlock) {
             return pin(BirdNestBlock.Kind.HOLLOW,nest,state.getValue(TreeHollowBlock.FACING),TreeHollowBlock.mouth(nest,state),TreeHollowBlock.floor(state),rank);
         }
@@ -178,6 +180,8 @@ public final class Brood {
         private final PathfinderMob mob;
         private final Chick chick;
         private Pin pin;
+        private BlockPos nest;
+        private BlockState support;
         private int beat;
 
         public <T extends PathfinderMob&Chick> NestlingGoal(T mob) {
@@ -195,15 +199,30 @@ public final class Brood {
             if(!(mob instanceof AgeableMob a)||!a.isBaby()||!pinned(age())||chick.precocial()) return false;
             if(--beat>0) return false;
             beat=10;
+            if(!free()||!mob.level().hasChunkAt(mob.blockPosition())) return false;
             for(var p:new BlockPos[]{mob.blockPosition(),mob.blockPosition().below(),mob.blockPosition().above()}) {
-                var found=pinAt(mob.level(),p,rank());
-                if(found!=null) {pin=found;return true;}
+                var state=mob.level().getBlockState(p);
+                var found=pinFor(state,p,rank());
+                if(found!=null) {nest=p;support=state;pin=found;return true;}
             }
             return false;
         }
-        @Override public boolean canContinueToUse() {return pin!=null&&pinned(age());}
+        private boolean free() {return mob.isAlive()&&!mob.isPassenger()&&!mob.isLeashed();}
+        @Override public boolean canContinueToUse() {
+            // Allow local drift and the one-block vertical search, never transport back to a distant nest.
+            if(pin==null||!pinned(age())||!free()||mob.position().distanceToSqr(pin.point())>4
+                    ||!mob.level().hasChunkAt(nest)) return false;
+            // The pin can be above a burrow. Check its actual support and tolerate clutch changes.
+            var state=mob.level().getBlockState(nest);
+            if(state!=support) {
+                if(state.getBlock()!=support.getBlock()||!pin.equals(pinFor(state,nest,rank()))) return false;
+                support=state;
+            }
+            return true;
+        }
         @Override public void start() {chick.setPin(pin);mob.getNavigation().stop();}
         @Override public void tick() {
+            if(!canContinueToUse()) {stop();return;}
             mob.getNavigation().stop();
             mob.setDeltaMovement(Vec3.ZERO);
             var at=hold(mob.position(),pin.point());
@@ -218,7 +237,11 @@ public final class Brood {
             }
             if(chick.crouch()>0) chick.setCrouch(chick.crouch()-1);
         }
-        @Override public void stop() {chick.setPin(null);chick.beg(false);pin=null;}
+        @Override public void stop() {
+            if(chick.pinPoint()!=null) chick.setCrouch(0);
+            chick.setPin(null);chick.beg(false);
+            pin=null;nest=null;support=null;
+        }
     }
 
     /** FOLLOW: the chick keeps its slot behind the mother (or walks to the creche). */

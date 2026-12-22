@@ -6,7 +6,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.bird.BirdContent;
+import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.Brood;
+import org.realisticworldgen.fabric.bird.EggClock;
 
 public class CanaryAlarmGameTests {
     private static Canary bird(GameTestHelper helper,int x,int z,boolean baby) {
@@ -19,6 +23,50 @@ public class CanaryAlarmGameTests {
         bird.setOnGround(true);
         helper.assertTrue(level.addFreshEntity(bird),"canary added");
         return bird;
+    }
+
+    @GameTest
+    public void wrenNestlingsReleaseABrokenLedgeOrADistantPin(GameTestHelper helper) {
+        var local=new BlockPos(1,2,2);
+        var nest=helper.absolutePos(local);
+        var ledge=BirdContent.BIRD_NEST.defaultBlockState().setValue(BirdNestBlock.KIND,BirdNestBlock.Kind.LEDGE)
+                .setValue(BirdNestBlock.SPECIES,BirdEggs.Species.CANYON_WREN);
+        helper.setBlock(local.below(),Blocks.STONE);
+        for(boolean moved:new boolean[]{false,true}) {
+            helper.setBlock(local,ledge);
+            var chick=FaunaTwoContent.CANYON_WREN.create(helper.getLevel(),EntitySpawnReason.BREEDING);
+            chick.setAge(EggClock.CHICK_AGE);
+            chick.snapTo(Vec3.atBottomCenterOf(nest).add(0,.125,0));
+            helper.assertTrue(helper.getLevel().addFreshEntity(chick),"wren hatchling added");
+            try {
+                var brood=chick.goalsForTest().stream().filter(Brood.NestlingGoal.class::isInstance)
+                        .findFirst().orElseThrow();
+                helper.assertTrue(brood.canUse(),"the registered wren goal finds its ledge");
+                brood.start();
+                var pin=chick.pinPoint();
+                helper.setBlock(local,ledge.setValue(BirdNestBlock.EGGS,1));
+                chick.snapTo(pin.add(.12,0,0));
+                brood.tick();
+                helper.assertTrue(pin.equals(chick.position()),"ordinary drift corrected after an egg count change");
+
+                chick.beg(true);
+                chick.setCrouch(10);
+                if(moved) chick.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(local.east(3))));
+                else helper.setBlock(local,Blocks.AIR);
+                var here=chick.position();
+                var motion=new Vec3(.1,-.01,0);
+                chick.setDeltaMovement(motion);
+                brood.tick(); // interruption after selection, before the next selector cleanup
+                helper.assertTrue(chick.pinPoint()==null&&!chick.beg()&&!chick.crouching(),"release the old pose");
+                helper.assertTrue(!brood.canContinueToUse()&&chick.isPushable(),"release the old nest");
+                helper.assertTrue(here.equals(chick.position())&&motion.equals(chick.getDeltaMovement()),
+                        "stale nest must not move or stop the chick");
+                brood.stop();
+            } finally {
+                chick.discard();
+            }
+        }
+        helper.succeed();
     }
 
     @GameTest

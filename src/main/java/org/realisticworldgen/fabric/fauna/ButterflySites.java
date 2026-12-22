@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.Heights;
@@ -37,7 +38,24 @@ final class ButterflySites {
     }
 
     static boolean crust(ServerLevel level,BlockPos at) {
-        if(!level.hasChunkAt(at)||!level.getBlockState(at).isAir()||!level.canSeeSky(at))return false;
+        return clear(level,at)&&level.canSeeSky(at)&&mineral(level,at);
+    }
+
+    private static boolean clear(LevelReader level,BlockPos at) {
+        return level.hasChunkAt(at)&&level.getBlockState(at).isAir();
+    }
+
+    // Existing clouds only. Zero means sunlight, positive ticks mean wait aloft,
+    // and -1 means the mineral patch can no longer support this visit.
+    static int shadeTicks(LevelReader level,BlockPos at,int elapsed) {
+        if(!clear(level,at))return -1;
+        if(level.canSeeSky(at))return 0;
+        if(elapsed>=ButterflyCloud.RETURN||!level.getBlockState(at.above()).isAir()
+                ||!level.getBlockState(at.above(2)).isAir())return -1;
+        return elapsed+20;
+    }
+
+    static boolean mineral(LevelReader level,BlockPos at) {
         var state=level.getBlockState(at.below());
         return state.is(WorldgenContent.TRAVERTINE)||state.is(Blocks.CALCITE)||state.is(Blocks.CINNABAR)||state.is(Blocks.SULFUR);
     }

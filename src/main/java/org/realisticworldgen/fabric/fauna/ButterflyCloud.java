@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 /** The entity stays at the patch. The client draws the separate wingbeats and the short alarm flight. */
 public final class ButterflyCloud extends BirdFlock {
     static final int RETURN=200,MEADOW_RETURN=60;
-    private int settle;
+    private int settle,shadeTicks;
     private boolean started,leaving;
     private ButterflySites.Patch site;
     private final Flight flight=new Flight();
@@ -75,6 +75,7 @@ public final class ButterflyCloud extends BirdFlock {
     private void occupy(ButterflySites.Patch patch) {
         started=true;
         leaving=false;
+        shadeTicks=0;
         site=patch;
         setCount(site!=null?rollCount(random,12,30):COUNT_MIN);
         if(site!=null)land(position());
@@ -106,11 +107,18 @@ public final class ButterflyCloud extends BirdFlock {
         var at=blockPosition();
         if(leaving||!ButterflySites.sunny(server,at)) {discard();return;}
         if(site!=null) {
-            if(!ButterflySites.crust(server,at)) {discard();return;}
+            shadeTicks=ButterflySites.shadeTicks(server,at,shadeTicks);
+            if(shadeTicks<0||!ButterflySites.mineral(server,at)) {discard();return;}
             if(!site.wet(server,at)) {
                 // One last lift away from the drained pool. Never settle back on a dry rim.
                 leaving=true;
                 startWheel(site.bead().x()+.5,site.bead().z()+.5);
+                return;
+            }
+            // A passing shadow lifts the patch once. Do not renew the alarm
+            // every second or let visitors keep a permanently roofed patch alive.
+            if(shadeTicks>0) {
+                if(shadeTicks==20)startWheel(getX(),getZ());
                 return;
             }
         } else if(stocked()&&tickCount%200==0&&!org.realisticworldgen.fabric.mob.MobSpawns.inBloom(server,at)) {
