@@ -17,6 +17,7 @@
     "WildlifeChoicesMixin",
     "WildlifeCountMixin",
     "WildlifeSpawnerMixin",
+    "HeldSaltMindMixin",
     "WhaleSharkDietMixin",
     "StockedCapMixin"
   ],

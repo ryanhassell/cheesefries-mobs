@@ -41,6 +41,7 @@ import org.realisticworldgen.fabric.mob.DustRollGoal;
 import org.realisticworldgen.fabric.mob.FollowLeaderGoal;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.GrazeGoal;
+import org.realisticworldgen.fabric.mob.HeldSaltGoal;
 import org.realisticworldgen.fabric.mob.Herd;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
@@ -139,6 +140,8 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
         goalSelector.addGoal(3,new BreedGoal(this,.9));
         goalSelector.addGoal(3,new FollowMotherGoal(this,this::motherNow,6,2.5,1.0,1.4));
         wiring.drink(4,.8);
+        HeldSaltGoal.install(goalSelector,4,this,()->freeForSalt()&&mind().fear()<.2F
+                &&!mind().wants(Mind.Need.SAFETY)&&mind().awake(this)>.5);
         goalSelector.addGoal(5,new GrazeGoal(this,this,.6,()->mind().hunger()>.35F&&mind().fear()<.4F,GrazeGoal::forage,this::bite));
         dust=new DustRollGoal(this,.7,()->!isBaby()&&mind().fear()<.2F&&mind().awake(this)>.6,()->mind().fear()>=.3F||getLastHurtByMob()!=null,
                 new DustRollGoal.Roller() {

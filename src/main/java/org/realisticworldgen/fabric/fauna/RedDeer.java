@@ -37,6 +37,7 @@ import org.realisticworldgen.fabric.mob.ClashGoal;
 import org.realisticworldgen.fabric.mob.FollowLeaderGoal;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.GrazeGoal;
+import org.realisticworldgen.fabric.mob.HeldSaltGoal;
 import org.realisticworldgen.fabric.mob.Herd;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.LooseSpots;
@@ -142,6 +143,8 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
                 phase->roar=phase).singleCall());
         goalSelector.addGoal(3,new BreedGoal(this,1.0));
         goalSelector.addGoal(4,new CalfGoal());
+        HeldSaltGoal.install(goalSelector,4,this,()->!alarmed()&&!rutNow&&castTimer==0&&beat==null&&roar<0
+                &&doing==MobBehaviour.Doing.IDLE&&mind().fear()<.3F&&!mind().wants(Mind.Need.SAFETY));
         goalSelector.addGoal(5,new GrazeGoal(this,this,.7,()->mind().hunger()>.35F&&!isBaby(),GrazeGoal::forage,
                 worth->mind().ate(null,Math.min(.4F,worth*.1F))).claim(LooseSpots.GRAZE,LooseSpots.GRAZE_CAPACITY));
         follow=new FollowLeaderGoal(this,1.05,FOLLOW,KEEP_BEHIND,220) {

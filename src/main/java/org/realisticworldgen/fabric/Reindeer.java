@@ -30,6 +30,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.CraterSnowGoal;
 import org.realisticworldgen.fabric.mob.FollowLeaderGoal;
+import org.realisticworldgen.fabric.mob.HeldSaltGoal;
 import org.realisticworldgen.fabric.mob.Herd;
 import org.realisticworldgen.fabric.mob.HerdRingGoal;
 import org.realisticworldgen.fabric.mob.MigrateRouteGoal;
@@ -110,12 +111,14 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
      *  and must never have the second. Passing "nothing is frightening" is how an animal takes the herding half alone,
      *  and it is cheaper and truer than a second goal that would be the same arithmetic with one branch deleted. */
     @Override protected void registerGoals() {
-        scatter=new ScatterGoal(this,1.75,FRIGHTENED,RUNS_ON,Reindeer::afraidOf);
+        scatter=new ScatterGoal(this,1.75,FRIGHTENED,RUNS_ON,
+                e->afraidOf(e)&&!(e instanceof Player p&&HeldSaltGoal.offered(this,p)));
         crater=new CraterSnowGoal(this);
         route=new MigrateRouteGoal(this,.95);
         follow=new FollowLeaderGoal(this,1.05,FOLLOW,3.2,220);
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,scatter);
+        HeldSaltGoal.install(goalSelector,2,this,()->!alarmed()&&!scatter.running());
         goalSelector.addGoal(3,crater);
         snowPaw=new ReindeerSnowPaw(this);
         goalSelector.addGoal(3,snowPaw);

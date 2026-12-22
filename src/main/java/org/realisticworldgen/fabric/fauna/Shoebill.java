@@ -42,10 +42,25 @@ public final class Shoebill extends ForestBird {
         private AbstractFish fish;
         private Vec3 mark,feet;
         Stand() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean standing() {
+            return isAlive()&&onGround()&&!isPassenger()&&!mayBeLeashed()&&!isNoAi();
+        }
+        private boolean inReach(Vec3 delta) {
+            return delta.horizontalDistanceSqr()<1.93&&Math.abs(delta.y)<1.12;
+        }
+        private boolean livePool(AbstractFish prey) {
+            // isInWater() is the fish's last fluid sample. Check the pool again before a ray or a bite.
+            if(!RiverHunt.wild(Shoebill.this,prey)||prey.isVehicle()||prey.mayBeLeashed()||distanceToSqr(prey)>=36)return false;
+            var p=prey.blockPosition();
+            return level().hasChunksAt(Math.min(getBlockX(),p.getX()),Math.min(getBlockZ(),p.getZ()),
+                    Math.max(getBlockX(),p.getX()),Math.max(getBlockZ(),p.getZ()))&&PoolLife.water(level(),p);
+        }
         @Override public boolean canUse() {
-            if(tickCount<next||!onGround()||isPassenger()||isLeashed())return false;
+            if(tickCount<next||!standing())return false;
             next=tickCount+18;
-            fish=RiverHunt.nearest(Shoebill.this,4);
+            fish=level().getEntitiesOfClass(AbstractFish.class,getBoundingBox().inflate(4,1.65,4),
+                    f->livePool(f)&&hasLineOfSight(f)).stream()
+                    .min(java.util.Comparator.comparingDouble(f->distanceToSqr(f))).orElse(null);
             return fish!=null&&Math.abs(fish.getY()-getY())<1.22;
         }
         @Override public void start() {
@@ -57,27 +72,34 @@ public final class Shoebill extends ForestBird {
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public boolean canContinueToUse() {
-            return !isPassenger()&&!isLeashed()&&distanceToSqr(feet)<.36&&age<190&&fall<16
+            return fish!=null&&standing()&&distanceToSqr(feet)<.36&&age<190&&fall<16
                     &&(fall>0||RiverHunt.wild(Shoebill.this,fish)&&distanceToSqr(fish)<36);
         }
         @Override public void stop() {
+            if(fish==null)return;
             entityData.set(POSE,FREE);
             next=tickCount+(fall>0?420:45);
             fish=null;
         }
         @Override public void tick() {
+            // Running-only selector ticks skip continuation, including the seventh strike frame.
+            if(!canContinueToUse()) {stop();return;}
             age++;
             if(fall>0) {
                 if(++fall==7) {
                     entityData.set(POSE,CLAMP);
                     playSound(BigFaunaCall.SHOEBILL_SNAP.event(),.25F,1);
-                    if(fish.distanceToSqr(mark)<1.15)RiverHunt.bite(Shoebill.this,fish);
+                    if(fish.distanceToSqr(mark)<1.15&&inReach(fish.position().subtract(position()))&&livePool(fish))
+                        RiverHunt.bite(Shoebill.this,fish);
                 }
                 return;
             }
             if(age<36)return;
             var delta=fish.position().subtract(position());
-            if(delta.horizontalDistanceSqr()<1.93&&Math.abs(delta.y)<1.12&&hasLineOfSight(fish)) {
+            boolean close=inReach(delta);
+            if(!close&&age%6!=0)return;
+            if(!livePool(fish)) {stop();return;}
+            if(close&&hasLineOfSight(fish)) {
                 mark=fish.position();
                 face(delta);
                 fall=1;
@@ -85,8 +107,8 @@ public final class Shoebill extends ForestBird {
             } else if(age%6==0) {
                 var to=delta.multiply(1,0,1).normalize();
                 var target=position().add(to.scale(1.06));
-                if(level().getFluidState(net.minecraft.core.BlockPos.containing(target.x,fish.getY(),target.z))
-                        .is(net.minecraft.tags.FluidTags.WATER))fish.getNavigation().moveTo(target.x,fish.getY(),target.z,.9);
+                if(PoolLife.water(level(),net.minecraft.core.BlockPos.containing(target.x,fish.getY(),target.z)))
+                    fish.getNavigation().moveTo(target.x,fish.getY(),target.z,.9);
             }
         }
     }

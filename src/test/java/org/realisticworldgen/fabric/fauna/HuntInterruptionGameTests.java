@@ -14,6 +14,74 @@ import net.minecraft.world.phys.Vec3;
 
 /** Exercise interruptions in the full suite as well as in the focused scenario runner. */
 public class HuntInterruptionGameTests {
+    @GameTest public void shoebillCannotBiteFromTheOppositeBank(GameTestHelper helper) {
+        snap(helper,"moved");
+    }
+    @GameTest public void shoebillMissesAfterWaterIsRemoved(GameTestHelper helper) {
+        snap(helper,"dry");
+    }
+    @GameTest public void shoebillCannotReachFishThatSwamPastItsBill(GameTestHelper helper) {
+        snap(helper,"escaped");
+    }
+    @GameTest public void shoebillCatchesWithinReachAndFinishesItsClamp(GameTestHelper helper) {
+        snap(helper,"catch");
+    }
+
+    private static void snap(GameTestHelper helper,String trial) {
+        var level=helper.getLevel();
+        var bank=helper.absolutePos(new BlockPos(1,3,3));
+        var pool=bank.east().below();
+        var cells=java.util.List.of(bank.below(),pool,pool.east(),pool.east(2),bank.east(4).below());
+        var saved=cells.stream().map(level::getBlockState).toList();
+        var bird=ShoebillContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+        var cod=net.minecraft.world.entity.EntityTypes.COD.create(level,EntitySpawnReason.NATURAL);
+        try {
+            for(int i=0;i<cells.size();i++)
+                level.setBlock(cells.get(i),(i==0||i==4?Blocks.CLAY:Blocks.WATER).defaultBlockState(),18);
+            var start=Vec3.atBottomCenterOf(bank);
+            bird.snapTo(start);
+            bird.setOnGround(true);
+            bird.setHealth(8);
+            cod.snapTo(start.add(1.21,-.58,0)); // Same approach as ShoebillClientTest.
+            cod.setNoGravity(true);
+            cod.setNoAi(true);
+            helper.assertTrue(level.addFreshEntity(cod),"wild cod added");
+            cod.tick();
+            helper.assertTrue(RiverHunt.wild(bird,cod)&&cod.blockPosition().equals(pool),"submerged wild cod");
+            float initial=cod.getHealth();
+            var selector=new net.minecraft.world.entity.ai.goal.GoalSelector();
+            selector.addGoal(2,bird.displayGoal());
+            // Start on a full selector pass. Fall begins on 36, impact is running-goals-only on 42.
+            for(int tick=1;tick<=41;tick++) {
+                bird.tickCount++;
+                if(tick%2==1)selector.tick();else selector.tickRunningGoals(false);
+                helper.assertTrue(bird.fishing()==(tick<36?Shoebill.STILL:Shoebill.FALL),"wind-up "+tick);
+            }
+            if(trial.equals("moved"))bird.setPos(start.add(4,0,0));
+            if(trial.equals("dry")) {
+                level.setBlock(pool,Blocks.AIR.defaultBlockState(),18);
+                helper.assertTrue(cod.isInWater()&&level.getFluidState(pool).isEmpty(),"old fish sample, dry cell");
+            }
+            if(trial.equals("escaped"))cod.setPos(cod.position().add(.8,0,0));
+            helper.assertTrue(bird.hasLineOfSight(cod),"unblocked strike lane");
+            bird.tickCount++;
+            selector.tickRunningGoals(false);
+            if(trial.equals("catch")) {
+                helper.assertTrue(!cod.isAlive()&&bird.getHealth()==10&&bird.fishing()==Shoebill.CLAMP,"normal catch");
+                selector.tick();
+                helper.assertTrue(bird.fishing()==Shoebill.CLAMP&&bird.getHealth()==10,"finish one catch");
+            } else {
+                helper.assertTrue(cod.isAlive()&&cod.getHealth()==initial&&bird.getHealth()==8,"no remote meal "+trial);
+                if(trial.equals("moved"))helper.assertTrue(bird.fishing()==Shoebill.FREE,"lost stance cancels the snap");
+            }
+        } finally {
+            bird.discard();
+            if(!cod.isRemoved())cod.discard();
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),saved.get(i),18);
+        }
+        helper.succeed();
+    }
+
     @GameTest public void manedWolfListensToGrassWithoutChasingTheWalker(GameTestHelper helper) {
         var level=helper.getLevel();
         var bed=new BlockPos(1,2,2);
