@@ -19,7 +19,7 @@ import java.util.Set;
 public final class WildlifeJournal {
     private WildlifeJournal() {}
     private static final Set<String> RARE=Set.of("american_pika","atlantic_puffin","beaver","black_bear","brown_bear","gemsbok","jaguar",
-            "maned_wolf","opossum","plains_zebra","springbok","tapir","wolverine","yak");
+            "maned_wolf","opossum","plains_zebra","springbok","tapir","wolverine","stoat","frostling","yak");
     private static final Identifier COMMON=id("field_guide"),FIRST=id("one_in_a_thousand"),ALL=id("rare_sightings");
     private static final double RANGE=32;
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/"+path);}

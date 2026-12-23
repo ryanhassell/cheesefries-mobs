@@ -24,6 +24,8 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import org.realisticworldgen.fabric.BlindCaveFish;
 import org.realisticworldgen.fabric.BrownBearContent;
 import org.realisticworldgen.fabric.FlyingFish;
@@ -91,7 +93,7 @@ public final class VanillaWildlife {
             var category=type.getCategory();
             if(category==MobCategory.MISC) {
                 if(id.equals("crayfish")||!small.isEmpty()&&!small.getFirst().landSide())category=MobCategory.WATER_AMBIENT;
-                else if(Set.of("gorilla","chimpanzee","red_panda","wolverine","snow_monkey","spider_monkey",
+                else if(Set.of("gorilla","chimpanzee","red_panda","wolverine","stoat","frostling","snow_monkey","spider_monkey",
                         "ring_tailed_lemur","opossum","fennec","flamingo").contains(id))category=MobCategory.CREATURE;
                 else category=MobCategory.AMBIENT;
             }
@@ -169,8 +171,15 @@ public final class VanillaWildlife {
     public static boolean custom(ServerLevel level) {return SpawnRates.custom()&&MobSpawns.planet(level)!=null;}
 
     static String biome(ServerLevelAccessor level,BlockPos pos) {
-        var key=level.getBiome(pos).unwrapKey().orElse(null);
-        return key!=null&&key.identifier().getNamespace().equals("minecraft")?key.identifier().getPath():null;
+        var biome=level.getBiome(pos);
+        var key=biome.unwrapKey().orElse(null);
+        if(key!=null) {
+            var id=key.identifier();
+            if(id.getNamespace().equals("minecraft"))return id.getPath();
+            if(id.getNamespace().equals("realistic_worldgen")&&SnowCountry.polar(id.getPath()))return id.getPath();
+        }
+        // One cache key for other cold modded biomes, without accepting a warm namespace lookalike.
+        return SnowCountry.coldBiome(biome.value().getBaseTemperature())?"@cold":null;
     }
 
     /** Only ordinary biome lists reach this method. Structure-specific overrides keep priority. */
@@ -252,15 +261,34 @@ public final class VanillaWildlife {
         for(var row:a.small) {
             boolean suitable=water==null?planetLocation(row,level,pos):water.allows(row.spot);
             if(!suitable)continue;
-            if(SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ()))return true;
+            if(planetDomain(row,level,planet,pos))return true;
         }
         return false;
+    }
+
+    private static boolean planetDomain(SmallFaunaStock.Species row,ServerLevel level,PlanetModel planet,BlockPos pos) {
+        if(SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ()))return true;
+        // Narrow valley and forest biomes can be colder than the broader planet climate cell.
+        return row.id.equals("stoat")&&VanillaHabitats.accepts(row.id,biome(level,pos));
     }
 
     static boolean planetLocation(SmallFaunaStock.Species row,ServerLevel level,BlockPos pos) {
         // Dippers use the land pool, but stand in the air above a shallow, flowing riffle.
         if(row.id.equals("dipper"))return level.getBlockState(pos).isAir()&&level.getFluidState(pos.below()).is(FluidTags.WATER);
+        if(row.landSide()) {
+            var feet=level.getBlockState(pos);
+            return (feet.isAir()||snowAtFeet(row.id,feet))&&level.getBlockState(pos.below()).isSolid();
+        }
         return location(row,level,pos);
+    }
+
+    // One snow layer has no collision at foot level. The species' normal sky,
+    // climate and substrate checks still apply to the solid block beneath it.
+    static boolean snowAtFeet(String rowId,BlockState state) {
+        return state.getBlock() instanceof SnowLayerBlock&&state.getValue(SnowLayerBlock.LAYERS)==1&&switch(rowId) {
+            case "ptarmigan","bunting_flock","ice_worm","stoat","frostling" -> true;
+            default -> false;
+        };
     }
 
     private static boolean location(SmallFaunaStock.Species row,ServerLevelAccessor level,BlockPos pos) {
@@ -283,13 +311,15 @@ public final class VanillaWildlife {
             if(a.site())return VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,true);
             if(a.small.isEmpty())return original.getAsBoolean();
             for(var row:a.small) {
-                if(!planetLocation(row,level.getLevel(),pos)||!SmallFaunaStock.domainHolds(planet,row,pos.getX(),pos.getZ())
+                if(!planetLocation(row,level.getLevel(),pos)||!planetDomain(row,level.getLevel(),planet,pos)
                         ||!row.when.accepts(level.getLevel(),pos))continue;
                 if(row.accepts.accepts(level.getLevel(),pos))return true;
             }
             return false;
         }
         if(!VanillaHabitats.accepts(a.id,biome(level,pos)))return false;
+        if(a.id.equals("stoat"))return SnowCountry.stoatSite(level,pos);
+        if(a.id.equals("frostling"))return SnowCountry.frostlingSite(level,pos);
         // The woodrat's registered hall limit and lava clearance also work without a planet.
         if(reason==EntitySpawnReason.NATURAL&&a.id.equals("cave_woodrat"))return original.getAsBoolean();
         if(a.id.equals("mole"))return Mole.softTop(level,pos);

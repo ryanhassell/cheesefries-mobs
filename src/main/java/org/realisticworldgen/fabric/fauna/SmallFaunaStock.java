@@ -649,13 +649,17 @@ public final class SmallFaunaStock {
         int slot=TABLE.indexOf(s);
         return DOMAINS.holds(planet,x,z,slot,()->s.domain.holds(planet,x,z));
     }
+    // Keep the live surface biome out of the planet's immutable column cache.
+    private static boolean stockDomain(ServerLevel level,PlanetModel planet,Species s,int x,int z) {
+        return domainHolds(planet,s,x,z)||s.id.equals("stoat")&&SnowCountry.stoatSurfaceBiome(level,x,z);
+    }
     /** Whether the species' column rule holds at the player's column or four probes {@link #PROBE_REACH} out, on a grid of 8
      *  so a standing (or slowly walking) player asks the same columns again and the memo answers. */
-    static boolean domainNear(PlanetModel planet,Species s,BlockPos at) {
+    static boolean domainNear(ServerLevel level,PlanetModel planet,Species s,BlockPos at) {
         int gx=Math.floorDiv(at.getX(),8)*8,gz=Math.floorDiv(at.getZ(),8)*8;
-        if(domainHolds(planet,s,gx,gz)) return true;
+        if(stockDomain(level,planet,s,gx,gz)) return true;
         for(var d:Direction.Plane.HORIZONTAL)
-            if(domainHolds(planet,s,gx+d.getStepX()*PROBE_REACH,gz+d.getStepZ()*PROBE_REACH)) return true;
+            if(stockDomain(level,planet,s,gx+d.getStepX()*PROBE_REACH,gz+d.getStepZ()*PROBE_REACH)) return true;
         return false;
     }
     private static BlockPos spot(ServerLevel level,Spot spot,int x,int z,RandomSource random) {
@@ -716,7 +720,7 @@ public final class SmallFaunaStock {
                 int slot=TABLE.indexOf(chosen);
                 if(near.excluded(slot))continue;
                 if(asks--<=0) break;
-                if(!near.holds(slot,()->domainNear(planet,chosen,at)))continue;
+                if(!near.holds(slot,()->domainNear(level,planet,chosen,at)))continue;
             }
             int toPut=counts.room(chosen,forced!=null);
             if(toPut<=0) continue;
@@ -729,7 +733,7 @@ public final class SmallFaunaStock {
                 }
                 var c=ring(at,random,chosen.radiusMin,chosen.radiusMax);
                 if(c==null||!level.hasChunkAt(c.getX(),c.getZ())) return null;
-                if(!domainHolds(planet,chosen,c.getX(),c.getZ())) return null;
+                if(!stockDomain(level,planet,chosen,c.getX(),c.getZ())) return null;
                 return spot(level,chosen.spot,c.getX(),c.getZ(),random);
             },pos->level.hasChunkAt(pos)
                     &&(forced!=null||chosen.spot!=Spot.WATER||waterInReach(pos,player.position(),level.players()))

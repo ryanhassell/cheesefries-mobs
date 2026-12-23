@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Use it to browse your wildlife journal. The nine pages cover 202 species and 257 collectible forms. Each unseen form stays behind a gray question mark. The book follows its reader, so handing your book to another player keeps your discoveries private.
+Craft **Fauna Minecraftia** with a book and a feather. Use it to browse your wildlife journal. The nine pages cover 204 species and 261 collectible forms. Each unseen form stays behind a gray question mark. The book follows its reader, so handing your book to another player keeps your discoveries private.
 
 Click an animal and a form or use the arrow keys and Tab. Your first sighting records the place where you saw the animal. On a Cheesefries planet, carry an Atlas and choose **Show on map** or press Enter to see the paw print in your current dimension. Creative players can use this without carrying an Atlas. Your earlier discoveries stay unlocked. Look at those animals again to add their locations.
 
@@ -17,8 +17,8 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 240 ordinary forms across 202 species. Animals with a single standard form count once. Age, sex, seasonal changes, food stains and other temporary states do not add entries.
-* **Against All Odds** requires all 17 rare forms. A rare sighting only fills the rare collection.
+* **The Complete Field Guide** requires 242 ordinary forms across 204 species. Animals with a single standard form count once. Age, sex, seasonal changes, food stains and other temporary states do not add entries.
+* **Against All Odds** requires all 19 rare forms. A rare sighting only fills the rare collection.
 
 The game saves each player's sightings as regular Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
 
@@ -31,6 +31,8 @@ The game saves each player's sightings as regular Minecraft advancement progress
 | Capybara | Standard | Mahogany, ash brown | Flax blond |
 | Brown bear | Chestnut | Oat blond, dark chocolate | Silvertip |
 | Black bear | Charcoal | Cinnamon, slate | Spirit |
+| Stoat | White | None | Chestnut brown |
+| Frostling | Teal fur, blue crystals | None | Blue fur, pink crystals |
 
 The rare chance is 1 in 1,000 per eligible individual. Reloading the world or growing up keeps the same roll. There are no sparkle particles. For ordinary squirrels, sea otters and capybaras the color split is 70%, 15%, 15%. Ordinary bears use a 60%, 20%, 20% split on new rolls.
 
@@ -120,6 +122,9 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | At a lily pond | Jacanas and chicks spread their toes as they land on a lily pad. Adults lift their wings for balance. With World Generator installed, watch for the same hop onto white and pink flowering pads. |
 | By a beaver lodge | A beaver that just hauled wood or fled danger rests inside. A rested lodge mate can take the next daytime outing. |
 | After a beaver fells a mangrove | Leave the stump intact and keep the space above it clear. After three days, a propagule can take root on suitable ground. |
+| In taigas, snowy plains and other cold biomes | Watch a stoat pause, stalk and pounce on a wild rabbit, snowshoe hare or grass mouse. A name tag protects the prey. |
+| On glaciers and ice shelves | Look for Frostlings on exposed snow and ice. In vanilla terrain, try frozen rivers and oceans. Listen for a chime just before a burrowing Frostling pops back up through the snow. |
+| On a floating ice shelf by day | On a Cheesefries planet, look for flocks of snow buntings on solid snow or ice between cracks and melt pools. |
 | On exposed snow or ice | Look for ice worms at dusk. On a Cheesefries planet they can also surface by day during local rain or snowfall, even if you’re standing on a dry bank. |
 | Under the ice | Listen for a nearby narwhal to turn toward a calling podmate and whistle back. |
 | In a bat roost by day | Walk quietly and keep torches at least seven blocks away. A sprint within eight blocks sends the bats circling for 10–20 seconds. Let them settle between scares. On the third scare that day, watch them cross the chamber if another dark ceiling is within reach. At dusk, look for a tall spiral over the cave mouth. |

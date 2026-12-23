@@ -28,6 +28,8 @@
     "springbok": {"trigger": "minecraft:impossible"},
     "squirrel": {"trigger": "minecraft:impossible"},
     "tapir": {"trigger": "minecraft:impossible"},
+    "stoat": {"trigger": "minecraft:impossible"},
+    "frostling": {"trigger": "minecraft:impossible"},
     "wolverine": {"trigger": "minecraft:impossible"},
     "yak": {"trigger": "minecraft:impossible"}
   }

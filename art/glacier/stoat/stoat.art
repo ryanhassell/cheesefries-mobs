@@ -1,0 +1,339 @@
+@art 1
+@name stoat
+@kind model
+@size 64x32
+@model stoat.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+h = fafbf4 coat.lit
+c = e9eee9 coat.base
+s = d9e0dc coat.shade
+d = c5d1d2 coat.deep
+w = f2f0df bib.lit
+b = e4dec8 bib.base
+v = d2cab3 bib.shade
+f = c7b19a bib.deep
+i = ad8478 ear
+n = 59464a nose
+e = 241e23 eye
+t = 41404a brush.lit
+u = 302f39 brush.base
+k = 20212a brush.shade
+x = 131419 brush.deep
+
+[palette rare : base]
+h = c48656 coat.lit
+c = b57546 coat.base
+s = 9f633d coat.shade
+d = 895034 coat.deep
+
+[body.0.top 4x11 @ 11,0]
+cccc
+cchh
+chhh
+hhhh
+hchh
+cccc
+cchc
+chhh
+hhhh
+chhc
+sccs
+
+[body.0.bottom 4x11 @ 15,0]
+vvvv
+fvvf
+fbbf
+vbbv
+bbww
+bwww
+wwww
+vwwb
+fbbf
+vbbv
+bbbb
+
+[body.0.right 11x4 @ 0,11]
+cchhhcchhcc
+ccccccchhcs
+ssccssccsss
+bssbbbwwwbb
+
+[body.0.front 4x4 @ 11,11]
+sccs
+dssd
+ssbb
+bbbb
+
+[body.0.left 11x4 @ 15,11]
+cchhhccchhc
+scchccchhcc
+ssccsssccss
+bwwwbbbbssb
+
+[body.0.back 4x4 @ 26,11]
+cccc
+sdds
+sddd
+bvvs
+
+[head.0.top 5x5 @ 5,15]
+ccccc
+schhs
+cchhc
+hhhhh
+chhhc
+
+[head.0.bottom 5x5 @ 10,15]
+svvvs
+vbbvv
+bbbbb
+bwwwb
+bwwwb
+
+[head.0.right 5x4 @ 0,20]
+cchcs
+sccse
+ssccw
+sbbww
+
+[head.0.front 5x4 @ 5,20]
+schcs
+echse
+wwwww
+bbwwb
+
+[head.0.left 5x4 @ 10,20]
+schhc
+echcc
+wwcss
+wwbbs
+
+[head.0.back 5x4 @ 15,20]
+cchcc
+scccs
+sssss
+bsssb
+
+[head.1.top 3x2 @ 50,15]
+www
+www
+
+[head.1.bottom 3x2 @ 53,15]
+vbv
+bbb
+
+[head.1.right 2x2 @ 48,17]
+ww
+bw
+
+[head.1.front 3x2 @ 50,17]
+wnw
+bvb
+
+[head.1.left 2x2 @ 53,17]
+ww
+bv
+
+[head.1.back 3x2 @ 55,17]
+bbb
+vbv
+
+[head.2.top 1x1 @ 59,15]
+h
+
+[head.2.bottom 1x1 @ 60,15]
+d
+
+[head.2.right 1x2 @ 58,16]
+c
+s
+
+[head.2.front 1x2 @ 59,16]
+i
+f
+
+[head.2.left 1x2 @ 60,16]
+c
+s
+
+[head.2.back 1x2 @ 61,16]
+c
+s
+
+[head.3.top 1x1 @ 1,24]
+c
+
+[head.3.bottom 1x1 @ 2,24]
+d
+
+[head.3.right 1x2 @ 0,25]
+c
+s
+
+[head.3.front 1x2 @ 1,25]
+f
+i
+
+[head.3.left 1x2 @ 2,25]
+s
+d
+
+[head.3.back 1x2 @ 3,25]
+c
+s
+
+[leg_fr.0.top 1x2 @ 38,15]
+s
+s
+
+[leg_fr.0.bottom 1x2 @ 39,15]
+f
+v
+
+[leg_fr.0.right 2x3 @ 36,17]
+ss
+bb
+bw
+
+[leg_fr.0.front 1x3 @ 38,17]
+s
+b
+w
+
+[leg_fr.0.left 2x3 @ 39,17]
+dd
+vv
+bb
+
+[leg_fr.0.back 1x3 @ 41,17]
+d
+v
+b
+
+[leg_fl.0.top 1x2 @ 44,15]
+s
+s
+
+[leg_fl.0.bottom 1x2 @ 45,15]
+f
+v
+
+[leg_fl.0.right 2x3 @ 42,17]
+dd
+vv
+bb
+
+[leg_fl.0.front 1x3 @ 44,17]
+s
+b
+w
+
+[leg_fl.0.left 2x3 @ 45,17]
+ss
+bv
+ww
+
+[leg_fl.0.back 1x3 @ 47,17]
+d
+v
+b
+
+[leg_br.0.top 2x2 @ 22,15]
+ss
+ss
+
+[leg_br.0.bottom 2x2 @ 24,15]
+ff
+vv
+
+[leg_br.0.right 2x3 @ 20,17]
+cc
+ss
+bw
+
+[leg_br.0.front 2x3 @ 22,17]
+cs
+sb
+ww
+
+[leg_br.0.left 2x3 @ 24,17]
+dd
+sv
+bv
+
+[leg_br.0.back 2x3 @ 26,17]
+ss
+dd
+vb
+
+[leg_bl.0.top 2x2 @ 30,15]
+ss
+ss
+
+[leg_bl.0.bottom 2x2 @ 32,15]
+ff
+vv
+
+[leg_bl.0.right 2x3 @ 28,17]
+dd
+vs
+vb
+
+[leg_bl.0.front 2x3 @ 30,17]
+sc
+bb
+wb
+
+[leg_bl.0.left 2x3 @ 32,17]
+cs
+ss
+ww
+
+[leg_bl.0.back 2x3 @ 34,17]
+ss
+dd
+bv
+
+[tail.0.top 2x8 @ 38,0]
+ut
+tt
+tt
+uc
+ch
+cc
+ss
+ss
+
+[tail.0.bottom 2x8 @ 40,0]
+xx
+xk
+kk
+kd
+dd
+ss
+dd
+dd
+
+[tail.0.right 8x2 @ 30,8]
+utuuccss
+kkkussdd
+
+[tail.0.front 2x2 @ 38,8]
+ss
+dd
+
+[tail.0.left 8x2 @ 40,8]
+sscccttu
+ddssskkk
+
+[tail.0.back 2x2 @ 48,8]
+uu
+kx
+

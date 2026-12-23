@@ -68,6 +68,11 @@ public final class MoreFaunaRows {
         rows.add(row("red_panda",Pool.SHARED,Spot.LAND,RedPandaContent::upland,
                 RedPandaContent::shelter,Rules.ANY,3,1,1,1,10,28,0));
 
+        rows.add(row("stoat",Pool.SHARED,Spot.LAND,SnowCountry::stoatColumn,
+                SnowCountry::stoatSite,Rules.ANY,2,1,1,1,14,32,0));
+        rows.add(row("frostling",Pool.SHARED,Spot.LAND,SnowCountry::frostlingColumn,
+                SnowCountry::frostlingSite,Rules.ANY,3,2,1,2,12,32,0));
+
         rows.add(row("wolverine",Pool.SHARED,Spot.LAND,org.realisticworldgen.fabric.mob.MobSpawns::coldRangeColumn,
                 org.realisticworldgen.fabric.mob.MobSpawns::inColdRange,Rules.ANY,2,1,1,1,15,30,0));
 

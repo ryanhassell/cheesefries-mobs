@@ -1,0 +1,326 @@
+@art 1
+@name frostling
+@kind model
+@size 64x32
+@model frostling.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+w = f7fcfa snow.lit
+c = e2f2f6 snow.base
+s = cde3ed snow.shade
+v = b8d3e2 snow.deep
+a = 6aafb4 fur.lit
+b = 559da8 fur.base
+d = 428999 fur.shade
+f = 357585 fur.low
+k = 2c6278 fur.deep
+h = 9ceeff crystal.lit
+g = 71ddee crystal.base
+r = 52c8df crystal.shade
+p = ffad92 nose.lit
+n = f79687 nose.base
+o = e78177 nose.shade
+e = 19202b eye
+
+[palette rare : base]
+a = 7fa6d3 fur.lit
+b = 7094c5 fur.base
+d = 5e82b5 fur.shade
+f = 506fa5 fur.low
+k = 405b91 fur.deep
+h = ffd9eb crystal.lit
+g = ffc2da crystal.base
+r = efa9d3 crystal.shade
+
+[body.0.top 7x8 @ 8,0]
+cscccww
+cccwwww
+wwwwwwc
+wwwwccc
+cwwwwcc
+ccwwwcw
+ccwwwww
+wwccwww
+
+[body.0.bottom 7x8 @ 15,0]
+fffffff
+kkkffkk
+kkffkkk
+fffddff
+fdddddf
+kfdddfk
+kkfffkk
+kkfffkk
+
+[body.0.right 8x5 @ 0,8]
+ccwwwccc
+saccssbb
+baasbbbb
+dbbbbdff
+ffdddffk
+
+[body.0.front 7x5 @ 8,8]
+ccwwwcc
+abbbbbc
+bbbbbbb
+fddbddf
+kkfffkk
+
+[body.0.left 8x5 @ 15,8]
+wccwwwww
+ccasssca
+bbaavcba
+fddbabbd
+kkffddff
+
+[body.0.back 7x5 @ 23,8]
+cccccss
+ccssaab
+sabfbab
+abfkfbd
+fdkkkff
+
+[head.0.top 6x5 @ 35,0]
+cccssc
+ccsccc
+wscwsw
+wwwcww
+acccca
+
+[head.0.bottom 6x5 @ 41,0]
+kkffff
+ffffkk
+ffddff
+fddddf
+dddddd
+
+[head.0.right 5x4 @ 30,5]
+cccdd
+bbbae
+ddbba
+ffddd
+
+[head.0.front 6x4 @ 35,5]
+dccssd
+eabbbe
+abaaba
+ddffdd
+
+[head.0.left 5x4 @ 41,5]
+daccc
+eabbb
+abbdd
+ddfff
+
+[head.0.back 6x4 @ 46,5]
+ccccss
+bbbbbb
+dddddd
+ffddff
+
+[head.1.top 2x2 @ 24,13]
+aa
+pp
+
+[head.1.bottom 2x2 @ 26,13]
+dd
+dd
+
+[head.1.right 2x2 @ 22,15]
+bo
+do
+
+[head.1.front 2x2 @ 24,15]
+pn
+oo
+
+[head.1.left 2x2 @ 26,15]
+nb
+od
+
+[head.1.back 2x2 @ 28,15]
+aa
+bb
+
+[head.2.top 1x1 @ 47,13]
+h
+
+[head.2.bottom 1x1 @ 48,13]
+r
+
+[head.2.right 1x3 @ 46,14]
+g
+r
+r
+
+[head.2.front 1x3 @ 47,14]
+h
+g
+r
+
+[head.2.left 1x3 @ 48,14]
+g
+g
+r
+
+[head.2.back 1x3 @ 49,14]
+g
+r
+r
+
+[head.3.top 1x1 @ 51,13]
+h
+
+[head.3.bottom 1x1 @ 52,13]
+r
+
+[head.3.right 1x3 @ 50,14]
+g
+r
+r
+
+[head.3.front 1x3 @ 51,14]
+g
+g
+r
+
+[head.3.left 1x3 @ 52,14]
+h
+g
+r
+
+[head.3.back 1x3 @ 53,14]
+g
+r
+r
+
+[leg_fr.0.top 3x3 @ 55,0]
+abd
+cvc
+wvw
+
+[leg_fr.0.bottom 3x3 @ 58,0]
+fkk
+vdf
+vvv
+
+[leg_fr.0.right 3x2 @ 52,3]
+asc
+dvs
+
+[leg_fr.0.front 3x2 @ 55,3]
+wvw
+cdc
+
+[leg_fr.0.left 3x2 @ 58,3]
+sbd
+vff
+
+[leg_fr.0.back 3x2 @ 61,3]
+ddb
+kff
+
+[leg_fl.0.top 3x3 @ 3,13]
+dba
+csc
+wvw
+
+[leg_fl.0.bottom 3x3 @ 6,13]
+kkf
+fdv
+vvv
+
+[leg_fl.0.right 3x2 @ 0,16]
+dbs
+ffv
+
+[leg_fl.0.front 3x2 @ 3,16]
+wvw
+sdc
+
+[leg_fl.0.left 3x2 @ 6,16]
+csa
+svd
+
+[leg_fl.0.back 3x2 @ 9,16]
+bdd
+ffk
+
+[leg_br.0.top 2x2 @ 32,13]
+dd
+dd
+
+[leg_br.0.bottom 2x2 @ 34,13]
+kk
+ff
+
+[leg_br.0.right 2x2 @ 30,15]
+dd
+fa
+
+[leg_br.0.front 2x2 @ 32,15]
+dd
+aa
+
+[leg_br.0.left 2x2 @ 34,15]
+ff
+fk
+
+[leg_br.0.back 2x2 @ 36,15]
+ff
+kd
+
+[leg_bl.0.top 2x2 @ 40,13]
+dd
+dd
+
+[leg_bl.0.bottom 2x2 @ 42,13]
+kk
+ff
+
+[leg_bl.0.right 2x2 @ 38,15]
+ff
+kf
+
+[leg_bl.0.front 2x2 @ 40,15]
+dd
+aa
+
+[leg_bl.0.left 2x2 @ 42,15]
+dd
+af
+
+[leg_bl.0.back 2x2 @ 44,15]
+ff
+dk
+
+[tail.0.top 1x4 @ 16,13]
+a
+b
+b
+d
+
+[tail.0.bottom 1x4 @ 17,13]
+f
+f
+k
+k
+
+[tail.0.right 4x1 @ 12,17]
+bddf
+
+[tail.0.front 1x1 @ 16,17]
+f
+
+[tail.0.left 4x1 @ 17,17]
+fddb
+
+[tail.0.back 1x1 @ 21,17]
+d
+

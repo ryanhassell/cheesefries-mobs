@@ -1,0 +1,38 @@
+@art 1
+@name stoat_spawn_egg
+@kind flat
+@size 16x16
+@palette-limit 6-12
+@style small friendly winter stoat, custom Minecraft spawn egg
+
+[palette base]
+h = fbfbf4 fur.lit
+w = e7efeb fur.base
+s = cad8d9 fur.shade
+d = a7b7bf fur.low
+r = 5d6774 fur.deep
+b = e6d8bc belly
+v = bca58e chin
+i = da9789 ear
+n = 604146 nose
+k = 474554 brush.lit
+u = 353341 brush.base
+e = 221f2d brush.deep
+
+[portrait 16x16 @ 0,0]
+......rrrr......
+....rrhhwwrr....
+..rrhhhhhwwskr..
+.rwswhhhwwwsdsk.
+.rhiishwwsssiik.
+.rbiwhhhhhwsisk.
+..rwhhhhhhwwdk..
+.rshwwhhwwsssdk.
+.rwhewwwwssewdk.
+.rwhhhhhhhwwsdk.
+.rswbhhnnhhbsdke
+.rdsbbhbbhbddkue
+..rssvbbbbdrkuue
+...rrwssddskuee.
+.....rddssrke...
+......kkkkkk....

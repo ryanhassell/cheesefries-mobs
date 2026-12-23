@@ -81,6 +81,10 @@ public final class VanillaHabitats {
         add(map,"moose",taiga+" snowy_taiga swamp");
         add(map,"sable snowshoe_hare",boreal);
         add(map,"lynx wolverine",boreal+" windswept_forest");
+        String polar="frozen_river frozen_ocean deep_frozen_ocean glacier ice_shelf";
+        add(map,"stoat",boreal+" "+tundra+" "+hills+" "+polar
+                +" windswept_forest jagged_peaks frozen_peaks snowy_beach patterned_ground thermokarst @cold");
+        add(map,"frostling",polar+" ice_spikes frozen_peaks snowy_slopes snowy_plains");
         add(map,"snow_monkey","snowy_taiga grove cherry_grove");
         add(map,"reindeer",boreal+" "+tundra);
         add(map,"musk_ox ptarmigan snow_bunting snowy_owl",tundra);

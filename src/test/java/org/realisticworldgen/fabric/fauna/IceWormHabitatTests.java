@@ -3,11 +3,53 @@ package org.realisticworldgen.fabric.fauna;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome.Precipitation;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.realisticworldgen.planet.IceShelves;
 import static org.realisticworldgen.fabric.fauna.SmallFaunaStock.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IceWormHabitatTests {
+    private static IceShelves.At ice(IceShelves.Part part,double bed,boolean crack,int water) {
+        return new IceShelves.At(null,part,87.5,34.2,bed,0,0,crack,null,water,0,false,0,null);
+    }
+
+    @Test void buntingsVisitOnlyTheFirmExposedTopOfAFloatingShelf() {
+        int dry=Integer.MIN_VALUE;
+        var shelf=ice(IceShelves.Part.SHELF,7,false,dry);
+        assertTrue(FaunaTwoDomains.buntingShelf(shelf));
+        assertFalse(FaunaTwoDomains.buntingShelf(null));
+        assertFalse(FaunaTwoDomains.buntingShelf(ice(IceShelves.Part.BERG,7,false,dry)));
+        assertFalse(FaunaTwoDomains.buntingShelf(ice(IceShelves.Part.APRON,7,false,dry)));
+        assertFalse(FaunaTwoDomains.buntingShelf(ice(IceShelves.Part.SHELF,34,false,dry)));
+        assertFalse(FaunaTwoDomains.buntingShelf(ice(IceShelves.Part.SHELF,7,true,dry)));
+        assertFalse(FaunaTwoDomains.buntingShelf(ice(IceShelves.Part.SHELF,7,false,87)));
+        for(var block:new net.minecraft.world.level.block.Block[]{Blocks.ICE,Blocks.PACKED_ICE,Blocks.BLUE_ICE,Blocks.SNOW_BLOCK}) {
+            assertTrue(FaunaTwoDomains.buntingSurface(shelf,87,block.defaultBlockState()));
+            assertFalse(FaunaTwoDomains.buntingSurface(shelf,33,block.defaultBlockState()));
+        }
+        for(var block:new net.minecraft.world.level.block.Block[]{Blocks.POWDER_SNOW,Blocks.WATER,Blocks.STONE,Blocks.AIR})
+            assertFalse(FaunaTwoDomains.buntingSurface(shelf,87,block.defaultBlockState()));
+    }
+
+    @BeforeAll static void bootstrap() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    @Test void polarSpeciesCanStandInASingleDustingButNeverInAPowderDrift() {
+        var snow=Blocks.SNOW.defaultBlockState();
+        for(String id:new String[]{"ice_worm","ptarmigan","bunting_flock","stoat","frostling"}) {
+            assertTrue(VanillaWildlife.snowAtFeet(id,snow));
+            assertFalse(VanillaWildlife.snowAtFeet(id,snow.setValue(SnowLayerBlock.LAYERS,2)));
+            assertFalse(VanillaWildlife.snowAtFeet(id,Blocks.POWDER_SNOW.defaultBlockState()));
+            assertFalse(VanillaWildlife.snowAtFeet(id,Blocks.SNOW_BLOCK.defaultBlockState()));
+        }
+        assertFalse(VanillaWildlife.snowAtFeet("lizard",snow));
+    }
+
     @Test void daylightWeatherFollowsEachWormAcrossTheShowerEdge() {
         var dry=new BlockPos(15,80,0);
         var wet=dry.east(8);

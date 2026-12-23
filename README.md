@@ -1,8 +1,8 @@
-# Cheesefries’ Mobs 0.62.80
+# Cheesefries’ Mobs 0.62.81
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
-Craft **Fauna Minecraftia** with a book and a feather to browse the 202 species in your [field guide](docs/field-guide.md) and revisit first sightings on the Atlas.
+Craft **Fauna Minecraftia** with a book and a feather to browse the 204 species in your [field guide](docs/field-guide.md) and revisit first sightings on the Atlas.
 
 Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters forage along the coast and herds move through open country. The mod adds animal behaviors, food webs, habitat rules, spawn eggs, drops and volcanic creatures.
 
@@ -12,9 +12,9 @@ Mobs works with the base pair's vanilla biome palette. Install Biomes as well fo
 
 ## Install
 
-Use Core 0.14.80 and World Generator 0.15.80. Biomes 0.6.80 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.81 and World Generator 0.15.81. Biomes 0.6.81 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.80.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.81.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -26,7 +26,7 @@ Animal sound coverage varies by species. Some creatures use shared sounds or lac
 
 ## Wildlife game test
 
-On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes five bear encounters, a provoked snow leopard and both penguin displays, checks render states for 202 entries including the red panda, the dragonfly, the spotted garden eel, the whale shark, the platypus, the Lurker, black bears and both hunting owls, checks all five hollow woods, a sable choosing and leaving its den, anglerfish cooking and lure scans, player and predator sculpin catches and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
+On a machine with a display, run `./gradlew -PwildlifeTest runClientGameTest` or `.\gradlew.bat -PwildlifeTest runClientGameTest` on Windows. The test creates a temporary planet, observes five bear encounters, a provoked snow leopard and both penguin displays, checks render states for 204 entries including the red panda, the dragonfly, the spotted garden eel, the whale shark, the platypus, the Lurker, black bears and both hunting owls, checks all five hollow woods, a sable choosing and leaving its den, anglerfish cooking and lure scans, player and predator sculpin catches and young birds, follows a bear through a bank-side catch and meal, checks that a cub joins its mother and that a light wakes the family and a lone bear, then reopens the saved world. The test harness stays out of the release jar.
 
 Use `./gradlew -PmercuryTest runClientGameTest` for the dedicated Lurker test. It checks pursuit, hit rejection, poison duration, damage and expiration. It also checks that the surface excludes Lurkers. With Biomes present it runs Minecraft’s spawn routine in a generated chamber. With the base pair alone it verifies the same location excludes Lurkers.
 
@@ -86,7 +86,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.80 · World Generator 0.15.80 · Biomes 0.6.80 · Mobs 0.62.80 · Weather & Effects 0.1.80
+Core 0.14.81 · World Generator 0.15.81 · Biomes 0.6.81 · Mobs 0.62.81 · Weather & Effects 0.1.81
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

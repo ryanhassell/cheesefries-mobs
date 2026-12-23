@@ -1,0 +1,38 @@
+@art 1
+@name frostling_spawn_egg
+@kind flat
+@size 16x16
+@palette-limit 6-12
+@style magical powder mole, custom Minecraft spawn egg
+
+[palette base]
+h = f8fcf5 snow.lit
+w = e1f2f6 snow.base
+s = b6d4e3 snow.shade
+a = 6bbdbf fur.lit
+b = 479caa fur.base
+d = 347887 fur.shade
+f = 235263 fur.deep
+e = 182437 ink
+t = 8eeefd ice.lit
+r = 44c9e8 ice.shade
+p = ffa78a nose.lit
+o = e4746b nose.base
+
+[portrait 16x16 @ 0,0]
+....ff....ff....
+...fhtfffftrf...
+...ftrhhhwtrf...
+..ffrdhhhwdrff..
+..fwhhhwwwwwsf..
+.fhhhwwwsswwssf.
+.fwwssaabbswsbf.
+.fsaabbaaabbddf.
+.faaebbaaabeddf.
+.fbbbaappabdddf.
+.fwwbbboobdbssf.
+fhwhsdbbbddswssf
+fswswfddddfsswsf
+.ffsfddffddfsff.
+....effffffe....
+......eeee......

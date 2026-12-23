@@ -253,7 +253,7 @@ public class StockGameTests {
         var missing=new HashSet<>(expected);
         missing.removeAll(actual);
         check(actual.equals(expected)&&actual.equals(VanillaHabitats.ids()),"missing "+missing+" extra "+actual.size()+"/"+expected.size());
-        check(actual.size()==202,"roster changed");
+        check(actual.size()==204,"roster changed");
         System.out.println("Natural wildlife roster "+actual.size()+" types / "+pairs+" biome pairs");
         helper.succeed();
     }

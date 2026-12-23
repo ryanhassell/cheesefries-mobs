@@ -2,7 +2,10 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.planet.IceShelves;
 import org.realisticworldgen.planet.PlanetModel;
 
 public final class FaunaTwoDomains {
@@ -98,10 +101,25 @@ public final class FaunaTwoDomains {
     /** tiankeng / tower karst / stone forest; a roost ceiling with sky within 16 (block half). */
     public static boolean inSwiftletCave(ServerLevel level,BlockPos pos) {return MobSpawns.inSwiftletCave(level,pos);}
 
-    /** tundra / patterned ground / thermokarst / glacier edge; open ground (column half). */
-    public static boolean buntingColumn(PlanetModel planet,int blockX,int blockZ) {return MobSpawns.buntingColumn(planet,blockX,blockZ);}
-    /** tundra / patterned ground / thermokarst / glacier edge; open ground (block half). */
-    public static boolean inBunting(ServerLevel level,BlockPos pos) {return MobSpawns.inBunting(level,pos);}
+    /** The terrain column measures the seabed. A floating shelf has a separate, exposed surface. */
+    static boolean buntingShelf(IceShelves.At ice) {
+        return ice!=null&&ice.part()==IceShelves.Part.SHELF&&!ice.crack()&&ice.water()==Integer.MIN_VALUE
+                &&Math.ceil(ice.keel())>Math.floor(ice.ground())+1;
+    }
+    public static boolean buntingColumn(PlanetModel planet,int blockX,int blockZ) {
+        return MobSpawns.buntingColumn(planet,blockX,blockZ)||buntingShelf(IceShelves.of(planet).at(blockX,blockZ));
+    }
+    static boolean buntingSurface(IceShelves.At ice,int floorY,BlockState floor) {
+        return buntingShelf(ice)&&floorY==ice.top()&&(floor.is(Blocks.SNOW_BLOCK)||floor.is(Blocks.ICE)
+                ||floor.is(Blocks.PACKED_ICE)||floor.is(Blocks.BLUE_ICE));
+    }
+    /** Retain the stock row's daylight gate and the inland open-ground checks. */
+    public static boolean inBunting(ServerLevel level,BlockPos pos) {
+        if(MobSpawns.inBunting(level,pos)) return true;
+        var planet=MobSpawns.planet(level);
+        if(planet==null||!MobSpawns.freeCell(level,pos)||!level.canSeeSky(pos)) return false;
+        return buntingSurface(IceShelves.of(planet).at(pos.getX(),pos.getZ()),pos.getY()-1,level.getBlockState(pos.below()));
+    }
 
     /** cold sea 12+ deep or open water in a frozen sea (column half). */
     public static boolean krillSeaColumn(PlanetModel planet,int blockX,int blockZ) {return MobSpawns.krillSeaColumn(planet,blockX,blockZ);}

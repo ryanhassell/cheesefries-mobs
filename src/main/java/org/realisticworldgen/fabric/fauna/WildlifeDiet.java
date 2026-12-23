@@ -93,6 +93,8 @@ public final class WildlifeDiet {
                 "black_bear", "brown_bear");
         add(diets, List.of(Items.BEEF, Items.MUTTON),
                 "african_wild_dog", "jaguar", "lion", "spotted_hyena", "tiger");
+        add(diets, List.of(Items.RABBIT, Items.CHICKEN), "stoat");
+        add(diets, List.of(Items.SWEET_BERRIES, Items.GLOW_BERRIES), "frostling");
         add(diets, List.of(Items.BEEF, Items.CHICKEN), "andean_condor", "komodo_dragon", "wolverine");
         add(diets, List.of(Items.CHICKEN), "sable");
         add(diets, List.of(Items.CHICKEN, Items.COD), "alligator_snapping_turtle", "crocodile");

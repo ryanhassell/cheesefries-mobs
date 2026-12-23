@@ -248,6 +248,8 @@
     "white_rhinoceros.base": {"trigger": "minecraft:impossible"},
     "wild_boar.base": {"trigger": "minecraft:impossible"},
     "wildebeest.base": {"trigger": "minecraft:impossible"},
+    "stoat.base": {"trigger": "minecraft:impossible"},
+    "frostling.base": {"trigger": "minecraft:impossible"},
     "wolverine.base": {"trigger": "minecraft:impossible"},
     "woodpecker.base": {"trigger": "minecraft:impossible"},
     "yak.base": {"trigger": "minecraft:impossible"},

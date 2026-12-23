@@ -7,6 +7,7 @@
     "org.realisticworldgen.fabric.BearCompanionGameTests",
     "org.realisticworldgen.fabric.fauna.NewtWormGameTests",
     "org.realisticworldgen.fabric.fauna.CanaryAlarmGameTests",
+    "org.realisticworldgen.fabric.fauna.SnowCountryGameTests",
     "org.realisticworldgen.fabric.fauna.RhinocerosContactGameTests",
     "org.realisticworldgen.fabric.mob.HeldSaltGameTests",
     "org.realisticworldgen.fabric.fauna.RedDeerCalfCoverGameTests",

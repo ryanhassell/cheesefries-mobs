@@ -264,6 +264,10 @@ public final class MoreFaunaClient {
         sink.layer(OpossumRenderer::registerLayers);
         sink.renderer("wolverine",WolverineRenderer::new);
         sink.layer(WolverineRenderer::registerLayers);
+        sink.renderer("stoat",StoatRenderer::new);
+        sink.layer(StoatRenderer::registerLayers);
+        sink.renderer("frostling",FrostlingRenderer::new);
+        sink.layer(FrostlingRenderer::registerLayers);
         sink.renderer("red_panda",RedPandaRenderer::new);
         sink.layer(RedPandaRenderer::registerLayers);
         sink.renderer("dragonfly",DragonflyRenderer::new);
