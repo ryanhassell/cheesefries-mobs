@@ -1,8 +1,12 @@
-# Cheesefries’ Mobs 0.62.86
+# Cheesefries’ Mobs 0.62.87
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 Craft **Fauna Minecraftia** with a book and a feather to browse the 215 species in your [field guide](docs/field-guide.md) and revisit first sightings on the Atlas.
+
+If you discover a shiny form first while Fauna Minecraftia is open, its page now stays on the form you found.
+
+Approach a Geode Mimic in the Nether within five blocks. It folds its crystals when it sees a pickaxe in your main hand. Put quartz in your offhand to coax it open without spending the quartz. A mimic on Nether quartz ore can stay open on its own.
 
 Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters forage along the coast and herds move through open country. The mod adds animal behaviors, food webs, habitat rules, spawn eggs, drops and volcanic creatures.
 
@@ -16,9 +20,9 @@ The taller creatures check clearance when spawning and moving. In the End, a nat
 
 ## Install
 
-Use Core 0.14.85 and World Generator 0.15.85. Biomes 0.6.85 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.87 and World Generator 0.15.87. Biomes 0.6.87 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.86.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.87.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -90,7 +94,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.85 · World Generator 0.15.85 · Biomes 0.6.85 · Mobs 0.62.86 · Weather & Effects 0.1.85
+Core 0.14.87 · World Generator 0.15.87 · Biomes 0.6.87 · Mobs 0.62.87 · Weather & Effects 0.1.87
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

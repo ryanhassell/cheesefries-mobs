@@ -31,6 +31,7 @@ final class FaunaIndex {
     void refresh(List<Entry> entries, String world) {
         if (source == entries && dimension.equals(world)) return;
         Entry old = empty() ? null : entry();
+        boolean hadForms = old != null && animal().discovered();
         dimension = world;
         source = entries;
         var bySpecies = new TreeMap<String, List<Entry>>();
@@ -56,6 +57,8 @@ final class FaunaIndex {
         if (old != null) {
             for (int i = 0; i < size(); i++) if (at(i).species().equals(old.species())) {
                 select(i);
+                // An unknown page had no form selector. Keep the newly discovered form, even if rare.
+                if (!hadForms) return;
                 for (int j = 0; j < animal().forms().size(); j++) {
                     if (animal().forms().get(j).form().equals(old.form())) variant = j;
                 }

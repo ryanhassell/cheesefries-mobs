@@ -16,6 +16,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -172,6 +173,42 @@ public class OuterSpawnGameTests {
             helper.setBlock(feet.east(), Blocks.AIR);
             helper.setBlock(feet.east().above(), Blocks.END_STONE);
         }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void geodeMimicFoldsForPickaxesButTrustsQuartz(GameTestHelper helper) {
+        var world=helper.getLevel();
+        var nether=world.getServer().getLevel(Level.NETHER);
+        var end=world.getServer().getLevel(Level.END);
+        var player=helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var type=OuterFaunaContent.Species.GEODE_MIMIC.type();
+        var mimic=type.create(nether,EntitySpawnReason.COMMAND);
+        var pick=new ItemStack(Items.IRON_PICKAXE);
+        var quartz=new ItemStack(Items.QUARTZ,3);
+        player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND,pick);
+        helper.assertTrue(mimic.reactsToVisiblePlayer(player),"stowed pick should not scare it");
+        player.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.AMETHYST_SHARD));
+        player.setItemInHand(InteractionHand.MAIN_HAND,pick);
+        helper.assertFalse(mimic.reactsToVisiblePlayer(player),"a different crystal cannot reassure it");
+        for(var other:java.util.List.of(world,end))
+            helper.assertTrue(type.create(other,EntitySpawnReason.COMMAND).reactsToVisiblePlayer(player),
+                    "mining response outside the Nether");
+        helper.assertTrue(OuterFaunaContent.Species.FURNACE_MAW.type().create(nether,EntitySpawnReason.COMMAND)
+                .reactsToVisiblePlayer(player),"another resident still opens on approach");
+        player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        helper.assertTrue(mimic.reactsToVisiblePlayer(player),"putting away the pick releases concealment");
+        player.setItemInHand(InteractionHand.MAIN_HAND,pick);
+        helper.assertFalse(mimic.reactsToVisiblePlayer(player),"the same pick can conceal it again");
+        player.setItemInHand(InteractionHand.OFF_HAND,quartz);
+        helper.assertTrue(mimic.reactsToVisiblePlayer(player),"offhand quartz reopens the shards");
+        helper.assertTrue(quartz.getCount()==3&&pick.getDamageValue()==0,"display only");
+        player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.NETHERITE_PICKAXE));
+        helper.assertFalse(mimic.reactsToVisiblePlayer(player),"removing quartz should close it again");
+        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.IRON_AXE));
+        helper.assertTrue(mimic.reactsToVisiblePlayer(player),"an axe is not a mining pick");
         helper.succeed();
     }
 

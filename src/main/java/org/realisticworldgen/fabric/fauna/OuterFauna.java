@@ -9,6 +9,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -174,6 +176,16 @@ public final class OuterFauna extends PathfinderMob {
         return null;
     }
 
+    // Quartz ore underfoot already takes precedence. Elsewhere in the Nether a mimic
+    // folds its shards at a miner's pick, unless the other hand offers its usual quartz.
+    boolean reactsToVisiblePlayer(Player player) {
+        if (species == Species.FURNACE_MAW || species == Species.CHORUS_ORACLE) return true;
+        if (species == Species.GEODE_MIMIC) return level().dimension() != Level.NETHER
+                || !player.getMainHandItem().is(ItemTags.PICKAXES)
+                || WildlifeDiet.accepts(species.path, player.getOffhandItem());
+        return player.isHolding(s -> WildlifeDiet.accepts(species.path, s));
+    }
+
     @Override protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (isPassenger() || isLeashed()) return;
@@ -181,8 +193,7 @@ public final class OuterFauna extends PathfinderMob {
             var player = level.getNearestPlayer(this, 5);
             boolean wakes = interesting(level.getBlockState(blockPosition().below()))
                     || player != null && !player.isSpectator() && getSensing().hasLineOfSight(player)
-                    && (species == Species.FURNACE_MAW || species == Species.GEODE_MIMIC
-                    || species == Species.CHORUS_ORACLE || player.isHolding(s -> WildlifeDiet.accepts(species.path, s)));
+                    && reactsToVisiblePlayer(player);
             if (wakes && !entityData.get(AWAKENED) && species == Species.ASTRAL_BELL)
                 playSound(SoundEvents.AMETHYST_BLOCK_CHIME, .15F, .9F);
             entityData.set(AWAKENED, wakes);

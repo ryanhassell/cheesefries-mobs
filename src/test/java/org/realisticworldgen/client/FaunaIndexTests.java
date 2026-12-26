@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.client.WildlifeDiscoveries.Entry;
+import org.realisticworldgen.fabric.fauna.WildlifePages;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -76,6 +77,34 @@ class FaunaIndexTests {
         assertEquals(away,index.entry());
         index.refresh(List.of(),WORLD);
         assertTrue(index.empty());
+    }
+
+    @Test void firstSightingWhileBrowsingOpensTheDiscoveredForm() {
+        String end = "minecraft:the_end";
+        var base = new WildlifePages.Row("rift_bound.base", false, "", 0, 0);
+        var hidden = new WildlifePages.Row("rift_bound.shiny", false, "", 0, 0);
+        var rare = new WildlifePages.Row("rift_bound.shiny", true, end, -47, 32);
+        var index = new FaunaIndex();
+        var initial = WildlifeDiscoveries.update(List.of(), new WildlifePages(true, List.of(base, hidden)));
+        index.refresh(initial, end);
+        assertFalse(index.animal().discovered());
+
+        var seen = WildlifeDiscoveries.update(initial, new WildlifePages(false, List.of(rare)));
+        index.refresh(seen, end);
+        assertEquals("shiny", index.entry().form());
+        assertTrue(FaunaIndex.onMap(index.entry(), end));
+        assertFalse(FaunaIndex.onMap(index.entry(), WORLD));
+        assertEquals(1, index.formsFound());
+        assertFalse(index.animal().forms().getFirst().seen());
+
+        // A fresh join and an open book should agree. Preserve deliberate selections thereafter.
+        var rejoined = new FaunaIndex();
+        rejoined.refresh(WildlifeDiscoveries.update(List.of(), new WildlifePages(true, List.of(base, rare))), end);
+        assertEquals(rejoined.entry(), index.entry());
+        index.chooseVariant(0);
+        index.refresh(seen, WORLD);
+        assertEquals("base", index.entry().form());
+        assertFalse(index.entry().seen());
     }
 
     @Test void bookAndFeatherUnlockTheCatalogue() throws IOException {
