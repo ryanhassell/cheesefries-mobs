@@ -21,9 +21,15 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.WorldgenContent;
+import org.realisticworldgen.planet.season.SeasonCoat;
 
 /** Natural spawn checks and live winter animal behaviour on a real test floor. */
 public class SnowCountryGameTests {
@@ -47,6 +53,115 @@ public class SnowCountryGameTests {
             helper.assertTrue((inPool&&placement&&habitat)==expect,
                     reason+" "+type+" in "+biome+" pool="+inPool+" placement="+placement+" habitat="+habitat);
         }
+    }
+
+    @GameTest(skyAccess=true)
+    public void ptarmiganWalkAndSettleOnSnowShelves(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(2,3,2));
+        var floor=level.getBlockState(pos.below());
+        var feet=level.getBlockState(pos);
+        try {
+            level.setBlock(pos.below(),Blocks.STONE.defaultBlockState(),2);
+            for(var snow:new Block[]{Blocks.SNOW,WorldgenContent.SURFACE_SNOW}) {
+                for(int depth=1;depth<=8;depth++) {
+                    var layer=snow.defaultBlockState().setValue(SnowLayerBlock.LAYERS,depth);
+                    level.setBlock(pos,layer,2);
+                    helper.assertTrue(level.getBlockState(pos)==layer,"missing shelf "+layer);
+                    helper.assertTrue(Ptarmigan.snowAt(level,pos)&&Ptarmigan.bathSurface(level,pos),"settle on "+layer);
+                    var support=depth==1?pos.below():pos;
+                    helper.assertTrue(GroundStroll.standable(level,support,Ptarmigan::ground),"walk on "+layer);
+                }
+            }
+            level.setBlock(pos.below(),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+            for(var powder:new Block[]{Blocks.POWDER_SNOW,WorldgenContent.POWDER_SNOW_LAYER}) {
+                level.setBlock(pos,powder.defaultBlockState(),2);
+                helper.assertTrue(level.getBlockState(pos).is(powder),"missing powder control");
+                helper.assertFalse(Ptarmigan.snowAt(level,pos)||Ptarmigan.bathSurface(level,pos),"settled in powder");
+                helper.assertFalse(GroundStroll.standable(level,pos.below(),Ptarmigan::ground),"walked into powder");
+            }
+            level.setBlock(pos.below(),Blocks.GRASS_BLOCK.defaultBlockState(),2);
+            level.setBlock(pos,Blocks.WITHER_ROSE.defaultBlockState(),2);
+            helper.assertFalse(GroundStroll.standable(level,pos.below(),Ptarmigan::ground),"walked into wither rose");
+            level.setBlock(pos,Blocks.SHORT_GRASS.defaultBlockState(),2);
+            helper.assertTrue(GroundStroll.standable(level,pos.below(),Ptarmigan::ground),"ordinary grass browse");
+        } finally {
+            level.setBlock(pos.below(),floor,2);
+            level.setBlock(pos,feet,2);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(skyAccess=true)
+    public void ptarmiganNeedContactWithTheCurrentShelf(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(2,3,2));
+        var floor=level.getBlockState(pos.below());
+        var feet=level.getBlockState(pos);
+        var roof=level.getBlockState(pos.above());
+        var side=level.getBlockState(pos.east());
+        var bird=PerchersContent.PTARMIGAN.create(level,EntitySpawnReason.COMMAND);
+        try {
+            level.setBlock(pos.below(),Blocks.BASALT.defaultBlockState(),2);
+            var snow=WorldgenContent.SURFACE_SNOW.defaultBlockState();
+            level.setBlock(pos,snow,2);
+            bird.setPos(Vec3.atBottomCenterOf(pos));
+            bird.setOnGround(true);
+            helper.assertTrue(bird.standingOnSnow()&&GroundStroll.standable(level,pos.below(),Ptarmigan::ground),
+                    "one-layer snow over basalt");
+            level.setBlock(pos.east(),Blocks.STONE_SLAB.defaultBlockState(),2);
+            bird.setPos(Vec3.atBottomCenterOf(pos).add(.42,.5,0));
+            bird.setOnGround(true);
+            helper.assertTrue(bird.isSupportedBy(pos.east()),"missing half-step support");
+            helper.assertFalse(bird.standingOnSnow(),"standing on adjacent stone above snow");
+            bird.setPos(Vec3.atBottomCenterOf(pos));
+            bird.setOnGround(true);
+            level.setBlock(pos,snow.setValue(SnowLayerBlock.LAYERS,8),2);
+            helper.assertFalse(bird.standingOnSnow(),"snow grew through the feet");
+            bird.setPos(Vec3.atBottomCenterOf(pos).add(0,.875,0));
+            bird.setOnGround(true);
+            helper.assertTrue(bird.standingOnSnow(),"landed on the new top");
+            level.setBlock(pos.above(),Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP),2);
+            helper.assertTrue(bird.standingOnSnow(),"room under upper slab");
+            level.setBlock(pos.above(),Blocks.STONE.defaultBlockState(),2);
+            helper.assertFalse(bird.standingOnSnow(),"head inside ceiling");
+        } finally {
+            level.setBlock(pos.east(),side,2);
+            level.setBlock(pos.above(),roof,2);
+            level.setBlock(pos.below(),floor,2);
+            level.setBlock(pos,feet,2);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void ptarmiganRecheckRoostOnEitherGoalSchedule(GameTestHelper helper) {
+        // Simulate a lost winter coat during a running roost, independent of the world's clock.
+        var bird=PerchersContent.PTARMIGAN.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        bird.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,3,2))));
+        bird.setOnGround(true);
+        for(int start=40;start<=41;start++) {
+            var goal=bird.new RoostGoal();
+            bird.tickCount=start;
+            bird.wearCoat(SeasonCoat.Coat.WINTER);
+            goal.start();
+            try {
+                helper.assertTrue(bird.roost()==Ptarmigan.ROOST_DEPTH,"missing winter pose");
+                bird.tickCount=start+2;
+                helper.assertTrue(goal.canContinueToUse(),"should remain settled between checks");
+                bird.wearCoat(SeasonCoat.Coat.SUMMER);
+                boolean running=true;
+                for(int age=4;age<=20&&running;age+=2) {
+                    bird.tickCount=start+age;
+                    running=goal.canContinueToUse();
+                }
+                helper.assertFalse(running,"stuck on tick parity "+(start&1));
+            } finally {
+                goal.stop();
+            }
+            helper.assertTrue(bird.roost()==0,"roost pose not cleared");
+        }
+        helper.succeed();
     }
 
     // The normal GameTest barrier roof counts as a ceiling on the surface heightmap.

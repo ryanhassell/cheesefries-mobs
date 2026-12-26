@@ -135,6 +135,127 @@ public class OuterSpawnGameTests {
         helper.succeed();
     }
 
+    @GameTest
+    public void riftboundChecksTheWholeBlinkAfterReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = new BlockPos(2, 2, 2);
+        helper.setBlock(origin.below(), Blocks.END_STONE);
+        helper.setBlock(origin.east().below(), Blocks.END_STONE);
+        var start = Vec3.atBottomCenterOf(helper.absolutePos(origin));
+        var goal = helper.absolutePos(origin.east());
+        var type = OuterFaunaContent.Species.RIFT_BOUND.type();
+        var led = type.create(level, EntitySpawnReason.NATURAL);
+        led.snapTo(start);
+        var holder = type.create(level, EntitySpawnReason.NATURAL);
+        led.setLeashedTo(holder, false);
+        var pending = reload(helper, led, false);
+        helper.assertTrue(pending.mayBeLeashed() && !pending.isLeashed(), "saved lead pending");
+        for (int i = 0; i < 4; i++) {
+            var mob = i == 0 ? pending : type.create(level, EntitySpawnReason.NATURAL);
+            mob.snapTo(start);
+            mob.setOnGround(true);
+            // A one-step route computed while the tile was clear. Revalidate at the actual blink.
+            var node = new net.minecraft.world.level.pathfinder.Node(goal.getX(), goal.getY(), goal.getZ());
+            var path = new net.minecraft.world.level.pathfinder.Path(List.of(node), goal, true);
+            helper.assertTrue(mob.getNavigation().moveTo(path, 1), "active route");
+            if (i == 1) helper.setBlock(origin.east(), Blocks.WATER);
+            if (i == 2) helper.setBlock(origin.east().above(), Blocks.CHORUS_PLANT);
+            try {
+                mob.customServerAiStep(level);
+                helper.assertTrue(mob.position().equals(i == 3 ? Vec3.atBottomCenterOf(goal) : start),
+                        "pending lead, flood, low arch and clear step respectively, case " + i);
+            } finally {
+                helper.setBlock(origin.east(), Blocks.AIR);
+                helper.setBlock(origin.east().above(), Blocks.AIR);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void riftboundFollowsFruitPastAnEmptyHandedObserver(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = new BlockPos(1, 2, 2);
+        for (int x = 0; x <= 4; x++) helper.setBlock(origin.east(x).below(), Blocks.END_STONE);
+        var mob = OuterFaunaContent.Species.RIFT_BOUND.type().create(level, EntitySpawnReason.NATURAL);
+        // A real blink broadcasts particles to both players. Use the embedded test connections.
+        var watcher = helper.makeMockServerPlayerInLevel();
+        var holder = helper.makeMockServerPlayerInLevel();
+        watcher.setGameMode(GameType.SURVIVAL);
+        holder.setGameMode(GameType.SURVIVAL);
+        var start = Vec3.atBottomCenterOf(helper.absolutePos(origin));
+        watcher.setPos(Vec3.atBottomCenterOf(helper.absolutePos(origin.south(2))));
+        holder.setPos(Vec3.atBottomCenterOf(helper.absolutePos(origin.east(4))));
+        holder.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHORUS_FRUIT));
+        mob.snapTo(start);
+        mob.setOnGround(true);
+        mob.setDeltaMovement(0, -.0784, 0);
+        mob.tickCount = 30 - Math.floorMod(mob.getId(), 15) - 1;
+        try {
+            // Start on the 15-tick grip sample. The native selector may take two ticks to start.
+            for (int i = 1; i <= 12; i++) {
+                mob.tickCount++;
+                mob.aiStep();
+                if (i == 2) helper.assertTrue(mob.distanceToSqr(start) > .55, "blink on the real fruit route");
+            }
+            helper.assertTrue(mob.charge(1) == 1 && holder.getMainHandItem().getCount() == 1,
+                    "grips raised for the visible fruit without consuming it");
+            holder.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            for (int i = 0; i < 22; i++) {
+                mob.tickCount++;
+                mob.aiStep();
+            }
+            helper.assertTrue(mob.charge(1) == 0, "grips lowered after fruit withdrawn");
+        } finally {
+            level.getServer().getPlayerList().remove(holder);
+            level.getServer().getPlayerList().remove(watcher);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void outerOffersUseTheNearestVisibleHolder(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = new BlockPos(1, 2, 1);
+        var start = Vec3.atBottomCenterOf(helper.absolutePos(origin));
+        var near = (ServerPlayer)helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var far = (ServerPlayer)helper.makeMockServerPlayer(GameType.SURVIVAL);
+        near.setPos(Vec3.atBottomCenterOf(helper.absolutePos(origin.south(2))));
+        level.players().add(near);
+        level.players().add(far);
+        try {
+            for (var species : List.of(OuterFaunaContent.Species.BASALT_SENTINEL, OuterFaunaContent.Species.RIFT_BOUND,
+                    OuterFaunaContent.Species.PYRE_WISP, OuterFaunaContent.Species.SOUL_LANTERN,
+                    OuterFaunaContent.Species.ASTRAL_BELL, OuterFaunaContent.Species.VEILWING,
+                    OuterFaunaContent.Species.STAR_WEAVER)) {
+                var mob = species.type().create(level, EntitySpawnReason.NATURAL);
+                mob.snapTo(start);
+                var food = WildlifeDiet.foods(species.path).getFirst();
+                near.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                far.setPos(Vec3.atBottomCenterOf(helper.absolutePos(origin.east(4))));
+                far.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(food));
+                helper.assertTrue(mob.lure(level, 5) == far, species + " sees a distant offhand past an observer");
+                near.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(food));
+                helper.assertTrue(mob.lure(level, 5) == near, species + " prefers the closer offer");
+                for (int y = 0; y < 3; y++) helper.setBlock(origin.south().above(y), Blocks.STONE);
+                mob.getSensing().tick();
+                helper.assertTrue(mob.lure(level, 5) == far, species + " skips the nearer hidden offer");
+                far.setPos(start.add(5, 0, 0));
+                helper.assertTrue(mob.lure(level, 5) == null, species + " keeps the strict wake radius");
+                if (species.flying) {
+                    helper.assertTrue(mob.lure(level, 8) == far, species + " still steers from farther out");
+                    far.setPos(start.add(8, 0, 0));
+                    helper.assertTrue(mob.lure(level, 8) == null, species + " keeps the strict flight radius");
+                }
+                for (int y = 0; y < 3; y++) helper.setBlock(origin.south().above(y), Blocks.AIR);
+            }
+        } finally {
+            level.players().remove(far);
+            level.players().remove(near);
+        }
+        helper.succeed();
+    }
+
     private static OuterFauna reload(GameTestHelper helper, OuterFauna mob, boolean legacy) {
         var level = helper.getLevel();
         var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());

@@ -12,6 +12,11 @@ public final class NarwhalRenderState extends LivingEntityRenderState {
     public float up;
     /** How far it is into a sweep of the tusk, which is the one fast thing it does. */
     public float sweep;
+    /** STUN contribution in [0,sweep]. A standalone pose without tick history uses its work. */
+    public float stunSweep=-1;
+    float strikeWeight() {
+        return stunSweep<0?(work==Narwhal.Work.STUN?sweep:0):stunSweep;
+    }
     /** Signed lean towards a calling podmate. */
     public float answer;
     /** Whether this one carries a tusk at all -- a male's tooth, so about half of a pod. */

@@ -26,6 +26,12 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
     public static final class State extends LivingEntityRenderState {
         public float phase,rise,rest,feed,hit,beats,reach,cup;
         public boolean riding,silver;
+
+        void drumPose(int tick,float from,float to,float partial) {
+            rise=Mth.lerp(partial,from,to);
+            // Lower the arms from the preceding tick's endpoint without starting another stroke.
+            beats=tick+(to<from?1F:partial);
+        }
     }
     private static final ModelLayerLocation INFANT=new ModelLayerLocation(ID,"infant");
     private static final Identifier YOUNG=ID.withPath("textures/entity/gorilla_infant.png");
@@ -43,13 +49,12 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
         super.extractRenderState(e,s,partial);
         s.riding=e.isPassenger();
         s.silver=e.silverback();
-        s.rise=Mth.lerp(partial,e.riseO,e.rise);
+        s.drumPose(e.drumming,e.riseO,e.rise,partial);
         s.rest=Mth.lerp(partial,e.foldO,e.fold);
         s.feed=Mth.lerp(partial,e.feedingO,e.feeding);
         s.reach=Mth.lerp(partial,e.reachO,e.reach);
         s.cup=Mth.lerp(partial,e.cupO,e.cup);
         s.hit=Mth.lerp(partial,e.hitO,e.hit);
-        s.beats=e.drumming+partial;
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
 
@@ -100,6 +105,19 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
             box(body,"leg_l",10,11,-1.3F,-0.45F,-1.2F,2,4,3,0,-1.65F,0.45F,1.65F);
             return LayerDefinition.create(mesh,64,32);
         }
+        // Project the rolled foot onto world down. Only tuck a penetrating heel, so the
+        // other foot can keep swinging if the gorilla starts walking before it stands.
+        private void clearHeel(ModelPart leg) {
+            float c=Mth.cos(body.xRot),s=Mth.sin(body.xRot),roll=c*Mth.cos(leg.zRot);
+            float sin=Mth.sin(leg.xRot),cos=Mth.cos(leg.xRot);
+            float down=roll*cos-s*sin,back=-roll*sin-s*cos;
+            // Both leg boxes reach 2.25 inward, 8 down, 3.7 forward and 3.3 back.
+            float sole=body.y+c*leg.y-s*leg.z+2.25F*c*Math.abs(Mth.sin(leg.zRot))
+                    +8*down+Math.max(-3.7F*back,3.3F*back);
+            float lift=Math.max(0,sole-Gait.GROUND);
+            leg.y-=c*lift;
+            leg.z+=s*lift;
+        }
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float t=s.ageInTicks,breath=Mth.sin(t*.104F+s.phase);
@@ -146,6 +164,8 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
                 if(young)continue;
                 if(arm) {
                     var hand=hands[i];
+                    // The knuckle corner rolls .52 units below the ground at half fold.
+                    limb.y-=.52F*4*rest*(1-rest);
                     float cup=.5F+.5F*sign*Mth.cos((s.beats-6)*Mth.PI*.25F);
                     limb.y+=.085F*breath;
                     limb.xRot+=(.195F+.273F*cup)*rear+.44F*rest-(i==0?.52F*eating:s.hit*.82F);
@@ -165,6 +185,7 @@ public final class GorillaRenderer extends AgeableMobRenderer<Gorilla,GorillaRen
                 } else {
                     limb.xRot+=1.274F*rear-1.18F*rest;
                     limb.zRot=-sign*.20F*rest;
+                    if(rest>0&&rest<1)clearHeel(limb);
                 }
             }
         }

@@ -101,6 +101,8 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
     private BlockPos hole;
     /** Client only, eased: how far it is up in the hole, and how far through a sweep of the tusk. */
     public float up,upO,sweep,sweepO;
+    /** Client only. Keep the striking part of the sweep through its recovery. */
+    public float stunSweep,stunSweepO;
 
     /** R433. What it knows, wants and fears ({@link Mind}): made on first asking, because the goals that read it are
      *  built inside the Mob constructor, before this class's own fields are. Server-side only in use. */
@@ -288,14 +290,16 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
         playSound(AtmosphereContent.voice("narwhal","click"),1F,.9F+random.nextFloat()*.2F);
     }
     private void ease() {
-        upO=up;sweepO=sweep;
+        upO=up;sweepO=sweep;stunSweepO=stunSweep;
         answerO=answer;
         var work=working();
         answer=NarwhalReply.turn(answer,work);
         float breathing=work==Work.BREATHE?1:work==Work.RISE?.5F:0;
         up=Math.clamp(up+Math.clamp(breathing-up,-.06F,.06F),0,1);
         float tusking=work==Work.STUN||work==Work.SPAR?1:0;
-        sweep=Math.clamp(sweep+Math.clamp(tusking-sweep,-.16F,.16F),0,1);
+        float step=.16F;
+        sweep=Math.clamp(sweep+Math.clamp(tusking-sweep,-step,step),0,1);
+        stunSweep=Math.clamp(stunSweep+(work==Work.STUN?step:-step),0,sweep);
     }
 
     // ---------------------------------------------------------------- spawning and dying

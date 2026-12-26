@@ -8,7 +8,6 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
-import org.realisticworldgen.fabric.Narwhal;
 
 /** R364, R334. The narwhal. THREE THINGS MAKE THE SILHOUETTE and two of them are absences:
  *  <ul>
@@ -109,8 +108,8 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float rise=Math.clamp(state.up,0,1),swing=Math.clamp(state.sweep,0,1);
-        boolean spar=state.work==Narwhal.Work.SPAR;
-        boolean stun=state.work==Narwhal.Work.STUN;
+        // Work can already be CRUISE while the strike is still at full extension.
+        float stun=Math.clamp(state.strikeWeight(),0,swing),spar=swing-stun;
 
         // ---- THE DRIVE. A whale's tail goes UP AND DOWN. The wave starts at the shoulders and each part behind
         // reads the SAME curve a few ticks earlier, which is what makes it run backwards down the animal instead of
@@ -130,10 +129,10 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         // the sea bed. So the rise lifts as it pitches -- which is what rising in the water IS.
         body.y=SWIM_Y-rise*15F;
         body.xRot=-rise*.45F+(1-rise)*.04F*wave;
-        body.yRot=(1-rise)*.05F*Mth.sin(t*.04F+own)+swing*(stun?.30F:.14F)*Mth.sin(t*.55F+own);
+        body.yRot=(1-rise)*.05F*Mth.sin(t*.04F+own)+(stun*.30F+spar*.14F)*Mth.sin(t*.55F+own);
         // A tusk swung hard also DIPS the animal, which is what makes the sweep read as a blow rather
         // than a turn -- but the dip is spent out of the same clearance the wave uses, so it is small.
-        body.xRot+=swing*(stun?.02F:.01F)*Mth.sin(t*.55F+own+.6F);
+        body.xRot+=(stun*.02F+spar*.01F)*Mth.sin(t*.55F+own+.6F);
         body.zRot=(1-rise)*.04F*Mth.sin(t*.07F+own*1.6F)+swing*.03F*Mth.sin(t*.55F+own+.8F);
         // Breathing is a real breath: the barrel swells and empties, slowly, and faster at the surface.
         float breath=Mth.lerp(rise,MobAnimations.breathe(t,.055F,own),MobAnimations.breathe(t,.16F,own));
@@ -156,8 +155,8 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         // ---- THE HEAD ----
         // A melon is soft and it moves. Cruising, the head leads the wave; breathing, it is held UP clear of the
         // water; sweeping the tusk, the whole front third turns and the body follows it a beat late.
-        head.xRot=(1-rise)*-.08F*wave+rise*-.34F+swing*(stun?.10F:-.16F);
-        head.yRot=swing*(stun?.62F:.26F)*Mth.sin(t*.55F+own+.35F)+(1-rise)*.08F*Mth.sin(t*.03F+own*2.1F);
+        head.xRot=(1-rise)*-.08F*wave+rise*-.34F+(stun*.10F-spar*.16F);
+        head.yRot=(stun*.62F+spar*.26F)*Mth.sin(t*.55F+own+.35F)+(1-rise)*.08F*Mth.sin(t*.03F+own*2.1F);
         head.zRot=swing*.14F*Mth.sin(t*.55F+own+1.1F)+(1-rise)*.03F*Mth.sin(t*.045F+own);
         melon.xScale=1+.04F*breath;
         melon.yScale=1+.05F*breath;
@@ -171,10 +170,10 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         // the whip runs OUT along it -- the tip arrives last, which is what a five-foot lever does.
         for(int i=0;i<TUSK_LINKS;i++) {
             float along=i/(float)(TUSK_LINKS-1);
-            float whip=swing*Mth.sin(MobAnimations.lag(t,i*1.6F)*.55F+own)*(stun?.20F:.10F)*(.3F+along);
+            float whip=(stun*.20F+spar*.10F)*Mth.sin(MobAnimations.lag(t,i*1.6F)*.55F+own)*(.3F+along);
             tusk[i].yRot=(i==0?-.06F:0)+whip;
             tusk[i].xRot=(i==0?-.08F:0)+(1-rise)*.02F*Mth.sin(MobAnimations.lag(t,i*1.2F)*rate+own)*(1+along)
-                    +(spar?.05F*along:0);
+                    +spar*.05F*along;
             tusk[i].zRot=(i==0?0:TWIST)+swing*.04F*along*Mth.sin(t*.55F+own);
             tusk[i].visible=state.tusked;
         }

@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,7 +23,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.PowderSnowLayerBlock;
+import org.realisticworldgen.fabric.SnowloggedVegetationBlock;
+import org.realisticworldgen.fabric.SurfaceSnowBlock;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.bird.BirdLife;
@@ -111,7 +117,7 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
         return switch(act) {
             case PECK->4;
             case PREEN->2;
-            case DUST->canBathe()&&bathSurface(level(),blockPosition())?1:0;
+            case DUST->canBathe()&&standingOnSnow()?1:0;
             case STRETCH->1;
             default->0;
         };
@@ -119,12 +125,7 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
 
     /** SF2-19 / A7. Only surface snow. Powder snow is a sinking hazard, not a bath. */
     static boolean bathSurface(LevelReader level,BlockPos feet) {
-        if(!level.hasChunkAt(feet)) return false;
-        var here=level.getBlockState(feet);
-        if(here.is(Blocks.SNOW)) return true;
-        if(!here.isAir()) return false;
-        var below=level.getBlockState(feet.below());
-        return below.is(Blocks.SNOW_BLOCK)||below.is(Blocks.SNOW);
+        return snowAt(level,feet);
     }
     private boolean canBathe() {
         return isAlive()&&!isBaby()&&onGround()&&!isInWater()&&!isPassenger()&&!isVehicle()&&getLeashData()==null
@@ -143,7 +144,7 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
         int age=actTicks();
         // Check the bird every tick, the supporting snow on entry and every eight ticks including both shakes.
         if(age>=Act.DUST.ticks||!bathAt.equals(blockPosition())||!canBathe()
-                ||((age==1||age%8==0)&&!bathSurface(level(),bathAt))) {
+                ||((age==1||age%8==0)&&!standingOnSnow())) {
             setAct(Act.NONE);
             return;
         }
@@ -200,11 +201,51 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     public static boolean roostsOn(boolean night,boolean onSnow,SeasonCoat.Coat coat) {
         return night&&onSnow&&coat!=SeasonCoat.Coat.SUMMER;
     }
-    /** Whether the bird stands on snow: a snow layer at its feet or snow under it. */
-    public static boolean snowAt(LevelReader level,BlockPos feet) {
+    private static boolean layer(BlockState state) {
+        return state.is(Blocks.SNOW)||state.getBlock() instanceof SurfaceSnowBlock;
+    }
+    private static boolean supported(LevelReader level,BlockPos pos,BlockState snow) {
+        var floor=level.getBlockState(pos.below());
+        // Even a one-layer dusting can survive on a hot block or in the canopy.
+        return !floor.is(Blocks.MAGMA_BLOCK)&&!floor.is(BlockTags.LEAVES)&&floor.getFluidState().isEmpty()
+                &&snow.canSurvive(level,pos);
+    }
+    /** The collision top of settled snow. Even eight layers put the feet inside the layer cell. */
+    private static double snowTop(LevelReader level,BlockPos feet,double birdY) {
+        if(!level.hasChunkAt(feet)) return Double.NaN;
         var here=level.getBlockState(feet);
-        var below=level.getBlockState(feet.below());
-        return here.is(Blocks.SNOW)||below.is(Blocks.SNOW_BLOCK)||below.is(Blocks.SNOW)||below.is(Blocks.POWDER_SNOW);
+        double top=feet.getY();
+        if(here.isAir()) {
+            if(!level.getBlockState(feet.below()).is(Blocks.SNOW_BLOCK)) return Double.NaN;
+        } else {
+            if(!layer(here)||!supported(level,feet,here)) return Double.NaN;
+            top+=(here.getValue(SnowLayerBlock.LAYERS)-1)/8.0;
+        }
+        // At five layers or a higher adjoining step the .55-block adult reaches the cell above.
+        double head=Math.max(top,birdY)+.55-(feet.getY()+1);
+        if(head>0) {
+            var up=feet.above();
+            var roof=level.getBlockState(up);
+            if(!roof.isAir()) {
+                var shape=roof.getCollisionShape(level,up);
+                if(!roof.getFluidState().isEmpty()||shape.isEmpty()||shape.min(Direction.Axis.Y)<head)
+                    return Double.NaN;
+            }
+        }
+        return top;
+    }
+    public static boolean snowAt(LevelReader level,BlockPos feet) {
+        return !Double.isNaN(snowTop(level,feet,feet.getY()));
+    }
+    /** Weather can deepen a layer under a still bird. At a step the real support can also be next door. */
+    boolean standingOnSnow() {
+        var feet=blockPosition();
+        double top=snowTop(level(),feet,getY());
+        if(Math.abs(top-getY())<1e-6) return true;
+        if(Double.isNaN(top)||top>getY()) return false;
+        var support=mainSupportingBlockPos.orElse(null);
+        return support!=null&&support.getY()==feet.getY()&&!support.equals(feet)&&getBoundingBox().intersects(support)
+                &&Math.abs(snowTop(level(),support,getY())-getY())<1e-6;
     }
     public static boolean night(long clock) {
         long t=Math.floorMod(clock,24000L);
@@ -308,9 +349,21 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     /** The ground it walks on: soil, snow, moss, gravel, stone. */
     public static boolean ground(LevelReader level,BlockPos cell) {
         var state=level.getBlockState(cell);
-        return WildlifeGround.dirtOrGrass(state)||state.is(BlockTags.MOSS_BLOCKS)
+        // GroundStroll targets the collision top. A single layer has none, so use its host instead.
+        if(layer(state)) return supported(level,cell,state)&&level.getBlockState(cell.above()).isAir();
+        var up=cell.above();
+        var cover=level.getBlockState(up);
+        // Thin generated snow uses its supporting block, including basalt, frozen peat and rock gravels.
+        if(!(WildlifeGround.dirtOrGrass(state)||state.is(BlockTags.MOSS_BLOCKS)
                 ||state.is(Blocks.SNOW_BLOCK)||state.is(Blocks.GRAVEL)||state.is(Blocks.COBBLESTONE)
-                ||state.is(BlockTags.BASE_STONE_OVERWORLD)||state.is(Blocks.SAND);
+                ||state.is(BlockTags.BASE_STONE_OVERWORLD)||state.is(Blocks.SAND)
+                ||cover.getBlock() instanceof SurfaceSnowBlock&&state.isFaceSturdy(level,cell,Direction.UP))) return false;
+        if(cover.isAir()) return true;
+        if(layer(cover)) return cover.getValue(SnowLayerBlock.LAYERS)==1&&supported(level,up,cover);
+        // GroundStroll sees empty collision in powder, fire and thorny plants. Keep safe grass browsable.
+        return !state.is(Blocks.SNOW_BLOCK)&&!cover.is(Blocks.POWDER_SNOW)&&!PowderSnowLayerBlock.isLayer(cover)
+                &&!SnowloggedVegetationBlock.isSnowlogged(cover)&&!cover.is(BlockTags.FIRE)
+                &&!cover.is(Blocks.SWEET_BERRY_BUSH)&&!cover.is(Blocks.WITHER_ROSE);
     }
     /** A browse: the head down and up, over the pause. */
     private void browsing(int left) {
@@ -352,23 +405,29 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
 
     /** A winter night on snow: it sinks into it and keeps still until the morning. Checked every 20 ticks. */
     public final class RoostGoal extends Goal {
-        private int look;
+        private int look,checked;
         public RoostGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private boolean standing() {
+            return onGround()&&!flight().flying()&&!isInWater()&&!isPassenger()&&!nestBusy();
+        }
         private boolean wants() {
-            return roostsOn(night(level().getDefaultClockTime()),snowAt(level(),blockPosition()),coat());
+            return roostsOn(night(level().getDefaultClockTime()),standingOnSnow(),coat());
         }
         @Override public boolean canUse() {
-            if(level().isClientSide()||isBaby()||flight().flying()||nestBusy()||!onGround()) return false;
+            if(level().isClientSide()||isBaby()||!standing()) return false;
             if(--look>0) return false;
             look=20;
             return wants();
         }
         @Override public boolean canContinueToUse() {
-            if(flight().flying()) return false;
-            if(tickCount%20==0&&!wants()) return false;
-            return true;
+            if(!standing()) return false;
+            // Full goal checks alternate with the entity id. Odd ids can miss every multiple of 20.
+            if(tickCount-checked<20) return true;
+            checked=tickCount;
+            return wants();
         }
         @Override public void start() {
+            checked=tickCount;
             roosting=true;getNavigation().stop();
             entityData.set(ROOST,(byte)Math.round(ROOST_DEPTH*100));
         }

@@ -46,6 +46,12 @@ All ten have a rare color form. Look for a violet tint in the Nether or a rose t
 | Riftbound | A hooded figure that blinks short distances across End stone. |
 | Star Weaver | Lead a Weaver to a bloom with a chorus flower, then put yours away. It can bow over the bloom, violet wings fluttering, and leave the flower intact. |
 
+### Seeing a Riftbound blink
+
+Find a Riftbound on a broad patch of End stone. Stand about four blocks away with chorus fruit in either hand. Leave a clear path between you. A friend can watch from closer by with empty hands.
+
+Look for purple flecks where the Riftbound stood. In our field recording it blinks one block, steps closer and draws in its hands. Put the fruit away to see the hands relax. Give it a few seconds before trying again. You can keep the fruit.
+
 ### Watching a Chorus Oracle turn
 
 On a broad End island, find a calm Oracle on the ground. To see the whole turn, have a friend stand back and watch while you eat your last chorus fruit. If you appear in clear view within eight blocks, the Oracle dips its crown, turns toward where you landed and opens the flower. Step aside and it keeps looking at that spot for a moment. The Oracle ignores a landing behind solid stone.

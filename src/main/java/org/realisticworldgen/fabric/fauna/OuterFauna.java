@@ -52,6 +52,8 @@ public final class OuterFauna extends PathfinderMob {
             SynchedEntityData.defineId(OuterFauna.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> BASKING =
             SynchedEntityData.defineId(OuterFauna.class, EntityDataSerializers.BOOLEAN);
+    // Riftbound never bask. Alternate their second pose bit once per blink, without a new wire field.
+    private static final EntityDataAccessor<Boolean> BLINK_PHASE = BASKING;
     private float prevHeat, heat;
     // Baked wing sweep in blocks, including the raised stroke.
     private static final double WEAVER_RADIUS = .92, WEAVER_HEIGHT = 1.12;
@@ -163,6 +165,18 @@ public final class OuterFauna extends PathfinderMob {
     public float charge(float partial) { return Mth.lerp(partial, prevCharge, charge); }
 
     public float heat(float partial) { return Mth.lerp(partial, prevHeat, heat); }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (species == Species.RIFT_BOUND && key == BLINK_PHASE && level().isClientSide()) {
+            // Vanilla sends the new position before dirty data. Finish just this step, never a later walk.
+            var arrival = getInterpolation().target();
+            if (arrival != null) {
+                getInterpolation().cancel();
+                snapTo(arrival.position(), arrival.yRot(), arrival.xRot());
+            }
+        }
+    }
 
     @Override public void aiStep() {
         if (roosting && (isPassenger() || isVehicle() || isLeashed() || isNoAi() || !isAlive())) leaveRoost();
@@ -327,10 +341,7 @@ public final class OuterFauna extends PathfinderMob {
         if (landing != null && landing.ticks > 0) return;
         if (isPassenger() || isLeashed()) return;
         if (species != Species.VEILWING && species != Species.STAR_WEAVER && (tickCount + getId()) % 15 == 0) {
-            var player = level.getNearestPlayer(this, 5);
-            boolean wakes = interesting(level.getBlockState(blockPosition().below()))
-                    || player != null && !player.isSpectator() && getSensing().hasLineOfSight(player)
-                    && reactsToVisiblePlayer(player);
+            boolean wakes = interesting(level.getBlockState(blockPosition().below())) || lure(level, 5) != null;
             if (wakes && !entityData.get(AWAKENED) && species == Species.ASTRAL_BELL)
                 playSound(SoundEvents.AMETHYST_BLOCK_CHIME, .15F, .9F);
             entityData.set(AWAKENED, wakes);
@@ -343,15 +354,13 @@ public final class OuterFauna extends PathfinderMob {
             if (species == Species.RIFT_BOUND && !getNavigation().isDone()) {
                 // The Riftbound blinks along its path, never through a wall or into the void.
                 var path = getNavigation().getPath();
-                if (path != null && !path.isDone() && !isVehicle() && !isInWater()) {
+                if (path != null && !path.isDone() && !isVehicle() && !isInWater() && !mayBeLeashed()
+                        && isAlive() && !isSleeping() && hurtTime == 0 && !isPanicking()) {
                     var target = path.getNextEntityPos(this);
-                    var delta = target.subtract(position());
-                    if (delta.lengthSqr() > .55 && delta.lengthSqr() <= 4
-                            && level.hasChunkAt(BlockPos.containing(target))
-                            && level.getBlockState(BlockPos.containing(target).below()).is(Blocks.END_STONE)
-                            && level.noCollision(this, getBoundingBox().expandTowards(delta))) {
+                    if (clearBlink(level, target)) {
                         level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY(.4), getZ(), 4,.12,.15,.12,.01);
                         teleportTo(target.x, target.y, target.z);
+                        entityData.set(BLINK_PHASE, !entityData.get(BLINK_PHASE));
                     }
                 }
                 nextMove = tickCount + 45 + random.nextInt(25);
@@ -457,11 +466,7 @@ public final class OuterFauna extends PathfinderMob {
         // Two visitors would otherwise keep steering into the same point despite vanilla pushes.
         if (!level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, air,
                 other -> other != this && other.isAlive() && !other.isSpectator()).isEmpty()) return false;
-        var player = level.getNearestPlayer(this, 8);
-        if (player == null || player.isSpectator() || !reactsToVisiblePlayer(player)) return true;
-        var sight = new AABB(getEyePosition(), player.getEyePosition()).inflate(1e-5);
-        return level.hasChunksAt(BlockPos.containing(sight.getMinPosition()), BlockPos.containing(sight.getMaxPosition()))
-                && !getSensing().hasLineOfSight(player);
+        return lure(level, 8) == null;
     }
 
     // The old "beside" target was one block below the feet on a flush magma patch.
@@ -653,14 +658,40 @@ public final class OuterFauna extends PathfinderMob {
         nextRoost = tickCount + 200;
     }
 
-    private Player lure(ServerLevel level) {
-        var player = level.getNearestPlayer(this, 8);
-        if (player == null || player.isSpectator() || !player.isHolding(stack -> WildlifeDiet.accepts(species.path,stack))) return null;
-        if (species == Species.VEILWING || species == Species.STAR_WEAVER || species == Species.SOUL_LANTERN) {
-            var sight = new AABB(getEyePosition(), player.getEyePosition()).inflate(1e-5);
-            if (!level.hasChunksAt(BlockPos.containing(sight.getMinPosition()), BlockPos.containing(sight.getMaxPosition()))) return null;
+    private boolean loadedSight(ServerLevel level, Player player) {
+        var sight = new AABB(getEyePosition(), player.getEyePosition()).inflate(1e-5);
+        return level.hasChunksAt(BlockPos.containing(sight.getMinPosition()), BlockPos.containing(sight.getMaxPosition()));
+    }
+
+    Player lure(ServerLevel level, int range) {
+        // These three react to proximity. A nearer miner can still conceal the Mimic.
+        if (species == Species.FURNACE_MAW || species == Species.CHORUS_ORACLE || species == Species.GEODE_MIMIC) {
+            var nearest = level.getNearestPlayer(this, range);
+            return nearest != null && !nearest.isSpectator() && reactsToVisiblePlayer(nearest)
+                    && loadedSight(level, nearest) && getSensing().hasLineOfSight(nearest) ? nearest : null;
         }
-        return getSensing().hasLineOfSight(player) ? player : null;
+
+        // Same level-local pass and strict radius as getNearestPlayer. Keep two fallbacks
+        // without allocating a crowd list or casting a ray for every player in a pen.
+        Player first = null, second = null, third = null;
+        double d1 = range * range, d2 = d1, d3 = d1;
+        for (var player : level.players()) {
+            double d = distanceToSqr(player);
+            if (d >= d3 || player.isSpectator() || !reactsToVisiblePlayer(player) || !loadedSight(level, player)) continue;
+            if (d < d1) {
+                third = second; d3 = d2;
+                second = first; d2 = d1;
+                first = player; d1 = d;
+            } else if (d < d2) {
+                third = second; d3 = d2;
+                second = player; d2 = d;
+            } else {
+                third = player; d3 = d;
+            }
+        }
+        if (first != null && getSensing().hasLineOfSight(first)) return first;
+        if (second != null && getSensing().hasLineOfSight(second)) return second;
+        return third != null && getSensing().hasLineOfSight(third) ? third : null;
     }
 
     // Pause under a passing fossil rib. No search, path ticket or remembered block.
@@ -704,7 +735,7 @@ public final class OuterFauna extends PathfinderMob {
                 || !level.hasChunksAt(BlockPos.containing(air.getMinPosition()), BlockPos.containing(air.getMaxPosition()))
                 || !openAir(level, air)) return false;
         // A walking player can cross the gap to the lamp before the next lure check.
-        if (inspect && lure(level) != null) return false;
+        if (inspect && lure(level, 8) != null) return false;
         return level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, air,
                 other -> other != this && other.isAlive() && !other.isSpectator()).isEmpty();
     }
@@ -721,7 +752,7 @@ public final class OuterFauna extends PathfinderMob {
                     || distance > (settled ? .09 : 12) || level.dimension() != Level.END
                     || !level.hasChunkAt(floor) || !interesting(level.getBlockState(floor))
                     || !clearRoost(level, destination, inspect)
-                    || inspect && lure(level) != null) {
+                    || inspect && lure(level, 8) != null) {
                 leaveRoost();
             } else if (tickCount >= nextMove) {
                 var top = destination;
@@ -738,7 +769,7 @@ public final class OuterFauna extends PathfinderMob {
         }
         if (destination == null || tickCount >= nextMove || horizontalCollision || verticalCollision) {
             destination = null;
-            var player = lure(level);
+            var player = lure(level, 8);
             if (player != null) {
                 var target = player.getEyePosition().add(player.getViewVector(1).scale(1.45));
                 if (fitsAt(level, target)) destination = target;
@@ -778,6 +809,18 @@ public final class OuterFauna extends PathfinderMob {
             yBodyRot = getYRot();
             setYHeadRot(yBodyRot);
         }
+    }
+
+    private boolean clearBlink(ServerLevel level, Vec3 target) {
+        var delta = target.subtract(position());
+        if (delta.lengthSqr() <= .55 || delta.lengthSqr() > 4) return false;
+        var sweep = getBoundingBox().expandTowards(delta);
+        // Block collisions check a one-cell rim and skip missing chunks. Portals and fire have no solid shape.
+        var rim = sweep.inflate(1.001);
+        return level.getWorldBorder().isWithinBounds(sweep)
+                && level.hasChunksAt(BlockPos.containing(rim.getMinPosition()), BlockPos.containing(rim.getMaxPosition()))
+                && level.getBlockState(BlockPos.containing(target).below()).is(Blocks.END_STONE)
+                && openAir(level, sweep) && level.noCollision(this, sweep);
     }
 
     // A clear center cell is insufficient for broad flyers and tall walkers.

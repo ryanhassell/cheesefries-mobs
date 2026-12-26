@@ -177,7 +177,9 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
         }
         var state=action();
         riseO=rise;foldO=fold;feedingO=feeding;hitO=hit;
-        drumming=state==Action.BEAT?drumming+1:0;
+        // Hold the last stroke until both ends of the rise blend are down.
+        if(state==Action.BEAT)drumming++;
+        else if(rise==0)drumming=0;
         rise=Mth.approach(rise,state==Action.BEAT?1:0,.16F);
         fold=Mth.approach(fold,state==Action.REST?1:0,.0625F);
         updateFeeding();
