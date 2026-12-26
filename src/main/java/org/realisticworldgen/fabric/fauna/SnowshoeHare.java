@@ -35,10 +35,12 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.PowderSnowLayerBlock;
+import org.realisticworldgen.fabric.SnowloggedVegetationBlock;
 import org.realisticworldgen.fabric.mob.GrazeGoal;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
@@ -180,11 +182,13 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     /** Test seam: wears a coat without reading the climate. */
     void wearCoat(SeasonCoat.Coat coat) {SkinStates.set(entityData,SKIN,coat,SeasonCoat.Coat.values());}
 
-    /** Whether the ground under the feet is snow: vanilla snow (the ptarmigan's read) or one of this mod's powder snow layers at the
-     *  feet or under them. */
+    /** Read the visible cover in this column, including generated and weather-owned snow. */
     public static boolean onSnow(LevelReader level,BlockPos feet) {
-        return Ptarmigan.snowAt(level,feet)||PowderSnowLayerBlock.isLayer(level.getBlockState(feet))
-                ||PowderSnowLayerBlock.isLayer(level.getBlockState(feet.below()));
+        return level.hasChunkAt(feet)&&(snowCover(level.getBlockState(feet))||snowCover(level.getBlockState(feet.below())));
+    }
+    private static boolean snowCover(BlockState state) {
+        return state.getBlock() instanceof SnowLayerBlock||state.is(Blocks.SNOW_BLOCK)||state.is(Blocks.POWDER_SNOW)
+                ||PowderSnowLayerBlock.isLayer(state)||SnowloggedVegetationBlock.localSnowLayers(state)>0;
     }
     public boolean onSnow() {return onSnow(level(),blockPosition());}
     /** Whether it is moving enough for a hunter to pick it out by the movement: a speed above a stroll's floor. */

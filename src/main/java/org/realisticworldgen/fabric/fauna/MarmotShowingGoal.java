@@ -23,6 +23,7 @@ final class MarmotShowingGoal extends Goal {
     private static final Identifier FLOAT=Identifier.parse("realistic_worldgen:ore_float_gold");
     private static final Identifier VEIN=Identifier.parse("realistic_worldgen:calcite_gold_ore");
     private static final int SNIFF=6;
+    private static final double GRIT_HEIGHT=.15;
     private final Marmot animal;
     private BlockPos feet,last;
     private ServerLevel origin;
@@ -35,38 +36,60 @@ final class MarmotShowingGoal extends Goal {
     }
 
     record Showing(BlockPos at,boolean loose) {
-        Vec3 surface() {return Vec3.atBottomCenterOf(at).add(0,loose?.15:1.05,0);}
+        Vec3 surface() {return Vec3.atBottomCenterOf(at).add(0,loose?GRIT_HEIGHT:1.05,0);}
     }
 
     /** A real loose fragment has no placeable item. For solid ore, verify the exact exposed
      * block against its source after seeing it. No map query for rock, cover or empty ground. */
-    private static Showing sample(BlockPos cell,Identifier at,Function<BlockPos,Identifier> read,Predicate<BlockPos> gold) {
-        if(FLOAT.equals(at)) return new Showing(cell,true);
-        if(!AIR.equals(at)) return null;
-        var floor=cell.below();
-        return VEIN.equals(read.apply(floor))&&gold.test(floor)?new Showing(floor,false):null;
+    static Showing find(Sett.Site site,BlockPos feet,Function<BlockPos,Identifier> read,Predicate<BlockPos> gold) {
+        return find(site,feet,null,read,gold);
     }
 
-    static Showing find(Sett.Site site,BlockPos feet,Function<BlockPos,Identifier> read,Predicate<BlockPos> gold) {
+    // The eye and the air above the pile are in adjoining cells. At the shared
+    // edge the sightline to the grit must still be above the lip of the step.
+    private static boolean seesOverLip(BlockPos feet,Vec3 eye,Direction side) {
+        double back=.5-(eye.x-feet.getX()-.5)*side.getStepX()-(eye.z-feet.getZ()-.5)*side.getStepZ();
+        return (eye.y-feet.getY())*.5>back*(1-GRIT_HEIGHT);
+    }
+
+    static Showing find(Sett.Site site,BlockPos feet,Vec3 eye,Function<BlockPos,Identifier> read,Predicate<BlockPos> gold) {
         if(!local(site,feet))return null;
         var at=read.apply(feet);
-        var own=sample(feet,at,read,gold);
-        if(own!=null||!AIR.equals(at))return own;
+        if(FLOAT.equals(at))return new Showing(feet,true);
+        if(!AIR.equals(at))return null;
+        var under=feet.below();
+        if(VEIN.equals(read.apply(under))&&gold.test(under))return new Showing(under,false);
+
+        // A marmot still has to stand within eight of a mouth. Only a visible loose
+        // pile may be one step beyond that boundary, still inside the home range.
+        boolean standing=eye!=null&&feet.equals(BlockPos.containing(eye));
+        Showing downhill=null;
         for(var side:Direction.Plane.HORIZONTAL) {
             var cell=feet.relative(side);
-            if(!local(site,cell))continue;
-            var other=sample(cell,read.apply(cell),read,gold);
-            if(other!=null)return other;
+            boolean near=local(site,cell);
+            boolean lip=standing&&downhill==null&&seesOverLip(feet,eye,side)
+                    &&cell.below().distSqr(site.centre())<=Marmot.LEASH*Marmot.LEASH;
+            if(!near&&!lip)continue;
+            var cover=read.apply(cell);
+            if(near&&FLOAT.equals(cover))return new Showing(cell,true);
+            if(!AIR.equals(cover))continue;
+            var floor=cell.below();
+            var below=read.apply(floor);
+            if(near&&VEIN.equals(below)&&gold.test(floor))return new Showing(floor,false);
+            if(lip&&FLOAT.equals(below))downhill=new Showing(floor,true);
         }
-        return null;
+        return downhill;
     }
 
-    private static Identifier read(Level level,BlockPos at) {
+    private static Identifier read(Level level,BlockPos at,int feetY) {
         if(!level.isInWorldBounds(at))return null;
         var chunk=level.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
         if(chunk==null)return null;
         var state=chunk.getBlockState(at);
-        return state.isAir()?AIR:BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if(state.isAir())return AIR;
+        var id=BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if(at.getY()<feetY&&FLOAT.equals(id)&&!state.getFluidState().isEmpty())return null;
+        return id;
     }
 
     private static boolean gold(Level level,BlockPos at) {
@@ -83,7 +106,7 @@ final class MarmotShowingGoal extends Goal {
     }
 
     private Showing find(ServerLevel level,BlockPos pos) {
-        return find(animal.sett(),pos,p->read(level,p),p->gold(level,p));
+        return find(animal.sett(),pos,animal.getEyePosition(),p->read(level,p,pos.getY()),p->gold(level,p));
     }
 
     private boolean willing() {

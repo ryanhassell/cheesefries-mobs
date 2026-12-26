@@ -13,6 +13,7 @@ import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biomes;
@@ -20,7 +21,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.fabric.bird.DefendNestGoal;
+import org.realisticworldgen.planet.season.SeasonCoat.Coat;
 
 import java.util.List;
 import java.util.UUID;
@@ -137,6 +140,39 @@ public class SharedStockGameTests {
         sky[0]=true;
         floor[0]=Blocks.GRASS_BLOCK;
         check(!allowed.getAsBoolean(),"unrelated solid floor");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void hareCamouflageFollowsSeasonalSnowAndThaw(GameTestHelper helper) {
+        var feet=new BlockPos(-17,68,15);
+        var column=new BlockState[]{Blocks.AIR.defaultBlockState(),Blocks.GRASS_BLOCK.defaultBlockState()};
+        var loaded=new boolean[]{true};
+        var view=(LevelReader)java.lang.reflect.Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
+                new Class<?>[]{LevelReader.class},(proxy,method,args)->switch(method.getName()) {
+                    case "hasChunkAt" -> loaded[0]&&feet.equals(args[0]);
+                    case "getBlockState" -> {
+                        check(loaded[0]&&(feet.equals(args[0])||feet.below().equals(args[0])),"read outside loaded column");
+                        yield column[feet.equals(args[0])?0:1];
+                    }
+                    default -> throw new AssertionError(method);
+                });
+        CoatCamo.Wearer white=()->Coat.WINTER,brown=()->Coat.SUMMER;
+        for(var cover:List.of(WorldgenContent.SURFACE_SNOW,WorldgenContent.SNOWLOGGED_VEGETATION,
+                WorldgenContent.POWDER_SNOW_LAYER,Blocks.SNOW,Blocks.SNOW_BLOCK,Blocks.POWDER_SNOW)) {
+            for(int i=0;i<2;i++) {
+                var previous=column[i];
+                column[i]=cover.defaultBlockState();
+                boolean snow=SnowshoeHare.onSnow(view,feet);
+                check(!HareHuntGoal.spotted(white,snow,false,6)&&HareHuntGoal.spotted(brown,snow,false,6),"coat mismatch "+cover);
+                check(HareHuntGoal.spotted(white,snow,true,6)&&HareHuntGoal.spotted(white,snow,false,4),"close or moving");
+                column[i]=previous;
+            }
+        }
+        boolean thawed=SnowshoeHare.onSnow(view,feet);
+        check(HareHuntGoal.spotted(white,thawed,false,6)&&!HareHuntGoal.spotted(brown,thawed,false,6),"thaw");
+        loaded[0]=false;
+        check(!SnowshoeHare.onSnow(view,feet),"unloaded column");
         helper.succeed();
     }
 

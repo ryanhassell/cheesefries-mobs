@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -105,7 +106,6 @@ public class SnowCountryGameTests {
         helper.succeed();
     }
 
-    // Allow one interrupted dive, its cooldown (up to 219 ticks), and a full new dive.
     private static final int WINTER_TICKS=480;
 
     @GameTest(maxTicks=WINTER_TICKS,skyAccess=true)
@@ -123,12 +123,21 @@ public class SnowCountryGameTests {
         rabbit.setPos(Vec3.atBottomCenterOf(center.north().east()));
         stoat.setPos(Vec3.atBottomCenterOf(center.north().west()));
         frostling.setPos(Vec3.atBottomCenterOf(den));
+        helper.assertTrue(Stoat.prey(rabbit),"hunt needs a wild adult rabbit");
 
         var original=new LinkedHashMap<BlockPos,BlockState>();
         for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++) {
             var floor=center.offset(x,-1,z);
             original.put(floor,level.getBlockState(floor));
             level.setBlock(floor,Blocks.SNOW_BLOCK.defaultBlockState(),2);
+        }
+        // A foraging stoat can push the burrowing Frostling off its den after the hunt.
+        // Keep the den open to the sky and clear for the hop. The hunt runs one row north
+        // of the nearest wall, with its original sight line and pounce clearance.
+        for(var direction:Direction.Plane.HORIZONTAL)for(int y=0;y<2;y++) {
+            var wall=den.relative(direction).above(y);
+            original.put(wall,level.getBlockState(wall));
+            level.setBlock(wall,Blocks.GLASS.defaultBlockState(),2);
         }
         // A low overhang keeps the prey visible but delays the jump. Otherwise STALK and
         // POUNCE can happen in the same tick at this range.
@@ -161,6 +170,7 @@ public class SnowCountryGameTests {
             try {
                 helper.assertTrue(hunted,"incomplete hunt "+hunt+", now "+stoat.activity());
                 helper.assertTrue(surfaced,"incomplete dive "+dive+", now "+frostling.activity());
+                helper.assertTrue(frostling.blockPosition().equals(den),"Frostling left its original den");
                 helper.assertTrue(level.getBlockState(den.below()).is(Blocks.SNOW_BLOCK),"burrowing destroyed the snow");
             } finally {
                 cleanup.run();

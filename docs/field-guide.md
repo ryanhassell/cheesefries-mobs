@@ -42,9 +42,13 @@ All ten have a rare color form. Look for a violet tint in the Nether or a rose t
 | --- | --- |
 | Veilwing | Lead it over an open patch of obsidian with chorus fruit, then put the fruit away. It can fold its wings and rest for three seconds. |
 | Astral Bell | A golden star and a pulsing bell. Offer popped chorus fruit to hear its chime. |
-| Chorus Oracle | Two eyes peer out from under a hood of petals. Step closer to see the flower open. |
+| Chorus Oracle | Step closer to see its flower open. After a chorus fruit teleport, it can turn to face the landing spot and unfold its petals. |
 | Riftbound | A hooded figure that blinks short distances across End stone. |
 | Star Weaver | Lead a Weaver to a bloom with a chorus flower, then put yours away. It can bow over the bloom, violet wings fluttering, and leave the flower intact. |
+
+### Watching a Chorus Oracle turn
+
+On a broad End island, find a calm Oracle on the ground. To see the whole turn, have a friend stand back and watch while you eat your last chorus fruit. If you appear in clear view within eight blocks, the Oracle dips its crown, turns toward where you landed and opens the flower. Step aside and it keeps looking at that spot for a moment. The Oracle ignores a landing behind solid stone.
 
 ### Watching a Soul Lantern perch
 
@@ -126,6 +130,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | On an exposed riverbank | Macaws seek out clay. Where laterite is available, they can scrape it if they find no suitable clay. |
 | In vanilla rivers and swamps | Look for ducks on open water and on banks up to one block above it. Try ponds in plains and meadows too. |
 | In vanilla badlands | On a dry day, look for lizards basking on exposed terracotta or red sandstone. |
+| Along a river that drains to the sea on a Cheesefries planet | Watch salmon in any season. From a bank above clear, shallow gravel, look for a fish working its tail, a hollow with a pale mound just downstream and a few orange eggs between the stones. The fish stays to guard the nest. |
 | During a salmon run with World Generator | A hungry adult heron can wade toward repeated leaps and face the fish from a shallow spot. It can catch a salmon that jumps as the bird strikes. |
 | At a fresh salmon nest with World Generator | Watch for a brook trout two or three blocks downstream of the gravel mound. It may dart upstream, pause short of the nest and slip back, leaving the eggs intact. |
 | At an iron-rich pool | A rust-stained bearded vulture can crouch for a three-second mineral bath on a clear bank. Try watching quietly from a distance. |
@@ -145,20 +150,21 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Near a badger sett | A well-fed badger may pause to groom beside the entrance. |
 | By a bee nest | Use an empty glass bottle on your calm adult bear, then keep the bottle in hand. If a returning bee is in sight within six blocks, the bear rises and turns to follow its flight. It leaves the bee, hive and bottle alone. |
 | Outside a marmot burrow | Watch an adult shake off gravel as it emerges. Gray grit comes from ordinary gravel. Amber flecks point to exposed lean gilded gravel beside the entrance. Try a brush there. |
-| Near a marmot colony on a Cheesefries planet | A calm adult may pause to sniff and shake beside Gold Float or exposed Native Gold. Look for three golden flecks at its feet. It only reacts to gold on the surface. |
+| Near a marmot colony on a Cheesefries planet | A calm adult may pause to sniff and shake beside Gold Float or exposed Native Gold. Look for three golden flecks at its feet. Check one step down for a loose piece of gold. Buried ore won’t draw the marmot. |
 | On a low riverbank | Watch from across the river at dawn or dusk. A well-fed river otter can belly-slide down a grassy or sandy terrace into deep water, then climb back for up to two more runs. The bank stays intact. |
 | On the water | Look for a sea otter grooming a pup as the pair float together. |
 | On a flat riverbank | A river otter may carry a fish or a freshly caught crayfish onto a dry perch and wait for a hungry pup to take it. After a pinch, otters leave crayfish alone for a while. Keep back and leave a clear, dry path between them. |
 | At a lily pond | Jacanas and chicks spread their toes as they land on a lily pad. Adults lift their wings for balance. With World Generator installed, watch for the same hop onto white and pink flowering pads. |
 | By a beaver lodge | A beaver that just hauled wood or fled danger rests inside. A rested lodge mate can take the next daytime outing. |
 | After a beaver fells a mangrove | Leave the stump intact and keep the space above it clear. After three days, a propagule can take root on suitable ground. |
+| On a snowy forest floor | Look for a snowshoe hare that stops moving. A white winter coat helps it hide from foxes and stoats even where snow covers short plants. |
 | In taigas, snowy plains and other cold biomes | Watch a stoat pause, stalk and pounce on a wild rabbit, snowshoe hare or grass mouse. A name tag protects the prey. |
 | In dark caves | Cave Crickets hop away when you approach. Sneak or hold a brown mushroom to get a closer look. They need a dry, unlit floor. |
 | On glaciers and ice shelves | Look for Frostlings on exposed snow and ice. In vanilla terrain, try frozen rivers and oceans. Listen for a chime just before a burrowing Frostling pops back up through the snow. |
 | On a floating ice shelf by day | On a Cheesefries planet, look for flocks of snow buntings on solid snow or ice between cracks and melt pools. |
 | On exposed snow or ice | Look for ice worms at dusk. On a Cheesefries planet they can also surface by day during local rain or snowfall, even if you’re standing on a dry bank. |
 | Under the ice | Listen for a nearby narwhal to turn toward a calling podmate and whistle back. |
-| In a bat roost by day | Walk quietly and keep torches at least seven blocks away. A sprint within eight blocks sends the bats circling for 10–20 seconds. Let them settle between scares. On the third scare that day, watch them cross the chamber if another dark ceiling is within reach. At dusk, look for a tall spiral over the cave mouth. |
+| In a bat roost by day | Walk quietly and keep torches at least seven blocks away. Hold a spyglass or handheld telescope on a hanging bat’s head for half a second to record the colony. Sprinting within eight blocks sends bats circling for 10–20 seconds. Let them settle between scares. On the third scare that day they may move to another dark ceiling. Local colonies circle inside at night. With custom spawn rates enabled, watch for a tall spiral of departing bats above the cave mouth at dusk. |
 | At a living reef | At dusk, look for midnight parrotfish settling beside the coral. At dawn they rise before feeding. |
 | In a kelp forest | Watch an orca brush a stalk with a flipper. It may roll and sweep the flipper back, even as a calf. |
 | In open ocean | An adult humpback approaching a tight school of fish can send up a curtain of bubbles before lunging. |

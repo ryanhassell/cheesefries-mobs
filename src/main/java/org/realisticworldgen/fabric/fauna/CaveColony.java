@@ -48,6 +48,14 @@ public final class CaveColony extends BirdFlock {
         setCount(bats()?40+Math.floorMod(salt,81):8+Math.floorMod(salt,17));
     }
 
+    // A display flock has no home. Natural local roosts also exist with custom rates off.
+    boolean restingBats() {
+        if(!bats()||mode()!=Mode.ROOST)return false;
+        if(localRoost!=null)return !awakeHere();
+        return path!=null&&org.realisticworldgen.fabric.SpawnRates.custom()
+                &&path.at(level().getDefaultClockTime()).phase()==CaveFlight.Phase.ROOST;
+    }
+
     private boolean awakeHere() {
         return localRoost!=null&&SmallFaunaStock.Rules.night(level().getDefaultClockTime());
     }

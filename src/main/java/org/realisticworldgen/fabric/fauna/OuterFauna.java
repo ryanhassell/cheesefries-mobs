@@ -28,6 +28,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import org.realisticworldgen.fabric.fauna.OuterFaunaContent.Species;
@@ -45,6 +47,7 @@ import org.realisticworldgen.fabric.fauna.OuterFaunaContent.Species;
 public final class OuterFauna extends PathfinderMob {
     public final Species species;
     private Vec3 destination;
+    private final LandingGoal landing;
     private static final EntityDataAccessor<Boolean> AWAKENED =
             SynchedEntityData.defineId(OuterFauna.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> BASKING =
@@ -172,6 +175,7 @@ public final class OuterFauna extends PathfinderMob {
             prevHeat = heat;
             heat = Mth.approach(heat, entityData.get(BASKING) ? 1F : 0, .1F);
         }
+        if (landing != null && landing.point != null && isNoAi()) landing.stop();
         prevCharge = charge;
         charge = Mth.approach(charge, entityData.get(AWAKENED) ? 1F : 0, .09F);
         if (level().isClientSide() && (tickCount + getId()) % 12 == 0 && !isInvisible()) {
@@ -189,6 +193,7 @@ public final class OuterFauna extends PathfinderMob {
     OuterFauna(EntityType<? extends OuterFauna> type, Level level, Species species) {
         super(type, level);
         this.species = species;
+        landing = species == Species.CHORUS_ORACLE ? new LandingGoal() : null;
         if (species.flying) {
             setNoGravity(true);
         } else {
@@ -196,9 +201,10 @@ public final class OuterFauna extends PathfinderMob {
             goalSelector.addGoal(1, new PanicGoal(this, 1.45));
             goalSelector.addGoal(2, new TemptGoal(this, 1.12, s -> WildlifeDiet.accepts(species.path, s), false));
             if (species == Species.FURNACE_MAW) goalSelector.addGoal(3, new BaskGoal());
-            goalSelector.addGoal(species == Species.FURNACE_MAW ? 4 : 3, new WaterAvoidingRandomStrollGoal(this, .88, 60));
+            if (landing != null) goalSelector.addGoal(3, landing);
+            goalSelector.addGoal(species == Species.FURNACE_MAW || landing != null ? 4 : 3, new WaterAvoidingRandomStrollGoal(this, .88, 60));
         }
-        goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(landing != null ? 5 : 4, new RandomLookAroundGoal(this));
     }
 
     @Override public boolean requiresCustomPersistence() {
@@ -318,6 +324,7 @@ public final class OuterFauna extends PathfinderMob {
 
     @Override protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        if (landing != null && landing.ticks > 0) return;
         if (isPassenger() || isLeashed()) return;
         if (species != Species.VEILWING && species != Species.STAR_WEAVER && (tickCount + getId()) % 15 == 0) {
             var player = level.getNearestPlayer(this, 5);
@@ -352,6 +359,66 @@ public final class OuterFauna extends PathfinderMob {
                 var point = investigate(level);
                 if (point != null) getNavigation().moveTo(point.x, point.y, point.z, .9);
             }
+        }
+    }
+
+    public void noticeChorusLanding(Vec3 feet) {
+        if (landing != null && level() instanceof ServerLevel) landing.offer(feet);
+    }
+
+    // Remember only the landing, never the player. Normal temptation and panic take priority.
+    private final class LandingGoal extends Goal {
+        private Vec3 point;
+        private long heard = Long.MIN_VALUE;
+        private int ticks;
+
+        LandingGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        private boolean visible(Vec3 at) {
+            if (level().dimension() != Level.END || !onGround() || !isAlive() || isRemoved() || isNoAi()
+                    || isPassenger() || isVehicle() || mayBeLeashed() || hurtTime > 0
+                    || distanceToSqr(at) > 64 || at.subtract(position()).horizontalDistanceSqr() < 1) return false;
+            var eye = getEyePosition();
+            var aim = at.add(0, .2, 0);
+            var sight = new AABB(eye, aim).inflate(1);
+            return level().hasChunksAt(BlockPos.containing(sight.getMinPosition()), BlockPos.containing(sight.getMaxPosition()))
+                    && level().clip(new ClipContext(eye, aim, ClipContext.Block.COLLIDER,
+                            ClipContext.Fluid.NONE, OuterFauna.this)).getType() == HitResult.Type.MISS;
+        }
+
+        void offer(Vec3 at) {
+            long now = level().getGameTime();
+            if (ticks != 0 || now < heard + 80 || !visible(at)) return;
+            heard = now;
+            point = at;
+        }
+
+        @Override public boolean canUse() {
+            if (point == null) return false;
+            if (level().getGameTime() <= heard + 4 && visible(point)) return true;
+            point = null;
+            return false;
+        }
+
+        @Override public boolean canContinueToUse() {
+            return point != null && ticks < 32 && level().getGameTime() <= heard + 36;
+        }
+
+        @Override public void start() { getNavigation().stop(); }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override public void tick() {
+            // The selector only checks continuation on alternate ticks. Check the view every beat.
+            if (!canContinueToUse() || !visible(point)) { stop(); return; }
+            // Dip even an already open crown before unfolding toward the landing.
+            getLookControl().setLookAt(point.x, point.y + .2, point.z, 20, 15);
+            entityData.set(AWAKENED, ++ticks > 6);
+        }
+
+        @Override public void stop() {
+            point = null;
+            ticks = 0;
+            entityData.set(AWAKENED, false);
         }
     }
 

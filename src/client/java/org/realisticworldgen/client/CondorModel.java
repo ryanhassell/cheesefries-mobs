@@ -108,6 +108,15 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
         return k*k*(3-2*k);
     }
 
+    // At the spring the wings are already raised. Ease each joint to the
+    // top of its first full beat instead of jumping into the recovery stroke.
+    private static BirdAnimations.Beat launchBeat(float p,float lag) {
+        float cycle=p*2.2F-lag;
+        if(cycle>=1F)return BirdAnimations.beat(cycle,.9F,.35F);
+        var raised=new BirdAnimations.Beat(-.9F,0,0,1,0,0);
+        return BirdAnimations.mix(raised,BirdAnimations.beat(0,.9F,.35F),smooth(cycle,.3F*2.2F-lag,1F));
+    }
+
     @Override public void setupAnim(CondorRenderState state) {
         var pose=state.pose;
         boolean moving=pose==CondorRenderState.Pose.WALK||pose==CondorRenderState.Pose.HOP;
@@ -188,12 +197,13 @@ public final class CondorModel extends EntityModel<CondorRenderState> {
                 height=PERCH_HEIGHT+7F*spring;
                 open=Math.clamp(crouch+spring+stroke,0,1);
                 if(p>.3F) {
-                    arm=BirdAnimations.beat(p*2.2F,.9F,.35F);
-                    hand=BirdAnimations.beat(p*2.2F-.06F,.9F,.35F);
+                    arm=launchBeat(p,0);
+                    hand=launchBeat(p,.06F);
                 } else {
                     arm=new BirdAnimations.Beat(-.9F*crouch,0,0,1,0,0);hand=arm;
                 }
-                legBack=1.2F*spring;
+                // Keep the feet vertical until the trailing angle overtakes the planted pose.
+                thigh=Math.max(-pitch,1.2F*spring);
                 l0=Mth.lerp(spring,l0,rad(30));l1=l0;
             }
             case FLAP -> {

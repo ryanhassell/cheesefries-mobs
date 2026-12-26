@@ -671,6 +671,47 @@ public class OuterSpawnGameTests {
     }
 
     @GameTest
+    public void oracleOpensTowardTheFirstVisibleLandingAndLosesItBehindStone(GameTestHelper h) {
+        var end = h.getLevel().getServer().getLevel(Level.END);
+        var feet = new BlockPos(55, 211, 55);
+        var wall = feet.east(3);
+        var landing = Vec3.atBottomCenterOf(feet.east(6));
+        var oracle = OuterFaunaContent.Species.CHORUS_ORACLE.type().create(end, EntitySpawnReason.NATURAL);
+        var floor = end.getBlockState(feet.below());
+        var air = end.getBlockState(wall);
+        h.assertTrue(floor.isAir() && air.isAir(), "unused high End lane");
+        int flags = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+        try {
+            end.setBlock(feet.below(), Blocks.END_STONE.defaultBlockState(), flags);
+            end.setBlock(wall, Blocks.END_STONE.defaultBlockState(), flags);
+            oracle.snapTo(Vec3.atBottomCenterOf(feet), 0, 0);
+            oracle.setOnGround(true);
+            oracle.setDeltaMovement(0, -.0784, 0);
+            oracle.noticeChorusLanding(landing.add(0, 0, .75));
+            end.setBlock(wall, air, flags);
+            oracle.noticeChorusLanding(landing);
+            oracle.noticeChorusLanding(Vec3.atBottomCenterOf(feet.west(6)));
+            for (int t = 1; t <= 20; t++) {
+                oracle.tickCount++;
+                oracle.aiStep();
+                if (t <= 6) h.assertTrue(oracle.charge(1) == 0, "turn before opening");
+            }
+            h.assertTrue(oracle.charge(1) == 1 && Math.abs(net.minecraft.util.Mth.wrapDegrees(oracle.yHeadRot + 90)) < 1
+                    && oracle.blockPosition().equals(feet), "open toward the first visible landing without walking");
+            end.setBlock(wall, Blocks.END_STONE.defaultBlockState(), flags);
+            for (int t = 0; t < 14; t++) {
+                oracle.tickCount++;
+                oracle.aiStep();
+            }
+            h.assertTrue(oracle.charge(1) == 0, "a new wall ends the gesture");
+        } finally {
+            end.setBlock(wall, air, flags);
+            end.setBlock(feet.below(), floor, flags);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void geodeMimicFoldsForPickaxesButTrustsQuartz(GameTestHelper helper) {
         var world=helper.getLevel();
         var nether=world.getServer().getLevel(Level.NETHER);

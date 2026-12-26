@@ -101,6 +101,38 @@ class WingbeatTests {
         }
     }
 
+    @Test void burrowingOwlLeavesTheLaunchOnItsOwnFlightStroke() {
+        var root=BurrowingOwlModel.createBodyLayer().bakeRoot();
+        var model=new BurrowingOwlModel(root);
+        var body=root.getChild("body");
+        var left=body.getChild("wing_left");
+        var right=body.getChild("wing_right");
+        var s=new BurrowingOwlRenderState();
+        var motion=new BirdMotion();
+        motion.tick(false,true,BirdFlight.Phase.GROUNDED);
+        for(int i=0;i<=BirdMotion.LAUNCH_TICKS;i++)motion.tick(true,false,BirdFlight.Phase.CRUISE);
+        float last=motion.launch(.999F);
+        motion.tick(true,false,BirdFlight.Phase.CRUISE);
+        assertTrue(last<1 && last>.99F);
+        assertEquals(1F,motion.launch(0));
+        for(int tick:new int[]{100,107,123}) {
+            s.launch=last;
+            s.fly=BurrowingOwlRenderer.flyBlend(true,s.launch,0);
+            s.wingClock(tick-1,.999F);
+            s.ageInTicks=tick-.001F;
+            model.setupAnim(s);
+            float y=body.y,l=height(left),r=height(right);
+            s.launch=motion.launch(0);
+            s.fly=BurrowingOwlRenderer.flyBlend(true,s.launch,0);
+            s.wingClock(tick,0);
+            s.ageInTicks=tick;
+            model.setupAnim(s);
+            assertEquals(l,height(left),.025F,"left wing at "+tick);
+            assertEquals(r,height(right),.025F,"right wing at "+tick);
+            assertEquals(y,body.y,.001F,"spring lift at "+tick);
+        }
+    }
+
     @Test void oldBurrowingOwlKeepsSubtickWingMotion() {
         var root=BurrowingOwlModel.createBodyLayer().bakeRoot();
         var model=new BurrowingOwlModel(root);

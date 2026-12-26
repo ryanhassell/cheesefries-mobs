@@ -70,6 +70,8 @@ See the [field guide](field-guide.md) for observations and the [feeding guide](f
 
 ## Cheesefries Overworld
 
+Two volcanic habitats have unusual requirements. In Caldera, Embered and Smoldered need an active lava pool. For a better chance of seeing them, try Volcano or Volcanic Depths. In Lava Tubes a Blind Squat Lobster needs a sheltered pool of cool, still water. Our surveys found at least five other residents with suitable terrain in each biome, but no qualifying pool for these three encounters.
+
 New planets draw from 62 custom biomes. The Dry Valleys row is here for older saves. A particular planet may contain only some of these biomes.
 
 | Biome | Residents |

@@ -226,6 +226,9 @@ public final class CrocodileModel extends EntityModel<CrocodileRenderState> {
             case "bask" -> {
                 drop=belly;roll=1.3F;headX=-.55F;gape=.4F; // the jaw stays clear of the ground, it never lies on it
                 c1=.12F;c2=.16F;c3=.2F;c4=.2F;
+                // At this roll the hatchling's inner foot edge is 2.5 - cos(1.3) = 2.233,
+                // outside the two-unit half-width of the belly. Tuck the roots in on the bank.
+                if(young)for(var leg:hatchlingFeet)leg.x-=Math.copySign(.375F,leg.x);
             }
             default -> {
                 c1=sin(t)*.03F;c2=sin(t-.8F)*.04F;c3=sin(t-1.6F)*.05F;c4=sin(t-2.4F)*.06F;

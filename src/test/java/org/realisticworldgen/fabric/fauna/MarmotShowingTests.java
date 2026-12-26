@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.fabric.mob.Sett;
 import org.realisticworldgen.planet.Deposit;
@@ -66,6 +67,71 @@ class MarmotShowingTests {
                 "other:ore_float_gold","realistic_worldgen:gilded_gravel_lean","minecraft:water")) {
             view.put(feet.below(),Identifier.parse(name));
             assertNull(MarmotShowingGoal.find(home,feet,view::get,NO_QUERY));
+        }
+    }
+
+    @Test void medium847OnlyTheMarmotAtTheLipCanSeeTheLowerPile() {
+        // Captured meadow surface. The south stance is near the mouth. The pile itself is not.
+        var mouth=new Sett.Mouth(new BlockPos(18544,517,-291),Direction.UP);
+        var site=new Sett.Site(new BlockPos(18541,518,-286),List.of(mouth),true);
+        var pile=new BlockPos(18540,516,-298);
+        var stance=pile.south().above();
+        var view=new HashMap<BlockPos,Identifier>();
+        view.put(stance,AIR);
+        view.put(stance.below(),Identifier.parse("minecraft:coarse_dirt"));
+        view.put(pile.above(),AIR);
+        view.put(pile,FLOAT);
+        assertTrue(MarmotShowingGoal.local(site,stance));
+        assertFalse(MarmotShowingGoal.local(site,pile));
+        assertEquals(69,mouth.cell().distSqr(pile));
+        var centred=Vec3.atBottomCenterOf(stance).add(0,.32,0);
+        var edge=centred.relative(Direction.NORTH,.32);
+        assertNull(MarmotShowingGoal.find(site,stance,centred.relative(Direction.NORTH,.30),view::get,NO_QUERY));
+        assertEquals(new MarmotShowingGoal.Showing(pile,true),
+                MarmotShowingGoal.find(site,stance,edge,view::get,NO_QUERY));
+        view.put(pile,GOLD);
+        assertNull(MarmotShowingGoal.find(site,stance,edge,view::get,NO_QUERY));
+        view.put(pile,FLOAT);
+        var tooFar=new Sett.Site(pile.south(14).above(),List.of(mouth),true);
+        assertTrue(MarmotShowingGoal.local(tooFar,stance));
+        assertNull(MarmotShowingGoal.find(tooFar,stance,edge,view::get,NO_QUERY));
+    }
+
+    @Test void fourLipsRequireAVisibleLooseFragmentAndKeepTheOriginalPriorityAndReadBudget() {
+        for(var side:Direction.Plane.HORIZONTAL) {
+            var cell=feet.relative(side);
+            var pile=cell.below();
+            var eye=Vec3.atBottomCenterOf(feet).add(0,.32,0).relative(side,.4);
+            var view=new HashMap<BlockPos,Identifier>();
+            view.put(feet,AIR);
+            for(var d:Direction.Plane.HORIZONTAL)view.put(feet.relative(d),AIR);
+            view.put(pile,FLOAT);
+            var seen=new HashSet<BlockPos>();
+            assertEquals(new MarmotShowingGoal.Showing(pile,true),MarmotShowingGoal.find(home,feet,eye,p->{
+                assertTrue(seen.add(p));
+                return view.getOrDefault(p,STONE);
+            },NO_QUERY));
+            assertEquals(10,seen.size());
+            var flat=feet.relative(side.getOpposite());
+            view.put(flat,FLOAT);
+            assertEquals(new MarmotShowingGoal.Showing(flat,true),MarmotShowingGoal.find(home,feet,eye,view::get,NO_QUERY));
+            view.put(flat,AIR);
+            view.put(cell,STONE);
+            assertNull(MarmotShowingGoal.find(home,feet,eye,p->{
+                assertNotEquals(pile,p);
+                return view.get(p);
+            },NO_QUERY));
+            view.remove(cell);
+            assertNull(MarmotShowingGoal.find(home,feet,eye,view::get,NO_QUERY));
+            view.put(cell,AIR);
+            view.remove(pile);
+            for(var other:List.of(cell.above(),cell.below(2),pile.relative(side),pile.relative(side.getClockWise()))) {
+                view.put(other,FLOAT);
+                assertNull(MarmotShowingGoal.find(home,feet,eye,view::get,NO_QUERY));
+                view.remove(other);
+            }
+            view.put(pile,Identifier.parse("realistic_worldgen:ore_float_copper"));
+            assertNull(MarmotShowingGoal.find(home,feet,eye,view::get,NO_QUERY));
         }
     }
 

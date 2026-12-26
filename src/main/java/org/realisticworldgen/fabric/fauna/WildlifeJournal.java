@@ -44,8 +44,8 @@ public final class WildlifeJournal {
         var hit=ProjectileUtil.getEntityHitResult(player,start,contact.getLocation(),
                 player.getBoundingBox().expandTowards(ray).inflate(1),
                 e->observable(e)&&!e.isInvisibleTo(player),ray.lengthSqr());
-        if(hit==null||!VanillaWildlife.managed(hit.getEntity().getType())) return;
-        var mob=hit.getEntity();
+        var mob=hit==null?BatSight.find(level,player,start,contact):hit.getEntity();
+        if(mob==null||!VanillaWildlife.managed(mob.getType())) return;
         if(mob instanceof org.realisticworldgen.fabric.RiverOtter otter) OtterObservation.watch(level,player,otter);
         var path=BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
         String form=form(path,mob);
@@ -56,6 +56,8 @@ public final class WildlifeJournal {
     }
 
     static boolean observable(Entity entity) {
+        // A roosting bat entity is only the room anchor. Its members hang elsewhere.
+        if(entity instanceof CaveColony c&&c.bats()&&(c.isInvisible()||c.mode()==BirdFlock.Mode.ROOST))return false;
         // BadgerRenderState hides the body at 99% while its hitbox remains at the sett mouth.
         if(entity instanceof Badger badger&&badger.burrowed()>=.99F) return false;
         // Ant trails are visible, but intentionally cannot be attacked or picked up.

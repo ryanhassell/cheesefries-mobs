@@ -3,6 +3,7 @@
   "package": "org.realisticworldgen.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "ChorusLandingMixin",
     "FallenLogMixin",
     "PlanetWolfMixin",
     "PlanetFoxMixin",

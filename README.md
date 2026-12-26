@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.96
+# Cheesefries’ Mobs 0.62.97
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,11 +6,7 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
-In the Nether, leave room under an exposed bone block and put away your soul soil. A passing Soul Lantern can hook its handle onto the bone, swing for a moment and drop back into flight. Its model, like those of the other nine Nether and End creatures, uses its own painted skin at native scale.
-
-A giant anteater can find an exposed termite wall through short grass or tall dry grass. It still needs a clear path to feed. An orca’s jaw clears shallow ledges more smoothly as it dives.
-
-Distant wild mussels, starfish, mole crabs and worms now free their natural spawn slots. Named animals and creatures from spawn eggs keep their existing behavior. Picking up raw anglerfish teaches the cooking recipes. Cooked anglerfish teaches the salting recipe.
+Land near a Chorus Oracle after eating a chorus fruit and watch it turn and open its petals. Use a spyglass to record a bat hanging above its colony. Marmots can spot loose gold just below a burrow, and a white hare can hide on snow-covered plants. Crocodile hatchlings keep their feet tucked against their bodies on the bank. Burrowing owls and condors take off more smoothly.
 
 ## Overview
 
@@ -86,9 +82,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.96 and World Generator 0.15.96. Biomes 0.6.96 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.97 and World Generator 0.15.97. Biomes 0.6.97 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.96.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.97.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -160,7 +156,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.96 · World Generator 0.15.96 · Biomes 0.6.96 · Mobs 0.62.96 · Weather & Effects 0.1.96
+Core 0.14.97 · World Generator 0.15.97 · Biomes 0.6.97 · Mobs 0.62.97 · Weather & Effects 0.1.97
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

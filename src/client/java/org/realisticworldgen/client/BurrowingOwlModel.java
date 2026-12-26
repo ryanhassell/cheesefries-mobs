@@ -129,7 +129,10 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
         float gait=pos/WALK.stride();
         float launching=state.launch>0&&state.launch<1?1:0;
         float[] off=BirdAnimations.takeOff(state.launch);
-        float crouchL=off[0]*launching,spring=off[1]*launching;
+        // Follow the hunting owls' handoff. Lose the spring lift as the
+        // last launch stroke gives way to this bird's own flight clock.
+        float join=launching>0?MobAnimations.ease((state.launch-.78F)/.22F):1F;
+        float crouchL=off[0]*launching,spring=off[1]*(1-join);
         float[] flare=BirdAnimations.flare(state.land);
         float cup=flare[0]*(state.land>0?1:0),brake=flare[1]*(state.land>0?1:0);
         // Sink onto the long legs, rake loose soil into each flank in turn,
@@ -199,14 +202,19 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
         // changing rate makes an older owl skip strokes as it enters a hover.
         float wingTicks=state.wingTicks>=0?state.wingTicks:t%50F;
         float rate=hover==1F?.78F:.36F;
-        float cycle=launching>0?Math.max(0F,state.launch-.34F)*2.4F:wingTicks*rate+own;
-        float swingAmp=launching>0?.9F:Mth.lerp(hover,1.05F,.95F);
+        float cycle=wingTicks*rate+own;
+        float swingAmp=Mth.lerp(hover,1.05F,.95F);
         var armBeat=BirdAnimations.beat(cycle,swingAmp,.85F);
         var handBeat=BirdAnimations.beat(cycle-.06F,swingAmp,.85F);
-        if(launching==0&&hover>0&&hover<1) {
+        if(hover>0&&hover<1) {
             float fast=wingTicks*.78F+own;
             armBeat=BirdAnimations.mix(armBeat,BirdAnimations.beat(fast,swingAmp,.85F),hover);
             handBeat=BirdAnimations.mix(handBeat,BirdAnimations.beat(fast-.06F,swingAmp,.85F),hover);
+        }
+        if(launching>0) {
+            float first=Math.max(0F,state.launch-.34F)*2.4F;
+            armBeat=BirdAnimations.mix(BirdAnimations.beat(first,.9F,.85F),armBeat,join);
+            handBeat=BirdAnimations.mix(BirdAnimations.beat(first-.06F,.9F,.85F),handBeat,join);
         }
         var vee=new BirdAnimations.Beat(-1.25F,0,.12F,1,0,0);
         armBeat=BirdAnimations.mix(armBeat,vee,drop);
