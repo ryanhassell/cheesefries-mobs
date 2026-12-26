@@ -23,7 +23,9 @@
     "StockedCapMixin"
   ],
   "client": [
-    "WolfMeatMixin"
+    "WolfMeatMixin",
+    "ReddCutMixin",
+    "SalmonReddPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

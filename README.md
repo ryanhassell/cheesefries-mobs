@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.88
+# Cheesefries’ Mobs 0.62.89
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -20,13 +20,15 @@ Consult the [habitat guide](docs/habitats.md) for residents of the 57 vanilla Ov
 
 The Nether and End each have five exclusive fantasy creatures. Each has its own model and skin at 16 pixels per block. The [editable models](art/outer-fauna) include the painted grids and Blockbench files.
 
+On a salmon run, look for an adult holding still above gravel. When it digs a nest, it rolls onto one side and sweeps its tail twice. Look for roe in the shallow water near the nest.
+
 The taller creatures check clearance when spawning and moving. In the End, a naturally spawning Chorus Oracle or Riftbound needs a safe step off its starting block. Flyers can use isolated ledges. In the Overworld, watch for a dipper turning toward the shallows and bobbing twice. The ripples can mark a fresh salmon nest.
 
 ## Install
 
-Use Core 0.14.87 and World Generator 0.15.88. Biomes 0.6.88 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.89 and World Generator 0.15.89. Biomes 0.6.89 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.88.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.89.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -98,7 +100,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.87 · World Generator 0.15.88 · Biomes 0.6.88 · Mobs 0.62.88 · Weather & Effects 0.1.88
+Core 0.14.89 · World Generator 0.15.89 · Biomes 0.6.89 · Mobs 0.62.89 · Weather & Effects 0.1.89
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>
