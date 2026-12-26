@@ -2,10 +2,7 @@ package org.realisticworldgen.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.NaturalSpawner;
 import org.realisticworldgen.fabric.fauna.VanillaWildlife;
@@ -17,10 +14,8 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class WildlifeCountMixin {
     @WrapOperation(method="afterSpawn",at=@At(value="INVOKE",
             target="Lnet/minecraft/world/entity/EntityType;getCategory()Lnet/minecraft/world/entity/MobCategory;"))
-    private MobCategory cheesefries$afterSpawn(EntityType<?> type,Operation<MobCategory> original,
-                                              @Local(argsOnly=true) Mob mob) {
+    private MobCategory cheesefries$afterSpawn(EntityType<?> type,Operation<MobCategory> original) {
         var category=original.call(type);
-        return category==MobCategory.MISC&&VanillaWildlife.managed(type)&&mob.level() instanceof ServerLevel level
-                &&!VanillaWildlife.custom(level)?VanillaWildlife.category(type):category;
+        return category==MobCategory.MISC?VanillaWildlife.category(type):category;
     }
 }

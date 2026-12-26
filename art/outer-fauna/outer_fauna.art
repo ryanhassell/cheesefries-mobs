@@ -1,0 +1,1130 @@
+@art 1
+@name outer_fauna
+@kind model
+@size 128x64
+@model outer_fauna.model.json
+@palette-limit 22-40
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+k = 170f25 eye
+v = fff0cb milk.white
+f = ffcd75 fire.hot
+o = fb8439 fire.orange
+r = c94b38 fire.coal
+b = 802e39 fire.crimson
+d = 461e34 fire.cinder
+A = c09985 ash.light
+a = 91665d ash.red
+j = 624650 ash.warm
+w = 452e44 ash.smoke
+z = 2c2033 ash.black
+Q = fff2e2 quartz.cream
+q = f5cdc7 quartz.rose
+p = d994a0 quartz.deep
+n = a65375 quartz.wine
+X = 9bf6ea reef.light
+x = 52cdd3 reef.tide
+t = 308daa reef.base
+c = 245384 reef.deep
+s = 253057 reef.shade
+i = 171831 reef.ink
+W = faf2ff fur.light
+L = e2cbf4 fur.lilac
+l = bc9ed3 fur.dusk
+m = 9172ad fur.shade
+u = 634680 fur.violet
+V = 42305d fur.dark
+H = ffb8ea flower.light
+h = d579d9 flower.orchid
+P = 9e49b5 flower.dark
+B = 662c8d flower.shadow
+N = 361948 flower.ink
+
+[ember.0.top 3x3 @ 87,40]
+oro
+fvf
+rof
+
+[ember.0.bottom 3x3 @ 90,40]
+dbd
+brb
+zbd
+
+[ember.0.right 3x3 @ 84,43]
+rof
+bro
+ddb
+
+[ember.0.front 3x3 @ 87,43]
+ofo
+kvk
+brb
+
+[ember.0.left 3x3 @ 90,43]
+for
+obb
+dbb
+
+[ember.0.back 3x3 @ 93,43]
+oro
+bob
+drd
+
+[flare.0.front 5x5 @ 16,47]
+...o.
+..of.
+r.fr.
+oofvo
+.rfv.
+
+[flare.0.back 5x5 @ 21,47]
+@mirror flare.0.front
+
+[coal.0.right 4x4 @ 66,36]
+.o..
+.fo.
+rf.o
+ofvr
+
+[coal.0.left 4x4 @ 70,36]
+@mirror coal.0.right
+
+[sparkL.0.front 2x3 @ 122,47]
+o.
+fo
+.r
+
+[sparkL.0.back 2x3 @ 124,47]
+@mirror sparkL.0.front
+
+[sparkR.0.front 2x3 @ 0,52]
+.o
+or
+b.
+
+[sparkR.0.back 2x3 @ 2,52]
+@mirror sparkR.0.front
+
+[crab.0.top 7x5 @ 5,32]
+jwjrrwj
+wjrofbb
+rrofwjw
+jfowajr
+zbbjjrz
+
+[crab.0.bottom 7x5 @ 12,32]
+wzzwzzw
+zbbdrbz
+zbdrrbz
+zdddwbz
+zzwwzzz
+
+[crab.0.right 5x3 @ 0,37]
+wrajj
+jbdjw
+wzdzk
+
+[crab.0.front 7x3 @ 5,37]
+offvffo
+brooorr
+wbdwdbw
+
+[crab.0.left 5x3 @ 12,37]
+jajrw
+wwjbd
+kdzzw
+
+[crab.0.back 7x3 @ 17,37]
+wrjjrwj
+jbwwbbw
+zddzzdz
+
+[armL.0.top 3x4 @ 60,40]
+jrw
+bfo
+rof
+r.b
+
+[armL.0.bottom 3x4 @ 63,40]
+dzz
+bdb
+rdb
+r.b
+
+[armL.0.right 4x2 @ 56,44]
+wrob
+zdbd
+
+[armL.0.front 3x2 @ 60,44]
+o.r
+r.b
+
+[armL.0.left 4x2 @ 63,44]
+ofrj
+rbdb
+
+[armL.0.back 3x2 @ 67,44]
+jbw
+ddz
+
+[armR.0.top 3x4 @ 74,40]
+brw
+rfj
+ofo
+b.o
+
+[armR.0.bottom 3x4 @ 77,40]
+wzd
+bbd
+drr
+b.r
+
+[armR.0.right 4x2 @ 70,44]
+jffr
+bdbr
+
+[armR.0.front 3x2 @ 74,44]
+r.o
+b.r
+
+[armR.0.left 4x2 @ 77,44]
+borw
+dbbd
+
+[armR.0.back 3x2 @ 81,44]
+wjb
+bzd
+
+[lid.0.top 7x5 @ 107,32]
+wajrjwj
+rjaforw
+ofrwbfo
+jjbwwro
+wajjjrw
+
+[lid.0.bottom 7x5 @ 114,32]
+rbrrbbr
+ooorfro
+ofvffoo
+fvooofv
+rrroorr
+
+[lid.0.right 5x2 @ 102,37]
+jrwwa
+wbroo
+
+[lid.0.front 7x2 @ 107,37]
+wjjrjjw
+rfwzwfr
+
+[lid.0.left 5x2 @ 114,37]
+ajjrw
+oorbw
+
+[lid.0.back 7x2 @ 119,37]
+wrjwajw
+brofrbb
+
+[teeth.0.front 6x2 @ 4,52]
+fAffAf
+v.f..v
+
+[teeth.0.back 6x2 @ 10,52]
+@mirror teeth.0.front
+
+[gem.0.top 5x7 @ 35,0]
+bpnqb
+pqQQp
+qQQqq
+npQQp
+bqppn
+rrbor
+bdrrb
+
+[gem.0.bottom 5x7 @ 40,0]
+bzzzb
+brdrb
+drbrd
+wdddw
+bdrdb
+wzddw
+zwwzz
+
+[gem.0.right 7x3 @ 28,7]
+pqqprrb
+bnppbbk
+dbnbddw
+
+[gem.0.front 5x3 @ 35,7]
+rbrbr
+kfkfk
+zbdbz
+
+[gem.0.left 7x3 @ 40,7]
+rrppqqn
+kbpppnb
+wdbbnbb
+
+[gem.0.back 5x3 @ 47,7]
+pqqpn
+bnqnb
+dzbzd
+
+[spire.0.top 2x3 @ 99,40]
+qq
+QQ
+Qq
+
+[spire.0.bottom 2x3 @ 101,40]
+pp
+np
+nn
+
+[spire.0.right 3x3 @ 96,43]
+qQQ
+pqQ
+npq
+
+[spire.0.front 2x3 @ 99,43]
+Qq
+qp
+qp
+
+[spire.0.left 3x3 @ 101,43]
+Qqq
+qqp
+ppn
+
+[spire.0.back 2x3 @ 104,43]
+qp
+pp
+pn
+
+[shardL.0.top 2x2 @ 38,47]
+QQ
+qp
+
+[shardL.0.bottom 2x2 @ 40,47]
+np
+nn
+
+[shardL.0.right 2x3 @ 36,49]
+qQ
+pq
+np
+
+[shardL.0.front 2x3 @ 38,49]
+Qq
+pq
+np
+
+[shardL.0.left 2x3 @ 40,49]
+qq
+pp
+np
+
+[shardL.0.back 2x3 @ 42,49]
+qp
+qn
+pn
+
+[shardR.0.top 2x2 @ 46,47]
+QQ
+Qq
+
+[shardR.0.bottom 2x2 @ 48,47]
+qn
+pn
+
+[shardR.0.right 2x3 @ 44,49]
+Qq
+qp
+pn
+
+[shardR.0.front 2x3 @ 46,49]
+QQ
+Qq
+qp
+
+[shardR.0.left 2x3 @ 48,49]
+QQ
+qp
+pn
+
+[shardR.0.back 2x3 @ 50,49]
+Qq
+pq
+nn
+
+[ray.0.top 6x7 @ 37,23]
+ssccss
+ictcci
+isccsi
+cssssc
+ttssxt
+xXctXx
+cttttc
+
+[ray.0.bottom 6x7 @ 43,23]
+ssccts
+cttttc
+ttxxtt
+txXXxt
+xxXXxx
+cXXXXc
+tcccct
+
+[ray.0.right 7x2 @ 30,30]
+csiictk
+ssctttt
+
+[ray.0.front 6x2 @ 37,30]
+kssssk
+tXttXt
+
+[ray.0.left 7x2 @ 43,30]
+kttcisc
+ttttcss
+
+[ray.0.back 6x2 @ 50,30]
+ssccss
+ictxci
+
+[rayL.0.top 9x9 @ 29,13]
+.......xX
+......xtt
+....xtssx
+..xtscctt
+.xtsccss.
+tcxsiss..
+tsccc....
+xcc......
+xx.......
+
+[rayL.0.bottom 9x9 @ 38,13]
+@same rayL.0.top
+
+[rayR.0.top 9x9 @ 65,13]
+xt.......
+Xxc......
+xtssc....
+ttccstx..
+.ssscctx.
+..iscxstc
+....ccctt
+......xtc
+.......xx
+
+[rayR.0.bottom 9x9 @ 74,13]
+@same rayR.0.top
+
+[tail.0.top 1x9 @ 85,0]
+X
+x
+c
+s
+s
+s
+c
+t
+c
+
+[tail.0.bottom 1x9 @ 86,0]
+@same tail.0.top
+
+[tail.0.right 9x1 @ 76,9]
+Xtsiiiscc
+
+[tail.0.front 1x1 @ 85,9]
+i
+
+[tail.0.left 9x1 @ 86,9]
+ctccsistX
+
+[tail.0.back 1x1 @ 95,9]
+X
+
+[halo.0.top 7x7 @ 81,32]
+..xtt..
+.t...x.
+c.....X
+x..X..t
+t.....x
+.X...t.
+..tXx..
+
+[halo.0.bottom 7x7 @ 88,32]
+@same halo.0.top
+
+[jelly.0.top 6x6 @ 58,0]
+txxxxt
+xXvvXx
+xXvvXx
+XxXXxX
+xXxxXx
+ttxxtt
+
+[jelly.0.bottom 6x6 @ 64,0]
+cttttc
+tfffft
+xfvvfx
+tfvvft
+tfffft
+cttttc
+
+[jelly.0.right 6x4 @ 52,6]
+xxfXxx
+tfvfxt
+ctfxtc
+cctfcc
+
+[jelly.0.front 6x4 @ 58,6]
+xxfXxx
+tfvvft
+ctvftc
+ttfxtt
+
+[jelly.0.left 6x4 @ 64,6]
+xXffxx
+txfvxt
+cttftc
+ccfttc
+
+[jelly.0.back 6x4 @ 70,6]
+xxxXxx
+tXxfxt
+ttfvft
+cctftc
+
+[crown.0.top 4x4 @ 44,40]
+xXXx
+XvvX
+XvXX
+xXXx
+
+[crown.0.bottom 4x4 @ 48,40]
+xxxx
+tXXt
+tXXt
+tttt
+
+[crown.0.right 4x2 @ 40,44]
+xXXx
+txxt
+
+[crown.0.front 4x2 @ 44,44]
+XvXX
+xxxt
+
+[crown.0.left 4x2 @ 48,44]
+XXxx
+ttxt
+
+[crown.0.back 4x2 @ 52,44]
+xXXx
+txxt
+
+[veil.0.front 8x5 @ 0,47]
+.tttttt.
+.cxffxc.
+t.tXXt.t
+f.x..x.f
+..f..f..
+
+[veil.0.back 8x5 @ 8,47]
+@mirror veil.0.front
+
+[veil2.0.right 8x5 @ 0,8]
+.tttttt.
+.xcxxcx.
+.t.xx.t.
+xt.ff.tx
+f......f
+
+[veil2.0.left 8x5 @ 8,8]
+@mirror veil2.0.right
+
+[oracle.0.top 5x5 @ 101,0]
+uPmPu
+PhHhP
+mHHHm
+PhHhP
+uPmPu
+
+[oracle.0.bottom 5x5 @ 106,0]
+NBVBN
+NVuVN
+BVmmB
+NvuvN
+NNVNN
+
+[oracle.0.right 5x5 @ 96,5]
+PuPhu
+VuuPB
+NBuuN
+NNBVV
+NViNN
+
+[oracle.0.front 5x5 @ 101,5]
+uPhPu
+BvXvB
+XxkxX
+NtxtN
+BVNVB
+
+[oracle.0.left 5x5 @ 106,5]
+uuPhP
+NBPuu
+NVuuB
+VVBBN
+NViiN
+
+[oracle.0.back 5x5 @ 111,5]
+uPhPu
+PhHhP
+BPhPB
+VBBBV
+NVVNN
+
+[roots.0.front 5x3 @ 106,47]
+.VBV.
+BN.NB
+u...u
+
+[roots.0.back 5x3 @ 111,47]
+@mirror roots.0.front
+
+[roots2.0.right 5x3 @ 56,37]
+.VBV.
+mN.Nm
+u...u
+
+[roots2.0.left 5x3 @ 61,37]
+@mirror roots2.0.right
+
+[bud.0.front 7x4 @ 68,47]
+...H...
+H.hHh.H
+hHPPhHh
+.PuBuP.
+
+[bud.0.back 7x4 @ 75,47]
+@same bud.0.front
+
+[riftbound.0.top 5x4 @ 100,23]
+VuuuV
+mVNVm
+luVul
+LumuL
+
+[riftbound.0.bottom 5x4 @ 105,23]
+muVum
+uVNVu
+VVNVV
+mVNVm
+
+[riftbound.0.right 4x5 @ 96,27]
+mlLm
+ulmm
+Vuml
+Vumm
+uVuu
+
+[riftbound.0.front 5x5 @ 100,27]
+LLmLL
+uLXku
+umLul
+VuVLl
+mVVum
+
+[riftbound.0.left 4x5 @ 105,27]
+mLlm
+mmlu
+lumu
+lmmV
+umVV
+
+[riftbound.0.back 5x5 @ 109,27]
+LLmLL
+llLll
+ummmu
+VuVuV
+uVNVu
+
+[mask.0.top 5x5 @ 61,23]
+llLll
+lLWLl
+LWWWL
+LWWLL
+lLLLl
+
+[mask.0.bottom 5x5 @ 66,23]
+uVVVu
+mVNVm
+mNNNm
+lNNNl
+mVVVm
+
+[mask.0.right 5x4 @ 56,28]
+lLWWl
+mlLLm
+umlmu
+VummV
+
+[mask.0.front 5x4 @ 61,28]
+lLLLl
+mNNNm
+VxXxV
+mVNVm
+
+[mask.0.left 5x4 @ 66,28]
+lWLLl
+mLLmm
+ummuu
+VmmmV
+
+[mask.0.back 5x4 @ 71,28]
+lLLLl
+lLWLl
+mlLlm
+ummmu
+
+[horn.0.front 9x5 @ 106,40]
+u.......u
+V.......V
+Vm.....mV
+.ul...lu.
+..L...L..
+
+[horn.0.back 9x5 @ 115,40]
+@same horn.0.front
+
+[gripL.0.top 2x2 @ 54,47]
+Ll
+lL
+
+[gripL.0.bottom 2x2 @ 56,47]
+Vu
+um
+
+[gripL.0.right 2x3 @ 52,49]
+ll
+um
+Vu
+
+[gripL.0.front 2x3 @ 54,49]
+Ll
+ml
+VV
+
+[gripL.0.left 2x3 @ 56,49]
+lm
+mu
+VV
+
+[gripL.0.back 2x3 @ 58,49]
+ll
+mu
+uV
+
+[gripR.0.top 2x2 @ 62,47]
+LL
+ml
+
+[gripR.0.bottom 2x2 @ 64,47]
+mV
+uu
+
+[gripR.0.right 2x3 @ 60,49]
+lm
+mu
+uV
+
+[gripR.0.front 2x3 @ 62,49]
+ll
+Lm
+Vu
+
+[gripR.0.left 2x3 @ 64,49]
+lm
+lu
+Vm
+
+[gripR.0.back 2x3 @ 66,49]
+ml
+mm
+Vu
+
+[hem.0.front 7x3 @ 92,47]
+.muuum.
+uVVNVVu
+m.V.V.m
+
+[hem.0.back 7x3 @ 99,47]
+@mirror hem.0.front
+
+[rift.0.top 2x6 @ 30,32]
+BP
+Ph
+uh
+VX
+tt
+xX
+
+[rift.0.bottom 2x6 @ 32,32]
+NV
+BB
+uP
+mm
+lV
+sV
+
+[rift.0.right 6x2 @ 24,38]
+BPhLLk
+NBBVux
+
+[rift.0.front 2x2 @ 30,38]
+Xv
+tt
+
+[rift.0.left 6x2 @ 32,38]
+kLlPhB
+xummBB
+
+[rift.0.back 2x2 @ 38,38]
+BP
+NV
+
+[riftL.0.top 6x9 @ 101,13]
+..L...
+..ml..
+.Plm..
+hPuVL.
+PuixuL
+uixXiL
+mVsiuL
+lmmmlL
+..lLL.
+
+[riftL.0.bottom 6x9 @ 107,13]
+@same riftL.0.top
+
+[riftR.0.top 6x9 @ 9,23]
+...L..
+..lm..
+..mlP.
+.LVuPh
+LuxtuP
+Lixsiu
+Lusixm
+Lllmml
+.LLl..
+
+[riftR.0.bottom 6x9 @ 15,23]
+@same riftR.0.top
+
+[ring.0.front 5x5 @ 26,47]
+.mXm.
+u...m
+x...x
+m...u
+.mXm.
+
+[ring.0.back 5x5 @ 31,47]
+@mirror ring.0.front
+
+[needle.0.right 6x6 @ 16,6]
+...x..
+.tx...
+xVVu..
+.ssm..
+..xt..
+...X..
+
+[needle.0.left 6x6 @ 22,6]
+@mirror needle.0.right
+
+[lamp.0.top 5x5 @ 5,13]
+wjajw
+jfofj
+arbra
+joffj
+zjajz
+
+[lamp.0.bottom 5x5 @ 10,13]
+zwjwz
+ztxtz
+txXXt
+zxxcz
+zwwzz
+
+[lamp.0.right 5x5 @ 0,18]
+wjjwj
+ztxtw
+zcXtz
+jXxxw
+zwowz
+
+[lamp.0.front 5x5 @ 5,18]
+jfAfj
+ztxtz
+zxXxz
+jXvXj
+wjojw
+
+[lamp.0.left 5x5 @ 10,18]
+wjjaw
+wxxtz
+zxXcz
+wxtXj
+zojwz
+
+[lamp.0.back 5x5 @ 15,18]
+wajaw
+ztxxz
+zxXtz
+wtXxw
+zwowz
+
+[hoop.0.front 3x3 @ 116,47]
+jfj
+w.w
+z.z
+
+[hoop.0.back 3x3 @ 119,47]
+@mirror hoop.0.front
+
+[soul.0.front 5x4 @ 82,47]
+tXvXx
+.xXx.
+x.t.t
+..x..
+
+[soul.0.back 5x4 @ 87,47]
+@same soul.0.front
+
+[soul2.0.right 5x4 @ 114,28]
+.tXt.
+xtXtx
+..x..
+..t..
+
+[soul2.0.left 5x4 @ 119,28]
+@mirror soul2.0.right
+
+[stone.0.top 6x4 @ 80,23]
+wjjajw
+jajwaj
+ajwwja
+wwjjww
+
+[stone.0.bottom 6x4 @ 86,23]
+zzwwzz
+wwzzww
+zwzzwz
+zzddzz
+
+[stone.0.right 4x5 @ 76,27]
+ajwj
+wjww
+zzbr
+bbzd
+zwzz
+
+[stone.0.front 6x5 @ 80,27]
+jjwwjj
+wjroww
+zroorz
+wzrrzw
+jwwzwj
+
+[stone.0.left 4x5 @ 86,27]
+wwja
+wwjj
+rbzw
+dzrb
+zzww
+
+[stone.0.back 6x5 @ 90,27]
+jwwjwa
+wjjwwj
+rwzwwb
+drbbdz
+wzzwzz
+
+[rune.0.top 4x4 @ 44,32]
+wjaj
+jaaj
+ajwj
+jjww
+
+[rune.0.bottom 4x4 @ 48,32]
+zwzz
+zrrz
+wddw
+zzzz
+
+[rune.0.right 4x4 @ 40,36]
+jjwj
+wjwr
+zwzz
+wzzz
+
+[rune.0.front 4x4 @ 44,36]
+fwwf
+zvvz
+zfwz
+zfoz
+
+[rune.0.left 4x4 @ 48,36]
+jwwj
+rojj
+zzww
+zzwz
+
+[rune.0.back 4x4 @ 52,36]
+jwaj
+wjww
+wwzj
+zwzw
+
+[bootL.0.top 2x3 @ 3,40]
+zw
+ww
+jr
+
+[bootL.0.bottom 2x3 @ 5,40]
+zz
+wz
+zz
+
+[bootL.0.right 3x4 @ 0,43]
+zww
+wrb
+jwj
+zwz
+
+[bootL.0.front 2x4 @ 3,43]
+ww
+br
+jj
+zw
+
+[bootL.0.left 3x4 @ 5,43]
+zzw
+rbd
+wjw
+zwz
+
+[bootL.0.back 2x4 @ 8,43]
+ww
+db
+zw
+zz
+
+[bootR.0.top 2x3 @ 13,40]
+ww
+zw
+jw
+
+[bootR.0.bottom 2x3 @ 15,40]
+zw
+zw
+zz
+
+[bootR.0.right 3x4 @ 10,43]
+wwz
+bbr
+wjj
+zzw
+
+[bootR.0.front 2x4 @ 13,43]
+ww
+rb
+jw
+zw
+
+[bootR.0.left 3x4 @ 15,43]
+wzz
+drb
+jjw
+wwz
+
+[bootR.0.back 2x4 @ 18,43]
+zw
+bd
+wj
+zz
+
+[guardL.0.top 2x3 @ 23,40]
+jw
+aj
+jj
+
+[guardL.0.bottom 2x3 @ 25,40]
+zz
+zw
+wz
+
+[guardL.0.right 3x4 @ 20,43]
+waj
+wjw
+brr
+zwz
+
+[guardL.0.front 2x4 @ 23,43]
+aj
+wj
+or
+wz
+
+[guardL.0.left 3x4 @ 25,43]
+jwz
+wwz
+brd
+wzz
+
+[guardL.0.back 2x4 @ 28,43]
+jj
+wj
+rr
+zw
+
+[guardR.0.top 2x3 @ 33,40]
+jj
+ja
+wj
+
+[guardR.0.bottom 2x3 @ 35,40]
+zw
+zw
+zz
+
+[guardR.0.right 3x4 @ 30,43]
+zwj
+zjw
+brr
+zzw
+
+[guardR.0.front 2x4 @ 33,43]
+jj
+aj
+ro
+zz
+
+[guardR.0.left 3x4 @ 35,43]
+ajj
+wjw
+rrd
+wzw
+
+[guardR.0.back 2x4 @ 38,43]
+wj
+jw
+br
+zw

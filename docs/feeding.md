@@ -49,7 +49,7 @@ When an **okapi** freezes, crouch 3–12 blocks away with oak or jungle leaves i
 | Food | Wildlife |
 | --- | --- |
 | Sweet berries | Virginia Opossum |
-| Sweet berries, glow berries | Cave Woodrat, Oilbird |
+| Sweet berries, glow berries | Cave Woodrat, Frostling, Oilbird |
 | Sweet berries, earthworm | Bat Colony |
 | Sweet berries, wheat seeds, earthworm | Canyon Wren, Robin |
 | Sweet berries, wheat seeds | Ptarmigan |
@@ -64,7 +64,15 @@ When an **okapi** freezes, crouch 3–12 blocks away with oak or jungle leaves i
 | Oak leaves, acacia leaves | Leafcutter Ant |
 | Oak log, stick | Termite |
 | Leaf litter | Earthworm |
-| Brown mushroom | Dung Beetle |
+| Blaze powder | Pyre Wisp |
+| Magma cream | Furnace Maw |
+| Nether quartz | Geode Mimic |
+| Soul soil | Soul Lantern |
+| Basalt | Basalt Sentinel |
+| Chorus fruit | Chorus Oracle, Riftbound, Veilwing |
+| Popped chorus fruit | Astral Bell |
+| Chorus flower | Star Weaver |
+| Brown mushroom | Cave Cricket, Dung Beetle |
 
 ## Predators and omnivores
 
@@ -75,7 +83,7 @@ When an **okapi** freezes, crouch 3–12 blocks away with oak or jungle leaves i
 | Raw beef, raw chicken | Andean Condor, Komodo Dragon, Wolverine |
 | Raw chicken | Sable |
 | Raw chicken, raw cod | Alligator Snapping Turtle, Crocodile |
-| Raw chicken, raw rabbit | Barn Owl, Burrowing Owl, Fennec Fox, Greater Roadrunner, Green Anaconda, Lynx, Secretarybird, Sidewinder, Snowy Owl |
+| Raw chicken, raw rabbit | Barn Owl, Burrowing Owl, Fennec Fox, Greater Roadrunner, Green Anaconda, Lynx, Secretarybird, Sidewinder, Snowy Owl, Stoat |
 | Raw rabbit, raw mutton | Snow Leopard |
 | Bone | Bearded Vulture |
 | Raw chicken, sweet berries | Maned Wolf |

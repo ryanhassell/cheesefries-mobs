@@ -46,6 +46,8 @@ public final class CheesefriesMobsClient implements ClientModInitializer {
         MoreFaunaClient.register();
         // VU-F2. The cave woodrat's model layer and renderer.
         CaveWoodratRenderer.register();
+        CaveCricketRenderer.register();
+        OuterFaunaRenderer.register();
         // SMALL FAUNA SF-3. The one renderer for every flat sprite (the lizard's tail; the earthworm joins in SF-17).
         FlatSpriteRenderer.registerAll();
         // R316. The hermit crab of the same strand, which wears the shells R296's otters leave on it.

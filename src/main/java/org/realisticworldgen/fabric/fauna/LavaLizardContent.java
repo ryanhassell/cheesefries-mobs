@@ -21,8 +21,8 @@ import org.realisticworldgen.fabric.RealisticWorldgen;
  *  put it in the game: the registry and the stock's row. Called from {@code WorldgenContent} beside {@code SmallFaunaContent.register()}
  *  and from {@code RealisticWorldgen} (the attributes), like the other fauna.
  *
- *  AMBIENT and put down by {@link SmallFaunaStock} (the {@code lava_lizard} row: at most 4 in 32 x 32, a group of 1 to 3), never by
- *  vanilla's spawner. The hitbox is the SF lizard's. */
+ *  AMBIENT in the natural habitat rolls. The optional {@link SmallFaunaStock} pass also adds groups on the
+ *  planet's volcanic ground. The hitbox is the SF lizard's. */
 public final class LavaLizardContent {
     private LavaLizardContent() {}
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,path);}

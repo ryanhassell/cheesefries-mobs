@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Use it to browse your wildlife journal. The nine pages cover 204 species and 261 collectible forms. Each unseen form stays behind a gray question mark. The book follows its reader, so handing your book to another player keeps your discoveries private.
+Craft **Fauna Minecraftia** with a book and a feather. Use it to browse your wildlife journal. The nine pages cover 215 species and 283 collectible forms. Each unseen form stays behind a gray question mark. The book follows its reader, so handing your book to another player keeps your discoveries private.
 
 Click an animal and a form or use the arrow keys and Tab. Your first sighting records the place where you saw the animal. On a Cheesefries planet, carry an Atlas and choose **Show on map** or press Enter to see the paw print in your current dimension. Creative players can use this without carrying an Atlas. Your earlier discoveries stay unlocked. Look at those animals again to add their locations.
 
@@ -17,10 +17,30 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 242 ordinary forms across 204 species. Animals with a single standard form count once. Age, sex, seasonal changes, food stains and other temporary states do not add entries.
-* **Against All Odds** requires all 19 rare forms. A rare sighting only fills the rare collection.
+* **The Complete Field Guide** requires 253 ordinary forms across 215 species. Animals with a single standard form count once. Age, sex, seasonal changes, food stains and other temporary states do not add entries.
+* **Against All Odds** requires all 30 rare forms. A rare sighting only fills the rare collection.
 
 The game saves each player's sightings as regular Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
+
+## Beyond the Overworld
+
+The Nether and End each have five exclusive spirits and constructs. Look for open ground with air above it, including bare End stone on the islands. Check the [feeding guide](feeding.md) to attract and breed them. All ten have a rare color form.
+
+| Nether | What to watch for |
+| --- | --- |
+| Pyre Wisp | A little coal with a moving crown of flame that drifts near light sources. |
+| Furnace Maw | An iron-dark lid that opens when you approach or when the creature stands on magma. |
+| Geode Mimic | Rose quartz crystals that spread apart as you approach. |
+| Soul Lantern | An iron hoop and blue trails of soul fire above soul sand and soul soil. |
+| Basalt Sentinel | A tall glowing rune. The sentinel raises its arms near blackstone and polished basalt. |
+
+| End | What to watch for |
+| --- | --- |
+| Veilwing | A ring of light above wide, thin wings. Watch it glide past obsidian. |
+| Astral Bell | A golden star and a pulsing bell. Offer popped chorus fruit to hear its chime. |
+| Chorus Oracle | A single eye and a flower that opens when you approach. |
+| Riftbound | A hooded figure that blinks short distances across End stone. |
+| Star Weaver | Long violet wings with turquoise spots and a trail of purple motes near chorus flowers. |
 
 ## Coats
 
@@ -32,6 +52,7 @@ The game saves each player's sightings as regular Minecraft advancement progress
 | Brown bear | Chestnut | Oat blond, dark chocolate | Silvertip |
 | Black bear | Charcoal | Cinnamon, slate | Spirit |
 | Stoat | White | None | Chestnut brown |
+| Cave Cricket | Chestnut with amber bands | None | Dark mahogany shell |
 | Frostling | Teal fur, blue crystals | None | Blue fur, pink crystals |
 
 The rare chance is 1 in 1,000 per eligible individual. Reloading the world or growing up keeps the same roll. There are no sparkle particles. For ordinary squirrels, sea otters and capybaras the color split is 70%, 15%, 15%. Ordinary bears use a 60%, 20%, 20% split on new rolls.
@@ -123,6 +144,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | By a beaver lodge | A beaver that just hauled wood or fled danger rests inside. A rested lodge mate can take the next daytime outing. |
 | After a beaver fells a mangrove | Leave the stump intact and keep the space above it clear. After three days, a propagule can take root on suitable ground. |
 | In taigas, snowy plains and other cold biomes | Watch a stoat pause, stalk and pounce on a wild rabbit, snowshoe hare or grass mouse. A name tag protects the prey. |
+| In dark caves | Cave Crickets hop away when you approach. Sneak or hold a brown mushroom to get a closer look. They need a dry, unlit floor. |
 | On glaciers and ice shelves | Look for Frostlings on exposed snow and ice. In vanilla terrain, try frozen rivers and oceans. Listen for a chime just before a burrowing Frostling pops back up through the snow. |
 | On a floating ice shelf by day | On a Cheesefries planet, look for flocks of snow buntings on solid snow or ice between cracks and melt pools. |
 | On exposed snow or ice | Look for ice worms at dusk. On a Cheesefries planet they can also surface by day during local rain or snowfall, even if you’re standing on a dry bank. |

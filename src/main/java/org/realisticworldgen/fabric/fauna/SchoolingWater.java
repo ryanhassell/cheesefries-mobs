@@ -9,8 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 
-/** The final natural spawn check runs after biome selection and before a fish joins its school.
- * Planet placement already uses each species' stock row. */
+/** Placement checks shared by named habitats and the final check before a fish joins its school. */
 final class SchoolingWater {
     private SchoolingWater() {}
 
@@ -32,13 +31,13 @@ final class SchoolingWater {
     }
 
     /** Deep ocean rows require continuous open water on each side of the selected cell. */
-    static boolean band(ServerLevel level,BlockPos pos,int above,int below) {
+    static boolean band(LevelAccessor level,BlockPos pos,int above,int below) {
         return level.hasChunkAt(pos)&&open(level,pos)
                 &&count(level,pos,Direction.DOWN,below)==below&&count(level,pos,Direction.UP,above)==above;
     }
 
     /** An ice-edge pod can swim over a trench. Stop as soon as the minimum depth is proven. */
-    static boolean atLeast(ServerLevel level,BlockPos pos,int minimum) {
+    static boolean atLeast(LevelAccessor level,BlockPos pos,int minimum) {
         if(!open(level,pos))return false;
         int below=count(level,pos,Direction.DOWN,minimum-1);
         int needed=minimum-1-below;
@@ -46,7 +45,7 @@ final class SchoolingWater {
     }
 
     /** Freshwater rows use the depth of the entire column, including the occupied cell. */
-    static boolean depth(ServerLevel level,BlockPos pos,int min,int max) {
+    static boolean depth(LevelAccessor level,BlockPos pos,int min,int max) {
         if(!open(level,pos))return false;
         int below=count(level,pos,Direction.DOWN,max);
         if(below>=max)return false;
@@ -55,7 +54,7 @@ final class SchoolingWater {
     }
 
     /** Free herring keep their band below the surface even over a deep trench. */
-    static boolean herring(ServerLevel level,BlockPos pos) {
+    static boolean herring(LevelAccessor level,BlockPos pos) {
         if(pos.getY()>level.getSeaLevel()||!open(level,pos))return false;
         int above=count(level,pos,Direction.UP,SmallFaunaStock.Rules.HERRING_BELOW_MOST+1);
         if(above<SmallFaunaStock.Rules.HERRING_BELOW_LEAST||above>SmallFaunaStock.Rules.HERRING_BELOW_MOST)return false;

@@ -7,7 +7,7 @@ import java.util.Set;
 
 /**
  * Biome choices for worlds without a planet model. Both arguments are registry paths.
- * The caller checks the minecraft namespace and the actual site (water depth, floor,
+ * The caller checks the biome namespace and the actual site (water depth, floor,
  * shelter, etc.). A biome alone cannot establish that a nest, reef or cave is present.
  */
 public final class VanillaHabitats {
@@ -17,7 +17,7 @@ public final class VanillaHabitats {
 
     public static boolean accepts(String id,String biome) {
         var habitats=HABITATS.get(id);
-        return habitats!=null&&biome!=null&&habitats.contains(biome);
+        return habitats!=null&&biome!=null&&(habitats.contains(biome)||BiomeResidents.includes(biome,id));
     }
 
     public static Set<String> ids() {return HABITATS.keySet();}
@@ -167,6 +167,10 @@ public final class VanillaHabitats {
         add(map,"blind_cave_fish cave_olm bat_colony cave_swiftlet oilbird",caves);
         add(map,"squat_lobster cave_woodrat","dripstone_caves sulfur_caves");
         add(map,"lava_lizard quicksilver_lurker smoldered embered","sulfur_caves");
+        // Species whose entire natural range is in the shared habitat table
+        // also need a capped category and a registered type at installation.
+        for(var habitat:BiomeResidents.BIOMES.values())
+            for(String id:habitat.species())map.putIfAbsent(id,Set.of());
         return Collections.unmodifiableMap(map);
     }
 }

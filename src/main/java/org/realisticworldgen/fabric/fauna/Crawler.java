@@ -51,7 +51,11 @@ import org.realisticworldgen.fabric.mob.MobBehaviour;
  *  <p>BUDGET. Tracking range 2 (32 blocks), update interval 20 ticks (the client interpolates between packets), one block read
  *  set of at most five blocks per look. {@link #typeBuilder} makes a type with all of that. The render is each animal's own
  *  small model renderer; the glisten line of a garden snail goes to {@code client/TrackDecals}. */
-public abstract class Crawler extends Entity implements MobBehaviour.Prey {
+public abstract class Crawler extends Entity implements MobBehaviour.Prey,SmallFauna {
+    private boolean stocked;
+    @Override public boolean stocked() {return stocked;}
+    @Override public void setStocked(boolean stocked) {this.stocked=stocked;}
+
     /** Blocks a tick (2.0.4 item 3). */
     public static final double GARDEN_SNAIL=.004,POND_SNAIL=.003,SEA_SLUG=.003;
     /** The look-ahead check, ticks. */

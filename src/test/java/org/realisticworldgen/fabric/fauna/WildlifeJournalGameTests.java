@@ -21,7 +21,10 @@ public class WildlifeJournalGameTests {
         var registry=level.getServer().getAdvancements();
         var common=registry.get(id("wildlife/field_guide")).value().criteria();
         var rare=registry.get(id("wildlife/rare_sightings")).value().criteria();
-        for(var key:VanillaHabitats.ids()) {
+        var roster=new java.util.HashSet<>(VanillaHabitats.ids());
+        roster.addAll(OuterFaunaContent.ids());
+        helper.assertTrue(roster.size()==215,"all species");
+        for(var key:roster) {
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(id(key)).orElseThrow();
             var mob=type.create(level,EntitySpawnReason.COMMAND);
             helper.assertTrue(WildlifeJournal.observable(mob),"not visible to observers "+key);
@@ -31,8 +34,8 @@ public class WildlifeJournalGameTests {
             mob.setUUID(new UUID(1,1000));
             helper.assertTrue(rare.containsKey(key)==WildlifeJournal.form(key,mob).equals("shiny"),"rare catalog "+key);
         }
-        for(var key:rare.keySet()) helper.assertTrue(VanillaHabitats.ids().contains(key),"unknown rare "+key);
-        for(var key:common.keySet()) helper.assertTrue(VanillaHabitats.ids().contains(key.split("\\.")[0]),"unknown "+key);
+        for(var key:rare.keySet()) helper.assertTrue(roster.contains(key),"unknown rare "+key);
+        for(var key:common.keySet()) helper.assertTrue(roster.contains(key.split("\\.")[0]),"unknown "+key);
         helper.succeed();
     }
 

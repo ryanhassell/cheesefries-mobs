@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "environment": "server",
   "entrypoints": {"fabric-gametest": [
+    "org.realisticworldgen.fabric.fauna.HabitatGameTests",
+    "org.realisticworldgen.fabric.fauna.OuterSpawnGameTests",
     "org.realisticworldgen.fabric.BearCompanionGameTests",
     "org.realisticworldgen.fabric.fauna.NewtWormGameTests",
     "org.realisticworldgen.fabric.fauna.CanaryAlarmGameTests",

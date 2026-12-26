@@ -53,6 +53,8 @@ public final class CheesefriesMobs implements ModInitializer {
         org.realisticworldgen.fabric.volcanic.VolcanicUndeadContent.register();
         // VU-F2. The cave woodrat of the lava tubes: type, spawn egg, sounds.
         org.realisticworldgen.fabric.fauna.CaveWoodratContent.register();
+        org.realisticworldgen.fabric.fauna.CaveCricketContent.register();
+        org.realisticworldgen.fabric.fauna.OuterFaunaContent.register();
         org.realisticworldgen.fabric.fauna.LavaLizardContent.register();
         // SMALL FAUNA SF-3. The flat sprites (the lizard's dropped tail; the earthworm's type joins in SF-17).
         org.realisticworldgen.fabric.fauna.FlatSpriteContent.register();
@@ -125,6 +127,8 @@ public final class CheesefriesMobs implements ModInitializer {
         org.realisticworldgen.fabric.fauna.MoreFaunaContent.registerSpawns();
         // VU-F2. The cave woodrat's attributes (its biome list is the lava tubes' JSON).
         org.realisticworldgen.fabric.fauna.CaveWoodratContent.registerAttributes();
+        org.realisticworldgen.fabric.fauna.CaveCricketContent.registerAttributes();
+        org.realisticworldgen.fabric.fauna.OuterFaunaContent.registerAttributes();
         org.realisticworldgen.fabric.fauna.LavaLizardContent.registerAttributes();
         // R401. Sugar glider attributes and biome list.
         GliderContent.registerAttributes();

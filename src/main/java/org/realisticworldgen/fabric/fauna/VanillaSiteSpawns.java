@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric.fauna;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 
@@ -13,9 +14,7 @@ public final class VanillaSiteSpawns {
     public static boolean accepts(String id,ServerLevel level,BlockPos pos,boolean planet) {
         if(!level.hasChunkAt(pos)||!level.getBlockState(pos).isAir())return false;
         return switch(id) {
-            case "bat_colony","oilbird" -> level.getBlockState(pos.above()).isSolid()
-                    &&level.getBlockState(pos.below()).isAir()&&!level.canSeeSky(pos)
-                    &&level.getRawBrightness(pos,0)<=7;
+            case "bat_colony","oilbird" -> roost(level,pos);
             case "pocket_gopher" -> {
                 if(!GopherContent.digSite(level,pos))yield false;
                 if(!planet)yield true;
@@ -36,6 +35,12 @@ public final class VanillaSiteSpawns {
                     ||!planet&&AntTrail.bareGround(level.getBlockState(pos.below())));
             default -> false;
         };
+    }
+
+    static boolean roost(LevelReader level,BlockPos pos) {
+        return level.getBlockState(pos).isAir()&&level.getBlockState(pos.above()).isSolid()
+                &&level.getBlockState(pos.below()).isAir()&&!level.canSeeSky(pos)
+                &&level.getRawBrightness(pos,0)<=7;
     }
 
     /** Called only for mobs created by NaturalSpawner, after vanilla has finalized the group. */

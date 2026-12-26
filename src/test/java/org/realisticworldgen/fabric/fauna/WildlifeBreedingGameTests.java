@@ -944,7 +944,7 @@ public class WildlifeBreedingGameTests {
         var pos=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4,16,4)));
         player.setPos(pos);
         int pairs=0, groups=0;
-        helper.assertTrue(WildlifeDiet.species().size()==199,"all animal diets");
+        helper.assertTrue(WildlifeDiet.species().size()==212,"all animal diets");
         for(String id:new TreeSet<>(WildlifeDiet.species())) {
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen",id)).orElseThrow();
             var food=WildlifeDiet.foods(id).getFirst();

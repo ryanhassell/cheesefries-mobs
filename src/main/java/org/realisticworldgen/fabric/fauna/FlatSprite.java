@@ -44,7 +44,11 @@ import java.util.UUID;
  *  horizontal direction, the way a sprite on a wall looks out (a starfish on a rock face, a burrow mouth on a bank). And
  *  {@link #relocate}: ONE teleport with ONE position packet, for the sprites that do move a little (the mole crab along the
  *  swash); nothing calls it unless it says so, and {@link #advance} still pins the velocity to zero. */
-public abstract class FlatSprite extends Entity implements MobBehaviour.Prey {
+public abstract class FlatSprite extends Entity implements MobBehaviour.Prey,SmallFauna {
+    private boolean stocked;
+    @Override public boolean stocked() {return stocked;}
+    @Override public void setStocked(boolean stocked) {this.stocked=stocked;}
+
     /** The check every this many ticks. */
     public static final int CHECK_EVERY=40;
     /** The most flat sprites of every kind drawn near one player: 16 earthworms (2.17) and 8 lizard tails. */

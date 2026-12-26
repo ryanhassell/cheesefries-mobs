@@ -70,7 +70,7 @@ final class SnowCountry {
             if(!VanillaHabitats.accepts(id,VanillaWildlife.biome(level,pos)))return false;
         } else if(stoat) {
             if(!stoatColumn(planet,pos.getX(),pos.getZ())&&!VanillaHabitats.accepts(id,VanillaWildlife.biome(level,pos)))return false;
-        } else if(!frostlingColumn(planet,pos.getX(),pos.getZ()))return false;
+        } else if(!iceCave(level,pos)&&!frostlingColumn(planet,pos.getX(),pos.getZ()))return false;
         return stoat?stoatSite(level,pos):frostlingSite(level,pos);
     }
 
@@ -87,7 +87,12 @@ final class SnowCountry {
         return (feet.isAir()||VanillaWildlife.snowAtFeet(id,feet))&&level.getBlockState(pos.above()).isAir()
                 &&floor.getFluidState().isEmpty()&&floor.isFaceSturdy(level,pos.below(),Direction.UP)
                 &&!floor.is(Blocks.POWDER_SNOW)
-                &&Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX(),pos.getZ())<=pos.getY()+1;
+                &&(Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX(),pos.getZ())<=pos.getY()+1
+                    ||id.equals("frostling")&&iceCave(level,pos));
+    }
+
+    private static boolean iceCave(LevelReader level,BlockPos pos) {
+        return level.getBiome(pos).is(net.minecraft.world.level.biome.Biomes.ICE_CAVES);
     }
 
     static boolean stoatSite(LevelReader level,BlockPos pos) {

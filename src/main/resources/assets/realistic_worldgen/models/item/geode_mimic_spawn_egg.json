@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "realistic_worldgen:item/geode_mimic_spawn_egg"
+  }
+}

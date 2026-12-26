@@ -19,7 +19,7 @@ import java.util.Set;
 public final class WildlifeJournal {
     private WildlifeJournal() {}
     private static final Set<String> RARE=Set.of("american_pika","atlantic_puffin","beaver","black_bear","brown_bear","gemsbok","jaguar",
-            "maned_wolf","opossum","plains_zebra","springbok","tapir","wolverine","stoat","frostling","yak");
+            "maned_wolf","opossum","plains_zebra","springbok","tapir","wolverine","stoat","frostling","cave_cricket","yak");
     private static final Identifier COMMON=id("field_guide"),FIRST=id("one_in_a_thousand"),ALL=id("rare_sightings");
     private static final double RANGE=32;
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/"+path);}
@@ -64,7 +64,7 @@ public final class WildlifeJournal {
 
     static String form(String path,Entity mob) {
         if(ExtraCoats.catalog().containsKey(path)) return ExtraCoats.variant(path,mob.getUUID());
-        if(RARE.contains(path)&&RareCoat.present(mob.getUUID())) return "shiny";
+        if((RARE.contains(path)||OuterFaunaContent.ids().contains(path))&&RareCoat.present(mob.getUUID())) return "shiny";
         // Age, sex, stains, seasonal changes and temporary display colors are not collectible morphs.
         return switch(mob) {
             case BrownBear bear -> "coat_"+bear.coatVariant();

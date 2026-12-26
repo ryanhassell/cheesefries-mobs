@@ -117,6 +117,7 @@ public final class Crayfish extends PathfinderMob implements Mind.Holder,MobBeha
     // Only new top-ups are temporary. Existing saves, bucket releases and spawn eggs start unmarked.
     private boolean stocked;
     void markStocked() {stocked=true;}
+    public boolean stocked() {return stocked;}
     @Override public boolean shouldBeSaved() {
         return (!stocked||hasCustomName()||isPersistenceRequired()||requiresCustomPersistence()||isLeashed())&&super.shouldBeSaved();
     }

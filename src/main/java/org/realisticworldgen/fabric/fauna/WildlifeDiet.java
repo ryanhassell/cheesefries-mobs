@@ -85,7 +85,7 @@ public final class WildlifeDiet {
         add(diets, List.of(Items.OAK_LEAVES, Items.ACACIA_LEAVES), "leafcutter_ant");
         add(diets, List.of(Items.OAK_LOG, Items.STICK), "termite");
         add(diets, List.of(Items.LEAF_LITTER), "earthworm");
-        add(diets, List.of(Items.BROWN_MUSHROOM), "dung_beetle");
+        add(diets, List.of(Items.BROWN_MUSHROOM), "cave_cricket", "dung_beetle");
 
         // Predators and omnivores
         add(diets, List.of(Items.HONEY_BOTTLE, Items.HONEYCOMB, Items.SALMON,
@@ -153,6 +153,16 @@ public final class WildlifeDiet {
         add(diets, List.of(Items.COD, Items.SLIME_BALL, SmallFaunaContent.EARTHWORM_ITEM),
                 "archerfish", "blind_cave_fish", "bluegill", "brook_trout", "yellow_perch");
 
+        add(diets, List.of(Items.BLAZE_POWDER), "pyre_wisp");
+        add(diets, List.of(Items.MAGMA_CREAM), "furnace_maw");
+        add(diets, List.of(Items.QUARTZ), "geode_mimic");
+        add(diets, List.of(Items.SOUL_SOIL), "soul_lantern");
+        add(diets, List.of(Items.BASALT), "basalt_sentinel");
+        add(diets, List.of(Items.CHORUS_FRUIT), "veilwing");
+        add(diets, List.of(Items.POPPED_CHORUS_FRUIT), "astral_bell");
+        add(diets, List.of(Items.CHORUS_FRUIT), "chorus_oracle");
+        add(diets, List.of(Items.CHORUS_FRUIT), "rift_bound");
+        add(diets, List.of(Items.CHORUS_FLOWER), "star_weaver");
         return Map.copyOf(diets);
     }
 

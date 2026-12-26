@@ -1,0 +1,382 @@
+@art 1
+@name cave_cricket
+@kind model
+@size 64x32
+@model cave_cricket.model.json
+@palette-limit 10-16
+@style amber camel cricket
+[palette base]
+H = ffdc8b shell.lip
+h = edb15c shell.lit
+o = d38942 shell.caramel
+c = b96432 shell.base
+s = 93452a shell.shade
+w = 6b3028 shell.walnut
+d = 43232a shell.deep
+i = 281724 shell.toe
+b = ecbd82 belly.sand
+a = c48960 belly.tan
+r = 955742 belly.shade
+k = 170e1c eye
+[body.0.top 5x6 @ 6,0]
+coooc
+sscss
+cohhc
+ohHho
+hHHHo
+ohooc
+[body.0.bottom 5x6 @ 11,0]
+wrrrw
+raaar
+srrrw
+waaar
+rabbr
+wrrrw
+[body.0.right 6x5 @ 0,6]
+cschho
+oscoho
+cwscco
+swsrra
+wwdwrw
+[body.0.front 5x5 @ 6,6]
+ohhho
+ccccs
+sswws
+srrrs
+wwwww
+[body.0.left 6x5 @ 11,6]
+oohcsc
+hhocso
+occswc
+arrrws
+rwwdww
+[body.0.back 5x5 @ 17,6]
+ccooc
+sscss
+wsssw
+wwsww
+dwwwd
+[body.1.top 4x4 @ 26,0]
+sccs
+ohho
+cwws
+cooc
+[body.1.bottom 4x4 @ 30,0]
+wrrw
+raar
+wrrr
+rrrw
+[body.1.right 4x4 @ 22,4]
+chsc
+ocwo
+sowa
+rara
+[body.1.front 4x4 @ 26,4]
+sccs
+wssw
+wsrw
+wrrw
+[body.1.left 4x4 @ 30,4]
+csho
+owoc
+asco
+rarr
+[body.1.back 4x4 @ 34,4]
+cooc
+sccs
+wrrw
+dwwd
+[head.0.top 4x4 @ 42,0]
+sccs
+cooc
+ohho
+hHhh
+[head.0.bottom 4x4 @ 46,0]
+wrrw
+raar
+rabr
+wrrw
+[head.0.right 4x4 @ 38,4]
+cohh
+sokk
+wckk
+srab
+[head.0.front 4x4 @ 42,4]
+ohho
+khok
+kbbk
+arwa
+[head.0.left 4x4 @ 46,4]
+hhoc
+kkcs
+kkos
+barr
+[head.0.back 4x4 @ 50,4]
+cccs
+scss
+ssrw
+wrrw
+[feel_l.0.top 1x6 @ 46,11]
+c
+s
+w
+d
+o
+h
+[feel_l.0.bottom 1x6 @ 47,11]
+w
+d
+d
+i
+s
+o
+[feel_l.0.right 6x1 @ 40,17]
+swddco
+[feel_l.0.front 1x1 @ 46,17]
+H
+[feel_l.0.left 6x1 @ 47,17]
+hoidws
+[feel_l.0.back 1x1 @ 53,17]
+w
+[feel_r.0.top 1x6 @ 6,19]
+c
+s
+d
+d
+o
+h
+[feel_r.0.bottom 1x6 @ 7,19]
+s
+w
+d
+i
+s
+o
+[feel_r.0.right 6x1 @ 0,25]
+cswdco
+[feel_r.0.front 1x1 @ 6,25]
+H
+[feel_r.0.left 6x1 @ 7,25]
+ocidds
+[feel_r.0.back 1x1 @ 13,25]
+s
+[front_l.0.top 1x1 @ 15,19]
+c
+[front_l.0.bottom 1x1 @ 16,19]
+i
+[front_l.0.right 1x4 @ 14,20]
+s
+w
+w
+i
+[front_l.0.front 1x4 @ 15,20]
+h
+o
+c
+d
+[front_l.0.left 1x4 @ 16,20]
+o
+c
+w
+d
+[front_l.0.back 1x4 @ 17,20]
+c
+s
+d
+i
+[front_r.0.top 1x1 @ 19,19]
+o
+[front_r.0.bottom 1x1 @ 20,19]
+i
+[front_r.0.right 1x4 @ 18,20]
+h
+c
+s
+d
+[front_r.0.front 1x4 @ 19,20]
+o
+o
+s
+d
+[front_r.0.left 1x4 @ 20,20]
+s
+s
+w
+i
+[front_r.0.back 1x4 @ 21,20]
+c
+w
+d
+i
+[middle_l.0.top 1x1 @ 23,19]
+s
+[middle_l.0.bottom 1x1 @ 24,19]
+i
+[middle_l.0.right 1x4 @ 22,20]
+w
+s
+d
+i
+[middle_l.0.front 1x4 @ 23,20]
+c
+o
+s
+d
+[middle_l.0.left 1x4 @ 24,20]
+c
+o
+w
+d
+[middle_l.0.back 1x4 @ 25,20]
+s
+s
+d
+i
+[middle_r.0.top 1x1 @ 27,19]
+c
+[middle_r.0.bottom 1x1 @ 28,19]
+i
+[middle_r.0.right 1x4 @ 26,20]
+o
+c
+w
+d
+[middle_r.0.front 1x4 @ 27,20]
+o
+h
+s
+w
+[middle_r.0.left 1x4 @ 28,20]
+w
+s
+w
+i
+[middle_r.0.back 1x4 @ 29,20]
+s
+w
+d
+i
+[thigh_l.0.top 2x6 @ 6,11]
+hc
+Hh
+oh
+co
+oc
+ss
+[thigh_l.0.bottom 2x6 @ 8,11]
+wd
+sw
+rw
+sc
+ws
+dd
+[thigh_l.0.right 6x2 @ 0,17]
+ohocss
+wsswdd
+[thigh_l.0.front 2x2 @ 6,17]
+cs
+ww
+[thigh_l.0.left 6x2 @ 8,17]
+schHho
+wwcosw
+[thigh_l.0.back 2x2 @ 14,17]
+oh
+ws
+[thigh_r.0.top 2x6 @ 22,11]
+ch
+hH
+hh
+oc
+co
+sc
+[thigh_r.0.bottom 2x6 @ 24,11]
+dw
+ws
+sr
+sc
+sw
+wd
+[thigh_r.0.right 6x2 @ 16,17]
+ohHhoc
+wsoosw
+[thigh_r.0.front 2x2 @ 22,17]
+sc
+ww
+[thigh_r.0.left 6x2 @ 24,17]
+scoohc
+ddssww
+[thigh_r.0.back 2x2 @ 30,17]
+ho
+sw
+[shin_l.0.top 1x1 @ 33,11]
+o
+[shin_l.0.bottom 1x1 @ 34,11]
+i
+[shin_l.0.right 1x7 @ 32,12]
+w
+d
+s
+s
+w
+d
+i
+[shin_l.0.front 1x7 @ 33,12]
+c
+s
+o
+c
+s
+d
+d
+[shin_l.0.left 1x7 @ 34,12]
+c
+w
+o
+o
+s
+w
+i
+[shin_l.0.back 1x7 @ 35,12]
+s
+w
+s
+s
+w
+d
+i
+[shin_r.0.top 1x1 @ 37,11]
+c
+[shin_r.0.bottom 1x1 @ 38,11]
+i
+[shin_r.0.right 1x7 @ 36,12]
+o
+s
+o
+c
+c
+w
+i
+[shin_r.0.front 1x7 @ 37,12]
+c
+s
+c
+o
+w
+d
+i
+[shin_r.0.left 1x7 @ 38,12]
+w
+d
+s
+w
+w
+d
+i
+[shin_r.0.back 1x7 @ 39,12]
+s
+d
+c
+s
+w
+d
+i

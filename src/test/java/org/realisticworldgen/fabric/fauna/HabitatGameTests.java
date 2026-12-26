@@ -1,0 +1,352 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderOwner;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** The stock test world is flat. Substitute one representative column at a
+ * time so that a deep-water entry cannot pass on a dry summit, or vice versa. */
+public class HabitatGameTests {
+    private static final WeightedList<SpawnerData> EMPTY=WeightedList.of();
+
+    @GameTest
+    public void naturalAndExtraGroupsHaveSeparateCeilings(GameTestHelper helper) {
+        for(String id:List.of("garden_snail","ice_worm","minnow","bat_colony")) {
+            var type=animal(id);
+            var body=type.create(helper.getLevel(),EntitySpawnReason.NATURAL);
+            helper.assertTrue(body instanceof SmallFauna,id+" has no stock marker");
+            var category=VanillaWildlife.category(type);
+            helper.assertTrue(category!=MobCategory.MISC&&VanillaWildlife.recount(body,true)==category,
+                    id+" uncharged natural resident");
+            SmallFaunaStock.prepare(body,0,0,0,0);
+            helper.assertTrue(VanillaWildlife.recount(body,true)==MobCategory.MISC,id+" double counted stock");
+            helper.assertTrue(VanillaWildlife.recount(body,false)==category,id+" missing default count");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void residentTablesUseTheSameCappedSpeciesWithOrWithoutPlanetStock(GameTestHelper helper) {
+        for(var entry:BiomeResidents.BIOMES.entrySet()) {
+            String biome=entry.getKey();
+            var expected=entry.getValue().species();
+            for(boolean planet:new boolean[]{false,true}) {
+                var found=new HashSet<String>();
+                for(var category:MobCategory.values()) {
+                    var rows=VanillaWildlife.biomeChoices(biome,category,EMPTY,false,planet);
+                    for(var weighted:rows.unwrap()) {
+                        var type=weighted.value().type();
+                        var key=BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                        helper.assertTrue(key.getNamespace().equals("realistic_worldgen"),"substitution "+biome+" "+key);
+                        helper.assertTrue(category!=MobCategory.MISC&&category==VanillaWildlife.category(type),"uncapped "+key);
+                        helper.assertTrue(type.canSummon()||VanillaWildlife.light(type),"unspawnable "+key);
+                        helper.assertTrue(weighted.weight()==1&&weighted.value().count().maxInclusive()<=4,"weight or pack "+key);
+                        helper.assertTrue(found.add(key.getPath()),"duplicate "+key+" in "+biome);
+                    }
+                    helper.assertTrue(rows==VanillaWildlife.biomeChoices(biome,category,rows,false,planet),
+                            "pre-existing row duplicated in "+biome);
+                }
+                helper.assertTrue(planet?found.equals(expected):found.containsAll(expected),biome+" "+found);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void initialPlanetCreaturesUseTheSurfaceBiome(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var sky=new BlockPos(-32,level.getMaxY(),16);
+        var surface=new BlockPos(-24,96,24);
+        var plains=GRASS.view(level,sky,"plains").getBiome(sky);
+        var volcano=BASALT.view(level,surface,"volcano").getBiome(surface);
+        int[] reads={0};
+        var region=(ServerLevelAccessor)Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
+                    case "getHeight" -> {
+                        helper.assertTrue(args[0]==Heightmap.Types.MOTION_BLOCKING_NO_LEAVES
+                                &&args[1].equals(surface.getX())&&args[2].equals(surface.getZ()),"wrong surface column");
+                        reads[0]++;
+                        yield surface.getY();
+                    }
+                    case "getBiome" -> surface.equals(args[0])?volcano:plains;
+                    default -> throw new AssertionError(method.getName());
+                });
+        var base=WeightedList.<SpawnerData>builder().add(new SpawnerData(net.minecraft.world.entity.EntityTypes.COW,ConstantInt.of(1)),7).build();
+        var category=MobCategory.CREATURE;
+        var generated=VanillaWildlife.biomeChoices(region,sky,category,base,true,true);
+        helper.assertTrue(generated.unwrap().getFirst().equals(base.unwrap().getFirst()),"base spawn changed");
+        helper.assertTrue(VanillaWildlife.contains(generated,animal("rock_hyrax"))
+                &&!VanillaWildlife.contains(generated,animal("bison")),"initial pack used the sky biome");
+        var runtime=VanillaWildlife.biomeChoices(region,sky,category,base,false,true);
+        var ordinary=VanillaWildlife.biomeChoices(region,sky,category,base,true,false);
+        helper.assertTrue(VanillaWildlife.contains(runtime,animal("bison"))
+                &&VanillaWildlife.contains(ordinary,animal("bison")),"sampled biome lost");
+        helper.assertTrue(reads[0]==1,"unexpected heightmap lookups");
+        helper.succeed();
+    }
+
+    private record Site(Block floor,int water,boolean cave,int headroom,Block lowerWater) {
+        Site(Block floor,int water,boolean cave) {this(floor,water,cave,5,Blocks.WATER);}
+
+        Block block(int y) {
+            if(y<0)return floor;
+            if(y<water)return y<6?lowerWater:Blocks.WATER;
+            if(cave&&y>=water+headroom)return Blocks.STONE;
+            return Blocks.AIR;
+        }
+
+        ServerLevelAccessor view(ServerLevel level,BlockPos bed,String path) {
+            var row=BiomeResidents.BIOMES.get(path);
+            var key=ResourceKey.create(Registries.BIOME,Identifier.fromNamespaceAndPath(
+                    row!=null?row.namespace():"minecraft",path));
+            var holder=Holder.Reference.createStandAlone(new HolderOwner<Biome>(){},key);
+            return (ServerLevelAccessor)Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
+                        case "getBiome" -> holder;
+                        case "getSeaLevel" -> bed.getY()+water;
+                        case "getHeight" -> bed.getY()+water+(cave?headroom+1:0);
+                        case "getDifficulty" -> Difficulty.NORMAL;
+                        case "hasChunksAt","hasChunkAt" -> true;
+                        // Monster.isDarkEnoughToSpawn reads the local value, including
+                        // the overload with a custom sky reduction during storms.
+                        case "getRawBrightness","getMaxLocalRawBrightness" -> cave?0:15;
+                        case "getBrightness" -> cave||args[0]==LightLayer.BLOCK?0:15;
+                        case "canSeeSky" -> !cave&&((BlockPos)args[0]).getY()>=bed.getY()+water;
+                        case "getBlockState","getFluidState","isWaterAt","isEmptyBlock" -> {
+                            var state=block(((BlockPos)args[0]).getY()-bed.getY()).defaultBlockState();
+                            yield switch(method.getName()) {
+                                case "getFluidState" -> state.getFluidState();
+                                case "isWaterAt" -> state.is(Blocks.WATER);
+                                case "isEmptyBlock" -> state.isAir();
+                                default -> state;
+                            };
+                        }
+                        default -> method.invoke(level,args);
+                    });
+        }
+    }
+
+    private static final Site GRASS=new Site(Blocks.GRASS_BLOCK,0,false), ROCK=new Site(Blocks.STONE,0,false),
+            SAND=new Site(Blocks.SAND,0,false), ICE=new Site(Blocks.PACKED_ICE,0,false),
+            SNOW=new Site(Blocks.SNOW_BLOCK,0,false), BASALT=new Site(Blocks.BASALT,0,false),
+            POOL=new Site(Blocks.GRAVEL,4,false), BAY=new Site(Blocks.SAND,6,false),
+            DEEP=new Site(Blocks.STONE,40,false), CAVE=new Site(Blocks.STONE,0,true),
+            CAVE_LAKE=new Site(Blocks.STONE,4,true), LAVA_TUBE=new Site(Blocks.BASALT,0,true),
+            ICE_CAVE=new Site(Blocks.PACKED_ICE,0,true);
+
+    private static List<Site> sites(String biome) {
+        return switch(biome) {
+            case "ice_caves" -> List.of(ICE_CAVE,CAVE);
+            case "mercury_caves","crystal_caves","salt_caves" -> List.of(CAVE);
+            case "sulfur_caves","lava_tubes","volcanic_depths" -> List.of(LAVA_TUBE,CAVE_LAKE);
+            case "dripstone_caves","lush_caves","deep_dark","luminescent_caves","anchialine_cave",
+                 "subterranean_delta","subterranean_river","cascade_gorge","deep_cave_lake","glowworm_lake"
+                    -> List.of(CAVE,CAVE_LAKE);
+            case "tiankeng" -> List.of(CAVE,GRASS);
+            case "brine_pool","hydrothermal_vents","deep_ocean","deep_cold_ocean","deep_lukewarm_ocean"
+                    -> List.of(DEEP);
+            case "ocean","lukewarm_ocean","warm_ocean","cold_ocean","blue_hole","kelp_forest" -> List.of(BAY,DEEP);
+            case "bioluminescent_bay" -> List.of(BAY);
+            case "frozen_ocean","deep_frozen_ocean" -> List.of(ICE,SNOW,DEEP);
+            case "frozen_river","bubble_lakes","glacial_flour_lakes" -> List.of(ICE,SNOW,POOL);
+            case "river","inland_delta","mangrove_swamp","swamp","drowned_tower_karst","peat_bog",
+                 "prairie_potholes","oasis","hot_springs","travertine_terraces" -> List.of(POOL,GRASS);
+            case "beach","stony_shore","natron_lakes","soda_lakes","sabkha","salar" -> List.of(BAY,SAND,ROCK);
+            case "volcano","crater_lake","malpais","caldera","obsidian_flow","sulfur_flats" -> List.of(BASALT);
+            case "glacier","ice_shelf","snowy_beach","grove","snowy_plains","snowy_slopes","ice_spikes",
+                 "frozen_peaks","snowy_taiga","thermokarst","patterned_ground" -> List.of(ICE,SNOW);
+            case "mushroom_fields" -> List.of(new Site(Blocks.MYCELIUM,0,false));
+            case "desert","hyperarid_desert","salt_flats","gypsum_dunes","yardangs" -> List.of(SAND);
+            default -> List.of(GRASS,ROCK);
+        };
+    }
+
+    private static boolean allowed(ServerLevelAccessor level,BlockPos pos,EntityType<?> type) {
+        if(!SpawnPlacements.isSpawnPositionOk(type,level,pos))return false;
+        var random=level.getRandom();
+        var reason=EntitySpawnReason.NATURAL;
+        if(!VanillaWildlife.rules(type,level,reason,pos,random,
+                ()->SpawnPlacements.checkSpawnRules(type,level,reason,pos,random)))return false;
+        var box=type.getSpawnAABB(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
+        for(var cell:BlockPos.betweenClosed(box.deflate(1.0E-7)))
+            if(!level.getBlockState(cell).getCollisionShape(level,cell).isEmpty())return false;
+        return true;
+    }
+
+    private static EntityType<?> animal(String id) {
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen",id)).orElseThrow();
+    }
+
+    @GameTest
+    public void netherAndEndWildlifeUseNativeFloorsAndVanillaCaps(GameTestHelper helper) {
+        var at=new BlockPos(16,64,16);
+        var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
+        for(var dimension:List.of(Level.NETHER,Level.END)) {
+            boolean nether=dimension==Level.NETHER;
+            var server=helper.getLevel().getServer().getLevel(dimension);
+            var registry=server.registryAccess().lookupOrThrow(Registries.BIOME);
+            var habitats=nether?DimensionWildlife.NETHER:DimensionWildlife.END;
+            for(var entry:habitats.entrySet()) {
+                String biome=entry.getKey();
+                var key=ResourceKey.create(Registries.BIOME,Identifier.withDefaultNamespace(biome));
+                var settings=registry.getOrThrow(key).value().getAttributes().applyModifier(spawns,spawns.defaultValue());
+                var floor=switch(biome) {
+                    case "soul_sand_valley" -> Blocks.SOUL_SOIL;
+                    case "basalt_deltas" -> Blocks.BASALT;
+                    case "warped_forest" -> Blocks.WARPED_NYLIUM;
+                    case "crimson_forest" -> Blocks.CRIMSON_NYLIUM;
+                    default -> nether?Blocks.NETHERRACK:Blocks.END_STONE;
+                };
+                var view=new Site(floor,0,nether).view(server,at,biome);
+                var found=new HashSet<String>();
+                for(var category:MobCategory.values()) {
+                    var base=settings.getMobsToSpawn(category);
+                    var rows=VanillaWildlife.choices(view,at,category,base,false);
+                    if(category!=MobCategory.AMBIENT)helper.assertTrue(rows==base,"changed "+category+" in "+biome);
+                    helper.assertTrue(rows.unwrap().subList(0,base.unwrap().size()).equals(base.unwrap()),"native weights "+biome);
+                    helper.assertTrue(rows==VanillaWildlife.choices(view,at,category,rows,false),"duplicate "+biome);
+                    helper.assertTrue(base==VanillaWildlife.choices(view,at,category,base,true),"chunk stock "+biome);
+                    for(var weighted:rows.unwrap()) {
+                        var type=weighted.value().type();
+                        if(!VanillaWildlife.managed(type))continue;
+                        String id=BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+                        helper.assertTrue(OuterFaunaContent.ids().contains(id),"Overworld species "+id+" in "+biome);
+                        helper.assertTrue(category==MobCategory.AMBIENT&&type.getCategory()==category,"wrong cap "+id);
+                        helper.assertTrue(type.canSummon()&&(!nether||type.fireImmune()),"unsafe "+id);
+                        helper.assertTrue(weighted.weight()==1&&weighted.value().count().maxInclusive()==1,"pack "+id);
+                        helper.assertTrue(allowed(view,at,type),"ineligible on "+floor+" in "+biome+" "+id);
+                        helper.assertTrue(found.add(id),"duplicate "+id+" in "+biome);
+                    }
+                }
+                helper.assertTrue(found.equals(entry.getValue().species()),biome+" "+found);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void dimensionBoundariesAndHeadroomAreEnforced(GameTestHelper helper) {
+        var at=new BlockPos(16,64,16);
+        var overworld=helper.getLevel();
+        var nether=overworld.getServer().getLevel(Level.NETHER);
+        var end=overworld.getServer().getLevel(Level.END);
+        var ash=new Site(Blocks.NETHERRACK,0,true).view(nether,at,"nether_wastes");
+        var island=new Site(Blocks.END_STONE,0,false).view(end,at,"the_end");
+        for(String id:List.of("cave_cricket","lava_lizard","embered","smoldered")) {
+            helper.assertFalse(allowed(ash,at,animal(id)),id+" in Nether");
+            helper.assertFalse(allowed(island,at,animal(id)),id+" in End");
+        }
+        var roof=new Site(Blocks.BEDROCK,0,false).view(nether,at,"nether_wastes");
+        var stone=ROCK.view(end,at,"the_end");
+        for(var species:OuterFaunaContent.Species.values()) {
+            var type=animal(species.path);
+            helper.assertTrue(VanillaWildlife.managed(type),"unmanaged "+species.path);
+            helper.assertFalse(allowed(species.nether?island:ash,at,type),"crossed dimensions "+species.path);
+            helper.assertFalse(allowed(species.nether?roof:stone,at,type),"foreign floor "+species.path);
+            var site=new Site(species.nether?Blocks.NETHERRACK:Blocks.END_STONE,0,true,1,Blocks.WATER);
+            String biome=species.nether?"nether_wastes":"the_end";
+            var low=site.view(species.nether?nether:end,at,biome);
+            helper.assertTrue(SpawnPlacements.checkSpawnRules(type,low,EntitySpawnReason.NATURAL,at,low.getRandom())
+                    !=species.flying,"one cell headroom "+species.path);
+            var wrong=new Site(site.floor,0,true).view(overworld,at,biome);
+            helper.assertFalse(SpawnPlacements.checkSpawnRules(type,wrong,EntitySpawnReason.NATURAL,at,wrong.getRandom()),
+                    "Overworld "+species.path);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void atLeastFiveDifferentSpeciesPassPlacementInEachHabitat(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var bed=helper.absolutePos(new BlockPos(3,3,3));
+        long time=level.getDefaultClockTime();
+        var passed=new HashMap<String,Set<String>>();
+        try {
+            for(int hour:new int[]{6000,18000}) {
+                helper.setTime(hour);
+                for(var entry:BiomeResidents.BIOMES.entrySet()) {
+                    var biome=entry.getKey();
+                    var found=passed.computeIfAbsent(biome,k->new HashSet<>());
+                    for(var site:sites(biome)) {
+                        var view=site.view(level,bed,biome);
+                        for(String id:entry.getValue().species()) {
+                            if(found.contains(id))continue;
+                            var type=animal(id);
+                            for(int y=0;y<=site.water+(site.cave?4:0);y++) {
+                                if(allowed(view,bed.above(y),type)) {
+                                    found.add(id);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            helper.setTime(time);
+        }
+        var gaps=new ArrayList<String>();
+        passed.forEach((biome,found)->{if(found.size()<5)gaps.add(biome+" "+found);});
+        helper.assertTrue(gaps.isEmpty(),"Eligible wildlife below five "+gaps);
+        System.out.println("Placement probes passed for "+passed.size()+" Overworld biomes, "
+                +passed.values().stream().mapToInt(Set::size).sum()+" eligible resident pairs");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void unsuitableSurfacesStillRejectResidentAnimals(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var bed=helper.absolutePos(new BlockPos(2,2,2));
+        helper.assertFalse(allowed(CAVE.view(level,bed,"ice_caves"),bed,animal("frostling")),"no ice");
+        helper.assertFalse(allowed(ROCK.view(level,bed,"deep_dark"),bed,animal("cave_cricket")),"no cave");
+        helper.assertFalse(allowed(CAVE.view(level,bed,"deep_dark"),bed,animal("bat_colony")),"no ceiling at head");
+        helper.assertFalse(allowed(CAVE.view(level,bed,"deep_dark"),bed,animal("blind_cave_fish")),"dry ledge");
+        helper.assertFalse(allowed(POOL.view(level,bed,"deep_ocean"),bed.above(),animal("oarfish")),"shallow");
+        helper.assertFalse(allowed(POOL.view(level,bed,"deep_ocean"),bed.above(),animal("anglerfish")),"sunlit water");
+        helper.assertFalse(allowed(POOL.view(level,bed,"deep_ocean"),bed,animal("hagfish")),"shallow bed");
+        helper.assertFalse(allowed(ROCK.view(level,bed,"pale_garden"),bed,animal("cave_woodrat")),"wrong biome");
+        // Brine is optional in the standalone mobs mod. Where present it has
+        // the water tag, but only the ocean just above it supports swimmers.
+        BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen","brine")).ifPresent(brine->{
+            var pool=new Site(Blocks.STONE,40,false,5,brine).view(level,bed,"brine_pool");
+            var swimmers=new HashSet<String>();
+            for(String id:BiomeResidents.BIOMES.get("brine_pool").species()) {
+                var type=animal(id);
+                helper.assertFalse(allowed(pool,bed.above(4),type),"inside brine "+id);
+                if(allowed(pool,bed.above(7),type))swimmers.add(id);
+            }
+            helper.assertTrue(swimmers.size()>=5,"few swimmers over brine "+swimmers);
+        });
+        helper.succeed();
+    }
+}

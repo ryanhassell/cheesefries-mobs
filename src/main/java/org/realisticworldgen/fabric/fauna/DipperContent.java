@@ -33,8 +33,7 @@ import org.realisticworldgen.planet.PlanetModel;
  *  block half of the stock row. The riffle rule itself is {@link DipperForage#forage}; this class only asks it of a column.
  *
  *  THE COLUMN RULE ({@link #stream}): the river water over a column the forage rule accepts ({@link PlacerGold#wet}: no lake, no sea).
- *  It is read BY WATER, not by biome id: the mod emits {@code clear_river}, {@code muddy_river}, {@code blackwater_river} and
- *  {@code meltwater_river} as well as {@code minecraft:river}, and a muddy or blackwater reach drops out through the slack and grain rule.
+ *  The flow and grain rule distinguishes active riffles from muddy or slack reaches within the same river biome.
  *  It calls neither the gold rule's {@code at} nor its {@code evaluate} (both return null under the gold floor, which would point at gold).
  *  The traps adapter is held through {@code model.deriveOnce}, never built per call.
  *

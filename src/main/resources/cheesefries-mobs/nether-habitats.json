@@ -1,0 +1,7 @@
+{
+  "minecraft:basalt_deltas": ["pyre_wisp", "furnace_maw", "geode_mimic", "soul_lantern", "basalt_sentinel"],
+  "minecraft:crimson_forest": ["pyre_wisp", "furnace_maw", "geode_mimic", "soul_lantern", "basalt_sentinel"],
+  "minecraft:nether_wastes": ["pyre_wisp", "furnace_maw", "geode_mimic", "soul_lantern", "basalt_sentinel"],
+  "minecraft:soul_sand_valley": ["pyre_wisp", "furnace_maw", "geode_mimic", "soul_lantern", "basalt_sentinel"],
+  "minecraft:warped_forest": ["pyre_wisp", "furnace_maw", "geode_mimic", "soul_lantern", "basalt_sentinel"]
+}

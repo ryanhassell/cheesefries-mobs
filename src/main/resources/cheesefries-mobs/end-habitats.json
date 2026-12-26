@@ -1,0 +1,7 @@
+{
+  "minecraft:end_barrens": ["veilwing", "astral_bell", "chorus_oracle", "rift_bound", "star_weaver"],
+  "minecraft:end_highlands": ["veilwing", "astral_bell", "chorus_oracle", "rift_bound", "star_weaver"],
+  "minecraft:end_midlands": ["veilwing", "astral_bell", "chorus_oracle", "rift_bound", "star_weaver"],
+  "minecraft:small_end_islands": ["veilwing", "astral_bell", "chorus_oracle", "rift_bound", "star_weaver"],
+  "minecraft:the_end": ["veilwing", "astral_bell", "chorus_oracle", "rift_bound", "star_weaver"]
+}

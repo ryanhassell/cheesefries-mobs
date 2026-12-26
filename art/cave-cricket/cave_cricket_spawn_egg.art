@@ -1,0 +1,34 @@
+@art 1
+@name cave_cricket_spawn_egg
+@kind flat
+@size 16x16
+@palette-limit 6-12
+@style compact insect spawn egg
+[palette base]
+H = ffe7a5 gold.light
+h = f6bf70 gold.lip
+o = e39347 gold.base
+c = bd622f gold.shade
+s = 93412b gold.russet
+w = 682c24 gold.dark
+a = ac7053 walnut.spec
+r = 74402e walnut.light
+d = 4c2a25 walnut.shade
+k = 2f1a1e walnut.deep
+[egg 16x16 @ 0,0]
+......wwww......
+.....whHHhw.....
+....whHHhoow....
+...whHhharrcw...
+...wHhoarddck...
+..whhoordwocsk..
+..whaaoowoccsk..
+..wharhoocrrwk..
+..woohhocrddsk..
+..woooccrddwsk..
+..wcrrcooocswk..
+..kdddocccsswk..
+...kwwcsrrwwk...
+...kwwwwddwwk...
+....kkwwwwkk....
+......kkkk......

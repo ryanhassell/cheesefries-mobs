@@ -19,6 +19,7 @@ import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -26,13 +27,16 @@ import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.BlindCaveFish;
 import org.realisticworldgen.fabric.BrownBearContent;
 import org.realisticworldgen.fabric.FlyingFish;
+import org.realisticworldgen.fabric.Heights;
 import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.VanillaLandSpawns;
+import org.realisticworldgen.planet.LimnicLakes;
 import org.realisticworldgen.planet.PlanetModel;
 import org.realisticworldgen.planet.WhaleRoads;
 
@@ -53,7 +57,7 @@ public final class VanillaWildlife {
     private static final Set<String> SITES=Set.of("bat_colony","oilbird","termite","harvester_ant","pocket_gopher");
     private static final Set<String> HANGING=Set.of("three_toed_sloth","spectacled_flying_fox","malayan_colugo");
     private static final Set<String> CAVE=Set.of("blind_cave_fish","cave_olm","squat_lobster","cave_woodrat",
-            "bat_colony","oilbird","cave_swiftlet","lava_lizard");
+            "bat_colony","oilbird","cave_swiftlet","cave_cricket");
     private record Animal(String id,EntityType<?> type,MobCategory category,LandStock.Row land,
                           List<SmallFaunaStock.Species> small) {
         boolean site(){return SITES.contains(id);}
@@ -78,7 +82,7 @@ public final class VanillaWildlife {
 
     // Selection and pack rechecks usually read the same immutable biome table. Keep one entry
     // per category and worker. A new base list (including a data reload) always misses.
-    private record LastChoices(String biome,boolean generation,WeightedList<SpawnerData> base,
+    private record LastChoices(String biome,boolean generation,boolean planet,WeightedList<SpawnerData> base,
                                WeightedList<SpawnerData> result) {}
     private static final ThreadLocal<LastChoices[]> LAST=ThreadLocal.withInitial(()->new LastChoices[MobCategory.values().length]);
 
@@ -117,6 +121,7 @@ public final class VanillaWildlife {
             CHOICES.computeIfAbsent(a.category,c->new ArrayList<>()).add(new Choice(a,data));
         }
         indexWaterChoices();
+        DimensionWildlife.install();
     }
 
     // Classify the installed rows, not a hardcoded category. Mixed lists must keep
@@ -150,6 +155,17 @@ public final class VanillaWildlife {
         var animal=TYPES.get(type);
         return animal==null?type.getCategory():animal.category;
     }
+
+    /** Extra stock has its own local ceiling when enabled. Naturally rolled
+     * animals always count, including ordinary individuals of stocked species. */
+    public static MobCategory recount(Entity body,boolean custom) {
+        var a=TYPES.get(body.getType());
+        if(a==null)return body.getType().getCategory();
+        if(custom&&(body instanceof SmallFauna small&&small.stocked()
+                ||body instanceof org.realisticworldgen.fabric.Crayfish crayfish&&crayfish.stocked()
+                ||a.site()&&!(body instanceof CaveColony)))return MobCategory.MISC;
+        return a.category;
+    }
     /** Natural admission uses the same strict radius as the first snail/slug player check.
      * Other light animals keep their category distance, including the boundary. */
     public static boolean lightInRange(Entity body,MobCategory category,double distanceSq) {
@@ -163,7 +179,7 @@ public final class VanillaWildlife {
         var animal=TYPES.get(type);
         return animal!=null&&LIGHT.contains(animal.id);
     }
-    public static boolean managed(EntityType<?> type) {return TYPES.containsKey(type);}
+    public static boolean managed(EntityType<?> type) {return TYPES.containsKey(type)||DimensionWildlife.managed(type);}
     public static boolean water(EntityType<?> type) {
         var animal=TYPES.get(type);
         return animal!=null&&animal.water();
@@ -175,8 +191,9 @@ public final class VanillaWildlife {
         var key=biome.unwrapKey().orElse(null);
         if(key!=null) {
             var id=key.identifier();
-            if(id.getNamespace().equals("minecraft"))return id.getPath();
-            if(id.getNamespace().equals("realistic_worldgen")&&SnowCountry.polar(id.getPath()))return id.getPath();
+            var known=BiomeResidents.BIOMES.get(id.getPath());
+            if(known!=null?known.namespace().equals(id.getNamespace()):id.getNamespace().equals("minecraft"))
+                return id.getPath();
         }
         // One cache key for other cold modded biomes, without accepting a warm namespace lookalike.
         return SnowCountry.coldBiome(biome.value().getBaseTemperature())?"@cold":null;
@@ -185,11 +202,14 @@ public final class VanillaWildlife {
     /** Only ordinary biome lists reach this method. Structure-specific overrides keep priority. */
     public static WeightedList<SpawnerData> choices(ServerLevelAccessor level,BlockPos pos,MobCategory category,
                                                      WeightedList<SpawnerData> existing,boolean generation) {
+        var dimension=level.getLevel().dimension();
+        if(dimension!=Level.OVERWORLD)
+            return generation?existing:DimensionWildlife.choices(dimension,level,pos,category,existing);
         var rows=CHOICES.get(category);
-        if(rows==null||level.getLevel().dimension()!=Level.OVERWORLD)return existing;
+        if(rows==null)return existing;
         var planet=MobSpawns.planet(level);
-        if(planet!=null&&(generation||SpawnRates.custom()))return existing;
-        if(planet==null)return biomeChoices(biome(level,pos),category,existing,generation);
+        existing=biomeChoices(level,pos,category,existing,generation,planet!=null);
+        if(planet==null||generation||SpawnRates.custom())return existing;
         // Share the two fluid checks within this call only. The next roll, even
         // a pack recheck at the same coordinates, observes the current blocks.
         var server=level.getLevel();
@@ -210,23 +230,42 @@ public final class VanillaWildlife {
         return builder==null?existing:builder.build();
     }
 
+    static WeightedList<SpawnerData> biomeChoices(ServerLevelAccessor level,BlockPos pos,MobCategory category,
+                                                   WeightedList<SpawnerData> existing,boolean generation,boolean planet) {
+        // NoiseBasedChunkGenerator passes the chunk corner at maximum Y. Many planet biomes
+        // end just above the terrain. Read the generation region once at the surface for the
+        // initial pack, leaving the actual spawn positions to the usual habitat checks.
+        if(generation&&planet&&category==MobCategory.CREATURE) {
+            var chunk=ChunkPos.containing(pos);
+            int x=chunk.getMiddleBlockX(),z=chunk.getMiddleBlockZ();
+            pos=new BlockPos(x,Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z),z);
+        }
+        return biomeChoices(biome(level,pos),category,existing,generation,planet);
+    }
+
     public static WeightedList<SpawnerData> biomeChoices(String biome,MobCategory category,
                                                          WeightedList<SpawnerData> existing,boolean generation) {
+        return biomeChoices(biome,category,existing,generation,false);
+    }
+
+    static WeightedList<SpawnerData> biomeChoices(String biome,MobCategory category,
+                                                  WeightedList<SpawnerData> existing,boolean generation,boolean planet) {
         var rows=CHOICES.get(category);
         if(rows==null||biome==null)return existing;
         var recent=LAST.get();
         var last=recent[category.ordinal()];
-        if(last!=null&&last.base==existing&&last.generation==generation&&last.biome.equals(biome))return last.result;
-        var result=buildChoices(biome,category,existing,generation,rows);
-        recent[category.ordinal()]=new LastChoices(biome,generation,existing,result);
+        if(last!=null&&last.base==existing&&last.generation==generation&&last.planet==planet&&last.biome.equals(biome))
+            return last.result;
+        var result=buildChoices(biome,category,existing,generation,planet,rows);
+        recent[category.ordinal()]=new LastChoices(biome,generation,planet,existing,result);
         return result;
     }
 
     private static WeightedList<SpawnerData> buildChoices(String biome,MobCategory category,
-                                                         WeightedList<SpawnerData> existing,boolean generation,List<Choice> rows) {
+                                                         WeightedList<SpawnerData> existing,boolean generation,boolean planet,List<Choice> rows) {
         // Some legacy planet registrations cover the entire Overworld. In an ordinary biome
         // an impossible entry would consume the roll before the habitat predicate rejected it.
-        if(existing.unwrap().stream().anyMatch(e->excluded(e.value().type(),category,biome,generation))) {
+        if(!planet&&existing.unwrap().stream().anyMatch(e->excluded(e.value().type(),category,biome,generation))) {
             var retained=WeightedList.<SpawnerData>builder();
             for(var entry:existing.unwrap()) {
                 if(!excluded(entry.value().type(),category,biome,generation))retained.add(entry.value(),entry.weight());
@@ -236,6 +275,7 @@ public final class VanillaWildlife {
         WeightedList.Builder<SpawnerData> builder=null;
         for(var choice:rows) {
             var a=choice.animal;
+            if(planet&&!BiomeResidents.includes(biome,a.id))continue;
             if(excluded(a.type,category,biome,generation)||contains(existing,a.type))continue;
             if(builder==null)builder=WeightedList.<SpawnerData>builder().addAll(existing);
             builder.add(choice.data,1);
@@ -246,10 +286,10 @@ public final class VanillaWildlife {
     private static boolean excluded(EntityType<?> type,MobCategory category,String biome,boolean generation) {
         var animal=TYPES.get(type);
         return animal!=null&&(category!=animal.category||!VanillaHabitats.accepts(animal.id,biome)
-                ||generation&&(animal.water()||animal.site()||HANGING.contains(animal.id)));
+                ||generation&&(animal.water()||animal.site()||HANGING.contains(animal.id)||CAVE.contains(animal.id)));
     }
 
-    private static boolean contains(WeightedList<SpawnerData> list,EntityType<?> type) {
+    static boolean contains(WeightedList<SpawnerData> list,EntityType<?> type) {
         for(var entry:list.unwrap())if(entry.value().type()==type)return true;
         return false;
     }
@@ -297,16 +337,23 @@ public final class VanillaWildlife {
         return row.spot==SmallFaunaStock.Spot.WATER||level.getFluidState(pos.below()).isEmpty();
     }
 
-    /** Only the registered world-specific predicate is replaced in ordinary worlds. Distance,
+    /** Named residents use the same physical site checks on both world types. Distance,
      * obstruction, pack size, spawn potential, local and global counts all remain in NaturalSpawner. */
     public static boolean rules(EntityType<?> type,ServerLevelAccessor level,EntitySpawnReason reason,BlockPos pos,
                                 RandomSource random,java.util.function.BooleanSupplier original) {
         var a=TYPES.get(type);
-        if(a==null||level.getLevel().dimension()!=Level.OVERWORLD)return original.getAsBoolean();
+        // Dedicated Nether and End creatures carry their own dimension-aware placement predicate.
+        if(a==null)return original.getAsBoolean();
+        var dimension=level.getLevel().dimension();
+        if(dimension==Level.NETHER||dimension==Level.END)return false;
+        if(dimension!=Level.OVERWORLD)return original.getAsBoolean();
         if(a.id.equals("earthworm")&&reason==EntitySpawnReason.NATURAL&&!custom(level.getLevel()))
             return WormRain.natural(level.getLevel(),pos);
         var planet=MobSpawns.planet(level);
-        if(planet!=null) {
+        String habitat=biome(level,pos);
+        boolean resident=BiomeResidents.includes(habitat,a.id);
+        if(planet!=null&&(!resident||a.category==MobCategory.MONSTER&&!habitat.equals("sulfur_caves")
+                ||reason!=EntitySpawnReason.NATURAL&&reason!=EntitySpawnReason.CHUNK_GENERATION)) {
             if(SpawnRates.custom()||reason!=EntitySpawnReason.NATURAL||!a.stockOnly())return original.getAsBoolean();
             if(a.site())return VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,true);
             if(a.small.isEmpty())return original.getAsBoolean();
@@ -317,21 +364,37 @@ public final class VanillaWildlife {
             }
             return false;
         }
-        if(!VanillaHabitats.accepts(a.id,biome(level,pos)))return false;
+        if(!VanillaHabitats.accepts(a.id,habitat))return false;
+        // A biome cell at a gas hollow's edge also includes safe ground above the gas.
+        if(planet!=null&&habitat.equals("limnic_gas")
+                &&pos.getY()<LimnicLakes.of(planet).surface(pos.getX(),pos.getZ()))return false;
+        if(a.id.equals("cave_cricket")||a.id.equals("cave_woodrat"))
+            return reason==EntitySpawnReason.NATURAL&&!level.canSeeSky(pos)&&original.getAsBoolean();
+        if(a.id.equals("bat_colony")||a.id.equals("oilbird"))
+            return reason==EntitySpawnReason.NATURAL&&VanillaSiteSpawns.roost(level,pos);
+        if(a.id.equals("puddling_butterflies")&&!ButterflySites.sunny(level.getLevel(),pos))return false;
+        if(a.id.equals("lava_lizard")) {
+            if(!level.getBlockState(pos).isAir())return false;
+            // The overworld sulfur biome contains native sulfur in place of the planet's basalt.
+            if(habitat.equals("sulfur_caves"))return !level.canSeeSky(pos)&&level.getBlockState(pos.below()).isSolid();
+            return original.getAsBoolean();
+        }
         if(a.id.equals("stoat"))return SnowCountry.stoatSite(level,pos);
         if(a.id.equals("frostling"))return SnowCountry.frostlingSite(level,pos);
-        // The woodrat's registered hall limit and lava clearance also work without a planet.
-        if(reason==EntitySpawnReason.NATURAL&&a.id.equals("cave_woodrat"))return original.getAsBoolean();
         if(a.id.equals("mole"))return Mole.softTop(level,pos);
         if(a.id.equals("mole_crab"))return level.getBlockState(pos).isAir()&&MobSpawns.wetSand(level.getLevel(),pos.below());
-        if(a.id.equals("ice_worm"))return level.getBlockState(pos).isAir()&&MobSpawns.iceTop(level.getBlockState(pos.below()))
-                &&IceWorm.dim(level.getLevel().getDefaultClockTime(),level.getLevel().isRaining());
+        if(a.id.equals("ice_worm"))return (level.getBlockState(pos).isAir()||snowAtFeet(a.id,level.getBlockState(pos)))
+                &&MobSpawns.iceTop(level.getBlockState(pos.below()))
+                &&(planet==null||habitat.equals("ice_caves")?IceWorm.dim(level.getLevel().getDefaultClockTime(),level.getLevel().isRaining())
+                :FaunaTwoRows.Gate.ICE_WORM.accepts(level.getLevel(),pos));
         if(reason==EntitySpawnReason.NATURAL&&a.land!=null&&!a.land.when().allows(level.getLevel().isDarkOutside()))return false;
         if(a.id.equals("duck")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION))
             return level.getBlockState(pos).isAir()&&level.getRawBrightness(pos,0)>8&&duckSurface(level,pos);
         if(a.id.equals("vicuna")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION))
             return VicunaContent.openGround(level,pos)&&level.getRawBrightness(pos,0)>8;
-        if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL&&YetiCrabCluster.hasVanillaSite(level.getLevel(),pos);
+        if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL
+                &&(planet==null?YetiCrabCluster.hasVanillaSite(level.getLevel(),pos)
+                :MobSpawns.inVentChimney(level,pos)&&YetiCrabCluster.hasSite(level,pos));
         if(a.site())return reason==EntitySpawnReason.NATURAL&&VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,false);
         if(a.category==MobCategory.MONSTER)return monster(type,level,reason,pos,random);
         if(HANGING.contains(a.id)) {
@@ -339,7 +402,13 @@ public final class VanillaWildlife {
             return (above.is(BlockTags.LOGS)||above.is(BlockTags.LEAVES))&&level.getBlockState(pos).isAir();
         }
         if(CAVE.contains(a.id)&&level.canSeeSky(pos))return false;
-        if(reason==EntitySpawnReason.NATURAL&&a.water())return vanillaWater(a,level,pos);
+        if(reason==EntitySpawnReason.NATURAL&&a.water()) {
+            if(habitat.equals("brine_pool")&&inBrine(a,level,pos))return false;
+            if(planet!=null&&!planetWater(a,level,pos,habitat,original))return false;
+            return waterSite(a,level,pos);
+        }
+        if(resident&&!CAVE.contains(a.id)&&!level.canSeeSky(pos)&&level.getBrightness(LightLayer.SKY,pos)==0)
+            return false;
         if(!a.small.isEmpty()) {
             // The vanilla biome replaces the climate column. Keep the lizard's registered
             // rock and sky checks and the same dry daylight window as the stock row.
@@ -369,10 +438,42 @@ public final class VanillaWildlife {
                 &&(CAVE.contains(a.id)||level.getRawBrightness(pos,0)>8);
     }
 
-    /** Vanilla biomes stand in for planet climate and currents. Keep the physical checks
-     * that depend only on the blocks at the chosen site. */
-    private static boolean vanillaWater(Animal a,ServerLevelAccessor level,BlockPos pos) {
+    // Keep finer planet constraints where the feature spans different waters,
+    // such as the two sides of the halocline in an anchialine cave.
+    private static boolean planetWater(Animal a,ServerLevelAccessor level,BlockPos pos,String habitat,
+                                       java.util.function.BooleanSupplier original) {
+        return switch(a.id) {
+            case "minnow" -> SmallFaunaStock.Rules.day(level.getLevel());
+            case "beluga" -> SchoolingWater.atLeast(level,pos,BelugaContent.ICE_EDGE_LEAST);
+            case "blind_cave_fish","cave_olm" -> switch(habitat) {
+                case "anchialine_cave","subterranean_river","subterranean_delta","deep_cave_lake",
+                        "glowworm_lake","cascade_gorge" -> original.getAsBoolean();
+                default -> true;
+            };
+            case "squat_lobster","upside_down_jellyfish" -> original.getAsBoolean();
+            default -> true;
+        };
+    }
+
+    // Dense brine carries the water fluid tag but suffocates swimmers. Only
+    // the seawater above the interface and along the pool edge is safe.
+    private static boolean inBrine(Animal animal,ServerLevelAccessor level,BlockPos pos) {
+        var box=animal.type.getSpawnAABB(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
+        for(var cell:BlockPos.betweenClosed(box.deflate(1.0E-7))) {
+            if(!level.hasChunkAt(cell)||BuiltInRegistries.BLOCK.getKey(level.getBlockState(cell).getBlock())
+                    .getPath().equals("brine"))return true;
+        }
+        return false;
+    }
+
+    /** Use the physical water column even when a biome name says deep ocean. */
+    private static boolean waterSite(Animal a,ServerLevelAccessor level,BlockPos pos) {
         switch(a.id) {
+            case "herring": return SchoolingWater.herring(level,pos);
+            case "minnow": return SchoolingWater.depth(level,pos,1,6);
+            case "yellow_perch": return SchoolingWater.depth(level,pos,2,12);
+            case "anglerfish": return SchoolingWater.band(level,pos,AnglerfishRules.DARK_BELOW,AnglerfishRules.OFF_BED);
+            case "hagfish": return SchoolingWater.band(level,pos,HagfishContent.WATER_OVER-1,0)&&bedBelow(level,pos);
             case "blind_cave_fish","cave_olm": {
                 // Covered caves can still be lit. Only the fish takes running water.
                 var fluid=level.getFluidState(pos);
@@ -481,6 +582,6 @@ public final class VanillaWildlife {
 
     public static void prepare(Mob mob,ServerLevel level) {
         var a=TYPES.get(mob.getType());
-        if(a!=null&&a.site()&&!custom(level))VanillaSiteSpawns.prepare(mob,level);
+        if(a!=null&&a.site()&&(!custom(level)||mob instanceof CaveColony))VanillaSiteSpawns.prepare(mob,level);
     }
 }

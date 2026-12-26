@@ -30,6 +30,17 @@
     "tapir": {"trigger": "minecraft:impossible"},
     "stoat": {"trigger": "minecraft:impossible"},
     "frostling": {"trigger": "minecraft:impossible"},
+    "cave_cricket": {"trigger": "minecraft:impossible"},
+    "pyre_wisp": {"trigger": "minecraft:impossible"},
+    "furnace_maw": {"trigger": "minecraft:impossible"},
+    "geode_mimic": {"trigger": "minecraft:impossible"},
+    "soul_lantern": {"trigger": "minecraft:impossible"},
+    "basalt_sentinel": {"trigger": "minecraft:impossible"},
+    "veilwing": {"trigger": "minecraft:impossible"},
+    "astral_bell": {"trigger": "minecraft:impossible"},
+    "chorus_oracle": {"trigger": "minecraft:impossible"},
+    "rift_bound": {"trigger": "minecraft:impossible"},
+    "star_weaver": {"trigger": "minecraft:impossible"},
     "wolverine": {"trigger": "minecraft:impossible"},
     "yak": {"trigger": "minecraft:impossible"}
   }

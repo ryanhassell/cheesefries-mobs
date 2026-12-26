@@ -31,20 +31,28 @@ abstract class WildlifeSpawnerMixin {
     // MISC builders allow distant placement. Use the usual radius for ambient and aquatic wildlife.
     @WrapOperation(method="isValidSpawnPostitionForType",at=@At(value="INVOKE",
             target="Lnet/minecraft/world/entity/EntityType;canSpawnFarFromPlayer()Z"))
-    private static boolean cheesefries$distance(EntityType<?> type,Operation<Boolean> original,
-                                                @Local(argsOnly=true) ServerLevel level) {
-        if(type.getCategory()==MobCategory.MISC&&VanillaWildlife.managed(type)&&!VanillaWildlife.custom(level))
+    private static boolean cheesefries$distance(EntityType<?> type,Operation<Boolean> original) {
+        if(type.getCategory()==MobCategory.MISC&&VanillaWildlife.managed(type))
             return VanillaWildlife.category(type)==MobCategory.CREATURE;
         return original.call(type);
     }
 
-    @WrapOperation(method={"createState","isValidSpawnPostitionForType","isValidPositionForMob"},at=@At(value="INVOKE",
+    // The optional stocking pass has its own ceilings. A naturally selected
+    // individual of the same type still belongs to the normal category.
+    @WrapOperation(method="createState",at=@At(value="INVOKE",
             target="Lnet/minecraft/world/entity/EntityType;getCategory()Lnet/minecraft/world/entity/MobCategory;"))
     private static MobCategory cheesefries$countWildlife(EntityType<?> type,Operation<MobCategory> original,
-                                                         @Local(argsOnly=true) ServerLevel level) {
+                                                         @Local Entity body,@Local(argsOnly=true) ServerLevel level) {
         var category=original.call(type);
-        return category==MobCategory.MISC&&VanillaWildlife.managed(type)&&!VanillaWildlife.custom(level)
-                ?VanillaWildlife.category(type):category;
+        return category==MobCategory.MISC&&VanillaWildlife.managed(type)
+                ?VanillaWildlife.recount(body,VanillaWildlife.custom(level)):category;
+    }
+
+    @WrapOperation(method={"isValidSpawnPostitionForType","isValidPositionForMob"},at=@At(value="INVOKE",
+            target="Lnet/minecraft/world/entity/EntityType;getCategory()Lnet/minecraft/world/entity/MobCategory;"))
+    private static MobCategory cheesefries$naturalCategory(EntityType<?> type,Operation<MobCategory> original) {
+        var category=original.call(type);
+        return category==MobCategory.MISC?VanillaWildlife.category(type):category;
     }
 
     @WrapOperation(method="spawnMobsForChunkGeneration",at=@At(value="INVOKE",
@@ -74,8 +82,7 @@ abstract class WildlifeSpawnerMixin {
             target="Lnet/minecraft/world/entity/Mob;checkSpawnObstruction(Lnet/minecraft/world/level/LevelReader;)Z"))
     private static boolean cheesefries$waterFit(Mob mob,LevelReader level,Operation<Boolean> original) {
         if(original.call(mob,level))return true;
-        return VanillaWildlife.water(mob.getType())&&level instanceof ServerLevel server
-                &&!VanillaWildlife.custom(server)&&WaterSpawn.fits(mob,level);
+        return VanillaWildlife.water(mob.getType())&&level instanceof ServerLevel&&WaterSpawn.fits(mob,level);
     }
 
     // Roll the pup before vanilla checks each position. Generation still places solitary adults.

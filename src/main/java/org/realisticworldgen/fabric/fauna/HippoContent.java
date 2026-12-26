@@ -42,7 +42,6 @@ import java.util.function.BiPredicate;
 public final class HippoContent {
     private HippoContent() {}
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,path);}
-    private static ResourceKey<Biome> ours(String path) {return ResourceKey.create(Registries.BIOME,id(path));}
 
     /** 1.7 wide, 1.6 tall: a sniffer-sized loaf (1.0). A creature, so it persists. */
     public static final EntityType<Hippo> HIPPO=EntityType.Builder.of(Hippo::new,MobCategory.CREATURE)
@@ -53,8 +52,7 @@ public final class HippoContent {
 
     /** The biome spawn: a pod of 2 to 4, fairly common in the river lists; the land stock tops it up (1.0: 6 / 6 / 3-6). */
     static final int WEIGHT=6,LEAST=2,MOST=4;
-    /** The coarse filter: the river biomes. The mod's warm water-colour rivers are added by key. No vanilla animal lists a river, so
-     *  no vanilla share is touched. */
+    /** Former water-colour variants now load as river. The pool rule still rejects cold reaches. */
     static final List<ResourceKey<Biome>> BIOMES=List.of(Biomes.RIVER);
 
     /** The land stock's row (1.0): most, at once, group, spread, ring. */
@@ -136,8 +134,7 @@ public final class HippoContent {
     }
     /** Called from {@link BigFaunaContent#registerSpawns()} (the initializer only: Fabric's biome modification has no in-memory form). */
     static void registerSpawns() {
-        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(BIOMES).or(BiomeSelectors.includeByKey(ours("muddy_river"),ours("clear_river"),
-                ours("blackwater_river"))),MobCategory.CREATURE,HIPPO,WEIGHT,LEAST,MOST);
+        BiomeModifications.addSpawn(BiomeSelectors.includeByKey(BIOMES),MobCategory.CREATURE,HIPPO,WEIGHT,LEAST,MOST);
     }
     /** Named so a test can hold the spawner entry the biome list gives without loading the biome registry. */
     public static MobSpawnSettings.SpawnerData hippoSpawnerData() {

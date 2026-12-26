@@ -216,11 +216,12 @@ public class StockGameTests {
     }
 
     @GameTest
-    public void everyWildlifeTypeHasAVanillaBiomeAndCappedCategory(GameTestHelper helper) {
+    public void everyOverworldWildlifeTypeHasAVanillaBiomeAndCappedCategory(GameTestHelper helper) {
         var expected=new HashSet<String>();
         for(var type:BuiltInRegistries.ENTITY_TYPE) {
             var key=BuiltInRegistries.ENTITY_TYPE.getKey(type);
             if(!key.getNamespace().equals("realistic_worldgen"))continue;
+            if(org.realisticworldgen.fabric.fauna.OuterFaunaContent.ids().contains(key.getPath()))continue;
             // Two animal effects and three projectiles share the wildlife namespace.
             if(switch(key.getPath()) {
                 case "lizard_tail","burrow_mouth","bottled_bioluminescence","volcanic_bomb","silver_arrow" -> true;
@@ -253,7 +254,7 @@ public class StockGameTests {
         var missing=new HashSet<>(expected);
         missing.removeAll(actual);
         check(actual.equals(expected)&&actual.equals(VanillaHabitats.ids()),"missing "+missing+" extra "+actual.size()+"/"+expected.size());
-        check(actual.size()==204,"roster changed");
+        check(actual.size()==205,"roster changed");
         System.out.println("Natural wildlife roster "+actual.size()+" types / "+pairs+" biome pairs");
         helper.succeed();
     }

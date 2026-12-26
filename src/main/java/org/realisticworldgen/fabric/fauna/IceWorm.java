@@ -78,8 +78,10 @@ public class IceWorm extends FlatSprite {
     @Override protected void periodic() {
         BlockPos at=blockPosition();
         var server=(ServerLevel)level();
-        boolean vanillaFrozen=server.dimension()==Level.OVERWORLD&&MobSpawns.planet(server)==null
-                &&VanillaHabitats.accepts("ice_worm",VanillaWildlife.biome(server,at));
+        // A sheltered ice cave does not share the seasonal air temperature of the surface above it.
+        boolean vanillaFrozen=server.dimension()==Level.OVERWORLD
+                &&(server.getBiome(at).is(net.minecraft.world.level.biome.Biomes.ICE_CAVES)
+                ||MobSpawns.planet(server)==null&&VanillaHabitats.accepts("ice_worm",VanillaWildlife.biome(server,at)));
         long clock=clockTime();
         boolean wet=!dimClock(clock)&&precipitating();
         double air=vanillaFrozen?Double.NaN:surfaceAirC(at);

@@ -1,0 +1,68 @@
+@art 1
+@name nether_guardian_eggs
+@kind flat
+@size 32x16
+@palette-limit 12-24
+@style chunky, minecrafty, readable at true size
+
+[palette base]
+a = 67798d iron.glint
+b = 54677c iron.light
+c = 44576e iron.base
+d = 36465e iron.shade
+e = 26334c iron.low
+f = 101629 forged
+g = fcc05a brass
+h = b46a38 bronze
+i = bafffb whitefire
+j = 51faf1 cyan
+k = 26c9c4 flame
+l = 118892 teal
+A = 979392 stone.glint
+B = 858183 stone.light
+C = 746f74 stone.base
+D = 625f66 stone.shade
+E = 514f58 stone.low
+F = 383340 crevice
+G = 211d2a basalt
+H = fff2a6 goldcore
+I = ffdb59 gold
+J = ffaa31 amber
+K = e77926 copper
+L = a4472d scorched
+
+[soul_lantern_spawn_egg 16x16 @ 0,0]
+......eeef......
+.....eaghdf.....
+....eabghcef....
+...eaacdeedef...
+...ebcdeljdef...
+..ebcdeljkeddf..
+..ebekejkefdef..
+..edljkjjkllef..
+..edkjjijkklef..
+..eclkiijjkdef..
+..ecdlkjjklcef..
+..fdcclllccdef..
+...fefgghhdef...
+....fdhhcdef....
+.....fdeeef.....
+......ffff......
+
+[basalt_sentinel_spawn_egg 16x16 @ 16,0]
+......FFFG......
+.....FABCDG.....
+....FAABCCEG....
+...FABBBDELFG...
+...FBLLCDLKFG...
+..FBLIKDFJIEFG..
+..FBCKILIJFDEG..
+..FCBBJHJKCDEG..
+..FCADLIKDCEFG..
+..FBCDLIJDCEFG..
+..GCDDFIKDDEFG..
+..GDDEFJLEDEFG..
+...GDEFKFEDFG...
+....GEFDEFFG....
+.....GFEFFG.....
+......GGGG......

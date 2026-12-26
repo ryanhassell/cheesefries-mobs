@@ -1,0 +1,205 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.OuterFaunaContent.Species;
+
+/** Small, passive residents. Flyers stay within reach of an island or ledge. */
+public final class OuterFauna extends PathfinderMob {
+    public final Species species;
+    private Vec3 destination;
+    private static final EntityDataAccessor<Boolean> AWAKENED =
+            SynchedEntityData.defineId(OuterFauna.class, EntityDataSerializers.BOOLEAN);
+    private int nextMove;
+    private float prevCharge, charge;
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(AWAKENED, false);
+    }
+
+    public float charge(float partial) { return Mth.lerp(partial, prevCharge, charge); }
+
+    @Override public void aiStep() {
+        super.aiStep();
+        prevCharge = charge;
+        charge = Mth.approach(charge, entityData.get(AWAKENED) ? 1F : 0, .09F);
+        if (level().isClientSide() && (tickCount + getId()) % 12 == 0 && !isInvisible()) {
+            var particle = switch (species) {
+                case SOUL_LANTERN -> ParticleTypes.SOUL_FIRE_FLAME;
+                case PYRE_WISP -> ParticleTypes.SMALL_FLAME;
+                case STAR_WEAVER -> ParticleTypes.REVERSE_PORTAL;
+                case ASTRAL_BELL -> charge > .5F ? ParticleTypes.END_ROD : null;
+                default -> null;
+            };
+            if (particle != null) level().addParticle(particle, getRandomX(.6), getY(.65), getRandomZ(.6), 0,.012,0);
+        }
+    }
+
+    OuterFauna(EntityType<? extends OuterFauna> type, Level level, Species species) {
+        super(type, level);
+        this.species = species;
+        if (species.flying) {
+            setNoGravity(true);
+        } else {
+            goalSelector.addGoal(0, new FloatGoal(this));
+            goalSelector.addGoal(1, new PanicGoal(this, 1.45));
+            goalSelector.addGoal(2, new TemptGoal(this, 1.12, s -> WildlifeDiet.accepts(species.path, s), false));
+            goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, .88, 60));
+        }
+        goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+    }
+
+    static AttributeSupplier.Builder attributes(Species species) {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, species.health)
+                .add(Attributes.MOVEMENT_SPEED, species.speed).add(Attributes.FOLLOW_RANGE, 12)
+                .add(Attributes.STEP_HEIGHT, species.flying ? .2 : 1.0)
+                .add(Attributes.SAFE_FALL_DISTANCE, species.flying ? 32 : 5);
+    }
+
+    @Override protected float getSoundVolume() { return .11F; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) {
+        return switch (species) {
+            case RIFT_BOUND, STAR_WEAVER, CHORUS_ORACLE -> SoundEvents.SHULKER_HURT;
+            case BASALT_SENTINEL -> SoundEvents.IRON_GOLEM_HURT;
+            case VEILWING, ASTRAL_BELL -> SoundEvents.ALLAY_HURT;
+            case PYRE_WISP, SOUL_LANTERN -> SoundEvents.BLAZE_HURT;
+            case GEODE_MIMIC -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case FURNACE_MAW -> SoundEvents.MAGMA_CUBE_HURT_SMALL;
+        };
+    }
+
+    // In addition to feeding, each species investigates local resources without consuming the blocks.
+    private boolean interesting(BlockState block) {
+        return switch (species) {
+            case PYRE_WISP -> block.is(Blocks.SHROOMLIGHT) || block.is(Blocks.GLOWSTONE);
+            case FURNACE_MAW -> block.is(Blocks.MAGMA_BLOCK);
+            case SOUL_LANTERN -> block.is(Blocks.SOUL_SAND) || block.is(Blocks.SOUL_SOIL);
+            case BASALT_SENTINEL -> block.is(Blocks.POLISHED_BASALT) || block.is(Blocks.BLACKSTONE);
+            case GEODE_MIMIC -> block.is(Blocks.NETHER_QUARTZ_ORE);
+            case CHORUS_ORACLE, RIFT_BOUND -> block.is(Blocks.CHORUS_PLANT);
+            case STAR_WEAVER -> block.is(Blocks.CHORUS_FLOWER);
+            case ASTRAL_BELL -> block.is(Blocks.END_ROD);
+            case VEILWING -> block.is(Blocks.OBSIDIAN);
+        };
+    }
+
+    private Vec3 investigate(ServerLevel level) {
+        var cursor = new BlockPos.MutableBlockPos();
+        // Stagger a small search and never cross an unloaded chunk boundary.
+        for (int i = 0; i < 20; i++) {
+            cursor.setWithOffset(blockPosition(), random.nextInt(9)-4, random.nextInt(species.flying ? 6 : 3)-1,
+                    random.nextInt(9)-4);
+            if (!level.hasChunkAt(cursor) || !interesting(level.getBlockState(cursor))) continue;
+            for (var face : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var beside = cursor.relative(face);
+                if (level.hasChunkAt(beside) && level.isEmptyBlock(beside)
+                        && (species.flying || level.getBlockState(beside.below()).isSolid()))
+                    return Vec3.atBottomCenterOf(beside);
+            }
+        }
+        return null;
+    }
+
+    @Override protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        if (isPassenger() || isLeashed()) return;
+        if ((tickCount + getId()) % 15 == 0) {
+            var player = level.getNearestPlayer(this, 5);
+            boolean wakes = interesting(level.getBlockState(blockPosition().below()))
+                    || player != null && !player.isSpectator() && getSensing().hasLineOfSight(player)
+                    && (species == Species.FURNACE_MAW || species == Species.GEODE_MIMIC
+                    || species == Species.CHORUS_ORACLE || player.isHolding(s -> WildlifeDiet.accepts(species.path, s)));
+            if (wakes && !entityData.get(AWAKENED) && species == Species.ASTRAL_BELL)
+                playSound(SoundEvents.AMETHYST_BLOCK_CHIME, .15F, .9F);
+            entityData.set(AWAKENED, wakes);
+        }
+        if (species.flying) {
+            fly(level);
+        } else if (tickCount >= nextMove && onGround()) {
+            if (species == Species.RIFT_BOUND && !getNavigation().isDone()) {
+                // The Riftbound blinks along its path, never through a wall or into the void.
+                var path = getNavigation().getPath();
+                if (path != null && !path.isDone() && !isVehicle() && !isInWater()) {
+                    var target = path.getNextEntityPos(this);
+                    var delta = target.subtract(position());
+                    if (delta.lengthSqr() > .55 && delta.lengthSqr() <= 4
+                            && level.hasChunkAt(BlockPos.containing(target))
+                            && level.getBlockState(BlockPos.containing(target).below()).is(Blocks.END_STONE)
+                            && level.noCollision(this, getBoundingBox().expandTowards(delta))) {
+                        level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY(.4), getZ(), 4,.12,.15,.12,.01);
+                        teleportTo(target.x, target.y, target.z);
+                    }
+                }
+                nextMove = tickCount + 45 + random.nextInt(25);
+            } else if ((tickCount + getId()) % 55 == 0 && getNavigation().isDone()) {
+                var point = investigate(level);
+                if (point != null) getNavigation().moveTo(point.x, point.y, point.z, .9);
+            }
+        }
+    }
+
+    private void fly(ServerLevel level) {
+        if (destination == null || tickCount >= nextMove || horizontalCollision || verticalCollision) {
+            destination = null;
+            var player = level.getNearestPlayer(this, 8);
+            if (player != null && !player.isSpectator() && player.isHolding(stack -> WildlifeDiet.accepts(species.path,stack))
+                    && getSensing().hasLineOfSight(player)) {
+                destination = player.getEyePosition().add(player.getViewVector(1).scale(1.45));
+            }
+            if (destination == null) destination = investigate(level);
+            if (destination == null) destination = nextAir(level);
+            nextMove = tickCount + (species == Species.VEILWING ? 48 : 22) + random.nextInt(14);
+        }
+        Vec3 delta = destination.subtract(position());
+        double speed = species.speed;
+        if (species == Species.ASTRAL_BELL && (tickCount + getId()) % 32 < 9) speed *= 1.85;
+        Vec3 aim = delta.normalize().scale(Math.min(delta.length() * .3, speed));
+        Vec3 velocity = getDeltaMovement().lerp(aim, species == Species.VEILWING ? .25 : .47);
+        setDeltaMovement(velocity);
+        if (velocity.horizontalDistanceSqr() > .0002) {
+            float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90;
+            setYRot(Mth.rotLerp(.35F, getYRot(), yaw));
+            yBodyRot = getYRot();
+            setYHeadRot(yBodyRot);
+        }
+    }
+
+    private Vec3 nextAir(ServerLevel level) {
+        int reach = species == Species.VEILWING ? 10 : 4;
+        int height = species == Species.VEILWING ? 6 : 3;
+        for (int trial = 0; trial < 5; trial++) {
+            var point = blockPosition().offset(random.nextInt(2*reach+1)-reach, 3, random.nextInt(2*reach+1)-reach);
+            if (!level.hasChunkAt(point)) continue;
+            for (int y = 0; y < height + 6; y++, point = point.below()) {
+                if (!level.getBlockState(point).isSolid()) continue;
+                var above = point.above(1 + random.nextInt(height));
+                if (level.isEmptyBlock(above) && level.isEmptyBlock(above.above())) return Vec3.atCenterOf(above);
+                break;
+            }
+        }
+        return onGround() ? position().add(0, .75, 0) : position();
+    }
+}
