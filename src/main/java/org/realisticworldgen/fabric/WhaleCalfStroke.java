@@ -56,7 +56,8 @@ final class WhaleCalfStroke {
         // Keep both ends of the ordinary interpolation intact. Only nudge
         // the new sample, never rewind the spine or reset a display clock.
         float limit=Math.min(.028F,calf.rate(calf.effort)*.38F);
-        correction=Math.clamp(Mth.approach(correction,change,.005F),-limit,limit);
+        // A negative full turn wraps to -0. Keep zero positive so the next Mth.approach has ordered bounds.
+        correction=Math.clamp(Mth.approach(correction,change==0F?0F:change,.005F),-limit,limit);
         calf.stroke+=correction;
     }
 }

@@ -56,6 +56,7 @@ public final class OuterFauna extends PathfinderMob {
     private boolean roosting;
     private int nextRoost;
     private float prevCharge, charge;
+    private int nextUpdraft;
     private boolean checkLegacyFit;
 
     @Override protected void readAdditionalSaveData(ValueInput input) {
@@ -163,9 +164,9 @@ public final class OuterFauna extends PathfinderMob {
     @Override public void aiStep() {
         if (roosting && (isPassenger() || isVehicle() || isLeashed() || isNoAi() || !isAlive())) leaveRoost();
         super.aiStep();
-        if (species == Species.FURNACE_MAW) {
+        if (species == Species.FURNACE_MAW || species == Species.PYRE_WISP) {
             if (!level().isClientSide() && (isNoAi() || isPassenger() || isVehicle() || isLeashed() || !isAlive())) {
-                destination = null;
+                if (species == Species.FURNACE_MAW || entityData.get(BASKING)) destination = null;
                 entityData.set(BASKING, false);
             }
             prevHeat = heat;
@@ -328,6 +329,7 @@ public final class OuterFauna extends PathfinderMob {
             entityData.set(AWAKENED, wakes);
         }
         if (species.flying) {
+            if (species == Species.PYRE_WISP) rideUpdraft(level);
             fly(level);
         } else if (tickCount >= nextMove && onGround()
                 && !(species == Species.FURNACE_MAW && level.dimension() == Level.NETHER)) {
@@ -351,6 +353,48 @@ public final class OuterFauna extends PathfinderMob {
                 if (point != null) getNavigation().moveTo(point.x, point.y, point.z, .9);
             }
         }
+    }
+
+    // Catch the hot column while passing over fire. Never steer toward a flame.
+    private void rideUpdraft(ServerLevel level) {
+        boolean rising = entityData.get(BASKING);
+        if (!rising && (tickCount < nextUpdraft || destination != null && (tickCount + getId()) % 4 != 0)) return;
+        if (level.dimension() == Level.NETHER && !isVehicle() && hurtTime == 0 && getScale() == 1F
+                && !horizontalCollision && !verticalCollision && (!rising || tickCount < nextMove)) {
+            var fire = rising ? BlockPos.containing(destination).below(2) : blockPosition().below();
+            if (openUpdraft(level, fire, !rising || tickCount % 3 == 0)) {
+                if (!rising) {
+                    destination = Vec3.atCenterOf(fire.above(2));
+                    nextMove = tickCount + 18;
+                    nextUpdraft = tickCount + 120;
+                    entityData.set(BASKING, true);
+                }
+                return;
+            }
+        }
+        if (rising) {
+            entityData.set(BASKING, false);
+            destination = null;
+        }
+    }
+
+    private boolean openUpdraft(ServerLevel level, BlockPos fire, boolean checkVisitors) {
+        if (!level.hasChunkAt(fire) || !level.getBlockState(fire).is(Blocks.FIRE)
+                || !level.getBlockState(fire.below()).is(Blocks.NETHERRACK)) return false;
+        var top = Vec3.atCenterOf(fire.above(2));
+        if (position().subtract(top).horizontalDistanceSqr() > .5 || getY() < fire.getY() + 1 || getY() > top.y + .3) return false;
+        var air = new AABB(position(), top).setMinY(fire.getY() + 1).inflate(.65, 0, .65).expandTowards(0, 1.2, 0);
+        if (!level.hasChunksAt(BlockPos.containing(air.getMinPosition()), BlockPos.containing(air.getMaxPosition()))
+                || !openAir(level, air)) return false;
+        if (!checkVisitors) return true;
+        // Two visitors would otherwise keep steering into the same point despite vanilla pushes.
+        if (!level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, air,
+                other -> other != this && other.isAlive() && !other.isSpectator()).isEmpty()) return false;
+        var player = level.getNearestPlayer(this, 8);
+        if (player == null || player.isSpectator() || !reactsToVisiblePlayer(player)) return true;
+        var sight = new AABB(getEyePosition(), player.getEyePosition()).inflate(1e-5);
+        return level.hasChunksAt(BlockPos.containing(sight.getMinPosition()), BlockPos.containing(sight.getMaxPosition()))
+                && !getSensing().hasLineOfSight(player);
     }
 
     // The old "beside" target was one block below the feet on a flush magma patch.

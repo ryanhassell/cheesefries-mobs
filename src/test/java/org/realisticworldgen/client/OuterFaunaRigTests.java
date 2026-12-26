@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.world.entity.WalkAnimationState;
 import net.minecraft.world.phys.AABB;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
@@ -91,6 +92,83 @@ class OuterFaunaRigTests {
         assertEquals(10, seen.size());
     }
 
+    @Test void sentinelCarriesTheFreeBootForward() {
+        var rig = OuterFaunaRenderer.Rig.load(Species.BASALT_SENTINEL);
+        var root = rig.bake().bakeRoot();
+        var model = new OuterFaunaRenderer.Model(root, rig);
+        var state = new OuterFaunaRenderer.State();
+        var stack = new PoseStack();
+        var point = new Vector3f();
+        state.walkAnimationSpeed = .5F;
+        for (String side : new String[]{"L", "R"}) {
+            // Measure the bottom of the painted boot, after its roll and height correction.
+            float[] total = new float[2];
+            float previous = 0;
+            for (int frame = 0; frame <= 80; frame++) {
+                state.walkAnimationPos = frame * .125F;
+                model.setupAnim(state);
+                float[] sole = {Float.NEGATIVE_INFINITY, 0};
+                root.visit(stack, (pose, path, index, cube) -> {
+                    if (!path.endsWith("/boot" + side) || index != 1) return;
+                    pose.pose().transformPosition((cube.minX + cube.maxX) / 32, cube.maxY / 16,
+                            (cube.minZ + cube.maxZ) / 32, point);
+                    sole[1] = point.z * 16;
+                    for (float z : new float[]{cube.minZ, cube.maxZ}) {
+                        pose.pose().transformPosition(0, cube.maxY / 16, z / 16, point);
+                        sole[0] = Math.max(sole[0], point.y * 16);
+                    }
+                });
+                assertTrue(Float.isFinite(sole[0]) && sole[0] <= 24.001F);
+                if (frame > 0) total[sole[0] > 23.99F ? 0 : 1] += sole[1] - previous;
+                previous = sole[1];
+            }
+            // Local -Z is forward. On the ground the sole must travel back relative to the body.
+            assertTrue(total[0] > 5 && total[1] < -5,
+                    side + " planted Z " + total[0] + ", lifted Z " + total[1]);
+        }
+    }
+
+    @Test void sentinelRollLimitsSlipAtWalkingSpeeds() {
+        var rig = OuterFaunaRenderer.Rig.load(Species.BASALT_SENTINEL);
+        var root = rig.bake().bakeRoot();
+        var model = new OuterFaunaRenderer.Model(root, rig);
+        var state = new OuterFaunaRenderer.State();
+        var stack = new PoseStack();
+        var point = new Vector3f();
+        for (float speed : new float[]{.038F, .062F, .104F, .168F, .2175F}) {
+            var walk = new WalkAnimationState();
+            float[] previous = new float[4];
+            java.util.Arrays.fill(previous, Float.NaN);
+            float slip = 0;
+            int samples = 0;
+            for (int tick = -24; tick < 100; tick++) {
+                walk.update(speed * 4, .4F, 1);
+                if (tick < 0) continue;
+                state.walkAnimationPos = walk.position(1);
+                state.walkAnimationSpeed = walk.speed(1);
+                model.setupAnim(state);
+                var current = new float[4];
+                root.visit(stack, (pose, path, index, cube) -> {
+                    if (index != 1 || !(path.endsWith("/bootL") || path.endsWith("/bootR"))) return;
+                    int i = path.endsWith("/bootL") ? 0 : 2;
+                    for (float z : new float[]{cube.minZ, cube.maxZ}) {
+                        pose.pose().transformPosition(0, cube.maxY / 16, z / 16, point);
+                        current[i++] = point.y * 16 > 23.999F ? point.z * 16 : Float.NaN;
+                    }
+                });
+                // Compare the same toe or heel edge only while it bears weight on both ticks.
+                for (int i = 0; i < 4; i++) {
+                    if (Float.isFinite(current[i]) && Float.isFinite(previous[i])) {
+                        slip += Math.abs(speed * 16 - (current[i] - previous[i]));
+                        samples++;
+                    }
+                }
+                previous = current;
+            }
+            assertTrue(samples > 20 && slip < .40F * samples * speed * 16, "sliding at " + speed);
+        }
+    }
+
     @Test void upperWingPaintStartsAtThePositiveXRearCorner() {
         // Reversing either UV axis can leave a gap between two perfectly joined wing bones.
         for (var species : new Species[]{Species.VEILWING, Species.STAR_WEAVER}) {
@@ -179,6 +257,43 @@ class OuterFaunaRigTests {
             model.setupAnim(state);
             assertEquals(flight, body.getChild("rayL").zRot);
             assertEquals(tail, body.getChild("tail").xRot);
+        }
+    }
+
+    @Test void pyreWispSweepsItsSparksUpAndReturnsToIdle() {
+        var rig = OuterFaunaRenderer.Rig.load(Species.PYRE_WISP);
+        var root = rig.bake().bakeRoot();
+        var model = new OuterFaunaRenderer.Model(root, rig);
+        var s = new OuterFaunaRenderer.State();
+        var ember = root.getChild("ember");
+        var left = ember.getChild("sparkL");
+        var right = ember.getChild("sparkR");
+        var flare = ember.getChild("flare");
+        var stack = new PoseStack();
+        var point = new Vector3f();
+        for (int frame = 0; frame < 80; frame++) {
+            s.time = frame * .5F;
+            model.setupAnim(s);
+            float l = left.zRot, r = right.zRot, tip = flare.xRot;
+            for (int i = 1; i <= 10; i++) {
+                s.heat = i / 10F;
+                model.setupAnim(s);
+                root.visit(stack, (pose, path, index, cube) -> {
+                    for (var face : cube.polygons) for (var v : face.vertices()) {
+                        point.set(v.worldX(), v.worldY(), v.worldZ());
+                        pose.pose().transformPosition(point);
+                        assertTrue(Math.hypot(point.x, point.z) < .65, path);
+                        assertTrue(point.y <= 1.5F && point.y >= 1.5F - 1.2F, path);
+                    }
+                });
+            }
+            assertTrue(left.zRot > l + .6F && right.zRot < r - .6F);
+            assertTrue(Math.abs(flare.xRot) < .07F);
+            s.heat = 0;
+            model.setupAnim(s);
+            assertEquals(l, left.zRot);
+            assertEquals(r, right.zRot);
+            assertEquals(tip, flare.xRot);
         }
     }
 

@@ -64,6 +64,42 @@ public class SeaOtterRaftGameTests {
     }
 
     @GameTest
+    public void pupKeepsMooringThroughSplashdownAndBoardsOnReturn(GameTestHelper helper) {
+        try(var pool=new Pool(helper,75)) {
+            var mother=pool.add(0,0);
+            var pup=pool.add(0,0);
+            pup.setBaby(true);
+            pup.setParent(mother.getUUID());
+            helper.assertTrue(pup.startRiding(mother,true,false),"pup aboard before the dive");
+            var tip=pool.at.east(2).below();
+            var old=pool.level.getBlockState(tip);
+            try {
+                pool.level.setBlock(tip,Blocks.KELP.defaultBlockState(),18);
+                mother.stage(org.realisticworldgen.fabric.mob.DiveForageGoal.Stage.DOWN);
+                helper.assertTrue(!pup.isPassenger()&&tip.equals(pup.moored()),"released beside kelp");
+                for(int i=0;i<35;i++) {
+                    pup.tickCount++;
+                    pup.tick();
+                    helper.assertTrue(pup.wrapped()&&tip.equals(pup.moored()),"kept through landing "+i);
+                }
+                helper.assertTrue(pup.isInWater(),"floating free of the diving mother");
+                mother.stage(org.realisticworldgen.fabric.mob.DiveForageGoal.Stage.NONE);
+                for(int i=0;i<120&&!pup.isPassenger();i++) {
+                    pup.tickCount++;
+                    pup.tick();
+                }
+                helper.assertTrue(pup.getVehicle()==mother,"rejoined own mother");
+                pup.tickCount++;
+                pup.rideTick();
+                helper.assertTrue(!pup.wrapped()&&pup.moored()==null,"released the stipe");
+            } finally {
+                pool.level.setBlock(tip,old,18);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void approachRestAndPartThroughTheGoalSelector(GameTestHelper helper) {
         try(var pool=new Pool(helper,35)) {
             var a=pool.add(-2,-1);

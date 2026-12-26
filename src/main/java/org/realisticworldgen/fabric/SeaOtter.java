@@ -34,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -142,6 +143,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
     SeaOtterRaftGoal raft;
     private boolean wasWet=true;
     private BlockPos haulSpot,stipe;
+    private int pupLandingTicks;
     private UUID parent;
     private Entity warned;
     private int warnedUntil;
@@ -402,6 +404,8 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         if(!(getFirstPassenger() instanceof SeaOtter pup)) return;
         ejectPassengers();
         pup.moor(findKelp(PUP_KELP));
+        // Dismount puts the pup above the mother's box. Allow it to fall back into the water.
+        if(pup.stipe!=null) pup.pupLandingTicks=6;
     }
 
     // ---------------------------------------------------------------- the surface, the kelp and the float
@@ -418,14 +422,21 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
      *  columns, which is what this was, missed the kelp at the thin edge of a forest nine nights in ten: measured in the
      *  sea otter smoke, where not one of a raft wrapped itself.) */
     BlockPos findKelp(int reach) {
-        double top=surface();
+        return findKelp(level(),blockPosition(),surface(),reach);
+    }
+    static BlockPos findKelp(LevelReader level,BlockPos origin,double top,int reach) {
         var cursor=new BlockPos.MutableBlockPos();
-        int cx=Mth.floor(getX()),cz=Mth.floor(getZ());
+        int cx=origin.getX(),cz=origin.getZ();
         for(int r=0;r<=reach;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                // Check once per column, before the first read, even when detaching a pup.
+                if(!level.hasChunkAt(cursor.set(cx+dx,origin.getY(),cz+dz))) continue;
+                // A server ticket can be visible before the full chunk is ready.
+                if(level instanceof ServerLevel server
+                        &&server.getChunkSource().getChunkNow(cursor.getX()>>4,cursor.getZ()>>4)==null) continue;
                 for(int y=Mth.floor(top)-1;y>top-6;y--) {
-                    var state=level().getBlockState(cursor.set(cx+dx,y,cz+dz));
+                    var state=level.getBlockState(cursor.setY(y));
                     if(state.is(Blocks.KELP)||state.is(Blocks.KELP_PLANT)) return cursor.immutable();
                     if(!state.getFluidState().is(FluidTags.WATER)) break;
                 }
@@ -434,7 +445,7 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         return null;
     }
     /** Moored to a stipe: held there against the current. Null lets it drift. */
-    void moor(BlockPos at) {if(at!=null) leaveRaft();stipe=at;setWrapped(at!=null);}
+    void moor(BlockPos at) {if(at!=null) leaveRaft();pupLandingTicks=0;stipe=at;setWrapped(at!=null);}
     BlockPos moored() {return stipe;}
     /** Whether it holds itself at the surface: everything but going down and working the floor. */
     private boolean holdsSurface() {return work!=Act.DIVE&&work!=Act.FORAGE;}
@@ -480,6 +491,10 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
     /** Moored: drawn back to the stipe and held there against the current. A pup is moored only while its mother is
      *  away; the moment she will carry it again it lets go and goes to her. */
     private void holdAtStipe() {
+        if(pupLandingTicks>0) {
+            if(!isInWater()&&isBaby()&&!isPassenger()&&!onGround()) {pupLandingTicks--;return;}
+            pupLandingTicks=0;
+        }
         if(!isInWater()||isPassenger()) {moor(null);return;}
         if(isBaby()&&(tickCount+getId())%20==0) {
             var mother=parent==null?null:((ServerLevel)level()).getEntity(parent);

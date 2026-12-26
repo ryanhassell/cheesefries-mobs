@@ -150,6 +150,8 @@ final class OrcaFamilyRoll {
         int sign=work==Work.FAMILY_LEFT?1:work==Work.FAMILY_RIGHT?-1:0;
         int age=Math.round(phase*LENGTH)-(calf?DELAY:0);
         float lift=smooth(age/12F)*smooth((LENGTH-DELAY-age)/15F);
-        return Mth.approach(value,sign*lift,.15F);
+        float target=sign*lift;
+        // After a right roll, -0.0 and +0.0 compare equal but can reverse the clamp bounds in approach.
+        return value==target?target:Mth.approach(value,target,.15F);
     }
 }

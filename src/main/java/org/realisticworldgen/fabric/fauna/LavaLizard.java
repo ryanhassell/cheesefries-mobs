@@ -24,6 +24,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.BaskGoal;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 
@@ -107,6 +108,26 @@ public final class LavaLizard extends Lizard {
         goalSelector.addGoal(3,new ShelterGoal());
     }
 
+    // Safety.Surface aims for air directly overhead. Give a surfacing lizard one lateral stroke
+    // across the rim of a one-cell thermal spring, without changing its vertical motion or air.
+    @Override public void tickOwn() {
+        super.tickOwn();
+        var feet=blockPosition();
+        if(yo>=feet.getY()||yo<feet.getY()-1||getAirSupply()>=getMaxAirSupply()
+                ||!(level() instanceof ServerLevel server)||!isAlive()||!isEffectiveAi()
+                ||isPassenger()||isVehicle()||getLeashData()!=null||hurtTime>0||sprint()>0) return;
+        var motion=getDeltaMovement();
+        if(motion.y<=0||motion.horizontalDistanceSqr()>.01||!feet.below().equals(BlockPos.containing(xo,yo,zo))) return;
+        var bank=LavaLizardSpawns.springBank(server,feet.below());
+        if(bank!=null) setDeltaMovement(bankStroke(position(),motion,bank));
+    }
+
+    /** Aim at the bank centre even on an off-centre ascent. At most .19 blocks/tick
+     *  from anywhere in the adjacent cell, coasting under normal air drag. */
+    static Vec3 bankStroke(Vec3 from,Vec3 motion,BlockPos bank) {
+        return new Vec3((bank.getX()+.5-from.x)*.12,motion.y,(bank.getZ()+.5-from.z)*.12);
+    }
+
     // ---------------------------------------------------------------- heat
 
     /** The damage a lava lizard shrugs off: anything of fire (lava, burning, the hot floor of a magma block). */
@@ -179,7 +200,10 @@ public final class LavaLizard extends Lizard {
     public static boolean checkLavaSpawnRules(EntityType<LavaLizard> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,RandomSource random) {
         if(reason==EntitySpawnReason.SPAWN_ITEM_USE||reason==EntitySpawnReason.COMMAND||reason==EntitySpawnReason.BUCKET) return true;
         // VU-F4: inside a Volcanic Depths hall only its WARM floor (heat-proof, so a magma block is rock to bask on, but never the lake's HOT edge)
-        return LavaLizardSpawns.hotRock(level.getBlockState(pos.below()))&&MobSpawns.depthsAllows(level,pos,MobSpawns.DepthsAnimal.LAVA_LIZARD);
+        var floor=level.getBlockState(pos.below());
+        boolean warm=LavaLizardSpawns.hotRock(floor)
+                ||reason==EntitySpawnReason.NATURAL&&level instanceof ServerLevel server&&LavaLizardSpawns.ventLedge(server,pos,floor);
+        return warm&&MobSpawns.depthsAllows(level,pos,MobSpawns.DepthsAnimal.LAVA_LIZARD);
     }
     @Override protected SoundEvent stepVoice() {return org.realisticworldgen.fabric.AtmosphereContent.voice("lava_lizard","step");}
 }

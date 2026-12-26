@@ -191,6 +191,7 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
         private static final float[] SNAP = {0,.88F,1,.70F,.37F,.14F,.04F,0,0,0};
         private static final float[] FLUTTER = {-46,-14,24,46,32,8,-34,-53};
         private static final float[] SOAR = {-14,-6,3,13,18,17,11,2,-7,-15,-19,-18};
+        private static final float[] MARCH = {-28,-18,-6,6,18,28,18,6,-6,-18};
         private static final float[] WALK = {-19,-14,-6,7,15,19,13,5,-8,-16};
 
         Model(ModelPart root, Rig rig) {
@@ -230,10 +231,13 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
             switch (species) {
                 case PYRE_WISP -> {
                     body.zRot += .20F * drift;
-                    body.getChild("flare").xRot -= .19F * key(time*.72F,SNAP);
-                    body.getChild("coal").zRot += .21F * key(time*.65F,FLOAT);
-                    body.getChild("sparkL").zRot += .39F * key(time*.53F,FLOAT);
-                    body.getChild("sparkR").zRot -= .39F * key(time*.51F+3,FLOAT);
+                    // The updraft straightens the central flame and sweeps the side sparks up.
+                    float liftSparks = s.heat * (.72F + drift * .16F);
+                    var flare = body.getChild("flare");
+                    flare.xRot = Mth.lerp(s.heat, flare.xRot - .19F * key(time*.72F,SNAP), .12F * drift);
+                    body.getChild("coal").zRot += .21F * key(time*.65F,FLOAT) + s.heat * .23F;
+                    body.getChild("sparkL").zRot += .39F * key(time*.53F,FLOAT) + liftSparks;
+                    body.getChild("sparkR").zRot -= .39F * key(time*.51F+3,FLOAT) + liftSparks;
                 }
                 case FURNACE_MAW -> {
                     float open = (.39F + .08F * drift) * s.charge;
@@ -260,10 +264,19 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
                 }
                 case BASALT_SENTINEL -> {
                     body.getChild("rune").yRot += yaw;
-                    plant(body.getChild("bootL"), step, Math.max(0, lift), false);
-                    plant(body.getChild("bootR"), -step, Math.max(0, -lift), false);
-                    body.getChild("guardL").xRot -= step + .62F * s.charge;
-                    body.getChild("guardR").xRot += step - .62F * s.charge;
+                    // Vanilla advances the walk clock by the filtered speed (weight .4).
+                    // Adding .6/.4 of that speed recovers the distance phase, even as we stop.
+                    // Five keys per step at four clock units per block gives a 14.8-unit step.
+                    // Start with level soles and reach full pitch near 0.038 blocks per tick.
+                    float march = 2.5F + 1.35F * (s.walkAnimationPos + 1.5F * s.walkAnimationSpeed);
+                    float pitch = key(march,MARCH) * Mth.DEG_TO_RAD;
+                    float roll = pitch * Math.min(1, 6.5F * s.walkAnimationSpeed);
+                    float rise = key(march+2.5F,MARCH) * stride / 28F;
+                    float swing = pitch * (19F/28F) * stride;
+                    plant(body.getChild("bootL"), roll, Math.max(0, -rise), false);
+                    plant(body.getChild("bootR"), -roll, Math.max(0, rise), false);
+                    body.getChild("guardL").xRot -= swing + .62F * s.charge;
+                    body.getChild("guardR").xRot += swing - .62F * s.charge;
                 }
                 case VEILWING -> {
                     float arc = key(time*.34F,SOAR) * Mth.DEG_TO_RAD;

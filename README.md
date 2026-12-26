@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.94
+# Cheesefries’ Mobs 0.62.95
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -66,11 +66,17 @@ During nesting season, a wild ostrich pair can scrape out a two-egg nest in an o
 
 The update keeps a galloping giraffe’s hind legs attached, steadies a burrowing owl’s wings during hover and brings a resting heron chick’s feet down to the ground.
 
+A Pyre Wisp that crosses a fire can catch the updraft, lift its flame and settle back into flight. It needs headroom and avoids crowding another Wisp. The Basalt Sentinel now plants each foot through the right part of its stride. All ten Nether and End creatures keep their custom models and individual textures at native scale.
+
+In the Sulfur Flats, look for lava lizards on the dry rim beside an active hot spring. They can swim across the lip to get out of the water. Sea otter pups keep their grip on the kelp when their mothers dive, and their mothers avoid searching unloaded water. Adélie penguins keep both heels connected as they come ashore.
+
+Fixed three client crashes. They could occur when an adult orca finished rolling to the right, a whale calf matched its parent’s swimming rhythm, or a mantis shrimp turned its eyes back to face forward.
+
 ## Install
 
-Use Core 0.14.94 and World Generator 0.15.94. Biomes 0.6.94 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.95 and World Generator 0.15.95. Biomes 0.6.95 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.94.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.95.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -142,7 +148,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.94 · World Generator 0.15.94 · Biomes 0.6.94 · Mobs 0.62.94 · Weather & Effects 0.1.94
+Core 0.14.95 · World Generator 0.15.95 · Biomes 0.6.95 · Mobs 0.62.95 · Weather & Effects 0.1.95
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

@@ -1,16 +1,25 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PotentSulfurBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.PotentSulfurState;
 import org.realisticworldgen.fabric.VolcanoContent;
+import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
+import org.realisticworldgen.planet.SulfurDressing;
+import org.realisticworldgen.planet.SulfurFlats;
 import org.realisticworldgen.planet.VolcanoClock;
 import org.realisticworldgen.planet.Volcanoes;
+
+import java.util.function.Predicate;
 
 public final class LavaLizardSpawns {
     private LavaLizardSpawns() {}
@@ -66,6 +75,56 @@ public final class LavaLizardSpawns {
         if(s.is(Blocks.MAGMA_BLOCK)||s.is(Blocks.BASALT)||s.is(Blocks.SMOOTH_BASALT)||s.is(Blocks.POLISHED_BASALT)
                 ||s.is(Blocks.BLACKSTONE)||s.is(Blocks.OBSIDIAN)||s.is(VolcanoContent.PAHOEHOE_BASALT)) return true;
         return "cinder".equals(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath());
+    }
+
+    /** The hot crust of a Sulfur Flats vent only reaches the dry lip immediately beside its source. */
+    static boolean ventLedge(ServerLevel level,BlockPos pos,BlockState floor) {
+        if(!floor.is(Blocks.SULFUR)&&!floor.is(WorldgenContent.GYPSUM)) return false;
+        var planet=MobSpawns.planet(level);
+        if(planet==null||!level.getBiome(pos).is(WorldgenContent.SULFUR_FLATS_BIOME)
+                ||stockNight(level)||!level.getBlockState(pos).isAir()||!level.canSeeSky(pos)||level.isRainingAt(pos)) return false;
+        int x=pos.getX(),z=pos.getZ();
+        var field=SulfurFlats.of(planet).nearest(x,z);
+        var vent=field==null?null:SulfurDressing.vent(field,x,z);
+        if(vent==null||vent.geyser()) return false;
+        int vx=(int)Math.floor(vent.x()),vz=(int)Math.floor(vent.z());
+        if(Math.abs(x-vx)+Math.abs(z-vz)!=1||level.getChunkSource().getChunkNow(vx>>4,vz>>4)==null) return false;
+        var face=new BlockPos(vx,pos.getY(),vz);
+        return vent.kind()==SulfurDressing.Kind.CHIMNEY?openVent(level,face,vent.kind()):springBank(level,face.below(2))!=null;
+    }
+
+    static BlockPos springBank(ServerLevel level,BlockPos water) {
+        return springBank(level,water,p->level.getWorldBorder().isWithinBounds(p)
+                &&level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4)!=null);
+    }
+
+    /** Same exit at admission and at the surface. Only consider a dry, low mineral bank
+     *  with clearance for the existing surfacing arc. The higher spawning shelf is not an exit. */
+    static BlockPos springBank(BlockGetter level,BlockPos water,Predicate<BlockPos> ready) {
+        if(water.getY()<=level.getMinY()||water.getY()+3>level.getMaxY()||!ready.test(water)
+                ||!openVent(level,water.above(2),SulfurDressing.Kind.TERRACE)) return null;
+        for(var dir:Direction.Plane.HORIZONTAL) {
+            var edge=water.relative(dir);
+            if(!ready.test(edge)||!level.getBlockState(edge.above()).isAir()
+                    ||!level.getBlockState(edge.above(2)).isAir()||!level.getBlockState(edge.above(3)).isAir()) continue;
+            var crust=level.getBlockState(edge);
+            if(crust.isAir()||!crust.getFluidState().isEmpty()) continue;
+            if(crust.is(Blocks.SULFUR)||crust.is(WorldgenContent.GYPSUM)||crust.is(WorldgenContent.HALITE)) return edge.above();
+        }
+        return null;
+    }
+
+    /** At a chimney stand beside the dry opening. At a spring stay one block above the gas layer over the water. */
+    static boolean openVent(BlockGetter level,BlockPos face,SulfurDressing.Kind kind) {
+        if(!level.getBlockState(face.above()).isAir()) return false;
+        var top=level.getBlockState(face);
+        if(kind==SulfurDressing.Kind.CHIMNEY)
+            return top.is(Blocks.POTENT_SULFUR)&&top.getValue(PotentSulfurBlock.STATE)==PotentSulfurState.DRY;
+        if(!top.isAir()||!level.getBlockState(face.below()).isAir()) return false;
+        var water=level.getBlockState(face.below(2));
+        if(!water.is(Blocks.WATER)||!water.getFluidState().isSource()) return false;
+        var bed=level.getBlockState(face.below(3));
+        return bed.is(Blocks.POTENT_SULFUR)&&bed.getValue(PotentSulfurBlock.STATE)==PotentSulfurState.WET;
     }
 
     /** What the block rule reads of one candidate cell. {@code skyLight} is the sky light AT the cell. */

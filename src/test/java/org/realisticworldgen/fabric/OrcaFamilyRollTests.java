@@ -105,6 +105,24 @@ class OrcaFamilyRollTests {
         assertFalse(child.active()||mother.active());
     }
 
+    @Test void fullAndInterruptedRollsEaseBackToCruiseOnEitherSide() {
+        for(var work:new Orca.Work[]{FAMILY_RIGHT,FAMILY_LEFT}) for(boolean calf:new boolean[]{false,true})
+            for(int ticks:new int[]{LENGTH,DELAY+13,1}) {
+                float bank=0;
+                for(int t=0;t<ticks;t++) {
+                    float phase=Math.round(t/(float)LENGTH*100)/100F;
+                    bank=ease(bank,work,phase,calf);
+                }
+                // A full adult right roll finishes at -0.0. The next client tick targets +0.0.
+                for(int t=0;t<8;t++) {
+                    float previous=bank;
+                    bank=ease(bank,t==0&&ticks<LENGTH?PASS:CRUISE,0,calf);
+                    assertEquals(Math.max(0,Math.abs(previous)-.15F),Math.abs(bank),0F);
+                }
+                assertEquals(0F,bank);
+            }
+    }
+
     @Test void theCalfCannotKeepAnUntickedMotherRolling() {
         young.meet(water,0,adult,1,true,cow,calf);
         young.meet(water,1,adult,1,true,cow,calf);

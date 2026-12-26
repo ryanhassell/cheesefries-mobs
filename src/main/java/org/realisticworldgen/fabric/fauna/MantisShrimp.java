@@ -87,7 +87,12 @@ public final class MantisShrimp extends ReefForager {
     }
     private float look(net.minecraft.world.entity.LivingEntity target) {
         float yaw=bearing(target.position().subtract(position()));
-        return Math.clamp(net.minecraft.util.Mth.wrapDegrees(yaw-getYRot()),-45,45);
+        return eyeOffset(yaw,getYRot());
+    }
+    static float eyeOffset(float bearing,float facing) {
+        float delta=net.minecraft.util.Mth.wrapDegrees(bearing-facing);
+        // A full turn can wrap to -0. Both eye targets must settle at the same positive zero.
+        return delta==0F?0F:Math.clamp(delta,-45,45);
     }
     @Override int contact() {return 28;}
     @Override int duration() {return 46;}

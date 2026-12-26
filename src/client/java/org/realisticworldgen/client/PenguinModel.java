@@ -65,7 +65,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
     }
 
     private final Rig rig;
-    private final boolean young,adelie;
+    private final boolean young,adelie,adelieLegs;
     private final ModelPart body,head,bill,billLower,pebble,lidRight,lidLeft,tail,egg;
     private final BirdBody.Feathers[] flippers=new BirdBody.Feathers[2];
     private final ModelPart[] thighs=new ModelPart[2],shanks=new ModelPart[2],feet=new ModelPart[2];
@@ -76,6 +76,7 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
         rig=rig(design);
         young=design.chick;
         adelie=design==Design.ADELIE;
+        adelieLegs=adelie||design==Design.ADELIE_CHICK;
         body=root.getChild("body");
         head=body.getChild("head");
         bill=head.getChild("bill_upper");
@@ -437,6 +438,10 @@ public final class PenguinModel extends EntityModel<PenguinRenderState> {
                     -.35F*pouch;
             // Counter the small hip twist at the ankles, keeping the toes planted.
             feet[s].yRot=side*.16F-hipTurn*.45F;
+            // Both Adélie rigs have bare pivots between the belly and each web.
+            // Keep the heel seated while swimming and while the legs are drawn
+            // up in the hop, even after the water pose has faded.
+            if(adelieLegs) thighs[s].y=HIP_Y-Math.max(wet*wet,Math.min(.5F,rise*(1-land)));
             thighs[s].yScale=1-.8F*brood;
         }
     }

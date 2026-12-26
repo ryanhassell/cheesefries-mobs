@@ -131,4 +131,18 @@ class MantisWarningTests {
         assertEquals(0,tick(250));
         assertEquals(before,reads);
     }
+
+    @Test void aWrappedGazeAndStraightAheadSettleBothEyesAtPositiveZero() {
+        float wrapped=MantisShrimp.eyeOffset(PelagicFish.bearing(new Vec3(-.75,0,-.75)),135);
+        float straight=MantisShrimp.eyeOffset(PelagicFish.bearing(new Vec3(-.75,0,.75)),45);
+        for(int speed:new int[]{5,4}) {
+            float eye=0;
+            for(int t=0;t<6;t++)eye=net.minecraft.util.Mth.approach(eye,wrapped,speed);
+            eye=net.minecraft.util.Mth.approach(eye,straight,speed);
+            assertEquals(0,Float.floatToRawIntBits(eye));
+        }
+        assertEquals(-45F,MantisShrimp.eyeOffset(-65,0));
+        assertEquals(45F,MantisShrimp.eyeOffset(65,0));
+        assertEquals(-8F,MantisShrimp.eyeOffset(352,0));
+    }
 }

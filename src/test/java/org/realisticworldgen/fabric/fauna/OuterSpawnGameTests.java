@@ -336,6 +336,67 @@ public class OuterSpawnGameTests {
     }
 
     @GameTest
+    public void pyreWispRidesOnlyAnOpenNetherFire(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        var fire = new BlockPos(40, 197, 40);
+        var roof = fire.above(3);
+        var type = OuterFaunaContent.Species.PYRE_WISP.type();
+        var visitor = type.create(nether, EntitySpawnReason.NATURAL);
+        var blocked = type.create(nether, EntitySpawnReason.NATURAL);
+        var interrupted = type.create(nether, EntitySpawnReason.NATURAL);
+        var start = Vec3.atBottomCenterOf(fire.above()).add(.2, .125, 0);
+        var saved = new HashMap<BlockPos, BlockState>();
+        for (var p : BlockPos.betweenClosed(fire.offset(-1, -1, -1), roof.offset(1, 0, 1))) {
+            var state = nether.getBlockState(p);
+            h.assertTrue(state.isAir(), "empty Nether test column");
+            saved.put(p.immutable(), state);
+        }
+        try {
+            int flags = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+            nether.setBlock(fire.below(), Blocks.NETHERRACK.defaultBlockState(), flags);
+            nether.setBlock(fire, Blocks.FIRE.defaultBlockState(), flags);
+            nether.setBlock(roof, Blocks.BASALT.defaultBlockState(), flags);
+            blocked.snapTo(start);
+            for (int i = 0; i < 20; i++) {
+                blocked.tickCount++;
+                blocked.aiStep();
+                h.assertTrue(blocked.heat(1) == 0, "no thermal lift under a low ceiling");
+            }
+            nether.setBlock(roof, saved.get(roof), flags);
+            visitor.snapTo(start);
+            for (int i = 1; i <= 28; i++) {
+                visitor.tickCount++;
+                visitor.aiStep();
+                if (i == 18)
+                    h.assertTrue(visitor.heat(1) == 1 && visitor.getY() > start.y + 1,
+                            "rise at normal flight speed with the sparks swept up");
+            }
+            h.assertTrue(visitor.heat(1) == 0 && nether.getBlockState(fire).is(Blocks.FIRE),
+                    "one flare then ordinary flight, leaving the fire intact");
+            interrupted.snapTo(start);
+            for (int i = 0; i < 10; i++) {
+                interrupted.tickCount++;
+                interrupted.aiStep();
+            }
+            h.assertTrue(interrupted.heat(1) == 1, "caught the updraft");
+            nether.setBlock(fire, saved.get(fire), flags);
+            for (int i = 0; i < 10; i++) {
+                interrupted.tickCount++;
+                interrupted.aiStep();
+            }
+            h.assertTrue(interrupted.heat(1) == 0, "extinguishing the flame interrupts the rise");
+        } finally {
+            visitor.discard();
+            blocked.discard();
+            interrupted.discard();
+            nether.setBlock(roof, saved.get(roof), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            nether.setBlock(fire, saved.get(fire), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            nether.setBlock(fire.below(), saved.get(fire.below()), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void furnaceMawWalksToAFlushMagmaPatch(GameTestHelper h) {
         var nether = h.getLevel().getServer().getLevel(Level.NETHER);
         var floor = new BlockPos(40, 180, 40);
@@ -644,6 +705,14 @@ public class OuterSpawnGameTests {
     private static void hold(GameTestHelper helper,ServerLevel level) {
         var at=new BlockPos(40,Math.min(144,level.getMaxY()-3),40);
         boolean added=level.setChunkForced(2,2,true);
+        // GameTest ticks run uncapped. Vanilla promotes this ticket to entity ticking
+        // only after the radius-two FULL neighborhood finishes loading.
+        try {
+            ChunkPos.rangeClosed(ChunkPos.containing(at), 2).forEach(p -> level.getChunk(p.x(), p.z()));
+        } catch (RuntimeException | Error failure) {
+            if (added) level.setChunkForced(2,2,false);
+            throw failure;
+        }
         awaitChunk(helper,level,at,added,90);
     }
 
@@ -655,6 +724,7 @@ public class OuterSpawnGameTests {
         try {
             helper.assertTrue(level.isPositionEntityTicking(at),"chunk never ticked in "+level.dimension());
             probe(helper,level,at);
+            if (level.dimension() == Level.NETHER) checkCrowdedThermal(helper, level);
         } finally {
             if(added)level.setChunkForced(2,2,false);
         }
@@ -681,6 +751,42 @@ public class OuterSpawnGameTests {
             cricket.discard();
         }
         helper.succeed();
+    }
+
+    // Run inside the existing ticket so that the other visitor is visible to entity queries.
+    private static void checkCrowdedThermal(GameTestHelper h, ServerLevel nether) {
+        var fire = new BlockPos(40, 197, 40);
+        var old = nether.getBlockState(fire);
+        var floor = nether.getBlockState(fire.below());
+        h.assertTrue(old.isAir() && floor.isAir(), "empty thermal test site");
+        var type = OuterFaunaContent.Species.PYRE_WISP.type();
+        var peer = type.create(nether, EntitySpawnReason.NATURAL);
+        var passing = type.create(nether, EntitySpawnReason.NATURAL);
+        var alone = type.create(nether, EntitySpawnReason.NATURAL);
+        var start = Vec3.atBottomCenterOf(fire.above()).add(.43, .16, 0);
+        int flags = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+        try {
+            nether.setBlock(fire.below(), Blocks.NETHERRACK.defaultBlockState(), flags);
+            nether.setBlock(fire, Blocks.FIRE.defaultBlockState(), flags);
+            peer.snapTo(start.add(-.86, 0, 0));
+            passing.snapTo(start);
+            h.assertTrue(!peer.getBoundingBox().intersects(passing.getBoundingBox()), "separate visitors");
+            h.assertTrue(nether.addFreshEntity(peer), "second visitor loaded");
+            passing.tickCount++;
+            passing.aiStep();
+            h.assertTrue(passing.heat(1) == 0, "do not draw both visitors into the same column");
+            peer.discard();
+            alone.snapTo(start);
+            alone.tickCount++;
+            alone.aiStep();
+            h.assertTrue(alone.heat(1) > 0, "same crossing catches the empty column");
+        } finally {
+            if (!peer.isRemoved()) peer.discard();
+            passing.discard();
+            alone.discard();
+            nether.setBlock(fire, old, flags);
+            nether.setBlock(fire.below(), floor, flags);
+        }
     }
 
     private static int ambientCount(ServerLevel level,BlockPos at) {

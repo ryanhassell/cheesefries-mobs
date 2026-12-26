@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric;
 
+import java.util.UUID;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.fabric.WhaleCalfGoal.Swimmer;
@@ -66,5 +67,23 @@ class WhaleCalfStrokeTests {
             link.observe(20*i+16,17,young,guide);
             assertEquals(-1,link.guide(20*i+16));
         }
+    }
+
+    @Test void aFullTurnAndAnExactMatchBothSettleAtZero() {
+        var guide=UUID.fromString("00000500-0000-4567-89ab-cdef01234567");
+        var child=UUID.fromString("f6411200-0000-4567-89ab-cdef01234567");
+        var adult=Whale.Swim.motion();
+        var calf=Whale.Swim.motion();
+        adult.effort=calf.effort=.6F;
+        // Two samples of the same pair with the parent ticking first.
+        // The first phase gap is -360 degrees. After separating, the pair meets at +0.
+        adult.stroke=calf.stroke=.692199945F;
+        link.match(calf,child,adult,guide,0);
+        assertEquals(.692199945F,calf.stroke);
+        link.release(calf);
+        adult.stroke=24.078187943F;
+        calf.stroke=17.795001984F;
+        link.match(calf,child,adult,guide,0);
+        assertEquals(17.795001984F,calf.stroke);
     }
 }
