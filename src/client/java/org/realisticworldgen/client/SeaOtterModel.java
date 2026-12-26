@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.client.mob.ModelShapes;
+import org.realisticworldgen.fabric.SeaOtter.Look;
 
 /** A compact sea otter. Model space points down the belly, so a roll lifts both paws together. */
 public final class SeaOtterModel extends EntityModel<SeaOtterRenderState> {
@@ -143,15 +144,18 @@ public final class SeaOtterModel extends EntityModel<SeaOtterRenderState> {
         float breath=MobAnimations.breathe(t,.072F-.03F*sleep,own);
         float paddle=state.effort,wave=state.stroke;
         float dive=Math.clamp(state.pitch+.36F*state.forage,-.95F,1.25F);
-        float roll=state.rollSide*(Mth.PI*state.back+2*Mth.TWO_PI*MobAnimations.ease(wrapping)
-                +(state.carrying?0:Mth.TWO_PI*groom*MobAnimations.ease(Math.clamp((gp-.34F)/.32F,0,1))));
-        float tuck=wet*Math.abs(Mth.sin(roll));
+        float roll=state.rollSide*(Mth.PI*state.back+2*Mth.TWO_PI*MobAnimations.ease(wrapping));
+        // Fade the paw strokes, never the angle of a whole turn. An interrupted roll
+        // settles to its nearer endpoint even while the animal is coming ashore.
+        float turn=state.carrying||state.riding?0:state.rollSide*Mth.TWO_PI*
+                MobAnimations.ease((gp-Look.ROLL_START)/(Look.ROLL_END-Look.ROLL_START));
+        float tuck=wet*Math.abs(Mth.sin(roll+turn));
         float walk=Gait.settle(state.walkAnimationSpeed)*stand*(1-shake);
         var cycle=Gait.Cycle.between(Math.clamp((state.walkAnimationSpeed-.07F)/.05F,0,1),SHAMBLE,BOUND);
         float pos=BabyWalk.pos(state.walkAnimationPos,state.isBaby);
         float phase=pos/cycle.stride()*Mth.TWO_PI;
 
-        body.zRot=wet*roll+.16F*wS*state.turn+.26F*shake*Mth.sin(t*1.9F);
+        body.zRot=wet*roll+turn+.16F*wS*state.turn+.26F*shake*Mth.sin(t*1.9F);
         body.xRot=wS*(dive-.34F*alarm+.05F*paddle*Mth.sin(wave))
                 +back*(.02F*breath-.04F)+.06F*walk*Mth.sin(phase+.4F);
         float clearance=15*Math.abs(Mth.sin(dive));

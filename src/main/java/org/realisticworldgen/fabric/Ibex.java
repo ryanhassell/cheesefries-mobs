@@ -98,7 +98,23 @@ public final class Ibex extends CliffGrazer implements MobBehaviour.Busy {
     }
     @Override public void aiStep() {
         super.aiStep();
-        if(!level().isClientSide())checkSip();
+        if(level().isClientSide())easeClimb();
+        else checkSip();
+    }
+
+    // Only the pose eases. The server changes work immediately at either end of the escape.
+    public float climbO=-1,climb=-1;
+    private void easeClimb() {
+        Work work=working();
+        boolean climbing=work==Work.CLIMB;
+        // Seed an already climbing animal on first sight. Keep the separate clash beats immediate.
+        boolean clash=work==Work.BACK||work==Work.REAR||work==Work.CHARGE||work==Work.STRUCK;
+        if(climb<0||clash) {
+            climbO=climb=climbing?1:0;
+            return;
+        }
+        climbO=climb;
+        climb=Math.clamp(climb+(climbing?.25F:-.25F),0,1);
     }
     void checkSip() {
         var target=arrival;

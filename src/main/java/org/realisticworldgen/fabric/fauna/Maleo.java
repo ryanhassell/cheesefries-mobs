@@ -35,6 +35,10 @@ public final class Maleo extends PerchBird implements SmallFauna {
     @Override public boolean shouldBeSaved() {
         return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))&&super.shouldBeSaved();
     }
+    // This pair tends a geothermal scrape instead of using the common nesting goal.
+    @Override public boolean removeWhenFarAway(double distance) {
+        return partner==null&&scrape==null&&task()==Task.FORAGE&&super.removeWhenFarAway(distance);
+    }
     @Override public void checkDespawn() {
         if(stocked&&!SmallFaunaStock.persistent(this)&&level() instanceof ServerLevel server
                 &&server.getNearestPlayer(this,64)==null) {

@@ -12,6 +12,7 @@ public final class FlockRenderState extends LivingEntityRenderState {
     public float fx,fz=1F,speed,turn;
     /** Current height blend for puddling butterflies, independent of the return timer. */
     public float butterflyFlight;
+    int butterflyEdges;
     /** Rock dove commute only. The orbit uses world time so late observers agree. */
     public float doveSpread,doveChange,doveOrbit;
     /** Snow buntings only. Horizontal displacement since the last visible ground roll. */

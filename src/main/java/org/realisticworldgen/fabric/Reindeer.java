@@ -193,9 +193,10 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
     private void ease() {
         runO=run;digO=dig;alertO=alert;
         run=Math.clamp(run+Math.clamp((runningNow()?1:0)-run,-.10F,.10F),0,1);
-        // The dig is the server's own phase and is not eased across it: the head has to be down at the moment the
-        // powder flies, not a quarter of a second after.
-        dig=diggingNow();
+        // Follow every active scrape exactly. Only the reset lacks a lifting phase.
+        float live=diggingNow();
+        dig=ReindeerSnowPaw.recover(digO,live);
+        if(live>0)digO=dig;
         ReindeerSnowPaw.powder(this,entityData.get(DIG));
         alert=Math.clamp(alert+Math.clamp((alarmed()?1:0)-alert,-.05F,.05F),0,1);
     }

@@ -32,6 +32,7 @@ import org.realisticworldgen.fabric.BlindCaveFish;
 import org.realisticworldgen.fabric.BrownBearContent;
 import org.realisticworldgen.fabric.FlyingFish;
 import org.realisticworldgen.fabric.Heights;
+import org.realisticworldgen.fabric.PenguinContent;
 import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
@@ -344,7 +345,7 @@ public final class VanillaWildlife {
     // climate and substrate checks still apply to the solid block beneath it.
     static boolean snowAtFeet(String rowId,BlockState state) {
         return state.getBlock() instanceof SnowLayerBlock&&state.getValue(SnowLayerBlock.LAYERS)==1&&switch(rowId) {
-            case "ptarmigan","bunting_flock","ice_worm","stoat","frostling" -> true;
+            case "ptarmigan","bunting_flock","ice_worm","stoat","frostling","emperor_penguin" -> true;
             default -> false;
         };
     }
@@ -456,6 +457,16 @@ public final class VanillaWildlife {
             return false;
         }
         if(a.water())return level.getFluidState(pos).is(FluidTags.WATER);
+        // The resident path bypasses EmperorPenguin.checkSpawnRules. Powder snow has
+        // no standing collision, and only a planet supplies the feeding column.
+        if(a.id.equals("emperor_penguin")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION)) {
+            var feet=level.getBlockState(pos);
+            if(!feet.getFluidState().isEmpty()||!feet.isAir()&&!snowAtFeet(a.id,feet))return false;
+            var floor=level.getBlockState(pos.below());
+            return (floor.is(BlockTags.ICE)||floor.is(Blocks.SNOW_BLOCK))&&floor.isSolid()
+                    &&level.getRawBrightness(pos,0)>8
+                    &&(planet==null||PenguinContent.emperorIceColumn(planet,pos.getX(),pos.getZ()));
+        }
         // The vanilla coast replaces the lava-shore climate check. Keep the iguana's footing and free air.
         if(a.id.equals("marine_iguana")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION)) {
             var floor=level.getBlockState(pos.below());
@@ -611,5 +622,10 @@ public final class VanillaWildlife {
     public static void prepare(Mob mob,ServerLevel level) {
         var a=TYPES.get(mob.getType());
         if(a!=null&&a.site()&&(!custom(level)||mob instanceof CaveColony))VanillaSiteSpawns.prepare(mob,level);
+        // Only the regular NaturalSpawner insertion comes here. Eggs, cage releases and nestlings
+        // can create the same type of bird and must not acquire its distance policy.
+        if(a!=null&&a.category==MobCategory.AMBIENT&&mob instanceof PerchBird bird
+                &&bird instanceof SmallFauna small&&!small.stocked()&&bird.getAge()==0&&!custom(level))
+            bird.setWildAmbient(true);
     }
 }

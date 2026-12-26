@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.98
+# Cheesefries’ Mobs 0.62.99
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,7 +6,7 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
-Hold chorus fruit about four blocks from a Riftbound on open End stone. Watch for a short blink toward you and a lift of its hands, even when a friend stands closer with empty hands. Gorillas settle their hands after drumming, narwhals ease out of a strike and ptarmigans check the snow under their feet before settling.
+Veilwings, Astral Bells and Star Weavers steer away from submerged targets and can climb out of open water. Watch bighorn sheep take turns at a salt lick and butterflies settle along a spring bank. Canary chicks wait for an empty, finished nest. Ibex, reindeer, walruses and sea otters now ease through changes in posture.
 
 ## Overview
 
@@ -82,9 +82,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.98 and World Generator 0.15.98. Biomes 0.6.98 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.99 and World Generator 0.15.99. Biomes 0.6.99 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.98.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.99.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -156,7 +156,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.98 · World Generator 0.15.98 · Biomes 0.6.98 · Mobs 0.62.98 · Weather & Effects 0.1.98
+Core 0.14.99 · World Generator 0.15.99 · Biomes 0.6.99 · Mobs 0.62.99 · Weather & Effects 0.1.99
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

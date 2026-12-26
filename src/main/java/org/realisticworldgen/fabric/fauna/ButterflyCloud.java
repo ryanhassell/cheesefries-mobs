@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric.fauna;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
@@ -59,6 +61,29 @@ public final class ButterflyCloud extends BirdFlock {
         super.aiStep();
         if(level().isClientSide())flight.tick(mode()==Mode.WHEEL,getYRot());
     }
+    // Client presentation only. The server already owns the central mineral site.
+    // Sample the eight shoulders of the spread once a second per visible feeding cloud.
+    private int edges,lastSample=-20;
+    public int bankEdges() {
+        if(count()==COUNT_MIN)return 0;
+        if(tickCount-lastSample>=20) {
+            edges=bankEdges(level(),blockPosition());
+            lastSample=tickCount;
+        }
+        return edges;
+    }
+
+    static int bankEdges(LevelReader level,BlockPos at) {
+        int blocked=0;
+        for(int z=-1;z<=1;z++)for(int x=-1;x<=1;x++) {
+            if(x==0&&z==0)continue;
+            var p=at.offset(x,0,z);
+            if(!level.hasChunkAt(p)||!level.getBlockState(p).isAir()||!level.getBlockState(p.below()).isSolidRender())
+                blocked|=1<<(4+3*z+x);
+        }
+        return blocked;
+    }
+
     public float flightHeight(float partial) {
         return flight.tracked?flight.height(partial):mode()==Mode.WHEEL?1:0;
     }

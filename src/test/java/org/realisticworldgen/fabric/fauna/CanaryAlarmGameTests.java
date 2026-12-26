@@ -2,13 +2,17 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdContent;
@@ -87,6 +91,45 @@ public class CanaryAlarmGameTests {
     @GameTest
     public void seedFedCanariesLeaveAnIncubatingScrapeAlone(GameTestHelper helper) {
         breedBesideScrape(helper,true);
+    }
+
+    @GameTest
+    public void canaryChickRespectsNewClutchAndUnresolvedLeash(GameTestHelper helper) {
+        var local=new BlockPos(2,2,2);
+        var nest=helper.absolutePos(local);
+        var vacant=BirdContent.BIRD_NEST.defaultBlockState().setValue(BirdNestBlock.KIND,BirdNestBlock.Kind.SCRAPE)
+                .setValue(BirdNestBlock.SPECIES,BirdEggs.Species.CANARY).setValue(BirdNestBlock.BUILT,BirdNestBlock.STAGES)
+                .setValue(BirdNestBlock.EGGS,0).setValue(BirdNestBlock.HATCH,0);
+        var clutch=BirdNestBlock.laid(vacant,BirdEggs.Species.CANARY);
+        var chick=bird(helper,2,2,true);
+        helper.setBlock(local.below(),Blocks.GRASS_BLOCK);
+        helper.setBlock(local,vacant);
+        chick.getGoalSelector().tick();
+        helper.assertTrue(chick.pinPoint()!=null,"vacant scrape takes a chick");
+        helper.setBlock(local,clutch);
+        chick.getGoalSelector().tick();
+        helper.assertTrue(chick.pinPoint()==null&&chick.isPushable()&&helper.getLevel().getBlockState(nest)==clutch,
+                "relaid clutch releases the chick without disturbing the egg");
+        chick.discard();
+
+        for(boolean pending:new boolean[]{false,true}) {
+            var arriving=bird(helper,2,2,true);
+            helper.setBlock(local.below(),Blocks.GRASS_BLOCK);
+            helper.setBlock(local,pending?vacant:clutch);
+            if(pending) {
+                var out=TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+                out.child("leash").store("UUID",UUIDUtil.CODEC,new java.util.UUID(23,64));
+                arriving.readLeashData(TagValueInput.create(ProblemReporter.DISCARDING,helper.getLevel().registryAccess(),out.buildResult()));
+                helper.assertTrue(arriving.mayBeLeashed()&&!arriving.isLeashed(),"saved holder is pending");
+            }
+            var leash=arriving.getLeashData();
+            var before=arriving.position();
+            arriving.getGoalSelector().tick();
+            helper.assertTrue(arriving.pinPoint()==null&&arriving.position().equals(before)&&arriving.getLeashData()==leash,
+                    "no new pin over an egg or before the holder resolves");
+            arriving.discard();
+        }
+        helper.succeed();
     }
 
     @GameTest

@@ -38,6 +38,50 @@ public class HeldSaltGameTests {
                 .filter(HeldSaltGoal.class::isInstance).map(HeldSaltGoal.class::cast).findFirst().orElse(null);
     }
 
+    @GameTest public void bighornRechecksSaltBeforeWorkingTheFace(GameTestHelper h) {
+        checkLedge(h.getLevel(),h.absolutePos(new BlockPos(2,2,2)));
+        h.succeed();
+    }
+
+    // Keep the clock and exposed set local. Exercise the real band reservation, arrival,
+    // interruption and release without requiring a Worldgen block or changing daylight.
+    static void checkLedge(net.minecraft.server.level.ServerLevel level,BlockPos face) {
+        var ram=org.realisticworldgen.fabric.fauna.BighornContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+        var top=Vec3.atBottomCenterOf(face.above());
+        var faces=List.of(face,face.east(3),face.east(4),face.south(3),face.south(4),face.east(3).south(3));
+        var visible=new HashSet<>(faces);
+        var claims=Spots.Claims.of(level);
+        for(int trial=0;trial<3;trial++) {
+            visible.addAll(faces);
+            ram.snapTo(top.add(0,1,.2));
+            ram.setOnGround(true);
+            var goal=new LickGoal(ram,1,34,30,6,active->{},true) {
+                @Override MineralLicks.Site findShelf() {return new MineralLicks.Site(faces,false);}
+                @Override boolean exposed(BlockPos p) {return visible.contains(p);}
+            };
+            try {
+                if(!goal.visitShelf(100)||!face.equals(goal.lick()))throw new AssertionError("no reservation");
+                goal.start();
+                goal.tick();
+                if(goal.atLick()||!goal.canContinueToUse())throw new AssertionError("did not finish the step");
+                ram.snapTo(top);
+                ram.setOnGround(true);
+                // Running-only ticks do not ask canContinueToUse again before tick.
+                if(trial==0)visible.remove(face);
+                if(trial==1)visible.remove(face.east(3));
+                goal.tick();
+                if(trial==2) {
+                    if(!goal.atLick())throw new AssertionError("six faces must work");
+                    visible.remove(face);
+                    goal.tick();
+                }
+                if(goal.atLick()||goal.lick()!=null||claims.held(face,LooseSpots.LICK,level.getGameTime()))
+                    throw new AssertionError("stale cue or claim in case "+trial);
+            } finally {goal.stop();}
+        }
+    }
+
+
     @GameTest public void sameSideArrivalsReserveSeparateLoadedCells(GameTestHelper h) {
         var claims=new Spots.Claims();
         var centre=new BlockPos(15,64,15);

@@ -59,8 +59,10 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
         float speed=(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo);
         float yaw=entity.getYRot();
         state.butterflyFlight=0;
+        state.butterflyEdges=0;
         if(entity instanceof ButterflyCloud cloud) {
             state.butterflyFlight=cloud.flightHeight(partialTicks);
+            state.butterflyEdges=cloud.bankEdges();
             yaw=cloud.flightHeading(partialTicks);
         }
         FlockRenderer.fill(state,entity.mode(),entity.count(),entity.seed(),entity.patchSide(),entity.roostFace(),yaw,

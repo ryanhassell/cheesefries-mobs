@@ -92,6 +92,37 @@ class ButterflyFlushPoseTests {
         }
     }
 
+    @Test void landingFollowsTheShelfWithoutDroppingMembersOrChangingFullFlight() {
+        s.mode=BirdFlock.Mode.FEED;
+        s.ageInTicks=72;
+        for(int count:new int[]{12,30})for(int mask=0;mask<512;mask++) {
+            if((mask&16)!=0)continue;
+            s.count=count;
+            s.seed=mask+91;
+            s.butterflyEdges=mask;
+            model.setupAnim(s);
+            for(int i=0;i<30;i++) {
+                var g=sprite(i);
+                assertEquals(i<count,g.visible);
+                if(!g.visible)continue;
+                // Conservative square enclosing the rotated .25-block sprite.
+                for(int corner=0;corner<4;corner++) {
+                    int dx=Math.floorDiv((int)Math.floor(g.x+8+((corner&1)==0?-2.84:2.84)),16);
+                    int dz=Math.floorDiv((int)Math.floor(-g.z+8+((corner&2)==0?-2.84:2.84)),16);
+                    assertEquals(0,mask&(1<<(4+dx+3*dz)));
+                }
+            }
+        }
+        s.mode=BirdFlock.Mode.WHEEL;
+        s.butterflyFlight=1;
+        s.butterflyEdges=0;
+        model.setupAnim(s);
+        var open=sprite(0).storePose();
+        s.butterflyEdges=0b111101111;
+        model.setupAnim(s);
+        assertEquals(open,sprite(0).storePose());
+    }
+
     @Test void meadowSixStayAirborneAndDoNotInheritAnotherCloudsMotion() {
         s.mode=BirdFlock.Mode.ROOST;
         s.count=6;

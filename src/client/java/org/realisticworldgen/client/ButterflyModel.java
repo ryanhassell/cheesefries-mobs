@@ -59,6 +59,21 @@ public final class ButterflyModel extends EntityModel<FlockRenderState> {
             // Preserve the existing mirrored X layout of these sprites.
             float x=-offsets[FlockDraw.X]*.72F,z=offsets[FlockDraw.Z]*.72F;
             float air=wave(s.butterflyFlight,x*s.fx+z*s.fz);
+            if(!meadow&&air<1&&s.butterflyEdges!=0) {
+                // Draw the landing in along a narrow bank, leaving open sides spread.
+                // A fully spread corner reaches sqrt(2)/8. Keep .18 clear of a lip
+                // by drawing the affected half from .90 blocks down to .315.
+                int dx=x<0?-1:1,dz=z<0?-3:3;
+                boolean cutX=(s.butterflyEdges&(1<<(4+dx)))!=0;
+                boolean cutZ=(s.butterflyEdges&(1<<(4+dz)))!=0;
+                if(!cutX&&!cutZ&&(s.butterflyEdges&(1<<(4+dx+dz)))!=0) {
+                    if(Math.abs(x)<Math.abs(z))cutX=true;
+                    else cutZ=true;
+                }
+                float gather=Mth.lerp(air,.35F,1F);
+                if(cutX)x*=gather;
+                if(cutZ)z*=gather;
+            }
             float fast=(float)Math.sin(phase+t*(1.19F+i%4*.07F));
             float beat=meadow?fast:Mth.lerp(air,(float)Math.sin(phase+t*.116F),fast);
             float width=meadow?1.25F:.8F*air;

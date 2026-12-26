@@ -326,6 +326,30 @@ public class WildlifeBreedingGameTests {
         helper.succeed();
     }
 
+    @GameTest
+    public void ambientBirdsKeepTheirOriginAndFamily(GameTestHelper helper) {
+        var level=helper.getLevel();
+        for(String id:new String[]{"barn_owl","snowy_owl","burrowing_owl","robin","canary","canyon_wren",
+                "ptarmigan","kingfisher","maleo","hummingbird","dipper"}) {
+            var type=BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen",id)).orElseThrow();
+            var egg=(PerchBird)type.create(level,EntitySpawnReason.SPAWN_ITEM_USE);
+            helper.assertFalse(reloadBird(helper,egg).removeWhenFarAway(129*129),id+" unmarked bird stays");
+            var wild=(PerchBird)type.create(level,EntitySpawnReason.NATURAL);
+            VanillaWildlife.prepare(wild,level);
+            helper.assertTrue(wild.removeWhenFarAway(129*129),id+" natural adult uses ambient rules");
+            var copy=reloadBird(helper,wild);
+            helper.assertTrue(copy.removeWhenFarAway(129*129),id+" natural origin survives a save");
+            copy.setMate(egg.getUUID());
+            helper.assertFalse(copy.removeWhenFarAway(129*129),id+" mate protected");
+            copy.setMate(null);
+            copy.setNest(new BlockPos(4,2,4));
+            helper.assertFalse(copy.removeWhenFarAway(129*129),id+" nest protected");
+            wild.setCustomName(Component.literal("Pip"));
+            helper.assertFalse(wild.removeWhenFarAway(129*129),id+" named bird stays");
+        }
+        helper.succeed();
+    }
+
     private static PerchBird reloadBird(GameTestHelper helper,PerchBird bird) {
         var level=helper.getLevel();
         var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());

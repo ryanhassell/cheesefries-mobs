@@ -31,8 +31,9 @@ public final class ReindeerRenderer extends AgeableMobRenderer<Reindeer,Reindeer
         super.extractRenderState(entity,state,partialTicks);
         state.run=Mth.lerp(partialTicks,entity.runO,entity.run);
         state.alert=Mth.lerp(partialTicks,entity.alertO,entity.alert);
-        // The dig is the server's own phase and is NOT interpolated: the head is down on the tick the snow flies.
-        state.dig=entity.diggingNow();
+        // Keep the powder cue on its server tick. Interpolate only the return to rest.
+        float live=entity.diggingNow();
+        state.dig=live>0?live:Mth.lerp(partialTicks,entity.digO,entity.dig);
         // A calf carries none whatever its parent did.
         state.antlered=entity.antlered()&&!entity.isBaby();
         state.individual=MobAnimations.individual(entity.getUUID());

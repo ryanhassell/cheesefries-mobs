@@ -116,9 +116,11 @@ public final class PenguinContent {
      *  asks for firn or ice underfoot), and a shelf's plain is firn. */
     public static boolean emperorIceColumn(PlanetModel planet,int blockX,int blockZ) {
         if(!MobSpawns.frozenSeaColumn(planet,blockX,blockZ)) return false;
-        if(!shelfIce(planet,blockX,blockZ)
-                &&planet.config.seaLevel()-planet.column(blockX,blockZ).height()>FAST_ICE_DEEPEST) return false;
-        return MobSpawns.shoalWater(planet,blockX,blockZ,-1.0,MobSpawns.SEA_COLD);
+        if(!MobSpawns.shoalWater(planet,blockX,blockZ,-1.0,MobSpawns.SEA_COLD)) return false;
+        // Only deep, productive water needs the floating shelf exception. Looking up
+        // a shelf on ordinary fast ice can build a whole shelf layout on the spawn tick.
+        boolean deep=planet.config.seaLevel()-planet.column(blockX,blockZ).height()>FAST_ICE_DEEPEST;
+        return !deep||shelfIce(planet,blockX,blockZ);
     }
     /** Whether an ice shelf's own plain covers a column: the floating ice, not its apron over the land and not a berg
      *  adrift, neither of which is a place a colony spends a winter. */

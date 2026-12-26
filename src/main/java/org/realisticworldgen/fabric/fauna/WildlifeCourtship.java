@@ -127,6 +127,8 @@ public final class WildlifeCourtship {
             swarm.setCount(swarm.count()+1);
             mark(level,animal,RESTING,REST);
         } else active.put(animal,new Timer(level.getGameTime()+LOVE,"",animal instanceof TamableAnimal?player.getUUID():null));
+        // Keep the adults a player has fed, even once their pairing timer expires.
+        if(animal instanceof PerchBird bird)bird.setWildAmbient(false);
         snack(level,player,hand,animal);
         hearts(level,animal);
         return InteractionResult.SUCCESS;

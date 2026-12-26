@@ -35,7 +35,7 @@ public final class SeaOtterRenderer extends AgeableMobRenderer<SeaOtter,SeaOtter
         state.effort=look.swim.effort(p);state.stroke=look.swim.stroke(p);
         state.pitch=look.swim.pitch(p);state.turn=look.swim.turn(p);
         state.forage=look.forage(p);
-        state.groom=look.groom(p);state.groomPhase=look.phase(p);
+        state.groom=look.groom(p);state.groomPhase=look.rollPhase(p);
         state.crack=look.crack(p);state.strike=look.strike(p);state.blows=entity.blows();
         state.eat=look.eat(p);
         state.wrapping=look.wrapping(p);state.sleep=look.sleep(p);state.wrap=look.wrap(p);

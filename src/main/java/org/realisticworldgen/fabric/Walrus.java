@@ -134,6 +134,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     private HeapGoal heap;
     private WalrusShelter shelter;
     private float lean,leanO;
+    private float heapLean,heapLeanO;
     private RootSeabedGoal rooting;
     /** Client only, eased: out of the water and settled, a heave, a shove, a bellow and a spar. */
     public float hauled,hauledO,lever,leverO,shove,shoveO,bellow,bellowO,spar,sparO;
@@ -398,7 +399,8 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
 
     private void ease() {
         leanO=lean;
-        int side=working()==Work.HAUL?entityData.get(SHELTER):0;
+        var w=working();
+        int side=w==Work.HAUL?entityData.get(SHELTER):0;
         lean=Mth.approach(lean,side,side==0?.12F:.04F);
         divePoseO=divePose;
         rootPoseO=rootPose;
@@ -407,7 +409,12 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
         rootPose=approach(rootPose,working()==Work.ROOT,.07F);
         threatPose=approach(threatPose,working()==Work.THREAT,.09F);
         hauledO=hauled;leverO=lever;shoveO=shove;bellowO=bellow;sparO=spar;
-        var w=working();
+        // Crossing PACK changes the flag in one tick. Ease just the pose, once per
+        // client tick. At zero land weight either endpoint is visually identical.
+        boolean packed=heaped();
+        if(hauled==0)heapLean=packed?1:0;
+        heapLeanO=heapLean;
+        heapLean=approach(heapLean,packed,.25F);
         boolean dry=!isInWater();
         float out=w==Work.HAUL||w==Work.SHOVE||w==Work.SPAR||(w==Work.BELLOW||w==Work.FLEE)&&dry?1:0;
         hauled=Math.clamp(hauled+Math.clamp(out-hauled,-.05F,.05F),0,1);
@@ -438,6 +445,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     WalrusShelter shelter() {return shelter;}
     void leanTo(int side) {entityData.set(SHELTER,(byte)side);}
     boolean sheltering() {return entityData.get(SHELTER)!=0;}
+    public float heapLean(float partial) {return Mth.lerp(partial,heapLeanO,heapLean);}
     public float shelterLean(float partial) {return Mth.lerp(partial,leanO,lean);}
     boolean canRestWithFamily() {
         return settled()&&isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&!isOnFire()

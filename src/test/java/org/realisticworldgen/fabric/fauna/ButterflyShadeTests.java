@@ -15,6 +15,27 @@ class ButterflyShadeTests {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    @Test void rimChecksOnlyLoadedNeighboursWithAirAboveAFullBank() {
+        var centre=new BlockPos(15,67,-16);
+        int[] reads={0};
+        var edge=(LevelReader)Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
+                new Class<?>[]{LevelReader.class},(proxy,method,args)->{
+            var p=(BlockPos)args[0];
+            int dx=p.getX()-15,dz=p.getZ()+16;
+            assertTrue(Math.abs(dx)<=1&&Math.abs(dz)<=1&&(dx!=0||dz!=0));
+            if(method.getName().equals("hasChunkAt"))return dx!=1;
+            assertNotEquals(1,dx);
+            assertEquals("getBlockState",method.getName());
+            reads[0]++;
+            if(p.getY()==67)return (dz==-1&&dx==0?Blocks.STONE:Blocks.AIR).defaultBlockState();
+            assertEquals(66,p.getY());
+            return (dx==-1&&dz==0?Blocks.WATER:dx==0?Blocks.AIR:Blocks.CALCITE).defaultBlockState();
+        });
+        // Only the two western diagonals have open air above full support.
+        assertEquals(0b110101110,ButterflyCloud.bankEdges(edge,centre));
+        assertEquals(9,reads[0]);
+    }
+
     private final BlockPos at=new BlockPos(15,67,-16);
     private int roof=4;
     private boolean loaded=true;

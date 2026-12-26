@@ -8,6 +8,8 @@ public final class IbexRenderState extends LivingEntityRenderState {
     public Ibex.Work work=Ibex.Work.STAND;
     /** How far the head is down at the salt, eased: a lick is a slow thing and a snapped head is a twitch. */
     public float lick;
+    /** Escape gait weight. A directly posed model without a tick history uses the work endpoint. */
+    public float climb=-1;
     public float sipTicks=-1;
     /** How far it is reared on its hind legs for the clash. */
     public float rear;

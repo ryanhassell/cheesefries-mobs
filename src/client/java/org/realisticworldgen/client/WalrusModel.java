@@ -85,7 +85,8 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
         float breath=sample(SWEEP,t*.068F+own);
         float nap=s.doze>=0?s.doze:Math.clamp(sample(PULL,t*.011F+own)*1.35F-.22F,0,1);
         nap*=land*(1-speed)*(1-s.shove)*(1-s.spar)*(1-s.bellow);
-        float lean=(s.heaped?land:0)*(s.individual<.5F?-1:1);
+        float packed=s.heapLean<0?(s.heaped?1:0):s.heapLean;
+        float lean=packed*land*(s.individual<.5F?-1:1);
         float scan=sample(SWEEP,t*.052F+own)*(1-nap);
         float search=sample(SWEEP,t*.24F+own)*s.root;
         float raise=s.bellow+.73F*s.threat;

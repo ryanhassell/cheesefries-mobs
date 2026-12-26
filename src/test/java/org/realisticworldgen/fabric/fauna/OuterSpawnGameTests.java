@@ -635,6 +635,66 @@ public class OuterSpawnGameTests {
     }
 
     @GameTest
+    public void endFlyersRefuseSubmergedOffersAndSurfaceAfterFlooding(GameTestHelper h) {
+        var end = h.getLevel().getServer().getLevel(Level.END);
+        var at = new BlockPos(40, 222, 40);
+        var base = Vec3.atBottomCenterOf(at);
+        var lower = end.getBlockState(at);
+        var upper = end.getBlockState(at.above());
+        h.assertTrue(lower.isAir() && upper.isAir(), "unused high End test column");
+        var keeper = (ServerPlayer) h.makeMockServerPlayer(GameType.SURVIVAL);
+        keeper.setServerLevel(end);
+        keeper.snapTo(base.add(0, 0, -.83), 0, 55);
+        // LivingEntity.getViewVector(1) uses head yaw, which snapTo leaves unchanged.
+        keeper.setYHeadRot(0);
+        var aim = keeper.getEyePosition().add(keeper.getViewVector(1).scale(1.45));
+        h.assertTrue(BlockPos.containing(aim).equals(at), "offer points into the lower cell");
+        int flags = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+        end.players().add(keeper);
+        try {
+            for (var species : List.of(OuterFaunaContent.Species.VEILWING, OuterFaunaContent.Species.ASTRAL_BELL,
+                    OuterFaunaContent.Species.STAR_WEAVER)) {
+                keeper.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WildlifeDiet.foods(species.path).getFirst()));
+                var flyer = species.type().create(end, EntitySpawnReason.NATURAL);
+                flyer.snapTo(base.add(0, 3, 0));
+                for (int i = 0; i < 80; i++) {
+                    flyer.tickCount++;
+                    flyer.tick();
+                }
+                h.assertTrue(flyer.distanceToSqr(aim) < .04, species + " follows the dry offer");
+                end.setBlock(at, Blocks.WATER.defaultBlockState(), flags);
+                end.setBlock(at.above(), Blocks.WATER.defaultBlockState(), flags);
+                var arriving = species.type().create(end, EntitySpawnReason.NATURAL);
+                arriving.snapTo(base.add(0, 3, 0));
+                boolean surfaced = false;
+                int wetAfterExit = 0;
+                for (int i = 0; i < 80; i++) {
+                    flyer.tickCount++;
+                    flyer.tick();
+                    arriving.tickCount++;
+                    arriving.tick();
+                    if (i == 0) h.assertTrue(flyer.isInWater(), species + " flooded in place");
+                    h.assertTrue(!arriving.isInWater(), species + " avoids diving after food");
+                    h.assertTrue(flyer.getHealth() == flyer.getMaxHealth(), species + " stays healthy");
+                    // A Weaver can descend beside the column once it reaches clear air.
+                    if (!flyer.isInWater() && flyer.getY() > at.getY() + 1.85) surfaced = true;
+                    if (surfaced && flyer.isInWater()) wetAfterExit++;
+                }
+                h.assertTrue(surfaced, species + " surfaces under its own power");
+                // Allow one tick of bobbing at the waterline, as seen in Veilwings.
+                h.assertTrue(wetAfterExit <= 1 && !flyer.isInWater(), species + " stays clear of the water");
+                end.setBlock(at.above(), upper, flags);
+                end.setBlock(at, lower, flags);
+            }
+        } finally {
+            end.players().remove(keeper);
+            end.setBlock(at.above(), upper, flags);
+            end.setBlock(at, lower, flags);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void starWeaverBowsOnlyAboveAnOpenChorusFlower(GameTestHelper h) {
         var end = h.getLevel().getServer().getLevel(Level.END);
         var tip = new BlockPos(40, 203, 40);

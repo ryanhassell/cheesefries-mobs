@@ -742,6 +742,18 @@ public final class OuterFauna extends PathfinderMob {
 
     private void fly(ServerLevel level) {
         if (species == Species.SOUL_LANTERN && hangFromRib(level)) return;
+        // These flyers can hover underwater indefinitely if the floor is out of
+        // scouting range. Surface by steering, keeping normal collisions and air loss.
+        if (!species.nether && isInWater() && !isVehicle() && !mayBeLeashed()) {
+            if (roosting) leaveRoost();
+            var rise = getBoundingBox().expandTowards(0, species.speed, 0);
+            if (level.hasChunksAt(BlockPos.containing(rise.getMinPosition()), BlockPos.containing(rise.getMaxPosition()))
+                    && level.noCollision(this, rise)) {
+                destination = null;
+                setDeltaMovement(getDeltaMovement().lerp(new Vec3(0, species.speed, 0), .47));
+                return;
+            }
+        }
         if (roosting) {
             var floor = BlockPos.containing(destination).below();
             boolean settled = entityData.get(AWAKENED);
@@ -827,7 +839,9 @@ public final class OuterFauna extends PathfinderMob {
     private boolean fitsAt(ServerLevel level, Vec3 point) {
         var box = getBoundingBox().move(point.subtract(position()));
         return level.hasChunksAt(BlockPos.containing(box.getMinPosition()), BlockPos.containing(box.getMaxPosition()))
-                && level.noCollision(this, box);
+                && level.noCollision(this, box)
+                // A submerged offer fits the collider but is not a safe hover target.
+                && (species.nether || !species.flying || !level.containsAnyLiquid(box.deflate(1e-7)));
     }
 
     private Vec3 nextAir(ServerLevel level) {

@@ -103,6 +103,7 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
     private NestingGoal nesting;
     private PerchGoal perchGoal;
     private int savedPhase;
+    private boolean wildAmbient;
     /** BN-12 (Brood.Chick): where a nestling is pinned, and its alarm crouch in ticks. */
     private Brood.Pin pin;
     private int crouchTicks;
@@ -489,7 +490,15 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
     @Override public boolean causeFallDamage(double distance,float multiplier,DamageSource source) {return false;}
     @Override public boolean isPushable() {return !onWall()&&pin==null;}
     @Override public boolean isInWall() {return !onWall()&&pin==null&&super.isInWall();}
-    @Override public boolean removeWhenFarAway(double distance) {return false;}
+    void setWildAmbient(boolean wild) {wildAmbient=wild;}
+
+    /** Let Mob.checkDespawn apply its own distance and idle rolls only to unattached wild adults. */
+    @Override public boolean removeWhenFarAway(double distance) {
+        return wildAmbient&&this instanceof SmallFauna small&&!small.stocked()
+                &&level() instanceof ServerLevel server&&!VanillaWildlife.custom(server)
+                &&!SmallFaunaStock.persistent(this)&&!hasCustomName()&&!mayBeLeashed()&&!isVehicle()&&!isNoAi()
+                &&getAge()==0&&pin==null&&mate()==null&&nest()==null&&!sitting()&&!carryingFood()&&!nestBusy();
+    }
     @Override public boolean isFlapping() {return BirdMotion.aloft(this,entityData,FLIGHT,wings)||hovering();}
 
     @Override public void addAdditionalSaveData(ValueOutput output) {
@@ -498,6 +507,7 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
         if(mate!=null) {output.putLong("MateHi",mate.getMostSignificantBits());output.putLong("MateLo",mate.getLeastSignificantBits());}
         output.putInt("NestPhase",nesting==null?savedPhase:nesting.phase().ordinal());
         output.putBoolean("Carry",carryingFood());
+        if(wildAmbient) output.putBoolean("WildAmbient",true);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
@@ -507,5 +517,7 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
         mate=(hi|lo)==0?null:new UUID(hi,lo);
         savedPhase=input.getIntOr("NestPhase",0);
         entityData.set(CARRY,input.getBooleanOr("Carry",false));
+        // A pre-existing save does not identify player-placed birds. Keep every unmarked one.
+        wildAmbient=input.getBooleanOr("WildAmbient",false);
     }
 }

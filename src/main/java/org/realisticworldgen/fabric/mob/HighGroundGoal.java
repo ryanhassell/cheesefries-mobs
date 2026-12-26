@@ -102,8 +102,24 @@ public class HighGroundGoal extends Goal {
      *  every animal of a crag asked in the same tick went to the same block. */
     public static BlockPos higher(PathfinderMob mob,int gain) {
         var level=mob.level();
-        return LooseSpots.summit(mob.blockPosition(),LOOK,SPOKES,UP,DOWN,gain,mob.getRandom(),c->standable(level,c),
+        return LooseSpots.summit(mob.blockPosition(),LOOK,SPOKES,UP,DOWN,gain,mob.getRandom(),loadedSummits(level,c->standable(level,c)),
                 Spots.Claims.of(level),mob.getUUID(),level.getGameTime());
+    }
+    // This search runs before a bighorn can start its salt visit. The summit
+    // sampler walks each column top-down, so check readiness once per column.
+    static Predicate<BlockPos> loadedSummits(net.minecraft.world.level.LevelReader level,Predicate<BlockPos> test) {
+        return new Predicate<>() {
+            private long previous=Long.MIN_VALUE;
+            private boolean ready;
+            @Override public boolean test(BlockPos at) {
+                long column=BlockPos.asLong(at.getX(),0,at.getZ());
+                if(column!=previous) {
+                    previous=column;
+                    ready=MineralLicks.ready(level,at);
+                }
+                return ready&&test.test(at);
+            }
+        };
     }
     /** Room to stand, solid under it, dry. Deliberately asks for ONE block of clearance beside nothing at all: a
      *  ledge a block wide is exactly what R331's animal lives on, and any test for elbow room refuses every one of

@@ -94,6 +94,12 @@ final class ReindeerSnowPaw extends Goal {
         return t*t*(3-2*t);
     }
 
+    // Client pose only. A completed crater resets from 100 to 0 in one tick.
+    // Let the neck return at the pace of the existing thin-snow lift.
+    static float recover(float previous,float live) {
+        return live>0?live:Math.max(0,previous-1F/LOWER);
+    }
+
     static boolean strike(int phase,int tick) {
         if(-phase<LOWER||-phase>=LOWER+SWEEP)return false;
         // ReindeerModel's foreleg comes down and sweeps back at beat pi.

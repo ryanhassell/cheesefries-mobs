@@ -44,9 +44,11 @@ public class LickGoal extends Goal {
     private BighornQueue queue;
     private long visit=Long.MIN_VALUE;
     private int waitLeft,refreshIn;
+    private long refreshBy;
     private BlockPos lick;
     /** BIRDS-NESTS 2.7 (BN-6): the walk to a standing point beside the face (the ring round it, jittered), not to the block over it. */
     private Spots.Approach approach;
+    private int landingTicks;
     private int staying,wantIn,search;
 
     /** @param down how far BELOW itself the animal will look, which is the direction a cliff animal's salt is in.
@@ -84,9 +86,9 @@ public class LickGoal extends Goal {
                 ||mob.hurtTime>0||mob instanceof Animal animal&&animal.isInLove()
                 ||mob instanceof MobBehaviour.Alarmable animal&&animal.alarmed();
     }
-    private boolean visitShelf() {
+    boolean visitShelf(long time) {
         var level=mob.level();
-        long next=window(level.getDefaultClockTime());
+        long next=window(time);
         if(next==Long.MIN_VALUE||visit==next||!mob.onGround()) return false;
         shelf=findShelf();
         visit=next;
@@ -107,7 +109,7 @@ public class LickGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return band;}
     @Override public boolean canUse() {
         if(mob.level().isClientSide()||interrupted()) return false;
-        if(band) return visitShelf();
+        if(band) return visitShelf(mob.level().getDefaultClockTime());
         if(--wantIn>0) return false;
         if(--search>0) return false;
         search=MobBehaviour.SEARCH_EVERY;
@@ -140,10 +142,18 @@ public class LickGoal extends Goal {
                 &&approach!=null&&approach.state()!=Spots.State.GAVE_UP
                 &&(approach.state()!=Spots.State.ARRIVED||Spots.arrived(mob,queue.target(),.75));
         if(!(band?exposed(lick):MineralLicks.isFace(mob.level(),lick)))return false;
-        return staying>0||approach!=null&&approach.state()==Spots.State.MOVING;
+        return staying>0||approach!=null&&(approach.state()==Spots.State.MOVING
+                ||band&&!shelf.pile()&&approach.state()==Spots.State.ARRIVED
+                &&landing(landingTicks,mob.position(),approach.target()));
+    }
+    // Spots announces arrival up to one block high. A bighorn is .8 wide and may still
+    // stand on the lip, or be falling. Allow a short final step, never a lick in mid-air.
+    static boolean landing(int ticks,Vec3 feet,Vec3 top) {
+        return ticks<8&&feet.y>=top.y&&Spots.arrived(feet,top,.85);
     }
     @Override public void start() {
         staying=0;
+        landingTicks=0;
         refreshIn=0;
         if(lick==null) {
             mob.getNavigation().stop();
@@ -213,12 +223,18 @@ public class LickGoal extends Goal {
         return true;
     }
     @Override public void tick() {
-        if(band&&interrupted()) {stop();return;}
+        // Running-only selector ticks skip canContinueToUse. A face may be gone
+        // between the last step down and the first lick, or while working it.
+        if(band&&(interrupted()||lick!=null&&!exposed(lick))) {stop();return;}
         if(lick==null) {waitOnLedge();return;}
         mob.getLookControl().setLookAt(lick.getX()+.5,lick.getY()+.5,lick.getZ()+.5);
-        if(--refreshIn<=0) {
+        // A loaded but unticked sheep can outlive its claim. Check ownership
+        // immediately on return, before showing a lick on someone else's face.
+        long now=mob.level().getGameTime();
+        if(--refreshIn<=0||band&&now>=refreshBy) {
             refreshIn=10;
-            if(!Spots.Claims.of(mob.level()).refresh(lick,LooseSpots.LICK,mob.getUUID(),mob.level().getGameTime())) {
+            refreshBy=now+10;
+            if(!Spots.Claims.of(mob.level()).refresh(lick,LooseSpots.LICK,mob.getUUID(),now)) {
                 stop();
                 return;
             }
@@ -230,11 +246,20 @@ public class LickGoal extends Goal {
                     licking.accept(false);
                     start();
                 } else stop();
-            } else if(band)approach.tick();
+            } else if(band&&approach.tick()==Spots.State.ARRIVED&&!shelf.pile()) {
+                var top=approach.target();
+                if(mob.onGround()&&mob.getY()>top.y+.05&&landing(landingTicks,mob.position(),top))
+                    mob.getMoveControl().setWantedPosition(top.x,top.y,top.z,speed);
+                landingTicks++;
+            }
             return;
         }
         mob.getNavigation().stop();
-        if(staying==0) {staying=STAY;licking.accept(true);}
+        if(staying==0) {
+            if(band&&!shelf.active(this::exposed)) {stop();return;}
+            staying=STAY;
+            licking.accept(true);
+        }
         if(--staying<=0) stop();
     }
     /** Whether the animal is at a face working it right now. */

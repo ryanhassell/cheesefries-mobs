@@ -699,6 +699,8 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
         public float back=1,backO=1,land,landO,forage,forageO,groom,groomO,crack,crackO,eat,eatO,wrapping,wrappingO,
                 sleep,sleepO,wrap,wrapO,alarm,alarmO,haul,haulO,shake,shakeO,stoneOut,stoneOutO,strike,strikeO,phase,phaseO;
         private float raftSide,raftSideO,pupCare,pupCareO;
+        private float rollPhase,rollPhaseO;
+        public static final float ROLL_START=.34F,ROLL_END=.66F;
         private byte seenBlows;
         private boolean seen;
 
@@ -725,7 +727,8 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
                     &&o.getFirstPassenger() instanceof SeaOtter pup&&!pup.isNoAi()
                     &&pup.isBaby()&&pup.isAlive()&&pup.hurtTime==0&&pup.act()==Act.FLOAT;
             pupCare=approach(pupCare,tending?1:0,.12F);
-            groom=approach(groom,act==Act.GROOM&&!carrying&&pupCareO==0?1:0,.08F);
+            boolean solo=act==Act.GROOM&&!carrying&&pupCareO==0;
+            groom=approach(groom,solo?1:0,.08F);
             crack=approach(crack,act==Act.CRACK?1:0,.08F);
             eat=approach(eat,act==Act.EAT?1:0,.08F);
             sleep=approach(sleep,act==Act.SLEEP?1:0,.03F);
@@ -742,12 +745,30 @@ public final class SeaOtter extends Animal implements MobBehaviour.Busy,MobBehav
             // If a quiet bout ends early, ease out from the current stroke before resetting its clock.
             float want=pupCare>0&&act==Act.FLOAT?phase:o.phase();
             phase=Math.abs(want-phase)>.3F?want:phase+(want-phase)*.5F;
+            if(!seen&&solo)rollPhase=phase; // First sight can be halfway through a bout.
+            tickRoll(solo,carrying||riding);
             byte now=o.blows();
             if(seen&&now!=seenBlows) strike=1;
             else strike=Math.max(0,strike-.11F);
             seenBlows=now;seen=true;
         }
         private static float approach(float from,float to,float rate) {return from+Math.clamp(to-from,-rate,rate);}
+        // The two ends of the solo turn have the same orientation. Never interpolate a
+        // finished turn back through its middle when GroomGoal resets the shared phase.
+        void tickRoll(boolean solo,boolean mounted) {
+            // The model masks this turn while riding or carrying. Never resume it on dismount.
+            if(mounted){rollPhase=rollPhaseO=0;return;}
+            float goal=solo?phase:0;
+            // The next GROOM can arrive before the previous one has settled, even
+            // with no intervening FLOAT sample. Finish the nearer side first.
+            if(goal<=ROLL_START&&rollPhase>=.5F&&rollPhase<ROLL_END)goal=ROLL_END;
+            if((rollPhase>=ROLL_END&&goal<=ROLL_START)||(rollPhase<=ROLL_START&&goal>=ROLL_END))rollPhase=goal;
+            rollPhaseO=rollPhase;
+            // Settle at the fastest normal rate. Let a forward update catch up by
+            // two such steps when several synced hundredths arrive together.
+            rollPhase=approach(rollPhase,goal,solo&&phase>rollPhase?.04F:.02F);
+        }
+        public float rollPhase(float p) {return Mth.lerp(p,rollPhaseO,rollPhase);}
         public float raftSide(float p) {return Mth.lerp(p,raftSideO,raftSide);}
         public float back(float p) {return Mth.lerp(p,backO,back);}
         public float land(float p) {return Mth.lerp(p,landO,land);}

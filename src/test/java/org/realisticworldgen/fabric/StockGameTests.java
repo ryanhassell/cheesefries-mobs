@@ -338,6 +338,45 @@ public class StockGameTests {
     }
 
     @GameTest
+    public void emperorNeedsClearIceAtFinalPlacement(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=new BlockPos(-2615,64,4877);
+        var sea=net.minecraft.core.Holder.Reference.createStandAlone(
+                new net.minecraft.core.HolderOwner<net.minecraft.world.level.biome.Biome>(){},Biomes.FROZEN_OCEAN);
+        var cells=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.Block>();
+        var access=net.minecraft.world.level.ServerLevelAccessor.class;
+        var view=(net.minecraft.world.level.ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(
+                access.getClassLoader(),new Class<?>[]{access},(proxy,method,args)->switch(method.getName()) {
+                    case "getLevel" -> level;
+                    case "getBiome" -> sea;
+                    case "getRawBrightness" -> 15;
+                    case "canSeeSky" -> true;
+                    case "getBlockState" -> cells.getOrDefault(args[0],Blocks.AIR).defaultBlockState();
+                    case "getFluidState" -> cells.getOrDefault(args[0],Blocks.AIR).defaultBlockState().getFluidState();
+                    default -> throw new AssertionError("unexpected emperor lookup "+method);
+                });
+        var planet=org.realisticworldgen.fabric.mob.MobSpawns.planet(view);
+        boolean productive=planet==null||PenguinContent.emperorIceColumn(planet,at.getX(),at.getZ());
+        for(var reason:List.of(EntitySpawnReason.NATURAL,EntitySpawnReason.CHUNK_GENERATION)) {
+            java.util.function.BooleanSupplier allowed=()->VanillaWildlife.rules(PenguinContent.EMPEROR_PENGUIN,view,
+                    reason,at,level.getRandom(),()->EmperorPenguin.checkSpawnRules(
+                            PenguinContent.EMPEROR_PENGUIN,view,reason,at,level.getRandom()));
+            cells.clear();
+            cells.put(at.below(),Blocks.ICE);
+            check(allowed.getAsBoolean()==productive,"emperor on fast ice "+reason);
+            cells.put(at.below(),Blocks.SNOW_BLOCK);
+            cells.put(at,Blocks.SNOW);
+            check(allowed.getAsBoolean()==productive,"emperor on thin snow over firn "+reason);
+            cells.put(at,Blocks.POWDER_SNOW);
+            check(!allowed.getAsBoolean(),"emperor inside powder above firn "+reason);
+            cells.remove(at);
+            cells.put(at.below(),Blocks.STONE);
+            check(!allowed.getAsBoolean(),"emperor on exposed rock "+reason);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void emperorGroupsOnOceanIce(GameTestHelper helper) {
         var registry=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
         var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;

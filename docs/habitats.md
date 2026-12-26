@@ -76,7 +76,13 @@ See the [field guide](field-guide.md) for observations and the [feeding guide](f
 
 ## Cheesefries Overworld
 
-Two volcanic habitats have unusual requirements. In Caldera, Embered and Smoldered need an active lava pool. For a better chance of seeing them, try Volcano or Volcanic Depths. In Lava Tubes a Blind Squat Lobster needs a sheltered pool of cool, still water. Our surveys found at least five other residents with suitable terrain in each biome, but no qualifying pool for these three encounters.
+Three encounters below remain unconfirmed. Surveys found suitable sites for six other residents in Caldera and five in Lava Tubes.
+
+**Caldera.** Look for Embered and Smoldered in Volcano at night or in the darkness of Volcanic Depths. For a surface encounter, search inside the crater rim, within 40 blocks of a natural lava lake's shore and clear of dangerous gas. A caldera cannot form this kind of lake itself. The shore zone of a neighboring volcano would have to reach into Caldera.
+
+**Lava Tubes.** Look for Blind Squat Lobsters in the warm pools of Volcanic Depths. Lava tubes seal out water as they form. A lobster in Lava Tubes would need a sheltered pool of still water from another source, with a dry bed and no magma blocks or lava sources within two blocks.
+
+On a Small planet with seed 847, all three passed placement checks in **Volcanic Depths**. Look for the undead on the dark obsidian ledge near X -5891, Y 90, Z -4128 and for lobsters in the pool three blocks south and one block lower.
 
 New planets draw from 62 custom biomes. The Dry Valleys row is here for older saves. A particular planet may contain only some of these biomes.
 

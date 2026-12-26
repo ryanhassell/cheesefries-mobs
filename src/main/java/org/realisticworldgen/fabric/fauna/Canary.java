@@ -75,9 +75,12 @@ public final class Canary extends PerchBird implements SmallFauna {
     private long nextAlarm;
     private long nextReply,replyUntil;
 
-    static boolean ownScrape(BlockState state) {
+    /** Use the same vacancy check at birth, after reload and while holding a pin.
+     *  The egg clock clears a hatched clutch before the chicks run their goals. */
+    private static boolean vacantScrape(BlockState state) {
         return state.getBlock() instanceof BirdNestBlock&&state.getValue(BirdNestBlock.KIND)==BirdNestBlock.Kind.SCRAPE
-                &&state.getValue(BirdNestBlock.SPECIES)==BirdEggs.Species.CANARY;
+                &&state.getValue(BirdNestBlock.SPECIES)==BirdEggs.Species.CANARY&&BirdNestBlock.finished(state)
+                &&BirdNestBlock.empty(state)&&state.getValue(BirdNestBlock.HATCH)==0;
     }
 
     /** At a chunk corner both parents may be loaded while the sight ray crosses an unloaded scrape.
@@ -96,8 +99,7 @@ public final class Canary extends PerchBird implements SmallFauna {
             if(pos.distManhattan(second.blockPosition())!=1||!level.hasChunkAt(pos)
                     ||!level.getWorldBorder().isWithinBounds(pos)) continue;
             var state=level.getBlockState(pos);
-            if(!ownScrape(state)||!BirdNestBlock.finished(state)||!BirdNestBlock.empty(state)
-                    ||state.getValue(BirdNestBlock.HATCH)!=0) continue;
+            if(!vacantScrape(state)) continue;
             // Same dry substrates as a generated canary scrape. Never move a chick onto a hot support.
             var floor=level.getBlockState(pos.below());
             if(!floor.is(Blocks.PODZOL)&&!floor.is(Blocks.COARSE_DIRT)&&!floor.is(Blocks.SAND)
@@ -115,8 +117,8 @@ public final class Canary extends PerchBird implements SmallFauna {
         private final Brood.NestlingGoal brood=new Brood.NestlingGoal(Canary.this);
         ScrapeChick() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         private boolean settledAt(BlockPos pos) {
-            return isAlive()&&!isPassenger()&&!isLeashed()&&!isInWater()&&blockPosition().equals(pos)
-                    &&level().hasChunkAt(pos)&&ownScrape(level().getBlockState(pos));
+            return isAlive()&&!isPassenger()&&!mayBeLeashed()&&!isInWater()&&blockPosition().equals(pos)
+                    &&level().hasChunkAt(pos)&&vacantScrape(level().getBlockState(pos));
         }
         @Override public boolean canUse() {
             return isBaby()&&level().hasChunkAt(blockPosition())&&brood.canUse()&&settledAt(blockPosition());

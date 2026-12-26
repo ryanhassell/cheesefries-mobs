@@ -27,6 +27,7 @@ public final class IbexRenderer extends MobRenderer<Ibex,IbexRenderState,IbexMod
     @Override public void extractRenderState(Ibex entity,IbexRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         state.work=entity.working();
+        state.climb=Mth.lerp(partialTicks,entity.climbO,entity.climb);
         state.sipTicks=entity.sipTicks(partialTicks);
         state.lick=Mth.lerp(partialTicks,entity.lickO,entity.lick);
         state.rear=Mth.lerp(partialTicks,entity.rearO,entity.rear);

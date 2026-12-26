@@ -111,4 +111,16 @@ class BighornQueueTests {
         assertNull(BighornQueue.reserve(level,ledge,pile,claims,id,1,row::contains));
         assertEquals(0,claims.size());
     }
+
+    @Test void aMissingSummitColumnDoesNotBlockAnAvailableSaltVisit() {
+        missing=pile.east();
+        var probe=HighGroundGoal.loadedSummits(level,p->level.getBlockState(p).isAir());
+        var at=new BlockPos.MutableBlockPos();
+        for(int dy=16;dy>=0;dy--)assertFalse(probe.test(at.set(missing.above(dy))));
+        assertTrue(probe.test(at.set(pile)));
+        assertFalse(probe.test(at.set(pile.below())));
+        assertFalse(probe.test(at.set(missing)));
+        missing=null;
+        assertTrue(HighGroundGoal.loadedSummits(level,p->level.getBlockState(p).isAir()).test(at));
+    }
 }

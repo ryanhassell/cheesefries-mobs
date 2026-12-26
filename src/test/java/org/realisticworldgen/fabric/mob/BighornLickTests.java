@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
 
 public final class BighornLickTests {
     static void check(boolean value) {if(!value) throw new AssertionError("salt visit");}
@@ -58,5 +59,20 @@ public final class BighornLickTests {
         var pile=new MineralLicks.Site(List.of(origin),true);
         check(pile.active(origin::equals)&&!pile.active(p->false));
         System.out.println("LICK_TESTS faces=6 simultaneous=6 waiting=6 second=6 removed=24000 visits=2");
+    }
+
+    @org.junit.jupiter.api.Test void aSheepAtTheLipCanFinishTheLastStepDown() {
+        var top=new Vec3(6023.5,96,-3970.5);
+        var lip=top.add(0,1,.20);
+        // The reach sensor still needs grounded feet. The shared horizontal arrival
+        // test can already stop steering with a hoof on the adjacent higher block.
+        check(Spots.arrived(lip,top,Spots.ARRIVED));
+        check(LickGoal.landing(0,lip,top));
+        check(LickGoal.landing(4,top.add(0,.23,-.1),top));
+        check(LickGoal.landing(7,top,top));
+        check(!LickGoal.landing(8,lip,top));
+        check(!LickGoal.landing(1,lip.add(0,.01,0),top));
+        check(!LickGoal.landing(1,top.add(0,-1,0),top));
+        check(!LickGoal.landing(1,top.add(.86,0,0),top));
     }
 }

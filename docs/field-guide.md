@@ -46,6 +46,10 @@ All ten have a rare color form. Look for a violet tint in the Nether or a rose t
 | Riftbound | A hooded figure that blinks short distances across End stone. |
 | Star Weaver | Lead a Weaver to a bloom with a chorus flower, then put yours away. It can bow over the bloom, violet wings fluttering, and leave the flower intact. |
 
+### Opening a Geode Mimic
+
+Approach one in the Nether with empty hands. Watch the tall crystal in the middle. Within five blocks, put an iron pickaxe in your main hand and wait for the crystals to fold down. Keep the pickaxe out and put quartz in your offhand. The crown rises again. If it stays open the whole time, look under the creature for Nether quartz ore.
+
 ### Seeing a Riftbound blink
 
 Find a Riftbound on a broad patch of End stone. Stand about four blocks away with chorus fruit in either hand. Leave a clear path between you. A friend can watch from closer by with empty hands.
@@ -133,7 +137,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | At a burrow during the day | A pangolin turns around at the entrance and backs inside to sleep facing out. |
 | On rocky slopes | Crouch within three blocks of an idle pika and right-click it with a poppy or cornflower. Stay still while the pika turns and dips its nose twice. You keep the flower. |
 | Near an orca family | A mother rolls gently underwater. Her calf mirrors the roll a moment later. Both can break away to breathe. |
-| On an exposed riverbank | Macaws seek out clay. Where laterite is available, they can scrape it if they find no suitable clay. |
+| On an exposed riverbank | At dawn, watch from at least eight blocks away. Macaws take slow bites from a clay wall. A quick double scrape means they found laterite after missing out on clay. |
 | In vanilla rivers and swamps | Look for ducks on open water and on banks up to one block above it. Try ponds in plains and meadows too. |
 | In vanilla badlands | On a dry day, look for lizards basking on exposed terracotta or red sandstone. |
 | Along a river that drains to the sea on a Cheesefries planet | Watch salmon in any season. From a bank above clear, shallow gravel, look for a fish working its tail, a hollow with a pale mound just downstream and a few orange eggs between the stones. The fish stays to guard the nest. |
@@ -141,8 +145,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | At a fresh salmon nest with World Generator | Watch for a brook trout two or three blocks downstream of the gravel mound. It may dart upstream, pause short of the nest and slip back, leaving the eggs intact. |
 | At an iron-rich pool | A rust-stained bearded vulture can crouch for a three-second mineral bath on a clear bank. Try watching quietly from a distance. |
 | Over sand or gravel at night | A sturgeon sweeps its whiskers over the bottom twice. Look for small puffs of sediment. |
-| Near a salt lick | Bighorn sheep wait beside an occupied lick and step up as it becomes free. |
-| Near butterflies | Startled butterflies rise in a wave, then settle as the threat passes. |
+| Near a salt lick | In the morning, watch pale ledges from across a dry ravine. A bighorn may lower its muzzle for about thirteen seconds. Other sheep wait their turn. Afterward, inspect the salt with a hand lens and an empty offhand. |
+| Near butterflies | Watch for yellow and white groups resting beside warm spring runoff. Step close, then back away to see them rise and settle along the bank. A few butterflies over flowers are ordinary visitors. |
 | In a shallow vanilla river | A hungry heron can wade toward a pair of wild salmon when at least one is swimming. |
 | Just after a maleo hatches | The chick crouches, scratches, rises and shakes its wings. Danger interrupts it. |
 | In deep water at dusk | Marine hatchetfish rise together and descend toward dawn. |

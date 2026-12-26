@@ -23,6 +23,8 @@ public final class WalrusRenderState extends LivingEntityRenderState {
     public float spar;
     /** Whether it is lying packed against another animal, which tips it over onto its neighbour. */
     public boolean heaped;
+    /** Negative for hand-posed states that supply only the heap flag. */
+    public float heapLean=-1;
     /** Signed ease toward a resting calf or its mother. */
     public float shelter;
     /** Dozing, 0 to 1, when something outside the model decides it (the studio); below 0 the model reads its own slow

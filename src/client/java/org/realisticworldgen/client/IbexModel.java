@@ -177,7 +177,7 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float speed=Math.min(1,state.walkAnimationSpeed),gait=BabyWalk.pos(state.walkAnimationPos,state.kid)/STRIDE;
         float down=Math.clamp(state.lick,0,1),up=Math.clamp(state.rear,0,1),hit=Math.clamp(state.struck,0,1);
-        boolean climb=state.work==Ibex.Work.CLIMB;
+        float climb=state.climb<0?(state.work==Ibex.Work.CLIMB?1F:0F):state.climb;
         boolean charge=state.work==Ibex.Work.CHARGE;
         // Two long draws with a short lift to swallow. The salt tongue and the rut keep their own poses.
         float sip=0,swallow=0;
@@ -205,9 +205,9 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         float bow=down*.05F+sip*(state.kid?.39F:.19F);
         // Keep the forefeet planted as the shoulders drop. The kid has stretched upper legs.
         float bend=sip>0?(float)Math.acos(1-14*Mth.sin(bow)/(state.kid?12.9F:9F)):.40F*down;
-        body.y=24F-size*(drop+up*5.4F+(charge?1.2F:0)+hit*1.4F+(climb?1.4F:0)-8F*Mth.sin(bow));
+        body.y=24F-size*(drop+up*5.4F+(charge?1.2F:0)+hit*1.4F+climb*1.4F-8F*Mth.sin(bow));
         body.xScale=body.zScale=size;
-        body.xRot=-up*REAR+(charge?PITCH:0)+hit*-.20F+bow+(climb?-.18F:0)
+        body.xRot=-up*REAR+(charge?PITCH:0)+hit*-.20F+bow-climb*.18F
                 +.02F*breath*(1-sip)+still*.02F*Mth.sin(t*.05F+own);
         body.zRot=still*.02F*Mth.sin(t*.031F+own*1.7F)+hit*.09F*Mth.sin(t*1.9F)
                 // A walking quadruped rolls a little over the planted diagonal, which is what keeps a walk from
@@ -225,7 +225,7 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         // ---- THE NECK AND HEAD ----
         // At the salt the head goes right DOWN and stays down -- it is the pose R331 makes the animal reachable in,
         // so it has to read from across a valley. Rearing throws it back; a hit snaps it back further and faster.
-        neck.xRot=-.60F+down*1.30F-up*.30F+(charge?.30F:0)+hit*-.35F+(climb?-.26F:0)
+        neck.xRot=-.60F+down*1.30F-up*.30F+(charge?.30F:0)+hit*-.35F-climb*.26F
                 +still*.05F*Mth.sin(t*.04F+own)+.02F*breath;
         neck.yRot=still*.14F*Mth.sin(t*.021F+own*2.1F)+speed*.05F*Mth.sin(gait*Mth.TWO_PI+2.1F);
         neck.zRot=still*.04F*Mth.sin(t*.017F+own*3.1F)+hit*.12F*Mth.sin(t*2.1F);
@@ -283,7 +283,7 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
         // Diagonal pairs, on stance and lift rather than on a sine, so the hoof turns at a constant rate while it
         // is down and does not skate. The CLIMB is its own gait: shorter stance, far higher lift, because an animal
         // going up rock takes short high steps.
-        float reach=climb?.42F:.72F,knee=climb?1.15F:.55F;
+        float reach=Mth.lerp(climb,.72F,.42F),knee=Mth.lerp(climb,.55F,1.15F);
         for(int i=0;i<4;i++) {
             boolean front=i<2;
             float phase=gait+(i==0||i==3?0:.5F);
@@ -313,13 +313,13 @@ public final class IbexModel extends EntityModel<IbexRenderState> {
             // TOES UP ON THE RECOVERY, NEVER DOWN. The hoof box runs two texels FORWARD of its hinge, so a
             // negative turn here drives its toe straight into the rock -- the same sign error, on the same axis,
             // that the sea otter's hind flippers cost us.
-            hoof[i].xRot=drive*lift*(climb?.60F:.35F)-up*(front?.9F:0);
+            hoof[i].xRot=drive*lift*Mth.lerp(climb,.35F,.60F)-up*(front?.9F:0);
             // GOLD PASS: the hoof is four units long now, so a planted one is held LEVEL: it takes the leg's and the body's
             // pitch back out of itself while it is down (not on the swing, and not on the forelegs of a reared animal).
             hoof[i].xRot-=(body.xRot+upper[i].xRot+lower[i].xRot)*(1-Math.min(1,drive*lift))*(front?1-up:1);
             hoof[i].yRot=ModelShapes.jitter(i,5)*.08F;
         }
-        if(charge||climb||state.work==Ibex.Work.WALK||state.work==Ibex.Work.BACK||state.work==Ibex.Work.REAR)
+        if(charge||state.work==Ibex.Work.CLIMB||state.work==Ibex.Work.WALK||state.work==Ibex.Work.BACK||state.work==Ibex.Work.REAR)
             groundHooves(charge);
     }
 

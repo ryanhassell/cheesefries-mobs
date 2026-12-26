@@ -368,7 +368,9 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
     @Override public void setStocked(boolean stocked) {this.stocked=stocked;}
     @Override public boolean shouldBeSaved() {return SmallFauna.saves(stocked,SmallFaunaStock.persistent(this))&&super.shouldBeSaved();}
     /** A stocked one nobody asked to stay despawns behind a player; a cold week sends it off with nobody within {@link #WATCH}. */
-    @Override public boolean removeWhenFarAway(double distance) {return stocked&&!SmallFaunaStock.persistent(this);}
+    @Override public boolean removeWhenFarAway(double distance) {
+        return stocked?!SmallFaunaStock.persistent(this):super.removeWhenFarAway(distance);
+    }
     @Override public void checkDespawn() {
         if(cold&&stocked&&!SmallFaunaStock.persistent(this)&&level() instanceof ServerLevel server&&server.getNearestPlayer(this,WATCH)==null) {
             discard();
