@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.84
+# Cheesefries’ Mobs 0.62.85
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -10,13 +10,13 @@ Try settling a shoulder hedgehog in a sheltered patch of leaf litter. On a flat 
 
 Consult the [habitat guide](docs/habitats.md) for residents of the 57 vanilla Overworld biomes, 63 optional planet biomes, five Nether biomes and five End biomes. Each has at least five resident species. The Nether and End have distinct fantasy creatures. Minecraft still chooses how often and where to try spawning them.
 
-The Nether and End each have five exclusive fantasy creatures. In the Overworld, watch for a dipper turning toward the shallows and bobbing twice. The ripples can mark a fresh salmon nest.
+The Nether and End each have five exclusive fantasy creatures. In the End, a naturally spawning Chorus Oracle or Riftbound needs a safe step off its starting block. Flyers can use isolated ledges. In the Overworld, watch for a dipper turning toward the shallows and bobbing twice. The ripples can mark a fresh salmon nest.
 
 ## Install
 
-Use Core 0.14.84 and World Generator 0.15.84. Biomes 0.6.84 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.85 and World Generator 0.15.85. Biomes 0.6.85 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.84.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.85.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -88,7 +88,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.84 · World Generator 0.15.84 · Biomes 0.6.84 · Mobs 0.62.84 · Weather & Effects 0.1.84
+Core 0.14.85 · World Generator 0.15.85 · Biomes 0.6.85 · Mobs 0.62.85 · Weather & Effects 0.1.85
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

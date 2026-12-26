@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -13,6 +14,9 @@ abstract class GlacierCritterModel<S extends LivingEntityRenderState> extends En
     static final float DEG=Mth.DEG_TO_RAD;
     final ModelPart body,head,fr,fl,br,bl,tail;
 
+    private final ModelPart[] paws;
+    private final ModelPart.Cube[] soles=new ModelPart.Cube[4];
+
     GlacierCritterModel(ModelPart root) {
         super(root);
         body=root.getChild("body");
@@ -22,6 +26,14 @@ abstract class GlacierCritterModel<S extends LivingEntityRenderState> extends En
         br=body.getChild("leg_br");
         bl=body.getChild("leg_bl");
         tail=body.getChild("tail");
+
+        // Each leg is a single box. Read its asymmetric toe and heel bounds once at bake time.
+        paws=new ModelPart[]{fr,fl,br,bl};
+        var stack=new PoseStack();
+        for(int i=0;i<paws.length;i++) {
+            int foot=i;
+            paws[i].visit(stack,(pose,path,index,cube)->soles[foot]=cube);
+        }
     }
     static CubeListBuilder box(int u,int v,float x,float y,float z,int w,int h,int d) {
         return CubeListBuilder.create().mirror().texOffs(u,v).addBox(x,y,z,w,h,d);
@@ -49,6 +61,19 @@ abstract class GlacierCritterModel<S extends LivingEntityRenderState> extends En
         body.y-=weight*Mth.lerp(t,a.rise,b.rise);
         body.zRot+=weight*DEG*Mth.lerp(t,a.roll,b.roll);
         tail.yRot+=weight*DEG*Mth.lerp(t,a.tailYaw,b.tailYaw);
+    }
+    // Ground gait only, before any rearing or burrowing. Roll puts one outer edge lower;
+    // leg pitch does the same for the toe or heel. Lift only the penetrating corner's excess.
+    void plantPaws() {
+        float roll=Mth.sin(body.zRot),up=Mth.cos(body.zRot);
+        for(int i=0;i<paws.length;i++) {
+            ModelPart leg=paws[i];
+            ModelPart.Cube box=soles[i];
+            float edge=leg.x+(roll>0?box.maxX:box.minX);
+            float pitch=Mth.sin(leg.xRot);
+            float depth=Mth.cos(leg.xRot)*box.maxY-pitch*(pitch>0?box.minZ:box.maxZ);
+            leg.y=Math.min(leg.y,(24-body.y-roll*edge)/up-depth);
+        }
     }
     static float key(float frame,float[] clip) {
         int whole=Mth.floor(frame),i=Math.floorMod(whole,clip.length);

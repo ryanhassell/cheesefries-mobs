@@ -95,6 +95,7 @@ public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,S
             } else if(s.activity==Stoat.Activity.FORAGE) {
                 head.xRot+=DEG*(1-weight)*key(s.ageInTicks*.24F,SNIFF);
             }
+            if(weight>0||stalk) plantPaws();
             body.xRot-=20*DEG*a;
             body.y-=1.33F*a;
             fr.xRot+=38*DEG*a;fl.xRot+=31*DEG*a;

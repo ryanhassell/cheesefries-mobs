@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -10,6 +11,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -21,6 +23,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -80,6 +83,36 @@ public final class OuterFauna extends PathfinderMob {
         // TemptGoal reads this even with no players nearby. Mob lacks Animal's default range.
         if (!species.flying) builder.add(Attributes.TEMPT_RANGE);
         return builder;
+    }
+
+    @Override public boolean checkSpawnRules(LevelAccessor level, EntitySpawnReason reason) {
+        if (!super.checkSpawnRules(level, reason)) return false;
+        if (species.nether || species.flying
+                || (reason != EntitySpawnReason.NATURAL && reason != EntitySpawnReason.CHUNK_GENERATION)) return true;
+        return hasIslandExit(level, blockPosition(), getMaxFallDistance());
+    }
+
+    // ON_GROUND checks only the spawning column. An End shelf can have two clear
+    // blocks there but only cliffs or void beside it. Neither walker can fly out.
+    private static boolean hasIslandExit(LevelAccessor level, BlockPos feet, int maxDrop) {
+        for (var face : Direction.Plane.HORIZONTAL) {
+            var side = feet.relative(face);
+            if (!level.hasChunkAt(side)) continue;
+            // Both walkers fit in one block and can step up one. Check down to
+            // the floor below the lowest landing accepted by ground navigation.
+            for (int depth = 0; depth <= maxDrop + 1; depth++) {
+                var floor = side.below(depth);
+                var state = level.getBlockState(floor);
+                if (!state.getFluidState().isEmpty()) break;
+                if (state.getCollisionShape(level, floor).isEmpty()) continue;
+                var space = floor.above();
+                var above = level.getBlockState(space);
+                if (state.isFaceSturdy(level, floor, Direction.UP) && above.getFluidState().isEmpty()
+                        && above.getCollisionShape(level, space).isEmpty()) return true;
+                break;
+            }
+        }
+        return false;
     }
 
     @Override protected float getSoundVolume() { return .11F; }

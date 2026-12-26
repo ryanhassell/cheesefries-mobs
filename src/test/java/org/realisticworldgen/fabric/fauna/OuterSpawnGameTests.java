@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric.fauna;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -19,12 +21,21 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LocalMobCapCalculator;
 import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.TheEndBiomeSource;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseColumn;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
+import java.lang.reflect.Proxy;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 
 /** Exercise the actual generator, placement, entity admission and recount in the disposable test server. */
@@ -106,6 +117,62 @@ public class OuterSpawnGameTests {
             } finally {
                 level.players().remove(player);
                 mob.discard();
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void endWalkersNeedAWayOffTheirSpawnColumn(GameTestHelper helper) {
+        var end = helper.getLevel().getServer().getLevel(Level.END);
+        var registries = end.registryAccess();
+        var generator = new NoiseBasedChunkGenerator(TheEndBiomeSource.create(registries.lookupOrThrow(Registries.BIOME)),
+                registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.END));
+        var random = RandomState.createForGenerator(registries.lookupOrThrow(Registries.NOISE), 42L, generator, end);
+        var biomes = generator.getBiomeSource().createResolver(random.createClimateSampler(SamplerContext.EMPTY_UNCACHED));
+        // Read seed 42 directly, independent of the test world's seed. Solid End noise is End stone.
+        var columns = new HashMap<BlockPos, NoiseColumn>();
+        var step = new BlockPos(88, 22, 14);
+        var ledge = new BlockPos(97, 45, 10);
+        var hollow = new BlockPos(2192, 46, 144);
+        var view = (ServerLevelAccessor) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "getLevel" -> end;
+                    case "getWorldBorder" -> end.getWorldBorder();
+                    case "hasChunkAt" -> true;
+                    case "getBiome" -> {
+                        var at = (BlockPos) args[0];
+                        yield biomes.getNoiseBiome(at.getX() >> 2, at.getY() >> 2, at.getZ() >> 2);
+                    }
+                    case "getBlockState" -> {
+                        var at = (BlockPos) args[0];
+                        var column = columns.computeIfAbsent(new BlockPos(at.getX(), 0, at.getZ()),
+                                key -> generator.getBaseColumn(key.getX(), key.getZ(), end, random));
+                        yield (column.isSolid(at.getY()) ? Blocks.END_STONE : Blocks.AIR).defaultBlockState();
+                    }
+                    default -> throw new AssertionError("unexpected terrain read " + method.getName());
+                });
+        // On the ledge east is void, north drops nine blocks, west and south are walls.
+        helper.assertTrue(view.getBlockState(ledge.below()).is(Blocks.END_STONE)
+                && view.getBlockState(ledge.north().below(10)).is(Blocks.END_STONE)
+                && view.getBlockState(ledge.east().below()).isAir(), "ledge geometry changed");
+        for (var at : java.util.List.of(ledge, hollow, step)) {
+            for (var species : OuterFaunaContent.Species.values()) {
+                if (species.nether) continue;
+                var type = species.type;
+                var name = species.path + " at " + at;
+                helper.assertTrue(SpawnPlacements.isSpawnPositionOk(type, view, at)
+                        && SpawnPlacements.checkSpawnRules(type, view, EntitySpawnReason.NATURAL, at, end.getRandom()),
+                        "expected natural End stone and headroom for " + name);
+                var mob = type.create(end, EntitySpawnReason.NATURAL);
+                mob.snapTo(at, 0, 0);
+                boolean allowed = species.flying || at.equals(step);
+                helper.assertTrue(mob.checkSpawnRules(view, EntitySpawnReason.NATURAL) == allowed,
+                        "island escape rule for " + name);
+                helper.assertTrue(mob.checkSpawnRules(view, EntitySpawnReason.CHUNK_GENERATION) == allowed,
+                        "initial spawn escape rule for " + name);
+                helper.assertTrue(mob.checkSpawnRules(view, EntitySpawnReason.COMMAND), "command blocked for " + name);
+                helper.assertTrue(mob.checkSpawnRules(view, EntitySpawnReason.SPAWN_ITEM_USE), "egg blocked for " + name);
             }
         }
         helper.succeed();

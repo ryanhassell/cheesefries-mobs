@@ -75,10 +75,10 @@ public final class FrostlingRenderer extends MobRenderer<Frostling,FrostlingRend
             float hidden=s.burrow,visible=1-hidden;
             float amount=Math.clamp(s.walkAnimationSpeed*2.4F,0F,1F);
             head.yRot=DEG*visible*Math.clamp(s.yRot,-22F,22F);
-            body.y+=6.06F*hidden;
             switch(s.activity) {
                 case WANDER -> {
                     walk(WADDLE,s.walkAnimationPos*1.08F,amount*visible);
+                    if(amount*visible>0) plantPaws();
                     head.xRot=DEG*visible*(Math.clamp(s.xRot,-14F,9F)+key(s.ageInTicks*.17F,IDLE));
                     tail.xRot=DEG*(5+key(s.ageInTicks*.21F,IDLE));
                 }
@@ -100,6 +100,7 @@ public final class FrostlingRenderer extends MobRenderer<Frostling,FrostlingRend
                     tail.xRot=18*DEG*visible;
                 }
             }
+            body.y+=6.06F*hidden;
         }
     }
 }
