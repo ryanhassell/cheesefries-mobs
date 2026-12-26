@@ -8,16 +8,62 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import org.realisticworldgen.fabric.bird.DefendNestGoal;
 
 import java.util.List;
 import java.util.UUID;
 
 public class SharedStockGameTests {
+    @GameTest
+    public void wildlifeGoalsHaveTheirRuntimeAttributes(GameTestHelper helper) {
+        var roster=new java.util.TreeSet<>(VanillaHabitats.ids());
+        roster.addAll(OuterFaunaContent.ids());
+        // These crawlers and sprites tick as entities without a Mob attribute map.
+        var nonMobs=java.util.Set.of("earthworm","freshwater_mussel","garden_snail","harvester_ant",
+                "ice_worm","mole_crab","pond_snail","sea_slug","starfish");
+        // Direct bites, rushes, nest raids and counterattacks can call Mob.doHurtTarget
+        // without installing a vanilla melee goal.
+        var strikes=java.util.Set.of("anaconda","badger","crayfish","crocodile","elephant","embered","fennec",
+                "giant_anteater","giraffe","gorilla","hippo","komodo_dragon","lion","lynx","moose","red_kangaroo",
+                "sable","smoldered","snow_leopard","stoat","termite","tiger","white_rhinoceros","wild_boar");
+        check(roster.containsAll(nonMobs)&&roster.containsAll(strikes),"wildlife attribute coverage drift");
+        int checked=0;
+        for(String id:roster) {
+            var key=net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen",id);
+            var type=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElseThrow();
+            var entity=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+            check(entity!=null,"cannot construct "+id);
+            if(!(entity instanceof Mob mob)) {
+                check(nonMobs.contains(id),"missing AI body for "+id);
+                continue;
+            }
+            // Pocket gophers and garden eels deliberately have zero movement speed.
+            check(mob.getAttributeValue(Attributes.MOVEMENT_SPEED)>=0&&mob.getAttributeValue(Attributes.SCALE)>0
+                    &&mob.getAttributeValue(Attributes.FOLLOW_RANGE)>0,"invalid movement or tracking for "+id);
+            if(mob.getMoveControl() instanceof FlyingMoveControl)
+                check(mob.getAttributeValue(Attributes.FLYING_SPEED)>0,"missing air speed for "+id);
+            boolean attacks=strikes.contains(id);
+            for(var wrapped:mob.getGoalSelector().getAvailableGoals()) {
+                var goal=wrapped.getGoal();
+                if(goal instanceof MeleeAttackGoal||goal instanceof DefendNestGoal)attacks=true;
+            }
+            if(attacks)check(mob.getAttribute(Attributes.ATTACK_DAMAGE)!=null
+                    &&mob.getAttributeValue(Attributes.ATTACK_DAMAGE)>0,"missing strike damage for "+id);
+            checked++;
+        }
+        check(checked==roster.size()-nonMobs.size(),"incomplete wildlife attribute audit");
+        helper.succeed();
+    }
+
     @GameTest
     public void waterStockUsesTheFinalSchoolPositions(GameTestHelper helper) {
         var at=new BlockPos(0,80,0);

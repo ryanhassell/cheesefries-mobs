@@ -382,7 +382,7 @@ public final class VanillaWildlife {
         if(a.id.equals("stoat"))return SnowCountry.stoatSite(level,pos);
         if(a.id.equals("frostling"))return SnowCountry.frostlingSite(level,pos);
         if(a.id.equals("mole"))return Mole.softTop(level,pos);
-        if(a.id.equals("mole_crab"))return level.getBlockState(pos).isAir()&&MobSpawns.wetSand(level.getLevel(),pos.below());
+        if(a.id.equals("mole_crab"))return level.getBlockState(pos).isAir()&&MobSpawns.wetSand(level,pos.below());
         if(a.id.equals("ice_worm"))return (level.getBlockState(pos).isAir()||snowAtFeet(a.id,level.getBlockState(pos)))
                 &&MobSpawns.iceTop(level.getBlockState(pos.below()))
                 &&(planet==null||habitat.equals("ice_caves")?IceWorm.dim(level.getLevel().getDefaultClockTime(),level.getLevel().isRaining())
@@ -393,7 +393,7 @@ public final class VanillaWildlife {
         if(a.id.equals("vicuna")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION))
             return VicunaContent.openGround(level,pos)&&level.getRawBrightness(pos,0)>8;
         if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL
-                &&(planet==null?YetiCrabCluster.hasVanillaSite(level.getLevel(),pos)
+                &&(planet==null?YetiCrabCluster.hasVanillaSite(level,pos)
                 :MobSpawns.inVentChimney(level,pos)&&YetiCrabCluster.hasSite(level,pos));
         if(a.site())return reason==EntitySpawnReason.NATURAL&&VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,false);
         if(a.category==MobCategory.MONSTER)return monster(type,level,reason,pos,random);

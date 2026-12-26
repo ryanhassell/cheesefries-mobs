@@ -2,10 +2,18 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -21,6 +29,88 @@ import java.util.LinkedHashMap;
 
 /** Exercise the actual generator, placement, entity admission and recount in the disposable test server. */
 public class OuterSpawnGameTests {
+    @GameTest
+    public void everyFoodGoalHasAnAttractionRange(GameTestHelper helper) {
+        var checked=new java.util.TreeSet<String>();
+        for(String id:WildlifeDiet.species()) {
+            var type=BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen",id)).orElseThrow();
+            if(!(type.create(helper.getLevel(),EntitySpawnReason.COMMAND) instanceof Mob mob))continue;
+            for(var wrapper:mob.getGoalSelector().getAvailableGoals()) {
+                if(!(wrapper.getGoal() instanceof TemptGoal))continue;
+                helper.assertTrue(mob.getAttribute(Attributes.TEMPT_RANGE)!=null
+                        &&mob.getAttributeValue(Attributes.TEMPT_RANGE)>0,"missing food range for "+id);
+                checked.add(id);
+            }
+        }
+        helper.assertTrue(checked.contains("cave_cricket")&&checked.contains("furnace_maw"),"food goals skipped");
+        System.out.println("Validated temptation range on "+checked.size()+" species");
+        helper.succeed();
+    }
+
+    @GameTest(maxTicks=60)
+    public void allNewSpeciesKeepTicking(GameTestHelper helper) {
+        var residents=new java.util.ArrayList<Mob>();
+        for(int x=0;x<6;x++)for(int z=0;z<6;z++)helper.setBlock(new BlockPos(x,1,z),Blocks.STONE);
+        for(var species:OuterFaunaContent.Species.values()) {
+            int i=species.ordinal();
+            residents.add(helper.spawn(species.type,new BlockPos(1+i%4,2,1+i/4)));
+        }
+        residents.add(helper.spawn(CaveCricketContent.TYPE,new BlockPos(4,2,4)));
+        for(var mob:residents)mob.setPersistenceRequired();
+        helper.runAfterDelay(24,()->{
+            try {
+                for(var mob:residents)helper.assertTrue(mob.isAlive()&&mob.tickCount>=20&&!mob.isNoAi(),
+                        "expected live AI ticks for "+mob.getType()+" at "+mob.tickCount);
+                System.out.println("Live AI tick check passed on "+residents.size()+" residents");
+            } finally {
+                residents.forEach(Mob::discard);
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest
+    public void outerResidentsCanRunTheirFoodGoals(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=(ServerPlayer)helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var origin=new BlockPos(1,2,2);
+        for(int dx=0;dx<=3;dx++)helper.setBlock(origin.east(dx).below(),Blocks.STONE);
+        var start=helper.absolutePos(origin);
+        var near=helper.absolutePos(origin.east(3));
+        for(var species:OuterFaunaContent.Species.values()) {
+            var mob=species.type.create(level,EntitySpawnReason.COMMAND);
+            mob.snapTo(start,0,0);
+            mob.setOnGround(true);
+            var goal=mob.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                    .filter(TemptGoal.class::isInstance).map(TemptGoal.class::cast).findFirst().orElse(null);
+            if(species.flying) {
+                helper.assertTrue(goal==null,"flyer retains custom steering "+species);
+                continue;
+            }
+            helper.assertTrue(goal!=null,"ground goal registered "+species);
+            helper.assertTrue(level.addFreshEntity(mob),"ground resident added "+species);
+            try {
+                player.snapTo(near,0,0);
+                player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+                level.players().add(player);
+                helper.assertFalse(goal.canUse(),"empty hand ignored "+species);
+                player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(WildlifeDiet.foods(species.path).getFirst()));
+                player.snapTo(start.east(11),0,0);
+                helper.assertFalse(goal.canUse(),"food beyond ten blocks ignored "+species);
+                player.snapTo(near,0,0);
+                mob.getGoalSelector().tick();
+                helper.assertTrue(goal.isRunning(),"nearby food starts the registered goal "+species);
+                player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+                mob.getGoalSelector().tick();
+                helper.assertFalse(goal.isRunning(),"food removed ends the goal "+species);
+            } finally {
+                level.players().remove(player);
+                mob.discard();
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(maxTicks=240)
     public void outerResidentsSpawnInLiveDimensions(GameTestHelper helper) {
         hold(helper,helper.getLevel().getServer().getLevel(Level.NETHER));
@@ -45,6 +135,27 @@ public class OuterSpawnGameTests {
         }
         if(level.dimension()==Level.NETHER)hold(helper,level.getServer().getLevel(Level.END));
         else helper.succeed();
+    }
+
+    @GameTest
+    public void caveCricketCanCheckForMushrooms(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=(ServerPlayer)helper.makeMockServerPlayer(GameType.SURVIVAL);
+        var cricket=helper.spawn(CaveCricketContent.TYPE,new BlockPos(1,2,2));
+        try {
+            player.snapTo(helper.absolutePos(new BlockPos(4,2,2)),0,0);
+            level.players().add(player);
+            var goal=cricket.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                    .filter(net.minecraft.world.entity.ai.goal.TemptGoal.class::isInstance).findFirst().orElseThrow();
+            helper.assertFalse(goal.canUse(),"empty hands do not attract a cricket");
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    net.minecraft.world.item.Items.BROWN_MUSHROOM.getDefaultInstance());
+            helper.assertTrue(goal.canUse(),"a nearby brown mushroom attracts the cricket");
+        } finally {
+            level.players().remove(player);
+            cricket.discard();
+        }
+        helper.succeed();
     }
 
     private static int ambientCount(ServerLevel level,BlockPos at) {

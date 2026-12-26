@@ -73,10 +73,13 @@ public final class OuterFauna extends PathfinderMob {
     }
 
     static AttributeSupplier.Builder attributes(Species species) {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, species.health)
+        var builder = Mob.createMobAttributes().add(Attributes.MAX_HEALTH, species.health)
                 .add(Attributes.MOVEMENT_SPEED, species.speed).add(Attributes.FOLLOW_RANGE, 12)
                 .add(Attributes.STEP_HEIGHT, species.flying ? .2 : 1.0)
                 .add(Attributes.SAFE_FALL_DISTANCE, species.flying ? 32 : 5);
+        // TemptGoal reads this even with no players nearby. Mob lacks Animal's default range.
+        if (!species.flying) builder.add(Attributes.TEMPT_RANGE);
+        return builder;
     }
 
     @Override protected float getSoundVolume() { return .11F; }

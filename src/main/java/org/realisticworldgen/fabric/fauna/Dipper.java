@@ -93,7 +93,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
 
     private boolean stocked;
     private final BirdLife life=new BirdLife(getUUID());
-    private int songAt,restUntil,columnReads;
+    private int songAt,restUntil,columnReads,reddAfter;
     private DipperForage.Columns forage;
     private boolean bedActive;
     private static final byte BED_PROBE=102;
@@ -427,6 +427,20 @@ public final class Dipper extends PerchBird implements SmallFauna {
         if(due&&perched()&&perchAct()==Act.NONE&&mind().fear()<.2F) {
             setAct(Act.SING);
             songAt=tickCount+songIn(random);
+        } else if(DipperRedd.due(tickCount,getId(),reddAfter)&&level() instanceof ServerLevel server
+                &&perched()&&onGround()&&perchAct()==Act.NONE&&!isBaby()&&!flying()&&!bedActive&&!nestBusy()
+                &&getTarget()==null&&!isPassenger()&&!isInWater()&&!isNoAi()&&isAlive()&&hurtTime==0&&mind().fear()<.2F
+                &&!life.displaying()&&songHours(clock)) {
+            var eye=getEyePosition();
+            var wake=DipperRedd.find(server,eye);
+            if(wake==null)return;
+            reddAfter=tickCount+DipperRedd.REST;
+            float yaw=DipperRedd.heading(eye,wake);
+            setYRot(yaw);
+            setYBodyRot(yaw);
+            setYHeadRot(yaw);
+            setAct(Act.BOB);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.FISHING,wake.x,wake.y,wake.z,3,.12,0,.12,.015);
         }
     }
     void setSongAtForTest(int at) {songAt=at;}

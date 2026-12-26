@@ -35,6 +35,7 @@ public final class CaveCricket extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 3)
                 .add(Attributes.MOVEMENT_SPEED, .20)
                 .add(Attributes.FOLLOW_RANGE, 10)
+                .add(Attributes.TEMPT_RANGE)
                 .add(Attributes.SAFE_FALL_DISTANCE, 9);
     }
 

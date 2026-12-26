@@ -115,10 +115,23 @@ public class HabitatGameTests {
         helper.succeed();
     }
 
-    private record Site(Block floor,int water,boolean cave,int headroom,Block lowerWater) {
-        Site(Block floor,int water,boolean cave) {this(floor,water,cave,5,Blocks.WATER);}
+    private enum Feature { PLAIN, CANOPY, SEAGRASS, SHORE, LEDGE }
 
-        Block block(int y) {
+    private record Site(Block floor,int water,boolean cave,int headroom,Block lowerWater,Feature feature) {
+        Site(Block floor,int water,boolean cave,int headroom,Block lowerWater) {
+            this(floor,water,cave,headroom,lowerWater,Feature.PLAIN);
+        }
+        Site(Block floor,int water,boolean cave) {this(floor,water,cave,5,Blocks.WATER);}
+        Site(Block floor,int water,Feature feature) {this(floor,water,false,5,Blocks.WATER,feature);}
+
+        int lastPosition() {return water+(cave?4:feature==Feature.CANOPY?1:0);}
+
+        Block block(BlockPos pos,BlockPos bed) {
+            int y=pos.getY()-bed.getY();
+            if(feature==Feature.CANOPY&&y==2)return Blocks.OAK_LOG;
+            if(feature==Feature.SEAGRASS&&y==0&&pos.equals(bed.east()))return Blocks.SEAGRASS;
+            if(feature==Feature.SHORE&&pos.equals(bed.below().east()))return Blocks.WATER;
+            if(feature==Feature.LEDGE&&pos.getX()==bed.getX()+((bed.getX()&15)<8?2:-2)&&y<3)return Blocks.STONE;
             if(y<0)return floor;
             if(y<water)return y<6?lowerWater:Blocks.WATER;
             if(cave&&y>=water+headroom)return Blocks.STONE;
@@ -141,9 +154,9 @@ public class HabitatGameTests {
                         // the overload with a custom sky reduction during storms.
                         case "getRawBrightness","getMaxLocalRawBrightness" -> cave?0:15;
                         case "getBrightness" -> cave||args[0]==LightLayer.BLOCK?0:15;
-                        case "canSeeSky" -> !cave&&((BlockPos)args[0]).getY()>=bed.getY()+water;
+                        case "canSeeSky" -> !cave&&feature!=Feature.CANOPY&&((BlockPos)args[0]).getY()>=bed.getY()+water;
                         case "getBlockState","getFluidState","isWaterAt","isEmptyBlock" -> {
-                            var state=block(((BlockPos)args[0]).getY()-bed.getY()).defaultBlockState();
+                            var state=block((BlockPos)args[0],bed).defaultBlockState();
                             yield switch(method.getName()) {
                                 case "getFluidState" -> state.getFluidState();
                                 case "isWaterAt" -> state.is(Blocks.WATER);
@@ -162,6 +175,9 @@ public class HabitatGameTests {
             POOL=new Site(Blocks.GRAVEL,4,false), BAY=new Site(Blocks.SAND,6,false),
             DEEP=new Site(Blocks.STONE,40,false), CAVE=new Site(Blocks.STONE,0,true),
             CAVE_LAKE=new Site(Blocks.STONE,4,true), LAVA_TUBE=new Site(Blocks.BASALT,0,true),
+            CANOPY=new Site(Blocks.GRASS_BLOCK,0,Feature.CANOPY), PASTURE=new Site(Blocks.MUD,4,Feature.SEAGRASS),
+            SHORE=new Site(Blocks.SAND,0,Feature.SHORE), SHALLOW=new Site(Blocks.MUD,2,false),
+            LEDGE=new Site(Blocks.STONE,40,Feature.LEDGE),
             ICE_CAVE=new Site(Blocks.PACKED_ICE,0,true);
 
     private static List<Site> sites(String biome) {
@@ -172,19 +188,27 @@ public class HabitatGameTests {
             case "dripstone_caves","lush_caves","deep_dark","luminescent_caves","anchialine_cave",
                  "subterranean_delta","subterranean_river","cascade_gorge","deep_cave_lake","glowworm_lake"
                     -> List.of(CAVE,CAVE_LAKE);
+            case "bamboo_jungle","tower_karst","stone_forest" -> List.of(CANOPY,GRASS,ROCK);
             case "tiankeng" -> List.of(CAVE,GRASS);
-            case "brine_pool","hydrothermal_vents","deep_ocean","deep_cold_ocean","deep_lukewarm_ocean"
+            case "hydrothermal_vents" -> List.of(LEDGE,DEEP);
+            case "brine_pool","deep_ocean","deep_cold_ocean","deep_lukewarm_ocean"
                     -> List.of(DEEP);
             case "ocean","lukewarm_ocean","warm_ocean","cold_ocean","blue_hole","kelp_forest" -> List.of(BAY,DEEP);
             case "bioluminescent_bay" -> List.of(BAY);
             case "frozen_ocean","deep_frozen_ocean" -> List.of(ICE,SNOW,DEEP);
             case "frozen_river","bubble_lakes","glacial_flour_lakes" -> List.of(ICE,SNOW,POOL);
-            case "river","inland_delta","mangrove_swamp","swamp","drowned_tower_karst","peat_bog",
+            case "inland_delta" -> List.of(SHALLOW,POOL,GRASS);
+            case "mangrove_swamp" -> List.of(PASTURE,POOL,GRASS);
+            case "river","swamp","drowned_tower_karst","peat_bog",
                  "prairie_potholes","oasis","hot_springs","travertine_terraces" -> List.of(POOL,GRASS);
-            case "beach","stony_shore","natron_lakes","soda_lakes","sabkha","salar" -> List.of(BAY,SAND,ROCK);
-            case "volcano","crater_lake","malpais","caldera","obsidian_flow","sulfur_flats" -> List.of(BASALT);
+            case "beach" -> List.of(POOL,SHORE,SAND);
+            case "stony_shore","natron_lakes","soda_lakes","sabkha","salar" -> List.of(BAY,SAND,ROCK);
+            case "volcano","caldera" -> List.of(BASALT,LAVA_TUBE);
+            case "crater_lake","malpais","obsidian_flow","sulfur_flats" -> List.of(BASALT);
+            case "thermokarst" -> List.of(ICE,SNOW,POOL);
+            case "dry_valleys" -> List.of(ICE,ROCK);
             case "glacier","ice_shelf","snowy_beach","grove","snowy_plains","snowy_slopes","ice_spikes",
-                 "frozen_peaks","snowy_taiga","thermokarst","patterned_ground" -> List.of(ICE,SNOW);
+                 "frozen_peaks","snowy_taiga","patterned_ground" -> List.of(ICE,SNOW);
             case "mushroom_fields" -> List.of(new Site(Blocks.MYCELIUM,0,false));
             case "desert","hyperarid_desert","salt_flats","gypsum_dunes","yardangs" -> List.of(SAND);
             default -> List.of(GRASS,ROCK);
@@ -286,7 +310,7 @@ public class HabitatGameTests {
     }
 
     @GameTest
-    public void atLeastFiveDifferentSpeciesPassPlacementInEachHabitat(GameTestHelper helper) {
+    public void everyListedSpeciesPassesPlacementInItsHabitat(GameTestHelper helper) {
         var level=helper.getLevel();
         var bed=helper.absolutePos(new BlockPos(3,3,3));
         long time=level.getDefaultClockTime();
@@ -294,6 +318,11 @@ public class HabitatGameTests {
         try {
             for(int hour:new int[]{6000,18000}) {
                 helper.setTime(hour);
+                // The two readings happen within one server tick. Refresh the cached sky
+                // between them, just as the level does at the start of the next tick.
+                level.environmentAttributes().invalidateTickCache();
+                level.updateSkyBrightness();
+                helper.assertTrue(level.isDarkOutside()==(hour==18000),"stale daylight at "+hour);
                 for(var entry:BiomeResidents.BIOMES.entrySet()) {
                     var biome=entry.getKey();
                     var found=passed.computeIfAbsent(biome,k->new HashSet<>());
@@ -302,7 +331,7 @@ public class HabitatGameTests {
                         for(String id:entry.getValue().species()) {
                             if(found.contains(id))continue;
                             var type=animal(id);
-                            for(int y=0;y<=site.water+(site.cave?4:0);y++) {
+                            for(int y=0;y<=site.lastPosition();y++) {
                                 if(allowed(view,bed.above(y),type)) {
                                     found.add(id);
                                     break;
@@ -314,10 +343,16 @@ public class HabitatGameTests {
             }
         } finally {
             helper.setTime(time);
+            level.environmentAttributes().invalidateTickCache();
+            level.updateSkyBrightness();
         }
         var gaps=new ArrayList<String>();
-        passed.forEach((biome,found)->{if(found.size()<5)gaps.add(biome+" "+found);});
-        helper.assertTrue(gaps.isEmpty(),"Eligible wildlife below five "+gaps);
+        passed.forEach((biome,found)->{
+            var missing=new java.util.TreeSet<>(BiomeResidents.BIOMES.get(biome).species());
+            missing.removeAll(found);
+            if(found.size()<5||!missing.isEmpty())gaps.add(biome+" found "+found.size()+", missing "+missing);
+        });
+        helper.assertTrue(gaps.isEmpty(),"Resident placement gaps "+gaps);
         System.out.println("Placement probes passed for "+passed.size()+" Overworld biomes, "
                 +passed.values().stream().mapToInt(Set::size).sum()+" eligible resident pairs");
         helper.succeed();
@@ -327,6 +362,11 @@ public class HabitatGameTests {
     public void unsuitableSurfacesStillRejectResidentAnimals(GameTestHelper helper) {
         var level=helper.getLevel();
         var bed=helper.absolutePos(new BlockPos(2,2,2));
+        helper.assertFalse(allowed(SAND.view(level,bed,"beach"),bed,animal("mole_crab")),"dry sand");
+        helper.assertFalse(allowed(POOL.view(level,bed,"mangrove_swamp"),bed,animal("manatee")),"no forage");
+        helper.assertFalse(allowed(POOL.view(level,bed,"inland_delta"),bed,animal("hippo")),"too deep");
+        helper.assertFalse(allowed(GRASS.view(level,bed,"bamboo_jungle"),bed,animal("malayan_colugo")),"no canopy");
+        helper.assertFalse(allowed(DEEP.view(level,bed,"hydrothermal_vents"),bed,animal("yeti_crab_cluster")),"no wall");
         helper.assertFalse(allowed(CAVE.view(level,bed,"ice_caves"),bed,animal("frostling")),"no ice");
         helper.assertFalse(allowed(ROCK.view(level,bed,"deep_dark"),bed,animal("cave_cricket")),"no cave");
         helper.assertFalse(allowed(CAVE.view(level,bed,"deep_dark"),bed,animal("bat_colony")),"no ceiling at head");
