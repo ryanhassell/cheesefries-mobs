@@ -388,6 +388,89 @@ public class OuterSpawnGameTests {
     }
 
     @GameTest
+    public void starWeaverBowsOnlyAboveAnOpenChorusFlower(GameTestHelper h) {
+        var end = h.getLevel().getServer().getLevel(Level.END);
+        var tip = new BlockPos(40, 203, 40);
+        var side = tip.east().above();
+        var type = OuterFaunaContent.Species.STAR_WEAVER.type();
+        var blocked = type.create(end, EntitySpawnReason.COMMAND);
+        var hovering = type.create(end, EntitySpawnReason.COMMAND);
+        var interrupted = type.create(end, EntitySpawnReason.COMMAND);
+        var stranded = type.create(end, EntitySpawnReason.COMMAND);
+        var start = Vec3.atCenterOf(tip.above()).add(-1, .5, 0);
+        var ground = end.getBlockState(tip.below(2));
+        var stem = end.getBlockState(tip.below());
+        var air = end.getBlockState(tip);
+        var wing = end.getBlockState(side);
+        h.assertTrue(ground.isAir() && stem.isAir() && air.isAir() && wing.isAir(), "unused high End test column");
+        var flower = Blocks.CHORUS_FLOWER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.ChorusFlowerBlock.AGE, 5);
+        try {
+            end.setBlock(tip.below(2), Blocks.END_STONE.defaultBlockState(), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            end.setBlock(tip.below(), Blocks.CHORUS_PLANT.defaultBlockState(), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            end.setBlock(tip, flower, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            end.setBlock(side, Blocks.END_STONE.defaultBlockState(), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            blocked.snapTo(start);
+            for (int i = 0; i < 30; i++) {
+                blocked.tickCount++;
+                blocked.aiStep();
+                h.assertTrue(blocked.charge(1) == 0, "the body fits but a wing would strike the wall");
+            }
+            end.setBlock(side, wing, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            // Start level with the stem, two blocks away, as on an island floor.
+            hovering.snapTo(Vec3.atBottomCenterOf(tip.west(2).below()));
+            int bow = 0;
+            for (int i = 0; i < 120; i++) {
+                hovering.tickCount++;
+                hovering.aiStep();
+                if (i == 20)
+                    h.assertTrue(hovering.getY() > tip.getY() + 1 && hovering.charge(1) == 0, "climb clear before turning");
+                if (hovering.charge(1) > 0) bow++;
+                else if (bow > 0) {
+                    h.assertTrue(hovering.getY() > tip.getY() + 1.5, "lift clear as the wings open");
+                    break;
+                }
+                if (hovering.charge(1) == 1)
+                    h.assertTrue(hovering.distanceToSqr(Vec3.atBottomCenterOf(tip.above())) < .05,
+                            "bow at the crown, never en route");
+            }
+            h.assertTrue(bow == 51 && end.getBlockState(tip) == flower, "40 ticks plus fade, flower intact");
+            interrupted.snapTo(start);
+            for (int i = 0; i < 34; i++) {
+                interrupted.tickCount++;
+                interrupted.aiStep();
+            }
+            h.assertTrue(interrupted.charge(1) == 1, "second visitor reached the mature flower");
+            end.setBlock(tip, air, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            for (int i = 0; i < 12; i++) {
+                interrupted.tickCount++;
+                interrupted.aiStep();
+            }
+            h.assertTrue(interrupted.charge(1) == 0, "a bare stalk releases the pose immediately into its fade");
+
+            // After a tall plant is cut, the island can be well below the usual flight search.
+            end.setBlock(tip.below(), stem, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            stranded.snapTo(Vec3.atCenterOf(tip.above(10)));
+            for (int i = 0; i < 55; i++) {
+                stranded.tickCount++;
+                stranded.aiStep();
+            }
+            h.assertTrue(stranded.getY() < tip.getY() + 7 && stranded.charge(1) == 0,
+                    "descend over exposed End Stone instead of hovering at a missing crown");
+        } finally {
+            blocked.discard();
+            hovering.discard();
+            interrupted.discard();
+            stranded.discard();
+            end.setBlock(side, wing, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            end.setBlock(tip, air, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            end.setBlock(tip.below(), stem, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            end.setBlock(tip.below(2), ground, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void veilwingSettlesOnlyOnOpenObsidian(GameTestHelper h) {
         var end = h.getLevel().getServer().getLevel(Level.END);
         var floor = new BlockPos(40, 184, 40);

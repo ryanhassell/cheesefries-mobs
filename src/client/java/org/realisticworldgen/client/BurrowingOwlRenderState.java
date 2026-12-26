@@ -4,6 +4,13 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 /** SF2-53. What the burrowing owl model needs of one bird this frame (the render contract of design 2.11, plus the shared bird contract). */
 public final class BurrowingOwlRenderState extends LivingEntityRenderState {
+    // Travel and hover repeat together every 50 ticks (18 and 39 beats).
+    // Reduce before adding the frame fraction, while the tick count is still exact.
+    float wingTicks=-1;
+    void wingClock(int tickCount,float partialTicks) {
+        wingTicks=Integer.remainderUnsigned(tickCount,50)+partialTicks;
+    }
+
     /** How far it is aloft, 0 standing to 1 flying. */
     public float fly;
     /** How far it is in a hover over its prey, 0..1. */

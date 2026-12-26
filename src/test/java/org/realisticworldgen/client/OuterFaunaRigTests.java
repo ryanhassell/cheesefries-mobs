@@ -116,6 +116,36 @@ class OuterFaunaRigTests {
         }
     }
 
+    @Test void starWeaverBowsWithBeatingWingsAndResets() {
+        var rig = OuterFaunaRenderer.Rig.load(Species.STAR_WEAVER);
+        var root = rig.bake().bakeRoot();
+        var model = new OuterFaunaRenderer.Model(root, rig);
+        var state = new OuterFaunaRenderer.State();
+        var body = root.getChild("rift");
+        var left = body.getChild("riftL");
+        var tail = body.getChild("needle");
+        float min = Float.POSITIVE_INFINITY, max = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < 80; i++) {
+            state.time = i * .5F;
+            model.setupAnim(state);
+            float flight = left.zRot;
+            float pitch = body.xRot;
+            float needle = tail.xRot;
+            state.charge = 1;
+            model.setupAnim(state);
+            assertTrue(body.xRot > pitch + .2F && tail.xRot > needle + .25F);
+            assertEquals(-left.zRot, body.getChild("riftR").zRot, .0001F);
+            min = Math.min(min, left.zRot);
+            max = Math.max(max, left.zRot);
+            state.charge = 0;
+            model.setupAnim(state);
+            assertEquals(flight, left.zRot);
+            assertEquals(pitch, body.xRot);
+            assertEquals(needle, tail.xRot);
+        }
+        assertTrue(min > .4F && max - min > .3F, "the raised wings must still beat throughout the bow");
+    }
+
     @Test void veilwingFoldsBothWingsInsideItsRoostAndResumesFlight() {
         var rig = OuterFaunaRenderer.Rig.load(Species.VEILWING);
         var root = rig.bake().bakeRoot();

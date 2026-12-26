@@ -19,6 +19,7 @@ import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.EggClock;
 import org.realisticworldgen.fabric.bird.NestLedger;
 import org.realisticworldgen.fabric.bird.Nests;
+import org.realisticworldgen.fabric.bird.OstrichClutch;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -121,7 +122,8 @@ public final class EggRaidGoal extends Goal {
     /** Whether a parent is sitting on this nest (or its mate): the one bird that makes a raid impossible. */
     public static boolean parentSitting(ServerLevel level,BlockPos nest) {
         return !level.getEntitiesOfClass(Mob.class,new AABB(nest).inflate(5),
-                m->m.isAlive()&&m instanceof BirdBehaviour.Nester n&&n.sitting()&&nest.equals(n.nest())).isEmpty();
+                m->m.isAlive()&&(m instanceof BirdBehaviour.Nester n&&n.sitting()&&nest.equals(n.nest())
+                        ||m instanceof OstrichClutch.Bird bird&&bird.guarding(nest))).isEmpty();
     }
 
     /** Takes one egg from the nest at {@code pos} for {@code mob} if the rules allow: writes the block, the ledger and the
@@ -182,7 +184,10 @@ public final class EggRaidGoal extends Goal {
         if(hits.isEmpty()) return false;
         var claims=Spots.Claims.of(level);
         var who=mob.getUUID();
-        var pick=choose(raider,hits,mob.blockPosition(),level::getBlockState,p->parentSitting(level,p),now,mob.getRandom(),
+        // A ledger entry remains valid through unload. Do not resolve its block until the chunk returns.
+        var pick=choose(raider,hits,mob.blockPosition(),
+                p->level.hasChunkAt(p)?level.getBlockState(p):Blocks.AIR.defaultBlockState(),
+                p->level.hasChunkAt(p)&&parentSitting(level,p),now,mob.getRandom(),
                 p->claims.free(p,CLAIM,who,1,now));
         if(pick==null||!claims.claim(pick,CLAIM,who,1,now)) return false;
         nest=pick;
@@ -216,6 +221,7 @@ public final class EggRaidGoal extends Goal {
         if(nest==null||done||fled) return;
         var level=(ServerLevel)mob.level();
         long now=level.getGameTime();
+        if(!level.hasChunkAt(nest)) {done=true;return;}
         // A parent that comes at it ends the raid: it flees and does not come back for a while.
         if(mob.hurtTime>0||defended(level)) {
             fled=true;nextRaid=now+SATIATED/2;

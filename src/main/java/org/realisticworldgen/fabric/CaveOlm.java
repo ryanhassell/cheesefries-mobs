@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -28,6 +30,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.realisticworldgen.fabric.mob.LieStillGoal;
@@ -185,8 +189,46 @@ public final class CaveOlm extends WaterAnimal implements Mind.Holder,MobBehavio
         var habitat=RiverCaveHabitats.of(planet).at(x,y,z);
         if(!habitat.present()) return false;
         var channel=planet.caveRivers().column(x,z);
-        return stillChamber(habitat.zone(),RiverCaveFeatures.of(planet).code(x,y,z),
-                channel==null?CaveRivers.Block.KEEP:channel.at(y));
+        var features=RiverCaveFeatures.of(planet);
+        var fill=features.code(x,y,z);
+        if(stillChamber(habitat.zone(),fill,channel==null?CaveRivers.Block.KEEP:channel.at(y))) return true;
+
+        // A shaft can excavate a flooded undercut beyond the original river. Only its
+        // bed under a sealed lip is sheltered. Exclude the entire channel and open plunge.
+        if(channel!=null||habitat.zone()!=RiverCaveHabitats.Zone.PLUNGE_POOL
+                ||fill!=RiverCaveFeatures.Block.WATER) return false;
+        var body=features.bodyAt(x,y,z);
+        if(body==null||body.id()!=habitat.featureId()||body.type()!=RiverCaveFeatures.Type.FALL_SHAFT
+                ||!shelteredBed(features.code(x,y-1,z),features.code(x,y+1,z),features.code(x,body.head()+1,z))) return false;
+        var key=level.getBiome(pos).unwrapKey().orElse(null);
+        if(key==null||!key.identifier().getNamespace().equals("realistic_worldgen")
+                ||!key.identifier().getPath().equals("cascade_gorge")) return false;
+        return sealedPocket(level,pos,body.head());
+    }
+
+    private static final Identifier KARST=Identifier.fromNamespaceAndPath("realistic_worldgen","karst");
+    private static boolean carbonate(BlockState rock) {
+        return rock.is(Blocks.CALCITE)||KARST.equals(BuiltInRegistries.BLOCK.getKey(rock.getBlock()));
+    }
+
+    static boolean sealedPocket(LevelAccessor level,BlockPos pos,int head) {
+        // RiverCaveFeatures.fall cuts a 5..12 block pool. Recheck the actual
+        // column: a drained ledge or a replaced floor still has its old model.
+        int depth=head-pos.getY()+1;
+        if(depth<5||depth>12||!carbonate(level.getBlockState(pos.below()))) return false;
+        var cap=level.getBlockState(pos.atY(head+1));
+        if(!cap.is(Blocks.STONE)&&!cap.is(Blocks.DEEPSLATE)&&!carbonate(cap)) return false;
+        var cursor=pos.mutable();
+        for(int y=pos.getY();y<=head;y++) {
+            var state=level.getBlockState(cursor.setY(y));
+            if(!state.is(Blocks.WATER)||!state.getFluidState().isSource()) return false;
+        }
+        return true;
+    }
+
+    static boolean shelteredBed(RiverCaveFeatures.Block below,RiverCaveFeatures.Block above,RiverCaveFeatures.Block cap) {
+        return below==RiverCaveFeatures.Block.FLOOR&&above==RiverCaveFeatures.Block.WATER
+                &&cap==RiverCaveFeatures.Block.SHELL;
     }
 
     static boolean stillChamber(RiverCaveHabitats.Zone zone,RiverCaveFeatures.Block fill,CaveRivers.Block channel) {

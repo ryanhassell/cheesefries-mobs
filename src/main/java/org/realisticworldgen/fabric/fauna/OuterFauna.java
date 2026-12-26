@@ -33,6 +33,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -49,7 +50,8 @@ public final class OuterFauna extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> BASKING =
             SynchedEntityData.defineId(OuterFauna.class, EntityDataSerializers.BOOLEAN);
     private float prevHeat, heat;
-    private static final double ROOST_LIFT = 1.125;
+    // Baked wing sweep in blocks, including the raised stroke.
+    private static final double WEAVER_RADIUS = .92, WEAVER_HEIGHT = 1.12;
     private int nextMove;
     private boolean roosting;
     private int nextRoost;
@@ -285,8 +287,6 @@ public final class OuterFauna extends PathfinderMob {
     }
 
     private Vec3 investigate(ServerLevel level) {
-        // The Veilwing spans more than a cell. Aiming beside solid obsidian clips its body.
-        if (species == Species.VEILWING) return obsidianTop(level);
         var cursor = new BlockPos.MutableBlockPos();
         // Stagger a small search and never cross an unloaded chunk boundary.
         for (int i = 0; i < 20; i++) {
@@ -318,7 +318,7 @@ public final class OuterFauna extends PathfinderMob {
     @Override protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (isPassenger() || isLeashed()) return;
-        if (species != Species.VEILWING && (tickCount + getId()) % 15 == 0) {
+        if (species != Species.VEILWING && species != Species.STAR_WEAVER && (tickCount + getId()) % 15 == 0) {
             var player = level.getNearestPlayer(this, 5);
             boolean wakes = interesting(level.getBlockState(blockPosition().below()))
                     || player != null && !player.isSpectator() && getSensing().hasLineOfSight(player)
@@ -439,11 +439,12 @@ public final class OuterFauna extends PathfinderMob {
         }
     }
 
-    // Only at a flight decision. Look straight down and one column to each side.
-    private Vec3 obsidianTop(ServerLevel level) {
-        if (level.dimension() != Level.END || tickCount < nextRoost || hurtTime > 0 || isVehicle() || getScale() != 1F) return null;
-        for (int i = 0; i < 5; i++) {
-            var column = i == 0 ? blockPosition() : blockPosition().relative(Direction.from2DDataValue(i - 1));
+    // Only at a flight decision. Weavers also approach from a wingbeat clear of the stem.
+    private Vec3 visitTop(ServerLevel level) {
+        int columns = species == Species.STAR_WEAVER ? 9 : 5;
+        for (int i = 0; i < columns; i++) {
+            var column = i == 0 ? blockPosition()
+                    : blockPosition().relative(Direction.from2DDataValue((i - 1) % 4), i > 4 ? 2 : 1);
             if (!level.hasChunkAt(column)) continue;
             for (int depth = 1; depth <= 3; depth++) {
                 var floor = column.below(depth);
@@ -451,26 +452,87 @@ public final class OuterFauna extends PathfinderMob {
                 if (state.isAir()) continue;
                 if (!interesting(state)) break;
                 var top = Vec3.atBottomCenterOf(floor.above()).add(0, .125, 0);
-                return clearRoost(level, top, true) ? top : null;
+                return distanceToSqr(top) <= 12 && clearRoost(level, top, true) ? top : null;
             }
         }
         return null;
     }
 
+    // Ordinary air targets hug the island. Follow a visible stalk in short vertical legs
+    // until the crown comes into view, without steering through its branches.
+    private Vec3 riseAlongChorus(ServerLevel level) {
+        for (var face : Direction.Plane.HORIZONTAL) {
+            var stem = blockPosition().relative(face, 2);
+            if (!level.hasChunkAt(stem) || !level.isEmptyBlock(blockPosition().relative(face))) continue;
+            var block = level.getBlockState(stem);
+            if (!block.is(Blocks.CHORUS_PLANT) && !block.is(Blocks.CHORUS_FLOWER)) continue;
+            var above = position().add(0, 2.35, 0);
+            if (clearWeaverPath(level, above)) return above;
+            break;
+        }
+        return null;
+    }
+
+    private boolean clearWeaverPath(ServerLevel level, Vec3 point) {
+        var path = new AABB(position(), point).inflate(WEAVER_RADIUS, 0, WEAVER_RADIUS)
+                .expandTowards(0, WEAVER_HEIGHT, 0);
+        return level.hasChunksAt(BlockPos.containing(path.getMinPosition()), BlockPos.containing(path.getMaxPosition()))
+                && openAir(level, path);
+    }
+
+    // A cut crown can strand a Weaver above nextAir's shallow search. Step off the
+    // stem if necessary and descend in short legs only over a known island surface.
+    private Vec3 leaveCanopy(ServerLevel level) {
+        Vec3 exit = null;
+        for (int i = 0; i < 5; i++) {
+            var column = i == 0 ? blockPosition() : blockPosition().relative(Direction.from2DDataValue(i - 1), 2);
+            if (!level.hasChunkAt(column)) continue;
+            int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ());
+            if (surface <= level.getMinY() || getY() - surface < 4
+                    || !level.getBlockState(column.atY(surface - 1)).is(Blocks.END_STONE)) continue;
+            var to = i == 0 ? position().add(0, -2.35, 0) : Vec3.atCenterOf(column).with(Direction.Axis.Y, getY());
+            if (clearWeaverPath(level, to)) {
+                exit = to;
+                break;
+            }
+            // A branch can already overlap the wing sweep. Once back in ordinary
+            // flight, allow the normal collider to escape if no wide route exists.
+            if (exit == null && charge == 0) {
+                var body = getBoundingBox().expandTowards(to.subtract(position())).deflate(1e-6);
+                var margin = body.inflate(1);
+                if (level.hasChunksAt(BlockPos.containing(margin.getMinPosition()), BlockPos.containing(margin.getMaxPosition()))
+                        && level.noBlockCollision(this, body)) exit = to;
+            }
+        }
+        if (exit == null) return null;
+        nextRoost = tickCount + 200;
+        return exit;
+    }
+
+    private double roostLift() {
+        return species == Species.STAR_WEAVER ? .625 : 1.125;
+    }
+
     private boolean clearRoost(ServerLevel level, Vec3 top, boolean inspect) {
-        // Include the moving wingtips, hoop and streamer, not just the narrow body collider.
-        // A two-high gap fits a folded ray, but the hoop hits the ceiling as it unfolds.
-        // Reserve the first 1.125 blocks of lift above the perch as well as the approach.
+        // Reserve the swept wings and the first lift before steering over a drop.
+        boolean weaver = species == Species.STAR_WEAVER;
+        double radius = weaver ? WEAVER_RADIUS : 1.9;
         var sweep = new AABB(position(), top);
-        var air = sweep.setMaxY(Math.max(sweep.maxY, top.y + ROOST_LIFT))
-                .inflate(1.9, 0, 1.9).expandTowards(0, 1.65, 0);
+        var air = sweep.setMaxY(Math.max(sweep.maxY, top.y + roostLift()))
+                .inflate(radius, 0, radius).expandTowards(0, weaver ? WEAVER_HEIGHT : 1.65, 0);
         if (!level.hasChunksAt(BlockPos.containing(air.getMinPosition()), BlockPos.containing(air.getMaxPosition()))) return false;
         if (!inspect) return true;
         if (!openAir(level, air)) return false;
+        if (weaver) {
+            // Wild crowns can be fully mature. Check the support, not the growth stage.
+            var stem = level.getBlockState(BlockPos.containing(top).below(2));
+            if (!stem.is(Blocks.CHORUS_PLANT) && !stem.is(Blocks.END_STONE)) return false;
+        }
         // Other approaches count too. No shared reservation survives a chunk unload.
+        double spacingSq = weaver ? 4 : 16;
         return level.getEntitiesOfClass(OuterFauna.class, AABB.ofSize(top, 14, 14, 14),
-                other -> other != this && other.species == Species.VEILWING && other.isAlive()
-                        && (other.distanceToSqr(top) < 16 || other.roosting && other.destination.distanceToSqr(top) < 16)).isEmpty();
+                other -> other != this && other.species == species && other.isAlive()
+                        && (other.distanceToSqr(top) < spacingSq || other.roosting && other.destination.distanceToSqr(top) < spacingSq)).isEmpty();
     }
 
     private void leaveRoost() {
@@ -483,7 +545,7 @@ public final class OuterFauna extends PathfinderMob {
     private Player lure(ServerLevel level) {
         var player = level.getNearestPlayer(this, 8);
         if (player == null || player.isSpectator() || !player.isHolding(stack -> WildlifeDiet.accepts(species.path,stack))) return null;
-        if (species == Species.VEILWING) {
+        if (species == Species.VEILWING || species == Species.STAR_WEAVER) {
             var sight = new AABB(getEyePosition(), player.getEyePosition()).inflate(1e-5);
             if (!level.hasChunksAt(BlockPos.containing(sight.getMinPosition()), BlockPos.containing(sight.getMaxPosition()))) return null;
         }
@@ -508,12 +570,12 @@ public final class OuterFauna extends PathfinderMob {
                 leaveRoost();
                 if (settled) {
                     // Open the wings in the checked space before steering over a drop.
-                    destination = top.add(0, ROOST_LIFT, 0);
+                    destination = top.add(0, roostLift(), 0);
                     nextMove = tickCount + 12;
                 }
             } else if (arriving) {
                 entityData.set(AWAKENED, true);
-                nextMove = tickCount + 60;
+                nextMove = tickCount + (species == Species.STAR_WEAVER ? 40 : 60);
             }
         }
         if (destination == null || tickCount >= nextMove || horizontalCollision || verticalCollision) {
@@ -523,18 +585,25 @@ public final class OuterFauna extends PathfinderMob {
                 var target = player.getEyePosition().add(player.getViewVector(1).scale(1.45));
                 if (fitsAt(level, target)) destination = target;
             }
-            if (destination == null && (species != Species.VEILWING || player == null)) {
-                destination = investigate(level);
-                roosting = species == Species.VEILWING && destination != null;
+            boolean seekFlower = species == Species.STAR_WEAVER && !horizontalCollision && !verticalCollision;
+            if (player == null && (species == Species.VEILWING || seekFlower)
+                    && level.dimension() == Level.END && tickCount >= nextRoost
+                    && hurtTime == 0 && !isVehicle() && getScale() == 1F) {
+                destination = visitTop(level);
+                roosting = destination != null;
+                if (!roosting && seekFlower) destination = riseAlongChorus(level);
             }
+            // Keep the Weaver's ordinary scouting beside distant flowers between close visits.
+            if (destination == null && species != Species.VEILWING
+                    && (species != Species.STAR_WEAVER || tickCount >= nextRoost)) destination = investigate(level);
             if (destination == null) destination = nextAir(level);
-            nextMove = tickCount + (species == Species.VEILWING ? 48 : 22) + random.nextInt(14);
+            nextMove = tickCount + (species == Species.VEILWING || roosting ? 48 : 22) + random.nextInt(14);
         }
         Vec3 delta = destination.subtract(position());
         double speed = species.speed;
         if (species == Species.ASTRAL_BELL && (tickCount + getId()) % 32 < 9) speed *= 1.85;
         Vec3 aim = delta.normalize().scale(Math.min(delta.length() * .3, speed));
-        Vec3 velocity = getDeltaMovement().lerp(aim, roosting ? .55 : species == Species.VEILWING ? .25 : .47);
+        Vec3 velocity = getDeltaMovement().lerp(aim, species == Species.VEILWING ? (roosting ? .55 : .25) : .47);
         setDeltaMovement(velocity);
         if (velocity.horizontalDistanceSqr() > .0002) {
             float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90;
@@ -566,6 +635,11 @@ public final class OuterFauna extends PathfinderMob {
                 }
                 break;
             }
+        }
+        if (species == Species.STAR_WEAVER && level.dimension() == Level.END
+                && (!horizontalCollision && !verticalCollision || tickCount % 20 == 0) && getScale() == 1F) {
+            var exit = leaveCanopy(level);
+            if (exit != null) return exit;
         }
         var lift = position().add(0, .75, 0);
         return onGround() && fitsAt(level, lift) ? lift : position();

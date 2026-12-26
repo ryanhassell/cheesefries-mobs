@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.93
+# Cheesefries’ Mobs 0.62.94
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -58,11 +58,19 @@ Adult crocodiles can climb from the water onto sunny banks to bask. A giant ante
 
 Fixed a camera issue that could hide the Veilwing, Basalt Sentinel or long-bodied oarfish while part of the animal was still on screen. The new visibility bounds leave movement, model proportions and hitboxes unchanged. The default spawn rates and population limits stay the same.
 
+## Watch a Star Weaver at a chorus flower
+
+In the End, hold a chorus flower to lead a Star Weaver near an open bloom, then put it away. The Weaver can hover above the tip, bow its head, fan its feelers and lift away. The flower stays intact.
+
+During nesting season, a wild ostrich pair can scrape out a two-egg nest in an open savanna. Parents take turns tending the eggs. Cave olms can use sheltered Cascade Gorge pools. Bat colonies and oilbirds can roost in dark Subterranean Delta chambers. The default spawn rates stay the same.
+
+The update keeps a galloping giraffe’s hind legs attached, steadies a burrowing owl’s wings during hover and brings a resting heron chick’s feet down to the ground.
+
 ## Install
 
-Use Core 0.14.93 and World Generator 0.15.93. Biomes 0.6.93 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.94 and World Generator 0.15.94. Biomes 0.6.94 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.93.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.94.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -134,7 +142,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.93 · World Generator 0.15.93 · Biomes 0.6.93 · Mobs 0.62.93 · Weather & Effects 0.1.93
+Core 0.14.94 · World Generator 0.15.94 · Biomes 0.6.94 · Mobs 0.62.94 · Weather & Effects 0.1.94
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

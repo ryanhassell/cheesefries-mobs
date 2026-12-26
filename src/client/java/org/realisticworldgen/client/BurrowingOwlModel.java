@@ -195,11 +195,19 @@ public final class BurrowingOwlModel extends EntityModel<BurrowingOwlRenderState
 
         // ---- THE WINGS: put away on the flank; round and quick in flight; a blur to hover; thrown up in a V to drop ----
         float open=Math.clamp(fly*(1-.08F*drop)+crouchL*.3F+spring*.6F,0,1);
-        float rate=Mth.lerp(hover,.36F,.78F);
-        float cycle=launching>0?Math.max(0F,state.launch-.34F)*2.4F:t*rate+own;
+        // Keep both clocks at their own rates. Multiplying the whole age by a
+        // changing rate makes an older owl skip strokes as it enters a hover.
+        float wingTicks=state.wingTicks>=0?state.wingTicks:t%50F;
+        float rate=hover==1F?.78F:.36F;
+        float cycle=launching>0?Math.max(0F,state.launch-.34F)*2.4F:wingTicks*rate+own;
         float swingAmp=launching>0?.9F:Mth.lerp(hover,1.05F,.95F);
         var armBeat=BirdAnimations.beat(cycle,swingAmp,.85F);
         var handBeat=BirdAnimations.beat(cycle-.06F,swingAmp,.85F);
+        if(launching==0&&hover>0&&hover<1) {
+            float fast=wingTicks*.78F+own;
+            armBeat=BirdAnimations.mix(armBeat,BirdAnimations.beat(fast,swingAmp,.85F),hover);
+            handBeat=BirdAnimations.mix(handBeat,BirdAnimations.beat(fast-.06F,swingAmp,.85F),hover);
+        }
         var vee=new BirdAnimations.Beat(-1.25F,0,.12F,1,0,0);
         armBeat=BirdAnimations.mix(armBeat,vee,drop);
         handBeat=BirdAnimations.mix(handBeat,vee,drop);

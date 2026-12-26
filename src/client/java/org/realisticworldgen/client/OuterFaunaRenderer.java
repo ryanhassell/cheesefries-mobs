@@ -304,11 +304,16 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
                 }
                 case STAR_WEAVER -> {
                     float beat = key(time*.91F,FLUTTER) * .0115F;
-                    body.getChild("riftL").zRot += beat;
-                    body.getChild("riftR").zRot -= beat;
-                    body.getChild("needle").xRot += drift * .48F;
-                    body.getChild("plumeL").yRot += drift * .22F;
-                    body.getChild("plumeR").yRot -= drift * .22F;
+                    // Bow over the crown, keeping a shallow raised wingbeat and curling the needle up.
+                    float bow = s.charge;
+                    body.xRot += bow * .27F;
+                    body.y -= bow * .8F;
+                    float stroke = Mth.lerp(bow, beat, .39F + beat * .34F);
+                    body.getChild("riftL").zRot += stroke;
+                    body.getChild("riftR").zRot -= stroke;
+                    body.getChild("needle").xRot += drift * .48F + bow * .31F;
+                    body.getChild("plumeL").yRot += drift * .22F + bow * .32F;
+                    body.getChild("plumeR").yRot -= drift * .22F + bow * .32F;
                 }
             }
         }

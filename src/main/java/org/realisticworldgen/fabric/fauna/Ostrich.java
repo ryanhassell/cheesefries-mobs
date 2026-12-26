@@ -32,6 +32,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.realisticworldgen.fabric.bird.OstrichClutch;
 import org.realisticworldgen.fabric.mob.DustRollGoal;
 import org.realisticworldgen.fabric.mob.FollowMotherGoal;
 import org.realisticworldgen.fabric.mob.GrazeGoal;
@@ -53,12 +54,12 @@ import java.util.UUID;
  *      pace before the next burst.</li>
  *  <li><b>Hit, it runs; it never kicks.</b> It has no attack attribute and no attack goal (the kick belongs to the held nest card LF2-B5b:
  *      a survival or adventure player within 3 of a sat scrape, 20 tell ticks first, {@code ATTACK_DAMAGE} 3 through {@code doHurtTarget}).</li>
- *  <li><b>No block is ever written.</b> It pecks ({@link GrazeGoal} reads the ground), rolls in the dust ({@link DustRollGoal}, no block change)
- *      and can sit beside a newly bred chick on open ground.</li>
+ *  <li>Wild pairs may start one protected scrape on open ground. Stocked animals never build.
+ *      Seed breeding still produces a chick directly.</li>
  *  <li><b>Size.</b> .9 x 2.2 (a camel's height); the chick is {@value #CHICK_SCALE} of it and follows the cock ({@link FollowMotherGoal}).</li>
  * </ul>
- *  Ten goals at most. THE RENDER CONTRACT: {@link Work}, {@link #male()}, {@link #individual()}; the client half is {@code OstrichRenderState}. */
-public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,DustRollGoal.Roller {
+ *  THE RENDER CONTRACT: {@link Work}, {@link #male()}, {@link #individual()}; the client half is {@code OstrichRenderState}. */
+public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,DustRollGoal.Roller,OstrichClutch.Bird {
     /** The states of the page (section 9): idle (head turns), walk, run (wings out), peck, sit_nest, tell_wings, kick, dust_roll, sleep. SIT_NEST is used for
      *  brooding. TELL_WINGS and KICK remain reserved. New values go on the END. */
     public enum Work {IDLE,WALK,RUN,PECK,SIT_NEST,TELL_WINGS,KICK,DUST_ROLL,SLEEP}
@@ -126,14 +127,32 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
     }
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.OSTRICH,random);return mind;}
 
-    /** Ten goals at most: float; the mind's wary (the runner) and the scatter (a wolf); a chick behind the cock; the mind's drink; pecking (graze);
-     *  the dust roll; the mind's cohesion and rest; a stroll. None attacks. */
+    // Only adults from a fresh natural flock may start a scrape. Unknown provenance stays read-only.
+    private OstrichScrapeGoal scrape;
+    private boolean wild;
+    boolean laid; // per parent, survives a broken or carried-off clutch
+
+    boolean availableForScrape() {
+        return wild&&!isBaby()&&isAlive()&&!isNoAi()&&!isPassenger()&&!isVehicle()&&!isInLove()&&!isOnFire()
+                &&!isInWater()&&!isInLava()&&!alarmed()&&!rolling&&hurtTime==0&&mind().fear()<.2F
+                &&broodChick==null&&getTarget()==null&&!LandStock.stocked(this)&&!hasCustomName()
+                &&!WildlifeCourtship.seeking(this,level().getGameTime());
+    }
+    @Override public boolean guarding(BlockPos pos) {return scrape!=null&&scrape.guarding(pos);}
+    @Override public void hatch(boolean male,UUID father) {setMale(male);cock=father;}
+
+    @Override public void onRemoval(RemovalReason reason) {
+        if(scrape!=null) scrape.stop();
+        super.onRemoval(reason);
+    }
+
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         var wiring=Minds.wire(this,mind(),goalSelector).wary(1,RUN,null);
         goalSelector.addGoal(1,new ScatterGoal(this,RUN,FRIGHTENED,RUNS_ON,Ostrich::wolfAfraid));
         goalSelector.addGoal(3,new FollowMotherGoal(this,this::watchCock,6,2.5,1.0,1.4));
         wiring.drink(4,WALK);
+        goalSelector.addGoal(4,scrape=new OstrichScrapeGoal(this));
         goalSelector.addGoal(5,new GrazeGoal(this,this,.6,()->mind().hunger()>.35F&&mind().fear()<.4F,GrazeGoal::forage,worth->mind().ate(null,Math.min(.4F,worth*.1F))));
         goalSelector.addGoal(6,new DustRollGoal(this,.7,()->!isBaby()&&mind().fear()<.2F&&mind().awake(this)>.6,
                 ()->mind().fear()>=.3F||getLastHurtByMob()!=null,this));
@@ -346,7 +365,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         if(speedNow.getBaseValue()!=want) speedNow.setBaseValue(want);
         double speed=getDeltaMovement().horizontalDistance();
         if(Mth.abs((float)speed)>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
-        setWork(broodPose(lesson(workFor(rolling,doing,speed))));
+        setWork(scrape.sitting()?Work.SIT_NEST:broodPose(lesson(workFor(rolling,doing,speed))));
         if(!fleeing&&(work()==Work.IDLE||work()==Work.PECK||work()==Work.WALK)) {
             if(isBaby()) {
                 if(SavannaCalls.due(this,740)) SavannaCalls.play(this,BigFaunaCall.OSTRICH_CHICK_PEEP,.43F);
@@ -380,6 +399,8 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         if(data==null) data=new AgeableMob.AgeableMobGroupData(random.nextInt(3)==0,.4F);
         var out=super.finalizeSpawn(level,difficulty,reason,data);
         setMale(first&&!isBaby());
+        wild=!isBaby()&&!LandStock.stocked(this)
+                &&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION);
         return out;
     }
     @Override public boolean isFood(ItemStack stack) {return stack.is(Items.WHEAT_SEEDS)||stack.is(Items.BEETROOT_SEEDS);}
@@ -403,6 +424,8 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
     @Override public void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("Male",male());
+        if(wild) output.putBoolean("WildOstrich",true);
+        if(laid) output.putBoolean("OstrichClutch",true);
         if(cock!=null) output.putString("Cock",cock.toString());
         mind().save(output);
     }
@@ -412,6 +435,8 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         var c=input.getStringOr("Cock","");
         try {cock=c.isEmpty()?null:UUID.fromString(c);} catch(IllegalArgumentException e) {cock=null;}
         mind().load(input);
+        wild=input.getBooleanOr("WildOstrich",false);
+        laid=input.getBooleanOr("OstrichClutch",false);
         alarm=0;rolling=false;sprint=Sprint.FRESH;
         teacher=null;nextLesson=peckAt=0;broodChick=null;
     }

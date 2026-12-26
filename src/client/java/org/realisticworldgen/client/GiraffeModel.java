@@ -168,7 +168,15 @@ public final class GiraffeModel extends EntityModel<GiraffeRenderState> {
                 legs(GALLOP,pos,3F,speed);
                 float n=pos*.3F;
                 body.xRot=sin(n-.9F)*.05F*speed;
-                body.y=bodyY0-Math.abs(sin(n))*1.4F*speed;
+                // Hold the belly over the rear hips through the paired footfalls. Ease
+                // back into the rise between the last toe-off and the next touchdown.
+                float phase=forCalf(GALLOP,calf).phase(pos,2,4);
+                float flight=1F-GALLOP.pattern().foot(3)-GALLOP.duty();
+                float tAir=clamp((phase-(float)Math.floor(phase)-GALLOP.duty())/flight,0F,1F);
+                float arc=sin((float)Math.PI*tAir);
+                float support=hindZ*sin(body.xRot)+.2F*speed; // .2 of overlap at full reach
+                float lift=Math.abs(sin(n))*1.4F*speed;
+                body.y=bodyY0-lift+Math.max(0F,support+lift)*(1F-arc*arc);
                 b+=(10F+sin(n+.6F)*7F)*speed;m+=sin(n+.3F)*3F*speed;p+=sin(n)*3F*speed;h+=(sin(n-.2F)*5F+5F)*speed;
                 tail.xRot=tail0-.5F*speed;
             }

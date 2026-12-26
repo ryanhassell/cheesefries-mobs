@@ -371,7 +371,9 @@ public final class VanillaWildlife {
         if(a.id.equals("cave_cricket")||a.id.equals("cave_woodrat"))
             return reason==EntitySpawnReason.NATURAL&&!level.canSeeSky(pos)&&original.getAsBoolean();
         if(a.id.equals("bat_colony")||a.id.equals("oilbird"))
-            return reason==EntitySpawnReason.NATURAL&&VanillaSiteSpawns.roost(level,pos);
+            return reason==EntitySpawnReason.NATURAL&&(VanillaSiteSpawns.roost(level,pos)
+                    ||planet!=null&&"subterranean_delta".equals(habitat)
+                    &&VanillaSiteSpawns.deltaRoost(level,pos,a.id.equals("bat_colony")));
         if(a.id.equals("puddling_butterflies")&&!ButterflySites.sunny(level.getLevel(),pos))return false;
         if(a.id.equals("lava_lizard")) {
             if(!level.getBlockState(pos).isAir())return false;

@@ -69,6 +69,7 @@ public final class BurrowingOwlRenderer extends MobRenderer<BurrowingOwl,Burrowi
     @Override public BurrowingOwlRenderState createRenderState() {return new BurrowingOwlRenderState();}
     @Override public void extractRenderState(BurrowingOwl entity,BurrowingOwlRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.wingClock(entity.tickCount,partialTicks);
         boolean aloft=entity.flightPhase()!=BirdFlight.Phase.GROUNDED||entity.hovering();
         fill(state,aloft,entity.hover(partialTicks),entity.drop(partialTicks),entity.bob(partialTicks),entity.perchAct(),entity.actTicks(),
                 partialTicks,entity.crouching(),entity.motion.launch(partialTicks),entity.motion.land(partialTicks),entity.isBaby(),

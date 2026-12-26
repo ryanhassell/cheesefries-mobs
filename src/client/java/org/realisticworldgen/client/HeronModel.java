@@ -284,5 +284,8 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
             float shift=still*(1-alert)*.04F*BirdAnimations.shift(t+s*47,own+s*2.4F);
             thighs[s].xRot+=shift;shanks[s].xRot-=shift*1.4F;
         }
+        // The foot solver uses adult lengths. Seat the shortened legs after the
+        // solve, allowing for the raised roost posture, and fade out in flight.
+        if(chick>0) body.y+=chick*(5.5F+2.25F*roost)*(1-fly);
     }
 }

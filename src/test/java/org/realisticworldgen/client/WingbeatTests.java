@@ -6,6 +6,7 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.client.mob.BirdAnimations;
 import org.realisticworldgen.fabric.fauna.BirdFlock;
+import org.realisticworldgen.fabric.fauna.Hover;
 import org.realisticworldgen.fabric.bird.BirdFlight;
 import org.realisticworldgen.fabric.bird.BirdMotion;
 
@@ -73,6 +74,57 @@ class WingbeatTests {
         var model=new BurrowingOwlModel(root);
         var s=new BurrowingOwlRenderState();
         check(root,t->{s.ageInTicks=t;s.fly=1;model.setupAnim(s);});
+    }
+
+    @Test void burrowingOwlHoverKeepsTheWingClocksIndependentOfAge() {
+        var root=BurrowingOwlModel.createBodyLayer().bakeRoot();
+        var model=new BurrowingOwlModel(root);
+        var wing=root.getChild("body").getChild("wing_right");
+        var s=new BurrowingOwlRenderState();
+        s.individual=.125F;
+        s.fly=1;
+        float level=0;
+        for(int tick=0;tick<Hover.EASE_TICKS;tick++) {
+            float next=Hover.ease(level,true);
+            for(int frame=0;frame<6;frame++) {
+                float partial=frame/6F;
+                s.hover=level+(next-level)*partial;
+                s.ageInTicks=200+tick+partial;
+                model.setupAnim(s);
+                float before=height(wing);
+                // 50 ticks is exactly 18 travel beats and 39 hover beats.
+                s.ageInTicks+=50;
+                model.setupAnim(s);
+                assertEquals(before,height(wing),.002F,"frame "+frame+" of tick "+tick);
+            }
+            level=next;
+        }
+    }
+
+    @Test void oldBurrowingOwlKeepsSubtickWingMotion() {
+        var root=BurrowingOwlModel.createBodyLayer().bakeRoot();
+        var model=new BurrowingOwlModel(root);
+        var wing=root.getChild("body").getChild("wing_right");
+        var s=new BurrowingOwlRenderState();
+        s.individual=.125F;
+        s.fly=1;
+        // Cross the common clock wrap in travel, transition and hover.
+        for(float hover:new float[]{0,.5F,1}) {
+            s.hover=hover;
+            for(int i=0;i<24;i++) {
+                int tick=48+i/6;
+                float partial=(i%6)/6F;
+                s.ageInTicks=tick+partial;
+                s.wingClock(tick,partial);
+                model.setupAnim(s);
+                float reference=height(wing);
+                int old=16_777_250+tick;
+                s.ageInTicks=old+partial;
+                s.wingClock(old,partial);
+                model.setupAnim(s);
+                assertEquals(reference,height(wing),.001F,"frame "+i+" at hover "+hover);
+            }
+        }
     }
 
     @Test void canary() {
@@ -170,6 +222,30 @@ class WingbeatTests {
         }
         assertEquals(0F,s.fly);
         assertEquals(0F,s.beat);
+    }
+
+    @Test void heronChickRestsOnItsShortLegs() {
+        var root=HeronModel.createBodyLayer().bakeRoot();
+        var model=new HeronModel(root);
+        var s=new HeronRenderState();
+        s.isBaby=true;
+        s.chick=1;
+        var pos=new Vector3f();
+        for(int i=0;i<80;i++) {
+            s.ageInTicks=200+i;
+            s.roost=i%2;
+            s.fly=.15F*s.roost;
+            model.setupAnim(s);
+            float[] lowest={0};
+            root.visit(new PoseStack(),(pose,path,index,box)->{
+                if(!path.contains("/foot_"))return;
+                for(var face:box.polygons)for(var v:face.vertices()) {
+                    pose.pose().transformPosition(v.worldX(),v.worldY(),v.worldZ(),pos);
+                    lowest[0]=Math.max(lowest[0],16*pos.y);
+                }
+            });
+            assertEquals(24F,lowest[0],.25F,"foot at roost="+s.roost);
+        }
     }
 
     @Test void heron() {
