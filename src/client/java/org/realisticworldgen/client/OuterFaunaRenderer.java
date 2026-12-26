@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.OuterFauna;
 import org.realisticworldgen.fabric.fauna.OuterFaunaContent.Species;
@@ -56,6 +57,22 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
         super(context, new Model(context.bakeLayer(layer), rig), rig.species.type().getWidth() * .35F);
         skin = rig.skin();
         if (rig.species == Species.FURNACE_MAW) addLayer(new Hearth(this));
+    }
+
+    @Override protected AABB getBoundingBoxForCulling(OuterFauna mob, float partial) {
+        return visualBounds(mob.species, super.getBoundingBoxForCulling(mob, partial), mob.getScale());
+    }
+
+    static AABB visualBounds(Species species, AABB box, float scale) {
+        // Allow for the swept fin tips and raised guards at any body yaw.
+        // EntityRenderer adds another half block on every face after this call.
+        double radius = switch (species) {
+            case VEILWING -> 30.0 / 16;
+            case BASALT_SENTINEL -> 22.0 / 16;
+            default -> 0;
+        };
+        double extra = radius * scale - .5 - box.getXsize() * .5;
+        return extra > 0 ? box.inflate(extra, 0, extra) : box;
     }
 
     static final class State extends LivingEntityRenderState {

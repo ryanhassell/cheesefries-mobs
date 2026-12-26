@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Oarfish;
 
@@ -29,6 +30,29 @@ public final class OarfishRenderer extends MobRenderer<Oarfish,OarfishRenderer.S
     public OarfishRenderer(EntityRendererProvider.Context context) {
         super(context,new Model(context.bakeLayer(MAIN)),0.39F);
     }
+    @Override protected AABB getBoundingBoxForCulling(Oarfish fish,float partial) {
+        return visibleBounds(super.getBoundingBoxForCulling(fish,partial),fish.getScale(),
+                Mth.lerp(partial,fish.hangO,fish.hang),fish.getBbHeight());
+    }
+
+    static AABB visibleBounds(AABB box,float scale,float hang,float bodyHeight) {
+        // The rig pivots at mid-body. The tail sweeps 42.13 texels from there,
+        // and the crest and oars stay within 17 texels of the nominal spine.
+        float pitch=hang*86*Mth.DEG_TO_RAD;
+        double c=Mth.cos(pitch),s=Mth.sin(pitch);
+        double reach=43*scale/16.0,offset=18*scale/16.0;
+        // Project along the hanging angle, allowing any yaw. The pivot radius
+        // also caps each projection. EntityRenderer adds .5 after this hook.
+        double horizontal=Math.min(reach,reach*c+offset*s);
+        double vertical=Math.min(reach,reach*s+offset*c);
+        double xz=Math.max(0,horizontal-box.getXsize()*.5-.5);
+        // Growth can update the render scale a frame before the physical box.
+        // Keep the model pivot half a scaled block above the interpolated feet.
+        double pivotY=(box.minY+box.maxY+scale-bodyHeight)*.5;
+        return new AABB(box.minX-xz,Math.min(box.minY,pivotY-vertical+.5),box.minZ-xz,
+                box.maxX+xz,Math.max(box.maxY,pivotY+vertical-.5),box.maxZ+xz);
+    }
+
     @Override public State createRenderState() {return new State();}
     @Override public Identifier getTextureLocation(State state) {return STANDARD;}
     @Override public void extractRenderState(Oarfish e,State s,float partial) {

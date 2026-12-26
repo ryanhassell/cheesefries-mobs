@@ -20,7 +20,7 @@ class CrocodileBankBoundaryTests {
 
     private final BlockPos bank=new BlockPos(15,65,-16);
     private BlockPos water=bank.east().below();
-    private boolean eastLoaded;
+    private boolean eastLoaded,shaded;
     private int checks;
 
     private boolean loaded(int cx,int cz) {return cz==-1&&(cx==0||cx==1&&eastLoaded);}
@@ -36,6 +36,7 @@ class CrocodileBankBoundaryTests {
                 if(method.getName().equals("hasChunkAt"))return present;
                 if(!present)throw new AssertionError("unloaded bank search at "+pos);
                 var state=(pos.equals(water)?Blocks.WATER:pos.equals(bank.below())?Blocks.GRAVEL:Blocks.AIR).defaultBlockState();
+                if(method.getName().equals("canSeeSky"))return !shaded;
                 return switch(method.getName()) {
                     case "getBlockState"->state;
                     case "getFluidState"->state.getFluidState();
@@ -57,6 +58,14 @@ class CrocodileBankBoundaryTests {
         assertEquals(bank,search());
         eastLoaded=false;
         assertNull(search());
+    }
+
+    @Test void aRoofBlocksBaskingUntilTheSkyIsOpenAgain() {
+        eastLoaded=true;
+        shaded=true;
+        assertNull(search());
+        shaded=false;
+        assertEquals(bank,search());
     }
 
     @Test void missingNorthColumnsDoNotHideLocalWaterOrWidenTheReach() {

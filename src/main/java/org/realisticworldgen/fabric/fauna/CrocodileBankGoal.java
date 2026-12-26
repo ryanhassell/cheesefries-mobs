@@ -108,7 +108,7 @@ public final class CrocodileBankGoal extends Goal {
         for(int dx=-2;dx<=2;dx++) for(int dz=-2;dz<=2;dz++) {
             if(!columns.loaded(pos.getX()+dx,pos.getZ()+dz)) continue;
             for(int dy=-1;dy<=0;dy++)
-                if(water.test(pos.offset(dx,dy,dz))) return true;
+                if(water.test(pos.offset(dx,dy,dz))) return level.canSeeSky(pos);
         }
         return false;
     }
@@ -139,15 +139,22 @@ public final class CrocodileBankGoal extends Goal {
     @Override public void start() {
         resting=0;lying=0;look=0;
         stay=STAY_MIN+mob.getRandom().nextInt(STAY_MAX-STAY_MIN+1);
-        approach=Spots.approach(mob,Spots.jitter(new Spots.LevelEnv(mob.level()),spot,mob.getRandom(),LooseSpots.POINT_R),speed);
+        var target=Spots.jitter(new Spots.LevelEnv(mob.level()),spot,mob.getRandom(),LooseSpots.POINT_R);
+        // A far-side offset can send an adult already touching the bank back into pathfinding.
+        if(!mob.isBaby()&&mob.isInWater()&&!Spots.arrived(mob,target,Spots.NEAR)) {
+            var centre=Vec3.atBottomCenterOf(spot);
+            if(Spots.arrived(mob,centre,Spots.NEAR)) target=centre;
+        }
+        approach=Spots.approach(mob,target,speed);
     }
     @Override public void tick() {
-        if(spot==null) return;
+        if(spot==null||resting<0) return;
+        if(resting==0&&!mob.level().hasChunkAt(spot)) {resting=-1;return;}
         if(mob.tickCount%20==0) Spots.Claims.of(mob.level()).refresh(spot,CLAIM,mob.getUUID(),mob.level().getGameTime());
         if(resting==0) {
             var state=approach.tick();
             if(state==Spots.State.MOVING) return;
-            if(state==Spots.State.GAVE_UP) {resting=-1;return;}
+            if(state==Spots.State.GAVE_UP||!mob.onGround()||mob.isInWater()||!sunnyFooting()) {resting=-1;return;}
             mob.getNavigation().stop();
             resting=stay;
             return;
@@ -160,6 +167,8 @@ public final class CrocodileBankGoal extends Goal {
             look=0;
             if(disturbed()) {resting=-1;body.slide();return;}
         }
+        // Shade or flooding frees the claim for the normal return to water, without a fright.
+        if(lying%20==0&&!sunnyFooting()) {resting=-1;return;}
         resting--;
     }
     @Override public void stop() {
@@ -168,6 +177,17 @@ public final class CrocodileBankGoal extends Goal {
         spot=null;approach=null;resting=0;lying=0;
         mob.getNavigation().stop();
         cooldownUntil=mob.level().getGameTime()+600+mob.getRandom().nextInt(1200);
+    }
+    private boolean sunnyFooting() {
+        var level=mob.level();
+        return level.hasChunkAt(spot)&&level.getBlockState(spot).isAir()
+                &&bankBlock(level.getBlockState(spot.below()))&&level.canSeeSky(spot);
+    }
+    boolean haulingOut(double surface) {
+        if(approach==null||approach.state()!=Spots.State.MOVING||resting!=0) return false;
+        var to=approach.target();
+        return !mob.isBaby()&&Spots.arrived(mob,to,Spots.NEAR)&&to.y>=surface&&to.y-surface<=.5&&mob.getY()>=surface-.6
+                &&mob.hurtTime==0&&mob.getTarget()==null&&!body.busy()&&sunnyFooting();
     }
     public boolean lying() {return resting>0;}
     public int lyingTicks() {return lying;}

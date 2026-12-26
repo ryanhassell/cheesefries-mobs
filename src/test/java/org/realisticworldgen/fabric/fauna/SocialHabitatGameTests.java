@@ -21,6 +21,65 @@ import org.realisticworldgen.fabric.mob.OpenMoundGoal;
 /** Run the social and habitat scenarios in the full Fabric suite as well as isolated probes. */
 public class SocialHabitatGameTests {
     @GameTest
+    public void anteaterSamplesOnlyAWorkingAntHill(GameTestHelper h) {
+        var level=h.getLevel();
+        var home=h.absolutePos(new BlockPos(3,2,3));
+        long clock=level.getDefaultClockTime();
+        var adult=SavannaLife.GIANT_ANTEATER.create(level,EntitySpawnReason.COMMAND);
+        var line=AntContent.TRAIL.create(level,EntitySpawnReason.NATURAL);
+        var goal=adult.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(AntTrailProbe.class::isInstance).findFirst().orElseThrow();
+        try {
+            h.setTime(1000);
+            for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)
+                level.setBlock(home.offset(x,-1,z),(x*x+z*z<=5?Blocks.COARSE_DIRT:Blocks.GRASS_BLOCK).defaultBlockState(),3);
+            var hill=AntContent.MOUND.defaultBlockState().setValue(AntMoundBlock.GARNETS,2);
+            level.setBlock(home,hill,3);
+            h.assertTrue(line.placeAt(level,home.above())&&level.addFreshEntity(line),"working line");
+            var along=Direction.fromYRot(line.getYRot());
+            var flank=home.relative(along).relative(along.getClockWise(),2);
+            var barrier=home.relative(along).relative(along.getClockWise());
+            adult.snapTo(Vec3.atBottomCenterOf(flank));
+            adult.setOnGround(true);
+            adult.setDeltaMovement(0,-.0784,0);
+            adult.getRandom().setSeed(42);
+            adult.setHealth(10);
+            level.setBlock(barrier,Blocks.GLASS.defaultBlockState(),3);
+            h.assertFalse(goal.canUse(),"cannot reach through glass");
+            level.setBlock(barrier,Blocks.AIR.defaultBlockState(),3);
+            adult.tickCount=60;
+            // Real selector and move control on a dry clearing. No forced goal, yaw or position after release.
+            int feeding=0;
+            for(int i=0;i<96&&feeding<60;i++) {
+                adult.tickCount++;
+                adult.aiStep();
+                if(adult.doing()==org.realisticworldgen.fabric.mob.MobBehaviour.Doing.RAID) {
+                    h.assertTrue(adult.distanceTo(line)<1.7&&Math.abs(adult.phase()-feeding/60F)<.001,"reach and timing");
+                    feeding++;
+                }
+            }
+            h.assertTrue(feeding==60&&!goal.canContinueToUse(),"one full taste");
+            goal.stop();
+            h.assertFalse(goal.canUse(),"no immediate repeat");
+            h.assertTrue(adult.getHealth()==10&&adult.sips()==0&&adult.shakePhase(.5F)==0
+                    &&level.getBlockState(home)==hill&&line.isAlive()&&!line.leaving(),"no meal, damage or depletion");
+            adult.tickCount+=1200;
+            h.assertTrue(goal.canUse(),"available again after cooldown");
+            goal.start();
+            goal.tick();
+            level.setBlock(home,Blocks.AIR.defaultBlockState(),3);
+            goal.tick();
+            h.assertTrue(!goal.canContinueToUse()&&adult.phase()==0,"lost hill ends the visit immediately");
+        } finally {
+            goal.stop();
+            line.discard();
+            adult.discard();
+            h.setTime(clock);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void anteaterShakesOnlyAfterTakingALiveWorker(GameTestHelper helper) {
         var level=helper.getLevel();
         long clock=level.getDefaultClockTime();

@@ -281,7 +281,11 @@ public final class Crocodile extends Animal implements Mind.Holder,MobBehaviour.
         double top=SwimControl.surfaceAbove(this,RiverOtter.SURFACE_REACH);
         if(Double.isNaN(top)) return;
         var v=getDeltaMovement();
-        setDeltaMovement(v.x,RiverOtter.holdVelocity(v.y,getY(),RiverOtter.holdTarget(top,getEyeHeight())),v.z);
+        double target=RiverOtter.holdTarget(top,getEyeHeight());
+        // Holding only the eyes above water pins a swimmer against a flush bank.
+        // Let the same vertical controller lift the belly for the last step onto its basking spot.
+        if(bank!=null&&horizontalCollision&&!breathing&&deep==0&&bank.haulingOut(top)) target=bank.point().y;
+        setDeltaMovement(v.x,RiverOtter.holdVelocity(v.y,getY(),target),v.z);
     }
 
     // ---------------------------------------------------------------- the tick

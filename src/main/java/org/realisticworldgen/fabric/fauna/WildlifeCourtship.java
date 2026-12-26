@@ -235,7 +235,7 @@ public final class WildlifeCourtship {
             }
             if(mate==null) continue;
             if(e instanceof Mob mob) {
-                if(e instanceof Canary&&!Canary.courtshipLoaded(e.getEyePosition(),mate.getEyePosition(),level::hasChunkAt)) continue;
+                if((e instanceof Canary||e instanceof Ostrich)&&!Canary.courtshipLoaded(e.getEyePosition(),mate.getEyePosition(),level::hasChunkAt)) continue;
                 if(!mob.hasLineOfSight(mate)) continue;
                 mob.getLookControl().setLookAt(mate,25,25);
                 if(best>4&&mob instanceof PathfinderMob) mob.getNavigation().moveTo(mate,1);
@@ -278,10 +278,13 @@ public final class WildlifeCourtship {
         }
         if(child instanceof Canary chick&&a instanceof Canary first&&b instanceof Canary second)
             chick.tryScrape(level,first,second);
+        Ostrich sitter=child instanceof Ostrich chick&&a instanceof Ostrich first&&b instanceof Ostrich second
+                ?chick.placeBetween(level,first,second):null;
         if(!level.addFreshEntity(child)) {
             active.remove(child);
             return false;
         }
+        if(sitter!=null) sitter.tend(child.getUUID());
         for(Entity parent:new Entity[]{a,b}) {
             active.remove(parent);
             if(parent instanceof AgeableMob ageable) ageable.setAge(REST);

@@ -41,6 +41,56 @@ import java.util.Set;
 public class HabitatGameTests {
     private static final WeightedList<SpawnerData> EMPTY=WeightedList.of();
 
+    /** MB-102. A swimmer already against the bar has to lift its belly, not just expose its eyes. */
+    @GameTest
+    public void crocodileHaulsOutAndAbandonsFloodedGravel(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var bank=helper.absolutePos(new BlockPos(3,34,3));
+        var floor=bank.offset(-3,-3,-2);
+        var top=bank.offset(2,-1,2);
+        for(var p:BlockPos.betweenClosed(floor,top)) helper.assertTrue(level.getBlockState(p).isAir(),"empty test volume");
+        helper.assertTrue(level.getBlockState(bank).isAir()&&level.canSeeSky(bank),"clear bank");
+        var time=level.getDefaultClockTime();
+        var adult=CrocodileContent.CROCODILE.create(level,EntitySpawnReason.COMMAND);
+        var goal=adult.goal(CrocodileBankGoal.class);
+        try {
+            helper.setTime(3000);
+            for(var p:BlockPos.betweenClosed(floor,top)) {
+                boolean pool=p.getY()>floor.getY()&&p.getX()>floor.getX()&&p.getX()<bank.getX()
+                        &&Math.abs(p.getZ()-bank.getZ())<2;
+                var block=pool?Blocks.WATER:p.equals(bank.below())?Blocks.GRAVEL:Blocks.DIRT;
+                level.setBlock(p,block.defaultBlockState(),18);
+            }
+            // Step the installed goal and real travel in one server turn, with no teleport to the target.
+            adult.getGoalSelector().removeAllGoals(g->g!=goal);
+            adult.snapTo(bank.getX()-.73,bank.getY()-.39,bank.getZ()+.5,-90,0);
+            adult.setOnGround(false);
+            adult.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            for(int i=0;i<60&&goal.lyingTicks()<4;i++) {
+                adult.tickCount++;
+                adult.baseTick();
+                if(i==0) {
+                    helper.assertTrue(adult.isInWater(),"starts swimming");
+                    adult.getRandom().setSeed(0);
+                }
+                adult.aiStep();
+                if(i==0) helper.assertTrue(bank.equals(goal.spot()),"chose the open gravel");
+            }
+            helper.assertTrue(goal.lying()&&adult.work()==Crocodile.Work.BASK&&adult.onGround()
+                    &&!adult.isInWater()&&adult.getY()>=bank.getY()-.001,"must climb onto dry gravel before resting");
+            level.setBlock(bank,Blocks.WATER.defaultBlockState(),18);
+            for(int i=0;i<20&&goal.lying();i++) goal.tick();
+            helper.assertFalse(goal.lying(),"rising water ends basking");
+        } finally {
+            goal.stop();
+            adult.discard();
+            level.setBlock(bank,Blocks.AIR.defaultBlockState(),18);
+            for(var p:BlockPos.betweenClosed(floor,top)) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
+            helper.setTime(time);
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void naturalAndExtraGroupsHaveSeparateCeilings(GameTestHelper helper) {
         for(String id:List.of("garden_snail","ice_worm","minnow","bat_colony")) {

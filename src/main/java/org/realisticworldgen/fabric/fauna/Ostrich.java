@@ -54,13 +54,13 @@ import java.util.UUID;
  *  <li><b>Hit, it runs; it never kicks.</b> It has no attack attribute and no attack goal (the kick belongs to the held nest card LF2-B5b:
  *      a survival or adventure player within 3 of a sat scrape, 20 tell ticks first, {@code ATTACK_DAMAGE} 3 through {@code doHurtTarget}).</li>
  *  <li><b>No block is ever written.</b> It pecks ({@link GrazeGoal} reads the ground), rolls in the dust ({@link DustRollGoal}, no block change)
- *      and has no nest in run 1 (the stock bodies of a stocked animal write no block either).</li>
+ *      and can sit beside a newly bred chick on open ground.</li>
  *  <li><b>Size.</b> .9 x 2.2 (a camel's height); the chick is {@value #CHICK_SCALE} of it and follows the cock ({@link FollowMotherGoal}).</li>
  * </ul>
  *  Ten goals at most. THE RENDER CONTRACT: {@link Work}, {@link #male()}, {@link #individual()}; the client half is {@code OstrichRenderState}. */
 public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,DustRollGoal.Roller {
-    /** The states of the page (section 9): idle (head turns), walk, run (wings out), peck, sit_nest, tell_wings, kick, dust_roll, sleep. The nest card
-     *  LF2-B5b enters SIT_NEST, TELL_WINGS and KICK; run 1 draws them (the look has them) and never sets them. New values go on the END. */
+    /** The states of the page (section 9): idle (head turns), walk, run (wings out), peck, sit_nest, tell_wings, kick, dust_roll, sleep. SIT_NEST is used for
+     *  brooding. TELL_WINGS and KICK remain reserved. New values go on the END. */
     public enum Work {IDLE,WALK,RUN,PECK,SIT_NEST,TELL_WINGS,KICK,DUST_ROLL,SLEEP}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Ostrich.class,EntityDataSerializers.BYTE);
@@ -262,6 +262,67 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         return Work.PECK;
     }
 
+    // A seed-fed family can use bare ground without writing a nest or adopting another bird's clutch.
+    // Try just the space between the parents, before adding the existing chick. Return its sitter.
+    private UUID broodChick;
+    private long broodUntil;
+
+    Ostrich placeBetween(ServerLevel level,Ostrich first,Ostrich second) {
+        if(level.dimension()!=Level.OVERWORLD||first.male()==second.male()||!first.onGround()||!second.onGround()
+                ||first.getBlockY()!=second.getBlockY()||!first.atGroundHeight()||!second.atGroundHeight()) return null;
+        var middle=BlockPos.containing(first.position().lerp(second.position(),.5));
+        if(first.blockPosition().distManhattan(middle)!=1||second.blockPosition().distManhattan(middle)!=1
+                ||!level.getWorldBorder().isWithinBounds(middle)||!openGround(level,middle)
+                ||!openGround(level,first.blockPosition())||!openGround(level,second.blockPosition())) return null;
+        var at=net.minecraft.world.phys.Vec3.atBottomCenterOf(middle);
+        var box=getBoundingBox().move(at.subtract(position()));
+        if(!level.noCollision(this,box)||!level.getEntitiesOfClass(LivingEntity.class,box.inflate(.1),LivingEntity::isAlive).isEmpty()) return null;
+        snapTo(at,getYRot(),0);
+        return first.male()==Lion.daylight(level.getDefaultClockTime())?second:first;
+    }
+
+    private boolean atGroundHeight() {return Math.abs(getY()-getBlockY())<.01;}
+
+    private static boolean openGround(Level level,BlockPos p) {
+        if(!level.hasChunkAt(p)||!level.getBlockState(p).isAir()||!level.getBlockState(p.above()).isAir()||!level.canSeeSky(p)) return false;
+        var under=level.getBlockState(p.below());
+        return under.is(Blocks.GRASS_BLOCK)||under.is(Blocks.DIRT)||under.is(Blocks.COARSE_DIRT)
+                ||under.is(Blocks.SAND)||under.is(Blocks.RED_SAND);
+    }
+
+    void tend(UUID chick) {
+        broodChick=chick;
+        // A recently fed wild bird may need ~24 ten-tick sense checks to settle.
+        broodUntil=level().getGameTime()+300;
+    }
+
+    // One cycle of the existing sitting pose. No pin, path order or persistent claim.
+    private Work broodPose(Work normal) {
+        if(broodChick==null) return normal;
+        long now=level().getGameTime();
+        if((normal!=Work.IDLE&&normal!=Work.SLEEP)||getTarget()!=null||isBaby()||hurtTime>0
+                ||(doing!=MobBehaviour.Doing.IDLE&&doing!=MobBehaviour.Doing.REST&&doing!=MobBehaviour.Doing.SLEEP)
+                ||now>broodUntil||male()==Lion.daylight(level().getDefaultClockTime())
+                ||!(level() instanceof ServerLevel server)||!(server.getEntity(broodChick) instanceof Ostrich chick)
+                ||!chick.isAlive()||!chick.isBaby()||chick.isPassenger()||chick.hurtTime>0
+                ||distanceToSqr(chick)>2.25||Math.abs(getY()-chick.getY())>.01
+                ||blockPosition().distManhattan(chick.blockPosition())!=1) {
+            broodChick=null;
+            return normal;
+        }
+        boolean sitting=work()==Work.SIT_NEST;
+        if(!settled()||chick.alarmed()) {
+            if(sitting) broodChick=null;
+            return normal;
+        }
+        if(!openGround(level(),blockPosition())||!openGround(level(),chick.blockPosition())) {
+            broodChick=null;
+            return normal;
+        }
+        if(!sitting) broodUntil=now+99;
+        return Work.SIT_NEST;
+    }
+
     // ---------------------------------------------------------------- the tick
 
     /** Pure: the state to show, in the order of what beats what. {@code speed} is blocks per tick on the ground. */
@@ -285,7 +346,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         if(speedNow.getBaseValue()!=want) speedNow.setBaseValue(want);
         double speed=getDeltaMovement().horizontalDistance();
         if(Mth.abs((float)speed)>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
-        setWork(lesson(workFor(rolling,doing,speed)));
+        setWork(broodPose(lesson(workFor(rolling,doing,speed))));
         if(!fleeing&&(work()==Work.IDLE||work()==Work.PECK||work()==Work.WALK)) {
             if(isBaby()) {
                 if(SavannaCalls.due(this,740)) SavannaCalls.play(this,BigFaunaCall.OSTRICH_CHICK_PEEP,.43F);
@@ -352,7 +413,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         try {cock=c.isEmpty()?null:UUID.fromString(c);} catch(IllegalArgumentException e) {cock=null;}
         mind().load(input);
         alarm=0;rolling=false;sprint=Sprint.FRESH;
-        teacher=null;nextLesson=peckAt=0;
+        teacher=null;nextLesson=peckAt=0;broodChick=null;
     }
 
     @Override protected float getSoundVolume() {return .7F;}

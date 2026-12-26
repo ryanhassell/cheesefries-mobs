@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.world.phys.AABB;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -231,6 +232,16 @@ class OuterFaunaRigTests {
             var root = rig.bake().bakeRoot();
             var model = new OuterFaunaRenderer.Model(root, rig);
             var state = new OuterFaunaRenderer.State();
+            var body = new AABB(-species.width / 2, 0, -species.width / 2,
+                    species.width / 2, species.height, species.width / 2);
+            var visual = OuterFaunaRenderer.visualBounds(species, body, 1);
+            if (species != Species.VEILWING && species != Species.BASALT_SENTINEL)
+                assertSame(body, visual, species + " expanded without an overhang");
+            assertEquals(visual.getXsize(), visual.getZsize());
+            assertEquals(body.getYsize(), visual.getYsize());
+            // EntityRenderer adds half a block on each side. Cover the swept radius at all yaw angles.
+            double radius = visual.getXsize() * .5 + .5;
+            assertTrue(radius <= 1.875, species + " exceeded the longest wing reach");
             for (int i = 0; i < 240; i++) {
                 state.time = i * .25F;
                 state.charge = Math.min(1, i / 120F);
@@ -238,13 +249,14 @@ class OuterFaunaRigTests {
                 state.walkAnimationPos = state.time;
                 state.walkAnimationSpeed = i == 0 ? 0 : 1;
                 model.setupAnim(state);
-                var limits = new float[]{Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY};
+                var limits = new float[]{Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0};
                 root.visit(stack, (pose,path,index,cube) -> {
                     for (var face : cube.polygons) for (var v : face.vertices()) {
                         point.set(v.worldX(), v.worldY(), v.worldZ());
                         float height = 24 - 16 * pose.pose().transformPosition(point).y;
                         limits[0] = Math.min(limits[0], height);
                         limits[1] = Math.max(limits[1], height);
+                        limits[2] = Math.max(limits[2], point.x*point.x + point.z*point.z);
                     }
                 });
                 String label = species + " frame " + i;
@@ -252,6 +264,8 @@ class OuterFaunaRigTests {
                 if (!species.flying && species != Species.RIFT_BOUND)
                     assertEquals(0, limits[0], .02F, label + " has no foot down");
                 assertTrue(limits[1] >= species.height * 14, label + " looks too small");
+                assertTrue(limits[1] <= (visual.maxY + .5) * 16, label + " escaped above the visible box");
+                assertTrue(limits[2] <= radius*radius, label + " reached " + Math.sqrt(limits[2]) + " beyond " + radius);
                 for (var part : root.getAllParts()) {
                     assertEquals(1, part.xScale);
                     assertEquals(1, part.yScale);

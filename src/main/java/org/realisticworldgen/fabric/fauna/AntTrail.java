@@ -114,6 +114,14 @@ public final class AntTrail extends FlatSprite {
         return level.getBlockState(home).is(AntContent.MOUND)&&level.canSeeSky(home.above());
     }
 
+    // Seed-made trails on bare soil have no colony. Recheck the hill before its next periodic tick.
+    boolean activeColony(ServerLevel level) {
+        if(bare||level()!=level||!isAlive()||leaving()||isInvisible()
+                ||!AntHills.active(level.getDefaultClockTime(),level.isRaining()))return false;
+        var home=home();
+        return intact(level,home)&&clear(level,home,side(),false);
+    }
+
     @Override protected void periodic() {
         var level=(ServerLevel)level();
         var home=home();

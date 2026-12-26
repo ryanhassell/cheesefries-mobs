@@ -135,6 +135,8 @@ public final class GiantAnteater extends Animal implements Mind.Holder,MobBehavi
                 state->state.is(WorldgenContent.TERMITE_SCAR),
                 state->state.getValue(TermiteScarBlock.REPAIR),
                 ()->WorldgenContent.TERMITE_SCAR.defaultBlockState(),OpenMoundGoal.Style.SIP,this::sipped,TermiteNests::tornBy);
+        // A trail underfoot can earn a brief taste, never interrupt a mound already being worked.
+        goalSelector.addGoal(3,new AntTrailProbe(this));
         goalSelector.addGoal(3,forage);
         // BreedGoal reads its level as a ServerLevel in its constructor: always true in the game, not on the tests' plain level.
         if(level() instanceof ServerLevel) goalSelector.addGoal(4,new BreedGoal(this,1.0));

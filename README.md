@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.92
+# Cheesefries’ Mobs 0.62.93
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -52,11 +52,17 @@ Watch a Furnace Maw beside a level patch of magma. If the path is clear, it can 
 
 Spawn rates and population caps stay at their current defaults.
 
+## Wildlife at the water’s edge
+
+Adult crocodiles can climb from the water onto sunny banks to bask. A giant anteater can investigate a busy harvester ant trail without disturbing the colony. After you breed ostriches with seeds, watch for a parent settling beside the chick. The hen takes the day shift and the cock takes the night.
+
+Fixed a camera issue that could hide the Veilwing, Basalt Sentinel or long-bodied oarfish while part of the animal was still on screen. The new visibility bounds leave movement, model proportions and hitboxes unchanged. The default spawn rates and population limits stay the same.
+
 ## Install
 
-Use Core 0.14.92 and World Generator 0.15.92. Biomes 0.6.92 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.93 and World Generator 0.15.93. Biomes 0.6.93 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.92.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.93.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -128,7 +134,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.92 · World Generator 0.15.92 · Biomes 0.6.92 · Mobs 0.62.92 · Weather & Effects 0.1.92
+Core 0.14.93 · World Generator 0.15.93 · Biomes 0.6.93 · Mobs 0.62.93 · Weather & Effects 0.1.93
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>
