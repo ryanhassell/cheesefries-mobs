@@ -336,6 +336,71 @@ public class OuterSpawnGameTests {
     }
 
     @GameTest
+    public void soulLanternHooksAndLeavesAnExposedFossil(GameTestHelper h) {
+        var level = h.getLevel().getServer().getLevel(Level.NETHER);
+        var rib = new BlockPos(40, 211, 40);
+        var wall = rib.below(2).east();
+        var hook = Vec3.atBottomCenterOf(rib).add(0, -1.375, 0);
+        var start = hook.add(.25, -.72, 0);
+        var type = OuterFaunaContent.Species.SOUL_LANTERN.type();
+        var saved = level.getBlockState(rib);
+        var side = level.getBlockState(wall);
+        h.assertTrue(saved.isAir() && side.isAir(), "clear Nether test space");
+        int flags = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+        try {
+            level.setBlock(rib, Blocks.BONE_BLOCK.defaultBlockState(), flags);
+            level.setBlock(wall, Blocks.BASALT.defaultBlockState(), flags);
+            var blocked = type.create(level, EntitySpawnReason.NATURAL);
+            blocked.snapTo(start);
+            blocked.tickCount++;
+            blocked.aiStep();
+            h.assertTrue(blocked.heat(1) == 0, "leave space for the swinging frame");
+            level.setBlock(wall, side, flags);
+            var lamp = type.create(level, EntitySpawnReason.NATURAL);
+            lamp.snapTo(start);
+            for (int i = 1; i <= 64; i++) {
+                lamp.tickCount++;
+                lamp.aiStep();
+                if (i == 1) h.assertTrue(lamp.getY() > start.y && lamp.distanceToSqr(start) < .01, "gentle rise");
+                if (i == 30 || i == 54)
+                    h.assertTrue(lamp.heat(1) == 1 && lamp.distanceToSqr(hook) < .001, "held under the rib");
+            }
+            h.assertTrue(lamp.heat(1) == 0 && lamp.getY() < hook.y - .3
+                    && level.getBlockState(rib).is(Blocks.BONE_BLOCK), "drop free and leave the fossil intact");
+            var bumped = type.create(level, EntitySpawnReason.NATURAL);
+            bumped.snapTo(start);
+            for (int i = 0; i < 30; i++) {
+                bumped.tickCount++;
+                bumped.aiStep();
+            }
+            h.assertTrue(bumped.heat(1) == 1, "latched before interruption");
+            bumped.hurtTime = 8;
+            bumped.getRandom().setSeed(12); // nextAir samples the rib on either look-goal tick phase
+            for (int i = 0; i < 10; i++) {
+                bumped.tickCount++;
+                bumped.aiStep();
+                h.assertTrue(bumped.getY() <= hook.y + .001, "release without lifting the hoop into the rib");
+            }
+            h.assertTrue(bumped.heat(1) == 0, "normal posture after interruption");
+            var disturbed = type.create(level, EntitySpawnReason.NATURAL);
+            disturbed.snapTo(start);
+            for (int i = 0; i < 12; i++) {
+                disturbed.tickCount++;
+                disturbed.aiStep();
+            }
+            h.assertTrue(disturbed.heat(1) == 1, "second lamp caught");
+            level.setBlock(rib, saved, flags);
+            disturbed.tickCount++;
+            disturbed.aiStep();
+            h.assertTrue(disturbed.heat(1) < 1, "release on removal");
+        } finally {
+            level.setBlock(wall, side, flags);
+            level.setBlock(rib, saved, flags);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void pyreWispRidesOnlyAnOpenNetherFire(GameTestHelper h) {
         var nether = h.getLevel().getServer().getLevel(Level.NETHER);
         var fire = new BlockPos(40, 197, 40);

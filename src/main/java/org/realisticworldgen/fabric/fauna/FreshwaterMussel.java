@@ -52,6 +52,15 @@ import java.util.UUID;
  *  A clamped mussel can still be taken ({@link #takeableBy} is {@link #isAlive()}): the reaction is visible, not a wall. It never
  *  attacks. Block changes: none. */
 public class FreshwaterMussel extends Crawler {
+    // Armed only on successful natural admission. No save or tracking data.
+    int naturalWatch;
+    @Override public void checkDespawn() {
+        if(naturalWatch>0&&--naturalWatch==0) {
+            naturalWatch=CHECK_EVERY;
+            if(!stocked())VanillaWildlife.checkLightRange(this);
+        }
+    }
+
     /** Scan period (ticks) and radius (blocks) of the clamp reflex. */
     public static final int SCAN_EVERY=20;
     public static final double SCAN_RADIUS=2.5;

@@ -257,10 +257,13 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
                     body.getChild("bud").xRot += .32F * open;
                 }
                 case SOUL_LANTERN -> {
-                    body.zRot += drift * .13F;
-                    body.getChild("hoop").yRot += yaw;
-                    body.getChild("soul").xRot += key(time*.47F,FLOAT) * .53F;
-                    body.getChild("soul2").xRot -= key(time*.43F+2,FLOAT) * .55F;
+                    // The pivot is at the crown of the hoop. Seat it against the rib while the lamp swings.
+                    float hung = s.heat;
+                    body.y -= hung * (1.84F + drift);
+                    body.zRot += drift * Mth.lerp(hung, .13F, .052F);
+                    body.getChild("hoop").yRot += Mth.lerp(hung, yaw, .53F);
+                    body.getChild("soul").xRot += key(time*.47F,FLOAT) * Mth.lerp(hung, .53F, .15F);
+                    body.getChild("soul2").xRot -= key(time*.43F+2,FLOAT) * Mth.lerp(hung, .55F, .15F);
                 }
                 case BASALT_SENTINEL -> {
                     body.getChild("rune").yRot += yaw;

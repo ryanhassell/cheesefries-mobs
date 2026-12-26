@@ -164,7 +164,7 @@ public final class OuterFauna extends PathfinderMob {
     @Override public void aiStep() {
         if (roosting && (isPassenger() || isVehicle() || isLeashed() || isNoAi() || !isAlive())) leaveRoost();
         super.aiStep();
-        if (species == Species.FURNACE_MAW || species == Species.PYRE_WISP) {
+        if (species == Species.FURNACE_MAW || species == Species.PYRE_WISP || species == Species.SOUL_LANTERN) {
             if (!level().isClientSide() && (isNoAi() || isPassenger() || isVehicle() || isLeashed() || !isAlive())) {
                 if (species == Species.FURNACE_MAW || entityData.get(BASKING)) destination = null;
                 entityData.set(BASKING, false);
@@ -589,14 +589,61 @@ public final class OuterFauna extends PathfinderMob {
     private Player lure(ServerLevel level) {
         var player = level.getNearestPlayer(this, 8);
         if (player == null || player.isSpectator() || !player.isHolding(stack -> WildlifeDiet.accepts(species.path,stack))) return null;
-        if (species == Species.VEILWING || species == Species.STAR_WEAVER) {
+        if (species == Species.VEILWING || species == Species.STAR_WEAVER || species == Species.SOUL_LANTERN) {
             var sight = new AABB(getEyePosition(), player.getEyePosition()).inflate(1e-5);
             if (!level.hasChunksAt(BlockPos.containing(sight.getMinPosition()), BlockPos.containing(sight.getMaxPosition()))) return null;
         }
         return getSensing().hasLineOfSight(player) ? player : null;
     }
 
+    // Pause under a passing fossil rib. No search, path ticket or remembered block.
+    private boolean hangFromRib(ServerLevel level) {
+        boolean hanging = entityData.get(BASKING);
+        if (!hanging && (tickCount < nextRoost || tickCount < nextMove && (tickCount + getId()) % 8 != 0)) return false;
+        var rib = hanging ? BlockPos.containing(destination).above(2)
+                : new BlockPos(getBlockX(), Mth.ceil(getY() + 1.375), getBlockZ());
+        var hook = hanging ? destination : Vec3.atBottomCenterOf(rib).add(0, -1.375, 0);
+        if (level.dimension() != Level.NETHER || hurtTime > 0 || isVehicle() || getScale() != 1F
+                || horizontalCollision || verticalCollision || distanceToSqr(hook) > 1.51 || getY() > hook.y + .001
+                || !level.hasChunkAt(rib) || !level.getBlockState(rib).is(Blocks.BONE_BLOCK)
+                || !clearHanger(level, hook, !hanging || (tickCount + getId()) % 4 == 0)) {
+            if (hanging) {
+                entityData.set(BASKING, false);
+                destination = null;
+            }
+            return false;
+        }
+        if (!hanging) {
+            destination = hook;
+            nextMove = tickCount + 54;
+            nextRoost = tickCount + 360;
+            entityData.set(BASKING, true);
+        } else if (tickCount >= nextMove) {
+            entityData.set(BASKING, false);
+            destination = hook.add(0, -.45, 0);
+            nextMove = tickCount + 10;
+            return false;
+        }
+        Vec3 delta = hook.subtract(position());
+        setDeltaMovement(delta.scale(Math.min(.3, species.speed / Math.max(.001, delta.length()))));
+        return true;
+    }
+
+    private boolean clearHanger(ServerLevel level, Vec3 hook, boolean inspect) {
+        // Include the swinging frame and room to drop away from the rib.
+        var air = new AABB(position(), hook).inflate(.55, 0, .55)
+                .setMinY(Math.min(getY() - .08, hook.y - .55)).setMaxY(hook.y + 1.375);
+        if (!level.getWorldBorder().isWithinBounds(air)
+                || !level.hasChunksAt(BlockPos.containing(air.getMinPosition()), BlockPos.containing(air.getMaxPosition()))
+                || !openAir(level, air)) return false;
+        // A walking player can cross the gap to the lamp before the next lure check.
+        if (inspect && lure(level) != null) return false;
+        return level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, air,
+                other -> other != this && other.isAlive() && !other.isSpectator()).isEmpty();
+    }
+
     private void fly(ServerLevel level) {
+        if (species == Species.SOUL_LANTERN && hangFromRib(level)) return;
         if (roosting) {
             var floor = BlockPos.containing(destination).below();
             boolean settled = entityData.get(AWAKENED);
@@ -641,6 +688,15 @@ public final class OuterFauna extends PathfinderMob {
             if (destination == null && species != Species.VEILWING
                     && (species != Species.STAR_WEAVER || tickCount >= nextRoost)) destination = investigate(level);
             if (destination == null) destination = nextAir(level);
+            // A bump can replan onto the top of the same rib. Keep the hoop below
+            // the ceiling until the lantern can steer sideways out from under it.
+            if (species == Species.SOUL_LANTERN && tickCount < nextRoost && destination.y > getY()) {
+                var crown = getBoundingBox().inflate(.15, 0, .15).move(0, .5, 0);
+                if (heat > 0 || !level.hasChunksAt(BlockPos.containing(crown.getMinPosition()),
+                        BlockPos.containing(crown.getMaxPosition())) || !openAir(level, crown)) {
+                    destination = destination.with(Direction.Axis.Y, getY());
+                }
+            }
             nextMove = tickCount + (species == Species.VEILWING || roosting ? 48 : 22) + random.nextInt(14);
         }
         Vec3 delta = destination.subtract(position());

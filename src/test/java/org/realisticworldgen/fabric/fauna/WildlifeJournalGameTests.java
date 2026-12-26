@@ -1,19 +1,105 @@
 package org.realisticworldgen.fabric.fauna;
 
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.UUID;
 import org.realisticworldgen.fabric.RiverObservation;
+import org.realisticworldgen.fabric.WorldgenContent;
 
 public class WildlifeJournalGameTests {
     private static Identifier id(String key) {return Identifier.fromNamespaceAndPath("realistic_worldgen",key);}
+
+    @GameTest
+    public void anglerfishRecipesOnFirstInventorySync(GameTestHelper h) {
+        var level=h.getLevel();
+        var server=level.getServer();
+        var rules=level.getGameRules();
+        boolean limited=rules.get(GameRules.LIMITED_CRAFTING);
+        try {
+            rules.set(GameRules.LIMITED_CRAFTING,true,server);
+            for(boolean upgrade:new boolean[]{false,true}) {
+                var profile=new GameProfile(UUID.randomUUID(),upgrade?"FishReturn":"FishStart");
+                var login=CommonListenerCookie.createInitial(profile,false);
+                var player=new ServerPlayer(server,level,profile,login.clientInformation());
+                var connection=new Connection(PacketFlow.SERVERBOUND);
+                var channel=new EmbeddedChannel(connection);
+                try {
+                    // Restore the old stack before placeNewPlayer installs the inventory listener.
+                    if(upgrade) {
+                        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                        out.list("Inventory",ItemStackWithSlot.CODEC).add(new ItemStackWithSlot(30,
+                                new ItemStack(AnglerfishContent.RAW_ANGLERFISH,7)));
+                        var in=TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult());
+                        player.getInventory().load(in.listOrEmpty("Inventory",ItemStackWithSlot.CODEC));
+                    }
+                    server.getPlayerList().placeNewPlayer(connection,player,login);
+                    var book=player.getRecipeBook();
+                    for(String method:List.of("smelting","smoking","campfire_cooking")) {
+                        String name="cooked_anglerfish_from_"+method;
+                        var adv=server.getAdvancements().get(id("recipes/food/"+name));
+                        var key=ResourceKey.create(Registries.RECIPE,id(name));
+                        h.assertTrue(adv!=null&&server.getRecipeManager().byKey(key).isPresent(),name);
+                        h.assertTrue(player.getAdvancements().getOrStartProgress(adv).isDone()==upgrade
+                                &&book.contains(key)==upgrade,"first inventory sync "+name);
+                    }
+                    if(upgrade) {
+                        var stack=player.getInventory().getItem(30);
+                        h.assertTrue(stack.is(AnglerfishContent.RAW_ANGLERFISH)&&stack.getCount()==7,"saved fish");
+                    }
+                    player.setGameMode(GameType.SURVIVAL);
+                    var cooked=new ItemStack(AnglerfishContent.COOKED_ANGLERFISH);
+                    var salt=new ItemStack(WorldgenContent.SALT);
+                    var key=ResourceKey.create(Registries.RECIPE,id("salted_cooked_anglerfish"));
+                    var salting=server.getAdvancements().get(id("recipes/food/salted_cooked_anglerfish"));
+                    for(boolean known:new boolean[]{false,true}) {
+                        if(known) {
+                            player.getInventory().setItem(2,cooked.copy());
+                            player.inventoryMenu.broadcastChanges();
+                        }
+                        h.assertTrue(salting!=null&&player.getAdvancements().getOrStartProgress(salting).isDone()==known
+                                &&book.contains(key)==known,"salted recipe credit");
+                        for(var pair:List.of(List.of(salt,cooked),List.of(cooked,salt))) {
+                            var input=CraftingInput.of(2,1,pair);
+                            var hit=server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING,input,level).orElseThrow();
+                            h.assertTrue(hit.id().equals(key)&&new ResultContainer().setRecipeUsed(player,hit)==known,
+                                    "salted recipe with limited crafting");
+                        }
+                    }
+                } finally {
+                    try {
+                        if(server.getPlayerList().getPlayer(player.getUUID())==player)server.getPlayerList().remove(player);
+                    } finally {channel.finishAndReleaseAll();}
+                }
+            }
+        } finally {rules.set(GameRules.LIMITED_CRAFTING,limited,server);}
+        h.succeed();
+    }
 
     @GameTest
     public void journalMatchesLiveRegistry(GameTestHelper helper) {

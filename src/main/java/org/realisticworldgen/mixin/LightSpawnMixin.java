@@ -80,6 +80,7 @@ abstract class LightSpawnMixin {
         if(!pos.equals(sampled)&&!predicate.test(type,level,pos,chunk))return null;
         double charge=state.realisticWorldgen$charge();
         if(level.addFreshEntity(body)&&!body.isRemoved()) {
+            VanillaWildlife.markNaturalLight(body);
             state.realisticWorldgen$potential().addCharge(pos,charge);
             state.realisticWorldgen$counts().addTo(category,1);
             state.realisticWorldgen$localCaps().addMob(destination,category);

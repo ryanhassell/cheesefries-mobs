@@ -70,6 +70,8 @@ See the [field guide](field-guide.md) for observations and the [feeding guide](f
 
 ## Cheesefries Overworld
 
+New planets draw from 62 custom biomes. The Dry Valleys row is here for older saves. A particular planet may contain only some of these biomes.
+
 | Biome | Residents |
 | --- | --- |
 | Anchialine Cave | Bat Colony, Blind Cave Fish, Cave Cricket, Cave Olm, Cave Swiftlet Flock, Cave Woodrat, Oilbird |

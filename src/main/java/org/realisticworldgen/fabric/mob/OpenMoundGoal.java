@@ -9,14 +9,17 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.TermiteLife;
 import org.realisticworldgen.planet.TermiteMounds;
 
 import java.util.EnumSet;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
@@ -132,7 +135,10 @@ public final class OpenMoundGoal extends Goal {
         if(Math.hypot(mob.getX()-mound.x(),mob.getZ()-mound.z())>mound.reach()+REACH+2)return null;
         var level=mob.level();
         var eye=mob.getEyePosition();
-        var grid=org.realisticworldgen.fabric.TermiteScarBlock.grid((ServerLevel)level);
+        // clip() traverses the intervening cells even on a diagonal across a chunk corner.
+        var feet=mob.blockPosition();
+        if(!level.hasChunksAt(feet.offset(-2,0,-2),feet.offset(2,0,2)))return null;
+        var grid=survey((ServerLevel)level);
         BlockPos best=null;
         double nearest=Double.POSITIVE_INFINITY;
         for(var cell:BlockPos.betweenClosed(mob.blockPosition().offset(-2,-1,-2),mob.blockPosition().offset(2,1,2))) {
@@ -245,7 +251,7 @@ public final class OpenMoundGoal extends Goal {
         // may still be approached before its terrain is available to inspect.
         if(!level.hasChunkAt(p.offset(-radius,0,-radius))||!level.hasChunkAt(p.offset(radius,0,radius))
                 ||!level.hasChunkAt(p.offset(-radius,0,radius))||!level.hasChunkAt(p.offset(radius,0,-radius)))return true;
-        return exposedWall(org.realisticworldgen.fabric.TermiteScarBlock.grid(level),m,wall,scar,repairOf);
+        return exposedWall(survey(level),m,wall,scar,repairOf);
     }
 
     static boolean exposedWall(TermiteLife.Grid grid,TermiteMounds.Mound m,Predicate<BlockState> wall,
@@ -301,6 +307,11 @@ public final class OpenMoundGoal extends Goal {
             walk(level);
             return;
         }
+        if(approach!=null&&!level.hasChunkAt(at)) {
+            // Losing sight of the chunk does not mean this mound has been worked.
+            stop();
+            return;
+        }
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY()+.5,at.getZ()+.5);
         if(!mob.blockPosition().closerThan(at,REACH)&&!(at.equals(reachedWall)
                 &&new net.minecraft.world.phys.AABB(at).distanceToSqr(mob.getEyePosition())<=REACH*REACH)) {
@@ -313,6 +324,15 @@ public final class OpenMoundGoal extends Goal {
             }
             if(mob.getNavigation().isDone()) Spots.Mover.of(mob).pathTo(at,speed);
             return;
+        }
+        if(approach!=null) {
+            // A clear far face can attract us, but never work through a blocked near face.
+            var target=level.getBlockState(at);
+            if(!(wall.test(target)||scar.test(target))||!clearSipLine(mob.getEyePosition(),at,
+                    pos->level.hasChunkAt(pos)?level.getBlockState(pos):null)) {
+                stop();
+                return;
+            }
         }
         mob.getNavigation().stop();
         if(timer%40==0&&claimed!=null) Spots.Claims.of(level).refresh(claimed,LooseSpots.MOUND,mob.getUUID(),level.getGameTime());
@@ -431,7 +451,53 @@ public final class OpenMoundGoal extends Goal {
     }
 
     private BlockPos find(BlockPos from,int radius,TermiteMounds.Mound mound) {
-        return findIn(org.realisticworldgen.fabric.TermiteScarBlock.grid((ServerLevel)mob.level()),from,radius,mound,wall,comb,scar,repairOf);
+        var level=(ServerLevel)mob.level();
+        var grid=approach==null?org.realisticworldgen.fabric.TermiteScarBlock.grid(level):survey(level);
+        return findIn(grid,from,radius,mound,wall,comb,scar,repairOf);
+    }
+
+    private static boolean apronGrass(BlockState state) {
+        return state.is(Blocks.SHORT_GRASS)||state.is(Blocks.TALL_DRY_GRASS);
+    }
+
+    // Called only in reach. Follow the short line through actual cells, including
+    // non-colliding hazards. A missing chunk is opaque even at a diagonal seam.
+    static boolean clearSipLine(Vec3 eye,BlockPos target,Function<BlockPos,BlockState> read) {
+        return BlockGetter.traverseBlocks(eye,Vec3.atCenterOf(target),target,(end,pos)->{
+            if(end.equals(pos))return Boolean.TRUE;
+            var state=read.apply(pos);
+            if(state==null||!(state.isAir()||apronGrass(state)))return Boolean.FALSE;
+            return null;
+        },end->Boolean.FALSE);
+    }
+
+    // Only the anteater's inspection sees through the two grasses planted on the apron.
+    // Keep real block states for repair, enclosure, collision rays, and the tear itself.
+    private static TermiteLife.Grid survey(ServerLevel level) {
+        return survey(org.realisticworldgen.fabric.TermiteScarBlock.grid(level),level::hasChunk);
+    }
+
+    interface Loaded {boolean at(int chunkX,int chunkZ);}
+
+    static TermiteLife.Grid survey(TermiteLife.Grid blocks,Loaded loaded) {
+        return new TermiteLife.Grid() {
+            // One synchronous search spans at most 35 columns (RANGE plus the flank),
+            // hence at most four chunks per axis. Never retain a load result between looks.
+            int checked,present;
+            @Override public BlockState get(int x,int y,int z) {
+                int cx=x>>4,cz=z>>4,bit=1<<((cx&3)+4*(cz&3));
+                if((checked&bit)==0) {
+                    checked|=bit;
+                    if(loaded.at(cx,cz))present|=bit;
+                }
+                if((present&bit)==0)return Blocks.BARRIER.defaultBlockState();
+                var state=blocks.get(x,y,z);
+                return apronGrass(state)?Blocks.AIR.defaultBlockState():state;
+            }
+            @Override public void set(int x,int y,int z,BlockState state,int flags) {
+                throw new UnsupportedOperationException("Read-only mound survey");
+            }
+        };
     }
     /** A flank worth opening: mound wall with air outside it and more mound behind it, within {@code radius} of {@code from}
      *  and, when a mound is given, on that mound's own body. A scar is only worth reopening from stage

@@ -24,23 +24,31 @@ The game saves each player's sightings as regular Minecraft advancement progress
 
 ## Beyond the Overworld
 
-The Nether and End each have five exclusive spirits and constructs. Look for open ground with air above it, including bare End stone on the islands. Check the [feeding guide](feeding.md) to attract and breed them. All ten have a rare color form.
+The Nether and End each have five exclusive spirits and constructs. Each can spawn naturally in any of its dimension’s [five vanilla biomes](habitats.md). They appear one at a time, so try several spots. Check the [feeding guide](feeding.md) to attract and breed them.
+
+Look for open ground such as netherrack or nylium in the Nether and bare End stone in the End. Flyers need at least two blocks of headroom. The Basalt Sentinel needs three.
+
+All ten have a rare color form. Look for a violet tint in the Nether or a rose tint in the End. Ordinary forms can give off sparks and motes too.
 
 | Nether | What to watch for |
 | --- | --- |
-| Pyre Wisp | A little coal with a moving crown of flame that drifts near light sources. |
-| Furnace Maw | An iron-dark lid that opens when you approach or when the creature stands on magma. |
-| Geode Mimic | Rose quartz crystals that spread apart as you approach. |
+| Pyre Wisp | Watch the little coal drift over ordinary fire on netherrack. With room overhead, it can catch an updraft and lift its crown of flame. |
+| Furnace Maw | Its iron-dark jaw opens as you approach. On a level patch of magma, watch for a glow behind its teeth. |
+| Geode Mimic | Within five blocks, it folds its crystals at the sight of a pickaxe in your main hand. Hold quartz in your offhand to coax them open. On Nether quartz ore it can stay open on its own. |
 | Soul Lantern | An iron hoop and blue trails of soul fire above soul sand and soul soil. |
-| Basalt Sentinel | A tall glowing rune. The sentinel raises its arms near blackstone and polished basalt. |
+| Basalt Sentinel | Look for a glowing rune. Watch the Sentinel raise its arms as it steps onto blackstone or polished basalt. |
 
 | End | What to watch for |
 | --- | --- |
-| Veilwing | A ring of light above wide, thin wings. Watch it glide past obsidian. |
+| Veilwing | Lead it over an open patch of obsidian with chorus fruit, then put the fruit away. It can fold its wings and rest for three seconds. |
 | Astral Bell | A golden star and a pulsing bell. Offer popped chorus fruit to hear its chime. |
-| Chorus Oracle | A single eye and a flower that opens when you approach. |
+| Chorus Oracle | Two eyes peer out from under a hood of petals. Step closer to see the flower open. |
 | Riftbound | A hooded figure that blinks short distances across End stone. |
-| Star Weaver | Long violet wings with turquoise spots and a trail of purple motes near chorus flowers. |
+| Star Weaver | Lead a Weaver to a bloom with a chorus flower, then put yours away. It can bow over the bloom, violet wings fluttering, and leave the flower intact. |
+
+### Watching a Soul Lantern perch
+
+In the Nether, leave open space beneath a bone block. Put away any soul soil and step back. A passing Soul Lantern may catch its hoop on the bone, hang for a moment and drop back into flight. The bone stays intact.
 
 ## Coats
 
@@ -55,7 +63,7 @@ The Nether and End each have five exclusive spirits and constructs. Look for ope
 | Cave Cricket | Chestnut with amber bands | None | Dark mahogany shell |
 | Frostling | Teal fur, blue crystals | None | Blue fur, pink crystals |
 
-The rare chance is 1 in 1,000 per eligible individual. Reloading the world or growing up keeps the same roll. There are no sparkle particles. For ordinary squirrels, sea otters and capybaras the color split is 70%, 15%, 15%. Ordinary bears use a 60%, 20%, 20% split on new rolls.
+The rare chance is 1 in 1,000 per eligible individual. Reloading the world or growing up keeps the same roll. Rare colors add no extra particles. In Fauna Minecraftia, look for a star beside **Shiny** after a rare sighting. For ordinary squirrels, sea otters and capybaras the color split is 70%, 15%, 15%. Ordinary bears use a 60%, 20%, 20% split on new rolls.
 
 ## Bringing a companion along
 
@@ -102,6 +110,7 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 | Near a kangaroo family | When startled, a mother can carry her joey in her pouch while she flees. |
 | In shallow water at dawn | Bonded seahorses approach each other, brighten and circle for ten seconds. Frightening either partner ends the dance. |
 | Near ferns and grass | Watch a tapir turn toward a plant and curl its upper lip as it browses. |
+| In a savanna during the local spring | A wild ostrich pair can make a shallow nest with two eggs. Look for the female sitting by day and the male taking over at night. |
 | In open grassland | Walk through short or tall grass near an idle maned wolf. It dips low and turns its ears toward the rustle. Sneak through the grass to pass quietly. |
 | Over a reef | Watch an octopus spread its arms and pounce at a crab. A fast crab can escape the strike. |
 | On exposed morning rocks | Komodo dragons bask on warm sand or rock with their legs spread out. Watch for one to lift its belly when it spots prey. |

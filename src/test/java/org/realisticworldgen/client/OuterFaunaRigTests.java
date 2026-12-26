@@ -22,6 +22,42 @@ class OuterFaunaRigTests {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    @Test void soulLanternCrownSteadiesAndReleasesWithoutCrossingTheRib() {
+        var rig = OuterFaunaRenderer.Rig.load(Species.SOUL_LANTERN);
+        var root = rig.bake().bakeRoot();
+        var model = new OuterFaunaRenderer.Model(root, rig);
+        var state = new OuterFaunaRenderer.State();
+        var lamp = root.getChild("lamp");
+        var hoop = lamp.getChild("hoop");
+        for (int i = 0; i < 128; i++) {
+            state.time = i * .5F;
+            state.yRot = i % 2 == 0 ? -24 : 24;
+            state.heat = 0;
+            model.setupAnim(state);
+            float y = lamp.y, angle = hoop.yRot, flame = lamp.getChild("soul").xRot;
+            state.heat = 1;
+            model.setupAnim(state);
+            assertEquals(.53F, hoop.yRot, 1e-5F);
+            assertTrue(lamp.y < y && Math.abs(lamp.getChild("soul").xRot) <= Math.abs(flame));
+            var tip = new Vector3f();
+            float[] crown = {0};
+            root.visit(new PoseStack(), (pose, path, index, cube) -> {
+                for (var face : cube.polygons) for (var v : face.vertices()) {
+                    pose.pose().transformPosition(tip.set(v.worldX(), v.worldY(), v.worldZ()));
+                    float height = 1.501F - tip.y;
+                    assertTrue(height < 1.375F && height > -.08F && Math.hypot(tip.x, tip.z) < .55);
+                    if (path.endsWith("/hoop")) crown[0] = Math.max(height, crown[0]);
+                }
+            });
+            assertTrue(crown[0] > 1.36F);
+            state.heat = 0;
+            model.setupAnim(state);
+            assertEquals(y, lamp.y);
+            assertEquals(angle, hoop.yRot);
+            assertEquals(flame, lamp.getChild("soul").xRot);
+        }
+    }
+
     @Test void goalsDoNotReadAnUnassignedEntityIdDuringConstruction() throws Exception {
         // ClientPacketListener sets the ID after create(), including the goals built by that call.
         var classes = new HashSet<Class<?>>();

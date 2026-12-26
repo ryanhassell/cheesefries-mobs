@@ -175,6 +175,24 @@ public final class VanillaWildlife {
                 ||distanceSq<SmallFaunaStock.FAR_GONE*SmallFaunaStock.FAR_GONE;
     }
 
+    /** These non-Mobs count against the natural cap but inherit Entity's empty
+     * despawn check. Stagger their player checks. Trails, snails and slugs
+     * already check their own ranges. Eggs and extra stock never come here. */
+    public static void markNaturalLight(Entity body) {
+        if(body instanceof FlatSprite sprite&&!(body instanceof AntTrail))
+            sprite.naturalWatch=1+Math.floorMod(body.getId(),FlatSprite.CHECK_EVERY);
+        else if(body instanceof FreshwaterMussel mussel)
+            mussel.naturalWatch=1+Math.floorMod(body.getId(),Crawler.CHECK_EVERY);
+    }
+
+    static void checkLightRange(Entity body) {
+        if(!(body.level() instanceof ServerLevel level)||body.isRemoved()||body.hasCustomName()
+                ||body.isPassenger()||body.isVehicle())return;
+        var player=level.getNearestPlayer(body,-1.0);
+        int max=category(body.getType()).getDespawnDistance();
+        if(player!=null&&player.distanceToSqr(body)>max*max)body.discard();
+    }
+
     public static boolean light(EntityType<?> type) {
         var animal=TYPES.get(type);
         return animal!=null&&LIGHT.contains(animal.id);

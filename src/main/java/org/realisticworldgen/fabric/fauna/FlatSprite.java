@@ -45,6 +45,15 @@ import java.util.UUID;
  *  {@link #relocate}: ONE teleport with ONE position packet, for the sprites that do move a little (the mole crab along the
  *  swash); nothing calls it unless it says so, and {@link #advance} still pins the velocity to zero. */
 public abstract class FlatSprite extends Entity implements MobBehaviour.Prey,SmallFauna {
+    // Armed only on successful natural admission. No save or tracking data.
+    int naturalWatch;
+    @Override public void checkDespawn() {
+        if(naturalWatch>0&&--naturalWatch==0) {
+            naturalWatch=CHECK_EVERY;
+            if(!stocked())VanillaWildlife.checkLightRange(this);
+        }
+    }
+
     private boolean stocked;
     @Override public boolean stocked() {return stocked;}
     @Override public void setStocked(boolean stocked) {this.stocked=stocked;}

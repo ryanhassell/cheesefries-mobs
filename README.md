@@ -1,6 +1,18 @@
-# Cheesefries’ Mobs 0.62.95
+# Cheesefries’ Mobs 0.62.96
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
+
+[Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
+
+## What’s new
+
+In the Nether, leave room under an exposed bone block and put away your soul soil. A passing Soul Lantern can hook its handle onto the bone, swing for a moment and drop back into flight. Its model, like those of the other nine Nether and End creatures, uses its own painted skin at native scale.
+
+A giant anteater can find an exposed termite wall through short grass or tall dry grass. It still needs a clear path to feed. An orca’s jaw clears shallow ledges more smoothly as it dives.
+
+Distant wild mussels, starfish, mole crabs and worms now free their natural spawn slots. Named animals and creatures from spawn eggs keep their existing behavior. Picking up raw anglerfish teaches the cooking recipes. Cooked anglerfish teaches the salting recipe.
+
+## Overview
 
 Craft **Fauna Minecraftia** with a book and a feather to browse the 215 species in your [field guide](docs/field-guide.md) and revisit first sightings on the Atlas.
 
@@ -16,7 +28,7 @@ Bring wildlife to finite planet worlds. Watch beavers build dams, sea otters for
 
 Try settling a shoulder hedgehog in a sheltered patch of leaf litter. On a flat riverbank, watch for a hungry otter pup walking over to a parent holding a salmon. The [field guide](docs/field-guide.md) explains how to choose a nest and where to watch the handoff.
 
-Consult the [habitat guide](docs/habitats.md) for residents of the 57 vanilla Overworld biomes, 63 optional planet biomes, five Nether biomes and five End biomes. Each has at least five resident species. The Nether and End have distinct fantasy creatures. Minecraft still chooses how often and where to try spawning them.
+Consult the [habitat guide](docs/habitats.md) for residents of the 57 vanilla Overworld biomes, 62 custom biomes on new planets, five Nether biomes and five End biomes. Each has at least five possible residents. The guide also covers Dry Valleys for older worlds. The Nether and End have distinct fantasy creatures. Minecraft still chooses how often and where to try spawning them.
 
 The Nether and End each have five exclusive fantasy creatures. Each has its own model and skin at 16 pixels per block. The [editable models](art/outer-fauna) include the painted grids and Blockbench files.
 
@@ -66,7 +78,7 @@ During nesting season, a wild ostrich pair can scrape out a two-egg nest in an o
 
 The update keeps a galloping giraffe’s hind legs attached, steadies a burrowing owl’s wings during hover and brings a resting heron chick’s feet down to the ground.
 
-A Pyre Wisp that crosses a fire can catch the updraft, lift its flame and settle back into flight. It needs headroom and avoids crowding another Wisp. The Basalt Sentinel now plants each foot through the right part of its stride. All ten Nether and End creatures keep their custom models and individual textures at native scale.
+A Pyre Wisp that crosses ordinary fire on netherrack can catch the updraft, lift its flame and settle back into flight. It needs headroom and avoids crowding another Wisp. The Basalt Sentinel now plants each foot through the right part of its stride. All ten Nether and End creatures keep their custom models and individual textures at native scale.
 
 In the Sulfur Flats, look for lava lizards on the dry rim beside an active hot spring. They can swim across the lip to get out of the water. Sea otter pups keep their grip on the kelp when their mothers dive, and their mothers avoid searching unloaded water. Adélie penguins keep both heels connected as they come ashore.
 
@@ -74,9 +86,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.95 and World Generator 0.15.95. Biomes 0.6.95 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.96 and World Generator 0.15.96. Biomes 0.6.96 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.95.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.96.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -148,7 +160,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.95 · World Generator 0.15.95 · Biomes 0.6.95 · Mobs 0.62.95 · Weather & Effects 0.1.95
+Core 0.14.96 · World Generator 0.15.96 · Biomes 0.6.96 · Mobs 0.62.96 · Weather & Effects 0.1.96
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

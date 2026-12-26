@@ -191,6 +191,40 @@ public class StockGameTests {
     }
 
     @GameTest
+    public void naturalLightsReleaseDistantSlotsAtTheirCategoryBoundary(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=(net.minecraft.server.level.ServerPlayer)helper.makeMockServerPlayer(GameType.SURVIVAL);
+        // This mock has no connection. Position it locally in an isolated column.
+        var point=net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,240,2)));
+        level.players().add(player);
+        try {
+            for(String id:List.of("freshwater_mussel","starfish","earthworm","ice_worm","mole_crab")) {
+                var type=SmallFaunaStock.byId(id).type();
+                var category=VanillaWildlife.category(type);
+                int range=id.equals("freshwater_mussel")||id.equals("starfish")?64:128;
+                check(category.getDespawnDistance()==range,id+" effective category");
+                var wild=type.create(level,EntitySpawnReason.NATURAL);
+                var egg=type.create(level,EntitySpawnReason.SPAWN_ITEM_USE);
+                wild.setPos(point);
+                egg.setPos(point);
+                VanillaWildlife.markNaturalLight(wild);
+                player.setPos(point.add(0,-range,0));
+                for(int i=0;i<40;i++)wild.checkDespawn();
+                check(!wild.isRemoved(),id+" inclusive boundary");
+                player.setPos(point.add(0,-range-1,0));
+                for(int i=0;i<40;i++) {
+                    wild.checkDespawn();
+                    egg.checkDespawn();
+                }
+                check(wild.isRemoved()&&!egg.isRemoved(),id+" distant natural only");
+            }
+        } finally {
+            level.players().remove(player);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void chargePreviouslyUncappedAnimalsToTheNaturalSpawnState(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(1,2,1));

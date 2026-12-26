@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_raw_anglerfish": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "realistic_worldgen:raw_anglerfish" }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipes": "realistic_worldgen:cooked_anglerfish_from_smoking" }
+    }
+  },
+  "requirements": [["has_raw_anglerfish", "has_the_recipe"]],
+  "rewards": { "recipes": ["realistic_worldgen:cooked_anglerfish_from_smoking"] }
+}
