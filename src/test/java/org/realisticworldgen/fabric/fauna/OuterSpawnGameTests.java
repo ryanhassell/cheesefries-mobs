@@ -2,9 +2,16 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityProcessor;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,13 +38,18 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.lang.reflect.Proxy;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 
 /** Exercise the actual generator, placement, entity admission and recount in the disposable test server. */
 public class OuterSpawnGameTests {
@@ -120,6 +132,125 @@ public class OuterSpawnGameTests {
                 mob.discard();
             }
         }
+        helper.succeed();
+    }
+
+    private static OuterFauna reload(GameTestHelper helper, OuterFauna mob, boolean legacy) {
+        var level = helper.getLevel();
+        var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        helper.assertTrue(mob.save(out), "resident saved");
+        var tag = out.buildResult();
+        if (legacy) tag.remove("OuterBodyChecked");
+        var in = TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag);
+        return (OuterFauna) EntityType.loadEntityRecursive(in, level, EntitySpawnReason.LOAD, EntityProcessor.NOP);
+    }
+
+    @GameTest
+    public void oldOuterResidentsClearTheirLedgeBeforeSuffocationOnce(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var at = new BlockPos(3, 2, 3);
+        var feet = Vec3.atBottomCenterOf(helper.absolutePos(at));
+        for (var species : EnumSet.of(OuterFaunaContent.Species.VEILWING, OuterFaunaContent.Species.BASALT_SENTINEL)) {
+            var stone = species.nether ? Blocks.BASALT : Blocks.END_STONE;
+            for (var cell : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 3, 1)))
+                helper.setBlock(cell, cell.getY() < at.getY() || cell.getX() < at.getX() || cell.getZ() > at.getZ()
+                        ? stone : Blocks.AIR);
+            var original = species.type().create(level, EntitySpawnReason.COMMAND);
+            original.snapTo(feet);
+            original.setCustomName(Component.literal("Ledge"));
+            original.setPersistenceRequired();
+            var old = species.nether ? EntityDimensions.scalable(.51F, .77F) : EntityDimensions.scalable(.98F, .32F);
+            helper.assertTrue(level.noCollision(original, old.makeBoundingBox(feet)), "small body fit the corner");
+            // A chunk can save again while still outside ticking range.
+            var loaded = reload(helper, reload(helper, original, true), false);
+            float hp = loaded.getHealth();
+            helper.assertTrue(loaded.position().equals(feet) && loaded.isInWall(), "enlarged eyes start in rock");
+            loaded.baseTick();
+            helper.assertTrue(loaded.getHealth() == hp && !loaded.isInWall() && level.noCollision(loaded)
+                    && loaded.blockPosition().equals(helper.absolutePos(at)) && loaded.getY() == feet.y,
+                    species + " should clear both faces before damage without leaving the ledge");
+            helper.assertTrue(loaded.level() == level && loaded.getUUID().equals(original.getUUID())
+                    && loaded.isPersistenceRequired() && original.getCustomName().equals(loaded.getCustomName()),
+                    "preserve identity and name");
+            var safe = reload(helper, loaded, true);
+            safe.baseTick();
+            helper.assertTrue(safe.position().equals(loaded.position()), "clear legacy position stays exact");
+            loaded.snapTo(feet);
+            var current = reload(helper, loaded, false);
+            current.baseTick();
+            helper.assertTrue(current.position().equals(feet) && current.getHealth() < hp,
+                    "ordinary obstruction on a subsequent load gets vanilla behavior");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void legacyEndResidentsCanExitLowRockOnlyAlongAnOpenPath(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var cell = helper.absolutePos(new BlockPos(3, 2, 3));
+        var feet = Vec3.atBottomCenterOf(cell);
+        var ledge = feet.add(1, 0, 0);
+        for (var pos : BlockPos.betweenClosed(cell.offset(-1, -1, -1), cell.offset(1, 2, 1)))
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(cell.below(), Blocks.END_STONE.defaultBlockState());
+        level.setBlockAndUpdate(cell.above(), Blocks.END_STONE.defaultBlockState());
+        for (var species : EnumSet.of(OuterFaunaContent.Species.RIFT_BOUND, OuterFaunaContent.Species.ASTRAL_BELL)) {
+            var resident = species.type().create(level, EntitySpawnReason.COMMAND);
+            resident.snapTo(feet);
+            level.setBlockAndUpdate(cell.east().below(), Blocks.END_STONE.defaultBlockState());
+            var old = species.flying ? EntityDimensions.scalable(.49F, .66F) : EntityDimensions.scalable(.51F, .75F);
+            var inward = feet.subtract(ledge);
+            helper.assertTrue(Entity.collideBoundingBox(resident, inward,
+                    old.makeBoundingBox(ledge), level, List.of()).equals(inward), "old body could enter");
+            var saved = reload(helper, resident, true);
+            float hp = saved.getHealth();
+            helper.assertTrue(saved.isInWall(), "enlarged eyes under the lip");
+            saved.baseTick();
+            helper.assertTrue(saved.position().equals(ledge) && saved.getHealth() == hp && level.noCollision(saved),
+                    "same-height supported exit before damage");
+            var again = reload(helper, saved, false);
+            again.baseTick();
+            helper.assertTrue(again.position().equals(ledge) && again.getHealth() == hp, "stable on another load");
+
+            level.setBlockAndUpdate(cell, Blocks.IRON_TRAPDOOR.defaultBlockState()
+                    .setValue(TrapDoorBlock.OPEN, true).setValue(TrapDoorBlock.FACING, Direction.WEST));
+            var small = old.makeBoundingBox(feet);
+            helper.assertTrue(level.noBlockCollision(resident, small) && level.noBlockCollision(again, again.getBoundingBox())
+                    && !level.noBlockCollision(resident, small.expandTowards(ledge.subtract(feet))),
+                    "clear endpoints separated by a thin trapdoor");
+            var blocked = reload(helper, resident, true);
+            blocked.baseTick();
+            helper.assertTrue(blocked.position().equals(feet), "never pass through a wall");
+            level.setBlockAndUpdate(cell, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(cell.east().below(), Blocks.AIR.defaultBlockState());
+            var unsupported = reload(helper, resident, true);
+            unsupported.baseTick();
+            helper.assertTrue(unsupported.position().equals(feet), "no step into void");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void legacyOuterFitLeavesRidersAttached(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var at = new BlockPos(3, 2, 3);
+        for (var cell : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 3, 1)))
+            helper.setBlock(cell, cell.getY() < at.getY() || cell.getX() < at.getX() ? Blocks.END_STONE : Blocks.AIR);
+        var mob = OuterFaunaContent.Species.VEILWING.type().create(level, EntitySpawnReason.COMMAND);
+        mob.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(at)));
+        var rider = OuterFaunaContent.Species.VEILWING.type().create(level, EntitySpawnReason.COMMAND);
+        rider.snapTo(mob.position());
+        var mount = reload(helper, mob, true);
+        var passenger = reload(helper, rider, true);
+        helper.assertTrue(passenger.startRiding(mount, true, true), "attached before first tick");
+        var restored = reload(helper, mount, false);
+        var seated = restored.getFirstPassenger();
+        helper.assertTrue(seated != null && seated.getUUID().equals(passenger.getUUID()), "saved passenger restored");
+        var seat = seated.position();
+        restored.baseTick();
+        seated.baseTick();
+        helper.assertTrue(restored.position().equals(mob.position()) && seated.position().equals(seat)
+                && seated.getVehicle() == restored && restored.isVehicle(), "leave both ends of a ride alone");
         helper.succeed();
     }
 

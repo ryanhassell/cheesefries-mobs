@@ -145,6 +145,13 @@ public final class GiantAnteaterModel extends EntityModel<GiantAnteaterRenderSta
         float neckRy=rest*.3F;
         float down=(neck==null?.5236F:SIP_PITCH)*sip;
         if(neck!=null) headRx*=1-sip;
+        // Lift clear of the ground and sweep the long snout once each way as the tongue retracts.
+        if(neck!=null&&st.shakePhase>0&&st.shakePhase<1) {
+            float wave=Mth.sin(st.shakePhase*Mth.PI);
+            float lift=wave*wave*(1-Math.max(alarm,Math.max(rear,Math.max(swipe,rest))));
+            headRx-=.15F*lift;
+            headRy+=.4F*lift*Mth.sin(st.shakePhase*Mth.TWO_PI);
+        }
         if(neck!=null) {
             put(neck,rNeck,0,0,0,down*.5F+headRx*.5F,neckRy,0);
             put(head,rHead,0,0,0,down*.5F+headRx*.5F,headRy,0);

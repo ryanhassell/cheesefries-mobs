@@ -79,6 +79,9 @@ public final class GiantAnteater extends Animal implements Mind.Holder,MobBehavi
     private static final EntityDimensions PUP=EntityDimensions.scalable(.45F,.48F).withEyeHeight(.36F);
 
     private int sated,sips;
+    private static final byte SHAKE_EVENT=99;
+    private static final int SHAKE_TICKS=14;
+    private long shakeStart=Long.MIN_VALUE;
     /** Who hit it last (server only); {@link Defence} holds the sequence. */
     private LivingEntity struck;
     private Mind mind;
@@ -155,7 +158,11 @@ public final class GiantAnteater extends Animal implements Mind.Holder,MobBehavi
      *  to one live worker within 3 blocks ({@link TermiteNests#takeOne}: a worker fewer in its nest), once per sip; no chase, no goal. */
     void sipped(BlockPos at,boolean drops) {
         mind().ate(at);
-        if(sated<=0) meal.getAsBoolean();   // a sated one takes none
+        // An empty sip and a live catch leave the same scar. Only a catch gets a shake.
+        if(sated<=0&&meal.getAsBoolean()&&level() instanceof ServerLevel server) {
+            shakeStart=level().getGameTime();
+            server.broadcastEntityEvent(this,SHAKE_EVENT);
+        }
         FaunaVoice.say(this,VOICE,"snuffle",.9F);
         heal(.5F);
         sips++;
@@ -310,11 +317,31 @@ public final class GiantAnteater extends Animal implements Mind.Holder,MobBehavi
     @Override public void setAlarm(boolean alarmed) {if(entityData.get(ALARMED)!=alarmed) entityData.set(ALARMED,alarmed);}
     @Override public boolean alarmed() {return entityData.get(ALARMED);}
 
+    @Override public void handleEntityEvent(byte event) {
+        if(event==SHAKE_EVENT) shakeStart=level().getGameTime();
+        else super.handleEntityEvent(event);
+    }
+
+    // Clients can keep tracking an entity while its chunk is not ticking.
+    private boolean shakingAt(long now) {
+        return now>=shakeStart&&now<shakeStart+SHAKE_TICKS;
+    }
+
+    float shakePhaseAt(long now,float partial) {
+        return shakingAt(now)?(now-shakeStart+partial)/SHAKE_TICKS:0;
+    }
+
+    public float shakePhase(float partial) {
+        return shakeStart==Long.MIN_VALUE?0:shakePhaseAt(level().getGameTime(),partial);
+    }
+
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
             rearO=rear;restO=rest;sipO=sip;swipeO=swipe;alarmO=alarm;
             var doing=doing();
+            if(shakeStart!=Long.MIN_VALUE&&(!shakingAt(level().getGameTime())||alarmed()||hurtTime>0||isInWater()
+                    ||isBaby()||doing!=MobBehaviour.Doing.IDLE&&doing!=MobBehaviour.Doing.RAID)) shakeStart=Long.MIN_VALUE;
             rear=approach(rear,doing==MobBehaviour.Doing.THREAT?1:0,.1F);
             rest=approach(rest,doing==MobBehaviour.Doing.REST?1:0,.05F);
             sip=approach(sip,doing==MobBehaviour.Doing.DIG||doing==MobBehaviour.Doing.RAID?1:0,.12F);

@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -12,6 +13,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -26,9 +29,14 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.realisticworldgen.fabric.fauna.OuterFaunaContent.Species;
 
 /** Passive residents. Flyers stay within reach of an island or ledge. */
@@ -39,6 +47,99 @@ public final class OuterFauna extends PathfinderMob {
             SynchedEntityData.defineId(OuterFauna.class, EntityDataSerializers.BOOLEAN);
     private int nextMove;
     private float prevCharge, charge;
+    private boolean checkLegacyFit;
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        // Chunk reads can precede terrain and passenger attachment. Only arm a saved entity.
+        checkLegacyFit = firstTick && !input.getBooleanOr("OuterBodyChecked", false)
+                && input.read(TAG_UUID, UUIDUtil.CODEC).isPresent();
+    }
+
+    @Override protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        if (!checkLegacyFit) output.putBoolean("OuterBodyChecked", true);
+    }
+
+    @Override public void baseTick() {
+        // Vanilla's size-change correction doesn't see growth across a save. Resolve once,
+        // before LivingEntity checks the eyes for suffocation, never while being carried.
+        if (checkLegacyFit) {
+            checkLegacyFit = false;
+            if (level() instanceof ServerLevel level && isAlive() && !noPhysics && !isPassenger()
+                    && !isVehicle() && getLeashData() == null && getScale() == 1F
+                    && getBbWidth() == species.width && getBbHeight() == species.height) {
+                Vec3 to = legacyFit(level, this, species, position(), getBoundingBox());
+                if (!to.equals(position())) {
+                    setPos(to);
+                    setOldPosAndRot();
+                }
+            }
+        }
+        super.baseTick();
+    }
+
+    private static Vec3 legacyFit(LevelReader level, Entity mob, Species species, Vec3 feet, AABB body) {
+        BlockPos cell = BlockPos.containing(feet);
+        // Include findFreePosition's width expansion and the block collision iterator's margin.
+        if (!level.hasChunksAt(cell.offset(-4, 0, -4), cell.offset(4, 0, 4))
+                || level.noBlockCollision(mob, body)) return feet;
+
+        // Saves before this marker carry no dimensions. Don't free an animal already
+        // embedded at the original size, or let the smaller body cross a wall.
+        var old = switch (species) {
+            case PYRE_WISP -> EntityDimensions.scalable(.34F, .43F);
+            case FURNACE_MAW -> EntityDimensions.scalable(.60F, .41F);
+            case GEODE_MIMIC -> EntityDimensions.scalable(.43F, .39F);
+            case SOUL_LANTERN -> EntityDimensions.scalable(.39F, .64F);
+            case BASALT_SENTINEL -> EntityDimensions.scalable(.51F, .77F);
+            case VEILWING -> EntityDimensions.scalable(.98F, .32F);
+            case ASTRAL_BELL -> EntityDimensions.scalable(.49F, .66F);
+            case CHORUS_ORACLE -> EntityDimensions.scalable(.37F, .55F);
+            case RIFT_BOUND -> EntityDimensions.scalable(.51F, .75F);
+            case STAR_WEAVER -> EntityDimensions.scalable(.46F, .34F);
+        };
+        // Only these two fit a single column but now have their eyes above a one-block
+        // End stone lintel's lower face. The old body could walk or hover in from the side.
+        if ((species == Species.RIFT_BOUND || species == Species.ASTRAL_BELL)
+                && feet.y == cell.getY() && level.getBlockState(cell.above()).is(Blocks.END_STONE)
+                && level.getBlockState(cell.below()).is(Blocks.END_STONE)) {
+            for (var face : Direction.Plane.HORIZONTAL) {
+                var next = cell.relative(face);
+                var to = Vec3.atBottomCenterOf(next);
+                if (feet.distanceToSqr(to) > 1 || !level.getBlockState(next.below()).is(Blocks.END_STONE)) continue;
+                var delta = to.subtract(feet);
+                var sweep = old.makeBoundingBox(feet).expandTowards(delta);
+                var target = body.move(delta);
+                if (level.getWorldBorder().isWithinBounds(target) && level.getWorldBorder().isWithinBounds(sweep)
+                        && openAir(level, sweep) && openAir(level, target)
+                        && level.noCollision(mob, sweep) && level.noCollision(mob, target)) return to;
+            }
+            return feet;
+        }
+        // Keep the same column and footing. Flyers can also rise out of a shallow notch.
+        var center = body.getCenter();
+        var search = new AABB(cell.getX() + .001, center.y, cell.getZ() + .001,
+                cell.getX() + .999, center.y + (species.flying ? 2 : .0001), cell.getZ() + .999);
+        var free = level.findFreePosition(mob, Shapes.create(search), center,
+                species.width, species.height, species.width);
+        if (free.isEmpty()) return feet;
+        var point = free.get();
+        var delta = new Vec3(point.x - center.x, species.flying ? point.y - center.y : 0, point.z - center.z);
+        var target = body.move(delta);
+        if (!level.getWorldBorder().isWithinBounds(target) || !level.noCollision(mob, target)
+                || (!species.flying && level.noBlockCollision(mob, target.move(0, -.001, 0)))) return feet;
+        var sweep = old.makeBoundingBox(feet).expandTowards(delta);
+        if (!level.noBlockCollision(mob, sweep) || !openAir(level, sweep) || !openAir(level, target)) return feet;
+        return feet.add(delta);
+    }
+
+    // Collision alone admits fire, portals and fluids.
+    private static boolean openAir(LevelReader level, AABB box) {
+        for (var at : BlockPos.betweenClosed(box.deflate(1e-7)))
+            if (level.isOutsideBuildHeight(at) || !level.isEmptyBlock(at)) return false;
+        return true;
+    }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);

@@ -1,8 +1,12 @@
-# Cheesefries’ Mobs 0.62.87
+# Cheesefries’ Mobs 0.62.88
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 Craft **Fauna Minecraftia** with a book and a feather to browse the 215 species in your [field guide](docs/field-guide.md) and revisit first sightings on the Atlas.
+
+Older Nether and End residents get a one-time fit check when loaded. A creature squeezed by its larger body can shift into nearby clear space if the path is safe. Riders, vehicles and leashed creatures stay put. A sealed enclosure can still be too small.
+
+Watch a giant anteater at a termite mound. A successful catch makes it lift and shake its snout. Empty attempts have no shake.
 
 If you discover a shiny form first while Fauna Minecraftia is open, its page now stays on the form you found.
 
@@ -20,9 +24,9 @@ The taller creatures check clearance when spawning and moving. In the End, a nat
 
 ## Install
 
-Use Core 0.14.87 and World Generator 0.15.87. Biomes 0.6.87 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.87 and World Generator 0.15.88. Biomes 0.6.88 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.87.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.88.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -94,7 +98,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.87 · World Generator 0.15.87 · Biomes 0.6.87 · Mobs 0.62.87 · Weather & Effects 0.1.87
+Core 0.14.87 · World Generator 0.15.88 · Biomes 0.6.88 · Mobs 0.62.88 · Weather & Effects 0.1.88
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

@@ -18,6 +18,8 @@ public final class GiantAnteaterRenderState extends LivingEntityRenderState {
     public float alarm;
     /** 0 to 1 through the piece of work the server is doing (the sip's flicks are read from it). */
     public float phase;
+    /** Progress through a live catch's snout shake, zero when inactive. */
+    public float shakePhase;
     /** A number of its own, 0 to 1, from the UUID: puts breathing and the banner's drift out of step with its neighbours'. */
     public float individual;
 }

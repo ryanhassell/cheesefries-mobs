@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -12,9 +13,72 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.SavannaLife;
+import org.realisticworldgen.fabric.TermiteNestBlockEntity;
+import org.realisticworldgen.fabric.WorldgenContent;
+import org.realisticworldgen.fabric.mob.OpenMoundGoal;
 
 /** Run the social and habitat scenarios in the full Fabric suite as well as isolated probes. */
 public class SocialHabitatGameTests {
+    @GameTest
+    public void anteaterShakesOnlyAfterTakingALiveWorker(GameTestHelper helper) {
+        var level=helper.getLevel();
+        long clock=level.getDefaultClockTime();
+        var feet=helper.absolutePos(new BlockPos(3,2,3));
+        var adult=SavannaLife.GIANT_ANTEATER.create(level,EntitySpawnReason.COMMAND);
+        var worker=SavannaLife.TERMITE.create(level,EntitySpawnReason.COMMAND);
+        var goal=adult.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                .filter(OpenMoundGoal.class::isInstance).map(OpenMoundGoal.class::cast).findFirst().orElseThrow();
+        try {
+            helper.setTime(1000);
+            // Two flanks in reach and one farther off keep both retargets local on the flat test level.
+            for(var side:java.util.List.of(Direction.WEST,Direction.SOUTH,Direction.EAST)) {
+                var wall=feet.relative(side,side==Direction.EAST?2:1);
+                level.setBlock(wall,WorldgenContent.TERMITE_MOUND.defaultBlockState(),3);
+                level.setBlock(wall.relative(side),WorldgenContent.TERMITE_COMB.defaultBlockState(),3);
+                level.setBlock(wall.below(),Blocks.DIRT.defaultBlockState(),3);
+            }
+            level.setBlock(feet.below(),Blocks.DIRT.defaultBlockState(),3);
+            adult.snapTo(Vec3.atBottomCenterOf(feet));
+            helper.assertTrue(level.addFreshEntity(adult)&&goal.canUse(),"the registered morning forage finds the flank");
+            goal.start();
+            var style=OpenMoundGoal.Style.SIP;
+            for(int i=0;i<style.tear()+style.feed();i++) goal.tick();
+            helper.assertTrue(adult.sips()==1&&adult.shakePhase(.5F)==0,"no live catch at the first scar");
+            helper.assertTrue(goal.canContinueToUse(),"a second flank is available");
+            for(int i=0;i<style.tear();i++) goal.tick();
+            helper.assertTrue(goal.feeding(),"second shallow tear reached feeding");
+            // Place the worker after the alarm so the test never rolls a random soldier.
+            var nest=feet.north(2);
+            level.setBlock(nest,WorldgenContent.TERMITE_NEST.defaultBlockState(),3);
+            level.setBlock(feet.north().below(),Blocks.DIRT.defaultBlockState(),3);
+            var home=(TermiteNestBlockEntity)level.getBlockEntity(nest);
+            // Young status depends only on the low UUID bits. Keep the unique upper half.
+            worker.setUUID(new java.util.UUID(worker.getUUID().getMostSignificantBits(),1L));
+            worker.setNest(nest,Direction.SOUTH);
+            worker.snapTo(Vec3.atBottomCenterOf(feet.north()));
+            helper.assertTrue(!worker.young()&&level.addFreshEntity(worker),"live adult termite at the nest door");
+            for(int i=1;i<style.feed();i++) goal.tick();
+            helper.assertTrue(!worker.finished()&&adult.shakePhase(.5F)==0,"no early shake or consumption");
+            goal.tick();
+            helper.assertTrue(worker.finished()&&worker.isRemoved()&&home.stored()==TermiteNestBlockEntity.MAX-1,
+                    "one worker taken from the real nest");
+            helper.assertTrue(adult.sips()==2&&adult.shakePhase(.5F)>0,"the second sip starts a shake");
+            goal.stop();
+            // The level clock advances even if a retained client's entity tick count is frozen.
+            long now=level.getGameTime();
+            helper.assertTrue(adult.shakePhaseAt(now+7,0)==.5F,"the catch outlives the goal");
+            helper.assertTrue(adult.shakePhaseAt(now+14,0)==0,"the cue ends on time");
+            helper.assertTrue(adult.shakePhaseAt(now+60,.5F)==0&&adult.shakePhaseAt(now-1,.5F)==0,
+                    "no stale shake across a long chunk unload or a backward clock jump");
+        } finally {
+            worker.discard();
+            adult.discard();
+            helper.setTime(clock);
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void switchedLampIsReadFromTheCurrentRoostSection(GameTestHelper helper) {
         var level=helper.getLevel();

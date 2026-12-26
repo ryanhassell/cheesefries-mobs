@@ -50,6 +50,7 @@ public final class GiantAnteaterRenderer extends AgeableMobRenderer<GiantAnteate
     @Override public GiantAnteaterRenderState createRenderState() {return new GiantAnteaterRenderState();}
     @Override public void extractRenderState(GiantAnteater entity,GiantAnteaterRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.shakePhase=entity.shakePhase(partialTicks);
         fill(state,Mth.lerp(partialTicks,entity.rearO,entity.rear),Mth.lerp(partialTicks,entity.restO,entity.rest),
                 Mth.lerp(partialTicks,entity.sipO,entity.sip),Mth.lerp(partialTicks,entity.swipeO,entity.swipe),
                 Mth.lerp(partialTicks,entity.alarmO,entity.alarm),entity.phase(),MobAnimations.individual(entity.getUUID()));
