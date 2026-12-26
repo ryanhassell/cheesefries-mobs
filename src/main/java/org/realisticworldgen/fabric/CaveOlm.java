@@ -7,6 +7,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Prediction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -35,6 +36,9 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.RouseToPreyGoal;
+import org.realisticworldgen.planet.CaveRivers;
+import org.realisticworldgen.planet.RiverCaveFeatures;
+import org.realisticworldgen.planet.RiverCaveHabitats;
 
 /** R292. The cave olm: a white blind salamander, a foot and a half long, in the still pools of limestone caves and the
  *  anchialine caves of R275.
@@ -167,7 +171,27 @@ public final class CaveOlm extends WaterAnimal implements Mind.Holder,MobBehavio
                                           BlockPos pos,RandomSource random) {
         if(reason==EntitySpawnReason.SPAWN_ITEM_USE) return true;
         if(level.getBrightness(LightLayer.BLOCK,pos)>BlindCaveFish.LIGHT) return false;
-        return MobSpawns.inCaveWater(level,pos,true,false);
+        if(MobSpawns.inCaveWater(level,pos,true,false)) return true;
+        if(reason!=EntitySpawnReason.NATURAL) return false;
+        var fluid=level.getFluidState(pos);
+        if(!fluid.is(FluidTags.WATER)||!fluid.isSource()||level.canSeeSky(pos)) return false;
+        var planet=MobSpawns.planet(level);
+        if(planet==null) return false;
+
+        // A large lake is excavated after the original river. Its still margins can lie
+        // outside the old channel and below its bed. Keep any through-current out.
+        int x=pos.getX(),y=pos.getY(),z=pos.getZ();
+        if(MobSpawns.anchialine(planet,x,z)!=null) return false;
+        var habitat=RiverCaveHabitats.of(planet).at(x,y,z);
+        if(!habitat.present()) return false;
+        var channel=planet.caveRivers().column(x,z);
+        return stillChamber(habitat.zone(),RiverCaveFeatures.of(planet).code(x,y,z),
+                channel==null?CaveRivers.Block.KEEP:channel.at(y));
+    }
+
+    static boolean stillChamber(RiverCaveHabitats.Zone zone,RiverCaveFeatures.Block fill,CaveRivers.Block channel) {
+        return zone==RiverCaveHabitats.Zone.LARGE_LAKE_WATER&&fill==RiverCaveFeatures.Block.WATER
+                &&channel!=CaveRivers.Block.WATER&&channel!=CaveRivers.Block.FALLING;
     }
 
     /** Something touched it. Everything that disturbs an olm comes through here, so the animal has one idea of what

@@ -2,6 +2,12 @@ package org.realisticworldgen.client;
 
 import static net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER;
 import com.google.gson.Gson;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.Direction;
+import net.minecraft.util.LightCoordsUtil;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -49,10 +55,11 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
     private OuterFaunaRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, Rig rig) {
         super(context, new Model(context.bakeLayer(layer), rig), rig.species.type().getWidth() * .35F);
         skin = rig.skin();
+        if (rig.species == Species.FURNACE_MAW) addLayer(new Hearth(this));
     }
 
     static final class State extends LivingEntityRenderState {
-        float charge, time;
+        float charge, time, heat;
         int tint;
     }
 
@@ -62,9 +69,44 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
     @Override public void extractRenderState(OuterFauna mob, State s, float partial) {
         super.extractRenderState(mob, s, partial);
         s.charge = mob.charge(partial);
+        s.heat = mob.heat(partial);
         s.time = s.ageInTicks + (mob.getId() & 63);
         s.tint = !RareCoat.present(mob.getUUID()) ? 0xFFFFFFFF
                 : mob.species.nether ? 0xFFC181FF : 0xFFF791AA;
+    }
+
+    // Two fixed faces of the crab root. Reuse the painted mouth and lower lip, not the shell.
+    static final class Hearth extends RenderLayer<State, Model> {
+        private final ModelPart embers = bake();
+        private final Identifier texture;
+
+        Hearth(OuterFaunaRenderer parent) { super(parent); texture = parent.skin; }
+
+        static ModelPart bake() {
+            var mesh = new MeshDefinition();
+            // Mask only heat/flare texels. U increases to the left on both mirrored faces.
+            var faces = CubeListBuilder.create().mirror();
+            var front = java.util.EnumSet.of(Direction.NORTH);
+            for (int[] rect : new int[][]{{80,12,2,1}, {79,13,4,1}, {78,14,6,2}, {79,16,2,1}}) {
+                int u = rect[0], v = rect[1], width = rect[2];
+                faces.texOffs(u, v).addBox(81 - u - width, 4.5F + v, -5.01F, width, rect[3], 0, front);
+            }
+            var top = java.util.EnumSet.of(Direction.DOWN);
+            for (int[] row : new int[][]{{12,34,1}, {15,34,1}, {17,34,1}, {11,35,8},
+                    {11,36,7}, {11,37,2}, {17,37,1}}) {
+                int u = row[0], v = row[1], width = row[2];
+                faces.texOffs(u - 1, v).addBox(14.5F - u - width, 19.99F, 29 - v, width, 0, 1, top);
+            }
+            mesh.getRoot().addOrReplaceChild("hearth", faces, PartPose.ZERO);
+            return LayerDefinition.create(mesh, 128, 64).bakeRoot();
+        }
+
+        @Override public void submit(PoseStack pose, SubmitNodeCollector nodes, int light, State s, float yaw, float pitch) {
+            if (s.heat <= 0 || s.isInvisible) return;
+            int lit = LightCoordsUtil.lightCoordsWithEmission(light, Math.round(14 * s.heat));
+            if (lit != light) nodes.order(1).submitModelPart(embers, pose, RenderTypes.entityCutoutCull(texture),
+                    lit, getOverlayCoords(s, 0), null, s.tint, s.outlineColor);
+        }
     }
 
     record Rig(Species species, Sheet sheet) {
@@ -177,9 +219,14 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
                     body.getChild("sparkR").zRot -= .39F * key(time*.51F+3,FLOAT);
                 }
                 case FURNACE_MAW -> {
-                    body.getChild("lid").xRot -= (.39F + .08F * drift) * s.charge;
-                    body.getChild("armL").xRot -= step * .56F + s.charge * .14F;
-                    body.getChild("armR").xRot += step * .56F - s.charge * .14F;
+                    float open = (.39F + .08F * drift) * s.charge;
+                    body.getChild("lid").xRot -= Mth.lerp(s.heat, open, .26F + .32F * drift);
+                    var left = body.getChild("armL");
+                    var right = body.getChild("armR");
+                    left.xRot -= Mth.lerp(s.heat, step * .56F + s.charge * .14F, -.11F);
+                    right.xRot -= Mth.lerp(s.heat, -step * .56F + s.charge * .14F, -.11F);
+                    left.yRot += .16F * s.heat;
+                    right.yRot -= .16F * s.heat;
                 }
                 case GEODE_MIMIC -> {
                     float open = s.charge * .37F + .08F * Math.abs(step);

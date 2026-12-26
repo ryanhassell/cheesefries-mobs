@@ -146,6 +146,34 @@ public class OuterSpawnGameTests {
     }
 
     @GameTest
+    public void savedOuterLeadsProtectResidentsBeforeTheHolderLoads(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 2, 3)));
+        for (var species : OuterFaunaContent.Species.values()) {
+            var original = species.type().create(level, EntitySpawnReason.NATURAL);
+            var holder = species.type().create(level, EntitySpawnReason.NATURAL);
+            original.snapTo(at);
+            holder.snapTo(at.add(2, 0, 0));
+            helper.assertFalse(original.requiresCustomPersistence() || original.isPersistenceRequired(),
+                    species + " starts wild");
+            original.setLeashedTo(holder, false);
+            helper.assertTrue(original.isLeashed() && original.requiresCustomPersistence(), species + " live lead");
+
+            // Re-save a legacy resident before it ticks. The holder is deliberately absent.
+            var loaded = reload(helper, reload(helper, original, true), false);
+            helper.assertTrue(loaded.getUUID().equals(original.getUUID()) && loaded.mayBeLeashed()
+                    && !loaded.isLeashed() && loaded.getLeashData().delayedLeashInfo.left().orElseThrow().equals(holder.getUUID()),
+                    species + " still awaiting its holder");
+            helper.assertTrue(loaded.requiresCustomPersistence() && !loaded.isPersistenceRequired(),
+                    species + " protected before first tick without permanent persistence");
+            loaded.setLeashData(null);
+            helper.assertFalse(loaded.requiresCustomPersistence() || loaded.isPersistenceRequired(),
+                    species + " returns to normal despawn and cap rules without the lead");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void oldOuterResidentsClearTheirLedgeBeforeSuffocationOnce(GameTestHelper helper) {
         var level = helper.getLevel();
         var at = new BlockPos(3, 2, 3);
@@ -305,6 +333,58 @@ public class OuterSpawnGameTests {
             helper.setBlock(feet.east().above(), Blocks.END_STONE);
         }
         helper.succeed();
+    }
+
+    @GameTest
+    public void furnaceMawWalksToAFlushMagmaPatch(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        var floor = new BlockPos(40, 180, 40);
+        var top = Vec3.atBottomCenterOf(floor.above());
+        var type = OuterFaunaContent.Species.FURNACE_MAW.type();
+        var visitor = type.create(nether, EntitySpawnReason.COMMAND);
+        var blocked = type.create(nether, EntitySpawnReason.COMMAND);
+        var saved = new HashMap<BlockPos, BlockState>();
+        for (var p : BlockPos.betweenClosed(floor.offset(-1, 0, -3), floor.offset(1, 2, 1))) {
+            var state = nether.getBlockState(p);
+            h.assertTrue(state.isAir(), "empty high Nether test shelf");
+            saved.put(p.immutable(), state);
+        }
+        try {
+            for (var p : saved.keySet()) if (p.getY() == floor.getY())
+                nether.setBlock(p, (p.equals(floor) ? Blocks.MAGMA_BLOCK : Blocks.NETHERRACK).defaultBlockState(),
+                        Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            // Fits the .88 collision body, but not the open lid.
+            var roof = floor.above(2);
+            nether.setBlock(roof, Blocks.BLACKSTONE.defaultBlockState(), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            for (var mob : List.of(blocked, visitor)) {
+                if (mob == visitor) nether.setBlock(roof, saved.get(roof), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+                mob.snapTo(top.add(0, 0, -2));
+                mob.setOnGround(false);
+                mob.setYRot(0);
+                mob.getRandom().setSeed(42);
+                mob.tickCount = 60;
+                for (int t = 0; t < 55; t++) {
+                    mob.tickCount++;
+                    mob.aiStep();
+                    if (mob.heat(1) > 0)
+                        h.assertTrue(mob == visitor && mob.distanceToSqr(top) <= .16, "must first reach exposed magma");
+                }
+                h.assertTrue(mob.heat(1) == (mob == visitor ? 1 : 0), "only clear shelf permits basking");
+                h.assertTrue(mob.getHealth() == mob.getMaxHealth(), "ordinary heat immunity");
+            }
+            h.assertTrue(nether.getBlockState(floor).is(Blocks.MAGMA_BLOCK), "magma intact");
+            nether.setBlock(floor, Blocks.NETHERRACK.defaultBlockState(), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            for (int i = 0; i < 11; i++) {
+                visitor.tickCount++;
+                visitor.aiStep();
+            }
+            h.assertTrue(visitor.heat(1) == 0, "losing warmth releases the pose");
+        } finally {
+            blocked.discard();
+            visitor.discard();
+            saved.forEach((p, state) -> nether.setBlock(p, state, Block.UPDATE_SKIP_ALL_SIDEEFFECTS));
+        }
+        h.succeed();
     }
 
     @GameTest

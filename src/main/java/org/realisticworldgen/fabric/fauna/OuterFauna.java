@@ -22,6 +22,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
@@ -45,6 +46,9 @@ public final class OuterFauna extends PathfinderMob {
     private Vec3 destination;
     private static final EntityDataAccessor<Boolean> AWAKENED =
             SynchedEntityData.defineId(OuterFauna.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> BASKING =
+            SynchedEntityData.defineId(OuterFauna.class, EntityDataSerializers.BOOLEAN);
+    private float prevHeat, heat;
     private static final double ROOST_LIFT = 1.125;
     private int nextMove;
     private boolean roosting;
@@ -147,13 +151,24 @@ public final class OuterFauna extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(AWAKENED, false);
+        builder.define(BASKING, false);
     }
 
     public float charge(float partial) { return Mth.lerp(partial, prevCharge, charge); }
 
+    public float heat(float partial) { return Mth.lerp(partial, prevHeat, heat); }
+
     @Override public void aiStep() {
         if (roosting && (isPassenger() || isVehicle() || isLeashed() || isNoAi() || !isAlive())) leaveRoost();
         super.aiStep();
+        if (species == Species.FURNACE_MAW) {
+            if (!level().isClientSide() && (isNoAi() || isPassenger() || isVehicle() || isLeashed() || !isAlive())) {
+                destination = null;
+                entityData.set(BASKING, false);
+            }
+            prevHeat = heat;
+            heat = Mth.approach(heat, entityData.get(BASKING) ? 1F : 0, .1F);
+        }
         prevCharge = charge;
         charge = Mth.approach(charge, entityData.get(AWAKENED) ? 1F : 0, .09F);
         if (level().isClientSide() && (tickCount + getId()) % 12 == 0 && !isInvisible()) {
@@ -177,9 +192,16 @@ public final class OuterFauna extends PathfinderMob {
             goalSelector.addGoal(0, new FloatGoal(this));
             goalSelector.addGoal(1, new PanicGoal(this, 1.45));
             goalSelector.addGoal(2, new TemptGoal(this, 1.12, s -> WildlifeDiet.accepts(species.path, s), false));
-            goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, .88, 60));
+            if (species == Species.FURNACE_MAW) goalSelector.addGoal(3, new BaskGoal());
+            goalSelector.addGoal(species == Species.FURNACE_MAW ? 4 : 3, new WaterAvoidingRandomStrollGoal(this, .88, 60));
         }
         goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+    }
+
+    @Override public boolean requiresCustomPersistence() {
+        // Despawn and the cap census can precede the first tick that restores a saved lead.
+        // Follow the leash data only until vanilla resolves or drops it.
+        return mayBeLeashed() || super.requiresCustomPersistence();
     }
 
     static AttributeSupplier.Builder attributes(Species species) {
@@ -307,7 +329,8 @@ public final class OuterFauna extends PathfinderMob {
         }
         if (species.flying) {
             fly(level);
-        } else if (tickCount >= nextMove && onGround()) {
+        } else if (tickCount >= nextMove && onGround()
+                && !(species == Species.FURNACE_MAW && level.dimension() == Level.NETHER)) {
             if (species == Species.RIFT_BOUND && !getNavigation().isDone()) {
                 // The Riftbound blinks along its path, never through a wall or into the void.
                 var path = getNavigation().getPath();
@@ -327,6 +350,92 @@ public final class OuterFauna extends PathfinderMob {
                 var point = investigate(level);
                 if (point != null) getNavigation().moveTo(point.x, point.y, point.z, .9);
             }
+        }
+    }
+
+    // The old "beside" target was one block below the feet on a flush magma patch.
+    // Walk straight onto a nearby warm tile only across a level, fully supported shelf.
+    private final class BaskGoal extends Goal {
+        private int nextCheck;
+        private int deadline;
+        private BlockPos floor;
+
+        BaskGoal() { setFlags(java.util.EnumSet.of(Flag.MOVE)); }
+
+        private boolean calm() {
+            return level().dimension() == Level.NETHER && onGround() && !isPassenger() && !isVehicle()
+                    && !isLeashed() && hurtTime == 0 && isAlive() && !isInLiquid() && getScale() == 1F;
+        }
+
+        @Override public boolean canUse() {
+            // The client builds the goals before the add-entity packet assigns an ID.
+            if (!(level() instanceof ServerLevel server)) return false;
+            if (nextCheck == 0) nextCheck = 6 + (getId() & 31);
+            if (tickCount < nextCheck || !calm() || !getNavigation().isDone()) return false;
+            nextCheck = tickCount + 60;
+            if (!isInvulnerableTo(server, damageSources().hotFloor())) return false;
+            var here = blockPosition().below();
+            for (int i = 0; i < 9; i++) {
+                var tile = i == 0 ? here : here.relative(Direction.from2DDataValue((i - 1) % 4), i <= 4 ? 1 : 2);
+                if (!level().hasChunkAt(tile) || !interesting(level().getBlockState(tile))) continue;
+                var point = Vec3.atBottomCenterOf(tile.above());
+                if (!safe(point) || !level().getEntitiesOfClass(OuterFauna.class, AABB.ofSize(point, 10, 4, 10),
+                        other -> other != OuterFauna.this && other.species == species && other.isAlive()
+                                && (other.distanceToSqr(point) < 5 || other.destination != null
+                                && other.destination.distanceToSqr(point) < 5)).isEmpty()) return false;
+                floor = tile;
+                return true;
+            }
+            return false;
+        }
+
+        private boolean safe(Vec3 point) {
+            // Include both moving pincers at any yaw and the open lid above the .88-high hitbox.
+            var path = new AABB(position(), point).inflate(1.15, 0, 1.15).expandTowards(0, 1.1, 0);
+            if (Math.abs(point.y - getY()) > .001 || distanceToSqr(point) > 7
+                    || !level().hasChunksAt(BlockPos.containing(path.getMinPosition()), BlockPos.containing(path.getMaxPosition()))
+                    || !level().getWorldBorder().isWithinBounds(path) || !openAir(level(), path)) return false;
+            for (var p : BlockPos.betweenClosed(path.setMaxY(path.minY).move(0, -.5, 0))) {
+                var state = level().getBlockState(p);
+                if (getType().isBlockDangerous(state) || !state.isCollisionShapeFullBlock(level(), p)
+                        || !state.getFluidState().isEmpty()) return false;
+            }
+            return true;
+        }
+
+        @Override public void start() {
+            destination = Vec3.atBottomCenterOf(floor.above());
+            deadline = tickCount + 46;
+        }
+
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override public boolean canContinueToUse() {
+            return destination != null && tickCount < deadline && calm() && getNavigation().isDone();
+        }
+
+        @Override public void tick() {
+            // A goal may also tick between selector passes. Check support before each step.
+            boolean resting = entityData.get(BASKING);
+            if (!canContinueToUse() || !level().hasChunkAt(floor) || !interesting(level().getBlockState(floor))
+                    || ((!resting || tickCount % 5 == 0) && !safe(destination))) {
+                stop();
+                return;
+            }
+            if (resting) {
+                if (distanceToSqr(destination) > .16) stop();
+            } else if (distanceToSqr(destination) > .0625) {
+                getMoveControl().setWantedPosition(destination.x, destination.y, destination.z, .88);
+            } else if (getDeltaMovement().horizontalDistanceSqr() < .001) {
+                entityData.set(BASKING, true);
+                deadline = tickCount + 60;
+            }
+        }
+
+        @Override public void stop() {
+            entityData.set(BASKING, false);
+            destination = null;
+            nextCheck = tickCount + 360;
         }
     }
 

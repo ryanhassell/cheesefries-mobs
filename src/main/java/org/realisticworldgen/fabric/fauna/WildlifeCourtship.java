@@ -235,6 +235,7 @@ public final class WildlifeCourtship {
             }
             if(mate==null) continue;
             if(e instanceof Mob mob) {
+                if(e instanceof Canary&&!Canary.courtshipLoaded(e.getEyePosition(),mate.getEyePosition(),level::hasChunkAt)) continue;
                 if(!mob.hasLineOfSight(mate)) continue;
                 mob.getLookControl().setLookAt(mate,25,25);
                 if(best>4&&mob instanceof PathfinderMob) mob.getNavigation().moveTo(mate,1);
@@ -271,7 +272,13 @@ public final class WildlifeCourtship {
             mob.setPersistenceRequired();
         }
         if(child instanceof FlatSprite sprite&&a instanceof FlatSprite parent) sprite.setFace(parent.face());
-        if(!level.noCollision(child,child.getBoundingBox())||!level.addFreshEntity(child)) {
+        if(!level.noCollision(child,child.getBoundingBox())) {
+            active.remove(child);
+            return false;
+        }
+        if(child instanceof Canary chick&&a instanceof Canary first&&b instanceof Canary second)
+            chick.tryScrape(level,first,second);
+        if(!level.addFreshEntity(child)) {
             active.remove(child);
             return false;
         }

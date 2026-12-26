@@ -3,8 +3,13 @@ package org.realisticworldgen.fabric.fauna;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdEggs;
@@ -23,6 +28,65 @@ public class CanaryAlarmGameTests {
         bird.setOnGround(true);
         helper.assertTrue(level.addFreshEntity(bird),"canary added");
         return bird;
+    }
+
+    @GameTest
+    public void canaryCourtshipWaitsOnlyForTheCornerItsSightlineCrosses(GameTestHelper helper) {
+        var west=new Vec3(-.25,82.22,.5);
+        var north=new Vec3(.5,82.22,-.25);
+        java.util.function.Predicate<BlockPos> loaded=p->p.getX()<0||p.getZ()<0;
+        helper.assertFalse(Canary.courtshipLoaded(west,north,loaded),"missing scrape chunk between loaded adults");
+        helper.assertFalse(Canary.courtshipLoaded(north,west,loaded),"same guard when the other parent ticks first");
+        helper.assertTrue(Canary.courtshipLoaded(west,north,p->true),"the same pair can resume");
+        helper.assertTrue(Canary.courtshipLoaded(west.add(-.5,0,0),north.add(0,0,-.5),loaded),
+                "a clear path through the other corner stays available");
+        helper.succeed();
+    }
+
+    private static void breedBesideScrape(GameTestHelper helper,boolean eggs) {
+        var local=new BlockPos(2,2,2);
+        var nest=helper.absolutePos(local);
+        var level=helper.getLevel();
+        var state=BirdContent.BIRD_NEST.defaultBlockState().setValue(BirdNestBlock.KIND,BirdNestBlock.Kind.SCRAPE)
+                .setValue(BirdNestBlock.SPECIES,BirdEggs.Species.CANARY).setValue(BirdNestBlock.BUILT,BirdNestBlock.STAGES)
+                .setValue(BirdNestBlock.EGGS,eggs?1:0).setValue(BirdNestBlock.HATCH,eggs?1:0);
+        helper.setBlock(local.below(),Blocks.GRASS_BLOCK);
+        helper.setBlock(local,state);
+        var a=bird(helper,1,2,false);
+        var b=bird(helper,3,2,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        var hand=InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand,new ItemStack(Items.WHEAT_SEEDS,3));
+        WildlifeCourtship.offer(player,hand,a);
+        WildlifeCourtship.offer(player,hand,b);
+        helper.assertTrue(WildlifeCourtship.birth(level,a,b),"fed pair breeds once");
+        WildlifeCourtship.offer(player,hand,a);
+        helper.assertTrue(player.getItemInHand(hand).getCount()==1&&a.getAge()==WildlifeCourtship.REST
+                &&b.getAge()==WildlifeCourtship.REST&&!WildlifeCourtship.birth(level,b,a),"two seeds, one cooldown");
+        var brood=level.getEntitiesOfClass(Canary.class,new AABB(nest).inflate(1),Canary::isBaby);
+        helper.assertTrue(brood.size()==1&&level.getBlockState(nest)==state,"one chick, nest untouched");
+        var chick=brood.getFirst();
+        if(eggs) {
+            helper.assertTrue(chick.position().equals(a.position()),"leave the incubating clutch alone");
+        } else {
+            helper.assertTrue(chick.blockPosition().equals(nest),"chick placed in the vacant scrape");
+            chick.getGoalSelector().tick();
+            helper.assertTrue(chick.pinPoint()!=null&&chick.beg()&&!chick.isPushable(),"settled chick begs near parents");
+            helper.setBlock(local,Blocks.AIR);
+            chick.getGoalSelector().tick();
+            helper.assertTrue(chick.pinPoint()==null&&!chick.beg()&&chick.isPushable(),"removed scrape releases chick");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void seedFedCanariesRaiseOneChickInTheirVacantScrape(GameTestHelper helper) {
+        breedBesideScrape(helper,false);
+    }
+
+    @GameTest
+    public void seedFedCanariesLeaveAnIncubatingScrapeAlone(GameTestHelper helper) {
+        breedBesideScrape(helper,true);
     }
 
     @GameTest

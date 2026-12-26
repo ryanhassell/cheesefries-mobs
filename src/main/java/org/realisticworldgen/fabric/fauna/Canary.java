@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
@@ -10,17 +11,22 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.bird.BirdLife;
@@ -35,6 +41,7 @@ import org.realisticworldgen.fabric.mob.Minds;
 
 import java.util.EnumSet;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** PROSPECTING FAUNA 16 (PF-CAN-B). THE WILD CANARY: a small yellow finch of island scrub, on {@link PerchBird} (a perched, singing, flushing
  *  individual, never a flock, so a player can walk up and cage one with a {@code canary_cage}). Its song is the cue the held cage item carries
@@ -71,6 +78,36 @@ public final class Canary extends PerchBird implements SmallFauna {
     static boolean ownScrape(BlockState state) {
         return state.getBlock() instanceof BirdNestBlock&&state.getValue(BirdNestBlock.KIND)==BirdNestBlock.Kind.SCRAPE
                 &&state.getValue(BirdNestBlock.SPECIES)==BirdEggs.Species.CANARY;
+    }
+
+    /** At a chunk corner both parents may be loaded while the sight ray crosses an unloaded scrape.
+     *  Walk only the cells vanilla will clip, so an unrelated missing corner cannot stop breeding. */
+    static boolean courtshipLoaded(Vec3 from,Vec3 to,Predicate<BlockPos> loaded) {
+        return BlockGetter.traverseBlocks(from,to,loaded,(check,p)->check.test(p)?null:Boolean.FALSE,check->Boolean.TRUE);
+    }
+
+    /** A seed-fed pair beside the same vacant shrub scrape can raise their one chick there.
+     *  Only checked at birth. The existing ScrapeChick goal owns the pin and its release. */
+    void tryScrape(ServerLevel level,Canary first,Canary second) {
+        if(level.dimension()!=Level.OVERWORLD||!first.onGround()||!second.onGround()
+                ||first.blockPosition().getY()!=second.blockPosition().getY()) return;
+        for(var side:Direction.Plane.HORIZONTAL) {
+            var pos=first.blockPosition().relative(side);
+            if(pos.distManhattan(second.blockPosition())!=1||!level.hasChunkAt(pos)
+                    ||!level.getWorldBorder().isWithinBounds(pos)) continue;
+            var state=level.getBlockState(pos);
+            if(!ownScrape(state)||!BirdNestBlock.finished(state)||!BirdNestBlock.empty(state)
+                    ||state.getValue(BirdNestBlock.HATCH)!=0) continue;
+            // Same dry substrates as a generated canary scrape. Never move a chick onto a hot support.
+            var floor=level.getBlockState(pos.below());
+            if(!floor.is(Blocks.PODZOL)&&!floor.is(Blocks.COARSE_DIRT)&&!floor.is(Blocks.SAND)
+                    &&!floor.is(Blocks.GRASS_BLOCK)&&!floor.is(Blocks.DIRT)) continue;
+            if(!level.getEntitiesOfClass(LivingEntity.class,new AABB(pos),LivingEntity::isAlive).isEmpty()) continue;
+            var at=Brood.pin(BirdNestBlock.Kind.SCRAPE,pos,null,null,0,0).point();
+            if(!level.noCollision(this,getBoundingBox().move(at.subtract(position())))) continue;
+            snapTo(at,getYRot(),0);
+            return;
+        }
     }
 
     /** Never settle in a different bird's bed or pull a moved chick back to an obsolete pin. */

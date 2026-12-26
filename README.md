@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.91
+# Cheesefries’ Mobs 0.62.92
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -40,11 +40,23 @@ In the End, set obsidian flush with an open floor. Leave about five blocks of cl
 - Yeti crabs look for vents only in loaded terrain. Hummingbirds give up their flower when a chunk unloads.
 - A pocket gopher's digging can reveal the color of nearby ores, including tin in greisen. The cue checks the actual ore even when a data pack changes block tags.
 
+## A warm spot in the Nether
+
+Watch a Furnace Maw beside a level patch of magma. If the path is clear, it can walk onto the warm rock, open its jaw and glow inside its mouth. Both normal and rare coats keep their own markings. A Pyre Wisp’s flame now has the same outline on both sides.
+
+## Wildlife and nests
+
+- Cave olms can spawn in the dark, still margins of Deep Cave Lakes and Glowworm Lakes. Flowing channels stay excluded.
+- A canary pair fed seeds beside its vacant shrub scrape can raise its chick there. The parents leave occupied nests alone.
+- A leashed Nether or End creature now waits for its saved lead to reconnect when you reload a distant chunk.
+
+Spawn rates and population caps stay at their current defaults.
+
 ## Install
 
-Use Core 0.14.91 and World Generator 0.15.91. Biomes 0.6.91 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.92 and World Generator 0.15.92. Biomes 0.6.92 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.91.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.92.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -116,7 +128,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.91 · World Generator 0.15.91 · Biomes 0.6.91 · Mobs 0.62.91 · Weather & Effects 0.1.91
+Core 0.14.92 · World Generator 0.15.92 · Biomes 0.6.92 · Mobs 0.62.92 · Weather & Effects 0.1.92
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

@@ -7,7 +7,10 @@ import org.junit.jupiter.api.Test;
 import org.realisticworldgen.fabric.fauna.OuterFaunaContent.Species;
 
 import javax.imageio.ImageIO;
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.instruction.InvokeInstruction;
 import java.util.HashSet;
+import org.realisticworldgen.fabric.fauna.OuterFauna;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,6 +18,47 @@ class OuterFaunaRigTests {
     @BeforeAll static void bootstrap() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    @Test void goalsDoNotReadAnUnassignedEntityIdDuringConstruction() throws Exception {
+        // ClientPacketListener sets the ID after create(), including the goals built by that call.
+        var classes = new HashSet<Class<?>>();
+        classes.add(OuterFauna.class);
+        java.util.Collections.addAll(classes, OuterFauna.class.getDeclaredClasses());
+        for (var type : classes) {
+            try (var in = type.getResourceAsStream("/" + type.getName().replace('.', '/') + ".class")) {
+                assertNotNull(in);
+                for (var method : ClassFile.of().parse(in.readAllBytes()).methods()) {
+                    if (!method.methodName().equalsString("<init>")) continue;
+                    for (var op : method.code().orElseThrow()) {
+                        if (op instanceof InvokeInstruction call)
+                            assertFalse(call.name().equalsString("getId") && call.type().equalsString("()I"),
+                                    type.getName() + " reads the entity ID during construction");
+                    }
+                }
+            }
+        }
+    }
+
+    @Test void bothSidesOfEveryThinWingOrFlameHaveTheSameSilhouette() throws Exception {
+        for (var species : Species.values()) {
+            var rig = OuterFaunaRenderer.Rig.load(species);
+            var id = rig.skin();
+            var skin = ImageIO.read(getClass().getResource("/assets/" + id.getNamespace() + "/" + id.getPath()));
+            for (var part : rig.sheet().parts()) for (var box : part.boxes()) {
+                int w = box.size()[0], h = box.size()[1], d = box.size()[2];
+                if (w != 0 && h != 0 && d != 0) continue;
+                // Horizontal sheets share orientation. On a vertical sheet the rear winds backwards.
+                int u = box.uv()[0] + (h == 0 ? d : 0);
+                int v = box.uv()[1] + (w == 0 ? d : 0);
+                int width = w == 0 ? d : w, height = h == 0 ? d : h;
+                for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+                    int back = u + width + (h == 0 ? x : width - 1 - x);
+                    assertEquals(skin.getRGB(u + x, v + y) >>> 24, skin.getRGB(back, v + y) >>> 24,
+                            species + " " + part.name() + " at " + (u + x) + ", " + (v + y));
+                }
+            }
+        }
     }
 
     @Test void everyCreatureOwnsItsNativeSkinAndUVs() throws Exception {
@@ -105,6 +149,78 @@ class OuterFaunaRigTests {
             assertEquals(flight, body.getChild("rayL").zRot);
             assertEquals(tail, body.getChild("tail").xRot);
         }
+    }
+
+    @Test void furnaceMawOpensTheHearthWithoutLeavingItsShelf() {
+        var rig = OuterFaunaRenderer.Rig.load(Species.FURNACE_MAW);
+        var root = rig.bake().bakeRoot();
+        var model = new OuterFaunaRenderer.Model(root, rig);
+        var s = new OuterFaunaRenderer.State();
+        var crab = root.getChild("crab");
+        var stack = new PoseStack();
+        var point = new Vector3f();
+        s.charge = 1;
+        for (int frame = 0; frame < 80; frame++) {
+            s.time = frame * .5F;
+            s.heat = 0;
+            model.setupAnim(s);
+            float alert = crab.getChild("lid").xRot;
+            for (int i = 1; i <= 10; i++) {
+                s.heat = i / 10F;
+                model.setupAnim(s);
+                root.visit(stack, (pose, path, index, cube) -> {
+                    for (var face : cube.polygons) for (var v : face.vertices()) {
+                        point.set(v.worldX(), v.worldY(), v.worldZ());
+                        pose.pose().transformPosition(point);
+                        assertTrue(Math.hypot(point.x, point.z) < 1.15, path);
+                        assertTrue(point.y <= 1.5F && point.y >= 1.5F - 1.1F, path);
+                    }
+                });
+            }
+            assertTrue(crab.getChild("armL").yRot > .15F && crab.getChild("armR").yRot < -.15F);
+            assertTrue(crab.getChild("armL").xRot > .10F);
+            if (frame == 24) assertTrue(crab.getChild("lid").xRot < -.41F);
+            if (frame == 56) assertTrue(crab.getChild("lid").xRot > alert + .18F);
+            s.heat = 0;
+            model.setupAnim(s);
+            assertEquals(alert, crab.getChild("lid").xRot, .0001F);
+            assertEquals(0, crab.getChild("armL").yRot, .0001F);
+        }
+    }
+
+    @Test void furnaceMawOnlyLightsPaintedHeatOnBothMirroredFaces() throws Exception {
+        var id = OuterFaunaRenderer.Rig.load(Species.FURNACE_MAW).skin();
+        var skin = ImageIO.read(getClass().getResource("/assets/" + id.getNamespace() + "/" + id.getPath()));
+        var heat = java.util.Set.of(0xffc957, 0xffb13a, 0xff962c, 0xff7c20, 0xfff19e);
+        var expected = new HashSet<Integer>();
+        for (int[] rect : new int[][]{{74,12,14,6}, {7,32,15,7}}) {
+            for (int u = rect[0]; u < rect[0] + rect[2]; u++)
+                for (int v = rect[1]; v < rect[1] + rect[3]; v++)
+                    if (heat.contains(skin.getRGB(u, v) & 0xffffff)) expected.add(v * 128 + u);
+        }
+        var actual = new HashSet<Integer>();
+        OuterFaunaRenderer.Hearth.bake().visit(new PoseStack(), (pose, path, index, cube) -> {
+            assertEquals(1, cube.polygons.length);
+            var face = cube.polygons[0];
+            boolean front = face.normal().z() < 0;
+            assertTrue(front || face.normal().y() < 0);
+            int left = 128, right = 0, top = 64, bottom = 0;
+            for (var vertex : face.vertices()) {
+                int u = Math.round(vertex.u() * 128), v = Math.round(vertex.v() * 64);
+                left = Math.min(left, u);
+                right = Math.max(right, u);
+                top = Math.min(top, v);
+                bottom = Math.max(bottom, v);
+                var p = pose.pose().transformPosition(new Vector3f(vertex.worldX(), vertex.worldY(), vertex.worldZ())).mul(16);
+                assertEquals((front ? 81 : 14.5F) - u, p.x, .0001F);
+                assertEquals(front ? 4.5F + v : 19.99F, p.y, .0001F);
+                assertEquals(front ? -5.01F : 30 - v, p.z, .0001F);
+            }
+            for (int v = top; v < bottom; v++)
+                for (int u = left; u < right; u++) assertTrue(actual.add(v * 128 + u), "overlapping glow");
+        });
+        assertEquals(41, expected.size());
+        assertEquals(expected, actual);
     }
 
     @Test void posesKeepNativeSizeAndFloorContact() {
