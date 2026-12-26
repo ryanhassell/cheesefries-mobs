@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.89
+# Cheesefries’ Mobs 0.62.90
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -24,11 +24,17 @@ On a salmon run, look for an adult holding still above gravel. When it digs a ne
 
 The taller creatures check clearance when spawning and moving. In the End, a naturally spawning Chorus Oracle or Riftbound needs a safe step off its starting block. Flyers can use isolated ledges. In the Overworld, watch for a dipper turning toward the shallows and bobbing twice. The ripples can mark a fresh salmon nest.
 
+## Wildlife encounters
+
+- River otters briefly pull their heads back when a crayfish pinches them during a hunt.
+- At a freshly dug seep, a settled adult elephant can dip its trunk into the water and curl it back to its mouth. A blocked path or a turn interrupts the drink animation.
+- Each downed canary needs ten seconds of observed clean air to recover. Keep its cage in your hotbar or offhand. Another bird's recovery time cannot shorten the wait.
+
 ## Install
 
-Use Core 0.14.89 and World Generator 0.15.89. Biomes 0.6.89 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.90 and World Generator 0.15.90. Biomes 0.6.90 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.89.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.90.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -100,7 +106,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.89 · World Generator 0.15.89 · Biomes 0.6.89 · Mobs 0.62.89 · Weather & Effects 0.1.89
+Core 0.14.90 · World Generator 0.15.90 · Biomes 0.6.90 · Mobs 0.62.90 · Weather & Effects 0.1.90
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

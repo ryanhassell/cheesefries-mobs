@@ -42,6 +42,7 @@ import org.realisticworldgen.fabric.mob.Tell;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** BIG FAUNA BF-B6 (1.7, 2.5). THE ELEPHANT: a grey herd led by an old cow, calves in the middle. In a dry river bed the leader kicks and
@@ -83,6 +84,9 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
     private static final EntityDataAccessor<Boolean> SCOOP=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.BOOLEAN);
 
     private static final EntityDataAccessor<Byte> DUST_TICK=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.BYTE);
+
+    private static final EntityDataAccessor<Optional<BlockPos>> SEEP=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    private static final EntityDataAccessor<Long> DRAW_START=SynchedEntityData.defineId(Elephant.class,EntityDataSerializers.LONG);
 
     // ---------------------------------------------------------------- the numbers
     /** A bull is this much bigger than a cow (SH 3.0 m against 2.5; 2.2 x 3.1). */
@@ -163,6 +167,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         data.define(SPRAY_TICK,-1);
         data.define(SCOOP,false);
         data.define(DUST_TICK,(byte)-1);
+        data.define(SEEP,Optional.empty());
+        data.define(DRAW_START,-1L);
     }
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
@@ -280,6 +286,53 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         }
     }
     @Override public void setDigTick(int tick) {if(entityData.get(DIG)!=tick) entityData.set(DIG,tick);}
+
+    public static final int DRAW_TICKS=36;
+    /** Horizontal reach in model pixels before the adult or bull scale is applied. */
+    public static boolean drawFits(double reach,float scale) {
+        return scale>=1&&scale<=(float)BULL_SCALE&&reach>=39&&reach<=51.5;
+    }
+    public Optional<BlockPos> seepWater() {return entityData.get(SEEP);}
+    /** Game time is shared with late observers. Only the start and cancellation need tracking updates. */
+    public int drawTick() {
+        long start=entityData.get(DRAW_START),now=level().getGameTime();
+        return start>=0&&now>=start&&now-start<DRAW_TICKS?(int)(now-start)+1:0;
+    }
+
+    /** Let the shoulders settle for five sips. One draw per visit, never restart after a shove.
+     * The goal already checks the source. Keep the ordinary lip pose outside the adult rig's reach. */
+    @Override public void seepSip(BlockPos water,int sip) {
+        int frame=sip-5;
+        if(frame!=1&&seepWater().isEmpty())return;
+        if(frame>0&&frame<=DRAW_TICKS&&!isBaby()&&onGround()&&isAlive()&&!isNoAi()&&!isPassenger()
+                &&hurtTime==0&&calm()
+                &&getDeltaMovement().horizontalDistance()<=WALK_FROM&&canDraw(water)) {
+            if(frame==1) {
+                entityData.set(SEEP,Optional.of(water));
+                entityData.set(DRAW_START,level().getGameTime());
+            }
+        } else if(seepWater().isPresent())clearDraw();
+    }
+
+    private void clearDraw() {
+        entityData.set(DRAW_START,-1L);
+        entityData.set(SEEP,Optional.empty());
+    }
+
+    private boolean canDraw(BlockPos water) {
+        double dx=water.getX()+.5-getX(),dz=water.getZ()+.5-getZ();
+        double reach=Math.hypot(dx,dz)*16/getScale();
+        if(Math.abs(getY()-water.getY()-1)>.01||!drawFits(reach,getScale())
+                ||Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(-dx,dz))-yBodyRot))>20)return false;
+        // Include the swept width and the space above the one-block source. Never query a missing chunk.
+        var span=new net.minecraft.world.phys.AABB(position(),Vec3.atBottomCenterOf(water.above())).inflate(.4,0,.4);
+        for(var p:BlockPos.betweenClosed(BlockPos.containing(span.minX,water.getY()+1,span.minZ),
+                BlockPos.containing(span.maxX,water.getY()+3,span.maxZ))) {
+            if(!level().hasChunkAt(p)||!level().getBlockState(p).isAir())return false;
+        }
+        return true;
+    }
+
     @Override public long nextPush() {return nextPush;}
     @Override public void setNextPush(long time) {nextPush=time;}
     @Override public void setPushTick(int tick) {if(entityData.get(PUSH)!=tick) entityData.set(PUSH,tick);}
@@ -354,6 +407,7 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
             if(work!=Work.IDLE||isNoAi()||!calm()||hurtTime>0)dust.stop();
             else work=Work.DUST;
         }
+        if(seepWater().isPresent()&&(work!=Work.DRINK||isNoAi()))clearDraw();
         setWork(bark==null?work:browseTree(work));
     }
 

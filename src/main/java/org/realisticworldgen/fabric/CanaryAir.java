@@ -61,8 +61,17 @@ public final class CanaryAir {
 
     /** One player's bird over time: how long the eyes have been under, and the clean air that stands a DOWN bird up. */
     public static final class Tracker {
-        private State shown=State.SINGING;
+        private State shown;
         private int under,clean;
+
+        public Tracker() {this(State.SINGING,0);}
+
+        /** A saved DOWN bird still needs a full interval of observed clean air.
+         *  Time under the surface follows the carrier, recovery follows the bird. */
+        Tracker(State saved,int under) {
+            this.shown=saved;
+            this.under=under;
+        }
 
         public State shown() {return shown;}
         public int under() {return under;}

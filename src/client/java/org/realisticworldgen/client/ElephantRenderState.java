@@ -40,6 +40,7 @@ public final class ElephantRenderState extends LivingEntityRenderState {
     /** Position of the exposed salt relative to the feet, in unscaled model pixels. */
     public float saltTime,saltReach,saltHeight;
     public float sprayTime,dustTime;
+    public float draw,drawReach;
     public boolean scoop;
 
     /** Reads the entity: every field of the contract. The ticks of the dig and the push step in whole ticks, so the frame's partial tick is added to them. */
@@ -48,6 +49,18 @@ public final class ElephantRenderState extends LivingEntityRenderState {
         male=elephant.male();
         pose=Pose.values()[elephant.work().ordinal()];
         if(pose==Pose.SALT) salt(elephant.saltTick(),partialTicks,elephant.saltOffset());
+        draw=drawReach=0;
+        int tick=pose==Pose.DRINK&&!isBaby?elephant.drawTick():0;
+        if(tick>0&&elephant.isAlive()&&!elephant.isNoAi()&&scale>0&&elephant.seepWater().isPresent()) {
+            var water=elephant.seepWater().get();
+            double dx=water.getX()+.5-elephant.getX(),dz=water.getZ()+.5-elephant.getZ();
+            float reach=(float)Math.hypot(dx,dz)*16F/scale;
+            if(Elephant.drawFits(reach,scale)&&Math.abs(elephant.getY()-water.getY()-1)<=.01) {
+                draw=drawAmount(tick-1+Math.clamp(partialTicks,0F,1F));
+                drawReach=reach;
+                bodyRot=Mth.rotLerp(Math.min(1F,draw*2),bodyRot,(float)Math.toDegrees(Math.atan2(-dx,dz)));
+            }
+        }
         sprayTime=pose==Pose.SPRAY?elephant.sprayTick()+Math.clamp(partialTicks,0F,1F):0;
         dustTime=pose==Pose.DUST?elephant.dustTick()+Math.clamp(partialTicks,0F,1F):0;
         scoop=pose==Pose.SPRAY&&elephant.scooping();
@@ -56,6 +69,11 @@ public final class ElephantRenderState extends LivingEntityRenderState {
         pushPhase=progress(pushTick,PushTreeGoal.PUSH_TICKS,partialTicks);
         tell=Tell.ticks(elephant.tellSync());
         tellProgress=elephant.tellSync()<=0?0F:Math.min(1F,(Tell.ticks(elephant.tellSync())+Math.max(0F,Math.min(1F,partialTicks)))/Tell.STANDARD);
+    }
+
+    static float drawAmount(float t) {
+        float f=Math.clamp(Math.min(t,Elephant.DRAW_TICKS-t)/15F,0F,1F);
+        return f*f*(3-2*f);
     }
 
     void salt(int tick,float partialTicks,Vector3fc offset) {

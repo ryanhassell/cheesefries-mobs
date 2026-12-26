@@ -285,6 +285,20 @@ public final class RiverOtterModel extends RiverOtterRig {
         earRight.zRot=-.22F-.10F*Mth.sin(t*.086F+own*1.4F+2.1F);
         earRight.yRot=-.20F-.08F*Mth.sin(t*.077F+own*2.6F);
 
+        // Snap the empty nose clear of a claw, flick the whiskers across and settle.
+        // Leave the dive, stride and paddle alone, even on the last tick of the chase.
+        if(state.recoil>0&&state.recoil<1&&!state.isBaby
+                &&(state.doing==MobBehaviour.Doing.CHASE||state.doing==MobBehaviour.Doing.IDLE)) {
+            float k=Math.min(state.recoil*3,(1-state.recoil)*1.5F);
+            float lift=k*k*(3-2*k);
+            float flick=lift*Mth.sin(state.recoil*Mth.TWO_PI);
+            neck.xRot-=.23F*lift;
+            head.xRot-=.18F*lift;
+            head.yRot+=.32F*flick;
+            head.zRot+=.20F*flick;
+            whiskers.yRot+=.18F*flick;
+        }
+
         // ---- THE LEGS ----
         for(int leg=0;leg<4;leg++) {
             boolean fore=leg<2;

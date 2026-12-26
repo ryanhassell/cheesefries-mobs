@@ -33,6 +33,7 @@ public final class RiverOtterRenderer extends AgeableMobRenderer<RiverOtter,Rive
         super.extractRenderState(entity,state,partialTicks);
         state.doing=entity.doing();
         state.phase=entity.phase();
+        state.recoil=entity.recoilPhase(partialTicks);
         state.swim=Mth.lerp(partialTicks,entity.swimO,entity.swim);
         state.slide=Mth.lerp(partialTicks,entity.slideO,entity.slide);
         state.chase=Mth.lerp(partialTicks,entity.chaseO,entity.chase);

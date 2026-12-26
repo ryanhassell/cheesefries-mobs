@@ -1,5 +1,6 @@
 package org.realisticworldgen.fabric;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -13,13 +14,14 @@ import org.realisticworldgen.planet.VolcanicGas;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /** PROSPECTING FAUNA 16 (PF-CAN-B). The held cage's air read. One read (two probes: feet and eyes, plus one limnic surface lookup) per
  *  {@link CanaryAir#EVERY} ticks per player who holds a caged canary in the hotbar or an offhand, however many cages he holds; a player with
- *  none costs one comparison a tick and nothing more. The state goes onto every cage held (only when it changes), and the sprite follows
+ *  none costs one comparison a tick and nothing more. Each bird recovers separately (only changes are sent), and the sprite follows
  *  it ({@code items/caged_canary.json} selects on {@link CanaryContent#STATE}). Nothing here reads a deposit, a position list or a
  *  block: only {@code VolcanoUnrest.concentration} and the limnic surface, the two functions that harm. */
 public final class CanaryService {
@@ -63,14 +65,41 @@ public final class CanaryService {
                 y->VolcanoUnrest.scaled(level,chunk,VolcanicGas.concentration(chunk,bx,y,bz)),surface);
     }
 
-    /** One pass of one player: nothing at all when he holds no cage, else exactly ONE read (two probes) however many cages he holds, and the
-     *  state it gives. Pure over the supplier, so a test counts the reads. */
-    public static CanaryAir.State pass(int cages,java.util.function.Supplier<CanaryAir.Reading> read,CanaryAir.Tracker tracker) {
-        if(cages<=0) return null;
-        return tracker.step(read.get());
+    private static CanaryAir.Reading sample(int cages,java.util.function.Supplier<CanaryAir.Reading> read) {
+        return cages>0?read.get():null;
     }
 
-    private static final Map<UUID,CanaryAir.Tracker> TRACKERS=new HashMap<>();
+    /** One carrier's reading applied to a single bird. */
+    public static CanaryAir.State pass(int cages,java.util.function.Supplier<CanaryAir.Reading> read,CanaryAir.Tracker tracker) {
+        var reading=sample(cages,read);
+        return reading==null?null:tracker.step(reading);
+    }
+
+    /** Retain clocks only for a player's current hotbar and offhand. A new stack can carry
+     *  a saved DOWN state, but cannot inherit another bird's clean-air countdown. */
+    static final class HeldBirds {
+        private final Map<ItemStack,CanaryAir.Tracker> birds=new IdentityHashMap<>(10);
+        private boolean singing;
+        private int under;
+
+        boolean update(List<ItemStack> cages,java.util.function.Supplier<CanaryAir.Reading> read) {
+            var reading=sample(cages.size(),read);
+            // All cages share the carrier's limnic exposure, even when a stack is replaced.
+            int previousUnder=under;
+            under=0;
+            birds.keySet().retainAll(cages);
+            boolean changed=false;
+            singing=false;
+            for(var cage:cages) {
+                var tracker=birds.computeIfAbsent(cage,s->new CanaryAir.Tracker(stateOf(s),previousUnder));
+                var state=tracker.step(reading);
+                under=tracker.under();
+                changed|=setState(cage,state);
+                singing|=state==CanaryAir.State.SINGING;
+            }
+            return changed;
+        }
+    }
 
     /** Read the completed sample only. DOWN persists while the bird recovers in clean air. */
     static Component report(CanaryAir.Tracker tracker) {
@@ -94,25 +123,31 @@ public final class CanaryService {
     }
 
     public static void register() {
+        // A replacement player can compare equal to the old entity. Never tie a live
+        // recovery clock to the lifetime of that old instance.
+        Map<UUID,HeldBirds> trackers=new HashMap<>();
+        ServerLifecycleEvents.SERVER_STOPPED.register(server->trackers.clear());
         ServerTickEvents.END_SERVER_TICK.register(server->{
             long tick=server.getTickCount();
-            for(ServerPlayer player:server.getPlayerList().getPlayers()) {
-                if(!CanaryAir.due(tick,player.getId())) continue;
+            var players=server.getPlayerList();
+            if(!trackers.isEmpty()) trackers.keySet().removeIf(id->{
+                var carrier=players.getPlayer(id);
+                return carrier==null||!carrier.isAlive();
+            });
+            for(ServerPlayer player:players.getPlayers()) {
+                if(!CanaryAir.due(tick,player.getId())||!player.isAlive()) continue;
                 var cages=held(player);
-                if(cages.isEmpty()) {TRACKERS.remove(player.getUUID());continue;}
-                var tracker=TRACKERS.computeIfAbsent(player.getUUID(),id->new CanaryAir.Tracker());
-                var state=pass(cages.size(),()->readOf(player),tracker);
-                boolean changed=false;
-                for(var cage:cages) changed|=setState(cage,state);
-                inspect(player,tracker);
-                if(state==CanaryAir.State.SINGING&&player.getRandom().nextInt(4)==0) {
+                if(cages.isEmpty()) {trackers.remove(player.getUUID());continue;}
+                var held=trackers.computeIfAbsent(player.getUUID(),id->new HeldBirds());
+                boolean changed=held.update(cages,()->readOf(player));
+                var inspected=held.birds.get(player.getUseItem());
+                if(inspected!=null)inspect(player,inspected);
+                if(held.singing&&player.getRandom().nextInt(4)==0) {
                     player.level().playSound(null,player.getX(),player.getEyeY(),player.getZ(),WildlifeSounds.CANARY_SONG,
                             SoundSource.NEUTRAL,.4F,1F+player.getRandom().nextFloat()*.065F);
                 }
                 if(changed) player.containerMenu.broadcastChanges();
             }
-            if(TRACKERS.size()>server.getPlayerList().getPlayerCount()*2)
-                TRACKERS.keySet().removeIf(id->server.getPlayerList().getPlayer(id)==null);
         });
     }
 }

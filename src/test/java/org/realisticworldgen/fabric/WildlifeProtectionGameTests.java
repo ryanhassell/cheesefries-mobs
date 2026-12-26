@@ -38,6 +38,36 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public class WildlifeProtectionGameTests {
     @GameTest
+    public void restoredCanaryNeedsItsOwnUninterruptedCleanAir(GameTestHelper h) {
+        var cage=new ItemStack(CanaryContent.CAGED_CANARY);
+        cage.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Pip"));
+        var healthy=cage.copy();
+        CanaryService.setState(cage,CanaryAir.State.DOWN);
+        var ops=h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        var saved=ItemStack.CODEC.encodeStart(ops,cage).getOrThrow();
+        var restored=ItemStack.CODEC.parse(ops,saved).getOrThrow();
+        h.assertTrue(ItemStack.matches(cage,restored),"DOWN and name survive serialization");
+
+        var held=new CanaryService.HeldBirds();
+        var pair=java.util.List.of(healthy,restored);
+        int[] reads={0};
+        java.util.function.Supplier<CanaryAir.Reading> clean=()->{reads[0]++;return CanaryAir.Reading.CLEAN;};
+        h.assertTrue(!held.update(pair,clean),"first sample must not revive a saved bird or silence its neighbour");
+        h.assertTrue(reads[0]==1,"one reading for two cages");
+        held.update(pair,()->new CanaryAir.Reading(.01,0,false,false));
+        h.assertTrue(CanaryService.stateOf(healthy)==CanaryAir.State.SILENT
+                &&CanaryService.stateOf(restored)==CanaryAir.State.DOWN,"bad air interrupts recovery");
+        for(int ticks=CanaryAir.EVERY;ticks<CanaryAir.RECOVER;ticks+=CanaryAir.EVERY) {
+            held.update(pair,clean);
+            h.assertTrue(CanaryService.stateOf(healthy)==CanaryAir.State.SINGING
+                    &&CanaryService.stateOf(restored)==CanaryAir.State.DOWN,"separate recovery at "+ticks);
+        }
+        var late=ItemStack.CODEC.parse(ops,saved).getOrThrow();
+        h.assertTrue(held.update(java.util.List.of(late,restored),clean),"recovered bird updates the inventory");
+        h.assertTrue(ItemStack.matches(restored,healthy)&&ItemStack.matches(late,cage),"no transfer of recovery time");
+        h.succeed();
+    }
+    @GameTest
     public void porcupineAcceptsRoomDuringTheRattle(GameTestHelper h) {
         var center=new BlockPos(5,2,3);
         for(int x=-5;x<=2;x++) for(int z=-1;z<=2;z++) h.setBlock(center.offset(x,-1,z),Blocks.STONE);

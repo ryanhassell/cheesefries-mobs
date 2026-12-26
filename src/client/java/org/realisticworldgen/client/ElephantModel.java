@@ -180,6 +180,13 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
                 tr1.xRot+=.140F; tr2.xRot+=.070F; tr3.xRot-=.593F;
             }
             if(pose==ElephantRenderState.Pose.SALT) salt(state);
+            if(pose==ElephantRenderState.Pose.DRINK&&state.draw>0) {
+                // Aim two pixels below grade at the source surface, then return to the held lip pose.
+                float dip=smooth((state.draw-.84F)/.16F);
+                head.y=Mth.lerp(dip,head.y,-6F);
+                head.xRot=Mth.lerp(dip,head.xRot,.45F);
+                reach(.45F,32F,-state.drawReach-head.z,false,state.draw,0);
+            }
             if(pose==ElephantRenderState.Pose.DUST) dust(state.dustTime);
             var left=head.getChild("tusk_l");
             var right=head.getChild("tusk_r");
@@ -300,6 +307,14 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         float dy=24F-s.saltHeight-y-(wall?0:lift+.5F);
         // Leave the width of the tilted tip between its centreline and the salt.
         float dz=-s.saltReach-head.z+(wall?lift+1.27F-.73F*high:0);
+        float dip=active*active*active;
+        float raise=smooth((t-ElephantSaltGoal.SECOND-1F)/7F);
+        head.y=Mth.lerp(dip,head.y,Mth.lerp(raise,y,ypos(head)));
+        head.xRot=Mth.lerp(dip,head.xRot,Mth.lerp(raise,pitch,.15F));
+        reach(pitch,dy,dz,wall,active,curl);
+    }
+
+    private void reach(float pitch,float dy,float dz,boolean wall,float active,float curl) {
         float c=Mth.cos(pitch),sn=Mth.sin(pitch);
         float down=(dy*c+dz*sn)/head.yScale-tr1.y;
         float back=(dz*c-dy*sn)/head.zScale-tr1.z;
@@ -307,10 +322,6 @@ public final class ElephantModel extends EntityModel<ElephantRenderState> {
         float bend=(float)Math.acos(Math.clamp((down*down+back*back-base*base-end*end)/(2*base*end),-1,1));
         if(wall) bend=-bend;
         float reach=(float)(Math.atan2(back,down)-Math.atan2(end*Mth.sin(bend),base+end*Mth.cos(bend)));
-        float dip=active*active*active;
-        float raise=smooth((t-ElephantSaltGoal.SECOND-1F)/7F);
-        head.y=Mth.lerp(dip,head.y,Mth.lerp(raise,y,ypos(head)));
-        head.xRot=Mth.lerp(dip,head.xRot,Mth.lerp(raise,pitch,.15F));
         tr1.xRot=Mth.lerp(active,tr1.xRot,Mth.lerp(curl,reach,-.55F));
         tr2.xRot=Mth.lerp(active,tr2.xRot,Mth.lerp(curl,bend,1.24F));
         tr3.xRot=Mth.lerp(active,tr3.xRot,curl*2.06F);

@@ -85,6 +85,8 @@ public final class DigSeepGoal extends Goal {
         default void dug(BlockPos hole,long nextTime) {setNextDig(nextTime);}
         /** The tick of the dig in progress, or -1 when none (the animal syncs it). */
         void setDigTick(int tick);
+        /** Visual only. Zero ends the draw, even if the animal walks off mid-sip. */
+        default void seepSip(BlockPos water,int sip) {}
         boolean calm();
     }
 
@@ -228,17 +230,20 @@ public final class DigSeepGoal extends Goal {
         return true;
     }
     private void sip() {
-        if(!open(drink)) {done=true;return;}
+        if(!open(drink)) {who.seepSip(drink,0);done=true;return;}
         if(++approaching%40==0)Spots.Claims.of(mob.level()).refresh(drink,MobBehaviour.SPOT_WATER,mob.getUUID(),mob.level().getGameTime());
         var point=net.minecraft.world.phys.Vec3.atBottomCenterOf(drink.above());
         mob.getLookControl().setLookAt(point.x,point.y,point.z,30,30);
         if(!Spots.arrived(mob.position(),point,mob.isBaby()?1.65:3.35)) {
+            who.seepSip(drink,0);
             if(approaching%10==1)Spots.Mover.of(mob).pathTo(drink.above(),speed);
             return;
         }
         mob.getNavigation().stop();
         if(mob instanceof MobBehaviour.Busy busy)busy.setDoing(MobBehaviour.Doing.BROWSE);
-        if(++sips>=60) {
+        sips++;
+        who.seepSip(drink,sips);
+        if(sips>=60) {
             mind.drank(drink);
             fresh=null;
             done=true;
@@ -286,6 +291,7 @@ public final class DigSeepGoal extends Goal {
     @Override public void start() {tick=0;walked=0;digging=false;done=false;}
     @Override public void stop() {
         if(drink!=null) {
+            who.seepSip(drink,0);
             Spots.Claims.of(mob.level()).release(drink,MobBehaviour.SPOT_WATER,mob.getUUID());
             if(mob instanceof MobBehaviour.Busy busy)busy.setDoing(MobBehaviour.Doing.IDLE);
             drink=null;

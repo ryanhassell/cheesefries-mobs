@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.DigSeepGoal;
 import org.realisticworldgen.fabric.mob.HerdRingGoal;
 import org.realisticworldgen.fabric.mob.NeedGoals;
 import org.realisticworldgen.fabric.mob.NaturalSite;
@@ -134,6 +135,7 @@ public class ElephantSprayGameTests {
         final Elephant cow,calf;
         final BlockPos source;
         final NeedGoals.Drink drink;
+        final DigSeepGoal seep;
         Bank(GameTestHelper helper) {
             this.helper=helper;
             for(int x=0;x<=6;x++) for(int z=0;z<=6;z++) {
@@ -145,6 +147,8 @@ public class ElephantSprayGameTests {
             cow=add(1,false);
             calf=add(5,true);
             var goals=cow.getGoalSelector().getAvailableGoals();
+            seep=(DigSeepGoal)goals.stream().map(w->w.getGoal()).filter(DigSeepGoal.class::isInstance)
+                    .findFirst().orElseThrow();
             drink=(NeedGoals.Drink)goals.stream().map(w->w.getGoal()).filter(NeedGoals.Drink.class::isInstance)
                     .findFirst().orElseThrow();
             int rank=goals.stream().filter(w->w.getGoal()==cow.spray).findFirst().orElseThrow().getPriority();
@@ -194,6 +198,32 @@ public class ElephantSprayGameTests {
         }
 
         @Override public void close() {cow.discard();calf.discard();}
+    }
+
+    @GameTest public void freshSeepDrawIsOnceOnlyAndDoesNotAdvanceTheDrink(GameTestHelper h) {
+        for(boolean block:new boolean[]{true,false})try(var b=new Bank(h)) {
+            var cow=b.cow;
+            cow.snapTo(Vec3.atBottomCenterOf(b.source.above().south(3)));
+            cow.move(net.minecraft.world.entity.MoverType.SELF,new Vec3(0,-.08,0));
+            cow.setYBodyRot(180);
+            b.seep.offer(b.source);
+            h.assertTrue(b.seep.canUse(),"herd member accepts the fresh hole");
+            b.seep.start();
+            try {
+                for(int sip=1;sip<=60;sip++) {
+                    if(block&&sip==23)h.getLevel().setBlockAndUpdate(b.source.above(2).south(),Blocks.STONE.defaultBlockState());
+                    if(block&&sip==24)h.getLevel().setBlockAndUpdate(b.source.above(2).south(),Blocks.AIR.defaultBlockState());
+                    h.assertTrue(b.seep.canContinueToUse(),"source stays open");
+                    b.seep.tick();
+                    boolean active=sip>=6&&sip<=41&&(!block||sip<23);
+                    // We step the goal within one server turn. The client clock must not advance per callback.
+                    h.assertTrue(cow.drawTick()==(active?1:0),"one draw, no restart at "+sip);
+                    h.assertTrue(cow.seepWater().isPresent()==active,"only sync the active opening");
+                    h.assertTrue((cow.mind().drankAt()>=0)==(sip==60),"unchanged drink credit");
+                }
+            } finally {b.seep.stop();}
+        }
+        h.succeed();
     }
 
     private static void copy(GameTestHelper helper,boolean wet) {

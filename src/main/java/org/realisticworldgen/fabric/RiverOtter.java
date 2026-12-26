@@ -133,7 +133,13 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
         crayfishFreeAt=shyUntil(level().getGameTime(),crayfishFreeAt,CRAYFISH_REST);
     }
     @Override public void shy(net.minecraft.world.entity.Entity prey,int ticks) {
-        if(prey instanceof Crayfish) crayfishFreeAt=shyUntil(level().getGameTime(),crayfishFreeAt,ticks);
+        if(!(prey instanceof Crayfish)) return;
+        long now=level().getGameTime();
+        boolean first=!refusesCrayfish(now,crayfishFreeAt);
+        crayfishFreeAt=shyUntil(now,crayfishFreeAt,ticks);
+        // ChaseFishGoal calls this after resistance, just before it releases the quarry.
+        if(first&&ticks==SHY_AFTER_PINCH&&hunting()&&!isBaby()&&isAlive()&&getMainHandItem().isEmpty()
+                &&level() instanceof ServerLevel server) server.broadcastEntityEvent(this,PINCHED);
     }
     private BlockPos chute,holt,perch;
     /** The fishing goal (set in registerGoals, which runs inside the Mob constructor: no initialiser here). */
@@ -155,6 +161,32 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     /** Client only. */
     public float swim,swimO,slide,slideO,chase,chaseO;
     public float bank,bankO;
+
+    // One tracking event per failed take. No saved or continuously synced animation clock.
+    private static final byte PINCHED=99;
+    public static final int RECOIL_TICKS=10;
+    private long pinchedAt=Long.MIN_VALUE;
+
+    @Override public void handleEntityEvent(byte event) {
+        if(event!=PINCHED) {super.handleEntityEvent(event);return;}
+        long now=level().getGameTime();
+        if(now<pinchedAt||now>=pinchedAt+RECOIL_TICKS) pinchedAt=now;
+    }
+
+    static boolean recoiling(long start,long now,MobBehaviour.Doing work) {
+        return now>=start&&now<start+RECOIL_TICKS
+                &&(work==MobBehaviour.Doing.CHASE||work==MobBehaviour.Doing.IDLE);
+    }
+
+    private boolean canRecoil(long now,MobBehaviour.Doing work) {
+        return recoiling(pinchedAt,now,work)&&isAlive()&&!isBaby()&&!isPassenger()&&getMainHandItem().isEmpty();
+    }
+
+    public float recoilPhase(float partial) {
+        if(pinchedAt==Long.MIN_VALUE) return 0;
+        long now=level().getGameTime();
+        return canRecoil(now,doing())?(now-pinchedAt+partial)/RECOIL_TICKS:0;
+    }
 
     public RiverOtter(EntityType<? extends RiverOtter> type,Level level) {
         super(type,level);
@@ -431,6 +463,7 @@ public final class RiverOtter extends Animal implements Mind.Holder,MobBehaviour
     private void ease() {
         swimO=swim;slideO=slide;chaseO=chase;
         var doing=doing();
+        if(pinchedAt!=Long.MIN_VALUE&&!canRecoil(level().getGameTime(),doing)) pinchedAt=Long.MIN_VALUE;
         float wantSwim=isInWater()?1:0;
         float wantSlide=doing==MobBehaviour.Doing.SLIDE?1:0;
         float wantChase=doing==MobBehaviour.Doing.CHASE?1:0;

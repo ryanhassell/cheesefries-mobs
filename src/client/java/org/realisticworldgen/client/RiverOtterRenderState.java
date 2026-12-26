@@ -8,6 +8,8 @@ public final class RiverOtterRenderState extends LivingEntityRenderState {
     public MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     /** 0 to 1 through the current piece of work, synced from the server. */
     public float phase;
+    /** Adult recoil after a resisted take, zero outside the gesture. */
+    public float recoil;
     /** How far it is into the water, 0 bounding ashore to 1 swimming. */
     public float swim;
     /** How far it is into a slide: 1 on its belly going down the chute. */
