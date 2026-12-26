@@ -99,6 +99,16 @@ class GopherChipsTests {
                 "other:coal_ore"))assertNull(GopherChips.family(id));
     }
 
+    @Test void absentWorldgenTagsPreserveTheOriginalWildlifeClues() {
+        assertSame(GopherChips.DARK,GopherChips.of(Blocks.COAL_ORE.defaultBlockState()));
+        assertSame(GopherChips.GREEN,GopherChips.of(Blocks.COPPER_ORE.defaultBlockState()));
+        assertSame(GopherChips.DARK,GopherChips.family("realistic_worldgen:greisen_tin_ore"));
+        assertNull(GopherChips.of(Blocks.DIRT.defaultBlockState()));
+        assertNull(GopherChips.of(Blocks.OAK_PLANKS.defaultBlockState()));
+        assertNull(GopherChips.of(Blocks.RAW_COPPER_BLOCK.defaultBlockState()));
+        assertEquals("Black chips in gopher spoil. Check for shallow coal.",GopherChips.DARK.clue().getString());
+    }
+
     @Test void aSpyglassMustPointAtTheAnimalWithinTwentyFourBlocks() {
         Vec3 look=new Vec3(0,0,1);
         assertTrue(GopherChips.aimed(Vec3.ZERO,look,look.scale(24)));

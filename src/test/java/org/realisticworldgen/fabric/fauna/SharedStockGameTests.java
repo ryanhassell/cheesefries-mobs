@@ -17,6 +17,9 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import org.realisticworldgen.fabric.bird.DefendNestGoal;
 
 import java.util.List;
@@ -143,26 +146,41 @@ public class SharedStockGameTests {
         var at=new BlockPos(7,75,7);
         var biome=net.minecraft.core.Holder.Reference.createStandAlone(
                 new net.minecraft.core.HolderOwner<net.minecraft.world.level.biome.Biome>(){},Biomes.SNOWY_PLAINS);
-        var cell=new net.minecraft.world.level.block.state.BlockState[]{Blocks.SNOW.defaultBlockState()};
+        var cell=new BlockState[]{Blocks.SNOW.defaultBlockState()};
+        var floor=new BlockState[]{Blocks.GRASS_BLOCK.defaultBlockState()};
+        var slab=Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,SlabType.TOP);
         var sky=new boolean[]{true};
         var view=(ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
                 new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
                     case "getBiome" -> biome;
                     case "canSeeSky" -> sky[0];
                     case "getBlockState" -> at.equals(args[0])?cell[0]:at.below().equals(args[0])
-                            ?Blocks.GRASS_BLOCK.defaultBlockState():Blocks.AIR.defaultBlockState();
+                            ?floor[0]:Blocks.AIR.defaultBlockState();
                     default -> method.invoke(level,args);
                 });
-        for(var type:List.of(PerchersContent.PTARMIGAN,BuntingContent.SNOW_BUNTING)) {
+        for(var type:List.of(PerchersContent.PTARMIGAN,BuntingContent.SNOW_BUNTING,HuntingOwls.SNOWY)) {
             java.util.function.Predicate<BlockPos> allowed=p->VanillaWildlife.rules(type,view,
                     EntitySpawnReason.NATURAL,p,level.getRandom(),()->false);
-            boolean awake=type==PerchersContent.PTARMIGAN||SmallFaunaStock.Rules.day(level);
-            sky[0]=true;
-            cell[0]=Blocks.SNOW.defaultBlockState();
-            check(allowed.test(at)==awake,"thin snow and activity hours");
-            check(!allowed.test(at.above()),"thin snow is not a floor");
-            cell[0]=cell[0].setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS,2);
-            check(!allowed.test(at),"collision at foot level");
+            boolean awake=type!=BuntingContent.SNOW_BUNTING||SmallFaunaStock.Rules.day(level);
+            for(var snow:List.of(Blocks.SNOW,org.realisticworldgen.fabric.WorldgenContent.SURFACE_SNOW)) {
+                sky[0]=true;
+                cell[0]=snow.defaultBlockState();
+                check(allowed.test(at)==awake,"thin snow and activity hours "+snow+" "+type);
+                check(!allowed.test(at.above()),"thin snow is not a floor");
+                for(var invalid:List.of(Blocks.AIR.defaultBlockState(),Blocks.OAK_LEAVES.defaultBlockState(),
+                        Blocks.OAK_SLAB.defaultBlockState(),slab.setValue(SlabBlock.WATERLOGGED,true))) {
+                    floor[0]=invalid;
+                    check(!allowed.test(at),"invalid support "+invalid);
+                }
+                floor[0]=slab;
+                check(allowed.test(at)==awake,"dry upper slab supports the layer");
+                floor[0]=Blocks.GRASS_BLOCK.defaultBlockState();
+                sky[0]=false;
+                check(!allowed.test(at),"covered snow");
+                sky[0]=true;
+                cell[0]=cell[0].setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS,2);
+                check(!allowed.test(at),"collision at foot level");
+            }
             cell[0]=Blocks.AIR.defaultBlockState();
             check(allowed.test(at)==awake,"bare ground and activity hours");
             sky[0]=false;

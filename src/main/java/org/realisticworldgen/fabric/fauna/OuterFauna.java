@@ -45,7 +45,10 @@ public final class OuterFauna extends PathfinderMob {
     private Vec3 destination;
     private static final EntityDataAccessor<Boolean> AWAKENED =
             SynchedEntityData.defineId(OuterFauna.class, EntityDataSerializers.BOOLEAN);
+    private static final double ROOST_LIFT = 1.125;
     private int nextMove;
+    private boolean roosting;
+    private int nextRoost;
     private float prevCharge, charge;
     private boolean checkLegacyFit;
 
@@ -149,6 +152,7 @@ public final class OuterFauna extends PathfinderMob {
     public float charge(float partial) { return Mth.lerp(partial, prevCharge, charge); }
 
     @Override public void aiStep() {
+        if (roosting && (isPassenger() || isVehicle() || isLeashed() || isNoAi() || !isAlive())) leaveRoost();
         super.aiStep();
         prevCharge = charge;
         charge = Mth.approach(charge, entityData.get(AWAKENED) ? 1F : 0, .09F);
@@ -259,6 +263,8 @@ public final class OuterFauna extends PathfinderMob {
     }
 
     private Vec3 investigate(ServerLevel level) {
+        // The Veilwing spans more than a cell. Aiming beside solid obsidian clips its body.
+        if (species == Species.VEILWING) return obsidianTop(level);
         var cursor = new BlockPos.MutableBlockPos();
         // Stagger a small search and never cross an unloaded chunk boundary.
         for (int i = 0; i < 20; i++) {
@@ -290,7 +296,7 @@ public final class OuterFauna extends PathfinderMob {
     @Override protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (isPassenger() || isLeashed()) return;
-        if ((tickCount + getId()) % 15 == 0) {
+        if (species != Species.VEILWING && (tickCount + getId()) % 15 == 0) {
             var player = level.getNearestPlayer(this, 5);
             boolean wakes = interesting(level.getBlockState(blockPosition().below()))
                     || player != null && !player.isSpectator() && getSensing().hasLineOfSight(player)
@@ -324,16 +330,94 @@ public final class OuterFauna extends PathfinderMob {
         }
     }
 
+    // Only at a flight decision. Look straight down and one column to each side.
+    private Vec3 obsidianTop(ServerLevel level) {
+        if (level.dimension() != Level.END || tickCount < nextRoost || hurtTime > 0 || isVehicle() || getScale() != 1F) return null;
+        for (int i = 0; i < 5; i++) {
+            var column = i == 0 ? blockPosition() : blockPosition().relative(Direction.from2DDataValue(i - 1));
+            if (!level.hasChunkAt(column)) continue;
+            for (int depth = 1; depth <= 3; depth++) {
+                var floor = column.below(depth);
+                var state = level.getBlockState(floor);
+                if (state.isAir()) continue;
+                if (!interesting(state)) break;
+                var top = Vec3.atBottomCenterOf(floor.above()).add(0, .125, 0);
+                return clearRoost(level, top, true) ? top : null;
+            }
+        }
+        return null;
+    }
+
+    private boolean clearRoost(ServerLevel level, Vec3 top, boolean inspect) {
+        // Include the moving wingtips, hoop and streamer, not just the narrow body collider.
+        // A two-high gap fits a folded ray, but the hoop hits the ceiling as it unfolds.
+        // Reserve the first 1.125 blocks of lift above the perch as well as the approach.
+        var sweep = new AABB(position(), top);
+        var air = sweep.setMaxY(Math.max(sweep.maxY, top.y + ROOST_LIFT))
+                .inflate(1.9, 0, 1.9).expandTowards(0, 1.65, 0);
+        if (!level.hasChunksAt(BlockPos.containing(air.getMinPosition()), BlockPos.containing(air.getMaxPosition()))) return false;
+        if (!inspect) return true;
+        if (!openAir(level, air)) return false;
+        // Other approaches count too. No shared reservation survives a chunk unload.
+        return level.getEntitiesOfClass(OuterFauna.class, AABB.ofSize(top, 14, 14, 14),
+                other -> other != this && other.species == Species.VEILWING && other.isAlive()
+                        && (other.distanceToSqr(top) < 16 || other.roosting && other.destination.distanceToSqr(top) < 16)).isEmpty();
+    }
+
+    private void leaveRoost() {
+        roosting = false;
+        entityData.set(AWAKENED, false);
+        destination = null;
+        nextRoost = tickCount + 200;
+    }
+
+    private Player lure(ServerLevel level) {
+        var player = level.getNearestPlayer(this, 8);
+        if (player == null || player.isSpectator() || !player.isHolding(stack -> WildlifeDiet.accepts(species.path,stack))) return null;
+        if (species == Species.VEILWING) {
+            var sight = new AABB(getEyePosition(), player.getEyePosition()).inflate(1e-5);
+            if (!level.hasChunksAt(BlockPos.containing(sight.getMinPosition()), BlockPos.containing(sight.getMaxPosition()))) return null;
+        }
+        return getSensing().hasLineOfSight(player) ? player : null;
+    }
+
     private void fly(ServerLevel level) {
+        if (roosting) {
+            var floor = BlockPos.containing(destination).below();
+            boolean settled = entityData.get(AWAKENED);
+            double distance = distanceToSqr(destination);
+            boolean arriving = !settled && distance < .02 && getDeltaMovement().lengthSqr() < .0025;
+            boolean inspect = arriving || tickCount >= nextMove || tickCount % 5 == 0;
+            if (horizontalCollision || verticalCollision || hurtTime > 0 || getScale() != 1F
+                    || distance > (settled ? .09 : 12) || level.dimension() != Level.END
+                    || !level.hasChunkAt(floor) || !interesting(level.getBlockState(floor))
+                    || !clearRoost(level, destination, inspect)
+                    || inspect && lure(level) != null) {
+                leaveRoost();
+            } else if (tickCount >= nextMove) {
+                var top = destination;
+                leaveRoost();
+                if (settled) {
+                    // Open the wings in the checked space before steering over a drop.
+                    destination = top.add(0, ROOST_LIFT, 0);
+                    nextMove = tickCount + 12;
+                }
+            } else if (arriving) {
+                entityData.set(AWAKENED, true);
+                nextMove = tickCount + 60;
+            }
+        }
         if (destination == null || tickCount >= nextMove || horizontalCollision || verticalCollision) {
             destination = null;
-            var player = level.getNearestPlayer(this, 8);
-            if (player != null && !player.isSpectator() && player.isHolding(stack -> WildlifeDiet.accepts(species.path,stack))
-                    && getSensing().hasLineOfSight(player)) {
+            var player = lure(level);
+            if (player != null) {
                 var target = player.getEyePosition().add(player.getViewVector(1).scale(1.45));
                 if (fitsAt(level, target)) destination = target;
             }
-            if (destination == null) destination = investigate(level);
+            if (destination == null && (species != Species.VEILWING || player == null)) {
+                destination = investigate(level);
+                roosting = species == Species.VEILWING && destination != null;
+            }
             if (destination == null) destination = nextAir(level);
             nextMove = tickCount + (species == Species.VEILWING ? 48 : 22) + random.nextInt(14);
         }
@@ -341,7 +425,7 @@ public final class OuterFauna extends PathfinderMob {
         double speed = species.speed;
         if (species == Species.ASTRAL_BELL && (tickCount + getId()) % 32 < 9) speed *= 1.85;
         Vec3 aim = delta.normalize().scale(Math.min(delta.length() * .3, speed));
-        Vec3 velocity = getDeltaMovement().lerp(aim, species == Species.VEILWING ? .25 : .47);
+        Vec3 velocity = getDeltaMovement().lerp(aim, roosting ? .55 : species == Species.VEILWING ? .25 : .47);
         setDeltaMovement(velocity);
         if (velocity.horizontalDistanceSqr() > .0002) {
             float yaw = (float) (Mth.atan2(velocity.z, velocity.x) * Mth.RAD_TO_DEG) - 90;

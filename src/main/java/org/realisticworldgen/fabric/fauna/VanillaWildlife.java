@@ -394,7 +394,7 @@ public final class VanillaWildlife {
             return VicunaContent.openGround(level,pos)&&level.getRawBrightness(pos,0)>8;
         if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL
                 &&(planet==null?YetiCrabCluster.hasVanillaSite(level,pos)
-                :MobSpawns.inVentChimney(level,pos)&&YetiCrabCluster.hasSite(level,pos));
+                :"hydrothermal_vents".equals(habitat)&&YetiCrabCluster.hasVentSite(level,pos));
         if(a.site())return reason==EntitySpawnReason.NATURAL&&VanillaSiteSpawns.accepts(a.id,level.getLevel(),pos,false);
         if(a.category==MobCategory.MONSTER)return monster(type,level,reason,pos,random);
         if(HANGING.contains(a.id)) {
@@ -421,8 +421,16 @@ public final class VanillaWildlife {
             if(reason==EntitySpawnReason.NATURAL&&(tundra||a.id.equals("barn_owl")||a.id.equals("burrowing_owl"))) {
                 if(!a.small.getFirst().when.accepts(level.getLevel(),pos)||!level.canSeeSky(pos))return false;
                 // A single snow layer leaves room at foot level but cannot support a bird above it.
-                if(tundra&&level.getBlockState(pos).is(Blocks.SNOW))
-                    return MobSpawns.freeCell(level,pos)&&level.getBlockState(pos.below()).isSolid();
+                if(tundra) {
+                    var feet=level.getBlockState(pos);
+                    if(feet.is(Blocks.SNOW)||feet.is(org.realisticworldgen.fabric.WorldgenContent.SURFACE_SNOW)) {
+                        // Leaves can hold snow, and even a bottom slab reports solid. Require dry ground
+                        // that can support this layer without admitting a canopy as a tundra floor.
+                        var floor=level.getBlockState(pos.below());
+                        return floor.isSolid()&&!floor.is(BlockTags.LEAVES)&&floor.getFluidState().isEmpty()
+                                &&MobSpawns.freeCell(level,pos)&&feet.canSurvive(level,pos);
+                    }
+                }
             }
             for(var row:a.small)if(location(row,level,pos))return true;
             return false;

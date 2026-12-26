@@ -30,6 +30,7 @@ import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.BirdRoutine;
 import org.realisticworldgen.fabric.bird.Brood;
 import org.realisticworldgen.fabric.bird.Courtship;
+import org.realisticworldgen.fabric.bird.ForageTrips;
 import org.realisticworldgen.fabric.bird.NestSites;
 import org.realisticworldgen.fabric.bird.NestingGoal;
 import org.realisticworldgen.fabric.bird.Territory;
@@ -39,6 +40,7 @@ import org.realisticworldgen.fabric.mob.Spots;
 import org.realisticworldgen.fabric.season.FaunaClimate;
 
 import java.util.EnumSet;
+import java.util.function.Predicate;
 
 public final class Hummingbird extends PerchBird implements SmallFauna {
     /** 2.10: nests in a vacant tree hollow (the woven bed), alone, TWO eggs, a bed built over two beats, a short sitting and brood
@@ -186,6 +188,8 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
         private enum Phase {DART,HOVER}
         private int think=random.nextInt(FlowerVisit.SCAN_EVERY),ticks,hoverFor,bout,done,look;
         private Phase phase=Phase.DART;
+        // A good patch can draw the bird back after a rest, even while its last six flowers are off limits.
+        private final ForageTrips patches=new ForageTrips();
         private BlockPos flower;
         private FlowerPotBlock pot;
         private Vec3 point;
@@ -199,18 +203,28 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
             if(tickCount<restUntil||--think>0) return false;
             think=FlowerVisit.SCAN_EVERY;
             if(night()||flying()||nestHolds()||chasing()||cold||mind().fear()>.3F) return false;
-            return choose(server,blockPosition(),FlowerVisit.SCAN_R);
+            return choose(server,blockPosition(),FlowerVisit.SCAN_R,patches.choose(random));
         }
         private boolean night() {return FlowerVisit.night(level().getDefaultClockTime());}
-        private boolean choose(ServerLevel server,BlockPos from,int r) {
+        private boolean choose(ServerLevel server,BlockPos from,int r,Spots.Area patch) {
             var source=FlowerVisit.source(server,from);
-            var found=FlowerVisit.choose(new Spots.LevelEnv(server),Spots.Claims.of(server),getUUID(),from,r,FlowerVisit.SCAN_DY,random,
-                    cell->{
-                        var state=server.getBlockState(cell);
-                        if(!(state.getBlock() instanceof FlowerPotBlock container))return source.bloom(state,cell);
-                        var plant=gardenFlower(container);
-                        return plant!=null&&source.bloom(plant.defaultBlockState(),cell)&&openPot(server,cell);
-                    },memory,server.getGameTime());
+            Predicate<BlockPos> bloom=cell->{
+                var state=server.getBlockState(cell);
+                if(!(state.getBlock() instanceof FlowerPotBlock container))return source.bloom(state,cell);
+                var plant=gardenFlower(container);
+                return plant!=null&&source.bloom(plant.defaultBlockState(),cell)&&openPot(server,cell);
+            };
+            var env=new Spots.LevelEnv(server);
+            var claims=Spots.Claims.of(server);
+            long now=server.getGameTime();
+            // Only the first dart after rest gets a preference. Keep FlowerVisit's single loaded scan,
+            // distance cost and claims. A familiar patch offsets up to one search radius of travel.
+            var found=patch==null
+                    ?FlowerVisit.choose(env,claims,getUUID(),from,r,FlowerVisit.SCAN_DY,random,bloom,memory,now)
+                    :Spots.choose(env,claims,FlowerVisit.CLAIM,1,getUUID(),from,r,FlowerVisit.SCAN_DY,random,
+                            cell->!memory.seen(cell,now)&&bloom.test(cell),
+                            cell->((patch.contains(Vec3.atCenterOf(cell))?r:0)
+                                    -Math.hypot(from.getX()-cell.getX(),from.getZ()-cell.getZ()))/4.0,1.0,now);
             if(found==null) return false;
             flower=found;
             pot=server.getBlockState(found).getBlock() instanceof FlowerPotBlock container?container:null;
@@ -277,13 +291,14 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
         /** The flower is done with: remembered, let go, and the next within four, or the bout is over. */
         private void next(ServerLevel server) {
             long now=server.getGameTime();
+            patches.visited(random,Vec3.atCenterOf(flower),phase==Phase.HOVER);
             memory.add(flower,now);
             Spots.Claims.of(server).release(flower,FlowerVisit.CLAIM,getUUID());
             if(phase==Phase.HOVER&&nestingPhase()!=null&&nestingPhase().phase()==NestingGoal.Phase.BROOD&&nest()!=null) setCarrying(true);
             entityData.set(SIP,(byte)0);
             var from=flower;
             flower=null;
-            if(++done>=bout||!choose(server,from,FlowerVisit.NEXT_R)) {over=true;return;}
+            if(++done>=bout||!choose(server,from,FlowerVisit.NEXT_R,null)) {over=true;return;}
             go();
         }
         @Override public void stop() {
@@ -299,6 +314,12 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
             restUntil=tickCount+FlowerVisit.REST_LEAST+random.nextInt(FlowerVisit.REST_MOST-FlowerVisit.REST_LEAST+1);
             perchSoon();
         }
+    }
+
+    // Chunk unload calls setRemoved directly, without a final goal-selector tick.
+    @Override public void onRemoval(RemovalReason reason) {
+        if(visit!=null)visit.stop();
+        super.onRemoval(reason);
     }
 
     // ---------------------------------------------------------------- the render contract

@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.90
+# Cheesefries’ Mobs 0.62.91
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -30,11 +30,21 @@ The taller creatures check clearance when spawning and moving. In the End, a nat
 - At a freshly dug seep, a settled adult elephant can dip its trunk into the water and curl it back to its mouth. A blocked path or a turn interrupts the drink animation.
 - Each downed canary needs ten seconds of observed clean air to recover. Keep its cage in your hotbar or offhand. Another bird's recovery time cannot shorten the wait.
 
+## The Veilwing's perch
+
+In the End, set obsidian flush with an open floor. Leave about five blocks of clear space across the landing area. Lead a lone Veilwing over it with chorus fruit, then put the fruit away. Watch for the ray to lower itself, fold its wings and rest for three seconds. It checks the space for its wingtips and hoop as it takes off.
+
+## Finding wildlife
+
+- Look for snow buntings, ptarmigans and snowy owls where a thin layer of snow lies on solid ground. Their checks now recognize seasonal snow as well as vanilla snow.
+- Yeti crabs look for vents only in loaded terrain. Hummingbirds give up their flower when a chunk unloads.
+- A pocket gopher's digging can reveal the color of nearby ores, including tin in greisen. The cue checks the actual ore even when a data pack changes block tags.
+
 ## Install
 
-Use Core 0.14.90 and World Generator 0.15.90. Biomes 0.6.90 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.91 and World Generator 0.15.91. Biomes 0.6.91 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.90.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.91.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -106,7 +116,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.90 · World Generator 0.15.90 · Biomes 0.6.90 · Mobs 0.62.90 · Weather & Effects 0.1.90
+Core 0.14.91 · World Generator 0.15.91 · Biomes 0.6.91 · Mobs 0.62.91 · Weather & Effects 0.1.91
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

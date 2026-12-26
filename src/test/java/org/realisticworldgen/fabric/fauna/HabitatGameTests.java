@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import org.realisticworldgen.fabric.WorldgenContent;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -358,6 +360,67 @@ public class HabitatGameTests {
         helper.assertTrue(gaps.isEmpty(),"Resident placement gaps "+gaps);
         System.out.println("Placement probes passed for "+passed.size()+" Overworld biomes, "
                 +passed.values().stream().mapToInt(Set::size).sum()+" eligible resident pairs");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void ventSearchUsesOnlyLoadedEvidence(GameTestHelper helper) {
+        var here=new BlockPos(0,30,4);
+        var blocks=new HashMap<BlockPos,Block>();
+        var loaded=new HashSet<>(Set.of("0,0"));
+        int[] checks={0};
+        var sea=(LevelReader)Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
+                new Class<?>[]{LevelReader.class},(proxy,method,args)->switch(method.getName()) {
+                    case "hasChunk" -> {
+                        checks[0]++;
+                        yield loaded.contains(args[0]+","+args[1]);
+                    }
+                    case "getFluidState","getBlockState" -> {
+                        var p=(BlockPos)args[0];
+                        if(!loaded.contains((p.getX()>>4)+","+(p.getZ()>>4)))
+                            throw new AssertionError("vent search read unloaded "+p);
+                        var state=blocks.getOrDefault(p,Blocks.WATER).defaultBlockState();
+                        yield method.getName().equals("getFluidState")?state.getFluidState():state;
+                    }
+                    default -> throw new AssertionError(method);
+                });
+        // The 9x9 cell search itself fits. Its outer row can still ask for a wall to the north.
+        helper.assertFalse(YetiCrabCluster.hasSite(sea,here.east(4)),"open water");
+        helper.assertTrue(checks[0]<=4,"chunk availability checked per cell");
+        for(int dz=-1;dz<=1;dz++)for(int dy=-1;dy<=1;dy++)
+            blocks.put(here.offset(2,dy,dz),WorldgenContent.SULFIDE);
+        blocks.put(here.west(),WorldgenContent.SULFIDE_VENT);
+        helper.assertFalse(YetiCrabCluster.hasVentSite(sea,here),"hidden smoker");
+        loaded.add("-1,0");
+        helper.assertTrue(YetiCrabCluster.hasVentSite(sea,here),"loaded smoker across seam");
+        loaded.remove("-1,0");
+        helper.assertFalse(YetiCrabCluster.hasVentSite(sea,here),"unloaded again");
+        blocks.put(here.east(2).above(6),WorldgenContent.SULFIDE_VENT);
+        helper.assertTrue(YetiCrabCluster.hasSite(sea,here),"upper vent supports settling");
+        helper.assertFalse(YetiCrabCluster.hasVentSite(sea,here),"upper vent outside initial spawn window");
+        blocks.put(here.east(2).above(4),WorldgenContent.SULFIDE_VENT);
+        helper.assertTrue(YetiCrabCluster.hasVentSite(sea,here),"complete near-side site");
+
+        var wall=here.west();
+        blocks.remove(wall);
+        helper.assertTrue(YetiCrabCluster.anchored(sea,wall),"missing neighbour defers a saved cluster's wall check");
+        loaded.add("-1,0");
+        helper.assertFalse(YetiCrabCluster.anchored(sea,wall),"visible broken wall releases the cluster");
+        blocks.put(wall,WorldgenContent.SULFIDE);
+        helper.assertTrue(YetiCrabCluster.anchored(sea,wall),"visible intact wall holds the cluster");
+
+        // The best wall is four cells away. Its only orifice is another three across a negative corner.
+        var corner=new BlockPos(-10,30,-10);
+        blocks.clear();
+        loaded.clear();
+        loaded.add("-1,-1");
+        for(int dz=-1;dz<=1;dz++)for(int dy=-1;dy<=1;dy++)
+            blocks.put(corner.offset(-3,dy,-4+dz),WorldgenContent.SULFIDE);
+        blocks.put(corner.offset(-7,0,-7),WorldgenContent.SULFIDE_VENT);
+        helper.assertFalse(YetiCrabCluster.hasSite(sea,corner),"unavailable diagonal orifice");
+        loaded.add("-2,-2");
+        helper.assertTrue(YetiCrabCluster.hasSite(sea,corner),"diagonal orifice at maximum settling reach");
+        helper.assertFalse(YetiCrabCluster.hasVentSite(sea,corner),"settling reach does not expand natural spawning");
         helper.succeed();
     }
 

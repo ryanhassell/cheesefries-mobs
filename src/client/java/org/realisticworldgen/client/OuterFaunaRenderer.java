@@ -204,12 +204,17 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
                 case VEILWING -> {
                     float arc = key(time*.34F,SOAR) * Mth.DEG_TO_RAD;
                     float tip = key(time*.34F-1.4F,SOAR) * .007F;
+                    // Mantle over the obsidian. Lift the shoulders, curl the tips and trail the tail up.
+                    float rest = s.charge;
+                    arc = Mth.lerp(rest, arc, .60F + .05F * drift);
+                    tip = Mth.lerp(rest, tip, -.34F);
+                    body.y += rest * (.85F - .8F * drift);
                     body.getChild("rayL").zRot += arc;
                     body.getChild("rayR").zRot -= arc;
                     body.getChild("rayL").getChild("tipL").zRot += tip;
                     body.getChild("rayR").getChild("tipR").zRot -= tip;
-                    body.getChild("tail").xRot += key(time*.34F+2,SOAR) * .011F;
-                    body.getChild("halo").yRot += .39F * drift;
+                    body.getChild("tail").xRot += key(time*.34F+2,SOAR) * .011F + .32F * rest;
+                    body.getChild("halo").yRot += .39F * drift + .65F * rest;
                 }
                 case ASTRAL_BELL -> {
                     // The cap rises first, then the two banks of ribbons fan apart and trail behind.

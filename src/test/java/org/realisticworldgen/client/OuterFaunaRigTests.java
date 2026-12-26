@@ -71,6 +71,42 @@ class OuterFaunaRigTests {
         }
     }
 
+    @Test void veilwingFoldsBothWingsInsideItsRoostAndResumesFlight() {
+        var rig = OuterFaunaRenderer.Rig.load(Species.VEILWING);
+        var root = rig.bake().bakeRoot();
+        var model = new OuterFaunaRenderer.Model(root, rig);
+        var state = new OuterFaunaRenderer.State();
+        var body = root.getChild("ray");
+        var stack = new PoseStack();
+        var point = new Vector3f();
+        for (int frame = 0; frame < 72; frame++) {
+            state.time = frame * .5F;
+            state.charge = 0;
+            model.setupAnim(state);
+            float flight = body.getChild("rayL").zRot;
+            float tail = body.getChild("tail").xRot;
+            for (int tick = 1; tick <= 12; tick++) {
+                state.charge = Math.min(1, tick * .09F);
+                model.setupAnim(state);
+                root.visit(stack, (pose,path,index,cube) -> {
+                    for (var face : cube.polygons) for (var v : face.vertices()) {
+                        point.set(v.worldX(), v.worldY(), v.worldZ());
+                        pose.pose().transformPosition(point);
+                        assertTrue(Math.hypot(point.x, point.z) < 1.9, path);
+                        assertTrue(point.y <= 1.5F && point.y >= 1.5F - 1.65F, path);
+                    }
+                });
+            }
+            assertTrue(body.getChild("rayL").zRot > flight + .24F);
+            assertEquals(-body.getChild("rayL").zRot, body.getChild("rayR").zRot, .0001F);
+            assertTrue(body.getChild("tail").xRot > tail + .30F);
+            state.charge = 0;
+            model.setupAnim(state);
+            assertEquals(flight, body.getChild("rayL").zRot);
+            assertEquals(tail, body.getChild("tail").xRot);
+        }
+    }
+
     @Test void posesKeepNativeSizeAndFloorContact() {
         var stack = new PoseStack();
         var point = new Vector3f();

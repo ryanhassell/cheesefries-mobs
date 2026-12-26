@@ -79,7 +79,10 @@ public final class YetiCrabCluster extends SwarmEntity {
     /** Pure: whether a smoker's orifice stands near (x, y, z): within {@link #VENT_REACH} across, {@link #VENT_BELOW} below and
      *  {@link #VENT_ABOVE} above. */
     public static boolean ventNear(Terrain t,int x,int y,int z) {
-        for(int dy=-VENT_BELOW;dy<=VENT_ABOVE;dy++) for(int dx=-VENT_REACH;dx<=VENT_REACH;dx++) for(int dz=-VENT_REACH;dz<=VENT_REACH;dz++)
+        return ventNear(t,x,y,z,VENT_REACH,VENT_BELOW,VENT_ABOVE);
+    }
+    private static boolean ventNear(Terrain t,int x,int y,int z,int reach,int below,int above) {
+        for(int dy=-below;dy<=above;dy++) for(int dx=-reach;dx<=reach;dx++) for(int dz=-reach;dz<=reach;dz++)
             if(t.vent(x+dx,y+dy,z+dz)) return true;
         return false;
     }
@@ -128,11 +131,34 @@ public final class YetiCrabCluster extends SwarmEntity {
 
     /** The world as a {@link Terrain}: water is water, wall is the chimney's rock, vent is a {@code sulfide_vent}. */
     public static Terrain terrain(LevelReader level) {
+        return terrain(level,p->ready(level,p));
+    }
+    // A FULL ticket can exist while generation is still pending. Never join that future.
+    private static boolean ready(LevelReader level,int cx,int cz) {
+        return level instanceof ServerLevel server?server.getChunkSource().getChunkNow(cx,cz)!=null:level.hasChunk(cx,cz);
+    }
+    private static boolean ready(LevelReader level,BlockPos pos) {
+        return ready(level,pos.getX()>>4,pos.getZ()>>4);
+    }
+    // One synchronous search extends four cells, then up to three more for the orifice.
+    // Snapshot at most four chunks for that search only. A missing neighbour cannot
+    // supply evidence, but a complete site on the loaded side still counts.
+    private static Terrain searchTerrain(LevelReader level,BlockPos from) {
+        int reach=SEARCH_REACH+VENT_REACH;
+        int x0=(from.getX()-reach)>>4,z0=(from.getZ()-reach)>>4;
+        int x1=(from.getX()+reach)>>4,z1=(from.getZ()+reach)>>4;
+        int width=x1-x0+1;
+        var loaded=new boolean[width*(z1-z0+1)];
+        for(int z=z0;z<=z1;z++) for(int x=x0;x<=x1;x++)
+            loaded[(z-z0)*width+x-x0]=ready(level,x,z);
+        return terrain(level,p->loaded[((p.getZ()>>4)-z0)*width+(p.getX()>>4)-x0]);
+    }
+    private static Terrain terrain(LevelReader level,Predicate<BlockPos> loaded) {
         return new Terrain() {
             private final BlockPos.MutableBlockPos m=new BlockPos.MutableBlockPos();
-            @Override public boolean water(int x,int y,int z) {return level.getFluidState(m.set(x,y,z)).is(FluidTags.WATER);}
-            @Override public boolean wall(int x,int y,int z) {return isWall(level.getBlockState(m.set(x,y,z)));}
-            @Override public boolean vent(int x,int y,int z) {return level.getBlockState(m.set(x,y,z)).is(WorldgenContent.SULFIDE_VENT);}
+            @Override public boolean water(int x,int y,int z) {return loaded.test(m.set(x,y,z))&&level.getFluidState(m).is(FluidTags.WATER);}
+            @Override public boolean wall(int x,int y,int z) {return loaded.test(m.set(x,y,z))&&isWall(level.getBlockState(m));}
+            @Override public boolean vent(int x,int y,int z) {return loaded.test(m.set(x,y,z))&&level.getBlockState(m).is(WorldgenContent.SULFIDE_VENT);}
         };
     }
     /** The rock a chimney is built of (HydrothermalVents.chimneyRock): sulfide, the vent, the gypsum crust and blackstone. */
@@ -141,7 +167,15 @@ public final class YetiCrabCluster extends SwarmEntity {
     }
     /** Whether the stock may put a cluster at {@code pos} (water, with a smoker's wall within reach). */
     public static boolean hasSite(LevelReader level,BlockPos pos) {
-        return findSite(terrain(level),pos,0L,null)!=null;
+        return findSite(searchTerrain(level,pos),pos,0L,null)!=null;
+    }
+    // The caller has already checked the planet and the hydrothermal biome.
+    // Keep MobSpawns.inVentChimney's separate window around the initial water cell.
+    static boolean hasVentSite(LevelReader level,BlockPos pos) {
+        var t=searchTerrain(level,pos);
+        int x=pos.getX(),y=pos.getY(),z=pos.getZ();
+        return t.water(x,y,z)&&ventNear(t,x,y,z,MobSpawns.VENT_REACH,MobSpawns.VENT_BELOW,MobSpawns.VENT_ABOVE)
+                &&findSite(t,pos,0L,null)!=null;
     }
 
     private static boolean vanillaOcean(Level level) {
@@ -159,7 +193,7 @@ public final class YetiCrabCluster extends SwarmEntity {
         return vanillaOcean(level.getLevel())&&vanillaSite(level,pos)!=null;
     }
     private static Site vanillaSite(ServerLevelAccessor level,BlockPos pos) {
-        if(!level.hasChunkAt(pos)||!level.getFluidState(pos).is(FluidTags.WATER)||!level.getBlockState(pos.below()).isSolid()) return null;
+        if(!ready(level,pos)||!level.getFluidState(pos).is(FluidTags.WATER)||!level.getBlockState(pos.below()).isSolid()) return null;
         var chunk=ChunkPos.containing(pos);
         for(var face:Direction.Plane.HORIZONTAL) {
             var cell=pos.above().relative(face);
@@ -253,8 +287,13 @@ public final class YetiCrabCluster extends SwarmEntity {
     }
     /** Recheck the saved face after reload and when the supporting rock changes. */
     public boolean anchored() {
-        var wall=level().getBlockState(wallPos());
-        return isWall(wall)||vanillaWall(wall)&&vanillaOcean(level());
+        return anchored(level(),wallPos());
+    }
+    static boolean anchored(LevelReader level,BlockPos pos) {
+        // Keep an existing cluster until the next scheduled check can see its support.
+        if(!ready(level,pos)) return true;
+        var wall=level.getBlockState(pos);
+        return isWall(wall)||vanillaWall(wall)&&level instanceof Level sea&&vanillaOcean(sea);
     }
     private void letGo() {
         if(level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.BUBBLE,getX(),getY()+HEIGHT/2.0,getZ(),8,.5,.5,.5,0);
@@ -304,7 +343,7 @@ public final class YetiCrabCluster extends SwarmEntity {
      *  {@link #orphaned} (gone on its first tick). Returns whether it found one. */
     public boolean settle(Level level) {
         setCount(rollCount(random));
-        var site=findSite(terrain(level),blockPosition(),random.nextLong(),cell->clear(level,cell,this));
+        var site=findSite(searchTerrain(level,blockPosition()),blockPosition(),random.nextLong(),cell->clear(level,cell,this));
         if(site==null) {orphan=true;return false;}
         place(site);
         return true;
@@ -329,7 +368,7 @@ public final class YetiCrabCluster extends SwarmEntity {
     /** The stock puts it where a smoker's wall is in reach; a spawn egg or a command needs the same wall (else it is gone). */
     public static boolean checkSpawnRules(EntityType<YetiCrabCluster> type,LevelAccessor level,EntitySpawnReason reason,BlockPos pos,RandomSource random) {
         if(reason==EntitySpawnReason.NATURAL&&level instanceof ServerLevelAccessor region&&vanillaOcean(region.getLevel())) return vanillaSite(region,pos)!=null;
-        return level.getFluidState(pos).is(FluidTags.WATER)&&hasSite(level,pos);
+        return ready(level,pos)&&level.getFluidState(pos).is(FluidTags.WATER)&&hasSite(level,pos);
     }
 
     // ---------------------------------------------------------------- saving

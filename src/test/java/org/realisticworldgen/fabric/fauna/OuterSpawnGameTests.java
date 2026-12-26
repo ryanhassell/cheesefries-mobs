@@ -308,6 +308,80 @@ public class OuterSpawnGameTests {
     }
 
     @GameTest
+    public void veilwingSettlesOnlyOnOpenObsidian(GameTestHelper h) {
+        var end = h.getLevel().getServer().getLevel(Level.END);
+        var floor = new BlockPos(40, 184, 40);
+        var tip = floor.east(2).above();
+        var roof = floor.above(3);
+        var type = OuterFaunaContent.Species.VEILWING.type();
+        var ray = type.create(end, EntitySpawnReason.COMMAND);
+        var blocked = type.create(end, EntitySpawnReason.COMMAND);
+        var low = type.create(end, EntitySpawnReason.COMMAND);
+        var departing = type.create(end, EntitySpawnReason.COMMAND);
+        var start = Vec3.atBottomCenterOf(floor.above()).add(0, 1, 0);
+        var floorState = end.getBlockState(floor);
+        var tipState = end.getBlockState(tip);
+        var roofState = end.getBlockState(roof);
+        h.assertTrue(end.isEmptyBlock(floor) && end.isEmptyBlock(tip) && end.isEmptyBlock(roof), "empty high test platform");
+        try {
+            end.setBlock(floor, Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            end.setBlock(tip, Blocks.END_STONE.defaultBlockState(), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            blocked.snapTo(start);
+            for (int i = 0; i < 40; i++) {
+                blocked.tickCount++;
+                blocked.aiStep();
+                h.assertTrue(blocked.charge(1) == 0, "no folding into a wing obstruction");
+            }
+            end.setBlock(tip, tipState, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            end.setBlock(roof, Blocks.END_STONE.defaultBlockState(), Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            low.snapTo(start.add(0, -.8, 0));
+            for (int i = 0; i < 24; i++) {
+                low.tickCount++;
+                low.aiStep();
+                h.assertTrue(low.charge(1) == 0, "no roost beneath a two-high ceiling that clips the hoop");
+            }
+            end.setBlock(roof, roofState, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            departing.snapTo(start);
+            int resting = 0;
+            for (int i = 0; i < 100; i++) {
+                departing.tickCount++;
+                departing.aiStep();
+                if (departing.charge(1) == 0) {
+                    if (resting > 0) break;
+                } else {
+                    resting++;
+                }
+            }
+            var rise = departing.position().subtract(start);
+            h.assertTrue(resting == 71 && rise.y >= 0 && rise.y < .5 && rise.horizontalDistanceSqr() < .01,
+                    "60 ticks plus the 11 fading frames lift clear before steering");
+            ray.snapTo(start);
+            for (int i = 0; i < 40; i++) {
+                ray.tickCount++;
+                ray.aiStep();
+            }
+            h.assertTrue(ray.charge(1) == 1 && ray.distanceToSqr(start.add(0,-.875,0)) < .02,
+                    "the mantle opens only after descending onto the obsidian");
+            h.assertTrue(end.getBlockState(floor).is(Blocks.OBSIDIAN), "stone intact");
+            end.setBlock(floor, floorState, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            for (int i = 0; i < 12; i++) {
+                ray.tickCount++;
+                ray.aiStep();
+            }
+            h.assertTrue(ray.charge(1) == 0, "losing support releases the wings");
+        } finally {
+            departing.discard();
+            low.discard();
+            end.setBlock(roof, roofState, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            ray.discard();
+            blocked.discard();
+            end.setBlock(floor, floorState, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+            end.setBlock(tip, tipState, Block.UPDATE_SKIP_ALL_SIDEEFFECTS);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void geodeMimicFoldsForPickaxesButTrustsQuartz(GameTestHelper helper) {
         var world=helper.getLevel();
         var nether=world.getServer().getLevel(Level.NETHER);

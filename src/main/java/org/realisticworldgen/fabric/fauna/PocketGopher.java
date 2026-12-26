@@ -131,13 +131,13 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna,MobB
         age++;
         if(age==1) {
             opening=blockPosition();
-            if(level() instanceof ServerLevel server&&server.isLoaded(opening)) {
-                if(soilAt(opening)!=null)
-                    playSound(WildlifeSounds.POCKET_GOPHER_DIG,.42F,.94F+random.nextFloat()*.12F);
+            // Admission and the first tick can straddle a player placing a roof or a block above the animal.
+            if(level() instanceof ServerLevel server&&GopherContent.digSite(server,opening)) {
+                playSound(WildlifeSounds.POCKET_GOPHER_DIG,.42F,.94F+random.nextFloat()*.12F);
                 BurrowSoil.dig(server,opening);
+                // Dig may have changed grass into dirt. Closing is visual only, including with mobGriefing off.
+                soil=soilAt(opening);
             }
-            // Dig may have changed grass into dirt. Closing is visual only, including with mobGriefing off.
-            soil=soilAt(opening);
         }
         float plug=ClosingStroke.phase(age,frightened);
         if(plug>0) {

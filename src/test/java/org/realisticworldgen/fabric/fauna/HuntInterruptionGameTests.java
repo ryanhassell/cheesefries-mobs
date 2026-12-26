@@ -383,6 +383,114 @@ public class HuntInterruptionGameTests {
     @GameTest public void hornbillDeliversOneFruit(GameTestHelper helper) {
         HuntInterruptionChecks.hornbillDeliversOneFruit(helper);
     }
+    @GameTest public void hummingbirdReturnsToFedPatchAfterRest(GameTestHelper h) {
+        long clock=h.getLevel().getDefaultClockTime();
+        try {
+            h.setTime(6000);
+            // Same two fresh blooms, distance and random stream. Only the side of the earlier meal differs.
+            h.assertTrue(returnDart(h,-1,true,false)==-1&&returnDart(h,1,true,false)==1,"returned to the fed side");
+            h.assertTrue(returnDart(h,-1,false,false)==returnDart(h,1,false,false),"a broken sip taught no patch");
+            h.assertTrue(returnDart(h,-1,true,true)==1,"a rival holds the familiar bloom");
+        } finally {h.setTime(clock);}
+        h.succeed();
+    }
+
+    private static int returnDart(GameTestHelper h,int side,boolean finish,boolean rival) {
+        var level=h.getLevel();
+        var centre=h.absolutePos(new BlockPos(4,18,3));
+        var old=centre.offset(4*side,0,3*side);
+        var west=centre.offset(-3,0,-3);
+        var east=centre.offset(3,0,3);
+        var cells=java.util.List.of(old.below(),west.below(),east.below(),old,west,east);
+        var saved=cells.stream().map(level::getBlockState).toList();
+        var bird=FaunaTwoContent.HUMMINGBIRD.create(level,EntitySpawnReason.COMMAND);
+        var goal=bird.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(g->g.getClass().getEnclosingClass()==Hummingbird.class).findFirst().orElseThrow();
+        var claims=org.realisticworldgen.fabric.mob.Spots.Claims.of(level);
+        var other=java.util.UUID.randomUUID();
+        long now=level.getGameTime();
+        try {
+            for(var soil:cells.subList(0,3))level.setBlock(soil,Blocks.DIRT.defaultBlockState(),18);
+            level.setBlock(old,Blocks.DANDELION.defaultBlockState(),18);
+            bird.snapTo(Vec3.atCenterOf(old));
+            startRound(h,goal);
+            bird.snapTo(bird.hoverPoint());
+            goal.tick();
+            if(!finish)level.setBlock(old,Blocks.AIR.defaultBlockState(),18);
+            int ticks=0;
+            while(goal.canContinueToUse()&&ticks<=FlowerVisit.HOVER_MOST){bird.tickCount++;goal.tick();ticks++;}
+            h.assertTrue(finish?ticks>=FlowerVisit.HOVER_LEAST&&ticks<=FlowerVisit.HOVER_MOST:ticks==1,"first sip duration");
+            goal.stop();
+            bird.snapTo(Vec3.atCenterOf(centre));
+            for(int i=0;i<FlowerVisit.REST_LEAST;i++) {
+                h.assertTrue(!goal.canUse(),"no early return");
+                bird.tickCount++;
+            }
+            bird.tickCount+=FlowerVisit.REST_MOST-FlowerVisit.REST_LEAST;
+            for(var fresh:java.util.List.of(west,east))level.setBlock(fresh,Blocks.DANDELION.defaultBlockState(),18);
+            if(rival)h.assertTrue(claims.claim(west,FlowerVisit.CLAIM,other,1,now),"rival first");
+            bird.getRandom().setSeed(0);
+            startRound(h,goal);
+            var target=BlockPos.containing(bird.hoverPoint());
+            h.assertTrue(target.equals(west)||target.equals(east),"a fresh bloom, never the old cell");
+            h.assertTrue(claims.held(target,FlowerVisit.CLAIM,now),"reserved the fresh bloom");
+            bird.snapTo(bird.hoverPoint());
+            goal.tick();
+            for(int i=1;i<FlowerVisit.HOVER_LEAST;i++){bird.tickCount++;goal.tick();}
+            h.assertTrue(goal.canContinueToUse(),"held the second sip");
+            level.setBlock(target,Blocks.AIR.defaultBlockState(),18);
+            goal.tick();
+            h.assertTrue(bird.hoverPoint()==null&&!claims.held(target,FlowerVisit.CLAIM,now),"return cancelled on removal");
+            return target.equals(west)?-1:1;
+        } finally {
+            goal.stop();
+            claims.releaseAll(bird.getUUID());
+            claims.releaseAll(other);
+            bird.discard();
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),saved.get(i),18);
+        }
+    }
+
+    @GameTest public void hummingbirdUnloadsBeforeReachingBloom(GameTestHelper h) {
+        var level=h.getLevel();
+        long clock=level.getDefaultClockTime();
+        var bloom=h.absolutePos(new BlockPos(3,18,3));
+        var old=level.getBlockState(bloom);
+        var soil=level.getBlockState(bloom.below());
+        var bird=FaunaTwoContent.HUMMINGBIRD.create(level,EntitySpawnReason.NATURAL);
+        var goal=bird.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(g->g.getClass().getEnclosingClass()==Hummingbird.class).findFirst().orElseThrow();
+        var claims=org.realisticworldgen.fabric.mob.Spots.Claims.of(level);
+        var rival=java.util.UUID.randomUUID();
+        try {
+            h.setTime(6000);
+            level.setBlock(bloom.below(),Blocks.DIRT.defaultBlockState(),18);
+            level.setBlock(bloom,Blocks.DANDELION.defaultBlockState(),18);
+            bird.snapTo(Vec3.atCenterOf(bloom.east(3)));
+            startRound(h,goal);
+            long now=level.getGameTime();
+            h.assertTrue(claims.held(bloom,FlowerVisit.CLAIM,now),"reserved before unload");
+            bird.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            h.assertTrue(bird.hoverPoint()==null&&claims.claim(bloom,FlowerVisit.CLAIM,rival,1,now),
+                    "unloading the visitor freed its bloom immediately");
+            goal.stop();
+            h.assertTrue(claims.refresh(bloom,FlowerVisit.CLAIM,rival,now),"late stop left the new visitor alone");
+        } finally {
+            h.setTime(clock);
+            claims.releaseAll(bird.getUUID());
+            claims.releaseAll(rival);
+            if(!bird.isRemoved())bird.discard();
+            level.setBlock(bloom,old,18);
+            level.setBlock(bloom.below(),soil,18);
+        }
+        h.succeed();
+    }
+
+    private static void startRound(GameTestHelper h,net.minecraft.world.entity.ai.goal.Goal goal) {
+        for(int i=0;i<FlowerVisit.SCAN_EVERY;i++)if(goal.canUse()){goal.start();return;}
+        h.assertTrue(false,"flower visit never started");
+    }
+
     @GameTest public void hummingbirdLosesFlowerInFlight(GameTestHelper helper) {
         HuntInterruptionChecks.hummingbirdLosesFlowerInFlight(helper);
     }

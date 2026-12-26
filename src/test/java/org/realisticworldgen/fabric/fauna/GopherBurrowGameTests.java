@@ -17,6 +17,24 @@ import org.realisticworldgen.fabric.mob.StrikeGoal;
 
 public class GopherBurrowGameTests {
     @GameTest
+    public void gopherChipsUseAvailableMinerals(GameTestHelper h) {
+        h.assertTrue(GopherChips.of(Blocks.DEEPSLATE_COPPER_ORE.defaultBlockState())==GopherChips.GREEN,"copper in either pack");
+        var tin=BuiltInRegistries.BLOCK.getOptional(Identifier.parse("realistic_worldgen:greisen_tin_ore"));
+        if(tin.isPresent()) {
+            var minerals=java.util.Map.of("greisen_tin_ore",GopherChips.DARK,"serpentinite_jade_ore",GopherChips.GREEN,
+                    "calcite_silver_ore",GopherChips.BRIGHT,"skarn_zinc_ore",GopherChips.RUST);
+            minerals.forEach((name,colour)->{
+                var block=BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen",name)).orElseThrow();
+                h.assertTrue(GopherChips.of(block.defaultBlockState())==colour,"wrong spoil for "+name);
+            });
+            h.assertTrue(GopherChips.DARK.clue().getString().contains("tin"),"black chips must not promise only coal");
+        } else {
+            h.assertFalse(GopherChips.DARK.clue().getString().contains("tin"),"no tin promise in Wildlife alone");
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void onlyExposedGophersCanBeTaken(GameTestHelper helper) {
         var level=helper.getLevel();
         var cell=helper.absolutePos(new BlockPos(1,2,1));
@@ -146,6 +164,15 @@ public class GopherBurrowGameTests {
                 while(gopher.visitTick(false)) {}
                 helper.assertTrue(level.getBlockState(floor).is(Blocks.GRASS_BLOCK),"dig only once");
             }
+            rules.set(GameRules.MOB_GRIEFING,true,level.getServer());
+            level.setBlockAndUpdate(floor,Blocks.GRASS_BLOCK.defaultBlockState());
+            var blocked=GopherContent.POCKET_GOPHER.create(level,EntitySpawnReason.NATURAL);
+            blocked.snapTo(cell.getX()+.5,cell.getY(),cell.getZ()+.5,0,0);
+            level.setBlockAndUpdate(cell.above(),Blocks.OAK_PLANKS.defaultBlockState());
+            blocked.visitTick(false);
+            helper.assertTrue(level.getBlockState(floor).is(Blocks.GRASS_BLOCK),"invalidated visit changed grass");
+            level.setBlockAndUpdate(cell.above(),Blocks.AIR.defaultBlockState());
+            while(blocked.visitTick(false))helper.assertTrue(blocked.plug()==0,"aborted opening resumed");
             for(var block:new net.minecraft.world.level.block.Block[]{Blocks.FARMLAND,Blocks.DIRT_PATH,Blocks.GRAVEL,Blocks.MOSS_BLOCK}) {
                 level.setBlockAndUpdate(floor,block.defaultBlockState());
                 helper.assertTrue(!BurrowSoil.dig(level,cell)&&level.getBlockState(floor).is(block),"protected floor");
