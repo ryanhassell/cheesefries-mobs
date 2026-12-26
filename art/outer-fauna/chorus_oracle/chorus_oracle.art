@@ -1,0 +1,597 @@
+@art 1
+@name chorus_oracle
+@kind model
+@size 64x64
+@model chorus_oracle.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+p = ffe6ce pollen
+w = f2c0f1 blossom.light
+h = e0aeea blossom.lilac
+m = d39add blossom.base
+l = c389d3 blossom.rose
+j = b477c5 blossom.dusk
+i = 9961af petal.light
+v = 83509c petal.base
+e = 6e3e88 petal.shade
+d = 572e75 petal.fold
+c = 3d2059 husk.lit
+k = 2a173f husk.base
+n = 190f2b husk.deep
+t = 24576b facet
+a = 3bc6be iris
+g = 9affde gleam
+
+[oracle.0.top 9x7 @ 7,0]
+ccddcckkc
+cdddkcccd
+ddcckkcdd
+ccckkkdcc
+kccddccck
+ckcddeedc
+dcccdddec
+
+[oracle.0.bottom 9x7 @ 16,0]
+cckkccddc
+ckkkkkccc
+kknnkkknk
+knnncknnk
+kknkcknnk
+ckkdcckkk
+ccddeecck
+
+[oracle.0.right 7x8 @ 0,7]
+ddccckc
+cckkkcc
+kkckkkc
+kcknnkk
+cckknnk
+dckkkcc
+eddccde
+dcedddc
+
+[oracle.0.front 9x8 @ 7,7]
+ddccckkcc
+cckkckkkc
+ckkccckkc
+cknnknnnk
+kkagnagkk
+cktakatkc
+dectttcde
+ceddcddec
+
+[oracle.0.left 7x8 @ 16,7]
+cdcccdd
+dcckkcc
+kkkccck
+knnkkkk
+nnkknnk
+kccckkk
+cdddkcc
+edceddc
+
+[oracle.0.back 9x8 @ 23,7]
+ddccckccd
+cckkckkcc
+ckkkcckkk
+kknnkkcck
+cknnnkkcc
+cckkckkcd
+dcccddccd
+cdedccdec
+
+[oracle.1.top 10x9 @ 29,15]
+iivijjiivv
+vviijjiivi
+jivvvvviij
+jjveeevvjj
+jivveevvii
+iivvvvevvi
+vvivvvviij
+ijjiiiijji
+iijlhhljii
+
+[oracle.1.bottom 10x9 @ 39,15]
+ddcckkccdd
+dcckkkkccd
+cckkcckkkc
+ckkccddckk
+kkccdcccdd
+dccckkkccd
+cdccknkkcc
+cddckknkkc
+ddccdkkccd
+
+[oracle.1.right 9x3 @ 20,24]
+iivijjiij
+vviijjiii
+eevvviivv
+
+[oracle.1.front 10x3 @ 29,24]
+iijlhhljii
+vijwppwjiv
+eevimmiive
+
+[oracle.1.left 9x3 @ 39,24]
+iivviijji
+viiivijjv
+evveevviv
+
+[oracle.1.back 10x3 @ 48,24]
+iivvijjiiv
+vveviiivve
+eevieevved
+
+[oracle.2.top 7x2 @ 2,39]
+veevvve
+ddccdde
+
+[oracle.2.bottom 7x2 @ 9,39]
+dceedcd
+ccddcck
+
+[oracle.2.right 2x6 @ 0,41]
+ev
+vv
+ve
+ed
+ee
+dc
+
+[oracle.2.front 7x6 @ 2,41]
+dcccdde
+ccckccd
+kkccddc
+kcccddc
+cddeecc
+ddccdcd
+
+[oracle.2.left 2x6 @ 9,41]
+de
+ev
+ei
+ee
+dd
+dc
+
+[oracle.2.back 7x6 @ 11,41]
+eeviive
+vviivee
+vijjevv
+vvjljiv
+eeijive
+cdevedd
+
+[petal_r.0.top 3x7 @ 39,0]
+ivv
+iiv
+jiv
+jjv
+iid
+vvd
+ivv
+
+[petal_r.0.bottom 3x7 @ 42,0]
+dcc
+ddc
+dck
+cck
+edc
+dec
+cdd
+
+[petal_r.0.right 7x6 @ 32,7]
+vijjiiv
+iijljii
+vviilji
+evvejjv
+deevjiv
+cddeved
+
+[petal_r.0.front 3x6 @ 39,7]
+iiv
+ije
+ivd
+vec
+eed
+dcd
+
+[petal_r.0.left 7x6 @ 42,7]
+evvveed
+eeevved
+dddeevv
+cdeedee
+ccddeed
+dccdddc
+
+[petal_r.0.back 3x6 @ 49,7]
+eev
+evi
+dvi
+dev
+cde
+cdc
+
+[petal_l.0.top 3x7 @ 7,15]
+vii
+vii
+vvj
+vvj
+evi
+eii
+eii
+
+[petal_l.0.bottom 3x7 @ 10,15]
+ccd
+ced
+kde
+kcd
+ccd
+cdd
+dcc
+
+[petal_l.0.right 7x6 @ 0,22]
+deviive
+eeevvee
+veeddde
+evvedcd
+deedccd
+cddccck
+
+[petal_l.0.front 3x6 @ 7,22]
+vii
+ejj
+dii
+cvi
+dev
+cde
+
+[petal_l.0.left 7x6 @ 10,22]
+iivviij
+ijjvijj
+vljjiiv
+viljvee
+eviiied
+ddevvdc
+
+[petal_l.0.back 3x6 @ 17,22]
+ive
+vve
+vid
+eve
+ded
+cdc
+
+[bud.0.top 5x5 @ 33,28]
+jjlll
+llmml
+ijjii
+mliij
+hmmll
+
+[bud.0.bottom 5x5 @ 38,28]
+evvve
+eevvv
+devve
+ddeev
+eevvi
+
+[bud.0.right 5x3 @ 28,33]
+ijjll
+vijjl
+vviii
+
+[bud.0.front 5x3 @ 33,33]
+mlljj
+jjjii
+ivvii
+
+[bud.0.left 5x3 @ 38,33]
+ljjil
+jjiij
+ivvii
+
+[bud.0.back 5x3 @ 43,33]
+jilli
+iijji
+evvii
+
+[bud.1.top 3x3 @ 21,39]
+hhw
+wwp
+ppp
+
+[bud.1.bottom 3x3 @ 24,39]
+vij
+vii
+eev
+
+[bud.1.right 3x5 @ 18,42]
+hww
+hhw
+mmh
+lmm
+jji
+
+[bud.1.front 3x5 @ 21,42]
+ppw
+hww
+hhm
+jll
+jji
+
+[bud.1.left 3x5 @ 24,42]
+wwh
+whh
+hmm
+mll
+lji
+
+[bud.1.back 3x5 @ 27,42]
+whh
+hhm
+mml
+llj
+jji
+
+[bud.2.top 4x2 @ 12,47]
+lllm
+mhmm
+
+[bud.2.bottom 4x2 @ 16,47]
+iive
+vvii
+
+[bud.2.right 2x2 @ 10,49]
+ml
+lj
+
+[bud.2.front 4x2 @ 12,49]
+llmh
+jill
+
+[bud.2.left 2x2 @ 16,49]
+mh
+jl
+
+[bud.2.back 4x2 @ 18,49]
+lljj
+jiij
+
+[bud.3.top 4x2 @ 24,47]
+hmmm
+mllh
+
+[bud.3.bottom 4x2 @ 28,47]
+viii
+eivv
+
+[bud.3.right 2x2 @ 22,49]
+lm
+jl
+
+[bud.3.front 4x2 @ 24,49]
+lmml
+jlli
+
+[bud.3.left 2x2 @ 28,49]
+hm
+lj
+
+[bud.3.back 4x2 @ 30,49]
+lmjj
+jlli
+
+[bud.4.top 2x3 @ 33,39]
+hw
+ww
+pw
+
+[bud.4.bottom 2x3 @ 35,39]
+ji
+ii
+vj
+
+[bud.4.right 3x3 @ 30,42]
+hww
+mmh
+jll
+
+[bud.4.front 2x3 @ 33,42]
+pp
+wh
+lm
+
+[bud.4.left 3x3 @ 35,42]
+whh
+hhm
+ljj
+
+[bud.4.back 2x3 @ 38,42]
+hw
+mm
+jl
+
+[bud.5.top 2x3 @ 43,39]
+hh
+ww
+wp
+
+[bud.5.bottom 2x3 @ 45,39]
+ii
+ij
+vv
+
+[bud.5.right 3x3 @ 40,42]
+hhw
+mhh
+llm
+
+[bud.5.front 2x3 @ 43,42]
+wp
+hw
+ml
+
+[bud.5.left 3x3 @ 45,42]
+wwh
+hhm
+mml
+
+[bud.5.back 2x3 @ 48,42]
+wh
+hm
+lj
+
+[roots.0.top 3x4 @ 4,28]
+dcc
+cck
+dck
+ddc
+
+[roots.0.bottom 3x4 @ 7,28]
+cck
+ckk
+kkc
+kcc
+
+[roots.0.right 4x7 @ 0,32]
+ccck
+ckkk
+kkcc
+kcdd
+cdei
+devv
+dccd
+
+[roots.0.front 3x7 @ 4,32]
+dcc
+cck
+kkk
+ddc
+ved
+vvd
+edc
+
+[roots.0.left 4x7 @ 7,32]
+kkkk
+ckkc
+cknn
+cckk
+ddck
+edcc
+dckk
+
+[roots.0.back 3x7 @ 11,32]
+ccd
+kkc
+kkk
+kcc
+kcd
+cde
+ccd
+
+[roots.1.top 2x3 @ 53,39]
+ve
+ii
+ij
+
+[roots.1.bottom 2x3 @ 55,39]
+cd
+cc
+ck
+
+[roots.1.right 3x2 @ 50,42]
+vvi
+cde
+
+[roots.1.front 2x2 @ 53,42]
+ij
+ev
+
+[roots.1.left 3x2 @ 55,42]
+ive
+edc
+
+[roots.1.back 2x2 @ 58,42]
+dd
+ce
+
+[roots2.0.top 3x4 @ 18,28]
+ccd
+ckc
+kkd
+ccd
+
+[roots2.0.bottom 3x4 @ 21,28]
+kkc
+kkk
+ckc
+ccd
+
+[roots2.0.right 4x7 @ 14,32]
+ckkk
+kckk
+kkkc
+kkkc
+ccdd
+cddd
+kcce
+
+[roots2.0.front 3x7 @ 18,32]
+ckk
+kkc
+kkc
+kcd
+cde
+dev
+dee
+
+[roots2.0.left 4x7 @ 21,32]
+ccck
+ckkc
+kkkc
+dckk
+iedc
+vvec
+dcdd
+
+[roots2.0.back 3x7 @ 25,32]
+dcc
+cck
+kkk
+ckk
+dck
+dec
+dcc
+
+[roots2.1.top 2x3 @ 3,47]
+ev
+vi
+jj
+
+[roots2.1.bottom 2x3 @ 5,47]
+dc
+kc
+ck
+
+[roots2.1.right 3x2 @ 0,50]
+eei
+cde
+
+[roots2.1.front 2x2 @ 3,50]
+ji
+ve
+
+[roots2.1.left 3x2 @ 5,50]
+ivv
+edc
+
+[roots2.1.back 2x2 @ 8,50]
+ed
+dc

@@ -1,0 +1,192 @@
+{
+ "name": "chorus_oracle",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "budget": 15,
+ "reference": "block",
+ "join_focus": [
+  "bud"
+ ],
+ "feet": [
+  "roots",
+  "roots2"
+ ],
+ "parts": [
+  {
+   "name": "oracle",
+   "parent": null,
+   "pivot": [0, 18, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-4.5, 4, -3.5],
+     "size": [9, 8, 7],
+     "uv": [0, 0]
+    },
+    {
+     "from": [-5, 10, -4.5],
+     "size": [10, 3, 9],
+     "uv": [20, 15]
+    },
+    {
+     "from": [-3.5, 5.4, 2.9],
+     "size": [7, 6, 2],
+     "uv": [0, 39]
+    }
+   ]
+  },
+  {
+   "name": "petal_r",
+   "parent": "oracle",
+   "pivot": [3.8, 11.5, -0.8],
+   "rotation": [0, 0, 5],
+   "boxes": [
+    {
+     "from": [3, 5.5, -4.15],
+     "size": [3, 6, 7],
+     "uv": [32, 0]
+    }
+   ]
+  },
+  {
+   "name": "petal_l",
+   "parent": "oracle",
+   "pivot": [-3.8, 11.5, -0.8],
+   "rotation": [0, 0, -4.5],
+   "boxes": [
+    {
+     "from": [-6, 5.5, -4.15],
+     "size": [3, 6, 7],
+     "uv": [0, 15]
+    }
+   ]
+  },
+  {
+   "name": "bud",
+   "parent": "oracle",
+   "pivot": [0, 11.5, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 11.5, -2.5],
+     "size": [5, 3, 5],
+     "uv": [28, 28]
+    },
+    {
+     "from": [-1.5, 13, -1],
+     "size": [3, 5, 3],
+     "uv": [18, 39]
+    },
+    {
+     "from": [0.75, 13.3, -1.55],
+     "size": [4, 2, 2],
+     "uv": [10, 47]
+    },
+    {
+     "from": [-4.75, 13.45, -0.65],
+     "size": [4, 2, 2],
+     "uv": [22, 47]
+    },
+    {
+     "from": [3.75, 14, -2],
+     "size": [2, 3, 3],
+     "uv": [30, 39]
+    },
+    {
+     "from": [-5.75, 14.15, -1.15],
+     "size": [2, 3, 3],
+     "uv": [40, 39]
+    }
+   ]
+  },
+  {
+   "name": "roots",
+   "parent": "oracle",
+   "pivot": [2.45, 5.65, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [0.95, 0, -2],
+     "size": [3, 7, 4],
+     "uv": [0, 28]
+    },
+    {
+     "from": [1.75, 0.2, -3.65],
+     "size": [2, 2, 3],
+     "uv": [50, 39]
+    }
+   ]
+  },
+  {
+   "name": "roots2",
+   "parent": "oracle",
+   "pivot": [-2.45, 5.65, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-3.95, 0, -2],
+     "size": [3, 7, 4],
+     "uv": [14, 28]
+    },
+    {
+     "from": [-3.75, 0.2, -3.65],
+     "size": [2, 2, 3],
+     "uv": [0, 47]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "oracle": {
+    "rotation": [0, 25, 0]
+   },
+   "bud": {
+    "offset": [0, 0.4, 0]
+   }
+  },
+  "step": {
+   "roots": {
+    "rotation": [22, 0, 0],
+    "offset": [0, 0.55, 0]
+   },
+   "bud": {
+    "offset": [0, -0.15, 0]
+   },
+   "petal_r": {
+    "rotation": [0, 0, 11]
+   }
+  },
+  "bloom": {
+   "roots2": {
+    "rotation": [25, 0, 0],
+    "offset": [0, 0.9, 0]
+   },
+   "bud": {
+    "offset": [0, 0.5, 0]
+   },
+   "petal_l": {
+    "rotation": [0, 0, -11]
+   },
+   "petal_r": {
+    "rotation": [0, 0, 12]
+   }
+  },
+  "reach": {
+   "roots": {
+    "rotation": [-19, 0, 0],
+    "offset": [0, 0.72, 0]
+   },
+   "roots2": {
+    "rotation": [17, 0, 0],
+    "offset": [0, 0.35, 0]
+   },
+   "bud": {
+    "offset": [0, 0.2, 0]
+   }
+  }
+ }
+}

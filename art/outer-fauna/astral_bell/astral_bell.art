@@ -1,0 +1,329 @@
+@art 1
+@name astral_bell
+@kind model
+@size 128x64
+@model astral_bell.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+i = c1fff0 ice.lit
+h = 99f3e8 ice.bloom
+g = 73e4de ice.glass
+f = 57d1d2 ice.edge
+e = 4cbdc3 surf.lit
+d = 39a8b4 surf.flank
+c = 3094a6 surf.mid
+b = 287f95 surf.turn
+a = 226b85 tide.lip
+s = 1d5876 tide.shade
+n = 194667 tide.shadow
+k = 173555 tide.ink
+P = fff0cb pearl
+G = ffd575 gold
+B = e6aa45 brass
+R = a76a32 bronze
+
+[jelly.0.top 16x14 @ 26,0]
+aabBbcRBRbbbcBGb
+bBbcbbcbccbccbBb
+cGbcdcbcccdccbac
+bbbddcbbbcddccab
+abbcdddccdeccbbc
+bbcccddddeedccBc
+cBbcddddeedccbGB
+bGbcccdeeeddccBb
+cBcccbcddeedcccb
+dcbbccbbcddeeccc
+cccdeedbcddeecbb
+beddefdccddebbcb
+dceeddbBGbccbBGc
+bcddccBGGccbbBbb
+
+[jelly.0.bottom 16x14 @ 42,0]
+nkkknnaassnkkknn
+ksnnaasnnnnsnnsk
+nnabbbbbsaabcass
+nabcdecbssbcdbba
+aaadcabcccbabcaa
+ssabbbdfGedcbaas
+snsaadgGPGgdbaas
+nabcefGPPPGfecbn
+nabdcdfGPGfdbbcn
+abbcacabGdbbcaaa
+aabcdbbcdcbbdcsa
+nnabccbaabbcbann
+knnssaannnsasnnk
+nkkknnnaassnnnkk
+
+[jelly.0.right 14x3 @ 12,14]
+bBBbaabbddccbb
+aBbaaabdddcaan
+nBnnssaassnnkn
+
+[jelly.0.front 16x3 @ 26,14]
+bccdbbBGPGbbbGBb
+aaddssbGGbaaaBnn
+naassnkBnnssnnnk
+
+[jelly.0.left 14x3 @ 42,14]
+bBGbbbbddcbGBb
+nBBnsabdddcbBa
+knnnssabbbaana
+
+[jelly.0.back 16x3 @ 56,14]
+bGGbacccGBabbBBb
+aaBaaccBBsncccaa
+nasnaassnnssaann
+
+[jelly.1.top 14x12 @ 12,18]
+bccdeecdBRdeec
+cdeffedddeffed
+feeffeeeeffgge
+gggfffedddfgge
+ffgggfeeddffef
+eefggffeeddeff
+ggffggfffeefgh
+hhgfggghggfghh
+ghffggghhhggfg
+fgfeffgggggeef
+effgfdBGgfefge
+defgfccBdfhggd
+
+[jelly.1.bottom 14x12 @ 26,18]
+aabcsaaaasssbb
+abcbbbaabbbbac
+bcddccbbcccbbb
+cccdecbbcdccba
+bbcddccbccddcb
+abcdeedccdddbc
+abbdeeeccdccbb
+bbcdeedddcbbcc
+bcccdddedcbccb
+abbbcddccbaabb
+aaabbccbaaasab
+saabcbbaasnnsa
+
+[jelly.1.right 12x4 @ 0,30]
+bcdfgggeegge
+ccdddefBgggd
+cBBbbBGPBdde
+bGBBBccBccbb
+
+[jelly.1.front 14x4 @ 12,30]
+efghfecBdghhgd
+dghhfcBPGdeggd
+cfedBGPPPGGcde
+bcdccBGPGcdbBc
+
+[jelly.1.left 12x4 @ 26,30]
+deghhhfeggge
+deefhhffeeec
+eBBcefgdcBBc
+cBGBBddcBBGb
+
+[jelly.1.back 14x4 @ 38,30]
+cccdeedcBdeefc
+bceffedBGGddcc
+bBBdddBGPGBbcc
+aGBbbbcBBbcBBb
+
+[jelly.2.top 11x10 @ 10,34]
+cdeffBfeedd
+deggfGghgee
+efggggghhgf
+ghhggfffggf
+hihggfffggg
+hhggfffgghh
+ggffgggghhg
+fggghhhhggf
+ghihhGgfffe
+fghgfBefgge
+
+[jelly.2.bottom 11x10 @ 21,34]
+bcdddccbbaa
+ccdeeddccbb
+deefeeedccc
+deefffeedcc
+efggfffeecc
+efgghggfedc
+eeffhgggfed
+deefffgggfe
+cdeffefffee
+ccdeeedeeed
+
+[jelly.2.right 10x3 @ 0,44]
+deefghiihg
+deegghhhgf
+ccdegeefee
+
+[jelly.2.front 11x3 @ 10,44]
+ghhhgBfghhg
+fhigGGBeggf
+efgfBcedffe
+
+[jelly.2.left 10x3 @ 21,44]
+gghihgfgfe
+fhihgffged
+eeffecdeed
+
+[jelly.2.back 11x3 @ 31,44]
+deefgBffgfe
+cdeffgedfed
+bccdeedcccd
+
+[jelly.3.top 7x6 @ 48,34]
+efgGgfe
+fhiPihf
+giPPPig
+hPPPPGh
+ghGPGhg
+fggGgfe
+
+[jelly.3.bottom 7x6 @ 55,34]
+deffeed
+eefgeee
+ffggffe
+fggghgf
+gghhhgf
+ffgghgf
+
+[jelly.3.right 6x2 @ 42,40]
+efghhg
+efgggf
+
+[jelly.3.front 7x2 @ 48,40]
+ghiGihg
+fghGghf
+
+[jelly.3.left 6x2 @ 55,40]
+ghhgfe
+fggfee
+
+[jelly.3.back 7x2 @ 61,40]
+effBggf
+dffgeee
+
+[veil.0.front 14x15 @ 52,18]
+nnsaaasnnsaaas
+sabbannkknaabs
+bbbannsaabbsaa
+cdb...abb...ac
+cd....cdd...dc
+.dd...dfd...ed
+.bc...gfd..ee.
+.bc..ggd...ec.
+BG...fd....cc.
+.B...fd.....GB
+.....dd.....GB
+......ff....B.
+......fB......
+.....GPG......
+......B.......
+
+[veil.0.back 14x15 @ 66,18]
+saaasnnsaaasnn
+sbaankknnabbas
+aasbbaasnnabbb
+ca...bba...bdc
+cd...ddc....dc
+de...dfd...dd.
+.ee..dfg...cb.
+.ce...dgg..cb.
+.cc....df...GB
+BG.....df...B.
+BG.....dd.....
+.B....ff......
+......Bf......
+......GPG.....
+.......B......
+
+[veil.1.right 6x12 @ 0,6]
+ssnnns
+bbaass
+bbbaab
+dc...b
+dc...d
+ecc..d
+.ed..e
+.dd.BG
+.c..B.
+cc....
+GB....
+B.....
+
+[veil.1.left 6x12 @ 6,6]
+snnnss
+ssaabb
+baabbb
+b...cd
+d...cd
+d..cce
+e..de.
+GB.dd.
+.B..c.
+....cc
+....BG
+.....B
+
+[veil2.0.front 13x14 @ 80,18]
+nnaaabbssnnna
+ssabbbaasnsaa
+.abcc...sbba.
+..dd.....acb.
+..dc.....dc..
+..fc.....de..
+...ee...ee...
+...cc...eb...
+...bc...b....
+...BB...cc...
+....B....d...
+.........dd..
+.........BG..
+.........B...
+
+[veil2.0.back 13x14 @ 93,18]
+annnssbbaaann
+aasnsaabbbass
+.abbs...ccba.
+.bca.....dd..
+..cd.....cd..
+..ed.....cf..
+...ee...ee...
+...be...cc...
+....b...cb...
+...cc...BB...
+...d....B....
+..dd.........
+..GB.........
+...B.........
+
+[veil2.1.right 6x11 @ 72,6]
+aassnn
+baassa
+cbbbaa
+cc..ba
+.d...b
+.dd..c
+..e..c
+.BG..d
+.B..ed
+....GB
+.....B
+
+[veil2.1.left 6x11 @ 78,6]
+nnssaa
+assaab
+aabbbc
+ab..cc
+b...d.
+c..dd.
+c..e..
+d..GB.
+de..B.
+BG....
+B.....

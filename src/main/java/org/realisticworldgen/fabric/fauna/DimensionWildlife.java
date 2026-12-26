@@ -33,9 +33,9 @@ public final class DimensionWildlife {
 
     static void install() {
         for(var species:OuterFaunaContent.Species.values()) {
-            if(species.type.getCategory()!=MobCategory.AMBIENT)
+            if(species.type().getCategory()!=MobCategory.AMBIENT)
                 throw new IllegalStateException("Wrong dimension wildlife category for "+species.path);
-            TYPES.put(species.type,new Resident(species,new SpawnerData(species.type,ConstantInt.of(1))));
+            TYPES.put(species.type(),new Resident(species,new SpawnerData(species.type(),ConstantInt.of(1))));
         }
     }
 
@@ -77,8 +77,13 @@ public final class DimensionWildlife {
         var row=TYPES.get(type);
         if(row==null)return false;
         var habitat=habitat(dimension,level,pos);
-        return habitat!=null&&row.belongs(dimension,habitat)&&ground(dimension,level,pos)
-                &&(!row.species.flying||level.getBlockState(pos.above()).isAir());
+        if (habitat == null || !row.belongs(dimension, habitat) || !ground(dimension, level, pos)) return false;
+        // Flyers need room to lift off. A full-sized sentinel also needs a third cell.
+        int clearance = Math.max(row.species.flying ? 2 : 1, (int) Math.ceil(type.getHeight()));
+        for (int y = 1; y < clearance; y++) {
+            if (!level.getBlockState(pos.above(y)).isAir()) return false;
+        }
+        return true;
     }
 
     private static boolean ground(ResourceKey<Level> dimension,ServerLevelAccessor level,BlockPos pos) {

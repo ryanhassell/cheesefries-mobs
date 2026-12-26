@@ -1,0 +1,213 @@
+@art 1
+@name pyre_wisp
+@kind model
+@size 64x32
+@model pyre_wisp.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+[palette base]
+w = fff5d4 heat.core
+y = ffec9a heat.straw
+h = ffd96b heat.glow
+g = ffc340 heat.gold
+m = ffa842 flame.saffron
+a = ff8f33 flame.amber
+o = f87925 flame.orange
+t = ef6023 flame.burn
+r = df4a25 flame.red
+b = bd372b clinker.hot
+f = a33131 clinker.rust
+d = 832b34 clinker.red
+s = 622638 clinker.shade
+c = 452036 clinker.coal
+k = 301a30 bed
+e = 180f22 eye
+
+[ember.0.top 7x6 @ 22,0]
+aammgga
+mmghhgm
+ggghyym
+gghhyyg
+mmhhygg
+omgygmm
+
+[ember.0.bottom 7x6 @ 29,0]
+sccsddc
+ckkcssc
+ckkkccc
+ccckkks
+sdcckkc
+cddsscc
+
+[ember.0.right 6x6 @ 16,6]
+aammgo
+baammo
+bbtoor
+ssrggd
+ssdfrr
+cccssc
+
+[ember.0.front 7x6 @ 22,6]
+omgygmm
+rffwtdr
+berwmeb
+feogoef
+sbbrbds
+ccffdcc
+
+[ember.0.left 6x6 @ 29,6]
+mmggma
+otamma
+broogg
+frggrb
+sfrrss
+ccddcc
+
+[ember.0.back 7x6 @ 35,6]
+aggmmaa
+baggaab
+bbooggb
+ssggbbs
+cfbssdc
+sddcccs
+
+[ember.1.top 5x4 @ 4,16]
+dsccd
+sccss
+sksdd
+ccsdc
+
+[ember.1.bottom 5x4 @ 9,16]
+ccsdc
+kkcss
+ckkkc
+sccck
+
+[ember.1.right 4x3 @ 0,20]
+ssdc
+csfc
+kcss
+
+[ember.1.front 5x3 @ 4,20]
+csdds
+sffrs
+ccssk
+
+[ember.1.left 4x3 @ 9,20]
+sscc
+ddss
+sckc
+
+[ember.1.back 5x3 @ 13,20]
+dccsd
+ddcss
+sskcc
+
+[ember.2.top 5x4 @ 22,16]
+mgghh
+ggyyh
+hyyww
+hhwwh
+
+[ember.2.bottom 5x4 @ 27,16]
+roaat
+omggm
+amgha
+togmo
+
+[ember.2.right 4x3 @ 18,20]
+mggh
+mmgh
+omgg
+
+[ember.2.front 5x3 @ 22,20]
+hhwwh
+ggyyh
+mgygg
+
+[ember.2.left 4x3 @ 27,20]
+hhhm
+hggm
+mgmm
+
+[ember.2.back 5x3 @ 31,20]
+hhggm
+gyygm
+mhhgm
+
+[flare.0.front 9x10 @ 42,0]
+.....tt..
+....tt...
+....ao...
+.t..mar..
+.t.amar.t
+.aamgga.t
+.ammhggaa
+ooghhhggo
+.ogyyhgo.
+..mgggm..
+
+[flare.0.back 9x10 @ 51,0]
+..rr.....
+...to....
+...oo....
+..ram..t.
+t.ramm.t.
+t.aaggma.
+oagghhmma
+oggwhhgaa
+.omghhgo.
+..mmggo..
+
+[coal.0.right 8x8 @ 0,8]
+..r.....
+..ro....
+..aao.o.
+t.agm.o.
+tagghmm.
+.ghyhg..
+.ghhgg..
+..mmgo..
+
+[coal.0.left 8x8 @ 8,8]
+.....t..
+....ot..
+.o.ooa..
+.o.aga.t
+.mmggaat
+..gyyhg.
+..ghhgm.
+..ogmm..
+
+[sparkL.0.front 6x6 @ 36,16]
+.....r
+..t.or
+..taao
+.aaggo
+mgghg.
+.ooa..
+
+[sparkL.0.back 6x6 @ 42,16]
+t.....
+to.t..
+oaao..
+omgga.
+.omgga
+..oot.
+
+[sparkR.0.front 6x6 @ 48,16]
+.t....
+.t..t.
+.aamo.
+oaggm.
+.oggma
+..oot.
+
+[sparkR.0.back 6x6 @ 54,16]
+....t.
+.r..t.
+.rooa.
+.aggaa
+mmggo.
+.ooo..

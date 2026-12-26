@@ -301,7 +301,10 @@ public class HabitatGameTests {
             String biome=species.nether?"nether_wastes":"the_end";
             var low=site.view(species.nether?nether:end,at,biome);
             helper.assertTrue(SpawnPlacements.checkSpawnRules(type,low,EntitySpawnReason.NATURAL,at,low.getRandom())
-                    !=species.flying,"one cell headroom "+species.path);
+                    ==(!species.flying && type.getHeight() <= 1),"one cell headroom "+species.path);
+            var twoHigh=new Site(site.floor,0,true,2,Blocks.OBSIDIAN).view(species.nether?nether:end,at,biome);
+            helper.assertTrue(SpawnPlacements.checkSpawnRules(type,twoHigh,EntitySpawnReason.NATURAL,at,twoHigh.getRandom())
+                    ==(species!=OuterFaunaContent.Species.BASALT_SENTINEL),"two cell headroom "+species.path);
             var wrong=new Site(site.floor,0,true).view(overworld,at,biome);
             helper.assertFalse(SpawnPlacements.checkSpawnRules(type,wrong,EntitySpawnReason.NATURAL,at,wrong.getRandom()),
                     "Overworld "+species.path);

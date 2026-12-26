@@ -1,0 +1,437 @@
+@art 1
+@name geode_mimic
+@kind model
+@size 64x64
+@model geode_mimic.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+h = ce5537 stone.rim # 118
+r = b74a33 stone.lit # 104
+c = 9c3932 stone.base # 86
+d = 803024 stone.shade # 71
+s = 652332 stone.iron # 56
+v = 461e34 stone.plum # 44
+b = 301729 stone.basal # 33
+k = 0f0a18 slit # 13
+g = ffe180 iris # 223
+a = f9ae47 amber # 185
+w = fff2e2 quartz.flash # 244
+i = ffdbd1 quartz.lit # 229
+p = ffc0c5 quartz.blush # 211
+q = f7a9b8 quartz.rose # 194
+m = ea97aa quartz.base # 178
+t = db849f quartz.socket # 161
+
+[gem.0.top 11x13 @ 13,0]
+ccrrdssvddc
+rdddssttvcr
+rccdssttvch
+cdsvvssvddr
+dsssdddsstq
+vttvdddsttm
+qmtssddsrrc
+tssddcccrrd
+rcccdsscdsc
+hcddsssdcrr
+rdsddcddcrh
+ccrrdccrhhr
+rhhrcddrrcc
+
+[gem.0.bottom 11x13 @ 24,0]
+bbvsvvvbbbb
+bbbvvssvbbb
+bbvvsdssvbb
+bvssdssvvbb
+vvsssvvbbvv
+sssvvvbbvvs
+vsvbbvvvsss
+vvbbvvssdsv
+bbvvvssssvv
+bbvsssvvvvv
+bbvvsddssvb
+bbbvvssvvbb
+bbvvbbvvvbb
+
+[gem.0.right 13x6 @ 0,13]
+crrcdvqtrrhhr
+ddccvqqvdcccs
+svvvmppssddvb
+ttmmpvsccsvbk
+dddccsddsvbbb
+vsssvvvbbvvvb
+
+[gem.0.front 11x6 @ 13,13]
+rhhrcddrrcc
+svvvscdvvvs
+bkgkkvkkgkb
+kkagkkkaakk
+bvvsdcdsvvb
+bbvsvvssvbb
+
+[gem.0.left 13x6 @ 24,13]
+ccrrddrmtqrhc
+sccddvvqtvrrc
+bvssvqqptvsdd
+kbvvmmssdsssv
+bbvdscccdsvvv
+bbvvssvvvbbvv
+
+[gem.0.back 11x6 @ 37,13]
+cddvvddcrrc
+cdvttvsdccd
+dvmpmmvsvvs
+vttcvmmtvtt
+vddccsstrrd
+vvssvvvssvv
+
+[gem.1.top 9x10 @ 10,19]
+rrcdvvddc
+rcdvmmvrc
+ccvmpptvc
+dvmmppmtm
+vtttttmmm
+qqttssvmt
+ttmmsvdcc
+dvvssddrr
+rcddttvdc
+hrrcdsscr
+
+[gem.1.bottom 9x10 @ 19,19]
+ddsvvvvss
+csssvvsdd
+dsvvssssc
+vttssdvvs
+mmtvvssvt
+tsvvvssst
+svsssvssd
+dcddsvvdd
+crddssvvd
+cdsvvssdc
+
+[gem.1.right 10x3 @ 0,29]
+rrcdvqtdrh
+ccdvttvsdd
+ddvvvssccd
+
+[gem.1.front 9x3 @ 10,29]
+hrrcdsscr
+ccddsvvdc
+ddssvvssd
+
+[gem.1.left 10x3 @ 19,29]
+rrccmmtccc
+ccddvmtssc
+dddssvvvss
+
+[gem.1.back 9x3 @ 29,29]
+cddvvdcrr
+ssvttvssc
+ssvttvvdd
+
+[gem.2.top 3x5 @ 19,32]
+dsv
+dsv
+rrs
+rrc
+ccr
+
+[gem.2.bottom 3x5 @ 22,32]
+vbb
+vvb
+ssv
+vss
+bbv
+
+[gem.2.right 5x3 @ 14,37]
+ddrrc
+ssdcc
+vvssv
+
+[gem.2.front 3x3 @ 19,37]
+ccr
+cdd
+vbv
+
+[gem.2.left 5x3 @ 22,37]
+rcsvv
+ddvbb
+vvbbv
+
+[gem.2.back 3x3 @ 27,37]
+vsd
+vss
+bbv
+
+[gem.3.top 3x5 @ 35,32]
+vsc
+vdc
+ddr
+drr
+rrc
+
+[gem.3.bottom 3x5 @ 38,32]
+bbv
+vvv
+vss
+ssv
+vvb
+
+[gem.3.right 5x3 @ 30,37]
+vvddr
+bbvsd
+vvbvv
+
+[gem.3.front 3x3 @ 35,37]
+rrc
+dsc
+vss
+
+[gem.3.left 5x3 @ 38,37]
+crrcc
+cddss
+svvvb
+
+[gem.3.back 3x3 @ 43,37]
+csv
+ssv
+bbv
+
+[gem.4.top 3x4 @ 4,42]
+rds
+rdv
+csv
+ccs
+
+[gem.4.bottom 3x4 @ 7,42]
+vvb
+svb
+ssv
+vvv
+
+[gem.4.right 4x3 @ 0,46]
+rrcc
+ddss
+svvv
+
+[gem.4.front 3x3 @ 4,46]
+ccs
+ssv
+vvb
+
+[gem.4.left 4x3 @ 7,46]
+svvs
+vbbb
+bbvv
+
+[gem.4.back 3x3 @ 11,46]
+sdr
+sdd
+vvs
+
+[gem.5.top 3x4 @ 18,42]
+vdc
+vsr
+vsc
+ddc
+
+[gem.5.bottom 3x4 @ 21,42]
+bvv
+bbv
+vvs
+vss
+
+[gem.5.right 4x3 @ 14,46]
+vvvd
+bbvs
+bbvv
+
+[gem.5.front 3x3 @ 18,46]
+ddc
+ssd
+bvv
+
+[gem.5.left 4x3 @ 21,46]
+ccrc
+dddc
+vvss
+
+[gem.5.back 3x3 @ 25,46]
+cdv
+csv
+ssb
+
+[spire.0.top 4x4 @ 42,19]
+iipq
+wwip
+iwwi
+piww
+
+[spire.0.bottom 4x4 @ 46,19]
+ttmm
+tmmt
+mttt
+ttmt
+
+[spire.0.right 4x8 @ 38,23]
+iwip
+iipp
+pqmp
+pqmi
+qqpq
+mmqq
+ttmm
+ttmt
+
+[spire.0.front 4x8 @ 42,23]
+piww
+piwi
+pwiq
+iipq
+qpqm
+mmpm
+tqmt
+ttmt
+
+[spire.0.left 4x8 @ 46,23]
+wipq
+ipqq
+qppm
+qqpm
+mmpq
+mtqm
+ttmt
+tmmt
+
+[spire.0.back 4x8 @ 50,23]
+qpii
+qqpi
+mmqp
+mqqp
+qppq
+mqmm
+ttmt
+tmtt
+
+[shardL.0.top 3x4 @ 4,32]
+ppi
+iiw
+piw
+qii
+
+[shardL.0.bottom 3x4 @ 7,32]
+ttm
+tmm
+mmt
+mtt
+
+[shardL.0.right 4x6 @ 0,36]
+pipq
+ppqm
+qmpq
+mmpm
+tmmt
+ttmm
+
+[shardL.0.front 3x6 @ 4,36]
+qii
+qiw
+qiw
+mpp
+mmq
+ttt
+
+[shardL.0.left 4x6 @ 7,36]
+iwwi
+wiiq
+wppq
+ppmm
+qqtm
+tttt
+
+[shardL.0.back 3x6 @ 11,36]
+ipp
+qpp
+qqq
+mmm
+mtt
+ttt
+
+[shardR.0.top 3x3 @ 49,32]
+ipq
+wip
+wwi
+
+[shardR.0.bottom 3x3 @ 52,32]
+mtm
+ttm
+tmm
+
+[shardR.0.right 3x5 @ 46,35]
+iww
+qip
+qqp
+mmq
+ttm
+
+[shardR.0.front 3x5 @ 49,35]
+wwi
+pip
+ppq
+qpm
+mmt
+
+[shardR.0.left 3x5 @ 52,35]
+iiq
+ppq
+qmp
+mtm
+ttm
+
+[shardR.0.back 3x5 @ 55,35]
+qpi
+qpq
+ppq
+mmm
+mtt
+
+[bud.0.top 2x2 @ 30,42]
+pq
+ii
+
+[bud.0.bottom 2x2 @ 32,42]
+tm
+tt
+
+[bud.0.right 2x5 @ 28,44]
+pi
+pp
+qq
+mm
+mt
+
+[bud.0.front 2x5 @ 30,44]
+ii
+pi
+qp
+mm
+tt
+
+[bud.0.left 2x5 @ 32,44]
+iq
+ip
+pp
+tm
+tm
+
+[bud.0.back 2x5 @ 34,44]
+qp
+pp
+mm
+tt
+tm

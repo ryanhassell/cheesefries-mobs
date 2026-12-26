@@ -1,0 +1,773 @@
+@art 1
+@name furnace_maw
+@kind model
+@size 128x64
+@model furnace_maw.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+a = 785c6c slag.glint
+h = 694e5a slag.lit
+c = 553d4c slag.base
+d = 432e3c slag.crease
+s = 2e1f30 slag.shade
+k = 190f21 carbon
+r = c44932 shell.lit
+b = ad372c shell.base
+m = 92262a shell.shade
+v = 6e2030 shell.deep
+y = ffc957 heat.sun
+g = ffb13a heat.gold
+o = ff962c heat.orange
+f = ff7c20 heat.flame
+w = fff19e flare
+t = d89357 horn
+
+[crab.0.top 14x12 @ 74,0]
+dsddssddssddss
+cddsskkkssdddc
+dsssvvssvvvssd
+sssvmmmmmbvvss
+ssvmbbrbrbmmvs
+dsvbffrbrofbvs
+ddvbfogfoggbmd
+svbmrfogyygrvs
+svrbmbrggofrvs
+vmbrfrbffbogmv
+svfogfrbrrffbs
+ksmroggbgofvsk
+
+[crab.0.bottom 14x12 @ 88,0]
+dsssddssssddss
+sskkssdddssskk
+dskkssvmmvsskk
+ddsssvbrrmvssd
+ssddsvvbbvssdd
+kscddssvvssdcs
+ksdcccddddccds
+ssddssdccdssds
+kskksvbmmbvssk
+skkssvrrbmvssk
+sddssvvmvvssds
+dsssksssssksdd
+
+[crab.0.right 12x6 @ 62,12]
+cdssdvmmvssk
+hdsvmrbbvssv
+cdvrfbmvdcmr
+dsvbmvscddvb
+ssdcddssskvs
+ksssdsskksds
+
+[crab.0.front 14x6 @ 74,12]
+sskkvbofbmvkss
+sskvbfyggrvksd
+svvmogwwyobvvs
+vvmbfywygfmmvv
+ddvvbffrrbvvdd
+sddssvvmvvssdd
+
+[crab.0.left 12x6 @ 88,12]
+ksvvmvssdcdc
+vmbrbbvssdcc
+rmbvmrfbvsch
+brvddvbmvsdd
+svsdcssdddss
+dssskkssdssk
+
+[crab.0.back 14x6 @ 100,12]
+cdddcchddccddc
+dsssddcssssddc
+ssvbrvdssvmvss
+svmbbssddsvmbv
+dvmvssdcdssvvs
+ksksddsssddssk
+
+[crab.1.top 13x6 @ 6,20]
+cchhdcddcchhc
+ddcddvbbvddcc
+csssvbfrbvssd
+dsvmbrmvmmbvd
+dssmmvsssvmms
+ssddssdddsssd
+
+[crab.1.bottom 13x6 @ 19,20]
+ssddsssssddss
+dsssksssksssd
+sskksvvmvskks
+ksdsvbbmvsssk
+dsssvvvssddss
+sdcddssssdcds
+
+[crab.1.right 6x6 @ 0,26]
+ccddss
+dcddsv
+ddsvmb
+svmbfv
+vcbrvs
+sddssd
+
+[crab.1.front 13x6 @ 6,26]
+ddssvvmvvsddc
+dssvmbbrbvssd
+ssmrbforrfbvs
+svrfoggggofms
+dmbrfgyyofbmd
+ssvmrbffrbvss
+
+[crab.1.left 6x6 @ 19,26]
+ssdcdc
+vsddhh
+bmvddc
+mbbvss
+svfbmd
+ddvmvs
+
+[crab.1.back 13x6 @ 25,26]
+cchhhcddcchhc
+ccchdccddchcc
+dddssccssdddc
+sdsvvsddvvmmd
+ssvbbvddvbrbs
+dvmofmssvmmsd
+
+[crab.2.top 15x7 @ 7,32]
+dsssvvssvvvssdd
+svmbbmmvvmbbbvs
+dvmrrfrrfrfbbvd
+svbrfoygggofbms
+dmrrfogyyofrbmd
+ccvbffbrrrfbmcc
+chttmvdccdvmtth
+
+[crab.2.bottom 15x7 @ 22,32]
+ddsssddsssddssd
+dsskkssddsskssd
+ssskksvvvssssks
+ksddsvbmbvsddsk
+ssdcdsvvvsscdss
+dsvddcsssdddvsd
+ssmvvssddssvvss
+
+[crab.2.right 7x3 @ 0,39]
+vmddchc
+sddcvmr
+ksssvvs
+
+[crab.2.front 15x3 @ 7,39]
+chtgmbdhhcbmgth
+cdbvmdcvvcdvbrc
+sdvsssvmbvssvds
+
+[crab.2.left 7x3 @ 22,39]
+hhcddmv
+rmbcdss
+svvsssk
+
+[crab.2.back 15x3 @ 29,39]
+ddsssdccddsssdc
+svvsssvmmvssvvd
+ssdsksvvssksdds
+
+[crab.3.top 4x5 @ 81,32]
+chhc
+hhcd
+hcdd
+cdds
+ddss
+
+[crab.3.bottom 4x5 @ 85,32]
+dssk
+sskk
+kvvs
+kvdd
+ssds
+
+[crab.3.right 5x4 @ 76,37]
+chhcc
+dcmrd
+svbvs
+kkssd
+
+[crab.3.front 4x4 @ 81,37]
+ccdd
+dcbv
+svms
+ksdk
+
+[crab.3.left 5x4 @ 85,37]
+dssdc
+vssdd
+mvssd
+sdssk
+
+[crab.3.back 4x4 @ 90,37]
+cchc
+ddcc
+svms
+kdsk
+
+[crab.4.top 4x5 @ 99,32]
+chhh
+dcch
+sddc
+ssdc
+dddc
+
+[crab.4.bottom 4x5 @ 103,32]
+ksds
+kkds
+svvs
+ddsk
+sssk
+
+[crab.4.right 5x4 @ 94,37]
+ccdss
+dsssv
+ssvvm
+kssdd
+
+[crab.4.front 4x4 @ 99,37]
+ddch
+svbc
+smvd
+skks
+
+[crab.4.left 5x4 @ 103,37]
+cchhc
+drbcd
+svmvs
+dsskk
+
+[crab.4.back 4x4 @ 108,37]
+hhcc
+dccd
+smvd
+skks
+
+[crab.5.top 4x4 @ 40,42]
+dccd
+cdss
+hvss
+cvdd
+
+[crab.5.bottom 4x4 @ 44,42]
+ssds
+skss
+kkvs
+ssvd
+
+[crab.5.right 4x3 @ 36,46]
+dccd
+sbmv
+kssd
+
+[crab.5.front 4x3 @ 40,46]
+vmbd
+sdds
+kssk
+
+[crab.5.left 4x3 @ 44,46]
+ddss
+vssd
+sskk
+
+[crab.5.back 4x3 @ 48,46]
+sdcc
+ssds
+ksdk
+
+[crab.6.top 4x4 @ 56,42]
+sscc
+sddc
+svch
+ddvh
+
+[crab.6.bottom 4x4 @ 60,42]
+dsss
+sdvk
+svkk
+sssk
+
+[crab.6.right 4x3 @ 52,46]
+sddd
+ssvv
+kkss
+
+[crab.6.front 4x3 @ 56,46]
+dbmv
+sscd
+ksks
+
+[crab.6.left 4x3 @ 60,46]
+cdcc
+vmrb
+dssk
+
+[crab.6.back 4x3 @ 64,46]
+ccds
+vdds
+sskk
+
+[lid.0.top 16x15 @ 15,0]
+ccddccchhhccddcc
+hcdssddccddssdch
+hcdddddccdddddch
+ccdssdvvsddssddc
+cccssdmbvsdssdcc
+chcssdmrbvssdcch
+hhcddvmofbvvdcch
+chccdmroggfmbvcs
+dccvmbfrrbrrfofv
+dsvbffmssdcvmbrb
+vmbofvsccchhcdvm
+vmrbvdhhaahhccdc
+cdvscchhcdddcchh
+hccchhddvvmchhah
+ahhhccddvmcchhhc
+
+[lid.0.bottom 16x15 @ 31,0]
+dsddsssskkssddsd
+ssddsssssssssdds
+ksddvvvssvvvddsk
+kssdvvmmmmvvdssk
+sskksvmbbmvsksks
+dsskkvmrrmvskssd
+dsvvmbfrfbbvvsdd
+svmrrggfffrrmmvs
+kvmfogyyggffrbvs
+svbfggofrrfgobms
+dsvmfrbvvvrfobvs
+ddsvbvssksvbrvds
+ssskssdbbvdsskss
+skddsdbrrbvdcdsk
+dsssvmmvvvmvsssd
+
+[lid.0.right 15x5 @ 0,15]
+chhcchhccvvvmha
+cchhcccdvbrbvhc
+dcchddsvbffmccc
+vddssvmbbrvddss
+vvvmbbmvssddsks
+
+[lid.0.front 16x5 @ 15,15]
+ahhhccddvmcchhhc
+cdssccddvmccddsc
+skyokksddskkgykd
+skgwygkkkkoywgks
+dsvvvvccddvvvmss
+
+[lid.0.left 15x5 @ 31,15]
+chhhcmbrvdcchhc
+cchhdvmofvddhhc
+sccddsmffbvddcc
+ksddsssvbrbvvdd
+ssvmmvsssvmbbvv
+
+[lid.0.back 16x5 @ 46,15]
+ccchhcccdccdhhcc
+dcchdccdddcdchhd
+ddsssdvmvssdcdss
+vvsdsvbrbvssddvv
+mvvdvmbrrmbmvvvm
+
+[lid.1.top 4x5 @ 5,42]
+cdsh
+skvc
+sfoc
+dfba
+hhcc
+
+[lid.1.bottom 4x5 @ 9,42]
+ssdc
+skks
+kvvs
+sdss
+dcds
+
+[lid.1.right 5x3 @ 0,47]
+chhaa
+dchdc
+sdvvs
+
+[lid.1.front 4x3 @ 5,47]
+hhcc
+dcdd
+ssmv
+
+[lid.1.left 5x3 @ 9,47]
+cchhc
+dvmcd
+smbvs
+
+[lid.1.back 4x3 @ 14,47]
+hcdc
+dssd
+vmbv
+
+[lid.2.top 4x5 @ 23,42]
+hddc
+cvks
+dfbs
+aomd
+hhac
+
+[lid.2.bottom 4x5 @ 27,42]
+cdds
+ssks
+svvk
+dssk
+sddc
+
+[lid.2.right 5x3 @ 18,47]
+ccahh
+sdmcc
+vbbvd
+
+[lid.2.front 4x3 @ 23,47]
+hhah
+ddcc
+vmsd
+
+[lid.2.left 5x3 @ 27,47]
+hhaac
+chhcd
+sddvs
+
+[lid.2.back 4x3 @ 32,47]
+cchh
+sddc
+mbvs
+
+[lid.3.top 2x2 @ 2,50]
+sd
+vm
+
+[lid.3.bottom 2x2 @ 4,50]
+bo
+tg
+
+[lid.3.right 2x2 @ 0,52]
+vm
+rt
+
+[lid.3.front 2x2 @ 2,52]
+tt
+yw
+
+[lid.3.left 2x2 @ 4,52]
+br
+gf
+
+[lid.3.back 2x2 @ 6,52]
+rm
+go
+
+[lid.4.top 2x2 @ 10,50]
+ss
+bm
+
+[lid.4.bottom 2x2 @ 12,50]
+of
+gt
+
+[lid.4.right 2x2 @ 8,52]
+br
+og
+
+[lid.4.front 2x2 @ 10,52]
+yt
+wg
+
+[lid.4.left 2x2 @ 12,52]
+cv
+tr
+
+[lid.4.back 2x2 @ 14,52]
+mb
+fg
+
+[armL.0.top 6x7 @ 45,20]
+sdcchc
+sdchha
+dsvdhh
+ssvmcc
+dvbrbm
+cbrfvm
+chrvss
+
+[armL.0.bottom 6x7 @ 51,20]
+ssddss
+kssdds
+kksssd
+ksvvsd
+ssmmvs
+dsvvsk
+dsskks
+
+[armL.0.right 7x4 @ 38,27]
+sddssdc
+sskksvm
+dssvvbm
+ssddsvs
+
+[armL.0.front 6x4 @ 45,27]
+dcrbvs
+mvmbbv
+vssvmv
+sskssd
+
+[armL.0.left 7x4 @ 51,27]
+vmcchah
+mbvddcc
+svbrrmd
+ksdvmvs
+
+[armL.0.back 6x4 @ 58,27]
+hccdsd
+cddsss
+svmvss
+dssvsk
+
+[armL.1.top 3x5 @ 49,32]
+cha
+vch
+mbc
+brb
+rrm
+
+[armL.1.bottom 3x5 @ 52,32]
+sdd
+ssv
+kvm
+ssv
+mds
+
+[armL.1.right 5x5 @ 44,37]
+hcrrb
+cvmrb
+dvmbv
+ssvmm
+ksvvs
+
+[armL.1.front 3x5 @ 49,37]
+brr
+mbr
+vmb
+svv
+dsm
+
+[armL.1.left 5x5 @ 52,37]
+rmcha
+rrvcc
+bfrvm
+vmrbb
+ssvms
+
+[armL.1.back 3x5 @ 57,37]
+ahc
+ccv
+mdd
+vvs
+ssk
+
+[armL.2.top 3x4 @ 72,42]
+brb
+rrm
+ofr
+ygt
+
+[armL.2.bottom 3x4 @ 75,42]
+vmv
+vss
+brv
+tbr
+
+[armL.2.right 4x2 @ 68,46]
+broo
+vmrf
+
+[armL.2.front 3x2 @ 72,46]
+ygt
+orb
+
+[armL.2.left 4x2 @ 75,46]
+trbb
+mbvm
+
+[armL.2.back 3x2 @ 79,46]
+mrr
+vbm
+
+[armL.3.top 3x4 @ 86,42]
+vms
+mbv
+frm
+gtb
+
+[armL.3.bottom 3x4 @ 89,42]
+ssv
+kvv
+vms
+bmv
+
+[armL.3.right 4x2 @ 82,46]
+mbfo
+svmr
+
+[armL.3.front 3x2 @ 86,46]
+otr
+rbm
+
+[armL.3.left 4x2 @ 89,46]
+rbmv
+mdss
+
+[armL.3.back 3x2 @ 93,46]
+vmm
+ssv
+
+[armR.0.top 6x7 @ 71,20]
+hccdss
+ahhcds
+hhddss
+ccvmds
+dmbbvd
+vvfrmc
+smmrhc
+
+[armR.0.bottom 6x7 @ 77,20]
+ssddds
+sdvsss
+ddvssk
+ssmvsk
+kvmmss
+ksvvsd
+ssksdd
+
+[armR.0.right 7x4 @ 64,27]
+haahcdv
+ccddvmb
+dvbrbvs
+ssvmmds
+
+[armR.0.front 6x4 @ 71,27]
+vmbrhc
+mbrmbv
+ssvmmv
+dsksds
+
+[armR.0.left 7x4 @ 77,27]
+cddssdd
+bvskkss
+mrvmssd
+svssdds
+
+[armR.0.back 6x4 @ 84,27]
+dssdhh
+ssdccd
+ssvmbv
+kssvvs
+
+[armR.1.top 3x5 @ 65,32]
+ahc
+hcc
+cvb
+mrr
+bbr
+
+[armR.1.bottom 3x5 @ 68,32]
+dds
+svs
+mvk
+vss
+sdv
+
+[armR.1.right 5x5 @ 60,37]
+ahhvb
+cdmbb
+mvrfr
+mbbro
+svmvm
+
+[armR.1.front 3x5 @ 65,37]
+bbr
+rrm
+obv
+mms
+vss
+
+[armR.1.left 5x5 @ 68,37]
+rbbch
+rmmvc
+vbmvd
+mmvss
+svvsk
+
+[armR.1.back 3x5 @ 73,37]
+chh
+ddc
+svm
+svv
+kss
+
+[armR.2.top 3x4 @ 100,42]
+mrr
+brf
+rfo
+tgy
+
+[armR.2.bottom 3x4 @ 103,42]
+sms
+ssv
+vbm
+rbt
+
+[armR.2.right 4x2 @ 96,46]
+bbrr
+mvbm
+
+[armR.2.front 3x2 @ 100,46]
+tgy
+bfo
+
+[armR.2.left 4x2 @ 103,46]
+yofr
+frmm
+
+[armR.2.back 3x2 @ 107,46]
+rrb
+mvb
+
+[armR.3.top 3x4 @ 114,42]
+svm
+vbr
+mrf
+btg
+
+[armR.3.bottom 3x4 @ 117,42]
+vds
+vsk
+smv
+vmb
+
+[armR.3.right 4x2 @ 110,46]
+vmbr
+sdmv
+
+[armR.3.front 3x2 @ 114,46]
+bgo
+mrf
+
+[armR.3.left 4x2 @ 117,46]
+ofbb
+rmvs
+
+[armR.3.back 3x2 @ 121,46]
+mvv
+vss

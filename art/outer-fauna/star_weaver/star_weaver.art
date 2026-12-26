@@ -1,0 +1,409 @@
+@art 1
+@name star_weaver
+@kind model
+@size 64x64
+@model star_weaver.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+W = fff4df starlight
+L = e2cbf4 silk.flare
+l = d2b9ef silk.lit
+a = c0a7ea silk.base
+b = af95de silk.fold
+v = 9f84ce silk.shade
+p = 6b50a3 dusk.lit
+d = 5b4090 dusk.base
+s = 463279 dusk.shade
+n = 312561 dusk.deep
+k = 201935 dusk.ink
+e = 100d25 eye
+m = e966be orchid
+T = 92f8e6 ice
+t = 48cbd1 thread
+u = 297e96 chin
+
+[rift.0.top 5x7 @ 7,0]
+ppvvp
+pvbbb
+bbbal
+baall
+alTTl
+lTTTl
+llTTl
+
+[rift.0.bottom 5x7 @ 12,0]
+knnuk
+knuun
+nnutt
+suutt
+suttu
+knuuu
+nnsss
+
+[rift.0.right 7x5 @ 0,7]
+vvbblla
+dppbbla
+spvvuut
+sspputt
+nnsuuut
+
+[rift.0.front 5x5 @ 7,7]
+llTTl
+llbaa
+bbavv
+pduuv
+suuuu
+
+[rift.0.left 7x5 @ 12,7]
+lalbbvv
+aabvppp
+tuuvvps
+ttuvpss
+tuuusnn
+
+[rift.0.back 5x5 @ 19,7]
+ppvvp
+ppvvd
+sdddp
+nsssd
+knnss
+
+[rift.1.top 6x4 @ 28,0]
+lllTll
+llTTla
+aLTTLa
+LLTTLl
+
+[rift.1.bottom 6x4 @ 34,0]
+snuunn
+suuuuu
+uutttu
+tttutt
+
+[rift.1.right 4x5 @ 24,4]
+alla
+bvvn
+ttee
+uuke
+uttt
+
+[rift.1.front 6x5 @ 28,4]
+LLTTLl
+dnTtss
+LeTteW
+eeuuee
+ttuntt
+
+[rift.1.left 4x5 @ 34,4]
+llaa
+nsvv
+eett
+ekuu
+tttu
+
+[rift.1.back 6x5 @ 38,4]
+baalla
+bbavvv
+uvvvpp
+tuuuuu
+ttuuut
+
+[rift.2.top 1x3 @ 47,26]
+n
+s
+s
+
+[rift.2.bottom 1x3 @ 48,26]
+k
+n
+u
+
+[rift.2.right 3x2 @ 44,29]
+ssn
+nkn
+
+[rift.2.front 1x2 @ 47,29]
+t
+u
+
+[rift.2.left 3x2 @ 48,29]
+uus
+unk
+
+[rift.2.back 1x2 @ 51,29]
+s
+k
+
+[rift.3.top 1x3 @ 55,26]
+n
+n
+s
+
+[rift.3.bottom 1x3 @ 56,26]
+k
+k
+u
+
+[rift.3.right 3x2 @ 52,29]
+sdu
+knu
+
+[rift.3.front 1x2 @ 55,29]
+t
+u
+
+[rift.3.left 3x2 @ 56,29]
+uss
+nkn
+
+[rift.3.back 1x2 @ 59,29]
+n
+k
+
+[rift.4.top 1x2 @ 2,32]
+s
+n
+
+[rift.4.bottom 1x2 @ 3,32]
+k
+n
+
+[rift.4.right 2x2 @ 0,34]
+ss
+nk
+
+[rift.4.front 1x2 @ 2,34]
+s
+n
+
+[rift.4.left 2x2 @ 3,34]
+sp
+nk
+
+[rift.4.back 1x2 @ 5,34]
+d
+k
+
+[rift.5.top 1x2 @ 8,32]
+n
+s
+
+[rift.5.bottom 1x2 @ 9,32]
+k
+n
+
+[rift.5.right 2x2 @ 6,34]
+ds
+kk
+
+[rift.5.front 1x2 @ 8,34]
+s
+n
+
+[rift.5.left 2x2 @ 9,34]
+nd
+kn
+
+[rift.5.back 1x2 @ 11,34]
+p
+n
+
+[plumeL.0.top 1x1 @ 27,26]
+T
+
+[plumeL.0.bottom 1x1 @ 28,26]
+d
+
+[plumeL.0.right 1x5 @ 26,27]
+t
+m
+p
+d
+s
+
+[plumeL.0.front 1x5 @ 27,27]
+T
+m
+m
+p
+d
+
+[plumeL.0.left 1x5 @ 28,27]
+t
+m
+p
+p
+s
+
+[plumeL.0.back 1x5 @ 29,27]
+u
+v
+d
+d
+n
+
+[plumeR.0.top 1x1 @ 31,26]
+T
+
+[plumeR.0.bottom 1x1 @ 32,26]
+s
+
+[plumeR.0.right 1x5 @ 30,27]
+t
+t
+m
+d
+s
+
+[plumeR.0.front 1x5 @ 31,27]
+T
+t
+m
+p
+p
+
+[plumeR.0.left 1x5 @ 32,27]
+t
+v
+p
+d
+s
+
+[plumeR.0.back 1x5 @ 33,27]
+u
+u
+d
+s
+n
+
+[riftL.0.top 12x7 @ 7,12]
+..ddpbbb.lL.
+vppdnnnLkmm.
+ttuunnlWlnm.
+puTTTLWWWLna
+bppuskaWTnmb
+..avpmmLpmma
+.....vvppbLL
+
+[riftL.0.bottom 12x7 @ 19,12]
+..snnppv.aa.
+pdsnnkuTnmp.
+uunnskTLtkv.
+suttTtLLTtsa
+dsuunkkTksmb
+..ssdmmukkmv
+.....pddppva
+
+[fanL.0.top 7x6 @ 44,19]
+.vb.LL.
+psmmvbl
+pnktTpv
+ssnuTtp
+ppdnut.
+vvpps..
+
+[fanL.0.bottom 7x6 @ 51,19]
+.pb.bv.
+snmmppa
+knkuuvb
+nsntTup
+dpddut.
+sspds..
+
+[riftR.0.top 12x7 @ 7,19]
+.Ll.bvvdds..
+.mmkLnnsddpp
+.mnlWTkssutt
+amLWWWLTTTup
+bmnaWlkkuupp
+lmmvLmmppv..
+Llabppv.....
+
+[riftR.0.bottom 12x7 @ 19,19]
+.bl.vvddns..
+.pmktnksnndp
+.mskTsnkdduu
+psutLLttTuus
+bpnuTtnnuknd
+vammummdsd..
+alvpppv.....
+
+[fanR.0.top 7x6 @ 6,26]
+.LL.av.
+lbpmmnd
+vpnktus
+ptTTtnd
+.uunnpp
+..dppvb
+
+[fanR.0.bottom 7x6 @ 13,26]
+.bb.vp.
+ampmmss
+vnsnkkn
+puTTuks
+.uuunpd
+..dppss
+
+[needle.0.top 3x5 @ 49,0]
+ppv
+pmv
+mmb
+vbb
+vvp
+
+[needle.0.bottom 3x5 @ 52,0]
+nuk
+suu
+dss
+nns
+knn
+
+[needle.0.right 5x3 @ 44,5]
+ppmmv
+dmmpd
+nsuup
+
+[needle.0.front 3x3 @ 49,5]
+pdd
+dds
+sns
+
+[needle.0.left 5x3 @ 52,5]
+vbvmp
+pdpmm
+suuus
+
+[needle.0.back 3x3 @ 57,5]
+ppv
+mud
+suu
+
+[needle.1.top 1x4 @ 38,26]
+W
+T
+t
+u
+
+[needle.1.bottom 1x4 @ 39,26]
+t
+u
+n
+s
+
+[needle.1.right 4x1 @ 34,30]
+Ttud
+
+[needle.1.front 1x1 @ 38,30]
+d
+
+[needle.1.left 4x1 @ 39,30]
+uutT
+
+[needle.1.back 1x1 @ 43,30]
+W

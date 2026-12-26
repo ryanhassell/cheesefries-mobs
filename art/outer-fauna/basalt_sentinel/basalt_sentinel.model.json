@@ -1,0 +1,230 @@
+{
+ "name": "basalt_sentinel",
+ "texture": {
+  "width": 128,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "budget": 21,
+ "reference": "person",
+ "join_focus": [
+  "rune"
+ ],
+ "parts": [
+  {
+   "name": "stone",
+   "parent": null,
+   "pivot": [0, 35, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-5.5, 16, -4],
+     "size": [11, 11, 8],
+     "uv": [0, 0]
+    },
+    {
+     "from": [-5, 10, -3.25],
+     "size": [10, 8, 7],
+     "uv": [0, 19]
+    },
+    {
+     "from": [-8.5, 23, -3],
+     "size": [17, 5, 6],
+     "uv": [0, 48]
+    },
+    {
+     "from": [-5.75, 18, -5.25],
+     "size": [3, 7, 2],
+     "uv": [90, 48]
+    },
+    {
+     "from": [2.75, 18, -5.25],
+     "size": [3, 7, 2],
+     "uv": [100, 48]
+    }
+   ]
+  },
+  {
+   "name": "rune",
+   "parent": "stone",
+   "pivot": [0, 26.5, -1],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-3.5, 25.5, -5],
+     "size": [7, 8, 7],
+     "uv": [98, 0]
+    },
+    {
+     "from": [-2.5, 31, -5.5],
+     "size": [5, 4, 8],
+     "uv": [92, 34]
+    }
+   ]
+  },
+  {
+   "name": "bootL",
+   "parent": "stone",
+   "pivot": [-3.25, 11.5, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-6.25, 3, -2.5],
+     "size": [5, 10, 5],
+     "uv": [34, 19]
+    },
+    {
+     "from": [-6.5, 0, -4.75],
+     "size": [6, 5, 8],
+     "uv": [0, 34]
+    }
+   ]
+  },
+  {
+   "name": "bootR",
+   "parent": "stone",
+   "pivot": [3.25, 11.5, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [1.25, 3, -2.5],
+     "size": [5, 10, 5],
+     "uv": [54, 19]
+    },
+    {
+     "from": [0.5, 0, -4.75],
+     "size": [6, 5, 8],
+     "uv": [28, 34]
+    }
+   ]
+  },
+  {
+   "name": "guardL",
+   "parent": "stone",
+   "pivot": [-7.5, 25.5, 0],
+   "rotation": [0, 0, -3],
+   "boxes": [
+    {
+     "from": [-12.25, 23.25, -3.5],
+     "size": [6, 7, 7],
+     "uv": [74, 19]
+    },
+    {
+     "from": [-11.5, 17, -2.5],
+     "size": [4, 9, 5],
+     "uv": [56, 34]
+    },
+    {
+     "from": [-13.75, 11, -4.5],
+     "size": [7, 8, 8],
+     "uv": [38, 0]
+    },
+    {
+     "from": [-12.75, 8, -4],
+     "size": [5, 5, 6],
+     "uv": [46, 48]
+    },
+    {
+     "from": [-11.75, 28, 0.25],
+     "size": [4, 5, 3],
+     "uv": [110, 48]
+    }
+   ]
+  },
+  {
+   "name": "guardR",
+   "parent": "stone",
+   "pivot": [7.5, 25.5, 0],
+   "rotation": [0, 0, 3],
+   "boxes": [
+    {
+     "from": [6.25, 23.25, -3.5],
+     "size": [6, 7, 7],
+     "uv": [100, 19]
+    },
+    {
+     "from": [7.5, 17, -2.5],
+     "size": [4, 9, 5],
+     "uv": [74, 34]
+    },
+    {
+     "from": [6.75, 11, -4.5],
+     "size": [7, 8, 8],
+     "uv": [68, 0]
+    },
+    {
+     "from": [7.75, 8, -4],
+     "size": [5, 5, 6],
+     "uv": [68, 48]
+    },
+    {
+     "from": [7.75, 27.5, 0.25],
+     "size": [4, 5, 3],
+     "uv": [110, 56]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "rune": {
+    "rotation": [0, 36, 0]
+   },
+   "guardL": {
+    "rotation": [8, 0, -3]
+   },
+   "guardR": {
+    "rotation": [-6, 0, 3]
+   }
+  },
+  "stride": {
+   "rune": {
+    "rotation": [0, -20, 0]
+   },
+   "bootL": {
+    "rotation": [19, 0, 0],
+    "offset": [0, 0.44, 0]
+   },
+   "bootR": {
+    "rotation": [-19, 0, 0],
+    "offset": [0, 0.93, 0]
+   },
+   "guardL": {
+    "rotation": [-17, 0, -3]
+   },
+   "guardR": {
+    "rotation": [19, 0, 3]
+   }
+  },
+  "return": {
+   "rune": {
+    "rotation": [0, 24, 0]
+   },
+   "bootL": {
+    "rotation": [-19, 0, 0],
+    "offset": [0, 0.93, 0]
+   },
+   "bootR": {
+    "rotation": [19, 0, 0],
+    "offset": [0, 0.44, 0]
+   },
+   "guardL": {
+    "rotation": [19, 0, -3]
+   },
+   "guardR": {
+    "rotation": [-17, 0, 3]
+   }
+  },
+  "brace": {
+   "rune": {
+    "rotation": [0, -36, 0]
+   },
+   "guardL": {
+    "rotation": [64, 0, -4]
+   },
+   "guardR": {
+    "rotation": [46, 0, 6]
+   }
+  }
+ }
+}

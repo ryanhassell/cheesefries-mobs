@@ -1,0 +1,174 @@
+{
+ "name": "veilwing",
+ "texture": {
+  "width": 128,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "budget": 12,
+ "reference": "person",
+ "join_focus": [],
+ "parts": [
+  {
+   "name": "ray",
+   "parent": null,
+   "pivot": [0, 3, 0],
+   "boxes": [
+    {
+     "from": [-6, 0, -7],
+     "size": [12, 6, 12],
+     "uv": [0, 0]
+    },
+    {
+     "from": [-4, 5, -5.5],
+     "size": [8, 2, 10],
+     "uv": [0, 49]
+    },
+    {
+     "from": [-5.75, 2.3, -10.5],
+     "size": [3, 0, 6],
+     "uv": [64, 49]
+    },
+    {
+     "from": [2.75, 2.3, -10.5],
+     "size": [3, 0, 6],
+     "uv": [82, 49]
+    }
+   ]
+  },
+  {
+   "name": "rayL",
+   "parent": "ray",
+   "pivot": [-4, 4, 0],
+   "rotation": [-6, 0, -18],
+   "boxes": [
+    {
+     "from": [-16, 4, -7],
+     "size": [12, 0, 17],
+     "uv": [48, 0]
+    }
+   ]
+  },
+  {
+   "name": "tipL",
+   "parent": "rayL",
+   "pivot": [-16, 4, 0],
+   "rotation": [0, 0, 9],
+   "boxes": [
+    {
+     "from": [-27, 4, -4],
+     "size": [11, 0, 14],
+     "uv": [0, 35]
+    }
+   ]
+  },
+  {
+   "name": "rayR",
+   "parent": "ray",
+   "pivot": [4, 4, 0],
+   "rotation": [-6, 0, 18],
+   "boxes": [
+    {
+     "from": [4, 4, -7],
+     "size": [12, 0, 17],
+     "uv": [0, 18]
+    }
+   ]
+  },
+  {
+   "name": "tipR",
+   "parent": "rayR",
+   "pivot": [16, 4, 0],
+   "rotation": [0, 0, -9],
+   "boxes": [
+    {
+     "from": [16, 4, -4],
+     "size": [11, 0, 14],
+     "uv": [50, 35]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "ray",
+   "pivot": [0, 3, 3],
+   "rotation": [-5, 0, 0],
+   "boxes": [
+    {
+     "from": [-3, 1.5, 2],
+     "size": [6, 3, 8],
+     "uv": [36, 49]
+    },
+    {
+     "from": [-6, 3.3, 7],
+     "size": [12, 0, 14],
+     "uv": [58, 18]
+    }
+   ]
+  },
+  {
+   "name": "halo",
+   "parent": "ray",
+   "pivot": [0, 6, -1],
+   "rotation": [0, 13, 0],
+   "boxes": [
+    {
+     "from": [-6.5, 5.5, -1],
+     "size": [13, 13, 0],
+     "uv": [100, 35]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "rise": {
+   "rayL": {
+    "rotation": [-6, 0, -36]
+   },
+   "rayR": {
+    "rotation": [-6, 0, 36]
+   },
+   "tail": {
+    "rotation": [-18, 0, 0]
+   },
+   "halo": {
+    "rotation": [0, 26, 0]
+   }
+  },
+  "press": {
+   "ray": {
+    "offset": [0, 0, 0]
+   },
+   "rayL": {
+    "rotation": [-6, 0, 1]
+   },
+   "rayR": {
+    "rotation": [-6, 0, -1]
+   },
+   "tail": {
+    "rotation": [7, 0, 0]
+   },
+   "halo": {
+    "rotation": [0, 4, 0]
+   }
+  },
+  "bank": {
+   "ray": {
+    "rotation": [2, -24, 11],
+    "offset": [0, 3, 0]
+   },
+   "rayL": {
+    "rotation": [-6, 0, -9]
+   },
+   "rayR": {
+    "rotation": [-6, 0, 21]
+   },
+   "tail": {
+    "rotation": [-12, 0, 0]
+   },
+   "halo": {
+    "rotation": [0, 18, 0]
+   }
+  }
+ }
+}

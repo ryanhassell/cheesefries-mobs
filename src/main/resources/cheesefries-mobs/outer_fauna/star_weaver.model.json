@@ -1,0 +1,189 @@
+{
+ "name": "star_weaver",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "budget": 14,
+ "reference": "block",
+ "join_focus": [],
+ "parts": [
+  {
+   "name": "rift",
+   "parent": null,
+   "pivot": [0, 9, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 1, -4.75],
+     "size": [5, 5, 7],
+     "uv": [0, 0]
+    },
+    {
+     "from": [-3, 0.65, -6.75],
+     "size": [6, 5, 4],
+     "uv": [24, 0]
+    },
+    {
+     "from": [-2.28, 0, -3.35],
+     "size": [1, 2, 3],
+     "uv": [44, 26]
+    },
+    {
+     "from": [1.28, 0, -3.35],
+     "size": [1, 2, 3],
+     "uv": [52, 26]
+    },
+    {
+     "from": [-2.1, 0.28, -0.16],
+     "size": [1, 2, 2],
+     "uv": [0, 32]
+    },
+    {
+     "from": [1.1, 0.28, -0.16],
+     "size": [1, 2, 2],
+     "uv": [6, 32]
+    }
+   ]
+  },
+  {
+   "name": "plumeL",
+   "parent": "rift",
+   "pivot": [-1.65, 4.68829, -5.66],
+   "rotation": [-13, 0, 24],
+   "boxes": [
+    {
+     "from": [-2.15, 4.18829, -6.16],
+     "size": [1, 5, 1],
+     "uv": [26, 26]
+    }
+   ]
+  },
+  {
+   "name": "plumeR",
+   "parent": "rift",
+   "pivot": [1.65, 4.68829, -5.66],
+   "rotation": [-13, 0, -24],
+   "boxes": [
+    {
+     "from": [1.15, 4.18829, -6.16],
+     "size": [1, 5, 1],
+     "uv": [30, 26]
+    }
+   ]
+  },
+  {
+   "name": "riftL",
+   "parent": "rift",
+   "pivot": [-1.5, 4.65, -1],
+   "rotation": [4, -11, -17],
+   "boxes": [
+    {
+     "from": [-12.9, 4.65, -4.7],
+     "size": [12, 0, 7],
+     "uv": [0, 12]
+    }
+   ]
+  },
+  {
+   "name": "fanL",
+   "parent": "riftL",
+   "pivot": [-1.5, 4, 0],
+   "rotation": [10, 31, 0],
+   "boxes": [
+    {
+     "from": [-10.95, 4.32853257, -1.88],
+     "size": [7, 0, 6],
+     "uv": [38, 19]
+    }
+   ]
+  },
+  {
+   "name": "riftR",
+   "parent": "rift",
+   "pivot": [1.5, 4.65, -1],
+   "rotation": [4, 11, 17],
+   "boxes": [
+    {
+     "from": [0.9, 4.65, -4.7],
+     "size": [12, 0, 7],
+     "uv": [0, 19]
+    }
+   ]
+  },
+  {
+   "name": "fanR",
+   "parent": "riftR",
+   "pivot": [1.5, 4, 0],
+   "rotation": [10, -31, 0],
+   "boxes": [
+    {
+     "from": [3.95, 4.32853257, -1.88],
+     "size": [7, 0, 6],
+     "uv": [0, 26]
+    }
+   ]
+  },
+  {
+   "name": "needle",
+   "parent": "rift",
+   "pivot": [0, 3.5, 0.75],
+   "boxes": [
+    {
+     "from": [-1.5, 2, 0],
+     "size": [3, 3, 5],
+     "uv": [44, 0]
+    },
+    {
+     "from": [-0.5, 3, 3.85],
+     "size": [1, 1, 4],
+     "uv": [34, 26]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "upstroke": {
+   "riftL": {
+    "rotation": [4, -11, -57]
+   },
+   "riftR": {
+    "rotation": [4, 11, 57]
+   },
+   "needle": {
+    "rotation": [-15, 0, 0]
+   }
+  },
+  "downstroke": {
+   "riftL": {
+    "rotation": [4, -11, 18]
+   },
+   "riftR": {
+    "rotation": [4, 11, -18]
+   },
+   "needle": {
+    "rotation": [15, 0, 0]
+   }
+  },
+  "turn": {
+   "rift": {
+    "rotation": [0, 30, 0]
+   },
+   "riftL": {
+    "rotation": [4, -11, -31]
+   },
+   "riftR": {
+    "rotation": [4, 11, 10]
+   },
+   "needle": {
+    "rotation": [4, -13, 0]
+   },
+   "plumeL": {
+    "rotation": [-18, 0, 21]
+   },
+   "plumeR": {
+    "rotation": [-15, 0, -27]
+   }
+  }
+ }
+}

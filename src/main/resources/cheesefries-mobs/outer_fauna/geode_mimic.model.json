@@ -1,0 +1,144 @@
+{
+ "name": "geode_mimic",
+ "texture": {
+  "width": 64,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "reference": "block",
+ "budget": 10,
+ "join_focus": [
+  "spire",
+  "shardL",
+  "shardR"
+ ],
+ "parts": [
+  {
+   "name": "gem",
+   "parent": null,
+   "pivot": [0, 13, 0],
+   "boxes": [
+    {
+     "from": [-5.5, 1, -6.5],
+     "size": [11, 6, 13],
+     "uv": [0, 0]
+    },
+    {
+     "from": [-4.5, 4.75, -4.25],
+     "size": [9, 3, 10],
+     "uv": [0, 19]
+    },
+    {
+     "from": [3.85, 0, -7.25],
+     "size": [3, 3, 5],
+     "uv": [14, 32]
+    },
+    {
+     "from": [-6.85, 0, -6.85],
+     "size": [3, 3, 5],
+     "uv": [30, 32]
+    },
+    {
+     "from": [4, 0, 2.75],
+     "size": [3, 3, 4],
+     "uv": [0, 42]
+    },
+    {
+     "from": [-7, 0, 2.25],
+     "size": [3, 3, 4],
+     "uv": [14, 42]
+    }
+   ]
+  },
+  {
+   "name": "spire",
+   "parent": "gem",
+   "pivot": [0.6, 5.5, 1.4],
+   "rotation": [0, -14, 0],
+   "boxes": [
+    {
+     "from": [-1.4, 5, -0.6],
+     "size": [4, 8, 4],
+     "uv": [38, 19]
+    }
+   ]
+  },
+  {
+   "name": "shardL",
+   "parent": "gem",
+   "pivot": [-2, 5.5, 0.4],
+   "rotation": [-6, 8, 24],
+   "boxes": [
+    {
+     "from": [-3.5, 5, -1.6],
+     "size": [3, 6, 4],
+     "uv": [0, 32]
+    }
+   ]
+  },
+  {
+   "name": "shardR",
+   "parent": "gem",
+   "pivot": [2.15, 5.5, -1.25],
+   "rotation": [-12, -10, -30],
+   "boxes": [
+    {
+     "from": [0.65, 5.6, -2.75],
+     "size": [3, 5, 3],
+     "uv": [46, 32]
+    }
+   ]
+  },
+  {
+   "name": "bud",
+   "parent": "gem",
+   "pivot": [-0.8, 6, -2.5],
+   "rotation": [-19, 12, 7],
+   "boxes": [
+    {
+     "from": [-1.8, 5, -3.5],
+     "size": [2, 5, 2],
+     "uv": [28, 42]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "flare": {
+   "spire": {
+    "offset": [0, 1.75, 0]
+   },
+   "shardL": {
+    "rotation": [-6, 8, 47]
+   },
+   "shardR": {
+    "rotation": [-12, -10, -53]
+   }
+  },
+  "fold": {
+   "spire": {
+    "offset": [0, -1, 0]
+   },
+   "shardL": {
+    "rotation": [-6, 8, 13]
+   },
+   "shardR": {
+    "rotation": [-12, -10, -17]
+   }
+  },
+  "turn": {
+   "gem": {
+    "rotation": [0, 32, 0]
+   },
+   "spire": {
+    "offset": [0, 1, 0]
+   },
+   "shardL": {
+    "rotation": [-6, 8, 34]
+   },
+   "shardR": {
+    "rotation": [-12, -10, -41]
+   }
+  }
+ }
+}

@@ -1,0 +1,122 @@
+{
+ "name": "pyre_wisp",
+ "texture": {
+  "width": 64,
+  "height": 32
+ },
+ "units_per_block": 16,
+ "reference": "block",
+ "budget": 7,
+ "join_focus": [],
+ "parts": [
+  {
+   "name": "ember",
+   "parent": null,
+   "pivot": [0, 4.5, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-3.5, 1.5, -3],
+     "size": [7, 6, 6],
+     "uv": [16, 0],
+     "inflate": 0
+    },
+    {
+     "from": [-2.5, 0, -2],
+     "size": [5, 3, 4],
+     "uv": [0, 16],
+     "inflate": 0
+    },
+    {
+     "from": [-2.5, 6, -2],
+     "size": [5, 3, 4],
+     "uv": [18, 16],
+     "inflate": 0
+    }
+   ]
+  },
+  {
+   "name": "flare",
+   "parent": "ember",
+   "pivot": [0, 7, 0],
+   "rotation": [11, 0, -6],
+   "boxes": [
+    {
+     "from": [-4.5, 6, 0],
+     "size": [9, 10, 0],
+     "uv": [42, 0],
+     "inflate": 0
+    }
+   ]
+  },
+  {
+   "name": "coal",
+   "parent": "ember",
+   "pivot": [0, 7, 0.4],
+   "rotation": [-5, 0, 0],
+   "boxes": [
+    {
+     "from": [0, 6, -3.25],
+     "size": [0, 8, 8],
+     "uv": [0, 0],
+     "inflate": 0
+    }
+   ]
+  },
+  {
+   "name": "sparkL",
+   "parent": "ember",
+   "pivot": [-2, 5, 0.25],
+   "rotation": [-8, 27, 21],
+   "boxes": [
+    {
+     "from": [-7, 3, 0.25],
+     "size": [6, 6, 0],
+     "uv": [36, 16],
+     "inflate": 0
+    }
+   ]
+  },
+  {
+   "name": "sparkR",
+   "parent": "ember",
+   "pivot": [2, 5, 0.25],
+   "rotation": [-8, -27, -21],
+   "boxes": [
+    {
+     "from": [1, 3, 0.25],
+     "size": [6, 6, 0],
+     "uv": [48, 16],
+     "inflate": 0
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "ember": {
+    "rotation": [0, 24, 5]
+   },
+   "sparkL": {
+    "rotation": [-10, 24, 35]
+   },
+   "sparkR": {
+    "rotation": [-5, -36, -28]
+   }
+  },
+  "brisk": {
+   "ember": {
+    "rotation": [-6, 0, -6]
+   },
+   "flare": {
+    "rotation": [23, 0, 6]
+   },
+   "sparkL": {
+    "rotation": [-12, 40, 12]
+   },
+   "sparkR": {
+    "rotation": [-10, -24, -14]
+   }
+  }
+ }
+}

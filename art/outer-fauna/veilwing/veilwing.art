@@ -1,0 +1,403 @@
+@art 1
+@name veilwing
+@kind model
+@size 128x64
+@model veilwing.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+l = 42649e night.lit
+b = 33538c night.base
+n = 293f72 night.turn
+d = 212d56 night.shade
+s = 171e3a night.deep
+x = 100e24 pupil
+a = 40afc2 tide.crest
+t = 339aba tide.lit
+r = 2b84a5 tide.base
+q = 266e94 tide.shade
+p = 20597f tide.deep
+g = 99f4e3 veil.flash
+m = 74e6da veil.lit
+c = 5cd5d6 veil.mid
+h = 4bc3cf veil.base
+w = dbfff1 starlight
+
+[ray.0.top 12x12 @ 12,0]
+nnnbpqqpbbnn
+nnlbpqqpbbbn
+nbllbbppbblb
+bbppnnnnbbll
+bppnnnndnnll
+lppnddddnnnb
+llbnndddnnbb
+qllbnnnnnbbq
+rqqllbbblqqr
+raaqpllppaar
+hhhaqqqqahhc
+chhqqbbqqaac
+
+[ray.0.bottom 12x12 @ 24,0]
+ppppnnnnpppp
+ppqqpnnppqqp
+qqrrpppprrqq
+qrtrrqqrrtrq
+qqttahhattrq
+pqrraachaqqp
+pprhhmmhhrrp
+prrhcmmcharp
+qrttaccattrq
+rrqraaattrrq
+qraaatttrrar
+rhahtttraahh
+
+[ray.0.right 12x6 @ 0,12]
+nnnbbbpqqqhh
+ddnnbppqrrah
+ssddnnpprdds
+ppnddnqqrddp
+qqppqqqrrraa
+qrrrraaaattr
+
+[ray.0.front 12x6 @ 12,12]
+hhappbbpqaah
+dssbppqqbssd
+swxdnppndgxs
+pxxqqrrqqxxp
+rahtrssrraar
+rhmmaaaammhr
+
+[ray.0.left 12x6 @ 24,12]
+hhaqqppbbllb
+sshtrrpbbnnn
+sddpppnnddds
+ppqrqnnddspp
+aarrrrppppqq
+rttaaaatrrqq
+
+[ray.0.back 12x6 @ 36,12]
+nbbnpppplbbn
+dnnpbbbbpnnd
+ssndnnnnddss
+ppnddsssdnpp
+rqqppnnppqqr
+qrrrpppprrrq
+
+[ray.1.top 8x10 @ 10,49]
+bbqrrrbb
+bbqrrqbb
+llpbbpll
+bllnnnll
+bbndddnb
+pqnndnnq
+rqbbllqr
+raabllar
+qqhmmhaq
+bpraarpp
+
+[ray.1.bottom 8x10 @ 18,49]
+nbbppbbn
+nnppppbb
+nbnnnnbb
+pbnnddbb
+ppddddpp
+bbdddppp
+llnbbblq
+pllppllb
+qqtttqpp
+nnppppnn
+
+[ray.1.right 10x2 @ 0,59]
+bbllbnqqaa
+ndnbbnnqqr
+
+[ray.1.front 8x2 @ 10,59]
+ppraarrp
+bbpqqqbb
+
+[ray.1.left 10x2 @ 18,59]
+arrpbbnllb
+qqrpnnbbbn
+
+[ray.1.back 8x2 @ 28,59]
+bbqrrqbn
+nnpqqpnn
+
+[ray.2.top 3x6 @ 70,49]
+qqp
+rrp
+aar
+har
+.hh
+..m
+
+[ray.2.bottom 3x6 @ 73,49]
+ppq
+rrq
+rrp
+ttq
+.aa
+..c
+
+[ray.3.top 3x6 @ 88,49]
+pqq
+pqa
+pra
+rhh
+hh.
+m..
+
+[ray.3.bottom 3x6 @ 91,49]
+ppp
+pqr
+qqr
+qta
+aa.
+c..
+
+[rayL.0.top 12x17 @ 65,0]
+.....q......
+....rqq.....
+...rrppnn...
+..qqpnnddnnn
+.nppnddpdnnb
+nbbnnddpdnnb
+bbndddqhqnnb
+bbnddqhghqnn
+lnnqhhwwmhaq
+lbnnnqmgqnnn
+rqbnndhqdnbb
+qrqpddpdnnqr
+bqaaqqpbbrra
+nbbhhhttahh.
+bbnqqhmmch..
+qqblbbhaa...
+aaqqqr......
+
+[rayL.0.bottom 12x17 @ 77,0]
+.....p......
+....qqp.....
+...pqqppp...
+..pnnnnnnpqq
+.ppnddnnppqr
+nnddnppppqrt
+nndppqrtttqq
+nnppqrhcaarr
+pqqahmmmharr
+rrppqhhtrrqt
+ttqqprhqnnpq
+pttrppqpnnbq
+pqaaarqpbbqr
+nnprahhtrra.
+nnbpqhhaat..
+ppnnbprrr...
+rrqqqp......
+
+[tipL.0.top 11x14 @ 14,35]
+..........m
+........amm
+....nnqahha
+nnnbbqqahht
+bbnnddprtt.
+bbndddqrt..
+bnnrrqqa...
+nnbaarh....
+qbrraa.....
+nntah......
+bqah.......
+rhh........
+aa.........
+h..........
+
+[tipL.0.bottom 11x14 @ 25,35]
+..........h
+........ahh
+....rrqaahh
+qqqpprrattq
+rppnnnqrtq.
+trppnnqrr..
+qqrppqrt...
+rrrqrah....
+rqqqaa.....
+ttqta......
+qraa.......
+qaa........
+rr.........
+a..........
+
+[rayR.0.top 12x17 @ 17,18]
+......q.....
+.....qqr....
+...npprrr...
+nnnndnnpqq..
+bbnddddnppn.
+qnnnqrdnnnbb
+pndnqadnnbbl
+nndqhchqdnnb
+qahmwwmhhpnb
+bnnpggqnnnll
+bbbnrhqdnpqq
+rqbnnpddpqrq
+aqqbbpqqraaq
+.haaatthhapp
+..hmmmhqqbbl
+...ahhbbllqq
+......rqqraa
+
+[rayR.0.bottom 12x17 @ 29,18]
+......p.....
+.....pqq....
+...ppqqpp...
+qqppnddnpp..
+rqppnnnnnpp.
+rppqqqqpnnnd
+rrqthtrrppnd
+pqraahharrpn
+rqahmmmhhaqq
+trrqhhaqqppr
+qppnrrtqpqrt
+qqnnpqqrrttp
+aqqpprrhaaqp
+.arrthcharrp
+..taaahhqpnn
+...rrrpnbbpq
+......ppqqrr
+
+[tipR.0.top 11x14 @ 64,35]
+m..........
+mma........
+ahhaqqn....
+tthhqpbbnnn
+.trpddnnbbb
+..arqddnnbq
+...arrrbnnn
+....haabbnn
+.....arrbbq
+......htqnb
+.......aabb
+........hhq
+.........aa
+..........h
+
+[tipR.0.bottom 11x14 @ 75,35]
+h..........
+hha........
+hhattrq....
+qttarrpppqq
+.qqrqnnpprr
+..rrqqpqqtr
+...tqppprrr
+....harrqpp
+.....aaqppr
+......attrt
+.......atqq
+........arr
+.........ra
+..........a
+
+[tail.0.top 6x8 @ 44,49]
+arrbrt
+arbbra
+qqnppr
+nrqqrb
+brrrpb
+blllbb
+dbbbnn
+nnnnbd
+
+[tail.0.bottom 6x8 @ 50,49]
+trqqrt
+rqqpqr
+qqrrrq
+pqttqq
+qqttrr
+nrrrpq
+npqqpp
+ddppnd
+
+[tail.0.right 8x3 @ 36,57]
+aaqqbbbn
+rrpnnddd
+qqppppnn
+
+[tail.0.front 6x3 @ 44,57]
+nbbppn
+ndssdn
+dnpqpn
+
+[tail.0.left 8x3 @ 50,57]
+nbbllqra
+dddnnbrr
+ppqqrppq
+
+[tail.0.back 6x3 @ 58,57]
+rqnnqt
+tppnpt
+rqqppr
+
+[tail.1.top 12x14 @ 72,18]
+g...........
+mc.........m
+.cha......hm
+.haa.....rah
+..rq.....rr.
+..qq....nqq.
+.rqq....ntr.
+.aqn....brrr
+aarbn..bnqaa
+rrah....paa.
+.aaqnnbbqr..
+..rrpbbpqr..
+...rpllpq...
+...qqbbrr...
+
+[tail.1.bottom 12x14 @ 84,18]
+m...........
+cc.........h
+.aah......hh
+.trr.....qaa
+..rr.....qr.
+..ra....prr.
+.qqt....ppr.
+.ttp....rrrp
+rrtpq..bqrtt
+qqrh....qtt.
+.pprqqqqrr..
+..prrrqrrp..
+...qtpptq...
+...qqppqr...
+
+[halo.0.front 13x13 @ 100,35]
+....cmggc....
+..hcmmaahht..
+..hh.....ht..
+.aa.......tt.
+.h....c....a.
+hh...mwm...aa
+ta..cgwgc..th
+ta...hgh...tc
+.r....h....c.
+.rr.......aa.
+..ta.....aa..
+..taarrrrtq..
+....tqqqq....
+
+[halo.0.back 13x13 @ 113,35]
+....hmmcc....
+..tammmchhr..
+..ta.....hh..
+.tt.......aa.
+.a....a....h.
+ca...cgc...hh
+ct..hmwgh..at
+rt...aga...ar
+.t....a....r.
+.aa.......rr.
+..hh.....rq..
+..rahhrrqqq..
+....rqqrp....

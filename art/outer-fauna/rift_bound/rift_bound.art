@@ -1,0 +1,691 @@
+@art 1
+@name rift_bound
+@kind model
+@size 64x64
+@model rift_bound.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+w = f8ecff shell.glint
+h = e1cefa shell.light
+p = cdb3e9 shell.pale
+r = b59bd8 shell.mid
+l = 9d85c0 shell.shade
+c = 8870a9 cloth.high
+b = 725990 cloth.lit
+a = 604978 cloth.base
+m = 503968 cloth.fold
+d = 3d2c54 cloth.shade
+v = 2a1f3c cloth.deep
+k = 170f29 void
+j = baffed rift.core
+g = 53e4d9 rift.light
+e = 28afa9 rift.base
+t = 236375 rift.glaze
+
+[riftbound.0.top 11x7 @ 23,29]
+cbbaaaaabbc
+lbammmmambc
+rbaaddddmbl
+rcamdvvdmal
+plbmdvvvmar
+hlbammddabl
+pllbbaaablr
+
+[riftbound.0.bottom 11x7 @ 34,29]
+mddmmdddmdm
+dvddvvvddvv
+ddvvvvvkvvd
+dmvvkkvkvdm
+mmdvvkkvddm
+aamdvvvddma
+baamdddmabb
+
+[riftbound.0.right 7x4 @ 16,36]
+bccllrr
+abcllrl
+mabbcll
+mmaabbc
+
+[riftbound.0.front 11x4 @ 23,36]
+rlbaammmblr
+rlcmmddmblc
+llcbmddmbcl
+bcccmtmbccb
+
+[riftbound.0.left 7x4 @ 34,36]
+rrllcbb
+rllccba
+cllbbba
+bbbaamm
+
+[riftbound.0.back 11x4 @ 41,36]
+bbaammmabbb
+abbbaaaabba
+mabccllcbba
+mmabcccbbaa
+
+[riftbound.1.top 9x6 @ 40,0]
+ammdddmaa
+mddvvvdmm
+mdvvkvvdd
+ddvvkkkvd
+mddvvvvdd
+amddvvdam
+
+[riftbound.1.bottom 9x6 @ 49,0]
+mmdvvvddm
+ddvvkvvvd
+ddvkkkvvd
+vddvkkvdd
+vmddvddmv
+vvdvvvdvv
+
+[riftbound.1.right 6x9 @ 34,6]
+mddvdd
+addvmd
+aammba
+mambba
+dambca
+dammba
+mabmad
+aabmdd
+mmaddv
+
+[riftbound.1.front 9x9 @ 40,6]
+amdvtevda
+bavtgetmb
+bbtekvetb
+abekkteba
+matetgtba
+dmbvetvba
+vdmvtvbaa
+vvdvdvmdv
+vkkvvvkkv
+
+[riftbound.1.left 6x9 @ 49,6]
+dvdddm
+mddvmm
+abmdma
+bbmdam
+bcbmam
+abcamm
+dabaab
+dmmaaa
+vddmmm
+
+[riftbound.1.back 9x9 @ 55,6]
+mddvvvddm
+advvvvvda
+amddvvdmm
+bmmdvvdda
+aamddvdda
+mabmdddam
+mabamdmam
+dmambmamd
+ddmamamdd
+
+[riftbound.2.top 4x4 @ 50,16]
+dddm
+ddmm
+mmaa
+aabb
+
+[riftbound.2.bottom 4x4 @ 54,16]
+vvdd
+vkkv
+vdvv
+dmdd
+
+[riftbound.2.right 4x8 @ 46,20]
+ddvm
+dvvb
+vvva
+kvva
+vvvm
+ddvm
+dmdd
+vddd
+
+[riftbound.2.front 4x8 @ 50,20]
+vabb
+tabb
+etam
+temm
+vtca
+dmcc
+mdab
+ddmm
+
+[riftbound.2.left 4x8 @ 54,20]
+mmaa
+aaba
+abba
+mbba
+aabb
+caam
+bmdm
+mddv
+
+[riftbound.2.back 4x8 @ 58,20]
+mddv
+mvdv
+ddvv
+dvvv
+advv
+bmdd
+aamd
+dmdd
+
+[riftbound.3.top 4x4 @ 4,29]
+mddd
+mmdd
+baam
+bbcc
+
+[riftbound.3.bottom 4x4 @ 8,29]
+ddvv
+vvdv
+vdvv
+mmdd
+
+[riftbound.3.right 4x8 @ 0,33]
+aamm
+aaaa
+maba
+mabb
+mmab
+mmaa
+daab
+ddmm
+
+[riftbound.3.front 4x8 @ 4,33]
+bbat
+bamt
+aate
+actt
+acmv
+bccm
+cbmm
+mddv
+
+[riftbound.3.left 4x8 @ 8,33]
+avvd
+mvvd
+mdvv
+vdvv
+dmdd
+madd
+mmdd
+dvvv
+
+[riftbound.3.back 4x8 @ 12,33]
+vdma
+vdmm
+vvdd
+vvda
+vdda
+dmab
+dmcb
+vdmd
+
+[riftbound.4.top 7x2 @ 2,16]
+bcclccb
+mmdddmm
+
+[riftbound.4.bottom 7x2 @ 9,16]
+mmdddmd
+ddvvvvd
+
+[riftbound.4.right 2x11 @ 0,18]
+bb
+cb
+cb
+ba
+ba
+am
+am
+bb
+cb
+bb
+mm
+
+[riftbound.4.front 7x11 @ 2,18]
+dvvkkvd
+dvkkkvd
+dvvkkvd
+mdvkvvd
+mdvvvdd
+amdvvdm
+amdvvda
+bmdvvda
+amadmmc
+macbbca
+ddammmd
+
+[riftbound.4.left 2x11 @ 9,18]
+bb
+ac
+ac
+ab
+ma
+ma
+ab
+ab
+bc
+bb
+mm
+
+[riftbound.4.back 7x11 @ 11,18]
+bclllcb
+abvdvba
+mvktkva
+mvtetvm
+btevgta
+bevkveb
+bteveta
+abvtvba
+cbvdvbc
+bccllcb
+maabbam
+
+[mask.0.top 9x8 @ 8,0]
+cllrrrlcc
+llccccbbl
+rlbbbbccl
+rlbaaabcl
+pcbaaabcr
+prcbabbcr
+hplccccpl
+lhphhprrl
+
+[mask.0.bottom 9x8 @ 17,0]
+mddvvvddm
+mdvvkvvdd
+ddvkkkvvd
+dvvkkkkvd
+vvvkkkvvd
+dvkkkvvdd
+mddvvvddm
+amddvddma
+
+[mask.0.right 8x8 @ 0,8]
+clllrrpp
+bbclllrr
+abmmmbbl
+aamdddam
+baamdddv
+bbaamddm
+abbbcbaa
+maabbbaa
+
+[mask.0.front 9x8 @ 8,8]
+rpphhpppr
+lrrpprrll
+blcbrbblb
+mdvkkkvdm
+vtegjgetv
+dvkttekvd
+abmdddmba
+mabmvmabd
+
+[mask.0.left 8x8 @ 17,8]
+rppprllc
+lllrrlbb
+bbbaaabb
+mmdddmaa
+vvdddaam
+ddmaabbm
+abbccbam
+maabbbaa
+
+[mask.0.back 9x8 @ 25,8]
+cllrrrllc
+bbclllcbb
+abbaaccbb
+abbbmmaab
+aabbmmmaa
+bbaabmmab
+aabbcbabb
+mmabccbaa
+
+[mask.1.top 7x6 @ 6,41]
+llrrrlc
+lrpprrl
+rpphhpr
+phhwhhr
+phwwhhp
+hwhhppr
+
+[mask.1.bottom 7x6 @ 13,41]
+ccbbbcc
+cbbaabc
+baaaabb
+bbaabbb
+ccbbbcc
+llcccll
+
+[mask.1.right 6x2 @ 0,47]
+rrppph
+llrrpp
+
+[mask.1.front 7x2 @ 6,47]
+phhwwhp
+rpphhpp
+
+[mask.1.left 6x2 @ 13,47]
+hhpprl
+prrlll
+
+[mask.1.back 7x2 @ 19,47]
+llrrrll
+cclllcc
+
+[mask.2.top 2x3 @ 3,49]
+ba
+am
+cb
+
+[mask.2.bottom 2x3 @ 5,49]
+vd
+vd
+dm
+
+[mask.2.right 3x2 @ 0,52]
+mba
+dda
+
+[mask.2.front 2x2 @ 3,52]
+lc
+ma
+
+[mask.2.left 3x2 @ 5,52]
+bad
+mdv
+
+[mask.2.back 2x2 @ 8,52]
+ab
+dm
+
+[mask.3.top 2x2 @ 28,41]
+cl
+rr
+
+[mask.3.bottom 2x2 @ 30,41]
+vv
+dm
+
+[mask.3.right 2x6 @ 26,43]
+cl
+cb
+bb
+md
+md
+dd
+
+[mask.3.front 2x6 @ 28,43]
+rl
+lb
+bb
+am
+dm
+dd
+
+[mask.3.left 2x6 @ 30,43]
+lc
+bb
+db
+dd
+dv
+vv
+
+[mask.3.back 2x6 @ 32,43]
+bc
+bb
+md
+md
+vd
+vv
+
+[mask.4.top 2x3 @ 13,49]
+ab
+bb
+cc
+
+[mask.4.bottom 2x3 @ 15,49]
+dv
+vv
+dm
+
+[mask.4.right 3x2 @ 10,52]
+mab
+ddm
+
+[mask.4.front 2x2 @ 13,52]
+cr
+ab
+
+[mask.4.left 3x2 @ 15,52]
+aba
+mdd
+
+[mask.4.back 2x2 @ 18,52]
+ba
+md
+
+[mask.5.top 2x2 @ 36,41]
+lr
+pr
+
+[mask.5.bottom 2x2 @ 38,41]
+vd
+mm
+
+[mask.5.right 2x6 @ 34,43]
+rl
+cl
+cc
+am
+ad
+dd
+
+[mask.5.front 2x6 @ 36,43]
+pr
+cr
+cb
+mb
+dm
+dd
+
+[mask.5.left 2x6 @ 38,43]
+lc
+cb
+bb
+dm
+dd
+vd
+
+[mask.5.back 2x6 @ 40,43]
+lc
+bc
+bm
+dm
+dv
+dv
+
+[gripL.0.top 3x4 @ 22,16]
+bbc
+bcc
+cll
+lrr
+
+[gripL.0.bottom 3x4 @ 25,16]
+ddm
+vdd
+vvv
+ddv
+
+[gripL.0.right 4x9 @ 18,20]
+abbl
+baab
+dmmb
+vdma
+vdmm
+ddma
+mabb
+mbba
+dmdd
+
+[gripL.0.front 3x9 @ 22,20]
+llr
+cll
+abc
+aab
+mam
+mmm
+bbt
+bte
+mmd
+
+[gripL.0.left 4x9 @ 25,20]
+rrll
+lllc
+clcc
+bbcb
+abba
+aaam
+ttmm
+ebba
+mmaa
+
+[gripL.0.back 3x9 @ 29,20]
+lcc
+cbb
+baa
+baa
+mmd
+mmd
+bba
+cba
+dmm
+
+[gripL.1.top 2x3 @ 45,41]
+vv
+dm
+am
+
+[gripL.1.bottom 2x3 @ 47,41]
+kv
+vv
+dv
+
+[gripL.1.right 3x3 @ 42,44]
+vvv
+vdd
+vvd
+
+[gripL.1.front 2x3 @ 45,44]
+aa
+ma
+dd
+
+[gripL.1.left 3x3 @ 47,44]
+aad
+amd
+ddv
+
+[gripL.1.back 2x3 @ 50,44]
+dd
+dv
+vk
+
+[gripR.0.top 3x4 @ 36,16]
+cbb
+lcb
+llc
+prr
+
+[gripR.0.bottom 3x4 @ 39,16]
+mdd
+ddv
+vkv
+vvk
+
+[gripR.0.right 4x9 @ 32,20]
+clrr
+cllr
+bccb
+abba
+maba
+mmaa
+abtt
+abee
+mamm
+
+[gripR.0.front 3x9 @ 36,20]
+prr
+llc
+ccb
+bba
+mma
+amm
+ttm
+ebb
+dmm
+
+[gripR.0.left 4x9 @ 39,20]
+lbaa
+bbaa
+bamd
+amdd
+mmdd
+mmma
+maab
+bbcb
+mamm
+
+[gripR.0.back 3x9 @ 43,20]
+abc
+abb
+mab
+maa
+dma
+dmm
+amb
+bcb
+mdd
+
+[gripR.1.top 2x3 @ 55,41]
+dd
+mm
+aa
+
+[gripR.1.bottom 2x3 @ 57,41]
+vk
+vv
+dd
+
+[gripR.1.right 3x3 @ 52,44]
+dda
+dda
+vdd
+
+[gripR.1.front 2x3 @ 55,44]
+ab
+am
+dd
+
+[gripR.1.left 3x3 @ 57,44]
+amd
+mmv
+dvv
+
+[gripR.1.back 2x3 @ 60,44]
+dm
+vd
+kv

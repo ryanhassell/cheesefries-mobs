@@ -64,7 +64,7 @@ public class OuterSpawnGameTests {
         for(int x=0;x<6;x++)for(int z=0;z<6;z++)helper.setBlock(new BlockPos(x,1,z),Blocks.STONE);
         for(var species:OuterFaunaContent.Species.values()) {
             int i=species.ordinal();
-            residents.add(helper.spawn(species.type,new BlockPos(1+i%4,2,1+i/4)));
+            residents.add(helper.spawn(species.type(),new BlockPos(1+i%4,2,1+i/4)));
         }
         residents.add(helper.spawn(CaveCricketContent.TYPE,new BlockPos(4,2,4)));
         for(var mob:residents)mob.setPersistenceRequired();
@@ -89,7 +89,7 @@ public class OuterSpawnGameTests {
         var start=helper.absolutePos(origin);
         var near=helper.absolutePos(origin.east(3));
         for(var species:OuterFaunaContent.Species.values()) {
-            var mob=species.type.create(level,EntitySpawnReason.COMMAND);
+            var mob=species.type().create(level,EntitySpawnReason.COMMAND);
             mob.snapTo(start,0,0);
             mob.setOnGround(true);
             var goal=mob.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
@@ -118,6 +118,59 @@ public class OuterSpawnGameTests {
                 level.players().remove(player);
                 mob.discard();
             }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void fantasyBodiesUseTheirRegisteredSizeAndClearance(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var feet = new BlockPos(3, 2, 3);
+        for (var cell : BlockPos.betweenClosed(feet.offset(-1, -1, -1), feet.offset(1, 3, 1)))
+            helper.setBlock(cell, cell.getY() < feet.getY() ? Blocks.STONE : Blocks.AIR);
+        for (var species : OuterFaunaContent.Species.values()) {
+            var mob = species.type().create(level, EntitySpawnReason.COMMAND);
+            mob.snapTo(helper.absolutePos(feet), 0, 0);
+            var box = mob.getBoundingBox();
+            helper.assertTrue(Math.abs(box.getXsize() - species.type().getWidth()) < .001
+                    && Math.abs(box.getYsize() - species.type().getHeight()) < .001
+                    && mob.getEyeHeight() > 0 && mob.getEyeHeight() < mob.getBbHeight(),
+                    "registered dimensions do not match live body " + species);
+            int needed = switch (species) {
+                case BASALT_SENTINEL -> 3;
+                case SOUL_LANTERN, ASTRAL_BELL, CHORUS_ORACLE, RIFT_BOUND -> 2;
+                default -> 1;
+            };
+            helper.setBlock(feet.above(needed), Blocks.STONE);
+            helper.assertTrue(level.noCollision(mob, box), "cannot fit in " + needed + " blocks " + species);
+            helper.setBlock(feet.above(needed - 1), Blocks.STONE);
+            helper.assertFalse(level.noCollision(mob, box), "passes through a low ceiling " + species);
+            helper.setBlock(feet.above(needed - 1), Blocks.AIR);
+            helper.setBlock(feet.above(needed), Blocks.AIR);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void tallerEndWalkersCheckTheCeilingAlongTheExit(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var feet = new BlockPos(3, 2, 3);
+        for (var cell : BlockPos.betweenClosed(feet.offset(-1, -1, -1), feet.offset(1, 3, 1)))
+            helper.setBlock(cell, cell.getY() < feet.getY() || cell.getY() == feet.getY() + 1
+                    && (cell.getX() != feet.getX() || cell.getZ() != feet.getZ()) ? Blocks.END_STONE : Blocks.AIR);
+        for (var species : java.util.List.of(OuterFaunaContent.Species.CHORUS_ORACLE, OuterFaunaContent.Species.RIFT_BOUND)) {
+            var mob = species.type().create(level, EntitySpawnReason.NATURAL);
+            mob.snapTo(helper.absolutePos(feet), 0, 0);
+            helper.assertFalse(mob.checkSpawnRules(level, EntitySpawnReason.NATURAL), "one-block gap " + species);
+            helper.setBlock(feet.east().above(), Blocks.AIR);
+            helper.assertTrue(mob.checkSpawnRules(level, EntitySpawnReason.NATURAL), "two-block doorway " + species);
+            helper.setBlock(feet.east(), Blocks.END_STONE);
+            helper.setBlock(feet.above(2), Blocks.END_STONE);
+            helper.assertFalse(mob.checkSpawnRules(level, EntitySpawnReason.NATURAL), "head would hit on step " + species);
+            helper.setBlock(feet.above(2), Blocks.AIR);
+            helper.assertTrue(mob.checkSpawnRules(level, EntitySpawnReason.NATURAL), "clear step " + species);
+            helper.setBlock(feet.east(), Blocks.AIR);
+            helper.setBlock(feet.east().above(), Blocks.END_STONE);
         }
         helper.succeed();
     }
@@ -159,7 +212,7 @@ public class OuterSpawnGameTests {
         for (var at : java.util.List.of(ledge, hollow, step)) {
             for (var species : OuterFaunaContent.Species.values()) {
                 if (species.nether) continue;
-                var type = species.type;
+                var type = species.type();
                 var name = species.path + " at " + at;
                 helper.assertTrue(SpawnPlacements.isSpawnPositionOk(type, view, at)
                         && SpawnPlacements.checkSpawnRules(type, view, EntitySpawnReason.NATURAL, at, end.getRandom()),
@@ -257,7 +310,7 @@ public class OuterSpawnGameTests {
             var rows=level.getChunkSource().getGenerator().getMobsAt(level,level.structureManager(),MobCategory.AMBIENT,at);
             var biome=level.getBiome(at).unwrapKey().orElseThrow().identifier();
             for(var species:OuterFaunaContent.Species.values())
-                helper.assertTrue(VanillaWildlife.contains(rows,species.type)==(species.nether==nether),
+                helper.assertTrue(VanillaWildlife.contains(rows,species.type())==(species.nether==nether),
                         "live ambient list in "+biome+" for "+species.path);
 
             int baseline=ambientCount(level,at);

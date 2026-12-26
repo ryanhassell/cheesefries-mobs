@@ -1,0 +1,1121 @@
+@art 1
+@name basalt_sentinel
+@kind model
+@size 128x64
+@model basalt_sentinel.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+l = 887572 basalt.edge    # luma 122
+h = 746467 basalt.sun     # luma 105
+m = 61535c basalt.face    # luma 88
+s = 524451 basalt.body    # luma 74
+d = 403440 basalt.turn    # luma 57
+x = 302533 basalt.shade   # luma 42
+k = 1c1521 basalt.deep    # luma 24
+u = 704144 scorched       # luma 79
+v = 803024 clinker        # luma 71
+r = b84424 ember          # luma 99
+e = ec6121 coal           # luma 131
+o = ff922e molten         # luma 167
+g = ffc344 gold           # luma 198
+w = ffec98 core           # luma 232
+a = b47943 ochre          # luma 132
+c = 7f5741 umber          # luma 96
+
+[stone.0.top 11x8 @ 8,0]
+hmmhhmssmhh
+mmsssmmsmmh
+mssddssdsmm
+ssddxxxddss
+msddxxxddsm
+mmddxxxdssm
+hmssdsdssmh
+hhmmsssmhhm
+
+[stone.0.bottom 11x8 @ 19,0]
+ddxxxxdddxx
+dxxkkxxddxx
+xxxkkkxxxxd
+xxkkkxxxkxd
+ddxxxkkkxxx
+ddxxkkkxxxd
+dxxxkkxxddd
+dxdddxxddsd
+
+[stone.0.right 8x11 @ 0,8]
+mmssssmh
+ssddssmm
+sdddxxss
+dxxxdxds
+dsdxxddu
+dssddxvr
+svvxxvrx
+xurrrrxd
+dddxxdds
+ssdddsss
+sddxxxdd
+
+[stone.0.front 11x11 @ 8,8]
+hmmsdxxsmmh
+mmssxkxssmm
+ssdxkekxdss
+sdxkrogkkds
+ddxvoogvxxd
+urkvogoevrr
+xxkeowgrkxx
+ddsxeorxuss
+ssduvrvdsmm
+mmsdxuxdsss
+ddssdddssdd
+
+[stone.0.left 8x11 @ 19,8]
+hhmsdssm
+mmssddss
+sdxxxdds
+dddxddxs
+uxddssdx
+revvxssd
+xxveruxx
+ddxxvrrv
+ssdddxxd
+mmssddss
+ddsdxxdd
+
+[stone.0.back 11x11 @ 27,8]
+mmssmmmssmm
+ssmmdsdmmds
+sssdxdxxdds
+xddxvuxssdx
+ddsvruxddsd
+ssdxerxdsdd
+xuvreruvvxd
+rrvxxerurru
+uxdsdxvxxvv
+ddsmdxddxxx
+xxxdsddxxds
+
+[stone.1.top 10x7 @ 7,19]
+ssmmdssmss
+sddssddsss
+ddxxxdssdd
+dxddxxxxdd
+dssddxxxxd
+ssdddxddds
+mmssddsssm
+
+[stone.1.bottom 10x7 @ 17,19]
+xdxxxddxxd
+xxkkxxxxxd
+xxxkkxxkxx
+ddxxkkkxxx
+dxxkkkkxxd
+dxxkkxxddd
+xxddxdddxx
+
+[stone.1.right 7x8 @ 0,26]
+ddssssd
+xxdddxx
+dxkkxdd
+ssdxuss
+smddvxd
+msxrvxx
+ddvuxds
+xxdddxx
+
+[stone.1.front 10x8 @ 7,26]
+ddssdddssd
+ddxxxddxxx
+ssddxkkxdd
+ssmmdxvudd
+ddsmuvrxds
+xvxxvexdsm
+surrrxdssd
+dxuxxdsdxx
+
+[stone.1.left 7x8 @ 17,26]
+dssmssd
+xddddxx
+ddxkxds
+dssmmds
+ssmdxds
+msdxuvr
+dddvrux
+xxxddsd
+
+[stone.1.back 10x8 @ 24,26]
+dssdddddss
+xxdddssdds
+sdxxddxxxd
+ssdxuvxdss
+dxxvrdssds
+rvvrexdxdd
+urxxvuxddx
+dxxdxxddsx
+
+[stone.2.top 17x6 @ 6,48]
+mmhhhmssmhhmsmmmh
+mssmmhmmmmssmhmmm
+sddssmssdddsmmssm
+sddsmmsdddssmmssd
+mmshhmssddsshmmdd
+mhhmmsddxxdssmmhm
+
+[stone.2.bottom 17x6 @ 23,48]
+sddxxdddxdddsdddx
+dddxxddxxxddxxddd
+dxkkxxxkxxkkxxxdd
+dxxkkxxddxxkkxxdd
+ddxxxdssddxkkxxds
+ssddxxddddxxxddss
+
+[stone.2.right 6x5 @ 0,54]
+mmssmm
+ssddds
+dxxdds
+dxxddx
+ddxxdd
+
+[stone.2.front 17x5 @ 6,54]
+mmhhhmssdssmmhhmm
+ssmmssddxxdssmmss
+ddssddxxxxddssssd
+sddssdxkkxxdssdds
+dddxxddddsddxxddd
+
+[stone.2.left 6x5 @ 23,54]
+mmmsmm
+sdssms
+dddxxs
+xdddxx
+ddxxdd
+
+[stone.2.back 17x5 @ 29,54]
+mmhmmsssmmmsshmmm
+ssmmssddssddssmms
+dssdxdddxuvxxdssd
+xxdsdssxxvvxxddxx
+dddxxddxuxxdddxds
+
+[stone.3.top 3x2 @ 92,48]
+mhh
+hlh
+
+[stone.3.bottom 3x2 @ 95,48]
+xxd
+xdd
+
+[stone.3.right 2x7 @ 90,50]
+mm
+su
+vv
+ro
+ur
+dx
+dd
+
+[stone.3.front 3x7 @ 92,50]
+hhh
+asm
+usd
+evx
+xrr
+dsu
+ssc
+
+[stone.3.left 2x7 @ 95,50]
+hm
+ms
+sd
+xx
+er
+uv
+cd
+
+[stone.3.back 3x7 @ 97,50]
+mss
+ssd
+dxd
+xxv
+vrv
+uxd
+sdd
+
+[stone.4.top 3x2 @ 102,48]
+mhm
+lhh
+
+[stone.4.bottom 3x2 @ 105,48]
+dxx
+ddx
+
+[stone.4.right 2x7 @ 100,50]
+mh
+sm
+du
+vr
+ee
+dx
+ss
+
+[stone.4.front 3x7 @ 102,50]
+hhm
+msa
+dsc
+rvx
+erv
+usd
+csd
+
+[stone.4.left 2x7 @ 105,50]
+mm
+cc
+ux
+vr
+vu
+xd
+dd
+
+[stone.4.back 3x7 @ 107,50]
+ssm
+dss
+xsd
+vxv
+rvx
+dxd
+dds
+
+[rune.0.top 7x7 @ 105,0]
+mmsssmh
+mssddsm
+hsdddsm
+hmsddsh
+msdssmh
+hmsddsm
+lhmmmhh
+
+[rune.0.bottom 7x7 @ 112,0]
+ddxxddd
+dxxkkxd
+xxkkkxx
+xkkkxxx
+xxkkkxx
+dxxkkxd
+ddxxxdd
+
+[rune.0.right 7x8 @ 98,7]
+mmsshhl
+sssmhmm
+sdsmssu
+ddxxxva
+dxurvxx
+xxvxxdd
+xdxdsds
+dxxdddx
+
+[rune.0.front 7x8 @ 105,7]
+hmmssmh
+msdxdsm
+uxkgkxc
+cckwkcc
+xkrwrkx
+ddxgxdd
+sdxoxds
+ddxrxsd
+
+[rune.0.left 7x8 @ 112,7]
+lmmhhmm
+mhmsmms
+ccsdssd
+auxxddd
+xxvruxd
+ddxverx
+ssdxvxx
+xddxxdd
+
+[rune.0.back 7x8 @ 119,7]
+smssmmm
+dsdmmsd
+xdsmsdx
+xxssddx
+rvxdxxu
+uudxxvx
+xdssddx
+ddxxddd
+
+[rune.1.top 5x8 @ 100,34]
+mhhmm
+hhmmm
+mmsmh
+hmshh
+hhmmh
+lmshm
+hhssh
+mhlhh
+
+[rune.1.bottom 5x8 @ 105,34]
+ssdds
+sddds
+dxxdd
+ddxxd
+sdxxd
+ddxxd
+dxxxd
+xxkxx
+
+[rune.1.right 8x4 @ 92,42]
+mmhhsshl
+smmsdmhm
+sddxdscc
+ddxxdsua
+
+[rune.1.front 5x4 @ 100,42]
+hhlhm
+mmsmh
+ccxsc
+aakaa
+
+[rune.1.left 8x4 @ 105,42]
+lmmhhmms
+mhmmsssm
+ccssddss
+auddxxdd
+
+[rune.1.back 5x4 @ 113,42]
+mmhmm
+smsmd
+ddsdd
+ddxdd
+
+[bootL.0.top 5x5 @ 39,19]
+ddssm
+ddssm
+xxdss
+dxdsm
+ddssm
+
+[bootL.0.bottom 5x5 @ 44,19]
+dxxxd
+dxkkx
+xxkkx
+ddxxx
+dxxdd
+
+[bootL.0.right 5x10 @ 34,24]
+ssddx
+ddddx
+xdxxx
+xkxdd
+ddsss
+sdxxu
+ddxvr
+xxuvx
+xvxxd
+ddxxx
+
+[bootL.0.front 5x10 @ 39,24]
+xdsmm
+xdssm
+ddxsm
+ssdds
+mmdxs
+uvdxd
+rvxxd
+xxvre
+dsdxx
+ddxds
+
+[bootL.0.left 5x10 @ 44,24]
+mmhhm
+mshhm
+smmsd
+smdxs
+sxxmm
+duxms
+xrvxs
+ervdd
+xuuds
+dsddx
+
+[bootL.0.back 5x10 @ 49,24]
+smssd
+ssdsd
+dssdx
+ssmdd
+smmsd
+ssxds
+dxvxd
+dvrdx
+svxdd
+dxxxd
+
+[bootL.1.top 6x8 @ 8,34]
+hmssmm
+mssddm
+ssxxds
+smxxdd
+hmdxur
+hhsxre
+mmssdv
+mhhlhm
+
+[bootL.1.bottom 6x8 @ 14,34]
+ddxxdd
+dxxkxd
+xxxkxx
+dxxddx
+dddsdx
+xxxddx
+xkxxdd
+ddxxdd
+
+[bootL.1.right 8x5 @ 0,42]
+msssmmmh
+sdddsmmh
+xddssddm
+dxkxxdds
+xxddxxxd
+
+[bootL.1.front 6x5 @ 8,42]
+hmmhhm
+mssmsd
+sddxds
+dxkxxv
+ddxxdd
+
+[bootL.1.left 8x5 @ 14,42]
+mmsvrmhm
+dssxerhs
+ssdxvvms
+vxxddxss
+dddxxddx
+
+[bootL.1.back 6x5 @ 22,42]
+mssmsm
+ssmmds
+sddxdx
+sdxxdd
+xxddxx
+
+[bootR.0.top 5x5 @ 59,19]
+mmsdd
+msddx
+ssddx
+ssdxd
+mmssd
+
+[bootR.0.bottom 5x5 @ 64,19]
+ddxxd
+xxxdd
+xxkxx
+dxkkx
+ddxxx
+
+[bootR.0.right 5x10 @ 54,24]
+mmmhh
+ssmhm
+dmmmm
+xssdd
+dxvvr
+murxe
+svrxx
+ddurs
+sxvds
+ddxxd
+
+[bootR.0.front 5x10 @ 59,24]
+hmssd
+mmssd
+msddx
+dsssx
+rvxsm
+erxsd
+vrxdd
+svxdu
+dmssd
+dxsdd
+
+[bootR.0.left 5x10 @ 64,24]
+dsssd
+ddssd
+xxxxx
+xdxxd
+msssd
+dddxd
+xxvxx
+uvrvd
+dxxdd
+dxxxd
+
+[bootR.0.back 5x10 @ 69,24]
+dssms
+dsssd
+xdssx
+ddsdd
+ssssx
+dmmdx
+xdxxv
+uvrru
+dxxdd
+xddss
+
+[bootR.1.top 6x8 @ 36,34]
+mhhmsm
+hmdssm
+mdxxds
+ssdddm
+umdxdh
+rrdssh
+mvxmmh
+hshhhm
+
+[bootR.1.bottom 6x8 @ 42,34]
+xxdddx
+xkxxdd
+xxxddx
+dsddxx
+ddddxx
+xdxkkx
+xkxxdd
+xxdddd
+
+[bootR.1.right 8x5 @ 28,42]
+mmmsuurh
+mssxvrrm
+dsdxvxxs
+dddddxkx
+xxddxxxd
+
+[bootR.1.front 6x5 @ 36,42]
+hshhhm
+mmsshm
+sdsdms
+xxdxxx
+ddddxx
+
+[bootR.1.left 8x5 @ 42,42]
+mmhmsmsm
+msmssdds
+ssdxdsdd
+xdsdxxkx
+xddddxxx
+
+[bootR.1.back 6x5 @ 50,42]
+mmsdsm
+ssddsm
+ddsxdd
+xxddxd
+dxxxdd
+
+[guardL.0.top 6x7 @ 81,19]
+mmssmm
+msssdm
+hsddsm
+hhmmsh
+mhhmhh
+hmmshl
+lhmhhl
+
+[guardL.0.bottom 6x7 @ 87,19]
+dsdddx
+dddxxd
+dxxkxd
+xxkkdx
+xddxxx
+ssddxd
+dsddss
+
+[guardL.0.right 7x7 @ 74,26]
+hmmhhmm
+msssmhs
+ssdddss
+dxxdxds
+xxssdxd
+xddssuu
+dddxxdd
+
+[guardL.0.front 6x7 @ 81,26]
+mhmmhl
+sssmhh
+sdssmm
+ssdxsm
+dddxus
+uuuxvd
+dsdvru
+
+[guardL.0.left 7x7 @ 87,26]
+llhhmmh
+hhmsmhh
+mmsdshm
+mssxxmm
+ussxrvu
+vxxeexx
+urrvddd
+
+[guardL.0.back 6x7 @ 94,26]
+hmmmmm
+msssdm
+ssdxss
+msdxxd
+uvvxdd
+xurvxx
+ddxxdd
+
+[guardL.1.top 4x5 @ 61,34]
+sssd
+sdxd
+ddxs
+ddss
+smmm
+
+[guardL.1.bottom 4x5 @ 65,34]
+xxdd
+xkxd
+kkxx
+xxdd
+ddxd
+
+[guardL.1.right 5x9 @ 56,39]
+ssddd
+sdddd
+dxxkx
+xdxkk
+dddds
+dssdx
+dvxvv
+xxvxd
+ddxxx
+
+[guardL.1.front 4x9 @ 61,39]
+dssd
+ddxx
+xxvv
+kdru
+sdxd
+xssd
+vrxs
+dxvr
+xxdd
+
+[guardL.1.left 5x9 @ 65,39]
+dssss
+xxdds
+vrrxd
+uevxd
+dsxms
+dssmd
+sxddx
+rvvxx
+ddxxx
+
+[guardL.1.back 4x9 @ 70,39]
+sssd
+sdxx
+dxxd
+dssd
+smss
+ddsd
+xxvd
+xvxx
+xxdd
+
+[guardL.2.top 7x8 @ 46,0]
+hhmmhhm
+mmmsssm
+hsddddm
+msxdxdm
+hsdxxss
+hmssdds
+hhlmuhh
+mmhlerh
+
+[guardL.2.bottom 7x8 @ 53,0]
+ddssddd
+xxddxxd
+xxkkxxx
+dxkkkxd
+dxxkkxd
+sxxkkxd
+sdxxxdd
+dssddsd
+
+[guardL.2.right 8x8 @ 38,8]
+msmmhhhm
+mmmssmss
+ssdxddms
+ddvruxsd
+xurxxddx
+vrrdxdds
+xdxsssss
+dsdddxdd
+
+[guardL.2.front 7x8 @ 46,8]
+mhhheur
+smsderx
+ssdxers
+dssxeru
+xxkvrre
+sduoxvr
+ssveuds
+ddxvxdm
+
+[guardL.2.left 8x8 @ 53,8]
+rhhmmmhh
+xmmhlhsm
+sddhmsdm
+uvdxssdm
+eervxxss
+rxxrdxds
+smdudssd
+mssxxddd
+
+[guardL.2.back 7x8 @ 61,8]
+hmmsssm
+mmdsmms
+mssddss
+mxddssd
+sdxuvvx
+sdxverv
+ddssxux
+ddxdssd
+
+[guardL.3.top 5x6 @ 52,48]
+ssddd
+dxxdd
+xxxdd
+xddss
+ddxss
+sdsss
+
+[guardL.3.bottom 5x6 @ 57,48]
+xdddd
+xxkxd
+dxkxx
+dxxxd
+ssddx
+xdsdd
+
+[guardL.3.right 6x5 @ 46,54]
+dddxss
+xkxxxx
+dxdxds
+ssdssd
+ddxdxd
+
+[guardL.3.front 5x5 @ 52,54]
+ddsxd
+xxvxx
+suvsd
+dssxm
+xdsdx
+
+[guardL.3.left 6x5 @ 57,54]
+dssddd
+xxxddx
+dmmsds
+mssssd
+xdxxdd
+
+[guardL.3.back 5x5 @ 63,54]
+dsdds
+xxkxx
+ssdxd
+dsdds
+ddxxx
+
+[guardL.4.top 4x3 @ 113,48]
+hmmh
+hhmm
+lhhl
+
+[guardL.4.bottom 4x3 @ 117,48]
+sdds
+ddxx
+dxds
+
+[guardL.4.right 3x5 @ 110,51]
+mmh
+ssm
+xds
+dds
+sdd
+
+[guardL.4.front 4x5 @ 113,51]
+lhhm
+hmsm
+ssdu
+sdvv
+ddxs
+
+[guardL.4.left 3x5 @ 117,51]
+mhh
+mmh
+uvs
+ver
+xxu
+
+[guardL.4.back 4x5 @ 120,51]
+hmmh
+smms
+sddx
+rvxd
+uxdd
+
+[guardR.0.top 6x7 @ 107,19]
+hmmhhm
+mdssmm
+mddshh
+mssmhh
+hlhmmh
+hmmuhm
+lhhmmh
+
+[guardR.0.bottom 6x7 @ 113,19]
+sdsddd
+dxxddx
+dxxkxx
+xxkkkd
+ddxxkd
+ssdddx
+ddsdsd
+
+[guardR.0.right 7x7 @ 100,26]
+hhmhmhl
+hmsmmhh
+msdssmm
+sdxxuss
+dxxrrev
+urrevxr
+ruxxdds
+
+[guardR.0.front 6x7 @ 107,26]
+lhmmhh
+hhsmms
+mmsdsm
+ssdvss
+vrvuxd
+rerxxd
+sxrvdd
+
+[guardR.0.left 7x7 @ 113,26]
+hmmshhm
+ssmmsms
+mdxsssd
+sdxxddd
+dxdsssx
+xuudxdd
+ddsdxxs
+
+[guardR.0.back 6x7 @ 120,26]
+mmmsmh
+ssdsmm
+dxddsm
+xuxxds
+dvvuxd
+dxxvvu
+ssdxvr
+
+[guardR.1.top 4x5 @ 79,34]
+msss
+dsdd
+xxdd
+sdds
+ssmm
+
+[guardR.1.bottom 4x5 @ 83,34]
+ddxx
+dxxk
+xxkk
+dsdx
+ssdd
+
+[guardR.1.right 5x9 @ 74,39]
+msdds
+ssddx
+ddxvx
+xvrer
+sxvxd
+ssdds
+sdssm
+xvuxd
+xxddx
+
+[guardR.1.front 4x9 @ 79,39]
+sssd
+xdss
+xuxx
+rrvd
+dxvu
+sddx
+mssx
+dxvr
+xdxx
+
+[guardR.1.left 5x9 @ 83,39]
+ddssm
+ssddd
+xxkxx
+dxddx
+uvxsd
+xrvdd
+xxdss
+rvxxd
+xdxxx
+
+[guardR.1.back 4x9 @ 88,39]
+mmss
+ddss
+xxdd
+xdxx
+dsss
+ddxs
+sdxd
+dvvx
+xxxd
+
+[guardR.2.top 7x8 @ 76,0]
+hhmhmhh
+mhssmmh
+hmsddsm
+hssxddm
+ummxxdm
+rvsddss
+vvmhhmh
+mhhmlhh
+
+[guardR.2.bottom 7x8 @ 83,0]
+ddssdds
+sddxxxd
+dxxkkxd
+dxxkkxx
+xxkxkxx
+ddxxkxd
+dddxxss
+ssddddd
+
+[guardR.2.right 8x8 @ 68,8]
+mmhmurvm
+mhhmvrxm
+ssmsxrev
+dxddxxrr
+dvuussdx
+xrvvuxdm
+urrdedss
+sdxddssd
+
+[guardR.2.front 7x8 @ 76,8]
+mhhmlhh
+msshmms
+vxxmsds
+rreuxds
+xveedxs
+muerxxd
+ssvurrv
+dxxsdud
+
+[guardR.2.left 8x8 @ 83,8]
+hhmsmmmh
+ssmmsmms
+sdssssdm
+sdxdxxss
+sxxrvxxd
+dxvvrvxx
+vvrxdurr
+dxxssddx
+
+[guardR.2.back 7x8 @ 91,8]
+hmmshmm
+smdsmss
+mssddss
+sxdxxdd
+ddxusdd
+xurrrvx
+rruxvru
+xxdsdxs
+
+[guardR.3.top 5x6 @ 74,48]
+sdsdd
+ddxdd
+xkxxd
+xxddd
+ddsss
+ssdds
+
+[guardR.3.bottom 5x6 @ 79,48]
+ddxxd
+dxxdx
+xxkxd
+dxxds
+sdsdx
+ddxxd
+
+[guardR.3.right 6x5 @ 68,54]
+ddsdss
+xxxddx
+ddsmmm
+dssxds
+xxddxd
+
+[guardR.3.front 5x5 @ 74,54]
+ssdxd
+xxuxx
+mssvs
+ssxdd
+xdssd
+
+[guardR.3.left 6x5 @ 79,54]
+ddddss
+xxxkxx
+ssdxxd
+dssssd
+ddxdxx
+
+[guardR.3.back 5x5 @ 85,54]
+sddss
+xkkxx
+ddssd
+ssxdd
+dxxdd
+
+[guardR.4.top 4x3 @ 113,56]
+hhmm
+mmhh
+hllh
+
+[guardR.4.bottom 4x3 @ 117,56]
+ddss
+xxdd
+dsdx
+
+[guardR.4.right 3x5 @ 110,59]
+hhm
+mhl
+smm
+vrv
+xxv
+
+[guardR.4.front 4x5 @ 113,59]
+mhhl
+lmsh
+muds
+vrsx
+vudd
+
+[guardR.4.left 3x5 @ 117,59]
+hmm
+hms
+sdd
+xss
+dds
+
+[guardR.4.back 4x5 @ 120,59]
+mshh
+sssm
+sdss
+dxuv
+xxdd

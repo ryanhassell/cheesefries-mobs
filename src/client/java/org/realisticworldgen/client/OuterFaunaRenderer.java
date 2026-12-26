@@ -30,28 +30,25 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** One hand-painted sheet, ten independently baked rigs. No resource lookups during animation. */
+/**
+ * Each creature has its own model and painted skin at 16 units per block.
+ * Geometry, pivots and UVs are in the same units as the original Blockbench project.
+ */
 public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaRenderer.State,OuterFaunaRenderer.Model> {
-    private static final Identifier SKIN = Identifier.fromNamespaceAndPath(RealisticWorldgen.ID, "textures/entity/outer_fauna.png");
+    private final Identifier skin;
 
     static void register() {
-        Sheet sheet;
-        try (var stream = OuterFaunaRenderer.class.getResourceAsStream("/cheesefries-mobs/outer_fauna.model.json")) {
-            if (stream == null) throw new IllegalStateException("Missing outer fauna models");
-            sheet = new Gson().fromJson(new InputStreamReader(stream, StandardCharsets.UTF_8), Sheet.class);
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
         for (var species : Species.values()) {
             var layer = new ModelLayerLocation(species.id, "main");
-            var rig = Rig.of(species);
-            ModelLayerRegistry.registerModelLayer(layer, () -> sheet.bake(rig));
-            EntityRenderers.register(ENTITY_RENDERER, species.type, ctx -> new OuterFaunaRenderer(ctx, layer, rig));
+            var rig = Rig.load(species);
+            ModelLayerRegistry.registerModelLayer(layer, rig::bake);
+            EntityRenderers.register(ENTITY_RENDERER, species.type(), ctx -> new OuterFaunaRenderer(ctx, layer, rig));
         }
     }
 
     private OuterFaunaRenderer(EntityRendererProvider.Context context, ModelLayerLocation layer, Rig rig) {
-        super(context, new Model(context.bakeLayer(layer), rig), rig.species.type.getWidth() * .35F);
+        super(context, new Model(context.bakeLayer(layer), rig), rig.species.type().getWidth() * .35F);
+        skin = rig.skin();
     }
 
     static final class State extends LivingEntityRenderState {
@@ -60,7 +57,7 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
     }
 
     @Override public State createRenderState() { return new State(); }
-    @Override public Identifier getTextureLocation(State s) { return SKIN; }
+    @Override public Identifier getTextureLocation(State s) { return skin; }
     @Override protected int getModelTint(State s) { return s.tint; }
     @Override public void extractRenderState(OuterFauna mob, State s, float partial) {
         super.extractRenderState(mob, s, partial);
@@ -70,43 +67,52 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
                 : mob.species.nether ? 0xFFC181FF : 0xFFF791AA;
     }
 
-    // Y of each pivot above its own floor. The offsets between groups on the printed sheet
-    // have no effect on the game-space positions of their parts.
-    private record Rig(Species species, String name, float height) {
-        static Rig of(Species species) {
-            return switch (species) {
-                case PYRE_WISP -> new Rig(species,"ember",3);
-                case FURNACE_MAW -> new Rig(species,"crab",3.2F);
-                case GEODE_MIMIC -> new Rig(species,"gem",2);
-                case SOUL_LANTERN -> new Rig(species,"lamp",6);
-                case BASALT_SENTINEL -> new Rig(species,"stone",5);
-                case VEILWING -> new Rig(species,"ray",2);
-                case ASTRAL_BELL -> new Rig(species,"jelly",6);
-                case CHORUS_ORACLE -> new Rig(species,"oracle",4.5F);
-                case RIFT_BOUND -> new Rig(species,"riftbound",4);
-                case STAR_WEAVER -> new Rig(species,"rift",2);
-            };
+    record Rig(Species species, Sheet sheet) {
+        static Rig load(Species species) {
+            var path = "/cheesefries-mobs/outer_fauna/" + species.path + ".model.json";
+            try (var stream = OuterFaunaRenderer.class.getResourceAsStream(path)) {
+                if (stream == null) throw new IllegalStateException("Missing " + path);
+                var sheet = new Gson().fromJson(new InputStreamReader(stream, StandardCharsets.UTF_8), Sheet.class);
+                if (!species.path.equals(sheet.name) || sheet.units_per_block != 16 || sheet.parts.isEmpty()) {
+                    throw new IllegalStateException("Invalid native rig for " + species.path);
+                }
+                return new Rig(species, sheet);
+            } catch (IOException e) {
+                throw new IllegalStateException("Cannot read " + path, e);
+            }
         }
+
+        Identifier skin() {
+            return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID, "textures/entity/outer_fauna/" + species.path + ".png");
+        }
+
+        LayerDefinition bake() { return sheet.bake(); }
     }
 
-    private record Box(float[] from, int[] size, int[] uv, float inflate) {}
-    private record Node(String name, String parent, float[] pivot, float[] rotation, List<Box> boxes) {}
-    private record Texture(int width, int height) {}
-    private record Sheet(Texture texture, List<Node> parts) {
-        LayerDefinition bake(Rig rig) {
+    record Box(float[] from, int[] size, int[] uv, float inflate) {}
+    record Node(String name, String parent, float[] pivot, float[] rotation, List<Box> boxes) {}
+    record Texture(int width, int height) {}
+    record Sheet(String name, int units_per_block, Texture texture, List<Node> parts) {
+        LayerDefinition bake() {
             var mesh = new MeshDefinition();
             Map<String, PartDefinition> children = new HashMap<>();
             Map<String, float[]> pivots = new HashMap<>();
+            // The source uses absolute Y-up pivots from the feet. ModelPart is relative and Y-down.
+            float[] origin = {0, 24, 0};
             for (var part : parts) {
                 boolean root = part.parent == null;
-                if (root ? !part.name.equals(rig.name) : !children.containsKey(part.parent)) continue;
+                if (root != children.isEmpty() || children.containsKey(part.name) || (!root && !children.containsKey(part.parent))) {
+                    throw new IllegalStateException("Bad part hierarchy in " + name + " at " + part.name);
+                }
                 var parent = root ? mesh.getRoot() : children.get(part.parent);
                 var center = part.pivot;
-                var above = root ? center : pivots.get(part.parent);
-                var angles = part.rotation;
-                var pose = PartPose.offsetAndRotation(center[0] - above[0], root ? 24 - rig.height : above[1] - center[1],
+                var above = root ? origin : pivots.get(part.parent);
+                var angles = part.rotation == null ? new float[3] : part.rotation;
+                var pose = PartPose.offsetAndRotation(center[0] - above[0], above[1] - center[1],
                         center[2] - above[2], -angles[0]*Mth.DEG_TO_RAD, angles[1]*Mth.DEG_TO_RAD, -angles[2]*Mth.DEG_TO_RAD);
-                var cubes = CubeListBuilder.create();
+                // The skin starts at the creature's +X edge. Match that winding even on
+                // flat cutouts, or asymmetric wing tips paint the hinge at the wrong end.
+                var cubes = CubeListBuilder.create().mirror();
                 for (var box : part.boxes) {
                     cubes.texOffs(box.uv[0], box.uv[1]).addBox(box.from[0] - center[0],
                             center[1] - box.from[1] - box.size[1], box.from[2] - center[2],
@@ -115,7 +121,6 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
                 children.put(part.name, parent.addOrReplaceChild(part.name, cubes, pose));
                 pivots.put(part.name, center);
             }
-            if (!children.containsKey(rig.name)) throw new IllegalStateException("Missing rig " + rig.name);
             return LayerDefinition.create(mesh, texture.width, texture.height);
         }
     }
@@ -130,85 +135,111 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
         private static final float[] WALK = {-19,-14,-6,7,15,19,13,5,-8,-16};
 
         Model(ModelPart root, Rig rig) {
-            super(root);
-            this.body = root.getChild(rig.name);
+            // Opposite faces of the zero-thickness membranes have separate paintings.
+            super(root, net.minecraft.client.renderer.rendertype.RenderTypes::entityCutoutCull);
+            this.body = root.getChild(rig.sheet.parts.getFirst().name);
             this.species = rig.species;
         }
 
         private static float key(float time, float[] track) {
             int index = Mth.floor(time);
-            return Mth.lerp(time-index, track[index % track.length], track[(index+1) % track.length]);
+            int start = Math.floorMod(index, track.length);
+            return Mth.lerp(time-index, track[start], track[(start+1) % track.length]);
+        }
+
+        // Roll each solid boot onto its toe or heel. The roots also have a shorter raised toe.
+        private static void plant(ModelPart foot, float turn, float lift, boolean root) {
+            float sine = (float) Math.sin(turn);
+            float cosine = (float) Math.cos(turn);
+            float drop = root
+                    ? Math.max(5.65F * cosine + 2 * Math.abs(sine), 5.45F * cosine + 3.65F * sine) - 5.65F
+                    : 11.5F * cosine + (sine > 0 ? 4.75F : -3.25F) * sine - 11.5F;
+            foot.xRot += turn;
+            foot.y -= drop + lift;
         }
 
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float time = s.time;
             float drift = key(time*.25F,FLOAT);
-            float step = key(s.walkAnimationPos*.98F,WALK)*Math.min(1,s.walkAnimationSpeed*3)*Mth.DEG_TO_RAD;
+            float gait = s.walkAnimationPos*.98F;
+            float stride = Math.min(1,s.walkAnimationSpeed*3);
+            float step = key(gait,WALK)*stride*Mth.DEG_TO_RAD;
+            float lift = key(gait+2.5F,WALK)*stride/19F;
             float yaw = Math.clamp(s.yRot,-24F,24F)*Mth.DEG_TO_RAD;
-            if (species.flying) body.y += drift;
+            if (species.flying) body.y += drift - 1;
             switch (species) {
                 case PYRE_WISP -> {
-                    body.zRot += .23F * drift;
-                    body.getChild("flare").yScale += .36F * key(time*.72F,SNAP);
-                    body.getChild("sparkL").zRot += .36F * key(time*.53F,FLOAT);
-                    body.getChild("sparkR").zRot -= .38F * key(time*.51F+3,FLOAT);
+                    body.zRot += .20F * drift;
+                    body.getChild("flare").xRot -= .19F * key(time*.72F,SNAP);
+                    body.getChild("coal").zRot += .21F * key(time*.65F,FLOAT);
+                    body.getChild("sparkL").zRot += .39F * key(time*.53F,FLOAT);
+                    body.getChild("sparkR").zRot -= .39F * key(time*.51F+3,FLOAT);
                 }
                 case FURNACE_MAW -> {
-                    body.getChild("lid").xRot -= (.53F + .12F * drift) * s.charge;
-                    body.getChild("armL").xRot -= step + s.charge * .23F;
-                    body.getChild("armR").xRot += step - s.charge * .23F;
+                    body.getChild("lid").xRot -= (.39F + .08F * drift) * s.charge;
+                    body.getChild("armL").xRot -= step * .56F + s.charge * .14F;
+                    body.getChild("armR").xRot += step * .56F - s.charge * .14F;
                 }
                 case GEODE_MIMIC -> {
-                    float open = s.charge * .48F + .08F * Math.abs(step);
-                    body.getChild("spire").y -= open;
+                    float open = s.charge * .37F + .08F * Math.abs(step);
+                    body.getChild("spire").y -= open * 4;
                     body.getChild("shardL").zRot -= open;
                     body.getChild("shardR").zRot += open;
+                    body.getChild("bud").xRot += .32F * open;
                 }
                 case SOUL_LANTERN -> {
-                    body.zRot += drift * .21F;
-                    body.getChild("hoop").yRot = yaw;
-                    body.getChild("soul").xRot = key(time*.47F,FLOAT) * .45F;
-                    body.getChild("soul2").zRot = key(time*.43F+2,FLOAT) * .51F;
+                    body.zRot += drift * .13F;
+                    body.getChild("hoop").yRot += yaw;
+                    body.getChild("soul").xRot += key(time*.47F,FLOAT) * .53F;
+                    body.getChild("soul2").xRot -= key(time*.43F+2,FLOAT) * .55F;
                 }
                 case BASALT_SENTINEL -> {
-                    body.getChild("rune").yRot = yaw;
-                    body.getChild("bootL").xRot += step;
-                    body.getChild("bootR").xRot -= step;
-                    body.getChild("guardL").xRot -= step + s.charge;
-                    body.getChild("guardR").xRot += step - s.charge;
+                    body.getChild("rune").yRot += yaw;
+                    plant(body.getChild("bootL"), step, Math.max(0, lift), false);
+                    plant(body.getChild("bootR"), -step, Math.max(0, -lift), false);
+                    body.getChild("guardL").xRot -= step + .62F * s.charge;
+                    body.getChild("guardR").xRot += step - .62F * s.charge;
                 }
                 case VEILWING -> {
                     float arc = key(time*.34F,SOAR) * Mth.DEG_TO_RAD;
+                    float tip = key(time*.34F-1.4F,SOAR) * .007F;
                     body.getChild("rayL").zRot += arc;
                     body.getChild("rayR").zRot -= arc;
-                    body.getChild("tail").xRot += key(time*.34F+2,SOAR) * .012F;
-                    body.getChild("halo").yRot += .45F * drift;
+                    body.getChild("rayL").getChild("tipL").zRot += tip;
+                    body.getChild("rayR").getChild("tipR").zRot -= tip;
+                    body.getChild("tail").xRot += key(time*.34F+2,SOAR) * .011F;
+                    body.getChild("halo").yRot += .39F * drift;
                 }
                 case ASTRAL_BELL -> {
+                    // The cap rises first, then the two banks of ribbons fan apart and trail behind.
                     float pulse = key(time*.3125F,SNAP);
-                    body.xScale = body.zScale = 1 + .11F*pulse;
-                    body.yScale = 1 - .15F*pulse;
-                    body.getChild("veil").xRot += drift * .55F;
-                    body.getChild("veil2").zRot -= drift * .55F;
+                    body.y -= 1.12F * pulse;
+                    body.xRot += drift * .1F;
+                    body.getChild("veil").xRot += drift * .17F + .12F * pulse;
+                    body.getChild("veil2").xRot -= drift * .18F + .12F * key(time*.3125F-1,SNAP);
                 }
                 case CHORUS_ORACLE -> {
                     body.yRot += yaw * .6F;
-                    body.getChild("bud").yScale = .55F + s.charge * .45F;
-                    body.getChild("roots").xRot += step;
-                    body.getChild("roots2").zRot -= step;
+                    body.getChild("bud").y -= s.charge * .5F;
+                    body.getChild("petal_r").zRot -= s.charge * .12F;
+                    body.getChild("petal_l").zRot += s.charge * .12F;
+                    plant(body.getChild("roots"), step, Math.max(0, lift)*.55F, true);
+                    plant(body.getChild("roots2"), -step, Math.max(0, -lift)*.55F, true);
                 }
                 case RIFT_BOUND -> {
                     body.y += drift - .7F;
-                    body.getChild("mask").yRot = yaw;
-                    body.getChild("gripL").xRot += step - s.charge;
-                    body.getChild("gripR").xRot -= step + s.charge;
+                    body.getChild("mask").yRot += yaw;
+                    body.getChild("gripL").xRot += step - s.charge * .4F;
+                    body.getChild("gripR").xRot -= step + s.charge * .4F;
                 }
                 case STAR_WEAVER -> {
-                    float beat = key(time*.91F,FLUTTER) * Mth.DEG_TO_RAD;
-                    body.getChild("riftL").zRot = beat;
-                    body.getChild("riftR").zRot = -beat;
+                    float beat = key(time*.91F,FLUTTER) * .0115F;
+                    body.getChild("riftL").zRot += beat;
+                    body.getChild("riftR").zRot -= beat;
                     body.getChild("needle").xRot += drift * .48F;
+                    body.getChild("plumeL").yRot += drift * .22F;
+                    body.getChild("plumeR").yRot -= drift * .22F;
                 }
             }
         }

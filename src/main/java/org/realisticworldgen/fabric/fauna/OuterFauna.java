@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.OuterFaunaContent.Species;
 
-/** Small, passive residents. Flyers stay within reach of an island or ledge. */
+/** Passive residents. Flyers stay within reach of an island or ledge. */
 public final class OuterFauna extends PathfinderMob {
     public final Species species;
     private Vec3 destination;
@@ -89,30 +89,43 @@ public final class OuterFauna extends PathfinderMob {
         if (!super.checkSpawnRules(level, reason)) return false;
         if (species.nether || species.flying
                 || (reason != EntitySpawnReason.NATURAL && reason != EntitySpawnReason.CHUNK_GENERATION)) return true;
-        return hasIslandExit(level, blockPosition(), getMaxFallDistance());
+        return hasIslandExit(level, blockPosition(), getMaxFallDistance(), Mth.ceil(getBbHeight()));
     }
 
     // ON_GROUND checks only the spawning column. An End shelf can have two clear
     // blocks there but only cliffs or void beside it. Neither walker can fly out.
-    private static boolean hasIslandExit(LevelAccessor level, BlockPos feet, int maxDrop) {
+    private static boolean hasIslandExit(LevelAccessor level, BlockPos feet, int maxDrop, int height) {
         for (var face : Direction.Plane.HORIZONTAL) {
             var side = feet.relative(face);
             if (!level.hasChunkAt(side)) continue;
-            // Both walkers fit in one block and can step up one. Check down to
-            // the floor below the lowest landing accepted by ground navigation.
+            // Both walkers fit across one column. Check the full height at the side
+            // and the extra clearance above the starting block for a step up.
             for (int depth = 0; depth <= maxDrop + 1; depth++) {
                 var floor = side.below(depth);
                 var state = level.getBlockState(floor);
                 if (!state.getFluidState().isEmpty()) break;
                 if (state.getCollisionShape(level, floor).isEmpty()) continue;
-                var space = floor.above();
-                var above = level.getBlockState(space);
-                if (state.isFaceSturdy(level, floor, Direction.UP) && above.getFluidState().isEmpty()
-                        && above.getCollisionShape(level, space).isEmpty()) return true;
+                if (!state.isFaceSturdy(level, floor, Direction.UP)) break;
+                if (depth == 0 && !clear(level, feet.above(height))) break;
+                // A drop requires clearance to enter the column before falling.
+                int top = Math.max(feet.getY(), floor.getY() + 1) + height;
+                boolean open = true;
+                for (int y = Math.max(feet.getY() + 1, floor.getY() + 1); y < top; y++) {
+                    if (!clear(level, side.atY(y))) {
+                        open = false;
+                        break;
+                    }
+                }
+                if (open) return true;
                 break;
             }
         }
         return false;
+    }
+
+    private static boolean clear(LevelAccessor level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
     }
 
     @Override protected float getSoundVolume() { return .11F; }
@@ -152,8 +165,10 @@ public final class OuterFauna extends PathfinderMob {
             for (var face : net.minecraft.core.Direction.Plane.HORIZONTAL) {
                 var beside = cursor.relative(face);
                 if (level.hasChunkAt(beside) && level.isEmptyBlock(beside)
-                        && (species.flying || level.getBlockState(beside.below()).isSolid()))
-                    return Vec3.atBottomCenterOf(beside);
+                        && (species.flying || level.getBlockState(beside.below()).isSolid())) {
+                    var target = Vec3.atBottomCenterOf(beside);
+                    if (fitsAt(level, target)) return target;
+                }
             }
         }
         return null;
@@ -203,7 +218,8 @@ public final class OuterFauna extends PathfinderMob {
             var player = level.getNearestPlayer(this, 8);
             if (player != null && !player.isSpectator() && player.isHolding(stack -> WildlifeDiet.accepts(species.path,stack))
                     && getSensing().hasLineOfSight(player)) {
-                destination = player.getEyePosition().add(player.getViewVector(1).scale(1.45));
+                var target = player.getEyePosition().add(player.getViewVector(1).scale(1.45));
+                if (fitsAt(level, target)) destination = target;
             }
             if (destination == null) destination = investigate(level);
             if (destination == null) destination = nextAir(level);
@@ -223,6 +239,13 @@ public final class OuterFauna extends PathfinderMob {
         }
     }
 
+    // A clear center cell is insufficient for broad flyers and tall walkers.
+    private boolean fitsAt(ServerLevel level, Vec3 point) {
+        var box = getBoundingBox().move(point.subtract(position()));
+        return level.hasChunksAt(BlockPos.containing(box.getMinPosition()), BlockPos.containing(box.getMaxPosition()))
+                && level.noCollision(this, box);
+    }
+
     private Vec3 nextAir(ServerLevel level) {
         int reach = species == Species.VEILWING ? 10 : 4;
         int height = species == Species.VEILWING ? 6 : 3;
@@ -232,10 +255,14 @@ public final class OuterFauna extends PathfinderMob {
             for (int y = 0; y < height + 6; y++, point = point.below()) {
                 if (!level.getBlockState(point).isSolid()) continue;
                 var above = point.above(1 + random.nextInt(height));
-                if (level.isEmptyBlock(above) && level.isEmptyBlock(above.above())) return Vec3.atCenterOf(above);
+                if (level.isEmptyBlock(above) && level.isEmptyBlock(above.above())) {
+                    var target = Vec3.atCenterOf(above);
+                    if (fitsAt(level, target)) return target;
+                }
                 break;
             }
         }
-        return onGround() ? position().add(0, .75, 0) : position();
+        var lift = position().add(0, .75, 0);
+        return onGround() && fitsAt(level, lift) ? lift : position();
     }
 }

@@ -1,0 +1,585 @@
+@art 1
+@name soul_lantern
+@kind model
+@size 64x64
+@model soul_lantern.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+h = 645366 iron.edge
+b = 534256 iron.light
+m = 433143 iron.base
+d = 302235 iron.shade
+k = 1c1521 iron.core
+y = f5b453 brass.glint
+g = e1a34a brass.lit
+o = cd9342 brass.base
+r = b68137 brass.worn
+u = 167d8a glass.lit
+v = 11667c glass.base
+t = 144d69 glass.shade
+n = 163354 glass.deep
+p = c7fff2 fireheart
+w = 7df0e7 hotflame
+a = 37d4d9 flame.edge
+
+[lamp.0.top 7x7 @ 7,0]
+nntttnn
+nttvvtn
+ttvvvvt
+tvvuuvt
+tvuuvvt
+ntvvvtn
+nntttnn
+
+[lamp.0.bottom 7x7 @ 14,0]
+nttvvtn
+tvvuuut
+tuuaaut
+vuaaaau
+vuauwuv
+tvuauvt
+ntvuvtn
+
+[lamp.0.right 7x6 @ 0,7]
+nnnnttn
+ntttutn
+ntuaatn
+uuawuut
+uappwau
+tuwppau
+
+[lamp.0.front 7x6 @ 7,7]
+nnntunn
+nttuatn
+ntuawut
+uwwppau
+uakpkwu
+tvwwwut
+
+[lamp.0.left 7x6 @ 14,7]
+ntttnnn
+ntutnnt
+nuauttu
+uaawatv
+uawppau
+ttawwwu
+
+[lamp.0.back 7x6 @ 21,7]
+nnntttn
+nttuttn
+ntauuut
+tuauwut
+uaawpwu
+ttawppu
+
+[lamp.1.top 10x10 @ 10,13]
+mbbhbbmmmb
+bhbbrrdbhb
+hbmmdddmmb
+bmdkkkkdmb
+ormdkdkdro
+gombmdmmog
+hbmmdkddbh
+mhmmbbmbbm
+bhhmgormhb
+hhbbygbbhh
+
+[lamp.1.bottom 10x10 @ 20,13]
+ddknttnkdd
+dkknttnkkd
+kknntvtnkk
+ntttvvvtnt
+tvvuuaauvt
+ttvuauuvvt
+nntvuuvttn
+kdntvvttkk
+dkknvtndkd
+ddknntkkdd
+
+[lamp.1.right 10x2 @ 0,23]
+mbbhhggmbb
+ddkkmrrddm
+
+[lamp.1.front 10x2 @ 10,23]
+hbbmyygmbb
+mddkrrddmm
+
+[lamp.1.left 10x2 @ 20,23]
+bbbmggbbmm
+mmddorkkdd
+
+[lamp.1.back 10x2 @ 30,23]
+mbbbrormmm
+dkddmmddkd
+
+[lamp.2.top 6x6 @ 14,36]
+mbbhhb
+bmmmbh
+rdddmr
+gmdkmo
+bbmmbh
+hbbhhb
+
+[lamp.2.bottom 6x6 @ 20,36]
+mddmmm
+ddkkdm
+dkkkdd
+mddkkd
+bmdddd
+mmbmmb
+
+[lamp.2.right 6x1 @ 8,42]
+dmbbmh
+
+[lamp.2.front 6x1 @ 14,42]
+bmgomb
+
+[lamp.2.left 6x1 @ 20,42]
+bbmmdd
+
+[lamp.2.back 6x1 @ 26,42]
+mddmdm
+
+[lamp.3.top 9x9 @ 9,25]
+dmttvvnmm
+mntvuuvtm
+ntvuaauut
+tvuuawauv
+vuaawwwuv
+tvuauwuvt
+ntvuuuvtn
+mntvvvtdm
+mmtuvvtdb
+
+[lamp.3.bottom 9x9 @ 18,25]
+dmddkmmdm
+mmdnttkdd
+ddtvuntkm
+knuauvtnd
+ntvaauutk
+dktvuauvn
+mdnttuutd
+dmdkntkdm
+mdmdkddmm
+
+[lamp.3.right 9x2 @ 0,34]
+mbbrogbbb
+dkddrrmdm
+
+[lamp.3.front 9x2 @ 9,34]
+mbbgygbbb
+ddmmormdd
+
+[lamp.3.left 9x2 @ 18,34]
+bbbgormmm
+mddrrddkd
+
+[lamp.3.back 9x2 @ 27,34]
+mmboormmm
+ddkdmdddm
+
+[lamp.4.top 2x2 @ 38,25]
+md
+mb
+
+[lamp.4.bottom 2x2 @ 40,25]
+nd
+dm
+
+[lamp.4.right 2x7 @ 36,27]
+kd
+dm
+mb
+mb
+db
+mm
+rd
+
+[lamp.4.front 2x7 @ 38,27]
+dk
+md
+bm
+hd
+bm
+mg
+dr
+
+[lamp.4.left 2x7 @ 40,27]
+dk
+dn
+nt
+tt
+vt
+vn
+rm
+
+[lamp.4.back 2x7 @ 42,27]
+kk
+nd
+td
+tn
+vn
+vn
+dd
+
+[lamp.5.top 2x2 @ 46,25]
+dd
+mm
+
+[lamp.5.bottom 2x2 @ 48,25]
+dn
+md
+
+[lamp.5.right 2x7 @ 44,27]
+kk
+nd
+nd
+tt
+vt
+nt
+dr
+
+[lamp.5.front 2x7 @ 46,27]
+kd
+dm
+mb
+db
+dm
+om
+rd
+
+[lamp.5.left 2x7 @ 48,27]
+dk
+md
+bm
+hm
+bm
+bm
+dd
+
+[lamp.5.back 2x7 @ 50,27]
+kk
+dn
+dt
+nt
+nv
+nt
+dd
+
+[lamp.6.top 2x2 @ 54,25]
+dm
+dk
+
+[lamp.6.bottom 2x2 @ 56,25]
+dm
+nn
+
+[lamp.6.right 2x7 @ 52,27]
+dk
+dn
+nt
+nv
+tt
+nt
+md
+
+[lamp.6.front 2x7 @ 54,27]
+kk
+nd
+td
+tn
+vt
+tn
+nd
+
+[lamp.6.left 2x7 @ 56,27]
+kd
+dm
+db
+mb
+dm
+rm
+dd
+
+[lamp.6.back 2x7 @ 58,27]
+dd
+md
+bm
+mm
+dm
+md
+dd
+
+[lamp.7.top 2x2 @ 2,36]
+md
+dk
+
+[lamp.7.bottom 2x2 @ 4,36]
+md
+dn
+
+[lamp.7.right 2x7 @ 0,38]
+dk
+md
+bm
+bm
+md
+mr
+dd
+
+[lamp.7.front 2x7 @ 2,38]
+kk
+dn
+nt
+nv
+tv
+nt
+dd
+
+[lamp.7.left 2x7 @ 4,38]
+kd
+nd
+tn
+tt
+vn
+tn
+dm
+
+[lamp.7.back 2x7 @ 6,38]
+kd
+dm
+mm
+mb
+mm
+dd
+dk
+
+[hoop.0.top 1x1 @ 49,36]
+b
+
+[hoop.0.bottom 1x1 @ 50,36]
+d
+
+[hoop.0.right 1x4 @ 48,37]
+m
+m
+d
+k
+
+[hoop.0.front 1x4 @ 49,37]
+b
+m
+m
+d
+
+[hoop.0.left 1x4 @ 50,37]
+b
+b
+m
+d
+
+[hoop.0.back 1x4 @ 51,37]
+m
+d
+d
+k
+
+[hoop.1.top 1x1 @ 53,36]
+m
+
+[hoop.1.bottom 1x1 @ 54,36]
+k
+
+[hoop.1.right 1x4 @ 52,37]
+b
+b
+m
+m
+
+[hoop.1.front 1x4 @ 53,37]
+h
+b
+m
+d
+
+[hoop.1.left 1x4 @ 54,37]
+m
+d
+d
+k
+
+[hoop.1.back 1x4 @ 55,37]
+m
+m
+d
+d
+
+[hoop.2.top 6x2 @ 8,45]
+hbgghb
+bhyybh
+
+[hoop.2.bottom 6x2 @ 14,45]
+dkrrdd
+mdordm
+
+[hoop.2.right 2x1 @ 6,47]
+mb
+
+[hoop.2.front 6x1 @ 8,47]
+bbgomb
+
+[hoop.2.left 2x1 @ 14,47]
+bm
+
+[hoop.2.back 6x1 @ 16,47]
+dmormm
+
+[soul.0.top 2x2 @ 34,36]
+uv
+au
+
+[soul.0.bottom 2x2 @ 36,36]
+tv
+vu
+
+[soul.0.right 2x3 @ 32,38]
+ua
+aw
+ua
+
+[soul.0.front 2x3 @ 34,38]
+aa
+ww
+wa
+
+[soul.0.left 2x3 @ 36,38]
+uu
+au
+uv
+
+[soul.0.back 2x3 @ 38,38]
+vu
+ua
+vu
+
+[soul.1.top 3x1 @ 23,45]
+uaa
+
+[soul.1.bottom 3x1 @ 26,45]
+tvu
+
+[soul.1.right 1x2 @ 22,46]
+u
+v
+
+[soul.1.front 3x2 @ 23,46]
+aww
+uaa
+
+[soul.1.left 1x2 @ 26,46]
+a
+u
+
+[soul.1.back 3x2 @ 27,46]
+aau
+uuv
+
+[soul.2.top 1x2 @ 58,36]
+u
+a
+
+[soul.2.bottom 1x2 @ 59,36]
+n
+t
+
+[soul.2.right 2x2 @ 56,38]
+vu
+tv
+
+[soul.2.front 1x2 @ 58,38]
+u
+v
+
+[soul.2.left 2x2 @ 59,38]
+uv
+vt
+
+[soul.2.back 1x2 @ 61,38]
+v
+t
+
+[soul2.0.top 2x2 @ 42,36]
+ua
+uu
+
+[soul2.0.bottom 2x2 @ 44,36]
+vt
+uv
+
+[soul2.0.right 2x3 @ 40,38]
+au
+uu
+vu
+
+[soul2.0.front 2x3 @ 42,38]
+aw
+ww
+aa
+
+[soul2.0.left 2x3 @ 44,38]
+wa
+aa
+au
+
+[soul2.0.back 2x3 @ 46,38]
+au
+au
+uv
+
+[soul2.1.top 3x1 @ 31,45]
+aau
+
+[soul2.1.bottom 3x1 @ 34,45]
+vvt
+
+[soul2.1.right 1x1 @ 30,46]
+u
+
+[soul2.1.front 3x1 @ 31,46]
+aau
+
+[soul2.1.left 1x1 @ 34,46]
+v
+
+[soul2.1.back 3x1 @ 35,46]
+vuu
+
+[soul2.2.top 1x2 @ 2,45]
+t
+v
+
+[soul2.2.bottom 1x2 @ 3,45]
+v
+u
+
+[soul2.2.right 2x2 @ 0,47]
+tv
+vu
+
+[soul2.2.front 1x2 @ 2,47]
+v
+a
+
+[soul2.2.left 2x2 @ 3,47]
+vt
+uv
+
+[soul2.2.back 1x2 @ 5,47]
+t
+v
