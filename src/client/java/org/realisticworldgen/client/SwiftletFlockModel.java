@@ -94,8 +94,9 @@ public final class SwiftletFlockModel extends EntityModel<FlockRenderState> {
         group.x=out[FlockDraw.X]*16F;
         group.y=24F-out[FlockDraw.Y]*16F;
         group.z=out[FlockDraw.Z]*16F;
-        group.yRot=out[FlockDraw.YAW];
         boolean cling=out[FlockDraw.CLING]>.5F;
+        // The bill points down local -Z. A roost keeps its surface orientation.
+        group.yRot=out[FlockDraw.YAW]-(cling?0F:Mth.PI);
         group.zRot=cling&&face==Direction.UP?Mth.PI:0F;
         group.xRot=cling&&face.getAxis()!=Direction.Axis.Y?-Mth.HALF_PI:0F;
     }

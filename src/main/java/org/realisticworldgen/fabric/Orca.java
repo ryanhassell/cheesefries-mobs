@@ -230,8 +230,12 @@ public final class Orca extends Cetacean implements Mind.Holder,BlowGoal.Rises,B
     }
     @Override public BlowGoal blowGoal() {return breath;}
     @Override public LivingEntity leader() {return follow==null?null:follow.leader();}
-    /** Whether this animal has been provoked by that one: it is the thing this orca is already angry at. */
-    public boolean provokedBy(LivingEntity who) {return getTarget()==who||getLastHurtByMob()==who;}
+    /** Retaliation starts with the attacker and can continue while that target is held.
+     *  Mob.getTarget() calls canAttack() to validate a player, so only read the stored
+     *  target here. Vanilla still validates the result on the outer call. */
+    public boolean provokedBy(LivingEntity who) {
+        return who!=null&&(getTargetUnchecked()==who||getLastHurtByMob()==who);
+    }
 
     // ---------------------------------------------------------------- the pod
 

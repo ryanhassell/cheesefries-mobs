@@ -69,8 +69,8 @@ public final class BuntingFlockModel extends EntityModel<FlockRenderState> {
         s.rollDistance=(float)d;
         s.rollX=(float)(dx/d);
         s.rollZ=(float)(dz/d);
-        // This rig's bill extends down local -Z. FlockDraw.toModel faces local +Z.
-        s.rollFacing=(float)Math.atan2(-dx,-dz);
+        // Keep the same world heading convention as ordinary hops and flight.
+        s.rollFacing=(float)Math.atan2(dx,dz);
     }
 
     /** Hold the old spots in world space. The back row bounds past the waiting
@@ -113,7 +113,9 @@ public final class BuntingFlockModel extends EntityModel<FlockRenderState> {
             rigs[i].apply(BuntingMember.memberPose(state.mode,out,dyaw,state.ageInTicks,offset,offset));
             // a bunting stands with its feet on the ground: the group is its feet, the chest rides 2.5 units above them
             var g=groups[i];
-            g.x=out[FlockDraw.X]*16F;g.y=24F-out[FlockDraw.Y]*16F;g.z=out[FlockDraw.Z]*16F;g.yRot=out[FlockDraw.YAW];
+            g.x=out[FlockDraw.X]*16F;g.y=24F-out[FlockDraw.Y]*16F;g.z=out[FlockDraw.Z]*16F;
+            // FlockDraw aims local +Z along the path. The bill is on -Z, including during a feeding roll.
+            g.yRot=out[YAW]-Mth.PI;
             g.xRot=0;g.zRot=0;
         }
     }

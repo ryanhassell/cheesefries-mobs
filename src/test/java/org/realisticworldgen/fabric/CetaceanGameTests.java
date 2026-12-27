@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -27,6 +28,29 @@ import org.realisticworldgen.fabric.mob.WhaleRouteGoal;
 
 /** Exercises real water, movement and collision checks on the server. */
 public class CetaceanGameTests {
+    @GameTest
+    public void orcaCanRecheckAProvokingPlayerWithoutRecursiveTargetValidation(GameTestHelper h) {
+        var orca=GreatWhales.ORCA.create(h.getLevel(),EntitySpawnReason.COMMAND);
+        var attacker=h.makeMockPlayer(GameType.SURVIVAL);
+        var bystander=h.makeMockPlayer(GameType.SURVIVAL);
+        orca.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3,3,3))));
+        attacker.snapTo(orca.position().add(2,0,0));
+        bystander.snapTo(orca.position().add(-2,0,0));
+        orca.setTarget(bystander);
+        h.assertTrue(orca.getTarget()==null,"a swimmer is safe before provocation");
+        orca.setLastHurtByMob(attacker);
+        orca.setTarget(attacker);
+        h.assertTrue(orca.getTarget()==attacker,"the orca can read back the target it just acquired");
+        orca.setLastHurtByMob(null);
+        for(int i=0;i<16;i++) {
+            h.assertTrue(orca.getTarget()==attacker&&orca.canAttack(attacker),"retaliation persists");
+            h.assertTrue(!orca.canAttack(bystander),"retaliation does not spread to other players");
+        }
+        orca.setTarget(null);
+        h.assertTrue(!orca.canAttack(attacker)&&orca.getTarget()==null,"retaliation ends with the target");
+        h.succeed();
+    }
+
     @GameTest
     public void whaleCalfKeepsItsParentAndStopsAtReefs(GameTestHelper h) {
         var level=h.getLevel();

@@ -87,10 +87,12 @@ public final class FlockDraw {
         // the lag: where the centre was `lag` ticks ago, the member's spring
         float lag=stream?3F+9F*unit(seed,i,5):1F+5F*unit(seed,i,5);
         float squeeze=stream?.6F:1F;
-        out[X]=(float)Math.cos(angle)*radius*squeeze-fx*speed*lag;
-        out[Z]=(float)Math.sin(angle)*radius*squeeze-fz*speed*lag;
+        float orbitX=(float)Math.cos(angle)*radius*squeeze,orbitZ=(float)Math.sin(angle)*radius*squeeze;
+        out[X]=orbitX-fx*speed*lag;
+        out[Z]=orbitZ-fz*speed*lag;
         out[Y]=.5F+(unit(seed,i,6)-.5F)*1.1F+(float)Math.sin(time*(.06F+.05F*unit(seed,i,7))+unit(seed,i,8)*6.28F)*.3F;
-        float vx=fx*speed-(float)Math.sin(angle)*radius*omega,vz=fz*speed+(float)Math.cos(angle)*radius*omega;
+        // The velocity is tangent to the same orbit, including the narrower stream.
+        float vx=fx*speed-orbitZ*omega,vz=fz*speed+orbitX*omega;
         out[YAW]=Math.hypot(vx,vz)<1e-4?(float)Math.atan2(fx,fz):(float)Math.atan2(vx,vz);
         out[FLY]=1F;
         // white wings on a hard turn: most of the flock, each at its own moment of the beat, so the flash runs through it
