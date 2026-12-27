@@ -26,9 +26,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /** One catalog for observation, advancement generation, book portraits and in-world skins.
- * Old criteria remain valid. Only new vanilla species need a namespace in their book key. */
+ * A species can have built-in forms without taking part in either random roll. */
 public final class WildlifeMorphs {
     private WildlifeMorphs() {}
     private static final String VANILLA = "minecraft_";
@@ -36,20 +37,35 @@ public final class WildlifeMorphs {
     private static final Map<String, Profile> PROFILES = new LinkedHashMap<>();
     private static final Map<EntityType<?>, Profile> TYPES = new IdentityHashMap<>();
 
-    public record Palette(int shadow, int mid, int light, int strength) {}
+    public record Palette(int shadow, int mid, int light, int strength, String design) {
+        public Palette(int shadow, int mid, int light, int strength) {
+            this(shadow, mid, light, strength, "");
+        }
+    }
 
-    private record Profile(String species, boolean eligible, boolean generated, Pigment warm, Pigment pale,
-                           Pigment shiny) {
-        // All 30 pre-existing rare skins are authored and use the original UUID roll.
-        boolean legacyRoll() { return eligible && shiny == null; }
-
-        Pigment pigment(byte coat) {
+    private record Profile(String species, boolean eligible, boolean generated, boolean minecraft, Set<String> hosts,
+                           RarePattern shiny, boolean legacyRoll, boolean legacySlots, Map<String, Palette> drawings) {
+        Palette palette(byte coat) {
             return switch (coat) {
-                case 1 -> warm;
-                case 2 -> pale;
-                case ShinyCharm.SHINY -> shiny;
+                case 1 -> drawings.get(minecraft ? "real_a" : "warm");
+                case 2 -> drawings.get(minecraft ? "real_b" : "pale");
+                case ShinyCharm.SHINY -> shiny == null ? null : shiny.body();
                 default -> null;
             };
+        }
+
+        boolean accepts(Entity animal) {
+            // White seal pups and striped cassowary chicks have separate sheets. Their
+            // inherited adult pattern becomes observable only when it appears.
+            if (animal instanceof net.minecraft.world.entity.AgeableMob young && young.isBaby()
+                    && (species.equals("grey_seal") || species.equals("southern_cassowary"))) return false;
+            if (hosts.isEmpty() || hosts.contains("*")) return !hosts.isEmpty();
+            if (animal.hasCustomName()) {
+                var name = animal.getCustomName();
+                if (name != null && (animal instanceof Sheep && name.getString().equals("jeb_")
+                        || animal instanceof Rabbit && name.getString().equals("Toast"))) return false;
+            }
+            return hosts.contains(nativeForm(species, animal));
         }
     }
 
@@ -61,16 +77,56 @@ public final class WildlifeMorphs {
                 var row = line.split("\t", -1);
                 if (row.length != 6 || PROFILES.containsKey(row[0])) throw new IllegalStateException(line);
                 var ordinary = List.of(row[1].split(","));
-                boolean generated = ordinary.equals(List.of("base", "warm", "pale"));
+                boolean vanilla = row[0].startsWith(VANILLA);
+                boolean generated = !vanilla && ordinary.getFirst().equals("base")
+                        && ordinary.stream().allMatch(k -> k.equals("base") || k.equals("warm") || k.equals("pale"));
                 boolean eligible = row[2].equals("shiny");
+                String first = vanilla ? "real_a" : "warm";
+                String second = vanilla ? "real_b" : "pale";
+                if (vanilla && (row[5].equals("legacy")
+                        || ordinary.contains(first) != !row[3].equals("-")
+                        || ordinary.contains(second) != !row[4].equals("-"))) {
+                    throw new IllegalStateException("Invalid independent Minecraft roll: " + row[0]);
+                }
+                if ((!eligible && !row[2].equals("-")) || ordinary.contains("shiny") || ordinary.contains("")
+                        || ordinary.stream().distinct().count() != ordinary.size()) {
+                    throw new IllegalStateException("Invalid ordinary forms: " + row[0]);
+                }
                 var all = new ArrayList<>(ordinary);
                 if (eligible) all.add("shiny");
                 FORMS.put(row[0], List.copyOf(all));
-                PROFILES.put(row[0], new Profile(row[0], eligible, generated, pigment(row[3]), pigment(row[4]), pigment(row[5])));
+                // Legacy residents retain their original UUID roll even if their skin gets new markings.
+                boolean legacy = row[5].equals("legacy");
+                var pattern = RarePattern.get(row[0]);
+                if (eligible ? !(legacy || row[5].equals("standard") && pattern != null) : !row[5].equals("-")) {
+                    throw new IllegalStateException("Unknown rare roll or missing markings for " + row[0]);
+                }
+                Pigment warm = pigment(row[3]), pale = pigment(row[4]);
+                var drawings = new LinkedHashMap<String, Palette>();
+                for (String form : ordinary) {
+                    Pigment pigment = form.equals(first) ? warm : form.equals(second) ? pale : null;
+                    String design = row[0] + "." + form;
+                    if (pigment != null) {
+                        Palette p = pigment.palette;
+                        drawings.put(form, new Palette(p.shadow, p.mid, p.light, p.strength, design));
+                    }
+                }
+                // Retiring the rare artwork must not reshuffle unsaved UUID slots. These
+                // four low-word species still show ordinary markings. Slot 3 falls back to base.
+                boolean legacySlots = legacy || !eligible && switch (row[0]) {
+                    case "american_pika", "capybara", "sea_otter", "wolverine" -> true;
+                    default -> false;
+                };
+                String host = FieldMarks.register(row[0], all, generated);
+                PROFILES.put(row[0], new Profile(row[0], eligible, generated, vanilla,
+                        host == null ? Set.of() : Set.of(host.split(",")),
+                        pattern, legacy, legacySlots, Map.copyOf(drawings)));
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        RarePattern.verify(FORMS);
+        FieldMarks.verify(FORMS);
     }
 
     /** A dash leaves the artist's native variant, bespoke rare skin or existing tint in charge. */
@@ -110,7 +166,27 @@ public final class WildlifeMorphs {
 
     static boolean eligible(Entity entity) {
         var profile = profile(entity);
-        return profile != null && profile.eligible;
+        return profile != null && profile.eligible && profile.accepts(entity);
+    }
+
+    static boolean hasRoll(Entity entity) {
+        var profile = profile(entity);
+        return profile != null && !profile.hosts.isEmpty();
+    }
+
+    static boolean minecraft(Entity entity) {
+        var p = TYPES.get(entity.getType());
+        return p != null && p.minecraft;
+    }
+
+    static boolean canRoll(Entity entity) {
+        var p = profile(entity);
+        return p != null && p.accepts(entity);
+    }
+
+    static boolean legacyRoll(String species) {
+        var profile = PROFILES.get(species);
+        return profile != null && profile.legacyRoll();
     }
 
     static boolean legacyRoll(Entity entity) {
@@ -118,52 +194,84 @@ public final class WildlifeMorphs {
         return profile != null && profile.legacyRoll();
     }
 
-    public static Palette palette(Entity entity) {
-        var profile = profile(entity);
-        if (profile == null || !profile.eligible) return null;
-        var pigment = profile.pigment(ShinyCharm.coat(entity, profile.legacyRoll()));
-        return pigment == null ? null : pigment.palette;
+    static boolean legacySlots(Entity entity) {
+        var p = profile(entity);
+        return p != null && p.legacySlots;
     }
 
-    private static Pigment pigment(String species, String form) {
-        var profile = PROFILES.get(species);
-        if (profile == null) return null;
-        return switch (form) {
-            case "warm" -> profile.warm;
-            case "pale" -> profile.pale;
-            case "shiny" -> profile.shiny;
-            default -> null;
+    public static Palette palette(Entity entity) {
+        return skinPalette(entity);
+    }
+
+    /** Only a current, individually authored design may ask the client for a skin. */
+    public static Palette skinPalette(String species, String form) {
+        var p = PROFILES.get(species);
+        if (p == null) return null;
+        return form.equals("shiny") ? p.palette(ShinyCharm.SHINY) : p.drawings.get(form);
+    }
+
+    public static Palette skinPalette(Entity entity) {
+        var p = profile(entity);
+        if (p == null || (p.drawings.isEmpty() && p.shiny == null)) return null;
+        byte coat = ShinyCharm.coat(entity, p.legacySlots);
+        return coat == 0 || !p.accepts(entity) ? null : p.palette(coat);
+    }
+
+    // Stored bytes describe a specific slot, never a position in today's list.
+    // A native "warm" cow and a native "pale" wolf must never become custom designs.
+    static String rolledForm(String species, byte coat) {
+        var forms = FORMS.get(species);
+        if (forms == null) return "base";
+        boolean vanilla = species.startsWith(VANILLA);
+        String key = switch (coat) {
+            case 1 -> vanilla ? "real_a" : "warm";
+            case 2 -> vanilla ? "real_b" : "pale";
+            case ShinyCharm.SHINY -> "shiny";
+            default -> "base";
         };
+        return forms.contains(key) ? key : "base";
     }
 
     public static Palette palette(String species, String form) {
-        var pigment = pigment(species, form);
-        return pigment == null ? null : pigment.palette;
+        return skinPalette(species, form);
     }
 
     public static String label(String species, String form) {
-        var pigment = pigment(species, form);
-        if (pigment != null) return pigment.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        var entry = FieldMarks.get(species, form);
+        if (entry != null) return entry.label();
         if (!form.equals("base")) return null;
         return switch (species) {
             case "lizard" -> "green";
-            case "lava_lizard" -> "basalt";
+            case "lava_lizard" -> FieldMarks.describe(species, form).label();
             case "manta_ray" -> "chevron A";
             case "freshwater_mussel" -> "pearl";
-            default -> PROFILES.containsKey(species) && PROFILES.get(species).generated ? "standard" : null;
+            default -> PROFILES.containsKey(species) ? "standard" : null;
         };
     }
 
     public static String form(String species, Entity mob) {
         var profile = PROFILES.get(species);
-        if (profile == null || !profile.eligible) return "base";
+        if (profile == null) return "base";
         if (mob instanceof SkeletonHorse horse && !ShinyCharm.rescued(horse)) return "unlisted";
-        byte coat = ShinyCharm.coat(mob, profile.legacyRoll());
-        if (coat == ShinyCharm.SHINY) return "shiny";
-        if (profile.generated) return FORMS.get(species).get(coat);
+        var forms = FORMS.get(species);
+        if (forms.size() == 1 && forms.getFirst().equals("base")) return "base";
+        if (profile.accepts(mob)) {
+            String extra = rolledForm(species, ShinyCharm.coat(mob, profile.legacySlots));
+            if (!extra.equals("base")) return extra;
+        }
+        // Both ordinary chevron pups use the same sheet. Their A/B belly marks
+        // are only visible after growth. Black and pink pups have distinct artwork.
+        if (mob instanceof MantaRay ray && ray.pup() && ray.skin() != MantaRay.Skin.BLACK) return "unlisted";
+        return nativeForm(species, mob);
+    }
+
+    private static String nativeForm(String species, Entity mob) {
+        var forms = FORMS.get(species);
+        var p = PROFILES.get(species);
+        if (p.generated || (p.minecraft && forms.getFirst().equals("base"))) return "base";
         // Preserve underlying vanilla data. Horse markings, tropical dyes and sound
         // variants stay visible/audible without multiplying the required combinations.
-        return switch (mob) {
+        String selected = switch (mob) {
             case BrownBear bear -> "coat_" + bear.coatVariant();
             case CaveWoodrat rat -> key(rat.variant());
             case Crayfish fish -> key(fish.variant());
@@ -177,13 +285,14 @@ public final class WildlifeMorphs {
             case Seahorse fish -> key(fish.variant());
             case SeaSlug slug -> "skin_" + slug.variant();
             case Snail snail -> "shell_" + snail.variant();
-            case SquatLobster lobster -> key(lobster.variant());
+            case SquatLobster ignored -> "ivory";
             case Starfish star -> key(star.variant());
             case Tiger tiger -> tiger.taiga() ? "taiga" : "jungle";
             case Panda panda -> key(panda.getVariant());
             case Sheep sheep -> key(sheep.getColor());
             default -> vanilla(species, mob);
         };
+        return forms.contains(selected) ? selected : "unlisted";
     }
 
     private static String vanilla(String species, Entity mob) {

@@ -58,39 +58,116 @@ class ShinyCharmTests {
     }
 
     @Test void onlyExplicitLegacyEntriesCanLackANewRarePalette() {
-        var enemies = Set.of("smoldered", "embered", "quicksilver_lurker");
-        var old = Set.of("american_pika", "atlantic_puffin", "beaver", "black_bear", "brown_bear",
-                "gemsbok", "jaguar", "maned_wolf", "opossum", "plains_zebra", "springbok", "tapir",
-                "wolverine", "stoat", "frostling", "cave_cricket", "yak", "squirrel", "capybara", "sea_otter",
-                "pyre_wisp", "furnace_maw", "geode_mimic", "soul_lantern", "basalt_sentinel",
-                "veilwing", "astral_bell", "chorus_oracle", "rift_bound", "star_weaver");
+        var old = Set.of("astral_bell", "atlantic_puffin", "basalt_sentinel", "beaver", "brown_bear",
+                "chorus_oracle", "frostling", "furnace_maw", "geode_mimic", "jaguar", "maned_wolf",
+                "opossum", "plains_zebra", "pyre_wisp", "rift_bound", "soul_lantern", "squirrel",
+                "star_weaver", "tapir", "veilwing", "yak");
+        var bespoke = Set.of("beaver", "frostling", "jaguar", "maned_wolf", "opossum", "plains_zebra", "tapir", "yak");
+        var legacy = new HashSet<String>();
         int vanilla = 0;
         for (var row : WildlifeMorphs.forms().entrySet()) {
             var species = row.getKey();
-            if (enemies.contains(species)) {
-                assertEquals(List.of("base"), row.getValue());
-                continue;
-            }
-            if (species.startsWith("minecraft_")) vanilla++;
-            assertTrue(row.getValue().size() >= 3, species);
+            var forms = row.getValue();
+            boolean minecraft = species.startsWith("minecraft_");
+            if (minecraft) vanilla++;
+            assertFalse(forms.isEmpty(), species);
             var names = new HashSet<String>();
-            for (String form : row.getValue()) {
+            for (String form : forms) {
                 String name = WildlifeChecklist.label(species + "." + form);
+                assertFalse(name.isBlank(), species + "." + form);
                 assertTrue(names.add(name), "duplicate visible form name " + species + " " + name);
             }
-            assertEquals("shiny", row.getValue().getLast(), species);
-            assertEquals(old.contains(species), WildlifeMorphs.palette(species, "shiny") == null, species);
-            if (row.getValue().equals(List.of("base", "warm", "pale", "shiny"))
-                    && !ExtraCoats.catalog().containsKey(species)) {
-                var warm = WildlifeMorphs.palette(species, "warm");
-                var pale = WildlifeMorphs.palette(species, "pale");
-                assertNotNull(warm, species);
-                assertNotNull(pale, species);
-                assertNotEquals(warm, pale);
-                assertNull(WildlifeMorphs.palette(species, "base"));
+            if (WildlifeMorphs.legacyRoll(species)) legacy.add(species);
+            var rare = WildlifeMorphs.palette(species, "shiny");
+            if (forms.contains("shiny")) {
+                assertEquals("shiny", forms.getLast(), species);
+                assertNotNull(FieldMarks.get(species, "shiny"), species);
+                if (bespoke.contains(species)) {
+                    assertNull(rare, species);
+                } else {
+                    assertNotNull(rare, species);
+                    assertEquals(species, rare.design());
+                    assertEquals(RarePattern.get(species).body(), rare, species);
+                }
+            } else {
+                assertNull(rare, species);
+                assertNull(FieldMarks.get(species, "shiny"), species);
+                assertFalse(WildlifeMorphs.legacyRoll(species), species);
+            }
+            String a = minecraft ? "real_a" : "warm";
+            String b = minecraft ? "real_b" : "pale";
+            assertNull(WildlifeMorphs.palette(species, "base"), species);
+            for (String slot : List.of(a, b)) {
+                var palette = WildlifeMorphs.palette(species, slot);
+                if (forms.contains(slot)) {
+                    assertNotNull(palette, species + "." + slot);
+                    assertEquals(species + "." + slot, palette.design());
+                } else {
+                    assertNull(palette, species + "." + slot);
+                }
+            }
+            if (forms.contains(a) && forms.contains(b)) {
+                assertNotEquals(WildlifeMorphs.palette(species, a), WildlifeMorphs.palette(species, b), species);
             }
         }
+        assertEquals(old, legacy);
         assertEquals(44, vanilla);
+        assertTrue("piebald".equalsIgnoreCase(FieldMarks.get("beaver", "shiny").label()));
+        var previousBeaver = new UUID(1L << 32, Long.MIN_VALUE + 1000);
+        assertEquals(ShinyCharm.SHINY, ShinyCharm.natural(previousBeaver, WildlifeMorphs.legacyRoll("beaver")));
+        assertNotEquals(ShinyCharm.SHINY, ShinyCharm.natural(previousBeaver, false));
+        for (String species : List.of("smoldered", "embered", "quicksilver_lurker",
+                "minecraft_copper_golem", "minecraft_iron_golem", "minecraft_snow_golem", "minecraft_skeleton_horse")) {
+            assertEquals(List.of("base"), WildlifeMorphs.forms().get(species), species);
+        }
+    }
+
+    @Test void onlyExplicitFieldBytesCanRestoreAMinecraftRoll() {
+        assertEquals(0, ShinyCharm.fieldResult(null));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++) {
+            int expected = raw >= 4 && raw <= 7 ? raw - 4 : 0;
+            assertEquals(expected, ShinyCharm.fieldResult((byte) raw), "stored byte " + raw);
+        }
+    }
+
+    @Test void freshCowAndFoxDrawsLeaveUnusedSixteenthsNativeAndRarityIndependent() {
+        String cow = "minecraft_cow", fox = "minecraft_fox";
+        assertEquals(List.of("temperate", "warm", "cold", "real_a", "real_b", "shiny"), WildlifeMorphs.forms().get(cow));
+        assertEquals(List.of("red", "snow", "real_a", "shiny"), WildlifeMorphs.forms().get(fox));
+        for (String form : List.of("real_a", "real_b", "shiny")) {
+            assertEquals("temperate", FieldMarks.get(cow, form).host());
+        }
+        for (String form : List.of("real_a", "shiny")) assertEquals("red", FieldMarks.get(fox, form).host());
+        assertEquals("real_a", WildlifeMorphs.rolledForm(cow, (byte) 1));
+        assertEquals("real_b", WildlifeMorphs.rolledForm(cow, (byte) 2));
+        assertEquals("base", WildlifeMorphs.rolledForm(fox, (byte) 2));
+        assertEquals("base", WildlifeMorphs.rolledForm("minecraft_chicken", ShinyCharm.SHINY));
+
+        // Count the common draw before rare precedence. An absent second slot must never feed the first.
+        int[] cattle = new int[3], foxes = new int[3];
+        int rare = 0;
+        var overlaps = new HashSet<Byte>();
+        for (int i = 0; i < 64_000; i++) {
+            var id = new UUID(0x4000L, Long.MIN_VALUE | i);
+            byte c = ShinyCharm.fieldOrdinary(cow, id);
+            byte f = ShinyCharm.fieldOrdinary(fox, id);
+            assertEquals(c, ShinyCharm.fieldOrdinary("minecraft_chicken", id));
+            assertEquals(0, ShinyCharm.fieldOrdinary("minecraft_bat", id));
+            cattle[c]++;
+            foxes[f]++;
+            assertEquals(c == 2 ? 0 : c, f);
+            if (ShinyCharm.roll(id, false) == 0) {
+                rare++;
+                overlaps.add(c);
+            }
+        }
+        assertEquals(64, rare);
+        assertEquals(Set.of((byte) 0, (byte) 1, (byte) 2), overlaps);
+        for (int count : new int[]{cattle[1], cattle[2], foxes[1]}) {
+            assertTrue(Math.abs(count - 4_000) < 400, "expected one in sixteen, got " + count);
+        }
+        assertEquals(0, foxes[2]);
+        assertEquals(cattle[0] + cattle[2], foxes[0]);
     }
 
     @Test void iconIsLinkedAndRecipeUnlocksOnTheStar() throws IOException {
@@ -104,6 +181,16 @@ class ShinyCharmTests {
         for (var file : List.of("items/shiny_charm.json", "models/item/shiny_charm.json")) {
             assertTrue(json(assets + file).contains("realistic_worldgen:item/shiny_charm"));
         }
+        var recipe = JsonParser.parseString(json("/data/realistic_worldgen/recipe/shiny_charm.json")).getAsJsonObject();
+        assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+        assertEquals(JsonParser.parseString("[\"SGS\",\"GNG\",\" G \"]"), recipe.get("pattern"));
+        var key = recipe.getAsJsonObject("key");
+        assertEquals("minecraft:string", key.get("S").getAsString());
+        assertEquals("minecraft:gold_ingot", key.get("G").getAsString());
+        assertEquals("minecraft:nether_star", key.get("N").getAsString());
+        var result = recipe.getAsJsonObject("result");
+        assertEquals("realistic_worldgen:shiny_charm", result.get("id").getAsString());
+        assertEquals(1, result.get("count").getAsInt());
         String unlock = json("/data/realistic_worldgen/advancement/recipes/tools/shiny_charm.json");
         assertTrue(unlock.contains("minecraft:nether_star"));
         assertTrue(unlock.contains("realistic_worldgen:shiny_charm"));

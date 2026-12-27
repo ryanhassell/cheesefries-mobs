@@ -72,7 +72,7 @@ public final class SquatLobsterContent {
         Registry.register(BuiltInRegistries.SOUND_EVENT,id("mob.squat_lobster.hurt"),HURT);
         Registry.register(BuiltInRegistries.SOUND_EVENT,id("mob.squat_lobster.death"),DEATH);
         Registry.register(BuiltInRegistries.SOUND_EVENT,id("mob.squat_lobster.flick"),FLICK);
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries->{for(var v:SquatLobsterVariant.values()) entries.accept(bucket(v));});
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries->entries.accept(bucket(SquatLobsterVariant.IVORY)));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries->entries.accept(SQUAT_LOBSTER_SPAWN_EGG));
         // Placed IN water on the floor of whatever it is put in: the rule says which water.
         SpawnPlacements.register(SQUAT_LOBSTER,SpawnPlacementTypes.IN_WATER,Heightmap.Types.OCEAN_FLOOR,SquatLobster::checkSpawnRules);

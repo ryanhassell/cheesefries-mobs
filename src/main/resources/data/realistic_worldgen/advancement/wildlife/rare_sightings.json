@@ -1,17 +1,4 @@
 {
-  "parent": "realistic_worldgen:wildlife/one_in_a_thousand",
-  "display": {
-    "icon": {
-      "id": "minecraft:amethyst_shard"
-    },
-    "frame": "challenge",
-    "title": {
-      "text": "Against All Odds"
-    },
-    "description": {
-      "text": "Record every shiny animal in Fauna Minecraftia."
-    }
-  },
   "criteria": {
     "aardvark": {"trigger": "minecraft:impossible"},
     "adelie_penguin": {"trigger": "minecraft:impossible"},

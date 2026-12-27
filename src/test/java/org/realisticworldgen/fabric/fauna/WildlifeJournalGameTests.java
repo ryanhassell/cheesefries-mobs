@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -120,12 +121,19 @@ public class WildlifeJournalGameTests {
     public void journalMatchesLiveRegistry(GameTestHelper helper) {
         var level=helper.getLevel();
         var registry=level.getServer().getAdvancements();
-        var common=registry.get(id("wildlife/field_guide")).value().criteria();
-        var rare=registry.get(id("wildlife/rare_sightings")).value().criteria();
+        var common=registry.get(id("wildlife/field_guide_v2")).value().criteria();
+        var rare=registry.get(id("wildlife/rare_sightings_v2")).value().criteria();
         var roster=WildlifeMorphs.forms().keySet();
         helper.assertTrue(roster.containsAll(VanillaHabitats.ids())&&roster.containsAll(OuterFaunaContent.ids()),
                 "every original species is still in the book");
-        helper.assertTrue(roster.size()==259&&common.size()==824&&rare.size()==256,"full register");
+        helper.assertTrue(roster.size()==259&&WildlifeMigration.matches(WildlifeMorphs.forms(),common.keySet(),rare.keySet()),"full register");
+        for(String species:List.of("beaver","river_otter","plains_zebra","minecraft_fox","minecraft_cow")) {
+            helper.assertTrue(rare.containsKey(species),"missing approved rare "+species);
+        }
+        for(String species:List.of("bee","sheep","copper_golem","iron_golem","snow_golem","allay",
+                "skeleton_horse","parrot","armadillo")) {
+            helper.assertFalse(rare.containsKey("minecraft_"+species),"retired shiny "+species);
+        }
         for(var key:roster) {
             var type=BuiltInRegistries.ENTITY_TYPE.getOptional(WildlifeMorphs.speciesId(key)).orElseThrow();
             var mob=type.create(level,EntitySpawnReason.COMMAND);
@@ -135,21 +143,81 @@ public class WildlifeJournalGameTests {
             mob.setUUID(new UUID(1,1));
             String form=WildlifeJournal.form(key,mob);
             helper.assertTrue(common.containsKey(key+"."+form),"missing field entry "+key+"."+form);
-            mob.setUUID(new UUID(1,1000));
-            helper.assertTrue(rare.containsKey(key)==WildlifeJournal.form(key,mob).equals("shiny"),"rare catalog "+key);
+            var fresh=specimen(helper,key,new UUID(97473,5000));
+            ShinyCharm.onSpawn(level,fresh);
+            helper.assertTrue(rare.containsKey(key)==WildlifeJournal.form(key,fresh).equals("shiny"),"rare catalog "+key);
+            helper.assertTrue(rare.containsKey(key)==RareCoat.present(fresh),"rare appearance "+key);
         }
         for(var key:rare.keySet()) helper.assertTrue(roster.contains(key),"unknown rare "+key);
         for(var key:common.keySet()) helper.assertTrue(roster.contains(key.split("\\.")[0]),"unknown "+key);
         helper.succeed();
     }
 
-    private static <T> void checkVariants(GameTestHelper helper,EntityType<?> type,
-                                          DataComponentType<T> component,Iterable<? extends T> variants) {
+    private record Variants<T>(EntityType<?> type,DataComponentType<T> component,Iterable<? extends T> variants) {
+        void select(Entity animal,String species,String host) {
+            for(T variant:variants) {
+                if(variant==Rabbit.Variant.EVIL) continue;
+                animal.setComponent(component,variant);
+                if(WildlifeJournal.form(species,animal).equals(host)) return;
+            }
+            throw new AssertionError("Missing native host "+species+"."+host);
+        }
+    }
+
+    private static List<Variants<?>> nativeVariants(GameTestHelper h) {
+        var registries=h.getLevel().registryAccess();
+        return List.of(
+                new Variants<>(EntityTypes.CAT,DataComponents.CAT_VARIANT,registries.lookupOrThrow(Registries.CAT_VARIANT).listElements().toList()),
+                new Variants<>(EntityTypes.CHICKEN,DataComponents.CHICKEN_VARIANT,registries.lookupOrThrow(Registries.CHICKEN_VARIANT).listElements().toList()),
+                new Variants<>(EntityTypes.COW,DataComponents.COW_VARIANT,registries.lookupOrThrow(Registries.COW_VARIANT).listElements().toList()),
+                new Variants<>(EntityTypes.FROG,DataComponents.FROG_VARIANT,registries.lookupOrThrow(Registries.FROG_VARIANT).listElements().toList()),
+                new Variants<>(EntityTypes.PIG,DataComponents.PIG_VARIANT,registries.lookupOrThrow(Registries.PIG_VARIANT).listElements().toList()),
+                new Variants<>(EntityTypes.WOLF,DataComponents.WOLF_VARIANT,registries.lookupOrThrow(Registries.WOLF_VARIANT).listElements().toList()),
+                new Variants<>(EntityTypes.AXOLOTL,DataComponents.AXOLOTL_VARIANT,List.of(Axolotl.Variant.values())),
+                new Variants<>(EntityTypes.FOX,DataComponents.FOX_VARIANT,List.of(Fox.Variant.values())),
+                new Variants<>(EntityTypes.HORSE,DataComponents.HORSE_VARIANT,List.of(net.minecraft.world.entity.animal.equine.Variant.values())),
+                new Variants<>(EntityTypes.LLAMA,DataComponents.LLAMA_VARIANT,List.of(Llama.Variant.values())),
+                new Variants<>(EntityTypes.TRADER_LLAMA,DataComponents.LLAMA_VARIANT,List.of(Llama.Variant.values())),
+                new Variants<>(EntityTypes.MOOSHROOM,DataComponents.MOOSHROOM_VARIANT,List.of(MushroomCow.Variant.values())),
+                new Variants<>(EntityTypes.PARROT,DataComponents.PARROT_VARIANT,List.of(Parrot.Variant.values())),
+                new Variants<>(EntityTypes.RABBIT,DataComponents.RABBIT_VARIANT,List.of(Rabbit.Variant.values())),
+                new Variants<>(EntityTypes.SALMON,DataComponents.SALMON_SIZE,List.of(Salmon.Variant.values())),
+                new Variants<>(EntityTypes.TROPICAL_FISH,DataComponents.TROPICAL_FISH_PATTERN,List.of(TropicalFish.Pattern.values())));
+    }
+
+    // Pick a real native host before the one fresh roll. Never force a coat attachment.
+    static Entity specimen(GameTestHelper h,String species,UUID id) {
+        var type=BuiltInRegistries.ENTITY_TYPE.getOptional(WildlifeMorphs.speciesId(species)).orElseThrow();
+        var animal=type.create(h.getLevel(),EntitySpawnReason.COMMAND);
+        if(animal instanceof net.minecraft.world.entity.animal.equine.SkeletonHorse horse) horse.setTamed(true);
+        animal.setUUID(id);
+        // Rare split coloration is documented for the calico crayfish only.
+        if (animal instanceof org.realisticworldgen.fabric.Crayfish crawfish)
+            crawfish.setVariant(org.realisticworldgen.fabric.CrayfishVariant.CALICO);
+        var mark=FieldMarks.get(species,"shiny");
+        if(mark!=null && species.startsWith("minecraft_") && !mark.host().equals(WildlifeJournal.form(species,animal))) {
+            if(animal instanceof Panda panda) {
+                var gene=Panda.Gene.valueOf(mark.host().toUpperCase(java.util.Locale.ROOT));
+                panda.setMainGene(gene);
+                panda.setHiddenGene(gene);
+            } else {
+                nativeVariants(h).stream().filter(row->row.type()==type).findFirst().orElseThrow()
+                        .select(animal,species,mark.host());
+            }
+        }
+        if(mark!=null) h.assertTrue(WildlifeMorphs.eligible(animal),"expected host "+species+" "+mark.host());
+        return animal;
+    }
+
+    private static <T> void checkVariants(GameTestHelper helper,Variants<T> row) {
+        var type=row.type();
+        var component=row.component();
+        var variants=row.variants();
         var mob=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
         mob.setUUID(new UUID(1701,1701));
         String name=WildlifeMorphs.species(mob);
         var remaining=new HashSet<>(WildlifeMorphs.forms().get(name));
-        remaining.remove("shiny");
+        remaining.removeAll(List.of("real_a","real_b","shiny"));
         for(T variant:variants) {
             mob.setComponent(component,variant);
             if(variant==Rabbit.Variant.EVIL) {
@@ -158,43 +226,58 @@ public class WildlifeJournalGameTests {
             }
             var form=WildlifeJournal.form(name,mob);
             helper.assertTrue(remaining.remove(form),name+" duplicate or missing native form "+form);
+            for(String key:List.of("real_a","real_b","shiny")) {
+                var mark=FieldMarks.get(name,key);
+                if(mark==null && !key.equals("shiny")) continue;
+                // Fixed field draws A, B and rare. Use a separate entity for each decision.
+                int low=switch(key) {case "real_a" -> 5010; case "real_b" -> 5150; default -> 5000;};
+                var fresh=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+                fresh.setComponent(component,variant);
+                fresh.setUUID(new UUID(97473,low));
+                ShinyCharm.onSpawn(helper.getLevel(),fresh);
+                var saved=FormLifecycleGameTests.reload(helper,fresh);
+                String expected=mark!=null&&mark.host().equals(form)?key:form;
+                if(name.equals("minecraft_wolf")&&form.equals("pale")&&key.equals("shiny")) {
+                    helper.assertTrue(expected.equals("pale"),"native pale wolf has no shiny");
+                }
+                for(var animal:List.of(fresh,saved)) {
+                    helper.assertTrue(expected.equals(WildlifeJournal.form(name,animal))
+                            &&variant.equals(animal.get(component))
+                            &&java.util.Objects.equals(WildlifeMorphs.palette(name,expected),WildlifeMorphs.palette(animal)),
+                            name+" native "+form+" draw "+key+" expected "+expected);
+                }
+            }
         }
         helper.assertTrue(remaining.isEmpty(),name+" unreachable forms "+remaining);
     }
 
     @GameTest
     public void everyNativeVariantHasItsOwnOrdinaryEntry(GameTestHelper h) {
-        var registries=h.getLevel().registryAccess();
-        checkVariants(h,EntityTypes.CAT,DataComponents.CAT_VARIANT,registries.lookupOrThrow(Registries.CAT_VARIANT).listElements().toList());
-        checkVariants(h,EntityTypes.CHICKEN,DataComponents.CHICKEN_VARIANT,registries.lookupOrThrow(Registries.CHICKEN_VARIANT).listElements().toList());
-        checkVariants(h,EntityTypes.COW,DataComponents.COW_VARIANT,registries.lookupOrThrow(Registries.COW_VARIANT).listElements().toList());
-        checkVariants(h,EntityTypes.FROG,DataComponents.FROG_VARIANT,registries.lookupOrThrow(Registries.FROG_VARIANT).listElements().toList());
-        checkVariants(h,EntityTypes.PIG,DataComponents.PIG_VARIANT,registries.lookupOrThrow(Registries.PIG_VARIANT).listElements().toList());
-        checkVariants(h,EntityTypes.WOLF,DataComponents.WOLF_VARIANT,registries.lookupOrThrow(Registries.WOLF_VARIANT).listElements().toList());
-        checkVariants(h,EntityTypes.AXOLOTL,DataComponents.AXOLOTL_VARIANT,List.of(Axolotl.Variant.values()));
-        checkVariants(h,EntityTypes.FOX,DataComponents.FOX_VARIANT,List.of(Fox.Variant.values()));
-        checkVariants(h,EntityTypes.HORSE,DataComponents.HORSE_VARIANT,List.of(net.minecraft.world.entity.animal.equine.Variant.values()));
-        checkVariants(h,EntityTypes.LLAMA,DataComponents.LLAMA_VARIANT,List.of(Llama.Variant.values()));
-        checkVariants(h,EntityTypes.TRADER_LLAMA,DataComponents.LLAMA_VARIANT,List.of(Llama.Variant.values()));
-        checkVariants(h,EntityTypes.MOOSHROOM,DataComponents.MOOSHROOM_VARIANT,List.of(MushroomCow.Variant.values()));
-        checkVariants(h,EntityTypes.PARROT,DataComponents.PARROT_VARIANT,List.of(Parrot.Variant.values()));
-        checkVariants(h,EntityTypes.RABBIT,DataComponents.RABBIT_VARIANT,List.of(Rabbit.Variant.values()));
-        checkVariants(h,EntityTypes.SALMON,DataComponents.SALMON_SIZE,List.of(Salmon.Variant.values()));
-        checkVariants(h,EntityTypes.TROPICAL_FISH,DataComponents.TROPICAL_FISH_PATTERN,List.of(TropicalFish.Pattern.values()));
+        for(String key:List.of("real_a","real_b","shiny")) {
+            h.assertTrue(FieldMarks.get("minecraft_cow",key).host().equals("temperate"),"temperate cow only "+key);
+        }
+        h.assertTrue(FieldMarks.get("minecraft_fox","real_a").host().equals("red")
+                &&FieldMarks.get("minecraft_fox","shiny").host().equals("red")
+                &&FieldMarks.get("minecraft_fox","real_b")==null,"only two field looks on red foxes");
+        for(var row:nativeVariants(h)) checkVariants(h,row);
 
-        var sheep=EntityTypes.SHEEP.create(h.getLevel(),EntitySpawnReason.COMMAND);
-        sheep.setUUID(new UUID(1702,1702));
         var fleece=new HashSet<>(WildlifeMorphs.forms().get("minecraft_sheep"));
-        fleece.remove("shiny");
+        h.assertFalse(fleece.contains("shiny"),"no extra shiny for any dyed fleece");
+        fleece.removeAll(List.of("real_a","real_b"));
         for(var color:DyeColor.values()) {
+            var sheep=EntityTypes.SHEEP.create(h.getLevel(),EntitySpawnReason.COMMAND);
+            sheep.setUUID(new UUID(1702,5000));
             sheep.setColor(color);
-            h.assertTrue(fleece.remove(WildlifeJournal.form("minecraft_sheep",sheep)),"sheep color "+color);
+            ShinyCharm.onSpawn(h.getLevel(),sheep);
+            var key=color.name().toLowerCase(java.util.Locale.ROOT);
+            h.assertTrue(fleece.remove(key)&&key.equals(WildlifeJournal.form("minecraft_sheep",sheep))
+                    && !RareCoat.present(sheep)&&WildlifeMorphs.palette(sheep)==null,"sheep color "+color);
         }
         h.assertTrue(fleece.isEmpty(),"sheep colors "+fleece);
         var panda=EntityTypes.PANDA.create(h.getLevel(),EntitySpawnReason.COMMAND);
         panda.setUUID(new UUID(1703,1703));
         var genes=new HashSet<>(WildlifeMorphs.forms().get("minecraft_panda"));
-        genes.remove("shiny");
+        genes.removeAll(List.of("real_a","real_b","shiny"));
         for(var gene:Panda.Gene.values()) {
             panda.setMainGene(gene);
             panda.setHiddenGene(gene);
@@ -213,8 +296,8 @@ public class WildlifeJournalGameTests {
         player.setYHeadRot(0);
         var registry=level.getServer().getAdvancements();
         var data=player.getAdvancements();
-        var common=data.getOrStartProgress(registry.get(id("wildlife/field_guide")));
-        var rare=data.getOrStartProgress(registry.get(id("wildlife/rare_sightings")));
+        var common=data.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var rare=data.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2")));
         var first=data.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand")));
         var zombie=EntityTypes.ZOMBIE.create(level,EntitySpawnReason.COMMAND);
         zombie.snapTo(from.add(0,0,2));
@@ -223,15 +306,19 @@ public class WildlifeJournalGameTests {
             WildlifeJournal.observe(level,player);
             helper.assertTrue(!common.hasProgress()&&!rare.hasProgress()&&!first.hasProgress(),"enemy ignored");
         } finally {zombie.discard();}
-        for(int roll:new int[]{0,1}) {
+        for(int roll:new int[]{0,1,2}) {
             var fox=EntityTypes.FOX.create(level,EntitySpawnReason.COMMAND);
+            fox.setComponent(DataComponents.FOX_VARIANT,Fox.Variant.RED);
             fox.setUUID(new UUID(97473,5000+10*roll));
             fox.snapTo(from.add(0,player.getEyeHeight()-.2,2));
             try {
                 helper.assertTrue(level.addFreshEntity(fox),"place fox");
                 WildlifeJournal.observe(level,player);
+                String expected=List.of("shiny","real_a","red").get(roll);
+                helper.assertTrue(expected.equals(WildlifeJournal.form("minecraft_fox",fox)),"fresh red fox "+expected);
                 helper.assertTrue(first.isDone()&&rare.getCriterion("minecraft_fox").isDone(),"shiny fox");
-                helper.assertTrue(common.getCriterion("minecraft_fox.red").isDone()==(roll==1),
+                helper.assertTrue(common.getCriterion("minecraft_fox.real_a").isDone()==(roll>=1),"field coat owns its slot");
+                helper.assertTrue(common.getCriterion("minecraft_fox.red").isDone()==(roll==2),
                         "native red counts only on the ordinary fox");
                 helper.assertFalse(common.getCriterion("minecraft_fox.snow").isDone(),"snow fox remains hidden");
             } finally {fox.discard();}
@@ -255,7 +342,7 @@ public class WildlifeJournalGameTests {
         try {
             helper.assertFalse(ants.isPickable(),"leave interaction unchanged");
             WildlifeJournal.observe(level,player);
-            var guide=level.getServer().getAdvancements().get(id("wildlife/field_guide"));
+            var guide=level.getServer().getAdvancements().get(id("wildlife/field_guide_v2"));
             helper.assertTrue(player.getAdvancements().getOrStartProgress(guide)
                     .getCriterion("harvester_ant.base").isDone(),"sighting of ants");
         } finally {ants.discard();}
@@ -266,8 +353,8 @@ public class WildlifeJournalGameTests {
     public void twoObserversShareASightingButNeverProgress(GameTestHelper helper) {
         var level=helper.getLevel();
         var registry=level.getServer().getAdvancements();
-        var common=registry.get(id("wildlife/field_guide"));
-        var rare=registry.get(id("wildlife/rare_sightings"));
+        var common=registry.get(id("wildlife/field_guide_v2"));
+        var rare=registry.get(id("wildlife/rare_sightings_v2"));
         var first=registry.get(id("wildlife/one_in_a_thousand"));
         var a=helper.makeMockServerPlayerInLevel();
         var b=helper.makeMockServerPlayerInLevel();
@@ -312,9 +399,9 @@ public class WildlifeJournalGameTests {
     public void journalRestoresPartialAndCompleteSightings(GameTestHelper helper) {
         var level=helper.getLevel();
         var registry=level.getServer().getAdvancements();
-        var common=registry.get(id("wildlife/field_guide"));
+        var common=registry.get(id("wildlife/field_guide_v2"));
         var first=registry.get(id("wildlife/one_in_a_thousand"));
-        var rare=registry.get(id("wildlife/rare_sightings"));
+        var rare=registry.get(id("wildlife/rare_sightings_v2"));
         var watcher=helper.makeMockServerPlayerInLevel();
         var data=watcher.getAdvancements();
         var from=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,2,1)));
@@ -372,21 +459,21 @@ public class WildlifeJournalGameTests {
         watcher.snapTo(from,0,0);
         watcher.setYHeadRot(0);
         var badger=BadgerContent.BADGER.create(level,EntitySpawnReason.COMMAND);
-        var pika=PikaContent.TYPE.create(level,EntitySpawnReason.COMMAND);
-        pika.setUUID(new UUID(813,1000));
+        var otter=org.realisticworldgen.fabric.StreamLife.RIVER_OTTER.create(level,EntitySpawnReason.COMMAND);
+        otter.setUUID(new UUID(813,1000));
         badger.setUUID(new UUID(1501,1501));
         badger.snapTo(from.add(0,watcher.getEyeHeight()-.2,1.5));
-        pika.snapTo(from.add(0,watcher.getEyeHeight()-.2,3));
+        otter.snapTo(from.add(0,watcher.getEyeHeight()-.2,3));
         try {
-            helper.assertTrue(level.addFreshEntity(badger)&&level.addFreshEntity(pika),"both animals present");
+            helper.assertTrue(level.addFreshEntity(badger)&&level.addFreshEntity(otter),"both animals present");
             var registry=level.getServer().getAdvancements();
             var data=watcher.getAdvancements();
-            var common=data.getOrStartProgress(registry.get(id("wildlife/field_guide"))).getCriterion("badger.base");
-            var rare=data.getOrStartProgress(registry.get(id("wildlife/rare_sightings"))).getCriterion("american_pika");
+            var common=data.getOrStartProgress(registry.get(id("wildlife/field_guide_v2"))).getCriterion("badger.base");
+            var rare=data.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2"))).getCriterion("river_otter");
             badger.setBurrowing(1F);
-            helper.assertTrue(badger.isPickable()&&pika.black(),"normal hitbox and rare coat");
+            helper.assertTrue(badger.isPickable()&&RareCoat.present(otter),"normal hitbox and rare coat");
             WildlifeJournal.observe(level,watcher);
-            helper.assertTrue(rare.isDone()&&!common.isDone(),"only the visible pika counts");
+            helper.assertTrue(rare.isDone()&&!common.isDone(),"only the visible river otter counts");
             badger.setBurrowing(.99F);
             WildlifeJournal.observe(level,watcher);
             helper.assertFalse(common.isDone(),"still hidden at renderer cutoff");
@@ -394,7 +481,7 @@ public class WildlifeJournalGameTests {
             WildlifeJournal.observe(level,watcher);
             helper.assertTrue(common.isDone(),"emerging animal counts");
         } finally {
-            pika.discard();
+            otter.discard();
             badger.discard();
         }
         helper.succeed();
@@ -404,8 +491,8 @@ public class WildlifeJournalGameTests {
     public void lookingThroughAWallDoesNotCount(GameTestHelper helper) {
         var level=helper.getLevel();
         var registry=level.getServer().getAdvancements();
-        var common=registry.get(id("wildlife/field_guide"));
-        var rare=registry.get(id("wildlife/rare_sightings"));
+        var common=registry.get(id("wildlife/field_guide_v2"));
+        var rare=registry.get(id("wildlife/rare_sightings_v2"));
         var first=registry.get(id("wildlife/one_in_a_thousand"));
         var player=helper.makeMockServerPlayerInLevel();
         var data=player.getAdvancements();
@@ -447,7 +534,7 @@ public class WildlifeJournalGameTests {
             helper.assertTrue(data.getOrStartProgress(common).getCriterion("beaver.base").isDone(),"ordinary coat");
             for(var entry:java.util.List.of(common,rare)) {
                 var keys=entry.value().criteria().keySet();
-                String last=entry==common?"black_bear.coat_1":"yak";
+                String last=entry==common?"black_bear.coat_1":"plains_zebra";
                 for(var key:keys) if(!key.equals(last)) data.award(entry,key);
                 helper.assertFalse(data.getOrStartProgress(entry).isDone(),"one missing form blocks completion");
                 helper.assertTrue(WildlifeChecklist.missing(player,entry.id()).equals(java.util.List.of(last)),
@@ -460,6 +547,79 @@ public class WildlifeJournalGameTests {
         } finally {
             mob.discard();
             level.setBlockAndUpdate(wall,Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void importedJournalCannotUndoALaterRevocation(GameTestHelper helper) {
+        var registry=helper.getLevel().getServer().getAdvancements();
+        var player=helper.makeMockServerPlayerInLevel();
+        var data=player.getAdvancements();
+        var history=registry.get(id("wildlife/field_guide"));
+        var oldRare=registry.get(id("wildlife/rare_sightings"));
+        helper.assertTrue(history.value().criteria().size()==824&&oldRare.value().criteria().size()==256,
+                "retain both r121 registers for vanilla progress loading");
+        var first=registry.get(id("wildlife/one_in_a_thousand"));
+        var marker=registry.get(id("wildlife/imported_v2"));
+        var ordinary=registry.get(id("wildlife/field_guide_v2"));
+        var rare=registry.get(id("wildlife/rare_sightings_v2"));
+        helper.assertTrue(data.award(history,"minecraft_wolf.pale")
+                &&data.award(history,"minecraft_bee.warm")&&data.award(history,"minecraft_cow.warm")
+                &&data.award(oldRare,"beaver")&&data.award(oldRare,"minecraft_sheep")
+                &&data.award(ordinary,"minecraft_cat.tabby")&&data.award(first,"first"),"partial history");
+        data.save();
+        data.reload(registry);
+        // Compare dates after the disk round trip, isolating the import from save precision.
+        var existing=data.getOrStartProgress(ordinary).getCriterion("minecraft_cat.tabby").getObtained();
+        var milestone=data.getOrStartProgress(first).getCriterion("first").getObtained();
+        var pin=new WildlifeSightings.Place(helper.getLevel().dimension().identifier(),17,-8);
+        var places=WildlifeSightings.Locations.EMPTY.first("minecraft_bee.warm",pin);
+        var transferred=WildlifeMigration.transfer(player,ordinary.id(),rare.id(),places);
+        helper.assertTrue(data.getOrStartProgress(marker).isDone(),"import recorded");
+        var active=data.getOrStartProgress(ordinary);
+        helper.assertTrue(active.getCriterion("minecraft_bee.base").isDone()
+                &&pin.equals(transferred.positions().get("minecraft_bee.base"))
+                &&pin.equals(transferred.positions().get("minecraft_bee.warm")),"retired generic coat keeps its pin");
+        helper.assertTrue(active.getCriterion("minecraft_cow.warm").isDone()
+                &&!active.getCriterion("minecraft_cow.real_a").isDone()&&!active.getCriterion("minecraft_cow.real_b").isDone(),
+                "a native warm cow never grants a new field coat");
+        helper.assertTrue(data.getOrStartProgress(rare).getCriterion("beaver").isDone()
+                &&!rare.value().criteria().containsKey("minecraft_sheep")
+                &&data.getOrStartProgress(oldRare).getCriterion("minecraft_sheep").isDone(),
+                "continuous rare imported, retired sheep retained only in history");
+        for(DyeColor color:DyeColor.values()) {
+            helper.assertFalse(active.getCriterion("minecraft_sheep."+color.name().toLowerCase(java.util.Locale.ROOT)).isDone(),
+                    "old rare never invents a fleece color");
+        }
+        helper.assertTrue(existing.equals(data.getOrStartProgress(ordinary).getCriterion("minecraft_cat.tabby").getObtained())
+                &&milestone.equals(data.getOrStartProgress(first).getCriterion("first").getObtained()),
+                "existing sighting and first milestone untouched");
+        helper.assertTrue(data.revoke(ordinary,"minecraft_wolf.pale"),"transferred criterion was earned");
+        data.save();
+        data.reload(registry);
+        WildlifeMigration.transfer(player,ordinary.id(),rare.id(),WildlifeSightings.Locations.EMPTY);
+        helper.assertTrue(data.getOrStartProgress(marker).isDone()
+                &&data.getOrStartProgress(history).getCriterion("minecraft_wolf.pale").isDone()
+                &&!data.getOrStartProgress(ordinary).getCriterion("minecraft_wolf.pale").isDone()
+                &&data.getOrStartProgress(ordinary).getCriterion("minecraft_cat.tabby").isDone()
+                &&data.getOrStartProgress(first).isDone(),"history retained and revocation respected");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void onlyVisiblePupMarkingsCanUnlockMantaForms(GameTestHelper helper) {
+        var type = BuiltInRegistries.ENTITY_TYPE.getOptional(WildlifeMorphs.speciesId("manta_ray")).orElseThrow();
+        var ray = (MantaRay) type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        long[] ids = {100,101,14,1000};
+        String[] pup = {"unlisted","unlisted","black","shiny"};
+        String[] adult = {"base","chevron_b","black","shiny"};
+        for (int i=0; i<ids.length; i++) {
+            ray.setUUID(new UUID(0x4000L,Long.MIN_VALUE | ids[i]));
+            ray.setPup(true);
+            helper.assertTrue(pup[i].equals(WildlifeJournal.form("manta_ray",ray)), "pup "+ids[i]);
+            ray.setPup(false);
+            helper.assertTrue(adult[i].equals(WildlifeJournal.form("manta_ray",ray)), "adult "+ids[i]);
         }
         helper.succeed();
     }

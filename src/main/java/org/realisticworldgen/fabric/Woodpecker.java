@@ -39,6 +39,7 @@ import org.realisticworldgen.fabric.bird.BirdMotion;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.BirdSeason;
 import org.realisticworldgen.fabric.bird.DefendNestGoal;
+import org.realisticworldgen.fabric.bird.BirdHomes;
 import org.realisticworldgen.fabric.bird.NestingGoal;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Cling;
@@ -422,11 +423,13 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         }
         if(timer<CHISEL_TICKS) return;
         var trunk=cling.trunk();
+        if(!level().hasChunkAt(trunk)) {drill=false;setWork(Work.CLING);return;}
+        boolean wild=!LandStock.stocked(this)&&Hollows.mayBore(level())&&BirdHomes.wildTrunk(level(),trunk);
         if(drill) {
             // A SAP WELL, not a strip: the bark stays on and a row of holes runs through it, and the tree bleeds.
             drill=false;
             var at=trunk.relative(cling.face());
-            if(!LandStock.stocked(this)&&level() instanceof ServerLevel server&&server.getBlockState(at).isAir()&&Wood.of(server.getBlockState(trunk))!=null)
+            if(wild&&level() instanceof ServerLevel server&&server.hasChunkAt(at)&&server.getBlockState(at).isAir()&&Wood.of(server.getBlockState(trunk))!=null)
                 server.setBlock(at,org.realisticworldgen.fabric.wood.WoodlandContent.SAP_WELL.defaultBlockState()
                         .setValue(org.realisticworldgen.fabric.wood.SapWellBlock.FACING,cling.face()),3);
             setWork(Work.CLING);
@@ -434,14 +437,14 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         }
         var state=level().getBlockState(trunk);
         var wood=Wood.of(state);
-        if(!LandStock.stocked(this)&&wood!=null&&wood.strips()&&!Wood.bare(state)&&level() instanceof ServerLevel server) {
+        if(wild&&wood!=null&&wood.strips()&&!Wood.bare(state)&&level() instanceof ServerLevel server) {
             // The bark comes away where it worked: the log is stripped, as an axe would strip it, keeping its axis.
             server.setBlock(trunk,wood.stripped().defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS,
                     state.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)),3);
         }
-        if(level() instanceof ServerLevel server) {
+        if(wild&&level() instanceof ServerLevel server) {
             var foot=LitterBlock.foot(server,trunk.relative(cling.face()));
-            if(foot!=null&&!LandStock.stocked(this)&&random.nextInt(3)==0) WoodChipsBlock.lay(server,foot); // AB-2b
+            if(foot!=null&&server.getBlockState(foot).isAir()&&random.nextInt(3)==0) WoodChipsBlock.lay(server,foot); // AB-2b
         }
         boolean young=nesting!=null&&nesting.phase()==NestingGoal.Phase.BROOD;
         if(young&&!hasGrub()) entityData.set(GRUB,true);
@@ -573,7 +576,7 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
     /** To the nest: round or up its own trunk if it is already on it, and otherwise flown to and landed on beside the
      *  hole, facing the way the hole does -- or the way the hole WILL face, which the wood decides the same way twice. */
     @Override public void goTo(BlockPos pos) {
-        if(pos==null||wings.flying()) return;
+        if(pos==null||wings.flying()||!level().hasChunkAt(pos)) return;
         var state=level().getBlockState(pos);
         var face=state.getBlock() instanceof TreeHollowBlock?state.getValue(TreeHollowBlock.FACING):Hollows.openFace(level(),pos);
         if(face==null) {aloftTo(pos);return;}
@@ -586,7 +589,7 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         flyToTrunk(pos,face);
     }
     @Override public boolean reached(BlockPos pos) {
-        if(pos==null) return false;
+        if(pos==null||!level().hasChunkAt(pos)) return false;
         if(pos.equals(holeAt)) return true;
         if(wings.flying()||!cling.onColumn(pos)||cling.turning()) return false;
         var state=level().getBlockState(pos);

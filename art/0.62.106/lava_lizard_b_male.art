@@ -1,0 +1,183 @@
+@art 1
+@name lava_lizard_b_male
+@kind model
+@size 28x16
+@model lava_lizard_b_male.model.json
+@palette-limit 10-16
+@style Pinta, male
+
+[palette base]
+p = e7e0c8 flank.spot
+l = b7b09e ridge.light
+h = 948d7d stone.high
+m = 797366 stone.mid
+d = 5b574f stone.shadow
+s = 433f39 stone.low
+b = 322f2c blotch.edge
+k = 201f1c blotch.center
+x = 141412 eye
+a = b36c47 crown.sun
+r = 904f35 crown.mid
+n = 797045 nape.olive
+t = 5b3526 throat
+u = 3c2721 throat.shade
+v = b69a79 belly.sun
+w = 927c60 belly.low
+
+[body.0.top 3x3 @ 3,0]
+hhm
+mlb
+klk
+[body.0.bottom 3x3 @ 6,0]
+wvw
+dww
+sut
+[body.0.right 3x2 @ 0,3]
+mpk
+wdb
+[body.0.front 3x2 @ 3,3]
+ktt
+bub
+[body.0.left 3x2 @ 6,3]
+kbp
+bdw
+[body.0.back 3x2 @ 9,3]
+mhh
+wwd
+
+[neck.0.top 2x2 @ 14,4]
+hn
+nn
+[neck.0.bottom 2x2 @ 16,4]
+uu
+ut
+[neck.0.right 2x1 @ 12,6]
+ut
+[neck.0.front 2x1 @ 14,6]
+tr
+[neck.0.left 2x1 @ 16,6]
+tu
+[neck.0.back 2x1 @ 18,6]
+bu
+
+[head.0.top 2x2 @ 14,0]
+nr
+aa
+[head.0.bottom 2x2 @ 16,0]
+tu
+tt
+[head.0.right 2x2 @ 12,2]
+xa
+tr
+[head.0.front 2x2 @ 14,2]
+ar
+rt
+[head.0.left 2x2 @ 16,2]
+ax
+rt
+[head.0.back 2x2 @ 18,2]
+rn
+tt
+
+[tail_1.0.top 2x2 @ 2,5]
+mh
+hm
+[tail_1.0.bottom 2x2 @ 4,5]
+dw
+ww
+[tail_1.0.right 2x2 @ 0,7]
+mh
+dw
+[tail_1.0.front 2x2 @ 2,7]
+hh
+dw
+[tail_1.0.left 2x2 @ 4,7]
+mm
+wd
+[tail_1.0.back 2x2 @ 6,7]
+hm
+dd
+
+[tail_2.0.top 2x3 @ 11,7]
+dd
+dm
+mh
+[tail_2.0.bottom 2x3 @ 13,7]
+ss
+sd
+dw
+[tail_2.0.right 3x1 @ 8,10]
+sdm
+[tail_2.0.front 2x1 @ 11,10]
+mh
+[tail_2.0.left 3x1 @ 13,10]
+mds
+[tail_2.0.back 2x1 @ 16,10]
+sd
+
+[tail_3.0.top 1x3 @ 3,9]
+b
+s
+d
+[tail_3.0.bottom 1x3 @ 4,9]
+b
+b
+s
+[tail_3.0.right 3x1 @ 0,12]
+bbs
+[tail_3.0.front 1x1 @ 3,12]
+s
+[tail_3.0.left 3x1 @ 4,12]
+ssb
+[tail_3.0.back 1x1 @ 7,12]
+b
+
+[leg_fl.0.top 2x1 @ 21,0]
+dh
+[leg_fl.0.bottom 2x1 @ 23,0]
+sb
+[leg_fl.0.right 1x1 @ 20,1]
+b
+[leg_fl.0.front 2x1 @ 21,1]
+dm
+[leg_fl.0.left 1x1 @ 23,1]
+s
+[leg_fl.0.back 2x1 @ 24,1]
+sd
+[leg_fr.0.top 2x1 @ 21,2]
+hd
+[leg_fr.0.bottom 2x1 @ 23,2]
+bs
+[leg_fr.0.right 1x1 @ 20,3]
+s
+[leg_fr.0.front 2x1 @ 21,3]
+md
+[leg_fr.0.left 1x1 @ 23,3]
+b
+[leg_fr.0.back 2x1 @ 24,3]
+ds
+
+[leg_hl.0.top 2x1 @ 21,4]
+hm
+[leg_hl.0.bottom 2x1 @ 23,4]
+ds
+[leg_hl.0.right 1x1 @ 20,5]
+w
+[leg_hl.0.front 2x1 @ 21,5]
+md
+[leg_hl.0.left 1x1 @ 23,5]
+s
+[leg_hl.0.back 2x1 @ 24,5]
+dm
+[leg_hr.0.top 2x1 @ 21,6]
+mh
+[leg_hr.0.bottom 2x1 @ 23,6]
+sd
+[leg_hr.0.right 1x1 @ 20,7]
+s
+[leg_hr.0.front 2x1 @ 21,7]
+dm
+[leg_hr.0.left 1x1 @ 23,7]
+d
+[leg_hr.0.back 2x1 @ 24,7]
+hd

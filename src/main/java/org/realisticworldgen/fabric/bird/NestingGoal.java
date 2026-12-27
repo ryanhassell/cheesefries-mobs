@@ -7,8 +7,15 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.AABB;
+import org.realisticworldgen.fabric.fauna.SmallFauna;
+import org.realisticworldgen.fabric.mob.LandStock;
+import org.realisticworldgen.fabric.wood.TreeHollowBlock;
 
 import java.util.EnumSet;
+import java.util.UUID;
 
 /** R336, R366. The whole of a bird's year at the nest, in one goal: pick a place, build, lay, sit, hatch, feed.
  *
@@ -38,7 +45,7 @@ import java.util.EnumSet;
  *  dropped a half-grown chick at a date would be worse than no season at all. */
 public class NestingGoal extends Goal {
     /** Where in its year the bird is. */
-    public enum Phase {NONE,SITE,BUILD,LAY,SIT,BROOD}
+    public enum Phase {NONE,SITE,BUILD,LAY,SIT,BROOD,VISIT}
 
     private final PathfinderMob bird;
     private final BirdBehaviour.Nester nester;
@@ -47,6 +54,15 @@ public class NestingGoal extends Goal {
     /** BN-9. How often the nest claim is renewed while the bird has a nest (the claim lives {@link NestClaims#TTL}). */
     public static final int HOLD_EVERY=100;
     private Phase phase=Phase.NONE;
+    private static final int APPROACH_LIMIT=240,VISIT_TICKS=60;
+    private int approach,visit;
+    private BlockPos visiting,unreachable;
+    private long retryAfter;
+    private BlockState original;
+    private BirdNestBlock.Kind selected;
+    private boolean raised;
+    private UUID missingMate;
+    private long missingSince;
     private int look,beat,laid,wanted,incubated,brooded,chicks,seenHatch,hold;
 
     public NestingGoal(PathfinderMob bird,BirdBehaviour.Nester nester) {
@@ -54,13 +70,39 @@ public class NestingGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));
     }
 
+    private boolean temporary() {
+        return LandStock.stocked(bird)||bird instanceof SmallFauna small&&small.stocked();
+    }
+    private boolean adult() {
+        return bird.isAlive()&&!bird.isPassenger()&&!(bird instanceof AgeableMob adult&&adult.isBaby());
+    }
+    private boolean homeBird() {
+        var species=nester.kind().species();
+        return species.cupNester()||species.inHollow();
+    }
     @Override public boolean canUse() {
-        if(org.realisticworldgen.fabric.mob.LandStock.stocked(bird)) return false; // AB-2b: a stocked animal writes no block
-        // The cheap gates first, in order of cost: is it already at it, is it the season, and only then look.
+        if(!adult()||!(bird.level() instanceof ServerLevel level)) return false;
         if(phase!=Phase.NONE) return true;
         if(--look>0) return false;
-        look=LOOK_EVERY;
-        return BirdSeason.nesting(bird.level(),bird.blockPosition());
+        look=LOOK_EVERY+bird.getRandom().nextInt(LOOK_EVERY);
+        if(temporary()&&!homeBird()) return false;
+        boolean season=BirdSeason.nesting(level,bird.blockPosition());
+        if(!season) raised=false;
+        var own=nester.nest();
+        if(own!=null&&level.hasChunkAt(own)) {
+            var state=level.getBlockState(own);
+            if(Nests.anyNest(state)&&Nests.eggs(state)>0&&Nests.speciesOf(state)==nester.kind().species()) return true;
+        }
+        if(homeBird()) checkPair(level,level.getGameTime());
+        // An unpaired bird must yield MOVE to courtship. A brief visit, even out of season,
+        // does not reserve a breeding slot, change a block or persist a temporary animal.
+        if(season&&!raised&&level.getGameRules().get(GameRules.MOB_GRIEFING)
+                &&(!homeBird()||Courtship.mateReady(nester.needsMate(),mateDistance(level)))) return true;
+        if(own!=null&&homeBird()) forget(level);
+        if(!nester.kind().species().cupNester()) return false;
+        visiting=BirdHomes.find(level,bird.blockPosition(),nester.kind().species(),bird.getUUID(),nester.mate(),
+                at->retryable(level,at)&&!NestClaims.claimed(level,at),false);
+        return visiting!=null;
     }
     /** Once it has a clutch it does not stop for anything short of losing it: a season half done is a season wasted. */
     @Override public boolean canContinueToUse() {return phase!=Phase.NONE;}
@@ -68,17 +110,49 @@ public class NestingGoal extends Goal {
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
     @Override public void start() {
-        if(phase==Phase.NONE) phase=Phase.SITE;
+        if(phase!=Phase.NONE) return;
+        if(visiting!=null) {
+            phase=Phase.VISIT;visit=VISIT_TICKS;approach=0;
+            return;
+        }
+        phase=Phase.SITE;
+        beat=0;hold=0;approach=0;
         var kind=nester.kind();
         wanted=kind.clutchLeast()+bird.getRandom().nextInt(kind.clutchMost()-kind.clutchLeast()+1);
     }
     @Override public void stop() {
         nester.setSitting(false);
+        if(phase==Phase.VISIT) finishVisit();
+    }
+
+    private void finishVisit() {
+        visiting=null;phase=Phase.NONE;approach=0;
+        bird.getNavigation().stop();
+    }
+
+    private void visit(ServerLevel level,BirdBehaviour.Kind kind) {
+        if(visiting==null||!level.hasChunkAt(visiting)||NestClaims.claimed(level,visiting)) {finishVisit();return;}
+        if(++approach>APPROACH_LIMIT) {failedApproach(level,visiting);finishVisit();return;}
+        var state=level.getBlockState(visiting);
+        if(!BirdHomes.available(state,kind.species())||!BirdHomes.accessible(level,visiting,state,kind.species())
+                ||approach%20==1&&!BirdHomes.vacant(level,visiting,bird.getUUID(),nester.mate())) {finishVisit();return;}
+        if(!nester.reached(visiting)) {
+            if(approach%10==1) nester.goTo(visiting);
+            return;
+        }
+        bird.getNavigation().stop();
+        bird.getLookControl().setLookAt(visiting.getX()+.5,visiting.getY()+.1,visiting.getZ()+.5);
+        if(--visit<=0) finishVisit();
     }
 
     @Override public void tick() {
         if(!(bird.level() instanceof ServerLevel level)) return;
         var kind=nester.kind();
+        if(!adult()) {if(phase==Phase.VISIT) finishVisit();else leave(level);return;}
+        if(phase==Phase.VISIT) {visit(level,kind);return;}
+        if(nester.nest()!=null&&(!level.hasChunkAt(nester.nest())||!level.getWorldBorder().isWithinBounds(nester.nest()))) {
+            leave(level);return;
+        }
         // A bank burrow and a ground burrow use the same block. A replacement at the
         // same address belongs to the new pair, including any plan in the ledger.
         if(otherBurrow(level,nester.nest(),kind)) {
@@ -117,9 +191,24 @@ public class NestingGoal extends Goal {
     private void forget(ServerLevel level) {
         var nest=nester.nest();
         if(nest==null) return;
+        // A parent that failed to arrive must not release the other parent's active claim.
+        if(liveMate(level) instanceof BirdBehaviour.Nester mate&&nest.equals(mate.nest())) {
+            nester.setNest(null);
+            return;
+        }
         NestClaims.release(level,nest,bird.getUUID(),nester.mate());
-        if(Nests.eggs(level.getBlockState(nest))==0) NestLedger.of(level).remove(nest);
+        var ledger=NestLedger.of(level);
+        var plan=ledger.get(nest,level.getGameTime());
+        if(plan!=null&&plan.planned()&&plan.species()==nester.kind().species()
+                &&!NestClaims.claimed(level,nest)) ledger.remove(nest);
         nester.setNest(null);
+    }
+
+    private void leave(ServerLevel level) {
+        forget(level);
+        selected=null;original=null;approach=0;beat=0;hold=0;
+        phase=Phase.NONE;look=LOOK_EVERY*2; nester.setSitting(false);
+        bird.getNavigation().stop();
     }
 
     /** Somewhere to nest. A nest of its own kind already standing where it is looking is CLAIMED rather than rebuilt,
@@ -135,90 +224,190 @@ public class NestingGoal extends Goal {
         var self=bird.getUUID();
         var mate=nester.mate();
         var own=nester.nest();
-        // BN-11. A mate's nest is the pair's: a bird with a mate and no nest of its own joins the nest its mate holds.
-        if(own==null&&liveMate(level) instanceof BirdBehaviour.Nester pair&&pair.nest()!=null
-                &&!otherBurrow(level,pair.nest(),kind)&&NestClaims.claim(level,pair.nest(),self,mate)) {
-            var there=Nests.standing(level,pair.nest(),Nests.kindAt(level,pair.nest(),kind.nest()));
-            if(there!=null) {
-                nester.setNest(pair.nest());hold=HOLD_EVERY;
-                phase=Nests.eggs(there)>0?Phase.SIT:Nests.finished(there)?Phase.LAY:Phase.BUILD;
-                incubated=0;seenHatch=0;
-                return;
-            }
+        if(own!=null) {
+            if(take(level,own,kind,true,false)) return;
+            forget(level);
+            // A failed attempt to resume a saved clutch is not permission to start a new clutch.
+            if(homeBird()&&(!BirdSeason.nesting(level,bird.blockPosition())||raised
+                    ||!Courtship.mateReady(nester.needsMate(),mateDistance(level)))) {leave(level);return;}
         }
-        var standing=Nests.standing(level,own,kindAt(level,kind));
-        if(standing!=null) {
-            if(NestClaims.claim(level,own,self,mate)) {phase=Nests.finished(standing)?Phase.LAY:Phase.BUILD;return;}
-            nester.setNest(null); // another pair holds it
+        // Both adults follow the same plan, including the interval before the first block exists.
+        if(liveMate(level) instanceof BirdBehaviour.Nester pair&&pair.nest()!=null) {
+            if(!take(level,pair.nest(),kind,true,false)) {phase=Phase.NONE;look=LOOK_EVERY/2;}
+            return;
         }
-        // An unclaimed nest of its own kind and species nearby: take it rather than build. Not for a bird that makes a new one
-        // every year -- a woodpecker cuts a fresh hole and leaves last year's for the squirrels (R303, R307).
-        var taken=nester.reusesNests()?Nests.colony(level,bird.blockPosition(),kind.nest()):null;
-        if(taken!=null) {
-            var there=level.getBlockState(taken);
-            if(Nests.eggs(there)==0&&Nests.speciesOf(there)==kind.species()&&NestClaims.claim(level,taken,self,mate)) {
-                nester.setNest(taken);phase=Phase.BUILD;return;
-            }
+        if(!level.getGameRules().get(GameRules.MOB_GRIEFING)||!room(level,kind)) {leave(level);return;}
+        var from=bird.blockPosition();
+        var claims=NestClaims.heldNear(level,from,Nests.COLONY_LOOK);
+        if(homeBird()) {
+            var home=BirdHomes.find(level,from,kind.species(),self,mate,
+                    at->retryable(level,at)&&NestClaims.free(level,at,self,mate)&&Nests.clear(at,kind.colony().apart(),claims),
+                    !temporary());
+            if(home!=null&&take(level,home,kind,false,true)) return;
+            // Temporary residents can only maintain an existing cup or cavity. Canaries keep
+            // their generated shrub scrapes and never dig a fresh scrape in somebody's floor.
+            if(temporary()||kind.species()==BirdEggs.Species.CANARY
+                    ||kind.finder()==NestSites.Finder.VACANT_HOLLOW) {leave(level);return;}
         }
-        // The cap on clutches near a player: over it, the bird does its routine and asks again later.
+        // Try more than the nearest nest: a clutch or a neighbour's claim does not fill the grove.
+        if(nester.reusesNests()&&kind.nest()!=BirdNestBlock.Kind.HOLLOW) {
+            for(var taken:Nests.near(level,from,Nests.COLONY_LOOK,kind.nest(),8))
+                if(take(level,taken,kind,false,false)) return;
+        }
+        var candidate=Nests.site(level,from,kind,claims,at->retryable(level,at)&&NestClaims.free(level,at,self,mate),bird.getRandom());
+        if(candidate==null||!take(level,candidate,kind,false,true)) leave(level);
+    }
+
+    private boolean room(ServerLevel level,BirdBehaviour.Kind kind) {
         var player=level.getNearestPlayer(bird,NestLedger.CAP_RADIUS*1.5);
         var centre=player!=null?player.blockPosition():bird.blockPosition();
-        if(!NestLedger.allows(level,centre,kind.species())) {phase=Phase.NONE;look=LOOK_EVERY*3;return;}
-        // What every pair within reach has already CHOSEN, whatever its species, which is what stops two birds settling on
-        // one block in the same tick -- the fault a dozen herons found the first time round.
-        var site=Nests.site(level,bird.blockPosition(),kind,NestClaims.heldNear(level,bird.blockPosition(),Nests.COLONY_LOOK),
-                at->NestClaims.free(level,at,self,mate),bird.getRandom());
-        // NOWHERE LEFT IS AN ANSWER. It goes back to whatever it does when it is not nesting -- for a heron, wading and
-        // standing and hunting -- rather than standing about, and it waits a good while before asking again.
-        if(site==null||!NestClaims.claim(level,site,self,mate)) {phase=Phase.NONE;look=LOOK_EVERY*3;return;}
-        NestLedger.of(level).plan(site,kind.species(),Nests.kindAt(level,site,kind.nest()),level.getGameTime());
-        nester.setNest(site);
-        hold=HOLD_EVERY;
-        phase=Phase.BUILD;
+        return NestLedger.allows(level,centre,kind.species());
+    }
+
+    private boolean take(ServerLevel level,BlockPos at,BirdBehaviour.Kind kind,boolean remembered,boolean create) {
+        if(!retryable(level,at)||!level.hasChunkAt(at)||!level.getWorldBorder().isWithinBounds(at)
+                ||!NestClaims.free(level,at,bird.getUUID(),nester.mate())) return false;
+        var state=level.getBlockState(at);
+        boolean existing=Nests.anyNest(state);
+        var species=kind.species();
+        var actual=existing?Nests.kindOf(state):species.cupNester()&&BirdHomes.fork(level,at)
+                ?BirdNestBlock.Kind.CUP:kind.nest();
+        boolean home=BirdHomes.accepts(species,actual);
+        if(existing) {
+            if(Nests.eggs(state)>0&&(!remembered||Nests.speciesOf(state)!=species)) return false;
+            if(home) {
+                if(!BirdHomes.accessible(level,at,state,species)) return false;
+                if(Nests.eggs(state)==0&&!BirdHomes.available(state,species)
+                        &&!(remembered&&kind.bores()&&state.getBlock() instanceof TreeHollowBlock
+                        &&state.getValue(TreeHollowBlock.HELD)==TreeHollowBlock.Held.BORE)) return false;
+            } else if(actual!=kind.nest()||Nests.speciesOf(state)!=species) return false;
+        } else if(!create||temporary()||actual==BirdNestBlock.Kind.HOLLOW&&(!kind.bores()||!BirdHomes.wildTrunk(level,at))
+                ||!Nests.holds(level,at,actual)) return false;
+        if(temporary()&&!home) return false;
+        if(Nests.eggs(state)==0) {
+            if(!level.getGameRules().get(GameRules.MOB_GRIEFING)) return false;
+            if(home&&!BirdHomes.vacant(level,at,bird.getUUID(),nester.mate())) return false;
+            var entry=NestLedger.of(level).get(at,level.getGameTime());
+            boolean shared=remembered&&entry!=null&&entry.planned()&&entry.species()==species
+                    &&entry.kind()==actual&&NestClaims.claimed(level,at);
+            if(!shared&&!room(level,kind)) return false;
+        }
+        if(!NestClaims.claim(level,at,bird.getUUID(),nester.mate())) return false;
+        if(Nests.eggs(state)==0) NestLedger.of(level).plan(at,species,actual,level.getGameTime());
+        else NestLedger.touch(level,at);
+        selected=actual;original=existing?null:state;
+        nester.setNest(at.immutable());hold=HOLD_EVERY;
+        seenHatch=incubated=laid=approach=0;
+        phase=existing&&Nests.finished(state)?Phase.LAY:Phase.BUILD;
+        return true;
+    }
+
+    /** Do not follow a replacement block into a different type of nest or another species' clutch. */
+    private BlockState current(ServerLevel level,BirdBehaviour.Kind kind) {
+        var at=nester.nest();
+        var state=Nests.standing(level,at,selected!=null?selected:kind.nest());
+        if(state==null) return null;
+        if(Nests.eggs(state)>0&&Nests.speciesOf(state)!=kind.species()) return null;
+        if(BirdHomes.accepts(kind.species(),selected)) {
+            if(!BirdHomes.accessible(level,at,state,kind.species(),false)) return null;
+            if(Nests.eggs(state)==0&&!BirdHomes.available(state,kind.species())
+                    &&!(kind.bores()&&state.getBlock() instanceof TreeHollowBlock
+                    &&state.getValue(TreeHollowBlock.HELD)==TreeHollowBlock.Held.BORE)) return null;
+        } else if(Nests.speciesOf(state)!=kind.species()) return null;
+        return state;
+    }
+
+    /** A room may have air around the bed yet be behind glass. Try a different address
+     * after a failed approach, without marking the home unusable for birds already inside. */
+    private void failedApproach(ServerLevel level,BlockPos at) {
+        unreachable=at.immutable();
+        retryAfter=level.getGameTime()+NestClaims.TTL;
+    }
+
+    private boolean retryable(ServerLevel level,BlockPos at) {
+        return !at.equals(unreachable)||level.getGameTime()>=retryAfter;
+    }
+
+    /** No indefinite path retries into a window or a newly closed entrance. */
+    private boolean arrive(ServerLevel level,BlockPos at) {
+        if(nester.reached(at)) {approach=0;return true;}
+        if(++approach>APPROACH_LIMIT) {failedApproach(level,at);leave(level);return false;}
+        if(approach%8==1) nester.goTo(at);
+        return false;
+    }
+
+    private boolean canWrite(ServerLevel level,BlockPos at,BirdBehaviour.Kind kind) {
+        if(!level.getGameRules().get(GameRules.MOB_GRIEFING)||!NestClaims.claim(level,at,bird.getUUID(),nester.mate()))
+            return false;
+        if(!BirdHomes.accepts(kind.species(),selected)) return !temporary();
+        if(kind.species()==BirdEggs.Species.DUCK&&!BirdHomes.accessible(level,at,level.getBlockState(at),kind.species())) return false;
+        return BirdHomes.vacant(level,at,bird.getUUID(),nester.mate());
     }
 
     /** Putting it up, a visible stage at a time. */
     private void build(ServerLevel level,BirdBehaviour.Kind kind) {
         var nest=nester.nest();
         if(nest==null) {phase=Phase.SITE;return;}
-        if(!nester.reached(nest)) {nester.goTo(nest);return;}
+        if(!arrive(level,nest)) return;
         if(--beat>0) return;
         beat=kind.buildBeat();
+        if(!canWrite(level,nest,kind)) {leave(level);return;}
         // R362, R338. A NEST MADE OF SOMETHING HAS TO BE FETCHED. For a bird whose kind says so, every stage of the
         // building costs a piece carried to the site, and the goal hands the bird back to itself until it has one.
         // That is the whole hook a penguin's pebble and a tailorbird's silk need, and it is two lines.
         if(kind.fetches()&&!nester.carryingMaterial()) {nester.fetchMaterial();beat=1;return;}
         var state=level.getBlockState(nest);
-        var at=kindAt(level,kind);
-        if(!Nests.isNest(state,at)) {
-            var fresh=Nests.holds(level,nest,at)?Nests.fresh(level,nest,at,kind.species()):null;
-            if(fresh==null) {forget(level);phase=Phase.SITE;return;}
-            level.setBlock(nest,fresh,3);
-            var sound=at==BirdNestBlock.Kind.HOLLOW?SoundEvents.WOOD.hitSound()
-                    :at==BirdNestBlock.Kind.BURROW?SoundEvents.GRAVEL.breakSound():SoundEvents.AZALEA_LEAVES.placeSound();
+        if(!Nests.isNest(state,selected)) {
+            // A mined nest stays gone. Only a still-unchanged, explicitly selected cell may be built into.
+            if(original==null||state!=original||temporary()
+                    ||selected==BirdNestBlock.Kind.CUP&&!BirdHomes.fork(level,nest)
+                    ||selected==BirdNestBlock.Kind.HOLLOW&&(!kind.bores()||!BirdHomes.wildTrunk(level,nest))) {leave(level);return;}
+            var fresh=Nests.holds(level,nest,selected)?Nests.fresh(level,nest,selected,kind.species()):null;
+            if(fresh==null||!level.setBlock(nest,fresh,3)) {leave(level);return;}
+            original=null;
+            var sound=selected==BirdNestBlock.Kind.HOLLOW?SoundEvents.WOOD.hitSound()
+                    :selected==BirdNestBlock.Kind.BURROW?SoundEvents.GRAVEL.breakSound():SoundEvents.AZALEA_LEAVES.placeSound();
             sound.ifPresent(event->bird.playSound(event,.5F,1.2F));
             nester.usedMaterial();
             return;
         }
+        if(current(level,kind)==null) {leave(level);return;}
+        original=null;
         if(Nests.finished(state)) {phase=Phase.LAY;laid=0;return;}
-        Nests.build(level,nest,state);
+        if(selected==BirdNestBlock.Kind.HOLLOW&&state.getValue(TreeHollowBlock.HELD)!=TreeHollowBlock.Held.BORE) {
+            // Line the existing cavity in place. This never alters a neighbouring wall or scatters chips indoors.
+            var bed=kind.bores()?TreeHollowBlock.Held.CHIPS:TreeHollowBlock.Held.NEST;
+            var next=state.setValue(TreeHollowBlock.HELD,bed).setValue(TreeHollowBlock.SPECIES,kind.species());
+            if(!level.setBlock(nest,next,3)) {leave(level);return;}
+        } else Nests.build(level,nest,state);
         nester.usedMaterial();
     }
 
     /** Laying, one egg at a time, into the block where they can be seen. */
     private void lay(ServerLevel level,BirdBehaviour.Kind kind) {
         var nest=nester.nest();
-        var state=Nests.standing(level,nest,kindAt(level,kind));
-        if(state==null) {forget(level);phase=Phase.SITE;return;}
-        if(!nester.reached(nest)) {nester.goTo(nest);return;}
+        var state=current(level,kind);
+        if(state==null||!Nests.finished(state)) {leave(level);return;}
+        if(!arrive(level,nest)) return;
         if(--beat>0) return;
         beat=kind.buildBeat()*2;
         // A finished clutch can be incubated by one parent. Only laying more eggs needs a mate.
         if(Nests.eggs(state)>=wanted||Nests.eggs(state)>=BirdNestBlock.CLUTCH) {
             phase=Phase.SIT;incubated=0;seenHatch=0;return;
         }
-        if(!Courtship.mateReady(nester.needsMate(),mateDistance(level))) {beat=SIT_BEAT;return;}
+        if(!Courtship.mateReady(nester.needsMate(),mateDistance(level))) {
+            if(Nests.eggs(state)>0) {phase=Phase.SIT;return;}
+            leave(level);return;
+        }
+        if(!canWrite(level,nest,kind)) {leave(level);return;}
+        if(Nests.eggs(state)==0) {
+            var plan=NestLedger.of(level).get(nest,level.getGameTime());
+            if((plan==null||!plan.planned()||plan.species()!=kind.species())&&!room(level,kind)) {leave(level);return;}
+            if(homeBird()&&level.getEntities((Entity)null,new AABB(nest).inflate(EggClock.COUNT_RADIUS),
+                    e->e.getType()==bird.getType()&&e.isAlive()).size()>=kind.species().localCap()) {leave(level);return;}
+        }
         Nests.lay(level,nest,state,kind.species());
+        if(Nests.eggs(level.getBlockState(nest))<=Nests.eggs(state)) {leave(level);return;}
         laid++;
     }
 
@@ -230,8 +419,8 @@ public class NestingGoal extends Goal {
      *  sit: whichever is there sits, and the other goes and feeds, which is what a player sees at a heronry. */
     private void sit(ServerLevel level,BirdBehaviour.Kind kind) {
         var nest=nester.nest();
-        var state=Nests.standing(level,nest,kindAt(level,kind));
-        if(state==null) {forget(level);nester.setSitting(false);phase=Phase.SITE;return;}
+        var state=current(level,kind);
+        if(state==null) {leave(level);return;}
         int eggs=Nests.eggs(state);
         seenHatch=Math.max(seenHatch,Nests.hatch(state));
         if(eggs<=0) {
@@ -240,10 +429,11 @@ public class NestingGoal extends Goal {
             // standing, so the chicks are out and the parent brings them food.
             if(seenHatch>=EggClock.VERY_CRACKED&&!parentCounts(kindAt(level,kind))) {phase=Phase.BROOD;brooded=0;seenHatch=0;return;}
             // Robbed, or eaten. It does not sit an empty nest; it will lay again if the season is still open.
-            phase=BirdSeason.nesting(level,nest)?Phase.LAY:Phase.NONE;
+            if(homeBird()) {raised=true;leave(level);}
+            else phase=BirdSeason.nesting(level,nest)?Phase.LAY:Phase.NONE;
             return;
         }
-        if(!nester.reached(nest)) {nester.setSitting(false);nester.goTo(nest);return;}
+        if(!arrive(level,nest)) {nester.setSitting(false);return;}
         // BN-11. Both of the pair share the sitting: whoever is there first sits, and the other is relieved and forages.
         if(liveMate(level) instanceof BirdBehaviour.Nester other) {
             boolean mateThere=nest.equals(other.nest())&&other.reached(nest);
@@ -282,6 +472,7 @@ public class NestingGoal extends Goal {
         if(--beat>0) return;
         beat=SIT_BEAT;
         brooded+=SIT_BEAT;
+        if(homeBird()&&(brooded>kind.brood()||current(level,kind)==null)) {raised=true;leave(level);return;}
         if(nester.carryingFood()) {
             if(!nester.reached(nest)) {nester.goTo(nest);return;}
             var young=level.getEntitiesOfClass(AgeableMob.class,
@@ -304,12 +495,28 @@ public class NestingGoal extends Goal {
         }
     }
 
+    /** A temporarily unloaded mate may return. A stale UUID must not prevent courtship forever.
+     * Check only between clutches, never while raising young or during a brief interruption. */
+    void checkPair(ServerLevel level,long now) {
+        var mate=nester.mate();
+        if(mate==null||liveMate(level)!=null) {missingMate=null;return;}
+        if(level.getEntity(mate)==null) {
+            if(!mate.equals(missingMate)) {missingMate=mate;missingSince=now;return;}
+            if(now-missingSince<NestClaims.TTL) return;
+        }
+        forget(level);
+        nester.setMate(null);
+        missingMate=null;
+    }
+
     private Entity liveMate(ServerLevel level) {
         var id=nester.mate();
         if(id==null)return null;
         var other=level.getEntity(id);
-        return other!=bird&&other instanceof BirdBehaviour.Nester pair&&other.isAlive()
-                &&pair.kind().species()==nester.kind().species()?other:null;
+        if(other==bird||!(other instanceof BirdBehaviour.Nester pair)||!other.isAlive()
+                ||pair.kind().species()!=nester.kind().species()) return null;
+        if(homeBird()&&(!bird.getUUID().equals(pair.mate())||other instanceof AgeableMob adult&&adult.isBaby())) return null;
+        return other;
     }
     /** BN-11. Distance to the mate, or -1 when it has none, is dead or is not loaded. */
     private double mateDistance(ServerLevel level) {

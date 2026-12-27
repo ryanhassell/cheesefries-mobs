@@ -32,11 +32,10 @@ public final class PuffinRenderer extends MobRenderer<Puffin,PuffinRenderer.Stat
     private static final Identifier ID=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"atlantic_puffin");
     private static final Identifier STANDARD=ID.withPath("textures/entity/atlantic_puffin.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
-    private static final Identifier BROWN=ID.withPath("textures/entity/atlantic_puffin_brown.png");
     private final ItemModelResolver items;
     public static final class State extends LivingEntityRenderState {
         public float phase,fly,spread,plunge,bow;
-        public boolean grounded,brown;
+        public boolean grounded;
         public int count;
         ItemStackRenderState meal;
         void prepareMeal(int count) {
@@ -70,7 +69,7 @@ public final class PuffinRenderer extends MobRenderer<Puffin,PuffinRenderer.Stat
         });
     }
     @Override public State createRenderState() {return new State();}
-    @Override public Identifier getTextureLocation(State state) {return state.brown?BROWN:STANDARD;}
+    @Override public Identifier getTextureLocation(State state) {return STANDARD;}
     @Override public void extractRenderState(Puffin e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
@@ -78,7 +77,6 @@ public final class PuffinRenderer extends MobRenderer<Puffin,PuffinRenderer.Stat
         s.spread=Mth.lerp(partial,e.spreadO,e.spread);
         s.plunge=Mth.lerp(partial,e.plungeO,e.plunge);
         s.bow=Mth.lerp(partial,e.bowO,e.bow);
-        s.brown=org.realisticworldgen.fabric.fauna.RareCoat.present(e);
         s.prepareMeal(e.fish());
         if(s.meal!=null)items.updateForLiving(s.meal,new ItemStack(Items.COD),ItemDisplayContext.NONE,e);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);

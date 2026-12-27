@@ -62,8 +62,8 @@ import java.util.UUID;
  *      ({@link Territory.ChaseGoal} cries it, {@link Courtship} SINGS it).</li>
  *  <li>FLUSH at {@link #FLUSH} blocks, to another face: {@link PerchBird#flushFrom} (14 away, then a face of its own choosing).</li>
  *  <li>THE NEST (BIRD NESTS A5): a {@code bird_nest} LEDGE on a block that juts from the wall, an overhang preferred
- *      ({@link NestSites#ledge}), four freckled white eggs, altricial chicks pinned on the nest until they fly. A STOCKED wren never
- *      nests (the stock tag, ABUNDANCE 2.3): the nests are those of wrens hatched from clutches and spawn eggs.</li></ul>
+ *      ({@link NestSites#ledge}), four freckled white eggs, altricial chicks pinned on the nest until they fly. Temporary wrens may
+ *      use a ready-made cup without carving out a ledge.</li></ul>
  *  Eats: nothing in the mod (probing is cosmetic). Eaten by: see {@link FoodWeb#CANYON_WREN}. Drops: nothing.
  *
  *  THE RENDER CONTRACT (2.3, 2.12): the inherited {@code flight}, {@code perched}, {@code perchAct}, {@code beg}, {@code crouch},

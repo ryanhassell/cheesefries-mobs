@@ -44,7 +44,7 @@ final class WildlifeSightings {
         }
 
         WildlifePages.Row row(String key,boolean seen) {
-            var place=seen?positions.get(key):null;
+            var place=seen?positions.get(WildlifeMigration.locationKey(key)):null;
             if(place==null||place.dimension().toString().length()>128)
                 return new WildlifePages.Row(key,seen,"",0,0);
             return new WildlifePages.Row(key,true,place.dimension().toString(),place.x(),place.z());
@@ -63,8 +63,12 @@ final class WildlifeSightings {
     }
 
     private static void sync(ServerPlayer player,Identifier common,Identifier rare) {
+        // Advancement conversion also runs for players who cannot receive book packets.
+        var target=(AttachmentTarget)player;
+        var previous=target.getAttachedOrElse(locations,Locations.EMPTY);
+        var places=WildlifeMigration.transfer(player,common,rare,previous);
+        if(places!=previous) target.setAttached(locations,places);
         if(!ServerPlayNetworking.canSend(player,WildlifePages.TYPE)) return;
-        var places=((AttachmentTarget)player).getAttachedOrElse(locations,Locations.EMPTY);
         var rows=new ArrayList<WildlifePages.Row>();
         var registry=player.level().getServer().getAdvancements();
         for(var id:new Identifier[]{common,rare}) {
@@ -85,8 +89,9 @@ final class WildlifeSightings {
     static void observed(ServerPlayer player,Entity mob,String key,boolean justEarned) {
         var target=(AttachmentTarget)player;
         var old=target.getAttachedOrElse(locations,Locations.EMPTY);
-        if(old.positions.containsKey(key)&&!justEarned) return;
-        var next=old.first(key,new Place(mob.level().dimension().identifier(),mob.getBlockX(),mob.getBlockZ()));
+        String locationKey=WildlifeMigration.locationKey(key);
+        if(old.positions.containsKey(locationKey)&&!justEarned) return;
+        var next=old.first(locationKey,new Place(mob.level().dimension().identifier(),mob.getBlockX(),mob.getBlockZ()));
         if(next!=old) target.setAttached(locations,next);
         // Repeated observation, including standing still pointing at a moving animal,
         // must never track it live, dirty the player's save, or send duplicate packets.

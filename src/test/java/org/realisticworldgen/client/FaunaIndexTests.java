@@ -8,10 +8,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GlyphSource;
+import net.minecraft.client.gui.font.glyphs.BakedGlyph;
+import net.minecraft.client.gui.font.glyphs.EffectGlyph;
+import net.minecraft.client.gui.font.glyphs.EmptyGlyph;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.client.WildlifeDiscoveries.Entry;
 import org.realisticworldgen.fabric.fauna.WildlifePages;
 import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
+import org.realisticworldgen.fabric.fauna.FieldMarks;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,17 +31,24 @@ class FaunaIndexTests {
         }
     }
 
-    @Test void theEntireJournalFitsAndEveryFormIsReachable() throws IOException {
+    private static List<Entry> publishedForms() throws IOException {
         var records = new ArrayList<Entry>();
-        for (var key : read("advancement/wildlife/field_guide").getAsJsonObject("criteria").keySet()) {
+        for (var key : read("advancement/wildlife/field_guide_v2").getAsJsonObject("criteria").keySet()) {
             int dot = key.indexOf('.');
             records.add(new Entry(key.substring(0,dot), key.substring(dot+1), true, "", 0, 0));
         }
-        for (var key : read("advancement/wildlife/rare_sightings").getAsJsonObject("criteria").keySet()) {
+        for (var key : read("advancement/wildlife/rare_sightings_v2").getAsJsonObject("criteria").keySet()) {
             records.add(new Entry(key, "shiny", true, "", 0, 0));
         }
+        return List.copyOf(records);
+    }
+
+    @Test void theEntireJournalFitsAndEveryFormIsReachable() throws IOException {
+        var records = publishedForms();
         var index = new FaunaIndex();
-        index.refresh(List.copyOf(records),WORLD);
+        index.refresh(records,WORLD);
+        assertEquals(WildlifeMorphs.forms().size(),index.size());
+        assertEquals(records.size(),index.totalForms());
         var visited = new HashSet<Entry>();
         for (int page = 0; page < index.pages(); page++, index.turn(1)) {
             assertEquals(page,index.page());
@@ -56,47 +69,212 @@ class FaunaIndexTests {
     }
 
     @Test void everyAnimalHasASilhouetteAndAnExistingPortraitSource() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
         var paths = new HashSet<String>();
+        var vanilla = new VanillaFaunaPreview();
         for (var animal : WildlifeMorphs.forms().entrySet()) {
             String species = animal.getKey();
             assertTrue(FaunaSilhouettes.known(species), species);
             // Atlas markers use path-only names. Prevent a future ambiguous pair of pins.
             assertTrue(paths.add(WildlifeMorphs.speciesId(species).getPath()), species);
-            var icon = FaunaPortraits.source(species);
-            assertNotNull(getClass().getResource("/assets/" + icon.getNamespace() + "/" + icon.getPath()), species);
-            for (var form : animal.getValue()) {
-                var palette = WildlifeMorphs.palette(species, form);
-                var stamp = FaunaPortraits.ink(species, form);
-                if (palette != null) assertEquals(palette, stamp, species + "." + form);
-                if (form.equals("shiny")) assertNotNull(stamp, species);
+            for (String form : animal.getValue()) {
+                String key = species+"."+form;
+                var marks = FieldMarks.get(species,form);
+                var ink = WildlifeMorphs.skinPalette(species,form);
+                if (species.startsWith("minecraft_")) {
+                    var preview = vanilla.select(species,form);
+                    assertNotNull(preview,key);
+                    assertEquals(WildlifeMorphs.speciesId(species),
+                            net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(preview.selector().entityType),key);
+                    if (form.equals("real_a") || form.equals("real_b") || form.equals("shiny")) {
+                        assertNotNull(marks,key);
+                        assertNotNull(ink,key);
+                        assertEquals(marks.host(),preview.variant(),key);
+                        assertTrue(animal.getValue().contains(preview.variant()),key);
+                        assertNull(FieldMarks.get(species,preview.variant()),key);
+                        assertEquals(form.equals("shiny") ? species : key,ink.design(),key);
+                    } else {
+                        assertNull(marks,key);
+                        assertNull(ink,key);
+                        assertEquals(form,preview.variant(),key);
+                    }
+                    assertEquals(ink,preview.palette(),key);
+                    continue;
+                }
+                var body = FaunaStudies.body(species, form);
+                assertNotNull(body, species+"."+form);
+                var texture = body.texture();
+                assertTrue(texture.getPath().startsWith("textures/entity/"), texture.toString());
+                assertNotNull(getClass().getResource("/assets/"+texture.getNamespace()+"/"+texture.getPath()), texture.toString());
+                if (ink != null) {
+                    assertNotNull(marks,key);
+                    var painted = MorphTextures.paintedId(texture,ink);
+                    assertNotNull(painted,key);
+                    assertNotNull(getClass().getResource("/assets/"+painted.getNamespace()+"/"+painted.getPath()),painted.toString());
+                }
             }
         }
-        assertEquals("minecraft", FaunaPortraits.source("minecraft_turtle").getNamespace());
-        assertEquals("realistic_worldgen", FaunaPortraits.source("painted_turtle").getNamespace());
     }
 
-    @Test void golemsAndSkeletonHorseUseTheirOwnVanillaStamps() {
+    @Test void rotationKeepsTheWholeSelectedModelOnThePageWithoutRescaling() throws IOException {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var expected = new HashSet<String>();
+        for (var entry : publishedForms()) {
+            if (!entry.species().startsWith("minecraft_")) expected.add(entry.species()+"."+entry.form());
+        }
+        assertFalse(expected.isEmpty());
+        var tested = new HashSet<String>();
+        // Exercise every gap between the viewer's 24 span samples, plus the original edge angles.
+        var angles = new ArrayList<>(List.of(0f,37f,89f,133f,180f,203f,297f,358f,360f,-90f));
+        for (int i=0;i<24;i++) angles.add(15*i+7.5f);
+        for (var animal : WildlifeMorphs.forms().entrySet()) {
+            if (animal.getKey().startsWith("minecraft_")) continue;
+            for (var form : animal.getValue()) {
+                var model = new FaunaStudyView.Frame(animal.getKey(), form);
+                var name = animal.getKey()+"."+form;
+                assertTrue(tested.add(name),name);
+                float tilt = model.incline.xRot;
+                var bounds = new FaunaStudyView.Bounds();
+                for (int h : new int[]{72,134}) {
+                    model.fit(35,124,h);
+                    float zoom = model.zoom;
+                    assertTrue(Float.isFinite(zoom) && zoom>0,name);
+                    for (float yaw : angles) {
+                        model.fit(yaw,124,h);
+                        assertEquals(zoom,model.zoom, name);
+                        var pose = new com.mojang.blaze3d.vertex.PoseStack();
+                        pose.translate(62,h,0);
+                        pose.scale(zoom,zoom,-zoom);
+                        pose.translate(0f,-1.6010001f,0f);
+                        bounds.reset();
+                        model.model.setupAnim(net.minecraft.util.Unit.INSTANCE);
+                        model.model.root().render(pose,bounds,0,0);
+                        assertEquals(tilt,model.incline.xRot,name);
+                        assertEquals(model.flat ? 0f : (float)Math.toRadians(-yaw),model.turn.yRot,1e-5f,name);
+                        assertTrue(bounds.minX<bounds.maxX && bounds.minY<bounds.maxY,name);
+                        assertTrue(bounds.minX>0 && bounds.maxX<124 && bounds.minY>0 && bounds.maxY<h,name);
+                        assertEquals(124,bounds.minX+bounds.maxX,.05f,name);
+                        assertEquals(h,bounds.minY+bounds.maxY,.05f,name);
+                    }
+                }
+            }
+        }
+        assertEquals(expected,tested,"every published local study in both viewport sizes");
+    }
+
+    @Test void undersideMarkingsFaceTheReaderOnOpeningAndDuringATurn() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        assertAll("Ventral markings",List.of("manta_ray.shiny","whale.warm","painted_turtle.pale")
+                .stream().map(key -> () -> checkUnderside(key)));
+    }
+
+    private static void checkUnderside(String key) {
+        int dot=key.indexOf('.');
+        var species=key.substring(0,dot);
+        var form=key.substring(dot+1);
+        assertTrue(WildlifeMorphs.forms().get(species).contains(form),key);
+        var frame=new FaunaStudyView.Frame(species,form);
+        for (float yaw : new float[]{0,90,180,270,360}) {
+            frame.fit(yaw,124,134);
+            float tilt=frame.incline.xRot;
+            assertTrue(tilt<0 && tilt>-(float)Math.PI/2,key+" tilt "+Math.toDegrees(tilt));
+        }
+    }
+
+    @Test void nativePreviewBoundsCoverBothPagesThroughTheFullTurn() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var preview = new VanillaFaunaPreview();
+        for (var animal : WildlifeMorphs.forms().entrySet()) {
+            if (!animal.getKey().startsWith("minecraft_")) continue;
+            for (String form : animal.getValue()) {
+                String key=animal.getKey()+"."+form;
+                var selected=preview.select(animal.getKey(),form);
+                assertNotNull(selected,key);
+                var bounds=selected.bounds();
+                assertTrue(bounds.width()>0 && bounds.height()>0,key);
+                for (int h : new int[]{72,134}) {
+                    float zoom=bounds.scale(124,h);
+                    assertTrue(Float.isFinite(zoom) && zoom>0 && bounds.width()*zoom<124 && bounds.height()*zoom<h,key);
+                }
+                for (int yaw=0;yaw<360;yaw+=15) {
+                    var off=bounds.offset(yaw);
+                    assertTrue(off.isFinite(),key);
+                    assertTrue(off.equals(bounds.offset(yaw+360),1e-5f),key);
+                    var opposite=bounds.offset(yaw+180);
+                    assertEquals(0f,off.x()+opposite.x(),1e-5f,key);
+                    assertEquals(2*bounds.centerY(),off.y()+opposite.y(),1e-5f,key);
+                }
+            }
+        }
+    }
+
+    @Test void enlargedStudyCyclesOnlyVisibleCoatsAndSkipsHiddenShinies() {
+        var index = new FaunaIndex();
+        index.cycleKnown(1);
+        index.refresh(List.of(new Entry("beaver","base",true,"",0,0),
+                new Entry("beaver","pale",false,"",0,0),new Entry("beaver","warm",true,"",0,0),
+                new Entry("beaver","shiny",false,"",0,0)),WORLD);
+        assertEquals("base",index.entry().form());
+        index.cycleKnown(1);
+        assertEquals("warm",index.entry().form());
+        index.cycleKnown(1);
+        assertEquals("base",index.entry().form());
+        index.cycleKnown(-1);
+        assertEquals("warm",index.entry().form());
+        index.refresh(List.of(new Entry("beaver","base",true,"",0,0),
+                new Entry("beaver","shiny",false,"",0,0)),WORLD);
+        index.cycleKnown(-1);
+        assertEquals("base",index.entry().form());
+    }
+
+    @Test void golemsAndRescuedHorsesRemainNativeAfterAnExtraCoatPreview() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var preview = new VanillaFaunaPreview();
+        var seen = new HashSet<net.minecraft.world.entity.EntityType<?>>();
         for (String path : List.of("iron_golem", "snow_golem", "copper_golem", "skeleton_horse")) {
             String species = "minecraft_" + path;
-            assertEquals(List.of("base", "warm", "pale", "shiny"), WildlifeMorphs.forms().get(species));
-            assertEquals("minecraft:textures/item/" + path + "_spawn_egg.png", FaunaPortraits.source(species).toString());
+            assertNotNull(preview.select("minecraft_fox","shiny").palette());
+            assertEquals(List.of("base"), WildlifeMorphs.forms().get(species));
             assertTrue(FaunaSilhouettes.known(species));
-            assertNull(FaunaPortraits.ink(species, "base"));
-            for (String form : List.of("warm", "pale", "shiny")) assertNotNull(FaunaPortraits.ink(species, form));
+            var selected = preview.select(species,"base");
+            assertNotNull(selected,species);
+            assertNull(selected.palette(),species);
+            assertTrue(seen.add(selected.selector().entityType),species);
+            for (String retired : List.of("warm","pale","shiny")) {
+                assertNull(preview.select(species,retired),species+"."+retired);
+            }
         }
+    }
+
+    private static List<String> fleeceForms() {
+        var forms=WildlifeMorphs.forms().get("minecraft_sheep").stream().sorted().toList();
+        for (var dye : net.minecraft.world.item.DyeColor.values())
+            assertTrue(forms.contains(dye.name().toLowerCase(java.util.Locale.ROOT)),dye.name());
+        assertTrue(forms.containsAll(List.of("real_a","real_b")));
+        assertFalse(forms.contains("shiny"));
+        return forms;
     }
 
     @Test void longFormListsCanBePagedWithoutTabOrScrolling() {
-        var entries = WildlifeMorphs.forms().get("minecraft_sheep").stream()
-                .map(form -> new Entry("minecraft_sheep", form, form.equals("shiny"), "", 0, 0)).toList();
+        var forms=fleeceForms();
+        int step=FaunaIndex.FORMS_PER_PAGE;
+        int last=(forms.size()-1)/step*step;
+        var entries = forms.stream()
+                .map(form -> new Entry("minecraft_sheep", form, form.equals(forms.get(last)), "", 0, 0)).toList();
         var index = new FaunaIndex();
         index.refresh(entries, WORLD);
-        assertEquals("shiny", index.entry().form());
-        assertEquals(5, index.formPages());
-        assertEquals(16, index.firstRow());
+        assertEquals(forms.get(last),index.entry().form());
+        assertEquals(4,step);
+        assertEquals(Math.ceilDiv(entries.size(),step),index.formPages());
+        assertEquals(last,index.firstRow());
         index.turnForms(1);
-        assertEquals(16, index.variant());
-        for (int first = 12; first >= 0; first -= 4) {
+        assertEquals(last,index.variant());
+        for (int first = last-step; first >= 0; first -= step) {
             index.turnForms(-1);
             assertEquals(first, index.variant());
             assertFalse(index.entry().seen());
@@ -104,8 +282,40 @@ class FaunaIndexTests {
         }
         index.turnForms(-1);
         assertEquals(0, index.variant());
-        for (int i = 1; i <= 4; i++) index.turnForms(1);
-        assertEquals("shiny", index.entry().form());
+        for (int i = 1; i < index.formPages(); i++) index.turnForms(1);
+        assertEquals(forms.get(last),index.entry().form());
+    }
+
+    @Test void localSightingOpensOnTheLastFormPageAndCyclesAcrossHiddenPages() {
+        var moose = new Entry("moose","base",true,"",0,0);
+        var entries = new ArrayList<Entry>();
+        entries.add(moose);
+        for (String form : fleeceForms()) {
+            entries.add(switch (form) {
+                case "black" -> new Entry("minecraft_sheep",form,true,"",0,0);
+                case "pink" -> new Entry("minecraft_sheep",form,true,"minecraft:the_nether",4,7);
+                case "white" -> new Entry("minecraft_sheep",form,true,WORLD,9,2);
+                default -> new Entry("minecraft_sheep",form,false,"",0,0);
+            });
+        }
+        var index = new FaunaIndex();
+        index.refresh(entries,WORLD);
+        assertEquals("white",index.entry().form());
+        assertEquals((index.formPages()-1)*FaunaIndex.FORMS_PER_PAGE,index.firstRow());
+        for (String expected : List.of("black","pink","white")) {
+            index.cycleKnown(1);
+            assertEquals(expected,index.entry().form());
+        }
+        for (String expected : List.of("pink","black","white")) {
+            index.cycleKnown(-1);
+            assertEquals(expected,index.entry().form());
+        }
+
+        // A vertical arrow can overshoot a short species row in either direction.
+        index.select(index.selected()-FaunaIndex.COLUMNS);
+        assertEquals(moose,index.entry());
+        index.select(index.selected()+FaunaIndex.COLUMNS);
+        assertEquals("white",index.entry().form());
     }
 
     @Test void missingOffWorldAndLegacyLocationsNeverBecomeMapTargets() {
@@ -159,6 +369,58 @@ class FaunaIndexTests {
         index.refresh(seen, WORLD);
         assertEquals("base", index.entry().form());
         assertFalse(index.entry().seen());
+    }
+
+    @Test void fullRefreshDropsRetiredEntriesAndRejectsStaleDeltas() {
+        var retired=new WildlifePages.Row("minecraft_sheep.shiny",true,WORLD,9,12);
+        var previous=WildlifeDiscoveries.update(List.of(),new WildlifePages(true,List.of(retired)));
+        var current=WildlifeDiscoveries.update(previous,new WildlifePages(true,List.of(
+                new WildlifePages.Row("minecraft_sheep.white",false,"",0,0),
+                new WildlifePages.Row("minecraft_sheep.real_a",false,"",0,0))));
+        assertEquals(2,current.size());
+        assertEquals(current,WildlifeDiscoveries.update(current,new WildlifePages(false,List.of(retired))));
+        var index=new FaunaIndex();
+        index.refresh(previous,WORLD);
+        assertTrue(FaunaIndex.onMap(index.entry(),WORLD));
+        index.refresh(current,WORLD);
+        assertEquals(0,index.formsFound());
+        assertFalse(index.animal().discovered());
+        assertFalse(FaunaIndex.onMap(index.entry(),WORLD));
+        assertTrue(index.animal().forms().stream().noneMatch(e->e.form().equals("shiny")));
+    }
+
+    @Test void discoveredNotesWrapInsideThePageAndStayPrivateUntilSeen() throws IOException {
+        class TestGlyphs implements Font.Provider, GlyphSource {
+            private final BakedGlyph glyph = new EmptyGlyph(6).bake(null);
+            public GlyphSource glyphs(net.minecraft.network.chat.FontDescription face) { return this; }
+            public BakedGlyph getGlyph(int code) { return glyph; }
+            public BakedGlyph getRandomGlyph(net.minecraft.util.RandomSource r, int code) { throw new AssertionError(); }
+            public EffectGlyph effect() { throw new AssertionError(); }
+        }
+        var font = new Font(new TestGlyphs());
+        int notes = 0;
+        for (var e : publishedForms()) {
+            var hidden = new Entry(e.species(),e.form(),false,"",0,0);
+            assertTrue(FaunaMinecraftiaScreen.fieldNoteLines(font,hidden,173).isEmpty());
+            var mark = FieldMarks.describe(e.species(),e.form());
+            if (mark == null) {
+                assertTrue(FaunaMinecraftiaScreen.fieldNoteLines(font,e,173).isEmpty());
+                continue;
+            }
+            notes++;
+            // Leftmost row and detail hovers on a 320-wide GUI, and an interior hover on a wider GUI.
+            for (int x : new int[]{173,189,360}) {
+                var lines = FaunaMinecraftiaScreen.fieldNoteLines(font,e,x);
+                assertTrue(lines.size() >= 2, e::toString);
+                var text = new StringBuilder();
+                for (var line : lines) {
+                    assertTrue(font.width(line) <= x-16, e::toString);
+                    line.accept((i,style,cp) -> { text.appendCodePoint(cp); return true; });
+                }
+                assertTrue(text.toString().replace(" ","").endsWith((mark.label()+mark.note()).replace(" ","")),e::toString);
+            }
+        }
+        assertTrue(notes > 0);
     }
 
     @Test void bookAndFeatherUnlockTheCatalogue() throws IOException {

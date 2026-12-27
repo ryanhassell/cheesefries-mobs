@@ -43,26 +43,32 @@ class WildlifeSightingsTests {
     }
 
     @Test void everyShippedCriterionFitsThePrivatePacket() throws Exception {
+        assertEquals(Identifier.parse("realistic_worldgen:wildlife_pages_v2"),WildlifePages.TYPE.id());
         var seen=new HashSet<String>();
         var rows=new ArrayList<WildlifePages.Row>();
-        for(String name:List.of("field_guide","rare_sightings")) {
+        for(String name:List.of("field_guide_v2","rare_sightings_v2")) {
             String path="/data/realistic_worldgen/advancement/wildlife/"+name+".json";
             try(var in=new InputStreamReader(getClass().getResourceAsStream(path),StandardCharsets.UTF_8)) {
                 var criteria=JsonParser.parseReader(in).getAsJsonObject().getAsJsonObject("criteria");
                 for(String criterion:criteria.keySet()) {
-                    String key=criterion+(name.equals("field_guide")?"":".shiny");
+                    String key=criterion+(name.equals("field_guide_v2")?"":".shiny");
                     assertTrue(seen.add(key),key);
                     rows.add(Locations.EMPTY.row(key,false));
                 }
             }
         }
-        assertTrue(seen.containsAll(List.of("beaver.base","beaver.shiny","brown_bear.shiny")));
+        assertTrue(seen.contains("beaver.base"));
         var expected=new HashSet<String>();
         WildlifeMorphs.forms().forEach((animal,forms)->forms.forEach(form->expected.add(animal+"."+form)));
         assertEquals(expected,seen,"no orphan or missing criteria");
-        assertEquals(1080,seen.size());
-        assertTrue(seen.containsAll(List.of("minecraft_wolf.pale","minecraft_cat.jellie","minecraft_sheep.shiny",
-                "minecraft_strider.shiny","rift_bound.shiny","freshwater_mussel.swan")));
+        assertTrue(seen.size()<=WildlifePages.LIMIT);
+        assertTrue(seen.containsAll(List.of("minecraft_wolf.pale","minecraft_cat.jellie",
+                "minecraft_sheep.white","freshwater_mussel.swan","minecraft_cow.warm",
+                "minecraft_cow.real_a","minecraft_cow.real_b","minecraft_fox.red","minecraft_fox.real_a",
+                "minecraft_fox.shiny","beaver.shiny","plains_zebra.shiny","river_otter.shiny")));
+        for(String retired:List.of("minecraft_sheep.shiny","minecraft_fox.real_b","minecraft_bee.warm",
+                "minecraft_copper_golem.shiny","minecraft_skeleton_horse.shiny","minecraft_parrot.shiny"))
+            assertFalse(seen.contains(retired),retired);
         assertTrue(seen.stream().noneMatch(key->key.startsWith("minecraft_zombie")));
         assertFalse(seen.contains("quicksilver_lurker.shiny"));
         var surveyed=rows.stream().map(row->new WildlifePages.Row(row.key(),true,
@@ -79,7 +85,34 @@ class WildlifeSightingsTests {
         } finally {buf.release();}
     }
 
+    @Test void firstLocationsStayIndependentAcrossNativeFieldAndRareRows() {
+        var nativePin=new Place(Identifier.parse("minecraft:overworld"),-7,19);
+        var fieldPin=new Place(Identifier.parse("minecraft:the_end"),0,0);
+        var rarePin=new Place(Identifier.parse("minecraft:the_nether"),134,-85);
+        String nativeKey="minecraft_fox.red", fieldKey="minecraft_fox.real_a", rareKey="minecraft_fox.shiny";
+        var pins=Locations.EMPTY.first(WildlifeMigration.locationKey(nativeKey),nativePin)
+                .first(WildlifeMigration.locationKey(fieldKey),fieldPin)
+                .first(WildlifeMigration.locationKey(rareKey),rarePin);
+        var encoded=Locations.CODEC.encodeStart(JsonOps.INSTANCE,pins).getOrThrow();
+        var saved=Locations.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow();
+        assertEquals(new WildlifePages.Row(nativeKey,true,"minecraft:overworld",-7,19),saved.row(nativeKey,true));
+        assertEquals(new WildlifePages.Row(fieldKey,true,"minecraft:the_end",0,0),saved.row(fieldKey,true));
+        assertEquals(new WildlifePages.Row(rareKey,true,"minecraft:the_nether",134,-85),saved.row(rareKey,true));
+        for(String key:List.of(nativeKey,fieldKey,rareKey))
+            assertEquals(new WildlifePages.Row(key,false,"",0,0),saved.row(key,false));
+        assertEquals(new WildlifePages.Row("minecraft_fox.snow",true,"",0,0),saved.row("minecraft_fox.snow",true));
+        var buf=new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            var delta=new WildlifePages(false,List.of(saved.row(fieldKey,true)));
+            WildlifePages.CODEC.encode(buf,delta);
+            assertEquals(delta,WildlifePages.CODEC.decode(buf));
+            assertEquals(0,buf.readableBytes());
+        } finally {buf.release();}
+    }
+
     @Test void badRowsAndOversizedPagesAreRejected() {
+        assertThrows(IllegalArgumentException.class,()->new WildlifePages.Row("v2:minecraft_fox.shiny",true,"",0,0));
+        assertThrows(IllegalArgumentException.class,()->new WildlifePages.Row("minecraft_fox.red",true,"",12,4));
         assertThrows(IllegalArgumentException.class,()->new WildlifePages.Row("beaver",true,"",0,0));
         assertThrows(IllegalArgumentException.class,()->new WildlifePages.Row("beaver.base",false,"minecraft:overworld",1,2));
         assertThrows(IllegalArgumentException.class,()->new WildlifePages(false,List.of()));

@@ -176,9 +176,12 @@ public class FormLifecycleGameTests {
             var yak=YakContent.TYPE.create(level,EntitySpawnReason.COMMAND);
             yak.setUUID(new UUID(i,Long.MIN_VALUE+(i%2)));
             yak.snapTo(center(helper));
+            boolean rare=i%2==0 && WildlifeMorphs.forms().get("yak").contains("shiny");
+            helper.assertTrue(yak.golden()==rare,"registered yak coat before shearing");
             yak.shear(level,SoundSource.PLAYERS,tool);
             var restored=(Yak)reload(helper,yak);
-            helper.assertTrue(restored.golden()==(i%2==0)&&restored.shorn(),"coat and shorn state retained");
+            helper.assertTrue(restored.golden()==rare&&restored.shorn()
+                    &&WildlifeJournal.form("yak",yak).equals(WildlifeJournal.form("yak",restored)),"coat and shorn state retained");
             restored.shear(level,SoundSource.PLAYERS,tool);
             var drops=level.getEntitiesOfClass(ItemEntity.class,yak.getBoundingBox().inflate(3),
                     e->net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).getPath().equals("brown_wool"));
@@ -221,10 +224,13 @@ public class FormLifecycleGameTests {
         var type=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(
                 net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","squirrel")).orElseThrow();
         var forms=new HashSet<String>();
+        var approved=WildlifeMorphs.forms().get("squirrel");
         for(int roll:new int[]{0,1,72,99}) {
             var pet=type.create(level,EntitySpawnReason.COMMAND);
             pet.setUUID(new UUID(0x80000000L,Long.MIN_VALUE+roll));
             var expected=WildlifeJournal.form("squirrel",pet);
+            String slot=switch(roll) {case 0 -> "shiny"; case 72 -> "warm"; case 99 -> "pale"; default -> "base";};
+            helper.assertTrue(expected.equals(approved.contains(slot)?slot:"base"),"stored squirrel slot "+slot);
             forms.add(expected);
             var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
             boat.snapTo(center(helper));
@@ -243,7 +249,7 @@ public class FormLifecycleGameTests {
             helper.assertTrue(rider.getUUID().equals(pet.getUUID())&&WildlifeJournal.form("squirrel",rider).equals(expected),
                     "squirrel coat retained "+expected);
         }
-        helper.assertTrue(forms.equals(java.util.Set.of("base","warm","pale","shiny")),"all four coats "+forms);
+        helper.assertTrue(forms.equals(new HashSet<>(approved)),"all registered squirrel coats "+forms);
         helper.succeed();
     }
 
@@ -251,16 +257,14 @@ public class FormLifecycleGameTests {
     public void rareAndCommonLandFormsRemainEligibleAfterReload(GameTestHelper helper) {
         var level=helper.getLevel();
         var registry=level.getServer().getAdvancements();
-        var rare=registry.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/rare_sightings")).value().criteria();
-        var common=registry.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide")).value().criteria();
+        var rare=registry.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/rare_sightings_v2")).value().criteria();
+        var common=registry.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide_v2")).value().criteria();
         for(var path:rare.keySet()) {
-            var type=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(
-                    WildlifeMorphs.speciesId(path)).orElseThrow();
-            for(int roll:new int[]{0,1}) {
-                var animal=type.create(level,EntitySpawnReason.COMMAND);
+            for(int roll:new int[]{0,10}) {
+                var animal=WildlifeJournalGameTests.specimen(helper,path,new UUID(97473,5000+roll));
+                var type=animal.getType();
                 animal.snapTo(center(helper));
-                if(animal instanceof net.minecraft.world.entity.animal.equine.SkeletonHorse horse) horse.setTamed(true);
-                animal.setUUID(new UUID(0x80000000L,Long.MIN_VALUE+roll));
+                ShinyCharm.onSpawn(level,animal);
                 String before=WildlifeJournal.form(path,animal);
                 // Stock-only sprites and temporary flocks are registered with noSave().
                 // Test both looks on a live entity, and require a real save/reload for
@@ -268,11 +272,94 @@ public class FormLifecycleGameTests {
                 var restored=type.canSerialize()?reload(helper,animal):animal;
                 helper.assertTrue(path.equals(WildlifeMorphs.species(restored))&&WildlifeJournal.observable(restored)
                         &&before.equals(WildlifeJournal.form(path,restored))
+                        &&RareCoat.present(restored)==(roll==0)
                         &&(roll==0?before.equals("shiny"):common.containsKey(path+"."+before)),
                         "observable registered coat "+path+" "+before);
             }
         }
         helper.succeed();
+    }
+
+    @GameTest
+    public void oldMinecraftSavesNeverRollButMobsKeepTheirOriginalCoats(GameTestHelper h) {
+        var level=h.getLevel();
+        // The four v2 results must be distinct from every r121 Minecraft byte on disk.
+        var temperate=level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.COW_VARIANT)
+                .getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.COW_VARIANT,
+                        net.minecraft.resources.Identifier.withDefaultNamespace("temperate")));
+        int[] draws={5020,5010,5150,5000};
+        for(int slot=0;slot<draws.length;slot++) {
+            var cow=EntityTypes.COW.create(level,EntitySpawnReason.COMMAND);
+            cow.setComponent(DataComponents.COW_VARIANT,temperate);
+            cow.setUUID(new UUID(97473,draws[slot]));
+            ShinyCharm.onSpawn(level,cow);
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            h.assertTrue(cow.save(out),"serialize fresh cow");
+            var attachments=out.buildResult().getCompoundOrEmpty(net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY);
+            h.assertTrue(attachments.getByteOr(ShinyCharm.COAT_KEY,(byte)-1)==4+slot
+                    && ShinyCharm.coat(reload(h,cow))==slot,"encoded and restored field result "+slot);
+        }
+        // Same winning UUID, first without an attachment and then all four retired r121 values.
+        for(int raw=-1;raw<=3;raw++) {
+            var fox=EntityTypes.FOX.create(level,EntitySpawnReason.COMMAND);
+            fox.setComponent(DataComponents.FOX_VARIANT,net.minecraft.world.entity.animal.fox.Fox.Variant.RED);
+            fox.setUUID(new UUID(97473,5000));
+            var loaded=withOldCoat(h,fox,raw);
+            for(var animal:java.util.List.of(loaded,reload(h,loaded))) {
+                h.assertTrue(ShinyCharm.coat(animal)==0 && !RareCoat.present(animal)
+                        && WildlifeMorphs.palette(animal)==null && WildlifeJournal.form("minecraft_fox",animal).equals("red"),
+                        "native red after loading r121 byte "+raw);
+            }
+            // A stored r121 beaver promotion beats a losing UUID, and a stored miss beats roll zero.
+            var beaver=StreamLife.BEAVER.create(level,EntitySpawnReason.COMMAND);
+            beaver.setUUID(new UUID(97473,raw==3?5010:5000));
+            var saved=reload(h,withOldCoat(h,beaver,raw));
+            boolean rare=raw<0||raw==3;
+            h.assertTrue(RareCoat.present(saved)==rare && WildlifeJournal.form("beaver",saved).equals("shiny")==rare
+                    && ShinyCharm.coat(saved)==(raw<0?3:raw),"r121 beaver outcome "+raw);
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void retiredLowWordSkinsKeepTheirOrdinarySlotOnUpgrade(GameTestHelper h) {
+        for(String species:java.util.List.of("american_pika","capybara","sea_otter","wolverine")) {
+            var type=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                    .getOptional(WildlifeMorphs.speciesId(species)).orElseThrow();
+            // Both ordinary hashes are 72. Only the first was rare under the r121 low-word rule.
+            for(boolean retired:new boolean[]{true,false}) {
+                var animal=type.create(h.getLevel(),EntitySpawnReason.COMMAND);
+                var id=UUID.fromString(retired?"12345678-0000-4000-8000-000000001770"
+                        :"12345678-0000-4028-8000-0000123451a8");
+                animal.setUUID(id);
+                var restored=reload(h,withOldCoat(h,animal,-1));
+                var expected=retired?"base":"warm";
+                h.assertTrue(!RareCoat.present(restored) && WildlifeJournal.form(species,restored).equals(expected)
+                        && java.util.Objects.equals(WildlifeMorphs.palette(restored),WildlifeMorphs.palette(species,expected))
+                        && ShinyCharm.coat(restored)==(retired?3:1),species+" UUID fallback "+id);
+                // Opposite explicit saves always override the fallback, including a retired rare byte.
+                var saved=withOldCoat(h,animal,retired?1:3);
+                h.assertTrue(WildlifeJournal.form(species,saved).equals(retired?"warm":"base")
+                        && !RareCoat.present(saved),species+" saved override "+id);
+            }
+        }
+        h.succeed();
+    }
+
+    private static Entity withOldCoat(GameTestHelper h,Entity original,int raw) {
+        var level=h.getLevel();
+        var output=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        h.assertTrue(original.save(output),"serialize legacy animal");
+        var tag=output.buildResult();
+        var key=net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        var attachments=tag.getCompoundOrEmpty(key);
+        if(raw<0) attachments.remove(ShinyCharm.COAT_KEY);
+        else attachments.putByte(ShinyCharm.COAT_KEY,(byte)raw);
+        tag.put(key,attachments);
+        var restored=original.getType().create(level,EntitySpawnReason.LOAD);
+        restored.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+        h.assertTrue(restored.getUUID().equals(original.getUUID()),"legacy identity");
+        return restored;
     }
 
     @GameTest
@@ -925,7 +1012,7 @@ public class FormLifecycleGameTests {
         player.setYHeadRot(0);
         var hand=InteractionHand.MAIN_HAND;
         var entry=level.getServer().getAdvancements().get(
-                net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide"));
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide_v2"));
         var key=eft?"newt.base":"crayfish.ghost";
         var before=WildlifeChecklist.missing(player,entry.id());
         var type=eft?SmallFaunaContent.NEWT:CrayfishContent.CRAYFISH;

@@ -62,9 +62,7 @@ public final class Canary extends PerchBird implements SmallFauna {
     /** The week temperature (C) under which no canary is stocked. */
     public static final double ACTIVE_FROM=4;
 
-    /** MB-120. Only generated scrapes and player breeding supply young. A chick made by the egg clock
-     *  bypasses finalizeSpawn and must not acquire a block-building goal just because it lacks the stock tag. */
-    @Override protected boolean buildsNest() {return false;}
+    /** The natural scrape remains a shrub site. A pair may also adopt an offered cup. */
     public static final BirdBehaviour.Kind NESTING=new BirdBehaviour.Kind(
             BirdNestBlock.Kind.SCRAPE,BirdBehaviour.ALONE,1,2,240,4200,7200,4,8,BirdEggs.Species.CANARY,false,false,null)
             .lived(BirdRoutine.Routine.GENERIC,Courtship.Display.SING,TERRITORY,BirdBehaviour.Young.ALTRICIAL);
@@ -77,8 +75,10 @@ public final class Canary extends PerchBird implements SmallFauna {
 
     /** Use the same vacancy check at birth, after reload and while holding a pin.
      *  The egg clock clears a hatched clutch before the chicks run their goals. */
-    private static boolean vacantScrape(BlockState state) {
-        return state.getBlock() instanceof BirdNestBlock&&state.getValue(BirdNestBlock.KIND)==BirdNestBlock.Kind.SCRAPE
+    private static boolean vacantBed(BlockState state) {
+        return state.getBlock() instanceof BirdNestBlock
+                &&(state.getValue(BirdNestBlock.KIND)==BirdNestBlock.Kind.SCRAPE
+                    ||state.getValue(BirdNestBlock.KIND)==BirdNestBlock.Kind.CUP)
                 &&state.getValue(BirdNestBlock.SPECIES)==BirdEggs.Species.CANARY&&BirdNestBlock.finished(state)
                 &&BirdNestBlock.empty(state)&&state.getValue(BirdNestBlock.HATCH)==0;
     }
@@ -99,7 +99,7 @@ public final class Canary extends PerchBird implements SmallFauna {
             if(pos.distManhattan(second.blockPosition())!=1||!level.hasChunkAt(pos)
                     ||!level.getWorldBorder().isWithinBounds(pos)) continue;
             var state=level.getBlockState(pos);
-            if(!vacantScrape(state)) continue;
+            if(!vacantBed(state)||state.getValue(BirdNestBlock.KIND)!=BirdNestBlock.Kind.SCRAPE) continue;
             // Same dry substrates as a generated canary scrape. Never move a chick onto a hot support.
             var floor=level.getBlockState(pos.below());
             if(!floor.is(Blocks.PODZOL)&&!floor.is(Blocks.COARSE_DIRT)&&!floor.is(Blocks.SAND)
@@ -118,7 +118,7 @@ public final class Canary extends PerchBird implements SmallFauna {
         ScrapeChick() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         private boolean settledAt(BlockPos pos) {
             return isAlive()&&!isPassenger()&&!mayBeLeashed()&&!isInWater()&&blockPosition().equals(pos)
-                    &&level().hasChunkAt(pos)&&vacantScrape(level().getBlockState(pos));
+                    &&level().hasChunkAt(pos)&&vacantBed(level().getBlockState(pos));
         }
         @Override public boolean canUse() {
             return isBaby()&&level().hasChunkAt(blockPosition())&&brood.canUse()&&settledAt(blockPosition());
@@ -331,7 +331,7 @@ public final class Canary extends PerchBird implements SmallFauna {
         float yaw=random.nextFloat()*360;
         setYRot(yaw);yBodyRot=yaw;yHeadRot=yaw;
         var out=super.finalizeSpawn(level,difficulty,reason,group);
-        addTag(LandStock.TAG);
+        // SmallFaunaStock sets its own tag before this hook. Natural birds may build a nest.
         life.spawned(this,level,reason);
         return out;
     }
@@ -377,6 +377,8 @@ public final class Canary extends PerchBird implements SmallFauna {
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        // Older natural spawns carried the visitor tag even though no stock created them.
+        if (!stocked && input.getBooleanOr("WildAmbient",false)) removeTag(LandStock.TAG);
         life.load(input);
     }
 }

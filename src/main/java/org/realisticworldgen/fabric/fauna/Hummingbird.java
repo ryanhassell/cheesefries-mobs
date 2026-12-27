@@ -24,6 +24,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.wood.TreeHollowBlock;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
@@ -112,7 +113,7 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
         // The flower round outranks the perch (3) and the nest while the nest has no hold of the bird (its own gate).
         goalSelector.addGoal(1,visit);
         goalSelector.addGoal(3,new Territory.ChaseGoal(this,this,v->{chaseUntil=tickCount+12;hoverAt(v,.28);},Hummingbird::chipSound));
-        goalSelector.addGoal(4,new Courtship.CourtshipGoal(this,this,this::flyBeside));
+        goalSelector.addGoal(2,new Courtship.CourtshipGoal(this,this,this::flyBeside));
     }
 
     /** How it gets beside its partner: flown or walked by {@link #goTo}, then the last of it steered. */
@@ -339,7 +340,15 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) {sipO=sip;sip=entityData.get(SIP)/100F;}
+        if(level().isClientSide()) {sipO=sip;sip=entityData.get(SIP)/100F;return;}
+        // The entrance can be several blocks off the ground. Hold it with the same flight
+        // controls as a flower visit. routineTick releases the hover when the nest lets go.
+        if(nestBusy()&&!flying()&&nest()!=null&&level().hasChunkAt(nest())
+                &&level().getBlockState(nest()).getBlock() instanceof TreeHollowBlock) {
+            var at=homePoint(nest());
+            if(at!=null&&position().distanceToSqr(at)<.70) hoverAt(at);
+            else endHover();
+        }
     }
 
     // ---------------------------------------------------------------- the nest and the pair
@@ -351,10 +360,10 @@ public final class Hummingbird extends PerchBird implements SmallFauna {
     @Override public boolean needsMate() {return true;}
     @Override public byte act() {return courtAct;}
     @Override public void setAct(byte act,int ticks) {courtAct=act;courtTicks=Math.max(0,ticks);}
-    /** A bird with a nest is kept (saved), stocked or not. */
+    /** Visiting a player home must not promote temporary stock to permanent residents. */
     @Override public void setNest(BlockPos pos) {
         super.setNest(pos);
-        if(pos!=null) setPersistenceRequired();
+        if(pos!=null&&!stocked) setPersistenceRequired();
     }
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,SpawnGroupData group) {
         var out=super.finalizeSpawn(level,difficulty,reason,group);

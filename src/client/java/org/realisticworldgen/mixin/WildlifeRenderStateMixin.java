@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class WildlifeRenderStateMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void cheesefries$captureCoat(Entity entity, EntityRenderState state, float partial, CallbackInfo ci) {
-        MorphTextures.capture(state, WildlifeMorphs.palette(entity));
+        MorphTextures.capture(state, WildlifeMorphs.skinPalette(entity));
         if (entity instanceof Player player) MorphTextures.captureShoulders(state, ShoulderCoats.mask(player));
     }
 }

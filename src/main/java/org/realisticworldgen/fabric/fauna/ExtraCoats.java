@@ -8,12 +8,11 @@ import java.util.UUID;
 
 /** Shared by the collection and renderers. Age, spawn timing and client state never reroll a coat. */
 public final class ExtraCoats {
-    private static final List<String> FORMS = List.of("base", "warm", "pale", "shiny");
     private static final Map<String, List<String>> CATALOG;
 
     static {
         var species = new LinkedHashMap<String, List<String>>();
-        for (String path : List.of("squirrel", "sea_otter", "capybara")) species.put(path, FORMS);
+        for (String path : List.of("squirrel", "sea_otter", "capybara")) species.put(path, WildlifeMorphs.forms().get(path));
         CATALOG = Collections.unmodifiableMap(species);
     }
 
@@ -24,12 +23,12 @@ public final class ExtraCoats {
     }
 
     public static String variant(String entityPath, net.minecraft.world.entity.Entity animal) {
-        return CATALOG.containsKey(entityPath) ? FORMS.get(ShinyCharm.coat(animal)) : "base";
+        return CATALOG.containsKey(entityPath) ? WildlifeMorphs.rolledForm(entityPath, ShinyCharm.coat(animal)) : "base";
     }
 
     public static String variant(String entityPath, UUID uuid) {
         if (!CATALOG.containsKey(entityPath)) return "base";
-        return FORMS.get(ordinaryOrRare(uuid));
+        return WildlifeMorphs.rolledForm(entityPath, ordinaryOrRare(uuid));
     }
 
     static byte ordinaryOrRare(UUID uuid) {

@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.105
+# Cheesefries’ Mobs 0.62.106
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,9 +6,27 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
+Open Fauna Minecraftia and choose an animal or coat you’ve seen. Drag the model to turn it, press Space for a closer look and use Tab or Shift+Tab to compare markings from the same angle. Unknown species keep their silhouettes and unseen forms keep their question marks.
+
+The book now covers 259 species, with 507 ordinary forms and 56 rare ones. Look for the white patches on a piebald beaver, river otter or moose. Real animals have field notes and references in the illustrated checklist. Fantasy creatures have their own lore.
+
+The 131 original Minecraft appearances keep their skins. Fifteen species can also roll one of 28 separately painted looks when they enter the world. Existing Minecraft pets keep their native appearance. The revised journal imports matching discoveries and keeps the previous records in your save. Retired colors give no credit for newly documented markings.
+
+Build nests and hollows for local birds and look for the new sled journey advancements. Cave swiftlets check which flock owns a nest before returning and give up their claim if the supporting wall disappears.
+
+Animals saved without a coat tag keep their original slot when a rare pattern retires. This applies to American pikas, capybaras, sea otters and wolverines. With custom spawn rates enabled, swiftlets look inside a sheltered cave at the player’s height. Returning flocks recheck the ceiling and their claim before settling.
+
+### Around your house
+
+At a crafting table put a stick, wheat and a stick across one row with a third stick below the wheat. Set the nest on a log or leaves and leave two blocks clear above it. For a hollow combine flint with a log or a stripped log, then place it with two open blocks in front. Look for nesting pairs in local spring where birds already live. Empty hollows can attract woodpeckers. Try a low bank near water for mallards.
+
+The [coat drawings](art/0.62.106/field-coats/README.md) include the native pixel grids and instructions for rebuilding the sheets.
+
+## Earlier changes in r121
+
 Travel together in a two-seat dog sled or reindeer sleigh. Adult reindeer and calves have simpler bodies and smoother strides. Grey seals have new coats, closed eyes for sleep and ten animation clips. Both snow buntings and cave swiftlets face their direction of travel. An interrupted orca chase now releases the old swimming target.
 
-Fauna Minecraftia now tracks 1,080 forms across 259 species. All 256 eligible species have a shiny, including the three golems and rescued skeleton horses. The three older hostile entries retain their original records. Carry a Shiny Charm to raise nearby shiny odds from 1 in 1,000 to 1 in 250. Put a Nether Star in the center of a crafting grid, a gold ingot on each of its four sides and string in both upper corners. One charm in a nearby player’s inventory gives the full bonus. Extra charms do not stack.
+Craft a Shiny Charm with a Nether Star in the center of a crafting grid, a gold ingot on each side and string in both upper corners. For an eligible animal, one nearby carrier raises the rare chance from 1 in 1,000 to 1 in 250. Extra charms do not stack.
 
 ### Bears at home
 
@@ -102,9 +120,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.105 and World Generator 0.15.105. Biomes 0.6.105 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.106 and World Generator 0.15.106. Biomes 0.6.106 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.105.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.106.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -176,7 +194,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.105 · World Generator 0.15.105 · Biomes 0.6.105 · Mobs 0.62.105 · Weather & Effects 0.1.105
+Core 0.14.106 · World Generator 0.15.106 · Biomes 0.6.106 · Mobs 0.62.106 · Weather & Effects 0.1.106
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

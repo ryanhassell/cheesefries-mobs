@@ -1,8 +1,9 @@
 package org.realisticworldgen.fabric.fauna;
 
-/** Three color stops on the source texture's luminance curve. Common colors retain
- * more of the original chroma. Rare extremes still carry markings and face detail. */
+/** Common coats share gentle color ramps. Rare coats have their own authored markings. */
 enum Pigment {
+    // Directly painted pixels. No ramp or fallback tint.
+    INK(0, 0, 0, 0),
     // Fur, feathers and scales
     CHESTNUT(0x2f1511, 0x984527, 0xffcc94, 59),
     MAHOGANY(0x170f11, 0x592820, 0xd79165, 62),
@@ -36,23 +37,7 @@ enum Pigment {
     LAVENDER(0x443964, 0x978ae0, 0xe6e4ff, 70),
     EMBER(0x4c0d0c, 0xd0401c, 0xffb037, 68),
     AMBER(0x4f290a, 0xe0871c, 0xffeb8a, 71),
-    SULFUR(0x4e410c, 0xf0c945, 0xffffcd, 66),
-    // Rare morphs
-    LEUCISTIC(0x827065, 0xe7ddc7, 0xfffef1, 92),
-    IVORY(0x8f674c, 0xffe8b8, 0xfffef0, 91),
-    SNOW(0x717681, 0xe6edf3, 0xffffff, 94),
-    MELANISTIC(0x040409, 0x201e2a, 0x595765, 92),
-    JET(0x030810, 0x10202e, 0x425971, 90),
-    SILVER_BLUE(0x284766, 0x7aa7cc, 0xc2e1fc, 93),
-    GOLDEN(0x6f3210, 0xffb319, 0xfff6b4, 91),
-    BLOND(0x76512e, 0xf3cc78, 0xfff6cf, 92),
-    ERYTHRISTIC(0x591619, 0xc83325, 0xff9b60, 88),
-    ROSY(0x862c5e, 0xf686aa, 0xfff1e4, 89),
-    BLUE(0x060c42, 0x1749cf, 0x6fe5ff, 92),
-    JADE(0x053535, 0x009967, 0x93ffb9, 90),
-    VIOLET(0x351051, 0xa746cc, 0xffcce8, 91),
-    OPAL(0x35597e, 0x87f1dd, 0xffe7ff, 93),
-    SCARLET(0x4b0616, 0xe81736, 0xffcd60, 90);
+    SULFUR(0x4e410c, 0xf0c945, 0xffffcd, 66);
 
     final WildlifeMorphs.Palette palette;
     Pigment(int shadow, int mid, int light, int strength) {

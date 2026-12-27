@@ -1,0 +1,268 @@
+@art 1
+@name white_river
+@kind model
+@size 64x32
+@model white_river.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+w = f8e2c8  granule
+q = eca081  shell.glint
+t = db775e  shell.lip
+h = cb5052  shell.light
+r = b03b45  shell.red
+a = 93263b  shell.wine
+b = 731e34  shell.shade
+d = 54192e  shell.deep
+v = 3a1727  shell.joint
+u = d69071  leg.lit
+p = b86350  leg.mid
+n = 893639  leg.shade
+g = 281622  wedge.edge
+k = 16121a  wedge.core
+e = 0e0c10  eye
+
+[body.0.top 3x4 @ 4,0]
+bab
+rrh
+thh
+ete
+
+[body.0.bottom 3x4 @ 7,0]
+dnb
+npn
+pup
+npr
+
+[body.0.right 4x2 @ 0,4]
+brht
+dbaq
+
+[body.0.front 3x2 @ 4,4]
+ere
+han
+
+[body.0.left 4x2 @ 7,4]
+thab
+pabd
+
+[body.0.back 3x2 @ 11,4]
+bvb
+dnd
+
+[rostrum.0.top 1x2 @ 16,0]
+h
+q
+
+[rostrum.0.bottom 1x2 @ 17,0]
+n
+p
+
+[rostrum.0.right 2x1 @ 14,2]
+rt
+
+[rostrum.0.front 1x1 @ 16,2]
+t
+
+[rostrum.0.left 2x1 @ 17,2]
+hr
+
+[rostrum.0.back 1x1 @ 19,2]
+a
+
+[abdomen.0.top 3x3 @ 23,0]
+hkr
+krk
+gag
+
+[abdomen.0.bottom 3x3 @ 26,0]
+npr
+pup
+bnb
+
+[abdomen.0.right 3x2 @ 20,3]
+rab
+nbd
+
+[abdomen.0.front 3x2 @ 23,3]
+vgv
+dbd
+
+[abdomen.0.left 3x2 @ 26,3]
+bar
+dbp
+
+[abdomen.0.back 3x2 @ 29,3]
+agr
+dnd
+
+[fan.0.top 3x3 @ 35,0]
+bdb
+rhr
+da.
+
+[fan.0.bottom 3x3 @ 38,0]
+dvd
+aba
+bn.
+
+[palm_l.0.top 2x3 @ 3,6]
+ah
+rw
+ra
+
+[palm_l.0.bottom 2x3 @ 5,6]
+db
+br
+bn
+
+[palm_l.0.right 3x1 @ 0,9]
+brr
+
+[palm_l.0.front 2x1 @ 3,9]
+rb
+
+[palm_l.0.left 3x1 @ 5,9]
+aqa
+
+[palm_l.0.back 2x1 @ 8,9]
+bd
+
+[finger_l.0.top 1x3 @ 23,6]
+r
+r
+a
+
+[finger_l.0.bottom 1x3 @ 24,6]
+b
+b
+d
+
+[finger_l.0.right 3x1 @ 20,9]
+rrq
+
+[finger_l.0.front 1x1 @ 23,9]
+b
+
+[finger_l.0.left 3x1 @ 24,9]
+aht
+
+[finger_l.0.back 1x1 @ 27,9]
+a
+
+[palm_r.0.top 2x3 @ 13,6]
+ha
+wr
+br
+
+[palm_r.0.bottom 2x3 @ 15,6]
+bd
+rb
+nb
+
+[palm_r.0.right 3x1 @ 10,9]
+aqb
+
+[palm_r.0.front 2x1 @ 13,9]
+br
+
+[palm_r.0.left 3x1 @ 15,9]
+rra
+
+[palm_r.0.back 2x1 @ 18,9]
+db
+
+[finger_r.0.top 1x3 @ 23,10]
+r
+r
+a
+
+[finger_r.0.bottom 1x3 @ 24,10]
+b
+b
+d
+
+[finger_r.0.right 3x1 @ 20,13]
+rha
+
+[finger_r.0.front 1x1 @ 23,13]
+b
+
+[finger_r.0.left 3x1 @ 24,13]
+qrr
+
+[finger_r.0.back 1x1 @ 27,13]
+a
+
+[antenna_l.0.top 2x6 @ 38,6]
+a.
+r.
+th
+.r
+.a
+.b
+
+[antenna_l.0.bottom 2x6 @ 40,6]
+b.
+a.
+pr
+.a
+.b
+.d
+
+[antenna_r.0.top 2x6 @ 54,6]
+.a
+.h
+rt
+r.
+a.
+b.
+
+[antenna_r.0.bottom 2x6 @ 56,6]
+.b
+.a
+rp
+a.
+b.
+d.
+
+[leg_l0.0.top 3x1 @ 1,12]
+apu
+
+[leg_l0.0.bottom 3x1 @ 4,12]
+bnp
+
+[leg_l1.0.top 3x1 @ 1,13]
+rup
+
+[leg_l1.0.bottom 3x1 @ 4,13]
+apn
+
+[leg_l2.0.top 3x1 @ 1,14]
+btp
+
+[leg_l2.0.bottom 3x1 @ 4,14]
+bpn
+
+[leg_r0.0.top 3x1 @ 1,15]
+pua
+
+[leg_r0.0.bottom 3x1 @ 4,15]
+npb
+
+[leg_r1.0.top 3x1 @ 1,16]
+upr
+
+[leg_r1.0.bottom 3x1 @ 4,16]
+pna
+
+[leg_r2.0.top 3x1 @ 1,17]
+ptb
+
+[leg_r2.0.bottom 3x1 @ 4,17]
+npb

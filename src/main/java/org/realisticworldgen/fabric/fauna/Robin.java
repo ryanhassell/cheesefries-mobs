@@ -92,7 +92,7 @@ public final class Robin extends PerchBird implements SmallFauna {
     /** Claim kinds on {@link Spots.Claims}: a run point, a worm, a berry bush's standing place. */
     public static final byte CLAIM_RUN=61,CLAIM_WORM=62,CLAIM_BERRY=63;
     /** How near the mouth of its hollow it must be to count as there, and how far in front of the mouth it holds. */
-    public static final double MOUTH_REACH=1.6,MOUTH_FRONT=.4;
+    public static final double MOUTH_REACH=.8,MOUTH_FRONT=.4;
     /** A territory of 12 round the nest (BIRDS-NESTS 2.6). */
     public static final double TERRITORY=12;
 
@@ -337,9 +337,11 @@ public final class Robin extends PerchBird implements SmallFauna {
     }
     /** Where it stands for a hollow at {@code pos}: just in front of the mouth, on the cavity's floor; null when it is no hollow. */
     Vec3 mouthPoint(BlockPos pos) {
+        if(!level().hasChunkAt(pos)) return null;
         BlockState state=level().getBlockState(pos);
         if(!(state.getBlock() instanceof TreeHollowBlock)) return null;
         Direction face=state.getValue(TreeHollowBlock.FACING);
+        if(!level().hasChunkAt(pos.relative(face))||!level().getBlockState(pos.relative(face)).isAir()) return null;
         Vec3 mouth=TreeHollowBlock.mouth(pos,state);
         return new Vec3(mouth.x+face.getStepX()*MOUTH_FRONT,pos.getY()+TreeHollowBlock.floor(state),mouth.z+face.getStepZ()*MOUTH_FRONT);
     }
@@ -692,9 +694,10 @@ public final class Robin extends PerchBird implements SmallFauna {
         if(flight().flying()) return;
         double dx=at.x-getX(),dz=at.z-getZ(),dy=at.y-getY();
         if(Math.sqrt(dx*dx+dz*dz)<=3&&Math.abs(dy)<=1.2&&onGround()) {
-            var path=getNavigation().createPath(BlockPos.containing(at),1);
-            if(path!=null) getNavigation().moveTo(path,WALK);
-        } else flight().flyTo(BlockPos.containing(at),at);
+            var path=getNavigation().createPath(BlockPos.containing(at),0);
+            if(path!=null&&path.canReach()&&getNavigation().moveTo(path,WALK)) return;
+        }
+        flight().flyTo(BlockPos.containing(at),at);
     }
     @Override public boolean reached(BlockPos pos) {
         var at=pos==null?null:mouthPoint(pos);
@@ -717,8 +720,7 @@ public final class Robin extends PerchBird implements SmallFauna {
     // ---------------------------------------------------------------- stocked, saved, despawned
 
     @Override public boolean stocked() {return stocked;}
-    /** A stocked robin carries the stock tag too: {@code NestingGoal} then lays no nest (a stocked animal writes no block, ABUNDANCE
-     *  2.3) and its young inherit the tag. */
+    /** A temporary robin may adopt an empty cup or cavity but never creates a new nest block. */
     @Override public void setStocked(boolean stocked) {
         this.stocked=stocked;
         if(stocked) addTag(LandStock.TAG);

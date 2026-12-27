@@ -300,6 +300,15 @@ public final class SmallFaunaStock {
         public static boolean night(ServerLevel level) {return night(level.getDefaultClockTime());}
         public static boolean night(long clock) {long t=Math.floorMod(clock,24000L);return !(t<12300||t>23850);}
         public static boolean day(ServerLevel level) {return !night(level);}
+        // The heightmap puts a swiftlet above the roof. Keep the ring's player Y and
+        // require the side-sky probes and the two-block-wide flock to fit here.
+        static BlockPos swiftletSpot(LevelReader level,BlockPos sample) {
+            int x=sample.getX(),z=sample.getZ(),r=MobSpawns.ROOST_SKY;
+            if(!level.hasChunksAt(x-r,z-r,x+r,z+r)) return null;
+            for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++)
+                if(!level.getBlockState(sample.offset(dx,0,dz)).isAir()) return null;
+            return sample;
+        }
         public static boolean water(LevelReader level,BlockPos pos) {return level.getFluidState(pos).is(FluidTags.WATER);}
         /** Water cells in the column through {@code pos}, bed to surface, counted to {@code cap}. */
         public static int depth(LevelReader level,BlockPos pos,int cap) {
@@ -734,6 +743,7 @@ public final class SmallFaunaStock {
                 var c=ring(at,random,chosen.radiusMin,chosen.radiusMax);
                 if(c==null||!level.hasChunkAt(c.getX(),c.getZ())) return null;
                 if(!stockDomain(level,planet,chosen,c.getX(),c.getZ())) return null;
+                if(chosen.id.equals("swiftlet_flock")) return Rules.swiftletSpot(level,c);
                 return spot(level,chosen.spot,c.getX(),c.getZ(),random);
             },pos->level.hasChunkAt(pos)
                     &&(forced!=null||chosen.spot!=Spot.WATER||waterInReach(pos,player.position(),level.players()))

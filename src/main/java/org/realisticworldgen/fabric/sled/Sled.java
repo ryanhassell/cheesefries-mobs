@@ -8,6 +8,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -36,11 +37,15 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.RealisticWorldgen;
+import org.realisticworldgen.fabric.RiverObservation;
 import org.realisticworldgen.fabric.WorldgenContent;
 
 /** A server-steered tandem. Each animal keeps its own ordinary lead, health and AI. */
 public final class Sled extends VehicleEntity {
     private static final Codec<List<UUID>> MEMBERS=UUIDUtil.CODEC.listOf(1,4);
+    private static final Identifier MUSH=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"mushing/dog_sled");
+    private static final Identifier SLEIGH_RIDE=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"mushing/reindeer_sleigh");
     private final List<UUID> team=new ArrayList<>(4);
     private final List<UUID> lateLeads=new ArrayList<>();
     private UUID driver;
@@ -239,14 +244,13 @@ public final class Sled extends VehicleEntity {
 
     // Keep getControllingPassenger null on both sides. ServerPlayer already receives standard
     // WASD input for mounted players. The vehicle, including gravity, is authoritative here.
-    private Input driverInput() {
+    private ServerPlayer activeDriver() {
         for(var rider:getPassengers()) {
             if(!(rider instanceof ServerPlayer player)||!owner(player)||player.getVehicle()!=this
                     ||player.level()!=level()||player.isSpectator()||!player.isAlive()) continue;
             if(player.connection==null||!player.connection.isAcceptingMessages()||!player.connection.hasClientLoaded())
                 return null;
-            Input input=player.getLastClientInput();
-            return player.isShiftKeyDown()||input.shift()?null:input;
+            return player.isShiftKeyDown()?null:player;
         }
         return null;
     }
@@ -267,8 +271,10 @@ public final class Sled extends VehicleEntity {
         if(!(level() instanceof ServerLevel server)||isRemoved()) return;
         clearLateLeads(server);
         boolean pulling=ready(server);
-        Input input=driverInput();
-        if(input==null||!pulling) speed=0;
+        ServerPlayer rider=activeDriver();
+        Input input=rider==null?null:rider.getLastClientInput();
+        boolean starting=speed==0;
+        if(input==null||input.shift()||!pulling) speed=0;
         else {
             var step=SledMotion.drive(speed,getYRot(),input,surface(),team.size(),sleigh(),false);
             setYRot(Mth.wrapDegrees(step.yaw()));
@@ -284,8 +290,12 @@ public final class Sled extends VehicleEntity {
         }
         setDeltaMovement(travel.x,getDeltaMovement().y,travel.z);
         applyGravity();
+        Vec3 before=position();
         move(MoverType.SELF,getDeltaMovement());
         if(horizontalCollision) speed=0;
+        // Credit the same driver whose input moved a ready team, only on departure.
+        if(starting&&speed!=0&&rider!=null&&rider.getVehicle()==this&&(getX()!=before.x||getZ()!=before.z))
+            RiverObservation.award(rider,sleigh()?SLEIGH_RIDE:MUSH);
         if(verticalCollision) setDeltaMovement(getDeltaMovement().multiply(1,0,1));
         applyEffectsFromBlocks();
     }

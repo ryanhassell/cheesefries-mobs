@@ -2,9 +2,11 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 1,080 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, illustrated stamp and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 563 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
 
-Click an animal and a form or use the arrow keys and Tab. On the right page, scroll or use the small arrows below the list to browse longer collections like sheep colors. Your first sighting records the place where you saw the animal. On a Cheesefries planet, carry an Atlas and choose **Show on map** or press Enter to see the paw print in your current dimension. Creative players can use this without carrying an Atlas. Your earlier discoveries stay unlocked. Look at those animals again to add their locations.
+Click an animal on the left and a form on the right. Drag sideways to turn the model. Click the preview or press **Space** to enlarge it. In close-up, use the left and right arrows to rotate. Press **Tab** or **Shift+Tab** to compare known coats without moving the model. **Esc** returns to the list. Flat creatures stay face-on.
+
+Use the arrow keys to select animals and **Tab** to browse forms. On the right page, scroll or use the small arrows below the list to browse longer collections like sheep colors. Your first sighting records the place where you saw the animal. On a Cheesefries planet, carry an Atlas and choose **Show on map** or press Enter to see the paw print in your current dimension. Creative players can use this without carrying an Atlas. If an old entry lacks a location, observe the animal again to add the pin.
 
 Use the following commands in chat. You can only see your own progress.
 
@@ -17,24 +19,26 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 824 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
-* **Against All Odds** requires all 256 shiny forms. A rare sighting only fills the rare collection.
+* **The Complete Field Guide** requires 507 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
-The game saves each player's sightings as regular Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal. Existing criteria and first locations carry forward. A previously completed collection can show as incomplete until you find the added forms.
+The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
 
-Use matching client and server versions for the expanded journal. The guide includes 44 Minecraft species and all 215 existing Cheesefries entries. Look for native coats and patterns such as snow foxes, all 16 wool colors, the 12 tropical fish patterns and the three salmon sizes. Horse markings and tropical fish dyes stay visible without requiring every combination. Each stamp suggests a color. Check the form name to distinguish patterns or sizes.
+On upgrade, the journal imports matching discoveries once. Your original progress and first locations stay in the save. Where a retired color had only one possible underlying animal, the guide can count the base form. Newly defined markings need a new sighting and get their own pin. You never need a retired color to finish the book.
+
+Use matching client and server versions for the expanded journal. The guide includes 44 Minecraft species and all 215 existing Cheesefries entries. Look for native coats and patterns such as snow foxes, all 16 wool colors, the 12 tropical fish patterns and the three salmon sizes. Horse markings and tropical fish dyes stay visible without requiring every combination. Select a known form to see its model and field marks.
 
 The Embered, Smoldered and Quicksilver Lurker keep their single historical entries. They have no extra variants or shiny rolls. Allays, Happy Ghasts, striders and passive sulfur cubes count. Hostile Minecraft mobs, including the killer rabbit, have no entry. Villagers, wandering traders and zombies stay out of the collection. Trader llamas count.
 
-Iron, copper and snow golems have their own finishes. Damage, oxidation and removing a pumpkin change how a golem looks without changing its entry. A copper golem keeps its finish through its time as a statue. A skeleton horse counts only once it is tame, its trap is disarmed and it is free of hostile riders. The rider never counts.
+Iron, copper and snow golems each have a single entry. Damage, oxidation and removing a pumpkin do not add entries. A skeleton horse counts only once it is tame, its trap is disarmed and it is free of hostile riders. The rider never counts.
 
 ## Shiny Charm
 
 Place a Nether Star at the center of a crafting table, surround it with four gold ingots above, below and to either side, and add string in both top corners.
 
-Carry the charm in your hotbar, main inventory or offhand. If **any** living player within 128 blocks of a new animal in the same dimension carries one, its shiny chance rises from **1 in 1,000** to **1 in 250**. If you play together, only one of you needs a charm. Extra copies and additional carriers give no further bonus. Spectators do not count.
+Carry the charm in your hotbar, main inventory or offhand. If **any** living player within 128 blocks of a new eligible animal in the same dimension carries one, its shiny chance rises from **1 in 1,000** to **1 in 250**. If you play together, only one of you needs a charm. Extra copies and additional carriers give no further bonus. Spectators do not count.
 
-The bonus applies when a new animal enters the live server world. A trap horse gets its one chance when it first qualifies. Wildlife already placed during terrain generation keeps its original roll. Passing a charm around, returning to the area, growing up or saving and reloading cannot reroll its appearance. Every observer sees the same coat.
+The bonus applies when an eligible animal enters the live server world. Wildlife already placed during terrain generation keeps its original roll. Passing a charm around, returning to the area, growing up or reloading cannot reroll the animal. Every observer sees the same coat.
 
 ## Beyond the Overworld
 
@@ -80,18 +84,53 @@ In the Nether, leave open space beneath a bone block. Put away any soul soil and
 
 ## Coats
 
-| Species | Standard | Other ordinary colors | Rare |
-| --- | --- | --- | --- |
-| Squirrel | Russet | Dark walnut, wheat buff | White cream |
-| Sea otter | Standard | Chestnut, fawn | Silver charcoal |
-| Capybara | Standard | Mahogany, ash brown | Flax blond |
-| Brown bear | Chestnut | Oat blond, dark chocolate | Silvertip |
-| Black bear | Charcoal | Cinnamon, slate | Spirit |
-| Stoat | White | Ash, fawn | Chestnut brown |
-| Cave Cricket | Chestnut with amber bands | Bronze, buff | Dark mahogany shell |
-| Frostling | Teal fur, blue crystals | Indigo, sea glass | Blue fur, pink crystals |
+The guide includes all 131 original Minecraft appearances in the collection. Fifteen Minecraft species also have a total of 28 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing Minecraft pets keep their native appearance.
 
-Rare colors add no extra particles. In Fauna Minecraftia, look for a star beside **Shiny** after a rare sighting. For ordinary squirrels, sea otters and capybaras the color split is 70%, 15%, 15%. Ordinary bears use a 60%, 20%, 20% split on new rolls.
+Some animals only have one documented appearance in this edition. The following examples show how to read the checklist. A dash means there is no extra form in that column.
+
+| Animal | Other ordinary forms | Rare form |
+| --- | --- | --- |
+| Beaver | Reddish brown, blond brown | Piebald |
+| River otter | Light brown | Piebald |
+| Sea otter | Reddish brown | — |
+| Moose | — | Piebald |
+| Squirrel | Alpine black | Piebald |
+| Capybara | Gray-brown, yellow-brown | — |
+| Brown bear | Oat blond, dark chocolate | Tibetan collar |
+| Black bear | Cinnamon, slate | — |
+| Minecraft cat | Silver Mau, auburn van | Salmiak |
+| Frostling (fantasy) | Polar night, ice floe | Blue ice |
+
+Look for a star beside **Shiny** after a rare sighting. Rare coats have no extra particles. The illustrated checklist links real appearances to their sources and labels fantasy designs as lore. The odds describe how the game chooses coats. Wild populations can differ.
+
+## Finding Minecraft field variants
+
+The base appearance is the coat the game selects before the independent field roll. These names match the journal. Black and All black are separate cat variants. Only Black can roll a field coat here.
+
+| Animal | Base appearance | Extra ordinary looks | Rare look |
+| --- | --- | --- | --- |
+| Bat | Standard | — | White wingtips |
+| Camel | Standard | — | White spotting |
+| Cat | Black | Silver Mau, Auburn van | Salmiak |
+| Chicken | Temperate | Barred Plymouth Rock, Speckled Sussex | — |
+| Cow | Temperate | Dutch Belted, Hereford | Red points |
+| Dolphin | Standard | — | Piebald |
+| Donkey | Standard | Barred gray dun, White-spotted donkey | — |
+| Fox | Red | Cross fox | Silver fox |
+| Goat | Standard | Valais Blackneck, Chamoisee | — |
+| Llama | Creamy | Tuxedo llama, Appaloosa llama | — |
+| Ocelot | Standard | Gray rosettes | Black on white |
+| Pig | Temperate | Hampshire, Old Spots | — |
+| Rabbit | Brown | English Spot, Japanese Harlequin | — |
+| Sheep | White | Welsh Torddu, Jacob spotting | — |
+| Wolf | Woods | Grizzled saddle | — |
+
+## Nesting near home
+
+With World Generator installed, build near trees where you already see birds. Try local spring.
+
+* **Bird Nest** — Place a stick on each side of wheat and one more stick directly below the wheat. Set the nest on leaves or a log and leave two clear blocks above it. Watch for a robin, canary, hummingbird or canyon wren.
+* **Tree Hollow** — Combine flint with a log, including a stripped log. Oak, spruce, birch, jungle, acacia, cherry, dark oak, pale oak, mangrove and poplar work. Leave the hollow empty with two open blocks in front. Woodpeckers, robins and hummingbirds may visit.
 
 ## Bringing a companion along
 

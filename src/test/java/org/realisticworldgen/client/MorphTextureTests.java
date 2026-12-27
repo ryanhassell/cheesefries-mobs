@@ -6,7 +6,12 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.layers.SulfurCubeInnerLayer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.TropicalFishRenderState;
+import net.minecraft.client.renderer.texture.TextureContents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.CommonColors;
+import net.minecraft.world.entity.animal.fish.TropicalFish;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.world.entity.animal.golem.CopperGolemOxidationLevels;
@@ -16,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
 import org.realisticworldgen.fabric.fauna.WildlifeMorphs.Palette;
 
-import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.instruction.InvokeInstruction;
@@ -51,19 +55,37 @@ class MorphTextureTests {
 
     @Test void noCoatLeaksAcrossFramesOrIntoNativePatterns() {
         var frame = new Frame();
-        int blue = 0xff07338c;
-        MorphTextures.capture(frame, HONEY);
-        assertSame(HONEY, frame.getData(MorphTextures.PALETTE));
-        int adapted = MorphTextures.fishTint(frame, blue);
-        assertEquals(255, adapted >>> 24);
-        assertTrue((adapted & 255) > (blue & 255));
-        assertTrue((adapted & 255) > (adapted >> 8 & 255));
-        MorphTextures.capture(frame, null);
-        assertNull(frame.getData(MorphTextures.PALETTE));
-        assertEquals(blue, MorphTextures.fishTint(frame, blue));
-        var nativeSkin = Identifier.parse("minecraft:textures/entity/fish/tropical_b.png");
-        assertSame(nativeSkin, MorphTextures.skin(frame, nativeSkin));
-        assertEquals(blue, MorphTextures.pixel(blue, null));
+        var cow = WildlifeMorphs.skinPalette("minecraft_cow", "real_a");
+        assertNotNull(cow);
+        MorphTextures.capture(frame, cow);
+        assertSame(cow, frame.getData(MorphTextures.PALETTE));
+        for (String form : List.of("temperate", "warm", "cold")) {
+            var source = Identifier.parse("minecraft:textures/entity/cow/cow_" + form + ".png");
+            MorphTextures.capture(frame, WildlifeMorphs.skinPalette("minecraft_cow", form));
+            assertNull(frame.getData(MorphTextures.PALETTE));
+            assertSame(source, MorphTextures.skin(frame, source));
+        }
+        assertEquals(0xff07338c, MorphTextures.pixel(0xff07338c, null));
+    }
+
+    @Test void tropicalFishKeepNativeBodyAndPatternDyes() {
+        var preview = new VanillaFaunaPreview();
+        var fish = new TropicalFishRenderState();
+        for (var pattern : TropicalFish.Pattern.values()) {
+            var choice = preview.select("minecraft_tropical_fish", pattern.name().toLowerCase(java.util.Locale.ROOT));
+            assertNotNull(choice);
+            assertNull(choice.palette());
+            assertTrue(VanillaFaunaPreview.populate(fish, choice, null));
+            assertEquals(pattern, fish.pattern);
+            if (pattern == TropicalFish.Pattern.SUNSTREAK) {
+                assertEquals(CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.BLUE), fish.baseColor);
+                assertEquals(CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.GRAY), fish.patternColor);
+            }
+            if (pattern == TropicalFish.Pattern.STRIPEY) {
+                assertEquals(CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.ORANGE), fish.baseColor);
+                assertEquals(CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.GRAY), fish.patternColor);
+            }
+        }
     }
 
     @Test void alphaLineworkPaletteIdentityAndChannelOrder() {
@@ -78,12 +100,83 @@ class MorphTextureTests {
         assertNotEquals(MorphTextures.derivedId(id, HONEY), MorphTextures.derivedId(other, HONEY));
     }
 
-    @Test void packReloadUsesNewPixelsEvenForAnAlreadySelectedSkin() throws IOException {
-        var skin = Identifier.parse("minecraft:textures/entity/cow/cow_cold.png");
-        var provider = new MorphTextures.CoatProvider(skin, HONEY);
-        var first = prepare(provider, skin, "/assets/minecraft/textures/entity/cow/cow_cold.png");
-        var replacement = prepare(provider, skin, "/assets/minecraft/textures/entity/cow/cow_warm.png");
-        assertNotEquals(first, replacement);
+    private static Resource resource(Identifier id) {
+        var url = MorphTextureTests.class.getResource("/assets/" + id.getNamespace() + "/" + id.getPath());
+        assertNotNull(url, id::toString);
+        return new Resource(null, url::openStream);
+    }
+
+    @Test void onlyAnApprovedDesignCanResolveASeparateLayer() {
+        var skin = Identifier.parse("minecraft:textures/entity/cow/cow_temperate.png");
+        var selected = WildlifeMorphs.skinPalette("minecraft_cow", "real_a");
+        assertNotNull(selected);
+        assertEquals(Identifier.parse("realistic_worldgen:textures/coat/minecraft_cow.real_a/cow_temperate.png"),
+                MorphTextures.paintedId(skin, selected));
+        assertNull(MorphTextures.paintedId(skin, HONEY));
+        assertNull(MorphTextures.paintedId(skin, new Palette(1, 2, 3, 100, selected.design())));
+        assertNull(MorphTextures.paintedId(skin, new Palette(0, 0, 0, 0, "minecraft_cow.warm")));
+        assertNull(MorphTextures.paintedId(Identifier.parse("other:" + skin.getPath()), selected));
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/item/leather.png"), selected));
+        assertNull(MorphTextures.paintedId(skin, WildlifeMorphs.skinPalette("beaver", "warm")));
+        assertNotEquals(MorphTextures.derivedId(skin, selected),
+                MorphTextures.derivedId(skin, WildlifeMorphs.skinPalette("minecraft_cow", "real_b")));
+    }
+
+    @Test void packReloadUsesTheCurrentSourceAndOnlyTheSelectedMask() throws IOException {
+        var skin = Identifier.parse("minecraft:textures/entity/cow/cow_temperate.png");
+        var coat = WildlifeMorphs.skinPalette("minecraft_cow", "real_a");
+        var layer = MorphTextures.paintedId(skin, coat);
+        var other = MorphTextures.paintedId(skin, WildlifeMorphs.skinPalette("minecraft_cow", "real_b"));
+        assertNotNull(layer);
+        assertNotNull(other);
+        var provider = new MorphTextures.CoatProvider(skin, coat);
+        var pack = ResourceProvider.fromMap(Map.of(skin, resource(skin), layer, resource(layer), other, resource(other)));
+        var first = overlay(provider, pack, skin, layer);
+        var replacement = Identifier.parse("minecraft:textures/entity/cow/cow_warm.png");
+        var swapped = ResourceProvider.fromMap(Map.of(skin, resource(replacement), layer, resource(layer)));
+        assertNotEquals(first, overlay(provider, swapped, skin, layer));
+        // Missing or incompatible drawings must fall back to the current pack, even after a good load.
+        var missing = ResourceProvider.fromMap(Map.of(skin, resource(replacement), other, resource(other)));
+        var original = unchanged(provider, missing, skin);
+        // Same animal, different host ID. A temperate overlay must never paint the native warm cow.
+        var nativeWarm = ResourceProvider.fromMap(Map.of(replacement, resource(replacement), layer, resource(layer)));
+        assertEquals(original, unchanged(new MorphTextures.CoatProvider(replacement, coat), nativeWarm, replacement));
+        assertEquals(original, unchanged(new MorphTextures.CoatProvider(skin, null), swapped, skin));
+        var incompatible = Identifier.parse("minecraft:textures/entity/sheep/sheep_wool.png");
+        var changedUv = ResourceProvider.fromMap(Map.of(skin, resource(replacement), layer, resource(incompatible)));
+        assertEquals(original, unchanged(provider, changedUv, skin));
+        assertEquals(original, unchanged(new MorphTextures.CoatProvider(skin, HONEY), swapped, skin));
+        assertEquals(first, overlay(provider, pack, skin, layer));
+    }
+
+    private static IntBuffer overlay(MorphTextures.CoatProvider provider, ResourceProvider pack,
+                                     Identifier skin, Identifier layer) throws IOException {
+        try (var nativeSkin = TextureContents.load(pack, skin);
+             var mask = TextureContents.load(pack, layer);
+             var result = provider.load(pack)) {
+            var src = nativeSkin.image();
+            var art = mask.image();
+            var image = result.image();
+            assertEquals(src.getWidth(), image.getWidth());
+            assertEquals(src.getHeight(), image.getHeight());
+            int changed = 0, untouched = 0;
+            for (int y = 0; y < src.getHeight(); ++y) for (int x = 0; x < src.getWidth(); ++x) {
+                int before = src.getPixel(x, y), after = image.getPixel(x, y);
+                int stroke = art.getPixel(x * art.getWidth() / src.getWidth(), y * art.getHeight() / src.getHeight());
+                boolean protectedPixel = (before >>> 24) == 0 || ((before >> 16 & 255) <= 24
+                        && (before >> 8 & 255) <= 24 && (before & 255) <= 24);
+                if (protectedPixel || (stroke >>> 24) == 0) {
+                    assertEquals(before, after);
+                    if (!protectedPixel) untouched++;
+                } else {
+                    assertEquals((before & 0xff000000) | (stroke & 0xffffff), after);
+                    if (after != before) changed++;
+                }
+            }
+            assertTrue(changed > 8);
+            assertTrue(untouched > 0);
+            return IntBuffer.wrap(image.getPixels());
+        }
     }
 
     @Test void golemStagesAndBothSkeletonHorseAgesKeepTheirOwnTextures() throws IOException {
@@ -102,27 +195,20 @@ class MorphTextureTests {
                         Identifier.parse("minecraft:textures/entity/horse/horse_skeleton_baby.png")));
         var outputs = new HashSet<IntBuffer>();
         for (var row : bodies.entrySet()) for (var id : row.getValue()) {
-            var url = getClass().getResource("/assets/minecraft/" + id.getPath());
-            assertNotNull(url, id.toString());
-            var pack = ResourceProvider.fromMap(Map.of(id, new Resource(null, url::openStream)));
-            try (var nativeSkin = net.minecraft.client.renderer.texture.TextureContents.load(pack, id)) {
+            var pack = ResourceProvider.fromMap(Map.of(id, resource(id)));
+            try (var nativeSkin = TextureContents.load(pack, id)) {
                 int[] original = nativeSkin.image().getPixels();
                 assertTrue(outputs.add(IntBuffer.wrap(original)), id.toString());
-                for (String form : List.of("warm", "pale", "shiny")) {
+                assertEquals(List.of("base"), WildlifeMorphs.forms().get(row.getKey()));
+                for (String form : List.of("base", "warm", "pale", "shiny")) {
                     var palette = WildlifeMorphs.palette(row.getKey(), form);
-                    assertNotNull(palette, row.getKey() + " " + form);
-                    try (var coat = new MorphTextures.CoatProvider(id, palette).load(pack)) {
-                        var image = coat.image();
-                        assertEquals(nativeSkin.image().getWidth(), image.getWidth());
-                        assertEquals(nativeSkin.image().getHeight(), image.getHeight());
-                        int[] result = image.getPixels();
-                        for (int i = 0; i < original.length; i++) assertEquals(original[i] >>> 24, result[i] >>> 24);
-                        assertTrue(outputs.add(IntBuffer.wrap(result)), id + " " + form);
-                    }
+                    assertNull(palette, row.getKey() + " " + form);
+                    assertSame(id, MorphTextures.apply(id, palette));
+                    assertEquals(IntBuffer.wrap(original), unchanged(new MorphTextures.CoatProvider(id, palette), pack, id));
                 }
             }
         }
-        assertEquals(32, outputs.size());
+        assertEquals(8, outputs.size());
     }
 
     @Test void selectedAgeSexSleepClimateAndTranslucentSourcesAreStillDistinct() throws IOException {
@@ -141,33 +227,19 @@ class MorphTextureTests {
             var id = Identifier.fromNamespaceAndPath(name.startsWith("minecraft:") ? "minecraft" : "realistic_worldgen",
                     "textures/entity/" + name.substring(name.indexOf(':') + 1) + ".png");
             assertTrue(keys.add(MorphTextures.derivedId(id, HONEY)), name);
-            assertTrue(images.add(prepare(new MorphTextures.CoatProvider(id, HONEY), id,
-                    "/assets/" + id.getNamespace() + "/" + id.getPath())), name);
+            var pack = ResourceProvider.fromMap(Map.of(id, resource(id)));
+            assertTrue(images.add(unchanged(new MorphTextures.CoatProvider(id, HONEY), pack, id)), name);
         }
     }
 
-    private static IntBuffer prepare(MorphTextures.CoatProvider provider, Identifier id, String path) throws IOException {
-        var url = MorphTextureTests.class.getResource(path);
-        assertNotNull(url, path);
-        var original = ImageIO.read(url);
-        var pack = ResourceProvider.fromMap(Map.of(id, new Resource(null, url::openStream)));
-        try (var contents = provider.load(pack)) {
-            var image = contents.image();
-            assertEquals(original.getWidth(), image.getWidth());
-            assertEquals(original.getHeight(), image.getHeight());
-            int changed = 0;
-            var pixels = IntBuffer.allocate(image.getWidth() * image.getHeight());
-            for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
-                int before = original.getRGB(x, y), after = image.getPixel(x, y);
-                assertEquals(before >>> 24, after >>> 24, path);
-                if (before >>> 24 != 0) {
-                    assertEquals(MorphTextures.pixel(before, HONEY), after, path);
-                    if (before != after) changed++;
-                }
-                pixels.put(after);
-            }
-            assertTrue(changed > 8, path);
-            return pixels.flip();
+    private static IntBuffer unchanged(MorphTextures.CoatProvider provider, ResourceProvider pack,
+                                       Identifier id) throws IOException {
+        try (var src = TextureContents.load(pack, id); var result = provider.load(pack)) {
+            assertEquals(src.image().getWidth(), result.image().getWidth(), id::toString);
+            assertEquals(src.image().getHeight(), result.image().getHeight(), id::toString);
+            int[] actual = result.image().getPixels();
+            assertArrayEquals(src.image().getPixels(), actual, id::toString);
+            return IntBuffer.wrap(actual);
         }
     }
 

@@ -21,8 +21,8 @@ import org.realisticworldgen.fabric.mob.Lodging;
 import java.util.UUID;
 
 final class BeaverSightingChecks {
-    private static final Identifier COMMON=Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide");
-    private static final Identifier RARE=Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/rare_sightings");
+    private static final Identifier COMMON=Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide_v2");
+    private static final Identifier RARE=Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/rare_sightings_v2");
 
     private static BeaverLodgeBlockEntity lodge(GameTestHelper helper) {
         var pos=helper.absolutePos(new BlockPos(2,4,3));

@@ -28,7 +28,6 @@ import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.OuterFauna;
 import org.realisticworldgen.fabric.fauna.OuterFaunaContent.Species;
-import org.realisticworldgen.fabric.fauna.RareCoat;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -77,19 +76,15 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
 
     static final class State extends LivingEntityRenderState {
         float charge, time, heat;
-        int tint;
     }
 
     @Override public State createRenderState() { return new State(); }
     @Override public Identifier getTextureLocation(State s) { return skin; }
-    @Override protected int getModelTint(State s) { return s.tint; }
     @Override public void extractRenderState(OuterFauna mob, State s, float partial) {
         super.extractRenderState(mob, s, partial);
         s.charge = mob.charge(partial);
         s.heat = mob.heat(partial);
         s.time = s.ageInTicks + (mob.getId() & 63);
-        s.tint = !RareCoat.present(mob) ? 0xFFFFFFFF
-                : mob.species.nether ? 0xFFC181FF : 0xFFF791AA;
     }
 
     // Two fixed faces of the crab root. Reuse the painted mouth and lower lip, not the shell.
@@ -122,7 +117,7 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
             if (s.heat <= 0 || s.isInvisible) return;
             int lit = LightCoordsUtil.lightCoordsWithEmission(light, Math.round(14 * s.heat));
             if (lit != light) nodes.order(1).submitModelPart(embers, pose, RenderTypes.entityCutoutCull(MorphTextures.skin(s, texture)),
-                    lit, getOverlayCoords(s, 0), null, s.tint, s.outlineColor);
+                    lit, getOverlayCoords(s, 0), null, 0xffffffff, s.outlineColor);
         }
     }
 

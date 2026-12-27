@@ -109,8 +109,11 @@ public class DefendNestGoal extends Goal {
      *  own list of what it fears says; only when no raider is near does the nearest of the feared kinds count. */
     private LivingEntity nearest(BlockPos nest) {
         var centre=Vec3.atCenterOf(nest);
+        // A home on a porch must not turn passing players or their pets into attack targets.
+        var kind=Nests.kindAt(bird.level(),nest,nester.kind().nest());
+        boolean raidersOnly=BirdHomes.accepts(nester.kind().species(),kind);
         var near=bird.level().getEntitiesOfClass(LivingEntity.class,AABB.ofSize(centre,leash*2,leash*2,leash*2),
-                e->e!=bird&&e.isAlive()&&(org.realisticworldgen.fabric.mob.EggRaidGoal.raiding(e)||feared.test(e)));
+                e->e!=bird&&e.isAlive()&&(org.realisticworldgen.fabric.mob.EggRaidGoal.raiding(e)||!raidersOnly&&feared.test(e)));
         return intruder(near,e->e.distanceToSqr(centre),org.realisticworldgen.fabric.mob.EggRaidGoal::raiding,feared::test,leash*leash);
     }
     /** BN-10, pure. Who to drive off: the nearest RAIDER within {@code range2} (squared) first, else the nearest feared one. */

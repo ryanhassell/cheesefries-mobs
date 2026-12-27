@@ -14,8 +14,8 @@ public enum SquatLobsterVariant {
     public String bucketItemId() {return "bucket_of_squat_lobsters_"+key;}
     public String bucketSpritePath() {return "textures/item/"+bucketItemId()+".png";}
 
-    /** One variant, every variant equally likely. */
-    public static SquatLobsterVariant pick(RandomSource random) {return values()[random.nextInt(values().length)];}
+    /** Old buckets and saves can still carry PEARL and BANDED. New colonies are ivory. */
+    public static SquatLobsterVariant pick(RandomSource random) {return IVORY;}
     /** The variant saved under this name; anything unknown or missing is IVORY. */
     public static SquatLobsterVariant byName(String name) {
         for(var v:values()) if(v.name().equals(name)) return v;

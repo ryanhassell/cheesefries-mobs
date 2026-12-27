@@ -1,0 +1,28 @@
+{
+ "name":"calico",
+ "texture":{"width":64,"height":32},
+ "units_per_block":16, "budget":16, "reference":"block",
+ "feet":["leg_r0","leg_r1","leg_r2","leg_l0","leg_l1","leg_l2"],
+ "parts":[
+  {"name":"body","parent":null,"pivot":[0,2.5,0],"boxes":[{"from":[-1.5,1.5,-2],"size":[3,2,4],"uv":[0,0]}]},
+  {"name":"rostrum","parent":"body","pivot":[0,2.95,0],"rotation":[7,0,0],"boxes":[{"from":[-0.5,2.45,-3],"size":[1,1,2],"uv":[14,0]}]},
+  {"name":"abdomen","parent":"body","pivot":[0,1.9,1],"rotation":[4,0,0],"boxes":[{"from":[-1.5,0.9,1],"size":[3,2,3],"uv":[20,0]}]},
+  {"name":"fan","parent":"abdomen","pivot":[0,1.4,4],"boxes":[{"from":[-1.5,1.4,3],"size":[3,0,3],"uv":[32,0]}]},
+  {"name":"palm_l","parent":"body","pivot":[-1.9,2.2,-0.4],"rotation":[13,10,0],"boxes":[{"from":[-2.9,1.7,-3.4],"size":[2,1,3],"uv":[0,6]}]},
+  {"name":"finger_l","parent":"palm_l","pivot":[-1.4,2.2,-2.2],"rotation":[0,-7,0],"boxes":[{"from":[-1.9,1.7,-5.2],"size":[1,1,3],"uv":[20,6]}]},
+  {"name":"palm_r","parent":"body","pivot":[1.9,1.95,-0.4],"rotation":[3,-15,0],"boxes":[{"from":[0.9,1.45,-3.4],"size":[2,1,3],"uv":[10,6]}]},
+  {"name":"finger_r","parent":"palm_r","pivot":[1.4,1.95,-2.2],"rotation":[0,7,0],"boxes":[{"from":[0.9,1.45,-5.2],"size":[1,1,3],"uv":[20,10]}]},
+  {"name":"antenna_l","parent":"body","pivot":[-0.9,3.2,-1.8],"rotation":[16,17,40],"boxes":[{"from":[-2.9,3.2,-7.8],"size":[2,0,6],"uv":[32,6]}]},
+  {"name":"antenna_r","parent":"body","pivot":[0.9,3.1,-1.8],"rotation":[16,-22,-40],"boxes":[{"from":[0.9,3.1,-7.8],"size":[2,0,6],"uv":[48,6]}]},
+  {"name":"leg_l0","parent":"body","pivot":[-1.3,1.8,-1],"rotation":[28,15,33],"boxes":[{"from":[-4.3,1.8,-1.5],"size":[3,0,1],"uv":[0,12]}]},
+  {"name":"leg_l1","parent":"body","pivot":[-1.3,1.8,0.2],"rotation":[24,0,32],"boxes":[{"from":[-4.3,1.8,-0.3],"size":[3,0,1],"uv":[0,13]}]},
+  {"name":"leg_l2","parent":"body","pivot":[-1.3,1.8,1.4],"rotation":[20,-15,32],"boxes":[{"from":[-4.3,1.8,0.9],"size":[3,0,1],"uv":[0,14]}]},
+  {"name":"leg_r0","parent":"body","pivot":[1.3,1.8,-1],"rotation":[-26,-15,-33],"boxes":[{"from":[1.3,1.8,-1.5],"size":[3,0,1],"uv":[0,15]}]},
+  {"name":"leg_r1","parent":"body","pivot":[1.3,1.8,0.2],"rotation":[-22,0,-33],"boxes":[{"from":[1.3,1.8,-0.3],"size":[3,0,1],"uv":[0,16]}]},
+  {"name":"leg_r2","parent":"body","pivot":[1.3,1.8,1.4],"rotation":[-27,15,-32],"boxes":[{"from":[1.3,1.8,0.9],"size":[3,0,1],"uv":[0,17]}]}
+ ],
+ "poses":{
+  "threat":{"palm_l":{"rotation":[40,20,0]},"palm_r":{"rotation":[35,-19,0]},"finger_l":{"rotation":[0,-36,0]},"finger_r":{"rotation":[0,36,0]},"antenna_l":{"rotation":[9,8,40]},"antenna_r":{"rotation":[9,-12,-40]}},
+  "tuck":{"abdomen":{"rotation":[23,0,0]},"fan":{"rotation":[20,0,0]},"finger_l":{"rotation":[0,0,0]},"finger_r":{"rotation":[0,0,0]}}
+ }
+}

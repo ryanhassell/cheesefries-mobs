@@ -1,0 +1,73 @@
+{
+  "parent": "realistic_worldgen:wildlife/one_in_a_thousand",
+  "display": {
+    "icon": {
+      "id": "minecraft:amethyst_shard"
+    },
+    "frame": "challenge",
+    "title": {
+      "text": "Against All Odds"
+    },
+    "description": {
+      "text": "Record every shiny animal in Fauna Minecraftia."
+    }
+  },
+  "criteria": {
+    "adelie_penguin": {"trigger": "minecraft:impossible"},
+    "anaconda": {"trigger": "minecraft:impossible"},
+    "andean_condor": {"trigger": "minecraft:impossible"},
+    "astral_bell": {"trigger": "minecraft:impossible"},
+    "atlantic_puffin": {"trigger": "minecraft:impossible"},
+    "badger": {"trigger": "minecraft:impossible"},
+    "basalt_sentinel": {"trigger": "minecraft:impossible"},
+    "beaver": {"trigger": "minecraft:impossible"},
+    "brook_trout": {"trigger": "minecraft:impossible"},
+    "brown_bear": {"trigger": "minecraft:impossible"},
+    "catfish": {"trigger": "minecraft:impossible"},
+    "chorus_oracle": {"trigger": "minecraft:impossible"},
+    "crayfish": {"trigger": "minecraft:impossible"},
+    "dart_frog": {"trigger": "minecraft:impossible"},
+    "emperor_penguin": {"trigger": "minecraft:impossible"},
+    "frostling": {"trigger": "minecraft:impossible"},
+    "furnace_maw": {"trigger": "minecraft:impossible"},
+    "garter_snake": {"trigger": "minecraft:impossible"},
+    "geode_mimic": {"trigger": "minecraft:impossible"},
+    "giant_anteater": {"trigger": "minecraft:impossible"},
+    "heron": {"trigger": "minecraft:impossible"},
+    "jaguar": {"trigger": "minecraft:impossible"},
+    "lynx": {"trigger": "minecraft:impossible"},
+    "maned_wolf": {"trigger": "minecraft:impossible"},
+    "manta_ray": {"trigger": "minecraft:impossible"},
+    "minecraft_bat": {"trigger": "minecraft:impossible"},
+    "minecraft_camel": {"trigger": "minecraft:impossible"},
+    "minecraft_cat": {"trigger": "minecraft:impossible"},
+    "minecraft_cow": {"trigger": "minecraft:impossible"},
+    "minecraft_dolphin": {"trigger": "minecraft:impossible"},
+    "minecraft_fox": {"trigger": "minecraft:impossible"},
+    "minecraft_ocelot": {"trigger": "minecraft:impossible"},
+    "moose": {"trigger": "minecraft:impossible"},
+    "opossum": {"trigger": "minecraft:impossible"},
+    "orca": {"trigger": "minecraft:impossible"},
+    "pike": {"trigger": "minecraft:impossible"},
+    "plains_zebra": {"trigger": "minecraft:impossible"},
+    "pyre_wisp": {"trigger": "minecraft:impossible"},
+    "raccoon": {"trigger": "minecraft:impossible"},
+    "red_deer": {"trigger": "minecraft:impossible"},
+    "reef_shark": {"trigger": "minecraft:impossible"},
+    "rift_bound": {"trigger": "minecraft:impossible"},
+    "ring_tailed_lemur": {"trigger": "minecraft:impossible"},
+    "river_otter": {"trigger": "minecraft:impossible"},
+    "robin": {"trigger": "minecraft:impossible"},
+    "sable": {"trigger": "minecraft:impossible"},
+    "sidewinder": {"trigger": "minecraft:impossible"},
+    "soul_lantern": {"trigger": "minecraft:impossible"},
+    "squirrel": {"trigger": "minecraft:impossible"},
+    "star_weaver": {"trigger": "minecraft:impossible"},
+    "tapir": {"trigger": "minecraft:impossible"},
+    "tiger": {"trigger": "minecraft:impossible"},
+    "veilwing": {"trigger": "minecraft:impossible"},
+    "whale": {"trigger": "minecraft:impossible"},
+    "woodpecker": {"trigger": "minecraft:impossible"},
+    "yak": {"trigger": "minecraft:impossible"}
+  }
+}

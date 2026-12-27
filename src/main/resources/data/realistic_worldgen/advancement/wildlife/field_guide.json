@@ -1,17 +1,4 @@
 {
-  "parent": "minecraft:adventure/root",
-  "display": {
-    "icon": {
-      "id": "minecraft:writable_book"
-    },
-    "frame": "challenge",
-    "title": {
-      "text": "The Complete Field Guide"
-    },
-    "description": {
-      "text": "Record every ordinary form in Fauna Minecraftia. Shiny forms have their own collection."
-    }
-  },
   "criteria": {
     "aardvark.base": {"trigger": "minecraft:impossible"},
     "aardvark.warm": {"trigger": "minecraft:impossible"},

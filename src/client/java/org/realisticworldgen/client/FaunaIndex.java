@@ -112,6 +112,19 @@ final class FaunaIndex {
         if (next >= 0 && next < animal().forms().size()) chooseVariant(next);
     }
 
+    /** In the larger view only cycle through variants the player has actually found. */
+    void cycleKnown(int step) {
+        if (empty() || animal().seen() < 2 || step == 0) return;
+        var list = animal().forms();
+        for (int i = 1; i < list.size(); i++) {
+            int next = Math.floorMod(variant + i * Integer.signum(step), list.size());
+            if (list.get(next).seen()) {
+                variant = next;
+                return;
+            }
+        }
+    }
+
     void chooseVariant(int index) {
         if (!empty() && animal().discovered()) variant = Math.floorMod(index, animal().forms().size());
     }

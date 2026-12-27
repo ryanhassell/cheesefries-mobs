@@ -134,7 +134,7 @@ public class SwiftletFlock extends BirdFlock {
         if(planned||tickCount<nextPlan) return;
         if(roost!=null) {
             // The flock may have loaded before its cave or the opening may be temporarily blocked.
-            way=canReachRoost()?SwiftletPlan.way(world(),roost,random):null;
+            way=retainRoost()?SwiftletPlan.way(world(),roost,random):null;
             planned=way!=null;
             if(!planned) nextPlan=tickCount+PLAN_RETRY;
             return;
@@ -159,10 +159,30 @@ public class SwiftletFlock extends BirdFlock {
     private boolean canReachRoost() {
         return Math.hypot(getX()-roost.getX()-.5,getZ()-roost.getZ()-.5)<=MAX_RETURN&&level().hasChunkAt(roost);
     }
+    // The route can still lead to an exposed cell after the roof is broken.
+    // Claims are transient, so a saved home must also be reclaimed after reload.
+    static boolean holdHome(SwiftletPlan.World w,BlockPos at,Spots.Claims claims,UUID self,long now) {
+        int x=at.getX(),y=at.getY(),z=at.getZ();
+        return w.air(x,y,z)&&w.stone(x,y+1,z)&&!w.sky(x,y,z)
+                &&claims.claim(at,ROOST_CLAIM,self,1,now);
+    }
+    private boolean retainRoost() {
+        if(!canReachRoost()) return false;
+        if(holdHome(world(),roost,roostClaims(),getUUID(),gameTime())) return true;
+        if(mode()==Mode.ROOST) super.startWheel(getX()+1,getZ());
+        return false;
+    }
+    @Override public void roost(BlockPos pos,Direction face) {
+        if(mode()==Mode.STREAM&&roost!=null&&!validatePlan()) {
+            super.startWheel(getX()+1,getZ());
+            return;
+        }
+        super.roost(pos,face);
+    }
     /** A route can go stale between planning and the next landing, alarm or nest visit. */
     private boolean validatePlan() {
         if(!planned) return false;
-        if(roost==null||canReachRoost()) return true;
+        if(roost==null||retainRoost()) return true;
         way=null;
         planned=false;
         nextPlan=tickCount+PLAN_RETRY;

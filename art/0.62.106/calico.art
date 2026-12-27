@@ -1,0 +1,269 @@
+@art 1
+@name calico
+@kind model
+@size 64x32
+@model calico.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+w = f1e8c3  stripe.crest
+c = dad3a8  stripe.light
+t = bbb890  stripe.fold
+h = a7b594  shell.lip
+s = 899e7e  shell.light
+g = 708665  shell.sage
+b = 556d55  shell.shade
+d = 3e5243  shell.deep
+v = 2b3b34  shell.joint
+p = d7c18f  leg.light
+l = b59e75  leg.mid
+n = 897756  leg.shade
+o = f79334  tip.light
+r = e36d25  tip.sides
+z = ad4a21  tip.under
+e = 1e1a18  eye
+
+[body.0.top 3x4 @ 4,0]
+gcg
+gcs
+sws
+ewe
+
+[body.0.bottom 3x4 @ 7,0]
+bnb
+nnn
+nln
+glg
+
+[body.0.right 4x2 @ 0,4]
+gsgh
+bggs
+
+[body.0.front 3x2 @ 4,4]
+ete
+sgs
+
+[body.0.left 4x2 @ 7,4]
+hssg
+sggb
+
+[body.0.back 3x2 @ 11,4]
+bgb
+dbd
+
+[rostrum.0.top 1x2 @ 16,0]
+c
+c
+
+[rostrum.0.bottom 1x2 @ 17,0]
+n
+l
+
+[rostrum.0.right 2x1 @ 14,2]
+gh
+
+[rostrum.0.front 1x1 @ 16,2]
+t
+
+[rostrum.0.left 2x1 @ 17,2]
+hg
+
+[rostrum.0.back 1x1 @ 19,2]
+b
+
+[abdomen.0.top 3x3 @ 23,0]
+bcg
+gcg
+gtg
+
+[abdomen.0.bottom 3x3 @ 26,0]
+bnb
+bnb
+dbd
+
+[abdomen.0.right 3x2 @ 20,3]
+bgb
+nnb
+
+[abdomen.0.front 3x2 @ 23,3]
+dbd
+vdv
+
+[abdomen.0.left 3x2 @ 26,3]
+bgg
+bbn
+
+[abdomen.0.back 3x2 @ 29,3]
+bnb
+dbd
+
+[fan.0.top 3x3 @ 35,0]
+bdb
+gsg
+bg.
+
+[fan.0.bottom 3x3 @ 38,0]
+dvd
+bnb
+bd.
+
+[palm_l.0.top 2x3 @ 3,6]
+bs
+gs
+gh
+
+[palm_l.0.bottom 2x3 @ 5,6]
+bb
+bn
+bn
+
+[palm_l.0.right 3x1 @ 0,9]
+dbb
+
+[palm_l.0.front 2x1 @ 3,9]
+bl
+
+[palm_l.0.left 3x1 @ 5,9]
+tsg
+
+[palm_l.0.back 2x1 @ 8,9]
+bd
+
+[finger_l.0.top 1x3 @ 23,6]
+g
+g
+o
+
+[finger_l.0.bottom 1x3 @ 24,6]
+b
+b
+z
+
+[finger_l.0.right 3x1 @ 20,9]
+bbr
+
+[finger_l.0.front 1x1 @ 23,9]
+r
+
+[finger_l.0.left 3x1 @ 24,9]
+rgg
+
+[finger_l.0.back 1x1 @ 27,9]
+b
+
+[palm_r.0.top 2x3 @ 13,6]
+gb
+sg
+hg
+
+[palm_r.0.bottom 2x3 @ 15,6]
+bb
+bb
+nb
+
+[palm_r.0.right 3x1 @ 10,9]
+gst
+
+[palm_r.0.front 2x1 @ 13,9]
+lb
+
+[palm_r.0.left 3x1 @ 15,9]
+bbd
+
+[palm_r.0.back 2x1 @ 18,9]
+db
+
+[finger_r.0.top 1x3 @ 23,10]
+g
+s
+o
+
+[finger_r.0.bottom 1x3 @ 24,10]
+b
+b
+z
+
+[finger_r.0.right 3x1 @ 20,13]
+gsr
+
+[finger_r.0.front 1x1 @ 23,13]
+r
+
+[finger_r.0.left 3x1 @ 24,13]
+rbb
+
+[finger_r.0.back 1x1 @ 27,13]
+b
+
+[antenna_l.0.top 2x6 @ 38,6]
+g.
+s.
+ls
+.l
+.n
+.n
+
+[antenna_l.0.bottom 2x6 @ 40,6]
+b.
+g.
+ng
+.n
+.n
+.b
+
+[antenna_r.0.top 2x6 @ 54,6]
+.g
+.g
+sl
+l.
+l.
+n.
+
+[antenna_r.0.bottom 2x6 @ 56,6]
+.b
+.b
+gn
+n.
+n.
+n.
+
+[leg_l0.0.top 3x1 @ 1,12]
+glp
+
+[leg_l0.0.bottom 3x1 @ 4,12]
+gnl
+
+[leg_l1.0.top 3x1 @ 1,13]
+gpl
+
+[leg_l1.0.bottom 3x1 @ 4,13]
+gln
+
+[leg_l2.0.top 3x1 @ 1,14]
+btl
+
+[leg_l2.0.bottom 3x1 @ 4,14]
+bln
+
+[leg_r0.0.top 3x1 @ 1,15]
+plg
+
+[leg_r0.0.bottom 3x1 @ 4,15]
+lng
+
+[leg_r1.0.top 3x1 @ 1,16]
+llg
+
+[leg_r1.0.bottom 3x1 @ 4,16]
+nng
+
+[leg_r2.0.top 3x1 @ 1,17]
+lpb
+
+[leg_r2.0.bottom 3x1 @ 4,17]
+nlb

@@ -12,7 +12,7 @@ import net.minecraft.world.level.ClipContext;
  *  player's individual criteria, including partial progress, across sessions. */
 public final class WildlifeJournal {
     private WildlifeJournal() {}
-    private static final Identifier COMMON=id("field_guide"),FIRST=id("one_in_a_thousand"),ALL=id("rare_sightings");
+    private static final Identifier COMMON=id("field_guide_v2"),FIRST=id("one_in_a_thousand"),ALL=id("rare_sightings_v2");
     private static final double RANGE=32;
     private static Identifier id(String path) {return Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/"+path);}
 

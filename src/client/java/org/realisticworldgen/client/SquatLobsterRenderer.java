@@ -10,17 +10,16 @@ import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.SquatLobster;
 import org.realisticworldgen.fabric.fauna.SquatLobsterVariant;
 
-/** VU-F1. Draws a blind squat lobster with {@link SquatLobsterModel} in the working skin
- *  the skin of its colour variant ({@code textures/entity/squat_lobster/<ivory|pearl|banded>.png}). The renderer copies the
- *  animal's variant and eased contract ({@link SquatLobster#freeze}, {@link SquatLobster#scatter}) into the render state and
- *  nothing else; the crawl is the game's own walk animation. */
+/** Blind squat lobster. Use the documented ivory skin while retaining historic save data. */
 public final class SquatLobsterRenderer extends MobRenderer<SquatLobster,SquatLobsterRenderState,SquatLobsterModel> {
     public static final ModelLayerLocation LAYER=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"squat_lobster"),"main");
-    /** The skin of a variant (its synced ordinal; out of range is the ivory, as the entity's own {@code byId} does). */
-    public static Identifier texture(int variant) {
-        return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,SquatLobsterVariant.byId(variant).skinPath());
-    }
+    private static final Identifier IVORY = Identifier.fromNamespaceAndPath(
+            RealisticWorldgen.ID, SquatLobsterVariant.IVORY.skinPath());
+
+    /** Retired bucket IDs are still readable. They all represent the same cave species. */
+    public static Identifier texture(int variant) {return IVORY;}
+
     static final float SHADOW=.1F;
 
     public SquatLobsterRenderer(EntityRendererProvider.Context context) {

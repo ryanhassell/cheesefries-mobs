@@ -47,6 +47,8 @@ public final class SwiftletCups {
         boolean breeding();
         /** The ledger's cap on active clutches near the player allows another. */
         boolean allowed();
+        /** A saved cup may be in an unloaded chunk beside the roost. */
+        default boolean loaded(BlockPos at) {return true;}
         /** The block at a cell. */
         BlockState state(BlockPos at);
         /** Takes the cell for this flock; false when another pair or flock holds it. */
@@ -66,14 +68,21 @@ public final class SwiftletCups {
 
     /** One beat of the duty. {@code kept} is the flock's list of cups (changed here); {@code turn} is the one that is next. */
     public static Did step(Cups world,List<BlockPos> kept,int turn,BlockPos roost,RandomSource random) {
-        for(var at:List.copyOf(kept)) if(!isCup(world.state(at))) {
-            kept.remove(at);
-            world.release(at);
-            return Did.LET_GO;
+        boolean breeding=world.breeding();
+        for(var at:List.copyOf(kept)) {
+            if(!world.loaded(at)) continue;
+            // Cups are saved, claims are not. Never work a cup now held by another flock.
+            if(breeding&&!world.claim(at)) {kept.remove(at);return Did.LET_GO;}
+            if(!isCup(world.state(at))) {
+                kept.remove(at);
+                world.release(at);
+                return Did.LET_GO;
+            }
         }
-        if(!world.breeding()) return Did.NOTHING;
+        if(!breeding) return Did.NOTHING;
         for(int i=0;i<kept.size();i++) {
             var at=kept.get((turn+i)%kept.size());
+            if(!world.loaded(at)) continue;
             var state=world.state(at);
             if(!WallNestBlock.finished(state)) {world.build(at);return Did.BUILT;}
             if(state.getValue(WallNestBlock.EGGS)<WallNestBlock.CLUTCH&&WallNestBlock.laid(state,WallNestBlock.SPECIES)!=null) {
@@ -91,6 +100,15 @@ public final class SwiftletCups {
     /** Whether a cell stands clear of the cups already kept. */
     public static boolean apartFrom(BlockPos at,List<BlockPos> kept) {return Nests.clear(at,APART,kept);}
 
+    // Empty plans count against the cap even after the block is gone. Match the
+    // species and kind and protect any other claimant, as NestingGoal.forget does.
+    static void releaseCup(Spots.Claims claims,NestLedger ledger,BlockPos at,UUID self,long now) {
+        NestClaims.release(claims,at,self,null);
+        var plan=ledger.get(at,now);
+        if(plan!=null&&plan.planned()&&plan.species()==BirdEggs.Species.CAVE_SWIFTLET
+                &&plan.kind()==BirdNestBlock.Kind.WALL&&!NestClaims.claimed(claims,at,now)) ledger.remove(at);
+    }
+
     // ---------------------------------------------------------------- the live level
 
     /** The duty over a server level: the cups are {@link BirdContent#WALL_NEST} blocks, claimed in {@link NestClaims} under the flock's id
@@ -104,9 +122,12 @@ public final class SwiftletCups {
         }
         @Override public boolean breeding() {return BirdSeason.nesting(level,roost);}
         @Override public boolean allowed() {return NestLedger.allows(level,player,BirdEggs.Species.CAVE_SWIFTLET);}
+        @Override public boolean loaded(BlockPos at) {return level.hasChunkAt(at);}
         @Override public BlockState state(BlockPos at) {return level.getBlockState(at);}
         @Override public boolean claim(BlockPos at) {return NestClaims.claim(level,at,self,null);}
-        @Override public void release(BlockPos at) {NestClaims.release(level,at,self,null);}
+        @Override public void release(BlockPos at) {
+            releaseCup(NestClaims.of(level),NestLedger.of(level),at,self,level.getGameTime());
+        }
         @Override public BlockPos site(BlockPos roost,RandomSource random,java.util.function.Predicate<BlockPos> free) {
             var t=new NestSites.LevelTerrain(level);
             // A legal cell for a cup (NestSites' own rule), or a cup the world already has standing empty.

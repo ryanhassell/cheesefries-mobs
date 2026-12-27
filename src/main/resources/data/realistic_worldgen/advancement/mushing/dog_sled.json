@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "id": "realistic_worldgen:dog_sled"
+    },
+    "frame": "task",
+    "title": {
+      "translate": "advancements.realistic_worldgen.mushing.dog_sled.title"
+    },
+    "description": {
+      "translate": "advancements.realistic_worldgen.mushing.dog_sled.description"
+    },
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "witnessed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

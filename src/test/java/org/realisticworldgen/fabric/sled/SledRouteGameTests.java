@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -86,6 +87,14 @@ public class SledRouteGameTests {
                 "first empty hand must transfer the lead without mounting");
         driver.interactOn(sled,InteractionHand.MAIN_HAND,Vec3.ZERO);
         h.assertTrue(driver.getVehicle()==sled&&guest.startRiding(sled),"need driver and second seat");
+        var awards=h.getLevel().getServer().getAdvancements();
+        var dogs=awards.get(Identifier.fromNamespaceAndPath("realistic_worldgen","mushing/dog_sled"));
+        var herd=awards.get(Identifier.fromNamespaceAndPath("realistic_worldgen","mushing/reindeer_sleigh"));
+        h.assertTrue(dogs!=null&&herd!=null,"both team advancements must load");
+        var tripAward=deer?herd:dogs;
+        var earned=driver.getAdvancements().getOrStartProgress(tripAward);
+        var other=driver.getAdvancements().getOrStartProgress(deer?dogs:herd);
+        var passenger=guest.getAdvancements().getOrStartProgress(tripAward);
         // The second player's brake must never win. Hold each input until the next change.
         input(guest,BRAKE);
         class Trip {
@@ -105,6 +114,7 @@ public class SledRouteGameTests {
                         &&Math.abs(sled.travelSpeed())<1e-5,"strained team dragged through or kept driving at "+t);
                 switch(t) {
                     case 12 -> {
+                        h.assertTrue(!earned.isDone()&&!passenger.isDone(),"boarding alone earned a departure");
                         origin=sled.position();
                         puller=animal.position();
                         h.assertTrue(origin.distanceTo(start)<.1&&puller.subtract(slot).horizontalDistance()<.45,
@@ -122,6 +132,8 @@ public class SledRouteGameTests {
                         // near .12. Swapping their surfaces yields .097 and .157 respectively.
                         h.assertTrue(sled.travelSpeed()>.108&&sled.travelSpeed()<.14,"traction "+sled.travelSpeed());
                         h.assertTrue(yaw>6&&yaw<25&&run.x<-.08&&tow.x<-.15,"right turn "+yaw+" "+run+" "+tow);
+                        h.assertTrue(earned.isDone()&&!other.isDone()&&!passenger.isDone(),
+                                "only the driver earns the matching departure");
                         braking=sled.position();
                         input(driver,BRAKE);
                     }
@@ -134,6 +146,7 @@ public class SledRouteGameTests {
                     case 46 -> parked=animal.position();
                     case 51 -> {
                         h.assertTrue(parked.distanceTo(animal.position())<.1,"parked animal drifted");
+                        h.assertTrue(driver.getAdvancements().revoke(tripAward,"witnessed"),"reset departure for strain test");
                         // Start a separate strain fixture after measuring the free route and stop.
                         // Displace just the puller across a wall, leaving the runner lane open.
                         for(int z=0;z<8;z++)for(int y=2;y<=4;y++)h.setBlock(new BlockPos(5,y,z),Blocks.STONE);
@@ -142,6 +155,7 @@ public class SledRouteGameTests {
                         input(driver,DRIVE);
                     }
                     case 65 -> {
+                        h.assertTrue(!earned.isDone()&&!passenger.isDone(),"a stranded team cannot earn a departure");
                         h.assertTrue(driver.getLastClientInput().forward(),"strain control lost throttle");
                         input(driver,Input.EMPTY);
                         release(guest);

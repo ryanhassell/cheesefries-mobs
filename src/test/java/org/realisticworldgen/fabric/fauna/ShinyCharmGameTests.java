@@ -59,6 +59,9 @@ public class ShinyCharmGameTests {
 
     private static <E extends Entity> E add(GameTestHelper h, EntityType<E> type, Vec3 pos, int seed, int roll) {
         var animal = type.create(h.getLevel(), EntitySpawnReason.COMMAND);
+        if (animal instanceof net.minecraft.world.entity.animal.fox.Fox fox) {
+            fox.setComponent(DataComponents.FOX_VARIANT, net.minecraft.world.entity.animal.fox.Fox.Variant.RED);
+        }
         animal.setUUID(new UUID(seed, Long.MIN_VALUE + 1000 + roll));
         animal.snapTo(pos, 0, 0);
         h.assertTrue(h.getLevel().addFreshEntity(animal), "insert animal " + seed);
@@ -75,7 +78,7 @@ public class ShinyCharmGameTests {
         h.assertTrue(level.players().stream().filter(p -> p.distanceToSqr(pos) <= 128 * 128).count() == 1,
                 "isolated test player " + player.position() + " at " + pos);
         var item = BuiltInRegistries.ITEM.getOptional(ID).orElseThrow();
-        var miss = add(h, EntityTypes.COD, pos, 7820, 1);
+        var miss = add(h, EntityTypes.FOX, pos, 7820, 1);
         h.assertFalse(RareCoat.present(miss), "without the charm only roll zero wins");
         player.getInventory().setItem(26, new ItemStack(item));
         h.assertTrue(ShinyCharm.carries(player), "main inventory counts");
@@ -84,44 +87,40 @@ public class ShinyCharmGameTests {
         var saved = FormLifecycleGameTests.reload(h, miss);
         ShinyCharm.onSpawn(level, saved);
         h.assertFalse(RareCoat.present(saved), "stored miss survives reload");
-        var caught = miss.getBucketItemStack();
-        miss.saveToBucketTag(caught);
-        String color = WildlifeJournal.form("minecraft_cod", miss);
         miss.discard();
+        for (int i = 0; i < 5; i++) {
+            var fox = add(h, EntityTypes.FOX, pos, 7830+i, i);
+            h.assertTrue(RareCoat.present(fox) == (i < 4), "red fox roll " + i);
+            h.assertTrue(RareCoat.present(FormLifecycleGameTests.reload(h, fox)) == (i < 4), "save " + i);
+            fox.discard();
+        }
+        // Dropping a UUID in a bucket cannot turn a miss into a new field roll.
+        var fish = add(h, EntityTypes.COD, pos, 7840, 5);
+        var caught = fish.getBucketItemStack();
+        fish.saveToBucketTag(caught);
+        String color = WildlifeJournal.form("minecraft_cod", fish);
+        fish.discard();
         var released = EntityTypes.COD.create(level, EntitySpawnReason.BUCKET);
         released.setUUID(new UUID(7821, 0));
         released.loadFromBucketTag(caught.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
         released.snapTo(pos, 0, 0);
-        h.assertTrue(level.addFreshEntity(released) && color.equals(WildlifeJournal.form("minecraft_cod", released)),
-                "fresh identity cannot upgrade a bucketed fish");
+        h.assertTrue(level.addFreshEntity(released) && color.equals(WildlifeJournal.form("minecraft_cod", released))
+                && !RareCoat.present(released), "fresh identity cannot upgrade a bucketed fish");
         released.discard();
-        for (int i = 0; i < 5; i++) {
-            var fish = add(h, EntityTypes.COD, pos, 7830+i, i);
-            h.assertTrue(RareCoat.present(fish) == (i < 4), "roll " + i);
-            h.assertTrue(RareCoat.present(FormLifecycleGameTests.reload(h, fish)) == (i < 4), "save " + i);
-            if (i == 3) {
-                var bucket = fish.getBucketItemStack();
-                fish.saveToBucketTag(bucket);
-                var copy = EntityTypes.COD.create(level, EntitySpawnReason.BUCKET);
-                copy.setUUID(new UUID(7860, 5));
-                copy.loadFromBucketTag(bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
-                h.assertTrue(RareCoat.present(copy), "a promoted fish stays shiny on release");
-            }
-            fish.discard();
-        }
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(item));
         player.getInventory().setItem(2, new ItemStack(item));
-        var ordinary = add(h, EntityTypes.CAT, pos, 7861, 4);
+        var ordinary = add(h, EntityTypes.FOX, pos, 7861, 4);
         h.assertFalse(RareCoat.present(ordinary), "three charms are still one bonus");
         ordinary.discard();
         player.getInventory().setItem(26, ItemStack.EMPTY);
         player.getInventory().setItem(2, ItemStack.EMPTY);
         h.assertTrue(ShinyCharm.carries(player), "offhand counts");
-        var squirrel = add(h, org.realisticworldgen.fabric.WoodlandLife.SQUIRREL, pos, 7862, 2);
-        h.assertTrue(ExtraCoats.variant("squirrel", squirrel).equals("shiny"), "existing skin promoted");
+        var otter = add(h, org.realisticworldgen.fabric.StreamLife.RIVER_OTTER, pos, 7862, 2);
+        h.assertTrue(WildlifeJournal.form("river_otter", otter).equals("shiny"), "offhand promotes river otter");
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        h.assertTrue(RareCoat.present(squirrel), "unequipping cannot take away a coat");
-        squirrel.discard();
+        h.assertTrue(RareCoat.present(otter) && RareCoat.present(FormLifecycleGameTests.reload(h, otter)),
+                "unequipping cannot take away a promoted coat");
+        otter.discard();
         // The multiplayer case must share this test. Separate tests can otherwise see
         // one another's temporary players within the selection radius.
         eligiblePlayersShareOneDeterministicChoice(h, pos, player);
@@ -156,7 +155,7 @@ public class ShinyCharmGameTests {
             a.setItemInHand(InteractionHand.OFF_HAND, (mask & 1) != 0 ? charm.copy() : ItemStack.EMPTY);
             b.getInventory().setItem(3, (mask & 2) != 0 ? charm.copy() : ItemStack.EMPTY);
             for (int roll = 0; roll < 6; roll++) {
-                var mob = add(h, EntityTypes.WOLF, pos, 8001 + mask * 10 + roll, roll);
+                var mob = add(h, EntityTypes.FOX, pos, 8001 + mask * 10 + roll, roll);
                 boolean expected = roll == 0 || (mask != 0 && roll < 4);
                 h.assertTrue(RareCoat.present(mob) == expected, "carrier mask " + mask + " roll " + roll);
                 var selected = switch (mask) {
@@ -171,20 +170,27 @@ public class ShinyCharmGameTests {
                 mob.discard();
             }
         }
-        // A single charm held by the more distant member applies in all three rosters.
+        // Test the more distant carrier against the entire active roster.
         a.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         for (var row : WildlifeMorphs.forms().entrySet()) {
             String species = row.getKey();
-            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(WildlifeMorphs.speciesId(species)).orElseThrow();
-            var animal = type.create(level, EntitySpawnReason.COMMAND);
-            if (animal instanceof net.minecraft.world.entity.animal.equine.SkeletonHorse horse) horse.setTamed(true);
-            animal.setUUID(new UUID(5501, 1001));
+            var animal = WildlifeJournalGameTests.specimen(h, species, new UUID(5501, 1002));
             animal.snapTo(pos, 0, 0);
             ShinyCharm.onSpawn(level, animal);
             boolean shiny = row.getValue().contains("shiny");
-            h.assertTrue(WildlifeJournal.form(species, animal).equals("shiny") == shiny, "pair " + species);
-            h.assertTrue(java.util.Objects.equals(WildlifeMorphs.palette(species, "shiny"),
+            String form = WildlifeJournal.form(species, animal);
+            h.assertTrue(form.equals("shiny") == shiny && RareCoat.present(animal) == shiny, "pair " + species);
+            h.assertTrue(java.util.Objects.equals(WildlifeMorphs.palette(species, form),
                     WildlifeMorphs.palette(animal)), "correct skin " + species);
+            if (shiny && animal instanceof Bucketable catchable) {
+                var bucket = catchable.getBucketItemStack();
+                catchable.saveToBucketTag(bucket);
+                var copy = animal.getType().create(level, EntitySpawnReason.BUCKET);
+                copy.setUUID(new UUID(7860, 5));
+                ((Bucketable) copy).loadFromBucketTag(bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+                h.assertTrue(RareCoat.present(copy) && WildlifeJournal.form(species, copy).equals("shiny"),
+                        "a promoted " + species + " stays shiny on release");
+            }
         }
         rescueAfterCombat(h, pos, b, charm);
         b.getInventory().setItem(3, ItemStack.EMPTY);
@@ -192,16 +198,16 @@ public class ShinyCharmGameTests {
         b.setGameMode(GameType.SPECTATOR);
         h.assertTrue(b.isSpectator(), "second observer changes mode");
         a.snapTo(pos.add(0,-128,0), 0, 0);
-        var edge = add(h, EntityTypes.WOLF, pos, 8050, 3);
+        var edge = add(h, EntityTypes.FOX, pos, 8050, 3);
         h.assertTrue(RareCoat.present(edge), "carrier exactly 128 blocks away");
         edge.discard();
         a.snapTo(pos.add(0,-128.1,0), 0, 0);
-        var distant = add(h, EntityTypes.ALLAY, pos, 8052, 2);
+        var distant = add(h, EntityTypes.FOX, pos, 8052, 2);
         h.assertFalse(RareCoat.present(distant), "outside 128 blocks");
         distant.discard();
         a.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         b.setItemInHand(InteractionHand.OFF_HAND, charm.copy());
-        var far = add(h, EntityTypes.WOLF, pos, 8051, 3);
+        var far = add(h, EntityTypes.FOX, pos, 8051, 3);
         h.assertFalse(RareCoat.present(far), "spectator charm ignored");
         b.setGameMode(GameType.SURVIVAL);
         ShinyCharm.onSpawn(level, far);
@@ -236,15 +242,13 @@ public class ShinyCharmGameTests {
             horse.aiStep();
             h.assertTrue(WildlifeMorphs.species(horse) == null && WildlifeMorphs.species(skeleton) == null
                     && WildlifeMorphs.palette(horse) == null && !RareCoat.present(horse), "mounted ambush excluded");
-            // Withhold the charm only at rescue for roll two. No premature win
-            // on trap spawn, taming or seating, and no second chance afterwards.
+            // Rescue restores the native entry even with a charm and a winning roll.
             carrier.getInventory().setItem(3, outcome == 2 ? ItemStack.EMPTY : charm.copy());
             skeleton.stopRiding();
             horse.aiStep();
-            boolean expected = outcome != 2;
             String key = "minecraft_skeleton_horse";
-            h.assertTrue(key.equals(WildlifeMorphs.species(horse)) && RareCoat.present(horse) == expected
-                    && WildlifeJournal.form(key, horse).equals("shiny") == expected, "rescued horse " + outcome);
+            h.assertTrue(key.equals(WildlifeMorphs.species(horse)) && !RareCoat.present(horse)
+                    && WildlifeJournal.form(key, horse).equals("base") && WildlifeMorphs.palette(horse) == null, "rescued horse " + outcome);
             carrier.getInventory().setItem(3, charm.copy());
             h.assertTrue(skeleton.startRiding(horse, true, false), "remount");
             horse.aiStep();
@@ -253,7 +257,8 @@ public class ShinyCharmGameTests {
             horse.aiStep();
             var restored = FormLifecycleGameTests.reload(h, horse);
             ShinyCharm.onSpawn(level, restored);
-            h.assertTrue(RareCoat.present(restored) == expected, "rescue result survives remount and reload");
+            h.assertTrue(key.equals(WildlifeMorphs.species(restored)) && !RareCoat.present(restored)
+                    && WildlifeJournal.form(key, restored).equals("base"), "rescue result survives remount and reload");
             horse.discard();
             skeleton.discard();
         }
@@ -266,22 +271,26 @@ public class ShinyCharmGameTests {
         iron.setUUID(new UUID(7990, 0));
         var intact = iron.getCrackiness();
         iron.setHealth(10);
-        h.assertTrue(intact != iron.getCrackiness() && RareCoat.present(FormLifecycleGameTests.reload(h, iron)),
-                "iron cracks survive a rare finish");
+        ShinyCharm.onSpawn(level, iron);
+        var cracked = (net.minecraft.world.entity.animal.golem.IronGolem) FormLifecycleGameTests.reload(h, iron);
+        h.assertTrue(intact != iron.getCrackiness() && cracked.getCrackiness() == iron.getCrackiness()
+                && !RareCoat.present(cracked) && WildlifeMorphs.palette(cracked) == null, "native iron cracks survive reload");
         var snow = EntityTypes.SNOW_GOLEM.create(level, EntitySpawnReason.COMMAND);
         snow.setUUID(new UUID(7991, 0));
         for (boolean hat : new boolean[]{false, true}) {
             snow.setPumpkin(hat);
+            ShinyCharm.onSpawn(level, snow);
             var saved = (net.minecraft.world.entity.animal.golem.SnowGolem) FormLifecycleGameTests.reload(h, snow);
-            h.assertTrue(saved.hasPumpkin() == hat && RareCoat.present(saved), "snow golem face retained");
+            h.assertTrue(saved.hasPumpkin() == hat && !RareCoat.present(saved) && WildlifeMorphs.palette(saved) == null, "snow golem face retained");
         }
         var copper = EntityTypes.COPPER_GOLEM.create(level, EntitySpawnReason.COMMAND);
         copper.setCustomName(net.minecraft.network.chat.Component.literal("Penny"));
         copper.setUUID(new UUID(7992, 0));
         for (var stage : WeatheringCopper.WeatherState.values()) {
             copper.setWeatherState(stage);
+            ShinyCharm.onSpawn(level, copper);
             var saved = (net.minecraft.world.entity.animal.golem.CopperGolem) FormLifecycleGameTests.reload(h, copper);
-            h.assertTrue(saved.getWeatherState() == stage && RareCoat.present(saved), "oxidation " + stage);
+            h.assertTrue(saved.getWeatherState() == stage && !RareCoat.present(saved) && WildlifeMorphs.palette(saved) == null, "oxidation " + stage);
         }
         var pos = h.absolutePos(new BlockPos(2, 2, 2));
         Blocks.COPPER_GOLEM_STATUE.forEach(block -> {
@@ -295,9 +304,10 @@ public class ShinyCharmGameTests {
             placed.setLevel(level);
             placed.applyComponentsFromItemStack(drops.getFirst());
             var awake = placed.removeStatue(state);
-            awake.setUUID(new UUID(7993, 1005));
-            h.assertTrue(RareCoat.present(awake) && copper.getCustomName().equals(awake.getCustomName()),
-                    "moved statue keeps name and coat " + block);
+            awake.setUUID(new UUID(7993, 1000));
+            ShinyCharm.onSpawn(level, awake);
+            h.assertTrue(!RareCoat.present(awake) && WildlifeMorphs.palette(awake) == null && copper.getCustomName().equals(awake.getCustomName()),
+                    "moved statue keeps name and native finish " + block);
         });
         h.succeed();
     }
@@ -313,11 +323,14 @@ public class ShinyCharmGameTests {
         released.setUUID(new UUID(952, 1005));
         released.setMale(!canary.male());
         Bucketable.loadDefaultDataFromBucketTag(released, cage.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
-        h.assertTrue(RareCoat.present(released) && released.male() == canary.male(), "cage retains sex and shiny");
+        h.assertTrue(released.male() == canary.male()
+                && WildlifeJournal.form("canary", canary).equals(WildlifeJournal.form("canary", released)),
+                "cage retains sex and registered appearance");
         var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2)));
         var tadpole = add(h, EntityTypes.TADPOLE, pos, 8043, 0);
         var frog = tadpole.convertTo(EntityTypes.FROG, net.minecraft.world.entity.ConversionParams.single(tadpole,false,false), f -> {});
-        h.assertTrue(frog != null && RareCoat.present(frog), "frog keeps tadpole shiny");
+        h.assertTrue(frog != null && !RareCoat.present(frog) && ShinyCharm.coat(frog) == 0
+                && WildlifeMorphs.palette(frog) == null, "metamorphosis never transfers a different species' slot");
         frog.discard();
         h.succeed();
     }

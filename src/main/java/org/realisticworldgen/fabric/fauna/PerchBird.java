@@ -23,6 +23,9 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdFlight;
 import org.realisticworldgen.fabric.bird.BirdMotion;
+import org.realisticworldgen.fabric.bird.BirdNestBlock;
+import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.wood.TreeHollowBlock;
 import org.realisticworldgen.fabric.bird.Brood;
 import org.realisticworldgen.fabric.bird.DefendNestGoal;
 import org.realisticworldgen.fabric.bird.NestingGoal;
@@ -181,7 +184,8 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
         perchGoal=new PerchGoal();
         if(buildsNest()) {
             nesting=new NestingGoal(this,this);
-            goalSelector.addGoal(1,new DefendNestGoal(this,this,kind().defend()));
+            if(kind().species()!=BirdEggs.Species.CANARY)
+                goalSelector.addGoal(1,new DefendNestGoal(this,this,kind().defend()));
             goalSelector.addGoal(2,nesting);
         }
         goalSelector.addGoal(3,perchGoal);
@@ -449,9 +453,32 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
     @Override public boolean carryingFood() {return entityData.get(CARRY);}
     @Override public void gaveFood() {entityData.set(CARRY,false);}
     @Override public BirdFlight flight() {return wings;}
+    /** Use the lip of an offered cavity or the surface of a cup, even at very short range.
+     * A walking path to the trunk or to the floor beneath a hedge is not an arrival. */
+    protected final Vec3 homePoint(BlockPos pos) {
+        if(pos==null||!level().hasChunkAt(pos)||!kind().species().cupNester()) return null;
+        var state=level().getBlockState(pos);
+        if(state.getBlock() instanceof TreeHollowBlock&&kind().species().inHollow()) {
+            var side=state.getValue(TreeHollowBlock.FACING);
+            if(!level().hasChunkAt(pos.relative(side))||!level().getBlockState(pos.relative(side)).isAir()) return null;
+            var mouth=TreeHollowBlock.mouth(pos,state);
+            return new Vec3(mouth.x+side.getStepX()*.35,pos.getY()+TreeHollowBlock.floor(state),mouth.z+side.getStepZ()*.35);
+        }
+        if(state.getBlock() instanceof BirdNestBlock&&state.getValue(BirdNestBlock.KIND)==BirdNestBlock.Kind.CUP
+                ||state.isAir()&&pos.equals(nestAt)&&level().getBlockState(pos.below()).is(net.minecraft.tags.BlockTags.LEAVES))
+            return Vec3.atBottomCenterOf(pos).add((getId()&1)==0?.09:-.09,.03,0);
+        return null;
+    }
     @Override public void goTo(BlockPos pos) {
-        if(pos==null||wings.flying()) return;
+        if(pos==null||wings.flying()||!level().hasChunkAt(pos)) return;
         releaseWall();
+        var point=homePoint(pos);
+        if(point!=null) {
+            if(!level().hasChunkAt(BlockPos.containing(point))) return;
+            entityData.set(PERCHED,false);stance=Stance.FLYING;target=null;
+            wings.flyTo(BlockPos.containing(point),point);
+            return;
+        }
         if(pos.distSqr(blockPosition())<=16) {
             // a path that stops within a block of it (BirdTargetLintTests: never a block-centre target)
             var path=getNavigation().createPath(pos,1);
@@ -460,7 +487,9 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
         else {entityData.set(PERCHED,false);wings.flyTo(pos);stance=Stance.FLYING;target=null;}
     }
     @Override public boolean reached(BlockPos pos) {
-        if(pos==null||wings.flying()) return false;
+        if(pos==null||wings.flying()||!level().hasChunkAt(pos)) return false;
+        var point=homePoint(pos);
+        if(point!=null) return position().distanceToSqr(point)<.70;
         double dx=pos.getX()+.5-getX(),dz=pos.getZ()+.5-getZ();
         return dx*dx+dz*dz<=4&&Math.abs(pos.getY()-getY())<=3;
     }

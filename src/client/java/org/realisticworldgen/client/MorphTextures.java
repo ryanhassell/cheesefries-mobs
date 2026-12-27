@@ -18,8 +18,8 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Color the actual skin chosen for this pose. The original model, UVs, cutout, lighting,
- * native pattern and any separate equipment or held-item layers remain in charge. */
+/** An original skin for local animals, a private transparent marking layer for an extra
+ * Minecraft appearance. Native and unrecognized skins never enter a coloring pass. */
 public final class MorphTextures {
     public static final RenderStateDataKey<Palette> PALETTE =
             RenderStateDataKey.create(() -> "realistic_worldgen:wildlife_palette");
@@ -48,8 +48,14 @@ public final class MorphTextures {
 
     public static Identifier shoulder(EntityRenderState state, boolean left, Identifier source) {
         Byte mask = ((FabricRenderState) state).getData(SHOULDERS);
-        if (mask == null || !ShoulderCoats.shiny(mask, left)) return source;
-        return apply(source, WildlifeMorphs.palette("minecraft_parrot", "shiny"));
+        if (source == null || mask == null) return source;
+        String form = switch (ShoulderCoats.result(mask, left)) {
+            case 1 -> "real_a";
+            case 2 -> "real_b";
+            case 3 -> "shiny";
+            default -> null;
+        };
+        return form == null ? source : apply(source, WildlifeMorphs.skinPalette("minecraft_parrot", form));
     }
 
     public static Identifier apply(Identifier source, Palette palette) {
@@ -58,19 +64,39 @@ public final class MorphTextures {
         var result = textures.get(source);
         if (result != null) return result;
         var minecraft = Minecraft.getInstance();
-        // A third-party renderer can supply a runtime texture with no underlying resource.
-        if (minecraft.getResourceManager().getResource(source).isEmpty()) {
-            textures.put(source, source);
-            return source;
+        var drawing = paintedId(source, palette);
+        var resources = minecraft.getResourceManager();
+        if (drawing == null || resources.getResource(source).isEmpty() || resources.getResource(drawing).isEmpty()) {
+            result = source;
+        } else if (source.getNamespace().equals(RealisticWorldgen.ID)) {
+            result = drawing;
+        } else {
+            result = derivedId(source, palette);
+            minecraft.getTextureManager().registerProvider(result, new CoatProvider(source, palette));
         }
-        result = derivedId(source, palette);
-        minecraft.getTextureManager().registerProvider(result, new CoatProvider(source, palette));
         textures.put(source, result);
         return result;
     }
 
+    /** The same design can have independent adult, baby, sleep, wet and other body sheets. */
+    public static Identifier paintedId(Identifier source, Palette palette) {
+        if (source == null || palette == null || palette.design().isEmpty()
+                || !source.getPath().startsWith("textures/entity/")) return null;
+        String key = palette.design();
+        int split = key.indexOf('.');
+        String species = split < 0 ? key : key.substring(0, split);
+        String form = split < 0 ? "shiny" : key.substring(split + 1);
+        boolean vanilla = species.startsWith("minecraft_");
+        if (!source.getNamespace().equals(vanilla ? "minecraft" : RealisticWorldgen.ID)
+                || !palette.equals(WildlifeMorphs.skinPalette(species, form))) return null;
+        String path = source.getPath();
+        return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID, "textures/coat/" + palette.design()
+                + "/" + path.substring(path.lastIndexOf('/') + 1));
+    }
+
     static Identifier derivedId(Identifier source, Palette palette) {
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID, "wildlife_skin/"
+                + (palette.design().isEmpty() ? "" : palette.design() + "/")
                 + Integer.toHexString(palette.shadow()) + "_" + Integer.toHexString(palette.mid()) + "_"
                 + Integer.toHexString(palette.light()) + "_" + palette.strength()
                 + "/" + source.getNamespace() + "/" + source.getPath());
@@ -84,11 +110,7 @@ public final class MorphTextures {
 
         CoatProvider(Identifier source, Palette palette) {
             this.source = source;
-            // The patina changes while the same copper golem ages. Preserve at least
-            // a third of each stage's copper/verdigris color, even on a rare coat.
-            this.palette = source.getNamespace().equals("minecraft")
-                    && source.getPath().startsWith("textures/entity/copper_golem/") && palette.strength() > 66
-                    ? new Palette(palette.shadow(), palette.mid(), palette.light(), 66) : palette;
+            this.palette = palette;
         }
 
         @Override public TextureContents prepareState(ResourceManager resources, Identifier id) throws IOException {
@@ -97,28 +119,38 @@ public final class MorphTextures {
 
         TextureContents load(ResourceProvider resources) throws IOException {
             var contents = TextureContents.load(resources, source);
-            try {
+            var draw = source.getNamespace().equals("minecraft") ? paintedId(source, palette) : null;
+            try (var layer = draw != null && resources.getResource(draw).isPresent()
+                    ? TextureContents.load(resources, draw) : null) {
+                if (layer == null) return contents;
                 var image = contents.image();
+                var overlay = layer.image();
+                // A replacement with different UV proportions cannot safely wear this drawing.
+                if ((long) image.getWidth() * overlay.getHeight() !=
+                        (long) image.getHeight() * overlay.getWidth()) return contents;
                 for (int y = 0; y < image.getHeight(); y++) {
                     for (int x = 0; x < image.getWidth(); x++) {
-                        int argb = image.getPixel(x, y);
-                        int mapped = pixel(argb, palette);
-                        if (mapped != argb) image.setPixel(x, y, mapped);
+                        int stroke = overlay.getPixel(x * overlay.getWidth() / image.getWidth(),
+                                y * overlay.getHeight() / image.getHeight());
+                        if ((stroke >>> 24) == 0) continue;
+                        int original = image.getPixel(x, y);
+                        int mapped = CoatPaint.stamp(original, original, stroke);
+                        if (mapped != original) image.setPixel(x, y, mapped);
                     }
                 }
                 return contents;
-            } catch (RuntimeException | Error failure) {
+            } catch (IOException | RuntimeException | Error failure) {
                 contents.close();
                 throw failure;
             }
         }
     }
 
-    /** Piecewise shadow / midtone / highlight ramp. Keep the alpha channel bit-for-bit
+    /** Offline paint tool only. Piecewise shadow / midtone / highlight ramp. Keep the alpha channel bit-for-bit
      * (including translucent fins), very dark eyes and linework, and some of the original
      * chroma in saturated beaks, crests and markings even on a very pale coat. */
     public static int pixel(int argb, Palette palette) {
-        if (palette == null || (argb >>> 24) == 0) return argb;
+        if (palette == null || palette.strength() == 0 || (argb >>> 24) == 0) return argb;
         int r = argb >> 16 & 255, g = argb >> 8 & 255, b = argb & 255;
         int brightest = Math.max(r, Math.max(g, b));
         if (brightest <= 24) return argb;
@@ -128,14 +160,6 @@ public final class MorphTextures {
         int color = value < 128 ? blend(palette.shadow(), palette.mid(), value, 128)
                 : blend(palette.mid(), palette.light(), value - 128, 127);
         return argb & 0xff000000 | blend(argb, color, strength, 100);
-    }
-
-    /** A tropical fish's base dye multiplies the grayscale body AFTER texturing. Give dark
-     * dyes enough light to show the coat, keeping the separate native pattern and its dye. */
-    public static int fishTint(EntityRenderState state, int dye) {
-        var palette = ((FabricRenderState) state).getData(PALETTE);
-        if (palette == null) return dye;
-        return dye & 0xff000000 | blend(dye, 0xffffff, palette.strength(), 200);
     }
 
     private static int blend(int from, int to, int amount, int total) {

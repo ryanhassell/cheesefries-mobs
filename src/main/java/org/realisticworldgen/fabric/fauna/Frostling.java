@@ -7,6 +7,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
@@ -22,10 +23,12 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 
 import java.util.EnumSet;
+import java.util.function.Predicate;
 
 public final class Frostling extends PathfinderMob implements SmallFauna {
     public enum Activity {WANDER, DIG, BURROW, EMERGE}
@@ -74,11 +77,19 @@ public final class Frostling extends PathfinderMob implements SmallFauna {
 
     // Seek powder and pond edges. A blocked or unloaded neighbour does not warrant a chunk load.
     @Override public float getWalkTargetValue(BlockPos pos,LevelReader view) {
+        var center=view instanceof WorldGenRegion region?region.getCenter():null;
+        if(center!=null&&!center.contains(pos))return super.getWalkTargetValue(pos,view);
         var base=pos.below();
         if(!SnowCountry.iceOrSnow(view.getBlockState(base)))return super.getWalkTargetValue(pos,view);
+        return iceValue(base,center,p->view.hasChunkAt(p)&&view.getFluidState(p).is(FluidTags.WATER));
+    }
+
+    // PathfinderMob scores the spawn cell during generation. hasChunkAt also sees unfinished neighbours.
+    static float iceValue(BlockPos base,ChunkPos center,Predicate<BlockPos> water) {
         for(var dir:Direction.Plane.HORIZONTAL) {
             var side=base.relative(dir);
-            if(view.hasChunkAt(side)&&view.getFluidState(side).is(FluidTags.WATER))return 9;
+            if(center!=null&&!center.contains(side))continue;
+            if(water.test(side))return 9;
         }
         return 4;
     }

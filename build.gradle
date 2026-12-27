@@ -54,6 +54,41 @@ sourceSets.test {
     runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
 }
 test { useJUnitPlatform() }
+
+// The equipment and base skins stay in the game. Only the UV drawings belong in the jar.
+def coatArt = layout.projectDirectory.dir('art/0.62.106/field-coats')
+def coatOutput = layout.buildDirectory.dir('field-coats')
+def painter = tasks.register('compileCoatPainter', JavaCompile) {
+    dependsOn clientClasses, classes
+    source = files(coatArt.file('Bake.java'))
+    classpath = sourceSets.client.runtimeClasspath + sourceSets.main.output
+    destinationDirectory = coatOutput.map { it.dir('compiler') }
+}
+tasks.register('paintCoats', JavaExec) {
+    group = 'verification'
+    description = 'Rebuild the wildlife drawings in build/field-coats without modifying source assets.'
+    dependsOn painter
+    classpath = files(painter.flatMap { it.destinationDirectory }) + sourceSets.client.runtimeClasspath + sourceSets.main.output
+    mainClass = 'org.realisticworldgen.fabric.fauna.Bake'
+    systemProperty 'java.awt.headless', 'true'
+    maxHeapSize = '256m'
+    def scratch = coatOutput.get().dir('tables')
+    def target = coatOutput.get().dir('assets/realistic_worldgen')
+    def shipped = layout.projectDirectory.dir('src/main/resources/assets/realistic_worldgen')
+    args scratch.asFile, shipped.asFile, target.asFile
+    doFirst {
+        scratch.asFile.mkdirs()
+        ['brushes.tsv', 'zones.tsv', 'sheets.tsv'].each { table ->
+            scratch.file(table).asFile.bytes = coatArt.file(table).asFile.bytes
+        }
+    }
+    doLast {
+        if (scratch.file('review.tsv').asFile.length()) {
+            throw new GradleException('Check the UV entries in build/field-coats/tables/review.tsv')
+        }
+    }
+}
+
 processResources {
     def versions = [version: project.version, core_version: core_version, worldgen_version: worldgen_version]
     inputs.properties versions

@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 /** Private, server-to-owner only. Join/reload replaces the index. A new sighting amends one row. */
 public record WildlifePages(boolean replace,List<Row> rows) implements CustomPacketPayload {
-    // A full journal now contains more than 1,024 ordinary and rare forms.
+    // Reserve room for both archived first locations and rediscovered forms.
     // Keys and dimension IDs are restricted to ASCII, so even a full packet
     // with all first locations stays below the 1 MiB payload ceiling.
     static final int LIMIT=2048;

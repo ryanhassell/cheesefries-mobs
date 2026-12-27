@@ -46,6 +46,7 @@ public final class FaunaMinecraftia extends Item {
     }
 
     public static String variantName(String animal, String form) {
-        return WildlifeChecklist.label(animal + "." + form);
+        var entry = FieldMarks.describe(animal,form);
+        return entry != null ? entry.label() : WildlifeChecklist.label(animal + "." + form);
     }
 }

@@ -78,42 +78,19 @@ final class WildlifeChecklist {
     static String label(String key) {
         int split=key.indexOf('.');
         if(split<0) return "";
-        String named=WildlifeMorphs.label(key.substring(0,split),key.substring(split+1));
+        String species = key.substring(0,split), form = key.substring(split+1);
+        var study = FieldMarks.describe(species, form);
+        if (study != null && study.relative()) return study.label();
+        String named=WildlifeMorphs.label(species,form);
         if(named!=null) return named;
         return switch(key) {
             case "manta_ray.chevron_b" -> "chevron B";
-            case "squirrel.shiny" -> "white cream";
-            case "sea_otter.shiny" -> "silver charcoal";
-            case "capybara.shiny" -> "flax blond";
-            case "black_bear.shiny" -> "spirit";
-            case "brown_bear.shiny" -> "silvertip";
-            case "beaver.shiny","tapir.shiny" -> "piebald";
-            case "american_pika.shiny","jaguar.shiny","maned_wolf.shiny","springbok.shiny" -> "black";
-            case "plains_zebra.shiny" -> "spotted";
-            case "yak.shiny","gemsbok.shiny" -> "golden";
-            case "wolverine.shiny" -> "blond";
-            case "opossum.shiny" -> "cinnamon";
-            case "stoat.shiny" -> "chestnut";
-            case "atlantic_puffin.shiny" -> "brown";
-            case "cave_cricket.shiny" -> "mahogany";
-            case "frostling.shiny" -> "blue";
-            case "pyre_wisp.shiny","furnace_maw.shiny","geode_mimic.shiny","soul_lantern.shiny",
-                    "basalt_sentinel.shiny" -> "violet";
-            case "veilwing.shiny","astral_bell.shiny","chorus_oracle.shiny","rift_bound.shiny",
-                    "star_weaver.shiny" -> "rose";
             case "black_bear.coat_0" -> "charcoal";
             case "black_bear.coat_1" -> "cinnamon";
             case "black_bear.coat_2" -> "slate";
             case "brown_bear.coat_0" -> "chestnut";
             case "brown_bear.coat_1" -> "oat blond";
             case "brown_bear.coat_2" -> "dark chocolate";
-            case "squirrel.warm" -> "dark walnut";
-            case "squirrel.pale" -> "wheat buff";
-            case "sea_otter.warm" -> "chestnut";
-            case "sea_otter.pale" -> "fawn";
-            case "capybara.warm" -> "mahogany";
-            case "capybara.pale" -> "ash brown";
-            case "sea_otter.base","capybara.base","squirrel.base" -> "standard";
             case "garden_snail.shell_0" -> "brown";
             case "garden_snail.shell_1" -> "pale";
             case "pond_snail.shell_0" -> "lymnaea";

@@ -268,7 +268,8 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         state.berryFace=bear.hasBerryFace();
         state.berryPaws=bear.hasBerryPaws();
         state.honeyPaws=bear.hasHoneyPaws();
-        state.coatVariant=org.realisticworldgen.fabric.fauna.RareCoat.present(bear)?3:bear.coatVariant();
+        // The collar is drawn on the chocolate adult, cub and sleep sheets.
+        state.coatVariant=org.realisticworldgen.fabric.fauna.RareCoat.present(bear)?2:bear.coatVariant();
         state.climbing=!state.onShoulder&&bear.isTreeClimbing();
         state.eatingComb=!state.onShoulder&&!state.climbing&&bear.isEatingComb();
         state.combProgress=state.eatingComb?Math.clamp(bear.combProgress(partialTicks),0,1):0;

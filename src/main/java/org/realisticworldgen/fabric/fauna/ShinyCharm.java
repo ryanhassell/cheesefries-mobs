@@ -50,6 +50,9 @@ public final class ShinyCharm {
     private ShinyCharm() {}
     static final int RANGE = 128;
     static final byte SHINY = 3;
+    // 0..3 on a Minecraft entity were the retired blanket coats. Only values 4..7
+    // can represent a separate field roll, including 4 for a deliberate native result.
+    private static final byte FIELD = 4;
     static final String COAT_KEY = "realistic_worldgen:wildlife_coat";
     private static final String STORED_COAT = "realistic_worldgen:coat";
     private static AttachmentType<Byte> saved;
@@ -102,7 +105,11 @@ public final class ShinyCharm {
         });
         // A tadpole becoming a frog, or a sheared mooshroom, remains the same individual.
         ServerLivingEntityEvents.MOB_CONVERSION.register((before, after, params) -> {
-            if (WildlifeMorphs.eligible(before) && WildlifeMorphs.eligible(after)) remember(after, coat(before));
+            if (WildlifeMorphs.hasRoll(after)) {
+                // Changing species never transfers a slot to an unrelated appearance.
+                byte result = before.getType() == after.getType() ? coat(before) : 0;
+                remember(after, result);
+            }
         });
     }
 
@@ -111,16 +118,27 @@ public final class ShinyCharm {
     }
 
     static byte coat(Entity entity) {
-        return coat(entity, WildlifeMorphs.legacyRoll(entity));
+        return coat(entity, WildlifeMorphs.legacySlots(entity));
     }
 
     static byte coat(Entity entity, boolean legacy) {
         var value = stored(entity);
+        if (WildlifeMorphs.minecraft(entity)) return fieldResult(value);
         return value != null && value >= 0 && value <= SHINY ? value : natural(entity.getUUID(), legacy);
     }
 
+    static byte fieldResult(Byte stored) {
+        return stored != null && stored >= FIELD && stored <= FIELD + SHINY ? (byte) (stored - FIELD) : 0;
+    }
+
+    private static byte encoded(Entity entity, byte choice) {
+        return WildlifeMorphs.minecraft(entity) ? (byte) (FIELD + choice) : choice;
+    }
+
     private static void remember(Entity entity, byte choice) {
-        if (saved != null && choice >= 0 && choice <= SHINY) ((AttachmentTarget) entity).setAttached(saved, choice);
+        if (saved != null && choice >= 0 && choice <= SHINY) {
+            ((AttachmentTarget) entity).setAttached(saved, encoded(entity, choice));
+        }
     }
 
     // Never reinterpret an already-shipped shiny. New species mix in an independent
@@ -136,7 +154,7 @@ public final class ShinyCharm {
     }
 
     public static void preserve(Entity animal) {
-        if (stored(animal) == null) remember(animal, coat(animal));
+        if (WildlifeMorphs.hasRoll(animal) && stored(animal) == null) remember(animal, coat(animal));
     }
 
     static boolean rescued(SkeletonHorse horse) {
@@ -170,26 +188,46 @@ public final class ShinyCharm {
     // Statues build a new golem on awakening. Carry just the finish alongside
     // the name in the components that travel with both the block and its item.
     public static void saveStatue(CopperGolemStatueBlockEntity statue, CopperGolem golem) {
+        if (!WildlifeMorphs.hasRoll(golem)) return;
         var components = statue.components();
         var data = components.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
-                .update(tag -> tag.putByte(STORED_COAT, coat(golem)));
+                .update(tag -> tag.putByte(STORED_COAT, encoded(golem, coat(golem))));
         statue.setComponents(DataComponentMap.builder().addAll(components).set(DataComponents.CUSTOM_DATA, data).build());
     }
 
     public static void restoreStatue(CopperGolemStatueBlockEntity statue, CopperGolem golem) {
         var data = statue.components().get(DataComponents.CUSTOM_DATA);
-        if (data != null && golem != null) remember(golem, data.copyTag().getByteOr(STORED_COAT, (byte) -1));
+        if (golem != null && WildlifeMorphs.hasRoll(golem)) {
+            remember(golem, data == null ? 0 : fieldResult(data.copyTag().getByteOr(STORED_COAT, (byte) -1)));
+        }
     }
 
     static boolean bonusCandidate(long roll) {
         return roll > 0 && roll < 4;
     }
 
+    // A common field coat uses a different draw from rarity. Each enabled slot
+    // gets one of sixteen outcomes. Missing slots leave the original appearance.
+    static byte fieldOrdinary(String species, UUID id) {
+        int draw = (int) (mix(id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 23)) & 15);
+        if (draw > 1) return 0;
+        byte choice = (byte) (1 + draw);
+        return WildlifeMorphs.rolledForm(species, choice).equals("base") ? 0 : choice;
+    }
+
     public static void onSpawn(ServerLevel level, Entity animal) {
-        // UUID alone handles 997 of 1,000 spawns. The other three remember even a miss.
-        if (saved == null || !WildlifeMorphs.eligible(animal)
-                || !bonusCandidate(roll(animal.getUUID(), WildlifeMorphs.legacyRoll(animal)))
-                || stored(animal) != null) return;
+        if (saved == null || !WildlifeMorphs.hasRoll(animal) || stored(animal) != null) return;
+        if (WildlifeMorphs.minecraft(animal)) {
+            if (!WildlifeMorphs.canRoll(animal)) return;
+            long roll = roll(animal.getUUID(), false);
+            boolean rare = WildlifeMorphs.eligible(animal)
+                    && (roll == 0 || bonusCandidate(roll) && carrier(level, animal) != null);
+            remember(animal, rare ? SHINY : fieldOrdinary(WildlifeMorphs.species(animal), animal.getUUID()));
+            return;
+        }
+        // Most of our own creatures can keep their established deterministic UUID roll.
+        if (!WildlifeMorphs.eligible(animal)
+                || !bonusCandidate(roll(animal.getUUID(), WildlifeMorphs.legacyRoll(animal)))) return;
         remember(animal, carrier(level, animal) != null ? SHINY : ExtraCoats.ordinary(animal.getUUID()));
     }
 
@@ -230,16 +268,18 @@ public final class ShinyCharm {
     }
 
     public static void saveBucket(Mob mob, ItemStack stack) {
-        if (saved == null || !WildlifeMorphs.eligible(mob)) return;
+        if (saved == null || (!WildlifeMorphs.hasRoll(mob) && !(mob instanceof Canary))) return;
         CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> {
-            tag.putByte(STORED_COAT, coat(mob));
+            if (WildlifeMorphs.hasRoll(mob)) tag.putByte(STORED_COAT, encoded(mob, coat(mob)));
             if (mob instanceof Canary bird) tag.putBoolean("CanaryMale", bird.male());
         });
     }
 
     public static void loadBucket(Mob mob, CompoundTag tag) {
-        if (saved == null || !WildlifeMorphs.eligible(mob)) return;
-        remember(mob, tag.getByteOr(STORED_COAT, (byte) -1));
+        if (saved != null && WildlifeMorphs.hasRoll(mob)) {
+            byte value = tag.getByteOr(STORED_COAT, (byte) -1);
+            remember(mob, WildlifeMorphs.minecraft(mob) ? fieldResult(value) : value);
+        }
         if (mob instanceof Canary bird) bird.setMale(tag.getBooleanOr("CanaryMale", bird.male()));
     }
 }

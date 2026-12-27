@@ -1,0 +1,210 @@
+package org.realisticworldgen.fabric.bird;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.CanaryContent;
+import org.realisticworldgen.fabric.fauna.FaunaTwoContent;
+import org.realisticworldgen.fabric.fauna.RobinContent;
+import org.realisticworldgen.fabric.fauna.SmallFaunaStock;
+import org.realisticworldgen.fabric.fauna.VanillaWildlife;
+import org.realisticworldgen.fabric.mob.LandStock;
+import org.realisticworldgen.fabric.wood.TreeHollowBlock;
+
+import java.util.UUID;
+
+/** Exercise the real goal after its seasonal gate, with registered blocks and a live mate. */
+public final class BirdHomeGameTests {
+    private static final BlockPos HOME=new BlockPos(3,3,3);
+
+    private static void hedge(GameTestHelper helper) {
+        var leaves=Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT,true);
+        helper.setBlock(HOME.below(),leaves);
+        helper.setBlock(HOME.below().west(),leaves);
+    }
+
+    @GameTest
+    public void naturalCanaryKeepsLeafForkEligibilityAfterSpawnFinalization(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(HOME);
+        hedge(helper);
+        var natural=CanaryContent.CANARY.create(level,EntitySpawnReason.NATURAL);
+        var visitor=CanaryContent.CANARY.create(level,EntitySpawnReason.NATURAL);
+        // The custom stock marks its bird before finalizing with the same spawn reason.
+        SmallFaunaStock.prepare(visitor,at.getX()+.5,at.getY(),at.getZ()+.5,0);
+        for(var bird:java.util.List.of(natural,visitor)) {
+            bird.snapTo(Vec3.atBottomCenterOf(at));
+            bird.finalizeSpawn(level,level.getCurrentDifficultyAt(at),EntitySpawnReason.NATURAL,null);
+        }
+        VanillaWildlife.prepare(natural,level);
+        helper.assertTrue(visitor.stocked()&&LandStock.stocked(visitor),"temporary stock stays tagged");
+        helper.assertTrue(at.equals(BirdHomes.find(level,at,BirdEggs.Species.CANARY,natural.getUUID(),
+                null,at::equals,true)),"persistent hedge has a valid canary fork without an offered cup");
+        helper.assertFalse(natural.stocked(),"natural spawner did not use custom stock");
+        helper.assertFalse(LandStock.stocked(natural),"a stock tag would block fresh cups for native canaries");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void temporaryCanariesAdoptAnEmptyCupAndLeaveTheHedgeIntact(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(HOME);
+        hedge(helper);
+        var leaves=level.getBlockState(at.below());
+        helper.setBlock(HOME,BirdContent.BIRD_NEST.defaultBlockState());
+        var a=CanaryContent.CANARY.create(level,EntitySpawnReason.NATURAL);
+        var b=CanaryContent.CANARY.create(level,EntitySpawnReason.NATURAL);
+        a.setStocked(true);b.setStocked(true);
+        a.setMate(b.getUUID());b.setMate(a.getUUID());
+        a.snapTo(Vec3.atBottomCenterOf(at));
+        b.snapTo(Vec3.atBottomCenterOf(at.west()));
+        helper.assertTrue(level.addFreshEntity(a)&&level.addFreshEntity(b),"pair loaded");
+        var goal=a.nestingPhase();
+        try {
+            helper.assertTrue(goal!=null,"cup adoption is registered");
+            goal.start();
+            goal.tick();
+            helper.assertTrue(at.equals(a.nest())&&goal.phase()==NestingGoal.Phase.LAY,"empty default cup adopted");
+            helper.assertTrue(NestLedger.of(level).get(at,level.getGameTime()).planned(),"reused cup counts against cap");
+            helper.assertFalse(NestClaims.claim(level,at,UUID.randomUUID(),null),"second pair rejected");
+            for(int i=0;i<NestingGoal.LOOK_EVERY/4;i++) goal.tick();
+            var state=level.getBlockState(at);
+            helper.assertTrue(Nests.eggs(state)==1&&Nests.speciesOf(state)==BirdEggs.Species.CANARY,"egg names its actual layer");
+            helper.assertTrue(level.getBlockState(at.below())==leaves,"persistent support untouched");
+            helper.assertFalse(NestLedger.of(level).get(at,level.getGameTime()).planned(),"plan became an active clutch");
+            helper.assertFalse(BirdHomes.available(state,BirdEggs.Species.ROBIN),"other species cannot adopt");
+        } finally {
+            NestClaims.release(level,at,a.getUUID(),b.getUUID());
+            NestLedger.of(level).remove(at);
+            a.discard();b.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void birdLeavesAPlayerDepositBetweenClaimAndLining(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(HOME);
+        var state=TreeHollowBlock.of(Blocks.OAK_LOG.defaultBlockState(),Direction.EAST,TreeHollowBlock.Held.EMPTY);
+        level.setBlockAndUpdate(at,state);
+        var robin=RobinContent.ROBIN.create(level,EntitySpawnReason.NATURAL);
+        var mate=RobinContent.ROBIN.create(level,EntitySpawnReason.NATURAL);
+        robin.setStocked(true);robin.setMate(mate.getUUID());mate.setMate(robin.getUUID());
+        robin.snapTo(Vec3.atBottomCenterOf(at.east()).add(0,TreeHollowBlock.floor(state),0));
+        mate.snapTo(Vec3.atBottomCenterOf(at.east(2)));
+        helper.assertTrue(level.addFreshEntity(mate),"mate loaded");
+        var goal=robin.nestingPhase();
+        try {
+            robin.setNest(at);
+            goal.start();goal.tick();
+            helper.assertTrue(goal.phase()==NestingGoal.Phase.BUILD,"empty cavity needs lining");
+            var deposit=state.setValue(TreeHollowBlock.HELD,TreeHollowBlock.Held.NUTS);
+            level.setBlockAndUpdate(at,deposit);
+            for(int i=0;i<=NestingGoal.LOOK_EVERY/4;i++) goal.tick();
+            helper.assertTrue(level.getBlockState(at)==deposit,"player deposit is unchanged");
+            helper.assertTrue(robin.nest()==null&&!NestClaims.claimed(level,at),"replaced cavity released");
+        } finally {
+            NestClaims.release(level,at,robin.getUUID(),mate.getUUID());
+            NestLedger.of(level).remove(at);
+            mate.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void failedApproachReleasesClaimAndTriesTheOtherCup(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var first=helper.absolutePos(HOME);
+        var second=first.west();
+        hedge(helper);
+        level.setBlockAndUpdate(first,BirdContent.BIRD_NEST.defaultBlockState());
+        level.setBlockAndUpdate(second.below(),level.getBlockState(first.below()));
+        level.setBlockAndUpdate(second,BirdContent.BIRD_NEST.defaultBlockState());
+        var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.NATURAL);
+        var mate=CanaryContent.CANARY.create(level,EntitySpawnReason.NATURAL);
+        bird.setStocked(true);mate.setStocked(true);
+        bird.setMate(mate.getUUID());mate.setMate(bird.getUUID());
+        bird.snapTo(Vec3.atBottomCenterOf(first.east()));
+        mate.snapTo(Vec3.atBottomCenterOf(second.south()));
+        helper.assertTrue(level.addFreshEntity(mate),"mate loaded");
+        var goal=bird.nestingPhase();
+        try {
+            bird.setNest(first);
+            goal.start();goal.tick();
+            helper.assertTrue(first.equals(bird.nest()),"first cup selected");
+            // Freeze movement by advancing the nesting goal alone, as if a window blocked the route.
+            for(int i=0;i<300&&goal.phase()!=NestingGoal.Phase.NONE;i++) goal.tick();
+            helper.assertTrue(bird.nest()==null&&!NestClaims.claimed(level,first),"unreachable cup released");
+            goal.start();goal.tick();
+            helper.assertTrue(second.equals(bird.nest()),"other cup tried");
+            helper.assertTrue(Nests.eggs(level.getBlockState(first))==0,"nothing laid from a distance");
+        } finally {
+            for(var at:java.util.List.of(first,second)) {
+                NestClaims.release(level,at,bird.getUUID(),mate.getUUID());
+                NestLedger.of(level).remove(at);
+            }
+            mate.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void stalePartnerGetsAGracePeriodThenSurvivorCanCourt(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(HOME);
+        var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.NATURAL);
+        var mate=CanaryContent.CANARY.create(level,EntitySpawnReason.NATURAL);
+        bird.setMate(mate.getUUID());mate.setMate(bird.getUUID());
+        bird.setNest(at);
+        var goal=bird.nestingPhase();
+        goal.checkPair(level,0);
+        goal.checkPair(level,NestClaims.TTL-1);
+        helper.assertTrue(mate.getUUID().equals(bird.mate()),"unloaded mate preserved");
+        goal.checkPair(level,NestClaims.TTL);
+        helper.assertTrue(bird.mate()==null&&bird.nest()==null,"missing mate and old site cleared");
+        bird.setMate(mate.getUUID());
+        mate.snapTo(Vec3.atBottomCenterOf(at));
+        helper.assertTrue(level.addFreshEntity(mate),"mate loaded");
+        try {
+            goal.checkPair(level,NestClaims.TTL+1);
+            helper.assertTrue(mate.getUUID().equals(bird.mate()),"living pair unaffected");
+            mate.setMate(null);
+            goal.checkPair(level,NestClaims.TTL+2);
+            helper.assertTrue(bird.mate()==null,"a broken bond need not wait for an absent mate");
+        } finally {mate.discard();}
+        helper.succeed();
+    }
+
+    @GameTest
+    public void shelterNeedsAnEntranceAndAirForANewCup(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(HOME);
+        hedge(helper);
+        helper.setBlock(HOME.above(2),Blocks.OAK_PLANKS);
+        helper.assertTrue(BirdHomes.fork(level,at),"side opening beneath a roof");
+        var bird=UUID.randomUUID();
+        helper.assertTrue(at.equals(BirdHomes.find(level,at,BirdEggs.Species.ROBIN,bird,null,at::equals,true)),
+                "a resident selects a persistent leaf fork");
+        helper.assertTrue(BirdHomes.find(level,at,BirdEggs.Species.ROBIN,bird,null,at::equals,false)==null,
+                "a temporary visitor does not build in unoffered air");
+        helper.setBlock(HOME,Blocks.LANTERN);
+        helper.assertFalse(BirdHomes.fork(level,at),"decor is never replaced");
+        helper.setBlock(HOME,Blocks.AIR);
+        for(var d:Direction.Plane.HORIZONTAL) helper.setBlock(HOME.relative(d),Blocks.GLASS);
+        helper.assertFalse(BirdHomes.fork(level,at),"sealed shelf rejected");
+        var chick=FaunaTwoContent.HUMMINGBIRD.create(level,EntitySpawnReason.BREEDING);
+        chick.setBaby(true);
+        chick.snapTo(Vec3.atBottomCenterOf(at));
+        helper.assertTrue(level.addFreshEntity(chick),"a hatchling sits in the empty bed");
+        try {
+            helper.assertFalse(BirdHomes.vacant(level,at,UUID.randomUUID(),null),"chick retains its nursery");
+            helper.assertFalse(chick.nestingPhase().canUse(),"a chick cannot start a second nest");
+        } finally {chick.discard();}
+        helper.succeed();
+    }
+}
