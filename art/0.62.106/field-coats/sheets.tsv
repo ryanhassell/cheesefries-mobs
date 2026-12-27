@@ -137,6 +137,8 @@ minecraft_goat	real_b	minecraft:textures/entity/goat/goat.png	64	64	all
 minecraft_goat	real_b	minecraft:textures/entity/goat/goat_baby.png	64	64	all
 minecraft_horse	real_a	minecraft:textures/entity/horse/horse_brown.png	64	64	all
 minecraft_horse	real_a	minecraft:textures/entity/horse/horse_brown_baby.png	64	64	all
+minecraft_horse	real_b	minecraft:textures/entity/horse/horse_brown.png	64	64	all
+minecraft_horse	real_b	minecraft:textures/entity/horse/horse_brown_baby.png	64	64	all
 minecraft_llama	real_a	minecraft:textures/entity/llama/llama_creamy.png	128	64	all
 minecraft_llama	real_a	minecraft:textures/entity/llama/llama_creamy_baby.png	64	64	all
 minecraft_llama	real_b	minecraft:textures/entity/llama/llama_creamy.png	128	64	all
@@ -305,3 +307,4 @@ spotted_garden_eel	field_a	realistic_worldgen:textures/entity/spotted_garden_eel
 minecraft_panda	real_a	minecraft:textures/entity/panda/panda.png	64	64	selected
 minecraft_camel	real_a	minecraft:textures/entity/camel/camel.png	128	128	selected
 minecraft_dolphin	real_a	minecraft:textures/entity/dolphin/dolphin.png	64	64	selected
+ocean_sunfish	field_a	realistic_worldgen:textures/entity/ocean_sunfish.png	128	128	selected

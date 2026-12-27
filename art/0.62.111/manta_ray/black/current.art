@@ -1,0 +1,604 @@
+@art 1
+@name current
+@kind flat
+@size 128x160
+@palette-limit 16
+@style inky reef manta, dark dorsal mantle, single ventral blaze
+
+[palette base]
+W = e1e5df shell.light
+P = d0d8d5 shell.pearl
+I = bcc9cc shell.silver
+L = acb9bf shell.turn
+A = 99a9b0 shell.shade
+V = 81939f edge
+H = 697f8e reef.crest
+G = 566c7d reef.light
+S = 445968 reef.ridge
+M = 344758 reef.plane
+N = 273746 reef.fold
+D = 1a2735 reef.dark
+B = 101925 slit
+u = 525d68 calf.lit
+v = 424e5b calf.body
+w = 323f4e calf.turn
+
+# Adult. The rear corners of the body sit beneath the tail.
+[back 14x17 @ 17,0]
+DDDNNNNNNNNDDD
+DDNMMNNDDNNMND
+DNNMMMNDDNMMNN
+NNMMSSMNNNMMMN
+NMMSSMMNDNNMSM
+MMSSMMNNDDNMMS
+MSMMNNDDBDDNMM
+MMNNDDDBBBDDNN
+NNDDDDDBBBDDDN
+DDDNMNDDBDDNND
+NNMMMNNDDNNMMN
+MMSSMMNNNNMMSM
+SSGSMNNMNNNMSS
+SSMMNDNMMNNDMM
+MMNNDNMMMMNDDN
+NNNNMMSMMMSMNN
+MNNMMSSMMMSMMM
+
+[belly 14x17 @ 31,0]
+NNNMMSSMMMSMNN
+NMMSSSGGGSSMMN
+MMSGMMSHGGMMMS
+SSMMNNHLAGNMMS
+MNNDDVIPPLHMMM
+MSMMGIWWWWINNM
+NNDDNPWWPIHDDN
+MMMMGLWPMNNSMM
+SNNDDPPIMMSNDN
+MSMMMALPWPLNMM
+MMNDDMGIWWADNN
+MMSMMGHIPLMMSM
+SSNNNMHLMNNMSS
+MSSSMMGSMMSSMM
+MMSMSG..MMSGSM
+NMSMG....GSSMN
+NMMS......SMMN
+
+[cheekRight 17x6 @ 0,17]
+DDNNNMMSMNNNNMMMM
+NNMMSSMMNNNMMSGGS
+NMMSMMNDDNMMGS..H
+MMNNNDDDNNMSSG..G
+MSMMNNNNNMMGHHGSS
+NMMSSSMMSMMSSGGSM
+
+[brow 14x6 @ 17,17]
+MNNMMSSMMMSMMM
+SSMMSSSSSSMMSS
+SGGSSMMMMMSGGS
+GHGS......SGHG
+GSS........SSG
+MSM........MSM
+
+[cheekLeft 17x6 @ 31,17]
+MMSSMMNDDNNMMMNDD
+SGGGSMNNNNMMSSMNN
+H..HGMNDDNMMMSMMN
+G..GSSMNNNNDNNNMM
+SSGHHGMMNNNMMSMSM
+MMSSGSSSMMSMMMSMN
+
+[rump 14x6 @ 48,17]
+DDNNMMNNNMNNDD
+NNMMSMMNNMMNND
+MMSSMNNDDNMMSM
+MSMMNDDDDDNMSS
+NMMSMMMMMMSSMM
+NNMMSSMMSSMMNN
+
+[hipBack 8x6 @ 6,54]
+DDNNNNDD
+DNNMMNND
+NNMSMMNN
+NMMSMNDD
+MMMSMNNN
+MMNNNMMM
+
+[hipBelly 8x6 @ 14,54]
+DDNNNNDD
+NNMMMNNN
+NMMSSMMN
+NMSGSMMN
+MSSMMSMN
+MSMMMSMM
+
+[hipRight 6x4 @ 0,60]
+DDNNNM
+NNMMMS
+NMSSMM
+NNMMSM
+
+[hipLeft 6x4 @ 14,60]
+MMNNDD
+MSMMNN
+MSSMNN
+MSMMNN
+
+[hipEdge 8x4 @ 20,60]
+DDNNNNDD
+NNMMNNND
+NNMMSMNN
+DDNNNNDD
+
+[lowerJaw 8x5 @ 13,64]
+MMSSSSMM
+MSMGGSSM
+SSGHGGMS
+GHHGGHGS
+GSSMMSSG
+
+[jawRim 8x1 @ 5,69]
+MMSSGGSS
+
+[hornL 3x8 @ 49,41]
+NMM
+MMS
+SSS
+SGG
+SGG
+MSS
+NMM
+DNN
+
+[hornR 3x8 @ 71,41]
+SMM
+SSM
+SSM
+GGS
+GGS
+SSM
+MNN
+NDD
+
+[hornOuterL 8x3 @ 49,49]
+MMSSMMNN
+GSGGSMMN
+MMSHGSMN
+
+[hornOuterR 8x3 @ 60,49]
+NNMMMSMM
+NMMSSGGS
+DNMMGGSS
+
+[shoulderL 8x15 @ 77,0]
+DDDDDDNN
+DDNNNNMM
+DNNMMMMN
+NNMMSSMN
+NMSSMMNN
+MSMMNNND
+MMNNDDDN
+NNDDDNNN
+NNDDNNMM
+NNNMMSSM
+NMMSSMMM
+MSSMMNNN
+SMMNNDDN
+MMNNNNMM
+NNNNMMSS
+
+[underL 8x15 @ 85,0]
+DDDNDDNN
+DNNNNMMM
+NNNMMSSM
+NMMSSMMN
+MMSSMMNN
+SSMMNDDN
+MMNDDNNM
+NNDDNMMS
+DNNMMSSM
+NNMSSMMM
+NMMSMNNM
+MSSMNDDN
+SSMMNNNN
+MNNMMSSM
+NNMMSMNN
+
+[leadingL 8x3 @ 77,15]
+NNNMMSSM
+MNMMSSGG
+MNNMMSSM
+
+[edgeL 15x3 @ 85,15]
+MSMMNDDNNMMMNND
+SSSMNNMMSSMNNDD
+MMSMMSSMMNNNDDD
+
+[midBackL 8x11 @ 87,23]
+DDDDNNND
+DDNNMMMN
+NNMMSSMN
+NMSSMMNN
+MSMMNNDD
+MMNDDDDN
+NNDDDNNM
+DDNNMMSS
+NNMMSSMM
+MMSSMMNN
+MMSMMNNN
+
+[midUnderL 8x11 @ 95,23]
+DDDDNNNN
+DDNNNMMN
+DNNMMSSM
+NNMSSMMN
+MMSSMMNN
+SSMMNDDN
+MMNNDDNM
+NDDDNMMS
+NDNNMSSM
+NNMMSMMN
+MMSMMNNN
+
+[midEdgeL 11x2 @ 95,34]
+MSSMNNMMNDD
+MMMNNMMNNDD
+
+[midLeadL 8x2 @ 87,34]
+SSMMNNNN
+SMMMNNMM
+
+[shoulderR 8x15 @ 15,23]
+NNDDDDDD
+MMNNNDDD
+NMSSMMNN
+NNMSSMMN
+DDNMMSSM
+NDDNNMMS
+NNDDNNMM
+MMNDDDNN
+SSMNDDDN
+MMSSMNNN
+NNMMSSMM
+DDNNMMSS
+NNNDNNMM
+MMMNNNNM
+SSMMNNNN
+
+[underR 8x15 @ 23,23]
+NNNDDDDD
+MMNNNNDD
+MSMMNNND
+NMSSSMMN
+NNMMSSMM
+DDNNMMSS
+MNDDDNNM
+MMMNDDDN
+MSSMMNNN
+NMMSSMNN
+DDNMMSSM
+NDDNNMSS
+MMNNNMMS
+MSSMMNNN
+NMMSMMNN
+
+[edgeR 15x3 @ 0,38]
+DDNNMMMMNNNMMMS
+DDNNMSSMMNMSSSM
+DDDNNMMSMMSSMMM
+
+[leadingR 8x3 @ 15,38]
+MSSMMNNN
+GGSSMMNM
+MSSMMNNM
+
+[midBackR 8x11 @ 11,41]
+NNNNDDDD
+MSSMMNDD
+NMMSSMNN
+DNNMMSSM
+DDDNNMMM
+MNDDDDNN
+MMNNDDDN
+SSMMNNDD
+MSSSMMNN
+NNMMSSMM
+NNNMMMSM
+
+[midUnderR 8x11 @ 19,41]
+NNNDDDDD
+MMNNNDDD
+SSSMMNND
+MMSSMMNN
+NNMMSSMM
+DDNNMMSS
+NNDDDNMM
+SMNNDDDN
+MSSMNNDD
+NMMSMMNN
+NNNMMMSS
+
+[midEdgeR 11x2 @ 0,52]
+DDNNMMNNMSS
+DDNNNMMNMMM
+
+[midLeadR 8x2 @ 11,52]
+MMNNNMSS
+SMMNNNMM
+
+[tipUnderL 6x8 @ 42,54]
+DDDDNN
+DDNNMM
+DNNMSM
+NMMSMN
+MMSMNN
+MSMNDD
+MMNNDD
+NDDDDD
+
+[tipUnderR 6x8 @ 70,54]
+NNDDDD
+MMNNDD
+MMSMND
+NNMSMM
+DDNMSM
+DDNNMS
+DDDNNM
+DDDDNN
+
+# Pup origin V96. More rounded and softer than the adult panel.
+[calfBack 18x18 @ 18,96]
+wwwwvvvvwwvvvwwwww
+wwwvvuvwwwwvuvvwww
+wwvvuuuvwwvvuuuvww
+wvvuuuvvwwwwvuuvvw
+vvuuuvwwNNwwvvuuvv
+vuuvvwNNNNNNwwvuvu
+vvvwwNNDDDDNNwvvvv
+vwwwNNDDDDDDNNwwvv
+wwwNNDNNDDNNNNwwww
+wwNNNwwNNNNwwwNNww
+wwwwvvwwNNwwvvwwww
+wvvvuvvwNNwvvuvvvw
+vuuuuvwwNNwwvvuuuv
+uuuvvwwNwwNNwvvuuu
+vvvwwwwvvvvwwwwvvv
+wwwwwvvvuuvvvwwwww
+vvvvvvuuuuuuvvvvvv
+uvvvuuuvvvvuuuvvvu
+
+[calfBlaze 18x18 @ 36,96]
+wwvvvu........vvww
+wvvvu.AA.......vvw
+vvuv.AALLAA....uvv
+vuwv.AALIIILA..vuv
+vvww.VA.LIILV..wwv
+uvNNwVALIILvwNNwvu
+vuvvwLIPIIGvvvuuuv
+wvNNNALIWPHwwNNNvw
+vuuuvGGLIPVuvvuuuv
+vvNNNwwHPLGwwNNvvu
+vuuvvwGAIGvvvuuuvv
+wvwNNvVAHwNNNwvvvw
+wvuuuvvGvvvuuuvwww
+vwwNNvvuvvwNNwwvvv
+vvvwwvvuvvvwwwvvuv
+uuvvvuuuuuvvvuuuvv
+vvvuuvvwwvvuuvvvvv
+wvuvvw....wvvuvvvw
+
+[calfShoulderL 5x14 @ 86,96]
+wwwNN
+wwwww
+wvvvw
+vvuuv
+uuuvv
+uvvww
+vwwNN
+wwNNw
+wwwwv
+wvvvu
+vvuuu
+uuvvv
+vvwww
+vwwvv
+
+[calfBellyL 5x14 @ 91,96]
+wwwww
+wwvvw
+wvvuv
+vuuvv
+uuuvv
+vvwww
+wwNNw
+wNNwv
+wwvvu
+vvuuu
+uuuvv
+uvvww
+vvwvv
+wwvvv
+
+[calfShoulderR 5x14 @ 14,120]
+NNwww
+wwwww
+vvvvw
+vuuuv
+wvuuu
+Nwwvv
+NNNww
+wwwNw
+vvwww
+uuvvw
+vuuuv
+wwvuu
+wwwvv
+vvvww
+
+[calfBellyR 5x14 @ 19,120]
+wwwww
+vvwww
+uuvvw
+vuuvv
+wvvuu
+Nwwwv
+wNNww
+vwwwN
+uvvvw
+vuuuv
+wwvuu
+vvwvv
+vvvww
+wvvvw
+
+[calfMidL 4x12 @ 50,120]
+wwNN
+wwww
+vvvv
+uuuv
+uvvw
+vwwN
+wwNN
+wvvw
+vvuu
+uuuv
+vvvw
+wwww
+
+[calfMidUnderL 4x12 @ 54,120]
+wwww
+wvvw
+vvuu
+uuuv
+vvvw
+wwNN
+wNNw
+wwvv
+vvuu
+uuvv
+vvww
+wwwv
+
+[calfMidR 4x12 @ 82,120]
+NNww
+wwwv
+vvuv
+vuuu
+wvvv
+NNww
+Nwww
+wwvv
+vvuu
+uuuv
+wvvv
+wwww
+
+[calfMidUnderR 4x12 @ 86,120]
+wwww
+vvvw
+vuuv
+wvuu
+wwvv
+NNww
+wwNw
+vvww
+uuvv
+vuuu
+wwvv
+vwww
+
+[calfTipL 5x9 @ 13,139]
+ww...
+vvw..
+uvvw.
+vuuv.
+wvvu.
+Nww..
+www..
+vv...
+v....
+
+[calfTipUnderL 5x9 @ 20,139]
+wv...
+uvv..
+vuuww
+wvvu.
+NNwv.
+www..
+vvw..
+uv...
+ww...
+
+[calfTipR 5x9 @ 42,139]
+...ww
+..wvv
+.vvuu
+.uuvv
+.vvww
+..wNN
+..www
+...vv
+...wv
+
+[calfTipUnderR 5x9 @ 49,139]
+...vv
+..vvu
+.vuuv
+.vvww
+.vvwN
+..www
+..wvv
+...vu
+...ww
+
+[calfHornL 3x5 @ 59,137]
+wvv
+vuu
+uvu
+wvv
+wwv
+
+[calfHornUnderL 3x5 @ 62,137]
+www
+vww
+uvv
+uuv
+vvw
+
+[calfHornR 3x5 @ 75,137]
+vvv
+uuv
+vvw
+vww
+vvw
+
+[calfHornUnderR 3x5 @ 78,137]
+www
+wwv
+vvu
+vuu
+wvv
+
+[calfFlankL 12x6 @ 42,114]
+vvvvwwwwwvvv
+vvwwNNwwwvvw
+wwNNNwwvvwww
+wwwwvvvvvwww
+vvvuuuuvvwwv
+uuuvvvvwwvvv
+
+[calfFlankR 12x6 @ 0,114]
+wwwvvvwwvvvv
+wwwwvvwwNwwv
+vwwwvvwwwNNw
+wwvvvvvwwwww
+wvvvuuuvvwwv
+vvwwvvvuuuuv
+
+[calfLeadL 5x3 @ 86,110]
+wwvvv
+vvvvw
+uuuvv
+
+[calfLeadR 5x3 @ 14,134]
+vvvww
+wvvvv
+vvuuu

@@ -192,6 +192,32 @@ class MorphTextureTests {
         }
     }
 
+    @Test void roanRequiresTheMatchingBrownBodyAndDrawingAtEachAge() throws IOException {
+        var design = WildlifeMorphs.skinPalette("minecraft_horse", "real_b");
+        var dun = WildlifeMorphs.skinPalette("minecraft_horse", "real_a");
+        String prefix = "minecraft:textures/entity/horse/horse_";
+        for (var age : List.of("", "_baby")) {
+            var source = Identifier.parse(prefix + "brown" + age + ".png");
+            var otherAge = Identifier.parse(prefix + "brown" + (age.isEmpty() ? "_baby" : "") + ".png");
+            var ink = MorphTextures.paintedId(source, design);
+            var otherInk = MorphTextures.paintedId(otherAge, design);
+            assertNotNull(ink);
+            assertNotNull(otherInk);
+            assertNotEquals(ink, otherInk);
+            assertNull(MorphTextures.paintedId(Identifier.parse(prefix + "black" + age + ".png"), design));
+            assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/other/horse_brown" + age + ".png"), design));
+            var provider = new MorphTextures.CoatProvider(source, design);
+            var active = ResourceProvider.fromMap(Map.of(source, resource(source), ink, resource(ink)));
+            var first = overlay(provider, active, source, ink);
+            unchanged(provider, ResourceProvider.fromMap(Map.of(source, resource(source))), source);
+            unchanged(provider, ResourceProvider.fromMap(Map.of(source, resource(otherAge), ink, resource(ink))), source);
+            for (var wrong : List.of(otherInk, MorphTextures.paintedId(source, dun))) {
+                unchanged(provider, ResourceProvider.fromMap(Map.of(source, resource(source), ink, resource(wrong))), source);
+            }
+            assertEquals(first, overlay(provider, active, source, ink));
+        }
+    }
+
     @Test void adultPointsAndBrowRejectCalfSheetsButRareCalvesStillRender() throws IOException {
         for (String name : List.of("camel", "dolphin")) {
             var design = WildlifeMorphs.skinPalette("minecraft_" + name, "real_a");

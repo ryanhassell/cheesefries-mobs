@@ -37,7 +37,7 @@ final class WildlifeMigration {
             "woodpecker");
 
     // These r121 synthetic keys do not identify later field marks.
-    // Reserve retired chameleon and red panda names even if an old key returns.
+    // Retired color keys stay reserved even if their names return.
     // Never match just the suffix: pale wolves and warm cows are native variants.
     static final Set<String> WITHHELD_ORDINARY = Set.of(
             "african_wild_dog.pale", "african_wild_dog.warm", "american_pika.warm", "anaconda.warm",
@@ -49,6 +49,7 @@ final class WildlifeMigration {
             "gerenuk.warm", "giant_anteater.pale", "giant_anteater.warm", "giraffe.warm", "grey_seal.warm",
             "heron.warm", "jaguar.warm", "kakapo.warm", "kingfisher.warm", "lynx.warm", "malayan_colugo.warm",
             "meerkat.warm", "musk_ox.warm", "newt.pale", "newt.warm", "okapi.warm", "opossum.pale",
+            "ocean_sunfish.pale", "ocean_sunfish.warm",
             "opossum.warm", "orca.pale", "orca.warm", "ostrich.warm", "painted_turtle.pale",
             "painted_turtle.warm", "pike.warm", "plains_zebra.warm", "rhinoceros_hornbill.warm",
             "red_panda.pale", "red_panda.warm",
@@ -198,7 +199,8 @@ final class WildlifeMigration {
     // The previous journal recognized only one base for these species. New independent
     // marks cannot invalidate that credit or tell us which mark was seen.
     private static boolean singleFieldBase(String species, List<String> forms) {
-        return (species.equals("dwarf_chameleon") || species.equals("red_panda") || species.equals("spotted_garden_eel"))
+        return (species.equals("dwarf_chameleon") || species.equals("red_panda")
+                || species.equals("spotted_garden_eel") || species.equals("ocean_sunfish"))
                 && forms.stream().allMatch(form -> switch (form) {
             case "base", "field_a", "warm", "pale" -> true;
             default -> false;

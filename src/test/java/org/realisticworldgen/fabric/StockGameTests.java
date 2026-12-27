@@ -489,6 +489,26 @@ public class StockGameTests {
     }
 
     @GameTest
+    public void emperorResistsPowderAfterPlacement(GameTestHelper helper) {
+        var bird=PenguinContent.EMPEROR_PENGUIN.create(helper.getLevel(),EntitySpawnReason.COMMAND);
+        var powder=net.minecraft.world.entity.InsideBlockEffectType.FREEZE.effect();
+        check(bird.canFreeze(),"outside powder the emperor retains ordinary freezing");
+        bird.setTicksFrozen(bird.getTicksRequiredToFreeze()-1);
+        powder.accept(bird);
+        check(bird.isInPowderSnow&&!bird.canFreeze()&&!bird.isFullyFrozen(),"powder cannot finish freezing an emperor");
+        bird.setTicksFrozen(bird.getTicksRequiredToFreeze());
+        powder.accept(bird);
+        check(!bird.canFreeze(),"a loaded frozen emperor must not take another powder hit");
+        bird.setIsInPowderSnow(false);
+        check(bird.canFreeze(),"leaving powder restores normal susceptibility");
+        bird.setTicksFrozen(0);
+        bird.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FREEZING,80));
+        powder.accept(bird);
+        check(bird.canFreeze()&&bird.getTicksFrozen()>0,"explicit Freezing still works in powder");
+        helper.succeed();
+    }
+
+    @GameTest
     public void emperorNeedsClearIceAtFinalPlacement(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=new BlockPos(-2615,64,4877);

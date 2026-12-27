@@ -1,0 +1,34 @@
+@art 1
+@name linckia
+@kind flat
+@size 16x16
+@palette-limit 10
+@style Five rounded blue rays on a small sea star
+
+[palette base]
+h = 74bcf3 sea.crest
+l = 549fe8 sea.lit
+a = 3788df sea.high
+b = 246fd1 sea.mid
+c = 225cb5 sea.side
+d = 1b4794 sea.deep
+e = 183775 sea.edge
+t = 287fc3 reflex
+
+[spread 16x16 @ 0,0]
+.........ab.....
+........lac.....
+........lbc.....
+.......aabd.....
+.aa....lbc....at
+lllabaalbc..alab
+bbbaallhlabllbcd
+.ddccbabbcccddd.
+....ddbcace.....
+.....abdabb.....
+....lac..abc....
+...labd..tacd...
+..alcd....lbc...
+..bbc.....tabe..
+..cd.......cde..
+................

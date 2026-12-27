@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.110
+# Cheesefries’ Mobs 0.62.111
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,7 +6,19 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
-Look for seven new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). Each has a one in sixteen chance on a compatible new animal after the rare roll. Your existing animals keep their saved appearances.
+Look for two new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). [Bay roan](https://vgl.ucdavis.edu/test/roan) horses have pale hairs over the shoulder and rump with a dark head and legs. On brown horses and foals, Bay roan and Bay dun each have one chance in sixteen. The other fourteen rolls keep the original coat. A foal keeps its marking as it grows.
+
+On an [ocean sunfish](https://www.jstage.jst.go.jp/article/ichthy/19/0/19_1/_article/-char/en), look for pale spots above the small side fin. Turn the model to compare the two flanks. The spot patterns differ from one side to the other.
+
+Open a known entry and drag up or down to tilt it, or press **W** and **S**. Try looking under a manta ray. Press **R** or right-click the model to reset the view. Flat illustrations stay face-on.
+
+[Seventeen existing portraits](https://fauna-minecraftia.reliableion7.chatgpt.site/#paint) have new artwork, including both flamingos, the silver tips on Slate black bears and the spiral on pale garden snails. Your saved animals and discoveries keep their identities. The book now covers 525 ordinary forms and 56 rare forms across 259 species. All 131 Minecraft appearances keep their original artwork.
+
+Emperor penguins can walk through powder snow without slowly freezing to death. The explicit Freezing effect still works.
+
+## Earlier changes in r126
+
+Look for seven new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#r126). Each has a one in sixteen chance on a compatible new animal after the rare roll. Your existing animals keep their saved appearances.
 
 * Check the brown llamas accompanying a wandering trader. Look for [black legs and a matching face](https://digital.cic.gba.gob.ar/server/api/core/bitstreams/68a48a1d-db9b-4a29-8ef9-78fccc119dd2/content#page=7) beneath the carpet.
 * On a jungle tiger, look for a [stripe that forks](https://www.catsg.org/living-species-tiger) around an orange sliver on the flank. You can see it on cubs and sleeping tigers too.
@@ -164,9 +176,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.110 and World Generator 0.15.110. Biomes 0.6.110 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.111 and World Generator 0.15.111. Biomes 0.6.111 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.110.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.111.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -238,7 +250,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.110 · World Generator 0.15.110 · Biomes 0.6.110 · Mobs 0.62.110 · Weather & Effects 0.1.110
+Core 0.14.111 · World Generator 0.15.111 · Biomes 0.6.111 · Mobs 0.62.111 · Weather & Effects 0.1.111
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

@@ -58,12 +58,15 @@ public final class ShinyCharm {
     private ShinyCharm() {}
     static final int RANGE = 128;
     static final byte SHINY = 3;
-    // 0..3 on a Minecraft entity were the retired blanket coats. Only values 4..7
-    // can represent a separate field roll, including 4 for a deliberate native result.
+    // 0..3 on a Minecraft entity were the retired blanket coats. The original
+    // field rolls use 4..7, including 4 for a deliberate native result.
     private static final byte FIELD = 4;
     // A saved miss and a hit on fresh-only field slots live outside both historical
     // 0..3 and Minecraft's 4..7. Neither is a possible UUID fallback.
     static final byte FRESH_BASE = 8, FRESH_FIELD_A = 9;
+    // Byte 6 already decoded as slot B, but no prior horse had an active B.
+    // Never make that old value visible when enabling the new brown marking.
+    private static final byte HORSE_ROAN = 10;
     static final String COAT_KEY = "realistic_worldgen:wildlife_coat";
     private static final String STORED_COAT = "realistic_worldgen:coat";
     private static AttachmentType<Byte> saved;
@@ -124,13 +127,23 @@ public final class ShinyCharm {
         });
     }
 
+    public interface HorseHistory {
+        boolean cheesefries$restoredHorse();
+    }
+
+    private static boolean restoredHorse(Entity animal) {
+        return animal.getType() == EntityTypes.HORSE
+                && (!(animal instanceof HorseHistory history) || history.cheesefries$restoredHorse());
+    }
+
     private static Byte stored(Entity entity) {
         return saved == null ? null : ((AttachmentTarget) entity).getAttached(saved);
     }
 
     private static boolean freshField(Entity entity) {
         return entity instanceof DwarfChameleon || entity instanceof Tiger
-                || (entity instanceof RedPanda || entity instanceof Seahorse || entity instanceof GardenEel) && WildlifeMorphs.hasRoll(entity);
+                || (entity instanceof RedPanda || entity instanceof Seahorse
+                    || entity instanceof GardenEel || entity instanceof Sunfish) && WildlifeMorphs.hasRoll(entity);
     }
 
     static byte coat(Entity entity) {
@@ -139,7 +152,7 @@ public final class ShinyCharm {
 
     static byte coat(Entity entity, boolean legacy) {
         var value = stored(entity);
-        if (WildlifeMorphs.minecraft(entity)) return atAge(entity, fieldResult(value));
+        if (WildlifeMorphs.minecraft(entity)) return atAge(entity, fieldResult(value, entity.getType() == EntityTypes.HORSE));
         if (value != null && freshField(entity)) {
             if (value == FRESH_BASE) return 0;
             if (value == FRESH_FIELD_A) return FRESH_FIELD_A;
@@ -159,8 +172,20 @@ public final class ShinyCharm {
         return stored != null && stored >= FIELD && stored <= FIELD + SHINY ? (byte) (stored - FIELD) : 0;
     }
 
+    static byte fieldResult(Byte value, boolean horse) {
+        if (horse && value != null) {
+            if (value == HORSE_ROAN) return 2;
+            if (value == FIELD + 2) return 0;
+        }
+        return fieldResult(value);
+    }
+
+    static byte encodedField(byte choice, boolean horse) {
+        return horse && choice == 2 ? HORSE_ROAN : (byte) (FIELD + choice);
+    }
+
     private static byte encoded(Entity entity, byte choice) {
-        return WildlifeMorphs.minecraft(entity) ? (byte) (FIELD + choice) : choice;
+        return WildlifeMorphs.minecraft(entity) ? encodedField(choice, entity.getType() == EntityTypes.HORSE) : choice;
     }
 
     private static void remember(Entity entity, byte choice) {
@@ -257,11 +282,12 @@ public final class ShinyCharm {
     // Decide here without a charm, then persist directly in the one new, worker-owned record.
     public static void insertGenerated(ServerLevelAccessor level, Entity animal, Runnable insert) {
         if (level instanceof WorldGenRegion region && saved != null && WildlifeMorphs.minecraft(animal)
-                && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && WildlifeMorphs.canRoll(animal)
+                && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && !restoredHorse(animal)
+                && WildlifeMorphs.canRoll(animal)
                 && region.getCenter().equals(animal.chunkPosition())
                 && region.getChunk(region.getCenter().x(), region.getCenter().z()) instanceof ProtoChunk chunk
                 && !(chunk instanceof ImposterProtoChunk)) {
-            appendGenerated(chunk.getEntities(), animal.getUUID(), generatedChoice(animal), insert);
+            appendGenerated(chunk.getEntities(), animal.getUUID(), encoded(animal, generatedChoice(animal)), insert);
             return;
         }
         insert.run();
@@ -294,7 +320,7 @@ public final class ShinyCharm {
         return new Occupant(TypedEntityData.of(EntityTypes.BEE, tag), bee.ticksInHive(), bee.minTicksInHive());
     }
 
-    static void appendGenerated(List<CompoundTag> records, UUID id, byte choice, Runnable insert) {
+    static void appendGenerated(List<CompoundTag> records, UUID id, byte encodedCoat, Runnable insert) {
         int index = records.size();
         insert.run();
         // Never search existing records or guess if an insertion was cancelled or replaced.
@@ -308,17 +334,18 @@ public final class ShinyCharm {
             data = new CompoundTag();
             row.put(key, data);
         }
-        if (!data.contains(COAT_KEY)) data.putByte(COAT_KEY, (byte) (FIELD + choice));
+        if (!data.contains(COAT_KEY)) data.putByte(COAT_KEY, encodedCoat);
     }
 
     public static void onSpawn(ServerLevel level, Entity animal) {
-        if (saved == null || !WildlifeMorphs.hasRoll(animal) || stored(animal) != null) return;
+        if (saved == null || !WildlifeMorphs.hasRoll(animal) || stored(animal) != null || restoredHorse(animal)) return;
         boolean freshOnly = freshField(animal);
         if (freshOnly) {
             boolean fresh = animal instanceof DwarfChameleon c ? c.claimFreshCoat()
                     : animal instanceof Tiger tiger ? tiger.claimFreshCoat()
                     : animal instanceof GardenEel eel ? eel.claimFreshCoat()
                     : animal instanceof Seahorse fish ? fish.claimFreshCoat()
+                    : animal instanceof Sunfish sunfish ? sunfish.claimFreshCoat()
                     : ((RedPanda) animal).claimFreshCoat();
             if (!fresh) return;
         }

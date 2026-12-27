@@ -40,6 +40,8 @@ final class FaunaMinecraftiaScreen extends Screen {
     private boolean enlarged, pressed, moved;
     private double startX, startY;
     private float startYaw;
+    // NaN keeps each variant's opening view. A manual angle belongs to this animal, across coats.
+    private float pitch = Float.NaN, startPitch;
     private int left, top, scale, mx, my;
 
     FaunaMinecraftiaScreen() { super(Component.translatable("item.realistic_worldgen.fauna_minecraftia")); }
@@ -73,9 +75,8 @@ final class FaunaMinecraftiaScreen extends Screen {
         if (index.empty() || !index.entry().seen()) enlarged = pressed = false;
         if (!index.empty() && !index.animal().species().equals(facing)) {
             facing = index.animal().species();
-            // A front view keeps both bat wingtips visible for comparison.
-            yaw = "minecraft_bat".equals(facing) ? 0f : OPENING_ANGLE;
-            enlarged = pressed = false;
+            resetView();
+            enlarged = false;
         }
         binding(g);
         center(g,title.getString(),77,12,MOSS,122);
@@ -94,7 +95,7 @@ final class FaunaMinecraftiaScreen extends Screen {
             var e = index.entry();
             var view = enlarged ? DETAIL : MODEL;
             if (!study.draw(g,e.species(),e.form(),left+view.x*scale,top+view.y*scale,
-                    view.w*scale,view.h*scale,yaw)) {
+                    view.w*scale,view.h*scale,yaw,pitch)) {
                 // A custom variant registry can be missing during a resource reload.
                 FaunaSilhouettes.draw(g,e.species(),left+(view.x+view.w/2-32)*scale,
                         top+(view.y+view.h/2-32)*scale,4*scale,MOSS);
@@ -167,7 +168,11 @@ final class FaunaMinecraftiaScreen extends Screen {
         if (current.seen()) {
             if (over(TOGGLE)) TOGGLE.fill(g,RUST);
             g.blit(GuiPipeline.TEXTURED,LOUPES,TOGGLE.x,TOGGLE.y,enlarged ? 16 : 0,2,TOGGLE.w,TOGGLE.h,32,16);
-            if (over(TOGGLE)) g.setTooltipForNextFrame(Component.literal(tr(enlarged ? "smaller" : "larger")),g.mouseX(),g.mouseY());
+            if (over(TOGGLE)) {
+                var tip = Component.literal(tr(enlarged ? "smaller" : "larger"));
+                if (tiltable()) tip.append("\n").append(tr("tilt"));
+                g.setTooltipForNextFrame(tip,g.mouseX(),g.mouseY());
+            }
         } else {
             FaunaSilhouettes.draw(g,current.species(),195,36,4,FADED);
         }
@@ -293,9 +298,28 @@ final class FaunaMinecraftiaScreen extends Screen {
             WildlifeAtlas.open(index.entry());
     }
 
+    private boolean tiltable() {
+        return !index.empty() && index.entry().seen() && !FaunaStudies.flat(index.entry().species());
+    }
+
+    private float openingPitch() {
+        return FaunaStudyView.openingPitch(index.entry().species(),index.entry().form());
+    }
+
+    private void resetView() {
+        // A front view keeps both bat wingtips visible for comparison.
+        yaw = "minecraft_bat".equals(facing) ? 0f : OPENING_ANGLE;
+        pitch = Float.NaN;
+        pressed = false;
+    }
+
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        if (!event.isLeftMouse()) return super.mouseClicked(event,twice);
         double x = (event.x()-left)/scale, y = (event.y()-top)/scale;
+        if (event.isRightMouse() && tiltable() && (enlarged ? DETAIL : MODEL).contains(x,y)) {
+            resetView();
+            return true;
+        }
+        if (!event.isLeftMouse()) return super.mouseClicked(event,twice);
         if (CLOSE.contains(x,y)) onClose();
         else if (index.empty()) return false;
         else if (BACK.contains(x,y)) index.turn(-1);
@@ -309,6 +333,7 @@ final class FaunaMinecraftiaScreen extends Screen {
             startX = event.x();
             startY = event.y();
             startYaw = yaw;
+            startPitch = pitch;
             pressed = true;
             moved = false;
         } else if (enlarged && index.animal().seen() > 1 && PREVIOUS.contains(x,y)) index.cycleKnown(-1);
@@ -334,7 +359,10 @@ final class FaunaMinecraftiaScreen extends Screen {
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         if (!pressed || !event.isLeftMouse()) return super.mouseDragged(event,dx,dy);
         if (Math.abs(event.x()-startX)+Math.abs(event.y()-startY) > 2*scale) moved = true;
-        if (moved) yaw = (float)((startYaw+(event.x()-startX)*2.6/scale)%360);
+        if (moved) {
+            yaw = (float)((startYaw+(event.x()-startX)*2.6/scale)%360);
+            if (tiltable()) pitch = FaunaStudyView.dragPitch(startPitch,openingPitch(),(event.y()-startY)/scale);
+        }
         return true;
     }
 
@@ -364,6 +392,16 @@ final class FaunaMinecraftiaScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (tiltable() && !event.hasControlDown() && !event.hasAltDown()) {
+            switch (event.key()) {
+                case InputConstants.KEY_R -> { resetView(); return true; }
+                case InputConstants.KEY_W, InputConstants.KEY_S -> {
+                    float current = Float.isNaN(pitch) ? openingPitch() : pitch;
+                    pitch = FaunaStudyView.limitPitch(current + (event.key()==InputConstants.KEY_W ? -15 : 15));
+                    return true;
+                }
+            }
+        }
         if (enlarged) {
             switch (event.key()) {
                 case InputConstants.KEY_ESCAPE, InputConstants.KEY_SPACE -> enlarged = false;

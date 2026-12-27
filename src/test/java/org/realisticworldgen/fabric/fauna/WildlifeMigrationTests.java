@@ -244,7 +244,7 @@ class WildlifeMigrationTests {
         }
     }
 
-    @Test void brownAndRetiredHorseTintDoNotDiscoverBayDun() throws Exception {
+    @Test void brownAndRetiredHorseTintDoNotDiscoverDunOrRoan() throws Exception {
         String brown = "minecraft_horse.brown", dun = "minecraft_horse.real_a";
         var places = Locations.EMPTY.first(brown, HOME).first("minecraft_horse.shiny", FAR);
         var plan = WildlifeMigration.plan(loaded("field_guide", brown, FIRST),
@@ -256,6 +256,15 @@ class WildlifeMigrationTests {
         var book = loaded("field_guide_v2", brown, FIRST);
         assertTrue(book.getCriterion(brown).isDone());
         assertFalse(book.getCriterion(dun).isDone());
+        String roan = "minecraft_horse.real_b";
+        assertFalse(book.getCriterion(roan).isDone());
+        var kept = loaded("field_guide_v2", brown, FIRST, dun, LATER);
+        assertTrue(kept.getCriterion(brown).isDone());
+        assertTrue(kept.getCriterion(dun).isDone());
+        assertFalse(kept.getCriterion(roan).isDone());
+        var newFind = loaded("field_guide_v2", roan, LATER);
+        assertTrue(newFind.getCriterion(roan).isDone());
+        assertFalse(newFind.getCriterion(dun).isDone());
     }
 
     @Test void oldVanillaTintDoesNotDiscoverANewFieldMarkOrClaimItsPin() throws Exception {
@@ -374,7 +383,7 @@ class WildlifeMigrationTests {
     }
 
     @Test void freshFieldEntriesKeepTheFormerShinySightingAtBaseOnly() throws Exception {
-        for (String id : List.of("dwarf_chameleon", "red_panda", "spotted_garden_eel")) checkFreshEntry(id);
+        for (String id : List.of("dwarf_chameleon", "red_panda", "spotted_garden_eel", "ocean_sunfish")) checkFreshEntry(id);
     }
 
     @Test void oldGardenEelColorsCarryOnlyTheirBasePin() throws Exception {
@@ -430,7 +439,7 @@ class WildlifeMigrationTests {
     }
 
     @Test void retiredSlotsCannotDonateAnAwardOrPinToFreshFieldEntries() throws Exception {
-        for (String id : List.of("dwarf_chameleon", "red_panda")) checkRetiredSlots(id);
+        for (String id : List.of("dwarf_chameleon", "red_panda", "ocean_sunfish")) checkRetiredSlots(id);
     }
 
     private static void checkRetiredSlots(String id) throws Exception {

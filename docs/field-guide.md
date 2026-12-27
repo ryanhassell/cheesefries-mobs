@@ -2,9 +2,9 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 579 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 581 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
 
-Click an animal on the left and a form on the right. Drag sideways to turn the model. Click the preview or press **Space** to enlarge it. In close-up, use the left and right arrows to rotate. Press **Tab** or **Shift+Tab** to compare known coats without moving the model. **Esc** returns to the list. Flat creatures stay face-on.
+Click an animal on the left and a form on the right. Drag sideways to turn the model. Drag up and down or use **W** and **S** to tilt the animal. Press **R** or right-click the model to reset the angle. Click the preview or press **Space** to enlarge it. In close-up, use the left and right arrows to rotate. Press **Tab** or **Shift+Tab** to compare known coats without moving the model. **Esc** returns to the list. Flat creatures stay face-on.
 
 Use the arrow keys to select animals and **Tab** to browse forms. On the right page, scroll or use the small arrows below the list to browse longer collections like sheep colors. Your first sighting records the place where you saw the animal. On a Cheesefries planet, carry an Atlas and choose **Show on map** or press Enter to see the paw print in your current dimension. Creative players can use this without carrying an Atlas. If an old entry lacks a location, observe the animal again to add the pin.
 
@@ -19,7 +19,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 523 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 525 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -84,13 +84,17 @@ In the Nether, leave open space beneath a bone block. Put away any soul soil and
 
 ## Coats
 
-The guide includes all 131 original Minecraft appearances in the collection. Twenty-four Minecraft species also have a total of 39 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing animals keep their saved appearance. A rabbit named Toast and a sheep named jeb_ hide their usual coats. Rename them to see the original colors before recording the sighting.
+The guide includes all 131 original Minecraft appearances in the collection. Twenty-four Minecraft species also have a total of 40 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing animals keep their saved appearance. A rabbit named Toast and a sheep named jeb_ hide their usual coats. Rename them to see the original colors before recording the sighting.
+
+Look for two new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). [Bay roan](https://vgl.ucdavis.edu/test/roan) horses have pale hairs over the shoulder and rump with a dark head and legs. On brown horses and foals, Bay roan and Bay dun each have one chance in sixteen. The other fourteen rolls keep the original coat. A foal keeps its marking as it grows.
+
+On an [ocean sunfish](https://www.jstage.jst.go.jp/article/ichthy/19/0/19_1/_article/-char/en), look for pale spots above the small side fin. Turn the model to compare the two flanks. The spot patterns differ from one side to the other.
 
 For [Bay dun](https://vgl.ucdavis.edu/test/dun-horse), check the back and legs for stripes. A new brown horse can roll the pattern once as an adult or foal. The decision stays with it. The Shiny Charm affects only rare forms.
 
 Look for a [masked common frog](https://www.froglife.org/info-advice/amphibians-and-reptiles/common-frog-2/) among new temperate frogs, a [radiating shell](https://www.nps.gov/pais/learn/nature/green.htm) on a new adult sea turtle and a [spotted blanket](https://cci-assets-production.s3.us-east-2.amazonaws.com/auctions/3965/ozpGnTmfdrBn34bWFz9ww9yin5uQtXMFQRaXlmPl.pdf#page=32) on a new mule or mule foal. Each pattern has a separate one in sixteen chance on a compatible new animal. Hatchlings keep their usual shell as they grow. The Shiny Charm only affects rare forms.
 
-Look for seven new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). Each has a one in sixteen chance on a compatible new animal after the rare roll. Your existing animals keep their saved appearances.
+The [seven markings from r126](https://fauna-minecraftia.reliableion7.chatgpt.site/#r126) are still available. Each has a one in sixteen chance on a compatible new animal after the rare roll. Your existing animals keep their saved appearances.
 
 * Check the brown llamas accompanying a wandering trader. Look for [black legs and a matching face](https://digital.cic.gba.gob.ar/server/api/core/bitstreams/68a48a1d-db9b-4a29-8ef9-78fccc119dd2/content#page=7) beneath the carpet.
 * On a jungle tiger, look for a [stripe that forks](https://www.catsg.org/living-species-tiger) around an orange sliver on the flank. You can see it on cubs and sleeping tigers too.
@@ -121,7 +125,8 @@ Some animals only have one documented appearance in this edition. The following 
 | Brown bear | Oat blond, dark chocolate | Tibetan collar |
 | Black bear | Cinnamon, slate | — |
 | Minecraft cat | Silver Mau, auburn van | Salmiak |
-| Minecraft horse | Bay dun on a brown horse | — |
+| Minecraft horse | Bay dun or Bay roan on brown | — |
+| Ocean sunfish | Pale flank clusters | — |
 | Minecraft frog | Masked common frog on a temperate frog | — |
 | Minecraft sea turtle | Radiating shell on a new adult | — |
 | Minecraft mule | Spotted blanket on a new adult or foal | — |
@@ -155,7 +160,7 @@ The base appearance is the coat the game selects before the independent field ro
 | Fox | Red | Cross fox | Silver fox |
 | Frog | Temperate | Masked common frog | — |
 | Goat | Standard | Valais Blackneck, Chamoisee | — |
-| Horse | Brown | Bay dun | — |
+| Horse | Brown | Bay dun, Bay roan | — |
 | Llama | Creamy | Tuxedo llama, Appaloosa llama | — |
 | Mule | Standard | Spotted blanket | — |
 | Nautilus | Standard | Short shell bands | — |

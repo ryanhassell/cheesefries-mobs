@@ -1,0 +1,36 @@
+@anim 1
+@art linckia.art
+@base spread
+@anchor 8,8
+@targets apng
+
+[frame gather : spread]
+@rect 6,0 6x5
+......
+..la..
+..lbc.
+.aabd.
+.lbc..
+
+[frame tucked : spread]
+@rect 6,0 6x5
+......
+......
+.llb..
+.alcd.
+.lbce.
+
+[frame release : spread]
+@rect 6,0 6x5
+......
+...ac.
+..lac.
+.lbbd.
+.lbc..
+
+[clip curl]
+@loop loop
+spread 400 key
+gather 400
+tucked 400 key
+release 400

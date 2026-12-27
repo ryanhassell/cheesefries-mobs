@@ -35,7 +35,9 @@ import java.util.Locale;
 
 /** One per open book. Only render data is created. No client mobs, spawning or world ticks. */
 public final class VanillaFaunaPreview {
-    private static final float TILT = (float) Math.toRadians(-10);
+    static final float OPENING_PITCH = 10;
+    private static final float TILT = (float) Math.toRadians(-OPENING_PITCH);
+    private static final float COS_TILT = (float) Math.cos(TILT);
     private static final float SIN_TILT = (float) Math.sin(TILT);
     private Selection selected;
 
@@ -52,6 +54,11 @@ public final class VanillaFaunaPreview {
     /** Absolute GUI bounds. Yaw in degrees, with zero facing the reader. */
     public boolean draw(GuiGraphicsExtractor g, String species, String form,
                         int x, int y, int width, int height, float yaw) {
+        return draw(g,species,form,x,y,width,height,yaw,Float.NaN);
+    }
+
+    boolean draw(GuiGraphicsExtractor g, String species, String form,
+                 int x, int y, int width, int height, float yaw, float elevation) {
         if (width < 1 || height < 1 || !Float.isFinite(yaw)) return false;
         var mc = Minecraft.getInstance();
         if (mc.level == null) return false;
@@ -75,10 +82,11 @@ public final class VanillaFaunaPreview {
         // The nautilus mouth is on the model's positive Z side.
         float angle = yaw % 360 - (state instanceof NautilusRenderState ? 180 : 0);
         state.bodyRot = 180 + angle;
-        var pitch = new Quaternionf().rotationX(TILT);
+        float tilt = tilt(elevation);
+        var pitch = new Quaternionf().rotationX(tilt);
         var rotation = new Quaternionf().rotationZ((float) Math.PI).mul(pitch);
         var bounds = choice.bounds;
-        g.entity(state, bounds.scale(width, height), bounds.offset(angle), rotation, pitch,
+        g.entity(state, bounds.scale(width,height,tilt), bounds.offset(angle,tilt), rotation, pitch,
                 x, y, x + width, y + height);
         return true;
     }
@@ -219,6 +227,10 @@ public final class VanillaFaunaPreview {
         fish.patternColor = CommonColors.TEXTURE_TINT_COLORS.pick(accent);
     }
 
+    static float tilt(float degrees) {
+        return Float.isFinite(degrees) ? (float)Math.toRadians(-FaunaStudyView.limitPitch(degrees)) : TILT;
+    }
+
     // Projected bounds measured from the visible adult meshes in 26.4.1. Use the maximum
     // span over a full turn, including the camera tilt, so long tails and wings stay in view
     // without changing magnification. Shift the rotation axis to the midpoint of the mesh.
@@ -227,10 +239,24 @@ public final class VanillaFaunaPreview {
             return .92f * Math.min(w / width, h / height);
         }
 
-        Vector3f offset(float angle) {
+        float scale(int w, int h, float tilt) {
+            if (tilt == TILT) return scale(w,h);
+            // At 10 degrees each vertex is bounded by y*cos(10) +/- radius*sin(10).
+            // Project that interval at the requested tilt. Only depth beyond the measured
+            // allowance needs more room. The full-turn width bounds twice every radius.
+            float ratio = (float)Math.cos(tilt) / COS_TILT;
+            float extra = Math.max(0f,Math.abs((float)Math.sin(tilt)) + ratio*SIN_TILT);
+            return .92f * Math.min(w/width,h/(height*ratio + width*extra));
+        }
+
+        Vector3f offset(float angle) { return offset(angle,TILT); }
+
+        Vector3f offset(float angle, float tilt) {
             double radians = Math.toRadians(angle);
+            float middle = tilt == TILT ? centerY : centerY * ((float)Math.cos(tilt)/COS_TILT);
+            float sin = tilt == TILT ? SIN_TILT : (float)Math.sin(tilt);
             return new Vector3f(-centerZ * (float) Math.sin(radians),
-                    centerY - SIN_TILT * centerZ * (float) Math.cos(radians), 0);
+                    middle - sin * centerZ * (float) Math.cos(radians), 0);
         }
     }
 

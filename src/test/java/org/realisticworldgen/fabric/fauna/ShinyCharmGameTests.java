@@ -85,21 +85,37 @@ public class ShinyCharmGameTests {
     @GameTest
     public void markedBrownFoalsKeepOneDecisionAcrossGrowth(GameTestHelper h) {
         var level = h.getLevel();
-        // Draw A and the unused draw B, both with vanilla markings over the body.
         record Case(int low, Markings marks, String expected) {}
         for (var trial : List.of(new Case(5301, Markings.BLACK_DOTS, "real_a"),
-                new Case(5364, Markings.WHITE_FIELD, "brown"))) {
+                new Case(5364, Markings.WHITE_FIELD, "real_b"),
+                new Case(5000, Markings.NONE, "brown"))) {
             var foal = EntityTypes.HORSE.create(level, EntitySpawnReason.COMMAND);
-            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-            h.assertTrue(foal.save(out), "horse fixture");
-            var tag = out.buildResult();
-            tag.putInt("Variant", Variant.BROWN.getId() | (trial.marks().getId() << 8));
-            foal.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+            // Set the native layer as breeding does. Loading a tag denotes an existing animal.
+            try {
+                var set = Horse.class.getDeclaredMethod("setVariantAndMarkings", Variant.class, Markings.class);
+                set.setAccessible(true);
+                set.invoke(foal, Variant.BROWN, trial.marks());
+            } catch (ReflectiveOperationException ex) {
+                throw new AssertionError(ex);
+            }
             foal.setUUID(new UUID(0x7123, trial.low()));
             foal.setBaby(true);
             foal.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))), 0, 0);
             var old = (Horse) FormLifecycleGameTests.reload(h, foal);
             old.setAge(0);
+            ShinyCharm.onSpawn(level, old);
+            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            h.assertTrue(old.save(out), "horse fixture");
+            var tag = out.buildResult();
+            String attachments = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+            var data = tag.getCompoundOrEmpty(attachments);
+            h.assertFalse(data.contains(ShinyCharm.COAT_KEY), "reinserted old animal remains undecided");
+            data.putByte(ShinyCharm.COAT_KEY, (byte) 6);
+            tag.put(attachments, data);
+            var prior = EntityTypes.HORSE.create(level, EntitySpawnReason.LOAD);
+            prior.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+            h.assertTrue("brown".equals(WildlifeJournal.form("minecraft_horse", prior))
+                    && prior.getMarkings() == trial.marks(), "prior byte 6 never unlocks Bay roan");
             h.assertTrue("brown".equals(WildlifeJournal.form("minecraft_horse", old)), "old foal stays native");
             h.assertTrue(level.addFreshEntity(foal), "insert fresh foal");
             try {

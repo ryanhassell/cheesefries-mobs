@@ -78,7 +78,7 @@ public final class WildlifeMorphs {
                 var ordinary = List.of(row[1].split(","));
                 boolean vanilla = row[0].startsWith(VANILLA);
                 boolean freshField = (row[0].equals("dwarf_chameleon") || row[0].equals("red_panda")
-                        || row[0].equals("spotted_garden_eel"))
+                        || row[0].equals("spotted_garden_eel") || row[0].equals("ocean_sunfish"))
                         && ordinary.equals(List.of("base", "field_a"));
                 // A tiger keeps two native hosts and its existing rare roll. Its new slot
                 // must not classify those hosts as generated coats.
@@ -131,8 +131,14 @@ public final class WildlifeMorphs {
                     default -> false;
                 };
                 String host = FieldMarks.register(row[0], all, generated);
+                if (row[0].equals("minecraft_horse") && ordinary.contains("real_b")
+                        && (!"brown".equals(host) || eligible || !ordinary.equals(List.of(
+                        "white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown", "real_a", "real_b"))))
+                    throw new IllegalStateException("Horse field markings require the original brown host and stable slots");
                 if (row[0].equals("spotted_garden_eel") && freshField && !"base".equals(host))
                     throw new IllegalStateException("Pinched flank requires the original garden eel");
+                if (row[0].equals("ocean_sunfish") && freshField && !"base".equals(host))
+                    throw new IllegalStateException("Pale flank clusters require the original ocean sunfish");
                 if (yellowField && !"yellow".equals(host))
                     throw new IllegalStateException("Unbanded requires a yellow seahorse");
                 PROFILES.put(row[0], new Profile(row[0], eligible, generated, vanilla,

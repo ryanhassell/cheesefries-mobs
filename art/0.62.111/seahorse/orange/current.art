@@ -1,0 +1,154 @@
+@art 1
+@name current
+@kind flat
+@size 32x64
+@palette-limit 20
+@style ripe orange, irregular burnt rings and small umber spots
+
+[palette base]
+P = ffd295 silk
+L = ffbb75 rind.sun
+H = f7a256 rind.high
+R = e88c43 rind.ridge
+M = d47938 rind.mid
+S = c26630 rind.shade
+D = a95228 rind.fold
+B = 913f22 rind.bar
+E = 76331d rind.ember
+U = 5f291d ink
+p = ffdfaa frost
+l = ffca84 dawn.sun
+h = ffb461 dawn.high
+r = ff9e48 dawn.ridge
+m = f48a3c dawn.mid
+s = e17734 dawn.shade
+d = c9612d dawn.fold
+b = b04e29 dawn.bar
+e = 943e22 dawn.ember
+u = 753021 sepia
+
+[trunk 8x7 @ 0,0]
+..RRSD..
+..LHMS..
+MHHHRRMS
+DSRRSSDD
+RHHHMRRM
+MHRRMDBS
+BDSMDBEB
+
+[chest 8x5 @ 8,0]
+..HRSM..
+..LLRD..
+DDSSRRDD
+HLLHUMRM
+URHHRSMM
+
+[rise 8x4 @ 16,0]
+..RMSD..
+..HLSM..
+RHHLRMMS
+MSHHMRDS
+
+[dorsal 2x3 @ 24,1]
+PL
+SS
+LL
+
+[head 8x4 @ 0,8]
+..HRRS..
+..LHSM..
+L.HH.LRH
+RMHRMRSE
+
+[tube 6x3 @ 10,8]
+..LH..
+..HM..
+LHLHRR
+
+[crest 6x3 @ 18,8]
+..RS..
+..HR..
+RLHHRM
+
+[hang 4x4 @ 0,14]
+.HD.
+RHHM
+MRRS
+BDED
+
+[sweep 4x3 @ 6,14]
+.HS.
+LPLH
+MHRR
+
+[turn 4x3 @ 10,14]
+.RS.
+SRRM
+DEBD
+
+[tip 4x2 @ 14,14]
+.HD.
+RMHR
+
+[greetTrunk 8x7 @ 0,32]
+..hrsd..
+..lhms..
+rhhlrrmm
+dsrrmssd
+rhlhmrrm
+rhhrmdbs
+bdsmdbeb
+
+[greetChest 8x5 @ 8,32]
+..hrmm..
+..llrs..
+ddssrrdd
+hlllurrr
+urhhrsmm
+
+[greetRise 8x4 @ 16,32]
+..rrms..
+..hlmm..
+rhlhrmmr
+mrhhrmds
+
+[greetDorsal 2x3 @ 24,33]
+pl
+ss
+ll
+
+[greetHead 8x4 @ 0,40]
+..hrrs..
+..lhrm..
+l.hl.lrh
+rrhhmrse
+
+[greetTube 6x3 @ 10,40]
+..lh..
+..hr..
+lhllrr
+
+[greetCrest 6x3 @ 18,40]
+..rs..
+..hr..
+hlhhrm
+
+[greetHang 4x4 @ 0,46]
+.hd.
+rhhm
+mhrs
+bded
+
+[greetSweep 4x3 @ 6,46]
+.hs.
+lplh
+rhrr
+
+[greetTurn 4x3 @ 10,46]
+.rs.
+srrm
+debd
+
+[greetTip 4x2 @ 14,46]
+.hd.
+rmhr

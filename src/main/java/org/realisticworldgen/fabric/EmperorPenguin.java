@@ -21,6 +21,12 @@ public final class EmperorPenguin extends Penguin {
     /** A big heavy bird that walks slowly: sixteen health, a measured walk. */
     public static AttributeSupplier.Builder createAttributes() {return attributes(16,.10);}
 
+    // The colony walks into powder pockets on the shelf after placement.
+    // Keep explicit Freezing and every check outside powder on the vanilla path.
+    @Override public boolean canFreeze() {
+        return (!isInPowderSnow||hasEffect(net.minecraft.world.effect.MobEffects.FREEZING))&&super.canFreeze();
+    }
+
     // The resident selector bypasses the registered predicate. Both vanilla paths and
     // LandStock check the actual bird here after positioning it and before adding it.
     @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {

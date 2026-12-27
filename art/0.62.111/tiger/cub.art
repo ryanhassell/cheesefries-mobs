@@ -1,0 +1,261 @@
+@art 1
+@name cub
+@kind flat
+@size 64x40
+@palette-limit 16
+@style Natural broken orange and brown stripes on the 26.4.1 Jungle cub UV layout
+
+[palette base]
+h = ffb75a fur.light
+g = f6a343 fur.sun
+o = e88d36 fur.base
+a = d77b2d fur.side
+s = c46b27 fur.turn
+r = af5b25 fur.fold
+t = 804724 stripe.edge
+b = 683920 stripe.fade
+m = 502d1c stripe.body
+d = 3a241a stripe.deep
+k = 241913 stripe.tip
+e = 15110e pupil
+l = fff2d5 cream.light
+w = f4e0ba cream.base
+c = e3cda4 cream.shade
+p = be7058 nose
+
+[body.crown 5x8 @ 8,0]
+ogmgo
+mdmgb
+ghhmd
+oomgo
+mdmgg
+gggmm
+ohmdb
+mdogo
+
+[body.under 5x8 @ 13,0]
+scwcs
+cwwwc
+ccwwc
+swllw
+wwllw
+cwllc
+ccwws
+rsccr
+
+[body.ribs_r 8x4 @ 0,8]
+omggdgom
+abgomoad
+msocabst
+rswwwccs
+
+[body.bib 5x4 @ 8,8]
+mgooo
+dogom
+twwwb
+cwlwc
+
+[body.ribs_l 8x4 @ 13,8]
+obmgodbo
+omgoomoa
+astobcsb
+scwwccsr
+
+[body.rump 5x4 @ 21,8]
+ogmgo
+bdoad
+tsssb
+rsccr
+
+[neck.crown 3x3 @ 29,0]
+ogo
+mmo
+gom
+
+[neck.under 3x3 @ 32,0]
+cwc
+wwc
+cww
+
+[neck.ear_r 3x4 @ 26,3]
+omg
+amd
+asw
+cww
+
+[neck.bib 3x4 @ 29,3]
+ogm
+aao
+www
+wlw
+
+[neck.ear_l 3x4 @ 32,3]
+moo
+dmo
+wsa
+wwc
+
+[neck.nape 3x4 @ 35,3]
+ogo
+bss
+sac
+cwc
+
+[head.crown 6x4 @ 42,0]
+mogogm
+ggmdgo
+dmggmd
+ohmmhg
+
+[head.under 6x4 @ 48,0]
+wwllww
+ccwwwc
+scwwcs
+ascwca
+
+[head.cheek_r 4x5 @ 38,4]
+mggo
+ommd
+aogw
+dmwc
+cwwl
+
+[head.awake 6x5 @ 42,4]
+ogmmgo
+mlggld
+weooew
+tlwwlt
+wwccww
+
+[head.cheek_l 4x5 @ 48,4]
+oggb
+dmmo
+woga
+ccmb
+lwwc
+
+[head.nape 6x5 @ 52,4]
+mgogom
+odggdo
+amsoba
+mssasm
+ccwwcc
+
+[head.asleep 6x5 @ 0,32]
+ogmmgo
+mlggld
+wcoocw
+tlwwlt
+wwccww
+
+[muzzle.bridge 3x1 @ 1,12]
+waw
+
+[muzzle.under 3x1 @ 4,12]
+cwc
+
+[muzzle.wrap 8x2 @ 0,13]
+wlplwwcw
+cwdwcwcc
+
+[right.cap 2x1 @ 9,12]
+md
+
+[right.under 2x1 @ 11,12]
+bs
+
+[right.wrap 6x1 @ 8,13]
+kgsmwk
+
+[left.cap 2x1 @ 15,12]
+dm
+
+[left.under 2x1 @ 17,12]
+st
+
+[left.wrap 6x1 @ 14,13]
+msgklm
+
+[fr.top 2x2 @ 22,12]
+sa
+as
+
+[fr.pad 2x2 @ 24,12]
+cs
+rr
+
+[fr.wrap 8x4 @ 20,14]
+oaoabcsa
+ddaswwam
+rsmbcwms
+sscwcccs
+
+[fl.top 2x2 @ 30,12]
+as
+so
+
+[fl.pad 2x2 @ 32,12]
+sc
+rs
+
+[fl.wrap 8x4 @ 28,14]
+csaoaosb
+wwsabdmo
+wcmbasra
+cccwsscc
+
+[hr.top 2x2 @ 38,12]
+ss
+ar
+
+[hr.pad 2x2 @ 40,12]
+sr
+rc
+
+[hr.wrap 8x4 @ 36,14]
+maasccam
+admawwsa
+dbrtwcbd
+sscwccsr
+
+[hl.top 2x2 @ 46,12]
+ra
+ss
+
+[hl.pad 2x2 @ 48,12]
+cs
+rr
+
+[hl.wrap 8x4 @ 44,14]
+csaombas
+wwsaoamd
+cwmrbmaa
+ccwcsssc
+
+[tail.crown 1x5 @ 57,12]
+g
+m
+g
+o
+m
+
+[tail.under 1x5 @ 58,12]
+r
+s
+s
+d
+a
+
+[tail.wrap 12x1 @ 52,17]
+amoodrdoomaa
+
+[tip.crown 1x2 @ 2,18]
+k
+a
+
+[tip.under 1x2 @ 3,18]
+s
+k
+
+[tip.wrap 6x1 @ 0,20]
+kasakk

@@ -228,9 +228,21 @@ class ShinyCharmTests {
         assertEquals(0, ShinyCharm.fieldOrdinary(species, new UUID(0xf409, 1031)));
     }
 
+    @Test void brownHorseBAppendsOneSlotWithoutReusingTheNativeDarkBrownIndex() {
+        String species = "minecraft_horse";
+        assertEquals(List.of("white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown",
+                "real_a", "real_b"), WildlifeMorphs.forms().get(species));
+        for (String extra : List.of("real_a", "real_b")) assertEquals("brown", FieldMarks.get(species, extra).host());
+        assertEquals("real_a", WildlifeMorphs.rolledForm(species, (byte) 1));
+        assertEquals("real_b", WildlifeMorphs.rolledForm(species, (byte) 2));
+        assertEquals("base", WildlifeMorphs.rolledForm(species, ShinyCharm.SHINY));
+        assertEquals("base", WildlifeMorphs.rolledForm(species, (byte) 6));
+    }
+
     @Test void freshCowAndFoxDrawsLeaveUnusedSixteenthsNativeAndRarityIndependent() {
         assertEquals(1, ShinyCharm.fieldOrdinary("minecraft_horse", new UUID(0x7123, 5301)));
-        assertEquals(0, ShinyCharm.fieldOrdinary("minecraft_horse", new UUID(0x7123, 5364)));
+        assertEquals(2, ShinyCharm.fieldOrdinary("minecraft_horse", new UUID(0x7123, 5364)));
+        assertEquals(0, ShinyCharm.fieldOrdinary("minecraft_horse", new UUID(0x7123, 5000)));
         String cow = "minecraft_cow", fox = "minecraft_fox";
         assertEquals(List.of("temperate", "warm", "cold", "real_a", "real_b", "shiny"), WildlifeMorphs.forms().get(cow));
         assertEquals(List.of("red", "snow", "real_a", "shiny"), WildlifeMorphs.forms().get(fox));
@@ -251,7 +263,7 @@ class ShinyCharmTests {
             var id = new UUID(0x4000L, Long.MIN_VALUE | i);
             byte c = ShinyCharm.fieldOrdinary(cow, id);
             byte f = ShinyCharm.fieldOrdinary(fox, id);
-            assertEquals(f, ShinyCharm.fieldOrdinary("minecraft_horse", id));
+            assertEquals(c, ShinyCharm.fieldOrdinary("minecraft_horse", id));
             assertEquals(f, ShinyCharm.fieldOrdinary("minecraft_mule", id));
             assertEquals(f, ShinyCharm.fieldOrdinary("minecraft_frog", id));
             assertEquals(c, ShinyCharm.fieldOrdinary("minecraft_chicken", id));
@@ -346,6 +358,21 @@ class ShinyCharmTests {
         }
         assertEquals(Set.of((byte) 0, (byte) 1, (byte) 2, (byte) 3), historical);
         assertTrue(hits > 0 && hits < 4096);
+    }
+
+    @Test void oceanSunfishCanOnlyRevealPaleClustersOnItsNewSlot() {
+        String id = "ocean_sunfish";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var mark = FieldMarks.get(id, "field_a");
+        assertEquals("base", mark.host());
+        assertEquals("Pale flank clusters", mark.label());
+        assertFalse(mark.lore());
+        assertNull(RarePattern.get(id));
+        assertNull(WildlifeMorphs.skinPalette(id, "base"));
+        assertNull(WildlifeMorphs.skinPalette(id, "shiny"));
+        assertEquals(0, WildlifeMorphs.skinPalette(id, "field_a").strength());
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
     }
 
     @Test void pinchedFlankUsesOnlyTheFreshOrdinarySlotEvenOnRareDraws() {

@@ -1,0 +1,233 @@
+@art 1
+@name garden_pale
+@kind model
+@size 32x16
+@model garden_pale.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+h = fff1cc lip.spark
+l = f6dfb4 lip.light
+c = eccf9f lip.body
+s = e2bf89 lip.shade
+o = d1b07a horn.sun
+a = c39e69 horn.base
+b = b28d57 horn.shade
+d = a27d50 horn.deep
+t = 926c48 coil.light
+r = 80583d coil.base
+k = 704833 coil.deep
+f = 988e76 skin.light
+m = 857c65 skin.body
+w = 736b57 skin.shade
+u = 615949 skin.deep
+e = 2b2520 eye
+
+[foot.0.top 2x2 @ 14,0]
+wm
+mf
+
+[foot.0.bottom 2x2 @ 16,0]
+uu
+ww
+
+[foot.0.right 2x2 @ 12,2]
+mf
+wm
+
+[foot.0.front 2x2 @ 14,2]
+ff
+mw
+
+[foot.0.left 2x2 @ 16,2]
+fm
+ww
+
+[foot.0.back 2x2 @ 18,2]
+ww
+uw
+
+[foot.1.top 2x4 @ 4,0]
+mw
+ww
+wu
+uw
+
+[foot.1.bottom 2x4 @ 6,0]
+ww
+uw
+uu
+wu
+
+[foot.1.right 4x1 @ 0,4]
+wwuw
+
+[foot.1.front 2x1 @ 4,4]
+wu
+
+[foot.1.left 4x1 @ 6,4]
+wuuw
+
+[foot.1.back 2x1 @ 10,4]
+wm
+
+[foot.2.top 1x2 @ 14,4]
+f
+m
+
+[foot.2.bottom 1x2 @ 15,4]
+w
+u
+
+[foot.2.right 2x1 @ 12,6]
+mw
+
+[foot.2.front 1x1 @ 14,6]
+w
+
+[foot.2.left 2x1 @ 15,6]
+wm
+
+[foot.2.back 1x1 @ 17,6]
+m
+
+[shell.0.top 2x4 @ 24,0]
+oa
+oc
+lc
+lh
+
+[shell.0.bottom 2x4 @ 26,0]
+aa
+ao
+os
+ss
+
+[shell.0.right 4x1 @ 20,4]
+aoss
+
+[shell.0.front 2x1 @ 24,4]
+ll
+
+[shell.0.left 4x1 @ 26,4]
+ccoa
+
+[shell.0.back 2x1 @ 30,4]
+ab
+
+[shell.1.top 4x6 @ 6,7]
+aoss
+sooo
+ssaa
+csso
+occc
+lhhl
+
+[shell.1.bottom 4x6 @ 10,7]
+bttd
+dddt
+bbdd
+attt
+adrb
+ccrb
+
+[shell.1.right 6x3 @ 0,13]
+aosscc
+tdcttl
+arrboc
+
+[shell.1.front 4x3 @ 6,13]
+clll
+cttl
+ckrc
+
+[shell.1.left 6x3 @ 10,13]
+lcttta
+lsrcld
+saccdt
+
+[shell.1.back 4x3 @ 16,13]
+aooa
+ddbb
+ttba
+
+[shell.2.top 2x4 @ 24,5]
+dd
+ad
+tt
+tb
+
+[shell.2.bottom 2x4 @ 26,5]
+dt
+tt
+rr
+rb
+
+[shell.2.right 4x1 @ 20,9]
+bttb
+
+[shell.2.front 2x1 @ 24,9]
+bd
+
+[shell.2.left 4x1 @ 26,9]
+bdrt
+
+[shell.2.back 2x1 @ 30,9]
+bd
+
+[stalk_left.0.top 1x1 @ 21,10]
+e
+
+[stalk_left.0.bottom 1x1 @ 22,10]
+w
+
+[stalk_left.0.right 1x3 @ 20,11]
+u
+w
+w
+
+[stalk_left.0.front 1x3 @ 21,11]
+e
+m
+m
+
+[stalk_left.0.left 1x3 @ 22,11]
+e
+m
+w
+
+[stalk_left.0.back 1x3 @ 23,11]
+u
+w
+u
+
+[stalk_right.0.top 1x1 @ 25,10]
+e
+
+[stalk_right.0.bottom 1x1 @ 26,10]
+w
+
+[stalk_right.0.right 1x3 @ 24,11]
+e
+w
+m
+
+[stalk_right.0.front 1x3 @ 25,11]
+e
+m
+f
+
+[stalk_right.0.left 1x3 @ 26,11]
+u
+w
+m
+
+[stalk_right.0.back 1x3 @ 27,11]
+u
+u
+w

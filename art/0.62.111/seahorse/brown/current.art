@@ -1,0 +1,153 @@
+@art 1
+@name current
+@kind flat
+@size 32x64
+@palette-limit 20
+@style chestnut, soft bars with irregular cream dots, held snout line
+
+[palette base]
+W = edd5a3 spot
+P = d6b47f buff
+L = c3996b wood.sun
+H = af875f wood.high
+R = 9c7651 wood.ridge
+M = 896647 wood.mid
+S = 755338 wood.shade
+D = 62432d wood.fold
+B = 4e3325 wood.bar
+E = 3d261d soot
+p = f4dca9 pearl
+l = dfbd89 dawn.sun
+h = cda877 dawn.high
+r = bb9669 dawn.ridge
+m = a8845c dawn.mid
+s = 96734d dawn.shade
+d = 816044 dawn.fold
+b = 6d4f37 dawn.bar
+e = 5a3d2b dawn.deep
+
+[trunk 8x7 @ 0,0]
+..MMSS..
+..HHDD..
+RRHHRRMM
+DSRRSDDD
+MRMMRWMM
+WMMSSSDD
+SSRRSDDB
+
+[chest 8x5 @ 8,0]
+..RRDD..
+..LHSS..
+MSHHMSDD
+MHHRSMMS
+SSRRWMSS
+
+[rise 8x4 @ 16,0]
+..RMSD..
+..HLSS..
+MHRRHMSM
+SRPLRMDS
+
+[dorsal 2x3 @ 24,1]
+LL
+MM
+PP
+
+[head 8x4 @ 0,8]
+..RRSS..
+..LHDD..
+L.HH.LRH
+SDRRDSSS
+
+[tube 6x3 @ 10,8]
+..HB..
+..LB..
+RHSHRS
+
+[crest 6x3 @ 18,8]
+..HS..
+..LR..
+MHPHRS
+
+[hang 4x4 @ 0,14]
+.RD.
+MRMS
+RPLM
+DSDB
+
+[sweep 4x3 @ 6,14]
+.SD.
+SDSB
+MRMS
+
+[turn 4x3 @ 10,14]
+.RR.
+PPLR
+MSMD
+
+[tip 4x2 @ 14,14]
+.MD.
+SERM
+
+[greetTrunk 8x7 @ 0,32]
+..rmss..
+..hhsd..
+rhhlrrmm
+dsrrsddd
+mrrmrpmm
+prmssmsd
+ssrrsddb
+
+[greetChest 8x5 @ 8,32]
+..rrsd..
+..lhms..
+mshhmsdd
+mhhrsmmm
+ssrrpmss
+
+[greetRise 8x4 @ 16,32]
+..rmsd..
+..hlms..
+mhhrrmrm
+srlhrmsd
+
+[greetDorsal 2x3 @ 24,33]
+ll
+mm
+pp
+
+[greetHead 8x4 @ 0,40]
+..hrms..
+..lhsd..
+l.hh.lrh
+sdhrdsss
+
+[greetTube 6x3 @ 10,40]
+..hb..
+..lb..
+rhshrs
+
+[greetCrest 6x3 @ 18,40]
+..hs..
+..lr..
+rhlhrs
+
+[greetHang 4x4 @ 0,46]
+.rd.
+mrms
+rplm
+dsdb
+
+[greetSweep 4x3 @ 6,46]
+.sd.
+sdsb
+mrmm
+
+[greetTurn 4x3 @ 10,46]
+.rr.
+lllh
+msmd
+
+[greetTip 4x2 @ 14,46]
+.md.
+serm

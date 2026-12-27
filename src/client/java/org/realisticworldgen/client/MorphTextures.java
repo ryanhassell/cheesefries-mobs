@@ -100,9 +100,9 @@ public final class MorphTextures {
         return result;
     }
 
-    // These small marks depend on the exact adult UV and native details. Check decoded
+    // These markings depend on the native body layout and colors at each age. Check decoded
     // ARGB on resource load only. A pack swap or a missing mask keeps the pack's body.
-    private record AdultSheet(String path, int size, int body, int mask) {
+    private record BodySheet(int size, int body, int mask) {
         boolean matches(NativeImage image, NativeImage overlay) {
             return image.getWidth() == size && image.getHeight() == size
                     && overlay.getWidth() == size && overlay.getHeight() == size
@@ -111,10 +111,16 @@ public final class MorphTextures {
         }
     }
 
-    private static final Map<String, AdultSheet> ADULT_SHEETS = Map.of(
-            "minecraft_camel.real_a", new AdultSheet("textures/entity/camel/camel.png", 128, 0xf734517d, 0x5fe1f7b9),
-            "minecraft_dolphin.real_a", new AdultSheet("textures/entity/dolphin/dolphin.png", 64, 0x4ca2c86b, 0x52303d64),
-            "minecraft_panda.real_a", new AdultSheet("textures/entity/panda/panda.png", 64, 0x31de0c31, 0x8b45ea3e));
+    private static final Map<String, Map<String, BodySheet>> STRICT_SHEETS = Map.of(
+            "minecraft_camel.real_a", Map.of(
+                    "textures/entity/camel/camel.png", new BodySheet(128, 0xf734517d, 0x5fe1f7b9)),
+            "minecraft_dolphin.real_a", Map.of(
+                    "textures/entity/dolphin/dolphin.png", new BodySheet(64, 0x4ca2c86b, 0x52303d64)),
+            "minecraft_panda.real_a", Map.of(
+                    "textures/entity/panda/panda.png", new BodySheet(64, 0x31de0c31, 0x8b45ea3e)),
+            "minecraft_horse.real_b", Map.of(
+                    "textures/entity/horse/horse_brown.png", new BodySheet(64, 0x93ec4953, 0xb5d030e0),
+                    "textures/entity/horse/horse_brown_baby.png", new BodySheet(64, 0x2b817cdb, 0xb29b7d53)));
 
     /** The same design can have independent adult, baby, sleep, wet and other body sheets. */
     public static Identifier paintedId(Identifier source, Palette palette) {
@@ -128,8 +134,8 @@ public final class MorphTextures {
         if (!source.getNamespace().equals(vanilla ? "minecraft" : RealisticWorldgen.ID)
                 || !palette.equals(WildlifeMorphs.skinPalette(species, form))) return null;
         String path = source.getPath();
-        var adult = ADULT_SHEETS.get(key);
-        if (adult != null && !path.equals(adult.path())) return null;
+        var allowed = STRICT_SHEETS.get(key);
+        if (allowed != null && !allowed.containsKey(path)) return null;
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID, "textures/coat/" + palette.design()
                 + "/" + path.substring(path.lastIndexOf('/') + 1));
     }
@@ -165,8 +171,11 @@ public final class MorphTextures {
                 if (layer == null) return contents;
                 var image = contents.image();
                 var overlay = layer.image();
-                var adult = ADULT_SHEETS.get(palette.design());
-                if (adult != null && !adult.matches(image, overlay)) return contents;
+                var allowed = STRICT_SHEETS.get(palette.design());
+                if (allowed != null) {
+                    var expected = allowed.get(source.getPath());
+                    if (expected == null || !expected.matches(image, overlay)) return contents;
+                }
                 // A replacement with different UV proportions cannot safely wear this drawing.
                 if ((long) image.getWidth() * overlay.getHeight() !=
                         (long) image.getHeight() * overlay.getWidth()) return contents;

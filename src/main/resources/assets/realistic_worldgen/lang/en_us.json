@@ -38,6 +38,7 @@
   "gui.realistic_worldgen.fauna.study_keys": "Drag to turn    Tab for variants    Esc to return",
   "gui.realistic_worldgen.fauna.smaller": "Back to variants",
   "gui.realistic_worldgen.fauna.larger": "Inspect model",
+  "gui.realistic_worldgen.fauna.tilt": "Drag up or down, or use W/S to tilt.\nRight-click the model or press R to reset.",
   "gui.realistic_worldgen.fauna.shiny": "Shiny",
   "gui.realistic_worldgen.fauna.standard": "Standard",
   "gui.realistic_worldgen.fauna.page": "Page %s / %s",

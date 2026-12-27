@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.storage.ValueInput;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** A fin breaks the surface before the fish rolls broadside to the sun. */
@@ -23,7 +24,18 @@ public final class Sunfish extends PelagicFish {
     public static final int SCULL_TICKS=26;
     private final SunfishScull scull=new SunfishScull();
     private int glance=-1,release=-1,side;
+    private boolean freshCoat=true;
     public Sunfish(EntityType<? extends Sunfish> type,Level level) {super(type,level);}
+    boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+    // Existing residents without a stored field choice keep the original markings.
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
     public static AttributeSupplier.Builder createAttributes() {return fishAttributes(28);}
     static boolean range(PlanetModel planet,int x,int z) {return offshore(planet,x,z,20);}
     static boolean water(LevelAccessor level,BlockPos p) {return column(level,p,1,5);}

@@ -23,13 +23,32 @@ class GeneratedCoatTests {
 
     @Test void finalizedHerdUsesOrdinarySlotsAndOnlyUnboostedRarity() {
         assertEquals(1, ShinyCharm.generatedChoice("minecraft_horse", ID, false));
-        assertEquals(0, ShinyCharm.generatedChoice("minecraft_horse", new UUID(0x7123, 5364), false));
+        assertEquals(2, ShinyCharm.generatedChoice("minecraft_horse", new UUID(0x7123, 5364), false));
+        assertEquals(0, ShinyCharm.generatedChoice("minecraft_horse", new UUID(0x7123, 5000), false));
         for (int low : new int[]{5000, 5001, 5002, 5003, 5010, 5150}) {
             var id = new UUID(97473, low);
             assertEquals(low == 5000 ? 3 : ShinyCharm.fieldOrdinary("minecraft_cow", id),
                     ShinyCharm.generatedChoice("minecraft_cow", id, true));
             assertEquals(ShinyCharm.fieldOrdinary("minecraft_horse", id),
                     ShinyCharm.generatedChoice("minecraft_horse", id, false));
+        }
+    }
+
+    @Test void horseRoanHasNoHistoricalByteAlias() {
+        assertEquals(0, ShinyCharm.fieldResult(null, true));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++) {
+            byte value = (byte) raw;
+            assertEquals(raw == 10 ? 2 : raw == 6 ? 0 : ShinyCharm.fieldResult(value),
+                    ShinyCharm.fieldResult(value, true), "horse byte " + raw);
+            assertEquals(ShinyCharm.fieldResult(value), ShinyCharm.fieldResult(value, false));
+        }
+        assertEquals(6, ShinyCharm.encodedField((byte) 2, false));
+        for (byte slot = 0; slot <= 2; slot++) {
+            var rows = new ArrayList<CompoundTag>();
+            ShinyCharm.appendGenerated(rows, ID, ShinyCharm.encodedField(slot, true), () -> rows.add(row(ID)));
+            byte actual = rows.getFirst().getCompoundOrEmpty(KEY).getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+            assertEquals(slot == 2 ? 10 : 4 + slot, actual);
+            assertEquals(slot, ShinyCharm.fieldResult(actual, true));
         }
     }
 
@@ -41,7 +60,7 @@ class GeneratedCoatTests {
             var data = new CompoundTag();
             data.putInt("another:decision", 9);
             next.put(KEY, data);
-            ShinyCharm.appendGenerated(rows, ID, slot, () -> rows.add(next));
+            ShinyCharm.appendGenerated(rows, ID, ShinyCharm.encodedField(slot, false), () -> rows.add(next));
             assertEquals(2, rows.size());
             assertEquals(row(ID), prior);
             var stored = next.getCompoundOrEmpty(KEY);
@@ -51,20 +70,20 @@ class GeneratedCoatTests {
             assertEquals(slot, ShinyCharm.fieldResult(value));
         }
         var empty = new ArrayList<CompoundTag>();
-        ShinyCharm.appendGenerated(empty, ID, (byte) 1, () -> empty.add(row(ID)));
+        ShinyCharm.appendGenerated(empty, ID, (byte) 5, () -> empty.add(row(ID)));
         assertEquals(5, empty.getFirst().getCompoundOrEmpty(KEY).getByteOr(ShinyCharm.COAT_KEY, (byte) -1));
     }
 
     @Test void cancelledAmbiguousOrAlreadyDecidedWritesAreUntouched() {
         var old = row(ID);
         var rows = new ArrayList<>(List.of(old));
-        ShinyCharm.appendGenerated(rows, ID, (byte) 3, () -> {});
+        ShinyCharm.appendGenerated(rows, ID, (byte) 7, () -> {});
         assertEquals(List.of(row(ID)), rows);
         var other = new UUID(1, 2);
-        ShinyCharm.appendGenerated(rows, ID, (byte) 3, () -> rows.add(row(other)));
-        ShinyCharm.appendGenerated(rows, ID, (byte) 3, () -> rows.addAll(List.of(row(ID), row(other))));
+        ShinyCharm.appendGenerated(rows, ID, (byte) 7, () -> rows.add(row(other)));
+        ShinyCharm.appendGenerated(rows, ID, (byte) 7, () -> rows.addAll(List.of(row(ID), row(other))));
         assertEquals(List.of(row(ID), row(other), row(ID), row(other)), rows);
-        for (int raw = -1; raw <= 8; raw++) {
+        for (int raw = -1; raw <= 10; raw++) {
             var tag = row(ID);
             if (raw < 0) tag.putString(KEY, "unknown");
             else {
@@ -73,7 +92,7 @@ class GeneratedCoatTests {
                 tag.put(KEY, data);
             }
             var before = tag.copy();
-            ShinyCharm.appendGenerated(rows, ID, (byte) 1, () -> rows.add(tag));
+            ShinyCharm.appendGenerated(rows, ID, (byte) 5, () -> rows.add(tag));
             assertEquals(before, tag);
         }
     }

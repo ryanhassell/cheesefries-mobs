@@ -96,6 +96,7 @@ minecraft_frog.real_a	field	temperate	Masked common frog	A dark mask extends bac
 minecraft_goat.real_a	field	base	Valais Blackneck	The long coat changes sharply from black to white halfway between the shoulders and hips.	https://breeds.okstate.edu/goats/valais-blackneck-goats
 minecraft_goat.real_b	field	base	Chamoisee	A narrow black stripe follows the spine above warm brown flanks and black legs.	https://breeds.okstate.edu/goats/alpine-goats
 minecraft_horse.real_a	field	brown	Bay dun	A dark stripe runs along the back. Look for short bars on the legs and a dark mane and tail.	https://vgl.ucdavis.edu/test/dun-horse
+minecraft_horse.real_b	field	brown	Bay roan	Fine pale hairs mix through the brown coat. The head, mane, tail and lower legs stay dark.	https://vgl.ucdavis.edu/test/roan
 minecraft_llama.real_a	field	creamy	Tuxedo llama	A white blaze, broad white chest and four white socks stand out against deep brown fur.	https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6
 minecraft_llama.real_b	field	creamy	Appaloosa llama	Dark brown spots climb the long neck, with pale fawn fur showing between them.	https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6
 minecraft_mule.real_a	field	base	Spotted blanket	Brown spots break up a cream patch across the hips. Look for its uneven edge along the back.	https://cci-assets-production.s3.us-east-2.amazonaws.com/auctions/3965/ozpGnTmfdrBn34bWFz9ww9yin5uQtXMFQRaXlmPl.pdf#page=32
@@ -118,6 +119,7 @@ musk_ox.warm	field	*	White-faced muskox	Cream hairs brighten the forehead below 
 newt.warm	field	*	Broken-striped	Red spots run together in a broken stripe along each side of the back.	https://caudata.org/cc/species/Notophthalmus/N_viridescens.shtml
 newt.pale	field	*	Central	A few tiny orange spots sit high on the olive sides above the yellow belly.	https://caudata.org/cc/species/Notophthalmus/N_viridescens.shtml
 okapi.warm	field	*	Tan cheeks	Tan cheeks meet a dark muzzle, and cream stripes taper to uneven tips on the legs.	https://ielc.libguides.com/sdzg/factsheets/okapi/characteristics
+ocean_sunfish.field_a	field	base	Pale flank clusters	Small pale spots cluster above each side fin. The pattern differs between the two sides.	https://www.jstage.jst.go.jp/article/ichthy/19/0/19_1/_article/-char/en
 opossum.warm	field	*	White forefeet	Pink ear tips and white forefeet stand out against the grizzled gray coat.	https://www.depts.ttu.edu/nsrl/publications/downloads/SP04.pdf#page=8
 opossum.pale	field	*	White cheeks	White cheeks frame the face beneath a dark cap that matches the ears and toes.	https://www.depts.ttu.edu/nsrl/publications/downloads/SP04.pdf#page=8
 opossum.shiny	field	*	Cinnamon	Brown ears and cinnamon fur framed the pale face of an opossum from Sedalia, Missouri.	https://primarilypossums.org/wp-content/uploads/2022/12/1373658-1.pdf#page=4

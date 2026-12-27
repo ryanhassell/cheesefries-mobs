@@ -1,0 +1,83 @@
+@art 1
+@name swan
+@kind flat
+@size 32x16
+@palette-limit 14
+@style Almond growth folds in muted olive and horn on a swan mussel
+
+[palette base]
+h = f1d691 horn.glint
+a = d3b26b horn.lit
+m = b58d4f horn.side
+r = 91653c ring.light
+b = 68472e ring.side
+d = 493827 ring.fold
+k = 312920 ring.edge
+l = c6bf79 valve.glaze
+g = a6a55c valve.lit
+o = 828344 valve.side
+v = 656837 valve.turn
+n = 4a502e valve.fold
+p = e3c697 siphon.lit
+t = b88e60 siphon.side
+
+[left.hinge 5x1 @ 1,0]
+.ahbv
+
+[left.lip 5x1 @ 6,0]
+nnbbr
+
+[left.front 1x3 @ 0,1]
+.
+b
+n
+
+[left.surface 5x3 @ 1,1]
+.habo
+brbgl
+noggr
+
+[left.posterior 1x3 @ 6,1]
+o
+p
+r
+
+[left.inner 5x3 @ 7,1]
+brmm.
+mtpat
+dbrrb
+
+[right.hinge 5x1 @ 13,0]
+.armn
+
+[right.lip 5x1 @ 18,0]
+dkkdk
+
+[right.front 1x3 @ 12,1]
+.
+d
+n
+
+[right.inner 5x3 @ 13,1]
+.mmrb
+taptm
+brrbd
+
+[right.posterior 1x3 @ 18,1]
+v
+h
+b
+
+[right.surface 5x3 @ 19,1]
+obma.
+gobrb
+rvovn
+
+[siphon.top 2x1 @ 1,4]
+tp
+
+[siphon.bottom 2x1 @ 3,4]
+br
+
+[siphon.wrap 6x1 @ 0,5]
+rtpdpt

@@ -1,0 +1,36 @@
+@anim 1
+@art purple.art
+@base spread
+@anchor 8,8
+@targets apng
+
+[frame gather : spread]
+@rect 6,0 6x5
+......
+......
+...ah.
+..sbc.
+.aWc..
+
+[frame tucked : spread]
+@rect 6,0 6x5
+......
+......
+......
+..ahc.
+.bWd..
+
+[frame release : spread]
+@rect 6,0 6x5
+......
+......
+..hb..
+.bWac.
+.atd..
+
+[clip curl]
+@loop loop
+spread 400 key
+gather 400
+tucked 400 key
+release 400

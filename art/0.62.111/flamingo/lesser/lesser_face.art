@@ -1,0 +1,109 @@
+@art 1
+@name lesser_face
+@kind model
+@size 128x64
+@model lesser_face.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+h = ffc1bd feather.high
+p = ffabae feather.petal
+s = ff949d feather.shell
+r = f77f8c feather.rose
+u = df6e82 feather.shade
+c = c24259 orbit.rose
+v = 98273e orbit.rust
+d = 6a182d orbit.wine
+e = ffad39 iris
+g = a55561 horn.gleam
+b = 8a3a4c horn.claret
+m = 702338 horn.merlot
+a = 501d31 horn.oxblood
+f = 392032 horn.slate
+n = 251827 nib.edge
+k = 130e1b nib.end
+
+[head.0.top 3x4 @ 100,0]
+spp
+phh
+pps
+ssr
+
+[head.0.bottom 3x4 @ 103,0]
+srr
+sru
+ruu
+ucv
+
+[head.0.right 4x3 @ 96,4]
+ppvc
+sved
+rrvd
+
+[head.0.front 3x3 @ 100,4]
+crr
+dad
+dmd
+
+[head.0.left 4x3 @ 103,4]
+rvps
+devs
+ddur
+
+[head.0.back 3x3 @ 107,4]
+spp
+ssr
+urr
+
+[bill.0.top 2x4 @ 100,8]
+fa
+bb
+gg
+bm
+
+[bill.0.bottom 2x4 @ 102,8]
+ff
+fa
+am
+mm
+
+[bill.0.right 4x2 @ 96,12]
+amgb
+faab
+
+[bill.0.front 2x2 @ 100,12]
+bm
+mm
+
+[bill.0.left 4x2 @ 102,12]
+mgba
+mmff
+
+[bill.0.back 2x2 @ 106,12]
+af
+fd
+
+[bill_tip.0.top 2x2 @ 112,8]
+bm
+nk
+
+[bill_tip.0.bottom 2x2 @ 114,8]
+ma
+kk
+
+[bill_tip.0.right 2x1 @ 110,10]
+bk
+
+[bill_tip.0.front 2x1 @ 112,10]
+kn
+
+[bill_tip.0.left 2x1 @ 114,10]
+nm
+
+[bill_tip.0.back 2x1 @ 116,10]
+bm

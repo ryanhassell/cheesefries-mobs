@@ -144,9 +144,11 @@ class JournalCoatTests {
                 "textures/coat/tiger.field_a/tiger_young.png", "textures/coat/tiger.field_a/tiger_young_asleep.png"),
                 Set.copyOf(split));
         var horseSheets = sheets.stream().map(Identifier::getPath)
-                .filter(p -> p.startsWith("textures/coat/minecraft_horse.real_a/")).toList();
+                .filter(p -> p.startsWith("textures/coat/minecraft_horse.")).toList();
         assertEquals(Set.of("textures/coat/minecraft_horse.real_a/horse_brown.png",
-                "textures/coat/minecraft_horse.real_a/horse_brown_baby.png"), Set.copyOf(horseSheets));
+                "textures/coat/minecraft_horse.real_a/horse_brown_baby.png",
+                "textures/coat/minecraft_horse.real_b/horse_brown.png",
+                "textures/coat/minecraft_horse.real_b/horse_brown_baby.png"), Set.copyOf(horseSheets));
 
         var primary = new HashSet<Identifier>();
         var selectedDesigns = new HashSet<String>();
@@ -160,7 +162,7 @@ class JournalCoatTests {
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
-                    || key.equals("spotted_garden_eel.field_a"));
+                    || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a"));
             var marks = FieldMarks.get(species, form);
             var ink = WildlifeMorphs.skinPalette(species, form);
             assertEquals(extra, marks != null, key);
@@ -582,29 +584,39 @@ class JournalCoatTests {
         }
     }
 
-    @Test void bayDunUsesOnlyTheBrownHorseBodyInBothAges() throws IOException {
+    @Test void dunAndRoanStaySeparateOnBothBrownHorseBodies() throws IOException {
         String species = "minecraft_horse";
         var preview = new VanillaFaunaPreview();
-        var choice = preview.select(species, "real_a");
-        assertEquals("brown", choice.variant());
-        assertEquals("Bay dun", WildlifeMorphs.label(species, "real_a"));
-        assertEquals("minecraft_horse.real_a", choice.palette().design());
-        assertNull(preview.select(species, "real_b"));
-        assertNull(preview.select(species, "shiny"));
-        for (var color : net.minecraft.world.entity.animal.equine.Variant.values()) {
-            var nativeChoice = preview.select(species, color.getSerializedName());
-            assertEquals(color.name(), nativeChoice.enumName());
-            assertNull(nativeChoice.palette());
-        }
         var horse = new net.minecraft.client.renderer.entity.state.HorseRenderState();
-        assertTrue(VanillaFaunaPreview.populate(horse, choice, null));
-        assertEquals(net.minecraft.world.entity.animal.equine.Variant.BROWN, horse.variant);
-        for (var name : Set.of("horse_brown.png", "horse_brown_baby.png")) {
-            var source = Identifier.parse("minecraft:textures/entity/horse/" + name);
-            assertEquals(64, open(source).getWidth());
-            assertEquals("realistic_worldgen:textures/coat/minecraft_horse.real_a/" + name,
-                    MorphTextures.paintedId(source, choice.palette()).toString());
+        assertNull(preview.select(species, "shiny"));
+        for (var entry : Map.of("real_a", "Bay dun", "real_b", "Bay roan").entrySet()) {
+            String form = entry.getKey();
+            var choice = preview.select(species, form);
+            assertEquals("brown", choice.variant());
+            assertEquals(entry.getValue(), WildlifeMorphs.label(species, form));
+            assertEquals(species + "." + form, choice.palette().design());
+            assertTrue(VanillaFaunaPreview.populate(horse, choice, null));
+            assertEquals(net.minecraft.world.entity.animal.equine.Variant.BROWN, horse.variant);
+            for (var name : Set.of("horse_brown.png", "horse_brown_baby.png")) {
+                var source = Identifier.parse("minecraft:textures/entity/horse/" + name);
+                assertEquals(64, open(source).getWidth());
+                var body = MorphTextures.paintedId(source, choice.palette());
+                assertEquals("realistic_worldgen:textures/coat/" + species + "." + form + "/" + name,
+                        body.toString());
+                assertEquals(64, open(body).getHeight());
+            }
+            for (var color : net.minecraft.world.entity.animal.equine.Variant.values()) {
+                var original = preview.select(species, color.getSerializedName());
+                assertEquals(color.name(), original.enumName());
+                assertNull(original.palette());
+                assertTrue(VanillaFaunaPreview.populate(horse, original, null));
+                assertEquals(color, horse.variant);
+            }
         }
+        var note = FieldMarks.get(species, "real_b");
+        assertEquals("https://vgl.ucdavis.edu/test/roan", note.reference());
+        assertFalse(note.lore());
+        assertEquals("brown", note.host());
     }
 
     @Test void nativeNamesAreNotSlotsAndExtraLabelsBelongToTheirHosts() {
@@ -691,6 +703,31 @@ class JournalCoatTests {
             }
             assertEquals(56, changed, states.get(i));
         }
+    }
+
+    @Test void sunfishPaleClustersStayOnOppositeFlanks() throws IOException {
+        String species = "ocean_sunfish";
+        var source = FaunaStudies.body(species, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/ocean_sunfish.png", source.toString());
+        assertEquals(source, FaunaStudies.body(species, "field_a").texture());
+        var drawing = MorphTextures.paintedId(source, WildlifeMorphs.skinPalette(species, "field_a"));
+        assertEquals("realistic_worldgen:textures/coat/ocean_sunfish.field_a/ocean_sunfish.png", drawing.toString());
+        var base = open(source);
+        var marked = open(drawing);
+        assertEquals(128, marked.getWidth());
+        assertEquals(128, marked.getHeight());
+        int left = 0, right = 0;
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x,y), after = marked.getRGB(x,y);
+            assertEquals(before >>> 24, after >>> 24);
+            if (before == after || (before >>> 24) == 0) continue;
+            assertTrue(y >= 18 && y <= 21);
+            if (x >= 29 && x <= 36) left++;
+            else if (x >= 3 && x <= 10) right++;
+            else fail("Mark outside flank at "+x+","+y);
+        }
+        assertEquals(16, left);
+        assertEquals(15, right);
     }
 
     @Test void pinchedFlankOnlyChangesTheTwoMiddleSideFaces() throws IOException {

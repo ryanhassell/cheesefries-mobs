@@ -2293,6 +2293,45 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void oceanSunfishOnlyDrawAtFirstAdmission(GameTestHelper h) {
+        String id="ocean_sunfish";
+        var level=h.getLevel();
+        for (boolean hit:new boolean[]{false,true}) {
+            var fish=SunfishContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+            var at=h.absolutePos(new BlockPos(3,2,3));
+            fish.setUUID(new UUID(0x714752,hit?18000:0));
+            fish.snapTo(Vec3.atBottomCenterOf(at));
+            for (int raw:new int[]{-1,0,1,2,3,4,5,6,7}) {
+                var old=withOldCoat(h,fish,raw);
+                ShinyCharm.onSpawn(level,old);
+                h.assertTrue(savedFieldCoat(h,old)==raw && "base".equals(WildlifeJournal.form(id,old))
+                        && WildlifeMorphs.skinPalette(old)==null && !RareCoat.present(old),"resident "+raw);
+            }
+            SmallFaunaStock.prepare(fish,at.getX()+.5,at.getY(),at.getZ()+.5,0);
+            fish.finalizeSpawn(level,level.getCurrentDifficultyAt(at),EntitySpawnReason.NATURAL,null);
+            h.assertTrue(level.addFreshEntity(fish),"sunfish admission");
+            try {
+                h.assertTrue(fish.stocked() && !fish.shouldBeSaved() && !fish.claimFreshCoat(),"one stock decision");
+                h.assertTrue(ShinyCharm.roll(fish.getUUID(),false)==0 && !WildlifeMorphs.eligible(fish),"ordinary only");
+                fish.setPersistenceRequired();
+                var copy=reload(h,fish);
+                copy.setUUID(new UUID(0x714752,hit?0:18000));
+                for (var resident:java.util.List.of(fish,copy)) {
+                    ShinyCharm.onSpawn(level,resident);
+                    String form=hit?"field_a":"base";
+                    h.assertTrue(savedFieldCoat(h,resident)==(hit?9:8) && !RareCoat.present(resident)
+                            && WildlifeJournal.form(id,resident).equals(form)
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette(id,form),WildlifeMorphs.skinPalette(resident)),
+                            "one stored sunfish appearance "+form);
+                }
+            } finally {
+                fish.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void gardenEelFieldDrawSurvivesStorageWithoutCreatingABucketOrRareForm(GameTestHelper h) {
         String id="spotted_garden_eel";
         var level=h.getLevel();
