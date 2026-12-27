@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -33,7 +34,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
@@ -43,6 +46,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.RealisticWorldgen;
+import org.realisticworldgen.fabric.SpawnRates;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.SwimControl;
 import org.realisticworldgen.planet.VolcanicCaves;
@@ -288,7 +292,23 @@ public final class SquatLobster extends PathfinderMob implements Bucketable,Squa
         // in the hall's biome quart); elsewhere the lava tubes' and the volcanic caves' still water, as before
         var planet=MobSpawns.planet(level);
         var depths=planet==null?null:MobSpawns.volcanicDepthsZone(planet,pos.getX(),pos.getY(),pos.getZ());
-        return depths!=null?MobSpawns.DepthsAnimal.SQUAT_LOBSTER.allows(depths):inVolcanicCave(level,pos);
+        if(depths!=null)return MobSpawns.DepthsAnimal.SQUAT_LOBSTER.allows(depths);
+        if(inVolcanicCave(level,pos))return true;
+        // A named sulfur resident can live outside a lava network. This is an additional
+        // natural site only. The full source, bed, colony and heat tests already ran.
+        return planet!=null&&reason==EntitySpawnReason.NATURAL&&!SpawnRates.custom()&&sulfurBed(level,pos);
+    }
+
+    static boolean sulfurBed(LevelAccessor level,BlockPos pos) {
+        if(!level.getBiome(pos).is(Biomes.SULFUR_CAVES)||level.canSeeSky(pos)
+                ||level.getBrightness(LightLayer.SKY,pos)!=0||level.getBrightness(LightLayer.BLOCK,pos)>7)return false;
+        if(!level.getBlockState(pos).is(Blocks.WATER)||!level.getBlockState(pos.below()).is(Blocks.SULFUR))return false;
+        // A blind colony needs room to crawl beside the resting place. stillWater
+        // already rejects moving water at this position or its four neighbors.
+        int neighbors=0;
+        for(var side:Direction.Plane.HORIZONTAL)
+            if(level.getBlockState(pos.relative(side)).is(Blocks.WATER)&&++neighbors>=2)return true;
+        return false;
     }
     /** A vanilla cave replaces the volcanic geology only. Keep the same pool and colony requirements. */
     static boolean spawnPool(LevelAccessor level,BlockPos pos) {

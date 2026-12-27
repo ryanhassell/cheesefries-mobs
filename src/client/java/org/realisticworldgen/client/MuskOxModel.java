@@ -59,7 +59,7 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
             CALF=new Dims(1.0F,2.4F,3.6F,1F,16.5F,1.0F,new float[]{2.8F,-3.0F,3.0F,-2.7F},new float[]{-4.6F,-4.9F,3.4F,3.7F},
                     CALF_PLOD,CALF_HEAVY,.5F);
 
-    private final Gait.Foot foot=new Gait.Foot();
+    private final Gait.Foot foot=new Gait.Foot(),trotFoot=new Gait.Foot();
     private final Dims dims;
     private final Matrix4f contactPose=new Matrix4f();
     private final ModelPart.Cube skullBox,lipBox,shankBox,hoofBox;
@@ -291,27 +291,39 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         }
     }
 
+    private static float strideSine(float gait,float fast,float up,float offset) {
+        float slow=Mth.sin((gait-offset)*Mth.TWO_PI);
+        return up>0&&up<1?Mth.lerp(up,slow,Mth.sin((fast-offset)*Mth.TWO_PI)):slow;
+    }
+
     @Override public void setupAnim(MuskOxRenderState state) {
         super.setupAnim(state);
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float ring=Math.clamp(state.ring,0,1),graze=Math.clamp(state.graze,0,1),charge=Math.clamp(state.charge,0,1);
-        float lick=state.isBaby||dims.k()<1||ring>0||charge>0||graze>0?0:Math.clamp(state.lick,0,1);
+        boolean suppress=graze>0||(!state.releasing&&(ring>0||charge>0));
+        float lick=state.isBaby||dims.k()<1||suppress?0:Math.clamp(state.lick,0,1);
         float speed=Math.min(1,state.walkAnimationSpeed);
-        float browse=ring>0||charge>0||graze>0||lick>0?0:Math.clamp(state.browse,0,1)*(1-speed);
+        float browse=suppress||lick>0?0:Math.clamp(state.browse,0,1)*(1-speed);
         float still=(1-speed)*(1-charge);
-        // WHICH GAIT: the plod up to half pace, the heavy trot above it, and the charge always in the trot. The blend
-        // moves the pattern, the duty and the stride together, so changing up lengthens the stride rather than
-        // spinning the same one faster.
+        // Sample the two authored strides independently. Dividing the entire distance walked
+        // by a changing stride rewinds the feet and swaps the pattern mid-step.
         float up=Math.max(charge,Math.clamp((speed-.40F)/.34F,0,1));
-        var cycle=Gait.Cycle.between(up,dims.plod(),dims.heavy());
-        float pos=BabyWalk.pos(state.walkAnimationPos,state.isBaby);   // vanilla hands a baby 3x the position; the calf's gait is declared for the true one
-        // A RINGED OX DOES NOT MOVE ITS FEET. R298's ring is held, and a ring whose animals shuffle reads as a crowd,
-        // so the ring scales the whole gait away and the legs settle onto their stations.
-        float drive=Math.max(Gait.settle(speed),charge)*(1-ring*.97F);
-        float sink=Gait.sink(cycle,pos,4,dims.upper()+dims.lower())*drive;
+        var trot=dims.heavy();
+        var cycle=up>=1?trot:dims.plod();
+        boolean blend=up>0&&up<1;
+        float pos=BabyWalk.pos(state.walkAnimationPos,state.isBaby);
+        // A stopped ox can still be attacking. Brace the body but put all four feet down.
+        float drive=Gait.settle(speed)*(1-ring*.97F);
+        float length=dims.upper()+dims.lower();
+        float sink=Gait.sink(cycle,pos,4,length)*drive;
         float lean=Gait.roll(cycle,pos,4)*drive;
-        float nose=Gait.pitch(cycle,pos,4,dims.upper()+dims.lower())*drive;
-        float gait=pos/cycle.stride();
+        float nose=Gait.pitch(cycle,pos,4,length)*drive;
+        float gait=pos/cycle.stride(),fast=pos/trot.stride();
+        if(blend) {
+            sink=Mth.lerp(up,sink,Gait.sink(trot,pos,4,length)*drive);
+            lean=Mth.lerp(up,lean,Gait.roll(trot,pos,4)*drive);
+            nose=Mth.lerp(up,nose,Gait.pitch(trot,pos,4,length)*drive);
+        }
         // IDLE IS NOT OPTIONAL. A musk ox at rest is a very still animal, so what it has is a slow deep breath through
         // a big chest, an ear, a tail, and a weight shift that is never on the beat -- and the SKIRT, which keeps
         // moving after everything else has stopped, because hair does.
@@ -361,20 +373,24 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
             float sway=MobAnimations.breathe(late,.042F,own+s*1.9F);
             // Heavy hair, not cloth: the first walk swung these at a quarter radian and eight planes flapped like a
             // coat on a line. A musk ox's skirt SWAYS; the animal under it is what moves.
-            float swing=speed*.15F*Mth.sin((gait-i*.26F-s*.08F)*Mth.TWO_PI);
+            float swing=speed*.15F*strideSine(gait-i*.26F,fast-i*.26F,up,s*.08F);
+            float lift=Mth.cos((gait-i*.34F)*Mth.TWO_PI);
+            if(blend)lift=Mth.lerp(up,lift,Mth.cos((fast-i*.34F)*Mth.TWO_PI));
             // Under a charge the skirt is thrown back; in the ring it hangs dead, which is what makes a ring read as
             // held rather than as frightened.
             // The skirt hangs by gravity too: most of the body's pitch comes back out of it, which is why a CHARGING
             // ox's hair is thrown back off a pitched barrel instead of being driven through the sand in front of it.
             skirt[s][i].xRot+=swing+still*.018F*sway-charge*.22F-body.xRot*.85F;
-            skirt[s][i].zRot+=side*(.05F*sway+speed*.065F*Mth.cos((gait-i*.34F)*Mth.TWO_PI))*(1-ring*.7F);
+            skirt[s][i].zRot+=side*(.05F*sway+speed*.065F*lift)*(1-ring*.7F);
             skirt[s][i].yRot+=side*.02F*Mth.sin(late*.031F+i*1.1F)*(1-ring*.8F);
         }
         // HAIR HANGS BY GRAVITY, so the curtains take most of the body's own pitch back out of themselves rather than
         // swinging with the barrel: a chest curtain welded to a charging animal's pitch goes straight into the ground.
-        chestCurtain.xRot+=.10F*breath*.4F+drive*.16F*Mth.sin(gait*Mth.TWO_PI-1.0F)-charge*.18F-body.xRot*.8F;
+        float bib=Mth.sin(gait*Mth.TWO_PI-1.0F);
+        if(blend)bib=Mth.lerp(up,bib,Mth.sin(fast*Mth.TWO_PI-1.0F));
+        chestCurtain.xRot+=.10F*breath*.4F+drive*.16F*bib-charge*.18F-body.xRot*.8F;
         chestCurtain.zRot+=.04F*Mth.sin(MobAnimations.lag(t,3F)*.04F+own);
-        rumpCurtain.xRot+=-.06F*breath*.4F+drive*.13F*Mth.sin((gait-.25F)*Mth.TWO_PI)-body.xRot*.8F;
+        rumpCurtain.xRot+=-.06F*breath*.4F+drive*.13F*strideSine(gait,fast,up,.25F)-body.xRot*.8F;
         rumpCurtain.zRot+=-.04F*Mth.sin(MobAnimations.lag(t,4.5F)*.035F+own*1.3F);
 
         // ---- THE NECK, THE HEAD AND THE HORNS ----
@@ -387,7 +403,7 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         // out in front of a very heavy body and using it to do so. What it does NOT do is ride on the spine, so most
         // of the body's own pitch is taken back out at the neck first.
         neck.xRot=.42F+down*.62F+.035F*breath+Gait.level(body.xRot,.55F)
-                +drive*.14F*Mth.sin((gait-.22F)*Mth.TWO_PI)*(1-ring*.9F)*(1-graze*.7F);
+                +drive*.14F*strideSine(gait,fast,up,.22F)*(1-ring*.9F)*(1-graze*.7F);
         neck.yRot=still*(1-ring)*.10F*Mth.sin(t*.017F+own*1.1F)+ring*.05F*MobAnimations.tremble(t,.32F);
         neck.zRot=still*.03F*Mth.cos(t*.021F+own);
         // RINGING AND CHARGING, THE NECK GOES DOWN AND THE SKULL COMES BACK UP. That is what a horned animal actually
@@ -453,6 +469,12 @@ public final class MuskOxModel extends EntityModel<MuskOxRenderState> {
         for(int leg=0;leg<4;leg++) {
             float stand=Gait.toGround(body.y,dims.legX()[leg],dims.hipY(),dims.legZ()[leg],body.xRot,body.zRot,dims.hoof());
             Gait.path(foot,cycle.phase(pos,leg,4),cycle.duty(),cycle.reach()*drive,stand,dims.clear()*drive);
+            if(blend) {
+                Gait.path(trotFoot,trot.phase(pos,leg,4),trot.duty(),trot.reach()*drive,stand,dims.clear()*drive);
+                foot.back=Mth.lerp(up,foot.back,trotFoot.back);
+                foot.clearance=Mth.lerp(up,foot.clearance,trotFoot.clearance);
+                foot.down=stand-foot.clearance;
+            }
             // RINGING, the animal squares up: the fore feet go forward under the shoulders and the hind ones brace
             // back, which is a stance and not a step, and is why the gait had to be scaled away first.
             foot.back+=((leg<2?-.6F:1.4F)+ring*(leg<2?-1.6F:1.8F))*dims.k()

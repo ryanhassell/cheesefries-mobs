@@ -19,6 +19,8 @@ public final class BeaverRenderState extends LivingEntityRenderState {
     public float slap;
     /** How far it is into the water, 0 walking to 1 swimming. */
     public float swim;
+    /** Render-only paddle blend and bank contact. The meal check still uses actual water. */
+    public float stroke=-1,bank;
     /** A number of its own, 0 to 1, that puts its breath and its ears out of step with the rest of the colony. */
     public float individual;
     /** Both partners count from the same server tick. No wood-working phase is used. */

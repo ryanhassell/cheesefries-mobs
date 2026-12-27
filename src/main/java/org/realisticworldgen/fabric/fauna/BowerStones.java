@@ -61,10 +61,12 @@ final class BowerStones {
 
     static int colour(String namespace,String path) {
         if(namespace.equals("realistic_worldgen")) {
-            if(GILDED.contains(path))return 4;
+            // Hillside float can supply the same colours as exposed sources. No specimen changes hands.
+            if(GILDED.contains(path)||path.equals("ore_float_gold"))return 4;
             if(path.equals("selenite")||path.equals("selenite_cluster")||path.equals("loose_pebbles"))return 5;
-            if(path.endsWith("_garnet_ore"))return 1;
-            if(path.equals("malachite_speleothem"))return 2;
+            if(path.endsWith("_garnet_ore")||path.equals("ore_float_garnet"))return 1;
+            if(path.equals("malachite_speleothem")||path.equals("ore_float_copper"))return 2;
+            if(path.equals("ore_float_lapis"))return 3;
         } else if(!namespace.equals("minecraft"))return 0;
         if(path.equals("copper_ore")||path.endsWith("_copper_ore"))return 2;
         if(path.equals("lapis_ore")||path.endsWith("_lapis_ore"))return 3;

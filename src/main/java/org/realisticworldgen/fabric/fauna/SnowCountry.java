@@ -97,6 +97,8 @@ final class SnowCountry {
 
     static boolean stoatSite(LevelReader level,BlockPos pos) {
         var floor=level.getBlockState(pos.below());
+        // Brittle crevasse roofs can shatter on the first step. Keep ice over water eligible.
+        if(floor.is(Blocks.BRITTLE_ICE)&&level.getBlockState(pos.below(2)).isAir())return false;
         return (floor.is(BlockTags.DIRT)||floor.is(BlockTags.GRASS_BLOCKS)||rock(floor)||iceOrSnow(floor)||floor.is(BlockTags.SAND)
                 ||floor.is(org.realisticworldgen.fabric.WorldgenContent.FROZEN_PEAT))&&surface(level,pos,"stoat",floor);
     }

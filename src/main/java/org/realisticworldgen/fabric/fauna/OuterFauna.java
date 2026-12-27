@@ -742,9 +742,12 @@ public final class OuterFauna extends PathfinderMob {
 
     private void fly(ServerLevel level) {
         if (species == Species.SOUL_LANTERN && hangFromRib(level)) return;
-        // These flyers can hover underwater indefinitely if the floor is out of
+        // These flyers can hover submerged indefinitely if the floor is out of
         // scouting range. Surface by steering, keeping normal collisions and air loss.
-        if (!species.nether && isInWater() && !isVehicle() && !mayBeLeashed()) {
+        // Let fireproof flyers finish crossing a lavafall without climbing the stream.
+        boolean stranded = species.nether && isInLava() && (destination == null
+                || distanceToSqr(destination) < .04 || horizontalCollision || verticalCollision);
+        if ((isInWater() || stranded) && !isVehicle() && !mayBeLeashed()) {
             if (roosting) leaveRoost();
             var rise = getBoundingBox().expandTowards(0, species.speed, 0);
             if (level.hasChunksAt(BlockPos.containing(rise.getMinPosition()), BlockPos.containing(rise.getMaxPosition()))
@@ -841,7 +844,33 @@ public final class OuterFauna extends PathfinderMob {
         return level.hasChunksAt(BlockPos.containing(box.getMinPosition()), BlockPos.containing(box.getMaxPosition()))
                 && level.noCollision(this, box)
                 // A submerged offer fits the collider but is not a safe hover target.
-                && (species.nether || !species.flying || !level.containsAnyLiquid(box.deflate(1e-7)));
+                && (!species.flying || !level.containsAnyLiquid(box.deflate(1e-7)));
+    }
+
+    // In a low tunnel, the scan starting three cells up can see only the roof.
+    // Try one short hover beside us, retaining the ordinary five-block floor limit.
+    private Vec3 underCeiling(ServerLevel level) {
+        var here = blockPosition();
+        if (!level.hasChunkAt(here) || !(level.getBlockState(here.above(3)).isSolid()
+                || level.getBlockState(here.above(2)).isSolid())) return null;
+        int first = random.nextInt(4);
+        for (int i = 0; i < 4; i++) {
+            var side = here.relative(Direction.from2DDataValue((first + i) & 3));
+            var to = Vec3.atCenterOf(side);
+            var path = getBoundingBox().expandTowards(to.subtract(position()));
+            var rim = path.inflate(1.001);
+            if (!level.hasChunksAt(BlockPos.containing(rim.getMinPosition()), BlockPos.containing(rim.getMaxPosition()))
+                    || !level.getWorldBorder().isWithinBounds(path) || !openAir(level, path)) continue;
+            for (int depth = 1; depth <= 5; depth++) {
+                var floor = side.below(depth);
+                var state = level.getBlockState(floor);
+                if (state.isAir()) continue;
+                if (state.getFluidState().isEmpty() && state.isFaceSturdy(level, floor, Direction.UP)
+                        && level.noCollision(this, path)) return to;
+                break;
+            }
+        }
+        return null;
     }
 
     private Vec3 nextAir(ServerLevel level) {
@@ -864,6 +893,12 @@ public final class OuterFauna extends PathfinderMob {
                 && (!horizontalCollision && !verticalCollision || tickCount % 20 == 0) && getScale() == 1F) {
             var exit = leaveCanopy(level);
             if (exit != null) return exit;
+        }
+        if (species.nether && level.dimension() == Level.NETHER && getScale() == 1F
+                && !isVehicle() && !mayBeLeashed() && !horizontalCollision && !verticalCollision
+                && getDeltaMovement().lengthSqr() < .0001) {
+            var to = underCeiling(level);
+            if (to != null) return to;
         }
         var lift = position().add(0, .75, 0);
         return onGround() && fitsAt(level, lift) ? lift : position();

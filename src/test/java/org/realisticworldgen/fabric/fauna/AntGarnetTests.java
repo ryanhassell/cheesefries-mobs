@@ -68,4 +68,42 @@ class AntGarnetTests {
         assertFalse(AntHills.room(FlatSprite.NEAR_CAP,0));
         assertFalse(AntHills.room(4,4));
     }
+
+    @Test void realPlainsBenchRetainsAFullTwoWayTrailInEveryOrientation() {
+        // Small 852, (-887, -2886). Heights run west to east, then north to south.
+        var hill=AntHills.candidate(852,-896,-2896);
+        assertEquals(new AntHills.Hill(-887,-2886,15,0),hill);
+        int[] bank={
+                0,166,166,166,0,
+                165,165,165,166,166,
+                165,165,165,165,165,
+                164,164,164,165,165,
+                0,164,164,164,0
+        };
+        for(int turn=0;turn<4;turn++) {
+            assertTrue(AntHills.terrace(bank,165));
+            int[] rotated=new int[25];
+            for(int i=0;i<25;i++)rotated[i%5*5+4-i/5]=bank[i];
+            bank=rotated;
+        }
+        assertEquals(0,AntHills.studs(hill,List.of(),(x,z)->fail("No pipe")));
+    }
+
+    @Test void brokenLaneCliffAndReverseStepAreNotBenches() {
+        int[] bank=new int[25];
+        java.util.Arrays.fill(bank,80);
+        assertTrue(AntHills.terrace(bank,80));
+        for(int i=0;i<10;i++)bank[i]=81;
+        assertTrue(AntHills.terrace(bank,80));
+        bank[10]=79;
+        assertFalse(AntHills.terrace(bank,80));
+        bank[10]=80;
+        bank[2]=82;
+        assertFalse(AntHills.terrace(bank,80));
+        bank[2]=80;
+        assertFalse(AntHills.terrace(bank,80));
+        bank[2]=81;
+        bank[12]=79;
+        assertFalse(AntHills.terrace(bank,80));
+    }
 }

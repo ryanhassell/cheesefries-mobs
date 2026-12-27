@@ -43,7 +43,7 @@ public final class StarMole extends PathfinderMob {
         if(!underground&&!marsh(p,at.getX(),at.getZ()))return false;
         return soft(level.getBlockState(at.below()))&&waterNear(level,at.below())!=null;
     }
-    private static boolean soft(BlockState soil) {
+    static boolean soft(BlockState soil) {
         return soil.is(Blocks.MUD)||soil.is(Blocks.DIRT)||soil.is(Blocks.CLAY)||soil.is(Blocks.GRASS_BLOCK)
                 ||soil.is(Blocks.ROOTED_DIRT)||soil.is(Blocks.MUDDY_MANGROVE_ROOTS);
     }

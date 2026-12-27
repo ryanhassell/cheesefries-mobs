@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -32,6 +33,7 @@ import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.Minds;
+import org.realisticworldgen.fabric.mob.NeedGoals;
 import org.realisticworldgen.fabric.mob.Tell;
 import org.realisticworldgen.fabric.mob.WallowGoal;
 
@@ -51,8 +53,14 @@ import java.util.UUID;
  *
  *  THE RENDER CONTRACT: {@link Work}, {@link #wallowTick()}, {@link #tellSync()}, {@link #individual()}; the client half is {@code RhinocerosRenderState}. */
 public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,WallowGoal.Wallower {
-    /** The states of the page (9): idle (ear swivel), walk, trot, graze, wallow, tell, charge, lost, sleep. New values go on the END. */
-    public enum Work {IDLE,WALK,TROT,GRAZE,WALLOW,TELL,CHARGE,LOST,SLEEP}
+    public enum Work {
+        IDLE,WALK,TROT,GRAZE,WALLOW,TELL,CHARGE,LOST,SLEEP,DRINK;
+
+        // Older readers clamp negative work bytes to idle. Do not send 9, which they show as sleep.
+        private static final Work[] VALUES=values();
+        public byte code() {return this==DRINK?-1:(byte)ordinal();}
+        public static Work decode(byte code) {return code==-1?DRINK:VALUES[Math.clamp((int)code,0,SLEEP.ordinal())];}
+    }
     public enum Voice {SNORT,PANT,CALF_SQUEAL,WALLOW}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(WhiteRhinoceros.class,EntityDataSerializers.BYTE);
@@ -78,13 +86,20 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     private UUID callingCalf;
     private long nextWallow,hitAt=-1;
     private WallowGoal bath;
+    private WrappedGoal forage,drink,rest;
+    private int arrival=-1;
+    private Work activity=Work.IDLE;
+    private final RhinocerosPosture posture;
     private UUID hitBy;
     private final MotherLink<WhiteRhinoceros> family=new MotherLink<>(WhiteRhinoceros.class);
     private boolean charging,lost;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
     private float doingPhase;
 
-    public WhiteRhinoceros(EntityType<? extends WhiteRhinoceros> type,Level level) {super(type,level);}
+    public WhiteRhinoceros(EntityType<? extends WhiteRhinoceros> type,Level level) {
+        super(type,level);
+        posture=level.isClientSide()?new RhinocerosPosture():null;
+    }
     public static AttributeSupplier.Builder createAttributes() {
         return Animal.createAnimalAttributes()
                 .add(Attributes.MAX_HEALTH,STAND)
@@ -103,6 +118,11 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
         goalSelector.addGoal(3,new FollowMotherGoal(this,()->isBaby()?motherOf():null,CALF_START,CALF_SETTLE,1.0,1.4,CALF_LEAD));
         var wiring=Minds.wire(this,mind(),goalSelector);
         wiring.drink(4,WALK).forage(5,WALK,Minds.GRAZE).rest(6);
+        for(var entry:goalSelector.getAvailableGoals()) {
+            if(entry.getGoal() instanceof NeedGoals.Forage)forage=entry;
+            if(entry.getGoal() instanceof NeedGoals.Drink)drink=entry;
+            if(entry.getGoal() instanceof NeedGoals.Rest)rest=entry;
+        }
         goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,.7,100));
     }
 
@@ -117,14 +137,15 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
 
     // ---------------------------------------------------------------- what the client reads (the render contract)
 
-    public Work work() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
+    public Work work() {return Work.decode(entityData.get(WORK));}
+    public RhinocerosPosture posture() {return posture;}
     /** The tick of the wallow roll ({@code WallowGoal.TOTAL} long), or -1. */
     public int wallowTick() {return entityData.get(WALLOW);}
     /** The synced tell counter of the charge (0 when none; {@link Tell#winding}, {@link Tell#ticks}). */
     public int tellSync() {return entityData.get(TELL);}
     /** 0 to 1 from the UUID: puts the ear swivel, the tail and the head turn out of step with the next rhinoceros. */
     public float individual() {return (getUUID().getLeastSignificantBits()&0xFFFF)/65535F;}
-    private void setWork(Work next) {if(work()!=next) entityData.set(WORK,(byte)next.ordinal());}
+    private void setWork(Work next) {if(work()!=next) entityData.set(WORK,next.code());}
 
     public void voice(Voice voice) {
         BigFaunaCall call=switch(voice) {
@@ -162,7 +183,10 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
 
     @Override public void setAlarm(boolean alarmed) {if(alarmed) alarm=Math.max(alarm,40);}
     @Override public boolean alarmed() {return alarm>0;}
-    @Override public void setDoing(MobBehaviour.Doing doing) {this.doing=doing;}
+    @Override public void setDoing(MobBehaviour.Doing doing) {
+        this.doing=doing;
+        if(doing==MobBehaviour.Doing.BROWSE)arrival=tickCount;
+    }
     @Override public MobBehaviour.Doing doing() {return doing;}
     @Override public void setDoingPhase(float phase) {doingPhase=phase;}
 
@@ -183,7 +207,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
     public int callTurn() {return entityData.get(CALL_TURN);}
 
     private boolean readyToCall() {
-        Work current=work();
+        Work current=activity; // Displaying a need never changes who calls or answers.
         return (current==Work.IDLE||current==Work.WALK||current==Work.GRAZE)
                 &&(doing==MobBehaviour.Doing.IDLE||doing==MobBehaviour.Doing.GRAZE)
                 &&onGround()&&!isPassenger()&&!isNoAi()&&!isOnFire()&&hurtTime==0
@@ -248,15 +272,29 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
         return Work.IDLE;
     }
 
+    private Work displayWork() {
+        if(activity!=Work.IDLE||isNoAi()||!onGround()||!isAlive()||isPassenger()||hurtTime>0||isOnFire())return activity;
+        // Both needs report BROWSE only on arrival and again on every valid bite or sip.
+        if(doing==MobBehaviour.Doing.BROWSE&&arrival==tickCount&&navigation.isDone()) {
+            if(drink!=null&&drink.isRunning())return Work.DRINK;
+            if(forage!=null&&forage.isRunning())return Work.GRAZE;
+        }
+        // Rest signals only on start. Residual motion can clear SLEEP while that same goal is still active.
+        if(doing==MobBehaviour.Doing.IDLE&&rest!=null&&rest.isRunning()&&!isInWater()&&entityData.get(CALL_START)<0)
+            return Work.SLEEP;
+        return activity;
+    }
+
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {posture.tick(work());return;}
         if(bath!=null&&isNoAi()) bath.stop(); // Paused selectors cannot release their own claim.
         if(alarm>0) alarm--;
         double speed=getDeltaMovement().horizontalDistance();
         if(Mth.abs((float)speed)>.02&&doing==MobBehaviour.Doing.SLEEP) doing=MobBehaviour.Doing.IDLE;
         Work previous=work();
-        setWork(workFor(wallowTick()>=0,charging,Tell.winding(entityData.get(TELL)),lost,doing,speed));
+        activity=workFor(wallowTick()>=0,charging,Tell.winding(entityData.get(TELL)),lost,doing,speed);
+        setWork(displayWork());
         Work current=work();
         if(current!=previous) {
             if(current==Work.TELL) voice(Voice.SNORT);

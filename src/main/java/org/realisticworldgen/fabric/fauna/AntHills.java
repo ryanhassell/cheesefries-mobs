@@ -69,6 +69,26 @@ public final class AntHills {
                 ||s.is(Blocks.RED_SAND)||s.is(Blocks.SAND)||s.is(Blocks.TERRACOTTA)||s.is(Blocks.GRAVEL);
     }
 
+    // On a grassy bank keep a level two-block trail both ways along the contour.
+    // Every cross-section must descend consistently, by at most one step per side.
+    // Heights outside the 21-cell disc are never read.
+    static boolean terrace(int[] top,int y) {
+        return descends(top,y,1)||descends(top,y,-1)||descends(top,y,5)||descends(top,y,-5);
+    }
+
+    private static boolean descends(int[] top,int y,int across) {
+        int along=Math.abs(across)==1?5:1;
+        for(int i=-2;i<=2;i++) {
+            int mid=12+i*along;
+            if(top[mid]!=y)return false;
+            int high=top[mid-across],low=top[mid+across];
+            if(high<y||high>y+1||low>y||low<y-1)return false;
+            if(Math.abs(i)<2&&(top[mid-2*across]<high||top[mid-2*across]>y+1
+                    ||top[mid+2*across]>low||top[mid+2*across]<y-1))return false;
+        }
+        return true;
+    }
+
     public static void lay(ChunkAccess chunk,PlanetModel model) {
         int minX=chunk.getPos().getMinBlockX(),minZ=chunk.getPos().getMinBlockZ();
         var h=candidate(model.seed,minX,minZ);
@@ -80,19 +100,27 @@ public final class AntHills {
         var colonies=TermiteMounds.of(model);
         if(!hillColumn(habitat,colonies.at(x+.5,z+.5)!=null))return;
         var pos=new BlockPos.MutableBlockPos();
+        int[] top=new int[25];
+        boolean flat=true,grass=true;
         var mounds=colonies.near(x-2,z-2,x+2,z+2);
         for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++) {
             if(i*i+j*j>5)continue;
             for(var mound:mounds)if(TermiteMounds.rise(mound,x+i+.5,z+j+.5)>0)return;
-            if(Heights.top(chunk,Heightmap.Types.WORLD_SURFACE_WG,x+i-minX,z+j-minZ)!=y
-                    ||!soil(chunk.getBlockState(pos.set(x+i,y,z+j))))return;
+            int ground=Heights.top(chunk,Heightmap.Types.WORLD_SURFACE_WG,x+i-minX,z+j-minZ);
+            if(Math.abs(ground-y)>1)return;
+            var state=chunk.getBlockState(pos.set(x+i,ground,z+j));
+            if(!soil(state))return;
+            top[12+i*5+j]=ground;
+            flat&=ground==y;
+            grass&=state.is(Blocks.GRASS_BLOCK);
         }
+        if(!flat&&(!grass||!terrace(top,y)))return;
 
         var deposits=Deposits.of(model).near(x-h.radius,z-h.radius,x+h.radius,z+h.radius);
         // Terrain is sampled from the planet, including across chunk boundaries. No neighbour loads.
         int grains=studs(h,deposits,(bx,bz)->(int)Math.floor(model.column(bx,bz).height()));
         for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++)if(i*i+j*j<=5)
-            chunk.setBlockState(pos.set(x+i,y,z+j),Blocks.COARSE_DIRT.defaultBlockState());
+            chunk.setBlockState(pos.set(x+i,top[12+i*5+j],z+j),Blocks.COARSE_DIRT.defaultBlockState());
         chunk.setBlockState(pos.set(x,y+1,z),AntContent.MOUND.defaultBlockState().setValue(AntMoundBlock.GARNETS,grains));
     }
 }

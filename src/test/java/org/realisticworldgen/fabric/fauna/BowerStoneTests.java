@@ -51,4 +51,32 @@ class BowerStoneTests {
         assertEquals(7212,seen.size());
         assertEquals(0,court.next(home,true,(a,x,z)->fail("A plain court stays plain")));
     }
+
+    @Test void onlyReleasedFloatsWithCourtColoursCount() {
+        var home=new BlockPos(18,76,16);
+        var floats=new String[]{"garnet","copper","lapis","gold"};
+        for(int i=0;i<floats.length;i++) {
+            String id="ore_float_"+floats[i];
+            var court=new BowerStones();
+            BowerStones.Field exposed=(a,x,z)->x==19&&z==16?BowerStones.colour("realistic_worldgen",id):0;
+            assertEquals(0,court.next(home,false,exposed));
+            assertEquals(i+1,court.next(home,true,exposed));
+            assertEquals(0,BowerStones.colour("elsewhere",id));
+            assertEquals(0,BowerStones.colour("minecraft",id));
+            assertEquals(0,BowerStones.colour("realistic_worldgen",id+"_block"));
+        }
+        assertEquals(0,BowerStones.colour("realistic_worldgen","ore_float_iron"));
+        assertEquals(0,BowerStones.colour("realistic_worldgen","ore_float_uranium"));
+    }
+
+    @Test void lostOrChangedFloatCannotColourTheCourt() {
+        var home=new BlockPos(31,71,-14);
+        var court=new BowerStones();
+        for(String now:new String[]{"air","ore_float_copper"}) {
+            court.reset();
+            assertEquals(0,court.next(home,false,(a,x,z)->BowerStones.colour("realistic_worldgen","ore_float_gold")));
+            assertEquals(0,court.next(home,true,(a,x,z)->BowerStones.colour("realistic_worldgen",now)));
+            assertEquals(3,court.next(home,true,(a,x,z)->BowerStones.colour("realistic_worldgen","ore_float_lapis")));
+        }
+    }
 }

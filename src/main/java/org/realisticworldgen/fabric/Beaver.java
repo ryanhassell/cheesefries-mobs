@@ -710,7 +710,22 @@ public final class Beaver extends Animal implements MobBehaviour.Busy,MobBehavio
     /** The client's eased state: nothing in this animal switches on. */
     private byte lastSlap;
     private int swing;
+    // Transient client pose. Seed at the observed endpoint when tracking starts in the pond.
+    private float stroke=-1,strokeO;
+    private boolean bank,bankO;
+    public float stroke(float partial) {
+        return stroke<0?(isInWater()?1:0):Mth.lerp(partial,strokeO,stroke);
+    }
+    public float bank(float partial) {
+        return stroke<0?(isInWater()?0:1):Mth.lerp(partial,bankO?1F:0F,bank?1F:0F);
+    }
     private void ease() {
+        boolean dry=!isInWater();
+        float target=dry?0:1;
+        bankO=stroke<0?dry:bank;
+        bank=dry;
+        strokeO=stroke<0?target:stroke;
+        stroke=Mth.approach(strokeO,target,.25F);
         workO=work;haulO=haul;slapO=slap;
         var doing=doing();
         float wantWork=doing==MobBehaviour.Doing.GNAW||doing==MobBehaviour.Doing.BUILD

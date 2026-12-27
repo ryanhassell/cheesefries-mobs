@@ -188,19 +188,9 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                 fl.y-=overlap(fl.xRot,stand-fl.y,true);
                 tail.xRot=tail0+swish*.15F;
             }
-            case WALLOW -> {
-                // 0-.17 lie down, .17-.4 roll on to the back, .4-.7 kick, .7-.85 roll back, .85-1 rise (the pick's stages).
-                float phase=pickPhase(Math.max(0F,s.wallow));
-                float lie,roll,kick=0F;
-                if(phase<.17F) {lie=smooth(phase/.17F);roll=0F;}
-                else if(phase<.4F) {lie=1F;roll=smooth((phase-.17F)/.23F);}
-                else if(phase<.7F) {lie=1F;roll=1F;kick=(float)Math.sin((phase-.4F)/.3F*Math.PI*5F);}
-                else if(phase<.85F) {lie=1F;roll=1F-smooth((phase-.7F)/.15F);}
-                else {lie=1F-smooth((phase-.85F)/.15F);roll=0F;}
-                lie(lie,roll,kick);
-            }
+            case WALLOW -> wallow(s.wallow,1);
             case SLEEP -> {
-                lie(1F,0F,0F);
+                lie(1F,0F,0F,1);
                 head.y-=.8F;      // measured: the beard bottom lay .77 under the floor asleep; .8 lifts the head clear (BisonInstallTests.sleepRests...)
                 head.xRot+=.3F;   // the head rests level on the forelegs (the lie pose raises it .3 rad, which put the beard under the floor when still)
                 fore.xRot+=breath*.012F;
@@ -243,6 +233,19 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                 }
             }
         }
+        if(s.release>0)wallow(s.wallow,s.release);
+    }
+
+    private void wallow(float progress,float weight) {
+        // 0-.17 lie down, .17-.4 roll on to the back, .4-.7 kick, .7-.85 roll back, .85-1 rise (the pick's stages).
+        float phase=pickPhase(Math.max(0F,progress));
+        float lie,roll,kick=0F;
+        if(phase<.17F) {lie=smooth(phase/.17F);roll=0F;}
+        else if(phase<.4F) {lie=1F;roll=smooth((phase-.17F)/.23F);}
+        else if(phase<.7F) {lie=1F;roll=1F;kick=(float)Math.sin((phase-.4F)/.3F*Math.PI*5F);}
+        else if(phase<.85F) {lie=1F;roll=1F-smooth((phase-.7F)/.15F);}
+        else {lie=1F-smooth((phase-.85F)/.15F);roll=0F;}
+        lie(lie,roll,kick,weight);
     }
 
     /** The game's wallow timeline ({@code WallowGoal}: lie to .19, roll to .5, kick to .75, rise to 1) laid onto the pick's (lie .17, roll .4, kick .7, roll
@@ -262,32 +265,46 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
 
     /** The pick's lie / roll / kick body (BisonCandidates 195-215): the pivot height keeps the lowest corner of the turning body on the ground at
      *  every angle of the roll; the legs fold so the feet stay on the ground as the body sinks, open and kick on the back. */
-    private void lie(float lie,float roll,float kick) {
+    private void lie(float lie,float roll,float kick,float weight) {
         float phi=roll*(float)Math.PI;
         float tilt=smooth((roll-.5F)*2F);
         // The calf's root already scales everything beneath it, including the rig's travel.
+        // Retain only the incoming gait's own clearance as the legs take over from the flank.
+        float travel=weight<1?rig.y-supportedY():0;
+        fore.xRot=mix(fore.xRot,fore0,weight);
+        head.yRot*=1-weight;
+        head.z=mix(head.z,head.getInitialPose().z(),weight);
         rig.y=rigY+lie*(stand-lying);
-        rig.zRot=rigZ+phi;
-        rig.xRot=rigX+tilt*backTilt;
+        rig.zRot=rigZ+phi*weight;
+        rig.xRot=mix(rig.xRot,rigX+tilt*backTilt,weight);
         float legH=stand+(lying-stand)*lie,open=1F-.55F*tilt;
         float front=legH-foreDrop+foreLift*lie,back=legH-hindDrop+hindLift*lie;
         float foldF=legFold(front,foreLen,legDepth),foldH=legFold(back,hindLen,legDepth);
         // Keep the folded legs tucked until the kick opens them on the far side of the roll.
         float liftF=foreLift*lie+overlap(foldF,front,true)*(1-tilt);
         float liftH=hindLift*lie+overlap(foldH,back,false)*(1-tilt);
-        fl.y=flY-liftF;fr.y=frY-liftF;hl.y=hlY-liftH;hr.y=hrY-liftH;
+        fl.y=mix(fl.y,flY-liftF,weight);fr.y=mix(fr.y,frY-liftF,weight);
+        hl.y=mix(hl.y,hlY-liftH,weight);hr.y=mix(hr.y,hrY-liftH,weight);
         foldF*=open;foldH*=open;
-        fl.xRot=fl0-foldF+kick*.35F*roll;fr.xRot=fr0-foldF-kick*.35F*roll;
-        hl.xRot=hl0+foldH-kick*.4F*roll;hr.xRot=hr0+foldH+kick*.4F*roll;
-        head.xRot=head0-lie*.3F+roll*.25F;
-        head.y=headY-lie*(1F-roll)*headLift+roll*headIn;
-        tail.xRot=tail0+roll*.5F;
-        if(roll>0) {
-            float lowest=0;
-            turn.rotationZYX(rig.zRot,rig.yRot,rig.xRot);
-            for(var support:supports) lowest=Math.max(lowest,support.bottom(projection.set(turn)));
-            rig.y=rigY+stand-lowest;
-        }
+        fl.xRot=mix(fl.xRot,fl0-foldF+kick*.35F*roll,weight);
+        fr.xRot=mix(fr.xRot,fr0-foldF-kick*.35F*roll,weight);
+        hl.xRot=mix(hl.xRot,hl0+foldH-kick*.4F*roll,weight);
+        hr.xRot=mix(hr.xRot,hr0+foldH+kick*.4F*roll,weight);
+        head.xRot=mix(head.xRot,head0-lie*.3F+roll*.25F,weight);
+        head.y=mix(head.y,headY-lie*(1F-roll)*headLift+roll*headIn,weight);
+        tail.xRot=mix(tail.xRot,tail0+roll*.5F,weight);
+        if(roll>0||weight<1)rig.y=supportedY()+travel*(1-weight);
+    }
+
+    private float supportedY() {
+        float lowest=0;
+        turn.rotationZYX(rig.zRot,rig.yRot,rig.xRot);
+        for(var support:supports) lowest=Math.max(lowest,support.bottom(projection.set(turn)));
+        return rigY+stand-lowest;
+    }
+
+    private static float mix(float from,float to,float weight) {
+        return weight==1?to:from+(to-from)*weight;
     }
 
     /** Rotating a square hoof initially lowers a corner. As the adult folds its forelegs,

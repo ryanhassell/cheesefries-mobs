@@ -136,32 +136,40 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
     @Override public void setupAnim(RhinocerosRenderState s) {
         super.setupAnim(s);
         Work w=s.work;
-        boolean walk=w==Work.WALK,trot=w==Work.TROT,charge=w==Work.CHARGE,graze=w==Work.GRAZE,tell=w==Work.TELL,lost=w==Work.LOST,
-                wallow=w==Work.WALLOW,sleep=w==Work.SLEEP;
+        boolean walk=w==Work.WALK||s.stride==Work.WALK,trot=w==Work.TROT||s.stride==Work.TROT,
+                charge=w==Work.CHARGE,graze=w==Work.GRAZE,tell=w==Work.TELL,lost=w==Work.LOST,
+                wallow=w==Work.WALLOW;
+        float rest=s.rest<0?(w==Work.SLEEP?1:0):s.rest;
+        float bite=s.graze<0?(graze?1:0):s.graze;
+        float sip=s.drink<0?(w==Work.DRINK?1:0):s.drink;
+        float feed=bite+sip;
+        float awake=(1-rest)*(1-feed);
         boolean gait=walk||trot||charge;
         float ind=s.individual,t=s.ageInTicks,own=ind*Mth.TWO_PI,sc=d.sc();
         float stretch=1F+.1F*ind;
         float pos=BabyWalk.pos(s.walkAnimationPos,s.isBaby);
-        float sp=gait?Math.min(1F,s.walkAnimationSpeed*1.6F):1F;
+        float sp=gait?(1-feed)*Math.min(1F,s.walkAnimationSpeed*1.6F):1F;
         float cyc;
         if(walk) cyc=pos*WALK_K;
         else if(trot) cyc=pos*TROT_K;
         else if(charge) cyc=pos*CHARGE_K;
-        else if(graze) cyc=t*Mth.TWO_PI/(GRAZE_TICKS*stretch);
         else if(tell) cyc=Math.clamp(s.tell,0F,TELL_TICKS)/TELL_TICKS*Mth.TWO_PI;
         else if(lost) cyc=t*Mth.TWO_PI/(LOST_TICKS*stretch);
         else cyc=t*Mth.TWO_PI/(IDLE_TICKS*stretch);
-        float breath=MobAnimations.breathe(t,sleep?.07F:.11F,own);
+        float breath=MobAnimations.breathe(t,.11F,own);
+        if(rest>0)breath=Mth.lerp(rest,breath,MobAnimations.breathe(t,.07F,own));
+        float chew=t*Mth.TWO_PI/(GRAZE_TICKS*stretch);
         float bob=walk?Mth.abs(Mth.sin(cyc))*.3F*sc*sp:gait?Mth.abs(Mth.sin(cyc))*.8F*sc*sp:0;
         float amp=(walk?25:trot?35:40)*DEG*sp;
         // lying: 1 when the animal is down on its folded legs; the roll rocks 22, 8, 22, 8, 22 degrees (the plan caps it at 40)
-        float lie=sleep?1:0,roll=0,rock=0,phase=Math.clamp(s.wallow,0F,1F);
+        float lie=rest,roll=0,rock=0,phase=Math.clamp(s.wallow,0F,1F);
         if(wallow) {
             lie=Math.clamp(Math.min(phase/.2F,(1-phase)/.2F),0,1);lie=lie*lie*(3-2*lie);
             float in=Math.clamp((phase-.2F)/.1F,0,1)*Math.clamp((.8F-phase)/.1F,0,1);
             rock=in;
             roll=in*(15F+7F*Mth.cos((phase-.2F)/.6F*4*Mth.PI))*DEG;
         }
+        lie=Math.max(lie,rest);
         float fold=80*DEG*lie;
         // the low side is the RIGHT (-x, the camera side), so the back turns to the camera and the belly away from it
         rig.zRot=-roll;
@@ -170,17 +178,33 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
         float sn=Mth.sin(roll),cs=Mth.cos(roll);
         float lowest=Math.max(d.halfW()*sn+d.halfH()*cs,(d.legX()+d.legHd())*sn+legLow*cs);
         float breathLift=.05F*breath*sc;
-        rig.y=24F-lowest-bob-breathLift;
+        if(rest>0)lowest=Math.min(hip+d.legL(),lowest);
+        rig.y=24F-lowest-bob*(1-rest)-breathLift;
+        if(rest>0)rig.y=Math.min(rig.y,24F-d.halfH());
 
         float n,h,nYaw=0,hYaw=0;
-        if(graze) {n=24+1.5F*Mth.sin(cyc*3);h=18+2*Mth.sin(cyc*3);nYaw=3*Mth.sin(cyc);}
-        else if(tell) {n=22;h=13+4*(.5F-.5F*Mth.cos(cyc*2));}
+        if(tell) {n=22;h=13+4*(.5F-.5F*Mth.cos(cyc*2));}
         else if(charge) {n=10;h=20+1.5F*Mth.sin(cyc*2);}
         else if(lost) {n=-5;h=10;float look=40*Mth.sin(cyc);nYaw=Math.clamp(look,-20,20);hYaw=Math.clamp(look-nYaw,-25,25);}
         else if(wallow) {n=Mth.lerp(lie,d.neck(),d.lieNeck());h=Mth.lerp(lie,d.head(),d.lieHead())-15*rock;nYaw=-15*rock;}
-        else if(sleep) {n=d.sleepNeck();h=d.sleepHead()+.6F*breath;}
         else if(gait) {n=d.neck()+3*Mth.sin(cyc*2);h=d.head();}
         else {n=d.neck()+3*Mth.sin(cyc);h=d.head();float look=12*Mth.sin(cyc*2);nYaw=Math.clamp(look,-20,20);hYaw=Math.clamp(look-nYaw,-25,25);}
+        if(feed>0) {
+            // Keep the bite rhythm, with less reach for the calf. Drinking holds the muzzle nearly still.
+            float pulse=Mth.sin(chew*3);
+            n=n*(1-feed)+bite*((calf?18:22)+1.5F*pulse)+sip*((calf?19:23)+.35F*pulse);
+            h=h*(1-feed)+bite*((calf?12:16)+2*pulse)+sip*(calf?14:18);
+            nYaw=nYaw*(1-feed)+bite*3*Mth.sin(chew);
+            hYaw*=1-feed;
+        }
+        if(rest>0) {
+            // The calf's belly reaches the ground before its legs finish folding.
+            float settle=Math.min(1,rest*(calf?1.3F:1F));
+            n=Mth.lerp(settle,n,d.sleepNeck()-(calf?0:2.6F));
+            h=Mth.lerp(settle,h,d.sleepHead()+.6F*breath);
+            nYaw*=1-settle;
+            hYaw*=1-settle;
+        }
         float listen=0,pant=0;
         int end=calf?SQUEAL_TICKS:ANSWER_END;
         if(s.call>=0&&s.call<end&&(w==Work.IDLE||walk||graze)) {
@@ -199,10 +223,10 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
         float flickL=Math.max(0,Mth.sin(t*.113F+own))*Math.max(0,Mth.sin(t*.031F+own*1.3F-1));
         float flickR=Math.max(0,Mth.sin(t*.087F+own*.7F))*Math.max(0,Mth.sin(t*.043F+own-2));
         float swivL=(lost?.6F:.45F)*Mth.sin(cyc*(lost?2:1)+own),swivR=(lost?.6F:.45F)*Mth.sin(cyc*(lost?3:1)+own*1.7F+1);
-        float back=charge?-.45F:tell?.25F:0;
-        boolean still=gait||graze||sleep;
-        earL.yRot=.26F+(still?0:swivL);
-        earR.yRot=still?0:-swivR;
+        float back=(charge?-.45F:tell?.25F:0)*awake;
+        float swivelWeight=gait?0:awake;
+        earL.yRot=.26F+swivelWeight*swivL;
+        earR.yRot=-swivelWeight*swivR;
         earL.xRot=eLx+back;earR.xRot=eRx+back;
         earL.zRot=eLz+.30F*flickL-(charge?.25F:0);earR.zRot=eRz-.30F*flickR+(charge?.25F:0);
         if(listen>0) {
@@ -216,13 +240,26 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
         tail.xRot=tail0+(charge?.6F:0)+.10F*Mth.sin(cyc+own)+(walk?.12F*Mth.sin(cyc):0)+(wallow?.5F*rock*Mth.sin(cyc*5):0);
         tail.zRot=.12F+.15F*Mth.sin(cyc*2+own)+(wallow?.6F*rock*Mth.sin(cyc*5+1):0);
 
+        if(rest>0||feed>0) {
+            float idle=t*Mth.TWO_PI/(IDLE_TICKS*stretch);
+            tail.xRot=Mth.lerp(awake,tail0+.10F*Mth.sin(idle+own),tail.xRot);
+            tail.zRot=Mth.lerp(awake,.12F+.15F*Mth.sin(idle*2+own),tail.zRot);
+            tail.xRot+=bite*.10F*(Mth.sin(chew+own)-Mth.sin(idle+own));
+            tail.zRot+=bite*.15F*(Mth.sin(chew*2+own)-Mth.sin(idle*2+own));
+        }
         float paw=tell?.5F-.5F*Mth.cos(cyc*2):0;
         for(int i=0;i<4;i++) {
             float c=cyc+PHASE_OF[i];
             float th=gait?amp*Mth.sin(c):0,lift=gait?(walk?.8F:1.2F)*sc*sp*Math.max(0,-Mth.cos(c)):0;
             if(tell&&i==1) {th=.58F*paw;lift=4.5F*sc*paw;}
             float dip=d.legL()*Mth.cos(th)+d.legHd()*Math.abs(Mth.sin(th))-d.legL();
-            if(lie>0) {
+            if(rest>0||feed>0&&!wallow) {
+                // Project each actual foot corner, including the shallower rear fold and the incoming stride.
+                float angle=Mth.lerp(lie,th,-80*DEG*(i<2?1F:HIND_FOLD));
+                float reach=d.legL()*Mth.cos(angle)+d.legHd()*Math.abs(Mth.sin(angle));
+                legs[i].xRot=angle;
+                legs[i].y=24F-rig.y-reach-lift*(1-lie);
+            } else if(lie>0) {
                 // folded forward along the ground under and beside the belly; the high side legs lift with the roll and unfold a little
                 float open=i%2==0?rock*(4+4*Mth.sin(cyc*4+i))*DEG:0;
                 legs[i].xRot=-(fold-open)*(i<2?1F:HIND_FOLD);
@@ -232,7 +269,7 @@ public final class RhinocerosModel extends EntityModel<RhinocerosRenderState> {
                 legs[i].y=hip-dip-lift+bob;
             }
         }
-        if(wallow&&!calf) {
+        if(wallow&&!calf&&rest==0) {
             // Keep the two supporting feet planted as the torso breathes. The hind legs fold a little less,
             // so their low corners reach farther. Use the resting folds here to keep the uphill kicks free.
             float front=breathLift/cs;

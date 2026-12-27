@@ -18,6 +18,8 @@ public final class BisonRenderState extends LivingEntityRenderState {
     public boolean male;
     /** 0..1 through the wallow's roll ({@link WallowGoal#TOTAL} ticks): lie down to .19, roll to .5, kick to .75, rise. -1 when none. */
     public float wallow=-1;
+    /** Weight of the last roll during an interrupted rise. Work still follows the live goal. */
+    public float release;
     /** 0..1 how far the ring is closed (head low, facing out). */
     public float ring;
     public float lick;
@@ -30,9 +32,21 @@ public final class BisonRenderState extends LivingEntityRenderState {
         if(work==Bison.Work.IDLE&&graze>0)work=Bison.Work.GRAZE;
         individual=bison.individual();
         male=bison.male();
-        int tick=bison.wallowTick();
-        wallow=tick<0?-1:Math.min(1F,tick/(float)WallowGoal.TOTAL);
+        roll(bison.wallowTick(),bison.wallow,bison.riseTicks,partialTick);
         ring=bison.ringO+(bison.ring-bison.ringO)*partialTick;
         lick=bison.lick(partialTick);
+    }
+
+    void roll(int tick,float last,int rising,float partial) {
+        release=0;
+        wallow=tick<0?-1:Math.min(1F,(tick+partial)/WallowGoal.TOTAL);
+        if(tick>=0||last<=0)return;
+        // Leave from the end of the last displayed tick. Do not replay the kick in reverse.
+        int end=Math.round(last*WallowGoal.TOTAL)+1;
+        int duration=Math.min(Bison.RISE_TICKS,Math.min(end,WallowGoal.TOTAL-end));
+        if(rising>duration||duration<=0)return;
+        float t=rising<=0?0:(rising-1+partial)/duration;
+        release=1-t*t*(3-2*t);
+        wallow=end/(float)WallowGoal.TOTAL;
     }
 }

@@ -457,6 +457,76 @@ public class OuterSpawnGameTests {
     }
 
     @GameTest
+    public void netherFlyersUseThePassageUnderTheRoof(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        var feet = new BlockPos(40, 164, 40);
+        var start = Vec3.atBottomCenterOf(feet);
+        var saved = new HashMap<BlockPos, BlockState>();
+        int flags = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+        try {
+            // Only the east lane has support. The normal search starts inside
+            // the roof and all three of its upward samples are solid.
+            for (var p : List.of(feet, feet.east())) {
+                for (int dy = -1; dy <= 6; dy++) {
+                    var cell = p.above(dy);
+                    var state = nether.getBlockState(cell);
+                    h.assertTrue(state.isAir(), "unused high Nether test lane");
+                    saved.put(cell, state);
+                    if (dy < 0 || dy >= 2) nether.setBlock(cell, Blocks.BASALT.defaultBlockState(), flags);
+                }
+            }
+            for (var species : List.of(OuterFaunaContent.Species.PYRE_WISP, OuterFaunaContent.Species.SOUL_LANTERN)) {
+                for (var tile : List.of(Blocks.LAVA, Blocks.AIR)) {
+                    nether.setBlock(feet.east(), tile.defaultBlockState(), flags);
+                    var flyer = species.type().create(nether, EntitySpawnReason.NATURAL);
+                    flyer.snapTo(start);
+                    for (int i = 0; i < 20; i++) {
+                        flyer.tickCount++;
+                        flyer.tick();
+                        h.assertTrue(!flyer.isInLava() && nether.noCollision(flyer), species + " stays clear");
+                    }
+                    if (tile == Blocks.LAVA)
+                        h.assertTrue(flyer.position().equals(start), species + " refuses the flooded exit");
+                    else
+                        h.assertTrue(flyer.distanceToSqr(Vec3.atCenterOf(feet.east())) < .04, species + " flies below the roof");
+                }
+            }
+        } finally {
+            saved.forEach((p, state) -> nether.setBlock(p, state, flags));
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void submergedNetherFlyersCanLeaveLava(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        var at = new BlockPos(40, 225, 40);
+        var lower = nether.getBlockState(at);
+        var upper = nether.getBlockState(at.above());
+        h.assertTrue(lower.isAir() && upper.isAir(), "unused high Nether test column");
+        int flags = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+        try {
+            nether.setBlock(at, Blocks.LAVA.defaultBlockState(), flags);
+            nether.setBlock(at.above(), Blocks.LAVA.defaultBlockState(), flags);
+            for (var species : List.of(OuterFaunaContent.Species.PYRE_WISP, OuterFaunaContent.Species.SOUL_LANTERN)) {
+                var flyer = species.type().create(nether, EntitySpawnReason.NATURAL);
+                flyer.snapTo(Vec3.atBottomCenterOf(at));
+                for (int i = 0; i < 64; i++) {
+                    flyer.tickCount++;
+                    flyer.tick();
+                    if (i == 0) h.assertTrue(flyer.isInLava(), species + " starts submerged");
+                }
+                h.assertTrue(!flyer.isInLava() && flyer.getY() > at.getY() + 1.85
+                        && flyer.getHealth() == flyer.getMaxHealth(), species + " surfaces without losing fire immunity");
+            }
+        } finally {
+            nether.setBlock(at.above(), upper, flags);
+            nether.setBlock(at, lower, flags);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void soulLanternHooksAndLeavesAnExposedFossil(GameTestHelper h) {
         var level = h.getLevel().getServer().getLevel(Level.NETHER);
         var rib = new BlockPos(40, 211, 40);

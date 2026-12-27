@@ -109,6 +109,8 @@ The rare chance is 1 in 1,000 per eligible individual. Reloading the world or gr
 
 | Where to look | What to watch for |
 | --- | --- |
+| At a bowerbird’s court | Look among the sticks. Green suggests copper, red suggests garnet and blue suggests lapis. Yellow can point to gold fragments or gilded river sediment. Look for loose fragments within 48 blocks. Use a single plain brick on a pile and take the rubbing to a Prospecting Table. |
+| At a Prospecting Table | Place a rubbing on the left and a plain book or your guide on the right. Choose **Record**. If you recorded gold, try calcite on the left with the same guide. |
 | Near adult moose and bison | Offer salt before you approach, then walk slowly. Large animals need extra room and seek separate places on dry ground. Mothers guarding calves and bison defending the herd can ignore the salt. Leave space and back away if they threaten you. |
 | When an animal charges | Put a solid wall between yourself and a protective moose, wild boar or snow leopard before it strikes. The wall blocks the blow even if the warning has already started. |
 | By a quiet herd of red deer, reindeer or vicuñas | Hold salt in either hand within 12 blocks and walk slowly. Calm adults follow you and look for separate places to stand. Sprinting or putting the salt away ends the invitation. The salt stays in your hand. This requires a world with salt. |

@@ -229,6 +229,7 @@ public final class VanillaWildlife {
         var planet=MobSpawns.planet(level);
         existing=biomeChoices(level,pos,category,existing,generation,planet!=null);
         if(planet==null||generation||SpawnRates.custom())return existing;
+        if(category==MobCategory.AMBIENT)existing=MoleBankChoices.at(existing,level.getLevel(),pos);
         // Share the two fluid checks within this call only. The next roll, even
         // a pack recheck at the same coordinates, observes the current blocks.
         var server=level.getLevel();

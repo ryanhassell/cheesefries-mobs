@@ -104,6 +104,9 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     private boolean ringing;
     /** Client only, eased 0..1: how far the ring is closed and how far into the wallow. */
     public float ring,ringO,wallow,wallowO;
+    // Client pose only. Keep the last roll angle briefly when a threat ends a wallow.
+    public static final int RISE_TICKS=10;
+    public int riseTicks;
     private WrappedGoal forage;
     private int biteTick=-1;
     private float lick,lickO,graze,grazeO;
@@ -295,7 +298,12 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         lickO=lick;
         lick=pose==Work.LICK?Math.min(1F,lick+.08F):pose==Work.IDLE?Math.max(0F,lick-.08F):0;
         ring=Math.clamp(ring+Math.clamp((pose==Work.RING?1:0)-ring,-.06F,.06F),0,1);
-        wallow=wallowTick()<0?0:Math.clamp(wallowTick()/(float)WallowGoal.TOTAL,0,1);
+        int tick=wallowTick();
+        if(tick>=0) {
+            riseTicks=0;
+            wallow=Math.min(1F,tick/(float)WallowGoal.TOTAL);
+        } else if(wallow>0&&riseTicks<RISE_TICKS) riseTicks++;
+        else wallow=0;
     }
 
     // ---------------------------------------------------------------- spawning, breeding, dying

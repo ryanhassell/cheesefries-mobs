@@ -35,7 +35,8 @@ public final class MuskOxRenderer extends AgeableMobRenderer<MuskOx,MuskOxRender
         // than snapping down on the tick the server changed its mind.
         state.ring=Mth.lerp(partialTicks,entity.ringO,entity.ring);
         state.graze=Mth.lerp(partialTicks,entity.grazeO,entity.graze);
-        state.charge=entity.charging()?1:0;
+        state.charge=Mth.lerp(partialTicks,entity.rushO,entity.rush);
+        state.releasing=entity.browseO>entity.browse||entity.lickO>entity.lick;
         state.browse=Mth.lerp(partialTicks,entity.browseO,entity.browse);
         state.lick=Mth.lerp(partialTicks,entity.lickO,entity.lick);
         state.saltLayers=entity.saltLayers;

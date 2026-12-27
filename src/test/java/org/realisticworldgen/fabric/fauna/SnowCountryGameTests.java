@@ -23,6 +23,7 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrackingIceBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -53,6 +54,39 @@ public class SnowCountryGameTests {
             helper.assertTrue((inPool&&placement&&habitat)==expect,
                     reason+" "+type+" in "+biome+" pool="+inPool+" placement="+placement+" habitat="+habitat);
         }
+    }
+
+    @GameTest(skyAccess=true)
+    public void stoatsAvoidBrittleCrevasseRoofs(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(2,3,2));
+        var floor=level.getBlockState(pos.below());
+        var under=level.getBlockState(pos.below(2));
+        var row=SmallFaunaStock.byId("stoat");
+        var cold=in(helper,Biomes.SNOWY_PLAINS);
+        try {
+            level.setBlock(pos.below(2),Blocks.AIR.defaultBlockState(),2);
+            for(int age=0;age<=CrackingIceBlock.MAX_AGE;age++) {
+                var roof=Blocks.BRITTLE_ICE.defaultBlockState().setValue(CrackingIceBlock.AGE,age);
+                level.setBlock(pos.below(),roof,2);
+                check(helper,pos,Biomes.SNOWY_PLAINS,StoatContent.TYPE,false);
+                helper.assertFalse(SpawnPlacements.checkSpawnRules(StoatContent.TYPE,cold,EntitySpawnReason.NATURAL,
+                        pos,level.getRandom()),"registered stoat on "+roof);
+                helper.assertFalse(row.acceptsAt(level,pos,false),"stocked stoat on "+roof);
+                helper.assertTrue(level.getBlockState(pos.below())==roof,"roof changed by spawn check");
+            }
+            level.setBlock(pos.below(2),Blocks.WATER.defaultBlockState(),2);
+            check(helper,pos,Biomes.SNOWY_PLAINS,StoatContent.TYPE,true);
+            helper.assertTrue(row.acceptsAt(level,pos,false),"ice over water excluded");
+            level.setBlock(pos.below(2),Blocks.AIR.defaultBlockState(),2);
+            level.setBlock(pos.below(),Blocks.BLUE_ICE.defaultBlockState(),2);
+            check(helper,pos,Biomes.SNOWY_PLAINS,StoatContent.TYPE,true);
+            helper.assertTrue(row.acceptsAt(level,pos,false),"solid overhang excluded");
+        } finally {
+            level.setBlock(pos.below(2),under,2);
+            level.setBlock(pos.below(),floor,2);
+        }
+        helper.succeed();
     }
 
     @GameTest(skyAccess=true)

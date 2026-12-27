@@ -2,11 +2,12 @@ package org.realisticworldgen.client;
 
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.realisticworldgen.fabric.fauna.WhiteRhinoceros;
+import org.realisticworldgen.fabric.fauna.RhinocerosPosture;
 import org.realisticworldgen.fabric.mob.Tell;
 import org.realisticworldgen.fabric.mob.WallowGoal;
 
 /** LARGE FAUNA 2, LF2-B2. THE RENDER CONTRACT of the white rhinoceros: what one rhinoceros needs of the entity this frame. {@link #work} is the state of the
- *  page (idle, walk, trot, graze, wallow, tell, charge, lost, sleep); the studio sets every field outright. {@code walkAnimationPos} and
+ *  page (idle, walk, trot, graze, wallow, tell, charge, lost, sleep, drink); the studio sets every field outright. {@code walkAnimationPos} and
  *  {@code walkAnimationSpeed}, {@code yRot}, {@code xRot} and {@code isBaby} (the calf) are the base class's. */
 public final class RhinocerosRenderState extends LivingEntityRenderState {
     public WhiteRhinoceros.Work work=WhiteRhinoceros.Work.IDLE;
@@ -19,9 +20,24 @@ public final class RhinocerosRenderState extends LivingEntityRenderState {
     /** Time since the calf called and the signed turn towards the other animal, in degrees. */
     public float call=-1,callTurn;
 
+    // Untracked previews still choose the finished pose directly from work.
+    public float rest=-1,graze=-1,drink=-1;
+    public WhiteRhinoceros.Work stride;
+    public void sample(RhinocerosPosture pose,float partial) {
+        if(pose==null||!pose.started()) {rest=graze=drink=-1;stride=null;return;}
+        stride=switch(work) {
+            case SLEEP,GRAZE,DRINK -> pose.stride();
+            default -> null;
+        };
+        rest=pose.rest(partial);
+        graze=pose.graze(partial);
+        drink=pose.drink(partial);
+    }
+
     /** Reads the entity: the synced state, at {@code partialTick}. */
     public void from(WhiteRhinoceros rhino,float partialTick) {
         work=rhino.work();
+        sample(rhino.posture(),partialTick);
         individual=rhino.individual();
         int tick=rhino.wallowTick();
         wallow=tick<0?-1:Math.min(1F,(tick+partialTick)/(float)WallowGoal.TOTAL);

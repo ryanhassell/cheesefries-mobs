@@ -66,7 +66,7 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
     @Override public void setupAnim(BeaverRenderState s) {
         super.setupAnim(s);
         float time=s.ageInTicks,own=s.individual*Mth.TWO_PI;
-        float haul=s.haul,swim=s.swim,slap=s.slap;
+        float haul=s.haul,swim=s.stroke<0?s.swim:s.stroke,slap=s.slap;
         browsing=s.twig();
         if(browsing) {
             // Narrow the carried oak and shorten it toward the last bite.
@@ -93,7 +93,9 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
         float lean=walk*Gait.roll(cycle,s.walkAnimationPos,4);
         float scull=time*.25F+own;
         float lift=walk*.21F*Math.abs(lean)+.08F*breath;
-        body.y+=swim*3.8F-lift;
+        // Settle on the bank with the position update, even while the kick finishes.
+        float depth=swim*(1-s.bank);
+        body.y+=depth*3.8F-lift;
         body.zRot=.062F*lean;
         body.yRot=swim*.065F*Mth.sin(scull);
         chest.xRot=-sit*.69F+swim*-.085F+pack*.054F;
@@ -125,7 +127,7 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
             Gait.path(step,cycle.phase(s.walkAnimationPos,i,4),cycle.duty(),cycle.reach(),0,.95F);
             foot.z+=walk*step.back;
             // The sole stays level while the shoulders rock from side to side.
-            foot.y+=(lift-body.zRot*foot.x-step.clearance*walk)*(1-swim)*(front?1-Math.max(taste,s.work):1);
+            foot.y+=(lift-body.zRot*foot.x-step.clearance*walk)*(1-depth)*(front?1-Math.max(taste,s.work):1);
             foot.zRot=-body.zRot;
             if(front) {
                 foot.xRot=-1.09F*sit-.32F*pack+.98F*swim*(browsing?1-sit:1);
@@ -139,6 +141,12 @@ public final class BeaverModel extends EntityModel<BeaverRenderState> {
                 foot.z+=swim*(1.35F+kick);
                 foot.y-=swim*1.08F;
                 foot.yRot=side*swim*(.29F+.19F*kick);
+            }
+            if(s.bank>0&&swim>0&&foot.xRot>0) {
+                // A rotating paw reaches below its flat sole. Lift by the projecting toe
+                // using the existing pivot-to-sole and pivot-to-tip distances.
+                float extra=(front?3:2.5F)*(Mth.cos(foot.xRot)-1)+(front?2:3.1F)*Mth.sin(foot.xRot);
+                foot.y-=s.bank*Math.max(0,extra-(front?0:swim*1.08F));
             }
         }
     }

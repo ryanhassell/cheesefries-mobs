@@ -107,7 +107,7 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     public float lick,lickO;
     public int saltLayers;
     /** Client only, eased: how far the ring is closed and how far the head is down in the grass. */
-    public float ring,ringO,graze,grazeO;
+    public float ring,ringO,graze,grazeO,rush,rushO;
 
     public MuskOx(EntityType<? extends MuskOx> type,Level level) {
         super(type,level);
@@ -293,12 +293,17 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     private void ease() {
         ringO=ring;grazeO=graze;
         int code=entityData.get(GRAZE);
+        // Client pose only. The synced charge, targeting and timing stay immediate.
+        rushO=rush;
+        rush=Mth.approach(rush,charging()?1F:0F,.25F);
+        boolean danger=displaying()||charging();
+        float release=danger?.25F:.10F;
         browseO=browse;
-        browse=Mth.approach(browse,code==BROWSE&&!displaying()&&!charging()?1:0,.10F);
-        boolean dip=code>=2&&!isBaby()&&!displaying()&&!charging();
+        browse=Mth.approach(browse,code==BROWSE&&!danger?1:0,release);
+        boolean dip=code>=2&&!isBaby()&&!danger;
         if(dip)saltLayers=code-2;
         lickO=lick;
-        lick=Math.clamp(lick+(dip?.06F:-.10F),0,1);
+        lick=Math.clamp(lick+(dip?.06F:-release),0,1);
         ring=Math.clamp(ring+Math.clamp((displaying()?1:0)-ring,-.045F,.045F),0,1);
         graze=Math.clamp(graze+Math.clamp((grazingNow()?1:0)-graze,-.035F,.035F),0,1);
     }
