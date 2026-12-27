@@ -10,29 +10,37 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.bee.Bee;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.animal.equine.Markings;
 import net.minecraft.world.entity.animal.equine.Variant;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WeatheringCopper;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant;
 import net.minecraft.world.level.block.entity.CopperGolemStatueBlockEntity;
+import net.minecraft.world.level.levelgen.feature.treedecorators.BeehiveDecorator;
+import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public class ShinyCharmGameTests {
@@ -375,5 +383,117 @@ public class ShinyCharmGameTests {
                 && WildlifeMorphs.palette(frog) == null, "metamorphosis never transfers a different species' slot");
         frog.discard();
         h.succeed();
+    }
+
+    @GameTest
+    public void onlyFreshTreeNestOccupantsChooseBeforeRelease(GameTestHelper h) {
+        var level = h.getLevel();
+        var stem = h.absolutePos(new BlockPos(2, 1, 2));
+        var positions = new java.util.ArrayList<BlockPos>();
+        new BeehiveDecorator(1).place(new TreeDecorator.Context(level, (p, state) -> {
+            level.setBlock(p, state, Block.UPDATE_CLIENTS);
+            positions.add(p.immutable());
+        }, RandomSource.create(314159), Set.of(stem, stem.above()), Set.of(stem.above(2)), Set.of()));
+        h.assertTrue(positions.size() == 1, "tree nest placed");
+        var pos = positions.getFirst();
+        var hive = (BeehiveBlockEntity) level.getBlockEntity(pos);
+        var rows = hive.collectComponents().get(DataComponents.BEES).bees();
+        h.assertTrue(rows.size() == 2 || rows.size() == 3, "normal colony size");
+        var key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        boolean active = WildlifeMorphs.forms().get("minecraft_bee").contains("real_a");
+        for (int i = 0; i < rows.size(); i++) {
+            var row = rows.get(i);
+            var tag = row.entityData().copyTagWithoutId();
+            var draw = new UUID(pos.asLong(), ((long) i << 32) | row.ticksInHive());
+            int choice = ShinyCharm.fieldOrdinary("minecraft_bee", draw);
+            int raw = tag.getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+            h.assertTrue(raw == (active ? 4 + choice : -1), "decision stored before first release");
+            var bee = (Bee) row.createEntity(level, pos);
+            bee.setUUID(new UUID(0x7123, choice == 1 ? 11 : 9));
+            ShinyCharm.onSpawn(level, bee);
+            h.assertTrue(ShinyCharm.coat(bee) == choice, "replacement UUID ignored");
+            h.assertTrue(ShinyCharm.treeBee(hive, row) == row, "never rewrite an existing decision");
+        }
+        h.assertTrue(Occupant.create(180).entityData().copyTagWithoutId().isEmpty(), "unrelated occupants untouched");
+        h.succeed();
+    }
+
+    @GameTest
+    public void hiveResidentsNeverDrawOnReplacementIdentities(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        var winning = new UUID(0x7123, 9);
+        String species = "minecraft_bee";
+        for (boolean baby : new boolean[]{true, false}) {
+            var fresh = EntityTypes.BEE.create(level, baby ? EntitySpawnReason.BREEDING : EntitySpawnReason.NATURAL);
+            fresh.setBaby(baby);
+            fresh.setUUID(new UUID(0xbee123, baby ? 10 : 22));
+            fresh.snapTo(Vec3.atCenterOf(pos), 0, 0);
+            h.assertTrue(ShinyCharm.fieldOrdinary(species, fresh.getUUID()) == (WildlifeMorphs.hasRoll(fresh) ? 1 : 0), "first slot");
+            h.assertTrue(level.addFreshEntity(fresh), "admit new bee");
+            try {
+                boolean enabled = WildlifeMorphs.hasRoll(fresh);
+                int expected = !enabled ? -1 : baby ? 4 : 5;
+                h.assertTrue(beeDecision(fresh) == expected, "adult-only fresh roll");
+                if (baby) {
+                    h.assertTrue(!WildlifeMorphs.canRoll(fresh), "no adult draw at birth");
+                    fresh.ageUp(1200, false);
+                    h.assertTrue(!fresh.isBaby() && ShinyCharm.coat(fresh) == 0, "growth never adds a coat");
+                }
+                var loaded = (Bee) FormLifecycleGameTests.reload(h, fresh);
+                h.assertTrue(beeDecision(loaded) == expected, "retain decision across entity reload");
+            } finally {
+                fresh.discard();
+            }
+        }
+
+        String key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        for (int raw : new int[]{-3, -2, -1, 0, 1, 2, 3, 4, 5}) {
+            // -3 is the vanilla tree decorator's empty occupant, -2 grows up in the hive.
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putInt("Age", raw == -2 ? -50 : 0);
+            tag.putBoolean("HasNectar", true);
+            if (raw >= 0) {
+                var data = new net.minecraft.nbt.CompoundTag();
+                data.putByte(ShinyCharm.COAT_KEY, (byte) raw);
+                tag.put(key, data);
+            }
+            var row = raw == -3 ? Occupant.create(600)
+                    : new Occupant(TypedEntityData.of(EntityTypes.BEE, tag), 600, 600);
+            for (int trip = 0; trip < 3; trip++) {
+                var encoded = Occupant.CODEC.encodeStart(ops, row).getOrThrow();
+                var saved = Occupant.CODEC.parse(ops, encoded).getOrThrow();
+                var bee = (Bee) saved.createEntity(level, pos);
+                h.assertTrue(bee != null && !bee.isBaby() && pos.equals(bee.getHivePos()), "restored adult");
+                boolean enabled = WildlifeMorphs.hasRoll(bee);
+                h.assertTrue(ShinyCharm.fieldOrdinary(species, winning) == (enabled ? 1 : 0), "replacement control");
+                int expected = raw < 0 && enabled ? 4 : Math.max(-1, raw);
+                h.assertTrue(beeDecision(bee) == expected, "decision before fresh admission " + raw);
+                bee.setUUID(trip == 1 ? new UUID(0x7123, 11) : winning);
+                bee.snapTo(Vec3.atCenterOf(pos), 0, 0);
+                if (trip == 0 && raw != -3) h.assertTrue(bee.hasNectar(), "pollinated");
+                bee.dropOffNectar();
+                bee.setPersistentAngerEndTime(level.getGameTime() + 200);
+                h.assertTrue(!bee.hasNectar() && beeDecision(bee) == expected, "nectar and anger preserve choice");
+                ShinyCharm.onSpawn(level, bee);
+                h.assertTrue(ShinyCharm.coat(bee) == (raw == 5 ? 1 : 0), "release result " + raw);
+                String appearance = enabled && raw == 5 ? "real_a" : "base";
+                h.assertTrue(appearance.equals(WildlifeJournal.form(species, bee)), "stable field entry");
+                row = Occupant.of(bee);
+                h.assertTrue(!row.entityData().contains("UUID") && beeDecision(bee) == expected,
+                        "UUID stripped, decision retained on trip " + trip);
+                h.assertTrue(row.entityData().copyTagWithoutId().getCompoundOrEmpty(key)
+                        .getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == expected, "hive stores decision");
+            }
+        }
+        h.succeed();
+    }
+
+    private static int beeDecision(Bee bee) {
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, bee.registryAccess());
+        var key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        if (!bee.save(output)) throw new AssertionError("bee save");
+        return output.buildResult().getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
     }
 }

@@ -471,6 +471,42 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void onlyFreshAdultNautilusesCanShowShortBands(GameTestHelper h) {
+        String species = "minecraft_nautilus";
+        var level = h.getLevel();
+        var n = EntityTypes.NAUTILUS.create(level, EntitySpawnReason.COMMAND);
+        n.snapTo(center(h), 0, 0);
+        n.setUUID(new UUID(0x7123, 9));
+        h.assertTrue(ShinyCharm.fieldOrdinary(species, n.getUUID()) == 1, "winning draw control");
+        n.setBaby(true);
+        ShinyCharm.onSpawn(level, n);
+        h.assertTrue(ShinyCharm.coat(n) == 0, "birth must not store a hidden adult decision");
+        for (var baby : java.util.List.of(reload(h, n), withOldCoat(h, n, 5))) {
+            h.assertTrue(!WildlifeMorphs.canRoll(baby) && WildlifeMorphs.skinPalette(baby) == null
+                    && "base".equals(WildlifeJournal.form(species, baby)), "no adult shell on a baby");
+        }
+        n.ageUp(1200, false);
+        var grown = reload(h, n);
+        h.assertTrue(WildlifeMorphs.canRoll(grown) && ShinyCharm.coat(grown) == 0
+                && WildlifeMorphs.skinPalette(grown) == null && "base".equals(WildlifeJournal.form(species, grown)),
+                "growth and reload keep the native shell");
+        for (int old = -1; old <= 4; old++) {
+            var original = withOldCoat(h, grown, old);
+            h.assertTrue(WildlifeMorphs.skinPalette(original) == null
+                    && "base".equals(WildlifeJournal.form(species, original)), "native or old byte " + old);
+        }
+        var adult = EntityTypes.NAUTILUS.create(level, EntitySpawnReason.COMMAND);
+        adult.snapTo(center(h), 0, 0);
+        adult.setUUID(n.getUUID());
+        ShinyCharm.onSpawn(level, adult);
+        var seen = reload(h, adult);
+        h.assertTrue(!WildlifeMorphs.eligible(seen) && ShinyCharm.coat(seen) == 1
+                && "real_a".equals(WildlifeJournal.form(species, seen))
+                && "minecraft_nautilus.real_a".equals(WildlifeMorphs.skinPalette(seen).design()), "fresh adult shell");
+        h.succeed();
+    }
+
+    @GameTest
     public void onlyFreshAdultTurtlesRollTheRadiatingShell(GameTestHelper h) {
         var level = h.getLevel();
         String species = "minecraft_turtle";
@@ -2065,5 +2101,50 @@ public class FormLifecycleGameTests {
             }
             helper.succeed();
         });
+    }
+
+    private static int savedChameleonCoat(GameTestHelper h, Entity animal) {
+        var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, h.getLevel().registryAccess());
+        h.assertTrue(animal.save(out), "serialize chameleon");
+        var key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        return out.buildResult().getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+    }
+
+    @GameTest
+    public void freshChameleonKeepsOneFieldIdentityThroughEveryState(GameTestHelper h) {
+        String id = "dwarf_chameleon";
+        var level = h.getLevel();
+        for (int low : new int[]{9, 11}) {
+            var animal = FaunaTwoContent.DWARF_CHAMELEON.create(level, EntitySpawnReason.NATURAL);
+            animal.snapTo(center(h), 0, 0);
+            animal.setUUID(new UUID(0x7123, low));
+            boolean win = low == 9;
+            int expected = win ? 9 : 8;
+            String form = win ? "field_a" : "base";
+            h.assertTrue(ShinyCharm.freshFieldChoice(animal.getUUID()) == expected, "fixed ordinary draw");
+            for (int old = -1; old <= 3; old++) {
+                var resident = withOldCoat(h, animal, old);
+                ShinyCharm.onSpawn(level, resident);
+                h.assertTrue(savedChameleonCoat(h, resident) == old && !RareCoat.present(resident)
+                        && WildlifeMorphs.skinPalette(resident) == null
+                        && "base".equals(WildlifeJournal.form(id, resident)), "preserve old value " + old);
+            }
+            h.assertTrue(level.addFreshEntity(animal), "fresh admission");
+            try {
+                h.assertTrue(savedChameleonCoat(h, animal) == expected, "save hits and misses");
+                var loaded = (DwarfChameleon) reload(h, animal);
+                ShinyCharm.onSpawn(level, loaded);
+                for (var state : DwarfChameleon.Skin.values()) {
+                    loaded.setSkin(state);
+                    h.assertTrue(loaded.skin() == state && savedChameleonCoat(h, loaded) == expected
+                            && !RareCoat.present(loaded) && form.equals(WildlifeJournal.form(id, loaded))
+                            && java.util.Objects.equals(WildlifeMorphs.palette(id, form), WildlifeMorphs.palette(loaded)),
+                            "independent of " + state);
+                }
+            } finally {
+                animal.discard();
+            }
+        }
+        h.succeed();
     }
 }

@@ -19,12 +19,14 @@ final class FaunaStudyView {
     private final VanillaFaunaPreview vanilla = new VanillaFaunaPreview();
     private Frame frame;
     private String species, form;
-    private Identifier skin;
+    private Identifier source;
+    private WildlifeMorphs.Palette palette;
 
     void clear() {
         vanilla.clear();
         frame = null;
-        skin = null;
+        source = null;
+        palette = null;
         species = form = null;
     }
 
@@ -33,15 +35,15 @@ final class FaunaStudyView {
         if (!animal.equals(species) || !variant.equals(form)) {
             var body = FaunaStudies.body(animal,variant);
             if (body == null) return false;
-            var next = new Frame(animal,variant);
-            var texture = MorphTextures.apply(body.texture(),WildlifeMorphs.skinPalette(animal,variant));
-            frame = next;
-            skin = texture;
+            frame = new Frame(animal,variant);
+            source = body.texture();
+            palette = WildlifeMorphs.skinPalette(animal,variant);
             species = animal;
             form = variant;
         }
         frame.fit(yaw,w,h);
-        g.skin(frame.model,skin,frame.zoom,0,0,0,x,y,x+w,y+h);
+        // Keep the pose, but follow pack changes while this page stays open.
+        g.skin(frame.model,MorphTextures.apply(source,palette),frame.zoom,0,0,0,x,y,x+w,y+h);
         return true;
     }
 

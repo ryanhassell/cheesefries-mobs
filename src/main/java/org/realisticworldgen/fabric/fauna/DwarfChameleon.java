@@ -123,6 +123,15 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
     private Vec3 tonguePoint;
     private Bloom practice;
 
+    // A restored animal may still have no stored coat. Never give it a fresh roll.
+    private boolean freshCoat = true;
+
+    boolean claimFreshCoat() {
+        boolean fresh = freshCoat;
+        freshCoat = false;
+        return fresh;
+    }
+
     public DwarfChameleon(EntityType<? extends DwarfChameleon> type,Level level) {
         super(type,level);
         nextTongue=rollTongue(random);
@@ -654,6 +663,7 @@ public final class DwarfChameleon extends PathfinderMob implements Mind.Holder,S
         mind().save(output);
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat = false;
         super.readAdditionalSaveData(input);
         mind().load(input);
     }

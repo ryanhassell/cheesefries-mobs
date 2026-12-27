@@ -376,6 +376,12 @@ public final class VanillaWildlife {
         var dimension=level.getLevel().dimension();
         if(dimension==Level.NETHER||dimension==Level.END)return false;
         if(dimension!=Level.OVERWORLD)return original.getAsBoolean();
+        // Generation tests the sampled column before clamping a wide body into its chunk.
+        // Even an exactly one-block-wide animal shifts inward at the minimum edge.
+        if(reason==EntitySpawnReason.CHUNK_GENERATION
+                &&(a.id.equals("walrus")||a.category==MobCategory.CREATURE&&type.getWidth()>=1F
+                    &&SpawnPlacements.getPlacementType(type)==SpawnPlacementTypes.ON_GROUND)
+                &&!SpawnPlacements.isSpawnPositionOk(type,level,pos))return false;
         if(a.id.equals("earthworm")&&reason==EntitySpawnReason.NATURAL&&!custom(level.getLevel()))
             return WormRain.natural(level.getLevel(),pos);
         var planet=MobSpawns.planet(level);

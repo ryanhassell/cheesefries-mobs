@@ -28,6 +28,34 @@ class RaccoonCarryTests {
         return stack.last().pose().transformPosition(new Vector3f(0,2F/16,0)).mul(16);
     }
 
+    @Test void adultMuzzleStaysAttachedThroughBreathingAndHiss() {
+        var root=RaccoonModel.createBodyLayer().bakeRoot();
+        var model=new RaccoonModel(root);
+        var state=new RaccoonRenderState();
+        state.individual=0;
+        state.weight=new float[RaccoonRenderState.State.values().length];
+        state.weight[IDLE.ordinal()]=1;
+        var muzzle=root.getChild("head").getChild("muzzle");
+        boolean lifted=false;
+        for(int tick=0;tick<=70;tick++) {
+            state.ageInTicks=107+tick;
+            state.state=tick>=1&&tick<=15?HISS:IDLE;
+            RaccoonRenderer.easeTo(state.weight,state.state,1);
+            model.setupAnim(state);
+            lifted|=muzzle.xRot<-.45F;
+            // Adult head in its own frame spans y=-1.5..1.5, z=-2..0.
+            // The muzzle's upper rear corners must touch or enter it.
+            for(float side:new float[]{-1.5F,1.5F}) {
+                var p=point(new ModelPart[]{muzzle},side,.5F,-2F);
+                assertTrue(Math.abs(p.x)<2.5F&&Math.abs(p.y)<1.5F&&p.z>=-2.0001F&&p.z<=0,
+                        "detached muzzle at "+tick+" "+p);
+            }
+            assertTrue(muzzle.z>=0&&muzzle.z<.137F);
+            if(muzzle.xRot>=0) assertEquals(0,muzzle.z,.0001F);
+        }
+        assertTrue(lifted);
+    }
+
     @Test void bothPawsGripTheItemThroughTheWholeWashAndBite() {
         for(boolean kit:new boolean[]{false,true}) {
             var root=(kit?RaccoonModel.createKitLayer():RaccoonModel.createBodyLayer()).bakeRoot();

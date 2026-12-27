@@ -6,9 +6,11 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.entity.player.Player;
 
 /** A perched parrot no longer exists as an entity. Vanilla syncs its native variant,
@@ -52,6 +54,8 @@ public final class ShoulderCoats {
 
     private static byte choice(CompoundTag bird) {
         if (!bird.getStringOr("id", "").equals("minecraft:parrot")) return 0;
+        // A missing or invalid Variant must not default to red-blue (ID zero).
+        if (!IntTag.valueOf(Parrot.Variant.RED_BLUE.getId()).equals(bird.get("Variant"))) return 0;
         byte raw = bird.getCompoundOrEmpty(AttachmentTarget.NBT_ATTACHMENT_KEY)
                 .getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
         return ShinyCharm.fieldResult(raw);

@@ -2,12 +2,15 @@ package org.realisticworldgen.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.TextureContents;
 import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.ShoulderCoats;
@@ -31,6 +34,23 @@ public final class MorphTextures {
 
     private MorphTextures() {}
 
+    static void install() {
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+                Identifier.fromNamespaceAndPath(RealisticWorldgen.ID, "wildlife_skins"),
+                (ResourceManagerReloadListener) MorphTextures::resourcesReloaded);
+    }
+
+    static void resourcesReloaded(ResourceManager ignored) {
+        SKINS.values().forEach(MorphTextures::discardPackChoices);
+    }
+
+    static void discardPackChoices(Map<Identifier, Identifier> choices) {
+        // TextureManager refreshes registered vanilla overlays. Fallbacks and direct
+        // mod skins have no provider to notice that a drawing appeared or disappeared.
+        choices.entrySet().removeIf(e -> e.getKey().equals(e.getValue())
+                || e.getKey().getNamespace().equals(RealisticWorldgen.ID));
+    }
+
     public static void capture(EntityRenderState state, Palette palette) {
         var frame = (FabricRenderState) state;
         // Also clear reused states, without allocating a data map for unrelated entities.
@@ -48,14 +68,15 @@ public final class MorphTextures {
 
     public static Identifier shoulder(EntityRenderState state, boolean left, Identifier source) {
         Byte mask = ((FabricRenderState) state).getData(SHOULDERS);
-        if (source == null || mask == null) return source;
-        String form = switch (ShoulderCoats.result(mask, left)) {
-            case 1 -> "real_a";
-            case 2 -> "real_b";
-            case 3 -> "shiny";
-            default -> null;
-        };
-        return form == null ? source : apply(source, WildlifeMorphs.skinPalette("minecraft_parrot", form));
+        return mask == null ? source : apply(source, shoulderPalette(mask, left, source));
+    }
+
+    private static final Identifier RED_BLUE = Identifier.withDefaultNamespace("textures/entity/parrot/parrot_red_blue.png");
+
+    static Palette shoulderPalette(byte mask, boolean left, Identifier source) {
+        // The player's native shoulder data and attachment can arrive in different frames.
+        if (ShoulderCoats.result(mask, left) != 1 || !RED_BLUE.equals(source)) return null;
+        return WildlifeMorphs.skinPalette("minecraft_parrot", "real_a");
     }
 
     public static Identifier apply(Identifier source, Palette palette) {

@@ -22,6 +22,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 import org.realisticworldgen.fabric.mob.Cling;
 import org.realisticworldgen.fabric.mob.Trees;
 import org.realisticworldgen.fabric.wood.Hollows;
@@ -35,12 +36,25 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
     private static final EntityDataAccessor<Byte> ACTION=SynchedEntityData.defineId(RedPanda.class,EntityDataSerializers.BYTE);
     private final Cling cling=new Cling(this,.4);
     private boolean stocked;
+    private boolean freshCoat=true;
     private int bites,nextTree;
     public float climb,climbO,down,downO,rest,restO,meal,mealO;
 
     public RedPanda(EntityType<? extends RedPanda> type,Level level) {
         super(type,level);
     }
+    boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    // Old residents can have no attachment. Reloading one is never a fresh admission.
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,12).add(Attributes.MOVEMENT_SPEED,.23);
     }

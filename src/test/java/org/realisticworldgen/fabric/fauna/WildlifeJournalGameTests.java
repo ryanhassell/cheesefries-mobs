@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -284,6 +285,51 @@ public class WildlifeJournalGameTests {
             h.assertTrue(genes.remove(WildlifeJournal.form("minecraft_panda",panda)),"panda gene "+gene);
         }
         h.assertTrue(genes.isEmpty(),"panda genes "+genes);
+        h.succeed();
+    }
+
+    @GameTest
+    public void namedDisguisesCannotRecordHiddenCoatsAfterReload(GameTestHelper h) {
+        var level=h.getLevel();
+        var player=h.makeMockServerPlayerInLevel();
+        var from=Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,2,1)));
+        player.snapTo(from,0,0);
+        player.setYHeadRot(0);
+        var common=player.getAdvancements().getOrStartProgress(
+                level.getServer().getAdvancements().get(id("wildlife/field_guide_v2")));
+        var rabbit=EntityTypes.RABBIT.create(level,EntitySpawnReason.COMMAND);
+        rabbit.setComponent(DataComponents.RABBIT_VARIANT,Rabbit.Variant.BROWN);
+        rabbit.setUUID(new UUID(97473,55007));
+        ShinyCharm.onSpawn(level,rabbit);
+        var sheep=EntityTypes.SHEEP.create(level,EntitySpawnReason.LOAD);
+        sheep.setColor(DyeColor.WHITE);
+        sheep.setUUID(new UUID(97473,55075)); // Would win real_a if wrongly rolled on load.
+        h.assertTrue(ShinyCharm.fieldOrdinary("minecraft_sheep",sheep.getUUID())==1,"winning legacy UUID");
+        for(Entity original:List.of(rabbit,sheep)) {
+            String species=WildlifeMorphs.species(original);
+            String mask=original==rabbit?"Toast":"jeb_";
+            String expected=original==rabbit?"real_a":"white";
+            String other=original==rabbit?"brown":"real_a";
+            h.assertTrue(expected.equals(WildlifeJournal.form(species,original)),mask+" starting form");
+            original.setCustomName(Component.literal(mask));
+            var saved=FormLifecycleGameTests.reload(h,original);
+            saved.snapTo(from.add(0,player.getEyeHeight()-.2,2));
+            try {
+                h.assertTrue(level.addWithUUID(saved),mask+" insert restored animal");
+                var seen=common.getCriterion(species+"."+expected);
+                var hidden=common.getCriterion(species+"."+other);
+                WildlifeJournal.observe(level,player);
+                h.assertTrue(!seen.isDone()&&!hidden.isDone()&&WildlifeMorphs.skinPalette(saved)==null
+                        &&"unlisted".equals(WildlifeJournal.form(species,saved)),mask+" no disguised credit");
+                saved.setCustomName(Component.literal(mask+"!"));
+                WildlifeJournal.observe(level,player);
+                h.assertTrue(seen.isDone()&&!hidden.isDone()
+                        &&expected.equals(WildlifeJournal.form(species,saved)),mask+" exact name only");
+                saved.setCustomName(Component.literal(mask));
+                WildlifeJournal.observe(level,player);
+                h.assertTrue(seen.isDone()&&!hidden.isDone(),mask+" no second entry or lost credit");
+            } finally {saved.discard();}
+        }
         h.succeed();
     }
 

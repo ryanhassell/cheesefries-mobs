@@ -1,10 +1,24 @@
-# Cheesefries’ Mobs 0.62.108
+# Cheesefries’ Mobs 0.62.109
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Five new ordinary patterns appear in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). A compatible new animal has a one in sixteen chance of its new pattern. The Shiny Charm affects only rare looks.
+
+* Watch an adult bee leave a newly generated tree nest. [Yellow side spots](https://www.mdpi.com/2075-4450/15/4/213) leave a gap across the back. The same bee keeps its spots when it returns to the hive.
+* On red and blue parrots, watch for [green tips](https://parrots.org/encyclopedia/scarlet-macaw/) between the yellow and blue wing feathers. You can still see them when the bird sits on a shoulder.
+* A new adult nautilus can have [short shell bands](https://doi.org/10.3897/zookeys.1143.84427) that stop halfway down the shell. Calves keep their original markings as they grow.
+* Look along a Cape dwarf chameleon’s flank. The [Fynbos pattern](https://opus.sanbi.org/sanbiserver/api/core/bitstreams/fd60b487-796e-49a3-a067-e2e4a6a245d8/content#page=2) lacks the bright stripe and stays recognizable as the chameleon changes color.
+* Check a red panda’s cheeks for [triangular russet marks](https://cza.nic.in/uploads/documents/publications/hindi/IZYB_2025.pdf#page=115). Cubs keep their pattern into adulthood.
+
+All 131 original Minecraft looks keep their original artwork. The guide opens bats facing you so you can compare both wingtips. The Toast rabbit and rainbow sheep keep their special looks without granting a second sighting for a hidden coat. Changing resource packs now refreshes sleeping fox and beaver markings.
+
+A walrus or other large ground animal spawning in ordinary Minecraft terrain now checks the footing where it will actually land. A bearded vulture can approach a wet iron ledge diagonally if both sides are clear. Grey seals and pups move smoothly when a dive turns back into a surface stroke. An adult raccoon’s muzzle stays attached as it hisses.
+
+## Earlier changes in r124
 
 Look for a [masked common frog](https://www.froglife.org/info-advice/amphibians-and-reptiles/common-frog-2/) among new temperate frogs, a [radiating shell](https://www.nps.gov/pais/learn/nature/green.htm) on a new adult sea turtle and a [spotted blanket](https://cci-assets-production.s3.us-east-2.amazonaws.com/auctions/3965/ozpGnTmfdrBn34bWFz9ww9yin5uQtXMFQRaXlmPl.pdf#page=32) on a new mule or mule foal. Each pattern has a separate one in sixteen chance on a compatible new animal. Hatchlings keep their usual shell as they grow. The Shiny Charm only affects rare forms.
 
@@ -22,9 +36,9 @@ Place one layer of salt on clear, level ground and leave room for a bison to low
 
 Open Fauna Minecraftia and choose an animal or coat you’ve seen. Drag the model to turn it, press Space for a closer look and use Tab or Shift+Tab to compare markings from the same angle. Unknown species keep their silhouettes and unseen forms keep their question marks.
 
-The book covers 259 species, with 511 ordinary forms and 56 rare ones. Look for the white patches on a piebald beaver, river otter or moose. Real animals have field notes and references in the illustrated checklist. Fantasy creatures have their own lore.
+The book covers 259 species, with 516 ordinary forms and 56 rare ones. Look for the white patches on a piebald beaver, river otter or moose. Real animals have field notes and references in the illustrated checklist. Fantasy creatures have their own lore.
 
-The 131 original Minecraft appearances keep their skins. Nineteen species can also roll one of 32 separately painted looks when they enter the world. Existing Minecraft pets keep their native appearance. The revised journal imports matching discoveries and keeps the previous records in your save. Retired colors give no credit for newly documented markings.
+The 131 original Minecraft appearances keep their skins. Twenty-two species can also roll one of 35 separately painted looks when they enter the world. Existing animals keep their saved appearance. The revised journal imports matching discoveries and keeps the previous records in your save. Retired colors give no credit for newly documented markings.
 
 Build nests and hollows for local birds and look for the new sled journey advancements. Cave swiftlets check which flock owns a nest before returning and give up their claim if the supporting wall disappears.
 
@@ -134,9 +148,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.108 and World Generator 0.15.108. Biomes 0.6.108 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.109 and World Generator 0.15.109. Biomes 0.6.109 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.108.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.109.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -208,7 +222,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.108 · World Generator 0.15.108 · Biomes 0.6.108 · Mobs 0.62.108 · Weather & Effects 0.1.108
+Core 0.14.109 · World Generator 0.15.109 · Biomes 0.6.109 · Mobs 0.62.109 · Weather & Effects 0.1.109
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

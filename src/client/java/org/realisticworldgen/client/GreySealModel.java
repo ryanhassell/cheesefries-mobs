@@ -62,7 +62,7 @@ public final class GreySealModel extends EntityModel<GreySealRenderState> {
     private static float fadeTicks(Pose from,Pose to) {
         if(to==Pose.CATCH||to==Pose.FLEE) return 4;
         if(from==Pose.SLEEP||to==Pose.SLEEP) return 12;
-        return 7;
+        return GreySeal.RenderClock.BLEND_TICKS;
     }
 
     @Override public void setupAnim(GreySealRenderState st) {
@@ -72,10 +72,11 @@ public final class GreySealModel extends EntityModel<GreySealRenderState> {
         sample(base,phaseFor(base,base==Pose.CATCH?st.poseAge:st.ageInTicks,st.individual,walk),st.isBaby,frame);
         if(st.previous!=null&&st.previous!=base) {
             float duration=fadeTicks(st.previous,base);
-            if(st.poseAge<duration) {
+            float elapsed=st.poseAge+st.swimLead;
+            if(elapsed<duration) {
                 float ticks=st.previous==Pose.CATCH?st.previousAge:st.ageInTicks;
                 sample(st.previous,phaseFor(st.previous,ticks,st.individual,walk),st.isBaby,other);
-                blend(1-smooth(st.poseAge/duration));
+                blend(1-smooth(elapsed/duration));
             }
         }
         // A separate lift clock keeps the stroke moving during both entry and release.

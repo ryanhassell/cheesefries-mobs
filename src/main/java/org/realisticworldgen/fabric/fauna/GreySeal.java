@@ -168,6 +168,8 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
     /** Client ticks keep time even while a seal is off camera. Bottle is a lift over a swimming stroke. */
     public static final class RenderClock {
         public static final float MOVING_AT=.02F;
+        public static final int BLEND_TICKS=7;
+        private int swimLead;
         private Work current,previous;
         private boolean stride,previousStride;
         private int since,previousSince;
@@ -176,6 +178,11 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
             Work base=work==Work.BOTTLE?(wet?Work.SWIM:Work.IDLE):work;
             boolean walking=!wet&&speed>MOVING_AT&&(base==Work.IDLE||base==Work.FLEE);
             if(base==current&&walking==stride) return;
+            // Crossing the waterline again reverses the same two looping clips.
+            // Mirror the unfinished smoothstep, keeping both actual start ticks intact.
+            boolean reversing=base==previous&&((current==Work.SWIM&&base==Work.DIVE)
+                    ||(current==Work.DIVE&&base==Work.SWIM));
+            swimLead=reversing?Math.max(0,BLEND_TICKS-(tick-since)-swimLead):0;
             previous=current;
             previousStride=stride;
             previousSince=since;
@@ -188,6 +195,7 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
         public Work previous() {return previous;}
         public boolean stride() {return stride;}
         public boolean previousStride() {return previousStride;}
+        public int swimLead() {return swimLead;}
         public int since() {return since;}
         public int previousSince() {return previousSince;}
     }

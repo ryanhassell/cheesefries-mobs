@@ -36,19 +36,22 @@ final class WildlifeMigration {
             "sable", "sidewinder", "soul_lantern", "squirrel", "star_weaver", "tiger", "veilwing", "whale",
             "woodpecker");
 
-    // Exact r121 synthetic slots whose keys now describe different field marks.
+    // These r121 synthetic keys do not identify later field marks.
+    // Reserve retired chameleon and red panda names even if an old key returns.
     // Never match just the suffix: pale wolves and warm cows are native variants.
     static final Set<String> WITHHELD_ORDINARY = Set.of(
             "african_wild_dog.pale", "african_wild_dog.warm", "american_pika.warm", "anaconda.warm",
             "australian_lungfish.warm", "badger.warm", "barn_owl.pale", "barn_owl.warm", "beaver.pale",
             "bighorn_sheep.warm", "blind_cave_fish.warm", "canyon_wren.warm", "capybara.pale", "capybara.warm",
             "chimpanzee.pale", "chimpanzee.warm", "crocodile.warm", "dipper.warm", "dung_beetle.warm",
+            "dwarf_chameleon.pale", "dwarf_chameleon.warm",
             "fennec.pale", "fennec.warm", "fishing_cat.warm", "garter_snake.pale", "garter_snake.warm",
             "gerenuk.warm", "giant_anteater.pale", "giant_anteater.warm", "giraffe.warm", "grey_seal.warm",
             "heron.warm", "jaguar.warm", "kakapo.warm", "kingfisher.warm", "lynx.warm", "malayan_colugo.warm",
             "meerkat.warm", "musk_ox.warm", "newt.pale", "newt.warm", "okapi.warm", "opossum.pale",
             "opossum.warm", "orca.pale", "orca.warm", "ostrich.warm", "painted_turtle.pale",
             "painted_turtle.warm", "pike.warm", "plains_zebra.warm", "rhinoceros_hornbill.warm",
+            "red_panda.pale", "red_panda.warm",
             "river_otter.warm", "robin.pale", "robin.warm", "rock_dove.warm", "sidewinder.pale",
             "sidewinder.warm", "snow_bunting.warm", "snow_leopard.warm", "southern_cassowary.warm",
             "spectacled_flying_fox.warm", "spider_monkey.pale", "spider_monkey.warm", "spotted_hyena.warm",
@@ -177,7 +180,8 @@ final class WildlifeMigration {
             }
             // Extra independently rolled markings cannot tell us the animal's old native
             // variant. Only collapse a retired shiny where its original base is unambiguous.
-            if (oldRare && !continues && (forms.size()==1 || (species.startsWith("minecraft_")
+            if (oldRare && !continues && (forms.size()==1 || singleFieldBase(species, forms)
+                    || (species.startsWith("minecraft_")
                     && forms.stream().allMatch(f -> switch (f) {
                         case "base", "real_a", "real_b", "shiny" -> true;
                         default -> false;
@@ -189,6 +193,16 @@ final class WildlifeMigration {
         }
         var next = pins.size()==places.positions().size() ? places : new Locations(pins);
         return new Plan(ordinaryKeys, rareKeys, next);
+    }
+
+    // The previous journal recognized only one base for these species. New independent
+    // marks cannot invalidate that credit or tell us which mark was seen.
+    private static boolean singleFieldBase(String species, List<String> forms) {
+        return (species.equals("dwarf_chameleon") || species.equals("red_panda"))
+                && forms.stream().allMatch(form -> switch (form) {
+            case "base", "field_a", "warm", "pale" -> true;
+            default -> false;
+        });
     }
 
     private static boolean earned(AdvancementProgress history, String key) {

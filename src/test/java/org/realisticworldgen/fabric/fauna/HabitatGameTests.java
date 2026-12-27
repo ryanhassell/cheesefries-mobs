@@ -272,6 +272,69 @@ public class HabitatGameTests {
     }
 
     @GameTest
+    public void generatedWalrusRechecksTheClampedLanding(GameTestHelper helper) {
+        var type=animal("walrus");
+        var sampled=new BlockPos(-16,63,6);
+        var feet=BlockPos.containing(sampled.getX()+type.getWidth(),63,6);
+        helper.assertTrue(feet.equals(sampled.east()),"width crosses the first column");
+        var base=ICE.view(helper.getLevel(),feet,"frozen_ocean");
+        var cells=new HashMap<BlockPos,Block>();
+        cells.put(sampled.below(),Blocks.ICE);
+        cells.put(sampled.below(2),Blocks.WATER);
+        var view=(ServerLevelAccessor)Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->{
+                    if(method.getName().equals("getBlockState")&&cells.containsKey(args[0]))
+                        return cells.get(args[0]).defaultBlockState();
+                    return method.invoke(base,args);
+                });
+        helper.assertTrue(SpawnPlacements.isSpawnPositionOk(type,view,sampled),"original safe sea ice");
+        var reason=EntitySpawnReason.CHUNK_GENERATION;
+        var random=view.getRandom();
+        java.util.function.BooleanSupplier accepts=()->VanillaWildlife.rules(type,view,reason,feet,random,
+                ()->SpawnPlacements.checkSpawnRules(type,view,reason,feet,random));
+        cells.put(feet.below(),Blocks.BRITTLE_ICE);
+        cells.put(feet.below(2),Blocks.AIR);
+        helper.assertFalse(accepts.getAsBoolean(),"clamped onto brittle ice");
+        cells.put(feet.below(),Blocks.ICE);
+        helper.assertFalse(accepts.getAsBoolean(),"clamped onto unsupported ice");
+        cells.put(feet.below(2),Blocks.WATER);
+        helper.assertTrue(accepts.getAsBoolean(),"supported floe");
+        cells.put(feet.below(),Blocks.GRAVEL);
+        helper.assertTrue(accepts.getAsBoolean(),"ordinary shore");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void generatedWideLandAnimalsRecheckGroundAfterClamping(GameTestHelper helper) {
+        var sampled=new BlockPos(-16,63,9);
+        var reason=EntitySpawnReason.CHUNK_GENERATION;
+        for(String id:List.of("musk_ox","moose","yak","crocodile","wildebeest")) {
+            var type=animal(id);
+            String biome=switch(id) {
+                case "musk_ox" -> "snowy_plains";
+                case "moose" -> "snowy_taiga";
+                case "yak" -> "snowy_slopes";
+                case "crocodile" -> "river";
+                default -> "savanna";
+            };
+            var feet=BlockPos.containing(sampled.getX()+type.getWidth(),63,9);
+            helper.assertTrue(feet.equals(sampled.east()),id+" shifts to the second column");
+            var safe=biome.startsWith("snowy")?Blocks.SNOW_BLOCK:Blocks.GRASS_BLOCK;
+            var start=new Site(safe,0,false).view(helper.getLevel(),sampled,biome);
+            helper.assertTrue(SpawnPlacements.isSpawnPositionOk(type,start,sampled),id+" valid initial ground");
+            for(var floor:List.of(safe,Blocks.BRITTLE_ICE,Blocks.ICE,Blocks.MAGMA_BLOCK)) {
+                var view=new Site(floor,0,false).view(helper.getLevel(),feet,biome);
+                var rng=view.getRandom();
+                boolean expected=floor==safe;
+                helper.assertTrue(SpawnPlacements.isSpawnPositionOk(type,view,feet)==expected,id+" registered "+floor);
+                helper.assertTrue(VanillaWildlife.rules(type,view,reason,feet,rng,
+                        ()->SpawnPlacements.checkSpawnRules(type,view,reason,feet,rng))==expected,id+" landing "+floor);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void initialPlanetCreaturesUseTheSurfaceBiome(GameTestHelper helper) {
         var level=helper.getLevel();
         var sky=new BlockPos(-32,level.getMaxY(),16);

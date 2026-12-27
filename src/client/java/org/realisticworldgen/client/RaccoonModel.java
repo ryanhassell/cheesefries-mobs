@@ -244,6 +244,10 @@ public final class RaccoonModel extends EntityModel<RaccoonRenderState> {
         head.yRot+=lookYaw;
         head.zRot+=idle*.05F*Mth.sin(t*.031F+own*3.1F)+gait*.04F*Mth.sin(phase*turn);
         muzzle.xRot+=mix[MUZZLE]+idle*.03F*breath;
+        // The adult muzzle lifts around the head origin. Keep a point a quarter
+        // down its rear edge (y=.75, z=-2) seated on the face as it tilts up.
+        if(!kit&&muzzle.xRot<0)
+            muzzle.z+=Math.max(0F,2F*(Mth.cos(muzzle.xRot)-1F)-.75F*Mth.sin(muzzle.xRot));
         if(ruff!=null) {ruff.yRot+=idle*.04F*look;ruff.yScale=1+mix[BUSH]*.5F;ruff.xScale=1+mix[BUSH]*.25F;}
         float flick=Mth.sin(t*Mth.TWO_PI/IDLE_PERIODS[1]+own*1.4F);
         float flickL=idle*Math.max(0,flick)*Math.max(0,flick)*.28F;

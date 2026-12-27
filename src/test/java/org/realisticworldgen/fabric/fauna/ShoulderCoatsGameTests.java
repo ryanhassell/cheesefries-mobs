@@ -28,7 +28,7 @@ public class ShoulderCoatsGameTests {
         bird.setComponent(DataComponents.PARROT_VARIANT, Parrot.Variant.GREEN);
         ShinyCharm.onSpawn(level, bird);
         ShinyCharm.preserve(bird);
-        h.assertFalse(WildlifeMorphs.hasRoll(bird), "parrots have only native plumage");
+        h.assertFalse(WildlifeMorphs.canRoll(bird), "green parrot accepted a red-blue field mark");
         h.assertTrue(ShinyCharm.coat(bird) == 0 && WildlifeMorphs.form("minecraft_parrot", bird).equals("green"),
                 "old winning UUID changed the unperched parrot");
         h.assertTrue(bird.setEntityOnShoulder(player), "could not perch the first bird");
@@ -52,6 +52,59 @@ public class ShoulderCoatsGameTests {
         ShoulderCoats.refresh(player);
         h.assertTrue(ShoulderCoats.mask(player) == 0, "legacy value reactivated on shoulder refresh");
         h.assertTrue(player.getShoulderParrotRight().orElseThrow() == Parrot.Variant.GREEN, "right plumage changed");
+        h.succeed();
+    }
+
+    @GameTest
+    public void greenTipsSurvivePerchingWithoutRecastingAnOldBird(GameTestHelper h) {
+        String species = "minecraft_parrot";
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setOnGround(true);
+        var bird = EntityTypes.PARROT.create(level, EntitySpawnReason.NATURAL);
+        bird.snapTo(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(new net.minecraft.core.BlockPos(2, 2, 2))));
+        bird.setComponent(DataComponents.PARROT_VARIANT, Parrot.Variant.RED_BLUE);
+        bird.setUUID(new UUID(0x504152524f544120L, Long.MIN_VALUE | 9));
+        h.assertTrue(!bird.isBaby() && WildlifeJournal.form(species, bird).equals("red_blue"),
+                "UUID alone revealed a marking");
+        h.assertTrue(level.addFreshEntity(bird), "fresh bird not admitted");
+        h.assertTrue(!WildlifeMorphs.eligible(bird) && WildlifeJournal.form(species, bird).equals("real_a")
+                && WildlifeMorphs.skinPalette(bird) != null
+                && WildlifeMorphs.skinPalette(bird).design().equals("minecraft_parrot.real_a"), "fresh appearance");
+        bird.tame(player);
+        h.assertTrue(bird.setEntityOnShoulder(player), "tamed bird could not perch");
+        var tag = player.getShoulderEntityLeft().copy();
+        h.assertTrue(ShoulderCoats.mask(player) == 1
+                && player.getShoulderParrotLeft().orElseThrow() == Parrot.Variant.RED_BLUE, "left host or mark");
+
+        // A stored winner must survive even with a replacement UUID that would miss.
+        var miss = new UUID(0x504152524f544120L, Long.MIN_VALUE | 4);
+        h.assertTrue(ShinyCharm.fieldOrdinary(species, miss) == 0, "control must miss a fresh draw");
+        tag.store("UUID", UUIDUtil.CODEC, miss);
+        var released = EntityTypes.PARROT.create(level, EntitySpawnReason.LOAD);
+        released.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        h.assertTrue(level.addWithUUID(released), "release failed");
+        h.assertTrue(released.isTame() && ShinyCharm.coat(released) == 1
+                && WildlifeJournal.form(species, released).equals("real_a"), "stored marking lost");
+        released.setComponent(DataComponents.PARROT_VARIANT, Parrot.Variant.GREEN);
+        h.assertTrue(WildlifeMorphs.skinPalette(released) == null && WildlifeJournal.form(species, released).equals("green"),
+                "foreign host revealed a saved mark");
+        released.discard();
+
+        // Vanilla releases old shoulder residents via addWithUUID, even if their UUID was absent.
+        tag.remove(AttachmentTarget.NBT_ATTACHMENT_KEY);
+        tag.remove("UUID");
+        var old = EntityTypes.PARROT.create(level, EntitySpawnReason.LOAD);
+        old.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        old.setUUID(new UUID(0x504152524f544120L, Long.MIN_VALUE | 20));
+        h.assertTrue(ShinyCharm.fieldOrdinary(species, old.getUUID()) == 1, "control must win a fresh draw");
+        h.assertTrue(level.addWithUUID(old), "legacy release failed");
+        ShinyCharm.onSpawn(level, old); // Even an extra admission callback must respect the preserved miss.
+        h.assertTrue(WildlifeJournal.form(species, old).equals("red_blue") && old.setEntityOnShoulder(player),
+                "legacy resident changed");
+        h.assertTrue(ShoulderCoats.mask(player) == 1 && player.getShoulderParrotRight().orElseThrow() == Parrot.Variant.RED_BLUE
+                && player.getShoulderEntityRight().getCompoundOrEmpty(AttachmentTarget.NBT_ATTACHMENT_KEY)
+                .getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == 4, "old resident did not keep its native result");
         h.succeed();
     }
 

@@ -80,7 +80,20 @@ final class VultureBath extends Goal {
             var site=at(level,feet);
             if(site!=null)return site;
         }
+        // A diagonal landing is also two level steps from the wet rock.
+        // Prefer the straight approaches and never squeeze past a missing corner.
+        for(var d:Direction.Plane.HORIZONTAL) {
+            var feet=from.relative(d).relative(d.getClockWise());
+            if(!step(level,feet))continue;
+            var site=at(level,feet);
+            if(site!=null&&clearCorner(level,from,feet))return site;
+        }
         return null;
+    }
+
+    private static boolean clearCorner(LevelReader level,BlockPos from,BlockPos to) {
+        return step(level,from.offset(to.getX()-from.getX(),0,0))
+                &&step(level,from.offset(0,0,to.getZ()-from.getZ()));
     }
 
     private boolean calm() {
@@ -109,7 +122,8 @@ final class VultureBath extends Goal {
         int steps=from.distManhattan(site.feet);
         if(from.getY()!=site.feet.getY()||steps>2||!step(bird.level(),from))return false;
         int dx=site.feet.getX()-from.getX(),dz=site.feet.getZ()-from.getZ();
-        return (dx==0||dz==0)&&(steps==1||step(bird.level(),from.offset(dx/2,0,dz/2)));
+        if(dx!=0&&dz!=0)return clearCorner(bird.level(),from,site.feet);
+        return steps==1||step(bird.level(),from.offset(dx/2,0,dz/2));
     }
     @Override public void tick() {
         // The selector can tick a running goal between its continuation checks.

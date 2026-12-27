@@ -33,6 +33,8 @@ import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant;
 import net.minecraft.world.level.block.entity.CopperGolemStatueBlockEntity;
 import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -45,6 +47,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.TypedEntityData;
 
 import java.util.HashSet;
 import java.util.List;
@@ -58,6 +61,9 @@ public final class ShinyCharm {
     // 0..3 on a Minecraft entity were the retired blanket coats. Only values 4..7
     // can represent a separate field roll, including 4 for a deliberate native result.
     private static final byte FIELD = 4;
+    // A saved miss and a hit on these two species live outside both historical
+    // 0..3 and Minecraft's 4..7. Neither is a possible UUID fallback.
+    static final byte FRESH_BASE = 8, FRESH_FIELD_A = 9;
     static final String COAT_KEY = "realistic_worldgen:wildlife_coat";
     private static final String STORED_COAT = "realistic_worldgen:coat";
     private static AttachmentType<Byte> saved;
@@ -122,6 +128,10 @@ public final class ShinyCharm {
         return saved == null ? null : ((AttachmentTarget) entity).getAttached(saved);
     }
 
+    private static boolean freshField(Entity entity) {
+        return entity instanceof DwarfChameleon || entity instanceof RedPanda && WildlifeMorphs.hasRoll(entity);
+    }
+
     static byte coat(Entity entity) {
         return coat(entity, WildlifeMorphs.legacySlots(entity));
     }
@@ -129,6 +139,10 @@ public final class ShinyCharm {
     static byte coat(Entity entity, boolean legacy) {
         var value = stored(entity);
         if (WildlifeMorphs.minecraft(entity)) return fieldResult(value);
+        if (value != null && freshField(entity)) {
+            if (value == FRESH_BASE) return 0;
+            if (value == FRESH_FIELD_A) return FRESH_FIELD_A;
+        }
         return value != null && value >= 0 && value <= SHINY ? value : natural(entity.getUUID(), legacy);
     }
 
@@ -141,7 +155,8 @@ public final class ShinyCharm {
     }
 
     private static void remember(Entity entity, byte choice) {
-        if (saved != null && choice >= 0 && choice <= SHINY) {
+        if (saved != null && (choice >= 0 && choice <= SHINY
+                || freshField(entity) && (choice == FRESH_BASE || choice == FRESH_FIELD_A))) {
             ((AttachmentTarget) entity).setAttached(saved, encoded(entity, choice));
         }
     }
@@ -213,8 +228,16 @@ public final class ShinyCharm {
 
     // A common field coat uses a different draw from rarity. Each enabled slot
     // gets one of sixteen outcomes. Missing slots leave the original appearance.
+    private static int fieldDraw(UUID id) {
+        return (int) (mix(id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 23)) & 15);
+    }
+
+    static byte freshFieldChoice(UUID id) {
+        return fieldDraw(id) == 0 ? FRESH_FIELD_A : FRESH_BASE;
+    }
+
     static byte fieldOrdinary(String species, UUID id) {
-        int draw = (int) (mix(id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 23)) & 15);
+        int draw = fieldDraw(id);
         if (draw > 1) return 0;
         byte choice = (byte) (1 + draw);
         return WildlifeMorphs.rolledForm(species, choice).equals("base") ? 0 : choice;
@@ -241,6 +264,25 @@ public final class ShinyCharm {
         return rareEnabled && roll(id, false) == 0 ? SHINY : fieldOrdinary(species, id);
     }
 
+    // At tree placement the new adult has no UUID. Use the existing timer, position and
+    // slot as the draw key without advancing the decorator's random stream. Save misses too.
+    public static Occupant treeBee(BeehiveBlockEntity nest, Occupant bee) {
+        int slot = nest.getOccupantCount();
+        int rest = BeehiveBlockEntity.MIN_OCCUPATION_TICKS_NECTARLESS;
+        if (saved == null || !nest.getBlockState().is(Blocks.BEE_NEST) || nest.isRemoved()
+                || slot >= BeehiveBlockEntity.MAX_OCCUPANTS
+                || bee.entityData().type() != EntityTypes.BEE || bee.minTicksInHive() != rest
+                || bee.ticksInHive() < 0 || bee.ticksInHive() >= rest - 1
+                || WildlifeMorphs.skinPalette("minecraft_bee", "real_a") == null) return bee;
+        var tag = bee.entityData().copyTagWithoutId();
+        if (!tag.isEmpty()) return bee;
+        var draw = new UUID(nest.getBlockPos().asLong(), ((long) slot << 32) | bee.ticksInHive());
+        var data = new CompoundTag();
+        data.putByte(COAT_KEY, (byte) (FIELD + fieldOrdinary("minecraft_bee", draw)));
+        tag.put(AttachmentTarget.NBT_ATTACHMENT_KEY, data);
+        return new Occupant(TypedEntityData.of(EntityTypes.BEE, tag), bee.ticksInHive(), bee.minTicksInHive());
+    }
+
     static void appendGenerated(List<CompoundTag> records, UUID id, byte choice, Runnable insert) {
         int index = records.size();
         insert.run();
@@ -260,6 +302,15 @@ public final class ShinyCharm {
 
     public static void onSpawn(ServerLevel level, Entity animal) {
         if (saved == null || !WildlifeMorphs.hasRoll(animal) || stored(animal) != null) return;
+        if (freshField(animal)) {
+            // One ordinary slot only. The charm affects rare slots exclusively.
+            boolean fresh = animal instanceof DwarfChameleon c ? c.claimFreshCoat()
+                    : ((RedPanda) animal).claimFreshCoat();
+            if (fresh && WildlifeMorphs.canRoll(animal)) {
+                remember(animal, freshFieldChoice(animal.getUUID()));
+            }
+            return;
+        }
         if (WildlifeMorphs.minecraft(animal)) {
             if (!WildlifeMorphs.canRoll(animal)) return;
             long roll = roll(animal.getUUID(), false);

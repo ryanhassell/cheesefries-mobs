@@ -11,9 +11,12 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import javax.imageio.ImageIO;
+import net.minecraft.client.renderer.entity.ParrotRenderer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.animal.parrot.Parrot;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.realisticworldgen.fabric.fauna.DwarfChameleon;
 import org.realisticworldgen.fabric.fauna.FieldMarks;
 import org.realisticworldgen.fabric.fauna.RarePattern;
 import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
@@ -133,7 +136,8 @@ class JournalCoatTests {
             boolean vanilla = species.startsWith("minecraft_");
             boolean rare = form.equals("shiny");
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
-                    : form.equals("warm") || form.equals("pale"));
+                    : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
+                    || key.equals("red_panda.field_a"));
             var marks = FieldMarks.get(species, form);
             var ink = WildlifeMorphs.skinPalette(species, form);
             assertEquals(extra, marks != null, key);
@@ -184,11 +188,50 @@ class JournalCoatTests {
         assertEquals(designs, selectedDesigns);
     }
 
+    @Test void greenWingTipsMatchTheStandingGuideAndOnlyTheCorrectShoulder() throws IOException {
+        var preview = new VanillaFaunaPreview();
+        var species = "minecraft_parrot";
+        var tips = preview.select(species, "real_a");
+        assertNotNull(tips);
+        assertEquals("Green wing tips", WildlifeMorphs.label(species, "real_a"));
+        assertEquals("red_blue", tips.variant());
+        assertNotNull(tips.palette());
+        var state = new net.minecraft.client.renderer.entity.state.ParrotRenderState();
+        assertTrue(VanillaFaunaPreview.populate(state, tips, null));
+        assertSame(Parrot.Variant.RED_BLUE, state.variant);
+        assertSame(net.minecraft.client.model.animal.parrot.ParrotModel.Pose.STANDING, state.pose);
+        var host = ParrotRenderer.getVariantTexture(state.variant);
+        assertEquals(java.util.List.of(host.toString()), Files.readAllLines(TABLE).stream()
+                .filter(line -> line.startsWith(species + "\t")).map(line -> line.split("\t")[2]).toList());
+        for (var variant : Parrot.Variant.values()) {
+            var source = ParrotRenderer.getVariantTexture(variant);
+            var nativeChoice = preview.select(species, variant.name().toLowerCase(java.util.Locale.ROOT));
+            assertNull(nativeChoice.palette());
+            assertTrue(VanillaFaunaPreview.populate(state, nativeChoice, null));
+            assertSame(variant, state.variant);
+            for (byte mask = 0; mask < 16; mask++) {
+                boolean redBlue = variant == Parrot.Variant.RED_BLUE;
+                assertEquals(redBlue && (mask & 3) == 1 ? tips.palette() : null,
+                        MorphTextures.shoulderPalette(mask, true, source));
+                assertEquals(redBlue && (mask >> 2) == 1 ? tips.palette() : null,
+                        MorphTextures.shoulderPalette(mask, false, source));
+            }
+        }
+        assertNull(MorphTextures.shoulderPalette((byte) 1, true, Identifier.parse("pack:" + host.getPath())));
+        assertNull(preview.select(species, "real_b"));
+        assertNull(preview.select(species, "shiny"));
+    }
+
     @Test void noVanillaEntityTexturesAreReplacedByTheMod() throws IOException {
         // Check every paint host plus native forms that must never be used as an underlay.
         var sourcesToCheck = new HashSet<String>();
+        for (var variant : Parrot.Variant.values()) sourcesToCheck.add(ParrotRenderer.getVariantTexture(variant).getPath());
         for (String name : Set.of("cow/cow_warm", "wolf/wolf", "cow/cow_cold", "wolf/wolf_snowy",
-                "frog/frog_temperate", "frog/frog_warm", "frog/frog_cold", "turtle/turtle", "turtle/turtle_baby")) {
+                "frog/frog_temperate", "frog/frog_warm", "frog/frog_cold", "turtle/turtle", "turtle/turtle_baby",
+                "bee/bee_baby", "bee/bee_angry_baby", "bee/bee_nectar_baby", "bee/bee_angry_nectar_baby",
+                "nautilus/nautilus_baby", "nautilus/zombie_nautilus", "nautilus/zombie_nautilus_coral",
+                "equipment/nautilus_saddle/saddle", "equipment/nautilus_body/copper", "equipment/nautilus_body/iron",
+                "equipment/nautilus_body/gold", "equipment/nautilus_body/diamond", "equipment/nautilus_body/netherite")) {
             sourcesToCheck.add("textures/entity/" + name + ".png");
         }
         for (String line : Files.readAllLines(TABLE)) {
@@ -199,6 +242,80 @@ class JournalCoatTests {
             var sources = JournalCoatTests.class.getClassLoader().getResources(path);
             assertEquals(1, java.util.Collections.list(sources).size(), path);
         }
+    }
+
+    @Test void beeSpotsKeepTheAngryEyesAndNectarFlecksOnAllFourAdultSheets() throws IOException {
+        String species = "minecraft_bee";
+        var preview = new VanillaFaunaPreview();
+        assertNull(preview.select(species, "base").palette());
+        assertNull(preview.select(species, "real_b"));
+        var choice = preview.select(species, "real_a");
+        assertEquals("Yellow side spots", WildlifeMorphs.label(species, "real_a"));
+        assertEquals("base", choice.variant());
+        var state = new net.minecraft.client.renderer.entity.state.BeeRenderState();
+        assertTrue(VanillaFaunaPreview.populate(state, choice, null));
+        assertSame(net.minecraft.world.entity.EntityTypes.BEE, state.entityType);
+        assertTrue(state.hasStinger && !state.isBaby && !state.hasNectar && !state.isAngry);
+
+        var names = java.util.List.of("bee", "bee_angry", "bee_nectar", "bee_angry_nectar");
+        String prefix = "minecraft:textures/entity/bee/";
+        assertEquals(names.stream().map(n -> prefix + n + ".png").collect(java.util.stream.Collectors.toSet()),
+                Files.readAllLines(TABLE).stream().filter(s -> s.startsWith(species + "\t"))
+                        .map(s -> s.split("\t")[2]).collect(java.util.stream.Collectors.toSet()));
+        var nativeSkin = new BufferedImage[4];
+        var overlay = new BufferedImage[4];
+        for (int i = 0; i < names.size(); i++) {
+            var src = Identifier.parse(prefix + names.get(i) + ".png");
+            nativeSkin[i] = open(src);
+            overlay[i] = open(MorphTextures.paintedId(src, choice.palette()));
+        }
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int original = nativeSkin[0].getRGB(x, y);
+            for (int i = 0; i < 4; i++) {
+                int pixel = nativeSkin[i].getRGB(x, y);
+                int marked = CoatPaint.stamp(pixel, pixel, overlay[i].getRGB(x, y));
+                if (pixel != original) {
+                    assertEquals(pixel, marked, names.get(i));
+                    assertNotEquals(marked, CoatPaint.stamp(original, original, overlay[0].getRGB(x, y)));
+                }
+            }
+        }
+    }
+
+    @Test void shortBandsStayOnBothFlanksOfTheLivingAdultShell() throws IOException {
+        String species = "minecraft_nautilus";
+        var preview = new VanillaFaunaPreview();
+        assertNull(preview.select(species, "base").palette());
+        assertNull(preview.select(species, "real_b"));
+        assertNull(preview.select(species, "shiny"));
+        var choice = preview.select(species, "real_a");
+        assertEquals("Short shell bands", WildlifeMorphs.label(species, "real_a"));
+        assertEquals("base", choice.variant());
+        var state = new net.minecraft.client.renderer.entity.state.NautilusRenderState();
+        assertTrue(VanillaFaunaPreview.populate(state, choice, null));
+        assertSame(net.minecraft.world.entity.EntityTypes.NAUTILUS, state.entityType);
+        assertTrue(state.isInWater && !state.isBaby && state.variant == null);
+        assertTrue(state.saddle.isEmpty() && state.bodyArmorItem.isEmpty());
+
+        var source = Identifier.parse("minecraft:textures/entity/nautilus/nautilus.png");
+        assertEquals(java.util.List.of(source.toString()), Files.readAllLines(TABLE).stream()
+                .filter(line -> line.startsWith(species + "\t")).map(line -> line.split("\t")[2]).toList());
+        var id = MorphTextures.paintedId(source, choice.palette());
+        assertEquals("realistic_worldgen:textures/coat/minecraft_nautilus.real_a/nautilus.png", id.toString());
+        var art = open(id);
+        var original = open(source);
+        int faces = 0;
+        for (int y = 0; y < art.getHeight(); y++) for (int x = 0; x < art.getWidth(); x++) {
+            int paint = art.getRGB(x, y);
+            if ((paint >>> 24) == 0) continue;
+            // NautilusModel shell boxes, upper 14x10x16 and lower 14x8x20.
+            int face = y >= 16 && y < 26 ? (x < 16 ? 1 : x >= 30 && x < 46 ? 2 : 0)
+                    : y >= 46 && y < 54 ? (x < 20 ? 4 : x >= 34 && x < 54 ? 8 : 0) : 0;
+            assertTrue(face != 0, "Outside shell flanks at " + x + "," + y);
+            int base = original.getRGB(x, y);
+            if (CoatPaint.stamp(base, base, paint) != base) faces |= face;
+        }
+        assertEquals(15, faces, "Both shell boxes must change visibly on both sides");
     }
 
     @Test void spottedBlanketUsesTheNativeMuleAndItsOwnFoalSheet() throws IOException {
@@ -355,5 +472,33 @@ class JournalCoatTests {
         var preview = new VanillaFaunaPreview();
         assertNull(preview.select("minecraft_bee", "warm"));
         assertNull(preview.select("minecraft_bee", "shiny"));
+    }
+
+    @Test void fynbosFollowsAllFourNativeStateSheets() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("dwarf_chameleon", "field_a");
+        var states = java.util.List.of("calm", "display", "dark", "pale");
+        var state = new DwarfChameleonRenderState();
+        for (int flags = 0; flags < 8; flags++) {
+            boolean stress = (flags & 4) != 0, sleep = (flags & 2) != 0, display = (flags & 1) != 0;
+            var skin = DwarfChameleon.skinFor(stress, display, sleep);
+            DwarfChameleonRenderer.fill(state, skin.ordinal(), 0, 0, 0, 0, sleep, stress, 0);
+            assertEquals(stress ? 2 : sleep ? 3 : display ? 1 : 0, state.skin);
+        }
+        assertEquals(DwarfChameleonRenderer.texture(0), FaunaStudies.body("dwarf_chameleon", "field_a").texture());
+        for (int i = 0; i < states.size(); i++) {
+            var source = DwarfChameleonRenderer.texture(i);
+            var id = MorphTextures.paintedId(source, ink);
+            assertEquals("textures/coat/dwarf_chameleon.field_a/dwarf_chameleon_" + states.get(i) + ".png",
+                    id.getPath());
+            var original = open(source);
+            var art = open(id);
+            int changed = 0;
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) {
+                int a = original.getRGB(x,y), b = art.getRGB(x,y);
+                assertEquals(a >>> 24, b >>> 24);
+                if (a != b && (a >>> 24) != 0) changed++;
+            }
+            assertEquals(56, changed, states.get(i));
+        }
     }
 }

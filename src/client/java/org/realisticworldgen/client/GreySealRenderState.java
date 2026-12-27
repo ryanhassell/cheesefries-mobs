@@ -12,6 +12,7 @@ public final class GreySealRenderState extends LivingEntityRenderState {
 
     public Pose pose=Pose.IDLE,previous;
     public float poseAge,previousAge,bottle;
+    int swimLead;
     /** True for a bull (the long Roman nose, darker, blotched; the bull is the same type at scale 1.1, the cow at .9). */
     public boolean male;
     /** 0 to 1 from the UUID: puts the bottle bob, the blink and the flipper scratch out of step with the next seal. */
@@ -26,6 +27,7 @@ public final class GreySealRenderState extends LivingEntityRenderState {
         if(clock==null) {
             pose=poseOf(seal.work(),walkAnimationSpeed>GreySealRenderer.MOVING_AT,wet);
             previous=null;
+            swimLead=0;
             poseAge=previousAge=0;
             return;
         }
@@ -36,6 +38,7 @@ public final class GreySealRenderState extends LivingEntityRenderState {
     void readClock(GreySeal.RenderClock clock,int tick,float partialTicks) {
         pose=poseOf(clock.current(),clock.stride(),false);
         previous=clock.previous()==null?null:poseOf(clock.previous(),clock.previousStride(),false);
+        swimLead=clock.swimLead();
         poseAge=tick-clock.since()+partialTicks;
         previousAge=tick-clock.previousSince()+partialTicks;
     }

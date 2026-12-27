@@ -39,6 +39,7 @@ crocodile.warm	field	*	Unblotched back	The back is evenly olive, with dark bars 
 dart_frog.shiny	field	strawberry	Orange flanks	Orange flanks separated the brown back from the blue-marbled legs of a frog near Matina, Costa Rica.	https://journals.ku.edu/reptilesandamphibians/article/download/14158/13045/29282#page=1
 dipper.warm	field	*	Black-bellied	The white bib meets the charcoal belly with no chestnut band between them.	https://www.birdsinbulgaria.org/birds.php?id=1619&l=en&semeystvo=45&type=bird&vid=273
 dung_beetle.warm	field	*	Bronze	A narrow seam divides the bronze wing cases just behind the thorax.	https://researchspace.ukzn.ac.za/server/api/core/bitstreams/0eea9e8b-c75b-4642-8ef0-a0c87bc79155/content#page=45
+dwarf_chameleon.field_a	field	base	Fynbos	Small green scales run along the flanks without a bright stripe.	https://opus.sanbi.org/sanbiserver/api/core/bitstreams/fd60b487-796e-49a3-a067-e2e4a6a245d8/content#page=2
 emperor_penguin.shiny	field	*	Flecked black	Scattered white flecks stand out on the penguin’s dark belly below faint golden ear patches.	https://polarjournal.net/black-emperor-penguin-spotted-during-filming/
 fennec.warm	field	*	Dorsal stripe	A thin sand-brown stripe follows the spine between nearly white flanks.	https://ielc.libguides.com/sdzg/factsheets/fennec-fox/characteristics
 fennec.pale	field	*	Rufous upper legs	Reddish fur high on the legs gives way to pale fur near the paws.	https://ielc.libguides.com/sdzg/factsheets/fennec-fox/characteristics
@@ -74,6 +75,7 @@ maned_wolf.shiny	field	*	Dark throat	A maned wolf in Minas Gerais had a dark thr
 manta_ray.shiny	field	base,chevron_b	Pink belly	Off Lady Elliot Island, a manta showed a rose-pink belly edged by dark wings.	https://www.nationalgeographic.com/animals/article/pink-manta-ray-australia-rare
 meerkat.warm	field	*	Grey-flecked	Gray flecks show between the short dark bars across this meerkat's fawn back.	https://www.sanbi.org/animal-of-the-week/meerkat/
 minecraft_bat.shiny	field	base	White wingtips	A little brown bat found in the Yukon had white patches at the tips of both dark wings.	https://www.biologicaldiversity.org/publications/papers/coastal_tailed_frog_2008.pdf#page=1
+minecraft_bee.real_a	field	base	Yellow side spots	A small gold spot marks each side of the brown abdomen. Look for the dark gap across the back.	https://www.mdpi.com/2075-4450/15/4/213
 minecraft_camel.shiny	field	base	White spotting	Crisp white patches mark the face and lower legs, leaving the hump brown.	https://www.mdpi.com/2073-4425/8/3/102
 minecraft_cat.real_a	field	black	Silver Mau	Separate charcoal spots dot the silver flanks, and dark bands circle the tail.	https://cfa.org/breed/egyptian-mau/
 minecraft_cat.real_b	field	black	Auburn van	Two auburn patches on the crown match the tail of this otherwise white cat.	https://cfa.org/turkish-van-article/
@@ -95,8 +97,10 @@ minecraft_horse.real_a	field	brown	Bay dun	A dark stripe runs along the back. Lo
 minecraft_llama.real_a	field	creamy	Tuxedo llama	A white blaze, broad white chest and four white socks stand out against deep brown fur.	https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6
 minecraft_llama.real_b	field	creamy	Appaloosa llama	Dark brown spots climb the long neck, with pale fawn fur showing between them.	https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6
 minecraft_mule.real_a	field	base	Spotted blanket	Brown spots break up a cream patch across the hips. Look for its uneven edge along the back.	https://cci-assets-production.s3.us-east-2.amazonaws.com/auctions/3965/ozpGnTmfdrBn34bWFz9ww9yin5uQtXMFQRaXlmPl.pdf#page=32
+minecraft_nautilus.real_a	field	base	Short shell bands	Rust bands end halfway down each side of the shell, leaving a cream patch around the dark central coil.	https://doi.org/10.3897/zookeys.1143.84427
 minecraft_ocelot.real_a	field	base	Gray rosettes	Long, black-edged rosettes link into chains along the gray-beige flanks.	https://www.catsg.org/living-species-ocelot
 minecraft_ocelot.shiny	field	base	Black on white	A white ocelot photographed in the Paraguayan Chaco still bore bold black markings.	https://www.catsg.org/living-species-ocelot
+minecraft_parrot.real_a	field	red_blue	Green wing tips	Look for green tips on the yellow wing feathers where they meet the blue flight feathers.	https://parrots.org/encyclopedia/scarlet-macaw/
 minecraft_pig.real_a	field	temperate	Hampshire	A white belt crosses the black pig’s shoulders and runs down both front legs to the feet.	https://breeds.okstate.edu/swine/hampshire-swine
 minecraft_pig.real_b	field	temperate	Old Spots	One or two large black patches stand out against otherwise white flanks.	https://breeds.okstate.edu/swine/gloucestershire-old-spots-swine
 minecraft_rabbit.real_a	field	brown	English Spot	Black rings frame the eyes, and separate spots curve along the white sides toward the hips.	https://americanenglishspot.weebly.com/standard.html
@@ -128,6 +132,7 @@ pyre_wisp.pale	lore	*	Brimstone	A pale yellow flame marks a wisp born at a sulfu
 pyre_wisp.shiny	lore	*	Ghost flame	A cold flame from a long-abandoned pyre moves without smoke.	-
 raccoon.shiny	field	*	Erythristic	Near Jackson, Wyoming, a russet raccoon showed a deeper red-brown mask and matching tail rings.	https://buckrail.com/rare-orange-raccoon-spotted-on-natl-elk-refuge/
 red_deer.shiny	field	*	White blaze	Some red deer around Breadalbane, Scotland, have a broad white blaze between the eyes.	https://www.deer-management.co.uk/the-bald-white-or-blaze-faced-red-deer-of-breadalbane-and-south-perthshire/
+red_panda.field_a	field	base	Triangular cheek marks	A russet wedge points into each cream cheek. A pale strip separates it from the stripe below the eye.	https://cza.nic.in/uploads/documents/publications/hindi/IZYB_2025.pdf#page=115
 reef_shark.shiny	field	*	Piebald	A reef shark in the Maldives had irregular white patches across its dark back and sides.	https://boa.unimib.it/retrieve/46ab09b0-9957-45b4-b77d-87fcb698c136/Whitehead%20et%20al-2025-Ecology%20and%20Evolution-VoR.pdf#page=5
 rhinoceros_hornbill.warm	field	*	Javan broad tail band	On Java, these hornbills have a broad black band across the middle of the white tail.	https://iucnhornbills.org/rhinoceros-hornbill/
 rift_bound.warm	lore	*	Deep rift	Indigo bands recall the light within a newly opened rift.	-

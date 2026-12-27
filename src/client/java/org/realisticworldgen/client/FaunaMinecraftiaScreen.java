@@ -73,7 +73,8 @@ final class FaunaMinecraftiaScreen extends Screen {
         if (index.empty() || !index.entry().seen()) enlarged = pressed = false;
         if (!index.empty() && !index.animal().species().equals(facing)) {
             facing = index.animal().species();
-            yaw = OPENING_ANGLE;
+            // A front view keeps both bat wingtips visible for comparison.
+            yaw = "minecraft_bat".equals(facing) ? 0f : OPENING_ANGLE;
             enlarged = pressed = false;
         }
         binding(g);

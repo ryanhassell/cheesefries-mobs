@@ -99,6 +99,20 @@ class OuterFaunaRigTests {
         }
     }
 
+    @Test void journalReusesTheRegisteredRigButNeverItsPose() {
+        for (var species : Species.values()) {
+            var rig = OuterFaunaRenderer.Rig.load(species);
+            var name = rig.sheet().parts().getFirst().name();
+            var live = rig.bake().bakeRoot().getChild(name);
+            var page = FaunaStudies.build(species.path, "base").getChild(name);
+            assertTrue(rig == OuterFaunaRenderer.Rig.load(species), species.path);
+            assertEquals(rig.skin(), FaunaStudies.body(species.path, "base").texture());
+            page.visible = false;
+            assertTrue(live.visible, species.path);
+            assertTrue(FaunaStudies.build(species.path, "base").getChild(name).visible, species.path);
+        }
+    }
+
     @Test void everyCreatureOwnsItsNativeSkinAndUVs() throws Exception {
         var seen = new HashSet<>();
         for (var species : Species.values()) {

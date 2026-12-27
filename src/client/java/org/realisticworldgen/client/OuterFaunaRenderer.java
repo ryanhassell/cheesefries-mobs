@@ -32,6 +32,7 @@ import org.realisticworldgen.fabric.fauna.OuterFaunaContent.Species;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -122,7 +123,14 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
     }
 
     record Rig(Species species, Sheet sheet) {
-        static Rig load(Species species) {
+        // These bundled definitions are also used in Fauna. Bake a fresh mutable pose per view.
+        private static final Map<Species, Rig> RIGS = new EnumMap<>(Species.class);
+
+        static synchronized Rig load(Species species) {
+            return RIGS.computeIfAbsent(species, Rig::read);
+        }
+
+        private static Rig read(Species species) {
             var path = "/cheesefries-mobs/outer_fauna/" + species.path + ".model.json";
             try (var stream = OuterFaunaRenderer.class.getResourceAsStream(path)) {
                 if (stream == null) throw new IllegalStateException("Missing " + path);

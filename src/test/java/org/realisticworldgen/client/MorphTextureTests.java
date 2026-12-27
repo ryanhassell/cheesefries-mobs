@@ -26,6 +26,7 @@ import java.lang.classfile.ClassFile;
 import java.lang.classfile.instruction.InvokeInstruction;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -120,6 +121,18 @@ class MorphTextureTests {
         assertNull(MorphTextures.paintedId(skin, WildlifeMorphs.skinPalette("beaver", "warm")));
         assertNotEquals(MorphTextures.derivedId(skin, selected),
                 MorphTextures.derivedId(skin, WildlifeMorphs.skinPalette("minecraft_cow", "real_b")));
+    }
+
+    @Test void reloadRetriesMissingAndDirectSkinsWithoutReplacingLiveProviders() {
+        var fox = WildlifeMorphs.skinPalette("minecraft_fox", "real_a");
+        var awake = Identifier.parse("minecraft:textures/entity/fox/fox.png");
+        var asleep = Identifier.parse("minecraft:textures/entity/fox/fox_sleep.png");
+        var registered = MorphTextures.derivedId(awake, fox);
+        var beaver = Identifier.parse("realistic_worldgen:textures/entity/beaver.png");
+        var brown = MorphTextures.paintedId(beaver, WildlifeMorphs.skinPalette("beaver", "warm"));
+        var choices = new HashMap<>(Map.of(awake, registered, asleep, asleep, beaver, brown));
+        MorphTextures.discardPackChoices(choices);
+        assertEquals(Map.of(awake, registered), choices);
     }
 
     @Test void packReloadUsesTheCurrentSourceAndOnlyTheSelectedMask() throws IOException {

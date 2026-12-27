@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 567 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 572 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
 
 Click an animal on the left and a form on the right. Drag sideways to turn the model. Click the preview or press **Space** to enlarge it. In close-up, use the left and right arrows to rotate. Press **Tab** or **Shift+Tab** to compare known coats without moving the model. **Esc** returns to the list. Flat creatures stay face-on.
 
@@ -19,7 +19,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 511 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 516 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -84,11 +84,19 @@ In the Nether, leave open space beneath a bone block. Put away any soul soil and
 
 ## Coats
 
-The guide includes all 131 original Minecraft appearances in the collection. Nineteen Minecraft species also have a total of 32 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing Minecraft pets keep their native appearance.
+The guide includes all 131 original Minecraft appearances in the collection. Twenty-two Minecraft species also have a total of 35 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing animals keep their saved appearance. A rabbit named Toast and a sheep named jeb_ hide their usual coats. Rename them to see the original colors before recording the sighting.
 
 For [Bay dun](https://vgl.ucdavis.edu/test/dun-horse), check the back and legs for stripes. A new brown horse can roll the pattern once as an adult or foal. The decision stays with it. The Shiny Charm affects only rare forms.
 
 Look for a [masked common frog](https://www.froglife.org/info-advice/amphibians-and-reptiles/common-frog-2/) among new temperate frogs, a [radiating shell](https://www.nps.gov/pais/learn/nature/green.htm) on a new adult sea turtle and a [spotted blanket](https://cci-assets-production.s3.us-east-2.amazonaws.com/auctions/3965/ozpGnTmfdrBn34bWFz9ww9yin5uQtXMFQRaXlmPl.pdf#page=32) on a new mule or mule foal. Each pattern has a separate one in sixteen chance on a compatible new animal. Hatchlings keep their usual shell as they grow. The Shiny Charm only affects rare forms.
+
+Five new ordinary patterns appear in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). A compatible new animal has a one in sixteen chance of its new pattern. The Shiny Charm affects only rare looks.
+
+* Watch an adult bee leave a newly generated tree nest. [Yellow side spots](https://www.mdpi.com/2075-4450/15/4/213) leave a gap across the back. The same bee keeps its spots when it returns to the hive.
+* On red and blue parrots, watch for [green tips](https://parrots.org/encyclopedia/scarlet-macaw/) between the yellow and blue wing feathers. You can still see them when the bird sits on a shoulder.
+* A new adult nautilus can have [short shell bands](https://doi.org/10.3897/zookeys.1143.84427) that stop halfway down the shell. Calves keep their original markings as they grow.
+* Look along a Cape dwarf chameleon’s flank. The [Fynbos pattern](https://opus.sanbi.org/sanbiserver/api/core/bitstreams/fd60b487-796e-49a3-a067-e2e4a6a245d8/content#page=2) lacks the bright stripe and stays recognizable as the chameleon changes color.
+* Check a red panda’s cheeks for [triangular russet marks](https://cza.nic.in/uploads/documents/publications/hindi/IZYB_2025.pdf#page=115). Cubs keep their pattern into adulthood.
 
 Some animals only have one documented appearance in this edition. The following examples show how to read the checklist. A dash means there is no extra form in that column.
 
@@ -107,6 +115,11 @@ Some animals only have one documented appearance in this edition. The following 
 | Minecraft frog | Masked common frog on a temperate frog | — |
 | Minecraft sea turtle | Radiating shell on a new adult | — |
 | Minecraft mule | Spotted blanket on a new adult or foal | — |
+| Minecraft bee | Yellow side spots on a new adult | — |
+| Minecraft nautilus | Short shell bands on a new adult | — |
+| Minecraft parrot | Green wing tips on a red and blue parrot | — |
+| Cape dwarf chameleon | Fynbos | — |
+| Red panda | Triangular cheek marks | — |
 | Frostling (fantasy) | Polar night, ice floe | Blue ice |
 
 Look for a star beside **Shiny** after a rare sighting. Rare coats have no extra particles. The illustrated checklist links real appearances to their sources and labels fantasy designs as lore. The odds describe how the game chooses coats. Wild populations can differ.

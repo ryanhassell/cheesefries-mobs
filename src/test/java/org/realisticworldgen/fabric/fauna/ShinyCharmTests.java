@@ -130,6 +130,36 @@ class ShinyCharmTests {
         }
     }
 
+    @Test void adultBeeSideSpotsUseOnlyTheFirstOrdinarySlot() {
+        String species = "minecraft_bee";
+        assertEquals(List.of("base", "real_a"), WildlifeMorphs.forms().get(species));
+        var mark = FieldMarks.get(species, "real_a");
+        assertEquals("base", mark.host());
+        assertFalse(mark.lore());
+        assertEquals("https://www.mdpi.com/2075-4450/15/4/213", mark.reference());
+        assertEquals(1, ShinyCharm.fieldOrdinary(species, new UUID(0x7123, 9)));
+        assertEquals(0, ShinyCharm.fieldOrdinary(species, new UUID(0x7123, 11)));
+        for (byte stored = 0; stored <= 7; stored++) {
+            assertEquals(stored == 5 ? "real_a" : "base",
+                    WildlifeMorphs.rolledForm(species, ShinyCharm.fieldResult(stored)));
+        }
+    }
+
+    @Test void shortShellBandsUseOnlyTheFirstFreshOrdinarySlot() {
+        String species = "minecraft_nautilus";
+        assertEquals(List.of("base", "real_a"), WildlifeMorphs.forms().get(species));
+        var marks = FieldMarks.get(species, "real_a");
+        assertEquals("base", marks.host());
+        assertEquals("https://doi.org/10.3897/zookeys.1143.84427", marks.reference());
+        assertFalse(marks.lore());
+        assertEquals(1, ShinyCharm.fieldOrdinary(species, new UUID(0x7123, 9)));
+        assertEquals(0, ShinyCharm.fieldOrdinary(species, new UUID(0x7123, 11))); // unused B
+        for (byte stored = 0; stored <= 7; stored++) {
+            assertEquals(stored == 5 ? "real_a" : "base",
+                    WildlifeMorphs.rolledForm(species, ShinyCharm.fieldResult(stored)));
+        }
+    }
+
     @Test void spottedBlanketIsOneOrdinaryMuleSlotOnly() {
         String species = "minecraft_mule";
         assertEquals(List.of("base", "real_a"), WildlifeMorphs.forms().get(species));
@@ -252,5 +282,46 @@ class ShinyCharmTests {
             assertNotNull(stream);
             return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).toString();
         }
+    }
+
+    @Test void redPandaNeverInheritsAnOldCoatOrARareSlot() {
+        String id = "red_panda";
+        var forms = WildlifeMorphs.forms().get(id);
+        boolean active = forms.contains("field_a");
+        assertEquals(active ? List.of("base", "field_a") : List.of("base"), forms);
+        assertNull(RarePattern.get(id));
+        assertEquals(active, FieldMarks.get(id, "field_a") != null);
+        if (active) {
+            assertEquals("base", FieldMarks.get(id, "field_a").host());
+            assertEquals(id + ".field_a", WildlifeMorphs.skinPalette(id, "field_a").design());
+        }
+        for (int i = Byte.MIN_VALUE; i <= Byte.MAX_VALUE; i++) {
+            assertEquals(active && i == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) i));
+        }
+    }
+
+    @Test void freshChameleonsHaveOneIndependentOrdinarySlot() {
+        String id = "dwarf_chameleon";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        assertEquals("base", FieldMarks.get(id, "field_a").host());
+        assertEquals("Fynbos", WildlifeMorphs.label(id, "field_a"));
+        assertEquals(id + ".field_a", WildlifeMorphs.palette(id, "field_a").design());
+        assertNull(RarePattern.get(id));
+        for (int i = Byte.MIN_VALUE; i <= Byte.MAX_VALUE; i++) {
+            assertEquals(i == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) i));
+        }
+        var historical = new HashSet<Byte>();
+        int hits = 0;
+        for (int i = 0; i < 4096; i++) {
+            var uuid = new UUID(0x7123, i);
+            byte fallback = ShinyCharm.natural(uuid, false);
+            historical.add(fallback);
+            assertEquals("base", WildlifeMorphs.rolledForm(id, fallback));
+            boolean first = ShinyCharm.fieldOrdinary("minecraft_cow", uuid) == 1;
+            assertEquals(first ? 9 : 8, ShinyCharm.freshFieldChoice(uuid));
+            if (first) hits++;
+        }
+        assertEquals(Set.of((byte) 0, (byte) 1, (byte) 2, (byte) 3), historical);
+        assertTrue(hits > 0 && hits < 4096);
     }
 }

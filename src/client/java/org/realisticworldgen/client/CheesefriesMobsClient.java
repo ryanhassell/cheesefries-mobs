@@ -11,6 +11,7 @@ import org.realisticworldgen.fabric.JellyfishContent;
 /** Keeps optional entity models and their ambient effects out of the base client. */
 public final class CheesefriesMobsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        MorphTextures.install();
         WildlifeDiscoveries.install();
         WildlifeAtlas.install();
         org.realisticworldgen.fabric.fauna.FaunaMinecraftia.open = () -> {

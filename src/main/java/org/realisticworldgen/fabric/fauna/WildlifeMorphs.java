@@ -49,23 +49,21 @@ public final class WildlifeMorphs {
             return switch (coat) {
                 case 1 -> drawings.get(minecraft ? "real_a" : "warm");
                 case 2 -> drawings.get(minecraft ? "real_b" : "pale");
+                case ShinyCharm.FRESH_FIELD_A -> drawings.get("field_a");
                 case ShinyCharm.SHINY -> shiny == null ? null : shiny.body();
                 default -> null;
             };
         }
 
         boolean accepts(Entity animal) {
-            // These young use separate sheets. In particular a native turtle hatches
-            // before the fresh roll, so it must never draw or reveal the adult shell.
+            // These markings are restricted to adults at both admission and observation.
             if (animal instanceof net.minecraft.world.entity.AgeableMob young && young.isBaby()
                     && (species.equals("grey_seal") || species.equals("southern_cassowary")
-                    || species.equals("minecraft_turtle"))) return false;
+                    || species.equals("minecraft_turtle") || species.equals("minecraft_nautilus")
+                    || species.equals("minecraft_parrot"))) return false;
+            // A bee can reach adulthood inside a hive. No hidden adult decision at birth.
+            if (animal instanceof net.minecraft.world.entity.animal.bee.Bee bee && bee.isBaby()) return false;
             if (hosts.isEmpty() || hosts.contains("*")) return !hosts.isEmpty();
-            if (animal.hasCustomName()) {
-                var name = animal.getCustomName();
-                if (name != null && (animal instanceof Sheep && name.getString().equals("jeb_")
-                        || animal instanceof Rabbit && name.getString().equals("Toast"))) return false;
-            }
             return hosts.contains(nativeForm(species, animal));
         }
     }
@@ -79,10 +77,16 @@ public final class WildlifeMorphs {
                 if (row.length != 6 || PROFILES.containsKey(row[0])) throw new IllegalStateException(line);
                 var ordinary = List.of(row[1].split(","));
                 boolean vanilla = row[0].startsWith(VANILLA);
-                boolean generated = !vanilla && ordinary.getFirst().equals("base")
+                boolean freshField = (row[0].equals("dwarf_chameleon") || row[0].equals("red_panda"))
+                        && ordinary.equals(List.of("base", "field_a"));
+                if (ordinary.contains("field_a") && (!freshField || !row[2].equals("-") || !row[3].equals("ink")
+                        || !row[4].equals("-") || !row[5].equals("-"))) {
+                    throw new IllegalStateException("Invalid fresh field slot: " + row[0]);
+                }
+                boolean generated = freshField || !vanilla && ordinary.getFirst().equals("base")
                         && ordinary.stream().allMatch(k -> k.equals("base") || k.equals("warm") || k.equals("pale"));
                 boolean eligible = row[2].equals("shiny");
-                String first = vanilla ? "real_a" : "warm";
+                String first = vanilla ? "real_a" : freshField ? "field_a" : "warm";
                 String second = vanilla ? "real_b" : "pale";
                 if (vanilla && (row[5].equals("legacy")
                         || ordinary.contains(first) != !row[3].equals("-")
@@ -227,6 +231,7 @@ public final class WildlifeMorphs {
         String key = switch (coat) {
             case 1 -> vanilla ? "real_a" : "warm";
             case 2 -> vanilla ? "real_b" : "pale";
+            case ShinyCharm.FRESH_FIELD_A -> "field_a";
             case ShinyCharm.SHINY -> "shiny";
             default -> "base";
         };
@@ -270,6 +275,13 @@ public final class WildlifeMorphs {
         var forms = FORMS.get(species);
         var p = PROFILES.get(species);
         if (p.generated || (p.minecraft && forms.getFirst().equals("base"))) return "base";
+        // Vanilla's special names hide both the field coat and the underlying
+        // variant. Match MobRenderer.checkMagicName even on a pre-field save.
+        if (mob instanceof Rabbit || mob instanceof Sheep) {
+            var name = mob.getCustomName();
+            String mask = mob instanceof Rabbit ? "Toast" : "jeb_";
+            if (name != null && mask.equals(name.getString(mask.length() + 1))) return "unlisted";
+        }
         // Preserve underlying vanilla data. Horse markings, tropical dyes and sound
         // variants stay visible/audible without multiplying the required combinations.
         String selected = switch (mob) {

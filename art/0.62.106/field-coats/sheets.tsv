@@ -143,6 +143,7 @@ minecraft_llama	real_b	minecraft:textures/entity/llama/llama_creamy.png	128	64	a
 minecraft_llama	real_b	minecraft:textures/entity/llama/llama_creamy_baby.png	64	64	all
 minecraft_mule	real_a	minecraft:textures/entity/horse/mule.png	64	64	selected
 minecraft_mule	real_a	minecraft:textures/entity/horse/mule_baby.png	64	64	selected
+minecraft_nautilus	real_a	minecraft:textures/entity/nautilus/nautilus.png	128	128	selected
 minecraft_ocelot	real_a	minecraft:textures/entity/cat/ocelot.png	64	32	all
 minecraft_ocelot	real_a	minecraft:textures/entity/cat/ocelot_baby.png	32	32	all
 minecraft_ocelot	shiny	minecraft:textures/entity/cat/ocelot.png	64	32	all
@@ -282,3 +283,13 @@ woodpecker	warm	realistic_worldgen:textures/entity/woodpecker.png	64	64	all
 woodpecker	pale	realistic_worldgen:textures/entity/woodpecker.png	64	64	all
 woodpecker	shiny	realistic_worldgen:textures/entity/woodpecker.png	64	64	all
 yellow_perch	warm	realistic_worldgen:textures/entity/yellow_perch/yellow_perch.png	48	24	all
+dwarf_chameleon	field_a	realistic_worldgen:textures/entity/dwarf_chameleon/dwarf_chameleon_calm.png	64	32	selected
+dwarf_chameleon	field_a	realistic_worldgen:textures/entity/dwarf_chameleon/dwarf_chameleon_display.png	64	32	selected
+dwarf_chameleon	field_a	realistic_worldgen:textures/entity/dwarf_chameleon/dwarf_chameleon_dark.png	64	32	selected
+dwarf_chameleon	field_a	realistic_worldgen:textures/entity/dwarf_chameleon/dwarf_chameleon_pale.png	64	32	selected
+minecraft_bee	real_a	minecraft:textures/entity/bee/bee.png	64	64	selected
+minecraft_bee	real_a	minecraft:textures/entity/bee/bee_angry.png	64	64	selected
+minecraft_bee	real_a	minecraft:textures/entity/bee/bee_nectar.png	64	64	selected
+minecraft_bee	real_a	minecraft:textures/entity/bee/bee_angry_nectar.png	64	64	selected
+red_panda	field_a	realistic_worldgen:textures/entity/red_panda.png	64	64	selected
+minecraft_parrot	real_a	minecraft:textures/entity/parrot/parrot_red_blue.png	32	32	selected

@@ -146,6 +146,62 @@ class SealMotionTests {
         checkFade(Pose.HAUL,Pose.SLEEP,12);
     }
 
+    @Test void crossingTheWaterlineBackwardsRetracesTheUnfinishedStrokeBlend() {
+        for(boolean pup:new boolean[]{false,true}) {
+            var model=model(pup);
+            for(var start:new Work[]{Work.DIVE,Work.SWIM}) for(int delay=1;delay<=8;delay++) {
+                Work away=start==Work.DIVE?Work.SWIM:Work.DIVE;
+                var clock=new GreySeal.RenderClock();
+                clock.tick(1,start,true,0);
+                clock.tick(100,away,true,0);
+                int t=100+delay;
+                float[] boundary=stroke(model,pup,clock,t-1,1);
+                clock.tick(t,start,true,0);
+                assertArrayEquals(boundary,stroke(model,pup,clock,t,0),.00001F,"waterline jump");
+                assertEquals(t,clock.since());
+                assertEquals(100,clock.previousSince());
+                var settled=new GreySeal.RenderClock();
+                settled.tick(1,start,true,0);
+                int end=t+Math.min(7,delay);
+                assertArrayEquals(stroke(model,pup,settled,end,0),stroke(model,pup,clock,end,0),.00001F);
+            }
+        }
+    }
+
+    @Test void repeatedReversalsKeepProgressAndNeverAdvanceACatch() {
+        var model=model(false);
+        var clock=new GreySeal.RenderClock();
+        clock.tick(1,Work.DIVE,true,0);
+        for(int t=40;t<54;t++) {
+            float[] before=stroke(model,false,clock,t-1,1);
+            clock.tick(t,t%2==0?Work.BOTTLE:Work.DIVE,true,0);
+            assertArrayEquals(before,stroke(model,false,clock,t,0),.00001F,"repeated jump");
+        }
+        clock.tick(54,Work.CATCH,true,0);
+        var control=new GreySeal.RenderClock();
+        control.tick(53,Work.DIVE,true,0);
+        control.tick(54,Work.CATCH,true,0);
+        for(int t=54;t<=58;t++)
+            assertArrayEquals(stroke(model,false,control,t,.5F),stroke(model,false,clock,t,.5F),0F);
+    }
+
+    private static float[] stroke(GreySealModel model,boolean pup,GreySeal.RenderClock clock,int tick,float partial) {
+        var state=new GreySealRenderState();
+        state.isBaby=pup;
+        state.isInWater=true;
+        state.ageInTicks=tick+partial;
+        state.readClock(clock,tick,partial);
+        model.setupAnim(state);
+        var parts=model.root().createPartLookup();
+        float[] values=new float[SealClips.SIZE];
+        for(int i=0;i<values.length;i+=6) {
+            var part=parts.apply(SealClips.bone(i/6));
+            values[i]=part.xRot;values[i+1]=part.yRot;values[i+2]=part.zRot;
+            values[i+3]=part.x;values[i+4]=part.y;values[i+5]=part.z;
+        }
+        return values;
+    }
+
     private static void checkFade(Pose from,Pose to,int duration) {
         var model=model(false);
         var head=model.root().getChild("torso").getChild("head");

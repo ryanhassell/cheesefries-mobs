@@ -54,7 +54,7 @@ dipper	base,warm	-	ink	-	-
 dragonfly	base	-	-	-	-
 duck	base	-	-	-	-
 dung_beetle	base,warm	-	ink	-	-
-dwarf_chameleon	base	-	-	-	-
+dwarf_chameleon	base,field_a	-	ink	-	-
 earthworm	base	-	-	-	-
 eel	base	-	-	-	-
 elephant	base	-	-	-	-
@@ -118,7 +118,7 @@ minecraft_allay	base	-	-	-	-
 minecraft_armadillo	base	-	-	-	-
 minecraft_axolotl	lucy,wild,gold,cyan,blue	-	-	-	-
 minecraft_bat	base	shiny	-	-	standard
-minecraft_bee	base	-	-	-	-
+minecraft_bee	base,real_a	-	ink	-	-
 minecraft_camel	base	shiny	-	-	standard
 minecraft_cat	all_black,black,british_shorthair,calico,jellie,persian,ragdoll,red,siamese,tabby,white,real_a,real_b	shiny	ink	ink	standard
 minecraft_chicken	temperate,warm,cold,real_a,real_b	-	ink	ink	-
@@ -137,10 +137,10 @@ minecraft_iron_golem	base	-	-	-	-
 minecraft_llama	creamy,white,brown,gray,real_a,real_b	-	ink	ink	-
 minecraft_mooshroom	red,brown	-	-	-	-
 minecraft_mule	base,real_a	-	ink	-	-
-minecraft_nautilus	base	-	-	-	-
+minecraft_nautilus	base,real_a	-	ink	-	-
 minecraft_ocelot	base,real_a	shiny	ink	-	standard
 minecraft_panda	normal,lazy,worried,playful,brown,weak,aggressive	-	-	-	-
-minecraft_parrot	red_blue,blue,green,yellow_blue,gray	-	-	-	-
+minecraft_parrot	red_blue,blue,green,yellow_blue,gray,real_a	-	ink	-	-
 minecraft_pig	temperate,warm,cold,real_a,real_b	-	ink	ink	-
 minecraft_polar_bear	base	-	-	-	-
 minecraft_pufferfish	base	-	-	-	-
@@ -193,7 +193,7 @@ raccoon	base	shiny	-	-	standard
 red_crowned_crane	base	-	-	-	-
 red_deer	base	shiny	-	-	standard
 red_kangaroo	base	-	-	-	-
-red_panda	base	-	-	-	-
+red_panda	base,field_a	-	ink	-	-
 reef_shark	base	shiny	-	-	standard
 reindeer	base	-	-	-	-
 rhinoceros_hornbill	base,warm	-	ink	-	-

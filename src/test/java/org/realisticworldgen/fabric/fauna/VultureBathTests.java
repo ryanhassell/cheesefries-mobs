@@ -73,6 +73,31 @@ class VultureBathTests {
         }
     }
 
+    @Test void aDiagonalLandingNeedsBothDryCornersAndKeepsTheSameTwoStepLimit() {
+        for(var water:Direction.Plane.HORIZONTAL) {
+            blocks.clear();
+            blocks.put(feet.below(),Blocks.IRON_ORE.defaultBlockState());
+            blocks.put(feet.relative(water).below(),Blocks.WATER.defaultBlockState());
+            var back=water.getOpposite();
+            var side=water.getClockWise();
+            var from=feet.relative(back).relative(side);
+            assertEquals(new VultureBath.Site(feet,water),VultureBath.find(level,from));
+            assertNull(VultureBath.find(level,from.relative(back)));
+            assertNull(VultureBath.find(level,feet.relative(water).relative(side)));
+            for(var corner:new BlockPos[]{feet.relative(back),feet.relative(side)}) {
+                for(var floor:new BlockState[]{Blocks.AIR.defaultBlockState(),Blocks.WATER.defaultBlockState(),
+                        Blocks.MAGMA_BLOCK.defaultBlockState(),Blocks.CAMPFIRE.defaultBlockState()}) {
+                    blocks.put(corner.below(),floor);
+                    assertNull(VultureBath.find(level,from));
+                }
+                blocks.remove(corner.below());
+                unloaded=corner;
+                assertNull(VultureBath.find(level,from));
+                unloaded=null;
+            }
+        }
+    }
+
     @Test void ordinaryRedStoneSubmergedOreAndMissingColumnsAreNotBaths() {
         blocks.put(feet.east().below(),Blocks.WATER.defaultBlockState());
         for(var rock:new BlockState[]{Blocks.RED_SANDSTONE.defaultBlockState(),Blocks.GRANITE.defaultBlockState(),
