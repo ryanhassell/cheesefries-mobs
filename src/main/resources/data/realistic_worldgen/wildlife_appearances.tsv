@@ -90,6 +90,7 @@ minecraft_fox.real_a	field	red	Cross fox	A dark bar across the shoulders meets t
 minecraft_fox.shiny	field	red	Silver fox	Silver-tipped hairs brighten the back and upper flanks while the face and feet stay dark.	https://www.adfg.alaska.gov/index.cfm?adfg=redfox.printerfriendly
 minecraft_goat.real_a	field	base	Valais Blackneck	The long coat changes sharply from black to white halfway between the shoulders and hips.	https://breeds.okstate.edu/goats/valais-blackneck-goats
 minecraft_goat.real_b	field	base	Chamoisee	A narrow black stripe follows the spine above warm brown flanks and black legs.	https://breeds.okstate.edu/goats/alpine-goats
+minecraft_horse.real_a	field	brown	Bay dun	A dark stripe runs along the back. Look for short bars on the legs and a dark mane and tail.	https://vgl.ucdavis.edu/test/dun-horse
 minecraft_llama.real_a	field	creamy	Tuxedo llama	A white blaze, broad white chest and four white socks stand out against deep brown fur.	https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6
 minecraft_llama.real_b	field	creamy	Appaloosa llama	Dark brown spots climb the long neck, with pale fawn fur showing between them.	https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6
 minecraft_ocelot.real_a	field	base	Gray rosettes	Long, black-edged rosettes link into chains along the gray-beige flanks.	https://www.catsg.org/living-species-ocelot

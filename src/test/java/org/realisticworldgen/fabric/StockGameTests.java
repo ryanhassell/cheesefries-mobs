@@ -381,6 +381,58 @@ public class StockGameTests {
     }
 
     @GameTest
+    public void emperorLosesEggEvenOnHatchTick(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var feet=helper.absolutePos(new BlockPos(1,2,1));
+        var floor=level.getBlockState(feet.below());
+        var before=level.getBlockState(feet);
+        var head=level.getBlockState(feet.above());
+        var water=Blocks.WATER.defaultBlockState();
+        try {
+            level.setBlock(feet.below(),Blocks.PACKED_ICE.defaultBlockState(),18);
+            level.setBlock(feet.above(),Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(feet,Blocks.AIR.defaultBlockState(),18);
+            checkEmperorEgg(helper,feet,1,false);
+            level.setBlock(feet,water.setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL,5),18);
+            checkEmperorEgg(helper,feet,1,false);
+            level.setBlock(feet,water,18);
+            checkEmperorEgg(helper,feet,2,true);
+            checkEmperorEgg(helper,feet,1,true);
+        } finally {
+            level.setBlock(feet.above(),head,18);
+            level.setBlock(feet,before,18);
+            level.setBlock(feet.below(),floor,18);
+        }
+        helper.succeed();
+    }
+
+    private static void checkEmperorEgg(GameTestHelper helper,BlockPos feet,int ticksLeft,boolean swimming) {
+        var level=helper.getLevel();
+        var bird=PenguinContent.EMPEROR_PENGUIN.create(level,EntitySpawnReason.COMMAND);
+        var saved=new net.minecraft.nbt.CompoundTag();
+        saved.putBoolean("Egg",true);
+        saved.putInt("Carried",Penguin.CARRY-ticksLeft);
+        bird.readAdditionalSaveData(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING,level.registryAccess(),saved));
+        bird.snapTo(feet.getX()+.5,feet.getY(),feet.getZ()+.5,0,0);
+        bird.setNoAi(true);
+        bird.setSilent(true);
+        bird.tickCount=1;
+        bird.baseTick();
+        check(bird.egg()&&bird.swimming()==swimming,"loaded carrier at expected water depth");
+        var area=bird.getBoundingBox().inflate(1);
+        try {
+            bird.aiStep();
+            check(!bird.egg(),"egg hatched or washed away");
+            var young=level.getEntitiesOfClass(EmperorPenguin.class,area,bird::parentOf);
+            check(swimming?young.isEmpty():young.size()==1&&young.getFirst().isBaby(),
+                    "emperor swimming="+swimming+" ticks left="+ticksLeft+" chicks="+young.size());
+        } finally {
+            level.getEntitiesOfClass(EmperorPenguin.class,area,bird::parentOf).forEach(Entity::discard);
+        }
+    }
+
+    @GameTest
     public void emperorNeedsClearIceAtFinalPlacement(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=new BlockPos(-2615,64,4877);

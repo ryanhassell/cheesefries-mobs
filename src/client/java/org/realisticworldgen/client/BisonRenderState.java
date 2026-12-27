@@ -22,7 +22,7 @@ public final class BisonRenderState extends LivingEntityRenderState {
     public float release;
     /** 0..1 how far the ring is closed (head low, facing out). */
     public float ring;
-    public float lick;
+    public float lick,lickHeight;
     public float graze=1;
     /** Standing to asleep. Before the first tick or for a static pose, follow work directly. */
     public float recline=-1;
@@ -38,6 +38,7 @@ public final class BisonRenderState extends LivingEntityRenderState {
         roll(bison.wallowTick(),bison.wallow,bison.riseTicks,partialTick);
         ring=bison.ringO+(bison.ring-bison.ringO)*partialTick;
         lick=bison.lick(partialTick);
+        lickHeight=bison.lickHeight();
     }
 
     void roll(int tick,float last,int rising,float partial) {

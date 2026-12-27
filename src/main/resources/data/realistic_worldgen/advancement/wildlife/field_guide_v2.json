@@ -260,6 +260,7 @@
     "minecraft_horse.black": {"trigger": "minecraft:impossible"},
     "minecraft_horse.gray": {"trigger": "minecraft:impossible"},
     "minecraft_horse.dark_brown": {"trigger": "minecraft:impossible"},
+    "minecraft_horse.real_a": {"trigger": "minecraft:impossible"},
     "minecraft_iron_golem.base": {"trigger": "minecraft:impossible"},
     "minecraft_llama.creamy": {"trigger": "minecraft:impossible"},
     "minecraft_llama.white": {"trigger": "minecraft:impossible"},

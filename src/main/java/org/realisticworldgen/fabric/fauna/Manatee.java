@@ -218,7 +218,8 @@ public final class Manatee extends AgeableWaterCreature implements Mind.Holder,B
                 calf.setBaby(true);
                 calf.snapTo(getX()+.7,getY(),getZ()+.4,getYRot(),0);
                 calf.setMother(getUUID());
-                level.addFreshEntity(calf);
+                if(reason==EntitySpawnReason.SPAWN_ITEM_USE||YoungSite.place(level,reason,this,calf,true))
+                    level.addFreshEntity(calf);
             }
         }
         return out;

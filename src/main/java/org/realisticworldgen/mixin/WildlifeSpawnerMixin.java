@@ -21,6 +21,7 @@ import net.minecraft.world.level.biome.MobSpawnSettings;
 import org.realisticworldgen.fabric.BrownBear;
 import org.realisticworldgen.fabric.SavannaLife;
 import org.realisticworldgen.fabric.fauna.GiantAnteater;
+import org.realisticworldgen.fabric.fauna.ShinyCharm;
 import org.realisticworldgen.fabric.fauna.VanillaWildlife;
 import org.realisticworldgen.fabric.mob.WaterSpawn;
 import org.spongepowered.asm.mixin.Mixin;
@@ -68,6 +69,12 @@ abstract class WildlifeSpawnerMixin {
     private static boolean cheesefries$habitat(EntityType<?> type,ServerLevelAccessor level,EntitySpawnReason reason,
             BlockPos pos,RandomSource random,Operation<Boolean> original) {
         return VanillaWildlife.rules(type,level,reason,pos,random,()->original.call(type,level,reason,pos,random));
+    }
+
+    @WrapOperation(method="spawnMobsForChunkGeneration",at=@At(value="INVOKE",
+            target="Lnet/minecraft/world/level/ServerLevelAccessor;addFreshEntityWithPassengers(Lnet/minecraft/world/entity/Entity;)V"))
+    private static void cheesefries$generatedCoat(ServerLevelAccessor level,Entity animal,Operation<Void> original) {
+        ShinyCharm.insertGenerated(level,animal,()->original.call(level,animal));
     }
 
     @WrapOperation(method="spawnMobsForChunkGeneration",at=@At(value="INVOKE",

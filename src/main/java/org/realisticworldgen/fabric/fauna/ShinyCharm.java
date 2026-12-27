@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.core.Registry;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,6 +22,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
@@ -29,8 +31,11 @@ import net.minecraft.world.entity.animal.equine.SkeletonHorse;
 import net.minecraft.world.entity.animal.golem.CopperGolem;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.CopperGolemStatueBlockEntity;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
+import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -213,6 +218,44 @@ public final class ShinyCharm {
         if (draw > 1) return 0;
         byte choice = (byte) (1 + draw);
         return WildlifeMorphs.rolledForm(species, choice).equals("base") ? 0 : choice;
+    }
+
+    // Called only around the finalized pack member in NaturalSpawner's chunk generation loop.
+    // The synced attachment setter calls PlayerLookup.tracking even before a mob is tracked.
+    // Decide here without a charm, then persist directly in the one new, worker-owned record.
+    public static void insertGenerated(ServerLevelAccessor level, Entity animal, Runnable insert) {
+        if (level instanceof WorldGenRegion region && saved != null && WildlifeMorphs.minecraft(animal)
+                && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && WildlifeMorphs.canRoll(animal)
+                && region.getCenter().equals(animal.chunkPosition())
+                && region.getChunk(region.getCenter().x(), region.getCenter().z()) instanceof ProtoChunk chunk
+                && !(chunk instanceof ImposterProtoChunk)) {
+            UUID id = animal.getUUID();
+            byte choice = generatedChoice(WildlifeMorphs.species(animal), id, WildlifeMorphs.eligible(animal));
+            appendGenerated(chunk.getEntities(), id, choice, insert);
+            return;
+        }
+        insert.run();
+    }
+
+    static byte generatedChoice(String species, UUID id, boolean rareEnabled) {
+        return rareEnabled && roll(id, false) == 0 ? SHINY : fieldOrdinary(species, id);
+    }
+
+    static void appendGenerated(List<CompoundTag> records, UUID id, byte choice, Runnable insert) {
+        int index = records.size();
+        insert.run();
+        // Never search existing records or guess if an insertion was cancelled or replaced.
+        if (records.size() != index + 1) return;
+        CompoundTag row = records.get(index);
+        if (!id.equals(row.read("UUID", UUIDUtil.CODEC).orElse(null))) return;
+        String key = AttachmentTarget.NBT_ATTACHMENT_KEY;
+        CompoundTag data = row.getCompound(key).orElse(null);
+        if (data == null) {
+            if (row.contains(key)) return;
+            data = new CompoundTag();
+            row.put(key, data);
+        }
+        if (!data.contains(COAT_KEY)) data.putByte(COAT_KEY, (byte) (FIELD + choice));
     }
 
     public static void onSpawn(ServerLevel level, Entity animal) {

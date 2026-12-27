@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
@@ -65,6 +66,39 @@ class BisonSaltTests {
         changes.clear();
         changes.put(face.above(2).west(),Blocks.STONE.defaultBlockState());
         assertNull(visit.contact(level,feet,0,1));
+    }
+
+    @Test void singleLayerClaimsThePileItselfOnlyOnClearSupportedGround() {
+        // Same layer property and collision as the registered salt pile.
+        var taste=new BisonSalt(Blocks.CALCITE,Blocks.SNOW);
+        var pile=face.above();
+        var feet=Vec3.atBottomCenterOf(pile.north());
+        changes.put(face,Blocks.STONE.defaultBlockState());
+        changes.put(pile,Blocks.SNOW.defaultBlockState());
+        for(float scale:new float[]{1,(float)Bison.BULL_SCALE}) {
+            assertEquals(pile,taste.contact(level,feet,0,scale));
+            assertNull(taste.contact(level,feet,90,scale));
+            assertNull(taste.contact(level,feet.add(0,0,-1),0,scale));
+        }
+        assertNull(visit.contact(level,feet,0,1));
+        missing=pile.east();
+        assertNull(taste.contact(level,feet,0,1));
+        missing=null;
+        changes.put(pile.above(),Blocks.STONE.defaultBlockState());
+        assertNull(taste.contact(level,feet,0,1));
+        changes.remove(pile.above());
+        for(var floor:new net.minecraft.world.level.block.Block[]{Blocks.AIR,Blocks.WATER,Blocks.MAGMA_BLOCK,Blocks.CACTUS}) {
+            changes.put(face,floor.defaultBlockState());
+            assertNull(taste.contact(level,feet,0,1));
+        }
+        changes.put(face,Blocks.CALCITE.defaultBlockState());
+        assertEquals(pile,taste.contact(level,feet,0,1));
+        for(int n=2;n<=8;n++) {
+            changes.put(pile,Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,n));
+            assertNull(taste.contact(level,feet,0,1));
+        }
+        changes.remove(pile);
+        assertEquals(face,taste.contact(level,feet,0,1));
     }
 
     @Test void noFallbackForMissingOrOrdinaryRock() {

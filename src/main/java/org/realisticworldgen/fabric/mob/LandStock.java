@@ -838,6 +838,7 @@ public final class LandStock {
             for(var player:level.players())
                 if(player.distanceToSqr(x+.5,player.getY(),z+.5)<KEEP_OFF*KEEP_OFF)continue next;
             if(!SpawnPlacements.isSpawnPositionOk(child.getType(),level,pos))continue;
+            if(WildlifeGround.freezingPowder(level.getBlockState(pos)))continue;
             child.snapTo(x+.5,pos.getY(),z+.5,child.getYRot(),0);
             var box=child.getBoundingBox();
             if(!box.intersects(parent.getBoundingBox())&&level.noCollision(child,box)

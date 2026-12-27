@@ -87,6 +87,20 @@ class WildlifeMigrationTests {
         assertSame(known,WildlifeMigration.plan(common,rare,catalog,known,Set.of()).places());
     }
 
+    @Test void brownAndRetiredHorseTintDoNotDiscoverBayDun() throws Exception {
+        String brown = "minecraft_horse.brown", dun = "minecraft_horse.real_a";
+        var places = Locations.EMPTY.first(brown, HOME).first("minecraft_horse.shiny", FAR);
+        var plan = WildlifeMigration.plan(loaded("field_guide", brown, FIRST),
+                loaded("rare_sightings", "minecraft_horse", LATER), WildlifeMorphs.forms(),
+                places, WildlifeMigration.WITHHELD_RARE);
+        assertEquals(Set.of(brown), plan.ordinary());
+        assertTrue(plan.rare().isEmpty());
+        assertEquals(places, plan.places());
+        var book = loaded("field_guide_v2", brown, FIRST);
+        assertTrue(book.getCriterion(brown).isDone());
+        assertFalse(book.getCriterion(dun).isDone());
+    }
+
     @Test void oldVanillaTintDoesNotDiscoverANewFieldMarkOrClaimItsPin() throws Exception {
         var old = loaded("rare_sightings", "minecraft_fox", FIRST, "minecraft_cat", FIRST,
                 "minecraft_cow", FIRST, "minecraft_dolphin", FIRST, "minecraft_bat", FIRST,

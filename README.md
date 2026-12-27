@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.106
+# Cheesefries’ Mobs 0.62.107
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,11 +6,17 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
+A new brown horse or foal has a one in sixteen chance to carry the ordinary Bay dun pattern. Look for dark leg bars and a stripe along its back. The foal keeps its markings as it grows. All seven original horse skins remain available, and existing horses keep their appearance. See the [University of Tennessee coat guide](https://solutions.tennessee.edu/?view_pub_pdf=485#page=4) and the [UC Davis description of dun markings](https://vgl.ucdavis.edu/test/dun-horse).
+
+Place one layer of salt on clear, level ground and leave room for a bison to lower its head. Aardvarks use their digging sound and abandon blocked burrows. Lynx kittens and manatee calves check for clear ground or water. Emperor penguins that slip into deep water lose their egg even on the last tick of incubation.
+
+## Earlier changes in r122
+
 Open Fauna Minecraftia and choose an animal or coat you’ve seen. Drag the model to turn it, press Space for a closer look and use Tab or Shift+Tab to compare markings from the same angle. Unknown species keep their silhouettes and unseen forms keep their question marks.
 
-The book now covers 259 species, with 507 ordinary forms and 56 rare ones. Look for the white patches on a piebald beaver, river otter or moose. Real animals have field notes and references in the illustrated checklist. Fantasy creatures have their own lore.
+The book covers 259 species, with 508 ordinary forms and 56 rare ones. Look for the white patches on a piebald beaver, river otter or moose. Real animals have field notes and references in the illustrated checklist. Fantasy creatures have their own lore.
 
-The 131 original Minecraft appearances keep their skins. Fifteen species can also roll one of 28 separately painted looks when they enter the world. Existing Minecraft pets keep their native appearance. The revised journal imports matching discoveries and keeps the previous records in your save. Retired colors give no credit for newly documented markings.
+The 131 original Minecraft appearances keep their skins. Sixteen species can also roll one of 29 separately painted looks when they enter the world. Existing Minecraft pets keep their native appearance. The revised journal imports matching discoveries and keeps the previous records in your save. Retired colors give no credit for newly documented markings.
 
 Build nests and hollows for local birds and look for the new sled journey advancements. Cave swiftlets check which flock owns a nest before returning and give up their claim if the supporting wall disappears.
 
@@ -120,9 +126,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.106 and World Generator 0.15.106. Biomes 0.6.106 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.107 and World Generator 0.15.107. Biomes 0.6.107 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.106.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.107.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -194,7 +200,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.106 · World Generator 0.15.106 · Biomes 0.6.106 · Mobs 0.62.106 · Weather & Effects 0.1.106
+Core 0.14.107 · World Generator 0.15.107 · Biomes 0.6.107 · Mobs 0.62.107 · Weather & Effects 0.1.107
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

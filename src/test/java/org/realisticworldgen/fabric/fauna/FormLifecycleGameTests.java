@@ -29,7 +29,11 @@ import org.realisticworldgen.fabric.CrayfishVariant;
 import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.StreamLife;
 import org.realisticworldgen.fabric.SugarGlider;
+import org.realisticworldgen.fabric.mob.DigBurrowGoal;
+import org.realisticworldgen.fabric.mob.LooseSpots;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.Spots;
+import org.realisticworldgen.fabric.mob.TortoiseBurrow;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.mob.TradeRatGoal;
 import net.minecraft.world.level.GameType;
@@ -94,6 +98,107 @@ public class FormLifecycleGameTests {
             level.setBlock(feet.below(),bank,18);
         }
         helper.succeed();
+    }
+
+    @GameTest
+    public void bisonAndRedDeerTakeTurnsAtPlacedSalt(GameTestHelper h) {
+        var level=h.getLevel();
+        var pile=h.absolutePos(new BlockPos(3,2,3));
+        var sites=SaigaRoute.Sites.registered(level);
+        for(int x=2;x<=4;x++)for(int z=1;z<=5;z++)h.setBlock(x,1,z,Blocks.STONE);
+        h.assertTrue(sites.pile()!=null,"registered salt pile");
+        var layer=sites.pile().defaultBlockState();
+        h.setBlock(3,2,3,layer);
+        var cow=BisonContent.BISON.create(level,EntitySpawnReason.COMMAND);
+        var hind=RedDeerContent.RED_DEER.create(level,EntitySpawnReason.COMMAND);
+        var book=Spots.Claims.of(level);
+        // Isolate the idle pause from wandering and random needs. Body yaw controls muzzle contact.
+        cow.getGoalSelector().removeAllGoals(g->true);
+        cow.snapTo(Vec3.atBottomCenterOf(pile.north()));
+        cow.setYRot(0);cow.setYHeadRot(0);cow.setYBodyRot(0);
+        cow.setDeltaMovement(0,-.08,0);
+        cow.setNextWallow(level.getGameTime()+800);
+        hind.setMale(false);
+        hind.snapTo(Vec3.atBottomCenterOf(pile).add(0,0,1.16));
+        hind.setYRot(180);hind.setYBodyRot(180);hind.setYHeadRot(180);
+        hind.setOnGround(true);
+        hind.tickCount=121;
+        var visit=hind.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                .filter(RedDeerSalt.class::isInstance).map(RedDeerSalt.class::cast).findFirst().orElseThrow();
+        try {
+            cow.tickCount=19;
+            cow.aiStep();
+            h.assertTrue(cow.onGround()&&cow.work()==Bison.Work.IDLE,"grounded before first check");
+            for(int i=0;i<BisonSalt.DURATION;i++) {
+                cow.tickCount++;
+                cow.aiStep();
+                h.assertTrue(cow.work()==Bison.Work.LICK_PILE,"raised lick at "+i);
+                if(i==0) {
+                    h.assertTrue(book.held(pile,LooseSpots.LICK,level.getGameTime()),"pile claimed");
+                    h.assertTrue(sites.reserve(hind.position(),book,hind.getUUID(),hind.getRandom(),level.getGameTime())==null,
+                            "deer cannot reserve the occupied pile");
+                    var copy=(Bison)reload(h,cow);
+                    h.assertTrue(copy.work()==Bison.Work.IDLE&&copy.nextWallow()==cow.nextWallow(),"only lasting state saved");
+                }
+            }
+            cow.tickCount++;
+            cow.aiStep();
+            h.assertTrue(cow.work()==Bison.Work.IDLE&&!book.held(pile,LooseSpots.LICK,level.getGameTime()),"released");
+            h.assertTrue(visit.canUse()&&visit.requiresUpdateEveryTick(),"hind can reserve after release");
+            visit.start();
+            visit.tick();
+            h.assertTrue(visit.layers()==1,"hind tastes that same pile");
+            visit.stop();
+            cow.tickCount=20+BisonSalt.COOLDOWN-1;
+            cow.aiStep();
+            h.assertTrue(cow.work()==Bison.Work.IDLE,"no early repeat");
+            cow.tickCount++;
+            cow.aiStep();
+            h.assertTrue(cow.work()==Bison.Work.LICK_PILE&&level.getBlockState(pile)==layer,"unchanged pile reusable");
+            cow.setAlarm(true);
+            cow.tickCount++;
+            cow.aiStep();
+            h.assertTrue(cow.work()==Bison.Work.IDLE&&!book.held(pile,LooseSpots.LICK,level.getGameTime()),"alarm releases");
+        } finally {
+            visit.quitSalt();
+            book.releaseAll(hind.getUUID());
+            book.releaseAll(cow.getUUID());
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void aardvarkCannotDigThroughAResealedEntrance(GameTestHelper h) {
+        var level=h.getLevel();
+        var mouth=h.absolutePos(new BlockPos(2,3,3));
+        // A one-step rise into a solid bank, reachable from below. Isolate time and daily quotas.
+        h.setBlock(1,1,3,Blocks.STONE);
+        for(int x=2;x<=5;x++)for(int y=2;y<=5;y++)for(int z=2;z<=4;z++)h.setBlock(x,y,z,Blocks.STONE);
+        for(boolean blocked:new boolean[]{false,true}) {
+            for(int x=2;x<=4;x++)h.setBlock(x,3,3,Blocks.DIRT);
+            var animal=AardvarkContent.TYPE.create(level,EntitySpawnReason.COMMAND);
+            animal.snapTo(Vec3.atBottomCenterOf(mouth.west().below()));
+            var goal=new DigBurrowGoal(animal,animal,animal,.93,()->true,DesertTortoiseContent::diggable,
+                    DigBurrowGoal.Shape.AARDVARK,(world,cells)->true);
+            h.assertTrue(goal.canUse()&&mouth.east(2).equals(goal.chamber()),"selected the bank");
+            goal.start();
+            for(int i=1;i<DigBurrowGoal.DIG_TICKS;i++)goal.tick();
+            h.assertTrue(level.getBlockState(mouth).is(Blocks.DIRT),"no early cut");
+            goal.tick();
+            h.assertTrue(level.getBlockState(mouth).isAir(),"mouth opened");
+            if(blocked)h.setBlock(2,3,3,Blocks.STONE);
+            for(int i=0;i<=2*DigBurrowGoal.DIG_TICKS&&goal.canContinueToUse();i++)goal.tick();
+            h.assertFalse(goal.canContinueToUse(),"dig finished or abandoned");
+            goal.stop();
+            var saved=(Aardvark)reload(h,animal);
+            if(blocked) {
+                h.assertTrue(level.getBlockState(mouth).is(Blocks.STONE)&&level.getBlockState(mouth.east()).is(Blocks.DIRT)
+                        &&level.getBlockState(mouth.east(2)).is(Blocks.DIRT),"no cutting behind the plug");
+                h.assertTrue(animal.kept()==null&&saved.kept()==null,"no unusable shelter");
+            } else h.assertTrue(mouth.east(2).equals(saved.kept())&&TortoiseBurrow.isChamber(level::getBlockState,saved.kept()),
+                    "open tunnel remains usable");
+        }
+        h.succeed();
     }
 
     @GameTest

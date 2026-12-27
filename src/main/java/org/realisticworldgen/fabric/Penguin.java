@@ -499,6 +499,8 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
     }
     /** HATCHING, on the feet: the chick is put down where the egg was, and knows both of the pair for its parents. */
     private void hatch() {
+        // Incubation runs before the swim branch. Being washed off the ice still costs the egg on its last tick.
+        if(swimming()&&!sitting()) {dropEgg();return;}
         entityData.set(EGG,false);carried=0;courted=0;
         var chick=makeChick();
         if(chick!=null) {

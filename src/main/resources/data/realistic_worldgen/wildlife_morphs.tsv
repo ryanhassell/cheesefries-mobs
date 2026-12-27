@@ -132,7 +132,7 @@ minecraft_frog	temperate,warm,cold	-	-	-	-
 minecraft_glow_squid	base	-	-	-	-
 minecraft_goat	base,real_a,real_b	-	ink	ink	-
 minecraft_happy_ghast	base	-	-	-	-
-minecraft_horse	white,creamy,chestnut,brown,black,gray,dark_brown	-	-	-	-
+minecraft_horse	white,creamy,chestnut,brown,black,gray,dark_brown,real_a	-	ink	-	-
 minecraft_iron_golem	base	-	-	-	-
 minecraft_llama	creamy,white,brown,gray,real_a,real_b	-	ink	ink	-
 minecraft_mooshroom	red,brown	-	-	-	-

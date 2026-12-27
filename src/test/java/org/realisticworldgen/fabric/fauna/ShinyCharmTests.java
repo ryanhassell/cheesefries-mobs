@@ -131,6 +131,8 @@ class ShinyCharmTests {
     }
 
     @Test void freshCowAndFoxDrawsLeaveUnusedSixteenthsNativeAndRarityIndependent() {
+        assertEquals(1, ShinyCharm.fieldOrdinary("minecraft_horse", new UUID(0x7123, 5301)));
+        assertEquals(0, ShinyCharm.fieldOrdinary("minecraft_horse", new UUID(0x7123, 5364)));
         String cow = "minecraft_cow", fox = "minecraft_fox";
         assertEquals(List.of("temperate", "warm", "cold", "real_a", "real_b", "shiny"), WildlifeMorphs.forms().get(cow));
         assertEquals(List.of("red", "snow", "real_a", "shiny"), WildlifeMorphs.forms().get(fox));
@@ -151,6 +153,7 @@ class ShinyCharmTests {
             var id = new UUID(0x4000L, Long.MIN_VALUE | i);
             byte c = ShinyCharm.fieldOrdinary(cow, id);
             byte f = ShinyCharm.fieldOrdinary(fox, id);
+            assertEquals(f, ShinyCharm.fieldOrdinary("minecraft_horse", id));
             assertEquals(c, ShinyCharm.fieldOrdinary("minecraft_chicken", id));
             assertEquals(0, ShinyCharm.fieldOrdinary("minecraft_bat", id));
             cattle[c]++;

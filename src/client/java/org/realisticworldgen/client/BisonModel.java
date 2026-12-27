@@ -210,7 +210,7 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                 fore.xRot=fore0-.05F+throb*.02F;
                 tail.xRot=tail0-.4F+swish*.1F;
             }
-            case IDLE,LICK,SLEEP -> {
+            case IDLE,LICK,LICK_PILE,SLEEP -> {
                 fore.xRot=fore0+breath*.012F;
                 head.xRot=head0+look*.03F;
                 tail.xRot=tail0+swish*.1F;
@@ -219,7 +219,7 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                     float d=smooth(s.lick);
                     float stroke=(float)Math.sin(t*.33F+ind*6F);
                     head.xRot+=d*(head0+.92F+.028F*stroke-head.xRot);
-                    head.y=headY+d*(4F-.18F*stroke*stroke);
+                    head.y=headY+d*(4F-.18F*stroke*stroke-16F*s.lickHeight/s.scale);
                     head.z-=2.8F*d;
                     head.yRot=.085F*d*stroke;
                     fore.xRot+=d*.055F;

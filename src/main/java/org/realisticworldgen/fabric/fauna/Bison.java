@@ -64,7 +64,7 @@ import org.realisticworldgen.fabric.mob.WallowGoal;
 public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Displays,MobBehaviour.Busy,
         WallowGoal.Wallower {
     /** The states of BIG-FAUNA 1.2: idle (chew cud), walk, trot, gallop, graze, wallow, ring, bellow, sleep. New values go on the END. */
-    public enum Work {IDLE,WALK,TROT,GALLOP,GRAZE,WALLOW,RING,BELLOW,SLEEP,LICK}
+    public enum Work {IDLE,WALK,TROT,GALLOP,GRAZE,WALLOW,RING,BELLOW,SLEEP,LICK,LICK_PILE}
     public enum Voice {BELLOW,GRUNT,CALF_BLEAT,ROLL}
 
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Bison.class,EntityDataSerializers.BYTE);
@@ -110,6 +110,7 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     private WrappedGoal forage;
     private int biteTick=-1;
     private float lick,lickO,graze,grazeO;
+    private float lickHeight;
     // Client only. A newly tracked sleeper should already be lying down.
     private int recline=-1,reclineO;
     private static final int SETTLE_TICKS=20;
@@ -117,6 +118,7 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         return recline<0?-1F:Mth.lerp(partialTick,reclineO,recline)/SETTLE_TICKS;
     }
     public float graze(float partialTick) {return Mth.lerp(partialTick,grazeO,graze);}
+    public float lickHeight() {return lickHeight;}
     public float lick(float partialTick) {return Mth.lerp(partialTick,lickO,lick);}
 
     public Bison(EntityType<? extends Bison> type,Level level) {
@@ -306,7 +308,10 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         grazeO=graze;
         graze=pose==Work.GRAZE?Math.min(1F,graze+.1F):pose==Work.IDLE?Math.max(0F,graze-.1F):0;
         lickO=lick;
-        lick=pose==Work.LICK?Math.min(1F,lick+.08F):pose==Work.IDLE?Math.max(0F,lick-.08F):0;
+        // Keep the surface height through the lift back to idle.
+        boolean tasting=pose==Work.LICK||pose==Work.LICK_PILE;
+        lick=tasting?Math.min(1F,lick+.08F):pose==Work.IDLE?Math.max(0F,lick-.08F):0;
+        if(tasting||lickO==0)lickHeight=pose==Work.LICK_PILE?.125F:0F;
         ring=Math.clamp(ring+Math.clamp((pose==Work.RING?1:0)-ring,-.06F,.06F),0,1);
         int tick=wallowTick();
         if(tick>=0) {

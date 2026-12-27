@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric.mob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
@@ -12,6 +13,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.block.state.BlockState;
+
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -103,6 +106,11 @@ public final class DigBurrowGoal extends Goal {
         /** How many blocks are cut. */
         public final int count;
         Shape(int count) {this.count=count;}
+
+        SoundEvent cutSound() {
+            return this==AARDVARK ? BigFaunaCall.AARDVARK_SCRAPE.event()
+                    : SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value();
+        }
 
         /** The cells in the order they are cut. */
         public List<BlockPos> cells(BlockPos mouth,Direction into) {
@@ -244,6 +252,12 @@ public final class DigBurrowGoal extends Goal {
             return;
         }
         mob.getNavigation().stop();
+        // A cut takes 45 ticks. A sealed entrance must stop the aardvark before the
+        // next cut or before it remembers an inaccessible chamber. All cells are in ready() above.
+        if(shape==Shape.AARDVARK&&(timer==0||timer==DIG_TICKS-1)) {
+            if(!level.getBlockState(mouth.relative(into.getOpposite())).isAir()) {chamber=null;return;}
+            for(int i=0;i<cut;i++)if(!level.getBlockState(cells.get(i)).isAir()) {chamber=null;return;}
+        }
         // MF-B7: the gate is asked once, with every cell, before the first block goes.
         if(site!=null&&!begun) {
             begun=true;
@@ -262,9 +276,10 @@ public final class DigBurrowGoal extends Goal {
         if(diggable.test(was)&&!org.realisticworldgen.fabric.RunningWater.releases(level,next)) {
             level.removeBlock(next,false);
             level.setBlock(next,Blocks.AIR.defaultBlockState(),3);
-            level.playSound(null,next,SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(),SoundSource.NEUTRAL,.8F,.7F);
+            level.playSound(null,next,shape.cutSound(),SoundSource.NEUTRAL,.8F,.7F);
             if(site!=null) site.cut(level,next,was);
-        } else if(diggable.test(was)) {finish(level);return;}
+        } else if(shape==Shape.AARDVARK) {chamber=null;return;}
+        else if(diggable.test(was)) {finish(level);return;}
         if(++cut>shape.count) finish(level);
     }
     private void finish(ServerLevel level) {

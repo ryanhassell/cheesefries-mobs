@@ -27,6 +27,8 @@ import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import org.realisticworldgen.fabric.PowderSnowLayerBlock;
+import org.realisticworldgen.fabric.SnowloggedVegetationBlock;
 import org.realisticworldgen.fabric.WorldgenContent;
 
 import java.lang.reflect.Proxy;
@@ -87,6 +89,97 @@ public class HabitatGameTests {
             level.setBlock(bank,Blocks.AIR.defaultBlockState(),18);
             for(var p:BlockPos.betweenClosed(floor,top)) level.setBlock(p,Blocks.AIR.defaultBlockState(),18);
             helper.setTime(time);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void dependentSpawnsCheckTheirOwnFootprint(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var parent=LynxContent.LYNX.create(level,EntitySpawnReason.NATURAL);
+        var kitten=LynxContent.LYNX.create(level,EntitySpawnReason.BREEDING);
+        var cow=ManateeContent.MANATEE.create(level,EntitySpawnReason.NATURAL);
+        var calf=ManateeContent.MANATEE.create(level,EntitySpawnReason.NATURAL);
+        kitten.setBaby(true);
+        calf.setBaby(true);
+        var origin=new BlockPos(-1,64,-1);
+        var start=net.minecraft.world.phys.Vec3.atBottomCenterOf(origin);
+        var corner=origin.east().south();
+        var blocks=new HashMap<BlockPos,Block>();
+        var missing=new HashSet<BlockPos>();
+        var view=(LevelReader)Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
+                new Class<?>[]{LevelReader.class},(proxy,method,args)->switch(method.getName()) {
+                    case "getWorldBorder" -> level.getWorldBorder();
+                    case "hasChunkAt" -> !missing.contains(args[0]);
+                    case "getBlockState" -> {
+                        var p=(BlockPos)args[0];
+                        if(missing.contains(p))throw new AssertionError("unloaded young site "+p);
+                        yield blocks.getOrDefault(p,p.getY()==63?Blocks.PODZOL:Blocks.AIR).defaultBlockState();
+                    }
+                    default -> throw new AssertionError(method);
+                });
+        parent.snapTo(start);
+        var preferred=start.add(.6,0,.6);
+        kitten.snapTo(preferred);
+        helper.assertTrue(YoungSite.place(view,EntitySpawnReason.NATURAL,parent,kitten,false)
+                &&kitten.position().equals(preferred),"keep a clear natural offset");
+        // NaturalSpawner clamps a generation roll on the minimum corner by the mother's width.
+        var min=new BlockPos(-16,64,-16);
+        var width=parent.getBbWidth();
+        parent.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(min).add(width-.5,0,width-.5));
+        kitten.snapTo(parent.position().add(.6,0,.6));
+        blocks.put(min.east().south(),Blocks.STONE);
+        helper.assertTrue(YoungSite.place(view,EntitySpawnReason.CHUNK_GENERATION,parent,kitten,false)
+                &&parent.chunkPosition().equals(kitten.chunkPosition())
+                &&!kitten.blockPosition().equals(min.east().south()),"stay clear inside generating chunk");
+        parent.snapTo(start);
+        kitten.snapTo(preferred);
+        blocks.put(corner,Blocks.STONE);
+        helper.assertTrue(YoungSite.place(view,EntitySpawnReason.NATURAL,parent,kitten,false)
+                &&!kitten.blockPosition().equals(corner),"wall beside mother");
+        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL)blocks.put(origin.relative(side).below(),Blocks.AIR);
+        kitten.snapTo(preferred);
+        helper.assertFalse(YoungSite.place(view,EntitySpawnReason.NATURAL,parent,kitten,false),"no ledge");
+        cow.snapTo(start);
+        calf.snapTo(start.add(.7,0,.4));
+        blocks.clear();
+        blocks.put(origin,Blocks.WATER);
+        helper.assertFalse(YoungSite.place(view,EntitySpawnReason.NATURAL,cow,calf,true),"dry bank");
+        blocks.put(origin.east(),Blocks.WATER);
+        blocks.put(origin.south(),Blocks.WATER);
+        missing.add(corner);
+        helper.assertTrue(YoungSite.place(view,EntitySpawnReason.NATURAL,cow,calf,true)
+                &&!calf.getBoundingBox().intersects(new net.minecraft.world.phys.AABB(corner)),
+                "whole calf stays in loaded water");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void youngAvoidFreezingPowder(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var kitten=LynxContent.LYNX.create(level,EntitySpawnReason.BREEDING);
+        kitten.setBaby(true);
+        var site=new YoungSite(level,null,kitten.getType(),kitten.getDimensions(kitten.getPose()),false);
+        var pos=helper.absolutePos(new BlockPos(1,2,1));
+        var feet=net.minecraft.world.phys.Vec3.atBottomCenterOf(pos);
+        var before=level.getBlockState(pos);
+        var floor=level.getBlockState(pos.below());
+        var powder=WorldgenContent.POWDER_SNOW_LAYER.defaultBlockState();
+        var grass=WorldgenContent.SNOWLOGGED_VEGETATION.defaultBlockState()
+                .setValue(SnowloggedVegetationBlock.KIND,SnowloggedVegetationBlock.Kind.POWDER);
+        try {
+            level.setBlock(pos.below(),Blocks.GRASS_BLOCK.defaultBlockState(),18);
+            for(int n:new int[]{4,5,8}) {
+                for(var drift:List.of(powder.setValue(PowderSnowLayerBlock.LAYERS,n),
+                        grass.setValue(SnowloggedVegetationBlock.LAYERS,n))) {
+                    level.setBlock(pos,drift,18);
+                    helper.assertTrue(level.getBlockState(pos)==drift&&site.fits(feet)==(n<=4),
+                            "kitten at ground level in "+drift);
+                }
+            }
+        } finally {
+            level.setBlock(pos,before,18);
+            level.setBlock(pos.below(),floor,18);
         }
         helper.succeed();
     }

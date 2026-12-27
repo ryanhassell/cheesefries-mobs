@@ -9,12 +9,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.animal.equine.Markings;
+import net.minecraft.world.entity.animal.equine.Variant;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -24,6 +28,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.entity.CopperGolemStatueBlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -66,6 +72,42 @@ public class ShinyCharmGameTests {
         animal.snapTo(pos, 0, 0);
         h.assertTrue(h.getLevel().addFreshEntity(animal), "insert animal " + seed);
         return animal;
+    }
+
+    @GameTest
+    public void markedBrownFoalsKeepOneDecisionAcrossGrowth(GameTestHelper h) {
+        var level = h.getLevel();
+        // Draw A and the unused draw B, both with vanilla markings over the body.
+        record Case(int low, Markings marks, String expected) {}
+        for (var trial : List.of(new Case(5301, Markings.BLACK_DOTS, "real_a"),
+                new Case(5364, Markings.WHITE_FIELD, "brown"))) {
+            var foal = EntityTypes.HORSE.create(level, EntitySpawnReason.COMMAND);
+            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            h.assertTrue(foal.save(out), "horse fixture");
+            var tag = out.buildResult();
+            tag.putInt("Variant", Variant.BROWN.getId() | (trial.marks().getId() << 8));
+            foal.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+            foal.setUUID(new UUID(0x7123, trial.low()));
+            foal.setBaby(true);
+            foal.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))), 0, 0);
+            var old = (Horse) FormLifecycleGameTests.reload(h, foal);
+            old.setAge(0);
+            h.assertTrue("brown".equals(WildlifeJournal.form("minecraft_horse", old)), "old foal stays native");
+            h.assertTrue(level.addFreshEntity(foal), "insert fresh foal");
+            try {
+                var adult = (Horse) FormLifecycleGameTests.reload(h, foal);
+                adult.setAge(0);
+                h.assertTrue(foal.isBaby() && !adult.isBaby(), "age transition");
+                for (var horse : List.of(foal, adult)) {
+                    h.assertTrue(horse.getVariant() == Variant.BROWN && horse.getMarkings() == trial.marks()
+                            && trial.expected().equals(WildlifeJournal.form("minecraft_horse", horse)),
+                            "kept coat and markings " + trial);
+                }
+            } finally {
+                foal.discard();
+            }
+        }
+        h.succeed();
     }
 
     @GameTest

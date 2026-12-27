@@ -84,6 +84,11 @@ class JournalCoatTests {
             assertTrue(changed, line);
         }
 
+        var horseSheets = sheets.stream().map(Identifier::getPath)
+                .filter(p -> p.startsWith("textures/coat/minecraft_horse.real_a/")).toList();
+        assertEquals(Set.of("textures/coat/minecraft_horse.real_a/horse_brown.png",
+                "textures/coat/minecraft_horse.real_a/horse_brown_baby.png"), Set.copyOf(horseSheets));
+
         var primary = new HashSet<Identifier>();
         var selectedDesigns = new HashSet<String>();
         var direct = new HashSet<String>();
@@ -158,6 +163,31 @@ class JournalCoatTests {
             String path = "assets/minecraft/" + name;
             var sources = JournalCoatTests.class.getClassLoader().getResources(path);
             assertEquals(1, java.util.Collections.list(sources).size(), path);
+        }
+    }
+
+    @Test void bayDunUsesOnlyTheBrownHorseBodyInBothAges() throws IOException {
+        String species = "minecraft_horse";
+        var preview = new VanillaFaunaPreview();
+        var choice = preview.select(species, "real_a");
+        assertEquals("brown", choice.variant());
+        assertEquals("Bay dun", WildlifeMorphs.label(species, "real_a"));
+        assertEquals("minecraft_horse.real_a", choice.palette().design());
+        assertNull(preview.select(species, "real_b"));
+        assertNull(preview.select(species, "shiny"));
+        for (var color : net.minecraft.world.entity.animal.equine.Variant.values()) {
+            var nativeChoice = preview.select(species, color.getSerializedName());
+            assertEquals(color.name(), nativeChoice.enumName());
+            assertNull(nativeChoice.palette());
+        }
+        var horse = new net.minecraft.client.renderer.entity.state.HorseRenderState();
+        assertTrue(VanillaFaunaPreview.populate(horse, choice, null));
+        assertEquals(net.minecraft.world.entity.animal.equine.Variant.BROWN, horse.variant);
+        for (var name : Set.of("horse_brown.png", "horse_brown_baby.png")) {
+            var source = Identifier.parse("minecraft:textures/entity/horse/" + name);
+            assertEquals(64, open(source).getWidth());
+            assertEquals("realistic_worldgen:textures/coat/minecraft_horse.real_a/" + name,
+                    MorphTextures.paintedId(source, choice.palette()).toString());
         }
     }
 
